@@ -228,6 +228,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - A big table renders only the rows near the visible part and scrolls like a short one: [big-database › should open, scroll to the end, edit, sort and filter 1,500 rows](../e2e/big-database.e2e.ts)
 - A view that doesn't fit, such as one naming a property the database doesn't have, shows without that part and a notice saying why: [schema › should show a bad view's problem in the view and refuse an agent with the same reason](../e2e/schema.e2e.ts)
 - A row page lists its properties in Notion's 34px rows with Add a property, then a hairline rule 16px above the page's text: see the rule under "Other blocks"
+- The properties keep one order, the database's own then the reverse sides of relations by the linking database, and every empty one says Empty, rollups too: the order is held by `schema::tests::reverse_sides_keep_one_order_across_loads` in Rust, the rest is **untested**
 - A row changed outside Kioku locks its cells until the change is reviewed: [safety › should lock the cells of a row that changed outside Kioku](../e2e/safety.e2e.ts)
 
 ## Dates

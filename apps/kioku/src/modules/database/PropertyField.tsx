@@ -142,7 +142,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					}}
 				/>
 			) : isEmpty && variant === 'property' ? (
-				<span className="text-muted-foreground-3 text-sm">{canEdit ? 'Empty' : ''}</span>
+				// Like Notion, also for values worked out, such as rollups and date-matched relations
+				<span className="text-muted-foreground-3 text-sm">Empty</span>
 			) : (
 				display
 			)}

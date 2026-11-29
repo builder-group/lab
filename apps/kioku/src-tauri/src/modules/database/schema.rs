@@ -245,6 +245,9 @@ impl Schemas {
                 }
             }
         }
+        // The databases come in the map's order, which changes between loads; reverse sides keep one order, by the
+        // linking database's folder, then its property's place
+        targets.sort();
         let mut reverse: Vec<(String, Property)> = Vec::new();
         for (folder, i, resolved) in targets {
             let Some(schema) = self.databases.get_mut(&folder) else {
@@ -441,6 +444,44 @@ mod tests {
             &pillars.property("Status").unwrap().kind,
             Kind::Status(options) if options[0] == ("Active".to_string(), StatusGroup::Doing)
         ));
+    }
+
+    #[test]
+    fn reverse_sides_keep_one_order_across_loads() {
+        let dir = tempfile::tempdir().unwrap();
+        let write = |path: &str, text: &str| {
+            let full = dir.path().join(path);
+            fs::create_dir_all(full.parent().unwrap()).unwrap();
+            fs::write(full, text).unwrap();
+        };
+        write(
+            "Weeks/database.yaml",
+            "properties:\n  - name: Focus\n    type: text\n",
+        );
+        for name in ["Days", "Tracking", "Notes", "Workouts", "Meals"] {
+            write(
+                &format!("{name}/database.yaml"),
+                &format!("properties:\n  - name: Week\n    type: relation\n    database: Weeks\n    reverse: {name}\n"),
+            );
+        }
+        let names = || -> Vec<String> {
+            let schemas = Schemas::load(dir.path()).unwrap();
+            return schemas
+                .get("Weeks")
+                .unwrap()
+                .properties
+                .iter()
+                .map(|p| p.name.clone())
+                .collect();
+        };
+        let first = names();
+        assert_eq!(
+            first,
+            ["Focus", "Days", "Meals", "Notes", "Tracking", "Workouts"]
+        );
+        for _ in 0..10 {
+            assert_eq!(names(), first);
+        }
     }
 
     #[test]
