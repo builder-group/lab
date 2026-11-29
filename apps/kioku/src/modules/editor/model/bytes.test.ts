@@ -24,6 +24,12 @@ describe('byte offsets', () => {
 		expect(lineEndFrom('one line', 0)).toBe(-1);
 	});
 
+	it('should keep a U+FEFF at the start of a slice', () => {
+		const text = '\uFEFFTitle\n\uFEFFword\n';
+		expect(sliceBytes(text, 0, byteLength('\uFEFFTitle'))).toBe('\uFEFFTitle');
+		expect(sliceBytes(text, byteLength('\uFEFFTitle\n'))).toBe('\uFEFFword\n');
+	});
+
 	it('should take ASCII text as it is', () => {
 		expect(sliceBytes('- Pack\n', 2, 6)).toBe('Pack');
 		expect(byteLength('- Pack\n')).toBe(7);
