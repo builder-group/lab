@@ -973,9 +973,9 @@ fn reverse_sides(schema: &Schema, schemas: &Schemas) -> Vec<DatabaseProperty> {
 // MARK: - Checking a write
 
 /// What a write of `text` as `folder`'s database.yaml would add that the file as it is (`current`) doesn't have:
-/// the problems its reader would find, by kind and message, so a write that leaves a hand-written problem as it
-/// was, or renames the view that has it, adds none. `Err` when the reader can't take the text at all; a newer
-/// format is `files::format::check_write`'s to refuse.
+/// the problems its reader would find, so a write that leaves a hand-written problem where it was adds none, and
+/// a new view with the same mistake does. `Err` when the reader can't take the text at all; a newer format is
+/// `files::format::check_write`'s to refuse.
 pub fn check(
     root: &std::path::Path,
     folder: &str,
@@ -999,18 +999,14 @@ pub fn check(
     {
         return Err(format!("{path}: {}", syntax.message));
     }
-    let before: Vec<(DiagnosticKind, String)> = match current {
-        Some(current) => read(current)?
-            .diagnostics
-            .into_iter()
-            .map(|d| (d.kind, d.message))
-            .collect(),
+    let before = match current {
+        Some(current) => read(current)?.diagnostics,
         None => Vec::new(),
     };
     return Ok(next
         .diagnostics
         .into_iter()
-        .filter(|d| d.kind.is_problem() && !before.contains(&(d.kind, d.message.clone())))
+        .filter(|d| d.kind.is_problem() && !before.contains(d))
         .collect());
 }
 
@@ -1263,8 +1259,11 @@ mod tests {
 
         // The person's write shows the view's problem in its place instead
         testing::write_text(root.clone(), path.into(), bad_view.into()).unwrap();
-        // And an agent may leave a problem that was there, also when it renames the view
-        as_agent(&bad_view.replace("Soon", "Later")).unwrap();
+        // An agent may leave a problem where it was, but not make the same mistake in another view
+        as_agent(&format!("icon: 📚\n{bad_view}")).unwrap();
+        let again = format!("{bad_view}  - name: Later\n    filter:\n      - property: Due\n        before: today\n");
+        let refused = as_agent(&again).unwrap_err().message;
+        assert!(refused.contains("view “Later”"), "{refused}");
 
         // Nobody writes YAML that doesn't read, a newer format, or into one
         let write =
