@@ -141,7 +141,7 @@ describe('editor round trip', () => {
 		);
 		expect(markdown).toContain('```mermaid\nsequenceDiagram\n  step->>machine: dispatch\n```');
 		expect(markdown).toContain('```kioku-view\ndatabase: Notes\n```');
-		// Crepe's image block used to write its size ratio over the alt text
+		// An image's alt text stays as written, also one Crepe's image block could take for its size ratio
 		const images: string[] = [];
 		editor.action((ctx) =>
 			ctx.get(editorViewCtx).state.doc.descendants((node) => {

@@ -34,7 +34,7 @@ export interface TBlockSource {
 
 /** Who last edited blocks and when */
 export interface TBlockEdit {
-	/** "You", an agent whose kept suggestion wrote them, or whoever saved the version */
+	/** "You", the agent whose write has them, or whoever saved the version */
 	who: string;
 	/** Unix seconds */
 	time: number;

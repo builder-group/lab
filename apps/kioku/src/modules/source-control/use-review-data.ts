@@ -6,7 +6,7 @@ import { partsOf, type TPart } from './parts';
 import { reviewItems, type TReviewItem } from './review-items';
 import { useText } from './use-text';
 
-/** Every change not in a version yet, following the 1.5 s changes poll */
+/** Every change not in a version yet, following `VersionsCx`'s change list */
 export function useReviewItems(): TReviewItem[] {
 	const workspace = useWorkspace();
 	const changes = useFeatureState(workspace.versions.$changes);

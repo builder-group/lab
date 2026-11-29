@@ -330,7 +330,7 @@ export type ChangeParts = {
 };
 
 export type ConnectResult = 
-/**  Claude Code now starts Kioku's MCP server in every project */
+/**  Claude Code starts Kioku's MCP server in every project */
 { kind: "connected" } | 
 /**  Claude Code wasn't found; `setup` is what to do instead */
 { kind: "notFound"; setup: AgentSetup };

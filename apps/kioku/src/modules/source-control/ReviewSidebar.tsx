@@ -50,8 +50,7 @@ interface TReviewSidebarProps {
 }
 
 /**
- * Changes' ⋯ menu. How versions are made is rarely changed, so it stays out of the list in a dialog of its own,
- * until the app's Settings page takes it.
+ * Changes' ⋯ menu. How versions are made is rarely changed, so it stays out of the list in a dialog of its own.
  */
 const ChangesMenu: React.FC = () => {
 	const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);

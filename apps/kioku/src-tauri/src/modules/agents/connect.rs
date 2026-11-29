@@ -15,7 +15,7 @@ const TIMEOUT: Duration = Duration::from_secs(20);
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum ConnectResult {
-    /// Claude Code now starts Kioku's MCP server in every project
+    /// Claude Code starts Kioku's MCP server in every project
     Connected,
     /// Claude Code wasn't found; `setup` is what to do instead
     NotFound { setup: AgentSetup },

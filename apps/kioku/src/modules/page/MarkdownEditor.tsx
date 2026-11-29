@@ -275,7 +275,7 @@ interface TMarkdownEditorProps {
 	/** The page's path, which `this` in embedded views means */
 	path: string;
 	readOnly: boolean;
-	/** Unchanged blocks between a suggestion's changes: as tall as its text, and not the page's text */
+	/** A part of a review, unchanged blocks or a change: as tall as its text, and not the page's text */
 	isPart?: boolean;
 	/** The part's text before a change, to mark what changed in it, see `pageMarks` */
 	before?: string;

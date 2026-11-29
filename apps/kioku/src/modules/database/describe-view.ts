@@ -16,7 +16,7 @@ import { filterRoot, groupOf, isCondition, RELATIVE_DATES } from './filters';
 import { formatDay } from './format';
 
 /*
- * Views and database.yaml changes in words, for reviewing an agent's suggestion without reading YAML:
+ * Views and database.yaml changes in words, for reviewing a change, such as an agent's, without reading YAML:
  * "Gallery · Date is within next 7 days · sorted by Date, newest first".
  */
 

@@ -28,7 +28,7 @@ test.describe('templates', () => {
 			.toContain('templates:\n  default: Rest day\n  repeat:\n    - template: Today\n');
 		await page.keyboard.press('Escape');
 
-		// New now starts from it
+		// New starts from it
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Untitled');
 		await expect.poll(() => lifeos.read('Daily/Untitled.md')).toContain('Sleep in.');
