@@ -228,6 +228,7 @@ pub fn rewrite_view_databases(
     for (source, yaml) in sources {
         // The source's lines are the YAML's with their containers' prefixes, `> ` or an item's indent
         let mut at = source.0;
+        let mut tabs = TabKeys::default();
         for (line, yaml_line) in text[source.0..source.1]
             .split_inclusive('\n')
             .zip(yaml.split_inclusive('\n'))
@@ -239,7 +240,12 @@ pub fn rewrite_view_databases(
             let Some(prefix) = content.strip_suffix(key) else {
                 continue;
             };
-            let Some(next) = key_line(key, "database", true, rename) else {
+            let next = if tabs.is_tab_key(key) {
+                key_line(key, "database", false, rename)
+            } else {
+                key_line(key, "database", true, rename)
+            };
+            let Some(next) = next else {
                 continue;
             };
             out.push_str(&text[copied..start + prefix.len()]);
@@ -252,6 +258,39 @@ pub fn rewrite_view_databases(
     }
     out.push_str(&text[copied..]);
     return Some(out);
+}
+
+/// Which lines of a ` ```kioku-view ` block are a tab's own keys: those of the items of its top-level `tabs:` list,
+/// at the items' indent, and not the keys nested deeper, such as a filter's
+#[derive(Default)]
+struct TabKeys {
+    is_in_tabs: bool,
+    /// The indent of the list's `-`, from its first item
+    dash: Option<usize>,
+}
+
+impl TabKeys {
+    fn is_tab_key(&mut self, line: &str) -> bool {
+        let rest = line.trim_start_matches(' ');
+        let indent = line.len() - rest.len();
+        if indent == 0 && !rest.starts_with("- ") {
+            self.is_in_tabs = rest.strip_prefix("tabs:").is_some_and(|after| {
+                return after.trim().is_empty() || after.trim_start().starts_with('#');
+            });
+            self.dash = None;
+            return false;
+        }
+        if !self.is_in_tabs {
+            return false;
+        }
+        if rest.starts_with("- ") && self.dash.is_none() {
+            self.dash = Some(indent);
+        }
+        let Some(dash) = self.dash else {
+            return false;
+        };
+        return (indent == dash && rest.starts_with("- ")) || indent == dash + 2;
+    }
 }
 
 /// Rewrites the values of `database:` lines in a `database.yaml` that `rename` maps to a new database name,
@@ -442,5 +481,15 @@ mod tests {
             "database: Pillars\n\n```kioku-view\ndatabase: Life/Areas\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku-view\n  database: \"Life/Areas\" # areas\n  ```\n\n> ```kioku-view\n> database: Life/Areas\n> ```\n\n```yaml\ndatabase: Pillars\n```\n"
         );
         assert_eq!(rewrite_view_databases("no views\n", &rename), None);
+    }
+
+    #[test]
+    fn rewrites_the_database_of_each_tab_but_not_a_filter_s() {
+        let rename = |name: &str| (name == "Pillars").then(|| "Life/Areas".to_string());
+        let page = "```kioku-view\ndatabase: Pillars\ntabs:\n  - name: Active\n    database: Pillars\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Pillars # all\n```\n";
+        assert_eq!(
+            rewrite_view_databases(page, &rename).unwrap(),
+            "```kioku-view\ndatabase: Life/Areas\ntabs:\n  - name: Active\n    database: Life/Areas\n    filter:\n      - property: Pillar\n        database: Pillars\n  - database: Life/Areas # all\n```\n"
+        );
     }
 }

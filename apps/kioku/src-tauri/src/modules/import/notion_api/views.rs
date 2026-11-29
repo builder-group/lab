@@ -412,6 +412,39 @@ pub fn saved_view_lines(view: &View) -> Vec<String> {
 }
 
 /// A ` ```kioku-view ` block's YAML
+/// A ` ```kioku-view ` block with a tab for each view, as a Notion linked view with tabs. `database:` at the top
+/// is the first tab's, and a tab of another database names its own.
+pub fn tabs_yaml(tabs: &[(String, View)]) -> String {
+    let mut lines = Vec::new();
+    for (_, view) in tabs {
+        for note in &view.notes {
+            lines.push(format!(
+                "# From Notion, {}: {}",
+                view.name.replace('\n', " "),
+                note.replace('\n', " ")
+            ));
+        }
+    }
+    let shared = tabs.first().map(|(d, _)| d.as_str()).unwrap_or_default();
+    let items = tabs
+        .iter()
+        .map(|(database, view)| {
+            let mut entries = vec![("name".to_string(), Y::text(&view.name))];
+            if database != shared {
+                entries.push(("database".to_string(), Y::text(database)));
+            }
+            entries.extend(view.entries.iter().cloned());
+            return Y::Map(entries);
+        })
+        .collect();
+    let entries = vec![
+        ("database".to_string(), Y::text(shared)),
+        ("tabs".to_string(), Y::List(items)),
+    ];
+    emit_entries(&entries, 0, &mut lines);
+    return lines.iter().map(|l| format!("{l}\n")).collect();
+}
+
 pub fn block_yaml(database: &str, saved: Option<&str>, view: Option<&View>) -> String {
     let mut lines = Vec::new();
     for note in view.map(|v| v.notes.as_slice()).unwrap_or_default() {

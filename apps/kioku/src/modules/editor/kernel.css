@@ -22,5 +22,6 @@
 @import './blocks/image/image.css';
 @import './blocks/file/file.css';
 @import './blocks/database-view/database-view.css';
+@import './blocks/contents/contents.css';
 @import './inline/inline.css';
 @import './chrome/chrome.css';

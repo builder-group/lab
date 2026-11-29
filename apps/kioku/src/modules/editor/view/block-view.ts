@@ -9,7 +9,8 @@ import {
 	type TBlockAttrs,
 	type TBlockDefinition,
 	type TBlockPartProps,
-	type TBlockView
+	type TBlockView,
+	type TPageOutline
 } from '../spec/types';
 import { toggleOpen } from '../state/view-state';
 import { type BlockPortals, type TPortalContext, type TPortalHandle } from './BlockPortals';
@@ -224,7 +225,8 @@ export class BlockView implements NodeView {
 			select: () => this.select(),
 			openMenu: (anchor) => this.openMenu(anchor),
 			isNew: blockAttrs(this.node).span == null,
-			imageUrl: (src) => this.env.imageUrl(src)
+			imageUrl: (src) => this.env.imageUrl(src),
+			outline: this.env.outline
 		};
 	}
 
@@ -471,6 +473,8 @@ export interface TBlockViewEnv {
 	/** `null` where nothing renders React, as in unit tests */
 	portals: BlockPortals | null;
 	imageUrl: (src: string) => string;
+	/** The page's headings, for parts that list them */
+	outline: TPageOutline;
 }
 
 type TOwnProps = Omit<TBlockPartProps, keyof TPortalContext>;

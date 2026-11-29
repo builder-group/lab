@@ -5,7 +5,6 @@ Priority: Low
 Estimate: 1.5
 Created: 2026-01-05T08:15
 Done: true
-Label: BUY MILK
 Owner: [Ada]
 Project:
   - "[[Kioku]]"

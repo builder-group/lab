@@ -31,6 +31,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # Reading Notion exports: deflate only, which is all Notion writes
 zip = { version = "2.6", default-features = false, features = ["deflate"] }
 percent-encoding = "2"
+# Notion's formula functions `test`, `match` and `replace`; already in the build through other crates
+regex = { version = "1", default-features = false, features = ["std", "unicode"] }
 kioku-markdown = { path = "../crates/kioku-markdown" }
 # The typed contract with the window, see app/commands.rs. Pinned to the release candidate Abstand uses
 specta = { version = "=2.0.0-rc.25", features = ["derive", "serde_json"] }

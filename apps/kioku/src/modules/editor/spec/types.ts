@@ -206,6 +206,26 @@ export interface TBlockPartProps extends TPortalContext {
 	isNew: boolean;
 	/** The URL that loads an image written as `src` on this page */
 	imageUrl: (src: string) => string;
+	/** The page's headings as the editor holds them, for a block that lists them, such as a table of contents */
+	outline: TPageOutline;
+}
+
+/** The page's headings, live, and a way to show one */
+export interface TPageOutline {
+	/** The headings now: headings and toggle headings, also nested ones, in page order */
+	headings: () => TOutlineHeading[];
+	/** Calls `listener` after every change of the page, until the returned function is called */
+	watch: (listener: () => void) => () => void;
+	/** Scrolls to the heading at `pos`, opening the toggles it is in; the caret stays */
+	reveal: (pos: number) => void;
+}
+
+export interface TOutlineHeading {
+	/** 1 for `#`, deeper levels as written */
+	level: number;
+	text: string;
+	/** Where the heading is, for `reveal` */
+	pos: number;
 }
 
 /**

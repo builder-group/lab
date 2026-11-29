@@ -38,15 +38,58 @@ export interface TEmbedSpec {
 }
 
 export function parseEmbed(source: string): TEmbedSpec {
-	let loaded: Record<string, unknown> = {};
+	return readSpec(loadBlock(source));
+}
+
+/** A tab of a block with `tabs:`: its label and the view it shows */
+export interface TEmbedTab {
+	name: string;
+	spec: TEmbedSpec;
+}
+
+/**
+ * The tabs of a block that has `tabs:`, like a Notion linked view's, or `null` for a block of one view. Each tab
+ * holds the keys of a one-view block and `name`, its label; a tab without `database:` shows the block's. A tab
+ * without a name is called by its view, else by its database. Two tabs of one name are told apart with ` 2`, since
+ * the view bar picks tabs by name.
+ */
+export function parseEmbedTabs(source: string): TEmbedTab[] | null {
+	const loaded = loadBlock(source);
+	const list = loaded['tabs'];
+	if (!Array.isArray(list)) {
+		return null;
+	}
+	const shared = loaded['database'];
+	const taken = new Set<string>();
+	return (list as unknown[]).map((item) => {
+		const tab = asRecord(item) ?? {};
+		const spec = readSpec(tab['database'] == null ? { ...tab, database: shared } : tab);
+		const written = tab['name'];
+		const base =
+			(typeof written === 'string' && written.trim()) ||
+			spec.view ||
+			spec.database?.split('/').pop() ||
+			'View';
+		let name = base;
+		for (let n = 2; taken.has(name); n++) {
+			name = `${base} ${String(n)}`;
+		}
+		taken.add(name);
+		return { name, spec };
+	});
+}
+
+function loadBlock(source: string): Record<string, unknown> {
 	try {
 		const value: unknown = parse(source, { schema: 'core' });
-		if (value != null && typeof value === 'object' && !Array.isArray(value)) {
-			loaded = value as Record<string, unknown>;
-		}
+		return asRecord(value) ?? {};
 	} catch {
 		// A block halfway through a hand edit shows the database picker
+		return {};
 	}
+}
+
+function readSpec(loaded: Record<string, unknown>): TEmbedSpec {
 	const text = (key: string): string | null => {
 		const value = loaded[key];
 		return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
@@ -240,18 +283,33 @@ export function embedChange(current: TView, next: TView, saved: TView): TEmbedCh
 	return change;
 }
 
-/** The block's YAML with a change, keeping its other keys, comments and formatting as written */
-export function withEmbed(source: string, change: TEmbedChange, properties: TProperty[]): string {
+/**
+ * The block's YAML with a change, keeping its other keys, comments and formatting as written. `tab` is the index
+ * of the tab under `tabs:` the change is for, in a block with tabs.
+ */
+export function withEmbed(
+	source: string,
+	change: TEmbedChange,
+	properties: TProperty[],
+	tab?: number
+): string {
 	let doc: Document = parseDocument(source);
 	if (doc.errors.length || !isMap(doc.contents)) {
+		if (tab != null) {
+			return source;
+		}
 		// A block map, so keys are written one per line
 		doc = new Document({});
 	}
+	const target = tab == null ? doc.contents : doc.getIn(['tabs', tab], true);
+	if (!isMap(target)) {
+		return source;
+	}
 	const set = (key: string, value: unknown): void => {
 		if (value == null || (Array.isArray(value) && !value.length)) {
-			doc.delete(key);
+			target.delete(key);
 		} else {
-			doc.set(key, doc.createNode(value));
+			target.set(key, doc.createNode(value));
 		}
 	};
 	if (change.database !== undefined) {
@@ -277,14 +335,14 @@ export function withEmbed(source: string, change: TEmbedChange, properties: TPro
 		set('order', change.order);
 	}
 	if (change.columns === null) {
-		doc.delete('columns');
+		target.delete('columns');
 	} else if (change.columns !== undefined) {
 		// On one line, like database.yaml's examples; an empty list stays, since it hides every property
 		const node = doc.createNode(change.columns);
 		if (isSeq(node)) {
 			node.flow = true;
 		}
-		doc.set('columns', node);
+		target.set('columns', node);
 	}
 	// A fence's text has no final newline
 	return toText(doc)

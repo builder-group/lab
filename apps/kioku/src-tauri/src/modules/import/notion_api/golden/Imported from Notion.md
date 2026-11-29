@@ -15,10 +15,9 @@ Imported from Notion's API on DATE.
 ## Left out or changed
 
 - Blocks the API doesn't read: button: 1
-- Linked views' tabs after the first: 1
+- Links to pages the API doesn't name, which it calls alias blocks: 1
 - Mentions of pages the integration can't read, kept as their text: 1
 - Synced blocks whose original isn't shared with the integration: 1
-- Tables of contents: 1
 - Tabs, imported as a toggle for each tab: 1
 - Templates titled @Today: Kioku names a new row by its day when the template repeats, so set `repeat:` in its database.yaml: 1
 - Views Kioku has no layout for: form views: 1
@@ -28,7 +27,6 @@ Imported from Notion's API on DATE.
 - `LifeOS/Projects`: Median is kept as its values, since Kioku's rollups have no `median`
 - `LifeOS/Tasks`: Click is left out, since buttons have no value
 - `LifeOS/Tasks`: Created is kept as its values, since Kioku's created and edited times come from versions, so Notion's are kept as dates
-- `LifeOS/Tasks`: Label is kept as its values, since Kioku's formulas don't read `prop("Name").upper()`: Unexpected .
 
 ## Not shared with the integration
 

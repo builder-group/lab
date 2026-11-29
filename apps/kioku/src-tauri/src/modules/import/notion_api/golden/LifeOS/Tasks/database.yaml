@@ -22,8 +22,12 @@ properties:
     type: date
   - name: Done
     type: checkbox
+  - name: Follow-up
+    type: formula
+    formula: if(empty(prop("Due")), "", formatDate(dateAdd(dateStart(prop("Due")), 1, "weeks"), "MMM D") + " · " + format(dateBetween(dateEnd(prop("Due")), dateStart(prop("Due")), "days")) + " days")
   - name: Label
-    type: text
+    type: formula
+    formula: prop("Name").upper()
   - name: Link
     type: url
   - name: Owner

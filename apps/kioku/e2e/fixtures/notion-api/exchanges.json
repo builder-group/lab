@@ -1626,6 +1626,16 @@
     {
      "object": "block",
      "id": "70000000-0000-0000-0000-000000000034",
+     "type": "unsupported",
+     "unsupported": {
+      "block_type": "alias"
+     },
+     "has_children": false,
+     "in_trash": false
+    },
+    {
+     "object": "block",
+     "id": "70000000-0000-0000-0000-000000000034",
      "type": "heading_4",
      "heading_4": {
       "rich_text": [
@@ -1999,6 +2009,14 @@
      "type": "formula",
      "formula": {
       "expression": "prop(\"Name\").upper()"
+     }
+    },
+    "Follow-up": {
+     "id": "fu",
+     "name": "Follow-up",
+     "type": "formula",
+     "formula": {
+      "expression": "if(empty({{notion:block_property:du:30000000-0000-0000-0000-000000000001:00000000-0000-0000-0000-000000000000}}), \"\", formatDate(dateAdd(dateStart({{notion:block_property:du:30000000-0000-0000-0000-000000000001:00000000-0000-0000-0000-000000000000}}), 1, \"weeks\"), \"MMM D\") + \" · \" + format(dateBetween(dateEnd({{notion:block_property:du:30000000-0000-0000-0000-000000000001:00000000-0000-0000-0000-000000000000}}), dateStart({{notion:block_property:du:30000000-0000-0000-0000-000000000001:00000000-0000-0000-0000-000000000000}}), \"days\")) + \" days\")"
      }
     },
     "Created": {
@@ -4289,6 +4307,14 @@
        "type": "formula",
        "formula": {
         "expression": "prop(\"Name\").upper()"
+       }
+      },
+      "Follow-up": {
+       "id": "fu",
+       "name": "Follow-up",
+       "type": "formula",
+       "formula": {
+        "expression": "if(empty({{notion:block_property:du:30000000-0000-0000-0000-000000000001:00000000-0000-0000-0000-000000000000}}), \"\", formatDate(dateAdd(dateStart({{notion:block_property:du:30000000-0000-0000-0000-000000000001:00000000-0000-0000-0000-000000000000}}), 1, \"weeks\"), \"MMM D\") + \" · \" + format(dateBetween(dateEnd({{notion:block_property:du:30000000-0000-0000-0000-000000000001:00000000-0000-0000-0000-000000000000}}), dateStart({{notion:block_property:du:30000000-0000-0000-0000-000000000001:00000000-0000-0000-0000-000000000000}}), \"days\")) + \" days\")"
        }
       },
       "Created": {

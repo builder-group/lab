@@ -1,7 +1,7 @@
 //! Dates as properties store them: `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM`, or a `{ start, end }` range, and
 //! period titles such as `2026-W48`. Weeks start on Monday.
 
-use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, TimeZone};
+use chrono::{Datelike, Duration, Local, NaiveDate, NaiveDateTime, NaiveTime, TimeZone, Timelike};
 use serde_json::Value;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -207,24 +207,29 @@ pub fn from_unix(seconds: i64) -> Option<DateValue> {
     });
 }
 
-/// Formats with Notion's and Moment's tokens: `YYYY`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `D`, `dddd`,
-/// `ddd`, `HH`, `mm`, `W` (ISO week). Text in `[brackets]` is kept as written.
+/// Formats with the tokens of Notion's `formatDate`, Moment's in English, longest first:
+///
+/// - years `YYYY`, `YY`, `Y`; quarters `Q`; months `MMMM`, `MMM`, `MM`, `M`
+/// - days of the month `DD`, `Do` (1st), `D`, of the year `DDDD`, `DDD`; weekdays `dddd`, `ddd`, `dd`, `d` (0 for
+///   Sunday to 6), `E` (1 for Monday to 7)
+/// - weeks `WW`, `W` (ISO, from Monday), `ww`, `w` (from Sunday, week 1 holding 1 January)
+/// - hours `HH`, `H`, `hh`, `h`; `A` and `a` for AM and PM; minutes `mm`, `m`; seconds `ss`, `s`
+/// - `X` and `x`, seconds and milliseconds since 1970
+/// - the localised forms `LLLL`, `LLL`, `LL`, `L` (11/29/2026) and `LT`
+///
+/// Text in `[brackets]` is kept as written, and any other character as it is.
 pub fn format(date: NaiveDateTime, pattern: &str) -> String {
-    const TOKENS: [(&str, &str); 14] = [
-        ("YYYY", "%Y"),
-        ("YY", "%y"),
-        ("MMMM", "%B"),
-        ("MMM", "%b"),
-        ("MM", "%m"),
-        ("M", "%-m"),
-        ("DD", "%d"),
-        ("D", "%-d"),
-        ("dddd", "%A"),
-        ("ddd", "%a"),
-        ("HH", "%H"),
-        ("H", "%-H"),
-        ("mm", "%M"),
-        ("W", "%-V"),
+    const LOCALISED: [(&str, &str); 5] = [
+        ("LLLL", "dddd, MMMM D, YYYY h:mm A"),
+        ("LLL", "MMMM D, YYYY h:mm A"),
+        ("LL", "MMMM D, YYYY"),
+        ("LT", "h:mm A"),
+        ("L", "MM/DD/YYYY"),
+    ];
+    const TOKENS: [&str; 35] = [
+        "YYYY", "YY", "Y", "Q", "MMMM", "MMM", "MM", "M", "DDDD", "DDD", "DD", "Do", "D", "dddd",
+        "ddd", "dd", "d", "E", "WW", "W", "ww", "w", "HH", "H", "hh", "h", "A", "a", "mm", "m",
+        "ss", "s", "X", "x", "GGGG",
     ];
     let mut out = String::new();
     let mut rest = pattern;
@@ -235,9 +240,16 @@ pub fn format(date: NaiveDateTime, pattern: &str) -> String {
             rest = after.get(end + 1..).unwrap_or("");
             continue;
         }
-        for (token, spec) in TOKENS {
+        for (token, expansion) in LOCALISED {
             if let Some(after) = rest.strip_prefix(token) {
-                out.push_str(&date.format(spec).to_string());
+                out.push_str(&format(date, expansion));
+                rest = after;
+                continue 'outer;
+            }
+        }
+        for token in TOKENS {
+            if let Some(after) = rest.strip_prefix(token) {
+                out.push_str(&token_text(date, token));
                 rest = after;
                 continue 'outer;
             }
@@ -247,6 +259,91 @@ pub fn format(date: NaiveDateTime, pattern: &str) -> String {
         rest = &rest[c.len_utf8()..];
     }
     return out;
+}
+
+fn token_text(date: NaiveDateTime, token: &str) -> String {
+    let hour12 = match date.hour() % 12 {
+        0 => 12,
+        h => h,
+    };
+    let spec = match token {
+        "YYYY" | "Y" | "GGGG" => {
+            let year = if token == "GGGG" {
+                date.iso_week().year()
+            } else {
+                date.year()
+            };
+            return year.to_string();
+        }
+        "YY" => "%y",
+        "Q" => return (date.month0() / 3 + 1).to_string(),
+        "MMMM" => "%B",
+        "MMM" => "%b",
+        "MM" => "%m",
+        "M" => "%-m",
+        "DDDD" => "%j",
+        "DDD" => "%-j",
+        "DD" => "%d",
+        "Do" => return ordinal(date.day()),
+        "D" => "%-d",
+        "dddd" => "%A",
+        "ddd" => "%a",
+        "dd" => return date.format("%a").to_string().chars().take(2).collect(),
+        "d" => return date.weekday().num_days_from_sunday().to_string(),
+        "E" => return date.weekday().number_from_monday().to_string(),
+        "WW" => "%V",
+        "W" => "%-V",
+        "ww" => return format!("{:02}", sunday_week(date.date())),
+        "w" => return sunday_week(date.date()).to_string(),
+        "HH" => "%H",
+        "H" => "%-H",
+        "hh" => return format!("{hour12:02}"),
+        "h" => return hour12.to_string(),
+        "A" => "%p",
+        "a" => return date.format("%p").to_string().to_lowercase(),
+        "mm" => "%M",
+        "m" => return date.minute().to_string(),
+        "ss" => "%S",
+        "s" => return date.second().to_string(),
+        "X" | "x" => {
+            let local = Local.from_local_datetime(&date).earliest();
+            let ms = local.map(|t| t.timestamp_millis()).unwrap_or(0);
+            return if token == "X" {
+                (ms / 1000).to_string()
+            } else {
+                ms.to_string()
+            };
+        }
+        _ => return token.to_string(),
+    };
+    return date.format(spec).to_string();
+}
+
+/// "1st", "2nd", "3rd", "11th"
+fn ordinal(n: u32) -> String {
+    let suffix = match (n % 10, n % 100) {
+        (_, 11..=13) => "th",
+        (1, _) => "st",
+        (2, _) => "nd",
+        (3, _) => "rd",
+        _ => "th",
+    };
+    return format!("{n}{suffix}");
+}
+
+/// The week of the year as Moment's English locale counts it: weeks start on Sunday, and week 1 is the one holding
+/// 1 January, so the last days of December can be in week 1 of the next year
+fn sunday_week(day: NaiveDate) -> u32 {
+    let sunday = day - Duration::days(day.weekday().num_days_from_sunday() as i64);
+    let saturday = sunday + Duration::days(6);
+    if saturday.year() > day.year() {
+        return 1;
+    }
+    let Some(january) = NaiveDate::from_ymd_opt(day.year(), 1, 1) else {
+        return 1;
+    };
+    let first = january - Duration::days(january.weekday().num_days_from_sunday() as i64);
+    return ((sunday - first).num_days() / 7 + 1) as u32;
 }
 
 #[cfg(test)]

@@ -131,6 +131,7 @@ At the start of a line, then a space.
 - A numbered list counts from the number its first item is written with, so `1.` and `2.` show as 1. and 2., and a list starting at `3.` as 3. and 4.: [blocks › should number a list from the number it is written with](../e2e/blocks.e2e.ts)
 - **Q1** A quote has a bar left of its text: **untested**
 - **V1** A divider is a hairline; a click selects it and Backspace deletes it: **untested**
+- **TC1** A table of contents lists the page's headings and toggle headings, indented by level and following the typing; a click scrolls to one, and "Table of contents" in the `/` menu adds one: [blocks › should list the page's headings in a table of contents as they change](../e2e/blocks.e2e.ts)
 - **CD2** Wrap lines in a code block's toolbar wraps every code block's long lines on this device, and scrolls them again when off: [content › should wrap a code block's long lines with Wrap lines, and scroll them without](../e2e/content.e2e.ts)
 - **CD1** A code block has a language picker, wrap and copy, and keeps its text and language: [content › should keep a code block's text and language, copy it and change its language](../e2e/content.e2e.ts)
 - **CD3** A code block shows only its code at rest; its language, wrap, copy and ⋯ show in a toolbar at its top-right corner on hover, and its block menu adds Copy code and Wrap code: [block-controls › should show the code block's tools only while it is hovered](../e2e/block-controls.e2e.ts)
@@ -167,6 +168,7 @@ At the start of a line, then a space.
 - An embedded view shows the database page's toolbar and switches its view: [blocks › should show an embed with the database page's toolbar and switch its view](../e2e/blocks.e2e.ts)
 - An embed's view and filter are written back into its block: [blocks › should write an embed's view and filter back into its block](../e2e/blocks.e2e.ts)
 - An embed groups and chooses its columns from its own toolbar: [blocks › should group an embed and choose its columns from its own toolbar](../e2e/blocks.e2e.ts)
+- An embed with tabs shows its own tabs in place of the database's views, switches them without writing the file, and writes a change into the shown tab only: [blocks › should switch an embed's own tabs and write a change into the shown tab only](../e2e/blocks.e2e.ts)
 - A board embedded in a page moves cards between columns, and its layout switches from its tab into its block: [board › should move cards in a board embedded in a page](../e2e/board.e2e.ts)
 - A page stays scrolled down while the views above it load: [blocks › should keep a page scrolled down while the views above load](../e2e/blocks.e2e.ts)
 

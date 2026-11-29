@@ -7,7 +7,13 @@ import { cn, useNow } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
 import { authorTint, versionByline } from './authors';
-import { historyDays, versionWho, type THistoryDay, type THistoryRow } from './history-days';
+import {
+	historyDays,
+	runTimes,
+	versionWho,
+	type THistoryDay,
+	type THistoryRow
+} from './history-days';
 import { openReviewFrom } from './review-actions';
 import { FileLine, VersionFileList } from './StatusLetter';
 import { onTreeKeyDown } from './tree-keys';
@@ -126,8 +132,7 @@ const HistoryRow: React.FC<{ row: THistoryRow; branch: string | null }> = (props
 const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 	const { versions, by } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
-	const newest = versions[0];
-	const oldest = versions.at(-1);
+	const times = runTimes(versions);
 	const label = `${versions.length} versions by ${by}`;
 	return (
 		<div role="listitem" aria-label={label}>
@@ -148,9 +153,9 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 						aria-hidden
 						className="person-tint size-1.5 shrink-0 rounded-full bg-(--suggestion)"
 					/>
-					{oldest != null && newest != null ? (
+					{times != null ? (
 						<span className="text-muted-foreground-3 tabular-nums">
-							{clock(oldest.time)} – {clock(newest.time)}
+							{clock(times.from)} – {clock(times.to)}
 						</span>
 					) : null}
 				</span>

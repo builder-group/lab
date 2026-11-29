@@ -143,7 +143,12 @@ export class KernelEditorCx {
 		const env = {
 			registry,
 			portals: views?.portals ?? null,
-			imageUrl: views?.imageUrl ?? ((src: string) => src)
+			imageUrl: views?.imageUrl ?? ((src: string) => src),
+			outline: {
+				headings: () => this.outline(),
+				watch: (listener: () => void) => this.onDocChange(listener),
+				reveal: (pos: number) => this.reveal(pos)
+			}
 		};
 		this.view = new EditorView(root, {
 			state: this.state,
