@@ -32,17 +32,6 @@ export function filterRoot(view: TView): TFilterRoot {
 	return { conjunction: 'all', items: [...view.filters, ...groups] };
 }
 
-/** The view with its filter replaced; And keeps conditions as a plain list, which reads best in YAML */
-export function withFilterRoot(view: TView, root: TFilterRoot): TView {
-	const { groups: _groups, ...rest } = view;
-	if (root.conjunction === 'any' && root.items.length > 0) {
-		return { ...rest, filters: [], groups: [{ any: root.items }] };
-	}
-	const filters = root.items.filter(isCondition);
-	const groups = root.items.filter((item): item is TFilterGroup => !isCondition(item));
-	return { ...rest, filters, ...(groups.length > 0 ? { groups } : {}) };
-}
-
 export function isCondition(node: TFilterNode): node is TFilter {
 	return 'op' in node;
 }

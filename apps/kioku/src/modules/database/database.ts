@@ -1,4 +1,5 @@
 import { isMap, parseDocument, stringify } from 'yaml';
+import { addDays, isoDay } from '@/components';
 import {
 	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
 	type Database,
@@ -54,6 +55,11 @@ export const COMPUTED_TYPES = new Set<TPropertyType>([
 	'rollup',
 	'formula'
 ]);
+
+/** Whether a property holds days: a date, or when a row was created or last edited */
+export function isDateType(type: TPropertyType | 'title' | undefined): boolean {
+	return type === 'date' || type === 'created' || type === 'edited';
+}
 
 /** The title column. Files name their pages, so the title isn't a property in frontmatter */
 export const TITLE = 'Name';
@@ -148,7 +154,7 @@ function filterToYaml(node: TFilterNode, properties: TProperty[]): Record<string
 		return { property: node.property, is_empty: node.op === 'is_empty' };
 	}
 	const type = properties.find((p) => p.name === node.property)?.type;
-	const isDate = type === 'date' || type === 'created' || type === 'edited';
+	const isDate = isDateType(type);
 	// The words database.yaml reads best in: `after: today` for a date, `at_least: 3` for a number
 	const words: Partial<Record<FilterOp, string>> = isDate
 		? { above: 'after', below: 'before' }
@@ -244,7 +250,7 @@ export function toRowQuery(
 		...(order != null ? { order } : {}),
 		limit,
 		this: thisPath,
-		today: localDate(new Date())
+		today: isoDay(new Date())
 	};
 }
 
@@ -254,18 +260,7 @@ export const RELATIVE_DAYS = new Map<string, number>(RELATIVE_DAY_OFFSETS);
 /** `today`, `yesterday` or `tomorrow` as `YYYY-MM-DD`, `null` for anything else */
 export function relativeDay(value: string, now: Date): string | null {
 	const offset = RELATIVE_DAYS.get(value);
-	if (offset == null) {
-		return null;
-	}
-	const day = new Date(now);
-	day.setDate(day.getDate() + offset);
-	return localDate(day);
-}
-
-/** `YYYY-MM-DD` in this computer's time zone, so relative dates follow the person's day */
-export function localDate(date: Date): string {
-	const pad = (n: number): string => String(n).padStart(2, '0');
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+	return offset == null ? null : addDays(isoDay(now), offset);
 }
 
 /** A filter's value as the index compares it; `null` while it has none yet, which hides nothing */
@@ -522,18 +517,6 @@ export function freeName(taken: readonly string[], name: string): string {
 	}
 	let n = 2;
 	while (set.has(`${name} ${n}`)) {
-		n++;
-	}
-	return `${name} ${n}`;
-}
-
-export function uniqueName(views: TView[], name: string): string {
-	const taken = new Set(views.map((v) => v.name));
-	if (!taken.has(name)) {
-		return name;
-	}
-	let n = 2;
-	while (taken.has(`${name} ${n}`)) {
 		n++;
 	}
 	return `${name} ${n}`;

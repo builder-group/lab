@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
+import { isoDay } from '@/components';
 import {
 	DEFAULT_VIEW,
 	layoutView,
-	localDate,
 	newRowProperties,
 	parseInput,
 	relativeDay,
@@ -220,7 +220,7 @@ describe('databases', () => {
 			sorts: []
 		};
 		const now = new Date();
-		expect(newRowProperties(schema, view)).toEqual({ Date: localDate(now) });
+		expect(newRowProperties(schema, view)).toEqual({ Date: isoDay(now) });
 		expect(relativeDay('yesterday', new Date(2026, 2, 1))).toBe('2026-02-28');
 		expect(relativeDay('2026-02-28', now)).toBeNull();
 	});

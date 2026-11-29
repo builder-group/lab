@@ -21,6 +21,7 @@ import { OVERLAY_BUTTON_ROW, OVERLAY_LABEL, OVERLAY_ROW } from '@/components/ove
 import { cn } from '@/lib';
 import {
 	conditionsFor,
+	isDateType,
 	isDaySpan,
 	RELATIVE_DAYS,
 	relativeDay,
@@ -30,7 +31,7 @@ import {
 	type TFilterNode,
 	type TProperty
 } from './database';
-import { dayLabel } from './describe-view';
+import { dayLabel, filterValueText } from './describe-view';
 import {
 	advancedRoot,
 	filterType,
@@ -50,39 +51,6 @@ import type { TViews } from './PropertyMenu';
 import { OptionBadge, PropertyIcon } from './PropertyValue';
 import { useRowSearch } from './use-database';
 
-/** A filter's value in words, as its chip and its button show it: "Done, Doing", "This week", "Checked" */
-export function valueText(filter: TFilter, property: TProperty | undefined): string {
-	const { op, value } = filter;
-	if (op === 'within') {
-		return RELATIVE_DATES.find((d) => d.value === value)?.label ?? String(value ?? '');
-	}
-	if (op === 'in_group') {
-		return STATUS_GROUPS.find((g) => g.group === value)?.label ?? String(value ?? '');
-	}
-	if (property?.type === 'checkbox') {
-		return value === true || value === 'true' ? 'Checked' : 'Unchecked';
-	}
-	if (isDaySpan(value)) {
-		return `${dayLabel(value.start)} → ${dayLabel(value.end)}`;
-	}
-	const values = filterValues(value);
-	const type = property?.type;
-	if (type === 'date' || type === 'created' || type === 'edited') {
-		return values.map(dayLabel).join(', ');
-	}
-	if (type === 'status') {
-		// Every option of a group reads as the group, like Notion's status filter
-		const group = STATUS_GROUPS.find((g) => {
-			const options = (property?.options ?? []).filter((o) => property?.groups?.[o] === g.group);
-			return options.length > 0 && sameSet(options, values);
-		});
-		if (group != null) {
-			return group.label;
-		}
-	}
-	return values.map((v) => (v === 'this' && type === 'relation' ? 'This page' : v)).join(', ');
-}
-
 /** Typed text as a filter keeps it: a number for a number property, so database.yaml reads `at_least: 3` */
 function typedValue(text: string, isNumber: boolean): unknown {
 	if (text.trim() === '') {
@@ -90,10 +58,6 @@ function typedValue(text: string, isNumber: boolean): unknown {
 	}
 	const number = Number(text);
 	return isNumber && Number.isFinite(number) ? number : text;
-}
-
-function sameSet(a: string[], b: string[]): boolean {
-	return a.length === b.length && a.every((item) => b.includes(item));
 }
 
 /**
@@ -147,7 +111,7 @@ export const FilterValueEditor: React.FC<TFilterValueEditorProps> = (props) => {
 			/>
 		);
 	}
-	if (type === 'date' || type === 'created' || type === 'edited') {
+	if (isDateType(type)) {
 		return filter.op === 'between' ? (
 			<SpanValue value={filter.value} onChange={onChange} onDone={onDone} />
 		) : (
@@ -738,7 +702,7 @@ const ValueButton: React.FC<{
 }> = (props) => {
 	const { filter, property, onChange } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
-	const text = valueText(filter, property);
+	const text = filterValueText(filter, property);
 	return (
 		<Popover open={isOpen} onOpenChange={setIsOpen}>
 			<PopoverTrigger aria-label="Filter value" className={VALUE_TRIGGER}>

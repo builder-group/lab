@@ -1,12 +1,11 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { tryOrTell } from '@/components';
+import { isoDay, tryOrTell } from '@/components';
 import { DATABASE_FILE, type Row, type RowGroup, type RowPage, type RowQuery } from '@/environment';
 import { joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import {
 	allProperties,
 	layoutView,
-	localDate,
 	toRowQuery,
 	withViews,
 	type TDatabaseSchema,
@@ -383,7 +382,7 @@ export function useRowSearch(
 						groupBy: null,
 						limit: SEARCH_RESULTS,
 						this: null,
-						today: localDate(new Date())
+						today: isoDay(new Date())
 					})
 					.then((page) => {
 						if (isCurrent) {

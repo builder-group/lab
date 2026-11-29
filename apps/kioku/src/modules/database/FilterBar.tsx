@@ -34,7 +34,8 @@ import {
 	type TSort,
 	type TView
 } from './database';
-import { AdvancedFilterEditor, FilterValueEditor, OperatorSelect, valueText } from './FilterEditor';
+import { filterValueText } from './describe-view';
+import { AdvancedFilterEditor, FilterValueEditor, OperatorSelect } from './FilterEditor';
 import {
 	advancedRoot,
 	countRules,
@@ -401,10 +402,10 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 		: !needsValue(filter.op)
 			? `: ${condition?.label ?? ''}`
 			: isNumber
-				? ` ${condition?.label ?? '='} ${valueText(filter, property)}`
+				? ` ${condition?.label ?? '='} ${filterValueText(filter, property)}`
 				: filter.op === 'is' || filter.op === 'within' || filter.op === 'in_group'
-					? `: ${valueText(filter, property)}`
-					: `: ${condition?.label ?? ''} ${valueText(filter, property)}`;
+					? `: ${filterValueText(filter, property)}`
+					: `: ${condition?.label ?? ''} ${filterValueText(filter, property)}`;
 
 	return (
 		<Popover open={isOpen} onOpenChange={onOpenChange}>

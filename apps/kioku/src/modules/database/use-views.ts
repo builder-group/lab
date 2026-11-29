@@ -1,7 +1,7 @@
 import React from 'react';
 import { tellError } from '@/components';
 import { useWorkspace } from '../workspace';
-import { DEFAULT_VIEW, uniqueName, type TDatabaseSchema, type TView } from './database';
+import { DEFAULT_VIEW, freeName, type TDatabaseSchema, type TView } from './database';
 
 // Typing a filter value would otherwise write database.yaml on every key
 const SAVE_DELAY_MS = 400;
@@ -76,7 +76,8 @@ export function useViews(
 		change,
 		updateView: (update) => change(views.map((v, i) => (i === activeIndex ? update(v) : v))),
 		addView: (base) => {
-			const name = uniqueName(views, base?.name ?? 'New view');
+			const taken = views.map((v) => v.name);
+			const name = freeName(taken, base?.name ?? 'New view');
 			change([...views, { ...(base ?? DEFAULT_VIEW), name }]);
 			select(name);
 			return name;
@@ -87,7 +88,8 @@ export function useViews(
 			if (view == null || trimmed === '' || trimmed === view.name) {
 				return;
 			}
-			const unique = uniqueName(views, trimmed);
+			const taken = views.map((v) => v.name);
+			const unique = freeName(taken, trimmed);
 			change(views.map((v, i) => (i === index ? { ...v, name: unique } : v)));
 			if (index === activeIndex) {
 				select(unique);

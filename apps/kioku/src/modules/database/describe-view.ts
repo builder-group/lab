@@ -1,10 +1,13 @@
 import {
 	conditionsFor,
 	DEFAULT_VIEW,
+	isDateType,
+	isDaySpan,
 	RELATIVE_DAYS,
 	STATUS_GROUPS,
 	TITLE,
 	type TDatabaseSchema,
+	type TFilter,
 	type TFilterNode,
 	type TProperty,
 	type TSort,
@@ -12,7 +15,14 @@ import {
 	type TViewType
 } from './database';
 import type { TEmbedSpec } from './embed';
-import { filterRoot, groupOf, isCondition, RELATIVE_DATES } from './filters';
+import {
+	filterRoot,
+	filterValues,
+	groupOf,
+	isCondition,
+	needsValue,
+	RELATIVE_DATES
+} from './filters';
 import { formatDay } from './format';
 
 /*
@@ -53,45 +63,72 @@ export function describeFilter(node: TFilterNode, properties: TProperty[]): stri
 	}
 	const property = properties.find((p) => p.name === node.property);
 	const type = property?.type ?? (node.property === TITLE ? 'title' : 'text');
-	if (type === 'checkbox' && node.op === 'is') {
-		return `${node.property} is ${node.value === true || node.value === 'true' ? 'checked' : 'unchecked'}`;
-	}
 	const condition = conditionsFor(type).find((c) => c.op === node.op);
 	// "Is relative to today" reads as "is within next 7 days" in a sentence
 	const words =
 		(node.op === 'within' ? OPERATOR_WORDS[node.op] : condition?.label.toLowerCase()) ??
 		OPERATOR_WORDS[node.op] ??
 		node.op.replaceAll('_', ' ');
-	const hasValue = node.op !== 'is_empty' && node.op !== 'is_not_empty';
-	return hasValue
-		? `${node.property} ${words} ${valueWords(node.op, node.value, property)}`
+	return needsValue(node.op)
+		? `${node.property} ${words} ${filterValueText(node, property, 'sentence')}`
 		: `${node.property} ${words}`;
 }
 
-function valueWords(op: string, value: unknown, property: TProperty | undefined): string {
-	if (value == null || value === '') {
+/**
+ * A filter's value in words. A chip and the filter editor's buttons list it, "Done, Doing", "This week",
+ * "Today", "Checked", and read ticked options that make up a status group as the group. A sentence, as
+ * `describeFilter` says a view, joins with "or" in lowercase words, "Done or Doing", "this week", "today", with
+ * "…" for no value yet.
+ */
+export function filterValueText(
+	filter: TFilter,
+	property: TProperty | undefined,
+	form: 'chip' | 'sentence' = 'chip'
+): string {
+	const { op, value } = filter;
+	const type = property?.type;
+	const isSentence = form === 'sentence';
+	const word = (label: string): string => (isSentence ? label.toLowerCase() : label);
+	if (type === 'checkbox') {
+		return word(value === true || value === 'true' ? 'Checked' : 'Unchecked');
+	}
+	if (isSentence && (value == null || value === '')) {
 		return '…';
 	}
-	if (op === 'between' && typeof value === 'object' && !Array.isArray(value)) {
-		const span = value as { start?: unknown; end?: unknown };
-		return `${dayLabel(String(span.start ?? ''))} and ${dayLabel(String(span.end ?? ''))}`;
-	}
-	if (Array.isArray(value)) {
-		return value.map((v) => valueWords(op, v, property)).join(' or ');
-	}
-	const text = String(value);
 	if (op === 'within') {
-		return RELATIVE_DATES.find((d) => d.value === text)?.label.toLowerCase() ?? text;
+		const label = RELATIVE_DATES.find((d) => d.value === value)?.label;
+		return label != null ? word(label) : String(value ?? '');
 	}
 	if (op === 'in_group') {
-		return STATUS_GROUPS.find((g) => g.group === text)?.label ?? text;
+		return STATUS_GROUPS.find((g) => g.group === value)?.label ?? String(value ?? '');
 	}
-	if (text === 'this' && property?.type === 'relation') {
-		return 'this page';
+	const day = (text: string): string =>
+		isSentence && RELATIVE_DAYS.has(text) ? text : dayLabel(text);
+	if (isDaySpan(value)) {
+		return `${day(value.start)}${isSentence ? ' and ' : ' → '}${day(value.end)}`;
 	}
-	const isDate =
-		property?.type === 'date' || property?.type === 'created' || property?.type === 'edited';
-	return isDate && !RELATIVE_DAYS.has(text) ? formatDay(text) : text;
+	const values = filterValues(value);
+	const joiner = isSentence ? ' or ' : ', ';
+	if (isDateType(type)) {
+		return values.map(day).join(joiner);
+	}
+	if (type === 'status' && !isSentence) {
+		// Every option of a group reads as the group, like Notion's status filter
+		const group = STATUS_GROUPS.find((g) => {
+			const options = (property?.options ?? []).filter((o) => property?.groups?.[o] === g.group);
+			return options.length > 0 && sameSet(options, values);
+		});
+		if (group != null) {
+			return group.label;
+		}
+	}
+	return values
+		.map((v) => (v === 'this' && type === 'relation' ? word('This page') : v))
+		.join(joiner);
+}
+
+function sameSet(a: string[], b: string[]): boolean {
+	return a.length === b.length && a.every((item) => b.includes(item));
 }
 
 /** A filter's day: "Today" for a relative day, "27 Nov 2026" for a date */
@@ -104,16 +141,15 @@ export function dayLabel(value: string): string {
 /** "Date, newest first", in words that fit the property's type */
 function describeSort(sort: TSort, properties: TProperty[]): string {
 	const type = properties.find((p) => p.name === sort.property)?.type;
-	const [ascending, descending] =
-		type === 'date' || type === 'created' || type === 'edited'
-			? ['oldest first', 'newest first']
-			: type === 'number' || type === 'rollup' || type === 'formula'
-				? ['lowest first', 'highest first']
-				: type === 'checkbox'
-					? ['unchecked first', 'checked first']
-					: type == null || type === 'text' || type === 'url' || type === 'email'
-						? ['A → Z', 'Z → A']
-						: ['ascending', 'descending'];
+	const [ascending, descending] = isDateType(type)
+		? ['oldest first', 'newest first']
+		: type === 'number' || type === 'rollup' || type === 'formula'
+			? ['lowest first', 'highest first']
+			: type === 'checkbox'
+				? ['unchecked first', 'checked first']
+				: type == null || type === 'text' || type === 'url' || type === 'email'
+					? ['A → Z', 'Z → A']
+					: ['ascending', 'descending'];
 	return `${sort.property}, ${sort.descending ? descending : ascending}`;
 }
 

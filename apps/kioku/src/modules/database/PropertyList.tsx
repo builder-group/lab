@@ -1,7 +1,8 @@
 import { Plus, TriangleAlert } from 'lucide-react';
 import React from 'react';
+import { isoDay } from '@/components';
 import { baseName, parentPath } from '../workspace';
-import { allProperties, COMPUTED_TYPES, localDate, type TDatabaseSchema } from './database';
+import { allProperties, COMPUTED_TYPES, type TDatabaseSchema } from './database';
 import { PropertyField } from './PropertyField';
 import { AddPropertyButton, type TDatabaseControls } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
@@ -46,7 +47,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 						groupBy: null,
 						limit: 1,
 						this: null,
-						today: localDate(new Date())
+						today: isoDay(new Date())
 					},
 		[folder, path, templateOf]
 	);

@@ -1,4 +1,4 @@
-import type { TProperty, TPropertyType } from './database';
+import { isDateType, type TProperty } from './database';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/;
@@ -76,8 +76,6 @@ export function formatNumber(
 	return String(Math.round(value * 100) / 100);
 }
 
-const DATE_TYPES = new Set<TPropertyType>(['date', 'created', 'edited']);
-
 /**
  * Text for a property value: related rows by title, dates in words, numbers in the property's format, and a
  * computed value that failed as its error
@@ -107,7 +105,7 @@ export function formatValue(value: unknown, property?: TProperty): string {
 		return object.title;
 	}
 	const date = readDate(value);
-	if (date != null && (property == null || DATE_TYPES.has(property.type) || object != null)) {
+	if (date != null && (property == null || isDateType(property.type) || object != null)) {
 		return formatDate(date);
 	}
 	if (object != null) {
