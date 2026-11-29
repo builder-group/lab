@@ -19,15 +19,35 @@ src-tauri/src/
 ├── lib.rs         declares the four folders and exports what main.rs runs
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
 ├── common/        `KiokuError`, the error of every command
-├── environment/   the workspace registry, the lock every change of files runs under, where events go
+├── environment/   the workspace registry and its lock, where events go, git, and the store of Kioku's own records
 └── modules/       workspace, files, pages, database, templates, index, history, changes, agents, import, markdown
 ```
 
 `common/` holds only what every module shares without belonging to one: the error type. Every other helper belongs to the module that uses it; names and paths of files belong to `files`, see "Names".
 
+### Layers
+
+Code depends downwards only: `app` on `modules`, `modules` on `environment`, and everything on `common`. Tests may use any module, as `environment`'s open a workspace and write to it.
+
+```txt
+app           → modules, environment, common
+modules       → environment, common
+environment   → common
+common        → nothing in the app
+```
+
+`environment` is what every module runs on and holds no behaviour of a feature:
+
+- `workspace.rs`, the registry, `local_dir` and the lock, see "Workspaces"
+- `events.rs`, where events go
+- `git.rs`, running git: where a folder sits in git, making a repository, which files differ from the last version, and storing and reading blobs
+- `keep.rs`, reading and writing the records in `local_dir`, with the refs that keep the blobs they name
+
+Among the modules, the top is one-way: `import` uses `markdown`, both use `workspace` to open a folder, and `workspace` uses `agents` to remember an opened workspace for `kioku mcp`. No other module uses these four. The rest is one cluster whose modules use each other: `pages::apply` checks schemas, fills templates and credits agents' writes, the index reads pages and schemas and hears from `files`' watcher what changed, database queries run over the index, and the review (`changes`) and versions (`history`) read the trust record and agents' attribution.
+
 ### Commands
 
-A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, KiokuError>`. Rust tests and `kioku mcp` call it like any other function. The rest of the module holds what the commands are built from, such as the trust record in `files/trust.rs` or git in `history/git.rs`. Opening a workspace and the folder to open on launch are commands of `modules/workspace`.
+A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, KiokuError>`. Rust tests and `kioku mcp` call it like any other function. The rest of the module holds what the commands are built from, such as the trust record in `files/trust.rs` or saving versions in `history/git.rs`. Opening a workspace and the folder to open on launch are commands of `modules/workspace`.
 
 `app/commands.rs` lists every command and event once. Three things come from that table:
 
@@ -58,7 +78,7 @@ Every command's error is a `KiokuError` (`common/error.rs`): a `kind` and a `mes
 | `io`               | Files or the index failed                                                    |
 | `git`              | A git command failed                                                         |
 
-Module code below the commands mostly returns `Result<_, String>`. Such a message becomes `io` at the command through `From<String>`, and history's commands mark git's as `git`. A refusal the window or an agent can act on gets its kind where it is found, mostly in `pages::apply`.
+Module code below the commands mostly returns `Result<_, String>`. Such a message becomes `io` at the command through `From<String>`, and history's commands mark git's as `git`. There is no conversion back: code returning `String` that calls a command drops the kind in plain sight, with `.message`. A refusal the window or an agent can act on gets its kind where it is found, mostly in `pages::apply`.
 
 On the window's side, `typedError` in `src/environment/host/errors.ts` throws each error as a `CommandError` with its `kind`, and `isErrorKind(error, kind)` is how call sites branch, such as a save of today's page waiting in memory retrying when its file was made meanwhile. On the bridge's side, `answer` in `app/bridge.rs` sends the same object as `{"error": …}`. `kioku mcp` answers an agent with the message alone.
 
@@ -72,7 +92,7 @@ To add a command:
 
 ### Workspaces
 
-`environment::workspace` keeps a registry of the workspaces this run used, one `Workspace` per canonical root, made on first use by a command, `kioku mcp` or a test. A module keeps its own state for a workspace there with `Workspace::state::<T>()`, typed by a struct private to the module: the index's connection, the parsed schemas, the last folder walk, the path the window opened it under, which `kioku-file:` serves images from, and whether its edits become a version on close. So there is no static per module, and a module's state stays its own. There are no session ids: commands take the root path, and the same path always finds the same entry.
+`environment::workspace` keeps a registry of the workspaces this run used, one `Workspace` per canonical root, made on first use by a command, `kioku mcp` or a test. A module keeps its own state for a workspace there with `Workspace::state::<T>()`, typed by a struct private to the module: the index's connection, the parsed schemas, the last folder walk, the path the window opened it under, which `kioku-file:` serves images from, whether its edits become a version on close, and the import through Notion's API running in it. So there is no static per module, and a module's state stays its own. The one process-wide value is the Notion secret that tests and a debug build keep in memory instead of the Keychain (`import/notion_api/secret.rs`). There are no session ids: commands take the root path, and the same path always finds the same entry.
 
 `modules::workspace::open` opens a folder as a workspace for the window, the dev bridge and the CLI's `import-notion`, `import-notion-api` and `convert-toggles`: it makes the folder a git repository if it is in none, sets it up as its first version if it has none (`set_up.rs`, with the example workspace in `seed/`), and starts the watcher. Tests only need `environment::workspace::init`, the repository.
 
@@ -82,7 +102,7 @@ Kioku keeps what it knows about a workspace's files, and never commits, in the c
 
 ### Modules
 
-- A module never uses `app`. `environment` and `common` are shared by all of them.
+- A module never uses `app`, and `environment` never uses a module, see "Layers".
 - State a module keeps for a workspace lives in the registry under a type of its own, see "Workspaces".
 - `kioku mcp` (`modules/agents/mcp.rs`) and the importer (`modules/import/`) run without a window, so they call module code directly, never the Tauri wrappers.
 - Command tests share their workspaces and agents' writes through `modules/testing.rs`, built only for tests.
@@ -246,12 +266,7 @@ Whole files are acted on by `discard_change` (only the agents' change, taken out
 - **Ids.** A part's id is a hash of its two texts, with a count where the same change repeats. So a part has the same id on every read, and keeps it while the parts around it are discarded or kept.
 - **Authors.** Each part has the kind `yours`, `agent` or `outside` and its authors, agents first. They come from following lines along the texts the file went through: the last version, the file without the agents' writes (`Attribution::before`), the file as the newest session wrote it, and the file now. A line belongs to the step that brought it in, and a removed line to the step that took it out; the first and last steps are the person's, the middle one the agents'. An agent's line goes to the first session whose last write has it. Without `before`, each part is every session's, and the person's too when the file moved on since the agents wrote. Every part of an outside change is `outside`.
 
-Parts are acted on by id, as the review showed them for `seen`:
-
-- `discard_parts(path, seen, ids)` puts those parts back to their text before, as a `Write` through `pages::apply` from the text it split with `Merge::Never`, then drops credits that no longer apply. A file with an outside change is refused there with `outsideChanged`.
-- `keep_parts(path, seen, ids)`, for an outside change, records the text with only those parts as the person's (`trust::trust_blob_locked`), so the rest waits for review against it, and Discard of the rest goes back to that text.
-
-Both are refused with `changedSinceRead` when the file is no longer `seen` or a part isn't in it any more. The window then reads the parts again and shows the file as it is.
+`discard_parts(path, seen, ids)` discards parts by id, as the review showed them for `seen`: it puts those parts back to their text before, as a `Write` through `pages::apply` from the text it split with `Merge::Never`, then drops credits that no longer apply. An outside change is kept or discarded as a whole, so a file with one is refused with `outsideChanged`. A file that is no longer `seen`, or no longer has one of the parts, is refused with `changedSinceRead`. The window then reads the parts again and shows the file as it is.
 
 ### Who last edited
 
