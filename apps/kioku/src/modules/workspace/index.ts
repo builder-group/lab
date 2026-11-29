@@ -12,5 +12,6 @@ export * from './TabsCx';
 export * from './template-settings';
 export * from './templates';
 export * from './tree';
+export * from './use-files-changed';
 export * from './WorkspaceCx';
 export * from './WorkspaceProvider';

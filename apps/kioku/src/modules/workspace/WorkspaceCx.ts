@@ -4,10 +4,12 @@ import {
 	commands,
 	isErrorKind,
 	mediaUrl,
+	onFilesChanged,
 	type Discarded,
 	type DiscardedPart,
 	type FileChange,
 	type FileEntry,
+	type FilesChanged,
 	type ImportSummary,
 	type LastEdit,
 	type RowPage,
@@ -74,14 +76,21 @@ export class WorkspaceCx {
 	private readonly updates = new Map<string, Promise<void>>();
 	// The page whose editor takes the caret once it shows, such as today's page just opened
 	private bodyFocus: string | null = null;
+	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
+	private refreshingFiles: Promise<void> | null = null;
+	private isFilesRefreshQueued = false;
 
 	constructor(info: WorkspaceInfo) {
 		this.info = info;
 		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
 		this.$recent = createState(readList(`kioku:recent:${info.path}`));
-		this.versions = new VersionsCx(info.path, async (paths) => {
-			await Promise.all(paths.map((path) => this.flushBelow(path)));
-		});
+		this.versions = new VersionsCx(
+			info.path,
+			async (paths) => {
+				await Promise.all(paths.map((path) => this.flushBelow(path)));
+			},
+			info.isWatched
+		);
 		this.repeats = new RepeatsCx(this);
 	}
 
@@ -104,6 +113,15 @@ export class WorkspaceCx {
 		const unmountVersions = this.versions.mount();
 		// Outside changes can add or remove files, so the tree follows the change list
 		const unlisten = this.versions.$changes.listen(() => void this.refreshFiles());
+		// Also files that leave the change list as they are, such as a page committed outside, and icons
+		const stopFiles = onFilesChanged(this.root, (change) => {
+			if (change.external) {
+				this.refreshFilesSoon();
+			}
+			for (const listener of this.fileListeners) {
+				listener(change);
+			}
+		});
 		const unlistenPulls = this.versions.$pulls.listen(() => {
 			void this.refreshFiles();
 			this.$diskRevision.set((n) => n + 1);
@@ -124,6 +142,7 @@ export class WorkspaceCx {
 			unlistenRecent();
 			unmountVersions();
 			unlisten();
+			stopFiles();
 			unlistenPulls();
 			unmountTabs();
 			unmountRepeats();
@@ -143,6 +162,34 @@ export class WorkspaceCx {
 
 	get root(): string {
 		return this.info.path;
+	}
+
+	/**
+	 * Calls `listener` when files of this workspace changed on disk: written by the app, or seen by Rust's watcher with
+	 * `external` set, such as an agent's write through `kioku mcp`, another editor or git. Paths are
+	 * workspace-relative files and folders; a folder can mean anything below it, and `''` the whole workspace. See
+	 * src-tauri/src/modules/files/watcher.rs.
+	 */
+	onFilesChanged(listener: (change: FilesChanged) => void): () => void {
+		this.fileListeners.add(listener);
+		return () => void this.fileListeners.delete(listener);
+	}
+
+	// Once more after a refresh in progress, so a burst of events costs at most two
+	private refreshFilesSoon(): void {
+		if (this.refreshingFiles != null) {
+			this.isFilesRefreshQueued = true;
+			return;
+		}
+		this.refreshingFiles = this.refreshFiles()
+			.catch((error: unknown) => console.error(error))
+			.finally(() => {
+				this.refreshingFiles = null;
+				if (this.isFilesRefreshQueued) {
+					this.isFilesRefreshQueued = false;
+					this.refreshFilesSoon();
+				}
+			});
 	}
 
 	async refreshFiles(): Promise<void> {

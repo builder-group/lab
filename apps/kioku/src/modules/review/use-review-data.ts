@@ -47,6 +47,7 @@ export function lineCounts(before: string, after: string): TLineCounts {
 export function useVersions(path: string | null | undefined): Version[] | null {
 	const workspace = useWorkspace();
 	const changes = useFeatureState(workspace.versions.$changes);
+	const history = useFeatureState(workspace.versions.$history);
 	const [versions, setVersions] = React.useState<{ path: string | null; list: Version[] } | null>(
 		null
 	);
@@ -63,7 +64,7 @@ export function useVersions(path: string | null | undefined): Version[] | null {
 		return () => {
 			isCurrent = false;
 		};
-		// Changes refresh after every save, which is when new versions appear
-	}, [workspace, path, changes]);
+		// Changes refresh after every save, and history whenever a ref moves, also outside the app
+	}, [workspace, path, changes, history]);
 	return path !== undefined && versions?.path === path ? versions.list : null;
 }

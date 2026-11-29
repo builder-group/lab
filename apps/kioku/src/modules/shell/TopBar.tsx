@@ -175,6 +175,7 @@ function useLastEdit(path: string): { edit: LastEdit | null; isOutside: boolean 
 		[path]
 	);
 	const diskRevision = useFeatureState(workspace.$diskRevision);
+	const history = useFeatureState(workspace.versions.$history);
 	const [result, setResult] = React.useState<{ path: string; edit: LastEdit | null } | null>(null);
 
 	React.useEffect(() => {
@@ -190,7 +191,7 @@ function useLastEdit(path: string): { edit: LastEdit | null; isOutside: boolean 
 		return () => {
 			isCurrent = false;
 		};
-	}, [workspace, path, changeKey, diskRevision]);
+	}, [workspace, path, changeKey, diskRevision, history]);
 
 	return {
 		edit: result?.path === path ? result.edit : null,
