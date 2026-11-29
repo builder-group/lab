@@ -5,7 +5,9 @@ import { Button, EmptyState, tryOrTell } from '@/components';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
 import { baseName, useWorkspace } from '../workspace';
+import { BoardView } from './BoardView';
 import {
+	layoutView,
 	newRowProperties,
 	shownProperties,
 	viewProblems,
@@ -14,22 +16,24 @@ import {
 } from './database';
 import { GalleryView } from './GalleryView';
 import { ListView } from './ListView';
-import type { TDatabaseControls } from './PropertyMenu';
+import type { TDatabaseControls, TViews } from './PropertyMenu';
 import { rowItems, withEdits, type TCellEdit } from './row-window';
 import { createRow, setRowValue } from './rows';
 import { TableView } from './TableView';
 import { PAGE_SIZE, rowSections, type useViewRows } from './use-database';
 
 /**
- * A view's rows as a table, list or gallery, grouped when the view groups, with "Load more" when the view
- * shows only its first rows and a new row at the end. It takes the rows from `useViewRows`, so a page can show
- * a database's view the same way.
+ * A view's rows as a table, board, list or gallery, grouped when the view groups, with "Load more" when the view
+ * shows only its first rows and a new row at the end. It takes the rows from `useViewRows`, so a page can show a
+ * database's view the same way; a board fetches its cards itself.
  */
 export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
-	const { folder, schema, schemas, view, rows, thisPath = null, controls = null } = props;
+	const { folder, schema, schemas, rows, thisPath = null, controls = null, views = null } = props;
+	const { properties } = rows;
+	const view = React.useMemo(() => layoutView(props.view, properties), [props.view, properties]);
 	const workspace = useWorkspace();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
-	const { error, properties, isStale, revision, reload, count, showRows, loadMore } = rows;
+	const { error, isStale, revision, reload, count, showRows, loadMore } = rows;
 	// Edits show at once, until the rows read after their write arrive
 	const [edits, setEdits] = React.useState<TPendingEdit[]>([]);
 	const page = React.useMemo(
@@ -89,6 +93,25 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
 	const type = view.type ?? 'table';
+	if (type === 'board') {
+		return (
+			<div>
+				<ViewProblems messages={viewProblems(schema, view.name)} />
+				<BoardView
+					folder={folder}
+					schema={schema}
+					view={view}
+					properties={properties}
+					columns={columns}
+					page={page}
+					revision={revision}
+					thisPath={thisPath}
+					views={views}
+					reload={reload}
+				/>
+			</div>
+		);
+	}
 
 	return (
 		<div className={cn('transition-opacity', isStale && 'opacity-70')}>
@@ -164,6 +187,8 @@ interface TDatabaseContentProps {
 	thisPath?: string | null;
 	/** Header menus that change views and properties, on the database's own page */
 	controls?: TDatabaseControls | null;
+	/** The views, for what a board changes in its view, such as hidden groups and a dragged order */
+	views?: TViews | null;
 }
 
 interface TPendingEdit extends TCellEdit {

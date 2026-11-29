@@ -58,6 +58,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 				view={views.view}
 				rows={rows}
 				controls={controls}
+				views={views}
 			/>
 		</>
 	);

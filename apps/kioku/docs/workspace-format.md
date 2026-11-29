@@ -214,7 +214,7 @@ An empty number counts as 0 in arithmetic, and dividing by zero gives an empty v
 ```yaml
 views:
   - name: Inbox
-    type: table # table, list or gallery
+    type: table # table, board, list or gallery
     filter:
       any:
         - property: Status
@@ -228,9 +228,18 @@ views:
       property: Bundle
       hide_empty: true
     columns: [Status, Priority, Pillar] # shown properties in order, default all
+  - name: Pipeline
+    type: board
+    group_by:
+      property: Status
+      hidden: [Done, null] # columns left out, null for rows without a value
+    columns: [Priority] # on each card
+    order: [Fix the gate, Order tiles] # dragged order of cards, while there is no sort
 ```
 
-`type` is the layout: a table, a list with one line per row, or a gallery of cards. `columns` lists the shown properties in order, reverse sides included; without it a table shows every property and a list or gallery the first three or four. A column naming no property doesn't show, and the view's Properties menu says which. Grouping works in every layout.
+`type` is the layout: a table, a board of cards in a column per group, a list with one line per row, or a gallery of cards. `columns` lists the shown properties in order, reverse sides included; in a board and a gallery they are the properties on each card. Without it a table shows every property, a list or board the first three and a gallery the first four. A column naming no property doesn't show, and the view's Properties menu says which. Grouping works in every layout.
+
+**Boards.** A board's columns are its `group_by` groups, with their counts and option colours, the column without a value first, like Notion's "No Status", also while it is empty unless `hide_empty` is set. Without `group_by`, a board groups by the first status property, else the first select, and with neither shows one column. `hidden` in `group_by` lists the values whose columns the board leaves out, `null` for the column without a value; they show in a drawer at the board's end. Dragging a card to another column sets the grouping property, for a select, status, multi-select or checkbox: a multi-select swaps the value of the column it left for the new one. `order` lists row titles in the order cards were dragged into: these come first in each group, the rest after them in the usual order. It applies while the view has no sort, so within a column a card is only dragged while there is none. A title that no longer names a row is skipped.
 
 **Filters.** `filter` is a list, and rows must match every item. An item can instead be `any:` or `all:` with its own list, nested to any depth. Each condition names a `property` and one operator:
 
@@ -325,7 +334,7 @@ columns: [Status, Energy]
 
 - `database` is the database's folder path, or its folder name when only one database has it.
 - `view` names a saved view. Without it, the block shows all rows.
-- `filter` adds to the saved view's filter. `sort`, `type`, `group_by` and `columns` replace the view's, for this block only, and are written as in views. `group_by: none` turns the view's grouping off, and `columns: []` hides every property.
+- `filter` adds to the saved view's filter. `sort`, `type`, `group_by`, `columns` and `order` replace the view's, for this block only, and are written as in views. `group_by: none` turns the view's grouping off, and `columns: []` hides every property.
 - `this` is the page that contains the block.
 - The block shows the view's first 25 rows, and "Load more" adds 100, so a page with several big views opens fast.
 - In the app the block shows the database and view as its title, which opens the database, and the rows with New and "New page" at the end. Choosing another view, or changing the filter, sort, grouping or shown properties, rewrites only this block's YAML and keeps its other keys and comments. Only what changed is written, and a sort, grouping or set of columns that matches the view's again is removed from the block. "Linked view of database" in the `/` menu adds one after asking for the database.
@@ -340,6 +349,7 @@ Importers write the format above. The Notion importer (`src-tauri/src/modules/im
 - **A page that only holds a database**, like the wrapper pages of a PPV setup, becomes the database folder `Name/`, and its text, if it has any beyond the database, stays as `Name.md` beside it. A database page's own text goes there too.
 - **Names** are titles with `\ / : * ? " < > | # ^ [ ]` replaced, like the app names pages, and cut at 200 bytes. A name taken without case or accents gets ` 2`, ` 3`. Databases and properties lose a trailing ` (DB)`, a common Notion naming for databases and the relations to them, unless another property of the database already has that name.
 - **Two-way relations** are stored on the side whose rows have fewer links on average, with the other side as `reverse:`. On a tie, the side whose database folder and property name sort first is stored. The stored side gets the links of both, in case they disagree.
+- **Layouts** aren't in Notion's export: neither the CSVs nor the pages say whether a view was a board, a gallery or a table, or what a board grouped by. Imported views are tables; set `type: board` to bring a board back.
 - **Embedded views** name the database Notion's linked view showed and its sort. A filter is only written when the property it names is a relation to the page showing the view, as `contains: this`; other filter properties are listed in a YAML comment.
 - **Callouts**, which Notion exports as `<aside>` html, become `> [!kind]` callouts without a title, written as the editor writes them. Their first emoji stays their emoji: one that means a kind, such as ⚠️ for `warning` or ⛔ for `caution`, sets the kind, and an emoji other than the kind's own is kept as `{icon=…}`. Notion's default 💡 is a plain `> [!note]`, and 🌱 is `> [!note] {icon=🌱}`.
 - **Date mentions**, which Notion exports as the date it shows, such as `@December 2, 2026`, `@December 2, 2026 9:30 AM` or `@December 1, 2026 → December 5, 2026`, become `@2026-12-02`, `@2026-12-02T09:30` and `@2026-12-01/2026-12-05`. Relative ones, `@Today`, `@Yesterday`, `@Tomorrow`, `@Last Monday` and `@Next Friday`, are read from the day of the export, which the zip records; an extracted folder doesn't, so there they stay as written. Mentions in code stay as written.

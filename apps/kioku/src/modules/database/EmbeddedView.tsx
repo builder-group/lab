@@ -172,6 +172,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				view={view}
 				rows={rows}
 				thisPath={thisPath}
+				views={readOnly ? null : localViews}
 			/>
 		</section>
 	);

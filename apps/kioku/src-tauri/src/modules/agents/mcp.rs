@@ -89,7 +89,7 @@ Views live in a database's database.yaml under `views:`, and a page shows one wi
 ```yaml
 views:
   - name: Upcoming
-    type: gallery # table, list or gallery
+    type: gallery # table, board, list or gallery
     filter:
       - property: Date
         on_or_after: today
@@ -105,6 +105,9 @@ views:
       property: Status
       hide_empty: true
     columns: [Status, Date] # shown properties in order
+  - name: By status
+    type: board # a column per group_by value; hidden lists the groups left out, null for no value
+    group_by: { property: Status, hidden: [Archived] }
 ```
 
 A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `this` in a filter is the page showing the block.

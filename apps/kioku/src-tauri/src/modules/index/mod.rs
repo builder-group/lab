@@ -52,6 +52,10 @@ pub struct RowQuery {
     pub sorts: Vec<Sort>,
     #[serde(default)]
     pub group_by: Option<GroupBy>,
+    /// Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
+    /// order, and the rest after them. Sorts come before it.
+    #[serde(default)]
+    pub order: Option<Vec<String>>,
     /// Rows skipped before the first returned, so a long table can fetch only the rows in view
     #[serde(default)]
     pub offset: u32,
@@ -921,6 +925,7 @@ mod tests {
             group_by: None,
             offset: 0,
             limit: 100,
+            order: None,
             this: None,
             today: None,
         };

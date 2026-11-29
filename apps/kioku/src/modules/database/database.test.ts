@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 import {
 	DEFAULT_VIEW,
+	layoutView,
 	localDate,
 	newRowProperties,
 	parseInput,
@@ -228,6 +229,41 @@ describe('databases', () => {
 		expect(parseInput('number', ' 4 ')).toBe(4);
 		expect(parseInput('text', '  ')).toBeNull();
 		expect(parseInput('multi_select', 'Health, Joy,')).toEqual(['Health', 'Joy']);
+	});
+
+	it('writes a board with its hidden groups and dragged order, which applies until it sorts', () => {
+		const board: TView = {
+			name: 'Pipeline',
+			type: 'board',
+			filters: [],
+			sorts: [],
+			groupBy: { property: 'Status', hideEmpty: false, hidden: ['Done', null] },
+			order: ['Piranesi', 'Dune']
+		};
+		expect(writtenViews(withViews('properties: []\n', [board], []))).toEqual([
+			{
+				name: 'Pipeline',
+				type: 'board',
+				group_by: { property: 'Status', hidden: ['Done', null] },
+				order: ['Piranesi', 'Dune']
+			}
+		]);
+		const schema = testSchema([{ name: 'Rating', type: 'number' }]);
+		expect(toRowQuery('Books', schema, board, 0).order).toEqual(['Piranesi', 'Dune']);
+		const sorted = { ...board, sorts: [{ property: 'Rating', descending: true }] };
+		expect(toRowQuery('Books', schema, sorted, 0).order).toBeUndefined();
+	});
+
+	it('groups a board by the first status, else the first select', () => {
+		const board: TView = { ...DEFAULT_VIEW, type: 'board' };
+		const select: TProperty = { name: 'Kind', type: 'select', options: ['A'] };
+		const status: TProperty = { name: 'Stage', type: 'status', options: ['Idea'] };
+		expect(layoutView(board, [select, status]).groupBy?.property).toBe('Stage');
+		expect(layoutView(board, [select]).groupBy?.property).toBe('Kind');
+		expect(layoutView(board, []).groupBy).toBeUndefined();
+		// A grouping written in the view stays
+		const written = { ...board, groupBy: { property: 'Kind', hideEmpty: true } };
+		expect(layoutView(written, [select, status])).toBe(written);
 	});
 
 	it('keeps view type, groups, grouping and columns when views are saved', () => {

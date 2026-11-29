@@ -1,0 +1,143 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, sidebar, test, type TWorkspace } from './test';
+
+/** Opens a database from the sidebar */
+async function openDatabase(page: Page, name: string): Promise<void> {
+	await sidebar(page).getByRole('button', { name, exact: true }).click();
+	await expect(page.getByRole('heading', { name })).toBeVisible();
+}
+
+/** Carries `card` with the pointer onto `target`, at its top or its bottom */
+async function drag(
+	page: Page,
+	card: Locator,
+	target: Locator,
+	at: 'top' | 'bottom' = 'bottom'
+): Promise<void> {
+	const from = await card.boundingBox();
+	const to = await target.boundingBox();
+	if (from == null || to == null) {
+		throw new Error('The card or its target is not on screen');
+	}
+	const x = from.x + from.width / 2;
+	const y = from.y + from.height / 2;
+	await page.mouse.move(x, y);
+	await page.mouse.down();
+	await page.mouse.move(x + 8, y + 8, { steps: 2 });
+	await page.mouse.move(to.x + to.width / 2, at === 'top' ? to.y + 4 : to.y + to.height - 6, {
+		steps: 8
+	});
+	await page.mouse.up();
+}
+
+function column(page: Page, name: string): Locator {
+	return page.getByRole('listitem', { name, exact: true });
+}
+
+// The Projects board with only some of Stage's columns, so they fit the window
+const BOARD = `  - name: Pipeline
+    type: board
+    group_by:
+      property: Stage
+      hidden: [Backlog, Researching, Building, Reviewing, Abandoned, Archived, null]
+    columns: [Hours]
+`;
+
+async function withBoard(lifeos: TWorkspace): Promise<void> {
+	const schema = await lifeos.read('Projects/database.yaml');
+	await lifeos.write('Projects/database.yaml', `${schema.trimEnd()}\n${BOARD}`);
+	lifeos.commit('Add the board');
+}
+
+test.describe('board', () => {
+	test('should add a board and move a card to another column', async ({ page, lifeos }) => {
+		await lifeos.open(page);
+		await openDatabase(page, 'Projects');
+		// "+" asks for the layout first, like Notion's
+		await page.getByRole('button', { name: 'Add a view' }).click();
+		await page.getByRole('menuitem', { name: 'Board' }).click();
+		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
+		await expect
+			.poll(() => lifeos.read('Projects/database.yaml'))
+			.toMatch(/- name: Board\n\s+type: board\n\s+group_by:\n\s+property: Stage/);
+
+		// The column without a value comes first, also while it is empty, then Stage's options in order
+		const board = page.getByRole('list', { name: 'Board' });
+		await expect(board.getByRole('listitem').first()).toHaveAccessibleName('No Stage');
+		await expect(column(page, 'Idea')).toContainText('Balcony garden');
+		await expect(column(page, 'Idea')).toContainText('1');
+
+		await drag(page, page.getByRole('link', { name: 'Balcony garden' }), column(page, 'Backlog'));
+		await expect.poll(() => lifeos.read('Projects/Balcony garden.md')).toContain('Stage: Backlog');
+		await expect(
+			column(page, 'Backlog').getByRole('link', { name: 'Balcony garden' })
+		).toBeVisible();
+		await expect(column(page, 'Idea').getByRole('link')).toHaveCount(0);
+	});
+
+	test('should reorder a column, add a card and hide a group', async ({ page, lifeos }) => {
+		await withBoard(lifeos);
+		await lifeos.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Pipeline' }).click();
+		const shipped = column(page, 'Shipped');
+		await expect(shipped.getByRole('link')).toHaveText([/Budget spreadsheet/, /Race plan/]);
+
+		// Within a column, without a sort, the dragged order is the view's
+		await drag(
+			page,
+			shipped.getByRole('link', { name: 'Race plan' }),
+			shipped.getByRole('link', { name: 'Budget spreadsheet' }),
+			'top'
+		);
+		await expect(shipped.getByRole('link')).toHaveText([/Race plan/, /Budget spreadsheet/]);
+		await expect
+			.poll(() => lifeos.read('Projects/database.yaml'))
+			.toMatch(/order:\n\s+- Race plan\n\s+- Budget spreadsheet/);
+
+		// "New" at a column's foot makes a page with the column's value
+		await column(page, 'Planned').getByRole('button', { name: 'New', exact: true }).click();
+		await page.getByRole('textbox', { name: 'New page name' }).fill('Garage shelves');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => lifeos.read('Projects/Garage shelves.md').catch(() => ''))
+			.toContain('Stage: Planned');
+		await expect(
+			column(page, 'Planned').getByRole('link', { name: 'Garage shelves' })
+		).toBeVisible();
+
+		// A hidden group moves to the drawer at the end, and shows again from there
+		await column(page, 'Idea').hover();
+		await column(page, 'Idea').getByRole('button', { name: 'Hide group' }).click();
+		await expect(column(page, 'Idea')).toBeHidden();
+		const drawer = page.getByRole('region', { name: 'Hidden groups' });
+		await expect(drawer).toContainText('Idea');
+		await expect
+			.poll(() => lifeos.read('Projects/database.yaml'))
+			.toMatch(/hidden:\n(\s+- .+\n)*\s+- Idea\n/);
+		await drawer.getByText('Researching').hover();
+		await drawer.getByRole('button', { name: 'Show Researching' }).click();
+		await expect(column(page, 'Researching')).toContainText('Chapter outline');
+	});
+
+	test('should move cards in a board embedded in a page', async ({ page, lifeos }) => {
+		await lifeos.write(
+			'Project board.md',
+			'```kioku-view\ndatabase: Projects\ntype: board\ngroup_by:\n  property: Stage\n  hidden: [Backlog, Planned, Researching, Reviewing, Shipped, Abandoned, Archived, null]\n```\n'
+		);
+		lifeos.commit('Add the page');
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
+		await expect(column(page, 'Building')).toContainText('Gym routine v2');
+
+		await drag(page, page.getByRole('link', { name: 'Balcony garden' }), column(page, 'Building'));
+		await expect.poll(() => lifeos.read('Projects/Balcony garden.md')).toContain('Stage: Building');
+		await expect(column(page, 'Building').getByRole('link')).toHaveCount(2);
+
+		// The embedded view's layout switches from its tab, and the block keeps it
+		await page.getByRole('button', { name: 'All' }).click();
+		await page.getByRole('menuitemradio', { name: 'Table' }).click();
+		await expect.poll(() => lifeos.read('Project board.md')).not.toContain('type: board');
+		await expect(page.getByRole('columnheader', { name: 'Stage' })).toBeVisible();
+	});
+});

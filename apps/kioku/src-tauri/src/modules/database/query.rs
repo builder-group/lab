@@ -59,6 +59,13 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
     for sort in &query.sorts {
         order.extend(plan.sort_sql(sort));
     }
+    if let Some(titles) = query.order.as_ref().filter(|t| !t.is_empty()) {
+        let list = plan.bind(serde_json::to_string(titles).unwrap_or_default());
+        // A JSON list of titles bound once; rows it doesn't name follow the ones it does
+        order.push(format!(
+            "coalesce((SELECT CAST(key AS INTEGER) FROM json_each({list}) WHERE value = pages.title LIMIT 1), 1000000000)"
+        ));
+    }
     // Ties and unsorted views go by title, then path, so the order never jumps between queries
     order.push("pages.title COLLATE fold".to_string());
     order.push("pages.path".to_string());
@@ -696,6 +703,7 @@ mod tests {
             group_by: None,
             offset: 0,
             limit: 100,
+            order: None,
             this: None,
             today: Some("2026-10-14".into()),
         };
@@ -972,6 +980,41 @@ mod tests {
             return page.groups.iter().flatten().map(|g| g.count).collect();
         };
         assert_eq!(counts(&window), counts(&all));
+    }
+
+    #[test]
+    fn a_dragged_order_comes_first_in_each_group() {
+        let (dir, mut conn) = lifeos();
+        let mut projects = query("Projects", json!([]));
+        projects.group_by = Some(GroupBy {
+            property: Some("Stage".into()),
+            hide_empty: true,
+        });
+        let by_title = run(&mut conn, dir.path(), &projects);
+        let by_title = titles(&by_title);
+        projects.order = Some(vec!["Race plan".into(), "Gone".into()]);
+        let dragged = run(&mut conn, dir.path(), &projects);
+        let dragged = titles(&dragged);
+        // Shipped holds Budget spreadsheet and Race plan; the dragged one goes first, the rest keep their order
+        let shipped = |list: &[&str]| -> Vec<String> {
+            return list
+                .iter()
+                .filter(|t| **t == "Budget spreadsheet" || **t == "Race plan")
+                .map(|t| t.to_string())
+                .collect();
+        };
+        assert_eq!(shipped(&by_title), ["Budget spreadsheet", "Race plan"]);
+        assert_eq!(shipped(&dragged), ["Race plan", "Budget spreadsheet"]);
+        assert_eq!(dragged.len(), by_title.len());
+        // A sort comes before it
+        projects.sorts =
+            vec![
+                serde_json::from_value(json!({ "property": "Hours", "descending": false }))
+                    .unwrap(),
+            ];
+        let sorted = run(&mut conn, dir.path(), &projects);
+        let sorted = titles(&sorted);
+        assert_eq!(shipped(&sorted), ["Budget spreadsheet", "Race plan"]);
     }
 
     #[test]

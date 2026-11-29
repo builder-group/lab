@@ -49,7 +49,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src/modules/workspace/`: `WorkspaceCx`, one open folder: its files, icons, favourites, links, templates and repeats, and the page ops it asks Rust for
 - `src/modules/blocks/`: the block registry of the Milkdown editor, one folder per block and inline atom, and the block chrome: gutter, drag, block menu, `/` menu and selection toolbar
 - `src/modules/editor/`: Kioku's own editor kernel on ProseMirror, behind a flag, see [blocks](docs/blocks.md)
-- `src/modules/database/`: tables, lists and galleries, property editors, filters, embedded views and templates
+- `src/modules/database/`: tables, boards, lists and galleries, property editors, filters, embedded views and templates
 - `src/modules/source-control/`: `VersionsCx`, Changes, the version graph, the review tab and the bar on a page changed outside Kioku
 - `src/modules/page/`: a page and a database's page: their header and cover, the Milkdown editor, properties and saving
 - `src/modules/shell/`: the app frame: `TabsCx`, the tab strip, sidebar, top bar, ⌘K and dialogs
@@ -100,6 +100,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - Property names containing `"` together with `.` or `[` can't be sorted or filtered by. Created and edited times run `git log` over the database folder on each query that shows them.
 - Resizing columns, picking an option's colour and reordering options by hand aren't built; `color:` in `database.yaml` sets one, and widths come from the property types. Wrapper pages and columns are designed but not built.
 - Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Renaming a property doesn't update rollups and formulas in other databases that name it.
+- A board's dragged order names rows by title, and renaming a row doesn't update it, so the row loses its place and goes after the ordered cards. Dropping within a column of a sorted board does nothing, where Notion offers to remove the sort.
 - An embedded grouped view counts its first 25 rows across all groups, so a large first group can push later ones' rows behind "Load more". A gallery loads 100 cards at a time the same way.
 - KaTeX's script ships in the main bundle, since Crepe imports it; only its stylesheet and fonts load lazily. Code blocks have no in-block search and no line numbers.
 - A rename or move follows the files the moved pages link by relative path, but not files other pages link inside a moved folder that way. A rename keeps a link by title alone that another page also has, since it may mean that page.

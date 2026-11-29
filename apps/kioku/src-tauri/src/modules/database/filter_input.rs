@@ -4,6 +4,7 @@
 //! matches nothing or is skipped.
 
 use crate::modules::database::dates;
+use crate::modules::database::definition::ViewType;
 use crate::modules::database::schema::{Kind, Schema, StatusGroup};
 use crate::modules::index::FilterOp;
 use serde_json::{json, Value};
@@ -213,11 +214,20 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
             "A view is a mapping such as `name: Inbox`, not {view}"
         ));
     };
-    if let Some(kind) = view.get("type").filter(|k| !k.is_null()) {
-        if !matches!(kind.as_str(), Some("table" | "list" | "gallery")) {
+    if let Some(written) = view.get("type").filter(|k| !k.is_null()) {
+        if written.as_str().and_then(ViewType::parse).is_none() {
             return Err(format!(
-                "{kind} isn't a view type. Use table, list or gallery."
+                "{written} isn't a view type. Use table, board, list or gallery."
             ));
+        }
+    }
+    match view.get("order") {
+        None | Some(Value::Null) => {}
+        Some(Value::Array(items)) if items.iter().all(Value::is_string) => {}
+        Some(other) => {
+            return Err(format!(
+                "`order` is a list of page titles in the order they show, not {other}"
+            ))
         }
     }
     match view.get("filter") {
@@ -256,6 +266,15 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
                 return Err("`group_by` names a property, such as `property: Status`".to_string());
             }
             property(schema, folder, group.get("property"))?;
+            if !matches!(
+                group.get("hidden"),
+                None | Some(Value::Null | Value::Array(_))
+            ) {
+                return Err(
+                    "`hidden` in `group_by` is a list of the groups a board hides, such as [Done, null]"
+                        .to_string(),
+                );
+            }
         }
         Some(other) => {
             return Err(format!(
@@ -375,9 +394,10 @@ mod tests {
         assert!(check(json!({ "sort": [{ "property": "Year" }] }))
             .unwrap_err()
             .contains("\"Year\""));
-        assert!(check(json!({ "type": "board" }))
+        assert!(check(json!({ "type": "kanban" }))
             .unwrap_err()
-            .contains("gallery"));
+            .contains("table, board, list"));
+        check(json!({ "type": "board", "group_by": { "property": "Status", "hidden": ["Doing", null] } })).unwrap();
     }
 
     fn view_check(schema: &Schema, value: Value) -> Result<(), String> {

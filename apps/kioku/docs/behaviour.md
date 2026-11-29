@@ -140,6 +140,7 @@ At the start of a line, then a space.
 - An embedded view shows the database page's toolbar and switches its view: [blocks › should show an embed with the database page's toolbar and switch its view](../e2e/blocks.e2e.ts)
 - An embed's view and filter are written back into its block: [blocks › should write an embed's view and filter back into its block](../e2e/blocks.e2e.ts)
 - An embed groups and chooses its columns from its own toolbar: [blocks › should group an embed and choose its columns from its own toolbar](../e2e/blocks.e2e.ts)
+- A board embedded in a page moves cards between columns, and its layout switches from its tab into its block: [board › should move cards in a board embedded in a page](../e2e/board.e2e.ts)
 - A page stays scrolled down while the views above it load: [blocks › should keep a page scrolled down while the views above load](../e2e/blocks.e2e.ts)
 
 ## Links and mentions
@@ -211,7 +212,11 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 
 ## Databases
 
-- A folder with `database.yaml` shows as a table, list or gallery, grouped in any of them: [views › should show lists and galleries in groups](../e2e/views.e2e.ts)
+- A folder with `database.yaml` shows as a table, board, list or gallery, grouped in any of them: [views › should show lists and galleries in groups](../e2e/views.e2e.ts)
+- "+" beside the views asks for the layout first and names the view after it: [board › should add a board and move a card to another column](../e2e/board.e2e.ts)
+- A board shows a column per group with its option's colour and count, "No Status" first also while empty; dragging a card to another column sets the property: [board › should add a board and move a card to another column](../e2e/board.e2e.ts)
+- Dragging a card within a column, while the view has no sort, saves the order; "New" at a column's foot adds a card with the column's value; a hidden group moves to the drawer at the board's end and shows again from there: [board › should reorder a column, add a card and hide a group](../e2e/board.e2e.ts)
+- A press on a card that moves less than 4px opens it, and Escape puts a carried card back: **untested**
 - Cells edit like Notion's: text in place, options, dates and relations in pickers, arrow keys between cells: [views › should add and rename properties and edit cells with the keyboard](../e2e/views.e2e.ts)
 - Closing a cell's editor or picker, by Enter, Esc or a click outside, leaves the cell selected with the keys in the table, also after the save redraws its rows: [views › should keep the keyboard in the table after a cell edit closes](../e2e/views.e2e.ts)
 - Properties are added, renamed, retyped and removed from the column header; renaming a property or an option renames it in every row: [database › should rename a property and an option in every row, changing only those lines](../e2e/database.e2e.ts)
