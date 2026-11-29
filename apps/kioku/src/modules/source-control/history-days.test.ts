@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Version } from '@/environment';
-import { dayLabel, historyDays } from './history-days';
+import { dayLabel, historyDays, runTimes } from './history-days';
 
 const NOW = new Date(2026, 10, 29, 15, 0).getTime();
 
@@ -84,5 +84,21 @@ describe('dayLabel function', () => {
 	it('should name the year only for another year', () => {
 		expect(dayLabel(new Date(2026, 9, 17).getTime(), NOW)).toBe('17 Oct');
 		expect(dayLabel(new Date(2025, 9, 17).getTime(), NOW)).toBe('17 Oct 2025');
+	});
+});
+
+describe('runTimes function', () => {
+	it('should span a run from its earliest to its latest version, whatever their order', () => {
+		const at = (hour: number, minute: number): number =>
+			new Date(2026, 10, 29, hour, minute).getTime();
+		// git lists by commit time, so a rebased version can sit above a later one
+		const versions = [
+			version('v3', 'Benno', [], at(21, 35)),
+			version('v2', 'Benno', [], at(21, 50)),
+			version('v1', 'Benno', [], at(22, 18))
+		];
+
+		expect(runTimes(versions)).toEqual({ from: at(21, 35) / 1000, to: at(22, 18) / 1000 });
+		expect(runTimes([])).toBeNull();
 	});
 });

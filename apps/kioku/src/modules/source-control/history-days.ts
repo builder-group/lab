@@ -88,6 +88,19 @@ function dayRows(versions: Version[], user: string, hasNewest: boolean): THistor
 	return rows;
 }
 
+/**
+ * The earliest and latest time of a run's versions, in seconds. History lists versions in git's order, by commit time,
+ * while each shows its author time, which a rebase or an amend can leave out of order, so neither end of the list is
+ * sure to be the earliest.
+ */
+export function runTimes(versions: Version[]): { from: number; to: number } | null {
+	if (!versions.length) {
+		return null;
+	}
+	const times = versions.map((version) => version.time);
+	return { from: Math.min(...times), to: Math.max(...times) };
+}
+
 /** "Today", "Yesterday", "17 Oct", or "17 Oct 2025" for another year, in the window's time zone */
 export function dayLabel(ms: number, now = Date.now()): string {
 	const key = dayKey(ms);
