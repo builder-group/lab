@@ -9,6 +9,14 @@ export function templateFolder(databaseFolder: string): string {
 	return joinPath(TEMPLATE_FOLDER, baseName(databaseFolder));
 }
 
+/**
+ * A template titled @Today, as Notion's daily templates are, with the ` 2` a taken name gets: a page made from it is
+ * named and dated by its day, see `templates::is_titled_today` in src-tauri
+ */
+export function isTodayTemplate(name: string): boolean {
+	return /^@today( \d+)?$/i.test(name.trim());
+}
+
 /** Files in `Templates/`, which are reached from a database's New menu rather than browsed, like Notion's */
 export function isTemplatePath(path: string): boolean {
 	return path.startsWith(`${TEMPLATE_FOLDER}/`);

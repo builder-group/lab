@@ -12,6 +12,7 @@ use crate::modules::history::agent_edits;
 use crate::modules::history::git::{SyncResult, SyncStatus, Version};
 use crate::modules::history::versions;
 use crate::modules::index;
+use crate::modules::pages::frontmatter::{self, CREATED_KEY};
 use serde::Serialize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -353,13 +354,23 @@ pub fn last_edit(root_path: String, path: String) -> Result<Option<LastEdit>, Ki
 /// When a page was made and who made it, for its panel's Info: the version that added it, followed through its
 /// renames and named by its `Kioku-Agent:` trailers, so a clone or a pull, which resets files' times, keeps it. A page
 /// in no version yet counts from its file's creation, unsaved, by the agents whose writes it has or else the person.
-/// `None` for a page with neither.
+/// `None` for a page with neither. A page whose frontmatter says when it was made, `created:` as an import writes it
+/// from Notion's record, counts from then, by whoever added it.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn page_created(root_path: String, path: String) -> Result<Option<LastEdit>, KiokuError> {
     let root = root(&root_path)?;
     let file = files::resolve(&root, &path).map_err(KiokuError::invalid)?;
-    if let Some(version) = history::git::added(&root, &path).map_err(KiokuError::git)? {
+    let added = history::git::added(&root, &path).map_err(KiokuError::git)?;
+    if let Some(time) = recorded_creation(&file) {
+        return Ok(Some(LastEdit {
+            time,
+            agents: Vec::new(),
+            is_unsaved: added.is_none(),
+            author: added.map(|v| v.author),
+        }));
+    }
+    if let Some(version) = added {
         return Ok(Some(LastEdit {
             time: version.time,
             agents: version.agents,
@@ -383,6 +394,23 @@ pub fn page_created(root_path: String, path: String) -> Result<Option<LastEdit>,
         author: None,
         is_unsaved: true,
     }));
+}
+
+/// The page's `created:`, a local day or day and time, in Unix seconds
+fn recorded_creation(file: &Path) -> Option<i64> {
+    let text = std::fs::read_to_string(file).ok()?;
+    let (properties, _) = frontmatter::parse(&text);
+    let value = properties.get(CREATED_KEY)?.as_str()?.trim();
+    let moment = chrono::NaiveDateTime::parse_from_str(value, "%Y-%m-%dT%H:%M")
+        .or_else(|_| chrono::NaiveDateTime::parse_from_str(value, "%Y-%m-%dT%H:%M:%S"))
+        .ok()
+        .or_else(|| {
+            chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d")
+                .ok()?
+                .and_hms_opt(0, 0, 0)
+        })?;
+    let local = moment.and_local_timezone(chrono::Local).earliest()?;
+    return Some(local.timestamp());
 }
 
 /// When lines `from` to `to` (counted from 1) of a page last changed and who changed them, with `text` as the
@@ -520,7 +548,20 @@ mod tests {
             (saved.agents, saved.is_unsaved, saved.author.is_some()),
             (vec!["Claude Code".to_string()], false, true)
         );
-        assert!(page_created(root, "Nothing.md".into()).unwrap().is_none());
+        assert!(page_created(root.clone(), "Nothing.md".into())
+            .unwrap()
+            .is_none());
+
+        // An imported page counts from when it was made in Notion, not from the import's version
+        let imported = "---\ncreated: 2024-08-26T10:00\n---\nNotes\n";
+        write_text(root.clone(), "Old.md".into(), imported.into()).unwrap();
+        save_version(root.clone(), vec!["Old.md".into()], "Import".into()).unwrap();
+        let notion = chrono::NaiveDate::from_ymd_opt(2024, 8, 26)
+            .and_then(|d| d.and_hms_opt(10, 0, 0))
+            .and_then(|t| t.and_local_timezone(chrono::Local).earliest())
+            .unwrap();
+        let old = created("Old.md");
+        assert_eq!((old.time, old.is_unsaved), (notion.timestamp(), false));
     }
 
     #[test]

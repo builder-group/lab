@@ -13,6 +13,10 @@ use crate::modules::pages::yaml;
 use serde_json::{Map, Value};
 use yaml_rust2::{Yaml, YamlLoader};
 
+/// The key of when a page was made, written by an import from the source's own record, such as Notion's: a local
+/// `YYYY-MM-DDTHH:MM`, which the page's Info shows over the version that added the file
+pub const CREATED_KEY: &str = "created";
+
 /// Why a frontmatter can't be changed
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refusal {

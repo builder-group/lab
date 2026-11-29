@@ -15,7 +15,8 @@ export function wikiLinkLabel(value: string): string {
 }
 
 /**
- * Shows a page's icon in a link's icon element: its emoji or image, or the page glyph when it has none. A link that
+ * Shows a page's icon in a link's icon element: its emoji or image, or the page glyph when it has none or its image
+ * doesn't load. A link that
  * more than one page fits gets a muted chip after its label, `2 pages`, and `data-ambiguous` on the link, which the
  * page reads to ask which one is meant.
  */
@@ -41,6 +42,11 @@ export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null): void {
 		image.src = next.image;
 		image.alt = '';
 		image.draggable = false;
+		// A file that is gone or that the window can't decode shows the page glyph
+		image.onerror = () => {
+			icon.innerHTML = PAGE_GLYPH;
+			icon.dataset['glyph'] = '';
+		};
 		icon.replaceChildren(image);
 		delete icon.dataset['glyph'];
 	} else {
