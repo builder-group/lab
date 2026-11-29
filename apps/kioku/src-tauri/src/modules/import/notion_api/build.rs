@@ -10,7 +10,6 @@
 //!   layout, filters, sorts, grouping and shown properties.
 
 use super::super::names::Names;
-use super::super::values::yaml_string;
 use super::super::{join, parent, relative_url, ImportProgress, ImportSummary, REPORT_TITLE};
 use super::blocks::{self, Cx};
 use super::client::ApiError;
@@ -20,6 +19,7 @@ use super::store::{Api, Request};
 use super::views::{self, Scope};
 use crate::modules::files::format::Format;
 use crate::modules::files::names::{self, fold};
+use crate::modules::pages::frontmatter;
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -416,7 +416,7 @@ impl<'a> Build<'a> {
         let database_name = folder.rsplit('/').next().unwrap_or(folder).to_string();
         let templates_folder = format!(
             "{}/{database_name}",
-            crate::modules::templates::TEMPLATE_FOLDER
+            crate::modules::files::layout::TEMPLATE_FOLDER
         );
         for (template, _) in self
             .model
@@ -614,7 +614,7 @@ impl<'a> Build<'a> {
         if let Some(default) = default {
             out.push_str(&format!(
                 "\ntemplates:\n  default: {}\n",
-                yaml_string(&default)
+                frontmatter::string(&default, false)
             ));
         }
         return Ok(out);
@@ -750,7 +750,7 @@ impl<'a> Build<'a> {
             if value.is_null() || (is_template && !is_preset) {
                 continue;
             }
-            let key = yaml_string(&prop.name);
+            let key = frontmatter::string(&prop.name, false);
             match schema::value(prop, value, page, &date) {
                 Stored::Yaml(yaml) => out.push_str(&format!("{key}: {yaml}\n")),
                 Stored::Links(mut links) => {
@@ -792,7 +792,10 @@ impl<'a> Build<'a> {
                         })
                         .collect();
                     if !copied.is_empty() {
-                        out.push_str(&format!("{key}: {}\n", yaml_string(&copied.join(", "))));
+                        out.push_str(&format!(
+                            "{key}: {}\n",
+                            frontmatter::string(&copied.join(", "), false)
+                        ));
                     }
                 }
                 Stored::None => {}
@@ -811,7 +814,9 @@ impl<'a> Build<'a> {
     ) -> Option<String> {
         let value = &object[slot];
         if value["type"] == "emoji" {
-            return value["emoji"].as_str().map(yaml_string);
+            return value["emoji"]
+                .as_str()
+                .map(|s| frontmatter::string(s, false));
         }
         let url = file_url(value)?;
         let key = file_key(object["id"].as_str()?, slot);
@@ -821,7 +826,7 @@ impl<'a> Build<'a> {
         }
         let name = format!("{slot}-{}", blocks::file_name_of(&url));
         let target = self.copy_into(&key, &name, folder)?;
-        return Some(yaml_string(&relative_url(from, &target)));
+        return Some(frontmatter::string(&relative_url(from, &target), false));
     }
 
     /// Copies a downloaded file into the page's folder, returning its link from the page

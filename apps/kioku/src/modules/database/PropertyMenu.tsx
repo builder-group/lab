@@ -30,12 +30,12 @@ import {
 	Select,
 	tryOrTell
 } from '@/components';
+import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
-import { DATABASE_FILE, joinPath, useWorkspace } from '../workspace';
+import { joinPath, useWorkspace } from '../workspace';
 import {
 	freeName,
 	GROUP_TYPES,
-	resolveDatabase,
 	shownProperties,
 	STATUS_GROUPS,
 	TITLE,
@@ -463,7 +463,7 @@ const PropertySettings: React.FC<{
 	const fieldLabel = 'text-muted-foreground-2 w-16 shrink-0 text-xs';
 
 	if (property.type === 'relation') {
-		const target = property.database == null ? null : resolveDatabase(property.database, folders);
+		const target = property.databaseFolder ?? null;
 		return (
 			<>
 				<div className={row}>
@@ -515,12 +515,7 @@ const PropertySettings: React.FC<{
 	if (property.type === 'rollup') {
 		const relations = properties.filter((p) => p.type === 'relation');
 		const relation = relations.find((p) => p.name === property.relation);
-		const targetFolder =
-			relation == null
-				? null
-				: relation.isReverse === true
-					? (relation.database ?? null)
-					: resolveDatabase(relation.database ?? '', folders);
+		const targetFolder = relation?.databaseFolder ?? null;
 		const targetProperties = [
 			TITLE,
 			...((targetFolder != null ? schemas.get(targetFolder)?.properties : undefined) ?? []).map(
@@ -818,7 +813,12 @@ const OptionMenu: React.FC<{
 			<PopoverItem
 				intent="danger"
 				onClick={async () => {
-					if (await renameOption(null, options.filter((o) => o.name !== option))) {
+					if (
+						await renameOption(
+							null,
+							options.filter((o) => o.name !== option)
+						)
+					) {
 						onBack();
 					}
 				}}

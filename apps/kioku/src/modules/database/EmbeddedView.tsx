@@ -141,7 +141,6 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				<ViewBar
 					views={localViews}
 					properties={rows.properties}
-					schemas={schemas}
 					count={count}
 					countLabel={countLabel}
 					chips={chips}

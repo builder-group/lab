@@ -4,8 +4,9 @@
 //! rollups and formulas come from the schema. A formula Kioku's language doesn't read, a rollup whose function it
 //! doesn't have, and created and edited times keep their values as stored properties, listed in the report.
 
-use super::super::values::{yaml_number, yaml_string};
+use super::super::values::yaml_number;
 use crate::modules::database::formula;
+use crate::modules::pages::frontmatter;
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -360,10 +361,10 @@ pub fn declaration(
     folder_of: &dyn Fn(&str) -> Option<String>,
     stored_type: &str,
 ) -> Vec<String> {
-    let name = yaml_string(&prop.name);
+    let name = frontmatter::string(&prop.name, false);
     let mut out = vec![format!("  - name: {name}")];
     let option_line = |option: &Value, group: Option<&str>| -> Option<String> {
-        let name = yaml_string(option["name"].as_str()?);
+        let name = frontmatter::string(option["name"].as_str()?, true);
         let mut fields = vec![format!("name: {name}")];
         if let Some(group) = group {
             fields.push(format!("group: {group}"));
@@ -424,9 +425,15 @@ pub fn declaration(
             let Some(folder) = folder_of(target) else {
                 return Vec::new();
             };
-            out.push(format!("    database: {}", yaml_string(&folder)));
+            out.push(format!(
+                "    database: {}",
+                frontmatter::string(&folder, false)
+            ));
             if let Some(reverse) = reverse {
-                out.push(format!("    reverse: {}", yaml_string(reverse)));
+                out.push(format!(
+                    "    reverse: {}",
+                    frontmatter::string(reverse, false)
+                ));
             }
         }
         Kind::Rollup {
@@ -435,13 +442,22 @@ pub fn declaration(
             function,
         } => {
             out.push("    type: rollup".to_string());
-            out.push(format!("    relation: {}", yaml_string(relation)));
-            out.push(format!("    property: {}", yaml_string(property)));
+            out.push(format!(
+                "    relation: {}",
+                frontmatter::string(relation, false)
+            ));
+            out.push(format!(
+                "    property: {}",
+                frontmatter::string(property, false)
+            ));
             out.push(format!("    function: {function}"));
         }
         Kind::Formula(expression) => {
             out.push("    type: formula".to_string());
-            out.push(format!("    formula: {}", yaml_string(expression)));
+            out.push(format!(
+                "    formula: {}",
+                frontmatter::string(expression, false)
+            ));
         }
         Kind::Stored(..) => out.push(format!("    type: {stored_type}")),
     }
@@ -477,7 +493,7 @@ pub fn value(
         if text.is_empty() {
             return Stored::None;
         }
-        return Stored::Yaml(yaml_string(&text));
+        return Stored::Yaml(frontmatter::string(&text, false));
     };
     return match kind {
         "rich_text" => text(super::blocks::plain(inner)),
@@ -603,7 +619,7 @@ pub fn value(
 }
 
 fn list<'a>(items: impl Iterator<Item = &'a str>) -> Stored {
-    let items: Vec<String> = items.map(yaml_string).collect();
+    let items: Vec<String> = items.map(|s| frontmatter::string(s, true)).collect();
     if items.is_empty() {
         return Stored::None;
     }

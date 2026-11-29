@@ -1,5 +1,5 @@
-import type { FileEntry } from '@/environment';
-import { DATABASE_FILE, isTemplatePath, pageTitle, parentPath } from '../workspace';
+import { DATABASE_FILE, type FileEntry } from '@/environment';
+import { isTemplatePath, pageTitle, parentPath } from '../workspace';
 import { matchText } from './search-rank';
 
 /** The report a Notion import writes, which is about the import rather than the person's notes */

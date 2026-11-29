@@ -6,6 +6,7 @@
 //! first natural break: see `VersionsCx` in `src/modules/versions/` and `close_version` in `commands.rs` beside this file.
 
 use crate::environment::git::FileState;
+use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
 
 /// A version message in plain words, naming up to 3 pages: "Edited Daily 28 Nov, Garden plan and Projects",
 /// or "Edited A, B, C and 4 more"
@@ -52,10 +53,10 @@ pub fn renamed(from: &str, to: &str) -> String {
 fn title(path: &str) -> String {
     let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
     let folder_name = folder.rsplit('/').next().unwrap_or(folder);
-    if name == "database.yaml" && !folder.is_empty() {
+    if name == DATABASE_FILE && !folder.is_empty() {
         return folder_name.to_string();
     }
-    if name == "kioku.yaml" {
+    if name == SETTINGS_FILE {
         return "workspace settings".to_string();
     }
     let Some(stem) = name.strip_suffix(".md") else {

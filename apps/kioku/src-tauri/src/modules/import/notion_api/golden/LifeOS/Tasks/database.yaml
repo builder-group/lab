@@ -1,5 +1,5 @@
 kioku: database@1
-icon: "✅"
+icon: ✅
 properties:
   - name: Status
     type: status
@@ -34,7 +34,7 @@ properties:
     reverse: Tasks
   - name: Score
     type: formula
-    formula: "prop(\"Estimate\") * 2"
+    formula: prop("Estimate") * 2
   - name: Tags
     type: multi_select
     options:

@@ -393,7 +393,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									folder={folder}
 									row={row}
 									columns={columns}
-									schemas={schemas}
 									isLocked={locked.has(row.path)}
 									wrapped={wrapped}
 									cursorColumn={cursor?.path === row.path ? cursor.column : null}
@@ -562,7 +561,6 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		folder,
 		row,
 		columns,
-		schemas,
 		isLocked,
 		isPeeked,
 		wrapped,
@@ -667,7 +665,6 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							property={property}
 							value={row.properties[property.name]}
 							row={{ folder, path: row.path }}
-							schemas={schemas}
 							variant="cell"
 							isWrapped={isWrapped}
 							readOnly={isLocked}
@@ -700,7 +697,6 @@ interface TTableRowProps {
 	folder: string;
 	row: Row;
 	columns: TProperty[];
-	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	/** The row changed outside Kioku and waits for review, so its cells don't edit */
 	isLocked: boolean;
 	/** The row shows in the peek, so it is marked like Notion's */

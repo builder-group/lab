@@ -1,5 +1,6 @@
 pub mod commands;
 pub mod format;
+pub mod layout;
 pub mod names;
 pub mod trust;
 pub mod watcher;

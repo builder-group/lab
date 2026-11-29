@@ -51,6 +51,7 @@ commands![
     pages::commands::with_link_pointed,
     pages::commands::set_properties,
     pages::commands::with_properties,
+    pages::commands::set_favorite,
     changes::commands::changes,
     changes::commands::keep_changes,
     changes::commands::undo_change,
@@ -115,6 +116,14 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         // The words a view's condition takes in database.yaml and ```kioku-view blocks, and the index's operator for
         // each, for the window's reading of a block it edits
         .constant("FILTER_OPERATORS", database::filter_input::operators())
+        // Lists both runtimes read, so the window offers what Rust takes: the relative dates of a date filter, the
+        // app menu's shortcuts for the browser build, and the names of the workspace format's own files
+        .constant("WINDOWS", database::dates::WINDOWS)
+        .constant("RELATIVE_DAYS", database::dates::RELATIVE_DAYS)
+        .constant("MENU_SHORTCUTS", menu::shortcuts())
+        .constant("DATABASE_FILE", files::layout::DATABASE_FILE)
+        .constant("SETTINGS_FILE", files::layout::SETTINGS_FILE)
+        .constant("TEMPLATE_FOLDER", files::layout::TEMPLATE_FOLDER)
         // Every command answers with a `Result` whose error is a `KiokuError`. The window's `typedError` turns it into
         // a thrown `CommandError`, see `src/environment/host/errors.ts`, the one place an error's shape meets the
         // window.

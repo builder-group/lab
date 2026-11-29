@@ -73,6 +73,11 @@ export const commands = {
 	 */
 	withProperties: (text: string, changes: PropertyChanges) => typedError<string, KiokuError>(__TAURI_INVOKE("with_properties", { text, changes })),
 	/**
+	 *  Adds a page or database to the sidebar's Favorites, at their end, or takes it out, and returns the favourites
+	 *  after, see `Op::SetFavorite`
+	 */
+	setFavorite: (rootPath: string, path: string, isFavorite: boolean) => typedError<string[], KiokuError>(__TAURI_INVOKE("set_favorite", { rootPath, path, isFavorite })),
+	/**
 	 *  Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
 	 *  changes are checked again under it, since an app or agent write landing meanwhile could look like one.
 	 */
@@ -296,7 +301,19 @@ export const events = {
 };
 
 /* Constants */
+export const DATABASE_FILE = "database.yaml" as const;
+
 export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","contains"],["does_not_contain","does_not_contain"],["starts_with","starts_with"],["ends_with","ends_with"],["above","above"],["below","below"],["at_least","on_or_after"],["at_most","on_or_before"],["after","above"],["before","below"],["on_or_after","on_or_after"],["on_or_before","on_or_before"],["between","between"],["within","within"],["in_group","in_group"],["is_empty","is_empty"],["is_not_empty","is_not_empty"]] as const;
+
+export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true}] as const;
+
+export const RELATIVE_DAYS = [["today",0],["yesterday",-1],["tomorrow",1]] as const;
+
+export const SETTINGS_FILE = "kioku.yaml" as const;
+
+export const TEMPLATE_FOLDER = "Templates" as const;
+
+export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year"] as const;
 
 /* Types */
 /**
@@ -419,6 +436,11 @@ export type DatabaseProperty = {
 	 *  declaring the relation.
 	 */
 	database?: string | null,
+	/**
+	 *  Relation: the folder of the database `database` names, as queries find it (`Schemas::find_folder`); `None`
+	 *  when no database or more than one has that name. Filled in only where the workspace is known, by `database`.
+	 */
+	databaseFolder?: string | null,
 	/**  Relation: the name of the side it adds to the target database */
 	reverse?: string | null,
 	/**  Relation: the date property it matches by instead of storing links */

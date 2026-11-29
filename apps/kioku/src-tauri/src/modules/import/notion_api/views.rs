@@ -2,22 +2,33 @@
 //! views and for linked views in pages. What Kioku's views can't say is written as a YAML comment above the view,
 //! so nothing is lost silently.
 
-use super::super::values::yaml_string;
 use super::schema::{group_named, Kind, Schema};
+use crate::modules::pages::frontmatter;
 use serde_json::Value;
 
 /// A YAML value with its keys in the order they're written
 #[derive(Debug, Clone, PartialEq)]
 pub enum Y {
-    /// Already YAML, such as a quoted string
+    /// Already YAML, such as a number or a word of the format like `descending`
     Scalar(String),
+    /// A string, quoted where it is written as YAML needs it there
+    Text(String),
     Map(Vec<(String, Y)>),
     List(Vec<Y>),
 }
 
 impl Y {
     pub fn text(text: &str) -> Y {
-        return Y::Scalar(yaml_string(text));
+        return Y::Text(text.to_string());
+    }
+
+    /// A scalar as YAML, `None` for a map or list. `in_flow` is for an item of a flow list.
+    fn scalar(&self, in_flow: bool) -> Option<String> {
+        return match self {
+            Y::Scalar(scalar) => Some(scalar.clone()),
+            Y::Text(text) => Some(frontmatter::string(text, in_flow)),
+            Y::Map(_) | Y::List(_) => None,
+        };
     }
 
     fn map(entries: &[(&str, Y)]) -> Y {
@@ -34,16 +45,14 @@ impl Y {
 pub fn emit_entries(entries: &[(String, Y)], indent: usize, out: &mut Vec<String>) {
     let pad = " ".repeat(indent);
     for (key, value) in entries {
+        if let Some(scalar) = value.scalar(false) {
+            out.push(format!("{pad}{key}: {scalar}"));
+            continue;
+        }
         match value {
-            Y::Scalar(scalar) => out.push(format!("{pad}{key}: {scalar}")),
-            Y::List(items) if items.iter().all(|i| matches!(i, Y::Scalar(_))) => {
-                let items: Vec<&str> = items
-                    .iter()
-                    .map(|i| match i {
-                        Y::Scalar(s) => s.as_str(),
-                        _ => "",
-                    })
-                    .collect();
+            Y::Scalar(_) | Y::Text(_) => {}
+            Y::List(items) if items.iter().all(|i| i.scalar(true).is_some()) => {
+                let items: Vec<String> = items.iter().filter_map(|i| i.scalar(true)).collect();
                 out.push(format!("{pad}{key}: [{}]", items.join(", ")));
             }
             Y::List(items) => {
@@ -61,8 +70,12 @@ pub fn emit_entries(entries: &[(String, Y)], indent: usize, out: &mut Vec<String
 fn emit_list(items: &[Y], indent: usize, out: &mut Vec<String>) {
     let pad = " ".repeat(indent);
     for item in items {
+        if let Some(scalar) = item.scalar(false) {
+            out.push(format!("{pad}- {scalar}"));
+            continue;
+        }
         match item {
-            Y::Scalar(scalar) => out.push(format!("{pad}- {scalar}")),
+            Y::Scalar(_) | Y::Text(_) => {}
             Y::Map(entries) => {
                 let mut lines = Vec::new();
                 emit_entries(entries, indent + 2, &mut lines);

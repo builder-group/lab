@@ -81,7 +81,6 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							property={property}
 							value={value}
 							row={{ folder, path }}
-							schemas={schemas}
 							variant="property"
 							readOnly={readOnly || isUnreadable}
 							isEditing={editing === property.name}

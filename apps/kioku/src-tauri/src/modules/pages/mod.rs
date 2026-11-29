@@ -1,5 +1,6 @@
 pub mod apply;
 pub mod commands;
+pub mod favorites;
 pub mod frontmatter;
 pub mod images;
 pub mod links;

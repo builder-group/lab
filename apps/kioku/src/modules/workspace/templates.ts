@@ -1,9 +1,5 @@
-import type { Period } from '@/environment';
+import { TEMPLATE_FOLDER, type Period } from '@/environment';
 import { baseName, joinPath } from './page-file';
-
-export const TEMPLATE_FOLDER = 'Templates';
-/** Workspace settings at the root, see docs/workspace-format.md */
-export const SETTINGS_FILE = 'kioku.yaml';
 
 /** The stretches of time a repeating template makes a page for */
 export type TPeriod = Period;

@@ -1,5 +1,4 @@
 import type { TRepeat } from './template-settings';
-import type { TPeriod } from '../workspace';
 
 /** A repeat in words, like Notion's: "Every week on Monday and Thursday at 08:00" */
 export function describeRepeat(repeat: TRepeat): string {
@@ -11,15 +10,6 @@ export function describeRepeat(repeat: TRepeat): string {
 				: '';
 	return `Every ${repeat.every}${on}${repeat.at != null ? ` at ${repeat.at}` : ''}`;
 }
-
-/** Page names when a repeat has no `title:`, as `templates::periods::default_title` in src-tauri names them */
-export const DEFAULT_TITLES: Record<TPeriod, string> = {
-	day: '{{date:iso}}',
-	week: '{{week}}',
-	month: '{{month}}',
-	quarter: '{{quarter}}',
-	year: '{{year}}'
-};
 
 function listOf(items: string[]): string {
 	return items.length <= 1

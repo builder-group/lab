@@ -25,15 +25,9 @@ import {
 	ResizeRail,
 	Tooltip
 } from '@/components';
+import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
-import {
-	DATABASE_FILE,
-	isSameReview,
-	PageIcon,
-	pageTitle,
-	parentPath,
-	useWorkspace
-} from '../workspace';
+import { isSameReview, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
 import { AuthorStack } from './AuthorAvatar';
 import { changeTree, type TChangeNode } from './change-tree';
 import { discardAll, discardChange, openReviewFrom } from './review-actions';

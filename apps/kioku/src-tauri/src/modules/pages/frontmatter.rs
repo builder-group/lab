@@ -125,6 +125,28 @@ pub fn set(text: &str, set: &Map<String, Value>, remove: &[String]) -> Result<St
     return checked(text, doc.finish(), &expected);
 }
 
+/// `set` of one list, which a property new to the text gets one item per line, like a list of links. An empty list
+/// removes the property.
+pub fn set_list(text: &str, key: &str, items: &[Value]) -> Result<String, Refusal> {
+    let mut expected = read(text)?;
+    let mut doc = Doc::new(text);
+    let value = Value::Array(items.to_vec());
+    if items.is_empty() {
+        expected.remove(key);
+        doc.remove(key);
+    } else if doc.find(key).is_none() {
+        let lines = block_list(&key_text(key, Quote::Plain), items, doc.newline);
+        doc.lines.extend(lines);
+        expected.insert(key.to_string(), value);
+    } else {
+        if expected.get(key) != Some(&value) {
+            doc.set(key, &value);
+        }
+        expected.insert(key.to_string(), value);
+    }
+    return checked(text, doc.finish(), &expected);
+}
+
 /// Renames the property `from` to `to`, keeping its value's lines and how its key is quoted. A value already under
 /// `to` gives way to the renamed one. The text as it is when it has no `from`.
 pub fn rename_key(text: &str, from: &str, to: &str) -> Result<String, Refusal> {
@@ -539,13 +561,7 @@ fn fresh(key: &str, value: &Value, eol: &str) -> Vec<String> {
     };
     return match value {
         Value::Array(items) if !items.is_empty() && items.iter().all(is_link) => {
-            let mut lines = vec![format!("{key}:{eol}")];
-            lines.extend(
-                items
-                    .iter()
-                    .map(|item| format!("  - {}{eol}", scalar(item, Quote::Plain, false))),
-            );
-            lines
+            block_list(key, items, eol)
         }
         _ => vec![format!(
             "{key}: {}{eol}",
@@ -554,7 +570,25 @@ fn fresh(key: &str, value: &Value, eol: &str) -> Vec<String> {
     };
 }
 
+/// A list property written new, one item per line
+fn block_list(key: &str, items: &[Value], eol: &str) -> Vec<String> {
+    let mut lines = vec![format!("{key}:{eol}")];
+    lines.extend(
+        items
+            .iter()
+            .map(|item| format!("  - {}{eol}", scalar(item, Quote::Plain, false))),
+    );
+    return lines;
+}
+
 // MARK: - Writing YAML
+
+/// A string as YAML on one line, plain where that reads back as the same string, also for YAML 1.1 readers, else
+/// double-quoted, as this writer writes a new value. `in_flow` is for an item of a flow list or mapping, where `,`,
+/// `[`, `]`, `{` and `}` need quotes. The importers write their YAML with it, so imported files quote like the app.
+pub fn string(s: &str, in_flow: bool) -> String {
+    return scalar(&Value::String(s.to_string()), Quote::Plain, in_flow);
+}
 
 /// A value as YAML on one line, in `quote` where a string can be written so. `in_flow` is for an item of a flow
 /// list or mapping, where `,`, `[`, `]`, `{` and `}` need quotes.
@@ -962,6 +996,15 @@ mod tests {
             scalar(&json!(["a", "b, c"]), Quote::Plain, false),
             "[a, \"b, c\"]"
         );
+        // As the importers write keys and values, in a mapping or in a flow list
+        assert_eq!(
+            string("Cycles & Reviews/Daily", false),
+            "Cycles & Reviews/Daily"
+        );
+        assert_eq!(string("*Date", false), "\"*Date\"");
+        assert_eq!(string("Line\n\"two\"", false), "\"Line\\n\\\"two\\\"\"");
+        assert_eq!(string("b, c", false), "b, c");
+        assert_eq!(string("b, c", true), "\"b, c\"");
     }
 
     #[test]

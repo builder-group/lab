@@ -1,4 +1,4 @@
-import type { FilterOp } from '@/environment';
+import { WINDOWS, type FilterOp } from '@/environment';
 import {
 	defaultOp,
 	TITLE,
@@ -145,26 +145,11 @@ export function sortDirections(type: TPropertyType | 'title'): [string, string] 
 	}
 }
 
-/** Relative dates for `within`, in Notion's words */
-export const RELATIVE_DATES: { value: string; label: string }[] = [
-	{ value: 'today', label: 'Today' },
-	{ value: 'yesterday', label: 'Yesterday' },
-	{ value: 'tomorrow', label: 'Tomorrow' },
-	{ value: 'this_week', label: 'This week' },
-	{ value: 'last_week', label: 'Last week' },
-	{ value: 'next_week', label: 'Next week' },
-	{ value: 'this_month', label: 'This month' },
-	{ value: 'last_month', label: 'Last month' },
-	{ value: 'this_quarter', label: 'This quarter' },
-	{ value: 'last_quarter', label: 'Last quarter' },
-	{ value: 'past_7_days', label: 'Past 7 days' },
-	{ value: 'past_30_days', label: 'Past 30 days' },
-	{ value: 'past_90_days', label: 'Past 90 days' },
-	{ value: 'next_7_days', label: 'Next 7 days' },
-	{ value: 'next_30_days', label: 'Next 30 days' },
-	{ value: 'this_year', label: 'This year' },
-	{ value: 'past_year', label: 'Past year' }
-];
+/** Relative dates for `within` as Rust takes them, in Notion's words: "past_7_days" is "Past 7 days" */
+export const RELATIVE_DATES: { value: string; label: string }[] = WINDOWS.map((value) => {
+	const words = value.replaceAll('_', ' ');
+	return { value, label: `${words[0]?.toUpperCase()}${words.slice(1)}` };
+});
 
 /** Conditions that need no value besides the one they carry */
 export function needsValue(op: FilterOp): boolean {

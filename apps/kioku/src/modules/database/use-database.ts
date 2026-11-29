@@ -1,8 +1,8 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { tryOrTell } from '@/components';
-import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
-import { DATABASE_FILE, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
+import { DATABASE_FILE, type Row, type RowGroup, type RowPage, type RowQuery } from '@/environment';
+import { joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import {
 	allProperties,
 	layoutView,

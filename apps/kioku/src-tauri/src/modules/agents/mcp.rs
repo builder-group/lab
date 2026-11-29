@@ -8,8 +8,9 @@
 use crate::modules::database::definition;
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
-use crate::modules::database::schema::{Schemas, DATABASE_FILE};
+use crate::modules::database::schema::Schemas;
 use crate::modules::files::format::{self, Format};
+use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
 use crate::modules::files::names::{self, is_page, title_of};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
@@ -369,10 +370,10 @@ pub fn list_pages(root: &Path, args: ListPagesArgs) -> Result<String, String> {
         .collect();
     let databases: Vec<String> = entries
         .iter()
-        .filter(|e| !e.is_dir && e.path.ends_with("database.yaml") && is_inside(&e.path))
+        .filter(|e| !e.is_dir && e.path.ends_with(DATABASE_FILE) && is_inside(&e.path))
         .map(|e| {
             e.path
-                .trim_end_matches("database.yaml")
+                .trim_end_matches(DATABASE_FILE)
                 .trim_end_matches('/')
                 .to_string()
         })
@@ -655,7 +656,7 @@ fn is_same_page(a: &str, b: &str) -> bool {
 /// the YAML files Kioku reads, `kioku.yaml` and a database's `database.yaml`. Other files are refused.
 fn file_path(path: &str) -> Result<String, String> {
     let path = path.trim().trim_start_matches("./");
-    if is_page(path) || path == "kioku.yaml" || is_schema_file(path) {
+    if is_page(path) || path == SETTINGS_FILE || is_schema_file(path) {
         return Ok(path.to_string());
     }
     let name = path.rsplit('/').next().unwrap_or(path);
@@ -678,7 +679,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         (Some(path), _, _) => path.clone(),
         (None, Some(database), Some(title)) => {
             let database = database.trim_matches('/');
-            if !root.join(database).join("database.yaml").is_file() {
+            if !root.join(database).join(DATABASE_FILE).is_file() {
                 return Err(format!(
                     "{database} is not a database. list_pages lists them."
                 ));

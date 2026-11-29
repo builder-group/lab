@@ -1,7 +1,5 @@
-import type { FileEntry } from '@/environment';
+import { DATABASE_FILE, type FileEntry } from '@/environment';
 import { pageTitle } from './page-file';
-
-export const DATABASE_FILE = 'database.yaml';
 
 export type TTreeKind = 'folder' | 'page' | 'database';
 
