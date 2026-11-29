@@ -54,6 +54,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		initialText = null,
 		onChange,
 		variant,
+		isWrapped = false,
 		readOnly = false,
 		className
 	} = props;
@@ -67,8 +68,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		<PropertyValue
 			property={property}
 			value={value}
-			isWrapped={variant === 'property'}
-			isClipped={variant !== 'cell'}
+			isWrapped={variant === 'property' || isWrapped}
+			isClipped={variant !== 'cell' ? false : !isWrapped}
 			isFullLink={variant === 'property'}
 			onOpenRow={(path) => workspace.open(path)}
 			onToggle={canEdit ? (checked) => onChange(checked) : undefined}
@@ -165,6 +166,8 @@ export interface TPropertyFieldProps {
 	onChange: (value: unknown) => void;
 	/** A one-line table cell, or a row of a page's properties where badges wrap and chips open pages */
 	variant: 'cell' | 'property';
+	/** A cell whose view wraps its column, so text and badges take more lines */
+	isWrapped?: boolean;
 	readOnly?: boolean;
 	className?: string;
 }

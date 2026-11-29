@@ -151,6 +151,19 @@ export function withOptions(text: string, name: string, options: TOption[]): str
 	});
 }
 
+/** Adds a copy of a property's settings and options under another name, right after it. Rows keep no values. */
+export function withPropertyDuplicated(text: string, name: string, copy: string): string {
+	return edit(text, (doc) => {
+		const item = propertyNode(doc, name);
+		const clone = item.clone() as YAMLMap;
+		clone.set('name', copy);
+		// A reverse side names one property only, so the copy has none
+		clone.delete('reverse');
+		const properties = doc.get('properties') as YAMLSeq;
+		properties.items.splice(properties.items.indexOf(item) + 1, 0, clone);
+	});
+}
+
 /** Removes a property and the views' columns, sorts, grouping and filters naming it. Rows keep their values. */
 export function withPropertyRemoved(text: string, name: string): string {
 	return edit(text, (doc) => {

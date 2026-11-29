@@ -7,10 +7,11 @@ import type { Row, RowPage } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { useWorkspace } from '../workspace';
 import { columnWidth, END_CELL, fittingColumns, nameWidth } from './column-widths';
-import { COMPUTED_TYPES, type TDatabaseSchema, type TProperty } from './database';
+import { COMPUTED_TYPES, TITLE, type TDatabaseSchema, type TProperty } from './database';
 import { GroupHeader } from './GroupHeader';
 import { isEditable, isTextType, PropertyField } from './PropertyField';
 import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './PropertyMenu';
+import { usePeekedPath } from './row-peek';
 import { rowAt, rowIndex, type TRowItem } from './row-window';
 import { useShownRows, useVirtualRows } from './use-virtual-rows';
 
@@ -59,6 +60,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		groupProperty,
 		groupName,
 		controls,
+		wrapped,
+		onOpenRow,
 		onShowRows,
 		onToggleGroup,
 		onSetValue,
@@ -156,7 +159,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 
 	const edges = useScrollEdges(scrollRef, 'x');
 	const propertyAt = (column: number): TProperty | null => columns[column - 1] ?? null;
-	const open = useEventCallback((path: string) => workspace.open(path));
+	const peeked = usePeekedPath();
 
 	const startEditing = useEventCallback((cell: TCell, initialText: string | null): void => {
 		const property = propertyAt(cell.column);
@@ -393,6 +396,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									columns={columns}
 									schemas={schemas}
 									isLocked={locked.has(row.path)}
+									wrapped={wrapped}
 									cursorColumn={cursor?.path === row.path ? cursor.column : null}
 									editing={editing?.path === row.path ? editing : null}
 									onSelect={setCursor}
@@ -400,7 +404,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									onStopEditing={stopEditing}
 									onSetValue={onSetValue}
 									onRename={onRename}
-									onOpen={open}
+									isPeeked={peeked === row.path}
+									onOpen={onOpenRow}
 								/>
 							);
 						})}
@@ -537,9 +542,16 @@ interface TTableViewProps {
 	onToggleGroup: (key: string) => void;
 	/** `null` shows the rows without header menus, as an embedded view might */
 	controls: TDatabaseControls | null;
+	/** Columns whose cells wrap onto more lines, the view's `wrap`, `Name` for the title */
+	wrapped: ReadonlySet<string>;
+	/** Opens a row as its view says, see `useOpenRow` */
+	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
 }
+
+// The row open in the peek, tinted like Notion's
+const PEEKED = '[&>td]:bg-[color-mix(in_oklch,var(--primary)_7%,var(--panel))]';
 
 const SELECTED = 'shadow-[inset_0_0_0_1.5px_color-mix(in_oklch,var(--primary)_60%,transparent)]';
 
@@ -553,6 +565,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		columns,
 		schemas,
 		isLocked,
+		isPeeked,
+		wrapped,
 		cursorColumn,
 		editing,
 		onSelect,
@@ -571,7 +585,12 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		);
 
 	return (
-		<tr ref={measureRef} data-index={line} className={BODY_ROW}>
+		<tr
+			ref={measureRef}
+			data-index={line}
+			data-peeked={isPeeked ? '' : undefined}
+			className={cn(BODY_ROW, isPeeked && PEEKED)}
+		>
 			<td
 				data-cell={`${row.path}:0`}
 				className={cn(cell(0), PINNED)}
@@ -592,13 +611,21 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 					</div>
 				) : (
 					<>
-						<div className={cn('flex h-8 items-center pr-4 pl-2', FADE)}>
+						<div
+							className={cn(
+								'flex items-center pr-4 pl-2',
+								wrapped.has(TITLE) ? 'min-h-8 py-1.5' : cn('h-8', FADE)
+							)}
+						>
 							<button
 								type="button"
 								tabIndex={-1}
 								data-row-title=""
-								onClick={() => onOpen(row.path)}
-								className="text-foreground flex items-center gap-1.5 text-left font-medium whitespace-nowrap"
+								onClick={(e) => onOpen(row.path, e)}
+								className={cn(
+									'text-foreground flex items-center gap-1.5 text-left font-medium',
+									!wrapped.has(TITLE) && 'whitespace-nowrap'
+								)}
 							>
 								{row.title}
 								{isLocked ? (
@@ -616,7 +643,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							variant="solid"
 							size="xs"
 							tabIndex={-1}
-							onClick={() => onOpen(row.path)}
+							onClick={(e) => onOpen(row.path, e)}
 							className="text-muted-foreground-1 absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-[11px] opacity-0 transition-opacity duration-100 group-hover:opacity-100"
 						>
 							<ArrowUpRight />
@@ -628,7 +655,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 			{columns.map((property, i) => {
 				const column = i + 1;
 				const isEditing = editing?.column === column;
-				const fades = !isEditing && !NO_FADE.has(property.type);
+				const isWrapped = wrapped.has(property.name);
+				const fades = !isEditing && !isWrapped && !NO_FADE.has(property.type);
 				return (
 					<td
 						key={property.name}
@@ -642,6 +670,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							row={{ folder, path: row.path }}
 							schemas={schemas}
 							variant="cell"
+							isWrapped={isWrapped}
 							readOnly={isLocked}
 							isEditing={isEditing}
 							initialText={isEditing ? editing.initialText : null}
@@ -650,7 +679,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							}
 							onChange={(value) => onSetValue(row, property.name, value)}
 							className={cn(
-								'h-8 pl-2',
+								'pl-2',
+								isWrapped && !isEditing ? 'min-h-8 py-1.5' : 'h-8',
 								fades ? cn(FADE, 'pr-4') : 'overflow-hidden pr-2',
 								!COMPUTED_TYPES.has(property.type) && 'cursor-text',
 								property.type === 'number' && 'justify-end'
@@ -674,6 +704,9 @@ interface TTableRowProps {
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	/** The row changed outside Kioku and waits for review, so its cells don't edit */
 	isLocked: boolean;
+	/** The row shows in the peek, so it is marked like Notion's */
+	isPeeked: boolean;
+	wrapped: ReadonlySet<string>;
 	cursorColumn: number | null;
 	editing: TEditing | null;
 	onSelect: (cell: TCell) => void;
@@ -681,7 +714,7 @@ interface TTableRowProps {
 	onStopEditing: () => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
-	onOpen: (path: string) => void;
+	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 }
 
 /** Renames the row's page; Enter or leaving saves, Escape keeps the title */

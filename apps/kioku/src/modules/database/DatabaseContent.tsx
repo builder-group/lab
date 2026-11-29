@@ -17,6 +17,7 @@ import {
 import { GalleryView } from './GalleryView';
 import { ListView } from './ListView';
 import type { TDatabaseControls, TViews } from './PropertyMenu';
+import { useOpenRow } from './row-peek';
 import { rowItems, withEdits, type TCellEdit } from './row-window';
 import { createRow, setRowValue } from './rows';
 import { TableView } from './TableView';
@@ -48,6 +49,15 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	);
 	const columns = React.useMemo(() => shownProperties(view, properties), [view, properties]);
 	const groups = page?.groups;
+	const wrapped = React.useMemo(() => new Set(view.wrap ?? []), [view.wrap]);
+	const openRow = useOpenRow(
+		view,
+		() => page?.rows.map((row) => row.path) ?? [],
+		// Only a database's own page keeps the view's setting; an embedded view's block has no place for it
+		controls == null || views == null
+			? undefined
+			: (open) => views.updateView((v) => ({ ...v, open }))
+	);
 	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
 
 	// A refused write, such as a row that changed outside Kioku, is told and the rows are read again, so cells
@@ -108,6 +118,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					thisPath={thisPath}
 					views={views}
 					reload={reload}
+					onOpenRow={openRow}
 				/>
 			</div>
 		);
@@ -127,6 +138,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					groupProperty={groupProperty}
 					groupName={groupName}
 					controls={controls}
+					wrapped={wrapped}
+					onOpenRow={openRow}
 					onShowRows={showRows}
 					onToggleGroup={onToggleGroup}
 					onSetValue={onSetValue}
@@ -141,6 +154,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					groupName={groupName}
 					onShowRows={showRows}
 					onToggleGroup={onToggleGroup}
+					onOpenRow={openRow}
 				/>
 			) : (
 				<GalleryView
@@ -150,6 +164,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					groupName={groupName}
 					collapsed={collapsed}
 					onToggleGroup={onToggleGroup}
+					onOpenRow={openRow}
 				/>
 			)}
 			{page.matching === 0 && page.total > 0 ? (

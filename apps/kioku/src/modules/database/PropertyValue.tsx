@@ -53,7 +53,11 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		className
 	} = props;
 	const wrap = isWrapped ? 'flex-wrap' : isClipped ? 'overflow-hidden' : '';
-	const clip = isClipped ? 'truncate' : 'whitespace-nowrap';
+	const clip = isClipped
+		? 'truncate'
+		: isWrapped
+			? 'break-words whitespace-normal'
+			: 'whitespace-nowrap';
 
 	const error = readError(value);
 	if (error != null) {

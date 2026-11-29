@@ -28,8 +28,19 @@ import { carriedStyle, dropTarget, usePointerDrag } from './use-pointer-drag';
  * group order.
  */
 export const BoardView: React.FC<TBoardViewProps> = (props) => {
-	const { folder, schema, view, properties, columns, page, revision, thisPath, views, reload } =
-		props;
+	const {
+		folder,
+		schema,
+		view,
+		properties,
+		columns,
+		page,
+		revision,
+		thisPath,
+		views,
+		reload,
+		onOpenRow
+	} = props;
 	const workspace = useWorkspace();
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
@@ -247,9 +258,9 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 										columns={shown}
 										isCarried={carried?.item.row.path === row.path}
 										onPointerDown={(e) => drag.start({ row, from: group.key }, e)}
-										onOpen={() => {
+										onOpen={(e) => {
 											if (!drag.wasDropped()) {
-												workspace.open(row.path);
+												onOpenRow(row.path, e);
 											}
 										}}
 									/>
@@ -340,6 +351,7 @@ interface TBoardViewProps {
 	/** The views, for hiding groups and saving a dragged order; `null` where the view can't be changed */
 	views: TViews | null;
 	reload: () => number;
+	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 }
 
 // Cards a column shows before "Load more", like Notion's load limit
@@ -488,7 +500,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			data-board-card=""
 			data-carried={isCarried ? '' : undefined}
 			onPointerDown={onPointerDown}
-			onClick={onOpen}
+			onClick={(e) => onOpen?.(e)}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter') {
 					onOpen?.();
@@ -517,7 +529,7 @@ interface TBoardCardProps {
 	/** The copy under the pointer */
 	isLifted?: boolean;
 	onPointerDown?: (event: React.PointerEvent<HTMLElement>) => void;
-	onOpen?: () => void;
+	onOpen?: (event?: React.MouseEvent) => void;
 }
 
 /** Notion's new card at a column's foot: type a name, Enter adds it, Escape or leaving it empty doesn't */

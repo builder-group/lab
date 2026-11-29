@@ -50,6 +50,7 @@ import {
 import { ChipRow, FilterSortButtons, type TChipBar } from './FilterBar';
 import type { TViews } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
+import type { TOpenPagesIn } from './row-peek';
 
 /**
  * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,
@@ -206,6 +207,13 @@ const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 	return <Icon />;
 };
 
+// Notion's "Open pages in"
+const OPEN_MODES: { value: TOpenPagesIn; label: string }[] = [
+	{ value: 'side_peek', label: 'Side peek' },
+	{ value: 'center_peek', label: 'Center peek' },
+	{ value: 'full_page', label: 'Full page' }
+];
+
 // The "+N" button's width and the gap between tabs, for fitting them
 const MORE_WIDTH = 44;
 const TAB_GAP = 2;
@@ -344,6 +352,20 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 						</MenuTrigger>
 						<MenuContent>
 							<LayoutChoice views={views} properties={properties} />
+							<MenuSeparator />
+							<MenuGroup>
+								<MenuLabel>Open pages in</MenuLabel>
+								<MenuRadioGroup
+									value={views.view.open ?? 'side_peek'}
+									onValueChange={(open: TOpenPagesIn) => views.updateView((v) => ({ ...v, open }))}
+								>
+									{OPEN_MODES.map((mode) => (
+										<MenuRadioItem key={mode.value} value={mode.value} closeOnClick>
+											{mode.label}
+										</MenuRadioItem>
+									))}
+								</MenuRadioGroup>
+							</MenuGroup>
 							<MenuSeparator />
 							<MenuItem onClick={() => setRenaming(views.activeIndex)}>
 								<Pencil />

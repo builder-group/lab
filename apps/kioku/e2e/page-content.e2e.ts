@@ -126,7 +126,9 @@ test.describe('page content', () => {
 		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
 		await page.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
-		const add = page.getByRole('button', { name: 'Add a property' });
+		const add = page
+			.getByRole('complementary', { name: 'Side peek' })
+			.getByRole('button', { name: 'Add a property' });
 		await expect(add).toBeVisible();
 		const ruleBox = await page.locator('.kioku-properties > [role="separator"]').boundingBox();
 		const addBox = await add.boundingBox();

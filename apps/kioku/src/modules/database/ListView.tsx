@@ -15,7 +15,8 @@ import { useShownRows, useVirtualRows } from './use-virtual-rows';
  * the lines near the visible part render.
  */
 export const ListView: React.FC<TListViewProps> = (props) => {
-	const { page, items, columns, groupProperty, groupName, onShowRows, onToggleGroup } = props;
+	const { page, items, columns, groupProperty, groupName, onShowRows, onToggleGroup, onOpenRow } =
+		props;
 	const boxRef = React.useRef<HTMLDivElement>(null);
 	const virtual = useVirtualRows(boxRef, items.length, (i) =>
 		items[i]?.kind === 'group' ? GROUP_HEIGHT : ROW_HEIGHT
@@ -69,6 +70,7 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 							measureRef={measureElement}
 							row={row}
 							columns={shown}
+							onOpen={onOpenRow}
 						/>
 					);
 				})}
@@ -87,6 +89,8 @@ interface TListViewProps {
 	groupName: string;
 	onShowRows: (start: number, end: number) => void;
 	onToggleGroup: (key: string) => void;
+	/** Opens a row as its view says, see `useOpenRow` */
+	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 }
 
 // Heights before a line is measured
@@ -94,8 +98,7 @@ const ROW_HEIGHT = 36;
 const GROUP_HEIGHT = 40;
 
 const ListRow: React.FC<TListRowProps> = React.memo((props) => {
-	const { line, measureRef, row, columns } = props;
-	const workspace = useWorkspace();
+	const { line, measureRef, row, columns, onOpen } = props;
 	return (
 		<div
 			ref={measureRef}
@@ -104,10 +107,10 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			role="link"
 			tabIndex={0}
 			aria-label={row.title}
-			onClick={() => workspace.open(row.path)}
+			onClick={(e) => onOpen(row.path, e)}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter') {
-					workspace.open(row.path);
+					onOpen(row.path);
 				}
 			}}
 			className="hover:bg-secondary flex h-9 shrink-0 items-center gap-2 rounded-md px-2 text-left transition-colors duration-100"
@@ -127,6 +130,7 @@ interface TListRowProps {
 	measureRef: (element: HTMLDivElement | null) => void;
 	row: Row;
 	columns: TProperty[];
+	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 }
 
 const LABELLED = new Set<TPropertyType>(['number', 'checkbox', 'rollup', 'formula']);

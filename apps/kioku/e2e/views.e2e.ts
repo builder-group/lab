@@ -34,9 +34,13 @@ test.describe('database views', () => {
 		await openDatabase(page, 'Pillars');
 		await page.getByRole('link', { name: 'Health' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Health');
-		const outcomes = page.locator('[data-property="Goal Outcomes"]');
+		const outcomes = page
+			.getByRole('complementary', { name: 'Side peek' })
+			.locator('[data-property="Goal Outcomes"]');
 		await expect(outcomes).toContainText('Sub-four marathon');
-		await outcomes.click({ position: { x: 400, y: 12 } });
+		// Past the chips, at the field's end
+		const field = await outcomes.boundingBox();
+		await outcomes.click({ position: { x: (field?.width ?? 300) - 12, y: 12 } });
 		await page.getByRole('textbox', { name: 'Link a page from Goal Outcomes' }).fill('date');
 		await page.getByRole('option', { name: 'Weekly date night' }).click();
 		await expect

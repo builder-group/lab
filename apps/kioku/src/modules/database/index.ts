@@ -6,6 +6,7 @@ export * from './embed';
 export * from './EmbeddedView';
 export * from './format';
 export * from './PropertyList';
+export * from './row-peek';
 export * from './rows';
 export { withDatabaseKey } from './schema-edit';
 export * from './TemplateParts';

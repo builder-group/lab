@@ -142,14 +142,16 @@ test.describe('frontmatter', () => {
 			.getByRole('grid', { name: 'Pages' })
 			.getByRole('button', { name: 'The Dispossessed' })
 			.click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('The Dispossessed');
-		await page.locator('[data-property="Rating"]').click();
+		// It opens in a side peek beside the table, like Notion's
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('The Dispossessed');
+		await peek.locator('[data-property="Rating"]').click();
 		await page.keyboard.type('5');
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read(ROW))
 			.toBe(edited.replace('Rating: 4 # out of 5', 'Rating: 5 # out of 5'));
-		await expect(page.locator('[data-property="Rating"]')).toContainText('5');
+		await expect(peek.locator('[data-property="Rating"]')).toContainText('5');
 	});
 
 	test('should rename a property and an option in every row, changing only those lines', async ({
@@ -177,8 +179,9 @@ test.describe('frontmatter', () => {
 		await page.keyboard.press('Escape');
 
 		await page.getByRole('columnheader', { name: 'Stage' }).getByRole('button').click();
-		await page.getByRole('button', { name: 'Edit options' }).click();
-		const option = page.getByRole('textbox', { name: 'Rename Reading' });
+		await page.getByRole('button', { name: 'Edit property' }).click();
+		await page.getByRole('button', { name: 'Edit Reading' }).click();
+		const option = page.getByRole('textbox', { name: 'Option name' });
 		await option.fill('Started');
 		await option.press('Enter');
 		await expect
@@ -202,8 +205,9 @@ test.describe('frontmatter', () => {
 		await lifeos.open(page);
 		await sidebar(page).getByRole('button', { name: 'People', exact: true }).click();
 		await page.getByRole('columnheader', { name: 'Tags' }).getByRole('button').click();
-		await page.getByRole('button', { name: 'Edit options' }).click();
-		const option = page.getByRole('textbox', { name: 'Rename Mentor' });
+		await page.getByRole('button', { name: 'Edit property' }).click();
+		await page.getByRole('button', { name: 'Edit Mentor' }).click();
+		const option = page.getByRole('textbox', { name: 'Option name' });
 		await option.fill('Advisor');
 		await option.press('Enter');
 		await expect

@@ -1,5 +1,4 @@
 import React from 'react';
-import { useWorkspace } from '../workspace';
 import type { TProperty } from './database';
 import { GroupHeader, groupKey } from './GroupHeader';
 import { RowProperties } from './ListView';
@@ -7,8 +6,8 @@ import type { TRowSection } from './use-database';
 
 /** Rows as cards with the title and the shown properties, like Notion's gallery without covers */
 export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
-	const { sections, columns, groupProperty, groupName, collapsed, onToggleGroup } = props;
-	const workspace = useWorkspace();
+	const { sections, columns, groupProperty, groupName, collapsed, onToggleGroup, onOpenRow } =
+		props;
 	return (
 		<div className="flex flex-col gap-2 py-3">
 			{sections.map((section) => {
@@ -39,10 +38,10 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 										role="link"
 										tabIndex={0}
 										aria-label={row.title}
-										onClick={() => workspace.open(row.path)}
+										onClick={(e) => onOpenRow(row.path, e)}
 										onKeyDown={(e) => {
 											if (e.key === 'Enter') {
-												workspace.open(row.path);
+												onOpenRow(row.path);
 											}
 										}}
 										className="bg-card hover:bg-card-hover shadow-card flex min-h-20 flex-col items-start gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) p-3 text-left transition-colors duration-100"
@@ -75,4 +74,5 @@ interface TGalleryViewProps {
 	groupName: string;
 	collapsed: ReadonlySet<string>;
 	onToggleGroup: (key: string) => void;
+	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 }
