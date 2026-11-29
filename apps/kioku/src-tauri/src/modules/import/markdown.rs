@@ -124,6 +124,10 @@ pub struct BodyStats {
     pub missing_views: usize,
     pub views: usize,
     pub assets: usize,
+    /// Notion toggles restored from the bullets its export writes them as, see `toggles.rs`
+    pub toggles: usize,
+    /// Toggles left as bullets, since the write guard refused their page with them restored
+    pub kept_toggles: usize,
 }
 
 pub struct Rewriter<'a> {

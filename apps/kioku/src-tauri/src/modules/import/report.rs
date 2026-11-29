@@ -36,6 +36,10 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
             "Linked views of databases not in the export, left out",
             summary.missing_views.to_string(),
         ),
+        (
+            "Toggles",
+            toggles_note(import.stats.toggles, import.stats.kept_toggles),
+        ),
         ("Attachments", summary.attachments.to_string()),
         ("Files left out", summary.skipped.to_string()),
     ];
@@ -219,6 +223,19 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
         "- Formulas and rollups that exported as plain values were imported as those values.\n",
     );
     return out;
+}
+
+/// Notion's export writes a toggle like a bullet, see `toggles.rs`, so only some can be told apart
+fn toggles_note(restored: usize, kept: usize) -> String {
+    let mut note = format!(
+        "{restored}: those holding a list first. Notion's export writes other toggles like bullets, so they stay bullets."
+    );
+    if kept > 0 {
+        note.push_str(&format!(
+            " {kept} more stay bullets, since their pages couldn't be written with them safely."
+        ));
+    }
+    return note;
 }
 
 fn cell(text: &str) -> String {

@@ -27,7 +27,7 @@ Notion's export has no:
 - option order or colours
 - status groups
 - formula or rollup definitions
-- toggles, which it writes as bulleted list items
+- toggles, which it writes as bulleted list items; the importer restores those holding a list first
 - text and block colours
 
 So after an import:
@@ -36,7 +36,7 @@ So after an import:
 - **Status properties** arrive as selects. The report lists the likely ones.
 - **Options** are in alphabetical order.
 - **Formulas and rollups** arrive as their last values, as plain text or numbers.
-- **Toggles** are bullets until turned into toggles, and colours are gone. An agent with access to Notion can bring both back, as `<details>` toggles and `{color=…}` attributes.
+- **Toggles** whose first block is text, an image or a callout, and toggle headings, are bullets and headings until turned into toggles, and colours are gone. An agent with access to Notion can bring both back, as `:::toggle` toggles and `{color=…}` attributes.
 
 ## 4. Bring the rest over with an agent
 

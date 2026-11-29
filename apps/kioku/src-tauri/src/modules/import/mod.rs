@@ -16,6 +16,7 @@
 //!   line, how Notion exports inline databases and linked views, become ` ```kioku-view ` blocks.
 //! - **Date mentions** become `@2026-12-02`, and pages titled with only a mention of their day are named by
 //!   it, see `mentions.rs`. Callouts keep their emoji, see `callouts.rs`.
+//! - **Toggles** become `:::toggle`, where the export tells them from bullets, see `toggles.rs`.
 //! - **The report**, `Imported from Notion.md`, lists counts, inferred types and what couldn't be
 //!   imported. The import is saved as one version.
 
@@ -26,6 +27,7 @@ mod mentions;
 mod names;
 mod report;
 mod source;
+mod toggles;
 mod values;
 
 #[cfg(test)]
@@ -1150,6 +1152,8 @@ impl<'a> Import<'a> {
         self.stats.views += stats.views;
         self.stats.assets += stats.assets;
         self.stats.missing_views += stats.missing_views;
+        self.stats.toggles += stats.toggles;
+        self.stats.kept_toggles += stats.kept_toggles;
     }
 
     fn rewrite_body(
@@ -1184,7 +1188,11 @@ impl<'a> Import<'a> {
             stats: BodyStats::default(),
         };
         let text = rewriter.rewrite(body);
-        let stats = rewriter.stats.clone();
+        let mut stats = rewriter.stats.clone();
+        let restored = toggles::restore(&text);
+        stats.toggles = restored.toggles;
+        stats.kept_toggles = restored.kept;
+        let text = restored.text;
         return (text, stats, notes);
     }
 

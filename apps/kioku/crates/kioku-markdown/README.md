@@ -49,6 +49,8 @@ Directives work inside list items and quotes, with those containers' prefixes on
 
 - `parse(text) -> Document`: the frontmatter and the blocks.
 - `extract(&Document) -> Extract`: page links, date mentions, headings, and the directives and fences used, each with its span.
+- `outline(&Document) -> Vec<Heading>`: the headings in page order at every depth, Markdown's and directives with a `level` attribute from 1 to 6, as a toggle heading is, by their titles.
+- `search_text(&Document) -> String`: the page as plain text for full-text search, one block per line: text without syntax, code and math as written, HTML without its tags, and no frontmatter or ```` ```kioku-name ```` fences.
 - `parse_inline(text) -> Vec<Inline>`: one line of inline Markdown, as titles are read.
 - `plain_text(&[Inline]) -> String`: inline nodes as the text a reader sees.
 - `serialize(&EditDocument, original) -> Result<Output, SerializeError>`: the editor's tree written over the page as it was read, see [Writing](#writing).

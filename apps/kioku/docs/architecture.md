@@ -5,7 +5,7 @@
 The Rust code is a Cargo workspace at `apps/kioku` with two members:
 
 - `src-tauri`, the app.
-- `crates/kioku-markdown`, the Markdown engine. It does no I/O and builds for `wasm32` too. `src-tauri` uses it only in `modules/markdown`, for the editor kernel's `parse_page` and `serialize_page`.
+- `crates/kioku-markdown`, the Markdown engine. It does no I/O and builds for `wasm32` too. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor kernel's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles and `kioku convert-toggles` (`modules/markdown/toggles.rs`). Frontmatter has its own reader and writer, `pages::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
 
 They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root as before, and the bundle lands in `target/release/bundle/`.
 
@@ -13,7 +13,7 @@ They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter 
 
 ```txt
 src-tauri/src/
-├── main.rs        `kioku`, `kioku mcp`, `kioku import-notion` and, in debug builds, `kioku serve`
+├── main.rs        `kioku`, `kioku mcp`, `kioku import-notion`, `kioku convert-toggles` and, in debug builds, `kioku serve`
 ├── lib.rs         declares the four folders and exports what main.rs runs
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
 ├── common/        `KiokuError`, the error of every command
@@ -94,7 +94,7 @@ Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in 
 
 - `Write { path, text, base, merge }`: new text for a file. `base` is what the caller read: `New` for a file it creates, the text as the app sends it, or a blob id as `read_page` gives agents.
 - `Add { folder, name, bytes }`: an image under a free name.
-- `Rename { from, to }`: a page or folder, with the links and database names that point at it rewritten (`pages/rename.rs`).
+- `Rename { from, to }`: a page or folder, with the links and database names that point at it rewritten (`pages/rename.rs`). A link is rewritten only where `kioku_markdown` reads one: each block's text is scanned again for `[[…]]` outside code, math and HTML, since the crate's inline spans are the least certain ones, and an occurrence counts when its target is the next one the crate read in that block.
 - `Delete { path }`: a page or folder.
 - `Revert { path, scope }`: everything since the last version, only the agents' change, or an outside change back to the person's text. Only the person reverts.
 - `SetProperties { path, set, remove, base }`: properties of one page, see "Frontmatter".
