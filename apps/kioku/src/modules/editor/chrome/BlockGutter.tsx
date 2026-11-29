@@ -18,7 +18,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 
 	return (
 		<>
-			{gutter != null && drag == null ? (
+			{gutter != null && drag == null && marquee == null ? (
 				<div
 					data-block-chrome=""
 					className="absolute z-10 flex items-center gap-0.5"

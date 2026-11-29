@@ -99,7 +99,6 @@
 	/* Text selection and Notion's blue block selection, stronger in dark where a light tint disappears */
 	--selection: color-mix(in oklch, var(--primary) 20%, transparent);
 	--block-selection: color-mix(in oklch, var(--primary) 14%, transparent);
-	--selection-text: var(--primary-ink);
 	/*
 	 * Notion's text and background colours for content, `{color=red}` and `{background=red}` in Markdown, with their
 	 * own values in dark. See docs/workspace-format.md.
@@ -298,7 +297,6 @@
 	--notion-pink-bg: #4e2c3c;
 	--notion-red: #df5452;
 	--notion-red-bg: #522e2a;
-	--selection-text: var(--fg);
 	--option-default-bg: #373737;
 	--option-gray-bg: #5a5a5a;
 	--option-brown-bg: #603b2c;
@@ -635,9 +633,9 @@
 		overscroll-behavior-y: none;
 	}
 
+	/* Notion's selection: a blue background behind the text, which keeps its own colour */
 	::selection {
 		background: var(--selection);
-		color: var(--selection-text);
 	}
 
 	input,
@@ -750,10 +748,8 @@
 	padding: 0;
 }
 
-/* Notion's selection: a blue background behind the text, which keeps its own colour */
 .kioku-kernel .ProseMirror ::selection {
 	background: var(--selection);
-	color: inherit;
 }
 
 /*
