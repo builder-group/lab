@@ -130,14 +130,23 @@ At the start of a line, then a space.
 - **L1** Bullets change by depth: a disc, a ring, then a square: **untested**
 - **Q1** A quote has a bar left of its text: **untested**
 - **V1** A divider is a hairline; a click selects it and Backspace deletes it: **untested**
-- **CD2** Wrap lines in a code block's header wraps every code block's long lines on this device, and scrolls them again when off: [content › should wrap a code block's long lines with Wrap lines, and scroll them without](../e2e/content.e2e.ts)
+- **CD2** Wrap lines in a code block's toolbar wraps every code block's long lines on this device, and scrolls them again when off: [content › should wrap a code block's long lines with Wrap lines, and scroll them without](../e2e/content.e2e.ts)
 - **CD1** A code block has a language picker, wrap and copy, and keeps its text and language: [content › should keep a code block's text and language, copy it and change its language](../e2e/content.e2e.ts)
+- **CD3** A code block shows only its code at rest; its language, wrap, copy and ⋯ show in a toolbar at its top-right corner on hover, and its block menu adds Copy code and Wrap code: [block-controls › should show the code block's tools only while it is hovered](../e2e/block-controls.e2e.ts)
+- **EQ1** An equation opens its TeX in a popover under it, on a click or on Enter once ↓ or ↑ has selected it; the rendered equation stays and follows the typing, Enter is Done and leaves it selected, Shift+Enter types a new line: [block-controls › should edit an equation in a popover under it, Enter being Done](../e2e/block-controls.e2e.ts)
+- **EQ2** An empty equation is the "Add a TeX equation" bar, which opens the popover: [block-controls › should show an empty equation as the bar that opens its popover](../e2e/block-controls.e2e.ts)
 - Code colours are the same in light and dark mode's first block: [content › should colour the first code block in light mode as in dark](../e2e/content.e2e.ts)
 - Inline and block equations render, and prices stay text: [content › should render inline and block math while prices stay text](../e2e/content.e2e.ts)
 - A Mermaid fence renders as a diagram in its card, and as its source when it can't: [content › should render a Mermaid diagram in its card, and its source when it can't](../e2e/content.e2e.ts)
 - A code block turns into a Mermaid diagram from its language picker: [content › should turn a code block into a Mermaid diagram from its language picker](../e2e/content.e2e.ts)
 - A page with code, math and diagrams opens without being rewritten: [content › should open a page with code, math and diagrams without rewriting it](../e2e/content.e2e.ts)
 - Images linked by a relative path show from beside the page: [blocks › should show images copied next to a page](../e2e/blocks.e2e.ts)
+- **IM10** An image has Notion's dark pills on both side edges on hover, and a centred one resizes on both sides; the toolbar's Align writes `align`: [block-controls › should resize a centred image from both sides and align it](../e2e/block-controls.e2e.ts)
+- **IM11** Caption in the toolbar or the block menu, or ⌘⌥M on the selected image, edits the caption under it in place, "Write a caption…" while empty; it is kept as the link's title, and an emptied caption goes when the caret leaves it: [block-controls › should add, edit and remove a caption in place, kept as the image's title](../e2e/block-controls.e2e.ts)
+- **IM12** The toolbar's ⋯ opens the block menu with the image's own rows, Replace, Copy image, Reveal in Finder, Caption and Full screen, and no Turn into or Color: [block-controls › should offer the image's own rows in its block menu from the toolbar](../e2e/block-controls.e2e.ts)
+- **ME1** An empty image is Notion's "Add an image" bar; its popover uploads a file beside the page or embeds a link, and a new image from the `/` menu opens it at once: [block-controls › should upload an image beside the page from the empty bar](../e2e/block-controls.e2e.ts), [block-controls › should embed an image from a link](../e2e/block-controls.e2e.ts)
+- **CL1** Columns show side by side and keep their Markdown; the bar between two resizes them as `{width=…}` shares: [block-controls › should show columns side by side and keep their Markdown](../e2e/block-controls.e2e.ts), [block-controls › should resize two columns by the bar between them](../e2e/block-controls.e2e.ts)
+- **CL2** A block dropped on another's right edge makes two columns; dragged out again, the columns go: [block-controls › should make columns by dropping a block on another's right edge](../e2e/block-controls.e2e.ts)
 - A row page's properties are separated from its text by a rule: [page-content › should separate a row page's properties from its text with a rule](../e2e/page-content.e2e.ts)
 
 ## Tables
@@ -175,12 +184,13 @@ The editor's dry run (`src/modules/editor/testing/dry-run.test.ts`) holds the sa
 
 Page text follows Capy's rendered Markdown with Notion's type scale, set once as `--content-*` variables in `src/styles.css` and read by the editor, the read-only parts of review and history, and a row page's properties.
 
-- A 16px body at 1.5, headings 30, 24 and 20px with Notion's space above them, code and tables 14px, inline code at 0.9em, properties 14px and muted meta 12px: **untested**
+- A 16px body at 1.5, headings 30, 24 and 20px, code and tables 14px, inline code at 0.9em, properties 14px and muted meta 12px: **untested**
+- Notion's rhythm: a line of text is a 40px block (6px above and below it, 2px around the line), media and cards take 8px, headings 30, 26 and 22px above them, a divider is 13px, table cells pad 7px 9px: **untested**
 - Quiet inline code, hairline table and code cards, and links in Capy's link colour: **untested**
 - `[[Page]]` links in text read like Notion's page mentions, with the page's emoji: see P1
-- Callouts have 16px padding and Notion's gray unless coloured, with the emoji in a 24px box: see C1
-- Code blocks have Capy's header and Shiki's colours from a worker, as CSS variables in Capy's two themes, so switching the theme never highlights again; text shows plain first and colours arrive without moving it: see CD1
-- Equations render with KaTeX and Mermaid fences as diagrams, drawn once near the screen, and both show their source while the caret is in them; diagrams scale to the column and at most 360px high, with Expand for full size: [content › should render a Mermaid diagram in its card, and its source when it can't](../e2e/content.e2e.ts)
+- Callouts are Notion's default, a hairline card without fill and 12px padding, filled only when coloured, with the emoji in a 24px box: see C1
+- Code blocks are Capy's card with their tools on hover and Shiki's colours from a worker, as CSS variables in Capy's two themes, so switching the theme never highlights again; text shows plain first and colours arrive without moving it: see CD1
+- Equations render with KaTeX and Mermaid fences as diagrams, drawn once near the screen; an equation edits its TeX in a popover (EQ1) and a diagram shows its source while the caret is in it; diagrams scale to the column and at most 360px high, with Expand for full size: [content › should render a Mermaid diagram in its card, and its source when it can't](../e2e/content.e2e.ts)
 - A page's icon is 56px above its title, over a cover's bottom edge and drawn on top of it, and a database's 32px beside it, with "Add icon" and "Add cover" on hover beside the icon, so the title never moves: [pages › should give a page an icon and a cover in its frontmatter](../e2e/pages.e2e.ts)
 
 ## New pages and titles

@@ -96,7 +96,8 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - In the browser, "Open or create a workspace" needs the Tauri folder dialog and does nothing. Open a folder with `KIOKU_WORKSPACE`, `kioku serve <folder>` or `?workspace=`.
 - A database with hundreds of thousands of rows that have no page text, such as an imported spreadsheet, would be better stored as one CSV file, which isn't supported.
 - Property names containing `"` together with `.` or `[` can't be sorted or filtered by. Created and edited times run `git log` over the database folder on each query that shows them.
-- Resizing and freezing columns aren't built; widths come from the property types. Wrapper pages and columns are designed but not built.
+- Resizing and freezing database columns aren't built; widths come from the property types. Wrapper pages are designed but not built.
+- Page columns are made by dragging a block beside another, not from the `/` menu, and the caret moves into and out of them as the browser moves it. File, embed and bookmark blocks aren't built, and an image's alt text is edited in its Markdown only.
 - Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property doesn't update rollups and formulas in other databases that name it.
 - A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Calculations under columns, conditional colours and a view's search aren't built.
 - A board shows a card in each of its options' columns only for a multi-select; a board grouped by a relation shows it under its first link.

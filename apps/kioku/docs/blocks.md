@@ -10,10 +10,14 @@ Each built-in block is a folder under `src/modules/editor/blocks/`, such as `tog
 src/modules/editor/blocks/
 ├── index.ts            BUILT_IN_BLOCKS
 ├── text/text.ts        a spec without a view of its own
-├── code/               a spec (`code.tsx`) and its header, `CodeHeader`, the language picker with wrap and copy, with
-│                       Shiki's colouring in a worker (`highlight.ts`, `shiki.worker.ts`) and its themes
+├── code/               a spec (`code.tsx`) and its hover toolbar, `CodeToolbar`, the language picker with wrap, copy
+│                       and ⋯, with Shiki's colouring in a worker (`highlight.ts`, `shiki.worker.ts`) and its themes
 ├── math/               a spec and its preview, `MathView`, the equation rendered by KaTeX, which loads when a page first
 │                       shows math
+├── image/              the image and video specs and their part: side handles, toolbar, caption and full screen
+├── columns/            `columns` and `column`, Notion's columns as directives
+├── media/              parts media blocks share, not a block: `BlockToolbar`, Notion's hover toolbar,
+│                       `MediaPlaceholder`, the empty bar with its Upload and Link popover, and `MediaCaption`
 └── …
 ```
 
@@ -49,7 +53,7 @@ export const toggle = defineBlock({
 
 - **`markdown`**, which node of the Markdown tree the block is:
   - `{ native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' }` or `{ native: 'item', list: 'bullet' | 'ordered' | 'todo' }` for CommonMark and GFM forms and `$$` math
-  - `{ native: 'image' }` for a paragraph holding only an image, `![alt](src "title")`, claimed before text
+  - `{ native: 'image' }` for a paragraph holding only an image, `![alt](src "title")`, claimed before text; with `extensions`, only images whose file ends so, as a video claims `mp4`
   - `{ directive: name }` for `:::name Title {attrs}` … `:::`, a block holding Markdown
   - `{ fence: name }` for ```` ```kioku-name ```` with settings inside; the crate names it without `kioku-`, so the database view is `{ fence: 'view' }`
   - `{ code: lang }` for a code fence in one language, such as `mermaid`, `*` for every language no other block claims
@@ -61,15 +65,17 @@ export const toggle = defineBlock({
 - **`placeholder`**: what an empty line of the block says. Text says it only where the caret is.
 - **`emptyHint`**: muted text in an open block that holds no blocks yet; a click adds its first block and a drop lands in it.
 - **`viewState`**: view state the editor keeps outside the file. `open` makes the block open and close like a toggle, and `whenNew` opens a new one.
+- **`actions`**: the block's own rows, first in its block menu under its name, as Notion's image has Replace, Caption and Full screen. `keys` runs one on the selected block, such as ⌘⌥M for Caption. The chrome sends a picked action to the block's element as an event, and its parts carry it out through `useBlockAction` (`spec/actions.ts`), so neither holds the other.
 - **`view`**: how the block shows.
-  - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox`, `triangle` or `icon`), and `leadPart`, a React part drawn there instead, such as the callout's emoji picker
+  - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox`, `triangle` or `icon`), or `resize`, a column's bar on its left edge that shares the row with the column before it, and `leadPart`, a React part drawn there instead, such as the callout's emoji picker
   - `className` and `dataType`, for its look in `src/modules/editor/kernel.css`, and in `src/styles.css` for the content looks blocks share, such as `kioku-code` or `kioku-source` with `data-type="math_block"`
   - `header`, a React part above its code, such as the code block's language picker
   - `preview`, a React part showing its content: for a block with code, in place of the source until the caret is in it, such as rendered math, a diagram or a table edited as its source; for an atom, all of it, such as a database view or an image
+  - `source: 'popover'`, for a block with code and a preview: its source opens in a popover under the preview, which stays and follows the typing, as an equation's TeX; Enter there is Done and selects the block, and arrows select the block on their way past rather than going into its source
 
 ### Parts
 
-A part is a React component taking `TBlockPartProps`: the block's attributes and source, whether it is selected, and the changes it may make, `setAttrs`, `setSource` (an atom's settings), `remove` and `edit` (the caret into its source), with `imageUrl` for images linked by path and the portal context, `host`, `pagePath` and `readOnly`. The block view renders parts through `BlockPortals` and gives them new props as the block changes; a block whose kind changes to one with other parts gets a new view. Clicks inside parts never reach ProseMirror, so the caret stays where it was.
+A part is a React component taking `TBlockPartProps`: the block's attributes and source, whether it is selected, whether it was made in this editor rather than read (`isNew`, so an empty media block opens its popover), and the changes it may make, `setAttrs`, `setSource` (an atom's settings or a block's code), `remove`, `edit` (the caret into its source), `select` (the block in blue, as a click on an image) and `openMenu` (the block menu, as a toolbar's ⋯), with `imageUrl` for images linked by path and the portal context, `host`, `pagePath` and `readOnly`. Through `host`, `addFile` saves an uploaded file beside the page and `revealFile` shows a linked one in Finder. The block view renders parts through `BlockPortals` and gives them new props as the block changes; a block whose kind changes to one with other parts gets a new view. Clicks inside parts never reach ProseMirror, so the caret stays where it was.
 
 A code block's language decides its kind: `setAttrs({ info })` on a block with code makes it the block claiming that language, so picking Mermaid in the code header turns it into a diagram.
 
@@ -96,6 +102,12 @@ A block nobody has declared stays a source block: it keeps its bytes and moves l
 ## The menus
 
 The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/editor/chrome`. They list the specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into a `TMenuEntry`, by id, and the chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables. Blocks have no ids in the file, so the block menu has no Copy link. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar. They never scroll the page to fit: a popup's field focuses through `focusOnMount` and its highlighted row scrolls into view through `scrollIntoList` (`src/lib/popup-scroll.ts`), since `autoFocus` and `scrollIntoView` scroll every ancestor.
+
+## Media and their controls
+
+Images, videos and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, wrap, copy and ⋯ for code), dark resize pills on both side edges, a centred image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, and the blue covers media and caption.
+
+Columns are blocks like any other, `columns` holding `column`s, laid out side by side by `kernel.css`. Dropping blocks on another block's left or right edge puts them in a column beside it (`ops/columns.ts`); a column left empty goes and a row of one column unwraps, after any drop.
 
 ## Tables
 

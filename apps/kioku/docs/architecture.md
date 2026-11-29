@@ -299,7 +299,7 @@ A table is a `table` node of `table_row`s of `table_cell`s, the header row first
 
 A block the kernel has no spec for, such as raw HTML, is a `source` block: it shows its bytes, moves like any block and is written back as it was. Page links, date mentions and inline equations are inline nodes of their own, and Notion's colours and highlights are marks, each written as read while its fields are the same. Inline nodes the kernel doesn't edit, such as embeds and inline HTML, are atoms kept as written.
 
-Blocks with React parts, such as a code block's header or rendered math, render them through `BlockPortals`; see [parts](blocks.md#parts). A part renders once its block comes within a screen of the visible part of the page, see [performance](testing.md#performance).
+Blocks with React parts, such as a code block's toolbar or rendered math, render them through `BlockPortals`; see [parts](blocks.md#parts). A part renders once its block comes within a screen of the visible part of the page, see [performance](testing.md#performance).
 
 ### Reading and saving
 
@@ -340,7 +340,7 @@ An outside change applied to an open page tints the blocks it brought in the rev
 
 ### Images
 
-An image pasted or dropped into the page is saved beside it through `add_file`, in the page's folder, and goes in as an image block below the caret's or the drop's block, in place of an empty line. A handle on the image's right edge sets its width, written as `{width=…}` in pixels after the image.
+An image pasted or dropped into the page, or uploaded from an empty image's popover, is saved beside it through `add_file`, in the page's folder; a pasted or dropped one goes in as an image block below the caret's or the drop's block, in place of an empty line. The handles on the image's side edges set its width, written as `{width=…}` in pixels after the image, the toolbar's Align writes `align`, and the caption under it is the link's title, see [workspace format](workspace-format.md#blocks-beyond-commonmark).
 
 ### View state
 
