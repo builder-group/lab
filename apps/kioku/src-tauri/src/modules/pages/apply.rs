@@ -14,9 +14,11 @@
 //!   in every row of a database at once. A rename that fails partway, of a page or across a database, undoes the
 //!   steps before it.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
-//!   an agent credited to its session with its reason (`history::agent_edits`).
+//!   an agent credited to its session with its reason (`history::agent_edits`). A file is recorded by the bytes the
+//!   op wrote, not read back, so another app's write right after it stays an outside change.
 //! - **Event.** `FilesChanged` names the files, for the window. Each file is also known to the workspace's watcher
-//!   as it is now, so the watcher doesn't report it as changed outside (`files::watcher::wrote`).
+//!   as written, so the watcher doesn't report it as changed outside (`files::watcher::wrote`), but does report
+//!   another app's write after it.
 //!
 //! Ops of one call run in order and stop at the first refusal; the ops before it stay applied and recorded.
 
@@ -247,10 +249,16 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
     let result = workspace::locked(root, || {
         for op in ops {
             let step = run(root, author, op)?;
-            let touched: Vec<String> = step.touched.iter().map(|t| t.path.clone()).collect();
-            watcher::wrote(root, &touched);
+            let wrote: Vec<(String, Option<&[u8]>)> = step
+                .touched
+                .iter()
+                .map(|t| (t.path.clone(), t.written.as_deref()))
+                .collect();
+            watcher::wrote(root, &wrote);
             record(root, author, &step.touched)?;
-            applied.paths.extend(touched);
+            applied
+                .paths
+                .extend(wrote.into_iter().map(|(path, _)| path));
             applied.done.push(step.done);
         }
         return Ok::<(), KiokuError>(());
@@ -294,6 +302,9 @@ struct Touched {
     record: bool,
     /// For a deleted file, the blob it was, stored, which the record keeps so Revert can bring it back
     kept: Option<String>,
+    /// The bytes the op wrote, which the records take rather than the file read again, since another app may write
+    /// it meanwhile; `None` for a file moved or removed
+    written: Option<Vec<u8>>,
 }
 
 fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
@@ -431,8 +442,21 @@ fn record(root: &Path, author: &Author, touched: &[Touched]) -> Result<(), Kioku
     let (deleted, written): (Vec<&Touched>, Vec<&Touched>) =
         recorded.iter().copied().partition(|t| t.kept.is_some());
     if !written.is_empty() {
-        let paths: Vec<String> = written.iter().map(|t| t.path.clone()).collect();
-        trust::record(root, &paths)?;
+        let known: Vec<(String, &[u8])> = written
+            .iter()
+            .filter_map(|t| Some((t.path.clone(), t.written.as_deref()?)))
+            .collect();
+        let moved: Vec<String> = written
+            .iter()
+            .filter(|t| t.written.is_none())
+            .map(|t| t.path.clone())
+            .collect();
+        if !known.is_empty() {
+            trust::record_written(root, &known)?;
+        }
+        if !moved.is_empty() {
+            trust::record(root, &moved)?;
+        }
     }
     if !deleted.is_empty() {
         let kept: Vec<(String, String)> = deleted
@@ -519,6 +543,7 @@ fn write(
             found,
             record: true,
             kept: None,
+            written: Some(content),
         }],
     });
 }
@@ -669,6 +694,7 @@ fn write_whole(
             found,
             record: true,
             kept: None,
+            written: Some(file.after.clone()),
         });
     }
     for (i, file) in texts.iter().enumerate() {
@@ -728,6 +754,7 @@ fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step
             found: None,
             record: true,
             kept: None,
+            written: Some(bytes),
         }],
     });
 }
@@ -803,6 +830,7 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
             found,
             record: true,
             kept: None,
+            written: None,
         });
     }
     // A moved file is new at its path either way, so only files rewritten in place are touched as such
@@ -819,6 +847,7 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
             found,
             record: !outside.contains(&rewrite.path),
             kept: None,
+            written: Some(rewrite.text.clone().into_bytes()),
         });
     }
     rename::carry_out(root, &plan)?;
@@ -827,6 +856,7 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
         found: None,
         record: true,
         kept: None,
+        written: None,
     }));
     let mut seen = HashSet::new();
     touched.retain(|t| seen.insert(t.path.clone()));
@@ -894,6 +924,7 @@ fn delete(root: &Path, author: &Author, path: String) -> Result<Step, KiokuError
             found: is_agent.then(|| blob.clone()),
             record: true,
             kept: Some(blob),
+            written: None,
         })
         .collect();
     files::remove(root, &path)?;
@@ -960,7 +991,10 @@ fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, KiokuError> 
             }
         }
     }
-    trust::record(root, std::slice::from_ref(&path))?;
+    match content.as_deref() {
+        Some(content) => trust::record_written(root, &[(path.clone(), content)])?,
+        None => trust::record(root, std::slice::from_ref(&path))?,
+    }
     agent_edits::forget_locked(root, &path)?;
     agent_edits::prune_attribution_locked(root)?;
     let text = content.and_then(|bytes| String::from_utf8(bytes).ok());
@@ -1029,6 +1063,7 @@ fn set_properties(
         Author::You => None,
     };
     files::write(root, &path, &text)?;
+    let written = Some(text.clone().into_bytes());
     return Ok(Step {
         done: Done::Properties { wrote, text },
         touched: vec![Touched {
@@ -1036,6 +1071,7 @@ fn set_properties(
             found,
             record: true,
             kept: None,
+            written,
         }],
     });
 }
@@ -1121,6 +1157,7 @@ fn reverted(path: String, discarded: Discarded) -> Step {
             found: None,
             record: false,
             kept: None,
+            written: None,
         }],
     };
 }

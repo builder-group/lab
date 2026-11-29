@@ -139,6 +139,33 @@ pub fn record(root: &Path, rels: &[String]) -> Result<(), String> {
     return save(root, &map);
 }
 
+/// Records files the app just wrote as made by the person, by the bytes it wrote. Another app can write a file
+/// between the app's write and this record, and that write stays an outside change; reading the file back would
+/// record it as the person's. In one git call per 500 files: a file still as written is stored from disk, any other
+/// from its bytes. The caller holds the lock.
+pub fn record_written(root: &Path, written: &[(String, &[u8])]) -> Result<(), String> {
+    let mut map = load(root)?;
+    let present: Vec<String> = written
+        .iter()
+        .filter(|(rel, _)| root.join(rel).is_file())
+        .map(|(rel, _)| rel.clone())
+        .collect();
+    let ids = git::store_files(root, &present)?;
+    if ids.len() != present.len() {
+        return Err("git didn't store every file".to_string());
+    }
+    let on_disk: HashMap<String, String> = present.into_iter().zip(ids).collect();
+    for (rel, bytes) in written {
+        let id = match on_disk.get(rel) {
+            Some(id) if *id == crate::modules::files::blob_id(bytes) => id.clone(),
+            // Changed or gone since it was written, or filtered by `.gitattributes`, which `--path` applies too
+            _ => git::store_bytes_at(root, rel, bytes)?,
+        };
+        map.insert(rel.clone(), id);
+    }
+    return save(root, &map);
+}
+
 /// Records files just deleted, each with the blob it was, stored. Each keeps that blob, and a file whose blob was
 /// an outside change also the entry before it. The caller holds the lock.
 pub fn record_deleted(root: &Path, deleted: &[(String, String)]) -> Result<(), String> {
@@ -536,6 +563,27 @@ mod tests {
 
         fs::write(root.join("Agent.md"), "hi\n").unwrap();
         assert_eq!(origin_of(root, "Agent.md"), Some(Origin::Outside));
+    }
+
+    #[test]
+    fn a_write_by_another_app_before_the_record_stays_outside() {
+        let dir = workspace();
+        let root = dir.path();
+
+        // The app writes, another app writes over it before the app records its write
+        crate::modules::files::write(root, "Note.md", "mine\n").unwrap();
+        fs::write(root.join("Note.md"), "other app\n").unwrap();
+        locked(root, || {
+            record_written(root, &[("Note.md".to_string(), b"mine\n")])
+        })
+        .unwrap();
+
+        assert_eq!(origin_of(root, "Note.md"), Some(Origin::Outside));
+        let base = changes(root).unwrap()[0].base.clone().unwrap();
+        assert_eq!(
+            git::read_blob(root, &base).unwrap().as_deref(),
+            Some("mine\n")
+        );
     }
 
     #[test]

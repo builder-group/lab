@@ -291,6 +291,17 @@ pub fn store_file(root: &Path, rel: &str) -> Result<String, String> {
     return Ok(out.trim().to_string());
 }
 
+/// Stores `bytes` as the content of `rel` would be stored, through the filters `.gitattributes` gives that path, and
+/// returns its blob id
+pub fn store_bytes_at(root: &Path, rel: &str, bytes: &[u8]) -> Result<String, String> {
+    let path = format!("--path={rel}");
+    let output = run_bytes(root, &["hash-object", "-w", "--stdin", &path], Some(bytes))?;
+    if !output.ok {
+        return Err(output.stderr);
+    }
+    return Ok(String::from_utf8_lossy(&output.stdout).trim().to_string());
+}
+
 /// Blob ids of several files on disk, without storing them
 pub fn hash_files(root: &Path, rels: &[String]) -> Result<Vec<String>, String> {
     return hash_many(root, rels, false);
