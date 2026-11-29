@@ -1,7 +1,7 @@
 ---
 Status: Not started
 Priority: Low
-Owner: [Benno]
+Owner: [Ada]
 ---
 
 Made on @{{date:iso}}

@@ -192,7 +192,7 @@ test.describe('database views', () => {
 		await lifeos.open(page);
 		await openDatabase(page, 'People');
 		const grid = page.getByRole('grid', { name: 'Pages' });
-		// A toolbar button had the focus last, which a closing popover used to hand it back to
+		// A toolbar button has the focus last, so a closing popover must not hand the focus back to it
 		await page.getByRole('button', { name: 'Properties' }).click();
 		await page.keyboard.press('Escape');
 

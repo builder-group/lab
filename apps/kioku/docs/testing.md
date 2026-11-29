@@ -107,11 +107,11 @@ cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocaptu
 
 `KIOKU_SEARCH_WORKSPACE=<folder>` before the second runs its queries on a copy of a real workspace instead. It writes the index into that folder's local records, so point it at a copy, never the original.
 
-| Check                                                                                   | Measured      | Budget |
-| --------------------------------------------------------------------------------------- | ------------- | ------ |
-| Longest frame gap while a key's results are worked out, dev build in WebKit             | 21 to 36 ms   | 60 ms  |
-| Key to the text matches, after the 80 ms pause and the debug index behind the bridge    | 137 to 193 ms | 300 ms |
-| Ranking 7,000 titles for one key, in WebKit, slowest of three                           | 1 ms          | 10 ms  |
-| The index's query in release, two letters or more: generated pages / the owner's import | 3–7 / 3–11 ms | 30 ms  |
+| Check                                                                                | Measured      | Budget |
+| ------------------------------------------------------------------------------------ | ------------- | ------ |
+| Longest frame gap while a key's results are worked out, dev build in WebKit          | 21 to 36 ms   | 60 ms  |
+| Key to the text matches, after the 80 ms pause and the debug index behind the bridge | 137 to 193 ms | 300 ms |
+| Ranking 7,000 titles for one key, in WebKit, slowest of three                        | 1 ms          | 10 ms  |
+| The index's query in release, two letters or more: generated pages / a real import   | 3–7 / 3–11 ms | 30 ms  |
 
 What keeps it there: the window works out the list of pages once per file list, ranks titles over it (about 2 ms for 7,000 in WebKit), and makes rows with their breadcrumbs only for the results it shows, so a key never walks the tree for every page. `findNode` indexes each tree by path on its first lookup. The field shows each key at once, and the results follow through `useDeferredValue`.

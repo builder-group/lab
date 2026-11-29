@@ -1,5 +1,5 @@
-//! The span-validity check shared by the corpus test and the LifeOS run: every node's bytes, `text[span]`, parse
-//! on their own to the same node.
+//! The span-validity check shared by the corpus test and the run over real pages: every node's bytes,
+//! `text[span]`, parse on their own to the same node.
 //!
 //! A nested block's lines carry its containers' prefixes (`> `, a list item's indent), so they are removed before
 //! the bytes are parsed again: from each line after the first, up to as many spaces, tabs and `>` as the block's

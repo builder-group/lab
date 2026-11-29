@@ -1,5 +1,5 @@
 //! Kioku's Markdown engine. Everything in Kioku reads and writes pages through this crate: the index, MCP, link
-//! rewriting and the editor. It does no I/O and keeps no state, so it builds for wasm32 as well as natively.
+//! rewriting and the editor. It does no I/O and keeps no state.
 //!
 //! - [`parse`] reads a page into a [`Document`]: frontmatter, then a tree of generic blocks and inline nodes, each
 //!   with its byte span in the page

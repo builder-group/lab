@@ -34,14 +34,14 @@ describe('partsOf', () => {
 	];
 
 	it("should render Rust's pieces with each part's id and first author", () => {
-		const parts = partsOf(pieces, 'Benno');
+		const parts = partsOf(pieces, 'Ada');
 		expect(parts.map((p) => p.kind)).toEqual(['properties', 'same', 'change']);
 		expect(parts[2]).toMatchObject({
 			index: 1,
 			id: 't',
 			author: { kind: 'agent', name: 'Claude Code', session: 's1' }
 		});
-		expect(parts[0]).toMatchObject({ index: 0, author: { kind: 'you', name: 'Benno' } });
+		expect(parts[0]).toMatchObject({ index: 0, author: { kind: 'you', name: 'Ada' } });
 		expect(partsText(parts, 'before')).toBe('---\nA: 1\n---\nOne\nTwo\n');
 		expect(partsText(parts, 'after')).toBe('---\nA: 2\n---\nOne\nTwo by agent\n');
 		expect(partIds(parts, [1])).toEqual(['t']);
