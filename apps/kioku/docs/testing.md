@@ -85,6 +85,8 @@ cargo test --release -p kioku-markdown --test budgets -- --ignored --nocapture #
 | Save, the editor's part without the engine                                     | 29 to 30 ms      | 45 ms              |
 | Engine, release: parse and extract / serialize one changed block / write guard | 4 / 5.3 / 9.5 ms | 22.5 / 7.5 / 15 ms |
 
+On Vite's production build (`vite preview`) with the same engine, the page opens in 0.75 s, and keys take 16 ms at p50 and 19 ms at p95. Why keys are slower there than on the dev build isn't known yet.
+
 What keeps them there:
 
 - **Keys.** The editor saves once typing pauses for 300 ms, and the page view writes the answer at once. Placing an answer redraws every block below the edit, whose spans moved, about 12 ms on this page, so saves between keys would hold up the keys. While typing, a key costs ProseMirror's walk over the page's blocks (about 4 ms) and code colours' scan (about 1 ms).
