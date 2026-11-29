@@ -50,9 +50,14 @@ impl std::error::Error for GuardError {}
 
 /// Checks that `output` changes `original` only within `changes`; see the module documentation
 pub fn check(original: &str, output: &str, changes: &[Change]) -> Result<(), GuardError> {
+    // Counted on bytes, since a broken serializer's span may fall inside a character
     let error = |span: Span, message: String| GuardError {
         span,
-        line: original[..span.0.min(original.len())].matches('\n').count() + 1,
+        line: original.as_bytes()[..span.0.min(original.len())]
+            .iter()
+            .filter(|&&byte| byte == b'\n')
+            .count()
+            + 1,
         message,
     };
     // 1. The bytes outside the changes

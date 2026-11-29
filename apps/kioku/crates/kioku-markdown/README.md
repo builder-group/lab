@@ -170,7 +170,7 @@ Text is escaped with a backslash only where it would read as syntax, so ordinary
 2. Both texts are parsed. Every block of the original, at any depth, that no change touches must read as the same block at the same bytes in the output: the same kind, fields and children, ignoring spans, a list's span, start and tightness, and an item's spaces before its marker. A block a change touches isn't compared, but its child blocks are. A change starting right at a container's end touches it, since it may have added a block to it.
 3. Untouched frontmatter must still read as frontmatter.
 
-It trusts nothing from the serializer but `changes`, and checks those against the bytes. So a serializer bug that joins a kept paragraph to a new line, breaks a link reference definition, turns a kept line into a heading or closes a toggle early is refused with the line and the block it would have changed. It costs two parses: on the LifeOS pages a median of 0.16 ms, under 4 ms at p95, and up to 17 ms for the longest pages on a loaded machine.
+It trusts nothing from the serializer but `changes`, and checks those against the bytes, also a change whose range falls inside a character, which is refused like any other. So a serializer bug that joins a kept paragraph to a new line, breaks a link reference definition, turns a kept line into a heading or closes a toggle early is refused with the line and the block it would have changed. It costs two parses: on the LifeOS pages a median of 0.16 ms, under 4 ms at p95, and up to 17 ms for the longest pages on a loaded machine.
 
 ## Tests
 

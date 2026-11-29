@@ -708,6 +708,19 @@ fn the_guard_refuses_what_a_broken_serializer_writes() {
 }
 
 #[test]
+fn the_guard_refuses_a_change_that_ends_inside_a_character() {
+    // A broken serializer says the first three bytes changed, which ends inside the "ü", and changes "Zwei" too
+    let original = "Grüße\n\nZwei\n";
+    let output = "Grüße\n\nDrei\n";
+    let broken = vec![Change {
+        original: Span(0, 3),
+        output: Span(0, 3),
+    }];
+    let error = check(original, output, &broken).expect_err("is refused, not a panic");
+    assert_eq!((error.span.0, error.line), (3, 1));
+}
+
+#[test]
 fn a_new_last_block_in_a_toggle_passes_the_guard() {
     // The change starts at the toggle's end, which counts as touching it
     let original = ":::toggle A\nOne\n:::\n\nAfter\n";

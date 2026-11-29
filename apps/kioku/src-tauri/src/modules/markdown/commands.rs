@@ -8,8 +8,10 @@ use kioku_markdown::{EditDocument, Output};
 #[tauri::command(async)]
 #[specta::specta]
 pub fn parse_page(text: String) -> Result<String, KiokuError> {
-    return serde_json::to_string(&kioku_markdown::parse(&text))
-        .map_err(|e| KiokuError::from(e.to_string()));
+    return answered(|| {
+        return serde_json::to_string(&kioku_markdown::parse(&text))
+            .map_err(|e| KiokuError::from(e.to_string()));
+    });
 }
 
 /// Writes the editor's `EditDocument` over `original`, the text it was read from, and returns the crate's `Output`:
@@ -18,8 +20,20 @@ pub fn parse_page(text: String) -> Result<String, KiokuError> {
 #[tauri::command(async)]
 #[specta::specta]
 pub fn serialize_page(edit: String, original: String) -> Result<String, KiokuError> {
-    let output = serialize(&edit, &original)?;
-    return serde_json::to_string(&output).map_err(|e| KiokuError::from(e.to_string()));
+    return answered(|| {
+        let output = serialize(&edit, &original)?;
+        return serde_json::to_string(&output).map_err(|e| KiokuError::from(e.to_string()));
+    });
+}
+
+/// A panic in the crate answered as an `Invalid` error, so a bug in it refuses the call instead of leaving the
+/// window's save waiting for an answer
+fn answered(run: impl FnOnce() -> Result<String, KiokuError>) -> Result<String, KiokuError> {
+    return std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).unwrap_or_else(|_| {
+        return Err(KiokuError::invalid(
+            "Kioku's Markdown engine failed on this page, so nothing was written",
+        ));
+    });
 }
 
 /// Every refusal is `Invalid`: the tree doesn't read, can't be written, or the guard refuses what it would write
