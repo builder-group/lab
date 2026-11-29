@@ -14,7 +14,9 @@ import {
 	type FromTemplate,
 	type ImportSummary,
 	type LastEdit,
+	type LinkTarget,
 	type PropertyChanges,
+	type Relocated,
 	type RowPage,
 	type RowQuery,
 	type SchemaEdit,
@@ -23,8 +25,7 @@ import {
 	type Wrote
 } from '@/environment';
 import { VersionsCx } from '../versions';
-import { readFavorites, withFavorite, withFavoritesRenamed } from './favorites';
-import { isImageIcon } from './icons';
+import { readFavorites, withFavorite } from './favorites';
 import { assetFolder, relativeImagePath } from './media-path';
 import {
 	appendBlocks,
@@ -32,19 +33,23 @@ import {
 	fileNameFromTitle,
 	joinPath,
 	pageTitle,
-	parentPath,
-	parsePageFile
+	parentPath
 } from './page-file';
 import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
 import { seedFiles } from './seed';
 import { TabsCx, type TOpenTarget } from './TabsCx';
-import { withTemplateRenamed } from './template-settings';
-import { SETTINGS_FILE, TEMPLATE_FOLDER, templateDatabase, templateFolder } from './templates';
+import { isTemplatePath, SETTINGS_FILE, TEMPLATE_FOLDER, templateFolder } from './templates';
 import { buildTree, DATABASE_FILE } from './tree';
 
 /** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
 export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array };
+
+/** What a `[[link]]` names, and that page's icon, see `WorkspaceCx.watchLink` */
+export interface TWatchedLink {
+	target: LinkTarget;
+	icon: string | null;
+}
 
 /** One open workspace folder: its files, its tabs and the page open in the current one, and its versions */
 export class WorkspaceCx {
@@ -66,6 +71,8 @@ export class WorkspaceCx {
 	readonly $recent: ReturnType<typeof createState<string[]>>;
 	/** Bumped when the app itself changes files on disk, such as an undo, so open views reload */
 	readonly $diskRevision = createState(0);
+	/** Bumped when pages or databases came, went or moved, so links resolve again, see `resolveLink` */
+	readonly $linkRevision = createState(0);
 
 	// Open pages register how to write their unsaved typing, so a rename or delete never races it
 	private readonly flushers = new Map<string, () => Promise<void>>();
@@ -81,6 +88,11 @@ export class WorkspaceCx {
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
 	private refreshingFiles: Promise<void> | null = null;
 	private isFilesRefreshQueued = false;
+	// What links name, by the linking page and the link, until pages or databases change, see `resolveLink`
+	private readonly linkTargets = new Map<string, Promise<LinkTarget>>();
+	private linkKey = '';
+	// Links asked for in the same moment, resolved in one call per linking page
+	private linkQueue: TLinkRequest[] = [];
 
 	constructor(info: WorkspaceInfo) {
 		this.info = info;
@@ -200,6 +212,16 @@ export class WorkspaceCx {
 		if (JSON.stringify(files) !== JSON.stringify(this.$files.get())) {
 			this.$files.set(files);
 		}
+		// What links name changes only with pages and databases that come, go or move
+		const linkKey = files
+			.filter((f) => !f.isDir && (/\.md$/i.test(f.path) || f.path.endsWith(`/${DATABASE_FILE}`)))
+			.map((f) => f.path)
+			.join('\n');
+		if (linkKey !== this.linkKey) {
+			this.linkKey = linkKey;
+			this.linkTargets.clear();
+			this.$linkRevision.set((n) => n + 1);
+		}
 		if (JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
 			this.$icons.set(icons);
 		}
@@ -262,21 +284,6 @@ export class WorkspaceCx {
 		}
 		const first = this.$tree.get().find((node) => node.kind !== 'folder');
 		return first?.path ?? null;
-	}
-
-	// Like `freePath`, for a folder such as a moved database
-	private freeFolder(folder: string, name: string): string {
-		const taken = new Set(this.$files.get().map((f) => f.path.toLowerCase()));
-		for (let n = 1; ; n++) {
-			const candidate = joinPath(folder, n === 1 ? name : `${name} ${n}`);
-			if (!taken.has(candidate.toLowerCase())) {
-				return candidate;
-			}
-		}
-	}
-
-	private isDir(path: string): boolean {
-		return this.$files.get().some((f) => f.isDir && f.path === path);
 	}
 
 	/** Whether a file or folder is there, or today's page waits unwritten, see `drafts` */
@@ -585,55 +592,112 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Opens the page a `[[link]]` names: by path, or by title without case or accents. A link to no page creates
-	 * it at the top level, like Obsidian.
+	 * Opens the page a `[[link]]` in the page at `from` names, see `resolveLink`. A link to no page creates it at the
+	 * top level, like Obsidian. A link more than one page fits opens none: its chip in the page asks which one.
 	 */
-	async openLink(value: string, openIn: TOpenTarget = 'current-tab'): Promise<void> {
+	async openLink(value: string, openIn: TOpenTarget = 'current-tab', from = ''): Promise<void> {
 		const target = linkTarget(value);
 		if (target === '') {
 			return;
 		}
-		const found = this.linkedPage(value);
-		if (found != null) {
-			this.open(found, openIn);
+		const found = await this.resolveLink(from, value);
+		if (found.kind === 'page') {
+			this.open(found.path, openIn);
+			return;
+		}
+		if (found.kind === 'ambiguous') {
+			toasts.add({
+				title: `${found.paths.length} pages are called ${baseName(target)}`,
+				description: 'Click the link to pick the one it means.'
+			});
 			return;
 		}
 		this.open(await this.createPage(parentPath(target), baseName(target), '', false), openIn);
 	}
 
-	/** The path of the page a `[[link]]` names, by path or by title without case or accents, `null` for none */
-	linkedPage(value: string): string | null {
-		const wanted = fold(linkTarget(value));
-		if (wanted === '') {
-			return null;
+	/**
+	 * What a `[[link]]` in the page at `from` names, through Rust's one resolver: by path, then by title among the
+	 * rows of `from`'s database, then by title anywhere, without case or accents (`commands.resolveLinks`). Answers
+	 * are kept until pages or databases come, go or move, and links asked for in the same moment go in one call.
+	 */
+	resolveLink(from: string, value: string): Promise<LinkTarget> {
+		const key = `${from}\u0000${value}`;
+		const known = this.linkTargets.get(key);
+		if (known != null) {
+			return known;
 		}
-		const pages = this.$files.get().filter((f) => !f.isDir && f.path.endsWith('.md'));
-		const found =
-			pages.find((f) => fold(f.path.replace(/\.md$/i, '')) === wanted) ??
-			pages.find((f) => fold(baseName(f.path)) === wanted);
-		return found?.path ?? null;
+		const answer = new Promise<LinkTarget>((resolve, reject) => {
+			this.linkQueue.push({ from, value, resolve, reject });
+			if (this.linkQueue.length === 1) {
+				queueMicrotask(() => void this.resolveQueued());
+			}
+		});
+		this.linkTargets.set(key, answer);
+		answer.catch(() => this.linkTargets.delete(key));
+		return answer;
 	}
 
-	/** Calls `onIcon` with the emoji of the page a `[[link]]` names, now and whenever it changes */
-	watchLinkIcon(value: string, onIcon: (icon: string | null) => void): () => void {
-		let last: string | null | undefined;
-		const emit = (): void => {
-			const path = this.linkedPage(value);
-			const own = path == null ? null : (this.$icons.get()[path] ?? null);
-			// Links show emoji only; an image icon leaves the page glyph
-			const icon = own != null && isImageIcon(own) ? null : own;
-			if (icon !== last) {
-				last = icon;
-				onIcon(icon);
+	private async resolveQueued(): Promise<void> {
+		const queue = this.linkQueue;
+		this.linkQueue = [];
+		const byPage = new Map<string, TLinkRequest[]>();
+		for (const request of queue) {
+			byPage.set(request.from, [...(byPage.get(request.from) ?? []), request]);
+		}
+		await Promise.all(
+			[...byPage].map(async ([from, requests]) => {
+				try {
+					const values = requests.map((request) => request.value);
+					const targets = await commands.resolveLinks(this.root, from, values);
+					requests.forEach((request, i) => request.resolve(targets[i] ?? { kind: 'missing' }));
+				} catch (error) {
+					requests.forEach((request) => request.reject(error));
+				}
+			})
+		);
+	}
+
+	/**
+	 * Calls `onLink` with what a `[[link]]` in the page at `from` names and that page's icon, now and whenever
+	 * either changes, until the returned function is called
+	 */
+	watchLink(from: string, value: string, onLink: (link: TWatchedLink) => void): () => void {
+		let isWatching = true;
+		let last = '';
+		const emit = async (): Promise<void> => {
+			const target = await this.resolveLink(from, value).catch((): LinkTarget => ({
+				kind: 'missing'
+			}));
+			const path = target.kind === 'page' ? target.path : null;
+			const icon = path == null ? null : (this.$icons.get()[path] ?? null);
+			const key = JSON.stringify([target, icon]);
+			if (isWatching && key !== last) {
+				last = key;
+				onLink({ target, icon });
 			}
 		};
-		emit();
-		const unlistenIcons = this.$icons.listen(emit);
-		const unlistenFiles = this.$files.listen(emit);
+		void emit();
+		const unlistenIcons = this.$icons.listen(() => void emit());
+		const unlistenLinks = this.$linkRevision.listen(() => void emit());
 		return () => {
+			isWatching = false;
 			unlistenIcons();
-			unlistenFiles();
+			unlistenLinks();
 		};
+	}
+
+	/**
+	 * Points every link in the page at `path` whose target is `value`'s at the page at `target`, written with its
+	 * folder, `[[Folder/Title]]`, for an ambiguous link the person picked a page for. The open page reloads.
+	 */
+	async pointLink(path: string, value: string, target: string): Promise<void> {
+		await this.flushBelow(path);
+		const text = await this.read(path);
+		const next = await commands.withLinkPointed(text, value, target);
+		if (next !== text) {
+			await this.write(path, next, text);
+			this.$diskRevision.set((n) => n + 1);
+		}
 	}
 
 	/** Whether `path`'s editor should take the caret once it shows, asked once per opening */
@@ -654,31 +718,27 @@ export class WorkspaceCx {
 		};
 	}
 
-	/** Renames a page from a new title and returns its new path */
+	/**
+	 * Renames a page from a new title and returns its new path. A name a file has there, or a title its database
+	 * has, is refused with a message for the title field.
+	 */
 	async rename(path: string, title: string): Promise<string> {
-		const next = this.freePath(parentPath(path), fileNameFromTitle(title), path);
+		const next = joinPath(parentPath(path), `${fileNameFromTitle(title)}.md`);
 		if (next === path) {
 			return path;
 		}
-		await this.relocate(path, next);
-		return next;
+		return this.relocate(path, () => commands.renamePath(this.root, path, next));
 	}
 
-	/** Moves a page or database into `folder`, `''` for the top level, and returns its new path */
+	/**
+	 * Moves a page or database into `folder`, `''` for the top level, and returns its new path: its own name, with
+	 * ` 2` added when that is taken there
+	 */
 	async move(path: string, folder: string): Promise<string> {
 		if (parentPath(path) === folder) {
 			return path;
 		}
-		const isPage = /\.md$/i.test(path);
-		const own = isPage ? path.slice(0, -3) : path;
-		if (folder === own || folder.startsWith(`${own}/`)) {
-			throw new Error("A page can't move into itself");
-		}
-		const next = isPage
-			? this.freePath(folder, baseName(path))
-			: this.freeFolder(folder, path.split('/').pop() ?? path);
-		await this.relocate(path, next);
-		return next;
+		return this.relocate(path, () => commands.movePath(this.root, path, folder));
 	}
 
 	/** A copy of a page next to it, named like it with ` 2`, opened in the current tab */
@@ -692,83 +752,29 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Renames or moves a page or folder with what belongs to it: a page's folder of subpages and images, a
-	 * database's introducing page, the tabs on them and their favourites. Rust rewrites links to them.
+	 * Renames or moves a page or folder through one Rust op, which takes along what belongs to it (a page's folder of
+	 * subpages and images, a folder's page, a database's templates) and points links, images, database names,
+	 * template settings and favourites at the new place, see `pages::rename`. Here the typing below them is written
+	 * first, the tabs follow, and an open page whose links changed reloads.
 	 */
-	private async relocate(path: string, next: string): Promise<void> {
-		await this.flushBelow(path);
-		await commands.renamePath(this.root, path, next);
-		// Before the files refresh, which would close tabs on the old path
-		this.tabs.followRename(path, next);
-		const moves: [string, string][] = [[path, next]];
-		const isPage = /\.md$/i.test(path);
-		const companion = isPage ? path.slice(0, -3) : `${path}.md`;
-		const nextCompanion = isPage ? next.slice(0, -3) : `${next}.md`;
-		const hasCompanion = isPage ? this.isDir(companion) : this.exists(companion);
-		const isCompanionFree = isPage ? !this.isDir(nextCompanion) : !this.exists(nextCompanion);
-		if (hasCompanion && isCompanionFree) {
-			await this.flushBelow(companion);
-			await commands.renamePath(this.root, companion, nextCompanion);
-			this.tabs.followRename(companion, nextCompanion);
-			moves.push([companion, nextCompanion]);
-		}
-		const hasMovedImages = isPage && moves.length > 1 && baseName(path) !== baseName(next);
-		if (hasMovedImages) {
-			await this.followImages(next, baseName(path), baseName(next));
-		}
-		await this.followTemplate(path, next);
-		if (this.exists(SETTINGS_FILE)) {
-			const text = await this.read(SETTINGS_FILE);
-			const renamed = moves.reduce((t, [from, to]) => withFavoritesRenamed(t, from, to), text);
-			if (renamed !== text) {
-				await this.write(SETTINGS_FILE, renamed, text);
-			}
+	private async relocate(path: string, run: () => Promise<Relocated>): Promise<string> {
+		const companion = /\.md$/i.test(path) ? path.slice(0, -3) : `${path}.md`;
+		await Promise.all([this.flushBelow(path), this.flushBelow(companion)]);
+		const relocated = await run();
+		// Before the files refresh, which would close tabs on the old paths
+		for (const { from, to } of relocated.moves) {
+			this.tabs.followRename(from, to);
 		}
 		await this.refreshFiles();
-	}
-
-	/** A renamed template stays its database's default and keeps repeating, see `templates:` in database.yaml */
-	private async followTemplate(path: string, next: string): Promise<void> {
-		const databases = this.$files
-			.get()
-			.filter((f) => !f.isDir && f.path.endsWith(`/${DATABASE_FILE}`))
-			.map((f) => parentPath(f.path));
-		const database = templateDatabase(path, databases);
-		if (database == null || parentPath(path) !== parentPath(next)) {
-			return;
+		const open = this.$openPath.get();
+		if (open != null && relocated.rewritten.includes(open)) {
+			this.$diskRevision.set((n) => n + 1);
 		}
-		const schemaPath = joinPath(database, DATABASE_FILE);
-		const text = await this.read(schemaPath);
-		const renamed = withTemplateRenamed(text, baseName(path), baseName(next));
-		if (renamed !== text) {
-			await this.write(schemaPath, renamed, text);
+		// A renamed template keeps repeating under its new name
+		if (relocated.moves.some(({ from, to }) => isTemplatePath(from) || isTemplatePath(to))) {
 			await this.repeats.run();
 		}
-	}
-
-	/** A renamed page's icon and cover in its folder of images follow the folder's new name */
-	private async followImages(path: string, from: string, to: string): Promise<void> {
-		const text = await this.read(path).catch(() => null);
-		const file = text == null ? null : parsePageFile(text);
-		if (file == null || file.isUnreadable) {
-			return;
-		}
-		// Written like `relativeImagePath` writes them
-		const [old, folder] = [from, to].map((name) => `${name.replace(/%/g, '%25')}/`) as [
-			string,
-			string
-		];
-		const set: Record<string, string> = {};
-		for (const key of ['icon', 'cover'] as const) {
-			const value = file.properties[key];
-			if (typeof value === 'string' && value.startsWith(old)) {
-				set[key] = folder + value.slice(old.length);
-			}
-		}
-		if (Object.keys(set).length > 0 && text != null) {
-			await commands.setProperties(this.root, path, { set, remove: [] }, text);
-			await this.afterWrite(path);
-		}
+		return relocated.path;
 	}
 
 	/**
@@ -890,16 +896,15 @@ export class WorkspaceCx {
 		await Promise.all(matching.map(([, flush]) => flush()));
 	}
 
-	// Compares without case, since macOS disks treat `Untitled.md` and `untitled.md` as one file
-	private freePath(folder: string, name: string, current?: string): string {
-		const taken = new Set(this.$files.get().map((f) => f.path.toLowerCase()));
+	/*
+	 * Compares without case or accents: macOS disks treat `Untitled.md` and `untitled.md` as one file, and a
+	 * database's titles are unique that way
+	 */
+	private freePath(folder: string, name: string): string {
+		const taken = new Set(this.$files.get().map((f) => fold(f.path)));
 		for (let n = 1; ; n++) {
 			const candidate = joinPath(folder, `${n === 1 ? name : `${name} ${n}`}.md`);
-			if (
-				candidate === current ||
-				candidate.toLowerCase() === current?.toLowerCase() ||
-				!taken.has(candidate.toLowerCase())
-			) {
+			if (!taken.has(fold(candidate))) {
 				return candidate;
 			}
 		}
@@ -991,7 +996,14 @@ function writeList(key: string, list: string[]): void {
 	}
 }
 
-/** Lowercase without accents, so links match titles the way the index does */
+interface TLinkRequest {
+	from: string;
+	value: string;
+	resolve: (target: LinkTarget) => void;
+	reject: (error: unknown) => void;
+}
+
+/** Lowercase without accents, the way the index compares titles */
 function fold(text: string): string {
 	return text
 		.normalize('NFD')

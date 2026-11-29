@@ -84,27 +84,6 @@ export function withRepeat(text: string, template: string, repeat: TRepeat | nul
 	});
 }
 
-/** Follows a template's rename in its default and repeat */
-export function withTemplateRenamed(text: string, from: string, to: string): string {
-	const settings = namedTemplates(parseDocument(text));
-	const isNamed = settings.default === from || settings.repeats.includes(from);
-	if (!isNamed) {
-		return text;
-	}
-	return edit(text, (doc) => {
-		if (settings.default === from) {
-			doc.delete('default_template');
-			section(doc).set('default', to);
-		}
-		const list = doc.getIn(['templates', 'repeat']);
-		for (const item of isSeq(list) ? list.items : []) {
-			if (isMap(item) && item.get('template') === from) {
-				item.set('template', to);
-			}
-		}
-	});
-}
-
 /** Drops a deleted template's default and repeat */
 export function withTemplateRemoved(text: string, name: string): string {
 	const settings = namedTemplates(parseDocument(text));

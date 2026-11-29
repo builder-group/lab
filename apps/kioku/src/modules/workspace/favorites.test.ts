@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFavorites, withFavorite, withFavoritesRenamed } from './favorites';
+import { readFavorites, withFavorite } from './favorites';
 
 const SETTINGS = `# Synced with the team's settings
 theme: dark # by hand
@@ -28,21 +28,6 @@ describe('favorites', () => {
 		expect(withFavorite('# Starred pages\nfavorites:\n  - A.md\n', 'A.md', false)).toBe(
 			'# Starred pages\n'
 		);
-	});
-
-	it('should follow a renamed page and the pages inside a moved folder', () => {
-		const text = 'favorites:\n  - Trips.md\n  - Trips/Lisbon.md\n  - Other.md\n';
-		expect(readFavorites(withFavoritesRenamed(text, 'Trips.md', 'Travel.md'))).toEqual([
-			'Travel.md',
-			'Trips/Lisbon.md',
-			'Other.md'
-		]);
-		expect(readFavorites(withFavoritesRenamed(text, 'Trips', 'Travel'))).toEqual([
-			'Trips.md',
-			'Travel/Lisbon.md',
-			'Other.md'
-		]);
-		expect(withFavoritesRenamed(text, 'Nope.md', 'Yes.md')).toBe(text);
 	});
 
 	it('should refuse to rewrite a file that does not parse', () => {

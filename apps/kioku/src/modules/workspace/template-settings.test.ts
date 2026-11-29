@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import {
-	withDefaultTemplate,
-	withRepeat,
-	withTemplateRemoved,
-	withTemplateRenamed
-} from './template-settings';
+import { withDefaultTemplate, withRepeat, withTemplateRemoved } from './template-settings';
 
 const SCHEMA = `properties:
   - name: Date
@@ -59,15 +54,7 @@ describe('template settings', () => {
 		expect(withRepeat(added, 'Monthly', null)).toBe('properties: []\n');
 	});
 
-	it('should follow a template’s rename and removal', () => {
-		const renamed = withTemplateRenamed(SCHEMA, 'Daily', 'Today');
-		expect(templates(renamed)).toMatchObject({
-			default: 'Today',
-			repeat: [{ template: 'Today', every: 'day' }, { template: 'Weekly' }]
-		});
-		expect(withTemplateRenamed(SCHEMA, 'Other', 'X')).toBe(SCHEMA);
-		const old = 'default_template: Today\nproperties: []\n';
-		expect(templates(withTemplateRenamed(old, 'Today', 'Plan'))).toEqual({ default: 'Plan' });
+	it('should follow a template’s removal', () => {
 		expect(templates(withTemplateRemoved(SCHEMA, 'Daily'))).toEqual({
 			repeat: [{ template: 'Weekly', every: 'week', on: ['monday', 'thursday'], at: '08:00' }]
 		});

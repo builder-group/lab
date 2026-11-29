@@ -1,10 +1,11 @@
-//! The app's commands for pages: removing, renaming or moving with the links and database names that point at
-//! them, and changing properties. Changes go through `pages::apply`.
+//! The app's commands for pages: removing, renaming or moving with what belongs to them and what points at them,
+//! resolving links, and changing properties. Changes go through `pages::apply`.
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
-use crate::modules::pages::apply::{self, Author, Base, Done, Op};
+use crate::modules::pages::apply::{self, Author, Base, Done, Op, Relocated};
 use crate::modules::pages::frontmatter;
+use crate::modules::pages::resolve::{self, LinkTarget};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
@@ -15,11 +16,49 @@ pub fn remove_path(root_path: String, path: String) -> Result<(), KiokuError> {
     return Ok(());
 }
 
+/// Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
+/// favourites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
+/// has there is refused with `createdMeanwhile`, a title the database has with `invalid`.
 #[tauri::command(async)]
 #[specta::specta]
-pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), KiokuError> {
-    apply::apply_one(&root(&root_path)?, &Author::You, Op::Rename { from, to })?;
-    return Ok(());
+pub fn rename_path(root_path: String, from: String, to: String) -> Result<Relocated, KiokuError> {
+    let op = Op::Rename { from, to };
+    return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
+}
+
+/// Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with ` 2`
+/// added when that is taken there
+#[tauri::command(async)]
+#[specta::specta]
+pub fn move_path(root_path: String, path: String, folder: String) -> Result<Relocated, KiokuError> {
+    let op = Op::Move { from: path, folder };
+    return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
+}
+
+fn relocated(done: Done) -> Result<Relocated, KiokuError> {
+    return match done {
+        Done::Moved(relocated) => Ok(relocated),
+        _ => Err(KiokuError::from("Nothing was moved")),
+    };
+}
+
+/// What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn resolve_links(
+    root_path: String,
+    from: String,
+    links: Vec<String>,
+) -> Result<Vec<LinkTarget>, KiokuError> {
+    return Ok(resolve::resolve_links(&root(&root_path)?, &from, &links)?);
+}
+
+/// `text` with the links whose target is `link`'s pointed at the page at `path` as `[[Folder/Title]]`, for picking
+/// the page an ambiguous link means
+#[tauri::command(async)]
+#[specta::specta]
+pub fn with_link_pointed(text: String, link: String, path: String) -> Result<String, KiokuError> {
+    return Ok(resolve::with_link_pointed(&text, &link, &path));
 }
 
 /// Properties to change: values to set, where `null` removes, and names to remove

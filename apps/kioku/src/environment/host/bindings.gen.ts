@@ -33,7 +33,24 @@ export const commands = {
 	 */
 	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
 	removePath: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
-	renamePath: (rootPath: string, from: string, to: string) => typedError<null, KiokuError>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
+	/**
+	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
+	 *  favourites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
+	 *  has there is refused with `createdMeanwhile`, a title the database has with `invalid`.
+	 */
+	renamePath: (rootPath: string, from: string, to: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
+	/**
+	 *  Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with ` 2`
+	 *  added when that is taken there
+	 */
+	movePath: (rootPath: string, path: string, folder: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("move_path", { rootPath, path, folder })),
+	/**  What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve` */
+	resolveLinks: (rootPath: string, from: string, links: string[]) => typedError<LinkTarget[], KiokuError>(__TAURI_INVOKE("resolve_links", { rootPath, from, links })),
+	/**
+	 *  `text` with the links whose target is `link`'s pointed at the page at `path` as `[[Folder/Title]]`, for picking
+	 *  the page an ambiguous link means
+	 */
+	withLinkPointed: (text: string, link: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_link_pointed", { text, link, path })),
 	/**
 	 *  Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `base` is the
 	 *  text the app read: a property an agent changed since to another value is refused with `changedSinceRead`, and
@@ -533,12 +550,22 @@ export type LastEdit = {
 	isUnsaved: boolean,
 };
 
+/**  What a link names */
+export type LinkTarget = { kind: "page"; path: string } | 
+/**  More than one page fits, sorted by path. Writing the link with its folder, `[[Folder/Title]]`, picks one. */
+{ kind: "ambiguous"; paths: string[] } | { kind: "missing" };
+
 /**  The page `create_from_template` made, or found */
 export type Made = {
 	/**  Workspace-relative */
 	path: string,
 	/**  False when a repeat's page for the day was there already, which is then left as it is */
 	isNew: boolean,
+};
+
+export type Moved = {
+	from: string,
+	to: string,
 };
 
 /**  A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it */
@@ -567,6 +594,19 @@ export type PropertyChanges = {
 };
 
 export type PropertyType = "text" | "number" | "select" | "multi_select" | "status" | "date" | "checkbox" | "url" | "email" | "phone" | "created" | "edited" | "relation" | "rollup" | "formula";
+
+/**  Where a rename or move put a page or folder, and what moved and changed with it */
+export type Relocated = {
+	/**  The page's or folder's path now */
+	path: string,
+	/**
+	 *  What moved as a whole: the page or folder first, then its folder of subpages and images, or a folder's page,
+	 *  and a database's templates. Empty when nothing moved.
+	 */
+	moves: Moved[],
+	/**  Files that stayed where they are and whose text changed, such as pages whose links point at the new name */
+	rewritten: string[],
+};
 
 /**  A template that makes a page every period, from `templates: repeat:` */
 export type Repeat = {

@@ -35,8 +35,9 @@ files directly, and give every write a short reason. read_page returns base_id, 
 const RULES: &str = "# Working in Kioku
 
 - Read with list_pages, read_page, search and query_database.
-- Change pages with edit_page, create_page, create_from_template, rename_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
-- rename_page also points links and database names that name the page at its new place, as a rename in the app does.
+- Change pages with edit_page, create_page, create_from_template, rename_page, move_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
+- rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`Trip/` beside `Trip.md`), a database's templates and favourites move with it, and links, relative image paths and database names follow. Titles are unique within a database, without case or accents, so a title a database already has is refused.
+- A link `[[Title]]` names the page with that path, else the row with that title in the linking page's database, else the page with that title anywhere. When several pages have the title, write the folder too, `[[Folder/Title]]`.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighbouring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
@@ -289,6 +290,18 @@ pub struct RenamePageArgs {
     pub path: String,
     /// The new path, such as "Ideas/Garden plan.md"
     pub to: String,
+    pub reason: String,
+    /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
+    /// Give it once; it stays.
+    pub summary: Option<String>,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+pub struct MovePageArgs {
+    pub path: String,
+    /// The folder to move it into, such as "Archive", or "" for the top level. It keeps its name, with " 2" added
+    /// when the name is taken there.
+    pub folder: String,
     pub reason: String,
     /// A name for your whole work in this session, such as "Bring over the Notion views", which names its version.
     /// Give it once; it stays.
@@ -748,14 +761,56 @@ pub fn rename_page(root: &Path, agent: &Agent, args: RenamePageArgs) -> Result<S
     if to == path {
         return Err(format!("{path} already has that name"));
     }
-    let op = Op::Rename {
-        from: path,
-        to: to.clone(),
+    let op = Op::Rename { from: path, to };
+    let done = apply::apply_one(root, &author(agent, reason, args.summary), op)?;
+    return Ok(relocated("Renamed", done));
+}
+
+pub fn move_page(root: &Path, agent: &Agent, args: MovePageArgs) -> Result<String, String> {
+    let path = page_path(root, &args.path)?;
+    let folder = args.folder.trim().trim_matches('/').to_string();
+    if !folder.is_empty() {
+        page_path(root, &folder)?;
+        if !root.join(&folder).is_dir() {
+            return Err(format!(
+                "{folder} isn't a folder. list_pages shows the folders."
+            ));
+        }
+    }
+    let reason = require_reason(&args.reason)?;
+    let op = Op::Move { from: path, folder };
+    let done = apply::apply_one(root, &author(agent, reason, args.summary), op)?;
+    return Ok(relocated("Moved", done));
+}
+
+/// The answer to a rename or move: where the page went and what went with it
+fn relocated(verb: &str, done: Done) -> String {
+    let Done::Moved(relocated) = done else {
+        return format!("{verb}.");
     };
-    apply::apply_one(root, &author(agent, reason, args.summary), op)?;
-    return Ok(format!(
-        "Renamed to {to}, and links to it point at the new name. It shows in Kioku's Changes as yours until it is in a version."
-    ));
+    if relocated.moves.is_empty() {
+        return format!("{} is there already, so nothing moved.", relocated.path);
+    }
+    let along: Vec<String> = relocated
+        .moves
+        .iter()
+        .skip(1)
+        .map(|moved| format!("{} to {}", moved.from, moved.to))
+        .collect();
+    let along = if along.is_empty() {
+        String::new()
+    } else {
+        format!(" With it moved {}.", along.join(" and "))
+    };
+    let rewritten = match relocated.rewritten.len() {
+        0 => String::new(),
+        1 => " 1 other file now points at the new place.".to_string(),
+        n => format!(" {n} other files now point at the new place."),
+    };
+    return format!(
+        "{verb} to {}.{along}{rewritten} Links, images, favourites and database names follow it. It shows in Kioku's Changes as yours until it is in a version.",
+        relocated.path
+    );
 }
 
 pub fn delete_page(root: &Path, agent: &Agent, args: DeletePageArgs) -> Result<String, String> {
@@ -913,7 +968,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Rename or move a page at once, with links to it pointed at the new name. It shows in Kioku as yours until it is in a version."
+        description = "Rename or move a page or folder at once, as the app does: its folder of subpages and images, a database's templates and favourites go with it, and links, image paths and database names follow. A title a database already has is refused. It shows in Kioku as yours until it is in a version."
     )]
     async fn rename_page(
         &self,
@@ -921,6 +976,17 @@ impl KiokuServer {
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
         return self.run(&context, |root, agent| rename_page(root, agent, args));
+    }
+
+    #[tool(
+        description = "Move a page or folder into another folder under its own name, like rename_page, with \" 2\" added when the name is taken there. It shows in Kioku as yours until it is in a version."
+    )]
+    async fn move_page(
+        &self,
+        Parameters(args): Parameters<MovePageArgs>,
+        context: RequestContext<RoleServer>,
+    ) -> CallToolResult {
+        return self.run(&context, |root, agent| move_page(root, agent, args));
     }
 
     #[tool(

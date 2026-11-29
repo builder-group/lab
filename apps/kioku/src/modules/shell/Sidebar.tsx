@@ -535,7 +535,9 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						onDone={(title) => {
 							setIsRenaming(false);
 							if (title != null) {
-								void workspace.rename(node.path, title).catch(console.error);
+								void tryOrTell("Couldn't rename the page", () =>
+									workspace.rename(node.path, title)
+								);
 							}
 						}}
 					/>

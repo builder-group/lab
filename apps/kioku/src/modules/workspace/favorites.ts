@@ -2,7 +2,8 @@ import { isMap, isScalar, isSeq, parseDocument, type Document } from 'yaml';
 
 /*
  * The `favorites:` list in kioku.yaml: pages by file path and databases by folder, in the order the sidebar
- * shows them. Edits keep the file's other keys and comments, like the edits of database.yaml.
+ * shows them. Edits keep the file's other keys and comments, like the edits of database.yaml. A rename or move
+ * points them at the new place in Rust, see `pages::rename`.
  */
 
 export function readFavorites(text: string): string[] {
@@ -17,18 +18,6 @@ export function withFavorite(text: string, path: string, isFavorite: boolean): s
 		const list = readFavorites(text).filter((p) => p !== path);
 		setFavorites(doc, isFavorite ? [...list, path] : list);
 	});
-}
-
-/** Follows a rename or move of a page or folder, also for favourites inside a moved folder */
-export function withFavoritesRenamed(text: string, from: string, to: string): string {
-	const list = readFavorites(text);
-	const next = list.map((p) =>
-		p === from ? to : p.startsWith(`${from}/`) ? `${to}${p.slice(from.length)}` : p
-	);
-	if (next.every((p, i) => p === list[i])) {
-		return text;
-	}
-	return edit(text, (doc) => setFavorites(doc, next));
 }
 
 function setFavorites(doc: Document, list: string[]): void {

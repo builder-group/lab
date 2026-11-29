@@ -8,7 +8,8 @@
 //!   what is there, and is refused where both change the same or neighbouring lines, so no write overwrites one it
 //!   didn't see. `Merge` says how a write takes an overlap. A `database.yaml` or `kioku.yaml` must stay one Kioku
 //!   reads, see `check_config`.
-//! - **Change.** Write, add, rename or move (with the links and database names that point at it), delete or revert,
+//! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
+//!   `pages::rename`), delete or revert,
 //!   or change properties line by line through `pages::frontmatter`: of one page, or a property's or option's name
 //!   in every row of a database at once.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
@@ -64,8 +65,12 @@ pub enum Op {
         name: String,
         bytes: Vec<u8>,
     },
-    /// Renames or moves a page or a folder, and points links and database names at its new place
+    /// Renames or moves a page or a folder with what belongs to it, and points what names it at its new place, see
+    /// `pages::rename`
     Rename { from: String, to: String },
+    /// Moves a page or a folder into `folder`, `""` for the top level, like `Rename` under its own name, or with ` 2`
+    /// added when that is taken there
+    Move { from: String, folder: String },
     /// Deletes a page or a folder with everything in it
     Delete { path: String },
     /// Takes changes not in a version yet out of a file. Only the person reverts.
@@ -160,7 +165,7 @@ pub enum Done {
     Wrote(Wrote),
     /// The path the file was added at
     Added(String),
-    Renamed,
+    Moved(Relocated),
     Deleted,
     Reverted(Discarded),
     /// The page's text after its properties changed
@@ -170,6 +175,26 @@ pub enum Done {
     },
     /// The rows a rename across a database changed
     Rows(Vec<String>),
+}
+
+/// Where a rename or move put a page or folder, and what moved and changed with it
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Relocated {
+    /// The page's or folder's path now
+    pub path: String,
+    /// What moved as a whole: the page or folder first, then its folder of subpages and images, or a folder's page,
+    /// and a database's templates. Empty when nothing moved.
+    pub moves: Vec<Moved>,
+    /// Files that stayed where they are and whose text changed, such as pages whose links point at the new name
+    pub rewritten: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Moved {
+    pub from: String,
+    pub to: String,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -264,6 +289,22 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             bytes,
         } => add(root, folder, name, bytes),
         Op::Rename { from, to } => rename(root, author, from, to),
+        Op::Move { from, folder } => {
+            let folder = folder.trim_matches('/').to_string();
+            resolve(root, &folder)?;
+            let own = from.strip_suffix(".md").unwrap_or(&from);
+            if folder == own || folder.starts_with(&format!("{own}/")) {
+                return Err(into_itself(&from));
+            }
+            if parent_of(&from) == folder {
+                return Ok(Step {
+                    done: Done::Moved(unmoved(from)),
+                    touched: Vec::new(),
+                });
+            }
+            let to = rename::free_place(root, &from, &folder);
+            rename(root, author, from, to)
+        }
         Op::Delete { path } => delete(root, author, path),
         Op::Revert { path, scope } => match author {
             Author::You => revert(root, path, scope),
@@ -338,6 +379,13 @@ fn write(
     } else {
         None
     };
+    // Links name a database's rows by title, so a new row can't take one it has, also where the disk takes the
+    // name for that row's file
+    if matches!(base, Base::New) {
+        if let Some(existing) = rename::title_taken(root, &path, None) {
+            return Err(rename::title_taken_error(&path, &existing));
+        }
+    }
     let found = match (author, &current) {
         (Author::Agent { .. }, Some(bytes)) => Some(agent_edits::store_bytes(root, bytes)?),
         _ => None,
@@ -390,17 +438,10 @@ fn check_config(
     current: Option<&[u8]>,
     content: &[u8],
 ) -> Result<(), KiokuError> {
-    let format = if path.ends_with(&format!("/{DATABASE_FILE}")) {
-        Format::Database
-    } else if path == Format::Workspace.file() {
-        Format::Workspace
-    } else {
-        return Ok(());
-    };
     let current = current.map(String::from_utf8_lossy);
     let text = String::from_utf8_lossy(content);
-    format::check_write(format, path, current.as_deref(), &text).map_err(KiokuError::invalid)?;
-    if format == Format::Workspace {
+    check_format(path, current.as_deref(), &text)?;
+    if !path.ends_with(&format!("/{DATABASE_FILE}")) {
         return Ok(());
     }
     let folder = path
@@ -412,6 +453,20 @@ fn check_config(
         return Err(KiokuError::invalid(definition::refusal(path, first)));
     }
     return Ok(());
+}
+
+/// The format check of `check_config` alone: a `database.yaml` or `kioku.yaml` in a newer format than this build is
+/// never written, nor one that doesn't read as YAML. A rename's rewrites are checked only so, since they change
+/// names of folders that don't exist yet while it is worked out.
+fn check_format(path: &str, current: Option<&str>, text: &str) -> Result<(), KiokuError> {
+    let format = if path.ends_with(&format!("/{DATABASE_FILE}")) {
+        Format::Database
+    } else if path == Format::Workspace.file() {
+        Format::Workspace
+    } else {
+        return Ok(());
+    };
+    return format::check_write(format, path, current, text).map_err(KiokuError::invalid);
 }
 
 /// A rename of a property: its rows, then `schema`, the database.yaml the window renamed it in. The schema is
@@ -564,75 +619,130 @@ fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step
     });
 }
 
+/// A rename or move as one change: `rename::plan` works out every move and new text and refuses before anything
+/// changed, then the checks here, then `rename::carry_out`. So a refusal leaves every file as it was.
 fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step, KiokuError> {
     let source = resolve(root, &from)?;
     let target = resolve(root, &to)?;
     if from == to {
         return Ok(Step {
-            done: Done::Renamed,
+            done: Done::Moved(unmoved(to)),
             touched: Vec::new(),
         });
     }
     if !source.exists() {
         return Err(refused(author, ErrorKind::NotFound, &from));
     }
-    if target.exists() && !rename::is_case_change(&from, &to) {
-        return Err(KiokuError::new(
-            ErrorKind::CreatedMeanwhile,
-            format!("{to} already exists"),
-        ));
+    // Before the name check, so a title the database has reads the same on disks that ignore case
+    if let Some(existing) = rename::title_taken(root, &to, Some(&from)) {
+        return Err(rename::title_taken_error(&to, &existing));
     }
-    let before = files::files_below(root, &from)?;
+    if target.exists() && !rename::is_case_change(&from, &to) {
+        let message = match author {
+            Author::You => format!(
+                "There's already a page or folder called {} there. Choose another name.",
+                title(&to)
+            ),
+            Author::Agent { .. } => format!("{to} already exists. Choose another path."),
+        };
+        return Err(KiokuError::new(ErrorKind::CreatedMeanwhile, message));
+    }
+    let own = from.strip_suffix(".md").unwrap_or(&from);
+    if to.starts_with(&format!("{own}/")) {
+        return Err(into_itself(&from));
+    }
+    let plan = rename::plan(root, &from, &to)?;
     // Moving a file with an outside change would record the moved content as the author's
     let outside: HashSet<String> = trust::changes(root)?
         .into_iter()
         .filter(|c| c.origin == trust::Origin::Outside)
         .map(|c| c.path)
         .collect();
-    if let Some(changed) = before.iter().chain([&to]).find(|p| outside.contains(*p)) {
+    let moving = plan.files.iter().flat_map(|(a, b)| [a, b]);
+    if let Some(changed) = moving.clone().find(|p| outside.contains(*p)) {
         return Err(match author {
-            Author::You if source.is_dir() => KiokuError::new(
+            Author::You if changed != &from => KiokuError::new(
                 ErrorKind::OutsideChanged,
-                format!("A page in {from} changed outside Kioku. Review the change first."),
+                format!(
+                    "{} changed outside Kioku, and it moves with {}. Review the change first.",
+                    title(changed),
+                    title(&from)
+                ),
             ),
             _ => refused(author, ErrorKind::OutsideChanged, changed),
         });
     }
+    for rewrite in &plan.rewrites {
+        check_format(&rewrite.path, Some(&rewrite.before), &rewrite.text)?;
+    }
     let mut touched = Vec::new();
-    for path in before {
-        let found = found(root, author, &path)?;
+    for (path, _) in &plan.files {
+        let found = found(root, author, path)?;
         touched.push(Touched {
-            path,
+            path: path.clone(),
             found,
             record: true,
         });
     }
-    let (after, rewritten) = rename::move_and_rewrite(root, &from, &to)?;
-    touched.extend(after.into_iter().map(|path| Touched {
-        path,
+    // A moved file is new at its path either way, so only files rewritten in place are touched as such
+    let mut rewritten = Vec::new();
+    for rewrite in plan.rewrites.iter().filter(|r| r.path == r.from) {
+        let found = match author {
+            Author::Agent { .. } => Some(agent_edits::store_text(root, &rewrite.before)?),
+            Author::You => None,
+        };
+        rewritten.push(rewrite.path.clone());
+        // A rewritten file with an outside change keeps it, now with the new links, for review
+        touched.push(Touched {
+            path: rewrite.path.clone(),
+            found,
+            record: !outside.contains(&rewrite.path),
+        });
+    }
+    rename::carry_out(root, &plan)?;
+    touched.extend(plan.files.iter().map(|(_, path)| Touched {
+        path: path.clone(),
         found: None,
         record: true,
     }));
-    for (path, text) in rewritten {
-        let found = match author {
-            Author::Agent { .. } => Some(agent_edits::store_text(root, &text)?),
-            Author::You => None,
-        };
-        // A rewritten file with an outside change keeps it, now with the new links, for review
-        let record = !outside.contains(&path);
-        touched.push(Touched {
-            path,
-            found,
-            record,
-        });
-    }
-    // A page moved with its folder can also be rewritten: it is new at its path either way
     let mut seen = HashSet::new();
     touched.retain(|t| seen.insert(t.path.clone()));
+    let moves = plan
+        .moves
+        .into_iter()
+        .map(|(from, to)| Moved { from, to })
+        .collect();
     return Ok(Step {
-        done: Done::Renamed,
+        done: Done::Moved(Relocated {
+            path: to,
+            moves,
+            rewritten,
+        }),
         touched,
     });
+}
+
+/// A rename or move that left the page where it is
+fn unmoved(path: String) -> Relocated {
+    return Relocated {
+        path,
+        moves: Vec::new(),
+        rewritten: Vec::new(),
+    };
+}
+
+fn into_itself(from: &str) -> KiokuError {
+    return KiokuError::invalid(format!(
+        "{} can't move into itself or its own folder",
+        title(from)
+    ));
+}
+
+fn parent_of(path: &str) -> &str {
+    return path
+        .rsplit_once('/')
+        .map(|(folder, _)| folder)
+        .unwrap_or("");
 }
 
 fn delete(root: &Path, author: &Author, path: String) -> Result<Step, KiokuError> {
@@ -1102,7 +1212,9 @@ mod tests {
         .unwrap();
 
         assert!(
-            answer.contains("links to it point at the new name"),
+            answer.starts_with(
+                "Renamed to Pillars/Body.md. 2 other files now point at the new place."
+            ),
             "{answer}"
         );
         assert_eq!(

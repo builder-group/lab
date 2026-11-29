@@ -238,7 +238,9 @@ test.describe('agent edits', () => {
 			to: 'Garden notes.md',
 			reason: 'A clearer name'
 		});
-		expect(answer).toContain('links to it point at the new name');
+		expect(answer).toContain(
+			'Renamed to Garden notes.md. 1 other file now points at the new place.'
+		);
 		expect(await workspace.read('Welcome.md')).toBe('Plans live in [[Garden notes]].\n');
 		await expect(sidebar(page).getByRole('button', { name: 'Garden notes' })).toBeVisible();
 
@@ -307,7 +309,9 @@ test.describe('agent edits while you type', () => {
 			);
 		await expect(editor(page)).toContainText('Wednesdays', { timeout: 500 });
 		// The agent's block is tinted for a moment where it stands, and only that block
-		await expect(editor(page).locator('.kk-arrived')).toHaveText('Water on Sundays and Wednesdays.');
+		await expect(editor(page).locator('.kk-arrived')).toHaveText(
+			'Water on Sundays and Wednesdays.'
+		);
 		await typing;
 		await page.keyboard.type(' Done.');
 		await expect(editor(page).locator('.kk-arrived')).toHaveCount(0);
