@@ -1,5 +1,13 @@
 import { useFeatureState } from 'feature-react/state';
-import { ArrowRight, Check, ChevronDown, ChevronRight, FileText, Undo2 } from 'lucide-react';
+import {
+	ArrowRight,
+	Check,
+	ChevronDown,
+	ChevronRight,
+	Ellipsis,
+	FileText,
+	Undo2
+} from 'lucide-react';
 import React from 'react';
 import {
 	Button,
@@ -10,6 +18,10 @@ import {
 	DialogTitle,
 	IconButton,
 	Input,
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuTrigger,
 	ResizeRail,
 	Tooltip
 } from '@/components';
@@ -26,16 +38,22 @@ import { AuthorStack } from './AuthorAvatar';
 import { changeTree, type TChangeNode } from './change-tree';
 import { discardAll, discardChange, openReviewFrom } from './review-actions';
 import type { TReviewItem } from './review-items';
-import { StatusLetter } from './StatusLetter';
-import { changesHeight, SECTION_HEADER, SECTION_MIN, useChangesLayout } from './use-changes-layout';
+import { statusLabel, StatusLetter } from './StatusLetter';
+import {
+	SECTION_HEADER,
+	SECTION_MIN,
+	useChangesLayout,
+	versionsHeight
+} from './use-changes-layout';
 import { useReviewItems } from './use-review-data';
 import { VersionGraph } from './VersionGraph';
+import { VersionSettingsDialog } from './VersionSettingsDialog';
 
 /**
- * The sidebar's source control, like VS Code's: Changes, every file not in a version yet as a tree with who changed
- * it, then Versions, the version graph, below. Both sections fold. Changes fits its files into part of the space and
- * Versions takes the rest; the rail between them sets the most Changes takes, kept per device. With `path` it is that
- * page's history: its change and the versions that touched it.
+ * Source control, like VS Code's: Changes, every file not in a version yet as a tree with who changed it, takes the
+ * space, and Versions, the version graph, sits at the bottom. Both sections fold, and the rail between them sets
+ * Versions' height, kept per device. With `path` it is that page's history: its change and the versions that touched
+ * it, the change named by what happened since the page's name shows above.
  */
 export const ChangesView: React.FC<{ path: string | null }> = (props) => {
 	const { path } = props;
@@ -46,14 +64,12 @@ export const ChangesView: React.FC<{ path: string | null }> = (props) => {
 	);
 	const [layout, setLayout] = useChangesLayout();
 	const [containerRef, available] = useHeight();
-	const [changesRef, changesRows] = useHeight();
 	const [versionsRef, versionsRows] = useHeight();
 	const { isChangesOpen, isVersionsOpen } = layout;
 	const isSplit = isChangesOpen && isVersionsOpen;
-	const changes = SECTION_HEADER + changesRows;
-	const height = changesHeight(
-		{ available, changes, versions: SECTION_HEADER + versionsRows },
-		layout.changesHeight
+	const height = versionsHeight(
+		{ available, versions: SECTION_HEADER + versionsRows },
+		layout.versionsHeight
 	);
 
 	return (
@@ -65,35 +81,34 @@ export const ChangesView: React.FC<{ path: string | null }> = (props) => {
 				onToggle={() => setLayout({ isChangesOpen: !isChangesOpen })}
 				actions={path == null ? <ChangesActions items={items} /> : null}
 				primary={path == null ? <SaveVersion items={items} /> : null}
-				contentRef={changesRef}
-				className={isChangesOpen && !isSplit ? 'flex-1' : 'shrink-0'}
-				style={isSplit ? { height } : undefined}
-				edge={
-					// Only once its files need more than the smallest section, so there is something to resize
-					isSplit && changes > SECTION_MIN ? (
-						<ResizeRail
-							edge="bottom"
-							label="Resize Changes"
-							size={height}
-							min={SECTION_MIN}
-							max={Math.max(SECTION_MIN, Math.min(changes, available - SECTION_MIN))}
-							onResize={(changesHeight) => setLayout({ changesHeight })}
-						/>
-					) : null
-				}
+				className={isChangesOpen ? 'min-h-0 flex-1' : 'shrink-0'}
 			>
 				{path == null && items.some((i) => !i.isOutside) ? <VersionName /> : null}
-				<ChangeTree items={items} />
+				<ChangeTree items={items} isScoped={path != null} />
 			</Section>
 			<Section
 				title="Versions"
 				isOpen={isVersionsOpen}
 				onToggle={() => setLayout({ isVersionsOpen: !isVersionsOpen })}
+				actions={<VersionsActions />}
 				contentRef={versionsRef}
+				style={isSplit ? { height } : undefined}
 				className={cn(
 					'border-border-1 border-t-[0.5px]',
-					isVersionsOpen ? 'min-h-0 flex-1' : 'shrink-0'
+					isSplit ? 'shrink-0' : isVersionsOpen ? 'min-h-0 flex-1' : 'mt-auto shrink-0'
 				)}
+				edge={
+					isSplit ? (
+						<ResizeRail
+							edge="top"
+							label="Resize Versions"
+							size={height}
+							min={SECTION_MIN}
+							max={Math.max(SECTION_MIN, available - SECTION_MIN)}
+							onResize={(versionsHeight) => setLayout({ versionsHeight })}
+						/>
+					) : null
+				}
 			>
 				<VersionGraph path={path} />
 			</Section>
@@ -268,6 +283,24 @@ const ChangesActions: React.FC<{ items: TReviewItem[] }> = (props) => {
 	);
 };
 
+/** Versions' ⋯ menu. How versions are made is rarely changed, so it stays out of the list in a dialog of its own. */
+const VersionsActions: React.FC = () => {
+	const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
+	return (
+		<>
+			<Menu>
+				<MenuTrigger render={<IconButton label="More actions" size="2xs" />}>
+					<Ellipsis />
+				</MenuTrigger>
+				<MenuContent align="end" className="w-48">
+					<MenuItem onClick={() => setIsSettingsOpen(true)}>Version settings…</MenuItem>
+				</MenuContent>
+			</Menu>
+			<VersionSettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
+		</>
+	);
+};
+
 /** VS Code's commit message box: the next version's name, which ⌘S and Save version use, Enter saving */
 const VersionName: React.FC = () => {
 	const { versions } = useWorkspace();
@@ -292,14 +325,14 @@ const VersionName: React.FC = () => {
 };
 
 /** The changed files as a tree, folders folding like VS Code's */
-const ChangeTree: React.FC<{ items: TReviewItem[] }> = (props) => {
-	const { items } = props;
+const ChangeTree: React.FC<{ items: TReviewItem[]; isScoped: boolean }> = (props) => {
+	const { items, isScoped } = props;
 	const nodes = React.useMemo(() => changeTree(items), [items]);
 	return (
 		<div role="tree" aria-label="Changed files" className="flex flex-col">
-			{nodes.map((node) => (
-				<ChangeNode key={nodeKey(node)} node={node} depth={0} />
-			))}
+			{isScoped
+				? items.map((item) => <FileRow key={item.path} item={item} depth={-1} isScoped />)
+				: nodes.map((node) => <ChangeNode key={nodeKey(node)} node={node} depth={0} />)}
 		</div>
 	);
 };
@@ -339,10 +372,11 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 
 /**
  * A changed file: a click opens its change in the review tab, ⌘-click in a tab of its own. Who changed it and its
- * status letter sit on the right; on hover, Open page and Discard take the avatars' place.
+ * status letter sit on the right; on hover, Open page and Discard take the avatars' place. `isScoped` is a page's
+ * own change in its history, named by what happened, such as Edited, since the page's name shows above.
  */
-const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
-	const { item, depth } = props;
+const FileRow: React.FC<{ item: TReviewItem; depth: number; isScoped?: boolean }> = (props) => {
+	const { item, depth, isScoped = false } = props;
 	const workspace = useWorkspace();
 	const openReview = useFeatureState(workspace.$openReview);
 	const isActive = isSameReview(openReview, item.target);
@@ -361,8 +395,10 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 				style={{ paddingLeft: indent(depth) }}
 				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 items-center gap-1.5 rounded text-left outline-none"
 			>
-				<PageIcon path={item.path} className="size-(--icon-sm) text-[12px]" />
-				{item.from != null ? (
+				{isScoped ? null : <PageIcon path={item.path} className="size-(--icon-sm) text-[12px]" />}
+				{isScoped ? (
+					<span className="text-foreground truncate">{statusLabel(item.status)}</span>
+				) : item.from != null ? (
 					<RenamedTitle from={item.from} to={item.path} />
 				) : (
 					<span

@@ -79,4 +79,96 @@ test.describe('row peek', () => {
 		await expect(page.getByRole('tab', { name: 'Piranesi' })).toBeVisible();
 		await expect(center).toBeHidden();
 	});
+
+	test('should show the peek as a panel of its own that resizes, swaps and closes', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+
+		// Beside the page's panel with a gap, neither covering the other
+		const panel = page.getByRole('main').locator('[data-slot="card"]').first();
+		const pageBox = await panel.boundingBox();
+		const peekBox = await peek.boundingBox();
+		expect(pageBox).not.toBeNull();
+		expect(peekBox).not.toBeNull();
+		if (pageBox == null || peekBox == null) {
+			return;
+		}
+		expect(peekBox.x).toBeGreaterThanOrEqual(pageBox.x + pageBox.width + 4);
+
+		// The gap's handle resizes it, kept across a reload, never past the page's smallest width
+		const handle = page.getByRole('separator', { name: 'Resize side peek' });
+		const before = Number(await handle.getAttribute('aria-valuenow'));
+		const handleBox = await handle.boundingBox();
+		const y = (handleBox?.y ?? 0) + 200;
+		const x = (handleBox?.x ?? 0) + (handleBox?.width ?? 0) / 2;
+		await page.mouse.move(x, y);
+		await page.mouse.down();
+		await page.mouse.move(x - 120, y, { steps: 6 });
+		await page.mouse.up();
+		await expect(handle).toHaveAttribute('aria-valuenow', String(before + 120));
+		await page.mouse.move(x - 120, y);
+		await page.mouse.down();
+		await page.mouse.move(0, y, { steps: 6 });
+		await page.mouse.up();
+		const widest = Number(await handle.getAttribute('aria-valuenow'));
+		expect(widest).toBe(Number(await handle.getAttribute('aria-valuemax')));
+		const narrowBox = await panel.boundingBox();
+		expect(narrowBox?.width ?? 0).toBeGreaterThanOrEqual(419);
+
+		// Another row's name swaps what it shows
+		await page
+			.getByRole('row')
+			.filter({ hasText: 'The Dispossessed' })
+			.locator('[data-row-title]')
+			.click();
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('The Dispossessed');
+		await page.reload();
+		await openRow(page, 'Piranesi');
+		await expect(handle).toHaveAttribute('aria-valuenow', String(widest));
+
+		await peek.getByRole('button', { name: 'Close' }).click();
+		await expect(peek).toBeHidden();
+		const fullBox = await panel.boundingBox();
+		expect(fullBox?.width ?? 0).toBeGreaterThan(pageBox.width);
+	});
+
+	test('should peek a page from a link and the sidebar with ⌥-click', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Welcome.md', 'Read the [[Garden plan]] first.\n');
+		workspace.commit('Link the plan');
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await page
+			.getByRole('textbox', { name: 'Page text' })
+			.getByText('Garden plan')
+			.click({ modifiers: ['Alt'] });
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		// The page stays where it was, and a page peeked on its own has no rows to step through
+		await expect(page.getByRole('tab', { name: 'Welcome' })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await expect(peek.getByRole('button', { name: 'Next page' })).toBeHidden();
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+
+		await sidebar(page)
+			.getByRole('button', { name: 'Garden plan' })
+			.click({ modifiers: ['Alt'] });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		await expect(page.getByRole('tab', { name: 'Welcome' })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+	});
 });

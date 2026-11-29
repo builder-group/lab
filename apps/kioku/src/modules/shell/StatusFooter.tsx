@@ -9,7 +9,7 @@ import type { ShellCx } from './ShellCx';
 import { useSyncView } from './SyncDialog';
 
 /**
- * The sidebar's foot: one line in the words the top bar and the rows' dots use. In order: outside changes to review, sync
+ * The line above the workspace at the sidebar's foot: one line in the words the top bar and the rows' dots use. In order: outside changes to review, sync
  * trouble, edits that have waited long for a version, a workspace only on this Mac, then how syncing stands. A
  * line about changes opens Changes. Each state that needs the person has one colour, the same as its dot on a
  * page's row.
@@ -24,7 +24,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 	const now = useNow(30_000);
 	const toReview = outsideCount(items);
 	const yours = items.length - toReview;
-	const showChanges = (): void => shell.showView('changes');
+	const showChanges = (): void => shell.showTab('versions');
 
 	const line = ((): TFooterLine | null => {
 		if (toReview > 0) {
@@ -73,71 +73,59 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 		return null;
 	})();
 
-	// Named only off the main branch, so the usual case shows nothing about git
-	const branch = sync.isDefaultBranch ? null : sync.branch;
-	if (line == null && branch == null) {
+	if (line == null) {
 		return null;
 	}
-	const row =
-		line == null ? null : (
-			<SidebarRow
-				onClick={line.run}
-				className={cn((line.state === 'review' || line.state === 'trouble') && 'text-foreground')}
-			>
-				<span className="flex size-3.5 shrink-0 items-center justify-center">
-					{line.state === 'local' ? (
-						<CloudOff />
-					) : line.state === 'synced' ? (
-						<Cloud />
-					) : (
-						<span className={cn('size-1.5 rounded-full', STATE_DOT[line.state])} />
-					)}
-				</span>
-				<span className="flex-1 truncate">{line.label}</span>
-				{line.action != null ? (
-					<span
-						className={cn(
-							'text-muted-foreground-2 group-hover/row:text-foreground text-xs',
-							// Syncing needs nothing from the person, so its action shows on hover only
-							line.state === 'synced' && 'opacity-0 group-hover/row:opacity-100',
-							// Beside the branch there's room for the label only, so the action takes its place on hover
-							branch != null && 'hidden group-hover/row:inline'
-						)}
-					>
-						{line.action}
-					</span>
-				) : null}
-				{line.shortcut != null ? (
-					<Kbd
-						variant="chip"
-						className="opacity-0 transition-opacity duration-100 group-hover/row:opacity-100"
-					>
-						{line.shortcut}
-					</Kbd>
-				) : null}
-			</SidebarRow>
-		);
-	return (
-		<footer className="border-border-1 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2">
-			<div className="min-w-0 flex-1">
-				{line?.tooltip != null && row != null ? (
-					<Tooltip content={line.tooltip} side="top" className="max-w-80">
-						{row}
-					</Tooltip>
+	const row = (
+		<SidebarRow
+			onClick={line.run}
+			className={cn((line.state === 'review' || line.state === 'trouble') && 'text-foreground')}
+		>
+			<span className="flex size-3.5 shrink-0 items-center justify-center">
+				{line.state === 'local' ? (
+					<CloudOff />
+				) : line.state === 'synced' ? (
+					<Cloud />
 				) : (
-					row
+					<span className={cn('size-1.5 rounded-full', STATE_DOT[line.state])} />
 				)}
-			</div>
-			{branch != null ? <BranchChip branch={branch} /> : null}
-		</footer>
+			</span>
+			<span className="flex-1 truncate">{line.label}</span>
+			{line.action != null ? (
+				<span
+					className={cn(
+						'text-muted-foreground-2 group-hover/row:text-foreground text-xs',
+						// Syncing needs nothing from the person, so its action shows on hover only
+						line.state === 'synced' && 'opacity-0 group-hover/row:opacity-100'
+					)}
+				>
+					{line.action}
+				</span>
+			) : null}
+			{line.shortcut != null ? (
+				<Kbd
+					variant="chip"
+					className="opacity-0 transition-opacity duration-100 group-hover/row:opacity-100"
+				>
+					{line.shortcut}
+				</Kbd>
+			) : null}
+		</SidebarRow>
+	);
+	return line.tooltip != null ? (
+		<Tooltip content={line.tooltip} side="top" className="max-w-80">
+			{row}
+		</Tooltip>
+	) : (
+		row
 	);
 };
 
-/** The branch versions are saved on, like the chip at the version graph's tip. Switching is in the workspace menu. */
-const BranchChip: React.FC<{ branch: string }> = (props) => {
+/** The branch versions are saved on, like the chip at the version graph's tip, beside the workspace that switches it */
+export const BranchChip: React.FC<{ branch: string }> = (props) => {
 	const { branch } = props;
 	return (
-		<Tooltip content="Versions are saved on this branch. Switch in the workspace menu." side="top">
+		<Tooltip content="Versions are saved on this branch" side="top">
 			<span
 				aria-label={`Branch ${branch}`}
 				className="bg-secondary text-muted-foreground-1 border-border-2 max-w-24 shrink-0 truncate rounded border-[0.5px] px-1.5 text-[11px] leading-4"

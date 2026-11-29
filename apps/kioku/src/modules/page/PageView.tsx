@@ -4,11 +4,13 @@ import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/component
 import { cn } from '@/lib';
 import {
 	EmbeddedView,
+	isPeekClick,
 	propertyChange,
 	PropertyList,
 	TemplateBanner,
 	TemplatePicker,
-	useDatabaseSchema
+	useDatabaseSchema,
+	usePeekPage
 } from '../database';
 import {
 	KernelEditor,
@@ -55,6 +57,7 @@ import { usePageReload } from './use-page-reload';
 export const PageView: React.FC<TPageViewProps> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
+	const peekPage = usePeekPage();
 	const diskRevision = useFeatureState(workspace.$diskRevision);
 	const change = useCompute(
 		workspace.versions.$changes,
@@ -414,7 +417,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							pickLinkTarget(link);
 							return;
 						}
-						if (e.metaKey) {
+						if (peekPage != null && isPeekClick(e)) {
+							peekLink(workspace, path, e, peekPage);
+						} else if (e.metaKey) {
 							openLinkInTab(workspace, path, e, openTargetOf(e));
 						}
 					}}
@@ -542,6 +547,35 @@ function openLinkInTab(
 	e.preventDefault();
 	e.stopPropagation();
 	void workspace.openLink(link.dataset['value'] ?? '', target, from);
+}
+
+/**
+ * Opens a `[[link]]` in the page at `from` that was ⌥-clicked in the side peek, like Notion. A link to a database or
+ * to no page yet opens as a click would, since the peek shows pages.
+ */
+function peekLink(
+	workspace: WorkspaceCx,
+	from: string,
+	e: React.MouseEvent,
+	peekPage: (path: string) => void
+): void {
+	const link = clickedLink(e);
+	if (link == null) {
+		return;
+	}
+	e.preventDefault();
+	e.stopPropagation();
+	const value = link.dataset['value'] ?? '';
+	void workspace.resolveLink(from, value).then(
+		(found) => {
+			if (found.kind === 'page' && found.path.endsWith('.md')) {
+				peekPage(found.path);
+			} else {
+				void workspace.openLink(value, 'current-tab', from);
+			}
+		},
+		(error: unknown) => tellError("Couldn't open the link", error)
+	);
 }
 
 /** The link under a click: the link itself, or the one on a link row, which opens it from anywhere on it */

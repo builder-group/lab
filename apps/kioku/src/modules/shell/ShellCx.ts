@@ -5,11 +5,8 @@ import { NotionApiImportCx } from './NotionApiImportCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
-/**
- * What the sidebar shows: the pages, or like VS Code's source control the workspace's changes and versions, or one
- * page's history
- */
-export type TSidebarView = 'pages' | 'changes' | 'history';
+/** The sidebar's tabs, like Notion's: Home with the pages, and Versions with source control */
+export type TSidebarTab = 'home' | 'versions';
 
 const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
@@ -26,7 +23,9 @@ export class ShellCx {
 	readonly $sidebarWidth = createState(readWidth());
 	/** While the sidebar's edge is dragged, so the frame follows it without easing */
 	readonly $isSidebarResizing = createState(false);
-	readonly $sidebarView = createState<TSidebarView>('pages');
+	readonly $sidebarTab = createState<TSidebarTab>('home');
+	/** Versions scoped to the current tab's page, its history, like VS Code's Timeline */
+	readonly $isPageHistory = createState(false);
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
 	readonly $isBackupOpen = createState(false);
@@ -75,13 +74,13 @@ export class ShellCx {
 		};
 		trackYours(this.workspace.versions.$yours.get());
 		const unlistenYours = this.workspace.versions.$yours.listen(({ value }) => trackYours(value));
-		// Changes and History are ways into reviews: once the tab no longer shows one, by closing it, going back,
-		// opening a page or switching tabs, the sidebar shows the pages again
+		// A page's history is a way into its reviews: once the tab no longer shows one, by closing it, going back,
+		// opening a page or switching tabs, Versions shows the whole workspace again. The tab stays as the person left it.
 		let wasReview = this.workspace.$openReview.get() != null;
 		const unlistenReview = this.workspace.$openReview.listen(({ value }) => {
 			const isReview = value != null;
 			if (wasReview && !isReview) {
-				this.$sidebarView.set('pages');
+				this.$isPageHistory.set(false);
 			}
 			wasReview = isReview;
 		});
@@ -109,7 +108,7 @@ export class ShellCx {
 				this.toggleSidebar();
 				break;
 			case 'show_changes':
-				this.showView('changes');
+				this.showTab('versions');
 				break;
 			case 'search':
 				this.$isPaletteOpen.set((isOpen) => !isOpen);
@@ -167,14 +166,21 @@ export class ShellCx {
 	}
 
 	/**
-	 * Shows the pages, changes or history in the sidebar, opening it when it is closed. Not kept across restarts, so
-	 * the app never opens on a list left from a review.
+	 * Shows Home or Versions in the sidebar, opening it when it is closed. Versions shows the whole workspace. Not
+	 * kept across restarts, so the app opens on the pages.
 	 */
-	showView(view: TSidebarView): void {
+	showTab(tab: TSidebarTab): void {
 		if (!this.$isSidebarOpen.get()) {
 			this.toggleSidebar();
 		}
-		this.$sidebarView.set(view);
+		this.$isPageHistory.set(false);
+		this.$sidebarTab.set(tab);
+	}
+
+	/** Shows Versions scoped to the current tab's page */
+	showPageHistory(): void {
+		this.showTab('versions');
+		this.$isPageHistory.set(true);
 	}
 }
 

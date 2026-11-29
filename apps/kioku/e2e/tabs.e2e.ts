@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import { editor, expect, sidebar, test } from './test';
 
 function tabs(page: Page): Locator {
-	return page.getByRole('tablist', { name: 'Tabs' }).getByRole('tab');
+	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
 }
 
 function tab(page: Page, name: string): Locator {

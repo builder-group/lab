@@ -60,13 +60,23 @@ export function sidebar(page: Page): Locator {
 }
 
 /**
- * Shows Changes in the sidebar with ⇧⌘G and returns the sidebar. The footer only mentions edits that have waited
+ * Shows the sidebar's Versions tab with ⇧⌘G and returns the sidebar. The footer only mentions edits that have waited
  * long for a version, so tests look there for what isn't in one.
  */
 export async function showChanges(page: Page): Promise<Locator> {
 	await page.keyboard.press('Meta+Shift+g');
-	await expect(sidebar(page).getByRole('button', { name: 'Back to pages' })).toBeVisible();
+	await expect(sidebarTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
 	return sidebar(page);
+}
+
+/** One of the sidebar's tabs, Home or Versions */
+export function sidebarTab(page: Page, name: 'Home' | 'Versions'): Locator {
+	return sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' }).getByRole('tab', { name });
+}
+
+/** The window's tabs, without the sidebar's */
+export function windowTabs(page: Page): Locator {
+	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
 }
 
 /** Changes' section: every file not in a version yet */

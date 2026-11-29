@@ -25,8 +25,8 @@ import { TabStrip } from './TabStrip';
 import { Breadcrumb, PageActions } from './TopBar';
 
 /**
- * The open workspace, framed like Capy: the tab strip and the sidebar on the window background, and the current
- * tab's page, database or review in an inset panel
+ * The open workspace, framed like Capy: the tab strip and the sidebar on the window background, the current tab's
+ * page, database or review in an inset panel, and a page in the side peek in a panel of its own beside it
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const { isImportPending, onImportShown, onSwitch, onClose } = props;
@@ -63,63 +63,61 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const shownPath =
 		!isDesignOpen && review == null && (isPage || isDatabase || isFolder) ? openPath : null;
 	return (
-		<div className="bg-chrome flex h-full flex-col">
-			<TabStrip shell={shell} />
-			<div className="flex min-h-0 flex-1">
-				<Sidebar shell={shell} onSwitch={onSwitch} onClose={onClose} />
-				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
-					<RowPeekContext value={peek.peek}>
-						<Card variant="panel" className="@container min-w-0 flex-1 flex-row">
-							<div className="flex min-w-0 flex-1 flex-col">
-								{review != null && isReview ? (
-									// A review draws its own header, with its actions on the right
-									<ReviewCrumbContext value={renderReviewCrumb}>
-										<PageRenderContext value={PAGE_RENDER}>
-											<ReviewView key={reviewPlace(review)} target={review} />
-										</PageRenderContext>
-									</ReviewCrumbContext>
-								) : (
-									<>
-										<WindowHeader
-											className="pr-1.5 pl-4"
-											trailing={
-												shownPath != null && !isFolder ? (
-													<PageActions path={shownPath} shell={shell} />
-												) : null
-											}
-										>
-											{shownPath != null ? <Breadcrumb path={shownPath} /> : null}
-										</WindowHeader>
-										{/* A size container, so a database's table can run to the panel's right padding */}
-										<div className="@container relative min-h-0 flex-1 overflow-y-auto">
-											{isDesignOpen && DesignGallery != null ? (
-												<React.Suspense>
-													<DesignGallery />
-												</React.Suspense>
-											) : isDatabase && openPath != null ? (
-												<DatabasePage key={openPath} folder={openPath} />
-											) : isFolder && openPath != null ? (
-												<FolderView key={openPath} folder={openPath} />
-											) : isPage && openPath != null ? (
-												<PageView key={openPath} path={openPath} />
-											) : (
-												<NewTab shell={shell} />
-											)}
-										</div>
-									</>
-								)}
-							</div>
-							{isReview ? null : <RowPeek state={peek} />}
+		<RowPeekContext value={peek.peek}>
+			<div className="bg-chrome flex h-full flex-col">
+				<TabStrip shell={shell} />
+				<div className="flex min-h-0 flex-1">
+					<Sidebar shell={shell} onSwitch={onSwitch} onClose={onClose} />
+					<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
+						<Card variant="panel" className="@container min-w-0 flex-1">
+							{review != null && isReview ? (
+								// A review draws its own header, with its actions on the right
+								<ReviewCrumbContext value={renderReviewCrumb}>
+									<PageRenderContext value={PAGE_RENDER}>
+										<ReviewView key={reviewPlace(review)} target={review} />
+									</PageRenderContext>
+								</ReviewCrumbContext>
+							) : (
+								<>
+									<WindowHeader
+										className="pr-1.5 pl-4"
+										trailing={
+											shownPath != null && !isFolder ? (
+												<PageActions path={shownPath} shell={shell} />
+											) : null
+										}
+									>
+										{shownPath != null ? <Breadcrumb path={shownPath} /> : null}
+									</WindowHeader>
+									{/* A size container, so a database's table can run to the panel's right padding */}
+									<div className="@container relative min-h-0 flex-1 overflow-y-auto">
+										{isDesignOpen && DesignGallery != null ? (
+											<React.Suspense>
+												<DesignGallery />
+											</React.Suspense>
+										) : isDatabase && openPath != null ? (
+											<DatabasePage key={openPath} folder={openPath} />
+										) : isFolder && openPath != null ? (
+											<FolderView key={openPath} folder={openPath} />
+										) : isPage && openPath != null ? (
+											<PageView key={openPath} path={openPath} />
+										) : (
+											<NewTab shell={shell} />
+										)}
+									</div>
+								</>
+							)}
 						</Card>
-					</RowPeekContext>
-				</main>
+						{isReview ? null : <RowPeek state={peek} />}
+					</main>
+				</div>
+				<CommandPalette shell={shell} />
+				<ConnectAgentDialog shell={shell} />
+				<ImportDialog shell={shell} />
+				<BackupDialog shell={shell} />
+				<MoveDialog shell={shell} />
 			</div>
-			<CommandPalette shell={shell} />
-			<ConnectAgentDialog shell={shell} />
-			<ImportDialog shell={shell} />
-			<BackupDialog shell={shell} />
-			<MoveDialog shell={shell} />
-		</div>
+		</RowPeekContext>
 	);
 };
 

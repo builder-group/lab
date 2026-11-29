@@ -62,6 +62,11 @@ export const StatusLetter: React.FC<{ status: TReviewStatus }> = (props) => {
 	);
 };
 
+/** A status in words, such as Edited */
+export function statusLabel(status: TReviewStatus): string {
+	return LETTERS[status].label;
+}
+
 const LETTERS: Record<TReviewStatus, { letter: string; label: string; className: string }> = {
 	modified: { letter: 'M', label: 'Edited', className: 'text-attention' },
 	added: { letter: 'A', label: 'New', className: 'text-diff-add' },

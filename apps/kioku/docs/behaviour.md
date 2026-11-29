@@ -204,6 +204,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - Each tab has its own back and forward, ⌘[ and ⌘]: [tabs › should go back and forward within a tab](../e2e/tabs.e2e.ts)
 - Tabs are kept per workspace across a reload, without pages that are gone, follow a rename and close on a delete: [tabs › should keep tabs across a reload, without pages that are gone](../e2e/tabs.e2e.ts), [tabs › should follow a renamed page and close a deleted one](../e2e/tabs.e2e.ts)
 - The top bar shows the page's parents with their icons, each opening its page or database: [shell › should open a parent from the breadcrumb](../e2e/shell.e2e.ts)
+- A path that doesn't fit folds its parents after the first into "…", as in Notion, whose menu lists and opens them; then the first goes too, and the page's own title truncates last. The crumbs never run under the header's controls, the review's Page or Markdown and its buttons or the page's star and ⋯, and in a narrow panel "Edited …" gives way first: [sidebar › should fold the breadcrumb into "…" and keep it clear of the controls](../e2e/sidebar.e2e.ts)
 - Then "Edited 2 min ago by you", or by the agent that wrote the last version or the change not in a version yet, which opens the page's history: [shell › should name the agent that made the last edit](../e2e/shell.e2e.ts)
 - Nothing says unsaved: an edit not in a version yet says so in the tooltip, and in the line once edits have waited 10 minutes: **untested**
 - A star adds the page to Favorites, kept in `kioku.yaml`: [shell › should star a page into Favorites and kioku.yaml](../e2e/shell.e2e.ts)
@@ -212,18 +213,19 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 
 ## Sidebar and search
 
-- The sidebar's fixed row is Search; everything else, such as a weekly review database, is a favourite to pin: **untested**
+- The sidebar has one layout in both its tabs, like Notion's: Search with ⌘K on top, the tabs Home and Versions under it, then Favorites and Pages in Home or Changes and Versions in Versions, and the workspace at the bottom with the sync line above it. Everything else, such as a weekly review database, is a favourite to pin: [sidebar › should keep search, the tabs and the workspace in place in both tabs](../e2e/sidebar.e2e.ts)
+- ⌥-click on a page in the sidebar, a `[[link]]`, a mention or a link row, and ⌥ with a page in ⌘K, open it in the side peek, as ⌥-click does in Notion; a page's row menu has Open in side peek: [peek › should peek a page from a link and the sidebar with ⌥-click](../e2e/peek.e2e.ts)
 - Opening a page from a tab, a link or ⌘J expands its parents in the tree and scrolls its row into view: **untested**
 - A plain folder opens as a list of its pages: [shell › should list the pages of a plain folder](../e2e/shell.e2e.ts)
 - `Templates/` isn't in the tree or ⌘K, and a link to a template still opens it: [templates › should keep templates out of the sidebar and search, and open them from links](../e2e/templates.e2e.ts)
-- The sidebar's foot is one line in the words the top bar and the rows' dots use: "1 to review", a sync problem such as "Couldn't sync · Retry", "Not in a version yet" once your edits have waited 10 minutes while versions are made only when you save, "Only on this Mac · Back up", or how syncing stands, such as "Synced 2 min ago". A line about changes opens Changes: **untested**
+- The line above the workspace at the sidebar's foot speaks in the words the top bar and the rows' dots use: "1 to review", a sync problem such as "Couldn't sync · Retry", "Not in a version yet" once your edits have waited 10 minutes while versions are made only when you save, "Only on this Mac · Back up", or how syncing stands, such as "Synced 2 min ago". A line about changes opens Versions: **untested**
 - The states that need the person have one colour, the same as the dot on a page's row: a calm dark grey to review and a lighter grey not in a version yet: **untested**
-- The sidebar's foot names the branch only off the main one: [watcher › should show versions and branches made outside the app](../e2e/watcher.e2e.ts)
+- The workspace at the sidebar's foot names the branch only off the main one: [watcher › should show versions and branches made outside the app](../e2e/watcher.e2e.ts)
 - ⌘K lists recent pages before typing, and finds pages by title and by text inside them: [search › should find a page by its title and by text inside it](../e2e/search.e2e.ts)
 - ⌘K ranks titles that start with the query first, then a word that does, then the query anywhere: [search › should rank a title prefix above a word prefix and a substring](../e2e/search.e2e.ts)
 - Letters scattered through a title count only for 4 or more and come last, so "pil" finds Pillars but not Progressive overload: [search › should rank Pillars first for "pil" and leave out scattered letters](../e2e/search.e2e.ts)
 - Each page shows once, a database before the page of the same name, and the Notion import's report is left out: [search › should list a page once and leave out pages only their parent matches](../e2e/search.e2e.ts)
-- Commands are found by name and by what they show, so "chang" finds Source control: [search › should find Source control by what it shows, such as "chang"](../e2e/search.e2e.ts)
+- Commands are found by name and by what they show, so "chang" finds Versions: [search › should find Versions by what it shows, such as "chang"](../e2e/search.e2e.ts)
 - Matched letters are bold, with the last two of each page's parents, and for a match in a page's text the text around it with its blocks joined by " · ": [shell › should bold the letters search matched](../e2e/shell.e2e.ts)
 - Icons can be images: the icon picker's Upload tab and the cover's Upload… copy one beside the page: [shell › should upload an image as a page icon](../e2e/shell.e2e.ts)
 - ⌘J opens today's page, written on its first edit when its repeat hasn't made it yet: [shell › should write today's page on its first edit when ⌘J opens it before its repeat](../e2e/shell.e2e.ts)
@@ -254,6 +256,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - Edit property lists the options to open, recolour from Notion's ten colours, rename, delete and drag into order: [properties › should colour and reorder options in Edit property, like Notion's](../e2e/properties.e2e.ts)
 - Add a property takes a name and a type from a grid with icons, and Enter takes the type typed: [properties › should add a property from the type grid, Enter taking the type typed](../e2e/properties.e2e.ts)
 - A row opens in a side peek beside its view, editable, marked in the table; ↑ and ↓ move through the view's rows and Escape closes it: [peek › should open a row in a side peek, edit it, move with the arrows and close with Escape](../e2e/peek.e2e.ts)
+- The side peek is a panel of its own beside the page's, as rounded and shadowed, with the window's background between them. Dragging the gap sets its width, kept per device, never narrower than 360px nor leaving the page under 420px; another row's name swaps what it shows, and closing it gives the page the whole width again: [peek › should show the peek as a panel of its own that resizes, swaps and closes](../e2e/peek.e2e.ts)
 - The peek's switch saves a center peek or the full page as the view's way to open rows, and ⌘-click opens the full page in a tab: [peek › should switch to a center peek for the view and open a full page with ⌘](../e2e/peek.e2e.ts)
 - Changes in the table reach `database.yaml` 400 ms later, rewriting only `views:`: **untested**
 - A database's page uses the panel's whole width with even padding, its title and table starting at the same edge; an embedded view stays in the page's column: **untested**
@@ -288,14 +291,14 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 
 ## Changes and versions
 
-- The sidebar switches between Pages and Source control with ⇧⌘G, or a changes line in its foot, like VS Code's, and a page's row has a dot while it has a change not in a version: [pages › should save typing to disk and into a version](../e2e/pages.e2e.ts)
-- Source control holds Changes on top and Versions below, two sections that fold; Changes fits its files into up to 60% of the space, more while Versions needs less, and dragging the edge between them sets the most Changes takes, kept per device: [history › should keep the sections folded and sized as left](../e2e/history.e2e.ts)
+- The sidebar's Versions tab, or ⇧⌘G, or a changes line in its foot, shows source control like VS Code's; the tab stays until the person switches back, and a page's row in Home has a dot while it has a change not in a version: [pages › should save typing to disk and into a version](../e2e/pages.e2e.ts)
+- Changes takes the space and Versions sits at the bottom, two sections that fold. Versions fits its rows up to 40% of the space until the edge between them is dragged, to any height between one row of each, kept per device: [history › should keep the sections folded and Versions as tall as left](../e2e/history.e2e.ts)
 - Changes lists every file not in a version yet as VS Code's tree, folders first and compacted, each with its icon, title, who changed it and its status letter, M, A, D or R: [versions › should list every change with who made it, above the versions](../e2e/versions.e2e.ts)
 - A status letter says Edited, New, Deleted or Renamed on hover, and only agents and outside changes show an avatar, never your own: [versions › should show status in words on hover, no avatar for your own change, and Save version without hovering](../e2e/versions.e2e.ts)
 - A renamed or moved page is one change, old name → new name, its review showing the old title struck through and only what its text changed; Discard renames it back, links too, with Undo, and its version reads "Renamed Garden plan to Garden notes": [versions › should show a rename as one change from the old name to the new, and discard it back](../e2e/versions.e2e.ts)
 - On hover a file offers Open page and Discard, with Undo in the toast. The header always shows Save version while you have changes (⌘S, named by the field above the files), and on hover Discard all behind a confirm: [versions › should make a named version with ⌘S](../e2e/versions.e2e.ts)
 - Versions is the version graph: one row per version, a dot on a line in the colour of who made it or the agent's avatar, the message, who, and the branch at the tip when it isn't the main one; a version opens in place into its files, and runs of three or more versions by you fold: **untested**
-- Clicking "Edited …" in the top bar scopes both to the page, its History: [history › should show only this page](../e2e/history.e2e.ts)
+- Clicking "Edited …" in the top bar scopes both to the page, its history: the page named once above, with × back to all changes, and its own change named by what happened, such as Edited: [history › should show only this page's history from Edited](../e2e/history.e2e.ts)
 - There are no captions: sections say what they hold by their names, and buttons by their tooltips: **untested**
 
 ## Review
@@ -309,4 +312,4 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - A version of a page shows the page as it was against the version before, or with Compare with now against the page today, with Restore, which writes the version's text as your edit: [history › should show the page at a version, against the one before or against now](../e2e/history.e2e.ts), [history › should restore a version as an edit of yours to save](../e2e/history.e2e.ts)
 - A page's changes show between its unchanged blocks as the page has them, each part as tall as its text, without gaps: [history › should show a one-line change between its unchanged blocks without gaps](../e2e/history.e2e.ts)
 - A change made outside Kioku shows on its page in place, read-only, and is kept or discarded as a whole there and in the review: [review › should show an outside edit for review and keep it](../e2e/review.e2e.ts)
-- Close, ⌘W, Discard, Keep and the sidebar's back arrow close the review tab and go back to the tab that opened it: [history › should close the review tab with Close, ⌘W and going back to the pages](../e2e/history.e2e.ts)
+- Close, ⌘W, Discard and Keep close the review tab and go back to the tab that opened it, leaving the sidebar's tab as it was: [history › should close the review tab with Close and ⌘W, keeping the Versions tab](../e2e/history.e2e.ts)

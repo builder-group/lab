@@ -1,11 +1,11 @@
 import React from 'react';
 
-/** Which of source control's sections are open and how tall Changes may get, kept per device */
+/** Which of source control's sections are open and how tall Versions is, kept per device */
 export interface TChangesLayout {
 	isChangesOpen: boolean;
 	isVersionsOpen: boolean;
-	/** The most Changes takes while Versions shows below it, set with the rail, `null` to fit its files */
-	changesHeight: number | null;
+	/** Versions' height at the bottom while Changes shows above it, set with the rail, `null` to fit its rows */
+	versionsHeight: number | null;
 }
 
 export function useChangesLayout(): [TChangesLayout, (change: Partial<TChangesLayout>) => void] {
@@ -24,34 +24,33 @@ export function useChangesLayout(): [TChangesLayout, (change: Partial<TChangesLa
 	return [layout, update];
 }
 
-/** A section's header and its smallest body, pixels */
+/** A section's header and its smallest body, one row, pixels */
 export const SECTION_HEADER = 28;
-export const SECTION_MIN = SECTION_HEADER + 48;
+export const SECTION_MIN = SECTION_HEADER + 24;
 
-/** The share of the space Changes fits its files into while Versions needs the rest */
-const CHANGES_SHARE = 0.6;
+/** The share of the space Versions fits its rows into until the rail sets its height */
+const VERSIONS_SHARE = 0.4;
 
 /**
- * Changes' height above Versions, like VS Code's views: its files' height, at most what the rail set or, without
- * that, `CHANGES_SHARE` of the space, and more while Versions needs less than the rest. `changes` and `versions` are
- * each section's height with all its rows, `available` the two sections' space, all in pixels.
+ * Versions' height below Changes, like VS Code's graph: what the rail set, or without that its rows' height up to
+ * `VERSIONS_SHARE` of the space. Either way each section keeps its header and a row. `available` is the two
+ * sections' space and `versions` Versions' height with all its rows, in pixels.
  */
-export function changesHeight(
-	space: { available: number; changes: number; versions: number },
+export function versionsHeight(
+	space: { available: number; versions: number },
 	chosen: number | null
 ): number {
-	const { available, changes, versions } = space;
-	const most = chosen ?? Math.max(available * CHANGES_SHARE, available - versions);
-	const min = Math.min(changes, SECTION_MIN);
-	const max = Math.max(min, available - SECTION_MIN);
-	return Math.round(Math.min(max, Math.max(min, Math.min(changes, most))));
+	const { available, versions } = space;
+	const wanted = chosen ?? Math.min(versions, available * VERSIONS_SHARE);
+	const max = Math.max(SECTION_MIN, available - SECTION_MIN);
+	return Math.round(Math.min(max, Math.max(SECTION_MIN, wanted)));
 }
 
 const KEY = 'kioku:source-control-layout';
 const DEFAULT_LAYOUT: TChangesLayout = {
 	isChangesOpen: true,
 	isVersionsOpen: true,
-	changesHeight: null
+	versionsHeight: null
 };
 
 function readLayout(): TChangesLayout {
@@ -70,10 +69,10 @@ function readLayout(): TChangesLayout {
 				typeof record.isVersionsOpen === 'boolean'
 					? record.isVersionsOpen
 					: DEFAULT_LAYOUT.isVersionsOpen,
-			changesHeight:
-				typeof record.changesHeight === 'number' && record.changesHeight > 0
-					? record.changesHeight
-					: DEFAULT_LAYOUT.changesHeight
+			versionsHeight:
+				typeof record.versionsHeight === 'number' && record.versionsHeight > 0
+					? record.versionsHeight
+					: DEFAULT_LAYOUT.versionsHeight
 		};
 	} catch {
 		return DEFAULT_LAYOUT;

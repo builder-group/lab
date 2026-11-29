@@ -20,6 +20,7 @@ import React from 'react';
 import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
 import type { SearchHit } from '@/environment';
 import { cn } from '@/lib';
+import { isPeekClick, usePeekPage } from '../database';
 import {
 	IconGlyph,
 	isTemplatePath,
@@ -108,10 +109,10 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			{
 				id: 'source-control',
 				icon: History,
-				label: 'Source control',
+				label: 'Versions',
 				hint: '⇧⌘G',
-				keywords: ['changes', 'versions', 'history', 'review'],
-				run: () => shell.showView('changes')
+				keywords: ['source control', 'changes', 'history', 'review'],
+				run: () => shell.showTab('versions')
 			},
 			{
 				id: 'connect',
@@ -193,12 +194,19 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 
 	// MARK: - Actions
 
-	const run = (item: TItem | undefined): void => {
+	const peekPage = usePeekPage();
+
+	// ⌥ opens a page in the side peek, as ⌥-click on a link does
+	const run = (item: TItem | undefined, isPeek = false): void => {
 		if (item == null) {
 			return;
 		}
 		shell.$isPaletteOpen.set(false);
-		item.run();
+		if (isPeek && peekPage != null && item.path?.endsWith('.md') === true) {
+			peekPage(item.path);
+		} else {
+			item.run();
+		}
 	};
 
 	const move = (step: number): void => {
@@ -230,7 +238,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 						}
 						if (e.key === 'Enter') {
 							e.preventDefault();
-							run(items[index]);
+							run(items[index], e.altKey);
 						}
 					}}
 					placeholder="Search pages or type a command"
@@ -303,7 +311,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			type="button"
 			data-index={index}
 			onMouseMove={() => !isActive && onHover(index)}
-			onClick={() => onRun(item)}
+			onClick={(e) => onRun(item, isPeekClick(e))}
 			className={cn(
 				'flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
 				hasSnippet ? 'min-h-12 py-1.5' : 'h-8',
@@ -401,7 +409,7 @@ interface TPaletteRowProps {
 	index: number;
 	isActive: boolean;
 	onHover: (index: number) => void;
-	onRun: (item: TItem) => void;
+	onRun: (item: TItem, isPeek: boolean) => void;
 }
 
 interface TGroup {

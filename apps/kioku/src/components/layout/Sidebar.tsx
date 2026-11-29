@@ -56,12 +56,12 @@ export interface TSidebarSectionProps {
 /**
  * A pane's edge, dragged or moved with the arrow keys to resize it between `min` and `max`, like Capy's rails. A
  * thin pill shows where it is while it has keyboard focus. `edge` is the side of the pane it sits on: the sidebar's
- * right edge, the left edge of a panel on the right, or the bottom edge of a section above another.
+ * right edge, the left edge of a panel on the right, or the bottom or top edge of a section beside another.
  */
 export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 	const { edge = 'right', label, size, min, max, onResize, onResizeEnd, className } = props;
-	const isVertical = edge === 'bottom';
-	const direction = edge === 'left' ? -1 : 1;
+	const isVertical = edge === 'bottom' || edge === 'top';
+	const direction = edge === 'left' || edge === 'top' ? -1 : 1;
 	const clamp = (next: number): number => Math.round(Math.min(max, Math.max(min, next)));
 
 	const onPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
@@ -114,8 +114,10 @@ export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 			className={cn(
 				"absolute z-10 touch-none outline-none after:absolute after:rounded-full after:content-[''] focus-visible:after:bg-(--ring)",
 				isVertical
-					? 'inset-x-0 -bottom-1.5 h-3 cursor-row-resize after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2'
+					? 'inset-x-0 h-3 cursor-row-resize after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2'
 					: 'inset-y-0 cursor-col-resize after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2',
+				edge === 'bottom' && '-bottom-1.5',
+				edge === 'top' && '-top-1.5',
 				edge === 'right' && '-right-2 w-4',
 				edge === 'left' && 'left-0 w-2',
 				className
@@ -125,7 +127,7 @@ export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 };
 
 export interface TResizeRailProps {
-	edge?: 'right' | 'left' | 'bottom';
+	edge?: 'right' | 'left' | 'bottom' | 'top';
 	/** Names what it resizes, such as "Resize sidebar" */
 	label: string;
 	/** The pane's width, or its height for a bottom edge */

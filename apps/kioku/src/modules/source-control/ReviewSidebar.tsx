@@ -1,70 +1,44 @@
 import { useFeatureState } from 'feature-react/state';
-import { ArrowLeft, Ellipsis } from 'lucide-react';
+import { X } from 'lucide-react';
 import React from 'react';
-import { IconButton, Menu, MenuContent, MenuItem, MenuTrigger, SidebarRow } from '@/components';
+import { IconButton } from '@/components';
 import { PageIcon, pageTitle, useWorkspace } from '../workspace';
 import { ChangesView } from './ChangesView';
-import { VersionSettingsDialog } from './VersionSettingsDialog';
 
 /**
- * The sidebar's changes and history, like VS Code's source control and its graph, with a row back to the pages.
- * `history` scopes it to the current tab's page, like VS Code's Timeline: a review of the page's change or version
- * counts as the page.
+ * The sidebar's Versions tab: changes and versions, like VS Code's source control and its graph. `isPageHistory`
+ * scopes it to the current tab's page, like VS Code's Timeline, with the page named above and a way back to all
+ * changes; a review of the page's change or version counts as the page.
  */
 export const ReviewSidebar: React.FC<TReviewSidebarProps> = (props) => {
-	const { view, onBack } = props;
+	const { isPageHistory, onShowAll } = props;
 	const workspace = useWorkspace();
 	const openPath = useFeatureState(workspace.$openPath);
 	const openReview = useFeatureState(workspace.$openReview);
-	const pagePath = openPath ?? openReview?.path ?? null;
-	const isHistory = view === 'history';
+	const pagePath = isPageHistory ? (openPath ?? openReview?.path ?? null) : null;
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
-			<div className="flex shrink-0 items-center gap-0.5 px-2 pb-1">
-				<SidebarRow onClick={onBack} aria-label="Back to pages" className="min-w-0 flex-1">
-					<ArrowLeft />
-					<span className="text-foreground flex-1 truncate">
-						{isHistory ? 'History' : 'Source control'}
-					</span>
-				</SidebarRow>
-				<ChangesMenu />
-			</div>
-			{isHistory && pagePath != null ? (
-				<p className="text-muted-foreground-1 flex h-6 shrink-0 items-center gap-1.5 px-4 text-xs">
+			{pagePath != null ? (
+				<div
+					role="group"
+					aria-label="History"
+					className="flex h-7 shrink-0 items-center gap-1.5 pr-2 pl-3"
+				>
 					<PageIcon path={pagePath} className="size-3.5 text-[12px]" />
-					<span className="truncate">{pageTitle(pagePath)}</span>
-				</p>
+					<span className="text-foreground min-w-0 flex-1 truncate text-sm">
+						{pageTitle(pagePath)}
+					</span>
+					<IconButton label="Show all changes" size="2xs" onClick={onShowAll}>
+						<X />
+					</IconButton>
+				</div>
 			) : null}
-			{isHistory && pagePath == null ? (
-				<p className="text-muted-foreground-2 px-4 py-1 text-xs">Open a page to see its history</p>
-			) : (
-				<ChangesView key={isHistory ? pagePath : null} path={isHistory ? pagePath : null} />
-			)}
+			<ChangesView key={pagePath} path={pagePath} />
 		</div>
 	);
 };
 
 interface TReviewSidebarProps {
-	view: 'changes' | 'history';
-	onBack: () => void;
+	isPageHistory: boolean;
+	onShowAll: () => void;
 }
-
-/**
- * Changes' ⋯ menu. How versions are made is rarely changed, so it stays out of the list in a dialog of its own.
- */
-const ChangesMenu: React.FC = () => {
-	const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
-	return (
-		<>
-			<Menu>
-				<MenuTrigger render={<IconButton label="More actions" />}>
-					<Ellipsis />
-				</MenuTrigger>
-				<MenuContent align="end" className="w-48">
-					<MenuItem onClick={() => setIsSettingsOpen(true)}>Version settings…</MenuItem>
-				</MenuContent>
-			</Menu>
-			<VersionSettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
-		</>
-	);
-};

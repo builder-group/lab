@@ -1,4 +1,4 @@
-import { changesList, editor, expect, showChanges, sidebar, test } from './test';
+import { changesList, editor, expect, showChanges, sidebar, sidebarTab, test } from './test';
 
 test.describe('pages', () => {
 	test('should leave the file unchanged when opening a page', async ({ page, workspace }) => {
@@ -37,8 +37,8 @@ test.describe('pages', () => {
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
-		// Changes take the whole sidebar; back at the pages, the page's row no longer has a dot
-		await panel.getByRole('button', { name: 'Back to pages' }).click();
+		// Back at the pages, the page's row no longer has a dot
+		await sidebarTab(page, 'Home').click();
 		await expect(
 			sidebar(page).getByRole('button', { name: 'Garden plan' }).locator('[data-state]')
 		).toBeHidden();

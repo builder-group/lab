@@ -13,9 +13,11 @@ export const WindowHeader: React.FC<TWindowHeaderProps> = (props) => {
 			className={cn('flex h-11 shrink-0 items-center gap-1 select-none', className)}
 		>
 			{leading}
-			{children}
-			<div data-tauri-drag-region className="h-full min-w-4 flex-1" />
-			{trailing}
+			{/* The middle takes the space the trailing controls leave and gives way first, so nothing overlaps them */}
+			<div data-tauri-drag-region className="flex h-full min-w-0 flex-1 items-center pr-4">
+				{children}
+			</div>
+			{trailing != null ? <div className="flex shrink-0 items-center">{trailing}</div> : null}
 		</header>
 	);
 };

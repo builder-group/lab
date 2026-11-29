@@ -50,6 +50,26 @@ export function useOpenRow(
 	});
 }
 
+/**
+ * Opens any page in the window's side peek, as ⌥-click on a link does in Notion, or `null` where the window has no
+ * peek. A page peeked this way has no rows to move between.
+ */
+export function usePeekPage(): ((path: string) => void) | null {
+	const peek = React.use(RowPeekContext);
+	return React.useMemo(
+		() =>
+			peek == null
+				? null
+				: (path: string) => peek.open({ path, rows: [path], mode: 'side_peek' }),
+		[peek]
+	);
+}
+
+/** Whether a click asks for the side peek: ⌥-click, like Notion's */
+export function isPeekClick(event: Pick<MouseEvent, 'altKey' | 'metaKey'>): boolean {
+	return event.altKey && !event.metaKey;
+}
+
 /** The row in the window's peek, for its view to mark */
 export function usePeekedPath(): string | null {
 	return React.use(RowPeekContext)?.path ?? null;

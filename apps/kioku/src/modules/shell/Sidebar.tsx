@@ -6,6 +6,9 @@ import {
 	FileText,
 	Folder,
 	FolderOpen,
+	GitBranch,
+	House,
+	PanelRight,
 	Pencil,
 	Plus,
 	Search,
@@ -25,7 +28,6 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuSeparator,
-	MenuShortcut,
 	MenuSubContent,
 	MenuSubmenu,
 	MenuSubTrigger,
@@ -38,6 +40,7 @@ import {
 } from '@/components';
 import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
+import { isPeekClick, usePeekPage } from '../database';
 import { ReviewSidebar } from '../source-control';
 import {
 	baseName,
@@ -50,8 +53,8 @@ import {
 	type TTreeNode
 } from '../workspace';
 import { deleteWithUndo, nodeOf } from './page-actions';
-import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
-import { STATE_DOT, StatusFooter } from './StatusFooter';
+import { SIDEBAR_WIDTH, type ShellCx, type TSidebarTab } from './ShellCx';
+import { BranchChip, STATE_DOT, StatusFooter } from './StatusFooter';
 import { useSyncView } from './SyncDialog';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
@@ -63,8 +66,10 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const isResizing = useFeatureState(shell.$isSidebarResizing);
 	const treeRef = React.useRef<HTMLDivElement>(null);
 	const treeEdges = useScrollEdges(treeRef, 'y');
-	const view = useFeatureState(shell.$sidebarView);
+	const tab = useFeatureState(shell.$sidebarTab);
+	const isPageHistory = useFeatureState(shell.$isPageHistory);
 	const openPath = useFeatureState(workspace.$openPath);
+	const tabsId = React.useId();
 
 	// Opening a page, from a tab, a link or ⌘J, scrolls its row under Pages into view once its parents expand
 	React.useEffect(() => {
@@ -75,8 +80,6 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 		});
 		return () => cancelAnimationFrame(frame);
 	}, [openPath, tree]);
-	// The pages stay mounted while Changes shows, so folders keep their expanded state
-	const pagesClass = view !== 'pages' && 'hidden';
 	useFeatureState(shell.$unversionedSince);
 	const isVersionOverdue = shell.isVersionOverdue(useNow(30_000));
 
@@ -103,32 +106,34 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
 				)}
 			>
-				{/* Changes take the whole sidebar, so the workspace menu and the footer step aside */}
-				<div className={cn('flex flex-col gap-px px-2 pb-1', pagesClass)}>
-					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onClose={onClose} />
-				</div>
-				<div className={cn('flex flex-col gap-px px-2 pb-1', pagesClass)}>
-					<NavRow
-						icon={Search}
-						label="Search"
-						shortcut="⌘K"
-						onClick={() => shell.$isPaletteOpen.set(true)}
+				{/* Notion's layout in both tabs: search on top, the tabs, their content, and the workspace at the bottom */}
+				<div className="flex shrink-0 flex-col gap-2 px-2 pb-2">
+					<SearchField onClick={() => shell.$isPaletteOpen.set(true)} />
+					<SidebarTabs
+						id={tabsId}
+						tab={tab}
+						onSelect={(next) => {
+							shell.$isPageHistory.set(false);
+							shell.$sidebarTab.set(next);
+						}}
 					/>
 				</div>
 
+				{/* The pages stay mounted while Versions shows, so folders keep their expanded state */}
 				<div
 					ref={treeRef}
 					{...treeEdges}
-					className={cn(
-						'scroll-fade-y flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2',
-						pagesClass
-					)}
+					role="tabpanel"
+					id={`${tabsId}-home`}
+					aria-labelledby={`${tabsId}-home-tab`}
+					hidden={tab !== 'home'}
+					className="scroll-fade-y flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
 				>
 					<OverdueContext value={isVersionOverdue}>
 						<Favorites />
 						<SidebarSection
 							label="Pages"
-							className="mt-3"
+							className="mt-1"
 							action={
 								<IconButton
 									label="New page"
@@ -147,18 +152,24 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						</div>
 					</OverdueContext>
 				</div>
-				{view !== 'pages' ? (
-					<ReviewSidebar
-						view={view}
-						onBack={() => {
-							// Going back closes the review, like closing its tab
-							workspace.closeReview();
-							shell.showView('pages');
-						}}
-					/>
+				{tab === 'versions' ? (
+					<div
+						role="tabpanel"
+						id={`${tabsId}-versions`}
+						aria-labelledby={`${tabsId}-versions-tab`}
+						className="flex min-h-0 flex-1 flex-col"
+					>
+						<ReviewSidebar
+							isPageHistory={isPageHistory}
+							onShowAll={() => shell.$isPageHistory.set(false)}
+						/>
+					</div>
 				) : null}
 
-				{view === 'pages' ? <StatusFooter shell={shell} /> : null}
+				<footer className="border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2">
+					<StatusFooter shell={shell} />
+					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onClose={onClose} />
+				</footer>
 			</div>
 			{isOpen ? (
 				<ResizeRail
@@ -180,39 +191,93 @@ interface TSidebarProps {
 	onClose: () => void;
 }
 
-const NavRow: React.FC<TNavRowProps> = (props) => {
-	const { icon: Icon, label, shortcut, onClick } = props;
+/** Notion's search at the top of the sidebar: a field-like row with its shortcut, opening ⌘K */
+const SearchField: React.FC<{ onClick: () => void }> = (props) => {
+	const { onClick } = props;
 	return (
-		// The shortcut shows while the row has keyboard focus through a variable the row sets: a variant like
-		// `group-focus-visible` matches every element under a focused one, and WebKit then restyles the whole editor
-		// on each key, see "Performance" in docs/testing.md
-		<SidebarRow onClick={onClick} className="focus-visible:[--row-hint:1]">
-			<Icon />
-			<span className="flex-1 truncate">{label}</span>
-			{shortcut != null ? (
-				<Kbd
-					variant="chip"
-					className="ml-auto opacity-[var(--row-hint,0)] transition-opacity duration-100 group-hover/row:opacity-100"
-				>
-					{shortcut}
-				</Kbd>
-			) : null}
-		</SidebarRow>
+		<button
+			type="button"
+			aria-label="Search"
+			onClick={onClick}
+			className="bg-card text-muted-foreground-2 hover:text-foreground border-border-2 focus-visible:outline-ring-inset flex h-7 w-full shrink-0 items-center gap-2 rounded-md border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
+		>
+			<Search className="size-(--icon-row) shrink-0" />
+			<span className="flex-1 truncate">Search</span>
+			<Kbd variant="chip">⌘K</Kbd>
+		</button>
 	);
 };
 
-interface TNavRowProps {
-	icon: React.FC<{ className?: string }>;
-	label: string;
-	shortcut?: string;
-	onClick: () => void;
+const TABS: { tab: TSidebarTab; label: string; icon: React.FC<{ className?: string }> }[] = [
+	{ tab: 'home', label: 'Home', icon: House },
+	{ tab: 'versions', label: 'Versions', icon: GitBranch }
+];
+
+/** Notion's compact tabs under search: the current one a filled pill */
+const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
+	const { id, tab, onSelect } = props;
+	const onKeyDown = (e: React.KeyboardEvent): void => {
+		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+			return;
+		}
+		e.preventDefault();
+		const next = tab === 'home' ? 'versions' : 'home';
+		onSelect(next);
+		document.getElementById(`${id}-${next}-tab`)?.focus();
+	};
+	return (
+		<div
+			role="tablist"
+			aria-label="Sidebar tabs"
+			className="flex items-center gap-1"
+			onKeyDown={onKeyDown}
+		>
+			{TABS.map((item) => {
+				const isSelected = item.tab === tab;
+				return (
+					<button
+						key={item.tab}
+						type="button"
+						role="tab"
+						id={`${id}-${item.tab}-tab`}
+						aria-selected={isSelected}
+						aria-controls={`${id}-${item.tab}`}
+						tabIndex={isSelected ? 0 : -1}
+						title={item.tab === 'versions' ? 'Versions ⇧⌘G' : undefined}
+						onClick={() => onSelect(item.tab)}
+						className={cn(
+							'focus-visible:outline-ring-inset flex h-7 items-center gap-1.5 rounded-md px-2 text-sm font-medium transition-colors duration-100 outline-none select-none',
+							isSelected
+								? 'bg-secondary-hover text-foreground'
+								: 'text-muted-foreground-2 hover:bg-section hover:text-foreground'
+						)}
+					>
+						<item.icon className="size-(--icon-row) shrink-0" />
+						{item.label}
+					</button>
+				);
+			})}
+		</div>
+	);
+};
+
+interface TSidebarTabsProps {
+	id: string;
+	tab: TSidebarTab;
+	onSelect: (tab: TSidebarTab) => void;
 }
 
-/** The workspace's menu, also where syncing lives while it needs nothing from the person */
+/**
+ * The workspace's menu at the bottom of the sidebar, like Notion's, also where syncing lives while it needs nothing
+ * from the person. It names the branch only off the main one.
+ */
 const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const { shell, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
 	const syncView = useSyncView();
+	const sync = useFeatureState(workspace.versions.$sync);
+	// Named only off the main branch, so the usual case shows nothing about git
+	const branch = sync.isDefaultBranch ? null : sync.branch;
 	const [branches, setBranches] = React.useState<string[]>([]);
 	return (
 		<Menu
@@ -222,12 +287,13 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				}
 			}}
 		>
-			<MenuTrigger render={<SidebarRow className="text-foreground mb-1" />}>
+			<MenuTrigger render={<SidebarRow className="text-foreground" />}>
 				<Avatar name={workspace.info.name} size="xs" className="-ml-px" />
 				<span className="flex-1 truncate">{workspace.info.name}</span>
+				{branch != null ? <BranchChip branch={branch} /> : null}
 				<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 			</MenuTrigger>
-			<MenuContent className="w-60">
+			<MenuContent side="top" className="w-60">
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
 				{isNative ? (
 					<MenuItem onClick={() => void commands.revealInFinder(workspace.root)}>
@@ -237,10 +303,6 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuItem onClick={() => shell.$isConnectOpen.set(true)}>Connect an agent…</MenuItem>
 				<MenuItem onClick={() => shell.$isImportOpen.set(true)}>Import from Notion…</MenuItem>
 				<MenuSeparator />
-				<MenuItem onClick={() => shell.showView('changes')}>
-					Source control
-					<MenuShortcut>⇧⌘G</MenuShortcut>
-				</MenuItem>
 				{syncView == null ? (
 					<MenuItem onClick={() => shell.$isBackupOpen.set(true)}>Back up…</MenuItem>
 				) : (
@@ -406,6 +468,9 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	// MARK: - Actions
 
+	const peekPage = usePeekPage();
+	const canPeek = node.kind === 'page' && peekPage != null;
+
 	// A plain folder opens as a list of its pages and shows them in the tree too
 	const open = (target: TOpenTarget): void => {
 		if (isFolder && target === 'current-tab') {
@@ -420,6 +485,9 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	};
 
 	const actions: TTreeAction[] = [
+		...(canPeek
+			? [{ label: 'Open in side peek', icon: PanelRight, run: () => peekPage?.(node.path) }]
+			: []),
 		...(canHoldPages ? [{ label: 'New page inside', icon: Plus, run: newPageInside }] : []),
 		...(canRename ? [{ label: 'Rename', icon: Pencil, run: () => setIsRenaming(true) }] : []),
 		...(isFolder
@@ -471,7 +539,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				render={<div role="button" tabIndex={0} aria-label={node.title} />}
 				isActive={isActive}
 				onClick={(e: React.MouseEvent) => {
-					if (e.button === 0 && !isRenaming) {
+					if (e.button !== 0 || isRenaming) {
+						return;
+					}
+					if (canPeek && isPeekClick(e)) {
+						peekPage?.(node.path);
+					} else {
 						open(openTargetOf(e));
 					}
 				}}

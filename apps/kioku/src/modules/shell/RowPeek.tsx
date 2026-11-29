@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import React from 'react';
 import {
+	Card,
 	IconButton,
 	Menu,
 	MenuContent,
@@ -16,7 +17,8 @@ import {
 	MenuLabel,
 	MenuRadioGroup,
 	MenuRadioItem,
-	MenuTrigger
+	MenuTrigger,
+	ResizeRail
 } from '@/components';
 import { cn } from '@/lib';
 import type { TOpenPagesIn, TPeekTarget, TRowPeek } from '../database';
@@ -70,15 +72,96 @@ export const RowPeek: React.FC<{ state: TRowPeekState }> = (props) => {
 			</DialogPrimitive.Root>
 		);
 	}
+	return <SidePeek target={target} setTarget={setTarget} />;
+};
+
+/**
+ * The side peek as a panel of its own beside the page's, like it in rounding and shadow, with the window's
+ * background between them. Dragging the gap sets its width, kept per device; the page and the peek each keep a
+ * smallest width, the page's winning in a narrow window.
+ */
+const SidePeek: React.FC<{
+	target: TPeekTarget;
+	setTarget: (target: TPeekTarget | null) => void;
+}> = (props) => {
+	const { target, setTarget } = props;
+	const [width, setWidth] = React.useState(readPeekWidth);
+	const [space, setSpace] = React.useState<number | null>(null);
+	const ref = React.useRef<HTMLElement>(null);
+
+	// The room beside the page's smallest width, followed as the window or sidebar changes
+	React.useLayoutEffect(() => {
+		const main = ref.current?.parentElement;
+		if (main == null) {
+			return;
+		}
+		const measure = (): void => {
+			const style = getComputedStyle(main);
+			const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+			setSpace(main.clientWidth - padding - PEEK_GAP - PAGE_MIN);
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(main);
+		return () => observer.disconnect();
+	}, []);
+
+	const max = Math.max(PEEK_MIN, space ?? PEEK_MAX);
+	const shown = Math.round(Math.min(max, Math.max(PEEK_MIN, width)));
 	return (
 		<aside
+			ref={ref}
 			aria-label="Side peek"
-			className="border-border-2 bg-panel flex w-[50%] max-w-[860px] min-w-[420px] shrink-0 flex-col border-l-[0.5px]"
+			style={{ width: shown }}
+			className="relative ml-2 flex shrink-0"
 		>
-			<PeekBody target={target} setTarget={setTarget} />
+			<ResizeRail
+				edge="left"
+				label="Resize side peek"
+				size={shown}
+				min={PEEK_MIN}
+				max={max}
+				onResize={setWidth}
+				onResizeEnd={(next) => {
+					setWidth(next);
+					savePeekWidth(next);
+				}}
+				// The whole gap between the panels is the handle
+				className="peer/rail -left-2 w-2"
+			/>
+			<span
+				aria-hidden
+				className="bg-border-3 peer-hover/rail:bg-muted-foreground-3 peer-active/rail:bg-muted-foreground-2 pointer-events-none absolute top-1/2 -left-[5px] h-8 w-[3px] -translate-y-1/2 rounded-full transition-colors duration-100"
+			/>
+			<Card variant="panel" className="@container min-w-0 flex-1">
+				<PeekBody target={target} setTarget={setTarget} />
+			</Card>
 		</aside>
 	);
 };
+
+const PEEK_MIN = 360;
+const PEEK_MAX = 860;
+const PAGE_MIN = 420;
+const PEEK_GAP = 8;
+const PEEK_WIDTH_KEY = 'kioku:peek-width';
+
+function readPeekWidth(): number {
+	try {
+		const stored = Number(localStorage.getItem(PEEK_WIDTH_KEY));
+		return Number.isFinite(stored) && stored > 0 ? stored : 560;
+	} catch {
+		return 560;
+	}
+}
+
+function savePeekWidth(width: number): void {
+	try {
+		localStorage.setItem(PEEK_WIDTH_KEY, String(Math.round(width)));
+	} catch {
+		// Storage can be full or blocked; the width then lasts until the window closes
+	}
+}
 
 const MODES: { mode: TOpenPagesIn; label: string; icon: React.FC<{ className?: string }> }[] = [
 	{ mode: 'side_peek', label: 'Side peek', icon: PanelRight },
@@ -94,6 +177,8 @@ const PeekBody: React.FC<{
 	const workspace = useWorkspace();
 	const boxRef = React.useRef<HTMLDivElement>(null);
 	const at = target.rows.indexOf(target.path);
+	// A row of a view, rather than a page peeked on its own with ⌥-click
+	const isRow = target.rows.length > 1 || target.setMode != null;
 	const previous = at > 0 ? target.rows[at - 1] : undefined;
 	const next = at >= 0 ? target.rows[at + 1] : undefined;
 	const go = (path: string | undefined): void => {
@@ -142,40 +227,50 @@ const PeekBody: React.FC<{
 				<IconButton label="Open as full page" onClick={openFull}>
 					<Maximize2 />
 				</IconButton>
-				<Menu>
-					<MenuTrigger render={<IconButton label="Switch peek mode" />}>
-						{target.mode === 'center_peek' ? <SquareSplitVertical /> : <PanelRight />}
-					</MenuTrigger>
-					<MenuContent>
-						<MenuGroup>
-							<MenuLabel>Open pages in</MenuLabel>
-							<MenuRadioGroup
-								value={target.mode}
-								onValueChange={(mode: TOpenPagesIn) => {
-									target.setMode?.(mode);
-									if (mode === 'full_page') {
-										openFull();
-									} else {
-										setTarget({ ...target, mode });
-									}
-								}}
-							>
-								{MODES.map((m) => (
-									<MenuRadioItem key={m.mode} value={m.mode} closeOnClick>
-										<m.icon />
-										{m.label}
-									</MenuRadioItem>
-								))}
-							</MenuRadioGroup>
-						</MenuGroup>
-					</MenuContent>
-				</Menu>
-				<IconButton label="Previous page" disabled={previous == null} onClick={() => go(previous)}>
-					<ChevronUp />
-				</IconButton>
-				<IconButton label="Next page" disabled={next == null} onClick={() => go(next)}>
-					<ChevronDown />
-				</IconButton>
+				{isRow ? (
+					<Menu>
+						<MenuTrigger render={<IconButton label="Switch peek mode" />}>
+							{target.mode === 'center_peek' ? <SquareSplitVertical /> : <PanelRight />}
+						</MenuTrigger>
+						<MenuContent>
+							<MenuGroup>
+								<MenuLabel>Open pages in</MenuLabel>
+								<MenuRadioGroup
+									value={target.mode}
+									onValueChange={(mode: TOpenPagesIn) => {
+										target.setMode?.(mode);
+										if (mode === 'full_page') {
+											openFull();
+										} else {
+											setTarget({ ...target, mode });
+										}
+									}}
+								>
+									{MODES.map((m) => (
+										<MenuRadioItem key={m.mode} value={m.mode} closeOnClick>
+											<m.icon />
+											{m.label}
+										</MenuRadioItem>
+									))}
+								</MenuRadioGroup>
+							</MenuGroup>
+						</MenuContent>
+					</Menu>
+				) : null}
+				{isRow ? (
+					<>
+						<IconButton
+							label="Previous page"
+							disabled={previous == null}
+							onClick={() => go(previous)}
+						>
+							<ChevronUp />
+						</IconButton>
+						<IconButton label="Next page" disabled={next == null} onClick={() => go(next)}>
+							<ChevronDown />
+						</IconButton>
+					</>
+				) : null}
 			</div>
 			<div className={cn('@container relative min-h-0 flex-1 overflow-y-auto')}>
 				<PageView key={target.path} path={target.path} />

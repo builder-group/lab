@@ -79,10 +79,7 @@ test.describe('command palette', () => {
 		await expect(palette.getByRole('button', { name: /^Progressive overload/ })).toBeHidden();
 	});
 
-	test('should find Source control by what it shows, such as "chang"', async ({
-		page,
-		workspace
-	}) => {
+	test('should find Versions by what it shows, such as "chang"', async ({ page, workspace }) => {
 		await workspace.open(page);
 		const palette = page.getByRole('dialog', { name: 'Search' });
 
@@ -90,7 +87,7 @@ test.describe('command palette', () => {
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('chang');
 		await palette
 			.getByRole('group', { name: 'Commands' })
-			.getByRole('button', { name: /^Source control/ })
+			.getByRole('button', { name: /^Versions/ })
 			.click();
 		await expect(palette).toBeHidden();
 		await expect(page.getByRole('region', { name: 'Changes', exact: true })).toBeVisible();

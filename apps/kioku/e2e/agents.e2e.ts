@@ -1,5 +1,14 @@
 import type { Page } from '@playwright/test';
-import { changesList, editor, expect, showChanges, sidebar, test, toggle } from './test';
+import {
+	changesList,
+	editor,
+	expect,
+	showChanges,
+	sidebar,
+	test,
+	toggle,
+	windowTabs
+} from './test';
 
 const PEPPERS = 'Tomatoes along the fence.\n\nPeppers by the shed.\n';
 
@@ -93,7 +102,7 @@ test.describe('agent edits', () => {
 
 		// In a review tab of its own, after the page it was opened from
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeVisible();
-		await expect(page.getByRole('tab')).toHaveCount(2);
+		await expect(windowTabs(page)).toHaveCount(2);
 		const main = page.getByRole('main');
 		await expect(main.getByRole('navigation', { name: 'Breadcrumb' })).toContainText(
 			/Garden plan.*Changes/
