@@ -1,6 +1,7 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import { toasts } from '@/components';
-import { errorMessage, onImportProgress } from '@/environment';
+import { onImportProgress } from '@/environment';
+import { errorMessage } from '@/lib';
 import type { WorkspaceCx } from '../workspace';
 
 /**

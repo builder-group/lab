@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
-import { commands, errorMessage, onImportProgress, type ImportSummary } from '@/environment';
+import { commands, onImportProgress, type ImportSummary } from '@/environment';
+import { errorMessage } from '@/lib';
 import type { WorkspaceCx } from '../workspace';
 
 /**

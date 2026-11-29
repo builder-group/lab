@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib';
 import type { ErrorKind, KiokuError } from './bindings.gen';
 
 /**
@@ -35,11 +36,6 @@ export function isErrorKind(error: unknown, kind: ErrorKind): boolean {
 	return error instanceof CommandError && error.kind === kind;
 }
 
-/** The text of a thrown command error or any other failure, for a toast or a dialog */
-export function errorMessage(error: unknown): string {
-	return error instanceof Error ? error.message : describe(error);
-}
-
 // What Tauri or the bridge rejected with: a `KiokuError`, or text for a failure before the command ran
 function asKiokuError(error: unknown): KiokuError {
 	const isKiokuError =
@@ -47,9 +43,5 @@ function asKiokuError(error: unknown): KiokuError {
 		typeof error === 'object' &&
 		typeof (error as { kind?: unknown }).kind === 'string' &&
 		typeof (error as { message?: unknown }).message === 'string';
-	return isKiokuError ? (error as KiokuError) : { kind: 'io', message: describe(error) };
-}
-
-function describe(error: unknown): string {
-	return typeof error === 'string' ? error : JSON.stringify(error);
+	return isKiokuError ? (error as KiokuError) : { kind: 'io', message: errorMessage(error) };
 }

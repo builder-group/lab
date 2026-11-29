@@ -10,8 +10,7 @@ import {
 	DialogTitle,
 	Input
 } from '@/components';
-import { errorMessage } from '@/environment';
-import { relativeTime, useNow } from '@/lib';
+import { errorMessage, relativeTime, useNow } from '@/lib';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 

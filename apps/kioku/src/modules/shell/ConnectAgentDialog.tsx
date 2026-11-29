@@ -13,7 +13,7 @@ import {
 	Spinner
 } from '@/components';
 import { commands, type AgentSetup } from '@/environment';
-import { cn } from '@/lib';
+import { cn, errorMessage } from '@/lib';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
@@ -60,7 +60,7 @@ const ConnectBody: React.FC = () => {
 				});
 			}
 		} catch (error) {
-			setState({ kind: 'failed', message: error instanceof Error ? error.message : String(error) });
+			setState({ kind: 'failed', message: errorMessage(error) });
 		}
 	};
 

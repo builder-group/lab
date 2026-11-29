@@ -2,6 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { isoDay, tryOrTell } from '@/components';
 import { DATABASE_FILE, type Row, type RowGroup, type RowPage, type RowQuery } from '@/environment';
+import { errorMessage } from '@/lib';
 import { joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import {
 	allProperties,
@@ -220,7 +221,7 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 					setPage({
 						key,
 						page: { matching: 0, offset: 0, total: 0, rows: [], groups: null, reverse: [] },
-						error: error instanceof Error ? error.message : String(error),
+						error: errorMessage(error),
 						revision
 					});
 				}
@@ -434,7 +435,7 @@ export function useRowQueries(
 			.catch((error: unknown) => {
 				console.error(error);
 				if (isCurrent) {
-					const message = error instanceof Error ? error.message : String(error);
+					const message = errorMessage(error);
 					setResult({ key, pages: [], revision, error: message });
 				}
 			});

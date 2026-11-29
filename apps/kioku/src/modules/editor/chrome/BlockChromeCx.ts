@@ -11,6 +11,7 @@ import {
 } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts } from '@/components';
+import { errorMessage } from '@/lib';
 import { PLACED } from '../model/page-source';
 import { emptyBlock } from '../model/read';
 import { blockAttrs, wikiValue } from '../model/schema';
@@ -294,7 +295,7 @@ export class BlockChromeCx {
 		void this.markdownOf(range)
 			.then((markdown) => navigator.clipboard.writeText(markdown))
 			.catch((error: unknown) => {
-				toasts.add({ title: "Couldn't copy", description: errorText(error), type: 'error' });
+				toasts.add({ title: "Couldn't copy", description: errorMessage(error), type: 'error' });
 			});
 	}
 
@@ -348,7 +349,7 @@ export class BlockChromeCx {
 		} catch (error) {
 			toasts.add({
 				title: "Couldn't move the blocks",
-				description: errorText(error),
+				description: errorMessage(error),
 				type: 'error'
 			});
 		}
@@ -1406,7 +1407,7 @@ export class BlockChromeCx {
 			void this.markdownOf(range)
 				.then((markdown) => navigator.clipboard.writeText(markdown))
 				.catch((error: unknown) =>
-					toasts.add({ title: "Couldn't copy", description: errorText(error), type: 'error' })
+					toasts.add({ title: "Couldn't copy", description: errorMessage(error), type: 'error' })
 				);
 		}
 		if (isCut) {
@@ -1648,10 +1649,6 @@ function endOfRun(tr: Transaction, from: number, count: number): number {
 		pos += node.nodeSize;
 	}
 	return pos;
-}
-
-function errorText(error: unknown): string {
-	return error instanceof Error ? error.message : String(error);
 }
 
 function isMac(): boolean {

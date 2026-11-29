@@ -1,4 +1,5 @@
 import type { Mermaid } from 'mermaid';
+import { errorMessage } from '@/lib';
 
 /**
  * Renders Mermaid source to an SVG string. Mermaid loads the first time a diagram comes near the screen, and
@@ -28,7 +29,7 @@ export async function renderMermaid(source: string): Promise<TMermaidResult> {
 		const { svg } = await mermaid.render(`kioku-mermaid-${nextId++}`, source);
 		return { svg };
 	} catch (error) {
-		return { error: error instanceof Error ? error.message : String(error) };
+		return { error: errorMessage(error) };
 	}
 }
 

@@ -2,13 +2,13 @@ import { createComputed, createState } from 'feature-state';
 import { tellError } from '@/components';
 import {
 	commands,
-	errorMessage,
 	onFilesChanged,
 	onVersionsChanged,
 	type FileChange,
 	type SyncResult,
 	type SyncStatus
 } from '@/environment';
+import { errorMessage } from '@/lib';
 
 export type TSyncState = { kind: 'idle' } | { kind: 'syncing' } | (SyncResult & { at: number });
 

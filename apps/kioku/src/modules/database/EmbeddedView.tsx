@@ -1,7 +1,7 @@
 import { ArrowUpRight, Database, Trash2 } from 'lucide-react';
 import React from 'react';
 import { Button, IconButton, SearchList } from '@/components';
-import { cn } from '@/lib';
+import { cn, errorMessage } from '@/lib';
 import { PageIcon, pageTitle, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, resolveDatabase, type TView } from './database';
 import { DatabaseContent } from './DatabaseContent';
@@ -185,7 +185,7 @@ class EmbedErrorBoundary extends React.Component<
 	override state: TEmbedErrorBoundaryState = { error: null, source: this.props.source };
 
 	static getDerivedStateFromError(error: unknown): Partial<TEmbedErrorBoundaryState> {
-		return { error: error instanceof Error ? error.message : String(error) };
+		return { error: errorMessage(error) };
 	}
 
 	static getDerivedStateFromProps(

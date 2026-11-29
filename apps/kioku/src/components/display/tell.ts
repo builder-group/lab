@@ -1,3 +1,4 @@
+import { errorMessage } from '@/lib';
 import { toasts } from './Toast';
 
 /**
@@ -7,7 +8,7 @@ import { toasts } from './Toast';
 export function tellError(title: string, error: unknown): void {
 	toasts.add({
 		title,
-		description: error instanceof Error ? error.message : String(error),
+		description: errorMessage(error),
 		type: 'error'
 	});
 }

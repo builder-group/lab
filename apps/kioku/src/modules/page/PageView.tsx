@@ -2,7 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/components';
 import { commands, DATABASE_FILE, isErrorKind, isNative } from '@/environment';
-import { cn } from '@/lib';
+import { cn, errorMessage } from '@/lib';
 import {
 	EmbeddedView,
 	propertyChange,
@@ -744,7 +744,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		}
 		void workspace.rename(path, next).catch((error: unknown) => {
 			edit(title);
-			setRefusal(error instanceof Error ? error.message : String(error));
+			setRefusal(errorMessage(error));
 		});
 	};
 
