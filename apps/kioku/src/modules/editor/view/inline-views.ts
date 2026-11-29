@@ -24,10 +24,9 @@ export interface TInlineViewEnv {
 	portals: BlockPortals | null;
 }
 
-export function inlineViews(env: TInlineViewEnv): Record<
-	string,
-	(node: Node, view: EditorView, getPos: () => number | undefined) => NodeView
-> {
+export function inlineViews(
+	env: TInlineViewEnv
+): Record<string, (node: Node, view: EditorView, getPos: () => number | undefined) => NodeView> {
 	return {
 		wiki_link: (node) => wikiLinkView(node, env.host),
 		date: (node, view, getPos) => dateView(node, view, getPos, env.portals),
@@ -73,7 +72,8 @@ function dateView(
 	dom.contentEditable = 'false';
 	dom.dataset['type'] = 'date-mention';
 	const value = (node: Node): string => String(node.attrs['value']);
-	if (portals == null) {
+	// Shown until the chip renders, which is once it comes near the visible part of the page
+	if (portals == null || portals.isLazy) {
 		dom.textContent = `@${value(initial)}`;
 	}
 	const portal = portals?.mount(dom, DateMention, {
@@ -120,7 +120,7 @@ function mathView(
 	dom.className = 'kioku-math-inline';
 	dom.contentEditable = 'false';
 	const text = (node: Node): string => String(node.attrs['text']);
-	if (portals == null) {
+	if (portals == null || portals.isLazy) {
 		dom.textContent = text(initial);
 	}
 	const portal = portals?.mount(dom, InlineMath, {

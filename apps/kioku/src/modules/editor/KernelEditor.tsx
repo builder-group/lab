@@ -81,7 +81,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		watchLinkIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon),
 		DatabaseView
 	}));
-	const [portals] = React.useState(() => new BlockPortals());
+	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
+	const [portals] = React.useState(() => new BlockPortals({ isLazy: true }));
 	const [linkSearch] = React.useState(() => new KernelLinkSearch());
 	const [slash] = React.useState(() => new KernelSlashCx(REGISTRY, MENUS));
 	// The page's editor once made, and whether it is read-only, for the chrome's and the editor's callbacks
@@ -173,6 +174,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				handleRef.current = null;
 			}
 			mounted.unmount();
+			portals.destroy();
 			link.detach(editor);
 		};
 		// One editor per page: the page view keys this component by path
@@ -213,7 +215,10 @@ export interface TKernelEditorProps {
 	initial: string;
 	path: string;
 	readOnly: boolean;
-	/** Unchanged blocks between a suggestion's changes: as tall as its text, and not the page's text */
+	/**
+	 * A part of a page in review, such as the unchanged blocks between two changes: as tall as its text, and named
+	 * as a part to screen readers rather than as the page's text
+	 */
 	isPart?: boolean;
 	/** The part's text before a change, to mark what changed in it with `markChanges` */
 	before?: string;
