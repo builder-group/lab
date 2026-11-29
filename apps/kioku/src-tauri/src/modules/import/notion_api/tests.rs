@@ -654,3 +654,125 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
         "2026-12-02T09:30"
     );
 }
+
+/// Imports a recording of a real workspace, `KIOKU_NOTION_RECORDING`, and checks what it wrote the way the app reads
+/// it: every `database.yaml` without diagnostics, every view block, and every relation link naming a row. It prints
+/// counts and problems by kind. The recording holds the person's pages, so it stays outside the repository and the
+/// test is ignored by default. `KIOKU_NOTION_OUT` keeps the workspace there; `tests/lifeos.rs` and
+/// `tests/lifeos_serialize.rs` of `kioku-markdown` then check its pages.
+///
+/// ```sh
+/// KIOKU_NOTION_RECORDING=/path/to/recording cargo test real_recording -- --ignored --nocapture
+/// ```
+#[test]
+#[ignore = "needs KIOKU_NOTION_RECORDING, a recording of a real workspace"]
+fn imports_a_real_recording_the_app_reads_without_problems() {
+    use crate::modules::database::definition;
+    use crate::modules::database::schema::{Kind, Schemas};
+    let recorded = PathBuf::from(std::env::var("KIOKU_NOTION_RECORDING").unwrap());
+    let kept = std::env::var("KIOKU_NOTION_OUT").ok().map(PathBuf::from);
+    let temp = tempfile::tempdir().unwrap();
+    let root = kept.clone().unwrap_or(temp.path().to_path_buf());
+    if kept.is_some() && root.exists() {
+        fs::remove_dir_all(&root).unwrap();
+    }
+    fs::create_dir_all(&root).unwrap();
+    crate::environment::workspace::open(root.to_string_lossy().to_string()).unwrap();
+    let source = Source::Replay(recorded);
+    let summary = done(import(&root, source, Options::default(), &|_| {}, no_stop()).unwrap());
+    println!("{}", serde_json::to_string_pretty(&summary).unwrap());
+
+    let mut problems: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    let mut add = |kind: &str, what: String| {
+        problems.entry(kind.to_string()).or_default().push(what);
+    };
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+    let schemas = Schemas::load(&root).unwrap();
+    for folder in schemas.folders() {
+        *counts.entry("databases").or_default() += 1;
+        let read = schemas.definition(&folder).unwrap();
+        let database = definition::database(&folder, &read, &schemas);
+        *counts.entry("saved views").or_default() += database.views.len();
+        for diagnostic in database.diagnostics {
+            add("database.yaml", definition::refusal(&folder, &diagnostic));
+        }
+    }
+    // What views say didn't come over, by its first words
+    let mut notes: BTreeMap<String, usize> = BTreeMap::new();
+    for path in files_under(&root) {
+        let name = crate::modules::files::relative(&root, &path);
+        let is_text = name.ends_with(".md") || name.ends_with("database.yaml");
+        if !is_text || name.starts_with('.') {
+            continue;
+        }
+        let text = fs::read_to_string(&path).unwrap();
+        for (_, note) in text.lines().filter_map(|l| l.split_once("# From Notion: ")) {
+            let words: Vec<&str> = note.split(' ').take(4).collect();
+            *notes.entry(words.join(" ")).or_default() += 1;
+        }
+        if !name.ends_with(".md") {
+            continue;
+        }
+        *counts.entry("pages").or_default() += 1;
+        for (n, block) in text.split("```kioku-view\n").enumerate().skip(1) {
+            // Inside a callout or a quote, its lines start with `>`
+            let yaml: String = block
+                .split("```")
+                .next()
+                .unwrap_or_default()
+                .lines()
+                .map(|mut line| {
+                    while let Some(rest) = line.strip_prefix("> ").or(line.strip_prefix('>')) {
+                        line = rest;
+                    }
+                    format!("{line}\n")
+                })
+                .collect();
+            let yaml = yaml.as_str();
+            *counts.entry("view blocks").or_default() += 1;
+            if let Err(error) = definition::check_block(&schemas, yaml) {
+                add("view block", format!("{name} #{n}: {error}"));
+            }
+        }
+        // Relation links name rows of their database
+        let Some(schema) = schemas.get(super::super::parent(name.trim_end_matches(".md"))) else {
+            continue;
+        };
+        let (front, _) = index::parse_page(&text);
+        for property in &schema.properties {
+            let Kind::Relation { database, .. } = &property.kind else {
+                continue;
+            };
+            let values = match front.get(&property.name) {
+                Some(Value::Array(items)) => items.clone(),
+                Some(value) => vec![value.clone()],
+                None => continue,
+            };
+            for value in values {
+                *counts.entry("relation links").or_default() += 1;
+                let target = value
+                    .as_str()
+                    .and_then(|v| v.strip_prefix("[["))
+                    .and_then(|v| v.strip_suffix("]]"));
+                let is_row = target.is_some_and(|t| {
+                    root.join(format!("{database}/{t}.md")).is_file()
+                        || root.join(format!("{t}.md")).is_file()
+                });
+                if !is_row {
+                    add("relation", format!("{name}: {} → {value}", property.name));
+                }
+            }
+        }
+    }
+    println!("{counts:?}");
+    println!("\nNotes in views:");
+    for (note, count) in &notes {
+        println!("  {count} {note}");
+    }
+    for (kind, list) in &problems {
+        println!("\n{kind}: {}", list.len());
+        for what in list.iter().take(40) {
+            println!("  {what}");
+        }
+    }
+}
