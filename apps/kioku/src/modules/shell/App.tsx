@@ -6,6 +6,7 @@ import { VersionsCx } from '../source-control';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import { importFromNotion } from './import-notion';
 import { Opening } from './Opening';
+import { TabsCx } from './TabsCx';
 import { Welcome } from './Welcome';
 import { Workbench } from './Workbench';
 
@@ -30,7 +31,7 @@ export const App: React.FC = () => {
 		const attempt = ++attemptRef.current;
 		setOpening({ path, error: null });
 		try {
-			const cx = await WorkspaceCx.open(path, VersionsCx);
+			const cx = await WorkspaceCx.open(path, { Versions: VersionsCx, Tabs: TabsCx });
 			if (attempt !== attemptRef.current) {
 				return null;
 			}

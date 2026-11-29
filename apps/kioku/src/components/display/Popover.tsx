@@ -75,10 +75,6 @@ export type TPopoverContentProps = PopoverPrimitive.Popup.Props &
 		hasArrow?: boolean;
 	};
 
-export const PopoverClose: React.FC<PopoverPrimitive.Close.Props> = (props) => {
-	return <PopoverPrimitive.Close {...props} />;
-};
-
 /** A 28px row in a popover that acts like a menu item, such as Sort or Hide in a column's popover */
 export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 	const { intent = 'neutral', className, ...rest } = props;

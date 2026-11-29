@@ -89,7 +89,7 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	return { schema, saveViews, editSchema, reload };
 }
 
-interface TDatabaseSchemaState {
+export interface TDatabaseSchemaState {
 	schema: TDatabaseSchema | null;
 	saveViews: (views: TView[]) => Promise<void>;
 	editSchema: (change: (text: string) => string) => Promise<void>;

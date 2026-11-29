@@ -51,11 +51,6 @@ export function wikiLinkLabel(value: string): string {
 	return (target.split('#')[0] ?? '').split('/').pop()?.trim() ?? target;
 }
 
-/** The page a link points at, without heading and label */
-export function wikiLinkTarget(value: string): string {
-	return (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
-}
-
 // MARK: - Markdown
 
 const WIKILINK = /\[\[([^[\]\n]+?)\]\]/g;

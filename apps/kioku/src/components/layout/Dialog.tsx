@@ -117,7 +117,3 @@ export const DialogFooter: React.FC<React.ComponentProps<'div'>> = (props) => {
 	const { className, ...rest } = props;
 	return <div className={cn('flex flex-row justify-end gap-2 px-5 pb-4', className)} {...rest} />;
 };
-
-export const DialogClose: React.FC<DialogPrimitive.Close.Props> = (props) => {
-	return <DialogPrimitive.Close {...props} />;
-};

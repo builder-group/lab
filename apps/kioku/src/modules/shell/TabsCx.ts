@@ -1,5 +1,5 @@
 import { createComputed, createState } from 'feature-state';
-import { isReviewPlace, parseReviewPlace, renameReviewPlace } from './review-place';
+import { isReviewPlace, parseReviewPlace, renameReviewPlace, type TOpenTarget } from '../workspace';
 
 /**
  * The open tabs of a workspace, like Notion's: each shows a page, a database or a review, and has its own back and
@@ -332,17 +332,6 @@ export interface TTab {
 export interface TTabs {
 	list: TTab[];
 	currentId: string;
-}
-
-/** Where to open a page: in place of the current tab's page, in a new tab, or in a new tab behind the current one */
-export type TOpenTarget = 'current-tab' | 'new-tab' | 'background-tab';
-
-/** Where a click opens a page: ⌘-click opens a tab behind, ⌘⇧-click a tab in front, like Notion */
-export function openTargetOf(event: Pick<MouseEvent, 'metaKey' | 'shiftKey'>): TOpenTarget {
-	if (!event.metaKey) {
-		return 'current-tab';
-	}
-	return event.shiftKey ? 'new-tab' : 'background-tab';
 }
 
 interface TClosedTab {

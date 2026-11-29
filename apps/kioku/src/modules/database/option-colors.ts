@@ -20,10 +20,6 @@ export type TOptionColor = (typeof OPTION_COLORS)[number];
 // Colours an option without `color:` gets from its name; `default` only shows when written
 const PICKED: readonly TOptionColor[] = OPTION_COLORS.slice(1);
 
-export function isOptionColor(value: unknown): value is TOptionColor {
-	return OPTION_COLORS.includes(value as TOptionColor);
-}
-
 /**
  * An option's colour: its `color:` in database.yaml, a status option's group colour like Notion's, or one
  * picked from its name, so the same option has the same colour everywhere and after every restart. Options of

@@ -22,11 +22,10 @@ import {
 	pageTitle,
 	parseReviewPlace,
 	reviewTitle,
-	useWorkspace,
-	type TabsCx,
-	type TTab
+	useWorkspace
 } from '../workspace';
 import type { ShellCx } from './ShellCx';
+import type { TabsCx, TTab } from './TabsCx';
 
 /**
  * Capy's 40px tab band at the top of the window, on the window background: the sidebar toggle and back and forward

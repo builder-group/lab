@@ -10,7 +10,6 @@ import {
 } from '@/components';
 import {
 	frontmatterText,
-	PageHeader,
 	pageTitle,
 	parsePageFile,
 	useWorkspace,
@@ -68,7 +67,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 							</Tooltip>
 						) : null}
 						{actions}
-						<IconButton label="Close" shortcut="⌘W" onClick={() => workspace.tabs.closeReview()}>
+						<IconButton label="Close" shortcut="⌘W" onClick={() => workspace.closeReview()}>
 							<X />
 						</IconButton>
 					</div>
@@ -147,12 +146,16 @@ export interface TAuthorLine {
 }
 
 /**
- * Renders a page's Markdown through the page's own renderer, read-only, with its changes against `before` marked
- * when given. The page module provides it, see `Workbench`, so a review shows a page as the page does.
+ * How a review shows a page as the page does: its header with its icon and `title`, and its Markdown read-only
+ * through the page's own renderer, with its changes against `before` marked when given. The page module uses this
+ * one, so the shell provides both from it, see `Workbench`.
  */
-export const PageMarkdownContext = React.createContext<
-	((path: string, markdown: string, before?: string) => React.ReactNode) | null
->(null);
+export interface TPageRender {
+	header: (path: string, icon: string | null, title: React.ReactNode) => React.ReactNode;
+	markdown: (path: string, markdown: string, before?: string) => React.ReactNode;
+}
+
+export const PageRenderContext = React.createContext<TPageRender | null>(null);
 
 /**
  * A page as a text of it has it, like the page shows it: its icon and title in the page's header, then `children`
@@ -160,12 +163,12 @@ export const PageMarkdownContext = React.createContext<
  */
 export const PageSnapshot: React.FC<TPageSnapshotProps> = (props) => {
 	const { path, text, children } = props;
+	const render = React.use(PageRenderContext);
 	const icon = text == null ? null : frontmatterText(parsePageFile(text).properties, 'icon');
+	const title = <h1 className={PAGE_TITLE}>{pageTitle(path)}</h1>;
 	return (
 		<>
-			<PageHeader owner={path} icon={icon} hasCover={false} readOnly onSet={() => {}}>
-				<h1 className={PAGE_TITLE}>{pageTitle(path)}</h1>
-			</PageHeader>
+			{render == null ? title : render.header(path, icon, title)}
 			<div className="mt-4">{children}</div>
 		</>
 	);

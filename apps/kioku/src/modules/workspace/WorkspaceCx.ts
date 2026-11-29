@@ -23,10 +23,12 @@ import {
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
-// Only its type: `source-control` uses this module, so the shell hands the class in, see `open`
+// Only their types: both modules use this one, so the shell hands the classes in, see `open`
+import type { TabsCx } from '../shell';
 import type { VersionsCx } from '../source-control';
 import { readFavorites, withFavorite } from './favorites';
 import { assetFolder, relativeImagePath } from './media-path';
+import type { TOpenTarget } from './open-target';
 import {
 	appendBlocks,
 	baseName,
@@ -38,12 +40,17 @@ import {
 import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
 import { seedFiles } from './seed';
-import { TabsCx, type TOpenTarget } from './TabsCx';
 import { isTemplatePath, SETTINGS_FILE, TEMPLATE_FOLDER, templateFolder } from './templates';
 import { buildTree, DATABASE_FILE } from './tree';
 
 /** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
 export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array };
+
+/** The classes a workspace keeps its versions and tabs in, handed in by the shell, see `WorkspaceCx.open` */
+export interface TWorkspaceKinds {
+	Versions: typeof VersionsCx;
+	Tabs: typeof TabsCx;
+}
 
 /** What a `[[link]]` names, and that page's icon, see `WorkspaceCx.watchLink` */
 export interface TWatchedLink {
@@ -94,9 +101,10 @@ export class WorkspaceCx {
 	// Links asked for in the same moment, resolved in one call per linking page
 	private linkQueue: TLinkRequest[] = [];
 
-	constructor(info: WorkspaceInfo, Versions: typeof VersionsCx) {
+	constructor(info: WorkspaceInfo, kinds: TWorkspaceKinds) {
+		const { Versions, Tabs } = kinds;
 		this.info = info;
-		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
+		this.tabs = new Tabs(`kioku:tabs:${info.path}`);
 		this.$recent = createState(readList(`kioku:recent:${info.path}`));
 		this.versions = new Versions(
 			info.path,
@@ -108,10 +116,10 @@ export class WorkspaceCx {
 		this.repeats = new RepeatsCx(this);
 	}
 
-	/** Opens the workspace at `path`, with its versions kept by `Versions`, source-control's `VersionsCx` */
-	static async open(path: string, Versions: typeof VersionsCx): Promise<WorkspaceCx> {
+	/** Opens the workspace at `path`, with source-control's `VersionsCx` and the shell's `TabsCx` in `kinds` */
+	static async open(path: string, kinds: TWorkspaceKinds): Promise<WorkspaceCx> {
 		const info = await commands.openWorkspace(path);
-		const cx = new WorkspaceCx(info, Versions);
+		const cx = new WorkspaceCx(info, kinds);
 		await cx.refreshFiles();
 		if (info.isNew) {
 			await cx.setUp();
@@ -308,6 +316,11 @@ export class WorkspaceCx {
 		} else {
 			this.tabs.open(reviewPlace(review), target);
 		}
+	}
+
+	/** Closes the review tab and goes back to the tab that opened it */
+	closeReview(): void {
+		this.tabs.closeReview();
 	}
 
 	queryRows(query: RowQuery): Promise<RowPage> {

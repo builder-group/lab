@@ -13,7 +13,7 @@ import { discardChange, isText, keepOutside, useReviewKeys } from './review-acti
 import { findItem, type TReviewItem } from './review-items';
 import {
 	AuthorDetails,
-	PageMarkdownContext,
+	PageRenderContext,
 	PageSnapshot,
 	ReviewFrame,
 	type TAuthorLine
@@ -61,7 +61,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const discard = (): void => {
 		void discardChange(workspace, item).then((isDiscarded) => {
 			if (isDiscarded) {
-				workspace.tabs.closeReview();
+				workspace.closeReview();
 			}
 		});
 	};
@@ -78,7 +78,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const keep = (): void => {
 		void keepOutside(workspace, item.path).then((isKept) => {
 			if (isKept) {
-				workspace.tabs.closeReview();
+				workspace.closeReview();
 			}
 		});
 	};
@@ -182,7 +182,7 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 		isCompact = false,
 		renderActions
 	} = props;
-	const renderMarkdown = React.use(PageMarkdownContext);
+	const render = React.use(PageRenderContext);
 	if (!isText(path)) {
 		return <EmptyState variant="panel" title="Not text" />;
 	}
@@ -208,9 +208,7 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 				isScrolledToFirst
 				renderActions={renderActions}
 				renderPart={
-					renderMarkdown == null
-						? undefined
-						: (markdown, old) => renderMarkdown(path, markdown, old)
+					render == null ? undefined : (markdown, old) => render.markdown(path, markdown, old)
 				}
 			/>
 		</PageSnapshot>

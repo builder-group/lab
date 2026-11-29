@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseReviewPlace, reviewPlace } from './review-place';
+import { parseReviewPlace, reviewPlace } from '../workspace';
 import { parseTabs, TabsCx } from './TabsCx';
 
 /** Tabs on `paths`, the first current */

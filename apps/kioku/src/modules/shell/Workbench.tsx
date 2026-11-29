@@ -2,9 +2,13 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Card, WindowHeader } from '@/components';
 import { cn } from '@/lib';
-import { DatabaseView } from '../database';
-import { PagePart, PageView } from '../page';
-import { PageMarkdownContext, ReviewCrumbContext, ReviewView } from '../source-control';
+import { DatabasePage, PageHeader, PagePart, PageView } from '../page';
+import {
+	PageRenderContext,
+	ReviewCrumbContext,
+	ReviewView,
+	type TPageRender
+} from '../source-control';
 import { findNode, reviewPlace, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
@@ -59,9 +63,9 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							{review != null && isReview ? (
 								// A review draws its own header, with its actions on the right
 								<ReviewCrumbContext value={renderReviewCrumb}>
-									<PageMarkdownContext value={renderPageMarkdown}>
+									<PageRenderContext value={PAGE_RENDER}>
 										<ReviewView key={reviewPlace(review)} target={review} />
-									</PageMarkdownContext>
+									</PageRenderContext>
 								</ReviewCrumbContext>
 							) : (
 								<>
@@ -82,7 +86,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 												<DesignGallery />
 											</React.Suspense>
 										) : isDatabase && openPath != null ? (
-											<DatabaseView key={openPath} folder={openPath} />
+											<DatabasePage key={openPath} folder={openPath} />
 										) : isFolder && openPath != null ? (
 											<FolderView key={openPath} folder={openPath} />
 										) : isPage && openPath != null ? (
@@ -115,12 +119,17 @@ function renderReviewCrumb(path: string | null, label: string): React.ReactNode 
 	return path == null ? null : <Breadcrumb path={path} trailing={label} />;
 }
 
-/** A review shows a page's blocks as the page does, through the page's own renderer, changes marked against `before` */
-function renderPageMarkdown(path: string, markdown: string, before?: string): React.ReactNode {
-	return (
+/** A review shows a page as the page does: its header read-only, and its blocks through the page's own renderer */
+const PAGE_RENDER: TPageRender = {
+	header: (path, icon, title) => (
+		<PageHeader owner={path} icon={icon} hasCover={false} readOnly onSet={() => {}}>
+			{title}
+		</PageHeader>
+	),
+	markdown: (path, markdown, before) => (
 		<PagePart key={`${before}\u0000${markdown}`} path={path} markdown={markdown} before={before} />
-	);
-}
+	)
+};
 
 // Loaded on demand and left out of release builds
 const DesignGallery = import.meta.env.DEV

@@ -153,7 +153,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						view={view}
 						onBack={() => {
 							// Going back closes the review, like closing its tab
-							workspace.tabs.closeReview();
+							workspace.closeReview();
 							shell.showView('pages');
 						}}
 					/>

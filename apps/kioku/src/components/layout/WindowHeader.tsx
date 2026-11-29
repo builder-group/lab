@@ -1,5 +1,4 @@
 import React from 'react';
-import { hasTrafficLights } from '@/environment';
 import { cn } from '@/lib';
 
 /**
@@ -27,12 +26,3 @@ export interface TWindowHeaderProps {
 	trailing?: React.ReactNode;
 	className?: string;
 }
-
-/** Room for the macOS traffic lights, measured from the window's left edge. Nothing in a browser. */
-export const TrafficLightInset: React.FC<{ className?: string }> = (props) => {
-	const { className } = props;
-	if (!hasTrafficLights) {
-		return null;
-	}
-	return <div data-tauri-drag-region className={cn('h-full w-[68px] shrink-0', className)} />;
-};

@@ -27,8 +27,6 @@ import {
 	isImageIcon,
 	isTemplatePath,
 	openTargetOf,
-	PageCover,
-	PageHeader,
 	pageText,
 	pageTitle,
 	parentPath,
@@ -43,6 +41,7 @@ import {
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import { MarkdownEditor, PageDatabaseView } from './MarkdownEditor';
+import { PageCover, PageHeader } from './PageHeader';
 import { PagePicker } from './PagePicker';
 import { useKernelReload } from './use-kernel-reload';
 
