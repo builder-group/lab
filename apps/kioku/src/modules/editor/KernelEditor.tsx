@@ -1,40 +1,34 @@
-import type { Node as ProseNode } from '@milkdown/kit/prose/model';
-import type { Decoration } from '@milkdown/kit/prose/view';
 import { useEventCallback, useFeatureState } from 'feature-react/state';
+import type { Node as ProseNode } from 'prosemirror-model';
+import type { Decoration } from 'prosemirror-view';
 import React from 'react';
 import { toasts } from '@/components';
 import { cn } from '@/lib';
-import {
-	$codeWrap,
-	BlockGutter,
-	BlockMenu,
-	BlockPortalOutlet,
-	BlockPortals,
-	SelectionToolbar,
-	SlashMenu,
-	type TBlockEdit,
-	type TBlockHost,
-	type TLinkSearch,
-	type TMoved,
-	type TPagePickerProps
-} from '../blocks';
 import { BUILT_IN_BLOCKS } from './blocks';
+import { $codeWrap } from './blocks/code/CodeHeader';
+import { BlockChromeCx } from './chrome/BlockChromeCx';
+import { BlockGutter } from './chrome/BlockGutter';
+import { BlockMenu } from './chrome/BlockMenu';
 import { MenuCatalog } from './chrome/catalog';
-import { KernelChromeCx } from './chrome/KernelChromeCx';
-import { KernelLinkSearch } from './chrome/KernelLinkSearch';
-import { KernelSlashCx } from './chrome/KernelSlashCx';
-import { KernelToolbarCx } from './chrome/KernelToolbarCx';
+import { type TBlockEdit, type TMoved, type TPagePickerProps } from './chrome/chrome-host';
+import { type TLinkSearch } from './chrome/link-query';
+import { LinkSearch } from './chrome/LinkSearch';
+import { SelectionToolbar } from './chrome/SelectionToolbar';
+import { SelectionToolbarCx } from './chrome/SelectionToolbarCx';
+import { SlashMenu } from './chrome/SlashMenu';
+import { SlashMenuCx } from './chrome/SlashMenuCx';
 import { BUILT_IN_INLINES } from './inline/inline';
 import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx';
 import { markdownHost } from './markdown/host';
+import { type TBlockHost } from './spec/host';
 import { BlockRegistry } from './spec/registry';
+import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
 import './kernel.css';
 
 /**
- * A page's text on Kioku's own editor kernel, in place of `MarkdownEditor` while `kioku.editor=kernel` is set (see
- * `flag.ts`). It takes the same props, reuses the block chrome's gutter, block menu and `/` menu, and stays mounted
- * when the page's text changes on disk: `initial` is read once, and the page view hands new text to the handle's
- * `receive`. See `docs/architecture.md`, "Editor".
+ * A page's text on Kioku's editor kernel, with the block chrome's gutter, block menu, `/` menu and selection toolbar.
+ * It stays mounted when the page's text changes on disk: `initial` is read once, and the page view hands new text to
+ * the handle's `receive`. See `docs/architecture.md`, "Editor".
  */
 export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const {
@@ -84,20 +78,15 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
 	const [portals] = React.useState(() => new BlockPortals({ isLazy: true }));
-	const [linkSearch] = React.useState(() => new KernelLinkSearch());
-	const [slash] = React.useState(() => new KernelSlashCx(REGISTRY, MENUS));
+	const [linkSearch] = React.useState(() => new LinkSearch());
+	const [slash] = React.useState(() => new SlashMenuCx(REGISTRY, MENUS));
 	// The page's editor once made, and whether it is read-only, for the chrome's and the editor's callbacks
 	const [link] = React.useState(() => new EditorLink(readOnly));
 	const [chrome] = React.useState(
 		() =>
-			new KernelChromeCx(
+			new BlockChromeCx(
 				slash,
-				{
-					source: (blocks) => blocks.markdown,
-					lastEdit: async () => null,
-					moveTo: (target, markdown) => handleMoveTo(target, markdown),
-					PagePicker
-				},
+				{ moveTo: (target, markdown) => handleMoveTo(target, markdown), PagePicker },
 				REGISTRY,
 				MENUS,
 				{
@@ -112,7 +101,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			)
 	);
 
-	const [toolbar] = React.useState(() => new KernelToolbarCx(chrome, MENUS));
+	const [toolbar] = React.useState(() => new SelectionToolbarCx(chrome, MENUS));
 
 	React.useEffect(() => {
 		const frame = frameRef.current;
@@ -134,12 +123,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			changes: before != null && markChanges != null ? { before, mark: markChanges } : undefined,
 			addImage: addImage != null ? (file) => handleAddImage(file) : undefined,
 			// Key handlers run in this order: the page search, the / menu, then block selection's keys
-			plugins: [
-				linkSearch.kernelPlugin(),
-				slash.kernelPlugin(),
-				chrome.kernelPlugin(),
-				toolbar.kernelPlugin()
-			],
+			plugins: [linkSearch.plugin(), slash.plugin(), chrome.plugin(), toolbar.plugin()],
 			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
 			isReadOnly: () => link.isReadOnly,
 			onChange: (text) => handleChange(text),
@@ -197,7 +181,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 					data-ready={isReady ? '' : undefined}
 					data-code-wrap={isCodeWrapped ? '' : undefined}
 					className={cn(
-						'milkdown kioku-kernel',
+						'kioku-kernel',
 						isPart ? 'kioku-part' : 'min-h-[50vh]',
 						'duration-fast opacity-0 transition-opacity data-ready:opacity-100'
 					)}
@@ -213,7 +197,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	);
 };
 
-/** `MarkdownEditor`'s props, and the page search Move to opens */
+/** A page's text and what the editor asks of the page around it */
 export interface TKernelEditorProps {
 	initial: string;
 	path: string;
@@ -227,12 +211,17 @@ export interface TKernelEditorProps {
 	before?: string;
 	/** Decorates the changes from one document to the other, the review's `pageMarkDecorations` */
 	markChanges?: (before: ProseNode, after: ProseNode) => Decoration[];
+	/** The page's text, once typing pauses */
 	onChange: (markdown: string) => void;
+	/** A `[[link]]` was clicked, with the link as written */
 	onOpenLink: (value: string) => void;
+	/** See `TBlockHost.watchLinkIcon` */
 	watchLinkIcon: TBlockHost['watchLinkIcon'];
-	mediaUrl: (path: string) => string;
+	/** Who last edited lines `from` to `to`, counted from 1, of the page's body as `body` */
 	lastEdit: (body: string, from: number, to: number) => Promise<TBlockEdit | null>;
+	/** Adds blocks' Markdown to the end of another page, see `TBlockChromeHost.moveTo` */
 	moveTo: (path: string, markdown: string) => Promise<TMoved>;
+	/** Set while the editor is ready */
 	handleRef?: React.RefObject<TKernelEditorHandle | null>;
 	/** Saves an image pasted or dropped into the page and answers its `src`; left out, images can't be pasted */
 	addImage?: (file: File) => Promise<string>;
@@ -255,11 +244,11 @@ export interface TKernelEditorHandle {
 	/** Focuses the editor with the caret at `at`, see `KernelEditorCx.focus`, and types `typed` there */
 	focus: (at: TFocusAt | null, typed?: string) => void;
 	/** Where the caret is while the editor has focus, `null` otherwise */
-	caret?: () => Exclude<TFocusAt, 'end'> | null;
+	caret: () => Exclude<TFocusAt, 'end'> | null;
 	/** Waits until the changes typed so far are saved, as a flush before the page closes needs */
-	settle?: () => Promise<void>;
+	settle: () => Promise<void>;
 	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
-	receive?: (text: string) => Promise<TReceived>;
+	receive: (text: string) => Promise<TReceived>;
 }
 
 export type { TFocusAt, TReceived } from './KernelEditorCx';

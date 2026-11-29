@@ -94,8 +94,7 @@ test.describe('content blocks', () => {
 	}) => {
 		const original = 'It costs $5 and $10, where $p = 1 - q$.\n\n$$\nE = mc^2\n$$\n\nAfter\n';
 		await openPage(page, workspace, original);
-		// A paragraph: Milkdown's `p`, the kernel's line
-		const paragraph = editor(page).locator('p, .kk-line').first();
+		const paragraph = editor(page).locator('.kk-line').first();
 		await expect(paragraph).toContainText('It costs $5 and $10, where');
 		await expect(paragraph.locator('.kioku-math-inline .katex')).toBeVisible();
 		await expect(paragraph.locator('.kioku-math-inline')).toHaveCount(1);

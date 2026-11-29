@@ -1,4 +1,4 @@
-import type { Mark, Node } from '@milkdown/kit/prose/model';
+import type { Mark, Node } from 'prosemirror-model';
 import {
 	inlineToEdit,
 	type TEditInline,
@@ -73,7 +73,10 @@ function inlineNodes(node: TMdInline, marks: readonly Mark[]): Node[] {
 				)
 			);
 		case 'span':
-			return children(node.children, with_(markType('color').create(colorAttrs(node.attrs.entries))));
+			return children(
+				node.children,
+				with_(markType('color').create(colorAttrs(node.attrs.entries)))
+			);
 		case 'wiki_link':
 			return node.embed === true
 				? [atomOf(node, marks)]

@@ -106,7 +106,9 @@ export function isImageOnly(block: TMdBlock): boolean {
 	if (block.type !== 'paragraph') {
 		return false;
 	}
-	const content = block.content.filter((node) => !(node.type === 'text' && node.text.trim() === ''));
+	const content = block.content.filter(
+		(node) => !(node.type === 'text' && node.text.trim() === '')
+	);
 	return content.length === 1 && content[0]?.type === 'image';
 }
 

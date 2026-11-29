@@ -1,7 +1,7 @@
 import { Sigma } from 'lucide-react';
 import type React from 'react';
-import { MathView } from '../../../blocks';
 import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { MathView } from './MathView';
 
 const MathPreview: React.FC<TBlockPartProps> = (props) => (
 	<MathView

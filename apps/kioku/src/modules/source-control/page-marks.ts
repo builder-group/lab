@@ -1,45 +1,13 @@
-import { parserCtx } from '@milkdown/kit/core';
-import {
-	DOMSerializer,
-	Fragment,
-	type Node as ProseNode,
-	type Schema
-} from '@milkdown/kit/prose/model';
-import { Plugin, PluginKey } from '@milkdown/kit/prose/state';
-import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
-import { $prose } from '@milkdown/kit/utils';
 import { diffArrays, diffWordsWithSpace } from 'diff';
+import { DOMSerializer, Fragment, type Node as ProseNode, type Schema } from 'prosemirror-model';
+import { Decoration } from 'prosemirror-view';
 
 /**
  * Marks a page part's changes against `before`, in the editor's own read-only rendering so the page keeps its exact
  * look: new words highlighted, removed words small and struck through beside them, blocks that only changed their
  * formatting, settings or type labelled "Changed", and whole removed blocks as a slim marker that shows them on a
- * click. `before` is parsed by the same editor, so both sides read alike.
- */
-export function pageMarks(before: string): ReturnType<typeof $prose> {
-	return $prose((ctx) => {
-		let old: ProseNode | null = null;
-		// The parser is ready once the editor creates its state, after plugins are set up
-		const oldDoc = (): ProseNode => (old ??= ctx.get(parserCtx)(before));
-		const decorate = (doc: ProseNode): DecorationSet =>
-			DecorationSet.create(doc, toDecorations(diffMarks(oldDoc(), doc), doc.type.schema));
-		return new Plugin<DecorationSet>({
-			key: KEY,
-			state: {
-				init: (_config, state) => decorate(state.doc),
-				// Plugins adjust the document right after loading
-				apply: (tr, set) => (tr.docChanged ? decorate(tr.doc) : set)
-			},
-			props: { decorations: (state) => KEY.getState(state) }
-		});
-	});
-}
-
-const KEY = new PluginKey<DecorationSet>('kioku-page-marks');
-
-/**
- * The marks of `pageMarks` for any editor's documents, such as the editor kernel's: `after`'s changes against
- * `before`, as decorations on `after`
+ * click. Both documents are the editor's reading of the part, so both sides read alike. The marks are decorations
+ * on `after`.
  */
 export function pageMarkDecorations(before: ProseNode, after: ProseNode): Decoration[] {
 	return toDecorations(diffMarks(before, after), after.type.schema);

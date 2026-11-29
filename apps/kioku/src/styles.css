@@ -1,13 +1,13 @@
 /*
- * Crepe's styles sit below Tailwind's utilities, so the React views embedded in pages keep their spacing
- * instead of Crepe's `.milkdown *` reset. The editor overrides at the end of this file are unlayered and win.
+ * The editor's base sits below Tailwind's utilities, so the React views embedded in pages keep their spacing instead
+ * of its reset. The editor's look at the end of this file is unlayered and wins.
  */
-@layer theme, base, crepe, components, utilities;
+@layer theme, base, editor, components, utilities;
 @import 'tailwindcss';
 /* The optical size axis gives large titles Inter's display cut */
 @import '@fontsource-variable/inter/opsz.css';
 @import '@fontsource-variable/geist-mono';
-@import '@milkdown/crepe/theme/common/style.css' layer(crepe);
+@import 'prosemirror-view/style/prosemirror.css' layer(editor);
 
 /* `.dark` on <html> is set by index.html before the first paint and kept current by ThemeProvider */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -102,7 +102,7 @@
 	--selection-text: var(--primary-ink);
 	/*
 	 * Notion's text and background colours for content, `{color=red}` and `{background=red}` in Markdown, with their
-	 * own values in dark. See src/modules/blocks/kit/attributes.ts.
+	 * own values in dark. See docs/workspace-format.md.
 	 */
 	--notion-gray: #787774;
 	--notion-gray-bg: #f1f1ef;
@@ -642,7 +642,7 @@
 
 	input,
 	textarea,
-	.milkdown {
+	.kioku-kernel {
 		user-select: text;
 	}
 
@@ -676,39 +676,68 @@
 }
 
 /*
- * Page content in Capy's rendered-Markdown look, at a 16px body: Capy's em spacing, colours, quotes, rules, code,
- * tables and links, with Notion's heading sizes under the 40px title. Content scales with the body; the chrome
- * inside it, such as code headers and their buttons, stays at the app's 12-14px.
+ * The editor's base: nothing inside starts with margins or padding, buttons and fields have no chrome of their own,
+ * focus shows through the editor's caret and selection rather than outlines, and a selected atom, such as a page
+ * link or an image, takes a soft tint
  */
-.milkdown {
+@layer editor {
+	.kioku-kernel {
+		position: relative;
+		font-family: var(--font-sans);
+		font-size: var(--content-body);
+		color: var(--fg);
+	}
+
+	.kioku-kernel * {
+		margin: 0;
+		padding: 0;
+		box-sizing: border-box;
+	}
+
+	.kioku-kernel :is(button, input) {
+		border: none;
+		background: none;
+		box-shadow: none;
+	}
+
+	.kioku-kernel :is(button, input):focus,
+	.kioku-kernel :focus-visible,
+	.kioku-kernel .ProseMirror-focused {
+		outline: none;
+	}
+
+	.kioku-kernel .ProseMirror .ProseMirror-selectednode {
+		outline: none;
+		background: color-mix(in srgb, var(--primary-soft), transparent 60%);
+	}
+
+	.kioku-kernel .ProseMirror .ProseMirror-selectednode::selection,
+	.kioku-kernel .ProseMirror .ProseMirror-selectednode ::selection {
+		background: transparent;
+	}
+
+	.kioku-kernel .ProseMirror img {
+		vertical-align: bottom;
+		max-width: 100%;
+	}
+
+	.kioku-kernel .ProseMirror img.ProseMirror-selectednode {
+		background: none;
+		outline: 2px solid var(--primary);
+	}
+}
+
+/*
+ * Page content in Capy's rendered-Markdown look, at a 16px body: Capy's em spacing, colours, code, tables and links.
+ * Content scales with the body; the chrome inside it, such as code headers and their buttons, stays at the app's
+ * 12-14px. The blocks' own rows, leads and headings are in src/modules/editor/kernel.css.
+ */
+.kioku-kernel {
 	--block-gap: 0.5em;
-	--crepe-color-background: var(--panel);
-	--crepe-color-on-background: var(--fg);
-	--crepe-color-surface: var(--card);
-	--crepe-color-surface-low: var(--secondary);
-	--crepe-color-on-surface: var(--fg);
-	--crepe-color-on-surface-variant: var(--muted-foreground-1);
-	--crepe-color-outline: var(--fg);
-	--crepe-color-primary: var(--primary);
-	--crepe-color-secondary: var(--primary-soft);
-	--crepe-color-on-secondary: var(--fg);
-	--crepe-color-inverse: var(--fg);
-	--crepe-color-on-inverse: var(--panel);
-	--crepe-color-inline-code: var(--fg);
-	--crepe-color-error: var(--destructive);
-	--crepe-color-hover: var(--popover-hover);
-	--crepe-color-selected: var(--primary-soft);
-	--crepe-color-inline-area: var(--secondary);
-	--crepe-base-font-size: var(--content-body);
-	--crepe-font-title: var(--font-sans);
-	--crepe-font-default: var(--font-sans);
-	--crepe-font-code: var(--font-mono);
-	--crepe-shadow-1: 0 0 0 0.5px var(--border-2), var(--sh-overlay);
-	--crepe-shadow-2: 0 0 0 0.5px var(--border-2), var(--sh-overlay);
 	background: transparent;
 }
 
-.milkdown .ProseMirror {
+.kioku-kernel .ProseMirror {
 	padding: 4px 0 160px;
 	font-size: var(--content-body);
 	line-height: var(--content-line);
@@ -717,93 +746,50 @@
 }
 
 /* Unchanged blocks between changes are as tall as their text, so the changes sit where the page has them */
-.kioku-part .milkdown .ProseMirror {
+.kioku-part .kioku-kernel .ProseMirror {
 	padding: 0;
 }
 
-/* The empty line the editor keeps after a last list or block, for typing below it, which a read-only part never needs */
-.kioku-part .milkdown .ProseMirror > p:last-child:has(> .ProseMirror-trailingBreak:only-child) {
-	display: none;
-}
-
-.milkdown .ProseMirror ::selection {
+.kioku-kernel .ProseMirror ::selection {
 	background: var(--selection);
 	color: var(--selection-text);
 }
 
 /*
- * Rhythm: Notion's compact page, about 8px between blocks at 16px text, so a column of lines or page links reads as
- * one list. The first block sits at the top and a container's last child ends it.
+ * Rhythm: paragraphs in blocks' parts, such as a diagram's error or a database view's empty state, keep Notion's
+ * compact gap. The first block sits at the top and a cell's last child ends it.
  */
-.milkdown .ProseMirror p {
+.kioku-kernel .ProseMirror p {
 	padding: 0;
 	margin: 0 0 var(--block-gap);
 	line-height: var(--content-line);
 }
 
-.milkdown .ProseMirror > :first-child,
-.milkdown .ProseMirror > .ProseMirror-widget:first-child + * {
+.kioku-kernel .ProseMirror > :first-child,
+.kioku-kernel .ProseMirror > .ProseMirror-widget:first-child + * {
 	margin-top: 0;
 }
 
-.milkdown
-	.ProseMirror
-	:is(blockquote, .kioku-callout-content, .kioku-toggle-content, td, th)
-	> :last-child {
+.kioku-kernel .ProseMirror :is(td, th) > :last-child {
 	margin-bottom: 0;
 }
 
-/*
- * Notion's headings under its 40px title: their sizes, 1.3 line height and the space above them, 32px over a
- * heading 1, 22px over a 2 and 16px over a 3, with 4px to the line below
- */
-.milkdown .ProseMirror :is(h1, h2, h3, h4, h5, h6) {
-	padding: 0;
-	margin: 16px 0 4px;
-	line-height: 1.3;
-	font-weight: 560;
-	color: var(--fg);
-}
-
-.milkdown .ProseMirror h1 {
-	margin-top: 32px;
-	font-size: var(--content-h1);
-	letter-spacing: -0.02em;
-}
-
-.milkdown .ProseMirror h2 {
-	margin-top: 22px;
-	font-size: var(--content-h2);
-	letter-spacing: -0.02em;
-}
-
-.milkdown .ProseMirror h3 {
-	font-size: var(--content-h3);
-	letter-spacing: -0.02em;
-}
-
-.milkdown .ProseMirror :is(h4, h5, h6) {
-	font-size: var(--content-body);
-	letter-spacing: -0.01em;
-	color: var(--muted-foreground-1);
-}
-
-.milkdown .ProseMirror strong {
+.kioku-kernel .ProseMirror strong {
 	font-weight: 560;
 }
 
-.milkdown .ProseMirror a:not(.kioku-wikilink) {
+.kioku-kernel .ProseMirror a:not(.kioku-wikilink) {
 	color: var(--text-link);
 	text-decoration: none;
 }
 
-.milkdown .ProseMirror a:not(.kioku-wikilink):hover {
+.kioku-kernel .ProseMirror a:not(.kioku-wikilink):hover {
 	text-decoration: underline;
 	text-underline-offset: 2px;
 }
 
 /* Inline code: a quiet pill in the text colour */
-.milkdown .ProseMirror :not(pre) > code {
+.kioku-kernel .ProseMirror :not(pre) > code {
 	display: inline;
 	padding: 0.5px 4px;
 	border-radius: 3px;
@@ -815,206 +801,13 @@
 	letter-spacing: -0.01em;
 }
 
-.milkdown .ProseMirror blockquote {
-	padding: 0 0 0 0.75em;
-	margin: 0 0 var(--block-gap);
-	border-left: 2px solid var(--border-2);
-	color: var(--muted-foreground-1);
-	box-sizing: border-box;
-}
-
-.milkdown .ProseMirror blockquote::before {
-	content: none;
-}
-
-.milkdown .ProseMirror hr {
-	height: 0;
-	padding: 0;
-	margin: 1em 0;
-	border: 0;
-	border-top: 0.5px solid var(--border-2);
-	background: none;
-}
-
-/* Selected like other blocks, without Crepe's grey band */
-.milkdown .ProseMirror hr.ProseMirror-selectednode {
-	background: none;
-	border-top-color: var(--primary);
-}
-
-.milkdown .ProseMirror hr.ProseMirror-selectednode::before {
-	content: none;
-}
-
-.milkdown .ProseMirror img {
+.kioku-kernel .ProseMirror img {
 	border-radius: var(--radius-card);
-}
-
-.milkdown .milkdown-image-block {
-	margin: 0 0 var(--block-gap);
-}
-
-/* Lists: Capy's 1.5em indent and .25em between items, markers in the text colour */
-.milkdown .ProseMirror :is(ul, ol) {
-	margin: 0 0 var(--block-gap);
-}
-
-.milkdown .ProseMirror li :is(ul, ol) {
-	margin: 0.25em 0 0;
-}
-
-.milkdown .milkdown-list-item-block li {
-	gap: 0;
-}
-
-.milkdown .milkdown-list-item-block li .label-wrapper,
-.milkdown .milkdown-list-item-block li .label-wrapper .label {
-	height: 1lh;
-	width: 1.5em;
-	padding: 0;
-	justify-content: flex-start;
-}
-
-.milkdown .milkdown-list-item-block li .label-wrapper .label.ordered {
-	display: block;
-	line-height: inherit;
-	text-align: left;
-	font-variant-numeric: tabular-nums;
-}
-
-/* Notion's bullets by depth: a 6px disc, then a ring, then a square, and round again */
-.milkdown .milkdown-list-item-block li .label-wrapper .label.bullet {
-	align-items: center;
-}
-
-.milkdown .milkdown-list-item-block li .label-wrapper .label.bullet svg {
-	display: none;
-}
-
-.milkdown .milkdown-list-item-block li .label-wrapper .label.bullet::before {
-	content: '';
-	width: 6px;
-	height: 6px;
-	margin-left: 1px;
-	border-radius: 50%;
-	background: currentColor;
-}
-
-.milkdown
-	.milkdown-list-item-block
-	.milkdown-list-item-block
-	li
-	.label-wrapper
-	.label.bullet::before {
-	border: 1.25px solid currentColor;
-	background: none;
-}
-
-.milkdown
-	.milkdown-list-item-block
-	.milkdown-list-item-block
-	.milkdown-list-item-block
-	li
-	.label-wrapper
-	.label.bullet::before {
-	width: 5px;
-	height: 5px;
-	margin-left: 1.5px;
-	border: 0;
-	border-radius: 0.5px;
-	background: currentColor;
-}
-
-.milkdown
-	.milkdown-list-item-block
-	.milkdown-list-item-block
-	.milkdown-list-item-block
-	.milkdown-list-item-block
-	li
-	.label-wrapper
-	.label.bullet::before {
-	width: 6px;
-	height: 6px;
-	margin-left: 1px;
-	border-radius: 50%;
-}
-
-.milkdown .milkdown-list-item-block li .label-wrapper :is(.checked, .unchecked) svg {
-	width: 24px;
-	height: 24px;
-	margin-left: -4px;
-}
-
-.milkdown .milkdown-list-item-block + .milkdown-list-item-block {
-	margin-top: 0.25em;
-}
-
-.milkdown .milkdown-list-item-block p {
-	margin: 0;
-}
-
-/* A done to-do reads as done, like Notion's: muted and struck through, its sub-items left as they are */
-.milkdown .list-item:has(> .label-wrapper .checked) > .children > .content-dom > p {
-	color: var(--muted-foreground-2);
-	text-decoration: line-through;
-	text-decoration-color: var(--border-3);
-}
-
-/*
- * Tables: a hairline card with an inset header in muted text and row rules, like a database's table, scrolling
- * sideways when wide. They have no column rules, which a database keeps for editing its cells.
- */
-.milkdown .milkdown-table-block {
-	margin: 0 0 var(--block-gap);
-}
-
-.milkdown .milkdown-table-block .table-wrapper {
-	border: 0.5px solid var(--border-1);
-	border-radius: var(--radius-card);
-	overflow-x: auto;
-}
-
-.milkdown .milkdown-table-block table {
-	width: 100%;
-	margin: 0;
-	border-collapse: collapse;
-	font-size: var(--content-table);
-	line-height: 1.5;
-}
-
-.milkdown .milkdown-table-block :is(th, td) {
-	padding: 6px 10px;
-	border: 0;
-	border-bottom: 0.5px solid var(--border-1);
-	text-align: left;
-}
-
-.milkdown .milkdown-table-block th {
-	background: var(--inset);
-	color: var(--muted-foreground-1);
-	font-weight: 500;
-}
-
-.milkdown .milkdown-table-block tr:last-child td {
-	border-bottom: 0;
-}
-
-.milkdown .milkdown-table-block :is(th, td) p {
-	margin: 0;
-}
-
-.milkdown .milkdown-table-block :is(th, td):has(.ProseMirror-selectednode) {
-	outline: 1px solid var(--border-3);
-}
-
-.milkdown .milkdown-table-block .selectedCell::after {
-	background: var(--selection);
-	opacity: 1;
 }
 
 /* Code: Capy's card, a 32px header over the code, with Shiki's colours for the theme in use */
-.milkdown .ProseMirror .kioku-code,
-.milkdown .ProseMirror .kioku-source[data-type='mermaid'] {
+.kioku-kernel .ProseMirror .kioku-code,
+.kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] {
 	margin: 0 0 var(--block-gap);
 	border: 0.5px solid var(--border-1);
 	border-radius: var(--radius-card);
@@ -1023,7 +816,7 @@
 	letter-spacing: 0;
 }
 
-.milkdown .ProseMirror :is(.kioku-code-header, .kioku-source-header) {
+.kioku-kernel .ProseMirror :is(.kioku-code-header, .kioku-source-header) {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
@@ -1033,26 +826,26 @@
 	user-select: none;
 }
 
-.milkdown .ProseMirror .kioku-code-language {
+.kioku-kernel .ProseMirror .kioku-code-language {
 	color: var(--muted-foreground-2);
 	font-family: var(--font-mono);
 	font-size: 12px;
 	line-height: 1;
 }
 
-.milkdown .ProseMirror button.kioku-code-language {
+.kioku-kernel .ProseMirror button.kioku-code-language {
 	margin-left: -4px;
 	padding: 4px;
 	border-radius: 4px;
 }
 
-.milkdown .ProseMirror button.kioku-code-language:not(:disabled):hover {
+.kioku-kernel .ProseMirror button.kioku-code-language:not(:disabled):hover {
 	background: var(--secondary);
 	color: var(--fg);
 }
 
-.milkdown .ProseMirror .kioku-code pre,
-.milkdown .ProseMirror pre.kioku-source-code {
+.kioku-kernel .ProseMirror .kioku-code pre,
+.kioku-kernel .ProseMirror pre.kioku-source-code {
 	margin: 0;
 	padding: 10px 12px;
 	border-radius: 0;
@@ -1060,8 +853,8 @@
 	overflow-x: auto;
 }
 
-.milkdown .ProseMirror .kioku-code code,
-.milkdown .ProseMirror .kioku-source-code code {
+.kioku-kernel .ProseMirror .kioku-code code,
+.kioku-kernel .ProseMirror .kioku-source-code code {
 	display: block;
 	padding: 0;
 	background: none;
@@ -1073,23 +866,23 @@
 	tab-size: 2;
 }
 
-.milkdown .ProseMirror .kioku-code[data-wrap] pre {
+.kioku-kernel .ProseMirror .kioku-code[data-wrap] pre {
 	overflow-x: hidden;
 }
 
-.milkdown .ProseMirror .kioku-code[data-wrap] code {
+.kioku-kernel .ProseMirror .kioku-code[data-wrap] code {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }
 
-.milkdown .ProseMirror .kioku-code code span {
+.kioku-kernel .ProseMirror .kioku-code code span {
 	color: var(--shiki-light);
 	font-style: var(--shiki-light-font-style);
 	font-weight: var(--shiki-light-font-weight);
 	text-decoration: var(--shiki-light-text-decoration);
 }
 
-.dark .milkdown .ProseMirror .kioku-code code span {
+.dark .kioku-kernel .ProseMirror .kioku-code code span {
 	color: var(--shiki-dark);
 	font-style: var(--shiki-dark-font-style);
 	font-weight: var(--shiki-dark-font-weight);
@@ -1097,42 +890,31 @@
 }
 
 /*
- * Source blocks (display math, Mermaid): the preview, and the source while the caret is in the block. See
- * src/modules/blocks/kit/source-block.ts.
+ * Blocks with a preview (display math, Mermaid, a table edited as its source): the preview, and the source while the
+ * caret is in the block, see `preview` in src/modules/editor/spec/types.ts
  */
-.milkdown .ProseMirror .kioku-source {
+.kioku-kernel .ProseMirror .kioku-source {
 	position: relative;
 	margin: 0 0 var(--block-gap);
 }
 
-.milkdown .ProseMirror .kioku-source:not([data-editing]) > .kioku-source-code {
-	display: none;
-}
-
-.milkdown .ProseMirror .kioku-source-preview {
+.kioku-kernel .ProseMirror .kioku-source-preview {
 	cursor: default;
 	user-select: none;
 }
 
-/* Display math: centred, scrolling sideways when wide; its source in a hairline box while editing */
-.milkdown .ProseMirror .kioku-source[data-type='math_block'] > .kioku-source-code {
-	margin-bottom: 8px;
-	border: 0.5px solid var(--border-1);
-	border-radius: var(--radius-card);
-	background: var(--inset);
-}
-
-.milkdown .ProseMirror .kioku-math-display {
+/* Display math: centred, scrolling sideways when wide */
+.kioku-kernel .ProseMirror .kioku-math-display {
 	display: block;
 	overflow: auto hidden;
 	text-align: center;
 }
 
-.milkdown .ProseMirror .kioku-math-display .katex-display {
+.kioku-kernel .ProseMirror .kioku-math-display .katex-display {
 	margin: 0;
 }
 
-.milkdown .ProseMirror .kioku-source-preview :is(pre, code)[data-math-pending] {
+.kioku-kernel .ProseMirror .kioku-source-preview :is(pre, code)[data-math-pending] {
 	margin: 0;
 	padding: 0;
 	background: none;
@@ -1144,7 +926,7 @@
 	white-space: pre-wrap;
 }
 
-.milkdown .ProseMirror .kioku-math-empty {
+.kioku-kernel .ProseMirror .kioku-math-empty {
 	display: block;
 	padding: 8px 12px;
 	border-radius: var(--radius-card);
@@ -1154,44 +936,40 @@
 }
 
 /* Inline math: KaTeX in the text, its source muted while KaTeX loads */
-.milkdown .ProseMirror .kioku-math-inline {
+.kioku-kernel .ProseMirror .kioku-math-inline {
 	border-radius: 3px;
 }
 
-.milkdown .ProseMirror .kioku-math-inline:hover,
-.milkdown .ProseMirror .kioku-math-inline.ProseMirror-selectednode {
+.kioku-kernel .ProseMirror .kioku-math-inline:hover,
+.kioku-kernel .ProseMirror .kioku-math-inline.ProseMirror-selectednode {
 	background: var(--secondary);
 }
 
-.milkdown .ProseMirror .kioku-math-inline code[data-math-pending] {
+.kioku-kernel .ProseMirror .kioku-math-inline code[data-math-pending] {
 	padding: 0;
 	background: none;
 	color: var(--muted-foreground-2);
 }
 
-.milkdown .ProseMirror .kioku-math-inline .kioku-math-empty {
+.kioku-kernel .ProseMirror .kioku-math-inline .kioku-math-empty {
 	display: inline;
 	padding: 0 4px;
 }
 
-/* Mermaid: the code card with the diagram centred on the panel; the source shows under the header while editing */
-.milkdown .ProseMirror .kioku-source[data-type='mermaid'] > .kioku-source-code {
-	border-bottom: 0.5px solid var(--border-1);
-}
-
-.milkdown .ProseMirror .kioku-mermaid-diagram {
+/* Mermaid: the code card with the diagram centred on the panel */
+.kioku-kernel .ProseMirror .kioku-mermaid-diagram {
 	display: flex;
 	justify-content: center;
 	padding: 12px;
 	overflow-x: auto;
 }
 
-.milkdown .ProseMirror .kioku-mermaid-diagram > div {
+.kioku-kernel .ProseMirror .kioku-mermaid-diagram > div {
 	width: 100%;
 }
 
 /* Scaled down to the column and to 360px high, keeping its proportions; Expand shows it at full size */
-.milkdown .ProseMirror .kioku-mermaid-diagram svg {
+.kioku-kernel .ProseMirror .kioku-mermaid-diagram svg {
 	display: block;
 	max-width: 100%;
 	height: auto;
@@ -1199,8 +977,8 @@
 	margin: 0 auto;
 }
 
-.milkdown .ProseMirror .kioku-mermaid-diagram pre[data-pending],
-.milkdown .ProseMirror .kioku-mermaid-error pre {
+.kioku-kernel .ProseMirror .kioku-mermaid-diagram pre[data-pending],
+.kioku-kernel .ProseMirror .kioku-mermaid-error pre {
 	width: 100%;
 	margin: 0;
 	padding: 0;
@@ -1212,11 +990,11 @@
 	white-space: pre-wrap;
 }
 
-.milkdown .ProseMirror .kioku-mermaid-error {
+.kioku-kernel .ProseMirror .kioku-mermaid-error {
 	padding: 8px 12px 10px;
 }
 
-.milkdown .ProseMirror .kioku-mermaid-error p {
+.kioku-kernel .ProseMirror .kioku-mermaid-error p {
 	margin: 0 0 6px;
 	overflow: hidden;
 	color: var(--muted-foreground-1);
@@ -1225,11 +1003,11 @@
 	text-overflow: ellipsis;
 }
 
-.milkdown .ProseMirror .kioku-mermaid-error pre {
+.kioku-kernel .ProseMirror .kioku-mermaid-error pre {
 	color: var(--fg);
 }
 
-.milkdown .ProseMirror .kioku-mermaid-empty {
+.kioku-kernel .ProseMirror .kioku-mermaid-empty {
 	margin: 0;
 	padding: 12px;
 	color: var(--muted-foreground-2);
@@ -1267,7 +1045,7 @@
  * Callouts: Notion's box, its emoji at the left of its first line and the text beside it at body size, on Notion's
  * gray background unless it has a colour of its own
  */
-.milkdown .ProseMirror .kioku-callout {
+.kioku-kernel .ProseMirror .kioku-callout {
 	display: flex;
 	gap: 8px;
 	margin: 4px 0 var(--block-gap);
@@ -1277,13 +1055,7 @@
 	font-size: var(--content-body);
 }
 
-.milkdown .ProseMirror .kioku-callout-icon {
-	flex-shrink: 0;
-	width: 24px;
-	height: 1lh;
-}
-
-.milkdown .ProseMirror .kioku-callout-emoji {
+.kioku-kernel .ProseMirror .kioku-callout-emoji {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -1296,176 +1068,124 @@
 	cursor: pointer;
 }
 
-.milkdown .ProseMirror .kioku-callout-emoji:not(:disabled):hover {
+.kioku-kernel .ProseMirror .kioku-callout-emoji:not(:disabled):hover {
 	background: var(--secondary-hover);
 }
 
-.milkdown .ProseMirror .kioku-callout-emoji:disabled {
+.kioku-kernel .ProseMirror .kioku-callout-emoji:disabled {
 	cursor: default;
-}
-
-.milkdown .ProseMirror .kioku-callout-content {
-	min-width: 0;
-	flex: 1;
-}
-
-/* The title is the callout's bold first line, with the body on the next line, like Notion's */
-.milkdown .ProseMirror .kioku-callout[data-titled='true'] > .kioku-callout-content > p:first-child {
-	margin-bottom: 0;
-	font-weight: 560;
 }
 
 /*
  * Toggles: Notion's triangle in a 24px button, pointing right while closed and down while open, with the first line
  * beside it and the blocks inside indented to that line
  */
-.milkdown .ProseMirror .kioku-toggle {
+.kioku-kernel .ProseMirror .kioku-toggle {
 	display: flex;
 	gap: 2px;
 	margin: 0 0 var(--block-gap);
 }
 
-.milkdown .ProseMirror .kioku-toggle:not([data-open]) > .kioku-toggle-content > :first-child {
-	margin-bottom: 0;
-}
-
-.milkdown .ProseMirror .kioku-toggle-button {
-	display: flex;
-	flex-shrink: 0;
-	align-items: center;
-	justify-content: center;
-	width: 24px;
-	height: 24px;
-	margin-top: calc((1lh - 24px) / 2);
-	color: var(--fg);
-	border-radius: 4px;
-	cursor: pointer;
-}
-
-.milkdown .ProseMirror .kioku-toggle-button:hover {
-	background: var(--secondary-hover);
-}
-
-.milkdown .ProseMirror .kioku-toggle-button svg {
-	width: 11px;
-	height: 11px;
-	rotate: 90deg;
-	transition: rotate 150ms var(--ease-out-quint);
-}
-
-.milkdown .ProseMirror .kioku-toggle[data-open] > .kioku-toggle-button svg {
-	rotate: 180deg;
-}
-
-.milkdown .ProseMirror .kioku-toggle-content {
-	min-width: 0;
-	flex: 1;
-}
-
-.milkdown .ProseMirror .kioku-toggle:not([data-open]) > .kioku-toggle-content > :not(:first-child) {
-	display: none;
-}
-
 /*
  * Notion's colours on blocks and text, `{color=red}` and `{background=red}`: a block's background fills its row with
- * Notion's 4px corners, text's follows the lines. See src/modules/blocks/kit/attributes.ts.
+ * Notion's 4px corners, text's follows the lines.
  */
-.milkdown .ProseMirror [data-color='gray'] {
+.kioku-kernel .ProseMirror [data-color='gray'] {
 	color: var(--notion-gray);
 }
 
-.milkdown .ProseMirror [data-color='brown'] {
+.kioku-kernel .ProseMirror [data-color='brown'] {
 	color: var(--notion-brown);
 }
 
-.milkdown .ProseMirror [data-color='orange'] {
+.kioku-kernel .ProseMirror [data-color='orange'] {
 	color: var(--notion-orange);
 }
 
-.milkdown .ProseMirror [data-color='yellow'] {
+.kioku-kernel .ProseMirror [data-color='yellow'] {
 	color: var(--notion-yellow);
 }
 
-.milkdown .ProseMirror [data-color='green'] {
+.kioku-kernel .ProseMirror [data-color='green'] {
 	color: var(--notion-green);
 }
 
-.milkdown .ProseMirror [data-color='blue'] {
+.kioku-kernel .ProseMirror [data-color='blue'] {
 	color: var(--notion-blue);
 }
 
-.milkdown .ProseMirror [data-color='purple'] {
+.kioku-kernel .ProseMirror [data-color='purple'] {
 	color: var(--notion-purple);
 }
 
-.milkdown .ProseMirror [data-color='pink'] {
+.kioku-kernel .ProseMirror [data-color='pink'] {
 	color: var(--notion-pink);
 }
 
-.milkdown .ProseMirror [data-color='red'] {
+.kioku-kernel .ProseMirror [data-color='red'] {
 	color: var(--notion-red);
 }
 
-.milkdown .ProseMirror [data-background='gray'] {
+.kioku-kernel .ProseMirror [data-background='gray'] {
 	--content-background: var(--notion-gray-bg);
 }
 
-.milkdown .ProseMirror [data-background='brown'] {
+.kioku-kernel .ProseMirror [data-background='brown'] {
 	--content-background: var(--notion-brown-bg);
 }
 
-.milkdown .ProseMirror [data-background='orange'] {
+.kioku-kernel .ProseMirror [data-background='orange'] {
 	--content-background: var(--notion-orange-bg);
 }
 
-.milkdown .ProseMirror [data-background='yellow'] {
+.kioku-kernel .ProseMirror [data-background='yellow'] {
 	--content-background: var(--notion-yellow-bg);
 }
 
-.milkdown .ProseMirror [data-background='green'] {
+.kioku-kernel .ProseMirror [data-background='green'] {
 	--content-background: var(--notion-green-bg);
 }
 
-.milkdown .ProseMirror [data-background='blue'] {
+.kioku-kernel .ProseMirror [data-background='blue'] {
 	--content-background: var(--notion-blue-bg);
 }
 
-.milkdown .ProseMirror [data-background='purple'] {
+.kioku-kernel .ProseMirror [data-background='purple'] {
 	--content-background: var(--notion-purple-bg);
 }
 
-.milkdown .ProseMirror [data-background='pink'] {
+.kioku-kernel .ProseMirror [data-background='pink'] {
 	--content-background: var(--notion-pink-bg);
 }
 
-.milkdown .ProseMirror [data-background='red'] {
+.kioku-kernel .ProseMirror [data-background='red'] {
 	--content-background: var(--notion-red-bg);
 }
 
-.milkdown .ProseMirror [data-background] {
+.kioku-kernel .ProseMirror [data-background] {
 	background: var(--content-background, transparent);
 }
 
-.milkdown .ProseMirror :is(p, h1, h2, h3, h4, h5, h6, .kioku-toggle)[data-background] {
+.kioku-kernel .ProseMirror .kioku-toggle[data-background] {
 	margin-inline: -4px;
 	padding-inline: 4px;
 	border-radius: 4px;
 }
 
-.milkdown .ProseMirror span[data-background],
-.milkdown .ProseMirror mark.kioku-highlight {
+.kioku-kernel .ProseMirror span[data-background],
+.kioku-kernel .ProseMirror mark.kioku-highlight {
 	border-radius: 3px;
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
 }
 
-.milkdown .ProseMirror mark.kioku-highlight {
+.kioku-kernel .ProseMirror mark.kioku-highlight {
 	background: var(--notion-yellow-bg);
 	color: inherit;
 }
 
 /* Embedded database views: plain app UI inside the editor */
-.milkdown .ProseMirror .kioku-embed {
+.kioku-kernel .ProseMirror .kioku-embed {
 	margin: 8px 0 12px;
 	white-space: normal;
 	font-size: var(--content-table);
@@ -1474,13 +1194,13 @@
 	user-select: none;
 }
 
-.milkdown .ProseMirror .kioku-embed.ProseMirror-selectednode {
+.kioku-kernel .ProseMirror .kioku-embed.ProseMirror-selectednode {
 	background: none;
 }
 
 /* Layered, so the embed's own utility classes still win over this reset of the editor's text styles */
 @layer components {
-	.milkdown .ProseMirror .kioku-embed :is(p, a) {
+	.kioku-kernel .ProseMirror .kioku-embed :is(p, a) {
 		padding: 0;
 		color: inherit;
 		text-decoration: none;
@@ -1490,48 +1210,48 @@
 	 * prosemirror-tables gives every table in the editor a fixed layout, which squeezes the columns of a wide
 	 * embedded table to nothing behind its last, full-width column. The embed's table sizes like the database's own.
 	 */
-	.milkdown .ProseMirror .kioku-embed table {
+	.kioku-kernel .ProseMirror .kioku-embed table {
 		table-layout: auto;
 		overflow: visible;
 	}
 
-	.milkdown .ProseMirror .kioku-embed :is(th, td) {
+	.kioku-kernel .ProseMirror .kioku-embed :is(th, td) {
 		min-width: 0;
 		position: static;
 		vertical-align: middle;
 	}
 }
 
-.milkdown .ProseMirror .kioku-embed input {
+.kioku-kernel .ProseMirror .kioku-embed input {
 	user-select: text;
 }
 
 /* Block chrome, see src/modules/page/chrome. Notion's blue block selection, over the whole row. */
-.milkdown .ProseMirror .kioku-block-selected {
+.kioku-kernel .ProseMirror .kioku-block-selected {
 	border-radius: 4px;
 	background: var(--block-selection);
 }
 
-.milkdown .ProseMirror.kioku-has-block-selection {
+.kioku-kernel .ProseMirror.kioku-has-block-selection {
 	caret-color: transparent;
 }
 
-.milkdown .ProseMirror.kioku-has-block-selection ::selection {
+.kioku-kernel .ProseMirror.kioku-has-block-selection ::selection {
 	background: transparent;
 }
 
 /* The / menu's query as a grey pill, with "Type to search" after the slash until something is typed */
-.milkdown .ProseMirror .kioku-slash-pill {
+.kioku-kernel .ProseMirror .kioku-slash-pill {
 	padding: 2px 0 2px 2px;
 	border-radius: 4px;
 	background: var(--secondary);
 }
 
-.milkdown .ProseMirror .kioku-slash-pill-open {
+.kioku-kernel .ProseMirror .kioku-slash-pill-open {
 	border-radius: 4px 0 0 4px;
 }
 
-.milkdown .ProseMirror .kioku-slash-hint {
+.kioku-kernel .ProseMirror .kioku-slash-hint {
 	padding: 2px 6px 2px 0;
 	border-radius: 0 4px 4px 0;
 	background: var(--secondary);
@@ -1540,15 +1260,9 @@
 	user-select: none;
 }
 
-.milkdown .ProseMirror .kioku-slash-hint-alone {
+.kioku-kernel .ProseMirror .kioku-slash-hint-alone {
 	padding-left: 4px;
 	border-radius: 4px;
-}
-
-/* The empty line's placeholder shows only where the caret is, and not under the / menu's hint */
-.milkdown .ProseMirror:not(:focus) .crepe-placeholder::before,
-.milkdown .ProseMirror.kioku-slash-open .crepe-placeholder::before {
-	content: none;
 }
 
 body.kioku-block-dragging,
@@ -1558,7 +1272,7 @@ body.kioku-block-dragging * {
 }
 
 /* `[[Page]]` links in text read like Notion's page mentions: the page's emoji, then its title underlined in the text colour */
-.milkdown .ProseMirror a.kioku-wikilink {
+.kioku-kernel .ProseMirror a.kioku-wikilink {
 	color: var(--fg);
 	font-weight: 500;
 	text-decoration: underline;
@@ -1568,12 +1282,12 @@ body.kioku-block-dragging * {
 	cursor: pointer;
 }
 
-.milkdown .ProseMirror a.kioku-wikilink:hover {
+.kioku-kernel .ProseMirror a.kioku-wikilink:hover {
 	text-decoration-color: var(--fg);
 }
 
 /* Pressing a link opens it, so it never shows as selected; the keyboard still selects it */
-.milkdown .ProseMirror a.kioku-wikilink.ProseMirror-selectednode {
+.kioku-kernel .ProseMirror a.kioku-wikilink.ProseMirror-selectednode {
 	outline: none;
 	border-radius: 3px;
 	background: var(--selection);
@@ -1584,7 +1298,7 @@ body.kioku-block-dragging * {
  * with the title's underline kept quiet
  */
 /* Notion's 30px rows, close together so a column of them reads as one list */
-.milkdown .ProseMirror :is(p, .kk-line).kioku-link-row {
+.kioku-kernel .ProseMirror .kk-line.kioku-link-row {
 	margin: 0 -4px 2px;
 	padding: 3px 4px;
 	border-radius: 6px;
@@ -1592,16 +1306,16 @@ body.kioku-block-dragging * {
 	transition: background-color 100ms;
 }
 
-.milkdown .ProseMirror :is(p, .kk-line).kioku-link-row:hover {
+.kioku-kernel .ProseMirror .kk-line.kioku-link-row:hover {
 	background: var(--secondary);
 }
 
-.milkdown .ProseMirror :is(p, .kk-line).kioku-link-row a.kioku-wikilink:hover {
+.kioku-kernel .ProseMirror .kk-line.kioku-link-row a.kioku-wikilink:hover {
 	text-decoration-color: var(--border-3);
 }
 
 /* Centred on the text: its top on the top of the line's font box, which is about 0.08em taller than the icon */
-.milkdown .ProseMirror .kioku-wikilink-icon {
+.kioku-kernel .ProseMirror .kioku-wikilink-icon {
 	width: var(--icon-inline);
 	height: var(--icon-inline);
 	margin-top: 0.04em;
@@ -1609,12 +1323,12 @@ body.kioku-block-dragging * {
 	vertical-align: text-top;
 }
 
-.milkdown .ProseMirror .kioku-wikilink-icon[data-glyph] svg {
+.kioku-kernel .ProseMirror .kioku-wikilink-icon[data-glyph] svg {
 	color: var(--icon-muted);
 }
 
 /* A link more than one page fits: a quiet chip after the title, which asks which page is meant */
-.milkdown .ProseMirror .kioku-wikilink-chip {
+.kioku-kernel .ProseMirror .kioku-wikilink-chip {
 	display: inline-block;
 	margin-left: 0.3em;
 	padding: 0 5px;
@@ -1628,12 +1342,12 @@ body.kioku-block-dragging * {
 	text-decoration: none;
 }
 
-.milkdown .ProseMirror a.kioku-wikilink[data-ambiguous]:hover .kioku-wikilink-chip {
+.kioku-kernel .ProseMirror a.kioku-wikilink[data-ambiguous]:hover .kioku-wikilink-chip {
 	color: var(--fg);
 }
 
 /* A date mention reads like Notion's: muted text after a fainter @, a quiet fill on hover */
-.milkdown .ProseMirror .kioku-date-mention-chip {
+.kioku-kernel .ProseMirror .kioku-date-mention-chip {
 	padding: 0 1px;
 	border-radius: 3px;
 	color: var(--muted-foreground-1);
@@ -1641,12 +1355,12 @@ body.kioku-block-dragging * {
 	transition: background-color 100ms;
 }
 
-.milkdown .ProseMirror .kioku-date-mention-chip:hover,
-.milkdown .ProseMirror .kioku-date-mention.ProseMirror-selectednode .kioku-date-mention-chip {
+.kioku-kernel .ProseMirror .kioku-date-mention-chip:hover,
+.kioku-kernel .ProseMirror .kioku-date-mention.ProseMirror-selectednode .kioku-date-mention-chip {
 	background: var(--secondary);
 }
 
-.milkdown .ProseMirror .kioku-date-mention-at {
+.kioku-kernel .ProseMirror .kioku-date-mention-at {
 	color: var(--muted-foreground-3);
 }
 

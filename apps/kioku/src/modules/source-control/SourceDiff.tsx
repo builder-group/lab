@@ -2,7 +2,7 @@ import { registerCustomTheme, type DiffLineAnnotation } from '@pierre/diffs';
 import { MultiFileDiff } from '@pierre/diffs/react';
 import React from 'react';
 import type { ThemeRegistration } from 'shiki';
-import { loadCodeTheme } from '../blocks';
+import { loadCodeTheme } from '../editor';
 import { CONTEXT_LINES } from './diff-rows';
 
 /**

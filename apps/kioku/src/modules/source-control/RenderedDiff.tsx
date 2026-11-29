@@ -11,7 +11,7 @@ import { ViewBlockChange } from './ViewChanges';
 /**
  * A page's change shown as the page is now, through the page's own renderer, `renderPart`, with what changed
  * highlighted in it: new words highlighted, removed words small and struck through, blocks that only changed their
- * formatting labelled "Changed" and removed blocks as a marker that shows them on a click (see `pageMarks`). Each
+ * formatting labelled "Changed" and removed blocks as a marker that shows them on a click (see `pageMarkDecorations`). Each
  * changed section has a bar in the margin. A review collapses long unchanged stretches; `isWhole` shows the whole
  * page. Without `renderPart`, such as for a YAML file, blocks render roughly as the page would. `renderActions`
  * gives a change its own actions, shown on hover or focus at its top right.

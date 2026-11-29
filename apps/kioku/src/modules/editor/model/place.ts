@@ -1,6 +1,6 @@
-import type { Node } from '@milkdown/kit/prose/model';
-import type { Transaction } from '@milkdown/kit/prose/state';
-import type { Mapping } from '@milkdown/kit/prose/transform';
+import type { Node } from 'prosemirror-model';
+import type { Transaction } from 'prosemirror-state';
+import type { Mapping } from 'prosemirror-transform';
 import type { TPlaced, TSpan } from '../markdown/ast';
 import { AttrsStep } from './attrs-step';
 import { byteLength, lineEndFrom, sliceBytes, spanText } from './bytes';

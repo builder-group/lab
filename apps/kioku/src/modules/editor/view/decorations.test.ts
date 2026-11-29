@@ -1,6 +1,6 @@
-import type { Node } from '@milkdown/kit/prose/model';
-import { EditorState, TextSelection } from '@milkdown/kit/prose/state';
-import type { DecorationSet } from '@milkdown/kit/prose/view';
+import type { Node } from 'prosemirror-model';
+import { EditorState, TextSelection } from 'prosemirror-state';
+import type { DecorationSet } from 'prosemirror-view';
 import { describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from '../blocks';
 import { nodeType, schema } from '../model/schema';
@@ -122,6 +122,8 @@ function attrs(decoration: { type: { attrs?: Record<string, string> } }): Record
 function attrsOf(doc: Node, key: string): [string, string][] {
 	return decorationsOf(doc).flatMap((d) => {
 		const value = attrs(d)[key];
-		return value != null ? [[doc.nodeAt(d.from)?.textContent ?? '', value] as [string, string]] : [];
+		return value != null
+			? [[doc.nodeAt(d.from)?.textContent ?? '', value] as [string, string]]
+			: [];
 	});
 }

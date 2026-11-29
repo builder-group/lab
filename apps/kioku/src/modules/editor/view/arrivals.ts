@@ -1,6 +1,6 @@
-import type { Node } from '@milkdown/kit/prose/model';
-import { Plugin, PluginKey, type Transaction } from '@milkdown/kit/prose/state';
-import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
+import type { Node } from 'prosemirror-model';
+import { Plugin, PluginKey, type Transaction } from 'prosemirror-state';
+import { Decoration, DecorationSet } from 'prosemirror-view';
 
 /**
  * Blocks an outside change just brought, such as an agent's edit, tinted for a moment where they stand, fading out

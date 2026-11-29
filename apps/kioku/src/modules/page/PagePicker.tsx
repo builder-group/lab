@@ -2,7 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import { FileText } from 'lucide-react';
 import React from 'react';
 import { SearchList } from '@/components';
-import type { TPagePickerProps } from '../blocks';
+import type { TPagePickerProps } from '../editor';
 import { pageTitle, parentPath, useWorkspace } from '../workspace';
 import { matchPages } from './page-search';
 

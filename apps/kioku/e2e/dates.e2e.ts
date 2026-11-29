@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { editor, expect, isKernel, sidebar, test } from './test';
+import { editor, expect, sidebar, test } from './test';
 
 /** Opens today's daily in the LifeOS fixture, on Saturday 28 November 2026, which its repeating template made */
 async function openToday(page: Page): Promise<void> {
@@ -174,7 +174,6 @@ test.describe('dates', () => {
 		page,
 		lifeos
 	}) => {
-		test.skip(!isKernel, 'The kernel’s mention menu');
 		await lifeos.open(page);
 		await expect.poll(() => lifeos.read(TODAY).catch(() => '')).toContain('Started @2026-11-28.');
 		await openToday(page);

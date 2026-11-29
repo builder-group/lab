@@ -1,9 +1,9 @@
-import { editor, expect, isKernel, sidebar, test } from './test';
+import { editor, expect, sidebar, test } from './test';
 
 /*
- * Performance budgets for long pages on the editor kernel, run on demand since timings are noisy while other work
- * runs: `KIOKU_PERF=1 VITE_KIOKU_EDITOR=kernel pnpm e2e perf`. It prints what it measured. The budgets are the
- * slowest of three runs on the Vite dev build in WebKit with about 1.5× headroom; a run above one fails.
+ * Performance budgets for long pages in the editor, run on demand since timings are noisy while other work runs:
+ * `KIOKU_PERF=1 pnpm e2e perf`. It prints what it measured. The budgets are the slowest of three runs on the Vite dev
+ * build in WebKit with about 1.5× headroom; a run above one fails.
  *
  * - Open: from the click in the sidebar to the first block in the DOM, and to an editable page holding every block.
  *   The editor makes the whole page at once, so both are the same.
@@ -16,7 +16,7 @@ import { editor, expect, isKernel, sidebar, test } from './test';
 
 // eslint-disable-next-line turbo/no-undeclared-env-vars
 const isPerf = process.env['KIOKU_PERF'] === '1';
-test.skip(!isPerf || !isKernel, 'Run with KIOKU_PERF=1 and VITE_KIOKU_EDITOR=kernel');
+test.skip(!isPerf, 'Run with KIOKU_PERF=1');
 
 const BLOCKS = 5000;
 

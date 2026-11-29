@@ -1,4 +1,4 @@
-import { EditorState, type Transaction } from '@milkdown/kit/prose/state';
+import { EditorState, type Transaction } from 'prosemirror-state';
 import { describe, expect, it } from 'vitest';
 import { emptyBlock } from '../model/read';
 import { nodeType, schema } from '../model/schema';

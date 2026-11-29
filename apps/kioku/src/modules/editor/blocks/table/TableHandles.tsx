@@ -21,12 +21,12 @@ import {
 	MenuSeparator,
 	MenuTrigger
 } from '@/components';
-import type { TPortalContext } from '../../../blocks';
+import type { TPortalContext } from '../../view/BlockPortals';
 
 /**
- * A table's hover handles, as Notion's simple table and the Milkdown editor's have them: a grip above the hovered
- * column and left of the hovered row, each opening its menu, and `+` bars below the table and right of it that add
- * a row and a column. The table view owns the operations; these only point at a row or column.
+ * A table's hover handles, as Notion's simple table has them: a grip above the hovered column and left of the hovered
+ * row, each opening its menu, and `+` bars below the table and right of it that add a row and a column. The table view
+ * owns the operations; these only point at a row or column.
  */
 export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 	const { frame, align, act, readOnly } = props;

@@ -1,17 +1,13 @@
-import type { Node } from '@milkdown/kit/prose/model';
-import { TextSelection } from '@milkdown/kit/prose/state';
-import type { Decoration, EditorView, NodeView } from '@milkdown/kit/prose/view';
-import {
-	calloutIcon,
-	type BlockPortals,
-	type TPortalContext,
-	type TPortalHandle
-} from '../../blocks';
+import type { Node } from 'prosemirror-model';
+import { TextSelection } from 'prosemirror-state';
+import type { Decoration, EditorView, NodeView } from 'prosemirror-view';
+import { calloutIcon } from '../blocks/callout/callout-line';
 import { blockAttrs } from '../model/schema';
 import { removeRange } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
 import { isCode, type TBlockAttrs, type TBlockPartProps, type TBlockView } from '../spec/types';
 import { toggleOpen } from '../state/view-state';
+import { type BlockPortals, type TPortalContext, type TPortalHandle } from './BlockPortals';
 
 /**
  * Every block's element: its lead left of the first line (a bullet, number, check box, triangle or emoji, from its

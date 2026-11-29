@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { undo } from '@milkdown/kit/prose/history';
-import type { Node } from '@milkdown/kit/prose/model';
-import { TextSelection } from '@milkdown/kit/prose/state';
-import type { EditorView } from '@milkdown/kit/prose/view';
+import { undo } from 'prosemirror-history';
+import type { Node } from 'prosemirror-model';
+import { TextSelection } from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from './blocks';
 import { KernelEditorCx } from './KernelEditorCx';

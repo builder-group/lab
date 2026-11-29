@@ -1,0 +1,39 @@
+import type React from 'react';
+
+/**
+ * Everything blocks get from the rest of the app, the one way they reach pages, databases and media.
+ * A block never imports another app module, so a block could later come from outside the app.
+ */
+export interface TBlockHost {
+	/** Opens a `[[link]]` as written */
+	openLink: (value: string) => void;
+	/**
+	 * Calls `onIcon` with the icon of the page a `[[link]]` points at, `null` when it has none or doesn't exist, or
+	 * how many pages it may mean when more than one fits, and again whenever that changes, until the returned
+	 * function is called
+	 */
+	watchLinkIcon: (value: string, onIcon: (icon: TLinkIcon | null) => void) => () => void;
+	/** The database module's view of a database, from a database view block's settings */
+	DatabaseView: React.FC<TDatabaseViewProps>;
+}
+
+/**
+ * A page's icon: an emoji, or an image by a URL that loads it. For a link that more than one page fits, how many,
+ * which the link shows as a quiet chip that asks which one is meant.
+ */
+export type TLinkIcon = { emoji: string } | { image: string } | { ambiguous: number };
+
+/** What a database view block's view gets: its settings as written, and the page it is on */
+export interface TDatabaseViewProps {
+	/** The ` ```kioku-view ` block's YAML */
+	source: string;
+	isSelected: boolean;
+	onSourceChange: (source: string) => void;
+	onRemove: () => void;
+	/** The page showing the block, which `this` in its settings means */
+	pagePath: string;
+	readOnly: boolean;
+}
+
+/** The `/` menu's groups, in its order */
+export type TBlockGroup = 'Basic blocks' | 'Media' | 'Kioku';

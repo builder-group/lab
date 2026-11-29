@@ -1,7 +1,7 @@
 /*
- * The kernel's blocks. Its root also has the `milkdown` class, so the content look in src/styles.css (type scale,
- * colours, block selection, the / menu's pill) applies unchanged; this file draws what the kernel's DOM adds: the
- * block row with its lead, nested groups, toggles, lists and placeholders. See src/modules/editor/view/block-view.ts.
+ * The editor's blocks. The content look in src/styles.css (type scale, colours, code and source cards, block
+ * selection, the / menu's pill) applies to the editor's root, `.kioku-kernel`; this file draws the block row with its
+ * lead, nested groups, toggles, lists, tables, images and placeholders. See src/modules/editor/view/block-view.ts.
  */
 
 .kioku-kernel .ProseMirror {
@@ -195,7 +195,7 @@
 /*
  * Blocks with React parts stack them: a header, the code or line, a preview. Code, math, Mermaid and tables take
  * their card and source looks from src/styles.css (`.kioku-code`, `.kioku-source`); these rules fit them to the
- * block row, whose content sits one element deeper than in the Milkdown editor.
+ * block row, whose content sits in `.kk-content`.
  */
 .kioku-kernel .kk-block.kk-stack {
 	flex-direction: column;

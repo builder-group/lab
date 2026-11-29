@@ -1,6 +1,6 @@
-import type { Node } from '@milkdown/kit/prose/model';
-import { Plugin, PluginKey, type EditorState, type Transaction } from '@milkdown/kit/prose/state';
-import { Decoration, DecorationSet } from '@milkdown/kit/prose/view';
+import type { Node } from 'prosemirror-model';
+import { Plugin, PluginKey, type EditorState, type Transaction } from 'prosemirror-state';
+import { Decoration, DecorationSet } from 'prosemirror-view';
 import { mapBlock } from '../ops/blocks';
 
 /*

@@ -1,6 +1,6 @@
-import type { Node } from '@milkdown/kit/prose/model';
-import { EditorState, type Transaction } from '@milkdown/kit/prose/state';
-import { Mapping } from '@milkdown/kit/prose/transform';
+import type { Node } from 'prosemirror-model';
+import { EditorState, type Transaction } from 'prosemirror-state';
+import { Mapping } from 'prosemirror-transform';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from '../blocks';
 import { PageSource } from '../model/page-source';

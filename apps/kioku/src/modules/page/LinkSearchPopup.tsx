@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom';
 import { addDays, formatDay, isoDay, parseDateText } from '@/components';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
 import { cn } from '@/lib';
+import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
 import { baseName, pageTitle, parentPath, useWorkspace } from '../workspace';
-import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../blocks';
 import { foldText as fold, matchPages } from './page-search';
 
 /**

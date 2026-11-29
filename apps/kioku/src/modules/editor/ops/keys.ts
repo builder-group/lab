@@ -4,9 +4,9 @@ import {
 	newlineInCode,
 	selectTextblockEnd,
 	selectTextblockStart
-} from '@milkdown/kit/prose/commands';
-import { redo, undo } from '@milkdown/kit/prose/history';
-import { keymap } from '@milkdown/kit/prose/keymap';
+} from 'prosemirror-commands';
+import { redo, undo } from 'prosemirror-history';
+import { keymap } from 'prosemirror-keymap';
 import {
 	NodeSelection,
 	Plugin,
@@ -15,7 +15,7 @@ import {
 	type Command,
 	type EditorState,
 	type Transaction
-} from '@milkdown/kit/prose/state';
+} from 'prosemirror-state';
 import { blockAttrs, nodeType } from '../model/schema';
 import type { BlockRegistry } from '../spec/registry';
 import {
@@ -77,7 +77,7 @@ export function keysPlugin(registry: BlockRegistry): Plugin[] {
 			'Mod-z': undo,
 			'Shift-Mod-z': redo,
 			'Mod-y': redo,
-			// The line's start and end, as Milkdown's editor had them, also with Emacs' keys on macOS
+			// The line's start and end, also with Emacs' keys on macOS
 			'Home': selectTextblockStart,
 			'End': selectTextblockEnd,
 			'Ctrl-a': selectTextblockStart,

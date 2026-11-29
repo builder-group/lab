@@ -7,8 +7,7 @@
 use crate::common::KiokuError;
 use serde::Serialize;
 use std::path::Path;
-use std::sync::Mutex;
-use tauri::menu::{CheckMenuItem, Menu, MenuBuilder, MenuEvent, MenuItem, SubmenuBuilder};
+use tauri::menu::{Menu, MenuBuilder, MenuEvent, MenuItem, SubmenuBuilder};
 use tauri::{AppHandle, Emitter, Manager, Wry};
 use tauri_specta::Event;
 
@@ -27,8 +26,6 @@ pub enum AppMenu {
     ShowChanges,
     NextTab,
     PreviousTab,
-    /// Switches pages between the Milkdown editor and the kernel, see `NEW_EDITOR`
-    UseNewEditor,
 }
 
 /// Commands the window runs, with their menu id, label and shortcut
@@ -92,9 +89,6 @@ const WINDOW_COMMANDS: [(AppMenu, &str, &str, Option<&str>); 11] = [
 ];
 
 const CLOSE_WINDOW: &str = "close_window";
-// TODO: Remove the item, `NEW_EDITOR_ITEM` and `check_new_editor` once the kernel replaces Milkdown. The window keeps
-// the choice per device and sets the check mark, see `src/modules/editor/flag.ts`.
-const NEW_EDITOR: &str = "use_new_editor";
 const QUIT: &str = "quit";
 
 pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
@@ -153,14 +147,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .paste()
         .select_all()
         .build()?;
-    let new_editor =
-        CheckMenuItem::with_id(app, NEW_EDITOR, "Use New Editor", true, false, None::<&str>)?;
-    *NEW_EDITOR_ITEM.lock().unwrap_or_else(|e| e.into_inner()) = Some(new_editor.clone());
     let view_menu = SubmenuBuilder::new(app, "View")
         .item(&item("toggle_sidebar")?)
         .item(&item("show_changes")?)
-        .separator()
-        .item(&new_editor)
         .separator()
         .fullscreen()
         .build()?;
@@ -198,30 +187,9 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
         }
         return;
     }
-    if id == NEW_EDITOR {
-        let _ = app.emit(AppMenu::NAME, AppMenu::UseNewEditor);
-        return;
-    }
     if let Some((command, _, _, _)) = WINDOW_COMMANDS.iter().find(|(_, item, _, _)| *item == id) {
         let _ = app.emit(AppMenu::NAME, command);
     }
-}
-
-/// The View menu's Use New Editor item, whose check mark the window sets
-static NEW_EDITOR_ITEM: Mutex<Option<CheckMenuItem<Wry>>> = Mutex::new(None);
-
-/// Shows in the View menu whether pages open in the new editor
-#[tauri::command]
-#[specta::specta]
-pub fn check_new_editor(is_checked: bool) -> Result<(), KiokuError> {
-    let item = NEW_EDITOR_ITEM
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .clone();
-    if let Some(item) = item {
-        item.set_checked(is_checked).map_err(|e| e.to_string())?;
-    }
-    return Ok(());
 }
 
 /// Shows a file or folder selected in a Finder window

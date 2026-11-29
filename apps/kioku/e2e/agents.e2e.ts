@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { changesList, editor, expect, isKernel, showChanges, sidebar, test, toggle } from './test';
+import { changesList, editor, expect, showChanges, sidebar, test, toggle } from './test';
 
 const PEPPERS = 'Tomatoes along the fence.\n\nPeppers by the shed.\n';
 
@@ -283,10 +283,8 @@ test.describe('agent edits', () => {
 	});
 });
 
-// The editor kernel takes an agent's write into the open page in place, block by block
+// The editor takes an agent's write into the open page in place, block by block
 test.describe('agent edits while you type', () => {
-	test.skip(!isKernel, 'Milkdown reloads the page on an outside change');
-
 	const GARDEN = 'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n';
 
 	test('should show an agent’s edit of another block at once, keeping your caret, typing and undo', async ({

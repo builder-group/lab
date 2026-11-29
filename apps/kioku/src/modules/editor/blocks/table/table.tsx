@@ -70,7 +70,8 @@ const TableSource: React.FC<TBlockPartProps> = (props) => {
 				</tbody>
 			</table>
 			<p className="kioku-table-note">
-				Edited as Markdown: a row holds more cells than the header, which the table editor would drop.
+				Edited as Markdown: a row holds more cells than the header, which the table editor would
+				drop.
 			</p>
 		</div>
 	);
@@ -86,7 +87,9 @@ function tableOf(block: TMdBlock | undefined): TTable | null {
 		return null;
 	}
 	return {
-		align: block.align.map((a) => (a === 'left' || a === 'center' || a === 'right' ? a : undefined)),
+		align: block.align.map((a) =>
+			a === 'left' || a === 'center' || a === 'right' ? a : undefined
+		),
 		rows: block.rows.map((row) => row.cells.map((cell) => plainText(cell.content)))
 	};
 }

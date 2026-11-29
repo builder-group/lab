@@ -1,16 +1,16 @@
-import { dropCursor } from '@milkdown/kit/prose/dropcursor';
-import { history } from '@milkdown/kit/prose/history';
-import type { Node } from '@milkdown/kit/prose/model';
+import { dropCursor } from 'prosemirror-dropcursor';
+import { history } from 'prosemirror-history';
+import type { Node } from 'prosemirror-model';
 import {
 	EditorState,
 	Selection,
 	TextSelection,
 	type Plugin,
 	type Transaction
-} from '@milkdown/kit/prose/state';
-import { Mapping } from '@milkdown/kit/prose/transform';
-import { EditorView, type Decoration } from '@milkdown/kit/prose/view';
-import { codeHighlight, type BlockPortals, type TBlockHost } from '../blocks';
+} from 'prosemirror-state';
+import { Mapping } from 'prosemirror-transform';
+import { EditorView, type Decoration } from 'prosemirror-view';
+import { codeHighlight } from './blocks/code/highlight';
 import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
@@ -23,10 +23,12 @@ import { blockAround, newBlock } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
 import { marksPlugins } from './ops/marks';
 import { tableKeysPlugin } from './ops/table';
+import { type TBlockHost } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
 import { keepOpenByKey, rememberOpen, viewStatePlugin } from './state/view-state';
 import { arrivalsPlugin, markArrived } from './view/arrivals';
 import { BlockView } from './view/block-view';
+import { type BlockPortals } from './view/BlockPortals';
 import { changesPlugin } from './view/changes';
 import { decorationsPlugin } from './view/decorations';
 import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';

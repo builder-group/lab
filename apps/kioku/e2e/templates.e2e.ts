@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { editor, expect, isKernel, sidebar, test } from './test';
+import { editor, expect, sidebar, test } from './test';
 
 // Saturday, in week 48. The fixture's Daily database repeats its Today template every day, and Weekly reviews its
 // Weekly review template every Monday.
@@ -109,7 +109,6 @@ test.describe('templates', () => {
 		page,
 		lifeos
 	}) => {
-		test.skip(!isKernel, 'The editor kernel keeps the caret across the rename');
 		await page.clock.setFixedTime(NOW);
 		await lifeos.open(page);
 		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();

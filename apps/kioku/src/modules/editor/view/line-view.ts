@@ -1,5 +1,5 @@
-import type { Node } from '@milkdown/kit/prose/model';
-import type { NodeView } from '@milkdown/kit/prose/view';
+import type { Node } from 'prosemirror-model';
+import type { NodeView } from 'prosemirror-view';
 
 /**
  * The element of a line, a table row or a table cell. Their attributes are bookkeeping, spans and keys that every

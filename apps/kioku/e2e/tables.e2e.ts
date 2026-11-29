@@ -1,8 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, isKernel, sidebar, test, type TWorkspace } from './test';
-
-// Milkdown edits tables with Crepe's own table block; these are the kernel's cell editing
-test.skip(!isKernel, 'The editor kernel edits tables by their cells');
+import { editor, expect, sidebar, test, type TWorkspace } from './test';
 
 const PAGE = [
 	'Packing',

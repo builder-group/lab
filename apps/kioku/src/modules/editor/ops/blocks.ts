@@ -1,7 +1,6 @@
-import { Fragment, type Node } from '@milkdown/kit/prose/model';
-import type { EditorState, Transaction } from '@milkdown/kit/prose/state';
+import { Fragment, type Node } from 'prosemirror-model';
+import type { EditorState, Transaction } from 'prosemirror-state';
 import { emptyLine } from '../model/read';
-import { newTable } from './table';
 import { blockAttrs, nodeType, schema } from '../model/schema';
 import { nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
 import {
@@ -11,6 +10,7 @@ import {
 	type TBlockAttrs,
 	type TBlockDefinition
 } from '../spec/types';
+import { newTable } from './table';
 
 /*
  * Block operations on the kernel's document, as keys, menus and drag and drop call them. A block is a `block` node
@@ -137,7 +137,8 @@ export function newBlock(spec: TBlockDefinition, attrs: TBlockAttrs = {}, line?:
 		return nodeType('block').create({ kind: spec.id, data }, newTable(columns, rows));
 	}
 	if (isCode(spec)) {
-		const initial = typeof spec.content === 'object' && 'code' in spec.content ? spec.content.initial : '';
+		const initial =
+			typeof spec.content === 'object' && 'code' in spec.content ? spec.content.initial : '';
 		const text = line?.textBetween(0, line.size, '\n', ' ') || (initial ?? '');
 		return nodeType('block').create(
 			{ kind: spec.id, data },

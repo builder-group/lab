@@ -1,4 +1,4 @@
-import type { Node } from '@milkdown/kit/prose/model';
+import type { Node } from 'prosemirror-model';
 import {
 	blockToEdit,
 	type TEditAttrs,
@@ -311,7 +311,12 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 	}
 	if ('fence' in form) {
 		const info = attrs.form['info'] as string | undefined;
-		return { type: 'fence', name: form.fence, info, text: String(node.firstChild?.attrs['text'] ?? '') };
+		return {
+			type: 'fence',
+			name: form.fence,
+			info,
+			text: String(node.firstChild?.attrs['text'] ?? '')
+		};
 	}
 	if ('native' in form && form.native === 'math') {
 		return { type: 'math', text: lines };

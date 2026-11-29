@@ -1,6 +1,5 @@
 import { createState } from 'feature-state';
 import { isNative, onAppMenu, type AppMenu } from '@/environment';
-import { isKernelEditor, setKernelEditor, showKernelEditorInMenu } from '../editor';
 import type { WorkspaceCx } from '../workspace';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
@@ -61,7 +60,6 @@ export class ShellCx {
 		};
 		window.addEventListener('keydown', onKeyDown);
 		const unlistenMenu = onAppMenu((command) => this.run(command));
-		showKernelEditorInMenu();
 		const trackYours = (yours: readonly unknown[]): void => {
 			if (!yours.length) {
 				this.$unversionedSince.set(null);
@@ -133,9 +131,6 @@ export class ShellCx {
 				break;
 			case 'previous_tab':
 				tabs.selectNext(-1);
-				break;
-			case 'use_new_editor':
-				setKernelEditor(!isKernelEditor());
 				break;
 			case 'back':
 				tabs.back();

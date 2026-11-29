@@ -1,6 +1,7 @@
 import type { LucideIcon } from 'lucide-react';
 import type React from 'react';
-import type { TBlockGroup, TPortalContext } from '../../blocks';
+import type { TPortalContext } from '../view/BlockPortals';
+import type { TBlockGroup } from './host';
 
 /**
  * One kind of block, declared as data: how it is written in Markdown, what it holds, its attributes, how it shows
@@ -106,7 +107,7 @@ export interface TBlockView {
 	lead?: 'bullet' | 'number' | 'checkbox' | 'triangle' | 'icon';
 	/** Classes on the block's element, for its look in `kernel.css` and `src/styles.css` */
 	className?: string;
-	/** `data-type` on the block's element, for looks shared with the Milkdown editor */
+	/** `data-type` on the block's element, for looks in `src/styles.css` shared by blocks, such as `math_block` */
 	dataType?: string;
 	/** Above the block's code, such as a code block's language picker */
 	header?: React.FC<TBlockPartProps>;

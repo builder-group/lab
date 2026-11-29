@@ -1,7 +1,8 @@
 import { MessageSquareText } from 'lucide-react';
 import type React from 'react';
-import { CalloutIcon, calloutIcon } from '../../../blocks';
 import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { calloutIcon } from './callout-line';
+import { CalloutIcon } from './CalloutIcon';
 
 /** The callout's emoji, which opens the emoji picker and writes the pick as `{icon=…}` */
 const CalloutIconPart: React.FC<TBlockPartProps> = (props) => {

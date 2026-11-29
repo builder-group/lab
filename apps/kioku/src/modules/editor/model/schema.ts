@@ -1,4 +1,4 @@
-import { Schema, type MarkType, type Node, type NodeType } from '@milkdown/kit/prose/model';
+import { Schema, type MarkType, type Node, type NodeType } from 'prosemirror-model';
 import type { TSpan } from '../markdown/ast';
 import type { TBlockAttrs } from '../spec/types';
 
@@ -257,7 +257,11 @@ export const schema = new Schema({
 
 /** A page link as written between its brackets, `target#heading|label`, which the page opens and ⌘-clicks read */
 export function wikiValue(node: Node): string {
-	const { target, heading, label } = node.attrs as { target: string; heading: string | null; label: string | null };
+	const { target, heading, label } = node.attrs as {
+		target: string;
+		heading: string | null;
+		label: string | null;
+	};
 	return `${target}${heading != null ? `#${heading}` : ''}${label != null ? `|${label}` : ''}`;
 }
 

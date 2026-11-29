@@ -1,6 +1,6 @@
-import { Fragment, type Mark, type Node } from '@milkdown/kit/prose/model';
-import { Plugin, PluginKey } from '@milkdown/kit/prose/state';
-import { DecorationSet, type Decoration } from '@milkdown/kit/prose/view';
+import { Fragment, type Mark, type Node } from 'prosemirror-model';
+import { Plugin, PluginKey } from 'prosemirror-state';
+import { DecorationSet, type Decoration } from 'prosemirror-view';
 import { blockAttrs } from '../model/schema';
 
 /**

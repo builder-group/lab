@@ -1,12 +1,12 @@
-import type { Node, ResolvedPos } from '@milkdown/kit/prose/model';
+import type { Node, ResolvedPos } from 'prosemirror-model';
 import {
 	Plugin,
 	PluginKey,
 	TextSelection,
 	type EditorState,
 	type Transaction
-} from '@milkdown/kit/prose/state';
-import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/view';
+} from 'prosemirror-state';
+import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { emptyBlock } from '../model/read';
 import { blockAttrs } from '../model/schema';
 import { insertInto } from '../ops/blocks';

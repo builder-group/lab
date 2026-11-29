@@ -1,8 +1,8 @@
-import { toggleMark } from '@milkdown/kit/prose/commands';
-import { InputRule, inputRules } from '@milkdown/kit/prose/inputrules';
-import { keymap } from '@milkdown/kit/prose/keymap';
-import type { MarkType } from '@milkdown/kit/prose/model';
-import type { Plugin } from '@milkdown/kit/prose/state';
+import { toggleMark } from 'prosemirror-commands';
+import { InputRule, inputRules } from 'prosemirror-inputrules';
+import { keymap } from 'prosemirror-keymap';
+import type { MarkType } from 'prosemirror-model';
+import type { Plugin } from 'prosemirror-state';
 import { isTextLine, markType } from '../model/schema';
 
 /*

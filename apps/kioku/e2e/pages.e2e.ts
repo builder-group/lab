@@ -1,4 +1,4 @@
-import { changesList, editor, expect, isKernel, showChanges, sidebar, test } from './test';
+import { changesList, editor, expect, showChanges, sidebar, test } from './test';
 
 test.describe('pages', () => {
 	test('should leave the file unchanged when opening a page', async ({ page, workspace }) => {
@@ -73,7 +73,6 @@ test.describe('pages', () => {
 		page,
 		workspace
 	}) => {
-		test.skip(!isKernel, 'The editor kernel keeps the caret across the rename');
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
@@ -108,7 +107,6 @@ test.describe('pages', () => {
 		page,
 		workspace
 	}) => {
-		test.skip(!isKernel, 'The editor kernel keeps the caret across the rename');
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });

@@ -1,21 +1,17 @@
-import { InputRule, inputRules } from '@milkdown/kit/prose/inputrules';
-import type { Node } from '@milkdown/kit/prose/model';
-import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state';
-import type { EditorView, NodeView } from '@milkdown/kit/prose/view';
-import {
-	DateMention,
-	InlineMath,
-	paintLinkIcon,
-	wikiLinkLabel,
-	type BlockPortals,
-	type TBlockHost
-} from '../../blocks';
+import { InputRule, inputRules } from 'prosemirror-inputrules';
+import type { Node } from 'prosemirror-model';
+import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
+import type { EditorView, NodeView } from 'prosemirror-view';
+import { DateMention } from '../inline/DateMention';
+import { InlineMath } from '../inline/InlineMath';
+import { paintLinkIcon, wikiLinkLabel } from '../inline/link-icon';
 import { nodeType, wikiValue } from '../model/schema';
+import { type TBlockHost } from '../spec/host';
+import { type BlockPortals } from './BlockPortals';
 
 /*
- * The views of the kernel's inline nodes, reusing the Milkdown editor's: a page link with its page's icon, a date
- * mention's chip that opens the date picker, and an equation that opens its source. Clicking a link, or anywhere on
- * a link row, opens the page.
+ * The views of the editor's inline nodes: a page link with its page's icon, a date mention's chip that opens the date
+ * picker, and an equation that opens its source. Clicking a link, or anywhere on a link row, opens the page.
  */
 
 /** What inline views need: the app's links and icons, and where React parts render (`null` in unit tests) */

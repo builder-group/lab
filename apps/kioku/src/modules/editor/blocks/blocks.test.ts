@@ -1,12 +1,12 @@
-import type { Node } from '@milkdown/kit/prose/model';
-import { EditorState, type Transaction } from '@milkdown/kit/prose/state';
+import type { Node } from 'prosemirror-model';
+import { EditorState, type Transaction } from 'prosemirror-state';
 import { afterAll, describe, expect, it } from 'vitest';
+import { BUILT_IN_BLOCKS } from '.';
 import { PageSource } from '../model/page-source';
 import { blockAttrs, markType, nodeType, schema } from '../model/schema';
 import { newBlock } from '../ops/blocks';
 import { BlockRegistry } from '../spec/registry';
 import { fixtureHost } from '../testing/fixture-host';
-import { BUILT_IN_BLOCKS } from '.';
 
 const host = fixtureHost();
 const registry = new BlockRegistry(BUILT_IN_BLOCKS);

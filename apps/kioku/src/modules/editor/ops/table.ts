@@ -1,13 +1,13 @@
-import { keymap } from '@milkdown/kit/prose/keymap';
-import type { Node } from '@milkdown/kit/prose/model';
+import { keymap } from 'prosemirror-keymap';
+import type { Node } from 'prosemirror-model';
 import {
 	Plugin,
 	TextSelection,
 	type Command,
 	type EditorState,
 	type Transaction
-} from '@milkdown/kit/prose/state';
-import type { EditorView } from '@milkdown/kit/prose/view';
+} from 'prosemirror-state';
+import type { EditorView } from 'prosemirror-view';
 import { newLineKey, nodeType } from '../model/schema';
 import { removeRange } from './blocks';
 
@@ -242,7 +242,8 @@ export function tableKeysPlugin(): Plugin[] {
 				}
 			},
 			// A cut or drop across cells can leave a row short; it gets empty cells back, so every row has the header's
-			appendTransaction: (transactions, _before, state) => fillRows(state, changedRanges(transactions))
+			appendTransaction: (transactions, _before, state) =>
+				fillRows(state, changedRanges(transactions))
 		})
 	];
 }
@@ -273,7 +274,10 @@ function fillRows(state: EditorState, ranges: readonly [number, number][]): Tran
 	}
 	const tr = state.tr;
 	for (const [pos, count] of [...fills].sort((a, b) => b[0] - a[0])) {
-		tr.insert(pos, Array.from({ length: count }, () => emptyCell()));
+		tr.insert(
+			pos,
+			Array.from({ length: count }, () => emptyCell())
+		);
 	}
 	return tr;
 }

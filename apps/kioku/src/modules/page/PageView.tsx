@@ -2,15 +2,20 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/components';
 import { cn } from '@/lib';
-import type { TLinkIcon } from '../blocks';
 import {
+	EmbeddedView,
 	propertyChange,
 	PropertyList,
 	TemplateBanner,
 	TemplatePicker,
 	useDatabaseSchema
 } from '../database';
-import { isKernelEditor, KernelEditor, useKernelEditor, type TKernelEditorHandle } from '../editor';
+import {
+	KernelEditor,
+	type TDatabaseViewProps,
+	type TKernelEditorHandle,
+	type TLinkIcon
+} from '../editor';
 import {
 	canShowInPlace,
 	PageChanges,
@@ -41,12 +46,9 @@ import {
 } from '../workspace';
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
-import { MarkdownEditor, PageDatabaseView } from './MarkdownEditor';
 import { PageCover, PageHeader } from './PageHeader';
 import { PagePicker } from './PagePicker';
-import { useKernelReload } from './use-kernel-reload';
-
-const SAVE_DELAY_MS = 300;
+import { usePageReload } from './use-page-reload';
 
 /** A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. */
 export const PageView: React.FC<TPageViewProps> = (props) => {
@@ -96,7 +98,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		// The editor reports typing a moment after it, so take what it holds now, before anything waits: a flush
 		// as the page closes runs while its editor unmounts
 		const editor = editorRef.current;
-		// The kernel's editor writes its text through the Markdown engine a moment after typing; wait for it
+		// The editor writes its text through the Markdown engine a moment after typing; wait for it
 		if (editor?.settle != null) {
 			await editor.settle();
 		}
@@ -144,8 +146,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		}
 	}, [workspace, path]);
 
+	// The editor reports once typing pauses, so its text goes to disk at once
 	const save = React.useCallback(
-		(next: TPageFile, delay = SAVE_DELAY_MS) => {
+		(next: TPageFile) => {
 			fileRef.current = next;
 			const text = pageText(next);
 			if (text === lastWrittenRef.current) {
@@ -159,15 +162,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			if (pendingRef.current != null) {
 				window.clearTimeout(pendingRef.current.timer);
 			}
-			pendingRef.current = { text, timer: window.setTimeout(() => void flush(), delay) };
+			pendingRef.current = { text, timer: window.setTimeout(() => void flush(), 0) };
 		},
 		[flush]
 	);
 
-	// The kernel's editor takes new text in place, see `useKernelReload`
-	const isKernel = isKernelEditor();
-	const reloadKernel = useKernelReload({
-		isKernel,
+	// The editor takes new text in place, see `usePageReload`
+	const reload = usePageReload({
 		path,
 		flush,
 		editorRef,
@@ -179,40 +180,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		setLoadCount
 	});
 
-	// Reloads when the file may have changed on disk: an undo, a link written from another page, a pull, an agent's
-	// write. Typing not written yet goes to disk first, or the save timer would write it over the reloaded text, and
-	// the next keystroke would drop it again.
+	// Reads the file again when it may have changed on disk: an undo, a link written from another page, a pull, an
+	// agent's write
 	React.useEffect(() => {
-		if (isKernel) {
-			reloadKernel();
-			return;
-		}
-		let isCurrent = true;
-		const load = async (): Promise<void> => {
-			let text: string | null;
-			do {
-				await flush();
-				text = await workspace.read(path).catch(() => null);
-			} while (pendingRef.current != null && isCurrent);
-			if (!isCurrent) {
-				return;
-			}
-			diskTextRef.current = text;
-			// Unchanged since this page wrote it: keep the editor, and with it the cursor
-			if (text != null && fileRef.current != null && text === lastWrittenRef.current) {
-				return;
-			}
-			const parsed = text == null ? null : parsePageFile(text);
-			lastWrittenRef.current = text;
-			fileRef.current = parsed;
-			setFile(parsed);
-			setLoadCount((n) => n + 1);
-		};
-		void load();
-		return () => {
-			isCurrent = false;
-		};
-	}, [workspace, path, flush, diskRevision, diskId, refusedCount, isKernel, reloadKernel]);
+		reload();
+	}, [diskRevision, diskId, refusedCount, reload]);
 
 	// Write what's typed before switching pages or closing, and before a rename or delete moves the file
 	React.useEffect(() => {
@@ -343,48 +315,26 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			);
 			setFile(next);
 			save(next);
-			// The editor starts again from the template's text; the kernel's takes it in place
-			const receive = editorRef.current?.receive;
-			if (isKernel && receive != null) {
-				await receive(next.body);
-			} else {
-				setLoadCount((n) => n + 1);
-			}
+			// The editor takes the template's text in place
+			await editorRef.current?.receive(next.body);
 		});
 	};
-	const editorProps = {
-		initial: file.body,
-		path,
-		readOnly: isOutside,
-		handleRef: editorRef,
-		// The kernel reports once typing pauses, so its text goes to disk at once
-		onChange: (body: string) =>
-			save({ ...(fileRef.current ?? file), body }, isKernel ? 0 : SAVE_DELAY_MS),
-		onOpenLink: (value: string) => void workspace.openLink(value, 'current-tab', path),
-		watchLinkIcon: (value: string, onIcon: (icon: TLinkIcon | null) => void) =>
-			workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link))),
-		mediaUrl: (media: string) => workspace.mediaUrl(media),
-		lastEdit: async (body: string, from: number, to: number) => {
-			// The file's lines: the frontmatter, then the body
-			const text = pageText({ ...(fileRef.current ?? file), body });
-			const offset = text.slice(0, text.length - body.length).split('\n').length - 1;
-			const edit = await workspace.blockEdit(path, text, from + offset, to + offset);
-			if (edit == null) {
-				return null;
-			}
-			// Unsaved lines are the person's, saved ones whoever saved the version, such as through a sync
-			const author = edit.author ?? workspace.info.user;
-			const person = author === workspace.info.user ? 'You' : author;
-			return {
-				who: edit.agents.length > 0 ? edit.agents.join(', ') : person,
-				time: edit.time,
-				isUnsaved: edit.isUnsaved
-			};
-		},
-		moveTo: async (target: string, markdown: string) => ({
-			title: pageTitle(target),
-			undo: await workspace.appendBlocks(target, markdown)
-		})
+	const lastEdit = async (body: string, from: number, to: number) => {
+		// The file's lines: the frontmatter, then the body
+		const text = pageText({ ...(fileRef.current ?? file), body });
+		const offset = text.slice(0, text.length - body.length).split('\n').length - 1;
+		const edit = await workspace.blockEdit(path, text, from + offset, to + offset);
+		if (edit == null) {
+			return null;
+		}
+		// Unsaved lines are the person's, saved ones whoever saved the version, such as through a sync
+		const author = edit.author ?? workspace.info.user;
+		const person = author === workspace.info.user ? 'You' : author;
+		return {
+			who: edit.agents.length > 0 ? edit.agents.join(', ') : person,
+			time: edit.time,
+			isUnsaved: edit.isUnsaved
+		};
 	};
 	return (
 		<>
@@ -468,29 +418,38 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						}
 					}}
 				>
-					{/* The kernel's editor stays mounted across reloads and takes new text as an outside change */}
-					{isKernel ? (
-						<KernelEditor
-							key={path}
-							{...editorProps}
-							imageUrl={(src) => {
-								const media = imagePath(path, src);
-								return media == null ? src : workspace.mediaUrl(media);
-							}}
-							addImage={async (file) => {
-								const bytes = new Uint8Array(await file.arrayBuffer());
-								const added = await workspace.addImage(path, { name: file.name, bytes });
-								return markdownPath(added);
-							}}
-							isTemplate={isTemplatePath(path)}
-							viewStateKey={`${workspace.root}/${path}`}
-							DatabaseView={PageDatabaseView}
-							LinkSearchPopup={LinkSearchPopup}
-							PagePicker={PagePicker}
-						/>
-					) : (
-						<MarkdownEditor key={`${path}:${loadCount}`} {...editorProps} />
-					)}
+					{/* The editor stays mounted across reloads and takes new text as an outside change */}
+					<KernelEditor
+						key={path}
+						initial={file.body}
+						path={path}
+						readOnly={isOutside}
+						handleRef={editorRef}
+						onChange={(body) => save({ ...(fileRef.current ?? file), body })}
+						onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
+						watchLinkIcon={(value, onIcon) =>
+							workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link)))
+						}
+						lastEdit={lastEdit}
+						moveTo={async (target, markdown) => ({
+							title: pageTitle(target),
+							undo: await workspace.appendBlocks(target, markdown)
+						})}
+						imageUrl={(src) => {
+							const media = imagePath(path, src);
+							return media == null ? src : workspace.mediaUrl(media);
+						}}
+						addImage={async (file) => {
+							const bytes = new Uint8Array(await file.arrayBuffer());
+							const added = await workspace.addImage(path, { name: file.name, bytes });
+							return markdownPath(added);
+						}}
+						isTemplate={isTemplatePath(path)}
+						viewStateKey={`${workspace.root}/${path}`}
+						DatabaseView={PageDatabaseView}
+						LinkSearchPopup={LinkSearchPopup}
+						PagePicker={PagePicker}
+					/>
 				</div>
 				{linkPick != null && !isOutside ? (
 					<AmbiguousLinkPicker
@@ -523,47 +482,24 @@ interface TLinkPick {
 export const PagePart: React.FC<TPagePartProps> = (props) => {
 	const { path, markdown, before } = props;
 	const workspace = useWorkspace();
-	const isKernel = useKernelEditor();
-	if (isKernel) {
-		return (
-			<KernelEditor
-				initial={markdown}
-				path={path}
-				readOnly
-				isPart
-				before={before}
-				markChanges={pageMarkDecorations}
-				onChange={() => {}}
-				onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
-				watchLinkIcon={(value, onIcon) =>
-					workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link)))
-				}
-				mediaUrl={(file) => workspace.mediaUrl(file)}
-				imageUrl={(src) => {
-					const media = imagePath(path, src);
-					return media == null ? src : workspace.mediaUrl(media);
-				}}
-				DatabaseView={PageDatabaseView}
-				lastEdit={async () => null}
-				moveTo={async () => {
-					throw new Error("Blocks can't move while a page shows its changes");
-				}}
-			/>
-		);
-	}
 	return (
-		<MarkdownEditor
+		<KernelEditor
 			initial={markdown}
 			path={path}
 			readOnly
 			isPart
 			before={before}
+			markChanges={pageMarkDecorations}
 			onChange={() => {}}
 			onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
 			watchLinkIcon={(value, onIcon) =>
 				workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link)))
 			}
-			mediaUrl={(file) => workspace.mediaUrl(file)}
+			imageUrl={(src) => {
+				const media = imagePath(path, src);
+				return media == null ? src : workspace.mediaUrl(media);
+			}}
+			DatabaseView={PageDatabaseView}
 			lastEdit={async () => null}
 			moveTo={async () => {
 				throw new Error("Blocks can't move while a page shows its changes");
@@ -580,7 +516,7 @@ interface TPagePartProps {
 
 /**
  * Opens a `[[link]]` in the page at `from` that was ⌘-clicked or middle-clicked in a tab, before the editor opens
- * it in this one. See the wikilink inline block in modules/blocks/inline/wikilink.
+ * it in this one.
  */
 function openLinkInTab(
 	workspace: WorkspaceCx,
@@ -637,6 +573,12 @@ function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null 
 	const file = target.kind === 'page' ? imagePath(iconBase(target.path), icon) : null;
 	return file != null ? { image: workspace.mediaUrl(file) } : null;
 }
+
+/** The database module's view, for database view blocks */
+const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
+	const { pagePath, ...rest } = props;
+	return <EmbeddedView thisPath={pagePath} {...rest} />;
+};
 
 /**
  * Editable title that renames the file, or a fixed date title for journal pages. A page without a title, named

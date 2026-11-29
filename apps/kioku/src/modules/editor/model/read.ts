@@ -1,4 +1,4 @@
-import type { Node } from '@milkdown/kit/prose/model';
+import type { Node } from 'prosemirror-model';
 import type {
 	TMdAttr,
 	TMdAttrs,

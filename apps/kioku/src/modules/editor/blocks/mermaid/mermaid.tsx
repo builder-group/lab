@@ -1,12 +1,11 @@
 import { Workflow } from 'lucide-react';
 import type React from 'react';
-import { MermaidDiagram, MermaidHeader } from '../../../blocks';
 import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { MermaidDiagram, MermaidHeader } from './MermaidDiagram';
 
-const MermaidHeaderPart: React.FC<TBlockPartProps> = (props) => {
-	const { source, host, pagePath, readOnly } = props;
-	return <MermaidHeader source={source} host={host} pagePath={pagePath} readOnly={readOnly} />;
-};
+const MermaidHeaderPart: React.FC<TBlockPartProps> = (props) => (
+	<MermaidHeader source={props.source} />
+);
 
 const MermaidPreview: React.FC<TBlockPartProps> = (props) => (
 	<MermaidDiagram source={props.source} isDeferred />

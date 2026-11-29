@@ -1,5 +1,5 @@
-import { Fragment, type Node, type Schema } from '@milkdown/kit/prose/model';
-import { Step, StepMap, StepResult, type Mappable } from '@milkdown/kit/prose/transform';
+import { Fragment, type Node, type Schema } from 'prosemirror-model';
+import { Step, StepMap, StepResult, type Mappable } from 'prosemirror-transform';
 
 /**
  * Sets the attributes of many nodes in one step, leaving every position where it was. A save's answer and an outside

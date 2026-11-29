@@ -93,7 +93,6 @@ commands![
     closing::closing_flushed,
     menu::reveal_in_finder,
     menu::open_url,
-    menu::check_new_editor,
 ];
 
 /// The commands and events, for the Tauri handler and the bindings

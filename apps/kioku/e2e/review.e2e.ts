@@ -1,4 +1,4 @@
-import { changesList, editor, expect, isKernel, showChanges, sidebar, test } from './test';
+import { changesList, editor, expect, showChanges, sidebar, test } from './test';
 
 // The test plays another app by writing the page's file itself, outside Kioku
 test.describe('outside changes', () => {
@@ -87,10 +87,8 @@ test.describe('outside changes', () => {
 	});
 });
 
-test.describe('review on the editor kernel', () => {
-	test.skip(!isKernel, 'Milkdown renders the review with its own editor');
-
-	test('should show a change through the kernel, read-only, with its marks and Discard per part', async ({
+test.describe('review in the page', () => {
+	test('should show a change through the editor, read-only, with its marks and Discard per part', async ({
 		page,
 		workspace
 	}) => {
@@ -117,7 +115,7 @@ test.describe('review on the editor kernel', () => {
 		const changed = changes.first().getByRole('textbox', { name: 'Changed text' });
 		await expect(changed).toHaveAttribute('contenteditable', 'false');
 		await expect(changed.locator('ins')).toHaveText(/sunny/);
-		// Unchanged blocks between the changes render through the kernel too, a table as its cells
+		// Unchanged blocks between the changes render through the editor too, a table as its cells
 		await expect(main.locator('.kioku-kernel td', { hasText: 'Peas' })).toBeVisible();
 
 		await changes.nth(1).hover();

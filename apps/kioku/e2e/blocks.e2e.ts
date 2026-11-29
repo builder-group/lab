@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, isKernel, sidebar, test, toggle, type TWorkspace } from './test';
+import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
 
 test.describe('blocks', () => {
 	test('should show the dashboard embedded views with their rows', async ({ page, lifeos }) => {
@@ -239,20 +239,16 @@ test.describe('blocks', () => {
 		await page.keyboard.type('Water at dawn');
 		await expect
 			.poll(() => workspace.read('Notes.md'))
-			.toBe(
-				`Intro\n\n${toggle('Details', 'Hidden text')}\n\nEnd\n\n> [!note]\n> Water at dawn\n`
-			);
+			.toBe(`Intro\n\n${toggle('Details', 'Hidden text')}\n\nEnd\n\n> [!note]\n> Water at dawn\n`);
 
-		// Read back: open or closed is the UI's alone. The kernel keeps the new toggle open on this device, as
-		// Notion does, and Milkdown starts it closed.
+		// Read back: open or closed is the UI's alone. The editor keeps the new toggle open on this device, as
+		// Notion does.
 		const before = await workspace.read('Notes.md');
 		await page.reload();
 		await sidebar(page).getByRole('button', { name: 'Notes' }).click();
 		await expect(editor(page).locator('.kioku-callout')).toContainText('Water at dawn');
-		if (isKernel) {
-			await expect(editor(page).getByText('Hidden text')).toBeVisible();
-			await editor(page).getByRole('button', { name: 'Close toggle' }).click();
-		}
+		await expect(editor(page).getByText('Hidden text')).toBeVisible();
+		await editor(page).getByRole('button', { name: 'Close toggle' }).click();
 		await expect(editor(page).getByText('Hidden text')).toBeHidden();
 		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
 		await expect(editor(page).getByText('Hidden text')).toBeVisible();
@@ -463,7 +459,6 @@ test.describe('block chrome', () => {
 		page,
 		workspace
 	}) => {
-		test.skip(!isKernel, 'The kernel’s menus come from its specs');
 		await openPage(page, workspace, 'One\n');
 		await editor(page).getByText('One').hover();
 		await handle(page).click();
@@ -477,9 +472,9 @@ test.describe('block chrome', () => {
 			['Toggle heading 2', 'lucide-toggle-heading2'],
 			['Toggle heading 3', 'lucide-toggle-heading3']
 		] as const) {
-			await expect(menu.getByRole('option', { name: label, exact: true }).locator('svg')).toHaveClass(
-				new RegExp(`\\b${icon}\\b`)
-			);
+			await expect(
+				menu.getByRole('option', { name: label, exact: true }).locator('svg')
+			).toHaveClass(new RegExp(`\\b${icon}\\b`));
 		}
 	});
 

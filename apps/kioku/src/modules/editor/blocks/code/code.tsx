@@ -1,7 +1,7 @@
 import { Code } from 'lucide-react';
 import type React from 'react';
-import { CodeHeader } from '../../../blocks';
 import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { CodeHeader } from './CodeHeader';
 
 /** Capy's header: the language, which opens a picker, then wrap and copy */
 const CodeHeaderPart: React.FC<TBlockPartProps> = (props) => {

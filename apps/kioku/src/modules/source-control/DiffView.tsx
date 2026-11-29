@@ -1,7 +1,7 @@
 import type { Change } from 'diff';
 import React from 'react';
 import { cn } from '@/lib';
-import { CALLOUT_ICONS, readCalloutLine } from '../blocks';
+import { CALLOUT_ICONS, readCalloutLine } from '../editor';
 import {
 	blocksOf,
 	rowsOf,

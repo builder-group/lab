@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 import fs from 'node:fs';
 import path from 'node:path';
-import type { Node } from '@milkdown/kit/prose/model';
-import type { EditorView } from '@milkdown/kit/prose/view';
+import type { Node } from 'prosemirror-model';
+import type { EditorView } from 'prosemirror-view';
 import { describe, expect, it } from 'vitest';
 import { parsePageFile } from '../../workspace';
 import { BUILT_IN_BLOCKS } from '../blocks';
@@ -15,8 +15,8 @@ import { BlockRegistry } from '../spec/registry';
 import { crateHost } from './crate-host';
 
 /*
- * The kernel's dry run over a folder of real pages, before it replaces Milkdown: each page opens through the kernel's
- * mapping and is saved by its real save path, with the crate answering over the same calls as in the app. Per page:
+ * The editor's dry run over a folder of real pages: each page opens through the editor's mapping and is saved by its
+ * real save path, with the crate answering over the same calls as in the app. Per page:
  *
  * - saved untouched, it must come back byte for byte
  * - one character added at the deepest line must change that line only
