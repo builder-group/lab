@@ -164,7 +164,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - Callouts have 16px padding and Notion's gray unless coloured, with the emoji in a 24px box: see C1
 - Code blocks have Capy's header and Shiki's colours from a worker, as CSS variables in Capy's two themes, so switching the theme never highlights again; text shows plain first and colours arrive without moving it: see CD1
 - Equations render with KaTeX and Mermaid fences as diagrams, drawn once near the screen, and both show their source while the caret is in them; diagrams scale to the column and at most 360px high, with Expand for full size: [content › should render a Mermaid diagram in its card, and its source when it can't](../e2e/content.e2e.ts)
-- A page's icon is 56px above its title and a database's 32px beside it, with "Add icon" and "Add cover" on hover beside the icon, so the title never moves: [pages › should give a page an icon and a cover in its frontmatter](../e2e/pages.e2e.ts)
+- A page's icon is 56px above its title, over a cover's bottom edge and drawn on top of it, and a database's 32px beside it, with "Add icon" and "Add cover" on hover beside the icon, so the title never moves: [pages › should give a page an icon and a cover in its frontmatter](../e2e/pages.e2e.ts)
 
 ## New pages and titles
 

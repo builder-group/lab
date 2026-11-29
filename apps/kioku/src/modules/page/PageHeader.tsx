@@ -127,7 +127,8 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 			) : (
 				<>
 					{hasIcon ? (
-						<div className={cn('flex items-end gap-2', hasCover ? '-mt-8' : 'pt-4')}>
+						// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top
+						<div className={cn('flex items-end gap-2', hasCover ? 'relative z-[1] -mt-8' : 'pt-4')}>
 							{iconPicker}
 							{actions}
 						</div>

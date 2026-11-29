@@ -141,6 +141,17 @@ test.describe('pages', () => {
 		await page.getByRole('textbox', { name: 'Page title' }).hover();
 		await page.getByRole('button', { name: 'Add cover' }).click();
 		await expect.poll(() => workspace.read('Garden plan.md')).toMatch(/\ncover: \w+\n/);
+		// The icon sits over the cover's bottom edge, drawn on top of it, as in Notion
+		const icon = page.getByRole('button', { name: 'Change icon' });
+		const box = await icon.boundingBox();
+		expect(box).not.toBeNull();
+		if (box != null) {
+			const atTop = await page.evaluate(
+				({ x, y }) => document.elementFromPoint(x, y)?.closest('button')?.ariaLabel ?? null,
+				{ x: box.x + box.width / 2, y: box.y + 8 }
+			);
+			expect(atTop).toBe('Change icon');
+		}
 		await page.getByRole('button', { name: 'Remove' }).click({ force: true });
 		await expect
 			.poll(() => workspace.read('Garden plan.md'))
