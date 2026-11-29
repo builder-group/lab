@@ -1,0 +1,42 @@
+# Behave Like Notion, Look Like Capy
+
+Date: 2026-11-27
+Last reviewed: 2026-11-29
+Status: accepted
+
+## Context
+
+Kioku is for people who would otherwise use Notion every day. What makes such a tool feel right is mostly behaviour: where Enter goes, how a toggle opens, what a drop does, how a filter reads. Kioku also has parts Notion doesn't: files people own, versions in git, and agents' changes to review.
+
+The product needs a reference for each of these, so decisions don't start from nothing and the result feels familiar.
+
+## Options Considered
+
+### Kioku's own design and behaviour
+
+Free to be different everywhere. Not chosen because unfamiliar behaviour costs every person who moves over, and the details take years to get right.
+
+### Notion's look and behaviour
+
+Familiar throughout. Not chosen for the look, since Notion's chrome is built around its cloud and collaboration, and Kioku's parts that Notion lacks, versions and review, would have nothing to follow.
+
+### A reference per concern
+
+Notion for how pages, blocks and databases behave; Capy, a native-feeling desktop app, for how the chrome looks; VS Code's source control for changes, versions and review.
+
+This is the current fit.
+
+## Decision
+
+- **Behaviour follows Notion.** Keys, blocks, menus, databases, views and templates behave as Notion's do, each kept in the [behaviour](../behaviour.md) checklist with the e2e test that holds it. Where Notion's behaviour needs something the file can't hold, such as a block nested under text, the file format wins. Behaviour Kioku adds is marked as its own.
+- **The look follows Capy.** Spacing, type scale, surfaces and component shapes follow Capy, on Base UI, in `src/components`. Page content uses the same spacing and colours at a reading scale.
+- **Changes follow VS Code.** Changes is a tree of files with status letters, versions sit below it, and a change opens as a diff of the page.
+- The references are studied in the real apps, not from memory, and taken where they work, not copied where Kioku's files, versions or agents need something else.
+- The interface explains itself through familiar behaviour rather than captions and hints.
+
+## Consequences
+
+- A change to behaviour starts from how Notion does it, and a new behaviour gets a line and a test in the checklist.
+- Some behaviour is Kioku's own where Notion has no answer, such as keys that leave a page's last code block.
+- Capy is a closed app, so Kioku takes its design direction, not its code or assets. Values, class strings or themes taken over from it as they are need to be Kioku's own, or cleared for reuse, before the code is published.
+- References change. A behaviour checked against one version of Notion may need checking again.

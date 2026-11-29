@@ -1,0 +1,37 @@
+# Decisions
+
+Lasting decisions about Kioku, each with the options weighed and the reasons for the choice. Read the one behind a part of the code before changing how that part works.
+
+## The product
+
+- [Behave like Notion, look like Capy](notion-behaviour-capy-look.md): Notion for behaviour, Capy for the look, VS Code for changes and review
+- [License](license.md): GNU AGPL v3, `AGPL-3.0-only`
+
+## Files and history
+
+- [Files are the truth](files-are-the-truth.md): Markdown with frontmatter, a database as a folder with `database.yaml`, computed values only in the index
+- [A fixed grammar, extended by name](fixed-grammar.md): directives, `kioku-` fences and attributes instead of HTML or new syntax
+- [Versions are git commits](versions-are-git-commits.md): the system `git` CLI, and Kioku's records in the checkout's git folder
+- [Media in plain git](media-in-plain-git.md): files beside their pages, linked by relative path, with no store named in the format
+- [Personal state stays on the device](personal-state-stays-on-the-device.md): views, tabs and settings never go into the workspace
+
+## Code
+
+- [What Rust owns and what the window owns](rust-and-the-window.md): what must hold with the window closed is Rust's
+- [One Markdown engine, in Rust](one-markdown-engine.md): `kioku-markdown` on comrak, with byte spans and a write guard
+- [Kioku's own editor kernel on ProseMirror](editor-kernel.md): one block node for every kind, blocks declared as data
+- [One write pipeline for the app and agents](one-write-pipeline.md): `pages::apply` under one file lock
+- [Agents edit directly](agents-edit-directly.md): writes apply at once, credited per session, taken back with Discard
+- [Typed commands and errors](typed-commands.md): tauri-specta, one command table and `KiokuError`
+
+## Recording a decision
+
+A decision gets a file here when it shapes the code or the file format for longer than one change, and a future contributor would ask why. Each file has:
+
+- the title, then `Date` (when it was decided), `Last reviewed` and `Status` (`accepted`, `provisional` or `superseded by …`)
+- **Context**: the problem and what the choice needs to do
+- **Options Considered**: each option and why it was or wasn't chosen
+- **Decision**: what holds, in the present tense
+- **Consequences**: what follows from it, including its costs and limits
+
+Write it for someone who wasn't there: the reasons, not the history of how they were found. When a decision changes, update its file and its `Last reviewed` date, or mark it superseded and link the new one. Describe how the code works in the topic docs, and link them from the decision.
