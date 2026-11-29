@@ -1,0 +1,153 @@
+/*
+ * Images and videos, as Notion's: 8px around the block, the media at its width with 2px corners, aligned by
+ * `data-align`, centred by default. A dark pill on each side edge resizes it (image.css) and the toolbar sits in its
+ * top-right corner, both on hover. The caption sits right under it. Selected, the blue covers media and caption only.
+ */
+.kioku-kernel .kk-media {
+	padding-block: 8px;
+}
+
+/* Notion's hover toolbar: a pill 4px inside the block's top-right corner, on Capy's popover surface */
+.kioku-kernel .kioku-block-toolbar {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 1px;
+	height: 28px;
+	padding: 2px;
+	border: 0.5px solid var(--border-2);
+	border-radius: var(--radius-button);
+	background: var(--popover);
+	box-shadow: var(--sh-overlay);
+	color: var(--muted-foreground-2);
+	opacity: 0;
+	transition: opacity 120ms;
+}
+
+.kioku-kernel .kioku-media-frame:hover .kioku-block-toolbar,
+.kioku-kernel .kk-block:hover > .kk-header .kioku-block-toolbar,
+.kioku-kernel .kioku-block-toolbar:focus-within,
+.kioku-kernel .kioku-block-toolbar:has([data-popup-open]) {
+	opacity: 1;
+}
+
+.kioku-kernel .kioku-media-caption {
+	display: block;
+	min-height: 1lh;
+	padding: 6px 0 6px 2px;
+	color: var(--muted-foreground-2);
+	font-size: 14px;
+	line-height: 1.4;
+	white-space: pre-wrap;
+	cursor: text;
+	user-select: text;
+}
+
+.kioku-kernel .kioku-media-caption:empty::before {
+	content: attr(data-placeholder);
+	color: var(--muted-foreground-3);
+	pointer-events: none;
+}
+
+/* The blue of a selected media block covers the media and its caption, inset like Notion's */
+.kioku-kernel .ProseMirror .kk-media.kioku-block-selected::after {
+	content: none;
+}
+
+.kioku-kernel .kk-media.kioku-block-selected :is(.kioku-media-box, .kioku-media-empty)::after {
+	content: '';
+	position: absolute;
+	inset: -2px;
+	z-index: 1;
+	border-radius: 4px;
+	background: var(--block-selection);
+	pointer-events: none;
+}
+
+/*
+ * The empty bar of an image, a video or an equation: Notion's tinted 49px bar with the block's icon and what to
+ * add, the whole bar a button. Selected, it keeps its tint under the blue.
+ */
+.kioku-kernel .kioku-media-empty {
+	position: relative;
+}
+
+.kioku-kernel .ProseMirror .kioku-media-bar {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	min-height: 49px;
+	padding: 12px 36px 12px 12px;
+	border-radius: var(--radius-card);
+	background: var(--inset);
+	color: var(--muted-foreground-2);
+	font-size: 14px;
+	text-align: left;
+	cursor: pointer;
+	user-select: none;
+	transition: background-color 120ms;
+}
+
+.kioku-kernel .ProseMirror .kioku-media-bar:hover,
+.kioku-kernel .ProseMirror .kioku-media-bar[data-popup-open] {
+	background: color-mix(in oklch, var(--inset), var(--fg) 3%);
+}
+
+.kioku-kernel .kioku-media-bar-icon {
+	width: 25px;
+	height: 25px;
+	margin-right: 12px;
+	padding: 2px;
+	flex-shrink: 0;
+	color: var(--icon-muted);
+	stroke-width: 1.5;
+}
+
+/* The media popover's tabs, Notion's: text tabs on a hairline, the current one underlined */
+.kioku-media-tabs {
+	display: flex;
+	align-items: stretch;
+	gap: 2px;
+	height: 40px;
+	padding: 0 8px;
+	box-shadow: inset 0 -0.5px var(--border-2);
+}
+
+.kioku-media-tab {
+	position: relative;
+	display: flex;
+	align-items: center;
+	padding: 0 8px;
+	color: var(--muted-foreground-2);
+	font-size: 14px;
+	font-weight: 500;
+}
+
+.kioku-media-tab::before {
+	content: '';
+	position: absolute;
+	inset: 6px 0;
+	z-index: -1;
+	border-radius: var(--radius-button);
+}
+
+.kioku-media-tab:hover::before {
+	background: var(--secondary);
+}
+
+.kioku-media-tab[aria-selected='true'] {
+	color: var(--fg);
+}
+
+.kioku-media-tab[aria-selected='true']::after {
+	content: '';
+	position: absolute;
+	right: 8px;
+	bottom: 0;
+	left: 8px;
+	height: 2px;
+	background: var(--fg);
+}

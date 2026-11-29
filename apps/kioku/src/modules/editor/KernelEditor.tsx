@@ -24,7 +24,6 @@ import { type TBlockHost } from './spec/host';
 import { BlockRegistry } from './spec/registry';
 import { $codeWrap } from './state/code-wrap';
 import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
-import './kernel.css';
 
 /**
  * A page's text on Kioku's editor kernel, with the block chrome's gutter, block menu, `/` menu and selection toolbar.

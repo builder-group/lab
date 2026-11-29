@@ -1,0 +1,121 @@
+/*
+ * Tables: rich text cells with hairline rules and the header row on a tint. A table edited as its source shows the
+ * same table rendered, with a note. Hovering a table shows a grip above the column and left of the row, and `+`
+ * bars below and right of it, see view/table-view.ts.
+ */
+.kioku-kernel .kk-table-frame {
+	position: relative;
+	padding: 0 22px 22px 0;
+	margin: 4px 0 calc(var(--block-gap) - 18px);
+}
+
+.kioku-kernel .kioku-table {
+	overflow-x: auto;
+	margin: 4px 0 var(--block-gap);
+}
+
+.kioku-kernel .kk-table-frame > .kioku-table {
+	margin: 0;
+}
+
+.kioku-kernel .kioku-table table {
+	border-collapse: collapse;
+	font-size: var(--content-table, 14px);
+}
+
+.kioku-kernel .kioku-table :is(th, td) {
+	min-width: 120px;
+	padding: 7px 9px;
+	line-height: 20px;
+	border: 0.5px solid var(--border-2, var(--border-1));
+	text-align: left;
+	vertical-align: top;
+}
+
+.kioku-kernel .kioku-table th,
+.kioku-kernel .kk-table-frame tr:first-child > td {
+	background: var(--inset);
+	font-weight: 500;
+}
+
+.kioku-kernel .kk-table-frame td {
+	min-height: 1lh;
+	white-space: pre-wrap;
+}
+
+.kioku-kernel .kioku-table-source {
+	font-family: var(--font-mono);
+	font-size: var(--content-code);
+	white-space: pre-wrap;
+}
+
+.kioku-kernel .kioku-table-note {
+	margin: 4px 0 0;
+	color: var(--muted-foreground-2);
+	font-size: 12px;
+}
+
+.kioku-kernel .kk-table-handles {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	user-select: none;
+}
+
+.kioku-kernel .kk-table-handles > * {
+	pointer-events: auto;
+}
+
+.kioku-kernel :is(.kk-table-grip, .kk-table-add) {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 4px;
+	color: var(--muted-foreground-2);
+	opacity: 0;
+	transition: opacity 120ms;
+}
+
+.kioku-kernel .kk-table-frame:hover :is(.kk-table-grip, .kk-table-add),
+.kioku-kernel :is(.kk-table-grip, .kk-table-add)[data-popup-open],
+.kioku-kernel :is(.kk-table-grip, .kk-table-add):focus-visible {
+	opacity: 1;
+}
+
+.kioku-kernel :is(.kk-table-grip, .kk-table-add):hover {
+	background: var(--secondary);
+	color: var(--fg);
+}
+
+.kioku-kernel .kk-table-grip {
+	width: 20px;
+	height: 14px;
+	background: var(--bg);
+	border: 0.5px solid var(--border-1);
+}
+
+.kioku-kernel .kk-table-grip[data-axis='column'] {
+	transform: translate(-50%, -50%);
+}
+
+.kioku-kernel .kk-table-grip[data-axis='row'] {
+	left: 0;
+	width: 14px;
+	height: 20px;
+	transform: translate(-50%, -50%);
+}
+
+.kioku-kernel .kk-table-add[data-axis='row'] {
+	left: 0;
+	right: 22px;
+	bottom: 2px;
+	height: 16px;
+}
+
+.kioku-kernel .kk-table-add[data-axis='column'] {
+	top: 0;
+	right: 2px;
+	bottom: 22px;
+	width: 16px;
+}

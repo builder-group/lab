@@ -1,0 +1,111 @@
+/* Display math: centred, scrolling sideways when wide */
+.kioku-kernel .ProseMirror .kioku-math-display {
+	display: block;
+	overflow: auto hidden;
+	text-align: center;
+}
+
+.kioku-kernel .ProseMirror .kioku-math-display .katex-display {
+	margin: 0;
+}
+
+.kioku-kernel .ProseMirror .kioku-source-preview :is(pre, code)[data-math-pending] {
+	margin: 0;
+	padding: 0;
+	background: none;
+	color: var(--muted-foreground-2);
+	font-family: var(--font-mono);
+	font-size: var(--content-code);
+	line-height: 1.5;
+	text-align: center;
+	white-space: pre-wrap;
+}
+
+.kioku-kernel .ProseMirror .kioku-math-empty {
+	display: block;
+	padding: 8px 12px;
+	border-radius: var(--radius-card);
+	background: var(--secondary);
+	color: var(--muted-foreground-2);
+	font-size: var(--content-code);
+}
+
+/*
+ * An equation, Notion's: centred on an 8px-padded box at rest, the pointer saying it opens. Its TeX is edited in a
+ * 400px popover under it, a monospace field on the tinted surface with Done on the right, while the box takes the
+ * hover tint and the equation follows the typing.
+ */
+.kioku-kernel .kioku-source[data-source='popover'] {
+	padding-block: 8px;
+}
+
+.kioku-kernel
+	.kioku-source[data-source='popover']
+	> .kioku-source-preview:not(:has(> .kioku-media-empty)) {
+	padding: 4px 8px;
+	border-radius: var(--radius-card);
+	cursor: pointer;
+}
+
+.kioku-kernel .kioku-source[data-source='popover'] .kioku-math-display {
+	padding-block: 12px;
+	font-size: 1.21em;
+}
+
+/* Open only while the page has focus, so a caret left in the TeX, as at the page's start, never covers the page */
+.kioku-kernel
+	.ProseMirror:not(.ProseMirror-focused)
+	.kioku-source[data-source='popover']
+	> .kk-content {
+	display: none;
+}
+
+.kioku-kernel .ProseMirror-focused .kioku-source[data-source='popover'][data-editing] {
+	z-index: 3;
+}
+
+.kioku-kernel
+	.ProseMirror-focused
+	.kioku-source[data-source='popover'][data-editing]
+	> .kioku-source-preview {
+	background: var(--secondary);
+}
+
+.kioku-kernel .kioku-source[data-source='popover'] > .kk-content {
+	position: absolute;
+	top: calc(100% - 4px);
+	left: 0;
+	width: min(400px, 100%);
+	padding: 8px 84px 8px 10px;
+	border: 0.5px solid var(--border-2);
+	border-radius: var(--radius-overlay);
+	background: var(--popover);
+	box-shadow: var(--sh-overlay);
+}
+
+.kioku-kernel .ProseMirror .kioku-source[data-source='popover'] > .kk-content > .kioku-source-code {
+	max-height: 40vh;
+	margin: 0;
+	padding: 3px 6px;
+	border: 0;
+	border-radius: var(--radius-button);
+	background: var(--inset);
+	overflow: auto;
+}
+
+.kioku-kernel .ProseMirror .kioku-source[data-source='popover'] .kioku-source-code code {
+	font-size: 14px;
+	white-space: pre-wrap;
+}
+
+.kioku-kernel .kioku-source-done {
+	position: absolute;
+	top: calc(100% - 4px + 10px);
+	left: calc(min(400px, 100%) - 76px);
+	z-index: 1;
+	display: none;
+}
+
+.kioku-kernel .ProseMirror-focused .kioku-source[data-editing] .kioku-source-done {
+	display: inline-flex;
+}

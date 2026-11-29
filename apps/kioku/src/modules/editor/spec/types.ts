@@ -131,9 +131,9 @@ export interface TShortcut {
 export interface TBlockView {
 	/** What stands left of the first line; `resize` is a column's bar on its left edge, which sets its width */
 	lead?: 'bullet' | 'number' | 'checkbox' | 'triangle' | 'resize';
-	/** Classes on the block's element, for its look in `kernel.css` and `src/styles.css` */
+	/** Classes on the block's element, for its look in its folder's CSS */
 	className?: string;
-	/** `data-type` on the block's element, for looks in `src/styles.css` shared by blocks, such as `math_block` */
+	/** `data-type` on the block's element, for looks blocks share, such as `math_block` in `view/block-view.css` */
 	dataType?: string;
 	/** Above the block's code, such as a code block's language picker */
 	header?: React.FC<TBlockPartProps>;

@@ -69,7 +69,7 @@ type TArrivalsMeta = { pos: number; size: number }[] | 'clear';
 
 const KEY = new PluginKey<DecorationSet>('kioku-kernel-arrivals');
 
-// The tint's animation in kernel.css runs as long
+// The tint's animation in block-view.css runs as long
 const FADE_MS = 1600;
 
 const MAX_BLOCKS = 12;

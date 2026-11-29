@@ -1,0 +1,32 @@
+/* A file, Notion's row: its icon, red for a PDF, and its name, tinted on hover */
+.kioku-kernel .kk-file {
+	padding-block: 6px;
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	min-height: 28px;
+	padding: 2px 4px;
+	border-radius: 4px;
+	color: var(--fg);
+	text-align: left;
+	transition: background-color 100ms;
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row:hover {
+	background: var(--secondary);
+}
+
+.kioku-kernel .kioku-file-icon {
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+	color: var(--icon-muted);
+}
+
+.kioku-kernel .kioku-file-row[data-type='pdf'] .kioku-file-icon {
+	color: var(--notion-red);
+}

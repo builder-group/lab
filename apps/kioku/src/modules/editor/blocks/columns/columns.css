@@ -1,0 +1,62 @@
+/*
+ * Columns, Notion's: a row of columns 46px apart, each its share of the row (`--kk-width`, from `{width=…}`) and 12px
+ * of room above and below it. Neither has a title, so their lines never show. The whole gap left of a column resizes
+ * it against the one before it, with Notion's 4px bar in its middle on hover; the gutter of the column's blocks sits
+ * in the same gap, over it, as in Notion.
+ */
+.kioku-kernel .kk-columns {
+	padding-block: 0;
+}
+
+.kioku-kernel .kk-column {
+	padding-block: 12px;
+}
+
+.kioku-kernel :is(.kk-columns, .kk-column) > .kk-content > .kk-line {
+	display: none;
+}
+
+.kioku-kernel .kk-block.kk-columns > .kk-content > .kk-group {
+	display: flex;
+	gap: 46px;
+	padding-left: 0;
+}
+
+.kioku-kernel .kk-column {
+	flex: var(--kk-width, 1) 1 0;
+	min-width: 0;
+}
+
+.kioku-kernel .kk-column > .kk-content > .kk-group {
+	padding-left: 0;
+}
+
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize'] {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -46px;
+	width: 46px;
+	height: auto;
+	margin: 0;
+	cursor: col-resize;
+	opacity: 0;
+	transition: opacity 200ms ease-out;
+	touch-action: none;
+}
+
+.kioku-kernel .kk-column:first-child > .kk-lead[data-lead='resize'] {
+	display: none;
+}
+
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']::before {
+	content: '';
+	width: 4px;
+	height: 100%;
+	background: var(--border-2);
+}
+
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']:hover,
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']:active {
+	opacity: 1;
+}

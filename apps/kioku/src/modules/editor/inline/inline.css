@@ -1,0 +1,152 @@
+/* The inline nodes in text, see view/inline-views.ts and this folder's parts */
+
+/* `[[Page]]` links in text read like Notion's page mentions: the page's emoji, then its title underlined in the text colour */
+.kioku-kernel .ProseMirror a.kioku-wikilink {
+	color: var(--fg);
+	font-weight: 500;
+	text-decoration: underline;
+	text-decoration-color: var(--border-3);
+	text-decoration-thickness: 0.8px;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+
+.kioku-kernel .ProseMirror a.kioku-wikilink:hover {
+	text-decoration-color: var(--fg);
+}
+
+/* Pressing a link opens it, so it never shows as selected; the keyboard still selects it */
+.kioku-kernel .ProseMirror a.kioku-wikilink.ProseMirror-selectednode {
+	outline: none;
+	border-radius: 3px;
+	background: var(--selection);
+}
+
+/*
+ * A line holding only a page link is Notion's link to page: the whole row highlights on hover and opens the page,
+ * with the title's underline kept quiet
+ */
+/* Notion's 30px rows, close together so a column of them reads as one list */
+.kioku-kernel .ProseMirror .kk-block:has(> .kk-content > .kk-line.kioku-link-row) {
+	padding-block: 1px;
+}
+
+.kioku-kernel .ProseMirror .kk-line.kioku-link-row {
+	margin: 0 -4px 2px;
+	padding: 3px 4px;
+	border-radius: 6px;
+	cursor: pointer;
+	transition: background-color 100ms;
+}
+
+.kioku-kernel .ProseMirror .kk-line.kioku-link-row:hover {
+	background: var(--secondary);
+}
+
+.kioku-kernel .ProseMirror .kk-line.kioku-link-row a.kioku-wikilink:hover {
+	text-decoration-color: var(--border-3);
+}
+
+/*
+ * Centred on the text: its top on the top of the line's font box, which is about 0.08em taller than the icon. Notion's
+ * ↗ over its bottom-right corner says it links to a page rather than holding it.
+ */
+.kioku-kernel .ProseMirror .kioku-wikilink-icon {
+	position: relative;
+	width: var(--icon-inline);
+	height: var(--icon-inline);
+	margin-top: 0.04em;
+	margin-right: 0.3em;
+	vertical-align: text-top;
+}
+
+.kioku-kernel .ProseMirror .kioku-wikilink-icon[data-glyph] svg {
+	color: var(--icon-muted);
+}
+
+.kioku-kernel .ProseMirror .kioku-wikilink-icon::before,
+.kioku-kernel .ProseMirror .kioku-wikilink-icon::after {
+	content: '';
+	position: absolute;
+	right: -0.15em;
+	bottom: -0.1em;
+	width: 0.55em;
+	height: 0.55em;
+}
+
+.kioku-kernel .ProseMirror .kioku-wikilink-icon::before {
+	border-radius: 2px;
+	background: var(--bg);
+}
+
+.kioku-kernel .ProseMirror .kioku-wikilink-icon::after {
+	background: var(--fg);
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 7.5l5-5M3.5 2.5h4v4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+		center / 100% no-repeat;
+}
+
+/* A link more than one page fits: a quiet chip after the title, which asks which page is meant */
+.kioku-kernel .ProseMirror .kioku-wikilink-chip {
+	display: inline-block;
+	margin-left: 0.3em;
+	padding: 0 5px;
+	border-radius: 3px;
+	background: var(--muted);
+	color: var(--muted-foreground-1);
+	font-size: 0.8em;
+	font-weight: 400;
+	line-height: 1.5;
+	vertical-align: 0.05em;
+	text-decoration: none;
+}
+
+.kioku-kernel .ProseMirror a.kioku-wikilink[data-ambiguous]:hover .kioku-wikilink-chip {
+	color: var(--fg);
+}
+
+/* A date mention reads like Notion's: muted text after a fainter @, a quiet fill on hover */
+.kioku-kernel .ProseMirror .kioku-date-mention-chip {
+	padding: 0 1px;
+	border-radius: 3px;
+	color: var(--muted-foreground-1);
+	cursor: pointer;
+	transition: background-color 100ms;
+}
+
+.kioku-kernel .ProseMirror .kioku-date-mention-chip:hover,
+.kioku-kernel .ProseMirror .kioku-date-mention.ProseMirror-selectednode .kioku-date-mention-chip {
+	background: var(--secondary);
+}
+
+.kioku-kernel .ProseMirror .kioku-date-mention-at {
+	color: var(--muted-foreground-3);
+}
+
+/* Inline math: KaTeX in the text, its source muted while KaTeX loads */
+.kioku-kernel .ProseMirror .kioku-math-inline {
+	border-radius: 3px;
+}
+
+.kioku-kernel .ProseMirror .kioku-math-inline:hover,
+.kioku-kernel .ProseMirror .kioku-math-inline.ProseMirror-selectednode {
+	background: var(--secondary);
+}
+
+.kioku-kernel .ProseMirror .kioku-math-inline code[data-math-pending] {
+	padding: 0;
+	background: none;
+	color: var(--muted-foreground-2);
+}
+
+.kioku-kernel .ProseMirror .kioku-math-inline .kioku-math-empty {
+	display: inline;
+	padding: 0 4px;
+}
+
+/* An inline node the kernel keeps as written */
+.kioku-kernel .kk-inline-atom {
+	border-radius: 3px;
+	color: var(--muted-foreground-1);
+	text-decoration: underline;
+	text-decoration-color: var(--border-3);
+}

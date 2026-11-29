@@ -1,0 +1,46 @@
+/* Bullets change by depth like Notion's: a disc, a ring, then a square */
+.kioku-kernel [data-kind='bullet'] > .kk-lead::before {
+	content: '•';
+	font-size: 1.4em;
+	line-height: 1;
+}
+
+.kioku-kernel .kk-group [data-kind='bullet'] > .kk-lead::before {
+	content: '◦';
+}
+
+.kioku-kernel .kk-group .kk-group [data-kind='bullet'] > .kk-lead::before {
+	content: '▪';
+	font-size: 0.9em;
+}
+
+/* Numbers count consecutive numbered blocks, from the first one's number, see view/decorations.ts */
+.kioku-kernel [data-kind='numbered'] {
+	counter-increment: kk-number;
+}
+
+.kioku-kernel [data-kind='numbered'] > .kk-lead::before {
+	content: counter(kk-number) '.';
+}
+
+/* To-dos: Capy's check box, struck through when done */
+.kioku-kernel [data-kind='todo'] > .kk-lead::before {
+	content: '';
+	width: 16px;
+	height: 16px;
+	border: 0.5px solid var(--border-3);
+	border-radius: 3px;
+	background: var(--input);
+}
+
+.kioku-kernel [data-kind='todo'][data-checked] > .kk-lead::before {
+	border-color: var(--primary);
+	background: var(--primary);
+}
+
+/* A done item keeps its colours, faded, with Notion's half-strength strike */
+.kioku-kernel [data-kind='todo'][data-checked] > .kk-content > .kk-line {
+	opacity: 0.7;
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in oklch, currentColor 50%, transparent);
+}
