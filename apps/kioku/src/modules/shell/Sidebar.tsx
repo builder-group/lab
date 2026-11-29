@@ -243,7 +243,6 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 						aria-selected={isSelected}
 						aria-controls={`${id}-${item.tab}`}
 						tabIndex={isSelected ? 0 : -1}
-						title={item.tab === 'versions' ? 'Versions ⇧⌘G' : undefined}
 						onClick={() => onSelect(item.tab)}
 						className={cn(
 							'focus-visible:outline-ring-inset flex h-7 items-center gap-1.5 rounded-md px-2 text-sm font-medium transition-colors duration-100 outline-none select-none',
