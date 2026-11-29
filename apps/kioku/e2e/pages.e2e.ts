@@ -105,11 +105,13 @@ test.describe('pages', () => {
 		await title.press('Enter');
 		const long = 'Ä'.repeat(100);
 		await expect.poll(() => workspace.exists(`${long}.md`)).toBe(true);
+		await expect(sidebar(page).getByRole('button', { name: long, exact: true })).toBeVisible();
 
 		// A copy, and a new page beside an untitled one, get ` 2`
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
 		await expect.poll(() => workspace.exists(`${long} 2.md`)).toBe(true);
+		await expect(title).toHaveValue(`${long} 2`);
 		await newPage();
 		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
 		await newPage();
