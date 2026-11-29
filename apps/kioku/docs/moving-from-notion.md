@@ -31,11 +31,11 @@ In a terminal, `kioku import-notion-api <workspace folder>` imports with the sec
 - **Blocks** become Kioku's Markdown: toggles and toggle headings as `:::toggle Title {level=2}`, callouts as `> [!note] {background=green icon=🌱}` with the kind their emoji means, block colours as `{color=…}` and `{background=…}`, to-dos, quotes, code with its language, equations, dividers, tables, images and files downloaded next to the page, and bookmarks and embeds as links.
 - **Text** keeps bold, italic, strikethrough, code, inline equations and links. Colours and backgrounds become `[text]{color=red}`. Mentions of pages and links to Notion pages become `[[links]]`, date mentions `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29`, in your time zone, and @Today in a template `@{{date:iso}}`.
 - **Columns** become `:::columns` with a `:::column` for each, as the workspace format plans them. The app doesn't lay them out yet: the editor kernel shows them as their Markdown.
-- **Synced blocks** become their content where each copy was. **Tabs** become a toggle for each tab.
+- **Synced blocks** become their content where each copy was. Notion won't list a copy's content when part of its original isn't shared, so the original's content stands in; a copy whose original isn't shared at all is left out and counted in the report. **Tabs** become a toggle for each tab.
 - **Databases** become folders with `database.yaml` and a row per page. Properties keep their types, their options in Notion's order with their colours, status groups, number formats and currencies. Relations name their database, and a two-way relation is stored on the side with fewer links per row, with the other as `reverse:`. Rollups keep their relation, property and function. Formulas Kioku's formula language reads are kept as formulas. A database with several data sources is a folder holding a database for each.
 - **Views** of a database are its saved views, with their layout, filters, sorts, grouping and shown properties. A linked view in a page is a ` ```kioku-view ` block with the same settings; a filter on a relation to the page holding the view is `contains: this`. Board views are `type: board` with `group_by`. Calendar and timeline views come in as tables, with a comment above the view saying what they were.
 - **Templates** of a database go to `Templates/<database>/`, with their property presets, and the default one is the database's `templates: default`.
-- **The report** lists what was left out by kind, the properties kept as values and why, and pages the integration couldn't read.
+- **The report** lists what was left out by kind, the properties kept as values and why, and what the integration couldn't read by kind, each with its link in Notion and the page it was found in. A template titled @Today is named so; Kioku names new rows by their day when a template repeats, so set its `repeat:`.
 
 ### 4. What the API can't give
 
@@ -50,7 +50,7 @@ And Kioku has no place for:
 
 - form, chart, map and dashboard views, and a linked view's tabs after the first; the report counts them
 - sub-grouping, grouping a date by week or month, and grouping a status by its groups: views group by each value instead, and say so in a YAML comment above the view
-- filters on people, created or edited times, `starts with`, `does not contain` and Notion's other conditions Kioku's filters don't have, and sorts by created or edited time: a YAML comment above the view names each
+- filters on people whose name no row shows, created or edited times, `starts with`, `does not contain` and Notion's other conditions Kioku's filters don't have, and sorts by created or edited time: a YAML comment above the view names each
 - formulas in Notion's newer syntax, such as `prop("Name").upper()`, rollups with functions Kioku doesn't have, such as `median`, and created and edited times: they keep the values they had as plain properties, and the report names each
 - people, which become a multi-select of names, files and created-by properties, which become text, and buttons and verification, which are left out
 - timelines, which are tables
@@ -97,7 +97,7 @@ A running import records into `notion-api/` in the workspace's local folder, wit
 
 ### Recording answers
 
-`kioku notion-record --out <folder> [--root <page URL or id>] [--max-pages N] [--rate N]` runs the walk alone and keeps Notion's answers and files in `<folder>`, as the store does, without writing a workspace. It takes the secret from `NOTION_INTEGRATION_TOKEN` or the Keychain and never writes it. A recording holds the workspace's content: keep it under `.local/`, never in the repository. `kioku import-notion-api <workspace> --replay <folder>` imports a recording without Notion.
+`kioku notion-record --out <folder> [--root <page URL or id>] [--max-pages N] [--rate N] [--fresh]` runs the walk alone and keeps Notion's answers and files in `<folder>`, as the store does, without writing a workspace. Another run into the same folder asks Notion again for what's shared and for each data source's rows, so pages shared since show up, and reuses the recorded pages, blocks, views and files. `--fresh` asks for everything again. It takes the secret from `NOTION_INTEGRATION_TOKEN` or the Keychain and never writes it. A recording holds the workspace's content: keep it under `.local/`, never in the repository. `kioku import-notion-api <workspace> --replay <folder>` imports a recording without Notion.
 
 From the lab's root, with the secret in `.local/.env`:
 
@@ -110,4 +110,5 @@ cargo run --manifest-path apps/kioku/src-tauri/Cargo.toml -- notion-record --out
 
 - `notion_api/tests.rs` imports `e2e/fixtures/notion-api/exchanges.json`, a made-up workspace with every block, mention and property type the import reads, linked views and two related databases, and compares the files with `notion_api/golden/`. After a deliberate change, `KIOKU_UPDATE_GOLDEN=1 cargo test notion_api` writes them again; review the diff.
 - The same tests stop an import halfway and check the resumed one asks for nothing twice, check `Retry-After` and retries against a local server, and check the secret reaches the API only and no recorded or written file holds it.
+- A recording of a real workspace stays outside the repository. `KIOKU_NOTION_RECORDING=<folder> cargo test real_recording -- --ignored --nocapture` imports it and prints counts, the notes views carry and every `database.yaml` diagnostic, view block the app refuses and relation link naming no row. `KIOKU_NOTION_OUT=<folder>` keeps the workspace, for the app and for `kioku-markdown`'s checks over real pages.
 - `e2e/notion-api.e2e.ts` serves the fixture as a stand-in for Notion and imports through the dialog, stopping and resuming. A debug build takes the API's address from `KIOKU_NOTION_API_URL` for a local address only, and keeps the secret in memory instead of the Keychain then; `playwright.config.ts` sets it for the bridge.

@@ -47,6 +47,9 @@ views:
     columns: [Status, Due, Priority]
   - name: Board
     type: board
+    filter:
+      - property: Owner
+        contains: Benno
     group_by:
       property: Status
       hide_empty: true

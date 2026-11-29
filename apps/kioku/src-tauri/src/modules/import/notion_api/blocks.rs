@@ -182,14 +182,23 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             return vec![paragraph(vec![link(url, caption)], None)];
         }
         "column_list" => {
-            let columns: Vec<EditBlock> = children_of_raw(cx, block)
+            let columns: Vec<Vec<EditBlock>> = children_of_raw(cx, block)
                 .iter()
-                .map(|column| directive("column", Vec::new(), None, children_of(cx, column)))
+                .map(|column| children_of(cx, column))
+                .collect();
+            // Columns left with nothing, such as of synced blocks whose original isn't shared, are no layout
+            if columns.iter().all(Vec::is_empty) {
+                return Vec::new();
+            }
+            let columns = columns
+                .into_iter()
+                .map(|children| directive("column", Vec::new(), None, children))
                 .collect();
             return vec![directive("columns", Vec::new(), None, columns)];
         }
-        // A column outside a column list, or a synced block: its content in place
-        "column" | "synced_block" => return children_of(cx, block),
+        // A column outside a column list: its content in place
+        "column" => return children_of(cx, block),
+        "synced_block" => return synced(cx, block),
         "table" => return table(cx, block),
         "child_page" => {
             let title = content["title"].as_str().unwrap_or_default();
@@ -244,6 +253,25 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         other => cx.left_out(&format!("Blocks of type {other}")),
     }
     return Vec::new();
+}
+
+/// A synced block's content in place. Notion refuses a copy's content when part of its original isn't shared, and
+/// shows a copy whose original isn't shared as empty; the original's content stands in when the import has it.
+fn synced(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
+    let content = children_of(cx, block);
+    let original = block["synced_block"]["synced_from"]["block_id"].as_str();
+    let is_copy = !block["synced_block"]["synced_from"].is_null();
+    if !content.is_empty() || !is_copy {
+        return content;
+    }
+    let from_original = original
+        .map(|original| cx.children(&id(original)))
+        .unwrap_or_default();
+    if from_original.is_empty() {
+        cx.left_out("Synced blocks whose original isn't shared with the integration");
+        return Vec::new();
+    }
+    return blocks(cx, &from_original);
 }
 
 fn children_of_raw(cx: &mut dyn Cx, block: &Value) -> Vec<Value> {

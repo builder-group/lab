@@ -1724,6 +1724,31 @@
     },
     {
      "object": "block",
+     "id": "70000000-0000-0000-0000-000000000050",
+     "type": "synced_block",
+     "synced_block": {
+      "synced_from": {
+       "type": "block_id",
+       "block_id": "70000000-0000-0000-0000-000000000025"
+      }
+     },
+     "has_children": true,
+     "in_trash": false
+    },
+    {
+     "object": "block",
+     "id": "70000000-0000-0000-0000-000000000051",
+     "type": "synced_block",
+     "synced_block": {
+      "synced_from": {
+       "type": "block_id"
+      }
+     },
+     "has_children": false,
+     "in_trash": false
+    },
+    {
+     "object": "block",
      "id": "90000000-0000-0000-0000-000000000001",
      "type": "child_page",
      "child_page": {
@@ -1735,6 +1760,15 @@
    ],
    "next_cursor": null,
    "has_more": false
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/blocks/70000000000000000000000000000050/children",
+  "error": {
+   "status": 404,
+   "code": "object_not_found",
+   "message": "Could not find block with ID: 90000000-0000-0000-0000-000000000002. Make sure the relevant pages and databases are shared with your integration."
   }
  },
  {
@@ -2182,12 +2216,7 @@
    "is_inline": true,
    "icon": null,
    "cover": null,
-   "data_sources": [
-    {
-     "id": "30000000-0000-0000-0000-000000000001",
-     "name": "Tasks"
-    }
-   ],
+   "data_sources": [],
    "in_trash": false
   }
  },
@@ -2223,12 +2252,7 @@
    "is_inline": true,
    "icon": null,
    "cover": null,
-   "data_sources": [
-    {
-     "id": "30000000-0000-0000-0000-000000000001",
-     "name": "Tasks"
-    }
-   ],
+   "data_sources": [],
    "in_trash": false
   }
  },
@@ -2329,7 +2353,12 @@
    "data_source_id": "30000000-0000-0000-0000-000000000001",
    "name": "Board",
    "type": "board",
-   "filter": null,
+   "filter": {
+    "property": "ow",
+    "people": {
+     "contains": "u1"
+    }
+   },
    "sorts": null,
    "configuration": {
     "type": "board",
@@ -2568,10 +2597,23 @@
    "name": "High first",
    "type": "table",
    "filter": {
-    "property": "Priority",
-    "select": {
-     "equals": "High"
-    }
+    "and": [
+     {
+      "property": "Priority",
+      "select": {
+       "equals": "High"
+      }
+     },
+     {
+      "property": "st:1",
+      "status": {
+       "equals": [
+        "Not started",
+        "In progress"
+       ]
+      }
+     }
+    ]
    },
    "sorts": [
     {
@@ -3564,9 +3606,87 @@
   "method": "GET",
   "path": "/v1/data_sources/30000000000000000000000000000002/templates",
   "response": {
-   "templates": [],
+   "templates": [
+    {
+     "id": "60000000-0000-0000-0000-000000000002",
+     "name": "@Today ",
+     "is_default": false
+    }
+   ],
    "has_more": false,
    "next_cursor": null
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/pages/60000000000000000000000000000002",
+  "response": {
+   "object": "page",
+   "id": "60000000-0000-0000-0000-000000000002",
+   "parent": {
+    "type": "data_source_id",
+    "data_source_id": "30000000-0000-0000-0000-000000000002"
+   },
+   "icon": null,
+   "cover": null,
+   "in_trash": false,
+   "created_time": "2026-01-01T10:00:00.000Z",
+   "last_edited_time": "2026-01-02T10:00:00.000Z",
+   "properties": {
+    "Name": {
+     "id": "title",
+     "type": "title",
+     "title": [
+      {
+       "type": "mention",
+       "mention": {
+        "type": "template_mention",
+        "template_mention": {
+         "type": "template_mention_date",
+         "template_mention_date": "today"
+        }
+       },
+       "annotations": {
+        "bold": false,
+        "italic": false,
+        "strikethrough": false,
+        "underline": false,
+        "code": false,
+        "color": "default"
+       },
+       "plain_text": "@Today",
+       "href": null
+      },
+      {
+       "type": "text",
+       "text": {
+        "content": " ",
+        "link": null
+       },
+       "annotations": {
+        "bold": false,
+        "italic": false,
+        "strikethrough": false,
+        "underline": false,
+        "code": false,
+        "color": "default"
+       },
+       "plain_text": " ",
+       "href": null
+      }
+     ]
+    }
+   }
+  }
+ },
+ {
+  "method": "GET",
+  "path": "/v1/blocks/60000000000000000000000000000002/children",
+  "response": {
+   "object": "list",
+   "results": [],
+   "next_cursor": null,
+   "has_more": false
   }
  },
  {

@@ -49,13 +49,19 @@ pub struct Schema {
 }
 
 impl Schema {
-    /// The property a view or formula names, by id or by name
+    /// The property a view or formula names, by id or by name. A data source writes ids URL-encoded, `Iq%3FS`, and
+    /// its views as they are, `Iq?S`.
     pub fn find(&self, key: &str) -> Option<&Prop> {
-        let decoded = percent_encoding::percent_decode_str(key).decode_utf8_lossy();
+        let decode = |id: &str| {
+            percent_encoding::percent_decode_str(id)
+                .decode_utf8_lossy()
+                .into_owned()
+        };
+        let decoded = decode(key);
         return self
             .props
             .iter()
-            .find(|p| p.id == key || p.id == decoded)
+            .find(|p| p.id == key || decode(&p.id) == decoded)
             .or_else(|| self.props.iter().find(|p| p.source == key));
     }
 

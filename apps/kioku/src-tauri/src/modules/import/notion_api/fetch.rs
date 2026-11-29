@@ -40,10 +40,25 @@ pub struct Model {
     pub relations: HashMap<(String, String), Vec<String>>,
     /// The page each block holding blocks is on, for pages and databases inside columns, toggles and the like
     pub block_page: HashMap<String, String>,
-    /// What couldn't be read, by id, with why
-    pub missing: BTreeMap<String, String>,
+    /// What couldn't be read, by id
+    pub missing: BTreeMap<String, Missing>,
+    /// The page each subpage and database was found in as a block, for the report on what couldn't be read
+    found_in: HashMap<String, String>,
     /// Data sources with more rows than one query answers, read in several
     pub big_queries: usize,
+}
+
+/// What a synced block's original that couldn't be read is called in the report
+pub const ORIGINAL: &str = "Synced block's original";
+
+/// Something the walk couldn't read
+#[derive(Debug, Clone)]
+pub struct Missing {
+    /// What it is, such as `Page` or `Synced block's original`
+    pub what: &'static str,
+    /// The page it is on, when the walk found it inside one
+    pub on: Option<String>,
+    pub error: ApiError,
 }
 
 #[derive(Debug, Clone)]
@@ -54,6 +69,15 @@ pub enum Start {
     Root(String),
 }
 
+/// Whether a block is part of a synced block
+#[derive(Debug, Clone, PartialEq)]
+enum Synced {
+    No,
+    /// A copy of the original block, read instead when Notion won't list the copy's content
+    CopyOf(String),
+    Original,
+}
+
 #[derive(Debug, Clone)]
 enum Task {
     /// A page by id, or by its object when a list already answered it
@@ -61,6 +85,7 @@ enum Task {
     Blocks {
         block: String,
         page: String,
+        synced: Synced,
     },
     Database(String),
     DataSource(String),
@@ -240,14 +265,22 @@ impl<'a> Walk<'a> {
     }
 
     /// Records that `id` couldn't be read, or passes on an error that ends the walk
-    fn missing(&self, what: &str, object: &str, error: ApiError) -> Result<(), ApiError> {
+    fn missing(
+        &self,
+        what: &'static str,
+        object: &str,
+        on: Option<&str>,
+        error: ApiError,
+    ) -> Result<(), ApiError> {
         if !error.is_missing() {
             return Err(error);
         }
         let mut model = self.model.lock().unwrap_or_else(|e| e.into_inner());
-        model
-            .missing
-            .insert(object.to_string(), format!("{what}: {error}"));
+        let on = on
+            .map(str::to_string)
+            .or_else(|| model.found_in.get(object).cloned());
+        let missing = Missing { what, on, error };
+        model.missing.insert(object.to_string(), missing);
         return Ok(());
     }
 
@@ -255,7 +288,11 @@ impl<'a> Walk<'a> {
         match task {
             Task::Page(page, object) => self.page(&page, object, None),
             Task::Template { id, data_source } => self.page(&id, None, Some(data_source)),
-            Task::Blocks { block, page } => self.blocks(&block, &page),
+            Task::Blocks {
+                block,
+                page,
+                synced,
+            } => self.blocks(&block, &page, synced),
             Task::Database(database) => self.database(&database),
             Task::DataSource(source) => self.data_source(&source),
         }
@@ -274,12 +311,16 @@ impl<'a> Walk<'a> {
                 .call_with(&Request::get(format!("/v1/pages/{page}")), &page_files)
             {
                 Ok(object) => object,
-                Err(error) => return self.missing("Page", page, error),
+                Err(error) => return self.missing("Page", page, None, error),
             },
         };
         if object["in_trash"].as_bool() == Some(true) || object["archived"].as_bool() == Some(true)
         {
             return Ok(());
+        }
+        // Search can find a row without its data source, which then holds the row's properties and views
+        if let Some(source) = object["parent"]["data_source_id"].as_str() {
+            self.add(Task::DataSource(id(source)));
         }
         self.complete_relations(page, &object)?;
         {
@@ -290,7 +331,7 @@ impl<'a> Walk<'a> {
             model.pages.insert(page.to_string(), object);
         }
         self.progress.walked.fetch_add(1, Ordering::Relaxed);
-        return self.blocks(page, page);
+        return self.blocks(page, page, Synced::No);
     }
 
     /// Relation values beyond the 25 a page object holds
@@ -317,23 +358,45 @@ impl<'a> Walk<'a> {
                         .relations
                         .insert((page.to_string(), property_id.to_string()), links);
                 }
-                Err(error) => self.missing("Relation", page, error)?,
+                Err(error) => self.missing("Relation", page, Some(page), error)?,
             }
         }
         return Ok(());
     }
 
-    fn blocks(&self, block: &str, page: &str) -> Result<(), ApiError> {
+    fn blocks(&self, block: &str, page: &str, synced: Synced) -> Result<(), ApiError> {
         let request = Request::get(format!("/v1/blocks/{block}/children"));
         let children = match self.api.list(request, "results", &list_files) {
             Ok(children) => children,
-            Err(error) => return self.missing("Blocks", block, error),
+            // Notion refuses a copy's content when part of its original isn't shared, and answers the original
+            Err(error) if error.is_missing() => {
+                let what = match synced {
+                    Synced::CopyOf(original) => {
+                        self.add(Task::Blocks {
+                            block: original,
+                            page: page.to_string(),
+                            synced: Synced::Original,
+                        });
+                        return Ok(());
+                    }
+                    Synced::Original => ORIGINAL,
+                    Synced::No if block == page => "Page's content",
+                    Synced::No => "Block's content",
+                };
+                return self.missing(what, block, Some(page), error);
+            }
+            Err(error) => return Err(error),
         };
         for child in children {
             let Some(child_id) = child["id"].as_str().map(id) else {
                 continue;
             };
-            match child["type"].as_str().unwrap_or_default() {
+            let kind = child["type"].as_str().unwrap_or_default();
+            if matches!(kind, "child_page" | "child_database") {
+                let mut model = self.model.lock().unwrap_or_else(|e| e.into_inner());
+                model.found_in.insert(child_id.clone(), page.to_string());
+            }
+            match kind {
                 "child_page" => self.add_page(&child_id, None),
                 "child_database" => self.add(Task::Database(child_id.clone())),
                 _ if child["has_children"].as_bool() == Some(true) => {
@@ -342,9 +405,14 @@ impl<'a> Walk<'a> {
                         .unwrap_or_else(|e| e.into_inner())
                         .block_page
                         .insert(child_id.clone(), page.to_string());
+                    let synced = match child["synced_block"]["synced_from"]["block_id"].as_str() {
+                        Some(original) => Synced::CopyOf(id(original)),
+                        None => Synced::No,
+                    };
                     self.add(Task::Blocks {
                         block: child_id.clone(),
                         page: page.to_string(),
+                        synced,
                     });
                 }
                 _ => {}
@@ -359,7 +427,7 @@ impl<'a> Walk<'a> {
             &page_files,
         ) {
             Ok(object) => object,
-            Err(error) => return self.missing("Database", database, error),
+            Err(error) => return self.missing("Database", database, None, error),
         };
         if object["in_trash"].as_bool() == Some(true) {
             return Ok(());
@@ -381,12 +449,18 @@ impl<'a> Walk<'a> {
                         .api
                         .call(&Request::get(format!("/v1/views/{}", id(view))))
                     {
-                        Ok(view) => views.push(view),
-                        Err(error) => self.missing("View", view, error)?,
+                        Ok(view) => {
+                            // A linked view's database lists no data sources; the view names the one it shows
+                            if let Some(source) = view["data_source_id"].as_str() {
+                                self.add(Task::DataSource(id(source)));
+                            }
+                            views.push(view);
+                        }
+                        Err(error) => self.missing("View", view, None, error)?,
                     }
                 }
             }
-            Err(error) => self.missing("Views", database, error)?,
+            Err(error) => self.missing("Views", database, None, error)?,
         }
         let mut model = self.model.lock().unwrap_or_else(|e| e.into_inner());
         model.views.insert(database.to_string(), views);
@@ -400,7 +474,7 @@ impl<'a> Walk<'a> {
             &page_files,
         ) {
             Ok(object) => object,
-            Err(error) => return self.missing("Data source", source, error),
+            Err(error) => return self.missing("Data source", source, None, error),
         };
         // A linked view's data source belongs to another database, which holds its rows
         if let Some(database) = object["parent"]["database_id"].as_str() {
@@ -450,7 +524,7 @@ impl<'a> Walk<'a> {
                 }
                 model.templates_of.insert(source.to_string(), listed);
             }
-            Err(error) => self.missing("Templates", source, error)?,
+            Err(error) => self.missing("Templates", source, None, error)?,
         }
         return Ok(());
     }
@@ -467,7 +541,7 @@ impl<'a> Walk<'a> {
             let answered = match self.api.list(request, "results", &list_files) {
                 Ok(answered) => answered,
                 Err(error) => {
-                    self.missing("Rows", source, error)?;
+                    self.missing("Rows", source, None, error)?;
                     return Ok(rows);
                 }
             };

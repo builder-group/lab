@@ -38,6 +38,11 @@ type: table
 filter:
   - property: Priority
     is: High
+  - any:
+      - property: Status
+        is: Not started
+      - property: Status
+        is: In progress
 sort:
   - property: Due
     order: descending
