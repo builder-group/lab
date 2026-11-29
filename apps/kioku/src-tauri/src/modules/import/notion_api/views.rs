@@ -109,10 +109,10 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         ..View::default()
     };
     let kind = match notion_type {
-        "table" | "list" | "gallery" | "board" | "calendar" => notion_type,
-        "timeline" => {
+        "table" | "list" | "gallery" | "board" => notion_type,
+        "timeline" | "calendar" => {
             out.notes
-                .push("a timeline in Notion, a table here".to_string());
+                .push(format!("a {notion_type} in Notion, a table here"));
             "table"
         }
         other => return Err(format!("{other} views")),
@@ -187,16 +187,6 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
     }
     if !config["sub_group_by"].is_null() && config.get("sub_group_by").is_some() {
         out.notes.push("sub-grouped in Notion".to_string());
-    }
-
-    if kind == "calendar" {
-        if let Some(property) = config["date_property_id"]
-            .as_str()
-            .and_then(|p| scope.schema.view_name(p))
-        {
-            out.entries
-                .push(("date_property".to_string(), Y::text(&property)));
-        }
     }
 
     if let Some(properties) = config["properties"].as_array() {

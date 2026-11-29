@@ -159,14 +159,10 @@ fn writes_every_block_mention_and_database_as_the_golden_files() {
             let definition = crate::modules::database::definition::parse(
                 &String::from_utf8(bytes.clone()).unwrap(),
             );
-            // Board and calendar views and their `date_property` are another branch's; this one reads them as tables
             let problems: Vec<&str> = definition
                 .diagnostics
                 .iter()
                 .map(|d| d.message.as_str())
-                .filter(|m| {
-                    !m.contains("board") && !m.contains("calendar") && !m.contains("date_property")
-                })
                 .collect();
             assert!(problems.is_empty(), "{name}: {problems:?}");
         }

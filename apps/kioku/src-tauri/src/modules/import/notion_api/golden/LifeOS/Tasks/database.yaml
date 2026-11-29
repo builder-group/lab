@@ -50,9 +50,9 @@ views:
     group_by:
       property: Status
       hide_empty: true
+  # From Notion: a calendar in Notion, a table here
   - name: Calendar
-    type: calendar
-    date_property: Due
+    type: table
   # From Notion: sorted by {"direction":"descending","timestamp":"created_time"}
   - name: Due soon
     type: table
