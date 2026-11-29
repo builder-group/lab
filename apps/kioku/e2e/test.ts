@@ -125,6 +125,8 @@ export interface TAgent {
 	call: (tool: string, args: Record<string, unknown>) => Promise<string>;
 	/** Writes `text` as the page's whole new text, from the page as it is now */
 	edit: (file: string, text: string, reason: string, summary?: string) => Promise<string>;
+	/** Replaces `find`, which the page holds once, from the page as it is now */
+	replace: (file: string, find: string, replace: string, reason: string) => Promise<string>;
 }
 
 async function createWorkspace(fixture: string): Promise<TWorkspace> {
@@ -174,6 +176,11 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 				edit: async (file, text, reason, summary) => {
 					const page = JSON.parse(await call('read_page', { path: file })) as { base_id: string };
 					return call('edit_page', { path: file, base_id: page.base_id, text, reason, summary });
+				},
+				replace: async (file, find, replace, reason) => {
+					const page = JSON.parse(await call('read_page', { path: file })) as { base_id: string };
+					const edits = [{ find, replace }];
+					return call('edit_page', { path: file, base_id: page.base_id, edits, reason });
 				}
 			};
 		}

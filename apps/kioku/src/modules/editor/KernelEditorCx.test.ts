@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { undo } from '@milkdown/kit/prose/history';
 import type { Node } from '@milkdown/kit/prose/model';
 import { TextSelection } from '@milkdown/kit/prose/state';
 import type { EditorView } from '@milkdown/kit/prose/view';
@@ -60,16 +61,104 @@ describe('KernelEditorCx class', () => {
 		const saved = editor.settle();
 
 		// Act
-		editor.receive(page);
+		const received = editor.receive(page);
 		await saved;
-		// The outside change's turn, after the save
-		await new Promise((resolve) => setTimeout(resolve, 50));
 
 		// Assert
+		expect(await received).toBe('unchanged');
 		expect(view.state.doc.child(1).textContent).toBe('Two!');
 		expect(editor.currentText()).toBe('One\n\nTwo!\n');
 	});
+
+	it('should take no outside text read before a save the editor reported meanwhile', async () => {
+		// Prepare
+		const { editor, view } = await mount('One\n\nTwo\n');
+		type(view, 'Two', '!');
+		const saved = editor.settle();
+
+		// Act: an agent's change, read before the typing reached the file
+		const received = editor.receive('One, by an agent\n\nTwo\n');
+		await saved;
+
+		// Assert
+		expect(await received).toBe('stale');
+		expect(lines(view)).toEqual(['One', 'Two!']);
+	});
+
+	it('should keep typing not saved yet past an outside change in another block, and undo only the typing', async () => {
+		// Prepare
+		const { editor, view } = await mount('One\n\nTwo\n\nThree\n');
+		type(view, 'One', ' typed');
+		const caret = lineEnd(view.state.doc, 'One typed');
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caret)));
+
+		// Act
+		const received = await editor.receive('One\n\nTwo\n\nThree, by an agent\n');
+
+		// Assert
+		expect(received).toBe('applied');
+		expect(lines(view)).toEqual(['One typed', 'Two', 'Three, by an agent']);
+		expect(view.state.selection.from).toBe(caret);
+		undo(view.state, view.dispatch);
+		expect(lines(view)).toEqual(['One', 'Two', 'Three, by an agent']);
+		await editor.settle();
+		expect(editor.currentText()).toBe('One\n\nTwo\n\nThree, by an agent\n');
+	});
+
+	it('should keep the person’s text where an outside change changed the block they type in', async () => {
+		// Prepare
+		const { editor, view } = await mount('One\n\nTwo\n\nThree\n');
+		type(view, 'Two', ' typed');
+
+		// Act
+		const received = await editor.receive('One\n\nTwo, by an agent\n\nThree, by an agent\n');
+
+		// Assert
+		expect(received).toBe('conflict');
+		expect(lines(view)).toEqual(['One', 'Two typed', 'Three, by an agent']);
+		await editor.settle();
+		expect(editor.currentText()).toBe('One\n\nTwo typed\n\nThree, by an agent\n');
+	});
+
+	it('should wait for an IME to end its composition before taking an outside change', async () => {
+		// Prepare
+		const { editor, view } = await mount('One\n\nTwo\n');
+		view.dom.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+		expect(view.composing).toBe(true);
+
+		// Act
+		const received = editor.receive('One\n\nTwo, by an agent\n');
+		await new Promise((resolve) => setTimeout(resolve, 150));
+		const whileComposing = lines(view);
+		view.dom.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '' }));
+
+		// Assert
+		expect(whileComposing).toEqual(['One', 'Two']);
+		expect(await received).toBe('applied');
+		expect(lines(view)).toEqual(['One', 'Two, by an agent']);
+	});
+
+	it('should keep a toggle open when an outside change writes into it', async () => {
+		// Prepare
+		const page = 'Before\n\n:::toggle Tog\nInside\n:::\n';
+		const { editor, view } = await mount(page);
+		const at = view.state.doc.child(0).nodeSize;
+		view.dispatch(setOpen(view.state.tr, [at], true));
+
+		// Act
+		await editor.receive('Before\n\n:::toggle Tog\nInside\n\nMore inside\n:::\n');
+
+		// Assert
+		expect(view.state.doc.child(1).textContent).toContain('More inside');
+		expect(isOpen(view.state, at)).toBe(true);
+	});
 });
+
+function lines(view: EditorView): string[] {
+	const texts: string[] = [];
+	view.state.doc.forEach((node) => texts.push(node.textContent));
+	return texts;
+}
 
 async function mount(
 	text: string

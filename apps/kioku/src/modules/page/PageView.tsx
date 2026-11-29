@@ -33,6 +33,7 @@ import {
 import { LinkSearchPopup } from './LinkSearchPopup';
 import { MarkdownEditor, PageDatabaseView } from './MarkdownEditor';
 import { PagePicker } from './PagePicker';
+import { useKernelReload } from './use-kernel-reload';
 
 const SAVE_DELAY_MS = 300;
 
@@ -150,10 +151,29 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		[flush]
 	);
 
+	// The kernel's editor takes new text in place, see `useKernelReload`
+	const isKernel = isKernelEditor();
+	const reloadKernel = useKernelReload({
+		isKernel,
+		path,
+		flush,
+		editorRef,
+		fileRef,
+		lastWrittenRef,
+		diskTextRef,
+		pendingRef,
+		setFile,
+		setLoadCount
+	});
+
 	// Reloads when the file may have changed on disk: an undo, a link written from another page, a pull, an agent's
 	// write. Typing not written yet goes to disk first, or the save timer would write it over the reloaded text, and
 	// the next keystroke would drop it again.
 	React.useEffect(() => {
+		if (isKernel) {
+			reloadKernel();
+			return;
+		}
 		let isCurrent = true;
 		const load = async (): Promise<void> => {
 			let text: string | null;
@@ -179,7 +199,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		return () => {
 			isCurrent = false;
 		};
-	}, [workspace, path, flush, diskRevision, diskId, refusedCount]);
+	}, [workspace, path, flush, diskRevision, diskId, refusedCount, isKernel, reloadKernel]);
 
 	// Write what's typed before switching pages or closing, and before a rename or delete moves the file
 	React.useEffect(() => {
@@ -254,8 +274,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			const next = withTemplate(fileRef.current ?? file, text, new Date(), baseName(path));
 			setFile(next);
 			save(next);
-			// The editor starts again from the template's text
-			setLoadCount((n) => n + 1);
+			// The editor starts again from the template's text; the kernel's takes it in place
+			const receive = editorRef.current?.receive;
+			if (isKernel && receive != null) {
+				await receive(next.body);
+			} else {
+				setLoadCount((n) => n + 1);
+			}
 		});
 	};
 	const editorProps = {
@@ -369,7 +394,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					}}
 				>
 					{/* The kernel's editor stays mounted across reloads and takes new text as an outside change */}
-					{isKernelEditor() ? (
+					{isKernel ? (
 						<KernelEditor
 							key={path}
 							{...editorProps}

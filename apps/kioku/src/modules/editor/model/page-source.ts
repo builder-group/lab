@@ -20,13 +20,15 @@ export class PageSource {
 	/** The text every current span refers to */
 	text = '';
 	rev = 0;
+	/** The spans of the text's top-level blocks, in order */
+	blocks: readonly TSpan[] = [];
 	private frontmatter: TSpan | null = null;
 	private pristine = new WeakMap<Node, number>();
 
 	constructor(readonly registry: BlockRegistry) {}
 
 	read(document: TMdDocument, text: string): Node {
-		this.next(text, document.frontmatter?.span ?? null);
+		this.next(text, document.frontmatter?.span ?? null, document.blocks);
 		const doc = readDocument(document, text, this.registry, this.rev);
 		this.rememberAll(doc);
 		return doc;
@@ -40,10 +42,34 @@ export class PageSource {
 	}
 
 	/** Moves on to a new text, as an outside change brings; nodes read before count as changed */
-	next(text: string, frontmatter: TSpan | null): void {
+	next(text: string, frontmatter: TSpan | null, blocks: readonly { span: TSpan }[]): void {
 		this.text = text;
 		this.frontmatter = frontmatter;
+		this.blocks = blocks.map((block) => block.span);
 		this.rev += 1;
+	}
+
+	/** The index among the text's top-level blocks that a top-level node was read or saved as, `null` for a new one */
+	baseIndex(node: Node): number | null {
+		const span = spanAt(node, this.rev);
+		if (span == null) {
+			return null;
+		}
+		let low = 0;
+		let high = this.blocks.length - 1;
+		while (low <= high) {
+			const middle = (low + high) >> 1;
+			const at = this.blocks[middle] ?? span;
+			if (at[0] === span[0]) {
+				return at[1] === span[1] ? middle : null;
+			}
+			if (at[0] < span[0]) {
+				low = middle + 1;
+			} else {
+				high = middle - 1;
+			}
+		}
+		return null;
 	}
 
 	/** The edit tree for `doc`, with the plan to apply the answer by */
@@ -65,7 +91,7 @@ export class PageSource {
 	 * `settle` with the transaction's document once it is applied.
 	 */
 	place(tr: Transaction, save: TSave, output: TMdOutput, mapping: Mapping): number[] {
-		this.next(output.text, output.frontmatter ?? null);
+		this.next(output.text, output.frontmatter ?? null, output.blocks);
 		return placeOutput(
 			tr,
 			save.plan,

@@ -13,6 +13,7 @@ import { EditorView } from '@milkdown/kit/prose/view';
 import { codeHighlight, type BlockPortals, type TBlockHost } from '../blocks';
 import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
+import { planExternal, type TExternalPlan } from './model/external';
 import { PageSource, PLACED } from './model/page-source';
 import { emptyBlock, readDocument } from './model/read';
 import { blockAttrs, nodeType } from './model/schema';
@@ -20,7 +21,7 @@ import { blockAround } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
 import { marksPlugins } from './ops/marks';
 import type { BlockRegistry } from './spec/registry';
-import { rememberOpen, viewStatePlugin } from './state/view-state';
+import { keepOpenByKey, rememberOpen, viewStatePlugin } from './state/view-state';
 import { BlockView } from './view/block-view';
 import { decorationsPlugin } from './view/decorations';
 import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
@@ -33,7 +34,7 @@ import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
  *   the saves typing still needs, for a flush as the page closes.
  * - **Outside changes.** `receive` takes the file's text when it changed on disk. Blocks whose bytes are the same
  *   keep their nodes, so the caret, scroll, open toggles and undo stay; the others are replaced in one step outside
- *   the undo history. The editor is never remounted.
+ *   the undo history, except blocks the person changed since the last save. The editor is never remounted.
  */
 export class KernelEditorCx {
 	private view: EditorView | null = null;
@@ -45,7 +46,10 @@ export class KernelEditorCx {
 	private isDirty = false;
 	private isDisposed = false;
 	private reported: string | null = null;
+	// How often `onChange` was called, which tells `receive` the caller may hold text the file it read lacks
+	private reports = 0;
 	private receiving: Promise<void> = Promise.resolve();
+	private isReceiving = false;
 
 	constructor(private readonly options: TKernelEditorOptions) {
 		this.source = new PageSource(options.registry);
@@ -145,7 +149,8 @@ export class KernelEditorCx {
 
 	/** Waits until every change so far is saved and reported */
 	async settle(): Promise<void> {
-		for (let i = 0; i < 20 && (this.isDirty || this.saving != null); i++) {
+		for (let i = 0; i < 20 && (this.isDirty || this.saving != null || this.isReceiving); i++) {
+			await this.receiving;
 			this.flushSoon(0);
 			await this.saving;
 		}
@@ -162,7 +167,8 @@ export class KernelEditorCx {
 
 	private save(): void {
 		const state = this.state;
-		if (this.saving != null || state == null || !this.isDirty) {
+		const isWaiting = this.isReceiving && !this.isDisposed;
+		if (this.saving != null || state == null || !this.isDirty || isWaiting) {
 			return;
 		}
 		this.isDirty = false;
@@ -182,6 +188,7 @@ export class KernelEditorCx {
 					this.source.settle(this.applyPlaced(current, tr).doc, unchanged);
 					if (output.text !== this.reported) {
 						this.reported = output.text;
+						this.reports += 1;
 						this.options.onChange(output.text);
 					}
 				},
@@ -205,83 +212,124 @@ export class KernelEditorCx {
 
 	// MARK: - Outside changes
 
-	/** The page's text on disk, when it may differ from what the editor last read or wrote */
-	receive(text: string): void {
-		// Text the editor already had when it was handed this one is no change, but a read of the file from before a
-		// save still on its way, such as the page view reloading while the engine writes. Taking it would undo the save.
-		const known = this.source.text;
-		const isNew = (): boolean => text !== this.source.text && text !== known;
-		this.receiving = this.receiving.then(async () => {
-			await this.saving;
-			if (this.isDisposed || this.state == null || !isNew()) {
-				return;
+	/**
+	 * Takes the page's text on disk, when it may differ from what the editor last read or wrote. The caller read
+	 * `text` after writing every text the editor reported; if the editor reports another before it applies `text`,
+	 * the answer is `stale`, and the caller writes that one and reads the file again. See `TReceived`.
+	 */
+	receive(text: string): Promise<TReceived> {
+		const reports = this.reports;
+		const received = this.receiving.then(async (): Promise<TReceived> => {
+			if (this.isDisposed || this.state == null || text === this.source.text) {
+				return 'unchanged';
 			}
-			const document = await this.options.host.parse(text);
-			await this.whenNotComposing();
-			if (!this.isDisposed && this.state != null && isNew()) {
-				this.applyExternal(this.state, document, text);
+			// No save starts until the change is in, so none reports text the caller hasn't written
+			this.isReceiving = true;
+			try {
+				const document = await this.options.host.parse(text);
+				// One on its way when the call came reports first
+				await this.saving;
+				await this.whenNotComposing();
+				if (this.isDisposed || this.state == null) {
+					return 'unchanged';
+				}
+				if (this.reports !== reports) {
+					return 'stale';
+				}
+				return this.applyExternal(this.state, document, text);
+			} finally {
+				this.isReceiving = false;
+				if (this.isDirty) {
+					this.flushSoon(SAVE_DELAY_MS);
+				}
 			}
 		});
+		this.receiving = received.then(
+			() => undefined,
+			() => undefined
+		);
+		return received;
 	}
 
 	/**
-	 * Replaces the blocks that differ from a new reading of the page, keeping the nodes of the blocks before and after
-	 * them whose bytes are the same. Note: blocks typed into since the last save count as different; merging those
-	 * with the outside change is the save path's, see `docs/architecture.md`.
+	 * Puts a new reading of the page into the document per top-level block, in one step outside the undo history, so
+	 * undo maps the person's own steps past it (`planExternal`). Blocks it keeps stay the same nodes, with their
+	 * caret, open toggles and undo; blocks the person changed since the last save stay as typed.
 	 */
-	private applyExternal(state: EditorState, document: TMdDocument, text: string): void {
+	private applyExternal(state: EditorState, document: TMdDocument, text: string): TReceived {
 		const doc = state.doc;
-		const old: { pos: number; node: Node; bytes: string | null }[] = [];
-		doc.forEach((node, pos) => old.push({ pos, node, bytes: this.source.bytesOf(node) }));
-		const fresh = document.blocks.map((block) => text.slice(block.span[0], block.span[1]));
-		let start = 0;
-		while (start < old.length && start < fresh.length && old[start]?.bytes === fresh[start]) {
-			start++;
-		}
-		let end = 0;
-		while (
-			end < old.length - start &&
-			end < fresh.length - start &&
-			old[old.length - 1 - end]?.bytes === fresh[fresh.length - 1 - end]
-		) {
-			end++;
-		}
-		this.source.next(text, document.frontmatter?.span ?? null);
-		const tr = state.tr.setMeta(PLACED, true).setMeta('addToHistory', false);
-		const kept: number[] = [];
-		const respan = (index: number, freshIndex: number): void => {
+		const source = this.source;
+		const old: { pos: number; node: Node }[] = [];
+		doc.forEach((node, pos) => old.push({ pos, node }));
+		const ours = old.map(({ node }) => ({
+			base: source.baseIndex(node),
+			isChanged: source.bytesOf(node) == null
+		}));
+		const base = source.blocks.map((span) => source.text.slice(span[0], span[1]));
+		const theirs = document.blocks.map((block) => text.slice(block.span[0], block.span[1]));
+		// The empty line of an empty page is no block of the person's
+		const only = old.length === 1 ? old[0]?.node : null;
+		const isBlank =
+			base.length === 0 && only != null && only.childCount === 1 && only.textContent === '';
+		const plan: TExternalPlan = isBlank
+			? { kept: [], replace: [{ from: 0, to: 1, theirs: [0, theirs.length] }], conflicts: 0 }
+			: planExternal(base, theirs, ours);
+		const oldRev = source.rev;
+		const oldSpans = source.blocks;
+		source.next(text, document.frontmatter?.span ?? null, document.blocks);
+		const tr = keepOpenByKey(state.tr.setMeta(PLACED, true).setMeta('addToHistory', false));
+		// Kept blocks first, which keeps every position, then the replaced runs from the end
+		const pristine: number[] = [];
+		for (const { ours: index, theirs: at } of plan.kept) {
 			const block = old[index];
-			const span = document.blocks[freshIndex]?.span;
-			if (block == null || span == null) {
-				return;
+			const from = ours[index]?.base;
+			const span = document.blocks[at]?.span;
+			const was = from != null ? oldSpans[from] : null;
+			if (block == null || span == null || was == null) {
+				continue;
 			}
-			const delta = span[0] - (block.node.attrs['span'] as [number, number])[0];
-			shiftSpans(tr, block.pos, block.node, delta, this.source.rev);
-			kept.push(block.pos);
-		};
-		for (let i = 0; i < start; i++) {
-			respan(i, i);
+			shiftSpans(tr, block.pos, block.node, span[0] - was[0], oldRev, source.rev);
+			if (ours[index]?.isChanged === false) {
+				pristine.push(block.pos);
+			}
 		}
-		for (let i = 0; i < end; i++) {
-			respan(old.length - 1 - i, fresh.length - 1 - i);
+		const replace = [...plan.replace].sort((a, b) => b.from - a.from);
+		for (const run of replace) {
+			const from = old[run.from]?.pos ?? doc.content.size;
+			const to = old[run.to]?.pos ?? doc.content.size;
+			tr.replaceWith(from, to, source.readBlocks(document.blocks.slice(...run.theirs)));
 		}
-		const from = old[start]?.pos ?? doc.content.size;
-		const to = end > 0 ? (old[old.length - end]?.pos ?? doc.content.size) : doc.content.size;
-		const blocks = this.source.readBlocks(document.blocks.slice(start, fresh.length - end));
-		const isEmpty = blocks.length === 0 && start === 0 && end === 0;
-		tr.replaceWith(from, to, isEmpty ? [emptyBlock()] : blocks);
+		if (tr.doc.childCount === 0) {
+			tr.insert(0, emptyBlock());
+		}
 		const now = this.applyPlaced(state, tr).doc;
-		for (const pos of kept) {
+		for (const pos of pristine) {
 			const node = now.nodeAt(tr.mapping.map(pos, 1));
 			if (node != null) {
-				this.source.rememberAll(node);
+				source.rememberAll(node);
 			}
 		}
+		if (plan.conflicts > 0) {
+			return 'conflict';
+		}
+		// The editor now holds the text, typing since aside, which reports on the next save
+		this.reported = text;
+		return 'applied';
 	}
 
+	// An IME's composition would break if the document changed under it: wait for it to end, then a moment for the
+	// view to read the composed text
 	private async whenNotComposing(): Promise<void> {
-		for (let i = 0; i < 50 && this.view?.composing === true; i++) {
-			await new Promise((resolve) => window.setTimeout(resolve, 100));
+		let waited = false;
+		for (let i = 0; i < COMPOSING_CHECKS; i++) {
+			if (this.view?.composing === true) {
+				waited = true;
+			} else if (!waited) {
+				return;
+			} else {
+				waited = false;
+			}
+			await new Promise((resolve) => window.setTimeout(resolve, 50));
 		}
 	}
 
@@ -383,6 +431,19 @@ export class KernelEditorCx {
 	}
 }
 
+/**
+ * What became of a text `receive` took:
+ *
+ * - `applied`: the editor shows it, with the person's typing since the last save kept.
+ * - `unchanged`: the editor had it already.
+ * - `conflict`: applied, except where the person changed the same blocks since the last save, which stay as typed.
+ *   The caller writes the next save from the text it had before this one, so the save merges with it and the typing
+ *   takes those lines, as `save_page` does (answering `replaced`).
+ * - `stale`: not applied, since the editor reported text meanwhile that the caller may not have written when it read
+ *   the file. The caller writes it and reads again.
+ */
+export type TReceived = 'applied' | 'unchanged' | 'conflict' | 'stale';
+
 export interface TKernelEditorOptions {
 	registry: BlockRegistry;
 	host: TMarkdownHost;
@@ -416,7 +477,11 @@ function codeOf(
 		return null;
 	}
 	const info = String(attrs.data['info'] ?? '');
-	return { code: node.firstChild?.textContent ?? '', language: info.split(/\s+/)[0] ?? '', offset: 2 };
+	return {
+		code: node.firstChild?.textContent ?? '',
+		language: info.split(/\s+/)[0] ?? '',
+		offset: 2
+	};
 }
 
 // Text that starts a block other than a paragraph, which pastes as blocks even on one line
@@ -425,12 +490,29 @@ const BLOCK_START = /^(#{1,6} |[-*+] |\d+[.)] |> |:::|```|\$\$|---$)/;
 // Typing batches into one save; the page view waits its own delay before writing to disk
 const SAVE_DELAY_MS = 40;
 
-/** Moves a block's spans, and those of everything in it, by `delta`, as for a block whose bytes moved unchanged */
-function shiftSpans(tr: Transaction, pos: number, node: Node, delta: number, rev: number): void {
+// An outside change waits at most a minute, in checks 50 ms apart, for an IME to end its composition
+const COMPOSING_CHECKS = 1200;
+
+/**
+ * Moves the spans of a block whose bytes moved unchanged to the next revision of the text, and those of everything in
+ * it. Only spans of revision `from` move: a part with an older one, such as a block undo brought back, stays written
+ * out rather than copied.
+ */
+function shiftSpans(
+	tr: Transaction,
+	pos: number,
+	node: Node,
+	delta: number,
+	from: number,
+	rev: number
+): void {
 	const move = (span: unknown): unknown =>
 		Array.isArray(span) ? [(span[0] as number) + delta, (span[1] as number) + delta] : span;
 	const update = (at: number, child: Node): void => {
 		const attrs = child.attrs;
+		if (attrs['rev'] !== from) {
+			return;
+		}
 		if (child.type.name === 'block') {
 			const origin = attrs['attrsOrigin'] as { span: [number, number] } | null;
 			tr.setNodeMarkup(at, undefined, {

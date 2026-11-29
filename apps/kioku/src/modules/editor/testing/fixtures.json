@@ -3308,5 +3308,500 @@
 			}
 		],
 		"text": "One\n\nTwo!\n"
+	},
+	"{\"parse\":\"One\\n\\nTwo\\n\\nThree\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							3
+						],
+						"text": "One",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					3
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							5,
+							8
+						],
+						"text": "Two",
+						"type": "text"
+					}
+				],
+				"span": [
+					5,
+					8
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							10,
+							15
+						],
+						"text": "Three",
+						"type": "text"
+					}
+				],
+				"span": [
+					10,
+					15
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"parse\":\"One\\n\\nTwo\\n\\nThree, by an agent\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							3
+						],
+						"text": "One",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					3
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							5,
+							8
+						],
+						"text": "Two",
+						"type": "text"
+					}
+				],
+				"span": [
+					5,
+					8
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							10,
+							28
+						],
+						"text": "Three, by an agent",
+						"type": "text"
+					}
+				],
+				"span": [
+					10,
+					28
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"type\":\"paragraph\",\"content\":[{\"span\":[0,3]}],\"span\":[0,3]},{\"span\":[5,8]},{\"span\":[10,28]}]},\"original\":\"One\\n\\nTwo\\n\\nThree, by an agent\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					3
+				]
+			},
+			{
+				"span": [
+					5,
+					8
+				]
+			},
+			{
+				"span": [
+					10,
+					28
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					0,
+					3
+				],
+				"output": [
+					0,
+					3
+				]
+			}
+		],
+		"text": "One\n\nTwo\n\nThree, by an agent\n"
+	},
+	"{\"parse\":\"One\\n\\nTwo, by an agent\\n\\nThree, by an agent\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							3
+						],
+						"text": "One",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					3
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							5,
+							21
+						],
+						"text": "Two, by an agent",
+						"type": "text"
+					}
+				],
+				"span": [
+					5,
+					21
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							23,
+							41
+						],
+						"text": "Three, by an agent",
+						"type": "text"
+					}
+				],
+				"span": [
+					23,
+					41
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"parse\":\"One\\n\\nTwo, by an agent\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							3
+						],
+						"text": "One",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					3
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							5,
+							21
+						],
+						"text": "Two, by an agent",
+						"type": "text"
+					}
+				],
+				"span": [
+					5,
+					21
+				],
+				"type": "paragraph"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,3]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Two typed\"}]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Three\"}]}]},\"original\":\"One\\n\\nTwo, by an agent\\n\\nThree, by an agent\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					3
+				]
+			},
+			{
+				"span": [
+					5,
+					14
+				]
+			},
+			{
+				"span": [
+					16,
+					21
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					3,
+					42
+				],
+				"output": [
+					3,
+					22
+				]
+			}
+		],
+		"text": "One\n\nTwo typed\n\nThree\n"
+	},
+	"{\"parse\":\"Before\\n\\n:::toggle Tog\\nInside\\n:::\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							6
+						],
+						"text": "Before",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					6
+				],
+				"type": "paragraph"
+			},
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									22,
+									28
+								],
+								"text": "Inside",
+								"type": "text"
+							}
+						],
+						"span": [
+							22,
+							28
+						],
+						"type": "paragraph"
+					}
+				],
+				"closed": true,
+				"fence": 3,
+				"name": "toggle",
+				"span": [
+					8,
+					32
+				],
+				"title": {
+					"content": [
+						{
+							"span": [
+								18,
+								21
+							],
+							"text": "Tog",
+							"type": "text"
+						}
+					],
+					"span": [
+						18,
+						21
+					]
+				},
+				"type": "directive"
+			}
+		]
+	},
+	"{\"parse\":\"Before\\n\\n:::toggle Tog\\nInside\\n\\nMore inside\\n:::\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							6
+						],
+						"text": "Before",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					6
+				],
+				"type": "paragraph"
+			},
+			{
+				"children": [
+					{
+						"content": [
+							{
+								"span": [
+									22,
+									28
+								],
+								"text": "Inside",
+								"type": "text"
+							}
+						],
+						"span": [
+							22,
+							28
+						],
+						"type": "paragraph"
+					},
+					{
+						"content": [
+							{
+								"span": [
+									30,
+									41
+								],
+								"text": "More inside",
+								"type": "text"
+							}
+						],
+						"span": [
+							30,
+							41
+						],
+						"type": "paragraph"
+					}
+				],
+				"closed": true,
+				"fence": 3,
+				"name": "toggle",
+				"span": [
+					8,
+					45
+				],
+				"title": {
+					"content": [
+						{
+							"span": [
+								18,
+								21
+							],
+							"text": "Tog",
+							"type": "text"
+						}
+					],
+					"span": [
+						18,
+						21
+					]
+				},
+				"type": "directive"
+			}
+		]
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,3]},{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Two typed\"}]},{\"span\":[23,41]}]},\"original\":\"One\\n\\nTwo, by an agent\\n\\nThree, by an agent\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					3
+				]
+			},
+			{
+				"span": [
+					5,
+					14
+				]
+			},
+			{
+				"span": [
+					16,
+					34
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					3,
+					23
+				],
+				"output": [
+					3,
+					16
+				]
+			}
+		],
+		"text": "One\n\nTwo typed\n\nThree, by an agent\n"
+	},
+	"{\"parse\":\"One, by an agent\\n\\nTwo\\n\"}": {
+		"blocks": [
+			{
+				"content": [
+					{
+						"span": [
+							0,
+							16
+						],
+						"text": "One, by an agent",
+						"type": "text"
+					}
+				],
+				"span": [
+					0,
+					16
+				],
+				"type": "paragraph"
+			},
+			{
+				"content": [
+					{
+						"span": [
+							18,
+							21
+						],
+						"text": "Two",
+						"type": "text"
+					}
+				],
+				"span": [
+					18,
+					21
+				],
+				"type": "paragraph"
+			}
+		]
 	}
 }

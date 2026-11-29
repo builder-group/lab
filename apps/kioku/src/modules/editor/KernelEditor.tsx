@@ -23,7 +23,7 @@ import { KernelLinkSearch } from './chrome/KernelLinkSearch';
 import { KernelSlashCx } from './chrome/KernelSlashCx';
 import { KernelToolbarCx } from './chrome/KernelToolbarCx';
 import { BUILT_IN_INLINES } from './inline/inline';
-import { KernelEditorCx } from './KernelEditorCx';
+import { KernelEditorCx, type TReceived } from './KernelEditorCx';
 import { markdownHost } from './markdown/host';
 import { BlockRegistry } from './spec/registry';
 import './kernel.css';
@@ -31,8 +31,8 @@ import './kernel.css';
 /**
  * A page's text on Kioku's own editor kernel, in place of `MarkdownEditor` while `kioku.editor=kernel` is set (see
  * `flag.ts`). It takes the same props, reuses the block chrome's gutter, block menu and `/` menu, and stays mounted
- * when the page's text changes on disk: a new `initial` is applied as an outside change. See
- * `docs/architecture.md`, "Editor".
+ * when the page's text changes on disk: `initial` is read once, and the page view hands new text to the handle's
+ * `receive`. See `docs/architecture.md`, "Editor".
  */
 export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const {
@@ -61,6 +61,10 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleImageUrl = useEventCallback((src: string) => imageUrl?.(src) ?? src);
 	const [isReady, setIsReady] = React.useState(false);
 	const isCodeWrapped = useFeatureState($codeWrap);
+	const initialRef = React.useRef(initial);
+	React.useEffect(() => {
+		initialRef.current = initial;
+	});
 
 	// What blocks may ask of the app, and where their React parts render
 	const [host] = React.useState<TBlockHost>(() => ({
@@ -104,7 +108,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		return frame != null ? chrome.mount(frame) : undefined;
 	}, [chrome]);
 
-	// The editor is made once per page; a new `initial` reaches it as an outside change, below
+	// The editor is made once per page from `initial`; new text reaches it through the handle's `receive`
 	React.useEffect(() => {
 		const root = rootRef.current;
 		if (root == null) {
@@ -137,13 +141,16 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		const handle: TKernelEditorHandle = {
 			currentText: () => editor.currentText(),
 			focus: (at) => editor.focus(at),
-			settle: () => editor.settle()
+			settle: () => editor.settle(),
+			receive: (text) => editor.receive(text)
 		};
 		let isCurrent = true;
 		void mounted.ready.then(() => {
 			if (!isCurrent) {
 				return;
 			}
+			// The page may have read newer text while the editor was being made
+			void editor.receive(initialRef.current);
 			setIsReady(true);
 			if (handleRef != null) {
 				handleRef.current = handle;
@@ -160,10 +167,6 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		// One editor per page: the page view keys this component by path
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
-
-	React.useEffect(() => {
-		link.editor?.receive(initial);
-	}, [link, initial]);
 
 	React.useEffect(() => {
 		link.setReadOnly(readOnly);
@@ -222,7 +225,11 @@ export interface TKernelEditorHandle {
 	focus: (at: { text: string; offset: number } | 'end' | null) => void;
 	/** Waits until the changes typed so far are saved, as a flush before the page closes needs */
 	settle?: () => Promise<void>;
+	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
+	receive?: (text: string) => Promise<TReceived>;
 }
+
+export type { TReceived } from './KernelEditorCx';
 
 const REGISTRY = new BlockRegistry(BUILT_IN_BLOCKS);
 const MENUS = new MenuCatalog(REGISTRY, BUILT_IN_INLINES);

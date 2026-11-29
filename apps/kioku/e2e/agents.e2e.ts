@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { changesList, editor, expect, showChanges, sidebar, test } from './test';
+import { changesList, editor, expect, isKernel, showChanges, sidebar, test, toggle } from './test';
 
 const PEPPERS = 'Tomatoes along the fence.\n\nPeppers by the shed.\n';
 
@@ -276,5 +276,125 @@ test.describe('agent edits', () => {
 		});
 		await expect(edit).rejects.toThrow(/changed since you read it/);
 		expect(await workspace.read('Garden plan.md')).toContain('Beans too.');
+	});
+});
+
+// The editor kernel takes an agent's write into the open page in place, block by block
+test.describe('agent edits while you type', () => {
+	test.skip(!isKernel, 'Milkdown reloads the page on an outside change');
+
+	const GARDEN = 'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n';
+
+	test('should show an agent’s edit of another block at once, keeping your caret, typing and undo', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Garden plan.md', GARDEN);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await page.keyboard.press('End');
+
+		const typing = page.keyboard.type(' Beans and squash.', { delay: 30 });
+		await workspace
+			.agent()
+			.replace(
+				'Garden plan.md',
+				'Water on Sundays.',
+				'Water on Sundays and Wednesdays.',
+				'Dry summer'
+			);
+		await expect(editor(page)).toContainText('Wednesdays', { timeout: 500 });
+		await typing;
+		await page.keyboard.type(' Done.');
+
+		const both =
+			'Tomatoes along the fence. Beans and squash. Done.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
+		await expect(editor(page)).toContainText('Tomatoes along the fence. Beans and squash. Done.');
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe(both);
+		// ⌘Z takes back your typing, never the agent's edit
+		for (let i = 0; i < 5 && (await editor(page).textContent())?.includes('Beans') === true; i++) {
+			await page.keyboard.press('Meta+z');
+			await expect(editor(page)).toContainText('Wednesdays');
+		}
+		await expect(editor(page)).not.toContainText('Beans');
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toBe('Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n');
+	});
+
+	test('should keep your typing and say so when an agent edits the block you type in', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Garden plan.md', GARDEN);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		// The typing reaches the file only after the agent wrote, as when the agent is quicker than the save
+		let release = (): void => undefined;
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		await page.route('**/invoke/save_page', async (route) => {
+			await held;
+			await route.continue();
+		});
+		await editor(page).getByText('Peas by the gate.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' And beans.');
+
+		await workspace
+			.agent()
+			.replace('Garden plan.md', 'Peas by the gate.', 'Peas by the gate, in rows.', 'Rows');
+		release();
+
+		await expect(page.getByText(/^Your typing replaced part of/)).toBeVisible();
+		const yours =
+			'Tomatoes along the fence.\n\nPeas by the gate. And beans.\n\nWater on Sundays.\n';
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yours);
+		await expect(editor(page)).toContainText('Peas by the gate. And beans.');
+		await expect(editor(page)).not.toContainText('in rows');
+		// The caret stayed in the typing
+		await page.keyboard.type(' Done.');
+		await expect.poll(() => workspace.read('Garden plan.md')).toContain('And beans. Done.');
+	});
+
+	test('should keep a toggle open when an agent adds blocks above it or writes into it', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Garden plan.md', `Intro\n\n${toggle('Plans', 'Inside the toggle')}\n`);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
+		await expect(editor(page).getByText('Inside the toggle')).toBeVisible();
+		const agent = workspace.agent();
+
+		await agent.replace(
+			'Garden plan.md',
+			'Intro',
+			'Intro\n\nAdded by the agent.\n\n## Notes',
+			'Notes'
+		);
+		await expect(editor(page)).toContainText('Added by the agent.');
+		await expect(editor(page).getByText('Inside the toggle')).toBeVisible();
+
+		await agent.replace(
+			'Garden plan.md',
+			'Inside the toggle',
+			'Inside the toggle\n\nAnother line inside',
+			'More'
+		);
+		await expect(editor(page).getByText('Another line inside')).toBeVisible();
+
+		// Also when the blocks come while the page is closed
+		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await agent.replace('Garden plan.md', 'Intro', 'Top line\n\nIntro', 'Top');
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await expect(editor(page)).toContainText('Top line');
+		await expect(editor(page).getByText('Another line inside')).toBeVisible();
 	});
 });
