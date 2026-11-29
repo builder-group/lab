@@ -109,7 +109,7 @@ test.describe('data safety', () => {
 			'---\nStatus: Done\nAuthor: Susanna Clarke\nRating: 5\n---\nA house of tides.\n';
 		// The cell has read the row; the agent writes it before the cell's write reaches Rust
 		await page.route(
-			'**/invoke/write_text',
+			'**/invoke/set_properties',
 			async (route) => {
 				await workspace.agent().edit('Reading list/Piranesi.md', withNote, 'Add a note');
 				await route.continue();

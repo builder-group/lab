@@ -1,92 +1,63 @@
-import { createState } from 'feature-state';
 import { describe, expect, it } from 'vitest';
-import type { FileChange } from '@/environment';
+import type { PropertyChanges } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
-import { renameOptionInRows, setRowValue } from './rows';
+import type { TDatabaseSchema } from './database';
+import { createRow, propertyChange, setRowValue } from './rows';
 
 describe('row writes', () => {
-	it('should change only the edited property', async () => {
-		const workspace = fakeWorkspace({
-			'Books/Dune.md': '---\nStatus: Reading\nRating: 4\n---\nNotes\n'
-		});
+	it('should set a value and remove an empty one, leaving the lines to Rust', async () => {
+		const workspace = fakeWorkspace({});
 		await setRowValue(workspace, 'Books/Dune.md', 'Status', 'Done');
-		expect(workspace.files['Books/Dune.md']).toBe('---\nStatus: Done\nRating: 4\n---\nNotes\n');
-	});
-
-	it('should refuse a row whose frontmatter can’t be read instead of dropping its keys', async () => {
-		const text = '---\nStatus: Reading\nAuthor: [Herbert\n---\nNotes\n';
-		const workspace = fakeWorkspace({ 'Books/Dune.md': text });
-		await expect(setRowValue(workspace, 'Books/Dune.md', 'Status', 'Done')).rejects.toThrow(
-			"frontmatter of Dune can't be read"
-		);
-		expect(workspace.files['Books/Dune.md']).toBe(text);
-	});
-
-	it('should refuse a row that changed outside Kioku', async () => {
-		const workspace = fakeWorkspace({ 'Books/Dune.md': '---\nStatus: Reading\n---\n' }, [
-			'Books/Dune.md'
+		await setRowValue(workspace, 'Books/Dune.md', 'Rating', '');
+		await setRowValue(workspace, 'Books/Dune.md', 'Tags', null);
+		await setRowValue(workspace, 'Books/Dune.md', 'Read', false);
+		expect(workspace.changes).toEqual([
+			{ set: { Status: 'Done' }, remove: [] },
+			{ set: {}, remove: ['Rating'] },
+			{ set: {}, remove: ['Tags'] },
+			{ set: { Read: false }, remove: [] }
 		]);
-		await expect(setRowValue(workspace, 'Books/Dune.md', 'Status', 'Done')).rejects.toThrow(
-			'Dune changed outside Kioku. Review the change first.'
-		);
-		expect(workspace.writes).toEqual([]);
+		expect(propertyChange('Tags', [])).toEqual({ set: { Tags: [] }, remove: [] });
 	});
 
-	it('should write no row of an option rename when one of them can’t take it', async () => {
+	it('should start a row from its template, the given values over the presets', async () => {
 		const workspace = fakeWorkspace({
-			'Books/Dune.md': '---\nStatus: Reading\n---\n',
-			'Books/Emma.md': '---\nStatus: Reading\nAuthor: [Austen\n---\n'
+			'Templates/Books/Novel.md':
+				'---\nStatus: To read\nTags: [Fiction]\n---\n## Notes on {{title}}\n'
 		});
-		await expect(
-			renameOptionInRows(workspace, 'Books', 'Status', 'Reading', 'Started')
-		).rejects.toThrow("frontmatter of Emma can't be read");
-		expect(workspace.writes).toEqual([]);
+		const schema = { defaultTemplate: 'Novel' } as TDatabaseSchema;
+		await createRow(workspace, 'Books', schema, 'Dune', { Status: 'Reading' });
+		expect(workspace.changes).toEqual([
+			{ set: { Status: 'Reading', Tags: ['Fiction'] }, remove: [] }
+		]);
+		expect(workspace.created).toEqual([['Books', 'Dune', '## Notes on Dune\n']]);
 	});
 });
 
-/** The parts of `WorkspaceCx` row writes use, over files in memory */
+/** The parts of `WorkspaceCx` row writes use, recording what they ask Rust for */
 function fakeWorkspace(
-	files: Record<string, string>,
-	outside: string[] = []
-): WorkspaceCx & { files: Record<string, string>; writes: string[] } {
-	const writes: string[] = [];
-	const changes: FileChange[] = outside.map((path) => ({
-		path,
-		state: 'modified',
-		origin: 'outside',
-		agents: [],
-		base: null,
-		id: null
-	}));
+	files: Record<string, string>
+): WorkspaceCx & { changes: PropertyChanges[]; created: string[][] } {
+	const changes: PropertyChanges[] = [];
+	const created: string[][] = [];
 	const fake = {
-		files,
-		writes,
-		versions: { $outside: createState(changes) },
-		read: (path: string) => Promise.resolve(files[path] ?? ''),
-		// Each write must carry the text it was made from, which Rust merges a write that landed since with
-		write: (path: string, content: string, base: string | null) => {
-			if (base !== (files[path] ?? null)) {
-				return Promise.reject(new Error(`${path} was written from text it doesn't have`));
-			}
-			writes.push(path);
-			files[path] = content;
-			return Promise.resolve();
+		changes,
+		created,
+		read: (path: string) =>
+			files[path] != null ? Promise.resolve(files[path]) : Promise.reject(new Error('No file')),
+		setProperties: (_path: string, change: PropertyChanges) => {
+			changes.push(change);
+			return Promise.resolve('');
 		},
-		update: (path: string, change: (text: string) => string) => {
-			const text = files[path] ?? '';
-			const next = change(text);
-			if (next !== text) {
-				writes.push(path);
-				files[path] = next;
-			}
-			return Promise.resolve();
+		// The body as it is, standing in for Rust's frontmatter
+		withProperties: (text: string, change: PropertyChanges) => {
+			changes.push(change);
+			return Promise.resolve(text);
 		},
-		queryRows: () =>
-			Promise.resolve({
-				matching: Object.keys(files).length,
-				total: Object.keys(files).length,
-				rows: Object.keys(files).map((path) => ({ path, title: path, properties: {} }))
-			})
+		createPage: (folder: string, title: string, content: string) => {
+			created.push([folder, title, content]);
+			return Promise.resolve(`${folder}/${title}.md`);
+		}
 	};
 	return fake as unknown as WorkspaceCx & typeof fake;
 }

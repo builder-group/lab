@@ -7,8 +7,8 @@ import {
 	renderTemplate,
 	templateDatabase,
 	templatePath,
-	weekRange,
-	withTemplate
+	templateStart,
+	weekRange
 } from './templates';
 
 describe('templates', () => {
@@ -93,13 +93,13 @@ describe('templates', () => {
 
 	it('should start a page from a template, keeping the values it has', () => {
 		const page = parsePageFile('---\nStatus: Doing\nTags: ""\n---\n');
-		const next = withTemplate(
+		const next = templateStart(
 			page,
 			'---\nStatus: Todo\nTags: [Daily]\n---\n## {{date:iso}}\n',
 			new Date(2026, 10, 27),
 			'Plan'
 		);
-		expect(next.properties).toEqual({ Status: 'Doing', Tags: ['Daily'] });
+		expect(next.set).toEqual({ Tags: ['Daily'] });
 		expect(next.body).toBe('## 2026-11-27\n');
 	});
 });

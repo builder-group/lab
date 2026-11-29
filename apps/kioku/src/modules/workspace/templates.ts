@@ -134,19 +134,22 @@ export function instantiateTemplate(
 
 /**
  * An existing page started from a template, as Notion does when one is picked on an empty page: the template's
- * body, and its properties where the page has no value yet
+ * body, and its properties to set where the page has no value yet
  */
-export function withTemplate(file: TPageFile, text: string, date: Date, title: string): TPageFile {
+export function templateStart(
+	file: TPageFile,
+	text: string,
+	date: Date,
+	title: string
+): { body: string; set: Record<string, unknown> } {
 	const page = instantiateTemplate(text, date, title);
-	const own = Object.fromEntries(
-		Object.entries(file.properties).filter(([, value]) => value != null && value !== '')
+	const set = Object.fromEntries(
+		Object.entries(page.properties).filter(([key]) => {
+			const own = file.properties[key];
+			return own == null || own === '';
+		})
 	);
-	return {
-		properties: { ...page.properties, ...own },
-		rawFrontmatter: null,
-		isUnreadable: false,
-		body: page.body
-	};
+	return { body: page.body, set };
 }
 
 function pad(n: number): string {

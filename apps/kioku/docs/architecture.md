@@ -97,6 +97,8 @@ Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in 
 - `Rename { from, to }`: a page or folder, with the links and database names that point at it rewritten (`pages/rename.rs`).
 - `Delete { path }`: a page or folder.
 - `Revert { path, scope }`: everything since the last version, only the agents' change, or an outside change back to the person's text. Only the person reverts.
+- `SetProperties { path, set, remove, base }`: properties of one page, see "Frontmatter".
+- `RenameProperty { database, from, to }` and `RenameOption { database, property, from, to }`: a property's or an option's name in every row of a database, in one op.
 
 The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded.
 
@@ -104,12 +106,25 @@ The ops of one call run in order and stop at the first refusal. Those before it 
 
 Each op holds `records.lock` in the workspace's local records (see "Local records") from its first check to its last record. It is a file lock, so the app, the dev bridge, tests' threads and every `kioku mcp` process wait for each other alike. Under it:
 
-- **No write overwrites one it didn't see.** A write whose base is no longer the file merges three ways with it (`git merge-file`). Where both change the same or neighbouring lines, `Merge::Refuse` refuses with `changedSinceRead`, `Merge::KeepNew` lets the new text take those lines and answers `replaced`, and `Merge::Never` refuses whenever the file moved on. Typing saves with `KeepNew` (`save_page`), cell values and agents' edits with `Refuse`, and discarding parts of a change with `Never`, since those parts were worked out against the text the person saw.
+- **No write overwrites one it didn't see.** A write whose base is no longer the file merges three ways with it (`git merge-file`). Where both change the same or neighbouring lines, `Merge::Refuse` refuses with `changedSinceRead`, `Merge::KeepNew` lets the new text take those lines and answers `replaced`, and `Merge::Never` refuses whenever the file moved on. Typing saves with `KeepNew` (`save_page`), agents' edits with `Refuse`, and discarding parts of a change with `Never`, since those parts were worked out against the text the person saw. A property edit is checked by property instead, see "Frontmatter".
 - **An outside change waits for the person.** A write to a file with a change made outside Kioku is refused with `outsideChanged`, since recording it would make that change the author's. So is renaming or moving it, and an agent's delete. The person can delete it, and bring it back from Changes. A file whose links a rename rewrites keeps its outside change, with the new links, for review.
 - **Every change is recorded.** Each file an op changed goes into the trust record (`files/trust.rs`) as the author's, so it is no outside change. An agent's change is also credited to its session in `attribution.json` with its reason and the file as it was before (`history/agent_edits.rs`), which is how Discard takes only the agent's change out and how versions split by author.
 - **Nothing changes that doesn't need to.** A write that leaves a file as it is answers `unchanged`, writes nothing and credits nobody.
 
 After the lock is released, `apply` emits `FilesChanged` for the files it changed, with `external: false`. Under the lock it also tells the workspace's watcher what each file is now, so the watcher doesn't report the app's own writes again, see "Events". `kioku mcp` runs without a window, so the app learns of agents' writes from its watcher.
+
+### Frontmatter
+
+Properties have one writer, `pages::frontmatter` (`src-tauri/src/modules/pages/frontmatter.rs`), and every change of them goes through it: a cell or a property on a row's page (`set_properties`), a page's icon and cover, linking rows (`link_row`), renaming a property or an option (`rename_property`, `rename_option`), and `kioku mcp`'s `edit_page` and `create_page` with `properties`. So the same edit makes the same diff whether the person or an agent makes it. The window only reads frontmatter (`parsePageFile`); a page it hasn't written yet, such as a new row or a page from a template waiting in memory, gets its properties from `with_properties`, which runs the same writer without writing.
+
+The writer changes the frontmatter line by line. Only the lines of the properties it sets, removes or renames change; comments, key order, quoting, `\r\n` line endings, block or flow lists and keys no property names stay byte for byte. A changed value keeps its form where it can hold the new one: its quotes, its list style, the spacing after its colon and a comment after it. In a block list, items that stay keep their lines, and a renamed item keeps its place, quotes and comment. A new property goes at the end of the frontmatter, which is made when the page has none and taken away when its last property is. A list of links is written one per line, other lists as `[a, b]`, and a string is quoted only when it would read back as something else, also for YAML 1.1 readers (`yes`, `10:30`, `0x1F`). A `null` value removes the property.
+
+Each change is read back before it is written: the properties must be the old ones with only that change, and the body the same. Otherwise, such as for YAML the writer doesn't take apart, like a flow mapping at the top, the change is refused with `invalid` rather than written. A frontmatter that doesn't read as properties is refused with `invalid` too, since writing it could drop what is there. Both messages name the page.
+
+The frontmatter is the text between a first line `---` and the next line that is `---`; Rust's `frontmatter::split` and the window's `parsePageFile` split it the same way.
+
+- **`SetProperties`** is made from `base`, the text the caller read. A property that changed since to another value than the op sets is refused with `changedSinceRead`; other changes since, of other properties or the text, stay, since the op is applied to the file as it is.
+- **Bulk renames** read every row of the database, the pages directly in its folder, under one lock, and work out every new text before any is written. A row with an outside change, or one whose unreadable frontmatter names the property, refuses the whole op. `database.yaml` is not part of it: the window renames the property there after the rows, through the comment-preserving `yaml` document in `database/schema-edit.ts`. A value already under the new name gives way to the renamed one. Rows are recorded as trusted in one batch, so a rename across 1,500 rows takes about a second in a debug build.
 
 ### Adding a change
 
@@ -161,7 +176,7 @@ A module under `src/modules/` is used from outside only through its `index.ts`, 
 
 `kioku/module-boundaries`, a rule in `eslint.module-boundaries.js`, enforces this in `pnpm lint`, which fails on any warning. An import that can't follow the rule yet is listed in `ALLOWED_DEEP_IMPORTS` there by file, and removed once it is fixed.
 
-Errors the person should see are told with `tellError` and `tryOrTell` from `@/components`, beside the toasts they show. YAML is read and written with `yaml` only: `parse` with the core schema where only the values matter, and `parseDocument` where a file is edited keeping its comments and formatting.
+Errors the person should see are told with `tellError` and `tryOrTell` from `@/components`, beside the toasts they show. YAML is read and written with `yaml` only: `parse` with the core schema where only the values matter, and `parseDocument` where a file is edited keeping its comments and formatting, such as `database.yaml`. A page's frontmatter is only read in the window; Rust writes it, see "Frontmatter".
 
 ## Editor
 

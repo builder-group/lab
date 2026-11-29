@@ -12,6 +12,7 @@ import {
 	type FilesChanged,
 	type ImportSummary,
 	type LastEdit,
+	type PropertyChanges,
 	type RowPage,
 	type RowQuery,
 	type SearchHit,
@@ -29,9 +30,7 @@ import {
 	joinPath,
 	pageTitle,
 	parentPath,
-	parsePageFile,
-	serializePageFile,
-	withProperty
+	parsePageFile
 } from './page-file';
 import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
@@ -72,8 +71,8 @@ export class WorkspaceCx {
 	 * memory until the first edit
 	 */
 	private readonly drafts = new Map<string, string>();
-	// The last edit of each file queued through `update`
-	private readonly updates = new Map<string, Promise<void>>();
+	// The last property change of each file, queued through `setProperties`
+	private readonly updates = new Map<string, Promise<unknown>>();
 	// The page whose editor takes the caret once it shows, such as today's page just opened
 	private bodyFocus: string | null = null;
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
@@ -331,29 +330,64 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Changes a file by `change`, given the file's text as read now, and writes the result from that text. Edits of
-	 * one file through here run one after another, so two quick edits of a row, such as two picks in a date picker,
-	 * never both start from the same text, which Rust would refuse for the second.
+	 * Changes properties of a page, a row's cell or a page's icon, through Rust, which rewrites only their lines,
+	 * and resolves to the page's text after. The page's typing is written first, and changes of one page run one
+	 * after another, so two quick edits, such as two picks in a date picker, never both start from the same text.
+	 * See `commands::set_properties`.
 	 */
-	async update(path: string, change: (text: string) => string): Promise<void> {
+	async setProperties(path: string, changes: PropertyChanges): Promise<string> {
 		const previous = this.updates.get(path) ?? Promise.resolve();
 		const run = previous
 			.catch(() => {})
 			.then(async () => {
-				const text = await this.read(path);
-				const next = change(text);
-				if (next !== text) {
-					await this.write(path, next, text);
-				}
+				await this.flushBelow(path);
+				await this.writeDraft(path);
+				const base = await this.read(path);
+				const text = await commands.setProperties(this.root, path, changes, base);
+				await this.afterWrite(path);
+				return text;
 			});
 		this.updates.set(path, run);
 		try {
-			await run;
+			return await run;
 		} finally {
 			if (this.updates.get(path) === run) {
 				this.updates.delete(path);
 			}
 		}
+	}
+
+	/** `text` with its properties changed the way `setProperties` changes them, for a page not written yet */
+	withProperties(text: string, changes: PropertyChanges): Promise<string> {
+		return commands.withProperties(text, changes);
+	}
+
+	/**
+	 * Renames a property in every row of a database at once, changing only that key in each; database.yaml is the
+	 * caller's. Open rows write their typing first and reload after.
+	 */
+	async renameProperty(database: string, from: string, to: string): Promise<void> {
+		await this.flushBelow(database);
+		await commands.renameProperty(this.root, database, from, to);
+		await this.afterRowsChanged();
+	}
+
+	/** Renames an option of a property in every row that has it, also inside lists; `null` removes it */
+	async renameOption(
+		database: string,
+		property: string,
+		from: string,
+		to: string | null
+	): Promise<void> {
+		await this.flushBelow(database);
+		await commands.renameOption(this.root, database, property, from, to);
+		await this.afterRowsChanged();
+	}
+
+	private async afterRowsChanged(): Promise<void> {
+		this.versions.noteEdit();
+		await this.versions.refresh();
+		this.$diskRevision.set((n) => n + 1);
 	}
 
 	/**
@@ -666,15 +700,16 @@ export class WorkspaceCx {
 			string,
 			string
 		];
-		let next = file;
+		const set: Record<string, string> = {};
 		for (const key of ['icon', 'cover'] as const) {
-			const value = next.properties[key];
+			const value = file.properties[key];
 			if (typeof value === 'string' && value.startsWith(old)) {
-				next = withProperty(next, key, folder + value.slice(old.length));
+				set[key] = folder + value.slice(old.length);
 			}
 		}
-		if (next !== file && text != null) {
-			await this.write(path, serializePageFile(next), text);
+		if (Object.keys(set).length > 0 && text != null) {
+			await commands.setProperties(this.root, path, { set, remove: [] }, text);
+			await this.afterWrite(path);
 		}
 	}
 

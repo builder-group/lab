@@ -1,13 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	appendBlocks,
-	fileNameFromTitle,
-	pageTitle,
-	parsePageFile,
-	serializePageFile,
-	UnreadableFrontmatterError,
-	withProperty
-} from './page-file';
+import { appendBlocks, fileNameFromTitle, pageText, pageTitle, parsePageFile } from './page-file';
 
 describe('page files', () => {
 	it('should add moved blocks after a blank line, keeping the frontmatter as written', () => {
@@ -24,22 +16,22 @@ describe('page files', () => {
 		const text = '---\nStatus:   Reading # note\nAuthor: Le Guin\n---\n# Body\n';
 		const file = parsePageFile(text);
 		expect(file.properties).toEqual({ Status: 'Reading', Author: 'Le Guin' });
-		expect(serializePageFile(file)).toBe(text);
+		expect(pageText(file)).toBe(text);
 	});
 
-	it('rewrites frontmatter only when a property changes', () => {
-		const file = withProperty(parsePageFile('---\nStatus: To read\n---\nBody\n'), 'Status', 'Done');
-		expect(serializePageFile(file)).toBe('---\nStatus: Done\n---\nBody\n');
-		expect(serializePageFile(withProperty(file, 'Status', ''))).toBe('Body\n');
-	});
-
-	it('should write changed frontmatter in the style older YAML readers read the same', () => {
-		const text =
-			'---\nDue: 2026-09-10\nWeek: "[[2026-W37]]"\nResolved: "No"\nAt: "10:30"\nTags:\n  - a\n---\n';
-		const file = withProperty(parsePageFile(text), 'Note', 'Two\nlines');
-		expect(serializePageFile(file)).toBe(
-			"---\nDue: 2026-09-10\nWeek: '[[2026-W37]]'\nResolved: 'No'\nAt: '10:30'\nTags:\n  - a\nNote: \"Two\\nlines\"\n---\n"
-		);
+	it('should split frontmatter where Rust does: at the first line that is `---`', () => {
+		const crlf = parsePageFile('---\r\nStatus: Done\r\n---\r\nBody\r\n');
+		expect(crlf.properties).toEqual({ Status: 'Done' });
+		expect(crlf.body).toBe('Body\r\n');
+		expect(parsePageFile('---\n---\nBody\n')).toEqual({
+			properties: {},
+			rawFrontmatter: '---\n---\n',
+			isUnreadable: false,
+			body: 'Body\n'
+		});
+		expect(parsePageFile('---\nA: 1\n----\n---\nBody').body).toBe('Body');
+		expect(parsePageFile('---\nA: 1\n---').body).toBe('');
+		expect(parsePageFile('---\nNot frontmatter\n').rawFrontmatter).toBeNull();
 	});
 
 	it('reads pages without frontmatter as plain body', () => {
@@ -51,12 +43,11 @@ describe('page files', () => {
 		});
 	});
 
-	it('should refuse property edits that would drop unreadable frontmatter', () => {
+	it('should read frontmatter that isn’t properties as unreadable, keeping its text', () => {
 		const text = '---\nStatus: Reading\nAuthor: [Le Guin\n---\nBody\n';
 		const file = parsePageFile(text);
 		expect(file.isUnreadable).toBe(true);
-		expect(serializePageFile(file)).toBe(text);
-		expect(() => withProperty(file, 'Status', 'Done')).toThrow(UnreadableFrontmatterError);
+		expect(pageText(file)).toBe(text);
 		// A list or a sentence where properties belong isn't properties either
 		expect(parsePageFile('---\n- a\n- b\n---\n').isUnreadable).toBe(true);
 		expect(parsePageFile('---\n# only a comment\n---\n').isUnreadable).toBe(false);
