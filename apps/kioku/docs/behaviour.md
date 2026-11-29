@@ -73,6 +73,7 @@ At the start of a line, then a space.
 ## Drag and drop
 
 - **D1** A light blue drop line shows where the block lands, at its depth; the dragged block is selected after the drop and the move is one undo step: [blocks › should move a block by dragging its handle, as one undo step](../e2e/blocks.e2e.ts)
+- **D1** The dragged lines follow the pointer as they read, with their dates and page links: [editor-feel › should show a dragged line with its date and page link, as it reads [D1]](../e2e/editor-feel.e2e.ts)
 - **D2** Dropped right of an open toggle's line, a block goes in as its first block: [editor-feel › should drop a block right of an open toggle's line as its first block [D2]](../e2e/editor-feel.e2e.ts)
 - **D2** Dropped right of a callout's line, a block nests in the callout: [blocks › should nest a block dropped right of a callout's line in the callout](../e2e/blocks.e2e.ts)
 - **D3** An open empty toggle takes drops: [editor-feel › should drop a block into an open empty toggle [D3]](../e2e/editor-feel.e2e.ts)

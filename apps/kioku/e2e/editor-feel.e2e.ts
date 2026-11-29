@@ -392,6 +392,25 @@ test.describe('editor feel', () => {
 			}
 		);
 
+		target(
+			'should show a dragged line with its date and page link, as it reads [D1]',
+			async ({ page, workspace }) => {
+				await openPage(page, workspace, 'Dinner with Sam @2026-11-29 about [[Welcome]]\n\nOther\n');
+				const chip = editor(page).getByRole('button', { name: /^Date / });
+				await expect(chip).toBeVisible();
+				const label = (await chip.textContent()) ?? '';
+				await editor(page).getByText('Other', { exact: true }).hover();
+				await editor(page).getByText('Dinner with Sam').hover();
+				const from = await box(handle(page));
+				await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+				await page.mouse.down();
+				await page.mouse.move(from.x + 40, from.y + 60, { steps: 5 });
+				const ghost = page.locator('body > div[aria-hidden].pointer-events-none');
+				await expect(ghost).toHaveText(`Dinner with Sam ${label} about Welcome`);
+				await page.mouse.up();
+			}
+		);
+
 		test('should move a block with its nested blocks by dragging [D5]', async ({
 			page,
 			workspace

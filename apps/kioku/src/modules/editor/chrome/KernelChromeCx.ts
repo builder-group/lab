@@ -461,8 +461,13 @@ export class KernelChromeCx extends BlockChromeCx {
 		if (view == null) {
 			return;
 		}
+		// The lines as they show, so a date's chip and a link's title are in it, which the text leaves out
 		const text = rangeBlocks(view.state.doc, range)
-			.map(({ node }) => node.textContent.slice(0, 200))
+			.map(({ node, pos }) => {
+				const dom = view.nodeDOM(pos);
+				const line = dom instanceof HTMLElement ? dom.querySelector('.kk-line') : null;
+				return (line?.textContent ?? node.textContent).slice(0, 200);
+			})
 			.join('\n');
 		const dom = view.nodeDOM(range.from);
 		const rect = dom instanceof HTMLElement ? dom.getBoundingClientRect() : null;
