@@ -23,9 +23,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	const recent = useFeatureState(workspace.$recent);
 	const files = useFeatureState(workspace.$files);
 	const tree = useFeatureState(workspace.$tree);
-	const hasDaily = useCompute(workspace.repeats.$repeats, (list) =>
-		list.some((r) => r.repeat.every === 'day')
-	);
+	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
 	const pages = React.useMemo(() => {
 		const exists = new Set(
 			files.map((f) => (f.path.endsWith(`/${DATABASE_FILE}`) ? parentPath(f.path) : f.path))

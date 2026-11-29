@@ -1,12 +1,14 @@
+import { isoDay } from '@/components';
 import { CommandError } from '@/environment';
-import { baseName, instantiateTemplate, templatePath, type WorkspaceCx } from '../workspace';
+import { baseName, templatePath, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema } from './database';
 
 /**
  * Creates a row in `folder` with `properties` and returns its path. The row starts from a template in
- * `Templates/<database name>/`: `template` by name, or the `default_template` in database.yaml when it is
- * `undefined`, or none when `null`. The template's frontmatter presets properties, which the given ones override,
- * its body becomes the row's body, and its variables fill in from `date` and the title.
+ * `Templates/<database name>/`: `template` by name, or the database's default when it is `undefined`, or none when
+ * `null` or when its file is gone. Rust makes it from the template, its variables filled in for `date` and the
+ * row's title and its presets set, which the given properties override; see `templates::create_from_template` in
+ * src-tauri.
  */
 export async function createRow(
 	workspace: WorkspaceCx,
@@ -18,18 +20,11 @@ export async function createRow(
 ): Promise<string> {
 	const { shouldOpen = false, date = new Date() } = options;
 	const template = options.template === undefined ? schema.defaultTemplate : options.template;
-	let preset: Record<string, unknown> = {};
-	let body = '';
-	if (template != null) {
-		const text = await workspace.read(templatePath(folder, template)).catch(() => null);
-		if (text != null) {
-			({ properties: preset, body } = instantiateTemplate(text, date, title));
-		}
+	if (template != null && workspace.exists(templatePath(folder, template))) {
+		const args = { database: folder, template, title, properties, at: isoDay(date) };
+		return workspace.createFromTemplate(args, shouldOpen);
 	}
-	const content = await workspace.withProperties(body, {
-		set: { ...preset, ...properties },
-		remove: []
-	});
+	const content = await workspace.withProperties('', { set: properties, remove: [] });
 	return workspace.createPage(folder, title, content, shouldOpen);
 }
 

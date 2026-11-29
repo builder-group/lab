@@ -190,6 +190,26 @@ test.describe('templates', () => {
 		).toBeVisible();
 	});
 
+	test('should rename a property in the database’s templates too, keeping their variables', async ({
+		page,
+		lifeos
+	}) => {
+		const template = '---\nFocus: Deep work in {{week}}\nEffectiveness: 3\n---\n## {{date}}\n';
+		await lifeos.write('Templates/Weekly reviews/Focus week.md', template);
+		lifeos.commit();
+		await page.clock.setFixedTime(NOW);
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'Weekly reviews' }).click();
+		await page.getByRole('columnheader', { name: 'Focus' }).getByRole('button').click();
+		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Theme');
+		await page.keyboard.press('Enter');
+
+		await expect
+			.poll(() => lifeos.read('Templates/Weekly reviews/Focus week.md'))
+			.toBe(template.replace('Focus:', 'Theme:'));
+		expect(await lifeos.read('Weekly reviews/database.yaml')).toContain('- name: Theme');
+	});
+
 	test('should say how to make a daily template when nothing repeats daily', async ({
 		page,
 		workspace

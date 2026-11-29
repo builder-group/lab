@@ -70,7 +70,7 @@ To add a command:
 
 ### Local records
 
-Kioku keeps what it knows about a workspace's files, and never commits, in one folder per workspace, `Workspace::local_dir`: the index, the trust record, agents' attribution, `records.lock` and an import's staging folder. It is
+Kioku keeps what it knows about a workspace's files, and never commits, in one folder per workspace, `Workspace::local_dir`: the index, the trust record, agents' attribution, the repeats this device made, `records.lock` and an import's staging folder. It is
 
 ```txt
 <git dir>/kioku/<workspace>/
@@ -124,7 +124,7 @@ Each change is read back before it is written: the properties must be the old on
 The frontmatter is the text between a first line `---` and the next line that is `---`; Rust's `frontmatter::split` and the window's `parsePageFile` split it the same way.
 
 - **`SetProperties`** is made from `base`, the text the caller read. A property that changed since to another value than the op sets is refused with `changedSinceRead`; other changes since, of other properties or the text, stay, since the op is applied to the file as it is.
-- **Bulk renames** read every row of the database, the pages directly in its folder, under one lock, and work out every new text before any is written. A row with an outside change, or one whose unreadable frontmatter names the property, refuses the whole op. A property's rename also writes `schema`, the `database.yaml` the window renamed it in, keeping comments (`withPropertyRenamed` in `database/schema-edit.ts`, which renames what its views, rollups and formulas name too): it is merged with the file and checked like any write of it (see "Database files") before any row is written, and written after them, so the rename is whole or not done. A computed property other than a relation has no values in rows, so only `database.yaml` changes. A value already under the new name gives way to the renamed one. Rows are recorded as trusted in one batch, so a rename across 1,500 rows takes about a second in a debug build.
+- **Bulk renames** read every row of the database, the pages directly in its folder, and its templates in `Templates/<database name>/` under one lock. A template's frontmatter is read with its `{{…}}` variables masked by plain words (`templates::render::with_variables_masked`), so `Date: {{date:iso}}` reads and stays as written. Every new text is worked out before any is written. A row with an outside change, or one whose unreadable frontmatter names the property, refuses the whole op. A property's rename also writes `schema`, the `database.yaml` the window renamed it in, keeping comments (`withPropertyRenamed` in `database/schema-edit.ts`, which renames what its views, rollups and formulas name too): it is merged with the file and checked like any write of it (see "Database files") before any row is written, and written after them, so the rename is whole or not done. A computed property other than a relation has no values in rows, so only `database.yaml` changes. A value already under the new name gives way to the renamed one. Rows are recorded as trusted in one batch, so a rename across 1,500 rows takes about a second in a debug build.
 
 ### Adding a change
 

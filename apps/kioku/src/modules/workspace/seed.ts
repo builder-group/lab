@@ -22,7 +22,7 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 
 ## Changing pages
 
-- Use Kioku's MCP tools (\`kioku mcp\`; connect it from "Connect an agent" in the app): read with \`read_page\`, \`search\` and \`query_database\`, and change pages with \`edit_page\`, \`create_page\`, \`rename_page\` and \`delete_page\`.
+- Use Kioku's MCP tools (\`kioku mcp\`; connect it from "Connect an agent" in the app): read with \`read_page\`, \`search\` and \`query_database\`, and change pages with \`edit_page\`, \`create_page\`, \`create_from_template\`, \`rename_page\` and \`delete_page\`.
 - Each write changes the files at once and shows in Kioku's Changes under your name, with your reason, until it is in a version. The person can discard it there.
 - If you edit files directly instead, Kioku shows those edits as changed outside Kioku, without your name or reasons, waiting for review.
 - Do not commit: Kioku saves versions, and your changes become a version of their own.
@@ -31,7 +31,7 @@ This folder is a Kioku workspace: plain Markdown and YAML in a git repository. T
 
 - \`Journal/YYYY-MM-DD.md\`: one page per day, made each day from \`Templates/Journal/Daily.md\`
 - \`Reviews/YYYY-Www.md\`: weekly reviews with ISO week numbers, made each Monday from \`Templates/Reviews/Weekly review.md\`
-- A database's templates are pages in \`Templates/<database name>/\`. \`templates:\` in its \`database.yaml\` names the default one and the ones that repeat.
+- A database's templates are pages in \`Templates/<database name>/\`. \`templates:\` in its \`database.yaml\` names the default one and the ones that repeat. \`create_from_template\` makes a row from one, such as today's daily page.
 - A folder with a \`database.yaml\` is a database. Each \`.md\` file in it is a row. Row properties live in YAML frontmatter and use the names and types declared in \`database.yaml\` (text, number, select, date, checkbox). Views in \`database.yaml\` save filters (\`is\`, \`is_not\`, \`contains\`, \`above\`, \`below\`, \`after\`, \`before\`, \`on_or_after\`, \`on_or_before\`, \`within\`, \`in_group\`, \`is_empty\`; dates also take \`today\`, \`yesterday\` and \`tomorrow\`), sorts (\`order: ascending\` or \`descending\`), \`group_by\` and \`columns\`; \`Name\` is the page title. \`get_guide\` has the full syntax, also for \`\`\`kioku-view blocks.
 - Any other \`.md\` file is a page. Folders group pages.
 

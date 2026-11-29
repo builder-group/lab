@@ -1,5 +1,5 @@
 import { createComputed, createState } from 'feature-state';
-import { tellError, toasts, tryOrTell } from '@/components';
+import { isoDay, tellError, toasts, tryOrTell } from '@/components';
 import {
 	commands,
 	isErrorKind,
@@ -11,6 +11,7 @@ import {
 	type FileChange,
 	type FileEntry,
 	type FilesChanged,
+	type FromTemplate,
 	type ImportSummary,
 	type LastEdit,
 	type PropertyChanges,
@@ -39,7 +40,7 @@ import { reviewPlace, type TReviewTarget } from './review-place';
 import { seedFiles } from './seed';
 import { TabsCx, type TOpenTarget } from './TabsCx';
 import { withTemplateRenamed } from './template-settings';
-import { SETTINGS_FILE, TEMPLATE_FOLDER, templateDatabase } from './templates';
+import { SETTINGS_FILE, TEMPLATE_FOLDER, templateDatabase, templateFolder } from './templates';
 import { buildTree, DATABASE_FILE } from './tree';
 
 /** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
@@ -104,9 +105,7 @@ export class WorkspaceCx {
 			await cx.refreshFiles();
 		}
 		await cx.repeats.run();
-		const daily = cx.repeats.daily();
-		const today = daily == null ? null : (await cx.repeats.page(daily, new Date())).path;
-		cx.tabs.load((p) => cx.exists(p), cx.firstPage(today));
+		cx.tabs.load((p) => cx.exists(p), cx.firstPage(cx.repeats.$today.get()));
 		return cx;
 	}
 
@@ -391,7 +390,8 @@ export class WorkspaceCx {
 		to: string,
 		schema: SchemaEdit
 	): Promise<void> {
-		await this.flushBelow(database);
+		// Its templates are renamed too
+		await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
 		await commands.renameProperty(this.root, database, from, to, schema);
 		await this.afterRowsChanged();
 	}
@@ -403,7 +403,7 @@ export class WorkspaceCx {
 		from: string,
 		to: string | null
 	): Promise<void> {
-		await this.flushBelow(database);
+		await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
 		await commands.renameOption(this.root, database, property, from, to);
 		await this.afterRowsChanged();
 	}
@@ -485,6 +485,40 @@ export class WorkspaceCx {
 		return summary;
 	}
 
+	/**
+	 * Makes a row from one of a database's templates in Rust, the same as an agent's `create_from_template`, and
+	 * resolves to its path. See `templates::create_from_template` in src-tauri.
+	 */
+	async createFromTemplate(args: FromTemplate, shouldOpen = false): Promise<string> {
+		const { path } = await commands.createFromTemplate(this.root, args);
+		await this.afterWrite(path);
+		if (shouldOpen) {
+			this.open(path);
+		}
+		return path;
+	}
+
+	/**
+	 * `text`, the page at `path` with no text yet, started from a template of `database` as Notion does when one is
+	 * picked on an empty page: the template's body, and its presets where the page has no value. Resolves to the text
+	 * for the page's own save.
+	 */
+	startFromTemplate(
+		database: string,
+		template: string,
+		path: string,
+		text: string
+	): Promise<string> {
+		return commands.startFromTemplate(
+			this.root,
+			database,
+			template,
+			path,
+			text,
+			isoDay(new Date())
+		);
+	}
+
 	async createPage(
 		folder: string,
 		title = 'Untitled',
@@ -526,17 +560,17 @@ export class WorkspaceCx {
 	 * read is told rather than starting the page without its properties.
 	 */
 	async openToday(target: TOpenTarget = 'current-tab'): Promise<void> {
-		const daily = this.repeats.daily();
-		if (daily == null) {
-			toasts.add({
-				title: 'No template repeats daily',
-				description:
-					'In a database, open the menu next to New, then a template’s ⋯ › Repeat › Daily.'
-			});
-			return;
-		}
 		await tryOrTell("Couldn't open today's page", async () => {
-			const { path, content } = await this.repeats.page(daily, new Date());
+			const page = await this.repeats.todayPage();
+			if (page == null) {
+				toasts.add({
+					title: 'No template repeats daily',
+					description:
+						'In a database, open the menu next to New, then a template’s ⋯ › Repeat › Daily.'
+				});
+				return;
+			}
+			const { path, text: content } = page;
 			if (!this.exists(path)) {
 				// A view of `this` page, such as a day's tracking, finds its rows only once the page is a file
 				if (/```kioku-view[^`]*\bthis\b/.test(content)) {

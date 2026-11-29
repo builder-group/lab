@@ -9,13 +9,14 @@ import {
 	DialogHeader,
 	DialogTitle,
 	Input,
+	isoDay,
 	Select
 } from '@/components';
+import { commands } from '@/environment';
 import { cn } from '@/lib';
 import {
 	DEFAULT_TITLES,
 	describeRepeat,
-	occurrence,
 	WEEKDAYS,
 	type TPeriod,
 	type TRepeat,
@@ -24,8 +25,8 @@ import {
 
 /**
  * How a template repeats, like Notion's Repeat: every day, week on chosen weekdays, month on a day, quarter or
- * year, from a time of day, and how its pages are named. Kioku makes the page while the workspace is open or the
- * next time it opens.
+ * year, from a time of day, and how its pages are named. Kioku makes the page once it is due, while the app is open,
+ * the next time it opens or when an agent works in the workspace.
  */
 export const RepeatDialog: React.FC<TRepeatDialogProps> = (props) => {
 	const { template, initial, onSave, onClose } = props;
@@ -71,7 +72,20 @@ const RepeatForm: React.FC<
 		...(at !== '' ? { at } : {}),
 		...(title.trim() !== '' && title !== DEFAULT_TITLES[every] ? { title } : {})
 	};
-	const example = occurrence(repeat, today).title;
+	// The name of today's page, which Rust fills in as it names the repeat's pages
+	const nameFormat = repeat.title ?? DEFAULT_TITLES[every];
+	const [example, setExample] = React.useState('');
+	React.useEffect(() => {
+		let isCurrent = true;
+		const named = { template, every, title: nameFormat };
+		commands
+			.repeatTitle(named, isoDay(today))
+			.then((name) => isCurrent && setExample(name))
+			.catch(() => isCurrent && setExample(nameFormat));
+		return () => {
+			isCurrent = false;
+		};
+	}, [template, every, nameFormat, today]);
 	const toggleDay = (weekday: TWeekday): void => {
 		const next = weekdays.includes(weekday)
 			? weekdays.filter((d) => d !== weekday)

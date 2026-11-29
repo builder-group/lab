@@ -55,9 +55,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const icons = useFeatureState(workspace.$icons);
 	const tree = useFeatureState(workspace.$tree);
 	const recent = useFeatureState(workspace.$recent);
-	const hasDaily = useCompute(workspace.repeats.$repeats, (list) =>
-		list.some((r) => r.repeat.every === 'day')
-	);
+	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
 	const [query, setQuery] = React.useState('');
 	const [index, setIndex] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);

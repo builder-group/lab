@@ -28,8 +28,6 @@ import {
 	parentPath,
 	parsePageFile,
 	templateDatabase,
-	templatePath,
-	templateStart,
 	useWorkspace,
 	type TOpenTarget,
 	type TPageFile,
@@ -304,12 +302,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// Like Notion, picking a template on an empty row page gives it the template's text and the presets it lacks
 	const startFromTemplate = (name: string): void => {
 		void tryOrTell("Couldn't start from the template", async () => {
-			const text = await workspace.read(templatePath(database, name));
 			const current = fileRef.current ?? file;
-			const start = templateStart(current, text, new Date(), baseName(path));
-			const page = pageText({ ...current, body: start.body });
 			const next = parsePageFile(
-				await workspace.withProperties(page, { set: start.set, remove: [] })
+				await workspace.startFromTemplate(database, name, path, pageText(current))
 			);
 			setFile(next);
 			save(next);
