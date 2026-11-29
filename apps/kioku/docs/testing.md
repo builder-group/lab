@@ -78,11 +78,20 @@ cargo test --release -p kioku-markdown --test budgets -- --ignored --nocapture #
 
 | Check                                                                          | Measured         | Budget             |
 | ------------------------------------------------------------------------------ | ---------------- | ------------------ |
-| Open to the first block, and to editable (the same: the page is made at once)  | 1.1 to 1.5 s     | 2.3 s              |
-| Key to the next frame, p50                                                     | 20 to 23 ms      | 35 ms              |
-| Key to the next frame, p95                                                     | 28 to 44 ms      | 66 ms              |
-| Save, from the edit tree to the answer placed                                  | 0.28 to 0.68 s   | 1 s                |
-| Save, the editor's part without the engine                                     | 19 to 21 ms      | 35 ms              |
+| Open to the first block, and to editable (the same: the page is made at once)  | 1.2 s            | 1.8 s              |
+| Key to the next frame, p50                                                     | 11 to 12 ms      | 18 ms              |
+| Key to the next frame, p95                                                     | 13 ms            | 20 ms              |
+| Save, from the edit tree to the answer placed                                  | 0.29 s           | 0.6 s              |
+| Save, the editor's part without the engine                                     | 29 to 30 ms      | 45 ms              |
 | Engine, release: parse and extract / serialize one changed block / write guard | 4 / 5.3 / 9.5 ms | 22.5 / 7.5 / 15 ms |
 
-What keeps them there: a save's answer and an outside change set spans in one `AttrsStep`; lines, rows and cells ignore bookkeeping in their views; block decorations are kept and made again only for the blocks a change touched (`view/decorations.ts`); and code colours are reused by text, so a block that only became a new node isn't coloured again.
+What keeps them there:
+
+- **Keys.** The editor saves once typing pauses for 300 ms, and the page view writes the answer at once. Placing an answer redraws every block below the edit, whose spans moved, about 12 ms on this page, so saves between keys would hold up the keys. While typing, a key costs ProseMirror's walk over the page's blocks (about 4 ms) and code colours' scan (about 1 ms).
+- **No styles that follow focus into the editor.** A rule that matches every element under a focused one, such as Tailwind's `group-focus-visible/…` (`:where(.group):focus-visible *`), makes WebKit restyle the whole editor on every key, 8 ms of each on this page. The window uses none; a variable the row sets on `:focus-visible` does the same for one element.
+- **React parts render near the screen.** The kernel's `BlockPortals` is lazy: a code block's header, a date or an equation renders once its element is within a screen of the visible part of the page, all that arrive together in one update, and stays rendered. Until then a date or an equation shows its text. Rendering all 525 parts of this page at once takes about 350 ms of the open.
+- A save's answer and an outside change set spans in one `AttrsStep`; lines, rows and cells ignore bookkeeping in their views; block decorations are kept and made again only for the blocks a change touched (`view/decorations.ts`); and code colours are reused by text, so a block that only became a new node isn't coloured again.
+
+Where the open goes, on this page in the dev build: about 200 ms for the debug engine's parse behind the bridge (a few ms in release), 90 ms to read the tree and make the view (20 ms reading, 70 ms making the DOM of 37,000 nodes), then WebKit's style and layout of that DOM, about 450 ms each, before the first frame shows. Making the DOM smaller is what would take it further; each inline piece of a line is a `<span>` of its `origin` mark.
+
+`content-visibility: auto` on the top-level blocks isn't used: in WebKit it makes every selection change cost about 130 ms on this page, as WebKit works out again which blocks are on screen.

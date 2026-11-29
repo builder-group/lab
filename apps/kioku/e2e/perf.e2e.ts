@@ -8,7 +8,7 @@ import { editor, expect, isKernel, sidebar, test } from './test';
  * - Open: from the click in the sidebar to the first block in the DOM, and to an editable page holding every block.
  *   The editor makes the whole page at once, so both are the same.
  * - Keys: from each key's event to the next animation frame, typed at a fast typist's pace in the middle of the
- *   page, so saves run in between.
+ *   page. The editor saves once typing pauses, so the save runs after the last key.
  * - Save: from writing the edit tree to the answer placed in the document. The engine's part runs in the debug
  *   build behind the dev bridge here; `cargo test --release -p kioku-markdown --test budgets -- --ignored` times it
  *   as it ships. `saveEditor` is the editor's part alone.
@@ -22,12 +22,12 @@ const BLOCKS = 5000;
 
 /** Milliseconds, on the Vite dev build in WebKit */
 const BUDGET = {
-	firstPaint: 2300,
-	interactive: 2300,
-	keyP50: 35,
-	keyP95: 66,
-	save: 1000,
-	saveEditor: 35
+	firstPaint: 1800,
+	interactive: 1800,
+	keyP50: 18,
+	keyP95: 20,
+	save: 600,
+	saveEditor: 45
 };
 
 /**
@@ -143,7 +143,7 @@ test.describe('performance', () => {
 		const typed = ' and the soil is warm today';
 		for (const key of typed) {
 			await page.keyboard.type(key);
-			// About a fast typist's pace, so saves run between keys as they would
+			// About a fast typist's pace
 			await page.waitForTimeout(60);
 		}
 		await expect
