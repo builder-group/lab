@@ -6,6 +6,7 @@ import { PageIcon, pageTitle, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, resolveDatabase, type TView } from './database';
 import { DatabaseContent } from './DatabaseContent';
 import { embedChange, embedView, parseEmbed, withEmbed, type TEmbedChange } from './embed';
+import { useChipBar } from './FilterBar';
 import { NewRowButton } from './NewRowButton';
 import type { TViews } from './PropertyMenu';
 import { EMBED_ROWS, useDatabaseSchemas, useViewRows } from './use-database';
@@ -48,7 +49,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
 	const view = React.useMemo(() => embedView(spec, views), [spec, views]);
 	const rows = useViewRows(folder ?? '', schema, view, thisPath, EMBED_ROWS);
-	const [isFilterOpen, setIsFilterOpen] = React.useState(false);
+	const chips = useChipBar();
 
 	const change = (next: TEmbedChange): void =>
 		onSourceChange(withEmbed(source, next, rows.properties));
@@ -143,8 +144,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 					schemas={schemas}
 					count={count}
 					countLabel={countLabel}
-					isFilterOpen={isFilterOpen}
-					setIsFilterOpen={setIsFilterOpen}
+					chips={chips}
 					leading={name}
 					canEditViews={false}
 					isCompact

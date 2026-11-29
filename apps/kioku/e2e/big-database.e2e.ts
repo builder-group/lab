@@ -78,9 +78,12 @@ test.describe('big databases', () => {
 		await grid.getByRole('columnheader', { name: 'Steps' }).getByRole('button').click();
 		await page.getByRole('button', { name: 'Sort descending' }).click();
 		await expect.poll(async () => (await rowTitles(page))[0]).toBe('Row 0700');
-		// The toolbar's Filter, not the one in the column's menu
-		await page.getByRole('button', { name: 'Filter', exact: true }).first().click();
-		await page.getByRole('button', { name: 'Add a filter' }).click();
+		// The sort's chip row has "+ Filter", which asks for the property first
+		await page
+			.getByRole('toolbar', { name: 'Filters and sorts' })
+			.getByRole('button', { name: 'Add a filter' })
+			.click();
+		await page.getByRole('option', { name: 'Note' }).click();
 		await page.getByRole('textbox', { name: 'Filter value' }).fill('Entry 1234');
 		await expect(page.getByLabel(`1 of ${ROWS} pages`, { exact: true })).toBeVisible();
 		await expect.poll(() => rowTitles(page)).toEqual(['Row 1234']);

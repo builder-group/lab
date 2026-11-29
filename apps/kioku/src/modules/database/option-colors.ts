@@ -66,7 +66,11 @@ export function optionStyle(color: TOptionColor): React.CSSProperties {
 }
 
 // Notion's status colours: to-do gray, in progress blue, complete green
-const GROUP_COLORS: Record<TStatusGroup, TOptionColor> = { todo: 'gray', doing: 'blue', done: 'green' };
+const GROUP_COLORS: Record<TStatusGroup, TOptionColor> = {
+	todo: 'gray',
+	doing: 'blue',
+	done: 'green'
+};
 
 export const OPTION_PILL = 'bg-(--option-bg) text-(--option-fg)';
 

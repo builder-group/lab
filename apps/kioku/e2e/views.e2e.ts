@@ -78,18 +78,21 @@ test.describe('database views', () => {
 		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
 		await expect(page.getByLabel('6 pages', { exact: true })).toBeVisible();
 
-		await page.getByRole('button', { name: 'Filter' }).click();
-		await page.getByRole('button', { name: 'Add a filter' }).click();
+		// Notion's advanced filter, from the foot of the property picker
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		await page.getByRole('button', { name: 'Add advanced filter' }).click();
+		await page.getByRole('combobox', { name: 'Filter property' }).click();
+		await page.getByRole('option', { name: 'Stage', exact: true }).click();
 		await page.getByRole('combobox', { name: 'Condition' }).click();
-		await page.getByRole('option', { name: 'is in group' }).click();
-		await page.getByRole('combobox', { name: 'Filter value' }).click();
+		await page.getByRole('option', { name: 'Is in group' }).click();
+		await page.getByRole('button', { name: 'Filter value' }).click();
 		await page.getByRole('option', { name: 'Complete' }).click();
 		await expect(page.getByLabel('2 of 6 pages', { exact: true })).toBeVisible();
 
-		await page.getByRole('button', { name: 'Add a filter' }).click();
-		await page.getByRole('combobox', { name: 'Condition' }).nth(1).click();
-		await page.getByRole('option', { name: 'is in group' }).click();
-		await page.getByRole('combobox', { name: 'Filter value' }).nth(1).click();
+		// A new rule starts as a copy of the last
+		await page.getByRole('button', { name: 'Add filter rule' }).click();
+		await page.getByRole('menuitem', { name: 'Add filter rule' }).click();
+		await page.getByRole('button', { name: 'Filter value' }).nth(1).click();
 		await page.getByRole('option', { name: 'In progress' }).click();
 		await expect(page.getByLabel('0 of 6 pages', { exact: true })).toBeVisible();
 		await page.getByRole('combobox', { name: 'And or Or' }).click();

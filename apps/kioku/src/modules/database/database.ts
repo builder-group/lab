@@ -321,7 +321,12 @@ export function newRowProperties(
 		const given = property == null ? null : filterValue(property.type, filter.value);
 		// Of several ticked options, a new row takes the first, like Notion
 		const value = Array.isArray(given) ? given[0] : given;
-		if (property == null || value == null || typeof value === 'object' || property.isReverse === true) {
+		if (
+			property == null ||
+			value == null ||
+			typeof value === 'object' ||
+			property.isReverse === true
+		) {
 			return;
 		}
 		if (filter.op === 'is' && property.type === 'date') {
@@ -358,46 +363,45 @@ export function newRowProperties(
 export interface TCondition {
 	label: string;
 	op: FilterOp;
-	/** Set when the condition carries its value, like "is checked" */
-	value?: unknown;
 }
 
-/** The conditions a filter offers for a type, worded like Notion */
+/** The conditions a filter offers for a type, in Notion's words and order */
 export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
 	const empty: TCondition[] = [
-		{ label: 'is empty', op: 'is_empty' },
-		{ label: 'is not empty', op: 'is_not_empty' }
+		{ label: 'Is empty', op: 'is_empty' },
+		{ label: 'Is not empty', op: 'is_not_empty' }
 	];
 	switch (type) {
 		case 'title':
-			return [
-				{ label: 'contains', op: 'contains' },
-				{ label: 'is', op: 'is' },
-				{ label: 'is not', op: 'is_not' }
-			];
 		case 'text':
-			return [
-				{ label: 'contains', op: 'contains' },
-				{ label: 'is', op: 'is' },
-				{ label: 'is not', op: 'is_not' },
-				...empty
-			];
 		case 'url':
 		case 'email':
 		case 'phone':
-			return [{ label: 'contains', op: 'contains' }, { label: 'is', op: 'is' }, ...empty];
+			return [
+				{ label: 'Is', op: 'is' },
+				{ label: 'Is not', op: 'is_not' },
+				{ label: 'Contains', op: 'contains' },
+				{ label: 'Does not contain', op: 'does_not_contain' },
+				{ label: 'Starts with', op: 'starts_with' },
+				{ label: 'Ends with', op: 'ends_with' },
+				...empty
+			];
 		case 'select':
-			return [{ label: 'is', op: 'is' }, { label: 'is not', op: 'is_not' }, ...empty];
+			return [{ label: 'Is', op: 'is' }, { label: 'Is not', op: 'is_not' }, ...empty];
 		case 'status':
 			return [
-				{ label: 'is', op: 'is' },
-				{ label: 'is not', op: 'is_not' },
-				{ label: 'is in group', op: 'in_group' },
+				{ label: 'Is', op: 'is' },
+				{ label: 'Is not', op: 'is_not' },
+				{ label: 'Is in group', op: 'in_group' },
 				...empty
 			];
 		case 'multi_select':
 		case 'relation':
-			return [{ label: 'contains', op: 'contains' }, ...empty];
+			return [
+				{ label: 'Contains', op: 'contains' },
+				{ label: 'Does not contain', op: 'does_not_contain' },
+				...empty
+			];
 		case 'number':
 		case 'rollup':
 		case 'formula':
@@ -406,25 +410,45 @@ export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
 				{ label: '≠', op: 'is_not' },
 				{ label: '>', op: 'above' },
 				{ label: '<', op: 'below' },
+				{ label: '≥', op: 'on_or_after' },
+				{ label: '≤', op: 'on_or_before' },
 				...empty
 			];
 		case 'date':
 		case 'created':
 		case 'edited':
 			return [
-				{ label: 'is', op: 'is' },
-				{ label: 'is before', op: 'below' },
-				{ label: 'is after', op: 'above' },
-				{ label: 'is on or before', op: 'on_or_before' },
-				{ label: 'is on or after', op: 'on_or_after' },
-				{ label: 'is within', op: 'within' },
+				{ label: 'Is', op: 'is' },
+				{ label: 'Is before', op: 'below' },
+				{ label: 'Is after', op: 'above' },
+				{ label: 'Is on or before', op: 'on_or_before' },
+				{ label: 'Is on or after', op: 'on_or_after' },
+				{ label: 'Is between', op: 'between' },
+				{ label: 'Is relative to today', op: 'within' },
 				...empty
 			];
 		case 'checkbox':
-			return [
-				{ label: 'is checked', op: 'is', value: true },
-				{ label: 'is not checked', op: 'is', value: false }
-			];
+			return [{ label: 'Is', op: 'is' }];
+	}
+}
+
+/** The condition a new filter starts with, as in Notion: contains for text, relative dates for a date */
+export function defaultOp(type: TPropertyType | 'title'): FilterOp {
+	switch (type) {
+		case 'title':
+		case 'text':
+		case 'url':
+		case 'email':
+		case 'phone':
+		case 'multi_select':
+		case 'relation':
+			return 'contains';
+		case 'date':
+		case 'created':
+		case 'edited':
+			return 'within';
+		default:
+			return 'is';
 	}
 }
 

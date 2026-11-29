@@ -53,12 +53,16 @@ export function describeFilter(node: TFilterNode, properties: TProperty[]): stri
 	}
 	const property = properties.find((p) => p.name === node.property);
 	const type = property?.type ?? (node.property === TITLE ? 'title' : 'text');
-	const condition = conditionsFor(type).find(
-		(c) => c.op === node.op && (c.value === undefined || c.value === node.value)
-	);
-	const words = condition?.label ?? OPERATOR_WORDS[node.op] ?? node.op.replaceAll('_', ' ');
-	const hasValue =
-		condition?.value === undefined && node.op !== 'is_empty' && node.op !== 'is_not_empty';
+	if (type === 'checkbox' && node.op === 'is') {
+		return `${node.property} is ${node.value === true || node.value === 'true' ? 'checked' : 'unchecked'}`;
+	}
+	const condition = conditionsFor(type).find((c) => c.op === node.op);
+	// "Is relative to today" reads as "is within next 7 days" in a sentence
+	const words =
+		(node.op === 'within' ? OPERATOR_WORDS[node.op] : condition?.label.toLowerCase()) ??
+		OPERATOR_WORDS[node.op] ??
+		node.op.replaceAll('_', ' ');
+	const hasValue = node.op !== 'is_empty' && node.op !== 'is_not_empty';
 	return hasValue
 		? `${node.property} ${words} ${valueWords(node.op, node.value, property)}`
 		: `${node.property} ${words}`;
@@ -68,7 +72,14 @@ function valueWords(op: string, value: unknown, property: TProperty | undefined)
 	if (value == null || value === '') {
 		return '…';
 	}
-	const text = Array.isArray(value) ? value.map(String).join(', ') : String(value);
+	if (op === 'between' && typeof value === 'object' && !Array.isArray(value)) {
+		const span = value as { start?: unknown; end?: unknown };
+		return `${dayLabel(String(span.start ?? ''))} and ${dayLabel(String(span.end ?? ''))}`;
+	}
+	if (Array.isArray(value)) {
+		return value.map((v) => valueWords(op, v, property)).join(' or ');
+	}
+	const text = String(value);
 	if (op === 'within') {
 		return RELATIVE_DATES.find((d) => d.value === text)?.label.toLowerCase() ?? text;
 	}

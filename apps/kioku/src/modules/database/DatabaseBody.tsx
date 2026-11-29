@@ -1,6 +1,7 @@
 import React from 'react';
 import type { TDatabaseSchema } from './database';
 import { DatabaseContent } from './DatabaseContent';
+import { openFilterChip, useChipBar } from './FilterBar';
 import { NewRowButton } from './NewRowButton';
 import type { TDatabaseControls } from './PropertyMenu';
 import { useDatabaseSchemas, useViewRows, type TDatabaseSchemaState } from './use-database';
@@ -17,14 +18,14 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 	const schemas = useDatabaseSchemas();
 	const views = useViews(folder, schema, saveViews);
 	const rows = useViewRows(folder, schema, views.view);
-	const [isFilterOpen, setIsFilterOpen] = React.useState(false);
+	const chips = useChipBar();
 
 	const { page } = rows;
 	const controls: TDatabaseControls = {
 		views,
 		editSchema,
 		reload,
-		openFilter: () => setIsFilterOpen(true)
+		openFilter: (property) => openFilterChip(views, chips, property, rows.properties)
 	};
 	const matching = page?.matching ?? 0;
 	const total = page?.total ?? 0;
@@ -38,8 +39,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 					schemas={schemas}
 					count={page == null ? '' : count}
 					countLabel={`${count} ${total === 1 ? 'page' : 'pages'}`}
-					isFilterOpen={isFilterOpen}
-					setIsFilterOpen={setIsFilterOpen}
+					chips={chips}
 					trailing={
 						<NewRowButton
 							folder={folder}

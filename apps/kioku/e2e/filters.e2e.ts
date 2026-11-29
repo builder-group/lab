@@ -1,0 +1,145 @@
+import type { Page } from '@playwright/test';
+import { expect, rowTitles, sidebar, test } from './test';
+
+async function openReadingList(page: Page): Promise<void> {
+	await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+	await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+	await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
+}
+
+test.describe('filters and sorts', () => {
+	test('should add filters as chips from the property picker and clear them by chip', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openReadingList(page);
+		const chips = page.getByRole('toolbar', { name: 'Filters and sorts' });
+
+		// Filter asks for the property first, then opens the new chip's editor
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		await page.getByRole('option', { name: 'Status' }).click();
+		await page.getByRole('checkbox', { name: 'Reading' }).click();
+		await page.getByRole('checkbox', { name: 'Done' }).click();
+		await expect(page.getByLabel('2 of 3 pages', { exact: true })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(chips.getByRole('button', { name: 'Status: Reading, Done' })).toBeVisible();
+		await expect
+			.poll(() => workspace.read('Reading list/database.yaml'))
+			.toMatch(
+				/- name: All books\n\s+filter:\n\s+- property: Status\n\s+is:\n\s+- Reading\n\s+- Done/
+			);
+
+		// "+ Filter" adds another; a number takes Notion's ≥ and is written as at_least
+		await chips.getByRole('button', { name: 'Add a filter' }).click();
+		await page.getByRole('option', { name: 'Rating' }).click();
+		await page.getByRole('combobox', { name: 'Condition' }).click();
+		await page.getByRole('option', { name: '≥' }).click();
+		await page.getByRole('textbox', { name: 'Filter value' }).fill('5');
+		await expect.poll(() => rowTitles(page)).toEqual(['Piranesi']);
+		await page.keyboard.press('Escape');
+		await expect(chips.getByRole('button', { name: 'Rating ≥ 5' })).toBeVisible();
+		await expect
+			.poll(() => workspace.read('Reading list/database.yaml'))
+			.toMatch(/- property: Rating\n\s+at_least: 5/);
+
+		// The toolbar's Filter hides the chips, which keep filtering, and shows them again
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		await expect(chips).toBeHidden();
+		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		await expect(chips).toBeVisible();
+
+		// A chip's menu deletes its filter
+		await chips.getByRole('button', { name: /^Rating/ }).click();
+		await page.getByRole('button', { name: 'Filter options' }).click();
+		await page.getByRole('menuitem', { name: 'Delete filter' }).click();
+		await expect(page.getByLabel('2 of 3 pages', { exact: true })).toBeVisible();
+		await expect.poll(() => workspace.read('Reading list/database.yaml')).not.toContain('at_least');
+
+		// A filter waiting for its value hides nothing and the view shows no problem for it
+		await chips.getByRole('button', { name: 'Add a filter' }).click();
+		await page.getByRole('option', { name: 'Author' }).click();
+		await page.keyboard.press('Escape');
+		await expect(chips.getByRole('button', { name: 'Author' })).toBeVisible();
+		await expect(page.getByLabel('2 of 3 pages', { exact: true })).toBeVisible();
+		await expect(page.getByLabel('View problems')).toBeHidden();
+	});
+
+	test('should sort by chips, change the direction and reorder by dragging', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openReadingList(page);
+		const yaml = (): Promise<string> => workspace.read('Reading list/database.yaml');
+
+		await page.getByRole('button', { name: 'Sort', exact: true }).click();
+		await page.getByRole('option', { name: 'Rating' }).click();
+		await page.getByRole('combobox', { name: 'Sort direction' }).click();
+		await page.getByRole('option', { name: 'Sort high → low' }).click();
+		await expect
+			.poll(() => rowTitles(page))
+			.toEqual(['Piranesi', 'The Dispossessed', 'Four Thousand Weeks']);
+
+		await page.getByRole('button', { name: 'Add sort' }).click();
+		await page.getByRole('option', { name: 'Name' }).click();
+		await expect
+			.poll(yaml)
+			.toMatch(
+				/sort:\n\s+- property: Rating\n\s+order: descending\n\s+- property: Name\n\s+order: ascending/
+			);
+
+		// Dragging Name's handle above Rating makes it the first sort
+		const handle = page.getByLabel('Move Name');
+		const box = await handle.boundingBox();
+		if (box == null) {
+			throw new Error('The handle is not on screen');
+		}
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width / 2, box.y - 34, { steps: 6 });
+		await page.mouse.up();
+		await expect
+			.poll(yaml)
+			.toMatch(/sort:\n\s+- property: Name\n\s+order: ascending\n\s+- property: Rating/);
+		await expect
+			.poll(() => rowTitles(page))
+			.toEqual(['Four Thousand Weeks', 'Piranesi', 'The Dispossessed']);
+		await page.keyboard.press('Escape');
+		await expect(
+			page
+				.getByRole('toolbar', { name: 'Filters and sorts' })
+				.getByRole('button', { name: '2 sorts' })
+		).toBeVisible();
+
+		// Delete sort clears them all, and the chip with them
+		await page.getByRole('button', { name: '2 sorts' }).click();
+		await page.getByRole('button', { name: 'Delete sort' }).click();
+		await expect.poll(yaml).not.toContain('sort:');
+		await expect(page.getByRole('toolbar', { name: 'Filters and sorts' })).toBeHidden();
+	});
+
+	test('should filter an embedded view by its chips and write the block', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Books.md', 'Shelf:\n\n```kioku-view\ndatabase: Reading list\n```\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · All' });
+		await expect(embed.getByLabel('3 pages')).toBeVisible();
+
+		await embed.hover();
+		await embed.getByRole('button', { name: 'Filter', exact: true }).click();
+		await page.getByRole('option', { name: 'Status' }).click();
+		await page.getByRole('checkbox', { name: 'Done' }).click();
+		await page.keyboard.press('Escape');
+		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
+		await expect(embed.getByLabel('1 page')).toBeVisible();
+		await expect
+			.poll(() => workspace.read('Books.md'))
+			.toContain('filter:\n  - property: Status\n    is: Done\n```');
+	});
+});

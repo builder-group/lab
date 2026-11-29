@@ -24,6 +24,7 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 		onChange,
 		onDone,
 		hasEnd = true,
+		isRangeOnly = false,
 		hasTime = true,
 		today: todayProp,
 		children,
@@ -31,7 +32,7 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 	} = props;
 	const [today] = React.useState(() => todayProp ?? isoDay(new Date()));
 	const [date, setDate] = React.useState<TDateRange | null>(value);
-	const [isRange, setIsRange] = React.useState(value?.end != null);
+	const [isRange, setIsRange] = React.useState(isRangeOnly || value?.end != null);
 	const [isTimed, setIsTimed] = React.useState(() => value != null && timeOf(value.start) != null);
 	// With End date on, which end the next pick on the calendar sets
 	const [pickingEnd, setPickingEnd] = React.useState(false);
@@ -138,7 +139,7 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 			/>
 			{hasEnd || hasTime ? <div className={cn(OVERLAY_SEPARATOR, 'mx-0')} /> : null}
 			<div className="flex flex-col px-1">
-				{hasEnd ? (
+				{hasEnd && !isRangeOnly ? (
 					<SwitchRow label="End date" checked={isRange} onCheckedChange={toggleRange} />
 				) : null}
 				{hasTime ? (
@@ -172,6 +173,8 @@ export interface TDatePickerProps {
 	onDone?: () => void;
 	/** Whether End date is offered, for a range */
 	hasEnd?: boolean;
+	/** Always a range, without the End date switch, such as a filter's "Is between" */
+	isRangeOnly?: boolean;
 	/** Whether Include time is offered */
 	hasTime?: boolean;
 	/** `YYYY-MM-DD`; this computer's day by default */

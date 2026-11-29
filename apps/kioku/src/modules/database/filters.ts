@@ -1,11 +1,12 @@
 import type { FilterOp } from '@/environment';
 import {
-	conditionsFor,
+	defaultOp,
 	TITLE,
 	type TFilter,
 	type TFilterGroup,
 	type TFilterNode,
 	type TProperty,
+	type TPropertyType,
 	type TView
 } from './database';
 
@@ -63,12 +64,85 @@ export function countConditions(view: TView): number {
 	return filterRoot(view).items.reduce((sum, n) => sum + count(n), 0);
 }
 
-/** A filter for a property with its first condition and no value yet */
+/** A property's type as filters see it, `title` for the page title */
+export function filterType(property: string, properties: TProperty[]): TPropertyType | 'title' {
+	return property === TITLE
+		? 'title'
+		: (properties.find((p) => p.name === property)?.type ?? 'text');
+}
+
+/** A filter for a property with Notion's first condition for its type and no value yet */
 export function newFilter(property: string, properties: TProperty[]): TFilter {
-	const type =
-		property === TITLE ? 'title' : (properties.find((p) => p.name === property)?.type ?? 'text');
-	const first = conditionsFor(type)[0];
-	return { property, op: first?.op ?? 'contains', value: first?.value ?? null };
+	return { property, op: defaultOp(filterType(property, properties)), value: null };
+}
+
+/**
+ * The advanced filter: the view's `any:` and `all:` groups, which Notion shows as one "N rules" chip beside
+ * the simple filters' chips. One group is its rules; several are rules joined by And.
+ */
+export function advancedRoot(view: TView): TFilterRoot {
+	const groups = view.groups ?? [];
+	const only = groups[0];
+	return groups.length === 1 && only != null
+		? groupOf(only)
+		: { conjunction: 'all', items: groups };
+}
+
+/** The view with its advanced filter replaced; an advanced filter without rules is removed */
+export function withAdvancedRoot(view: TView, root: TFilterRoot): TView {
+	const { groups: _groups, ...rest } = view;
+	return root.items.length === 0 ? rest : { ...rest, groups: [toGroup(root)] };
+}
+
+/** Conditions in the advanced filter, also inside its groups, for its chip */
+export function countRules(view: TView): number {
+	return countConditions({ ...view, filters: [] });
+}
+
+/** A filter that filters: one with a value, or one needing none such as "Is empty" */
+export function isActive(filter: TFilter): boolean {
+	if (!needsValue(filter.op)) {
+		return true;
+	}
+	const { value } = filter;
+	return value != null && value !== '' && !(Array.isArray(value) && value.length === 0);
+}
+
+/** The values a filter holds, one or several ticked options */
+export function filterValues(value: unknown): string[] {
+	if (value == null || value === '') {
+		return [];
+	}
+	return Array.isArray(value) ? value.map(String) : [String(value)];
+}
+
+/** Ticked options as a filter stores them: one as itself, several as a list, none as no value */
+export function fromValues(values: string[]): unknown {
+	return values.length === 0 ? null : values.length === 1 ? values[0] : values;
+}
+
+/** Notion's words for a sort's two directions, by the property's type */
+export function sortDirections(type: TPropertyType | 'title'): [string, string] {
+	switch (type) {
+		case 'number':
+		case 'rollup':
+		case 'formula':
+			return ['Sort low → high', 'Sort high → low'];
+		case 'date':
+		case 'created':
+		case 'edited':
+			return ['Sort old → new', 'Sort new → old'];
+		case 'checkbox':
+			return ['Sort unchecked → checked', 'Sort checked → unchecked'];
+		case 'title':
+		case 'text':
+		case 'url':
+		case 'email':
+		case 'phone':
+			return ['Sort A → Z', 'Sort Z → A'];
+		default:
+			return ['Sort ascending', 'Sort descending'];
+	}
 }
 
 /** Relative dates for `within`, in Notion's words */

@@ -1,5 +1,4 @@
 import {
-	ArrowDownUp,
 	ChevronDown,
 	Copy,
 	Eye,
@@ -7,7 +6,6 @@ import {
 	GripVertical,
 	LayoutGrid,
 	List,
-	ListFilter,
 	Pencil,
 	Plus,
 	Rows3,
@@ -15,8 +13,7 @@ import {
 	SquareKanban,
 	Table2,
 	Trash2,
-	TriangleAlert,
-	X
+	TriangleAlert
 } from 'lucide-react';
 import React from 'react';
 import {
@@ -45,15 +42,12 @@ import {
 	GROUP_TYPES,
 	layoutView,
 	shownProperties,
-	TITLE,
 	type TDatabaseSchema,
 	type TProperty,
-	type TSort,
 	type TView,
 	type TViewType
 } from './database';
-import { FilterEditor } from './FilterEditor';
-import { countConditions } from './filters';
+import { ChipRow, FilterSortButtons, type TChipBar } from './FilterBar';
 import type { TViews } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
 
@@ -70,111 +64,76 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		schemas,
 		count,
 		countLabel,
-		isFilterOpen,
-		setIsFilterOpen,
+		chips,
 		leading,
 		canEditViews = true,
 		isCompact = false,
 		trailing
 	} = props;
 	const { view } = views;
-	const activeFilters = countConditions(view);
-	const activeSorts = view.sorts.length;
 
 	return (
-		<div
-			className={cn(
-				'border-border-2 flex items-center gap-1 border-b-[0.5px]',
-				isCompact ? 'h-9' : 'h-10'
-			)}
-		>
-			{leading}
-			<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
-			<span
-				aria-label={countLabel}
-				className="text-muted-foreground-2 mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
-			>
-				{count}
-			</span>
-			{/* Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm */}
+		<>
 			<div
 				className={cn(
-					'flex shrink-0 items-center gap-1',
-					isCompact &&
-						'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
+					'border-border-2 flex items-center gap-1 border-b-[0.5px]',
+					isCompact ? 'h-9' : 'h-10'
 				)}
 			>
-				<Popover open={isFilterOpen} onOpenChange={setIsFilterOpen}>
-					<PopoverTrigger
-						render={
-							<Button
-								variant="ghost"
-								intent={activeFilters > 0 ? 'accent' : 'neutral'}
-								className="shrink-0"
-							/>
-						}
-					>
-						<ListFilter />
-						{activeFilters > 0
-							? `${activeFilters} ${activeFilters === 1 ? 'filter' : 'filters'}`
-							: 'Filter'}
-					</PopoverTrigger>
-					<PopoverContent align="end">
-						<FilterEditor views={views} properties={properties} schemas={schemas} />
-					</PopoverContent>
-				</Popover>
-				<Popover>
-					<PopoverTrigger
-						render={
-							<Button
-								variant="ghost"
-								intent={activeSorts > 0 ? 'accent' : 'neutral'}
-								className="shrink-0"
-							/>
-						}
-					>
-						<ArrowDownUp />
-						{activeSorts > 0 ? `${activeSorts} ${activeSorts === 1 ? 'sort' : 'sorts'}` : 'Sort'}
-					</PopoverTrigger>
-					<PopoverContent align="end">
-						<SortEditor views={views} properties={properties} />
-					</PopoverContent>
-				</Popover>
-				<Popover>
-					<PopoverTrigger
-						render={
-							<IconButton
-								label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
-								intent={view.groupBy != null ? 'accent' : 'neutral'}
-							/>
-						}
-					>
-						<Rows3 />
-					</PopoverTrigger>
-					<PopoverContent align="end" className="w-64">
-						<GroupEditor views={views} properties={properties} />
-					</PopoverContent>
-				</Popover>
-				<Popover>
-					<PopoverTrigger
-						render={
-							<IconButton
-								label="Properties"
-								intent={view.columns != null && !canEditViews ? 'accent' : 'neutral'}
-							/>
-						}
-					>
-						<Settings2 />
-					</PopoverTrigger>
-					<PopoverContent align="end" className="w-64">
-						<ColumnsEditor views={views} properties={properties} />
-					</PopoverContent>
-				</Popover>
-				{trailing != null ? (
-					<div className="ml-1 flex shrink-0 items-center gap-1">{trailing}</div>
-				) : null}
+				{leading}
+				<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
+				<span
+					aria-label={countLabel}
+					className="text-muted-foreground-2 mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
+				>
+					{count}
+				</span>
+				{/* Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm */}
+				<div
+					className={cn(
+						'flex shrink-0 items-center gap-1',
+						isCompact &&
+							'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
+					)}
+				>
+					<FilterSortButtons views={views} properties={properties} chips={chips} />
+					<Popover>
+						<PopoverTrigger
+							render={
+								<IconButton
+									label={view.groupBy != null ? `Grouped by ${view.groupBy.property}` : 'Group'}
+									intent={view.groupBy != null ? 'accent' : 'neutral'}
+								/>
+							}
+						>
+							<Rows3 />
+						</PopoverTrigger>
+						<PopoverContent align="end" className="w-64">
+							<GroupEditor views={views} properties={properties} />
+						</PopoverContent>
+					</Popover>
+					<Popover>
+						<PopoverTrigger
+							render={
+								<IconButton
+									label="Properties"
+									intent={view.columns != null && !canEditViews ? 'accent' : 'neutral'}
+								/>
+							}
+						>
+							<Settings2 />
+						</PopoverTrigger>
+						<PopoverContent align="end" className="w-64">
+							<ColumnsEditor views={views} properties={properties} />
+						</PopoverContent>
+					</Popover>
+					{trailing != null ? (
+						<div className="ml-1 flex shrink-0 items-center gap-1">{trailing}</div>
+					) : null}
+				</div>
 			</div>
-		</div>
+			<ChipRow views={views} properties={properties} schemas={schemas} chips={chips} />
+		</>
 	);
 };
 
@@ -187,8 +146,8 @@ interface TViewBarProps {
 	count: string;
 	/** The count in words, for screen readers and tests */
 	countLabel: string;
-	isFilterOpen: boolean;
-	setIsFilterOpen: (isOpen: boolean) => void;
+	/** The chip row under the bar, with the shown view's filters and sorts */
+	chips: TChipBar;
 	/** Before the tabs, such as an embedded view's database */
 	leading?: React.ReactNode;
 	/** Whether views can be added, renamed and deleted here; an embedded view only picks one */
@@ -464,75 +423,6 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 		</div>
 	);
 };
-
-/** Sorts of the shown view; later sorts order rows the earlier ones leave tied */
-export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
-	const { views, properties } = props;
-	const { sorts } = views.view;
-	const setSorts = (next: TSort[]): void => views.updateView((v) => ({ ...v, sorts: next }));
-	const names = [TITLE, ...properties.map((p) => p.name)];
-	const unused = names.find((name) => !sorts.some((s) => s.property === name));
-
-	return (
-		// Room for a sort's fields once there is one; until then only as wide as its button
-		<div className={cn('flex flex-col gap-1', sorts.length > 0 && 'w-[344px]')}>
-			{sorts.map((sort, i) => (
-				<div key={sort.property} className="flex items-center gap-1">
-					<Select
-						value={sort.property}
-						options={[
-							...(names.includes(sort.property)
-								? []
-								: [{ value: sort.property, label: `${sort.property} (removed)` }]),
-							...names.map((name) => ({ value: name, label: name }))
-						]}
-						onValueChange={(name) =>
-							setSorts(sorts.map((s, j) => (j === i ? { ...s, property: name } : s)))
-						}
-						className="w-32"
-					/>
-					<Select
-						value={sort.descending ? 'descending' : 'ascending'}
-						options={SORT_DIRECTIONS}
-						onValueChange={(direction) =>
-							setSorts(
-								sorts.map((s, j) =>
-									j === i ? { ...s, descending: direction === 'descending' } : s
-								)
-							)
-						}
-						className="w-28"
-					/>
-					<span className="flex-1" />
-					<IconButton
-						label="Remove sort"
-						size="xs"
-						onClick={() => setSorts(sorts.filter((_s, j) => j !== i))}
-					>
-						<X />
-					</IconButton>
-				</div>
-			))}
-			<Button
-				variant="ghost"
-				size="xs"
-				className="justify-start"
-				disabled={unused == null}
-				onClick={() =>
-					unused != null && setSorts([...sorts, { property: unused, descending: false }])
-				}
-			>
-				<Plus />
-				Add a sort
-			</Button>
-		</div>
-	);
-};
-
-const SORT_DIRECTIONS = [
-	{ value: 'ascending', label: 'Ascending' },
-	{ value: 'descending', label: 'Descending' }
-] as const;
 
 const NO_GROUP = '\u0000none';
 

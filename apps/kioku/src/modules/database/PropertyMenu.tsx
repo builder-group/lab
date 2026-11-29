@@ -39,7 +39,6 @@ import {
 	type TPropertyType,
 	type TStatusGroup
 } from './database';
-import { newFilter } from './filters';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
 import { refuseOutsideChanges } from './rows';
 import {
@@ -62,7 +61,8 @@ export interface TDatabaseControls {
 	editSchema: (change: (text: string) => string) => Promise<void>;
 	/** Reads database.yaml again, after a change made through Rust such as a rename */
 	reload: () => Promise<void>;
-	openFilter: () => void;
+	/** Adds a filter chip on a property, or opens the one there */
+	openFilter: (property: string) => void;
 }
 
 /**
@@ -238,12 +238,8 @@ const PropertyMenu: React.FC<
 			</PopoverItem>
 			<PopoverItem
 				onClick={() => {
-					views.updateView((v) => ({
-						...v,
-						filters: [...v.filters, newFilter(name, properties)]
-					}));
 					onDone();
-					controls.openFilter();
+					controls.openFilter(name);
 				}}
 			>
 				<ListFilter />
