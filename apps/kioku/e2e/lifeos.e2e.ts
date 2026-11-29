@@ -142,11 +142,13 @@ test.describe('lifeos', () => {
 		// Linking a habit from its pillar writes the link into the habit, which holds the relation
 		const written = await invoke<string>('link_row', {
 			rootPath: lifeos.root,
-			folder: 'Pillars',
-			path: 'Pillars/Career.md',
-			property: 'Habits',
-			target: 'Habits/Read.md',
-			linked: true
+			args: {
+				database: 'Pillars',
+				path: 'Pillars/Career.md',
+				property: 'Habits',
+				target: 'Habits/Read.md',
+				linked: true
+			}
 		});
 		expect(written).toBe('Habits/Read.md');
 		expect(await lifeos.read('Habits/Read.md')).toContain(
