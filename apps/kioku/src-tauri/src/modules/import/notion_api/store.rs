@@ -8,11 +8,12 @@
 //!   resumed import never meets a file URL that expired.
 //! - `exchanges.json`, for fixtures written by hand, is a list of the same records.
 //!
-//! Requests are matched by method, path, query and body, without `page_size`.
+//! Requests are matched by method, path, query and body, without `page_size`. Which recorded answers a run with
+//! Notion reuses is its `Reuse`.
 
 use super::client::{ApiError, Transport};
 use serde_json::{json, Map, Value};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -237,12 +238,34 @@ fn file_key(key: &str) -> String {
         .collect();
 }
 
+/// Which recorded answers a run with a transport answers from the store instead of asking Notion again
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Reuse {
+    /// Every one, for a stopped import resuming
+    All,
+    /// All but the lists of what exists: the search for what's shared and data sources' rows, which change as pages
+    /// are shared and added. A recorder's new run into a folder it recorded before.
+    AllButLists,
+    /// None, and files are downloaded again too: `kioku notion-record --fresh`
+    None,
+}
+
+impl Reuse {
+    fn is_list(request: &Request) -> bool {
+        return request.path == "/v1/search"
+            || (request.path.starts_with("/v1/data_sources/") && request.path.ends_with("/query"));
+    }
+}
+
 /// Requests answered from the store first, then by the transport, whose answers are recorded. Without a
 /// transport, only recorded answers count.
 pub struct Api {
     pub store: Store,
     transport: Option<Box<dyn Transport>>,
     stop: Arc<AtomicBool>,
+    reuse: Reuse,
+    /// Requests and files this run recorded, which it reuses whatever `reuse` says
+    recorded: Mutex<HashSet<String>>,
     /// Requests sent to Notion in this run
     pub sent: AtomicUsize,
     /// Requests answered from the store
@@ -263,10 +286,40 @@ impl Api {
             store,
             transport,
             stop,
+            reuse: Reuse::All,
+            recorded: Mutex::new(HashSet::new()),
             sent: AtomicUsize::new(0),
             replayed: AtomicUsize::new(0),
             failed_files: Mutex::new(Vec::new()),
         };
+    }
+
+    pub fn reusing(mut self, reuse: Reuse) -> Api {
+        self.reuse = reuse;
+        return self;
+    }
+
+    /// Whether a recorded answer or file stands for asking Notion
+    fn reuses(&self, key: &str, is_list: bool) -> bool {
+        let is_this_run = || {
+            self.recorded
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .contains(key)
+        };
+        return match self.reuse {
+            _ if self.transport.is_none() => true,
+            Reuse::All => true,
+            Reuse::AllButLists if !is_list => true,
+            _ => is_this_run(),
+        };
+    }
+
+    fn mark_recorded(&self, key: String) {
+        self.recorded
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(key);
     }
 
     /// One request. `files` lists the files its answer names, downloaded before the answer is recorded.
@@ -275,9 +328,12 @@ impl Api {
         request: &Request,
         files: &dyn Fn(&Value) -> Vec<FileRef>,
     ) -> Result<Value, ApiError> {
-        if let Some(answer) = self.store.answer(request) {
-            self.replayed.fetch_add(1, Ordering::Relaxed);
-            return answer;
+        let key = request.key();
+        if self.reuses(&key, Reuse::is_list(request)) {
+            if let Some(answer) = self.store.answer(request) {
+                self.replayed.fetch_add(1, Ordering::Relaxed);
+                return answer;
+            }
         }
         let Some(transport) = &self.transport else {
             return Err(ApiError::NotRecorded(request.key()));
@@ -301,6 +357,7 @@ impl Api {
         self.store
             .put(request, &answer)
             .map_err(ApiError::Network)?;
+        self.mark_recorded(key);
         return answer;
     }
 
@@ -309,14 +366,17 @@ impl Api {
     }
 
     fn download(&self, transport: &dyn Transport, file: &FileRef) -> Result<(), ApiError> {
-        if self.store.has_file(&file.key) {
+        let key = format!("file {}", file.key);
+        if self.store.has_file(&file.key) && self.reuses(&key, false) {
             return Ok(());
         }
         match transport.download(&file.url) {
-            Ok(bytes) => self
-                .store
-                .put_file(&file.key, &bytes)
-                .map_err(ApiError::Network)?,
+            Ok(bytes) => {
+                self.store
+                    .put_file(&file.key, &bytes)
+                    .map_err(ApiError::Network)?;
+                self.mark_recorded(key);
+            }
             Err(ApiError::Stopped) => return Err(ApiError::Stopped),
             Err(error) => self
                 .failed_files

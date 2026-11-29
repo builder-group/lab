@@ -37,7 +37,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
-use store::{Api, Store};
+use store::{Api, Reuse, Store};
 
 /// Where answers come from
 pub enum Source {
@@ -199,19 +199,25 @@ pub fn import(
     return Ok(Outcome::Done(summary));
 }
 
-/// Reads from Notion into `out`, for `kioku notion-record`
+/// Reads from Notion into `out`, for `kioku notion-record`. A run into a folder recorded before asks Notion again
+/// for what's shared and for data sources' rows, and reuses the rest; `fresh` asks for everything again.
 pub fn record(
     out: &Path,
     transport: Box<dyn Transport>,
     start: &Start,
     max_pages: Option<usize>,
-    threads: usize,
+    fresh: bool,
     progress: &(dyn Fn(usize, usize) + Sync),
 ) -> Result<serde_json::Value, String> {
     let store = Store::open(out)?;
     let recording = json!({ "start": start_json(start), "maxPages": max_pages, "apiVersion": client::API_VERSION });
     fs::write(out.join("recording.json"), recording.to_string()).map_err(|e| e.to_string())?;
-    let api = Api::new(store, Some(transport), Arc::new(AtomicBool::new(false)));
+    let reuse = if fresh {
+        Reuse::None
+    } else {
+        Reuse::AllButLists
+    };
+    let api = Api::new(store, Some(transport), Arc::new(AtomicBool::new(false))).reusing(reuse);
     let walk = Walk::new(&api, max_pages);
     let tick = |p: &fetch::Progress| {
         progress(
@@ -219,7 +225,7 @@ pub fn record(
             p.found.load(Ordering::Relaxed),
         );
     };
-    let model = walk.run(start, threads, &tick).map_err(|e| e.to_string())?;
+    let model = walk.run(start, 3, &tick).map_err(|e| e.to_string())?;
     let failed: Vec<String> = api
         .failed_files
         .lock()
@@ -231,6 +237,7 @@ pub fn record(
         "dataSources": model.data_sources.len(),
         "views": model.views.values().map(Vec::len).sum::<usize>(),
         "requests": api.sent.load(Ordering::Relaxed),
+        "replayed": api.replayed.load(Ordering::Relaxed),
         "notShared": model.missing.len(),
         "filesNotDownloaded": failed,
     }));
@@ -256,11 +263,12 @@ fn live(stop: Arc<AtomicBool>, rate: f64) -> Result<Box<dyn Transport>, String> 
     return Ok(Box::new(Http::new(secret, &Http::base_url(), rate, stop)));
 }
 
-/// `kioku notion-record --out <folder> [--root <page id or URL>] [--max-pages N] [--rate N]`: records Notion's answers
-/// as JSON files for tests and replays, with the secret from `NOTION_INTEGRATION_TOKEN` or the Keychain
+/// `kioku notion-record --out <folder> [--root <page id or URL>] [--max-pages N] [--rate N] [--fresh]`: records
+/// Notion's answers as JSON files for tests and replays, with the secret from `NOTION_INTEGRATION_TOKEN` or the
+/// Keychain
 pub fn run_record_cli(args: &[String]) -> i32 {
     let Some(out) = flag(args, "--out") else {
-        eprintln!("Usage: kioku notion-record --out <folder> [--root <page id or URL>] [--max-pages N] [--rate N]");
+        eprintln!("Usage: kioku notion-record --out <folder> [--root <page id or URL>] [--max-pages N] [--rate N] [--fresh]");
         return 2;
     };
     let start = match flag(args, "--root") {
@@ -285,7 +293,15 @@ pub fn run_record_cli(args: &[String]) -> i32 {
         }
     };
     let progress = |walked: usize, found: usize| eprint!("\rRead {walked} of {found} pages");
-    return match record(Path::new(out), transport, &start, max_pages, 3, &progress) {
+    let fresh = args.iter().any(|a| a == "--fresh");
+    return match record(
+        Path::new(out),
+        transport,
+        &start,
+        max_pages,
+        fresh,
+        &progress,
+    ) {
         Ok(summary) => {
             eprintln!();
             println!(

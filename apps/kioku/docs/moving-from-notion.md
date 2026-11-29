@@ -97,7 +97,7 @@ A running import records into `notion-api/` in the workspace's local folder, wit
 
 ### Recording answers
 
-`kioku notion-record --out <folder> [--root <page URL or id>] [--max-pages N] [--rate N]` runs the walk alone and keeps Notion's answers and files in `<folder>`, as the store does, without writing a workspace. It takes the secret from `NOTION_INTEGRATION_TOKEN` or the Keychain and never writes it. A recording holds the workspace's content: keep it under `.local/`, never in the repository. `kioku import-notion-api <workspace> --replay <folder>` imports a recording without Notion.
+`kioku notion-record --out <folder> [--root <page URL or id>] [--max-pages N] [--rate N] [--fresh]` runs the walk alone and keeps Notion's answers and files in `<folder>`, as the store does, without writing a workspace. Another run into the same folder asks Notion again for what's shared and for each data source's rows, so pages shared since show up, and reuses the recorded pages, blocks, views and files. `--fresh` asks for everything again. It takes the secret from `NOTION_INTEGRATION_TOKEN` or the Keychain and never writes it. A recording holds the workspace's content: keep it under `.local/`, never in the repository. `kioku import-notion-api <workspace> --replay <folder>` imports a recording without Notion.
 
 From the lab's root, with the secret in `.local/.env`:
 

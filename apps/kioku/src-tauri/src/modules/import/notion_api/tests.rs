@@ -464,7 +464,7 @@ fn the_secret_reaches_only_the_api_never_a_file_or_message() {
         Box::new(http),
         &Start::Shared,
         None,
-        3,
+        false,
         &progress,
     )
     .unwrap();
@@ -520,6 +520,68 @@ fn the_secret_reaches_only_the_api_never_a_file_or_message() {
         message: "API token is invalid.".to_string(),
     };
     assert!(refused.to_string().contains("integration secret"));
+}
+
+#[test]
+fn a_new_recording_asks_again_what_is_shared_and_fresh_asks_for_everything() {
+    let out = tempfile::tempdir().unwrap();
+    let quiet = |_: usize, _: usize| {};
+    // Before anything was shared, the search finds nothing
+    let (empty, _) = scripted(vec![(
+        200,
+        None,
+        r#"{"object":"list","results":[],"has_more":false,"next_cursor":null}"#,
+    )]);
+    let http = Http::new(Secret::new("secret_test"), &empty, 100.0, no_stop());
+    let summary = record(
+        out.path(),
+        Box::new(http),
+        &Start::Shared,
+        None,
+        false,
+        &quiet,
+    )
+    .unwrap();
+    assert_eq!(summary["pages"], json!(0), "{summary}");
+
+    let (base, seen) = notion_server();
+    let run = |fresh: bool| {
+        let http = Http::new(Secret::new("secret_test"), &base, 100.0, no_stop());
+        return record(
+            out.path(),
+            Box::new(http),
+            &Start::Shared,
+            None,
+            fresh,
+            &quiet,
+        )
+        .unwrap();
+    };
+    let summary = run(false);
+    assert_eq!(summary["pages"], json!(11), "{summary}");
+    let whole = seen.lock().unwrap().len();
+
+    // Another run asks for the lists of what exists and reuses pages, blocks and files
+    let summary = run(false);
+    assert_eq!(summary["pages"], json!(11), "{summary}");
+    let asked: Vec<String> = seen.lock().unwrap()[whole..]
+        .iter()
+        .map(|(url, _)| url.clone())
+        .collect();
+    assert!(asked.iter().any(|url| url == "/v1/search"), "{asked:?}");
+    assert!(
+        asked
+            .iter()
+            .all(|url| url == "/v1/search" || url.ends_with("/query")),
+        "{asked:?}"
+    );
+
+    // --fresh asks for everything again, files included
+    let before = seen.lock().unwrap().len();
+    let summary = run(true);
+    assert_eq!(summary["pages"], json!(11), "{summary}");
+    assert_eq!(summary["replayed"], json!(0), "{summary}");
+    assert_eq!(seen.lock().unwrap().len() - before, whole);
 }
 
 #[test]
