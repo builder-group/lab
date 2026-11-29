@@ -34,20 +34,34 @@ const SAVE_DELAY_MS = 500;
 export function viewStatePlugin(page: string | null): Plugin<TOpen> {
 	return new Plugin<TOpen>({
 		key: OPEN_KEY,
-		view: () => {
+		view: (editor) => {
 			let timer = 0;
+			const save = (): void => {
+				window.clearTimeout(timer);
+				if (page != null) {
+					rememberOpen(page, editor.state);
+				}
+			};
+			// A reload or a closing window doesn't destroy the editor
+			window.addEventListener('pagehide', save);
 			return {
 				update: (view, before) => {
 					const open = OPEN_KEY.getState(view.state)?.open;
-					const isChanged =
-						open !== OPEN_KEY.getState(before)?.open ||
-						(view.state.doc !== before.doc && open != null && open.size > 0);
-					if (page != null && isChanged) {
+					if (page == null || open === OPEN_KEY.getState(before)?.open) {
+						return;
+					}
+					// Opened or closed now; a change of text moves the keys, kept once typing pauses
+					if (view.state.doc === before.doc) {
+						save();
+					} else if (open != null && open.size > 0) {
 						window.clearTimeout(timer);
-						timer = window.setTimeout(() => rememberOpen(page, view.state), SAVE_DELAY_MS);
+						timer = window.setTimeout(save, SAVE_DELAY_MS);
 					}
 				},
-				destroy: () => window.clearTimeout(timer)
+				destroy: () => {
+					window.clearTimeout(timer);
+					window.removeEventListener('pagehide', save);
+				}
 			};
 		},
 		state: {

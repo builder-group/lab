@@ -243,11 +243,16 @@ test.describe('blocks', () => {
 				`Intro\n\n${toggle('Details', 'Hidden text')}\n\nEnd\n\n> [!note]\n> Water at dawn\n`
 			);
 
-		// Read back: the toggle starts closed and opens in the UI only
+		// Read back: open or closed is the UI's alone. The kernel keeps the new toggle open on this device, as
+		// Notion does, and Milkdown starts it closed.
 		const before = await workspace.read('Notes.md');
 		await page.reload();
 		await sidebar(page).getByRole('button', { name: 'Notes' }).click();
 		await expect(editor(page).locator('.kioku-callout')).toContainText('Water at dawn');
+		if (isKernel) {
+			await expect(editor(page).getByText('Hidden text')).toBeVisible();
+			await editor(page).getByRole('button', { name: 'Close toggle' }).click();
+		}
 		await expect(editor(page).getByText('Hidden text')).toBeHidden();
 		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
 		await expect(editor(page).getByText('Hidden text')).toBeVisible();
