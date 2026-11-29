@@ -512,6 +512,29 @@ test.describe('editor feel', () => {
 			await expect.poll(() => read(workspace)).toBe('- One\n\n- Two\n\n- Three\n');
 		});
 
+		test('should take a block out of the selection with ⌘⇧click, and delete the rest together [B4]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n\nFour\n');
+			await caretAtEnd(page, 'One');
+			await page.keyboard.press('Escape');
+			await editor(page)
+				.getByText('Three', { exact: true })
+				.click({ modifiers: ['Shift'] });
+			await expect(selectedBlocks(page)).toHaveCount(3);
+			await editor(page)
+				.getByText('Two', { exact: true })
+				.click({ modifiers: ['Meta', 'Shift'] });
+			await expect(selectedBlocks(page)).toHaveCount(2);
+			await editor(page)
+				.getByText('Four', { exact: true })
+				.click({ modifiers: ['Meta', 'Shift'] });
+			await expect(selectedBlocks(page)).toHaveCount(3);
+			await page.keyboard.press('Backspace');
+			await expect.poll(() => read(workspace)).toBe('Two\n');
+		});
+
 		test('should duplicate a block dragged with Option held [D8]', async ({ page, workspace }) => {
 			await openPage(page, workspace, 'One\n\nTwo\n');
 			const two = await box(editor(page).getByText('Two', { exact: true }));

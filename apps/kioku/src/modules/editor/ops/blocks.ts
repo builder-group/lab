@@ -242,13 +242,48 @@ export function moveRange(
 	return { from: at, to: at + size };
 }
 
-/** Copies of a range's blocks at a target, as Option+drag drops them; the range stays */
-export function copyRange(
+/**
+ * Moves runs of blocks, as a drag of a selection of several runs drops them, together at a target in their order;
+ * `null` when the target is inside one of them
+ */
+export function moveRuns(
 	tr: Transaction,
-	range: TBlockRange,
+	runs: readonly TBlockRange[],
 	target: TDropTarget
 ): TBlockRange | null {
-	const blocks = rangeBlocks(tr.doc, range).map((b) => b.node);
+	const only = runs.length === 1 ? runs[0] : undefined;
+	if (only != null) {
+		return moveRange(tr, only, target);
+	}
+	const anchor =
+		'before' in target ? target.before : 'after' in target ? target.after : target.into;
+	if (runs.some((run) => anchor >= run.from && anchor < run.to)) {
+		return null;
+	}
+	const blocks = runs.flatMap((run) => rangeBlocks(tr.doc, run).map((b) => b.node));
+	const steps = tr.steps.length;
+	const holderSize = 'into' in target ? (tr.doc.nodeAt(target.into)?.nodeSize ?? 0) : 0;
+	// Bottom up, so the runs above keep their positions
+	for (const run of [...runs].sort((a, b) => b.from - a.from)) {
+		removeRange(tr, run);
+	}
+	const map = tr.mapping.slice(steps);
+	if ('into' in target) {
+		const holder = mapBlock(map, tr.doc, target.into, holderSize);
+		return holder != null ? insertInto(tr, holder, blocks, target.isFirst) : null;
+	}
+	const at = 'before' in target ? map.map(target.before, -1) : map.map(target.after, 1);
+	tr.insert(at, blocks);
+	return { from: at, to: at + blocks.reduce((sum, b) => sum + b.nodeSize, 0) };
+}
+
+/** Copies of runs' blocks at a target, as Option+drag drops them; the runs stay */
+export function copyRuns(
+	tr: Transaction,
+	runs: readonly TBlockRange[],
+	target: TDropTarget
+): TBlockRange | null {
+	const blocks = runs.flatMap((run) => rangeBlocks(tr.doc, run).map((b) => b.node));
 	if ('into' in target) {
 		return insertInto(tr, target.into, blocks, target.isFirst);
 	}

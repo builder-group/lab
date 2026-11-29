@@ -19,13 +19,13 @@ import {
 	blockRange,
 	caretRange,
 	containsRange,
-	copyRange,
+	copyRuns,
 	duplicateRange,
 	groupOf,
 	indent,
 	lineEnd,
 	lineStart,
-	moveRange,
+	moveRuns,
 	newBlock,
 	nextKind,
 	outdent,
@@ -100,8 +100,14 @@ export class BlockChromeCx {
 
 	// MARK: - Selection
 
+	/** The last of the selected runs of blocks, which arrows and Enter go on from */
 	selected(): TBlockRange | null {
-		return this.editor != null ? (SELECTED_KEY.getState(this.editor.state) ?? null) : null;
+		return this.selectedRuns().at(-1) ?? null;
+	}
+
+	/** Every selected run of sibling blocks, top to bottom; ⌘⇧click makes more than one */
+	selectedRuns(): TBlockRange[] {
+		return this.editor != null ? (SELECTED_KEY.getState(this.editor.state) ?? []) : [];
 	}
 
 	select(range: TBlockRange | null): void {
@@ -112,15 +118,11 @@ export class BlockChromeCx {
 	}
 
 	describe(range: TBlockRange): { block: TBlock; spec: TMenuEntry | null }[] {
-		const doc = this.editor?.state.doc;
-		return doc != null
-			? rangeBlocks(doc, range).map((block) => ({ block, spec: this.menuSpec(block) }))
-			: [];
+		return this.blocksOf(range).map((block) => ({ block, spec: this.menuSpec(block) }));
 	}
 
 	turnIntoTargets(range: TBlockRange): TMenuEntry[] {
-		const doc = this.editor?.state.doc;
-		const blocks = doc != null ? rangeBlocks(doc, range) : [];
+		const blocks = this.blocksOf(range);
 		const isText = blocks.every((b) => b.node.firstChild?.type.name !== 'atom');
 		if (!isText) {
 			return [];
@@ -129,8 +131,7 @@ export class BlockChromeCx {
 	}
 
 	colorOf(range: TBlockRange): TColorAttrs | null {
-		const doc = this.editor?.state.doc;
-		for (const block of doc != null ? rangeBlocks(doc, range) : []) {
+		for (const block of this.blocksOf(range)) {
 			const attrs = blockAttrs(block.node);
 			if (this.registry.get(attrs.kind)?.colors === true) {
 				const pick = (key: string): string | null =>
@@ -191,24 +192,36 @@ export class BlockChromeCx {
 			return;
 		}
 		const tr = view.state.tr;
-		const blocks = rangeBlocks(tr.doc, range);
-		// Bottom up, so the blocks above keep their positions
-		for (const block of [...blocks].reverse()) {
-			turnInto(tr, block.pos, found.spec, found.attrs, this.registry);
-			if (found.spec.viewState?.open.whenNew === true) {
-				setOpen(tr, [block.pos], true);
+		const turned = this.runsFor(range).map((run) => {
+			const from = tr.mapping.map(run.from);
+			const blocks = rangeBlocks(tr.doc, { from, to: tr.mapping.map(run.to, -1) });
+			// Bottom up, so the blocks above keep their positions
+			for (const block of [...blocks].reverse()) {
+				turnInto(tr, block.pos, found.spec, found.attrs, this.registry);
+				if (found.spec.viewState?.open.whenNew === true) {
+					setOpen(tr, [block.pos], true);
+				}
 			}
-		}
-		const first = blocks[0]?.pos ?? range.from;
-		this.dispatchWith(tr, { from: first, to: endOfRun(tr, first, blocks.length) });
+			return { from, to: endOfRun(tr, from, blocks.length) };
+		});
+		this.dispatchWith(tr, turned);
 	}
 
 	duplicate(range: TBlockRange): void {
 		const view = this.editor;
-		if (view != null) {
-			const tr = view.state.tr;
-			this.dispatchWith(tr, duplicateRange(tr, range));
+		if (view == null) {
+			return;
 		}
+		const tr = view.state.tr;
+		// Bottom up, each run's copies right after it; the copies above move the ones made below
+		const made: { range: TBlockRange; steps: number }[] = [];
+		for (const run of [...this.runsFor(range)].reverse()) {
+			made.push({ range: duplicateRange(tr, run), steps: tr.steps.length });
+		}
+		this.dispatchWith(
+			tr,
+			made.reverse().map(({ range: copy, steps }) => mapRun(tr.mapping.slice(steps), copy))
+		);
 	}
 
 	shift(range: TBlockRange, direction: -1 | 1): void {
@@ -229,19 +242,32 @@ export class BlockChromeCx {
 			return;
 		}
 		const tr = view.state.tr;
-		const at = removeRange(tr, range);
+		let at = range.from;
+		for (const run of [...this.runsFor(range)].reverse()) {
+			at = removeRange(tr, run);
+		}
 		tr.setSelection(Selection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size)), -1));
 		tr.setMeta(SELECTED_KEY, null);
 		view.dispatch(tr.scrollIntoView());
 		view.focus();
 	}
 
+	/** The selected runs when `range` is one of them, so an action on it acts on all of them; else `range` alone */
+	private runsFor(range: TBlockRange): TBlockRange[] {
+		const runs = this.selectedRuns();
+		return runs.length > 1 && runs.some((run) => containsRange(run, range)) ? runs : [range];
+	}
+
+	private blocksOf(range: TBlockRange): TBlock[] {
+		const doc = this.editor?.state.doc;
+		return doc != null ? this.runsFor(range).flatMap((run) => rangeBlocks(doc, run)) : [];
+	}
+
 	// MARK: - Markdown and other pages
 
 	/** The blocks' Markdown as the file has it, when none changed since the last save; else their text */
 	source(range: TBlockRange): string {
-		const doc = this.editor?.state.doc;
-		const blocks = doc != null ? rangeBlocks(doc, range) : [];
+		const blocks = this.blocksOf(range);
 		return this.env.bytesOf(blocks) ?? blocks.map((b) => b.node.textContent).join('\n\n');
 	}
 
@@ -254,13 +280,11 @@ export class BlockChromeCx {
 	}
 
 	lastEdit(range: TBlockRange): Promise<TBlockEdit | null> {
-		const doc = this.editor?.state.doc;
-		return doc != null ? this.env.lastEdit(rangeBlocks(doc, range)) : Promise.resolve(null);
+		return this.env.lastEdit(this.blocksOf(range));
 	}
 
 	count(range: TBlockRange): { words: number; characters: number } {
-		const doc = this.editor?.state.doc;
-		const text = doc != null ? rangeBlocks(doc, range).map((b) => b.node.textContent) : [];
+		const text = this.blocksOf(range).map((b) => b.node.textContent);
 		return {
 			words: text.reduce((sum, t) => sum + (t.match(/\S+/g)?.length ?? 0), 0),
 			characters: text.reduce((sum, t) => sum + t.length, 0)
@@ -273,7 +297,7 @@ export class BlockChromeCx {
 			return;
 		}
 		const markdown = await this.markdownOf(range);
-		const nodes = rangeBlocks(view.state.doc, range).map((b) => b.node);
+		const nodes = this.blocksOf(range).map((b) => b.node);
 		try {
 			const moved = await this.host.moveTo(path, markdown);
 			if (this.editor !== view) {
@@ -281,7 +305,10 @@ export class BlockChromeCx {
 				return;
 			}
 			const tr = view.state.tr;
-			const at = removeRange(tr, range);
+			let at = range.from;
+			for (const run of [...this.runsFor(range)].reverse()) {
+				at = removeRange(tr, run);
+			}
 			tr.setSelection(Selection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size)), -1));
 			view.dispatch(tr.setMeta(SELECTED_KEY, null).scrollIntoView());
 			toasts.add({
@@ -311,15 +338,21 @@ export class BlockChromeCx {
 	/** The blocks' Markdown: as the file has them, or written by the engine when they changed */
 	markdownOf(range: TBlockRange): Promise<string> {
 		const doc = this.editor?.state.doc;
-		const blocks = doc != null ? rangeBlocks(doc, range) : [];
-		const bytes = this.env.bytesOf(blocks);
-		return bytes != null ? Promise.resolve(bytes) : this.env.writeBlocks(blocks);
+		const runs = doc != null ? this.runsFor(range).map((run) => rangeBlocks(doc, run)) : [];
+		return Promise.all(
+			runs.map((blocks) => {
+				const bytes = this.env.bytesOf(blocks);
+				return bytes != null ? Promise.resolve(bytes) : this.env.writeBlocks(blocks);
+			})
+		).then((parts) => parts.join('\n\n'));
 	}
 
 	// MARK: - Block menu
 
 	openMenu(range: TBlockRange, anchor: TRect): void {
-		this.select(range);
+		if (this.runsFor(range).length === 1) {
+			this.select(range);
+		}
 		// The page never scrolls for the menu: it opens where there is room, and its actions scroll inside it
 		this.$menu.set({
 			range,
@@ -488,7 +521,8 @@ export class BlockChromeCx {
 			return;
 		}
 		const tr = view.state.tr;
-		const moved = isCopy ? copyRange(tr, drag.range, target) : moveRange(tr, drag.range, target);
+		const runs = this.runsFor(drag.range);
+		const moved = isCopy ? copyRuns(tr, runs, target) : moveRuns(tr, runs, target);
 		if (moved != null) {
 			this.dispatchWith(tr, moved);
 		}
@@ -721,6 +755,16 @@ export class BlockChromeCx {
 			return false;
 		}
 		const selected = this.selected();
+		const mod = isMac() ? event.metaKey : event.ctrlKey;
+		if (mod && event.shiftKey && view.dom.contains(target)) {
+			const block = this.blockAtPointer2(event.clientX, event.clientY);
+			if (block == null) {
+				return false;
+			}
+			event.preventDefault();
+			this.toggleBlock(block);
+			return true;
+		}
 		if (event.shiftKey && selected != null && view.dom.contains(target)) {
 			const block = this.blockAtPointer2(event.clientX, event.clientY);
 			if (block == null) {
@@ -772,6 +816,39 @@ export class BlockChromeCx {
 		window.addEventListener('pointerup', onUp);
 		window.addEventListener('pointercancel', onUp);
 		return true;
+	}
+
+	/**
+	 * ⌘⇧click: adds the block to the selection as a run of its own, or takes it out of the run holding it, splitting
+	 * that run. A block nested in a selected one stays selected with it.
+	 */
+	private toggleBlock(block: TBlock): void {
+		const runs = this.selectedRuns();
+		const own = blockRange(block);
+		const holder = runs.find((run) => containsRange(run, own));
+		if (holder == null) {
+			// A block holding selected ones takes their place
+			this.dispatchWithRuns([...runs.filter((run) => !containsRange(own, run)), own]);
+			return;
+		}
+		const view = this.editor;
+		const isMember =
+			view != null && rangeBlocks(view.state.doc, holder).some((b) => b.pos === block.pos);
+		if (!isMember) {
+			return;
+		}
+		const parts = [
+			{ from: holder.from, to: own.from },
+			{ from: own.to, to: holder.to }
+		].filter((part) => part.to > part.from);
+		this.dispatchWithRuns([...runs.filter((run) => run !== holder), ...parts]);
+	}
+
+	private dispatchWithRuns(runs: TBlockRange[]): void {
+		const view = this.editor;
+		if (view != null) {
+			this.dispatchWith(view.state.tr, runs.length > 0 ? runs : null);
+		}
 	}
 
 	/** Selects the blocks a selection rectangle touches, at the level where they are siblings */
@@ -829,24 +906,27 @@ export class BlockChromeCx {
 		return spec != null ? this.menus.entryOf(attrs.kind, attrs.data) : null;
 	}
 
+	/** Edits each block of the selection's runs in place, keeping their positions */
 	private change(range: TBlockRange, edit: (tr: Transaction, block: TBlock) => void): void {
 		const view = this.editor;
 		if (view == null) {
 			return;
 		}
 		const tr = view.state.tr;
-		for (const block of rangeBlocks(tr.doc, range)) {
+		for (const block of this.blocksOf(range)) {
 			edit(tr, block);
 		}
-		this.dispatchWith(tr, range);
+		this.dispatchWith(tr, this.runsFor(range));
 	}
 
-	private dispatchWith(tr: Transaction, range: TBlockRange | null): void {
+	private dispatchWith(tr: Transaction, selection: TBlockRange | TBlockRange[] | null): void {
 		const view = this.editor;
 		if (view == null) {
 			return;
 		}
-		tr.setMeta(SELECTED_KEY, range);
+		const runs = selection == null ? [] : Array.isArray(selection) ? selection : [selection];
+		tr.setMeta(SELECTED_KEY, runs.length > 0 ? sortRuns(runs) : null);
+		const range = runs.at(-1);
 		if (range != null) {
 			tr.setSelection(
 				Selection.near(tr.doc.resolve(Math.min(range.from + 2, tr.doc.content.size)))
@@ -985,19 +1065,24 @@ export class BlockChromeCx {
 			case 'Tab': {
 				// Nests the blocks in the block above, or lifts them, with their nested blocks
 				const tr = view.state.tr;
-				const moved = event.shiftKey
-					? outdent(tr, selected, this.registry)
-					: indent(tr, selected, this.registry);
-				if (moved != null) {
-					const $moved = tr.doc.resolve(moved.from);
-					if (
-						!event.shiftKey &&
-						$moved.depth >= 2 &&
-						blockAttrs($moved.node(-1)).kind === 'toggle'
-					) {
-						setOpen(tr, [$moved.before(-1)], true);
+				const moved = this.runsFor(selected).flatMap((run) => {
+					const mapped = mapRun(tr.mapping, run);
+					const done = event.shiftKey
+						? outdent(tr, mapped, this.registry)
+						: indent(tr, mapped, this.registry);
+					const $moved = done != null ? tr.doc.resolve(done.from) : null;
+					if (!event.shiftKey && $moved != null && $moved.depth >= 2) {
+						if (blockAttrs($moved.node(-1)).kind === 'toggle') {
+							setOpen(tr, [$moved.before(-1)], true);
+						}
 					}
-					this.dispatchWith(tr, moved);
+					return done != null ? [{ range: done, steps: tr.steps.length }] : [];
+				});
+				if (moved.length > 0) {
+					this.dispatchWith(
+						tr,
+						moved.map(({ range, steps }) => mapRun(tr.mapping.slice(steps), range))
+					);
 				}
 				return true;
 			}
@@ -1021,7 +1106,7 @@ export class BlockChromeCx {
 			const block = blockAround(view.state.doc, view.state.selection.from);
 			return block != null && this.openLinkRow(block);
 		}
-		const blocks = rangeBlocks(view.state.doc, selected);
+		const blocks = this.blocksOf(selected);
 		const only = blocks.length === 1 ? blocks[0] : undefined;
 		if (only != null && (this.openLinkRow(only) || this.expandImage(only))) {
 			return true;
@@ -1038,7 +1123,7 @@ export class BlockChromeCx {
 				});
 			}
 		}
-		this.dispatchWith(tr, selected);
+		this.dispatchWith(tr, this.runsFor(selected));
 		return true;
 	}
 
@@ -1186,7 +1271,9 @@ export class BlockChromeCx {
 			return false;
 		}
 		event?.preventDefault();
-		const bytes = this.env.bytesOf(rangeBlocks(doc, range));
+		const runs = this.runsFor(range).map((run) => rangeBlocks(doc, run));
+		const parts = runs.map((blocks) => this.env.bytesOf(blocks));
+		const bytes = parts.every((part) => part != null) ? parts.join('\n\n') : null;
 		if (bytes != null && event?.clipboardData != null) {
 			event.clipboardData.setData('text/plain', bytes);
 		} else {
@@ -1239,12 +1326,12 @@ export class BlockChromeCx {
 	}
 
 	plugin(): Plugin {
-		return new Plugin<TBlockRange | null>({
+		return new Plugin<TBlockRange[] | null>({
 			key: SELECTED_KEY,
 			state: {
 				init: () => null,
 				apply: (tr, range) => {
-					const meta = tr.getMeta(SELECTED_KEY) as TBlockRange | null | undefined;
+					const meta = tr.getMeta(SELECTED_KEY) as TBlockRange[] | null | undefined;
 					if (meta !== undefined) {
 						return meta;
 					}
@@ -1255,10 +1342,10 @@ export class BlockChromeCx {
 						selection instanceof NodeSelection &&
 						selection.node.type.name === 'block'
 					) {
-						return { from: selection.from, to: selection.to };
+						return [{ from: selection.from, to: selection.to }];
 					}
 					if (range != null && tr.getMeta(PLACED) != null) {
-						return { from: tr.mapping.map(range.from, 1), to: tr.mapping.map(range.to, -1) };
+						return range.map((run) => mapRun(tr.mapping, run));
 					}
 					return tr.docChanged || tr.selectionSet ? null : range;
 				}
@@ -1283,14 +1370,16 @@ export class BlockChromeCx {
 			},
 			props: {
 				decorations: (state) => {
-					const range = SELECTED_KEY.getState(state);
-					if (range == null) {
+					const runs = SELECTED_KEY.getState(state);
+					if (runs == null) {
 						return null;
 					}
 					return DecorationSet.create(
 						state.doc,
-						rangeBlocks(state.doc, range).map(({ pos, node }) =>
-							Decoration.node(pos, pos + node.nodeSize, { class: 'kioku-block-selected' })
+						runs.flatMap((run) =>
+							rangeBlocks(state.doc, run).map(({ pos, node }) =>
+								Decoration.node(pos, pos + node.nodeSize, { class: 'kioku-block-selected' })
+							)
 						)
 					);
 				},
@@ -1385,7 +1474,8 @@ export interface TMarquee {
 export const GUTTER_WIDTH = 44;
 export const GUTTER_HEIGHT = 24;
 
-const SELECTED_KEY = new PluginKey<TBlockRange | null>('kioku-block-selection');
+// The selected runs of sibling blocks, top to bottom, `null` when none is
+const SELECTED_KEY = new PluginKey<TBlockRange[] | null>('kioku-block-selection');
 
 // The `/` menu ids ⌘⌥0 to ⌘⌥8 turn selected blocks into, as in Notion
 const TURN_KEYS = ['text', 'h1', 'h2', 'h3', 'todo', 'bullet', 'numbered', 'toggle', 'code'];
@@ -1404,6 +1494,18 @@ function blockAfter(doc: Node, block: TBlock): TBlock | null {
 
 function isAtom(block: TBlock): boolean {
 	return block.node.firstChild?.type.name === 'atom';
+}
+
+/** A run of blocks after a change, its start and end mapped inward */
+function mapRun(
+	mapping: { map: (pos: number, assoc?: number) => number },
+	run: TBlockRange
+): TBlockRange {
+	return { from: mapping.map(run.from, 1), to: mapping.map(run.to, -1) };
+}
+
+function sortRuns(runs: TBlockRange[]): TBlockRange[] {
+	return [...runs].sort((a, b) => a.from - b.from);
 }
 
 function endOfRun(tr: Transaction, from: number, count: number): number {
