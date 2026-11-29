@@ -7,17 +7,18 @@ import { cn } from '@/lib';
 import { GUTTER_HEIGHT, type BlockChromeCx } from './BlockChromeCx';
 
 /**
- * The hovered block's `+` and drag handle, the drop line while dragging and the dragged text following the
- * pointer. Placed in the editor's frame, so they scroll with the page and nothing moves when they show.
+ * The hovered block's `+` and drag handle, the drop line while dragging, the dragged text following the
+ * pointer and the selection rectangle dragged from the margin. Placed in the editor's frame, so they scroll with the page and nothing moves when they show.
  */
 export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 	const { chrome } = props;
 	const gutter = useFeatureState(chrome.$gutter);
 	const drag = useFeatureState(chrome.$drag);
+	const marquee = useFeatureState(chrome.$marquee);
 
 	return (
 		<>
-			{gutter != null && drag == null ? (
+			{gutter != null && drag == null && marquee == null ? (
 				<div
 					data-block-chrome=""
 					className="absolute z-10 flex items-center gap-0.5"
@@ -76,6 +77,21 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 					style={{ top: drag.line.top, left: drag.line.left, width: drag.line.width }}
 				/>
 			) : null}
+			{marquee != null
+				? createPortal(
+						<div
+							aria-hidden
+							className="bg-primary/10 border-primary/30 pointer-events-none fixed z-[600] rounded-[2px] border"
+							style={{
+								left: Math.min(marquee.x0, marquee.x1),
+								top: Math.min(marquee.y0, marquee.y1),
+								width: Math.abs(marquee.x1 - marquee.x0),
+								height: Math.abs(marquee.y1 - marquee.y0)
+							}}
+						/>,
+						document.body
+					)
+				: null}
 			{drag != null
 				? createPortal(
 						<div

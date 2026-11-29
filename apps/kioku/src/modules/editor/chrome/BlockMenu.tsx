@@ -23,7 +23,7 @@ import {
 	OVERLAY_SURFACE,
 	OVERLAY_TRAILING
 } from '@/components/overlay';
-import { cn, relativeTime } from '@/lib';
+import { cn, focusOnMount, relativeTime } from '@/lib';
 import type { TBlockRange } from '../ops/blocks';
 import type { BlockChromeCx, TBlockMenu } from './BlockChromeCx';
 import type { TMenuEntry } from './catalog';
@@ -321,7 +321,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					) : (
 						<>
 							<Input
-								autoFocus
+								ref={focusOnMount}
 								value={query}
 								onChange={(e) => {
 									chrome.setMenuQuery(e.target.value);

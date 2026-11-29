@@ -15,13 +15,15 @@ export const test = base.extend<{ workspace: TWorkspace; lifeos: TWorkspace }>({
 		const workspace = await createWorkspace('basic');
 		await provide(workspace);
 		await page.close();
-		await fs.rm(workspace.root, { recursive: true, force: true });
+		// The bridge may still be writing its records in the folder, so the removal tries again
+		await fs.rm(workspace.root, { recursive: true, force: true, maxRetries: 5 });
 	},
 	lifeos: async ({ page }, provide) => {
 		const workspace = await createWorkspace('lifeos');
 		await provide(workspace);
 		await page.close();
-		await fs.rm(workspace.root, { recursive: true, force: true });
+		// The bridge may still be writing its records in the folder, so the removal tries again
+		await fs.rm(workspace.root, { recursive: true, force: true, maxRetries: 5 });
 	}
 });
 

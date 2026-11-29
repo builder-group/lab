@@ -1,6 +1,6 @@
 import { Check, Plus } from 'lucide-react';
 import React from 'react';
-import { cn } from '@/lib';
+import { cn, focusOnMount, scrollIntoList } from '@/lib';
 import { OVERLAY_LABEL, OVERLAY_ROW } from '../overlay';
 
 /**
@@ -35,7 +35,7 @@ export const SearchList = <GValue extends string>(
 	const active = Math.min(highlight, Math.max(0, count - 1));
 
 	React.useEffect(() => {
-		listRef.current?.querySelector('[data-highlighted]')?.scrollIntoView({ block: 'nearest' });
+		scrollIntoList(listRef.current, listRef.current?.querySelector('[data-highlighted]'));
 	}, [active]);
 
 	const pick = (index: number): void => {
@@ -65,7 +65,7 @@ export const SearchList = <GValue extends string>(
 			<div className="border-border-1 flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b-[0.5px] px-2 py-1.5">
 				{header}
 				<input
-					autoFocus
+					ref={focusOnMount}
 					value={query}
 					onChange={(e) => {
 						onQueryChange(e.target.value);

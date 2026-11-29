@@ -425,6 +425,13 @@ impl<'d> Writer<'d> {
                 let line_start = self.text()[..b.0].rfind('\n').map_or(0, |i| i + 1);
                 if lead == info.lead || line_start <= a.1 {
                     self.copy_moved(Span(a.1, b.0), &info.chain, &container.chain);
+                    // A block starting its line, as one moved in from the top level, has no prefix in the gap for
+                    // copying to rewrite, so it gets the new one here
+                    if line_start == b.0 && line_start > a.1 && info.chain != container.chain {
+                        let prefix = container.chain.render();
+                        self.push(&prefix);
+                        self.out.extend(std::iter::repeat_n(' ', info.lead));
+                    }
                     return info.lead;
                 }
                 self.copy_moved(Span(a.1, line_start), &info.chain, &container.chain);

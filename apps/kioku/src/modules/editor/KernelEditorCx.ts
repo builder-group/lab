@@ -46,7 +46,7 @@ import { TableView } from './view/table-view';
  *   the undo history, except blocks the person changed since the last save. The editor is never remounted.
  */
 /** Where `focus` puts the caret, see there */
-export type TFocusAt = 'start' | 'end' | { text: string; offset: number; pos?: number };
+export type TFocusAt = 'start' | 'top' | 'end' | { text: string; offset: number; pos?: number };
 
 export class KernelEditorCx {
 	private view: EditorView | null = null;
@@ -114,7 +114,7 @@ export class KernelEditorCx {
 			plugins: [
 				...this.options.plugins,
 				...tableKeysPlugin(),
-				...keysPlugin(registry),
+				...keysPlugin(registry, { onLeaveTop: this.options.onLeaveTop }),
 				...marksPlugins(),
 				history(),
 				dropCursor({ color: false }),
@@ -474,10 +474,12 @@ export class KernelEditorCx {
 
 	/**
 	 * Focuses the editor with the caret at `at`: a text line at the top, the page's first block when that is an empty
-	 * one or a new one above it, as Enter in Notion's title makes; the end; or `offset` characters into the text
-	 * block at `pos` reading `text`, else the first reading `text`. `null` keeps the selection. `typed` is typed there.
+	 * one or a new one above it, as Enter in Notion's title makes; `top`, the start of the first block as it is; the
+	 * end; or `offset` characters into the text block at `pos` reading `text`, else the first reading `text`. `null`
+	 * keeps the selection. `typed` is typed there, with the caret after it, or before it with `isCaretBefore`, as the
+	 * rest of a title split by Enter.
 	 */
-	focus(at: TFocusAt | null, typed = ''): void {
+	focus(at: TFocusAt | null, typed = '', isCaretBefore = false): void {
 		const view = this.view;
 		if (view == null) {
 			return;
@@ -496,6 +498,8 @@ export class KernelEditorCx {
 			}
 			// Inside the first block, then inside its line
 			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, 2)).scrollIntoView());
+		} else if (at === 'top') {
+			view.dispatch(tr.setSelection(Selection.atStart(tr.doc)).scrollIntoView());
 		} else if (at === 'end') {
 			view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)));
 		} else if (at != null) {
@@ -505,7 +509,12 @@ export class KernelEditorCx {
 			}
 		}
 		if (typed !== '') {
-			view.dispatch(view.state.tr.insertText(typed).scrollIntoView());
+			const from = view.state.selection.from;
+			const typing = view.state.tr.insertText(typed);
+			if (isCaretBefore) {
+				typing.setSelection(TextSelection.create(typing.doc, from));
+			}
+			view.dispatch(typing.scrollIntoView());
 		}
 		view.focus();
 	}
@@ -514,7 +523,7 @@ export class KernelEditorCx {
 	 * Where the caret is while the editor has focus, for `focus` to put it back in the same page read again. An empty
 	 * text line at the top, which the file doesn't keep, is `start`.
 	 */
-	caret(): Exclude<TFocusAt, 'end'> | null {
+	caret(): Exclude<TFocusAt, 'end' | 'top'> | null {
 		const view = this.view;
 		if (view == null || !view.hasFocus()) {
 			return null;
@@ -596,6 +605,8 @@ export interface TKernelEditorOptions {
 	/** The chrome's plugins, which handle keys before the editor's own */
 	plugins: Plugin[];
 	isReadOnly: () => boolean;
+	/** Hands the caret to the page's title, see `TKeysEnv` */
+	onLeaveTop?: () => boolean;
 	onChange: (text: string) => void;
 	onError: (error: unknown) => void;
 	/**

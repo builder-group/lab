@@ -8,7 +8,7 @@ import {
 	OVERLAY_SURFACE,
 	OVERLAY_TRAILING
 } from '@/components/overlay';
-import { cn } from '@/lib';
+import { cn, scrollIntoList } from '@/lib';
 import { BLOCK_GROUPS, filterBlocks, type TMenuEntry } from './catalog';
 import { placeAtLine } from './placement';
 import { $recentBlocks, suggestedBlocks, type SlashMenuCx } from './SlashMenuCx';
@@ -74,7 +74,7 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 	React.useEffect(() => slash.handleKeys(onKey), [slash, onKey]);
 
 	React.useEffect(() => {
-		listRef.current?.querySelector('[data-highlighted]')?.scrollIntoView({ block: 'nearest' });
+		scrollIntoList(listRef.current, listRef.current?.querySelector('[data-highlighted]'));
 	}, [active, query]);
 
 	// The line moves when the page scrolls or the window resizes, and the popup with it

@@ -95,19 +95,6 @@ export interface TLinePlacement {
 export const BLOCK_MENU = { width: 260, height: 368, gap: 6 };
 
 /**
- * How far to scroll the page so the block menu fits below `blocks` when it fits neither left of the handle nor above
- * or below them, so it never covers them or the page's title and never has to scroll. 0 when it fits.
- */
-export function menuShortfall(handle: TBox, blocks: TBox, bounds: TBox): number {
-	if (fitsLeftOf(handle, bounds, BLOCK_MENU.width, BLOCK_MENU.gap)) {
-		return 0;
-	}
-	const below = bounds.bottom - blocks.bottom - BLOCK_MENU.gap;
-	const above = blocks.top - BLOCK_MENU.gap - bounds.top;
-	return Math.max(below, above) >= BLOCK_MENU.height ? 0 : BLOCK_MENU.height - below;
-}
-
-/**
  * Whether the block menu fits left of the handle, like Notion's, where it covers neither the block nor the
  * sidebar. Otherwise it goes below or above the block, starting at the handle.
  */

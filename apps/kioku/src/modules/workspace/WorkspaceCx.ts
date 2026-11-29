@@ -110,6 +110,8 @@ export class WorkspaceCx {
 	private readonly updates = new Map<string, Promise<unknown>>();
 	// The page whose editor takes the caret once it shows, such as today's page just opened, and where
 	private bodyFocus: { path: string; at: TBodyFocus; hold?: KeyHold } | null = null;
+	// Pages and folders being renamed or moved, whose tabs stay while a refresh meanwhile no longer finds them
+	private readonly moving = new Set<string>();
 	// The page whose title takes the caret once it shows: a page just made, as in Notion
 	private titleFocus: string | null = null;
 	// Where the caret is in each open page's editor while it has focus, so a rename keeps it, see `relocate`
@@ -172,7 +174,9 @@ export class WorkspaceCx {
 		const unmountTabs = this.tabs.mount();
 		const unmountRepeats = this.repeats.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
-		const unlistenFiles = this.$files.listen(() => this.tabs.keepExisting((p) => this.exists(p)));
+		const unlistenFiles = this.$files.listen(() =>
+			this.tabs.keepExisting((p) => this.exists(p) || this.isMoving(p))
+		);
 		const visit = (path: string | null): void => {
 			if (path != null) {
 				this.$recent.set((list) => [path, ...list.filter((p) => p !== path)].slice(0, 20));
@@ -854,12 +858,17 @@ export class WorkspaceCx {
 			// A title's blur renames before the focus it gives up reaches the text
 			await new Promise((resolve) => window.setTimeout(resolve, 0));
 		}
-		const hold = typing?.caret() != null ? new KeyHold() : null;
+		// Read now as well: the page may close its editor while the files move, and its caret with it
+		const caretBefore = typing?.caret() ?? null;
+		const hold = caretBefore != null ? new KeyHold() : null;
 		let relocated: Relocated;
+		this.moving.add(path).add(companion);
 		try {
 			await Promise.all([this.flushBelow(path), this.flushBelow(companion)]);
 			relocated = await run();
 		} catch (error) {
+			this.moving.delete(path);
+			this.moving.delete(companion);
 			const typed = hold?.release() ?? '';
 			if (typed !== '') {
 				typing?.type(typed);
@@ -868,12 +877,14 @@ export class WorkspaceCx {
 		}
 		// Before the files refresh, which would close tabs on the old paths
 		for (const { from, to } of relocated.moves) {
-			const caret = from === path && hold != null ? (typing?.caret() ?? null) : null;
+			const caret = from === path && hold != null ? (typing?.caret() ?? caretBefore) : null;
 			if (caret != null && hold != null) {
 				this.bodyFocus = { path: to, at: caret, hold };
 			}
 			this.tabs.followRename(from, to);
 		}
+		this.moving.delete(path);
+		this.moving.delete(companion);
 		await this.refreshFiles();
 		const open = this.$openPath.get();
 		if (open != null && relocated.rewritten.includes(open)) {
@@ -884,6 +895,15 @@ export class WorkspaceCx {
 			await this.repeats.run();
 		}
 		return relocated.path;
+	}
+
+	private isMoving(path: string): boolean {
+		for (const moving of this.moving) {
+			if (path === moving || path.startsWith(`${moving}/`)) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**

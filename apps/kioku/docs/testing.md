@@ -47,10 +47,10 @@ Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `w
 
 ### The editor
 
-`e2e/editor-feel.e2e.ts` holds Notion's editor behaviour, one test per item of the checklist. Tests that write toggles use `toggle()` in `e2e/test.ts`, which writes `:::toggle Title` … `:::`. The editor behaviour checklist runs with:
+`e2e/editor-feel.e2e.ts` holds Notion's editor behaviour, one test per item of the checklist. `e2e/keyboard.e2e.ts` holds the keys as a table: one case per block, key and caret position, each the page's text before, the keys, and the text after with `X` typed where the caret ended, or the block left selected, the title or the page that opened. A new key behaviour is a row there. Tests that write toggles use `toggle()` in `e2e/test.ts`, which writes `:::toggle Title` … `:::`. The editor behaviour checklist runs with:
 
 ```sh
-pnpm e2e editor-feel blocks page-content content tables
+pnpm e2e keyboard editor-feel blocks page-content content tables
 ```
 
 ## The dry run

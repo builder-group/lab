@@ -11,6 +11,23 @@ async function openPage(page: Page, workspace: TWorkspace, text: string): Promis
 }
 
 test.describe('content blocks', () => {
+	test('should wrap a code block’s long lines with Wrap lines, and scroll them without', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, `\`\`\`ts\nconst a = "${'long '.repeat(60)}";\n\`\`\`\n`);
+		const block = editor(page).locator('.kioku-code');
+		const wrap = block.getByRole('button', { name: 'Wrap lines' });
+		const isWrapped = (): Promise<boolean> =>
+			block.locator('pre').evaluate((pre) => pre.scrollWidth <= pre.clientWidth + 1);
+		await expect.poll(isWrapped).toBe(false);
+		await wrap.click();
+		await expect(wrap).toHaveAttribute('aria-pressed', 'true');
+		await expect.poll(isWrapped).toBe(true);
+		await wrap.click();
+		await expect.poll(isWrapped).toBe(false);
+	});
+
 	test('should keep a code block’s text and language, copy it and change its language', async ({
 		page,
 		workspace

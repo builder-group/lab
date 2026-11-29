@@ -222,7 +222,7 @@ function editingBlock($head: ResolvedPos): number | null {
 }
 
 /** Whether a line holds one page link and nothing but spaces besides */
-function isLinkRow(line: Node): boolean {
+export function isLinkRow(line: Node): boolean {
 	let links = 0;
 	let isOther = false;
 	line.forEach((child) => {

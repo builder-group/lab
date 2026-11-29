@@ -211,11 +211,12 @@
 	display: none;
 }
 
-.kioku-kernel[data-code-wrap] .kioku-code pre {
+/* Wrap lines, one setting for every code block; above src/styles.css's `white-space: pre` for code */
+.kioku-kernel[data-code-wrap] .ProseMirror .kioku-code pre {
 	overflow-x: hidden;
 }
 
-.kioku-kernel[data-code-wrap] .kioku-code code {
+.kioku-kernel[data-code-wrap] .ProseMirror .kioku-code code {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
 }

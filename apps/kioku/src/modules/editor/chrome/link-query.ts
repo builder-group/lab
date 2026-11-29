@@ -34,7 +34,7 @@ export interface TLinkSearch {
 
 const OPEN_LINK = /\[\[([^[\]\n]*)$/;
 // An `@` starting a word, so an email doesn't open the menu, then up to 40 characters not starting with a space
-const OPEN_MENTION = /(?:^|[\s([{"'“‘])@((?:[^\s@][^@\n]{0,39})?)$/;
+export const OPEN_MENTION = /(?:^|[\s([{"'“‘])@((?:[^\s@][^@\n]{0,39})?)$/;
 
 /** The `[[` or `@` query the caret ends, `null` when there is none */
 export function findLinkQuery(state: EditorState, view: EditorView): TLinkQuery | null {

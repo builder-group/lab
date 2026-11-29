@@ -6,7 +6,8 @@ import { addDays, addMonths, formatDay, formatMonth, weekdayIndex } from './date
 /**
  * Six weeks of days to pick from, Monday first, like Notion's calendar. Days are `YYYY-MM-DD`; `start` and `end`
  * mark the chosen day or range. Arrow keys move between days and months, Page Up and Page Down by a month, and
- * Enter picks. While an end is being picked, the range to the hovered day shows tinted, as in Notion.
+ * Enter picks. A range shows as one tinted band from its start to its end, and while an end is being picked, the
+ * band reaches the hovered day, as in Notion.
  */
 export const Calendar: React.FC<TCalendarProps> = (props) => {
 	const { start, end, previewFrom = null, today, onPick, className } = props;
@@ -53,7 +54,9 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 	React.useEffect(() => {
 		if (shouldFocusRef.current) {
 			shouldFocusRef.current = false;
-			gridRef.current?.querySelector<HTMLElement>(`[data-day="${focus}"]`)?.focus();
+			gridRef.current
+				?.querySelector<HTMLElement>(`[data-day="${focus}"]`)
+				?.focus({ preventScroll: true });
 		}
 	}, [focus]);
 
@@ -121,10 +124,10 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 				))}
 				{cells.map((day) => {
 					const isEdge = preview != null ? day === previewFrom : day === low || day === high;
-					const isInside =
-						preview != null
-							? day >= preview.low && day <= preview.high
-							: low != null && high != null && day > low && day < high;
+					// One band from the range's start to its end, rounded only there, as in Notion
+					const band =
+						preview ?? (low != null && high != null && low !== high ? { low, high } : null);
+					const isInBand = band != null && day >= band.low && day <= band.high;
 					const isOutside = !day.startsWith(month);
 					return (
 						<button
@@ -141,19 +144,32 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 								onPick(day);
 							}}
 							className={cn(
-								'focus-visible:outline-ring flex h-7 items-center justify-center rounded-md text-sm tabular-nums transition-colors duration-100 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
-								isEdge
-									? 'bg-primary text-primary-foreground'
-									: isInside
-										? 'bg-primary-soft text-foreground'
-										: cn(
-												'hover:bg-popover-hover',
-												isOutside ? 'text-muted-foreground-3' : 'text-foreground'
-											),
-								day === today && !isEdge && 'text-primary-ink font-semibold'
+								'group/day focus-visible:outline-ring flex h-7 items-center justify-center text-sm tabular-nums outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
+								isInBand
+									? cn(
+											'bg-primary-soft',
+											day === band.low && 'rounded-l-md',
+											day === band.high && 'rounded-r-md'
+										)
+									: 'rounded-md'
 							)}
 						>
-							{Number(day.slice(8))}
+							<span
+								className={cn(
+									'flex size-full items-center justify-center rounded-md transition-colors duration-100',
+									isEdge
+										? 'bg-primary text-primary-foreground'
+										: isInBand
+											? 'text-foreground'
+											: cn(
+													'group-hover/day:bg-popover-hover',
+													isOutside ? 'text-muted-foreground-3' : 'text-foreground'
+												),
+									day === today && !isEdge && 'text-primary-ink font-semibold'
+								)}
+							>
+								{Number(day.slice(8))}
+							</span>
 						</button>
 					);
 				})}

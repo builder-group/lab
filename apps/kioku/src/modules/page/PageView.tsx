@@ -48,6 +48,7 @@ import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import { PageCover, PageHeader } from './PageHeader';
 import { PagePicker } from './PagePicker';
+import { titleLabel, TitleMentions } from './title-mentions';
 import { usePageReload } from './use-page-reload';
 
 /** A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. */
@@ -86,6 +87,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const pendingRef = React.useRef<{ timer: number; text: string } | null>(null);
 	const savingRef = React.useRef<Promise<void> | null>(null);
 	const editorRef = React.useRef<TKernelEditorHandle | null>(null);
+	// Puts the caret at the title's end, `null` for a journal page's fixed title
+	const titleFocusRef = React.useRef<(() => void) | null>(null);
 	// Bumped when a write was refused, so the page shows what is on disk again
 	const [refusedCount, setRefusedCount] = React.useState(0);
 	const review = usePageReview(path);
@@ -218,11 +221,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			return;
 		}
 		let frame = 0;
-		let tries = 0;
+		// As long as the keys typed meanwhile are held, since a busy machine can take a second or more to make the editor
+		const until = performance.now() + 3000;
 		const focus = (): void => {
 			if (editorRef.current != null) {
 				editorRef.current.focus(focusAt.at, focusAt.typed());
-			} else if (tries++ < 60) {
+			} else if (performance.now() < until) {
 				frame = requestAnimationFrame(focus);
 			}
 		};
@@ -353,8 +357,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				>
 					<PageTitle
 						path={path}
-						// Like Notion, Enter in the title goes on in the text's first block
-						onEnter={() => editorRef.current?.focus('start')}
+						focusRef={titleFocusRef}
+						// Like Notion, Enter in the title goes on in the text's first block, taking the title after the caret
+						onEnter={(rest) => editorRef.current?.focus('start', rest, true)}
+						onDown={() => editorRef.current?.focus('top')}
 					/>
 				</PageHeader>
 				{schema != null ? (
@@ -427,6 +433,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						handleRef={editorRef}
 						onChange={(body) => save({ ...(fileRef.current ?? file), body })}
 						onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
+						onLeaveTop={() => {
+							const focusTitle = titleFocusRef.current;
+							focusTitle?.();
+							return focusTitle != null;
+						}}
 						watchLinkIcon={(value, onIcon) =>
 							workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link)))
 						}
@@ -587,7 +598,7 @@ const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
  * until the title is edited again.
  */
 const PageTitle: React.FC<TPageTitleProps> = (props) => {
-	const { path, onEnter } = props;
+	const { path, focusRef, onEnter, onDown } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const name = baseName(path);
@@ -596,11 +607,33 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	const [draft, setDraft] = React.useState(title);
 	const [draftFor, setDraftFor] = React.useState(title);
 	const [refusal, setRefusal] = React.useState<string | null>(null);
+	// What the blur renames to, which a key changes before the blur it causes renders
+	const draftRef = React.useRef(draft);
 	if (draftFor !== title) {
 		setDraftFor(title);
 		setDraft(title);
 		setRefusal(null);
 	}
+	const edit = (next: string): void => {
+		draftRef.current = next;
+		setDraft(next);
+	};
+	// The title shows a date in it as Today while it is, and as written while it has the caret
+	const [isFocused, setIsFocused] = React.useState(false);
+	// `@` in the title opens the text's mention menu, whose pick types a date or a page's title
+	const [mentions] = React.useState(() => new TitleMentions());
+	React.useEffect(
+		() =>
+			mentions.listen((text, caret) => {
+				draftRef.current = text;
+				setDraft(text);
+				requestAnimationFrame(() => inputRef.current?.setSelectionRange(caret, caret));
+			}),
+		[mentions]
+	);
+	React.useEffect(() => {
+		draftRef.current = draft;
+	}, [draft]);
 
 	React.useEffect(() => {
 		if (workspace.takeTitleFocus(path)) {
@@ -608,15 +641,73 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		}
 	}, [workspace, path]);
 
-	const commit = (): void => {
-		if (draft.trim() === title) {
-			setDraft(title);
+	// The text hands the caret up to the title's end
+	React.useEffect(() => {
+		if (isDated) {
 			return;
 		}
-		void workspace.rename(path, draft).catch((error: unknown) => {
-			setDraft(title);
+		const focusEnd = (): void => {
+			const input = inputRef.current;
+			if (input != null) {
+				input.focus();
+				input.setSelectionRange(input.value.length, input.value.length);
+			}
+		};
+		focusRef.current = focusEnd;
+		return () => {
+			if (focusRef.current === focusEnd) {
+				focusRef.current = null;
+			}
+		};
+	}, [focusRef, isDated]);
+
+	const commit = (): void => {
+		const next = draftRef.current;
+		if (next.trim() === title) {
+			edit(title);
+			return;
+		}
+		void workspace.rename(path, next).catch((error: unknown) => {
+			edit(title);
 			setRefusal(error instanceof Error ? error.message : String(error));
 		});
+	};
+
+	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
+		const input = event.currentTarget;
+		if (mentions.$query.get() != null && !event.nativeEvent.isComposing) {
+			if (event.key === 'Escape') {
+				event.preventDefault();
+				mentions.close();
+				return;
+			}
+			if (mentions.key(event.key)) {
+				event.preventDefault();
+				return;
+			}
+		}
+		const caret = input.selectionStart ?? input.value.length;
+		const isCaret = caret === input.selectionEnd;
+		const isAtEnd = isCaret && caret === input.value.length;
+		if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+			event.preventDefault();
+			// Enter in the middle splits the title; at its start the title stays, since it is the page's name
+			const rest = isCaret && caret > 0 ? input.value.slice(caret) : '';
+			if (rest !== '') {
+				edit(input.value.slice(0, caret).trimEnd());
+			}
+			// The text takes the caret, and the title's blur renames the page
+			onEnter(rest.trimStart());
+		} else if (event.key === 'ArrowDown' || (event.key === 'ArrowRight' && isAtEnd)) {
+			event.preventDefault();
+			onDown();
+		} else if (event.key !== 'Escape') {
+			return;
+		}
+		// Esc leaves the title, keeping what was typed
+		if (document.activeElement === input) {
+			input.blur();
+		}
 	};
 
 	const className = PAGE_TITLE;
@@ -627,32 +718,27 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		<>
 			<input
 				ref={inputRef}
-				value={draft}
+				value={isFocused ? draft : titleLabel(draft)}
 				onChange={(e) => {
-					setDraft(e.target.value);
+					edit(e.target.value);
 					setRefusal(null);
+					mentions.update(e.currentTarget);
 				}}
-				onBlur={commit}
-				onKeyDown={(e) => {
-					if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-						e.preventDefault();
-						// The text takes the caret, and the title's blur renames the page
-						onEnter();
-						if (document.activeElement === e.currentTarget) {
-							e.currentTarget.blur();
-						}
-					}
-					if (e.key === 'Escape') {
-						setDraft(title);
-						setRefusal(null);
-					}
+				onSelect={(e) => mentions.update(e.currentTarget)}
+				onFocus={() => setIsFocused(true)}
+				onBlur={() => {
+					setIsFocused(false);
+					mentions.close();
+					commit();
 				}}
+				onKeyDown={onKeyDown}
 				placeholder="Untitled"
 				aria-label="Page title"
 				aria-invalid={refusal != null}
 				aria-describedby={refusal != null ? 'page-title-refusal' : undefined}
 				className={className}
 			/>
+			<LinkSearchPopup search={mentions} isTemplate={false} />
 			{refusal != null ? (
 				<p id="page-title-refusal" role="alert" className="text-destructive mt-1 text-sm">
 					{refusal}
@@ -664,8 +750,12 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 
 interface TPageTitleProps {
 	path: string;
-	/** Enter in the title, after which the title's blur renames the page */
-	onEnter: () => void;
+	/** Set to what puts the caret at the title's end while the title can take it */
+	focusRef: React.RefObject<(() => void) | null>;
+	/** Enter in the title, with the title after the caret; the title's blur renames the page */
+	onEnter: (rest: string) => void;
+	/** ↓, or → at the title's end: the caret goes to the start of the first block */
+	onDown: () => void;
 }
 
 /**

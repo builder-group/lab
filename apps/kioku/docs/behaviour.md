@@ -5,25 +5,33 @@ Kioku behaves like Notion where it can, and like VS Code for changes and review.
 Run the editor's checklist:
 
 ```sh
-pnpm e2e editor-feel blocks page-content content tables
+pnpm e2e keyboard editor-feel blocks page-content content tables
 ```
+
+`e2e/keyboard.e2e.ts` is the keyboard spec as data: one case per block, key and caret position, by the spec's row id (`TX3`, `Q1`, `TI5`), each with the page's text before, the keys, and the text after with `X` typed where the caret ended. A row marked `I?` is Notion's behaviour as inferred, not yet checked in Notion by hand. Add a key's behaviour there as a case, not as a test of its own.
 
 Notion has no form in Markdown for a block nested under text or a heading, so Tab and drops never nest there. That is the file format's limit, and the tests hold it.
 
 ## Text and keys
 
 - **K1** Enter at the end of a block starts a text line below with the caret in it: **untested**, covered in passing by most editor-feel tests
-- **K2** Enter in a heading or at the end of a quote starts a text line below; in a list or to-do another item of that kind, unchecked; mid-line it splits the line: [editor-feel › should start a text line after a heading on Enter [K2]](../e2e/editor-feel.e2e.ts), [editor-feel › should start a text line below a quote on Enter, and break the line on Shift+Enter [K2]](../e2e/editor-feel.e2e.ts)
-- **K3** Enter on an empty list item, to-do or toggle turns it into text; a nested empty item first lifts one level: [editor-feel › should turn an empty list item into text on Enter [K3]](../e2e/editor-feel.e2e.ts)
+- **K2** Enter in a heading or at the end of a quote starts a text line below, after the whole quote also from the end of its last paragraph; in a list or to-do another item of that kind, unchecked; mid-line it splits the line: [keyboard › should match Notion: Enter at the end of a quote of paragraphs leaves it [Q1]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Enter at the end of a quote's last paragraph leaves it [Q1]](../e2e/keyboard.e2e.ts), [editor-feel › should start a text line after a heading on Enter [K2]](../e2e/editor-feel.e2e.ts), [editor-feel › should start a text line below a quote on Enter, and break the line on Shift+Enter [K2]](../e2e/editor-feel.e2e.ts)
+- **K3** Enter on an empty list item, to-do, toggle or quote turns it into text; a nested empty item first lifts one level, and an empty last line in a toggle, callout or quote leaves it, so Enter twice gets out of any of them: [keyboard › should match Notion: Enter on an empty last line inside a toggle leaves it [TG16]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Enter on an empty last line inside a callout leaves it [CO8]](../e2e/keyboard.e2e.ts), [editor-feel › should turn an empty list item into text on Enter [K3]](../e2e/editor-feel.e2e.ts)
 - **K4** Shift+Enter breaks the line inside the block, written as `\` and a new line: [editor-feel › should break the line inside the block on Shift+Enter [K4]](../e2e/editor-feel.e2e.ts)
 - **K5** Backspace at the start of a heading, list item, to-do, toggle, quote or callout turns it into text, keeping its text and nested blocks: [editor-feel › should turn a toggle into text on Backspace at its start, keeping its blocks [K5]](../e2e/editor-feel.e2e.ts)
+- **K10** Enter at the start of a line with text pushes the block down unchanged, with its kind, level, check, colour and nested blocks, below an empty block like it: another item for list items and to-dos, a toggle for toggles, text otherwise: [keyboard › should match Notion: Enter at the start pushes the line down with its colour [TX3]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Enter at the start pushes the to-do down, checked [TD14]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Enter at the start pushes the toggle down with its blocks [TG3]](../e2e/keyboard.e2e.ts) and the other rows of F2
 - **K6** Backspace at the start of a text line joins it to the end of the block above: [editor-feel › should merge a text line into the one above on Backspace at its start [K6]](../e2e/editor-feel.e2e.ts)
-- **K7** Delete at the end of a block pulls the next block's text up: **untested**
+- **K7** Delete at the end of a block pulls the text of the block below on screen up, an open toggle's first nested line included: [keyboard › should match Notion: Delete at the end pulls the next line up [TX9]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Delete at the end of an open toggle pulls its first line up [TG9 I?]](../e2e/keyboard.e2e.ts)
+- **K11** Backspace below code, an equation, Mermaid or a table puts the caret at its end without joining, and on an empty line deletes the line, so they are never deleted by two Backspaces; below a divider, image or view it selects that block: [keyboard › should match Notion: Backspace below code goes to its end without joining [TX6]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Backspace below a table goes to its last cell [TX6]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Backspace on an empty line below code deletes the line [TX7]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Backspace below a divider selects it [TX6]](../e2e/keyboard.e2e.ts)
+- **K12** ↑ and ↓ onto a divider, image or database view select it in blue, and the next arrow goes on to the line past it; Delete at the end of the line above selects it too; Enter keeps it selected, Space and ⌘Enter open an image full screen, Backspace deletes it: [keyboard › should match Notion: Delete at the end of the line above an image selects it [IM7]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: ↓ onto a divider selects it [TX14]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: ↓ past a selected divider goes on to the next line [TX14]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Space on a selected image opens it full screen [IM3]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Backspace on a selected image deletes it [IM5]](../e2e/keyboard.e2e.ts)
+- **K13** ⌘Enter on a page link's line, and Enter on it selected, open the page: [keyboard › should match Notion: ⌘Enter on a page link line opens the page [PL3]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Enter on a selected page link opens the page [PL2]](../e2e/keyboard.e2e.ts)
+- **K14** Kioku's own: ↓ from the page's last line, or → at its end, adds a text line below when the last block is code, an equation, a table, a divider, an image or a view, or the caret is in a block nested in the last block. Notion relies on a click below the page for this: [keyboard › should match Notion: ↓ from the last line of the page's last code block adds a line below [CD12]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: ↓ from the last line of the page's last callout adds a line below [CO12]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: ↓ from the last row of the page's last table adds a line below [TB9]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: ↓ from a selected divider at the page's end adds a line below [F5]](../e2e/keyboard.e2e.ts)
+- **K8** Shift+Tab on a list item, to-do, toggle, callout or quote in the middle of its parent's blocks takes the blocks after it as its own, so nothing moves on screen; text and headings can't hold them, so they stay: [keyboard › should match Notion: Shift+Tab on a middle bullet keeps the order [BL10]](../e2e/keyboard.e2e.ts)
 - **K8** Tab nests a list item under the one above and Shift+Tab lifts it after its parent: [editor-feel › should nest a list item with Tab and lift it with Shift+Tab [K8]](../e2e/editor-feel.e2e.ts)
 - **K8** Tab nests a text line under the list item above: [editor-feel › should nest a text line under the list item above with Tab [K8]](../e2e/editor-feel.e2e.ts)
 - **K8** Tab nests a block in the toggle above: [editor-feel › should nest a block in the toggle above with Tab [K8]](../e2e/editor-feel.e2e.ts)
 - **K8** Tab on a text line under a text line does nothing and types no spaces: [editor-feel › should leave a text line under a text line as it is on Tab, without typing spaces [K8]](../e2e/editor-feel.e2e.ts)
-- **K9** Tab in a code block indents the line: **untested**
+- **K9** Tab in a code block indents the line, and Shift+Tab takes a tab or up to four spaces from its start; Enter and Shift+Enter type a new line; Backspace at its start and Delete at its end do nothing, so code never joins another block: [keyboard › should match Notion: Shift+Tab in code outdents the line [CD7]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Shift+Enter in code types a new line [CD3]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Backspace at the start of code does nothing [CD5]](../e2e/keyboard.e2e.ts)
 - An edit inside a list item rewrites that item only, and every other block stays byte for byte: [blocks › should keep every other block byte-identical when one paragraph changes](../e2e/blocks.e2e.ts)
 - Typing into a list item keeps the caret where it is: [blocks › should keep the caret in a list item typed into at once](../e2e/blocks.e2e.ts)
 
@@ -39,7 +47,7 @@ At the start of a line, then a space.
 - **M6** `"` makes a quote: [editor-feel › should make a quote from '" ' [M]](../e2e/editor-feel.e2e.ts)
 - **M7** `---` makes a divider and typing goes on below it: [editor-feel › should make a divider from "---" and keep typing below it [M7]](../e2e/editor-feel.e2e.ts)
 - **M8** Three backticks make a code block at the third: [editor-feel › should make a code block from three backticks [M8]](../e2e/editor-feel.e2e.ts)
-- **M9** `**b**`, `*i*` and `` `c` `` format inline: **untested**
+- **M9** `**b**`, `*i*` and `` `c` `` format inline: **untested**; `~~s~~` and `~s~` strike through: [keyboard › should match Notion: ~text~ strikes through [TX20]](../e2e/keyboard.e2e.ts)
 
 ## The / menu and Turn into
 
@@ -52,12 +60,15 @@ At the start of a line, then a space.
 - **S5** ⌘/ and a click on the handle open the block menu beside the handle, never over its blocks or the title: [blocks › should open the block menu beside the handle without covering its block or the title](../e2e/blocks.e2e.ts)
 - **S5** The block menu holds Turn into, Color, Copy as Markdown, Duplicate, Move to, Move up and down and Delete, with its search focused and no action highlighted until an arrow key or typing. There is no Copy link, since blocks have no ids in the file. Its foot says who edited the block last and when, or "not in a version yet": [blocks › should say who last edited a block, naming the agent that wrote it](../e2e/blocks.e2e.ts) holds the foot, the rest is **untested**
 - **S5** Turn into from the block menu: [blocks › should turn a block into another from the block menu](../e2e/blocks.e2e.ts)
+- No menu scrolls the page to fit: the block menu, the / menu, Turn into, Color, the @ menu and the date picker open where there is room, beside, below or above, and scroll inside themselves when that is short: [blocks › should open every menu near the page’s bottom without scrolling the page](../e2e/blocks.e2e.ts)
+- A destructive row, such as Delete, is red, its icon too: **untested**
 - Turn into's and Color's submenus open beside their row and move up as far as they need to fit the window, scrolling only what is taller than the window: [blocks › should move a submenu up to fit the window rather than scroll it](../e2e/blocks.e2e.ts)
 - Headings 1 to 3 and toggle headings 1 to 3 each show their own icon in the menus, H1, H2 and H3 with a triangle before the toggle headings': [blocks › should show each heading level with its own icon in Turn into](../e2e/blocks.e2e.ts)
 - **S5** The + menu and the block menu close on a click elsewhere or Esc: [blocks › should close the + menu and the block menu on a click elsewhere or Escape](../e2e/blocks.e2e.ts)
 - **S5** Move to sends the blocks to the end of another page, with Undo: [blocks › should move a block to another page, with Undo](../e2e/blocks.e2e.ts)
 - **S5** The block menu's foot says who last edited the blocks, naming an agent: [blocks › should say who last edited a block, naming the agent that wrote it](../e2e/blocks.e2e.ts)
 - **S6** ⌘D duplicates and ⌘⇧↑ and ⌘⇧↓ move the block with its nested blocks: see B5
+- Selected text keeps its colour, with Notion's light blue behind it: **untested**, checked by screenshot
 - Selecting text shows the toolbar: format, link and colour: [page-content › should format and colour selected text from the selection toolbar](../e2e/page-content.e2e.ts)
 
 ## Hover handle
@@ -79,7 +90,7 @@ At the start of a line, then a space.
 - **D5** A block moves with its nested blocks: [editor-feel › should move a block with its nested blocks by dragging [D5]](../e2e/editor-feel.e2e.ts)
 - **D6** Dropped below a toggle's last block but left of its indent, a block lands after the toggle: [editor-feel › should drop a block after a toggle, not into it, when the pointer is left of the toggle's blocks [D6]](../e2e/editor-feel.e2e.ts)
 - **D7** Selected blocks drag together; Esc cancels; the page scrolls near its edges: **untested**
-- **D8** Option+drag duplicates: **untested**, not built
+- **D8** Option held at the drop duplicates the dragged blocks there: [editor-feel › should duplicate a block dragged with Option held [D8]](../e2e/editor-feel.e2e.ts)
 
 ## Block selection
 
@@ -87,10 +98,13 @@ At the start of a line, then a space.
 - **B2** Arrows move the selection and Shift+arrows extend it: [editor-feel › should extend the selection with Shift+arrows [B2]](../e2e/editor-feel.e2e.ts)
 - **B2** At a nested group's edge the selection grows to the parent's level: [editor-feel › should extend the selection out of a nested block to its parent's level [B2]](../e2e/editor-feel.e2e.ts)
 - **B3** ⌘A selects the block's text, a second ⌘A every block: [editor-feel › should select the block's text with ⌘A, then every block with ⌘A again [B3]](../e2e/editor-feel.e2e.ts)
-- **B4** Shift+click extends to a block, a drag in the margin selects by rectangle, ⌘⇧click toggles one: **untested**, not built
+- **B4** A rectangle dragged from the page's margin selects the blocks it touches, at the level where they are siblings, and Shift+click on a block extends a block selection to it; Backspace, ⌘C and ⌘X, ⌘D, a drag, Turn into, Color and Tab act on all of them: [editor-feel › should select blocks with a rectangle dragged from the margin, and delete them together [B4]](../e2e/editor-feel.e2e.ts), [editor-feel › should extend the selection with Shift+click and turn every block into a list [B4]](../e2e/editor-feel.e2e.ts)
+- **B4** ⌘⇧click adds a block to the selection, or takes one out, so the selection can be several runs of blocks; Backspace, copy, ⌘D, Turn into, Color, Tab, ⌘Enter and a drag act on all of them, and arrows go on from the last: [editor-feel › should take a block out of the selection with ⌘⇧click, and delete the rest together [B4]](../e2e/editor-feel.e2e.ts)
 - **B5** With blocks selected, Backspace deletes: [blocks › should select a block with Esc and delete it with Backspace](../e2e/blocks.e2e.ts)
 - **B5** ⌘C and ⌘X copy the blocks' Markdown as the file has it, ⌘V pastes Markdown as blocks: [blocks › should copy and cut selected blocks as Markdown and paste them as blocks](../e2e/blocks.e2e.ts)
 - **B5** ⌘⇧↓ moves the selected block with its nested blocks: [editor-feel › should move the selected block with its nested blocks with ⌘⇧↓ [B5]](../e2e/editor-feel.e2e.ts)
+- **B6** Tab and Shift+Tab nest and lift the selected blocks with their nested blocks; ⌘Enter acts on them, opening toggles and checking to-dos: [keyboard › should match Notion: Tab nests the selected blocks [SEL8]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Shift+Tab lifts the selected blocks [SEL8]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: ⌘Enter checks the selected to-do [SEL14]](../e2e/keyboard.e2e.ts)
+- **B2** Plain ↑ and ↓ at a nested group's edge select its parent above, or the block after it below: [keyboard › should match Notion: ↑ out of a nested group selects its parent [SEL2]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: ↓ out of a nested group selects the block after it [SEL2]](../e2e/keyboard.e2e.ts)
 - **B5** ⌘D duplicates the selected block: [editor-feel › should duplicate the selected block with ⌘D [B5]](../e2e/editor-feel.e2e.ts)
 
 ## Toggles
@@ -104,7 +118,8 @@ At the start of a line, then a space.
 - **T6** An empty toggle's triangle is muted: [editor-feel › should show an empty toggle's triangle muted [T6]](../e2e/editor-feel.e2e.ts)
 - **T7** ⌘Enter opens or closes the toggle at the caret: [editor-feel › should open and close the toggle at the caret with ⌘Enter [T7]](../e2e/editor-feel.e2e.ts)
 - **T7** ⌘Enter checks the to-do at the caret: [editor-feel › should check the to-do at the caret with ⌘Enter [T7]](../e2e/editor-feel.e2e.ts)
-- **T7** ⌘⌥T opens or closes every toggle: **untested**
+- **T7** ⌘⌥T opens every toggle, or closes them all when every one is open: **untested**
+- **T10** Enter at the end of a closed toggle heading starts a text line below, as a heading does: [keyboard › should match Notion: Enter at the end of a closed toggle heading starts text [TH1 I?]](../e2e/keyboard.e2e.ts)
 - **T8** Toggle headings 1 to 3, closed on load: **untested**
 - **T9** A click on the triangle doesn't move the caret or select: **untested**
 - Callouts and toggles insert from the / menu and read back from the file: [blocks › should insert callouts and toggles and read them back](../e2e/blocks.e2e.ts)
@@ -115,6 +130,7 @@ At the start of a line, then a space.
 - **L1** Bullets change by depth: a disc, a ring, then a square: **untested**
 - **Q1** A quote has a bar left of its text: **untested**
 - **V1** A divider is a hairline; a click selects it and Backspace deletes it: **untested**
+- **CD2** Wrap lines in a code block's header wraps every code block's long lines on this device, and scrolls them again when off: [content › should wrap a code block's long lines with Wrap lines, and scroll them without](../e2e/content.e2e.ts)
 - **CD1** A code block has a language picker, wrap and copy, and keeps its text and language: [content › should keep a code block's text and language, copy it and change its language](../e2e/content.e2e.ts)
 - Code colours are the same in light and dark mode's first block: [content › should colour the first code block in light mode as in dark](../e2e/content.e2e.ts)
 - Inline and block equations render, and prices stay text: [content › should render inline and block math while prices stay text](../e2e/content.e2e.ts)
@@ -171,6 +187,10 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 
 - A new page, from ⌘N, the sidebar's +, a database's New or a template, has an empty title with "Untitled" as its placeholder and the caret in it. Its file is `Untitled.md`, or `Untitled 2.md` beside another, and an emptied title names it so again: [pages › should start a new page with its title empty and focused, and Enter going on in its text](../e2e/pages.e2e.ts), [templates › should open a new row with its title empty and focused, and Enter going on in its text](../e2e/templates.e2e.ts)
 - Enter in the title goes on in a text line at the top of the page: its first block when that is an empty line, else a new one above it. The title's rename keeps the caret and what is typed meanwhile: see the line above
+- Enter in the middle of the title splits it, the rest going into the new first line, caret at its start; at the title's start it only starts the line, since the title is the file's name: [keyboard › should match Notion: Enter in the middle of the title splits it [TI2 I?]](../e2e/keyboard.e2e.ts)
+- The title and the text are one by keyboard: ↓, and → at the title's end, go to the first block's start; ↑ on the first line, ← at its start and Backspace at its start go to the title's end, Backspace deleting an empty first line: [keyboard › should match Notion: ↓ in the title goes to the first block [TI5]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: ↑ on the first line goes to the title [TX15]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Backspace on an empty first line goes back to the title [TI7 I?]](../e2e/keyboard.e2e.ts)
+- Esc in the title leaves it and keeps what was typed: [keyboard › should match Notion: Esc in the title keeps what was typed [TI8 I?]](../e2e/keyboard.e2e.ts)
+- `@` in the title opens the mention menu. Since the title is the file's name, a date goes in as `2026-11-29`, which the title shows as Today, Tomorrow or Yesterday while it is one, and as written otherwise; a page goes in as its title. The sidebar, tabs and links show the file's name: [pages › should mention a date in the title, naming the file by it and showing Today](../e2e/pages.e2e.ts)
 - Leaving the title for the text by a click renames the page and keeps the caret where the click put it: [pages › should keep the caret in the text when a click there renames the page](../e2e/pages.e2e.ts)
 
 ## Tabs and the top bar
@@ -240,6 +260,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 
 ## Dates
 
+- A range shows in the calendar as one light band from its start to its end, rounded only there, with the two ends filled: **untested**, checked by screenshot
 - One date picker everywhere, in cells, a row page's properties, filters and date mentions: a field that reads typed dates (`today`, `next fri`, `in 3 days`, `dec 2`, `2026-12-02`, `2.12.2026`), a calendar of six weeks from Monday with Today and ‹ ›, End date for a range, Include time, and Clear: [dates › should pick a day, read a typed one, include a time and clear it](../e2e/dates.e2e.ts)
 - While End date is on, after the start is picked the range to the hovered day shows tinted: [dates › should set a weekly review's week as a range](../e2e/dates.e2e.ts)
 - Arrow keys move between days, Page Up and Down between months, Enter picks and Esc closes: **untested**

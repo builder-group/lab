@@ -477,6 +477,72 @@ test.describe('editor feel', () => {
 			await page.keyboard.press('Meta+d');
 			await expect.poll(() => read(workspace)).toBe('One\n\nOne\n\nTwo\n');
 		});
+
+		test('should select blocks with a rectangle dragged from the margin, and delete them together [B4]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			const [one, two, text] = await Promise.all([
+				box(editor(page).getByText('One', { exact: true })),
+				box(editor(page).getByText('Two', { exact: true })),
+				box(editor(page))
+			]);
+			await page.mouse.move(text.x - 70, one.y + one.height / 2);
+			await page.mouse.down();
+			await page.mouse.move(text.x + 60, two.y + two.height / 2, { steps: 8 });
+			await page.mouse.up();
+			await expect(selectedBlocks(page)).toHaveCount(2);
+			await page.keyboard.press('Backspace');
+			await expect.poll(() => read(workspace)).toBe('Three\n');
+		});
+
+		test('should extend the selection with Shift+click and turn every block into a list [B4]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			await caretAtEnd(page, 'One');
+			await page.keyboard.press('Escape');
+			await editor(page)
+				.getByText('Three', { exact: true })
+				.click({ modifiers: ['Shift'] });
+			await expect(selectedBlocks(page)).toHaveCount(3);
+			await page.keyboard.press('Meta+Alt+5');
+			await expect.poll(() => read(workspace)).toBe('- One\n\n- Two\n\n- Three\n');
+		});
+
+		test('should take a block out of the selection with ⌘⇧click, and delete the rest together [B4]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n\nFour\n');
+			await caretAtEnd(page, 'One');
+			await page.keyboard.press('Escape');
+			await editor(page)
+				.getByText('Three', { exact: true })
+				.click({ modifiers: ['Shift'] });
+			await expect(selectedBlocks(page)).toHaveCount(3);
+			await editor(page)
+				.getByText('Two', { exact: true })
+				.click({ modifiers: ['Meta', 'Shift'] });
+			await expect(selectedBlocks(page)).toHaveCount(2);
+			await editor(page)
+				.getByText('Four', { exact: true })
+				.click({ modifiers: ['Meta', 'Shift'] });
+			await expect(selectedBlocks(page)).toHaveCount(3);
+			await page.keyboard.press('Backspace');
+			await expect.poll(() => read(workspace)).toBe('Two\n');
+		});
+
+		test('should duplicate a block dragged with Option held [D8]', async ({ page, workspace }) => {
+			await openPage(page, workspace, 'One\n\nTwo\n');
+			const two = await box(editor(page).getByText('Two', { exact: true }));
+			await page.keyboard.down('Alt');
+			await dragBlock(page, 'One', { x: two.x + 20, y: two.y + two.height - 2 });
+			await page.keyboard.up('Alt');
+			await expect.poll(() => read(workspace)).toBe('One\n\nTwo\n\nOne\n');
+		});
 	});
 
 	test.describe('page links and placeholders', () => {

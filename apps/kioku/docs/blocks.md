@@ -95,7 +95,7 @@ A block nobody has declared stays a source block: it keeps its bytes and moves l
 
 ## The menus
 
-The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/editor/chrome`. They list the specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into a `TMenuEntry`, by id, and the chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables. Blocks have no ids in the file, so the block menu has no Copy link. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar.
+The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/editor/chrome`. They list the specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into a `TMenuEntry`, by id, and the chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables. Blocks have no ids in the file, so the block menu has no Copy link. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar. They never scroll the page to fit: a popup's field focuses through `focusOnMount` and its highlighted row scrolls into view through `scrollIntoList` (`src/lib/popup-scroll.ts`), since `autoFocus` and `scrollIntoView` scroll every ancestor.
 
 ## Tables
 
