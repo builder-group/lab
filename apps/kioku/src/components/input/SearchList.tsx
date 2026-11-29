@@ -23,9 +23,10 @@ export const SearchList = <GValue extends string>(
 		placeholder = 'Search',
 		emptyText = 'No results',
 		isFiltered = false,
+		initialHighlight = 0,
 		className
 	} = props;
-	const [highlight, setHighlight] = React.useState(0);
+	const [highlight, setHighlight] = React.useState(initialHighlight);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const needle = foldText(query.trim());
 	// Matches keep the list's order, which is the options' own order and keeps groups together
@@ -149,6 +150,8 @@ export interface TSearchListProps<GValue extends string> {
 	placeholder?: string;
 	emptyText?: string;
 	isFiltered?: boolean;
+	/** The item highlighted at first, such as the chosen one, so Enter keeps it */
+	initialHighlight?: number;
 	className?: string;
 }
 

@@ -2,8 +2,8 @@ import { Eye, EyeOff, Plus } from 'lucide-react';
 import React from 'react';
 import { Button, IconButton, tryOrTell } from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
-import { cn } from '@/lib';
-import { baseName, IconGlyph, usePageIcon, useWorkspace } from '../workspace';
+import { cn, useScrollEdges } from '@/lib';
+import { baseName, IconGlyph, pageTitle, usePageIcon, useWorkspace } from '../workspace';
 import {
 	newRowProperties,
 	toRowQuery,
@@ -217,15 +217,20 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 
 	// MARK: - UI
 
+	// Columns past the board's edge scroll sideways, with a fading edge and a scroll bar that stays, like Notion's
+	const boardRef = React.useRef<HTMLDivElement>(null);
+	const edges = useScrollEdges(boardRef, 'x');
 	const shown = columns.filter((p) => p !== groupProperty);
 	const hiddenGroups = groups.filter((g) => hidden.has(g.key));
 	const carried = drag.dragging;
 	return (
 		<div
+			ref={boardRef}
 			role="list"
 			aria-label="Board"
+			{...edges}
 			className={cn(
-				'flex items-start gap-3 overflow-x-auto py-3 transition-opacity',
+				'scroll-fade-x scrollbar-x flex items-start gap-3 overflow-x-auto py-3 transition-opacity',
 				fetched.isStale && 'opacity-70'
 			)}
 		>
@@ -535,7 +540,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			// Not a button: url properties inside have their own open button
 			role="link"
 			tabIndex={isLifted ? -1 : 0}
-			aria-label={row.title}
+			aria-label={pageTitle(row.path)}
 			data-board-card=""
 			data-carried={isCarried ? '' : undefined}
 			onPointerDown={onPointerDown}
@@ -553,7 +558,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 		>
 			<span className="text-foreground flex max-w-full items-start gap-1.5 text-sm font-medium">
 				{icon != null ? <IconGlyph icon={icon} owner={row.path} className="mt-0.5" /> : null}
-				<span className="line-clamp-3 min-w-0">{row.title}</span>
+				<span className="line-clamp-3 min-w-0">{pageTitle(row.path)}</span>
 			</span>
 			<RowProperties row={row} columns={columns} isStacked />
 		</div>

@@ -140,6 +140,32 @@ test.describe('board', () => {
 		await expect.poll(() => lifeos.read('Project board.md')).not.toContain('type: board');
 		await expect(page.getByRole('columnheader', { name: 'Stage' })).toBeVisible();
 	});
+	test('should scroll a board in a narrow column sideways, with a scroll bar that shows', async ({
+		page,
+		lifeos
+	}) => {
+		const board = '```kioku-view\ndatabase: Projects\ntype: board\ngroup_by: Stage\n```';
+		await lifeos.write(
+			'Project board.md',
+			`::::columns\n:::column\n${board}\n:::\n\n:::column\nNotes\n:::\n::::\n`
+		);
+		lifeos.commit('Add the page');
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
+		const columns = page.getByRole('list', { name: 'Board' });
+		await expect(column(page, 'Building')).toBeVisible();
+
+		const last = columns.getByRole('listitem').last();
+		await expect(last).not.toBeInViewport({ ratio: 1 });
+		// The scroll bar takes room below the columns, so it shows without scrolling first
+		const room = await columns.evaluate(
+			(element) => (element as HTMLElement).offsetHeight - element.clientHeight
+		);
+		expect(room).toBeGreaterThan(0);
+		await columns.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+		await expect(last).toBeInViewport({ ratio: 1 });
+	});
+
 	test('should show a multi-select card in each of its columns, sort groups and turn colours off', async ({
 		page,
 		lifeos

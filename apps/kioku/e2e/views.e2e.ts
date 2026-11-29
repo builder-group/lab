@@ -1,3 +1,5 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
 import { expect, sidebar, test } from './test';
 
@@ -213,5 +215,92 @@ test.describe('database views', () => {
 		await page.keyboard.press('Enter');
 		await expect.poll(() => lifeos.read('People/Bo Sample.md')).toContain('Organization: Quill');
 		await expect(grid).toBeFocused();
+	});
+
+	test('should keep a select cell’s value on Enter, and drop a row its new value filters out at once', async ({
+		page,
+		workspace
+	}) => {
+		const before = await workspace.read('Reading list/Piranesi.md');
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'Finished' }).click();
+		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
+
+		// The picker opens on the chosen option, so Enter keeps it
+		await (await cell(page, 'Piranesi', 'Status')).click();
+		await expect(page.getByRole('listbox')).toBeVisible();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('listbox')).toBeHidden();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('listbox')).toBeVisible();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('listbox')).toBeHidden();
+		expect(await workspace.read('Reading list/Piranesi.md')).toBe(before);
+
+		// Another option leaves the filtered view at once, as Notion's does
+		await page.keyboard.press('Enter');
+		await page.keyboard.press('ArrowUp');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.toContain('Status: Reading');
+		await expect(page.getByLabel('0 of 3 pages', { exact: true })).toBeVisible();
+		await expect(page.getByRole('row').filter({ hasText: 'Piranesi' })).toHaveCount(0);
+	});
+
+	test('should tick a checkbox and type into a title on Space, never scrolling the page', async ({
+		page,
+		lifeos
+	}) => {
+		const archived = async (): Promise<number> => {
+			const folder = path.join(lifeos.root, 'Daily');
+			const names = (await fs.readdir(folder)).filter((name) => name.endsWith('.md'));
+			const texts = await Promise.all(
+				names.map((name) => fs.readFile(path.join(folder, name), 'utf8'))
+			);
+			return texts.filter((text) => text.includes('Archived: true')).length;
+		};
+		const ticked = await archived();
+		// A table of every day first, so the page is long enough to scroll
+		const schema = await lifeos.read('Daily/database.yaml');
+		await lifeos.write(
+			'Daily/database.yaml',
+			schema.replace('views:\n', 'views:\n  - name: All days\n')
+		);
+		lifeos.commit('Add a table');
+		await lifeos.open(page);
+		await openDatabase(page, 'Daily');
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		const scrollTop = (): Promise<number> =>
+			grid.evaluate((element) => {
+				let box = element.parentElement;
+				while (box != null && getComputedStyle(box).overflowY !== 'auto') {
+					box = box.parentElement;
+				}
+				return box?.scrollTop ?? 0;
+			});
+
+		// A date cell, left selected once its picker closes
+		const firstRow = grid.getByRole('row').nth(1);
+		const title = (await firstRow.locator('[data-row-title]').innerText()).trim();
+		await (await cell(page, title, 'Date')).click();
+		await page.keyboard.press('Escape');
+		await expect(grid).toBeFocused();
+		const top = await scrollTop();
+		await page.keyboard.press(' ');
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+		expect(await scrollTop()).toBe(top);
+
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.press(' ');
+		await expect.poll(archived).not.toBe(ticked);
+
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press('ArrowLeft');
+		await page.keyboard.press(' ');
+		await expect(firstRow.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		expect(await scrollTop()).toBe(top);
 	});
 });

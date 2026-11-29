@@ -1,4 +1,5 @@
 import React from 'react';
+import { pageTitle } from '../workspace';
 import type { TProperty } from './database';
 import { GroupHeader, groupKey } from './GroupHeader';
 import { RowProperties } from './ListView';
@@ -37,7 +38,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 										// Not a button: url properties inside have their own open button
 										role="link"
 										tabIndex={0}
-										aria-label={row.title}
+										aria-label={pageTitle(row.path)}
 										onClick={(e) => onOpenRow(row.path, e)}
 										onKeyDown={(e) => {
 											if (e.key === 'Enter') {
@@ -47,7 +48,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 										className="bg-card hover:bg-card-hover shadow-card flex min-h-20 flex-col items-start gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) p-3 text-left transition-colors duration-100"
 									>
 										<span className="text-foreground line-clamp-2 text-sm font-medium">
-											{row.title}
+											{pageTitle(row.path)}
 										</span>
 										<RowProperties
 											row={row}

@@ -39,7 +39,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 					count={page == null ? '' : count}
 					countLabel={`${count} ${total === 1 ? 'page' : 'pages'}`}
 					chips={chips}
-					trailing={
+					trailing={() => (
 						<NewRowButton
 							folder={folder}
 							schema={schema}
@@ -47,7 +47,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 							view={views.view}
 							onCreated={rows.reload}
 						/>
-					}
+					)}
 				/>
 			</div>
 			<DatabaseContent

@@ -1,12 +1,12 @@
 import { Plus, TriangleAlert } from 'lucide-react';
 import React from 'react';
 import { isoDay } from '@/components';
-import { baseName, parentPath } from '../workspace';
+import { baseName, parentPath, useWorkspace } from '../workspace';
 import { allProperties, COMPUTED_TYPES, type TDatabaseSchema } from './database';
 import { PropertyField } from './PropertyField';
 import { AddPropertyButton, type TDatabaseControls } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
-import { useDatabaseRows, useDatabaseSchemas } from './use-database';
+import { lastRowValues, useDatabaseRows, useDatabaseSchemas } from './use-database';
 
 /**
  * Notion-style property rows under a page title: the property's icon and muted name, then its value, in 34px rows
@@ -26,6 +26,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 		templateOf = null
 	} = props;
 	const folder = templateOf ?? parentPath(path);
+	const workspace = useWorkspace();
 	const schemas = useDatabaseSchemas();
 	const [editing, setEditing] = React.useState<string | null>(null);
 	// A template presets only what rows store; relations and computed values belong to each row
@@ -51,8 +52,11 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 					},
 		[folder, path, templateOf]
 	);
-	const { page } = useDatabaseRows(query);
-	const indexed = page?.rows[0]?.properties ?? {};
+	const { page, isStale } = useDatabaseRows(query);
+	// Until this row's own query answers, the values a view last fetched for it, so the peek moving to the next row
+	// shows its formulas with it rather than "Empty" or the row before's
+	const indexed =
+		(isStale ? null : page?.rows[0]?.properties) ?? lastRowValues(workspace, path) ?? {};
 
 	return (
 		<div className="kioku-properties mt-4 flex flex-col">

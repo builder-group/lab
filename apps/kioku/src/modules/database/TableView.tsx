@@ -5,8 +5,8 @@ import { flushSync } from 'react-dom';
 import { Button } from '@/components';
 import type { Row, RowPage } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
-import { useWorkspace } from '../workspace';
-import { columnWidth, END_CELL, fittingColumns, nameWidth } from './column-widths';
+import { pageTitle, useWorkspace } from '../workspace';
+import { columnWidth, END_CELL, nameWidth } from './column-widths';
 import { COMPUTED_TYPES, TITLE, type TDatabaseSchema, type TProperty } from './database';
 import { GroupHeader } from './GroupHeader';
 import { isEditable, isTextType, PropertyField } from './PropertyField';
@@ -102,15 +102,13 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	};
 
 	// Columns take their type's width and Name fits the titles first fetched, then keeps its width, as Notion's
-	// columns do, rather than shifting while rows scroll into view or a sort brings others. An
-	// embedded view shows the columns that fit its page's column and a chip opening the database for the rest,
-	// rather than scrolling inside the page.
+	// columns do, rather than shifting while rows scroll into view or a sort brings others. A table wider than its
+	// place, also in a page's column, scrolls sideways with every column, like Notion's inline tables.
 	const isEmbedded = controls == null;
-	const available = useWidth(boxRef, isEmbedded);
 	const fetchedWidth = React.useMemo(
 		() =>
 			nameWidth(
-				page.rows.map((row) => row.title),
+				page.rows.map((row) => pageTitle(row.path)),
 				measureTitle
 			),
 		[page.rows]
@@ -127,15 +125,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			),
 		[allColumns]
 	);
-	const shownCount =
-		isEmbedded && available != null
-			? fittingColumns(titleWidth, allWidths, available)
-			: allColumns.length;
-	// The same list while scrolling, so rows already rendered don't render again
-	const columns = React.useMemo(() => allColumns.slice(0, shownCount), [allColumns, shownCount]);
-	const hiddenCount = allColumns.length - shownCount;
-	const tableWidth =
-		allWidths.slice(0, shownCount).reduce((sum, w) => sum + w, titleWidth) + END_CELL;
+	const columns = allColumns;
+	const tableWidth = allWidths.reduce((sum, w) => sum + w, titleWidth) + END_CELL;
 	const cursorLine = cursor == null ? -1 : lineOf(cursor.path);
 	const columnCount = columns.length + 1;
 
@@ -159,6 +150,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const edges = useScrollEdges(scrollRef, 'x');
 	const propertyAt = (column: number): TProperty | null => columns[column - 1] ?? null;
 	const peeked = useCompute(workspace.$peek, (peek) => peek?.path ?? null);
+	// Once the peek moves to another row, by ↑ and ↓ in it, the row under the still pointer loses its hover and Open
+	// until the pointer moves, so only the peeked row looks chosen
+	const [movedFor, setMovedFor] = React.useState<string | null>(null);
+	const isHoverQuiet = peeked != null && movedFor !== peeked;
 
 	const startEditing = useEventCallback((cell: TCell, initialText: string | null): void => {
 		const property = propertyAt(cell.column);
@@ -250,9 +245,15 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				}
 				return;
 			case ' ':
-				if (cursor != null && property?.type === 'checkbox') {
-					event.preventDefault();
+				// Like Notion's: Space ticks a checkbox and types into a text cell, and never scrolls the page
+				if (cursor == null || cursorLine < 0) {
+					return;
+				}
+				event.preventDefault();
+				if (property?.type === 'checkbox') {
 					startEditing(cursor, null);
+				} else if (property == null || (isTextType(property.type) && isEditable(property))) {
+					startEditing(cursor, ' ');
 				}
 				return;
 		}
@@ -297,9 +298,15 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					setCursor(null);
 				}
 			}}
+			onPointerMove={() => {
+				if (movedFor !== peeked) {
+					setMovedFor(peeked);
+				}
+			}}
 			data-overflow-end={edges['data-overflow-end']}
 			data-scrolled={edges['data-overflow-start']}
-			className="group/grid outline-none"
+			data-hover-quiet={isHoverQuiet ? '' : undefined}
+			className="group/grid outline-none data-hover-quiet:[&_tbody>tr]:pointer-events-none"
 		>
 			{/*
 			 * The header sticks to the top of the page while its rows scroll past, like Notion's. It is a table of its
@@ -323,7 +330,6 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						properties={properties}
 						schemas={schemas}
 						controls={controls}
-						hiddenCount={hiddenCount}
 					/>
 				</table>
 			</div>
@@ -336,9 +342,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					}
 				}}
 				// The right edge fades while more columns are out of view, like Capy's lists; the pinned Name column
-				// covers the start
+				// covers the start. In a page, where the column is often narrow, the scroll bar stays, like Notion's.
 				data-overflow-end={edges['data-overflow-end']}
-				className="scroll-fade-x overflow-x-auto"
+				className={cn('scroll-fade-x overflow-x-auto', isEmbedded && 'scrollbar-x')}
 			>
 				<table style={tableStyle} className="table-fixed border-separate border-spacing-0 text-sm">
 					{colgroup}
@@ -417,8 +423,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 
 /** The column headers, apart from the rows so scrolling renders only rows */
 const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
-	const { folder, columns, properties, schemas, controls, hiddenCount } = props;
-	const workspace = useWorkspace();
+	const { folder, columns, properties, schemas, controls } = props;
 	return (
 		<thead>
 			<tr className={HEADER_ROW}>
@@ -449,14 +454,6 @@ const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 							editSchema={controls.editSchema}
 							views={controls.views}
 						/>
-					) : hiddenCount > 0 ? (
-						<button
-							type="button"
-							onClick={() => workspace.open(folder)}
-							className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary ml-1 flex h-6 items-center rounded px-1.5 text-xs whitespace-nowrap transition-colors duration-100"
-						>
-							+{hiddenCount} more
-						</button>
 					) : null}
 				</th>
 			</tr>
@@ -470,8 +467,6 @@ interface TTableHeadProps {
 	properties: TProperty[];
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	controls: TDatabaseControls | null;
-	/** Columns an embedded view leaves out, which "+N more" opens the database for */
-	hiddenCount: number;
 }
 
 // Heights before a line is measured: a row's cells are 32px, a group header adds its top padding
@@ -492,22 +487,6 @@ function useSettledWidth(key: string, width: number, isMeasured: boolean): numbe
 		setSettled({ key, width });
 	}
 	return settled?.key === key ? settled.width : width;
-}
-
-/** The width of `ref`'s box while `isOn`, following resizes; `null` until measured */
-function useWidth(ref: React.RefObject<HTMLElement | null>, isOn: boolean): number | null {
-	const [width, setWidth] = React.useState<number | null>(null);
-	React.useLayoutEffect(() => {
-		const box = ref.current;
-		if (!isOn || box == null) {
-			return;
-		}
-		setWidth(box.clientWidth);
-		const observer = new ResizeObserver(() => setWidth(box.clientWidth));
-		observer.observe(box);
-		return () => observer.disconnect();
-	}, [ref, isOn]);
-	return width;
 }
 
 let titleContext: CanvasRenderingContext2D | null = null;
@@ -624,7 +603,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 									!wrapped.has(TITLE) && 'whitespace-nowrap'
 								)}
 							>
-								{row.title}
+								{pageTitle(row.path)}
 								{isLocked ? (
 									<Bot
 										aria-label="Changed outside Kioku"

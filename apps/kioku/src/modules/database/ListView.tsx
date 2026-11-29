@@ -2,7 +2,7 @@ import { FileText } from 'lucide-react';
 import React from 'react';
 import type { Row, RowPage } from '@/environment';
 import { cn } from '@/lib';
-import { useWorkspace } from '../workspace';
+import { pageTitle, useWorkspace } from '../workspace';
 import type { TProperty, TPropertyType } from './database';
 import { readList } from './format';
 import { GroupHeader } from './GroupHeader';
@@ -106,7 +106,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			// Not a button: url properties inside have their own open button
 			role="link"
 			tabIndex={0}
-			aria-label={row.title}
+			aria-label={pageTitle(row.path)}
 			onClick={(e) => onOpen(row.path, e)}
 			onKeyDown={(e) => {
 				if (e.key === 'Enter') {
@@ -117,7 +117,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 		>
 			<FileText className="text-icon-muted size-4 shrink-0" />
 			<span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
-				{row.title}
+				{pageTitle(row.path)}
 			</span>
 			<RowProperties row={row} columns={columns} className="max-w-[60%] justify-end" />
 		</div>
