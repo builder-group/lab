@@ -3,11 +3,13 @@
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
+use crate::modules::files;
 use crate::modules::pages::apply::{self, Author, Base, Done, Op, Relocated};
 use crate::modules::pages::frontmatter;
 use crate::modules::pages::resolve::{self, LinkTarget};
 use serde::Deserialize;
 use serde_json::{Map, Value};
+use std::path::Path;
 
 #[tauri::command(async)]
 #[specta::specta]
@@ -71,26 +73,64 @@ pub struct PropertyChanges {
     pub remove: Vec<String>,
 }
 
-/// Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `base` is the
-/// text the app read: a property an agent changed since to another value is refused with `changedSinceRead`, and
-/// other changes since stay. A frontmatter that can't be read is refused with `invalid`.
+/// The values the person saw of the properties a change sets or removes, by name, `null` for none
+#[derive(Debug, Clone, Default, Deserialize, specta::Type)]
+#[serde(transparent)]
+pub struct SeenValues(
+    #[specta(type = std::collections::HashMap<String, specta_typescript::Unknown>)]
+    pub  Map<String, Value>,
+);
+
+/// Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `seen` holds the
+/// value the person saw of each property changed, `null` for none: one an agent changed since to another value is
+/// refused with `changedSinceRead`, and other changes since stay. A frontmatter that can't be read is refused with
+/// `invalid`.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn set_properties(
     root_path: String,
     path: String,
     changes: PropertyChanges,
-    base: String,
+    seen: SeenValues,
 ) -> Result<String, KiokuError> {
+    let root = root(&root_path)?;
+    let base = seen_base(&root, &path, &seen.0);
     let op = Op::SetProperties {
         path,
         set: changes.set,
         remove: changes.remove,
         base: Base::Text(base),
     };
-    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+    return match apply::apply_one(&root, &Author::You, op)? {
         Done::Properties { text, .. } => Ok(text),
         _ => Err(KiokuError::from("The properties weren't set")),
+    };
+}
+
+/// The page as it is with the changed properties as the person saw them, which `SetProperties` checks the change
+/// against property by property under the lock. A number seen as `5` where the file has `5.0` counts as the same.
+fn seen_base(root: &Path, path: &str, seen: &Map<String, Value>) -> String {
+    // A page that isn't there or can't be read is refused by `apply` before its base counts
+    let Ok(current) = files::read(root, path) else {
+        return String::new();
+    };
+    let (now, _) = frontmatter::parse(&current);
+    let differs: Map<String, Value> = seen
+        .iter()
+        .filter(|(key, value)| !is_same(now.get(key.as_str()).unwrap_or(&Value::Null), value))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    if differs.is_empty() {
+        return current;
+    }
+    // A `null` removes the property, as the person saw none
+    return frontmatter::set(&current, &differs, &[]).unwrap_or(current);
+}
+
+fn is_same(a: &Value, b: &Value) -> bool {
+    return match (a, b) {
+        (Value::Number(a), Value::Number(b)) => a.as_f64() == b.as_f64(),
+        _ => a == b,
     };
 }
 
@@ -135,25 +175,38 @@ mod tests {
             .replace("Notes", "Notes by the agent");
         agent_writes(dir.path(), "s1", path, &by_agent);
 
-        // Made from the text before the agent's write, it changes only the Term line of the file as it is now
-        let set = |changes: PropertyChanges, base: &str| {
-            return set_properties(root.clone(), path.into(), changes, base.into());
+        // The person saw Term as Short, so only the Term line of the file as it is now changes
+        let set = |changes: PropertyChanges, seen: Value| {
+            let seen = seen.as_object().unwrap().clone();
+            return set_properties(root.clone(), path.into(), changes, SeenValues(seen));
         };
-        let text = set(props(&[("Term", json!("Long"))]), row).unwrap();
+        let text = set(
+            props(&[("Term", json!("Long"))]),
+            json!({ "Term": "Short" }),
+        )
+        .unwrap();
         assert_eq!(text, by_agent.replace("Term: Short", "Term: Long"));
         assert_eq!(read(&dir, path), text);
 
-        // The agent changes Term again: setting it from the older text is refused, unless to the agent's value
+        // The agent changes Term again before the person's pick shows it: the pick is refused, unless it is the
+        // agent's value
         agent_writes(dir.path(), "s1", path, &text.replace("Long", "Medium"));
-        let refused = set(props(&[("Term", json!("Short"))]), &text).unwrap_err();
+        let refused = set(
+            props(&[("Term", json!("Short"))]),
+            json!({ "Term": "Long" }),
+        )
+        .unwrap_err();
         assert_eq!(refused.kind, ErrorKind::ChangedSinceRead);
-        assert!(set(props(&[("Term", json!("Medium"))]), &text).is_ok());
-        let now = read(&dir, path);
+        assert!(set(
+            props(&[("Term", json!("Medium"))]),
+            json!({ "Term": "Long" })
+        )
+        .is_ok());
         let remove = PropertyChanges {
             set: Map::new(),
             remove: vec!["Pillar".into()],
         };
-        let removed = set(remove, &now).unwrap();
+        let removed = set(remove, json!({ "Pillar": "[[Career]]" })).unwrap();
         assert_eq!(
             removed,
             "---\n# from the template\nTerm: Medium\n---\nNotes by the agent\n"
@@ -170,7 +223,7 @@ mod tests {
             root.clone(),
             "Goals/Broken.md".into(),
             term.clone(),
-            broken.into(),
+            SeenValues::default(),
         )
         .unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid);
@@ -189,7 +242,7 @@ mod tests {
             root.clone(),
             "Goals/Run.md".into(),
             term.clone(),
-            outside.into(),
+            SeenValues::default(),
         )
         .unwrap_err();
         assert_eq!(refused.kind, ErrorKind::OutsideChanged);
@@ -198,8 +251,12 @@ mod tests {
             "Run changed outside Kioku. Review the change first."
         );
 
-        let schema = read(&dir, "Goals/database.yaml");
-        let refused = set_properties(root.clone(), "Goals/database.yaml".into(), term, schema);
+        let refused = set_properties(
+            root,
+            "Goals/database.yaml".into(),
+            term,
+            SeenValues::default(),
+        );
         assert_eq!(refused.unwrap_err().kind, ErrorKind::Invalid);
     }
 

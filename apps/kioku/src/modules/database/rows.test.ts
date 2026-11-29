@@ -7,10 +7,11 @@ import { createRow, propertyChange, setRowValue } from './rows';
 describe('row writes', () => {
 	it('should set a value and remove an empty one, leaving the lines to Rust', async () => {
 		const workspace = fakeWorkspace([]);
-		await setRowValue(workspace, 'Books/Dune.md', 'Status', 'Done');
-		await setRowValue(workspace, 'Books/Dune.md', 'Rating', '');
-		await setRowValue(workspace, 'Books/Dune.md', 'Tags', null);
-		await setRowValue(workspace, 'Books/Dune.md', 'Read', false);
+		const row = { path: 'Books/Dune.md', title: 'Dune', properties: {} };
+		await setRowValue(workspace, row, 'Status', 'Done');
+		await setRowValue(workspace, row, 'Rating', '');
+		await setRowValue(workspace, row, 'Tags', null);
+		await setRowValue(workspace, row, 'Read', false);
 		expect(workspace.changes).toEqual([
 			{ set: { Status: 'Done' }, remove: [] },
 			{ set: {}, remove: ['Rating'] },

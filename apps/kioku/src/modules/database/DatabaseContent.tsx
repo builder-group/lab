@@ -66,13 +66,13 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		const edit: TPendingEdit = { path: row.path, name, value, until: Number.POSITIVE_INFINITY };
 		const isOther = (e: TPendingEdit): boolean => e.path !== row.path || e.name !== name;
 		setEdits((list) => [...list.filter((e) => isOther(e) && e.until > revision), edit]);
-		void tryOrTell(`Couldn't change ${name}`, () =>
-			setRowValue(workspace, row.path, name, value)
-		).then(async () => {
-			const until = reload();
-			setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
-			await workspace.versions.refresh();
-		});
+		void tryOrTell(`Couldn't change ${name}`, () => setRowValue(workspace, row, name, value)).then(
+			async () => {
+				const until = reload();
+				setEdits((list) => list.map((e) => (e === edit ? { ...e, until } : e)));
+				await workspace.versions.refresh();
+			}
+		);
 	});
 	const onRename = useEventCallback((row: Row, title: string) => {
 		void tryOrTell("Couldn't rename the page", () => workspace.rename(row.path, title)).then(

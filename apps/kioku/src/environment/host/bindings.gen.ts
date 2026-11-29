@@ -53,11 +53,12 @@ export const commands = {
 	 */
 	withLinkPointed: (text: string, link: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_link_pointed", { text, link, path })),
 	/**
-	 *  Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `base` is the
-	 *  text the app read: a property an agent changed since to another value is refused with `changedSinceRead`, and
-	 *  other changes since stay. A frontmatter that can't be read is refused with `invalid`.
+	 *  Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `seen` holds the
+	 *  value the person saw of each property changed, `null` for none: one an agent changed since to another value is
+	 *  refused with `changedSinceRead`, and other changes since stay. A frontmatter that can't be read is refused with
+	 *  `invalid`.
 	 */
-	setProperties: (rootPath: string, path: string, changes: PropertyChanges, base: string) => typedError<string, KiokuError>(__TAURI_INVOKE("set_properties", { rootPath, path, changes, base })),
+	setProperties: (rootPath: string, path: string, changes: PropertyChanges, seen: SeenValues) => typedError<string, KiokuError>(__TAURI_INVOKE("set_properties", { rootPath, path, changes, seen })),
 	/**
 	 *  `text` with properties changed like `set_properties` does, for a page not written yet, such as a new row or a
 	 *  page from a template that waits in memory for its first edit
@@ -808,6 +809,9 @@ export type SearchHit = {
 	/**  Text around the match, with matched words between `\u{2}` and `\u{3}` */
 	snippet: string,
 };
+
+/**  The values the person saw of the properties a change sets or removes, by name, `null` for none */
+export type SeenValues = { [key in string]: unknown };
 
 export type Sort = {
 	/**  Property name, or `None` for the page title */

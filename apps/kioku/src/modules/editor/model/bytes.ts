@@ -7,7 +7,8 @@ import type { TSpan } from '../markdown/ast';
  */
 
 const encoder = new TextEncoder();
-const decoder = new TextDecoder();
+// Keeps a U+FEFF at the start of a slice, such as a file's byte-order mark, which decoding would drop
+const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
 
 // The texts sliced last with their bytes, `null` for ASCII, where bytes and units are the same: the page's text
 // before and after a save, and a new text being read
