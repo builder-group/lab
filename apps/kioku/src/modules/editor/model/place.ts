@@ -3,6 +3,7 @@ import type { Transaction } from '@milkdown/kit/prose/state';
 import type { Mapping } from '@milkdown/kit/prose/transform';
 import type { TPlaced, TSpan } from '../markdown/ast';
 import { AttrsStep } from './attrs-step';
+import { byteLength, lineEndFrom, sliceBytes, spanText } from './bytes';
 import { blockAttrs, lineAttrs, newLineKey, nodesByPos } from './schema';
 import type { TPlan, TRowPlan } from './write';
 
@@ -79,7 +80,7 @@ export function placeOutput(
 				line.isKept &&
 				span != null &&
 				next != null &&
-				after.slice(next[0], next[1]) === before.slice(span[0], span[1]);
+				spanText(after, next) === spanText(before, span);
 			updates.set(linePos, {
 				span: next,
 				rev,
@@ -120,15 +121,20 @@ function titleSpan(
 	after: string,
 	isKeep: boolean
 ): TSpan | null {
-	const bytes = before.slice(span[0], span[1]);
+	const bytes = spanText(before, span);
 	const moved = shifted(span, shift);
-	if (isKeep && after.slice(moved[0], moved[1]) === bytes) {
+	if (isKeep && spanText(after, moved) === bytes) {
 		return moved;
 	}
-	const lineEnd = after.indexOf('\n', block[0]);
-	const firstLine = after.slice(block[0], lineEnd < 0 || lineEnd > block[1] ? block[1] : lineEnd);
+	const lineEnd = lineEndFrom(after, block[0]);
+	const end = lineEnd < 0 || lineEnd > block[1] ? block[1] : lineEnd;
+	const firstLine = sliceBytes(after, block[0], end);
 	const at = firstLine.indexOf(bytes);
-	return at >= 0 && bytes !== '' ? [block[0] + at, block[0] + at + bytes.length] : null;
+	if (at < 0 || bytes === '') {
+		return null;
+	}
+	const start = block[0] + byteLength(firstLine.slice(0, at));
+	return [start, start + byteLength(bytes)];
 }
 
 /**
@@ -201,7 +207,7 @@ function placeRows(
 				cellPlan.isKept &&
 				span != null &&
 				next != null &&
-				text.after.slice(next[0], next[1]) === text.before.slice(span[0], span[1]);
+				spanText(text.after, next) === spanText(text.before, span);
 			text.updates.set(cellPos, {
 				span: next,
 				rev,

@@ -11,6 +11,7 @@ import type {
 } from '../markdown/ast';
 import { attrsSig, entryAttrs, nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
 import type { TBlockAttrs, TBlockDefinition } from '../spec/types';
+import { lineStartAt, sliceBytes, spanText } from './bytes';
 import { readInlines } from './inline';
 import { newLineKey, nodeType, schema, type TBlockNodeAttrs } from './schema';
 
@@ -185,10 +186,10 @@ function isCellsOnly(text: string, row: TMdRow): boolean {
 	let at = row.span[0];
 	const gaps: string[] = [];
 	for (const cell of row.cells) {
-		gaps.push(text.slice(at, cell.span[0]));
+		gaps.push(sliceBytes(text, at, cell.span[0]));
 		at = cell.span[1];
 	}
-	gaps.push(text.slice(at, row.span[1]));
+	gaps.push(sliceBytes(text, at, row.span[1]));
 	return gaps.every((gap, index) => {
 		const pipes = gap.split('|').length - 1;
 		const isEdge = index === 0 || index === gaps.length - 1;
@@ -300,9 +301,8 @@ export function plainText(nodes: readonly TMdInline[]): string {
  * source reads as it would at the top level
  */
 function unprefixed(text: string, span: TSpan): string {
-	const lineStart = text.lastIndexOf('\n', span[0] - 1) + 1;
-	const prefix = text.slice(lineStart, span[0]);
-	const lines = text.slice(span[0], span[1]).split('\n');
+	const prefix = sliceBytes(text, lineStartAt(text, span[0]), span[0]);
+	const lines = spanText(text, span).split('\n');
 	return lines
 		.map((line, index) => (index > 0 && line.startsWith(prefix) ? line.slice(prefix.length) : line))
 		.join('\n');
@@ -311,7 +311,7 @@ function unprefixed(text: string, span: TSpan): string {
 function sourceBlock(block: TMdBlock, text: string): Node {
 	return nodeType('block').create(
 		{ kind: 'source', span: block.span, rev: readRev, read: 'source', md: block },
-		nodeType('atom').create({ text: text.slice(block.span[0], block.span[1]) })
+		nodeType('atom').create({ text: spanText(text, block.span) })
 	);
 }
 

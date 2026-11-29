@@ -101,7 +101,8 @@ export function writeBlock(
 	});
 
 	const span = spanAt(node, text.rev);
-	if (span != null && text.isPristine(node)) {
+	// An empty line wrote nothing, so its empty span names no block to copy: it is written again, as nothing
+	if (span != null && span[0] < span[1] && text.isPristine(node)) {
 		const native = spec != null ? nativeOf(spec) : null;
 		const place: TLinePlan['place'] = isChildLine(spec, attrs.lineFrom)
 			? line != null && lineAttrs(line).span != null
@@ -122,12 +123,15 @@ export function writeBlock(
 			}
 		};
 	}
-	// A block turned into another Markdown form is new to the crate: its origin's bytes don't fit the new form
+	// A block turned into another Markdown form keeps nothing of its origin's form, whose bytes don't fit the new one:
+	// its attributes, line and rows are written out. It still names the block it was read as, whose kind the crate
+	// compares, so the blank lines around it stay as they were. An empty line's span is empty and names no block.
 	const readSpec = attrs.read != null ? registry.get(attrs.read) : null;
 	const isSameForm =
 		attrs.read === attrs.kind ||
 		(readSpec != null && spec != null && formKey(readSpec) === formKey(spec));
 	const origin = isSameForm ? (span ?? undefined) : undefined;
+	const named = span != null && span[0] < span[1] ? span : undefined;
 	const table = node.firstChild?.type.name === 'table' ? node.firstChild : null;
 	if (table != null) {
 		// Rows are copied only from the table they were read in
@@ -142,7 +146,7 @@ export function writeBlock(
 		// A table's source is written as raw lines, a node of another type than its origin
 		const isRaw = edit.type === 'html' && spec != null && nativeOf(spec) === 'table';
 		return {
-			edit: { ...edit, span: isRaw ? undefined : origin },
+			edit: { ...edit, span: isRaw ? undefined : named },
 			plan: { pos, isKeep: false, line: null, children: [] }
 		};
 	}
@@ -239,7 +243,7 @@ export function writeBlock(
 		plannedLine = linePlan('title');
 	}
 	return {
-		edit: { ...edit, span: origin },
+		edit: { ...edit, span: named },
 		plan: { pos, isKeep: false, line: plannedLine, children: childPlans }
 	};
 }

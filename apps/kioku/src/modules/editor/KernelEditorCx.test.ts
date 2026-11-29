@@ -6,6 +6,7 @@ import type { EditorView } from '@milkdown/kit/prose/view';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from './blocks';
 import { KernelEditorCx } from './KernelEditorCx';
+import { emptyBlock } from './model/read';
 import { BlockRegistry } from './spec/registry';
 import { isOpen, setOpen } from './state/view-state';
 import { fixtureHost } from './testing/fixture-host';
@@ -136,6 +137,64 @@ describe('KernelEditorCx class', () => {
 		expect(whileComposing).toEqual(['One', 'Two']);
 		expect(await received).toBe('applied');
 		expect(lines(view)).toEqual(['One', 'Two, by an agent']);
+	});
+
+	it('should save typing into an empty line saved before', async () => {
+		// Prepare: a new empty line, saved while it writes nothing
+		const { editor, view, changes } = await mount('One\n\nTwo\n');
+		const end = view.state.doc.child(0).nodeSize;
+		view.dispatch(view.state.tr.insert(end, emptyBlock()));
+		await editor.settle();
+
+		// Act
+		view.dispatch(view.state.tr.insertText('New', end + 2));
+		await editor.settle();
+
+		// Assert
+		expect(changes.at(-1)).toBe('One\n\nNew\n\nTwo\n');
+	});
+
+	it('should save typing elsewhere after an empty line was saved', async () => {
+		// Prepare
+		const { editor, view, changes } = await mount('One\n\nTwo\n');
+		const end = view.state.doc.child(0).nodeSize;
+		view.dispatch(view.state.tr.insert(end, emptyBlock()));
+		await editor.settle();
+
+		// Act
+		type(view, 'Two', '!');
+		await editor.settle();
+
+		// Assert
+		expect(changes.at(-1)).toBe('One\n\nTwo!\n');
+	});
+
+	it('should give a block’s bytes after text beyond ASCII, whose spans count bytes', async () => {
+		// Prepare: Ü takes two bytes and the emoji four, one and two UTF-16 units
+		const { editor, view } = await mount('Über 🌱\n\n- Water\n\nLast\n');
+		const item = view.state.doc.child(1);
+
+		// Act
+		const bytes = editor.bytesOf([item]);
+		const lines = editor.linesOf([item]);
+
+		// Assert
+		expect(bytes).toBe('- Water');
+		expect(lines).toMatchObject({ from: 3, to: 3 });
+	});
+
+	it('should take an outside change to a block after text beyond ASCII', async () => {
+		// Prepare
+		const { editor, view } = await mount('Über 🌱\n\nOne\n\nTwo\n');
+		const first = view.nodeDOM(0);
+
+		// Act
+		const received = await editor.receive('Über 🌱\n\nOne\n\nTwo, by an agent\n');
+
+		// Assert
+		expect(received).toBe('applied');
+		expect(lines(view)).toEqual(['Über 🌱', 'One', 'Two, by an agent']);
+		expect(view.nodeDOM(0)).toBe(first);
 	});
 
 	it('should keep a toggle open when an outside change writes into it', async () => {

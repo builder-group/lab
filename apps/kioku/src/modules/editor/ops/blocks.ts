@@ -3,7 +3,7 @@ import type { EditorState, Transaction } from '@milkdown/kit/prose/state';
 import { emptyLine } from '../model/read';
 import { newTable } from './table';
 import { blockAttrs, nodeType, schema } from '../model/schema';
-import { withDefaults, type BlockRegistry } from '../spec/registry';
+import { nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
 import {
 	hasLine,
 	holdsBlocks,
@@ -359,15 +359,43 @@ export function turnInto(
 	if (isCode(spec) === !isLineNow) {
 		// Same content: only the kind and attributes change, so the line and its pieces stay as they were
 		tr.setNodeMarkup(pos, undefined, { ...current, kind: spec.id, data, lineFrom, form: {} });
+		if (isOneLine(spec, lineFrom)) {
+			joinBreaks(tr, pos + 1, liftedFirst);
+		}
 		return true;
 	}
-	const text = liftedFirst.textContent;
+	const code = liftedFirst.textContent;
+	const text = !isCode(spec) && isOneLine(spec, lineFrom) ? code.replace(/\s*\n\s*/g, ' ') : code;
 	const content = isCode(spec)
 		? nodeType('code_text').create(null, text !== '' ? schema.text(text) : null)
 		: emptyLine().copy(text !== '' ? Fragment.from(schema.text(text)) : Fragment.empty);
 	tr.replaceWith(pos + 1, pos + 1 + liftedFirst.nodeSize, content);
 	tr.setNodeMarkup(pos, undefined, { ...current, kind: spec.id, data, lineFrom, form: {} });
 	return true;
+}
+
+/**
+ * Whether the block's line is written on one line: a heading's, or a title's, as a toggle's or a callout's. Line
+ * breaks there would be written as spaces, so turning into it makes them spaces.
+ */
+function isOneLine(spec: TBlockDefinition, lineFrom: string | null): boolean {
+	const native = nativeOf(spec);
+	return (
+		native === 'heading' || native === 'directive' || (native === 'callout' && lineFrom === 'title')
+	);
+}
+
+/** Replaces the line breaks in the line at `pos` with spaces */
+function joinBreaks(tr: Transaction, pos: number, line: Node): void {
+	const breaks: { at: number; node: Node }[] = [];
+	line.forEach((child, offset) => {
+		if (child.type.name === 'hard_break' || child.type.name === 'soft_break') {
+			breaks.push({ at: pos + 1 + offset, node: child });
+		}
+	});
+	for (const { at, node } of breaks.reverse()) {
+		tr.replaceWith(at, at + node.nodeSize, schema.text(' ', node.marks));
+	}
 }
 
 /** The blocks of the state's selection, or the caret's block */

@@ -14,6 +14,7 @@ import { codeHighlight, type BlockPortals, type TBlockHost } from '../blocks';
 import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
+import { sliceBytes, spanText } from './model/bytes';
 import { planExternal, type TExternalPlan } from './model/external';
 import { PageSource, PLACED } from './model/page-source';
 import { emptyBlock, readDocument } from './model/read';
@@ -303,8 +304,8 @@ export class KernelEditorCx {
 			base: source.baseIndex(node),
 			isChanged: source.bytesOf(node) == null
 		}));
-		const base = source.blocks.map((span) => source.text.slice(span[0], span[1]));
-		const theirs = document.blocks.map((block) => text.slice(block.span[0], block.span[1]));
+		const base = source.blocks.map((span) => spanText(source.text, span));
+		const theirs = document.blocks.map((block) => spanText(text, block.span));
 		// The empty line of an empty page is no block of the person's
 		const only = old.length === 1 ? old[0]?.node : null;
 		const isBlank =
@@ -503,7 +504,7 @@ export class KernelEditorCx {
 		}
 		const from = (first.attrs['span'] as [number, number])[0];
 		const to = (last.attrs['span'] as [number, number])[1];
-		return from <= to ? this.source.text.slice(from, to) : null;
+		return from <= to ? sliceBytes(this.source.text, from, to) : null;
 	}
 
 	/** The lines, counted from 1, that blocks take in the page as last saved */
@@ -514,7 +515,7 @@ export class KernelEditorCx {
 			return null;
 		}
 		const start = (first.attrs['span'] as [number, number])[0];
-		const from = this.source.text.slice(0, start).split('\n').length;
+		const from = sliceBytes(this.source.text, 0, start).split('\n').length;
 		return { text: this.source.text, from, to: from + bytes.split('\n').length - 1 };
 	}
 }

@@ -3,6 +3,7 @@ import type { Transaction } from '@milkdown/kit/prose/state';
 import type { Mapping } from '@milkdown/kit/prose/transform';
 import type { TEditDocument, TMdBlock, TMdDocument, TMdOutput, TSpan } from '../markdown/ast';
 import type { BlockRegistry } from '../spec/registry';
+import { spanText } from './bytes';
 import { placeOutput } from './place';
 import { readBlock, readDocument } from './read';
 import { isTextLine, nodesByPos, spanAt, SPANNED } from './schema';
@@ -131,7 +132,7 @@ export class PageSource {
 	/** The bytes of a block that equals the text, `null` for a changed or new one */
 	bytesOf(node: Node): string | null {
 		const span = spanAt(node, this.rev);
-		return span != null && this.isPristine(node) ? this.text.slice(span[0], span[1]) : null;
+		return span != null && this.isPristine(node) ? spanText(this.text, span) : null;
 	}
 }
 
