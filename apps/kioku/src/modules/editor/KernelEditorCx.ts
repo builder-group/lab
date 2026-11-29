@@ -207,14 +207,18 @@ export class KernelEditorCx {
 
 	/** The page's text on disk, when it may differ from what the editor last read or wrote */
 	receive(text: string): void {
+		// Text the editor already had when it was handed this one is no change, but a read of the file from before a
+		// save still on its way, such as the page view reloading while the engine writes. Taking it would undo the save.
+		const known = this.source.text;
+		const isNew = (): boolean => text !== this.source.text && text !== known;
 		this.receiving = this.receiving.then(async () => {
 			await this.saving;
-			if (this.isDisposed || this.state == null || text === this.source.text) {
+			if (this.isDisposed || this.state == null || !isNew()) {
 				return;
 			}
 			const document = await this.options.host.parse(text);
 			await this.whenNotComposing();
-			if (!this.isDisposed && this.state != null && text !== this.source.text) {
+			if (!this.isDisposed && this.state != null && isNew()) {
 				this.applyExternal(this.state, document, text);
 			}
 		});

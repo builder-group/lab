@@ -117,7 +117,10 @@ test.describe('blocks', () => {
 		// No fixed clock: the editor's change events are debounced by the time
 		await lifeos.open(page);
 		await sidebar(page).getByRole('button', { name: 'LifeOS' }).click();
-		const inbox = page.getByRole('region', { name: 'Notes · Inbox' });
+		// The page that opened first may show the same embed until LifeOS replaces it
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('LifeOS');
+		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
+		await expect(inbox).toBeVisible();
 		await inbox.getByRole('button', { name: 'All', exact: true }).click();
 		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
 		await expect

@@ -3279,5 +3279,34 @@
 			}
 		],
 		"text": "Intro\n\n$$\n$$\n\n|  |  |\n| --- | --- |\n|  |  |\n\n```kioku-view\ndatabase: Notes\n```\n\n![A](a.png)\n"
+	},
+	"{\"serialize\":{\"blocks\":[{\"span\":[0,3]},{\"type\":\"paragraph\",\"content\":[{\"span\":[5,8]},{\"type\":\"text\",\"text\":\"!\"}],\"span\":[5,8]}]},\"original\":\"One\\n\\nTwo\\n\"}": {
+		"blocks": [
+			{
+				"span": [
+					0,
+					3
+				]
+			},
+			{
+				"span": [
+					5,
+					9
+				]
+			}
+		],
+		"changes": [
+			{
+				"original": [
+					5,
+					8
+				],
+				"output": [
+					5,
+					9
+				]
+			}
+		],
+		"text": "One\n\nTwo!\n"
 	}
 }

@@ -25,7 +25,6 @@ export function decorationsPlugin(registry: BlockRegistry): Plugin {
 				const items: Decoration[] = [];
 				const head = state.selection.$head;
 				const editing = editingBlock(state.selection.$head);
-				let before: string | null = null;
 				state.doc.descendants((node, pos, parent, index) => {
 					if (node.type.name !== 'block') {
 						return node.type.name === 'group';
@@ -34,8 +33,8 @@ export function decorationsPlugin(registry: BlockRegistry): Plugin {
 					const spec = registry.get(attrs.kind);
 					const line = node.firstChild;
 					const previous = index > 0 ? parent?.child(index - 1) : null;
-					before = previous != null ? blockAttrs(previous).kind : null;
-					if (attrs.kind === 'numbered' && before !== 'numbered') {
+					const isRunStart = previous == null || blockAttrs(previous).kind !== 'numbered';
+					if (attrs.kind === 'numbered' && isRunStart) {
 						const start = typeof attrs.data['number'] === 'number' ? attrs.data['number'] : 1;
 						items.push(
 							Decoration.node(pos, pos + node.nodeSize, {

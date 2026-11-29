@@ -322,7 +322,11 @@ impl<'d> Writer<'d> {
             let at = At {
                 line_start,
                 line_end: next.is_none_or(|n| n.is_break()),
-                block_end: next.is_none() && starts_line && ictx.lines && open.is_empty() && close.is_empty(),
+                block_end: next.is_none()
+                    && starts_line
+                    && ictx.lines
+                    && open.is_empty()
+                    && close.is_empty(),
                 after: match next {
                     Some(next) => self.first_char(next),
                     None => close.chars().next(),

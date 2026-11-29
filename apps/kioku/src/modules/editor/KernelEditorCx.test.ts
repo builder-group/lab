@@ -51,6 +51,24 @@ describe('KernelEditorCx class', () => {
 			page.replace('Middle', 'Middle, by an agent').replace('Last', 'Last.')
 		);
 	});
+
+	it('should keep a save when the page hands back the text from before it while it is written', async () => {
+		// Prepare
+		const page = 'One\n\nTwo\n';
+		const { editor, view } = await mount(page);
+		type(view, 'Two', '!');
+		const saved = editor.settle();
+
+		// Act
+		editor.receive(page);
+		await saved;
+		// The outside change's turn, after the save
+		await new Promise((resolve) => setTimeout(resolve, 50));
+
+		// Assert
+		expect(view.state.doc.child(1).textContent).toBe('Two!');
+		expect(editor.currentText()).toBe('One\n\nTwo!\n');
+	});
 });
 
 async function mount(
