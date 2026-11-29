@@ -8,7 +8,8 @@ import {
 	sidebar,
 	sidebarTab,
 	test,
-	versionsPart
+	versionsPart,
+	versionsSwitch
 } from './test';
 
 /** Types at the end of a page's first paragraph, and waits until it is on disk */
@@ -51,7 +52,7 @@ test.describe('versions', () => {
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 	});
 
-	test('should list every change with who made it, and count them in the switch', async ({
+	test('should list every change with who made it, and count them in its title', async ({
 		page,
 		workspace
 	}) => {
@@ -75,10 +76,13 @@ test.describe('versions', () => {
 		// No captions: the sections say what they hold by their names
 		await expect(sidebar(page).getByText(/until you keep|saved on disk/)).toHaveCount(0);
 
-		// The switch counts them, so it shows from History too
-		await expect(versionsPart(page, 'Changes')).toHaveText(/^Changes\s*3$/);
-		await versionsPart(page, 'History').click();
-		await expect(versionsPart(page, 'Changes')).toHaveText(/^Changes\s*3$/);
+		// Changes' title counts them, and so does the way back from History, so they show from there too
+		await expect(sidebar(page).getByRole('heading', { name: /^Changes/ })).toHaveText(
+			/^Changes\s*3$/
+		);
+		await versionsSwitch(page, 'History').click();
+		await expect(versionsPart(page, 'History')).toBeVisible();
+		await expect(versionsSwitch(page, 'Changes')).toHaveText(/^Changes\s*3$/);
 	});
 
 	test("should version your edits, then an agent's as its own", async ({ page, workspace }) => {
