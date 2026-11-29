@@ -40,7 +40,7 @@ import {
 } from '@/components';
 import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
-import { ReviewSidebar } from '../source-control';
+import { VersionsTab } from '../source-control';
 import {
 	baseName,
 	IconGlyph,
@@ -67,7 +67,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const treeRef = React.useRef<HTMLDivElement>(null);
 	const treeEdges = useScrollEdges(treeRef, 'y');
 	const tab = useFeatureState(shell.$sidebarTab);
-	const isPageHistory = useFeatureState(shell.$isPageHistory);
+	const versionsPart = useFeatureState(shell.$versionsPart);
 	const openPath = useFeatureState(workspace.$openPath);
 	const tabsId = React.useId();
 
@@ -109,14 +109,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				{/* Notion's layout in both tabs: search on top, the tabs, their content, and the workspace at the bottom */}
 				<div className="flex shrink-0 flex-col gap-2 px-2 pb-2">
 					<SearchField onClick={() => shell.$isPaletteOpen.set(true)} />
-					<SidebarTabs
-						id={tabsId}
-						tab={tab}
-						onSelect={(next) => {
-							shell.$isPageHistory.set(false);
-							shell.$sidebarTab.set(next);
-						}}
-					/>
+					<SidebarTabs id={tabsId} tab={tab} onSelect={(next) => shell.showTab(next)} />
 				</div>
 
 				{/* The pages stay mounted while Versions shows, so folders keep their expanded state */}
@@ -159,9 +152,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						aria-labelledby={`${tabsId}-versions-tab`}
 						className="flex min-h-0 flex-1 flex-col"
 					>
-						<ReviewSidebar
-							isPageHistory={isPageHistory}
-							onShowAll={() => shell.$isPageHistory.set(false)}
+						<VersionsTab
+							part={versionsPart}
+							onPartChange={(part) => shell.chooseVersionsPart(part)}
 						/>
 					</div>
 				) : null}

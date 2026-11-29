@@ -1,6 +1,6 @@
 import React from 'react';
 import { Tooltip } from '@/components';
-import { DATABASE_FILE } from '@/environment';
+import { DATABASE_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, pageTitle, parentPath } from '../workspace';
 import type { TReviewStatus } from './review-items';
@@ -10,7 +10,7 @@ import type { TReviewStatus } from './review-items';
  * status letter on the right
  */
 export const FileLine: React.FC<TFileLineProps> = (props) => {
-	const { path, status, isActive, indent = 0, onClick } = props;
+	const { path, status, isActive, indent = 0, level, onClick } = props;
 	const isSchema = path.endsWith(`/${DATABASE_FILE}`) || path === DATABASE_FILE;
 	const title = isSchema ? pageTitle(parentPath(path)) : pageTitle(path);
 	const folder = isSchema ? 'columns and views' : (parentPath(path).split('/').pop() ?? '');
@@ -18,6 +18,8 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 		<button
 			type="button"
 			data-active={isActive ? '' : undefined}
+			data-tree-row={level != null ? '' : undefined}
+			data-level={level}
 			onClick={onClick}
 			title={path}
 			style={indent > 0 ? { paddingLeft: 8 + indent } : undefined}
@@ -44,8 +46,50 @@ interface TFileLineProps {
 	isActive: boolean;
 	/** Pixels the row starts further in, such as a version's files under it */
 	indent?: number;
+	/** Its depth in a tree, for the tree's arrow keys */
+	level?: number;
 	onClick: (e: React.MouseEvent) => void;
 }
+
+/**
+ * A version's files as `FileLine`s, the first `FILES_SHOWN` and then more on request, so a version of a big import
+ * opens at once. `total` counts files not loaded yet too.
+ */
+export const VersionFileList: React.FC<TVersionFileListProps> = (props) => {
+	const { files, total, level, indent = 0, renderFile } = props;
+	const [shown, setShown] = React.useState(FILES_SHOWN);
+	const more = total - Math.min(shown, files.length);
+	return (
+		<>
+			{files.slice(0, shown).map(renderFile)}
+			{more > 0 ? (
+				<button
+					type="button"
+					data-tree-row
+					data-level={level}
+					disabled={shown >= files.length}
+					onClick={() => setShown(shown + FILES_MORE)}
+					style={{ paddingLeft: 8 + indent }}
+					className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary focus-visible:outline-ring-inset flex h-6 shrink-0 items-center rounded px-2 text-left text-xs transition-colors duration-100 outline-none"
+				>
+					Show {Math.min(more, FILES_MORE)} more
+				</button>
+			) : null}
+		</>
+	);
+};
+
+interface TVersionFileListProps {
+	files: VersionFile[];
+	total: number;
+	/** The rows' depth for the tree's arrow keys */
+	level?: number;
+	indent?: number;
+	renderFile: (file: VersionFile) => React.ReactNode;
+}
+
+const FILES_SHOWN = 100;
+const FILES_MORE = 500;
 
 /** VS Code's status letter, M edited, A new, D deleted, R renamed, each in its colour and named in words on hover */
 export const StatusLetter: React.FC<{ status: TReviewStatus }> = (props) => {

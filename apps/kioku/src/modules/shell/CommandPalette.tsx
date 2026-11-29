@@ -112,7 +112,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				label: 'Versions',
 				hint: '⇧⌘G',
 				keywords: ['source control', 'changes', 'history', 'review'],
-				run: () => shell.showTab('versions')
+				run: () => shell.showTab('versions', 'changes')
 			},
 			{
 				id: 'connect',

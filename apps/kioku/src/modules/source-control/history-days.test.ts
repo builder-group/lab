@@ -1,24 +1,55 @@
 import { describe, expect, it } from 'vitest';
 import type { Version } from '@/environment';
-import { graphRows } from './version-graph';
+import { dayLabel, historyDays } from './history-days';
 
-function version(id: string, author = 'Benno', agents: string[] = []): Version {
-	return { id, message: id, author, time: 0, agents, files: [], fileCount: 0 };
+const NOW = new Date(2026, 10, 29, 15, 0).getTime();
+
+function version(id: string, author = 'Benno', agents: string[] = [], at = NOW): Version {
+	return {
+		id,
+		message: id,
+		author,
+		time: at / 1000,
+		agents,
+		files: [],
+		fileCount: 0,
+		added: 0,
+		modified: 0,
+		deleted: 0
+	};
 }
 
-function shape(versions: Version[]): string[] {
-	return graphRows(versions, 'Benno').map((row) =>
-		row.kind === 'run'
-			? `${row.versions.length} by ${row.by}`
-			: `${row.version.id}${row.isTip ? ' (tip)' : ''}`
-	);
+/** Each day as its label and its rows, a run as "3 by you" and the newest marked */
+function shape(versions: Version[]): string[][] {
+	return historyDays(versions, 'Benno', NOW).map((day) => [
+		`${day.label} (${day.count})`,
+		...day.rows.map((row) =>
+			row.kind === 'run'
+				? `${row.versions.length} by ${row.by}`
+				: `${row.version.id}${row.isNewest ? ' (newest)' : ''}`
+		)
+	]);
 }
 
-describe('graphRows function', () => {
-	it('should fold versions in a row by the same person, keeping the tip apart', () => {
+describe('historyDays function', () => {
+	it('should group versions under their day, newest first', () => {
+		const versions = [
+			version('v3', 'Benno', [], NOW),
+			version('v2', 'Benno', [], new Date(2026, 10, 28, 9, 0).getTime()),
+			version('v1', 'Benno', [], new Date(2026, 9, 17, 9, 0).getTime())
+		];
+
+		expect(shape(versions)).toEqual([
+			['Today (1)', 'v3 (newest)'],
+			['Yesterday (1)', 'v2'],
+			['17 Oct (1)', 'v1']
+		]);
+	});
+
+	it('should fold versions in a row by the same person, keeping the newest apart', () => {
 		const versions = ['v6', 'v5', 'v4', 'v3', 'v2'].map((id) => version(id));
 
-		expect(shape(versions)).toEqual(['v6 (tip)', '4 by you']);
+		expect(shape(versions)).toEqual([['Today (5)', 'v6 (newest)', '4 by you']]);
 	});
 
 	it('should keep short runs and agents’ versions as their own rows', () => {
@@ -30,16 +61,28 @@ describe('graphRows function', () => {
 			version('v1', 'Ana')
 		];
 
-		expect(shape(versions)).toEqual(['v5 (tip)', 'v4', 'v3', 'v2', 'v1']);
+		expect(shape(versions)).toEqual([['Today (5)', 'v5 (newest)', 'v4', 'v3', 'v2', 'v1']]);
 	});
 
-	it('should end a run where another person saved', () => {
+	it('should end a run where another person saved or the day ends', () => {
+		const yesterday = new Date(2026, 10, 28, 12, 0).getTime();
 		const versions = [
-			version('v7'),
-			...['v6', 'v5', 'v4'].map((id) => version(id, 'Ana')),
-			...['v3', 'v2', 'v1'].map((id) => version(id))
+			version('v8'),
+			...['v7', 'v6', 'v5'].map((id) => version(id, 'Ana')),
+			...['v4', 'v3'].map((id) => version(id)),
+			...['v2', 'v1'].map((id) => version(id, 'Benno', [], yesterday))
 		];
 
-		expect(shape(versions)).toEqual(['v7 (tip)', '3 by Ana', '3 by you']);
+		expect(shape(versions)).toEqual([
+			['Today (6)', 'v8 (newest)', '3 by Ana', 'v4', 'v3'],
+			['Yesterday (2)', 'v2', 'v1']
+		]);
+	});
+});
+
+describe('dayLabel function', () => {
+	it('should name the year only for another year', () => {
+		expect(dayLabel(new Date(2026, 9, 17).getTime(), NOW)).toBe('17 Oct');
+		expect(dayLabel(new Date(2025, 9, 17).getTime(), NOW)).toBe('17 Oct 2025');
 	});
 });

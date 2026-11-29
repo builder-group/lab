@@ -24,7 +24,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 	const now = useNow(30_000);
 	const toReview = outsideCount(items);
 	const yours = items.length - toReview;
-	const showChanges = (): void => shell.showTab('versions');
+	const showChanges = (): void => shell.showTab('versions', 'changes');
 
 	const line = ((): TFooterLine | null => {
 		if (toReview > 0) {

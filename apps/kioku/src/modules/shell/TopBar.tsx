@@ -25,7 +25,6 @@ import {
 } from '@/components';
 import { commands, isNative, type LastEdit } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
-import { openLatestEdit } from '../source-control';
 import {
 	findNode,
 	openTargetOf,
@@ -258,11 +257,8 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 			<button
 				type="button"
 				aria-label={notInVersion != null ? `${edited}, ${notInVersion}` : edited}
-				onClick={() => {
-					// The page's history, with the edit this line names open in the tab
-					shell.showPageHistory();
-					void openLatestEdit(workspace, path);
-				}}
+				// The page's history, with the edit this line names open in the tab
+				onClick={() => shell.openPageHistory(path)}
 				// Hidden in a narrow panel, such as beside a peek, so the crumbs keep their room
 				className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
 			>
@@ -375,12 +371,7 @@ const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 					Move to…
 				</MenuItem>
 				<MenuSeparator />
-				<MenuItem
-					onClick={() => {
-						shell.showPageHistory();
-						void openLatestEdit(workspace, path);
-					}}
-				>
+				<MenuItem onClick={() => shell.openPageHistory(path)}>
 					<History />
 					Version history
 				</MenuItem>

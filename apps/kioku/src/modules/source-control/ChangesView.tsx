@@ -1,13 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import {
-	ArrowRight,
-	Check,
-	ChevronDown,
-	ChevronRight,
-	Ellipsis,
-	FileText,
-	Undo2
-} from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronRight, FileText, Undo2 } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
@@ -18,211 +10,84 @@ import {
 	DialogTitle,
 	IconButton,
 	Input,
-	Menu,
-	MenuContent,
-	MenuItem,
-	MenuTrigger,
-	ResizeRail,
 	Tooltip
 } from '@/components';
-import { DATABASE_FILE } from '@/environment';
-import { cn } from '@/lib';
+import { DATABASE_FILE, type Version } from '@/environment';
+import { cn, relativeTime, useNow } from '@/lib';
 import { isSameReview, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
 import { AuthorStack } from './AuthorAvatar';
 import { changeTree, type TChangeNode } from './change-tree';
 import { discardAll, discardChange, openReviewFrom } from './review-actions';
 import type { TReviewItem } from './review-items';
-import { statusLabel, StatusLetter } from './StatusLetter';
-import {
-	SECTION_HEADER,
-	SECTION_MIN,
-	useChangesLayout,
-	versionsHeight
-} from './use-changes-layout';
-import { useReviewItems } from './use-review-data';
-import { VersionGraph } from './VersionGraph';
-import { VersionSettingsDialog } from './VersionSettingsDialog';
+import { StatusLetter } from './StatusLetter';
+import { onTreeKeyDown } from './tree-keys';
 
 /**
- * Source control, like VS Code's: Changes, every file not in a version yet as a tree with who changed it, takes the
- * space, and Versions, the version graph, sits at the bottom. Both sections fold, and the rail between them sets
- * Versions' height, kept per device. With `path` it is that page's history: its change and the versions that touched
- * it, the change named by what happened since the page's name shows above.
+ * Changes, like VS Code's: the next version's name with Save version, then every file not in a version yet as a
+ * tree with who changed it. With nothing to save it says so, with when the last version was made and a way to
+ * History.
  */
-export const ChangesView: React.FC<{ path: string | null }> = (props) => {
-	const { path } = props;
-	const all = useReviewItems();
-	const items = React.useMemo(
-		() => (path == null ? all : all.filter((i) => i.path === path)),
-		[all, path]
-	);
-	const [layout, setLayout] = useChangesLayout();
-	const [containerRef, available] = useHeight();
-	const [versionsRef, versionsRows] = useHeight();
-	const { isChangesOpen, isVersionsOpen } = layout;
-	const isSplit = isChangesOpen && isVersionsOpen;
-	const height = versionsHeight(
-		{ available, versions: SECTION_HEADER + versionsRows },
-		layout.versionsHeight
-	);
-
+export const ChangesView: React.FC<TChangesViewProps> = (props) => {
+	const { items, lastVersion, onShowHistory } = props;
+	const hasYours = items.some((i) => !i.isOutside);
+	if (!items.length) {
+		return <AllSaved lastVersion={lastVersion} onShowHistory={onShowHistory} />;
+	}
 	return (
-		<div ref={containerRef} className="flex min-h-0 flex-1 flex-col">
-			<Section
-				title="Changes"
-				count={items.length}
-				isOpen={isChangesOpen}
-				onToggle={() => setLayout({ isChangesOpen: !isChangesOpen })}
-				actions={path == null ? <ChangesActions items={items} /> : null}
-				primary={path == null ? <SaveVersion items={items} /> : null}
-				className={isChangesOpen ? 'min-h-0 flex-1' : 'shrink-0'}
-			>
-				{path == null && items.some((i) => !i.isOutside) ? <VersionName /> : null}
-				<ChangeTree items={items} isScoped={path != null} />
-			</Section>
-			<Section
-				title="Versions"
-				isOpen={isVersionsOpen}
-				onToggle={() => setLayout({ isVersionsOpen: !isVersionsOpen })}
-				actions={<VersionsActions />}
-				contentRef={versionsRef}
-				style={isSplit ? { height } : undefined}
-				className={cn(
-					'border-border-1 border-t-[0.5px]',
-					isSplit ? 'shrink-0' : isVersionsOpen ? 'min-h-0 flex-1' : 'mt-auto shrink-0'
-				)}
-				edge={
-					isSplit ? (
-						<ResizeRail
-							edge="top"
-							label="Resize Versions"
-							size={height}
-							min={SECTION_MIN}
-							max={Math.max(SECTION_MIN, available - SECTION_MIN)}
-							onResize={(versionsHeight) => setLayout({ versionsHeight })}
-						/>
-					) : null
-				}
-			>
-				<VersionGraph path={path} />
-			</Section>
+		<div className="group/changes flex min-h-0 flex-1 flex-col">
+			<div className="flex shrink-0 items-center gap-1 px-2 pb-1.5">
+				{hasYours ? <VersionName /> : <span className="flex-1" />}
+				{hasYours ? <SaveVersion /> : null}
+				<DiscardAll items={items} />
+			</div>
+			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+				<ChangeTree items={items} />
+			</div>
 		</div>
 	);
 };
 
-/** A ref and the height in pixels of the element it is on, followed as it changes, 0 while there is none */
-function useHeight(): [React.RefCallback<HTMLDivElement>, number] {
-	const [height, setHeight] = React.useState(0);
-	const ref = React.useCallback((element: HTMLDivElement) => {
-		const measure = (): void => setHeight(element.getBoundingClientRect().height);
-		// At once, while React commits, so the sections never paint at a height from before measuring
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(element);
-		return () => {
-			observer.disconnect();
-			setHeight(0);
-		};
-	}, []);
-	return [ref, height];
+interface TChangesViewProps {
+	items: TReviewItem[];
+	/** The newest version, `undefined` while History loads and `null` without one */
+	lastVersion: Version | null | undefined;
+	onShowHistory: () => void;
 }
 
-/** A foldable section with VS Code's header: a chevron, its name, a count and actions on the right */
-const Section: React.FC<TSectionProps> = (props) => {
-	const {
-		title,
-		count,
-		isOpen,
-		onToggle,
-		actions,
-		primary,
-		contentRef,
-		edge,
-		className,
-		style,
-		children
-	} = props;
-	const id = React.useId();
+/** Changes with nothing to save: that all is saved, when the last version was made, and a way to History */
+const AllSaved: React.FC<Omit<TChangesViewProps, 'items'>> = (props) => {
+	const { lastVersion, onShowHistory } = props;
+	const now = useNow(30_000);
 	return (
-		<section
-			aria-labelledby={id}
-			style={style}
-			className={cn('relative flex min-h-0 flex-col', className)}
-		>
-			<div className="group/section flex h-7 shrink-0 items-center gap-1 pr-2 pl-1">
-				<button
-					id={id}
-					type="button"
-					aria-expanded={isOpen}
-					onClick={onToggle}
-					className="text-muted-foreground-1 hover:text-foreground focus-visible:outline-ring-inset flex h-6 min-w-0 flex-1 items-center gap-1 rounded px-1 text-xs font-semibold outline-none"
-				>
-					{isOpen ? (
-						<ChevronDown className="size-(--icon-sm) shrink-0" />
-					) : (
-						<ChevronRight className="size-(--icon-sm) shrink-0" />
-					)}
-					<span className="truncate">{title}</span>
-				</button>
-				{actions != null ? (
-					<div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/section:opacity-100 has-focus-visible:opacity-100">
-						{actions}
-					</div>
-				) : null}
-				{primary}
-				{count != null && count > 0 ? (
-					<span
-						aria-label={`${count} changed`}
-						className="bg-secondary text-muted-foreground-1 flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-medium tabular-nums"
+		<div className="flex flex-col gap-0.5 px-4 py-3">
+			<p className="text-foreground text-sm">All saved</p>
+			{lastVersion != null ? (
+				<p className="text-muted-foreground-2 text-xs">
+					Last version {relativeTime(lastVersion.time * 1000, now)} ·{' '}
+					<button
+						type="button"
+						onClick={onShowHistory}
+						className="text-muted-foreground-1 hover:text-foreground focus-visible:outline-ring rounded-sm underline-offset-2 outline-none hover:underline"
 					>
-						{count}
-					</span>
-				) : null}
-			</div>
-			{isOpen ? (
-				<div className="min-h-0 flex-1 overflow-y-auto">
-					<div ref={contentRef} className="flex flex-col px-2 pb-2">
-						{children}
-					</div>
-				</div>
+						See history
+					</button>
+				</p>
 			) : null}
-			{edge}
-		</section>
+		</div>
 	);
 };
 
-interface TSectionProps {
-	title: string;
-	count?: number;
-	isOpen: boolean;
-	onToggle: () => void;
-	/** Shown on hover */
-	actions?: React.ReactNode;
-	/** Always shown, such as Save version */
-	primary?: React.ReactNode;
-	/** The body's rows, measured for the sections' heights */
-	contentRef?: React.RefCallback<HTMLDivElement>;
-	/** Shown on the section's edge, such as the rail that resizes it */
-	edge?: React.ReactNode;
-	className?: string;
-	style?: React.CSSProperties;
-	children: React.ReactNode;
-}
-
-/** VS Code's Commit in the section's header: saves your changes as a version, as ⌘S does */
-const SaveVersion: React.FC<{ items: TReviewItem[] }> = (props) => {
-	const { items } = props;
+/** VS Code's Commit beside the version's name: saves your changes as a version, as ⌘S does */
+const SaveVersion: React.FC = () => {
 	const workspace = useWorkspace();
-	if (!items.some((i) => !i.isOutside)) {
-		return null;
-	}
 	return (
 		<Tooltip content="Save version" shortcut="⌘S">
-			{/* "Save" fits beside the section's name in a narrow sidebar, like VS Code's Commit */}
+			{/* "Save" fits beside the name in a narrow sidebar, like VS Code's Commit */}
 			<Button
 				variant="ghost"
 				size="xs"
 				aria-label="Save version"
+				className="shrink-0"
 				onClick={() => void workspace.versions.save()}
 			>
 				<Check />
@@ -232,8 +97,8 @@ const SaveVersion: React.FC<{ items: TReviewItem[] }> = (props) => {
 	);
 };
 
-/** Discard all behind a confirm */
-const ChangesActions: React.FC<{ items: TReviewItem[] }> = (props) => {
+/** Discard all behind a confirm, shown while the pointer is over Changes */
+const DiscardAll: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
 	const workspace = useWorkspace();
 	const [isConfirming, setIsConfirming] = React.useState(false);
@@ -242,7 +107,7 @@ const ChangesActions: React.FC<{ items: TReviewItem[] }> = (props) => {
 			<IconButton
 				label="Discard all changes"
 				size="2xs"
-				disabled={!items.length}
+				className="shrink-0 opacity-0 transition-opacity duration-100 group-hover/changes:opacity-100 focus-visible:opacity-100"
 				onClick={() => setIsConfirming(true)}
 			>
 				<Undo2 />
@@ -277,24 +142,6 @@ const ChangesActions: React.FC<{ items: TReviewItem[] }> = (props) => {
 	);
 };
 
-/** Versions' ⋯ menu. How versions are made is rarely changed, so it stays out of the list in a dialog of its own. */
-const VersionsActions: React.FC = () => {
-	const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
-	return (
-		<>
-			<Menu>
-				<MenuTrigger render={<IconButton label="More actions" size="2xs" />}>
-					<Ellipsis />
-				</MenuTrigger>
-				<MenuContent align="end" className="w-48">
-					<MenuItem onClick={() => setIsSettingsOpen(true)}>Version settings…</MenuItem>
-				</MenuContent>
-			</Menu>
-			<VersionSettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
-		</>
-	);
-};
-
 /** VS Code's commit message box: the next version's name, which ⌘S and Save version use, Enter saving */
 const VersionName: React.FC = () => {
 	const { versions } = useWorkspace();
@@ -313,20 +160,20 @@ const VersionName: React.FC = () => {
 			}}
 			placeholder={message ?? 'Version name'}
 			aria-label="Version name"
-			className="mb-1.5 shrink-0"
+			className="min-w-0 flex-1"
 		/>
 	);
 };
 
-/** The changed files as a tree, folders folding like VS Code's */
-const ChangeTree: React.FC<{ items: TReviewItem[]; isScoped: boolean }> = (props) => {
-	const { items, isScoped } = props;
+/** The changed files as a tree, folders folding like VS Code's, with its arrow keys */
+const ChangeTree: React.FC<{ items: TReviewItem[] }> = (props) => {
+	const { items } = props;
 	const nodes = React.useMemo(() => changeTree(items), [items]);
 	return (
-		<div role="tree" aria-label="Changed files" className="flex flex-col">
-			{isScoped
-				? items.map((item) => <FileRow key={item.path} item={item} depth={-1} isScoped />)
-				: nodes.map((node) => <ChangeNode key={nodeKey(node)} node={node} depth={0} />)}
+		<div role="tree" aria-label="Changed files" className="flex flex-col" onKeyDown={onTreeKeyDown}>
+			{nodes.map((node) => (
+				<ChangeNode key={nodeKey(node)} node={node} depth={0} />
+			))}
 		</div>
 	);
 };
@@ -341,10 +188,15 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 		<div role="treeitem" aria-expanded={isOpen} aria-label={node.name}>
 			<button
 				type="button"
+				data-tree-row
+				data-level={depth}
 				onClick={() => setIsOpen(!isOpen)}
 				title={node.path}
 				style={{ paddingLeft: indent(depth) - 16 }}
-				className={cn(ROW, 'text-muted-foreground-1 w-full')}
+				className={cn(
+					ROW,
+					'text-muted-foreground-1 focus-visible:outline-ring-inset w-full outline-none'
+				)}
 			>
 				{isOpen ? (
 					<ChevronDown className="size-(--icon-sm) shrink-0" />
@@ -366,11 +218,10 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 
 /**
  * A changed file: a click opens its change in the review tab, ⌘-click in a tab of its own. Who changed it and its
- * status letter sit on the right; on hover, Open page and Discard take the avatars' place. `isScoped` is a page's
- * own change in its history, named by what happened, such as Edited, since the page's name shows above.
+ * status letter sit on the right; on hover, Open page and Discard take the avatars' place.
  */
-const FileRow: React.FC<{ item: TReviewItem; depth: number; isScoped?: boolean }> = (props) => {
-	const { item, depth, isScoped = false } = props;
+const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
+	const { item, depth } = props;
 	const workspace = useWorkspace();
 	const openReview = useFeatureState(workspace.$openReview);
 	const isActive = isSameReview(openReview, item.target);
@@ -384,15 +235,15 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number; isScoped?: boolean }
 		>
 			<button
 				type="button"
+				data-tree-row
+				data-level={depth}
 				title={item.from != null ? `${item.from} → ${item.path}` : item.path}
 				onClick={(e) => openReviewFrom(workspace, item.target, e)}
 				style={{ paddingLeft: indent(depth) }}
 				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 items-center gap-1.5 rounded text-left outline-none"
 			>
-				{isScoped ? null : <PageIcon path={item.path} className="size-(--icon-sm) text-[12px]" />}
-				{isScoped ? (
-					<span className="text-foreground truncate">{statusLabel(item.status)}</span>
-				) : item.from != null ? (
+				<PageIcon path={item.path} className="size-(--icon-sm) text-[12px]" />
+				{item.from != null ? (
 					<RenamedTitle from={item.from} to={item.path} />
 				) : (
 					<span

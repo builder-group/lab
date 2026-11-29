@@ -154,7 +154,37 @@ export const commands = {
 	 *  theirs moves between branches unsaved; git itself refuses when an outside change would be overwritten.
 	 */
 	switchBranch: (rootPath: string, branch: string) => typedError<null, KiokuError>(__TAURI_INVOKE("switch_branch", { rootPath, branch })),
-	versions: (rootPath: string, path: string | null) => typedError<Version[], KiokuError>(__TAURI_INVOKE("versions", { rootPath, path })),
+	/**
+	 *  Up to `limit` versions newest first, of the workspace or of the page at `path`, after the version `before` when
+	 *  given, so History loads a page at a time
+	 */
+	versions: (rootPath: string, path: string | null, before: string | null, limit: number) => typedError<Version[], KiokuError>(__TAURI_INVOKE("versions", { rootPath, path, before, limit })),
+	/**
+	 *  One version with all its files, or with `path` as that page's history lists it, `None` when it isn't in the
+	 *  history. `versions` lists only the first files of a version that changed many.
+	 */
+	version: (rootPath: string, id: string, path: string | null) => typedError<{
+	id: string,
+	message: string,
+	author: string,
+	/**  Unix seconds */
+	time: number,
+	/**  Agents whose writes are in this version, from `Kioku-Agent:` trailers */
+	agents: string[],
+	/**
+	 *  The files it changed, each by the path it had in this version. A list of versions holds the first
+	 *  `LISTED_FILES` of each; a version read on its own holds them all.
+	 */
+	files: VersionFile[],
+	/**  How many files it changed, also those left out of `files` */
+	fileCount: number,
+	/**  Of `file_count`, the files it added */
+	added: number,
+	/**  Of `file_count`, the files it edited, renames included */
+	modified: number,
+	/**  Of `file_count`, the files it deleted */
+	deleted: number,
+} | null, KiokuError>(__TAURI_INVOKE("version", { rootPath, id, path })),
 	syncStatus: (rootPath: string) => typedError<SyncStatus, KiokuError>(__TAURI_INVOKE("sync_status", { rootPath })),
 	setRemote: (rootPath: string, url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("set_remote", { rootPath, url })),
 	/**  Holds the lock only for the local steps, so saves don't wait for fetching and pushing */
@@ -924,10 +954,19 @@ export type Version = {
 	time: number,
 	/**  Agents whose writes are in this version, from `Kioku-Agent:` trailers */
 	agents: string[],
-	/**  The files it changed, at most `VERSION_FILES`, each by the path it had in this version */
+	/**
+	 *  The files it changed, each by the path it had in this version. A list of versions holds the first
+	 *  `LISTED_FILES` of each; a version read on its own holds them all.
+	 */
 	files: VersionFile[],
 	/**  How many files it changed, also those left out of `files` */
 	fileCount: number,
+	/**  Of `file_count`, the files it added */
+	added: number,
+	/**  Of `file_count`, the files it edited, renames included */
+	modified: number,
+	/**  Of `file_count`, the files it deleted */
+	deleted: number,
 };
 
 export type VersionFile = {

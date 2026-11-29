@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { expect, sidebar, sidebarTab, test } from './test';
+import { changesList, expect, sidebar, sidebarTab, test } from './test';
 
 /** Where an element is on screen, failing the test when it isn't shown */
 async function box(
@@ -46,7 +46,7 @@ test.describe('sidebar', () => {
 		await expect(sidebar(page).getByRole('group', { name: 'Pages' })).toBeVisible();
 
 		await sidebarTab(page, 'Versions').click();
-		await expect(sidebar(page).getByRole('region', { name: 'Changes', exact: true })).toBeVisible();
+		await expect(changesList(page)).toBeVisible();
 		await expect(sidebar(page).getByRole('group', { name: 'Pages' })).toBeHidden();
 		const versions = await frame(page);
 		expect(versions.search).toEqual(home.search);

@@ -144,30 +144,36 @@ export function usePageBlocks(parts: TPart[]): { parts: TPart[]; blocks: TPageBl
 }
 
 /**
- * Versions of a page, or of the whole workspace with `null`, newest first; `null` while loading and while `path` is
- * `undefined`, for a list that is folded away
+ * A version with all its files, or with `path` as that page's history lists it, holding only the page; `undefined`
+ * while loading or without `id`, and `null` when it isn't in the history, such as after a branch switch
  */
-export function useVersions(path: string | null | undefined): Version[] | null {
+export function useVersion(id: string | null, path: string | null): Version | null | undefined {
 	const workspace = useWorkspace();
-	const changes = useFeatureState(workspace.versions.$changes);
 	const history = useFeatureState(workspace.versions.$history);
-	const [versions, setVersions] = React.useState<{ path: string | null; list: Version[] } | null>(
-		null
-	);
+	const [loaded, setLoaded] = React.useState<{ key: string; version: Version | null } | null>(null);
+	const key = `${id ?? ''}:${path ?? ''}`;
 	React.useEffect(() => {
-		if (path === undefined) {
+		if (id == null) {
 			return;
 		}
 		let isCurrent = true;
-		void commands.versions(workspace.root, path).then((list) => {
-			if (isCurrent) {
-				setVersions({ path, list });
+		void commands.version(workspace.root, id, path).then(
+			(version) => {
+				if (isCurrent) {
+					setLoaded({ key, version });
+				}
+			},
+			(error: unknown) => {
+				console.error(error);
+				if (isCurrent) {
+					setLoaded({ key, version: null });
+				}
 			}
-		});
+		);
 		return () => {
 			isCurrent = false;
 		};
-		// Changes refresh after every save, and history whenever a ref moves, also outside the app
-	}, [workspace, path, changes, history]);
-	return path !== undefined && versions?.path === path ? versions.list : null;
+		// History moves whenever a ref does, also outside the app
+	}, [workspace, id, path, key, history]);
+	return id != null && loaded?.key === key ? loaded.version : undefined;
 }

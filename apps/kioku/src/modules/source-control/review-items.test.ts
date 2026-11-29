@@ -145,7 +145,10 @@ describe('authors', () => {
 			time: 0,
 			agents: ['Claude Code'],
 			files: [],
-			fileCount: 0
+			fileCount: 0,
+			added: 0,
+			modified: 0,
+			deleted: 0
 		};
 
 		expect(versionAuthors(version, 'Benno')).toEqual([

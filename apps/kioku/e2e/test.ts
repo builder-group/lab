@@ -79,9 +79,30 @@ export function windowTabs(page: Page): Locator {
 	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
 }
 
-/** Changes' section: every file not in a version yet */
+/** The Versions tab's switch between Changes and History */
+export function versionsPart(page: Page, name: 'Changes' | 'History'): Locator {
+	return sidebar(page)
+		.getByRole('tablist', { name: 'Changes or history' })
+		.getByRole('tab', { name: new RegExp(`^${name}`) });
+}
+
+/** Changes in the Versions tab: every file not in a version yet */
 export function changesList(page: Page): Locator {
-	return sidebar(page).getByRole('region', { name: 'Changes', exact: true });
+	return sidebar(page).getByRole('tabpanel', { name: 'Changes', exact: true });
+}
+
+/** Shows History in the Versions tab and returns its list of versions by day */
+export async function showHistory(page: Page): Promise<Locator> {
+	await showChanges(page);
+	await versionsPart(page, 'History').click();
+	return historyList(page);
+}
+
+/** History's versions by day, newest first */
+export function historyList(page: Page): Locator {
+	return sidebar(page)
+		.getByRole('tabpanel', { name: 'History', exact: true })
+		.getByRole('list', { name: 'Versions', exact: true });
 }
 
 /** The open page's editor */

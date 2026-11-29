@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
 import { isNative, MENU_SHORTCUTS, onAppMenu, type AppMenu } from '@/environment';
+import { openLatestEdit, type TVersionsPart } from '../source-control';
 import type { WorkspaceCx } from '../workspace';
 import { NotionApiImportCx } from './NotionApiImportCx';
 
@@ -10,6 +11,7 @@ export type TSidebarTab = 'home' | 'versions';
 
 const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
+const VERSIONS_PART_KEY = 'kioku:versions-part';
 
 /**
  * The window frame around a workspace: sidebar, tabs, command palette, and the shortcuts and menu items that
@@ -21,8 +23,8 @@ export class ShellCx {
 	/** While the sidebar's edge is dragged, so the frame follows it without easing */
 	readonly $isSidebarResizing = createState(false);
 	readonly $sidebarTab = createState<TSidebarTab>('home');
-	/** Versions scoped to the current tab's page, its history, like VS Code's Timeline */
-	readonly $isPageHistory = createState(false);
+	/** The part the Versions tab shows, Changes or History */
+	readonly $versionsPart = createState<TVersionsPart>(readVersionsPart());
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
 	readonly $isBackupOpen = createState(false);
@@ -60,20 +62,9 @@ export class ShellCx {
 		};
 		window.addEventListener('keydown', onKeyDown);
 		const unlistenMenu = onAppMenu((command) => this.run(command));
-		// A page's history is a way into its reviews: once the tab no longer shows one, by closing it, going back,
-		// opening a page or switching tabs, Versions shows the whole workspace again. The tab stays as the person left it.
-		let wasReview = this.workspace.$openReview.get() != null;
-		const unlistenReview = this.workspace.$openReview.listen(({ value }) => {
-			const isReview = value != null;
-			if (wasReview && !isReview) {
-				this.$isPageHistory.set(false);
-			}
-			wasReview = isReview;
-		});
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
 			unlistenMenu();
-			unlistenReview();
 		};
 	}
 
@@ -84,7 +75,8 @@ export class ShellCx {
 				this.toggleSidebar();
 				break;
 			case 'show_changes':
-				this.showTab('versions');
+				// ⇧⌘G always lands on Changes, also when it has nothing to save
+				this.showTab('versions', 'changes');
 				break;
 			case 'search':
 				this.$isPaletteOpen.set((isOpen) => !isOpen);
@@ -142,21 +134,39 @@ export class ShellCx {
 	}
 
 	/**
-	 * Shows Home or Versions in the sidebar, opening it when it is closed. Versions shows the whole workspace. Not
-	 * kept across restarts, so the app opens on the pages.
+	 * Shows Home or Versions in the sidebar, opening it when it is closed. Not kept across restarts, so the app opens
+	 * on the pages. Versions opens on `part`, else on Changes while there are changes and otherwise on the part last
+	 * chosen; showing it again while it shows leaves the part as it is.
 	 */
-	showTab(tab: TSidebarTab): void {
+	showTab(tab: TSidebarTab, part?: TVersionsPart): void {
 		if (!this.$isSidebarOpen.get()) {
 			this.toggleSidebar();
 		}
-		this.$isPageHistory.set(false);
+		const isOpening = tab === 'versions' && this.$sidebarTab.get() !== 'versions';
+		if (part != null || isOpening) {
+			const hasChanges = this.workspace.versions.$changes.get().length > 0;
+			this.$versionsPart.set(part ?? (hasChanges ? 'changes' : readVersionsPart()));
+		}
 		this.$sidebarTab.set(tab);
 	}
 
-	/** Shows Versions scoped to the current tab's page */
-	showPageHistory(): void {
-		this.showTab('versions');
-		this.$isPageHistory.set(true);
+	/** Shows Changes or History in the Versions tab, kept per device as the part to open on without changes */
+	chooseVersionsPart(part: TVersionsPart): void {
+		try {
+			localStorage.setItem(VERSIONS_PART_KEY, part);
+		} catch {
+			// Storage can be full or blocked; the choice then lasts until the window closes
+		}
+		this.$versionsPart.set(part);
+	}
+
+	/**
+	 * A page's history, from "Edited …" in the top bar and Version history in the page's menu. It belongs in the
+	 * page's own panel; until that exists it opens the page's newest edit in the review tab, and the sidebar stays
+	 * as it is either way, since its Versions tab is always the whole workspace.
+	 */
+	openPageHistory(path: string): void {
+		void openLatestEdit(this.workspace, path);
 	}
 }
 
@@ -186,6 +196,14 @@ function otherCommandOf(e: KeyboardEvent): TShellCommand | null {
 		return { tab: Number(digit) };
 	}
 	return e.code === 'BracketLeft' ? 'back' : e.code === 'BracketRight' ? 'forward' : null;
+}
+
+function readVersionsPart(): TVersionsPart {
+	try {
+		return localStorage.getItem(VERSIONS_PART_KEY) === 'history' ? 'history' : 'changes';
+	} catch {
+		return 'changes';
+	}
 }
 
 function readWidth(): number {

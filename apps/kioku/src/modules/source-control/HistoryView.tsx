@@ -1,278 +1,373 @@
 import { useFeatureState } from 'feature-react/state';
+import { ChevronRight } from 'lucide-react';
 import React from 'react';
-import { commands, type Version } from '@/environment';
-import { cn, relativeTime } from '@/lib';
-import { isSameReview, useWorkspace, type TReviewTarget, type WorkspaceCx } from '../workspace';
+import { EmptyState } from '@/components';
+import type { Version } from '@/environment';
+import { cn, useNow } from '@/lib';
+import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
-import { authorTint } from './authors';
+import { authorTint, versionByline } from './authors';
+import { historyDays, versionWho, type THistoryDay, type THistoryRow } from './history-days';
 import { openReviewFrom } from './review-actions';
-import { reviewItems } from './review-items';
-import { FileLine } from './StatusLetter';
-import { useVersions } from './use-review-data';
-import { graphRows, versionWho, type TGraphRow } from './version-graph';
+import { FileLine, VersionFileList } from './StatusLetter';
+import { onTreeKeyDown } from './tree-keys';
+import { useIsSlow, type THistory } from './use-history';
+import { useVersion } from './use-review-data';
 
 /**
- * Versions like VS Code's source control graph: one quiet row each, a dot on one line, or the agent's avatar for a
- * version of its writes, the message and who, and the branch at the tip. Runs of small versions by one person fold into one row. Of the whole workspace a version opens
- * in place into its files, each opening its change in that version; of one page, `path`, a version opens directly.
+ * The workspace's versions, newest first, under a header per day like Tolaria's history, without a graph's line. A
+ * version shows its message, who made it, when and how many files it added, edited and deleted, and opens in place
+ * into its files, each opening its change in that version. Older versions load as the list nears its end.
  */
-export const VersionGraph: React.FC<{ path: string | null }> = (props) => {
-	const { path } = props;
+export const HistoryView: React.FC<{ history: THistory }> = (props) => {
+	const { history } = props;
+	const { versions, hasMore, loadMore } = history;
 	const workspace = useWorkspace();
-	const versions = useVersions(path);
 	const sync = useFeatureState(workspace.versions.$sync);
 	// Named only off the main branch, like the sidebar's foot
 	const branch = sync.isDefaultBranch ? null : sync.branch;
-	const rows = React.useMemo(
-		() => (versions == null ? [] : graphRows(versions, workspace.info.user)),
-		[versions, workspace]
+	const now = useNow(60_000);
+	const days = React.useMemo(
+		() => (versions == null ? [] : historyDays(versions, workspace.info.user, now)),
+		[versions, workspace, now]
 	);
-	if (versions != null && !versions.length) {
-		return <p className="text-muted-foreground-2 px-2 text-xs leading-6">No versions yet</p>;
+	const scrollRef = React.useRef<HTMLDivElement>(null);
+	const isSlow = useIsSlow(versions == null);
+
+	if (versions == null) {
+		return isSlow ? <Skeleton /> : null;
+	}
+	if (!versions.length) {
+		return (
+			<EmptyState variant="list" title="No versions yet. Save one with ⌘S." className="px-4" />
+		);
 	}
 	return (
-		<div role="list" aria-label="Version graph" className="flex flex-col">
-			{rows.map((row, i) => (
-				<GraphRow
-					key={row.kind === 'run' ? `run:${row.versions[0]?.id}` : row.version.id}
-					row={row}
-					path={path}
-					branch={branch}
-					hasAbove={i > 0}
-					hasBelow={i < rows.length - 1}
-				/>
-			))}
+		<div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
+			<div role="list" aria-label="Versions" className="flex flex-col" onKeyDown={onTreeKeyDown}>
+				{days.map((day) => (
+					<Day key={day.key} day={day} branch={branch} />
+				))}
+			</div>
+			{hasMore ? (
+				// Mounted anew for each page, so it asks again while it is still in view
+				<LoadMore key={versions.length} scrollRef={scrollRef} onVisible={loadMore} />
+			) : null}
 		</div>
 	);
 };
 
-const GraphRow: React.FC<TGraphRowProps> = (props) => {
-	const { row, path, branch, hasAbove, hasBelow } = props;
-	const [isOpen, setIsOpen] = React.useState(false);
-	if (row.kind === 'version') {
-		return (
-			<VersionRow
-				version={row.version}
-				path={path}
-				branch={row.isTip ? branch : null}
-				dot={row.isTip ? 'tip' : 'version'}
-				hasAbove={hasAbove}
-				hasBelow={hasBelow}
-			/>
-		);
-	}
-	const newest = row.versions[0];
-	const count = row.versions.length;
+/** A day: its header, which sticks while the day scrolls, then its versions, the first `DAY_ROWS` until asked */
+const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
+	const { day, branch } = props;
+	const [isShowingAll, setIsShowingAll] = React.useState(false);
+	const rows = isShowingAll ? day.rows : day.rows.slice(0, DAY_ROWS);
+	const hidden = day.rows
+		.slice(rows.length)
+		.reduce((n, row) => n + (row.kind === 'run' ? row.versions.length : 1), 0);
+	const count = `${day.count} ${day.count === 1 ? 'version' : 'versions'}`;
 	return (
-		<>
-			<div role="listitem">
+		<section role="listitem" aria-label={`${day.label} · ${count}`} className="flex flex-col">
+			<div
+				aria-hidden
+				className="bg-chrome text-muted-foreground-2 sticky top-0 z-10 flex h-7 shrink-0 items-center px-2 text-xs font-medium select-none"
+			>
+				{day.label}
+				<span className="text-muted-foreground-3">&nbsp;· {count}</span>
+			</div>
+			<div role="list" aria-label={day.label} className="flex flex-col">
+				{rows.map((row) => (
+					<HistoryRow
+						key={rowKey(row)}
+						row={row}
+						branch={row.kind === 'version' && row.isNewest ? branch : null}
+					/>
+				))}
+			</div>
+			{hidden > 0 ? (
 				<button
 					type="button"
-					aria-expanded={isOpen}
-					onClick={() => setIsOpen(!isOpen)}
-					className={ROW}
+					data-tree-row
+					data-level={0}
+					onClick={() => setIsShowingAll(true)}
+					className={cn(ROW, 'text-muted-foreground-2 hover:text-foreground h-7 text-xs')}
 				>
-					<Gutter dot="run" hasAbove={hasAbove} hasBelow={hasBelow || isOpen} />
-					<span className="text-muted-foreground-1 min-w-0 flex-1 truncate">
-						{count} versions by {row.by}
-					</span>
-					{newest != null ? (
-						<span className="text-muted-foreground-2 shrink-0 text-xs">
-							{relativeTime(newest.time * 1000)}
-						</span>
-					) : null}
+					Show {hidden} more
 				</button>
-			</div>
-			{isOpen
-				? row.versions.map((version, i) => (
-						<VersionRow
-							key={version.id}
-							version={version}
-							path={path}
-							branch={null}
-							dot="version"
-							hasAbove
-							hasBelow={hasBelow || i < count - 1}
-						/>
-					))
-				: null}
-		</>
+			) : null}
+		</section>
 	);
 };
 
-interface TGraphRowProps {
-	row: TGraphRow;
-	path: string | null;
-	branch: string | null;
-	hasAbove: boolean;
-	hasBelow: boolean;
+/** Versions of a day shown before "Show N more" */
+const DAY_ROWS = 20;
+
+// A run by its oldest version, so it stays open while new versions join it at the top
+function rowKey(row: THistoryRow): string {
+	return row.kind === 'run' ? `run:${row.versions.at(-1)?.id ?? ''}` : row.version.id;
 }
 
+const HistoryRow: React.FC<{ row: THistoryRow; branch: string | null }> = (props) => {
+	const { row, branch } = props;
+	if (row.kind === 'version') {
+		return <VersionRow version={row.version} branch={branch} level={0} />;
+	}
+	return <RunRow versions={row.versions} by={row.by} />;
+};
+
+/** Versions saved one after another by one person, folded into one row that opens into them */
+const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
+	const { versions, by } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+	const newest = versions[0];
+	const oldest = versions.at(-1);
+	const label = `${versions.length} versions by ${by}`;
+	return (
+		<div role="listitem" aria-label={label}>
+			<button
+				type="button"
+				data-tree-row
+				data-level={0}
+				aria-expanded={isOpen}
+				onClick={() => setIsOpen(!isOpen)}
+				className={cn(ROW, VERSION_ROW, 'group/version')}
+			>
+				<span className="flex min-w-0 items-center gap-1.5">
+					<span className="text-muted-foreground-1 min-w-0 flex-1 truncate text-sm">{label}</span>
+					<Chevron isOpen={isOpen} />
+				</span>
+				<span className="text-muted-foreground-2 flex min-w-0 items-center gap-1.5 text-xs">
+					<span
+						aria-hidden
+						className="person-tint size-1.5 shrink-0 rounded-full bg-(--suggestion)"
+					/>
+					{oldest != null && newest != null ? (
+						<span className="text-muted-foreground-3 tabular-nums">
+							{clock(oldest.time)} – {clock(newest.time)}
+						</span>
+					) : null}
+				</span>
+			</button>
+			{isOpen ? (
+				<div role="list" aria-label={label}>
+					{versions.map((version) => (
+						<VersionRow key={version.id} version={version} branch={null} level={1} />
+					))}
+				</div>
+			) : null}
+		</div>
+	);
+};
+
 /**
- * A version: its message and who, the branch at the tip, the date on hover. Of a page it opens that page's change in
- * it; of the workspace it opens into its files.
+ * A version as two lines: its message, the branch on the newest off the main one and a chevron on hover; then
+ * who made it with their dot or the agent's avatar, the time and its file counts. It opens in place into its files.
  */
 const VersionRow: React.FC<TVersionRowProps> = (props) => {
-	const { version, path, branch, dot, hasAbove, hasBelow } = props;
+	const { version, branch, level } = props;
 	const workspace = useWorkspace();
-	const openReview = useFeatureState(workspace.$openReview);
 	const [isOpen, setIsOpen] = React.useState(false);
-	const target = versionTarget(version, path);
-	const isActive = path != null && isSameReview(openReview, target);
-	// Dots take the colour of who made the version; a version of an agent's writes shows the agent's avatar
-	const agent = version.agents[0] ?? null;
-	const tint = authorTint(
-		agent != null ? { kind: 'agent', name: agent } : { kind: 'person', name: version.author }
-	);
+	const user = workspace.info.user;
 	const when = new Date(version.time * 1000).toLocaleString('en-GB', {
 		dateStyle: 'medium',
 		timeStyle: 'short'
 	});
-	const who = versionWho(version, workspace.info.user);
 	return (
-		<>
-			<div role="listitem" aria-label={version.message}>
-				<button
-					type="button"
-					data-active={isActive ? '' : undefined}
-					aria-expanded={path == null ? isOpen : undefined}
-					title={`${version.message}\n${who} · ${when}`}
-					onClick={(e) =>
-						path == null ? setIsOpen(!isOpen) : openReviewFrom(workspace, target, e)
-					}
-					className={ROW}
-				>
-					<Gutter
-						dot={dot}
-						agent={agent}
-						hasAbove={hasAbove}
-						hasBelow={hasBelow || isOpen}
-						className={tint.className}
-						style={tint.style}
-					/>
-					<span className="text-foreground min-w-0 shrink truncate">{version.message}</span>
-					<span className="text-muted-foreground-2 max-w-[45%] shrink-0 truncate text-xs">
-						{who}
-					</span>
+		<div role="listitem" aria-label={version.message}>
+			<button
+				type="button"
+				data-tree-row
+				data-level={level}
+				aria-expanded={isOpen}
+				title={`${version.message}\n${versionByline(version, user)} · ${when}`}
+				onClick={() => setIsOpen(!isOpen)}
+				style={{ paddingLeft: 8 + level * NEST }}
+				className={cn(ROW, VERSION_ROW, 'group/version')}
+			>
+				<span className="flex min-w-0 items-center gap-1.5">
+					<span className="text-foreground min-w-0 flex-1 truncate text-sm">{version.message}</span>
 					{branch != null ? (
-						<span className="bg-secondary text-muted-foreground-1 border-border-2 ml-auto shrink-0 rounded border-[0.5px] px-1.5 text-[11px] leading-4">
+						<span className="bg-secondary text-muted-foreground-1 border-border-2 shrink-0 rounded border-[0.5px] px-1.5 text-[11px] leading-4">
 							{branch}
 						</span>
 					) : null}
-				</button>
-			</div>
-			{isOpen ? <VersionFiles version={version} hasBelow={hasBelow} /> : null}
-		</>
+					<Chevron isOpen={isOpen} />
+				</span>
+				<span className="text-muted-foreground-2 flex min-w-0 items-center gap-1.5 text-xs">
+					<WhoMark version={version} />
+					<span className="min-w-0 truncate">{versionWho(version, user)}</span>
+					<span className="text-muted-foreground-3 shrink-0 tabular-nums">
+						{clock(version.time)}
+					</span>
+					<FileCounts version={version} />
+				</span>
+			</button>
+			{isOpen ? <VersionFiles version={version} level={level + 1} /> : null}
+		</div>
 	);
 };
 
 interface TVersionRowProps {
 	version: Version;
-	path: string | null;
+	/** Shown on the newest version while it isn't the main branch */
 	branch: string | null;
-	dot: TDot;
-	hasAbove: boolean;
-	hasBelow: boolean;
+	level: number;
 }
 
-/** A version's files under it, like VS Code's graph, each opening its change in that version */
-const VersionFiles: React.FC<{ version: Version; hasBelow: boolean }> = (props) => {
-	const { version, hasBelow } = props;
-	const workspace = useWorkspace();
-	const openReview = useFeatureState(workspace.$openReview);
-	const more = version.fileCount - version.files.length;
-	return (
-		<div role="group" aria-label={`Files in ${version.message}`} className="relative flex flex-col">
-			{hasBelow ? (
-				<span aria-hidden className="border-border-3 absolute inset-y-0 left-[15.5px] border-l" />
-			) : null}
-			{version.files.map((file) => {
-				const target = versionTarget(version, file.path);
-				return (
-					<FileLine
-						key={file.path}
-						path={file.path}
-						status={file.from != null ? 'renamed' : file.state}
-						isActive={isSameReview(openReview, target)}
-						indent={20}
-						onClick={(e) => openReviewFrom(workspace, target, e)}
-					/>
-				);
-			})}
-			{more > 0 ? (
-				<p className="text-muted-foreground-2 pl-7 text-xs leading-6">and {more} more</p>
-			) : null}
-		</div>
-	);
-};
-
-type TDot = 'tip' | 'version' | 'run';
-
-/**
- * The graph's line through a row and the row's dot on it: a ring at the tip, a stack for folded versions, and the
- * agent's avatar for a version of its writes
- */
-const Gutter: React.FC<TGutterProps> = (props) => {
-	const { dot, agent = null, hasAbove, hasBelow, className, style } = props;
+/** The agent's avatar for a version of its writes, else a dot in the colour of who saved it */
+const WhoMark: React.FC<{ version: Version }> = (props) => {
+	const { version } = props;
+	const agent = version.agents[0];
+	if (agent != null) {
+		return <AuthorAvatar author={{ kind: 'agent', name: agent }} hasTooltip={false} />;
+	}
+	const tint = authorTint({ kind: 'person', name: version.author });
 	return (
 		<span
 			aria-hidden
-			style={style}
-			className={cn('flex w-4 shrink-0 flex-col items-center self-stretch', className)}
+			style={tint.style}
+			className={cn('size-1.5 shrink-0 rounded-full bg-(--suggestion)', tint.className)}
+		/>
+	);
+};
+
+/** "+2 ~1 −1": files added, edited and deleted, in the status letters' colours, leaving out none */
+const FileCounts: React.FC<{ version: Version }> = (props) => {
+	const { version } = props;
+	const { added, modified, deleted } = version;
+	const words = [
+		added > 0 ? `${added} added` : null,
+		modified > 0 ? `${modified} edited` : null,
+		deleted > 0 ? `${deleted} deleted` : null
+	].filter((word) => word != null);
+	if (!words.length) {
+		return null;
+	}
+	return (
+		<span
+			aria-label={words.join(', ')}
+			className="ml-auto flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums"
 		>
-			<span
-				className={cn('w-0 flex-1 border-l', hasAbove ? 'border-border-3' : 'border-transparent')}
-			/>
-			{agent != null ? (
-				<AuthorAvatar author={{ kind: 'agent', name: agent }} />
-			) : (
-				<span
-					className={cn(
-						'shrink-0 rounded-full',
-						dot === 'tip'
-							? 'size-2.5 border-[1.5px] border-(--suggestion)'
-							: dot === 'run'
-								? 'bg-muted-foreground-3 outline-muted-foreground-3 size-1.5 outline-1 outline-offset-1'
-								: 'size-2 bg-(--suggestion)'
-					)}
-				/>
-			)}
-			<span
-				className={cn('w-0 flex-1 border-l', hasBelow ? 'border-border-3' : 'border-transparent')}
-			/>
+			{added > 0 ? <span className="text-diff-add">+{added}</span> : null}
+			{modified > 0 ? <span className="text-attention">~{modified}</span> : null}
+			{deleted > 0 ? <span className="text-diff-del">−{deleted}</span> : null}
 		</span>
 	);
 };
 
-interface TGutterProps {
-	dot: TDot;
-	agent?: string | null;
-	hasAbove: boolean;
-	hasBelow: boolean;
-	className?: string;
-	style?: React.CSSProperties;
+const Chevron: React.FC<{ isOpen: boolean }> = (props) => {
+	const { isOpen } = props;
+	return (
+		<ChevronRight
+			aria-hidden
+			className={cn(
+				'text-icon-muted size-(--icon-sm) shrink-0 transition-[rotate,opacity] duration-100',
+				isOpen
+					? 'rotate-90 opacity-100'
+					: 'opacity-0 group-hover/version:opacity-100 group-focus-visible/version:opacity-100'
+			)}
+		/>
+	);
+};
+
+/**
+ * A version's files under it, as Changes draws them, each opening its change in that version. A version listed
+ * with only its first files reads the rest once it opens.
+ */
+const VersionFiles: React.FC<{ version: Version; level: number }> = (props) => {
+	const { version, level } = props;
+	const workspace = useWorkspace();
+	const openReview = useFeatureState(workspace.$openReview);
+	const isPartial = version.fileCount > version.files.length;
+	const whole = useVersion(isPartial ? version.id : null, null);
+	const files = whole?.files ?? version.files;
+	const indent = FILES_INDENT + (level - 1) * NEST;
+	return (
+		<div role="group" aria-label={`Files in ${version.message}`} className="flex flex-col">
+			<VersionFileList
+				files={files}
+				total={version.fileCount}
+				level={level}
+				indent={indent}
+				renderFile={(file) => {
+					const target = versionTarget(version, file.path);
+					return (
+						<FileLine
+							key={file.path}
+							path={file.path}
+							status={file.from != null ? 'renamed' : file.state}
+							isActive={isSameReview(openReview, target)}
+							indent={indent}
+							level={level}
+							onClick={(e) => openReviewFrom(workspace, target, e)}
+						/>
+					);
+				}}
+			/>
+		</div>
+	);
+};
+
+// A version's files start 20px further in than it, and a run's versions 12px
+const FILES_INDENT = 20;
+const NEST = 12;
+
+/** Skeleton rows for a first load that takes longer than a moment */
+const Skeleton: React.FC = () => (
+	<div aria-hidden className="flex flex-col gap-3 px-4 py-3">
+		{[62, 44, 78].map((width) => (
+			<span key={width} style={{ width: `${width}%` }} className="bg-secondary h-2 rounded" />
+		))}
+	</div>
+);
+
+/** Skeleton rows at the list's end that load the next page once they come within reach of the view */
+const LoadMore: React.FC<TLoadMoreProps> = (props) => {
+	const { scrollRef, onVisible } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
+	React.useEffect(() => {
+		const element = ref.current;
+		if (element == null) {
+			return;
+		}
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (entries.some((entry) => entry.isIntersecting)) {
+					onVisible();
+				}
+			},
+			{ root: scrollRef.current, rootMargin: '0px 0px 240px 0px' }
+		);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [scrollRef, onVisible]);
+	return (
+		<div ref={ref} aria-hidden className="flex flex-col gap-3 px-2 py-3">
+			{[54, 38].map((width) => (
+				<span key={width} style={{ width: `${width}%` }} className="bg-secondary h-2 rounded" />
+			))}
+		</div>
+	);
+};
+
+interface TLoadMoreProps {
+	scrollRef: React.RefObject<HTMLDivElement | null>;
+	onVisible: () => void;
 }
 
 const ROW =
-	'hover:bg-secondary data-active:bg-secondary focus-visible:outline-ring-inset flex h-6 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-[13px] transition-colors duration-100 outline-none';
+	'hover:bg-secondary focus-visible:outline-ring-inset flex w-full min-w-0 shrink-0 items-center rounded px-2 text-left transition-colors duration-100 outline-none';
+
+const VERSION_ROW = 'min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';
+
+/** "14:02" */
+function clock(seconds: number): string {
+	return new Date(seconds * 1000).toLocaleTimeString('en-GB', {
+		hour: '2-digit',
+		minute: '2-digit'
+	});
+}
 
 function versionTarget(version: Version, path: string | null): TReviewTarget {
 	return { kind: 'version', id: version.id, path, message: version.message };
-}
-
-/**
- * Opens the newest entry of a page's history, so "Edited …" shows the edit it names: its change not in a version
- * yet, or else the page's last version
- */
-export async function openLatestEdit(workspace: WorkspaceCx, path: string): Promise<void> {
-	const items = reviewItems(workspace.versions.$changes.get(), workspace.info.user);
-	const waiting = items.find((i) => i.path === path);
-	if (waiting != null) {
-		workspace.openReview(waiting.target);
-		return;
-	}
-	const [latest] = await commands.versions(workspace.root, path);
-	if (latest != null) {
-		workspace.openReview(versionTarget(latest, path));
-	}
 }

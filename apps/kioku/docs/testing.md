@@ -11,7 +11,7 @@ pnpm --filter @repo/kioku e2e tabs versions                  # some suites, by f
 
 ## Unit tests
 
-Vitest runs `src/**/*.test.ts` in Node, beside the code they test. They cover core logic that can be worked out without a window: tabs, search ranking, the version graph, rendered diffs and page marks, database filters and schema edits, the menus' search, and the editor's model, saving, outside changes and block operations. `npx vitest run --maxWorkers=2` keeps the machine responsive.
+Vitest runs `src/**/*.test.ts` in Node, beside the code they test. They cover core logic that can be worked out without a window: tabs, search ranking, History's days and folded runs, rendered diffs and page marks, database filters and schema edits, the menus' search, and the editor's model, saving, outside changes and block operations. `npx vitest run --maxWorkers=2` keeps the machine responsive.
 
 What a person sees and does belongs in the e2e tests. A unit test states a rule in the terms its callers use, so a refactor that keeps the behaviour keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake.
 

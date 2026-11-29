@@ -1,4 +1,4 @@
-import { expect, test } from './test';
+import { changesList, expect, test } from './test';
 
 test.describe('command palette', () => {
 	test('should find a page by its title and by text inside it', async ({ page, workspace }) => {
@@ -90,6 +90,6 @@ test.describe('command palette', () => {
 			.getByRole('button', { name: /^Versions/ })
 			.click();
 		await expect(palette).toBeHidden();
-		await expect(page.getByRole('region', { name: 'Changes', exact: true })).toBeVisible();
+		await expect(changesList(page)).toBeVisible();
 	});
 });

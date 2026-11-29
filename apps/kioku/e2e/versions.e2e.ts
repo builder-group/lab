@@ -1,5 +1,15 @@
 import type { Page } from '@playwright/test';
-import { changesList, editor, expect, showChanges, sidebar, sidebarTab, test } from './test';
+import {
+	changesList,
+	editor,
+	expect,
+	showChanges,
+	showHistory,
+	sidebar,
+	sidebarTab,
+	test,
+	versionsPart
+} from './test';
 
 /** Types at the end of a page's first paragraph, and waits until it is on disk */
 async function typeOn(page: Page, title: string, first: string, text: string): Promise<void> {
@@ -41,7 +51,7 @@ test.describe('versions', () => {
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 	});
 
-	test('should list every change with who made it, above the versions', async ({
+	test('should list every change with who made it, and count them in the switch', async ({
 		page,
 		workspace
 	}) => {
@@ -65,12 +75,10 @@ test.describe('versions', () => {
 		// No captions: the sections say what they hold by their names
 		await expect(sidebar(page).getByText(/until you keep|saved on disk/)).toHaveCount(0);
 
-		const versions = sidebar(page).getByRole('region', { name: 'Versions', exact: true });
-		await expect(
-			versions.getByRole('list', { name: 'Version graph' }).getByRole('button', {
-				name: /Create workspace/
-			})
-		).toBeVisible();
+		// The switch counts them, so it shows from History too
+		await expect(versionsPart(page, 'Changes')).toHaveText(/^Changes\s*3$/);
+		await versionsPart(page, 'History').click();
+		await expect(versionsPart(page, 'Changes')).toHaveText(/^Changes\s*3$/);
 	});
 
 	test("should version your edits, then an agent's as its own", async ({ page, workspace }) => {
@@ -91,12 +99,12 @@ test.describe('versions', () => {
 			.toEqual(['Finish the marmalade', 'Edited Garden plan', 'Create workspace']);
 		expect(workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
 		expect(workspace.log(1)).not.toContain('Kioku-Agent');
-		// The graph credits each to who made it
-		const graph = sidebar(page).getByRole('list', { name: 'Version graph' });
-		const agentVersion = graph.getByRole('button', { name: /Finish the marmalade/ });
+		// History credits each to who made it, an agent with its avatar
+		const history = await showHistory(page);
+		const agentVersion = history.getByRole('button', { name: /Finish the marmalade/ });
 		await expect(agentVersion).toContainText('Claude Code');
-		// Its dot on the line is the agent's avatar
 		await expect(agentVersion.locator('.agent-avatar')).toHaveText('CC');
+		await expect(history.getByRole('button', { name: /Edited Garden plan/ })).toContainText('you');
 	});
 
 	test('should make a named version with ⌘S', async ({ page, workspace }) => {
@@ -203,9 +211,10 @@ test.describe('versions', () => {
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
 		await expect(save).toBeHidden();
-		// On the main branch, the graph names no branch
-		const graph = sidebar(page).getByRole('list', { name: 'Version graph' });
-		await expect(graph.getByText(/^(master|main)$/)).toHaveCount(0);
+		// On the main branch, History names no branch
+		const history = await showHistory(page);
+		await expect(history.getByRole('button', { name: /Edited Garden plan/ })).toBeVisible();
+		await expect(history.getByText(/^(master|main)$/)).toHaveCount(0);
 	});
 
 	test('should show a rename as one change from the old name to the new, and discard it back', async ({

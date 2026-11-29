@@ -20,13 +20,13 @@ import {
 	type TAuthorLine
 } from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
-import { FileLine } from './StatusLetter';
+import { FileLine, VersionFileList } from './StatusLetter';
 import {
 	useChangeParts,
 	useReviewItems,
 	useSplitTexts,
 	useTexts,
-	useVersions
+	useVersion
 } from './use-review-data';
 import { useReviewSettings, type TReviewSettings } from './use-review-settings';
 import { useText } from './use-text';
@@ -230,8 +230,7 @@ interface TFileChangeProps {
 const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 	const { target, settings } = props;
 	const workspace = useWorkspace();
-	const versions = useVersions(target.path);
-	const version = versions?.find((v) => v.id === target.id) ?? null;
+	const version = useVersion(target.id, target.path);
 	const authors = version == null ? [] : versionAuthors(version, workspace.info.user);
 	const file = target.path == null ? null : (version?.files[0] ?? null);
 	if (version != null && file != null) {
@@ -248,24 +247,28 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 			}
 			settings={settings}
 		>
-			{versions == null ? null : version == null ? (
+			{version === undefined ? null : version == null ? (
 				<EmptyState variant="panel" title="Not in the history any more" />
 			) : (
 				<div className="flex flex-col pt-8">
 					<h1 className="text-foreground mb-4 text-[28px] leading-[1.25] font-bold tracking-[-0.01em]">
 						{version.message}
 					</h1>
-					{version.files.map((f) => (
-						<FileLine
-							key={f.path}
-							path={f.path}
-							status={f.from != null ? 'renamed' : f.state}
-							isActive={false}
-							onClick={() =>
-								workspace.openReview({ ...target, path: f.path, message: version.message })
-							}
-						/>
-					))}
+					<VersionFileList
+						files={version.files}
+						total={version.fileCount}
+						renderFile={(f) => (
+							<FileLine
+								key={f.path}
+								path={f.path}
+								status={f.from != null ? 'renamed' : f.state}
+								isActive={false}
+								onClick={() =>
+									workspace.openReview({ ...target, path: f.path, message: version.message })
+								}
+							/>
+						)}
+					/>
 				</div>
 			)}
 		</ReviewFrame>

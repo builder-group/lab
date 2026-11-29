@@ -1,47 +1,55 @@
-import type { Page } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import type { Locator, Page } from '@playwright/test';
 import {
 	changesList,
 	expect,
+	historyList,
 	showChanges,
+	showHistory,
 	sidebar,
 	sidebarTab,
 	test,
+	versionsPart,
 	windowTabs,
 	type TWorkspace
 } from './test';
 
-/** Two versions of Garden plan and one of Welcome after the fixture's first, then Garden plan's history open */
-async function openHistory(page: Page, workspace: TWorkspace): Promise<void> {
+/** Two versions of Garden plan and one of Welcome after the fixture's first, with Garden plan open */
+async function openGardenPlan(page: Page, workspace: TWorkspace): Promise<void> {
 	await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
 	workspace.commit('Move the tomatoes');
 	await workspace.write('Welcome.md', 'Hello.\n');
 	workspace.commit('Greet');
 	await workspace.open(page);
 	await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-	await page.getByRole('button', { name: /^Edited / }).click();
 }
 
-function graph(page: Page) {
-	return sidebar(page).getByRole('list', { name: 'Version graph' });
+/** A version's row in History, by its message */
+function versionRow(history: Locator, message: string | RegExp): Locator {
+	return history.getByRole('button', {
+		name: typeof message === 'string' ? new RegExp(`^${message}`) : message
+	});
 }
 
-/** A section's fold button in Changes' sidebar */
-function sectionToggle(page: Page, name: 'Changes' | 'Versions') {
-	return sidebar(page).getByRole('button', { name, exact: true });
+/** Opens a version in place and the change of one of its files */
+async function openVersionFile(history: Locator, message: string, file: string): Promise<void> {
+	await versionRow(history, message).click();
+	await history
+		.getByRole('group', { name: `Files in ${message}` })
+		.getByRole('button', { name: new RegExp(`^${file}`) })
+		.click();
 }
 
 test.describe('page history', () => {
-	test("should show only this page's history from Edited", async ({ page, workspace }) => {
-		await openHistory(page, workspace);
+	test("should open the page's newest edit from Edited, leaving the sidebar as it is", async ({
+		page,
+		workspace
+	}) => {
+		await openGardenPlan(page, workspace);
+		await page.getByRole('button', { name: /^Edited / }).click();
 
-		// Versions scoped to the page, named once above its own change
-		const scope = sidebar(page).getByRole('group', { name: 'History' });
-		await expect(scope).toContainText('Garden plan');
-		await expect(sidebarTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
-		await expect(graph(page).getByRole('listitem')).toHaveCount(2);
-		await expect(graph(page).getByRole('button', { name: /Move the tomatoes/ })).toBeVisible();
-		await expect(graph(page).getByRole('button', { name: /Create workspace/ })).toBeVisible();
-		await expect(graph(page).getByText('Greet')).toBeHidden();
 		// The edit the top bar named opens: the page as that version left it, its change marked
 		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
 		const main = page.getByRole('main');
@@ -49,6 +57,8 @@ test.describe('page history', () => {
 		const change = main.getByRole('group', { name: 'Change' }).first();
 		await expect(change.locator('ins').first()).toHaveText('by');
 		await expect(change.locator('del').first()).toHaveText('along');
+		// The sidebar stays where the person was: Versions is always the whole workspace
+		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
 	});
 
 	test('should show a one-line change between its unchanged blocks without gaps', async ({
@@ -87,26 +97,20 @@ test.describe('page history', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
-		workspace.commit('Move the tomatoes');
-		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await openGardenPlan(page, workspace);
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitem', { name: 'Version history' }).click();
 
-		await expect(sidebar(page).getByRole('group', { name: 'History' })).toBeVisible();
-		await expect(graph(page).getByRole('button', { name: /Move the tomatoes/ })).toBeVisible();
 		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
+		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
 	});
 
 	test('should show the page at a version, against the one before or against now', async ({
 		page,
 		workspace
 	}) => {
-		await openHistory(page, workspace);
-		await graph(page)
-			.getByRole('button', { name: /Create workspace/ })
-			.click();
+		await openGardenPlan(page, workspace);
+		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
 
 		const main = page.getByRole('main');
 		await expect(main.getByText('Tomatoes along the fence.')).toBeVisible();
@@ -125,26 +129,179 @@ test.describe('page history', () => {
 
 	test('should restore a version as an edit of yours to save', async ({ page, workspace }) => {
 		const original = await workspace.read('Garden plan.md');
-		await openHistory(page, workspace);
-		await graph(page)
-			.getByRole('button', { name: /Create workspace/ })
-			.click();
+		await openGardenPlan(page, workspace);
+		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
 		await page.getByRole('main').getByRole('button', { name: 'Restore', exact: true }).click();
 
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(original);
 		// Not a version yet: it shows as your change
 		expect(workspace.versions()).toEqual(['Greet', 'Move the tomatoes', 'Create workspace']);
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeVisible();
-		// Still the page's history, where its own change is named by what happened
+		await showChanges(page);
 		await expect(
-			changesList(page).getByRole('button', { name: 'Edited', exact: true })
+			changesList(page).getByRole('button', { name: 'Garden plan', exact: true })
 		).toBeVisible();
 		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.versions()[0]).toBe('Edited Garden plan');
 	});
 });
 
-test.describe('changes sidebar', () => {
+test.describe('history', () => {
+	test('should show versions under their day, with who made them and their file counts', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit('Welcome.md', 'No marmalade left.\n', 'You ate it', 'Finish the marmalade');
+		await showChanges(page);
+		await expect(
+			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
+		).toBeVisible();
+		await page.keyboard.press('Meta+s');
+		await expect.poll(() => workspace.versions()[0]).toBe('Finish the marmalade');
+		const history = await showHistory(page);
+
+		const today = history.getByRole('listitem', { name: /^Today · \d+ versions$/ });
+		await expect(today).toBeVisible();
+		const agentVersion = versionRow(history, 'Finish the marmalade');
+		await expect(agentVersion).toContainText('Claude Code');
+		await expect(agentVersion.getByLabel('1 edited')).toBeVisible();
+
+		// A version opens in place into its pages with their status letters, each opening its change in it
+		await agentVersion.press('ArrowRight');
+		await expect(agentVersion).toHaveAttribute('aria-expanded', 'true');
+		const files = history.getByRole('group', { name: 'Files in Finish the marmalade' });
+		const welcome = files.getByRole('button', { name: /^Welcome/ });
+		await expect(welcome.getByLabel('Edited')).toBeVisible();
+		await agentVersion.press('ArrowDown');
+		await expect(welcome).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('tab', { name: 'History: Welcome' })).toBeVisible();
+		await expect(page.getByRole('main').getByRole('button', { name: 'Restore' })).toBeVisible();
+		await welcome.press('ArrowLeft');
+		await expect(agentVersion).toBeFocused();
+		await page.keyboard.press('ArrowLeft');
+		await expect(agentVersion).toHaveAttribute('aria-expanded', 'false');
+	});
+
+	test('should say all is saved after ⌘S and lead to the new version in History', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await workspace.agent().edit('Welcome.md', 'Hello again.\n', 'Warmer', 'Greet again');
+		await showChanges(page);
+		await expect(
+			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
+		).toBeVisible();
+		await page.keyboard.press('Meta+s');
+
+		await expect(changesList(page)).toContainText('All saved');
+		await expect(changesList(page)).toContainText('Last version just now');
+		await changesList(page).getByRole('button', { name: 'See history' }).click();
+		await expect(versionsPart(page, 'History')).toHaveAttribute('aria-selected', 'true');
+		const today = historyList(page)
+			.getByRole('listitem', { name: /^Today/ })
+			.first();
+		await expect(today.getByRole('button').first()).toHaveText(/^Greet again/);
+	});
+
+	test('should load older versions as History scrolls, past the first 200', async ({
+		page,
+		workspace
+	}) => {
+		test.setTimeout(60_000);
+		// 300 versions a day apart, so none fold into a run, made in one go by git fast-import
+		const day = 24 * 60 * 60;
+		const now = Math.floor(Date.now() / 1000);
+		const git = (args: string[], input?: string): string =>
+			execFileSync('git', args, { cwd: workspace.root, input, encoding: 'utf8' });
+		const head = git(['rev-parse', 'HEAD']).trim();
+		const stream = Array.from({ length: 300 }, (_, i) => {
+			const message = `Note ${i + 1}`;
+			const text = `${i + 1}\n`;
+			return [
+				'commit refs/heads/main',
+				`author Kioku Test <test@kioku.localhost> ${now - (300 - i) * day} +0000`,
+				`committer Kioku Test <test@kioku.localhost> ${now} +0000`,
+				`data ${message.length}`,
+				message,
+				...(i === 0 ? [`from ${head}`] : []),
+				'M 100644 inline Log.md',
+				`data ${text.length}`,
+				text
+			].join('\n');
+		}).join('\n');
+		git(['fast-import', '--quiet'], `${stream}\n`);
+		git(['reset', '-q', '--hard']);
+		await workspace.open(page);
+		const history = await showHistory(page);
+		await expect(versionRow(history, 'Note 300')).toBeVisible();
+
+		const scroller = history.locator('xpath=..');
+		await expect
+			.poll(
+				async () => {
+					await scroller.evaluate((element) => element.scrollTo({ top: element.scrollHeight }));
+					return versionRow(history, 'Create workspace').count();
+				},
+				{ timeout: 20_000 }
+			)
+			.toBe(1);
+		await expect(history.getByRole('button', { name: /^Note \d+/ })).toHaveCount(300);
+	});
+
+	test('should count every file of a big import and list them all', async ({ page, workspace }) => {
+		await fs.mkdir(path.join(workspace.root, 'Import'));
+		for (let i = 0; i < 500; i++) {
+			await workspace.write(`Import/Page ${i}.md`, `Imported ${i}\n`);
+		}
+		workspace.commit('Import');
+		await workspace.open(page);
+		const history = await showHistory(page);
+
+		const version = versionRow(history, 'Import');
+		await expect(version.getByLabel('500 added')).toBeVisible();
+		await version.click();
+		const files = history.getByRole('group', { name: 'Files in Import' });
+		await files.getByRole('button', { name: 'Show 400 more' }).click();
+		await expect(files.getByRole('button', { name: /^Page \d+/ })).toHaveCount(500);
+	});
+});
+
+test.describe('versions tab', () => {
+	test('should open on Changes while there are changes, else on the part last chosen', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await workspace.agent().edit('Welcome.md', 'Hello again.\n', 'Warmer');
+		await showChanges(page);
+		await expect(
+			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
+		).toBeVisible();
+		await versionsPart(page, 'History').click();
+		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Versions').click();
+		// Changes wait, so it opens there
+		await expect(versionsPart(page, 'Changes')).toHaveAttribute('aria-selected', 'true');
+
+		await page.keyboard.press('Meta+s');
+		await expect(changesList(page)).toContainText('All saved');
+		await sidebarTab(page, 'Home').click();
+		await sidebarTab(page, 'Versions').click();
+		// Nothing waits, so it opens on History, chosen last, also after a reload
+		await expect(versionsPart(page, 'History')).toHaveAttribute('aria-selected', 'true');
+		await workspace.open(page);
+		await sidebarTab(page, 'Versions').click();
+		await expect(versionsPart(page, 'History')).toHaveAttribute('aria-selected', 'true');
+		// ⇧⌘G always lands on Changes
+		await page.keyboard.press('Meta+Shift+g');
+		await expect(versionsPart(page, 'Changes')).toHaveAttribute('aria-selected', 'true');
+	});
+
 	test('should close the review tab with Close and ⌘W, keeping the Versions tab', async ({
 		page,
 		workspace
@@ -178,66 +335,5 @@ test.describe('changes sidebar', () => {
 		await openReview();
 		await page.keyboard.press('Meta+w');
 		await expectBackOnWelcome();
-	});
-
-	test('should keep the sections folded and Versions as tall as left', async ({
-		page,
-		workspace
-	}) => {
-		for (const name of ['One', 'Two', 'Three', 'Four', 'Five', 'Six']) {
-			await workspace.write(`${name}.md`, `${name}\n`);
-		}
-		await workspace.open(page);
-		await showChanges(page);
-		await expect(changesList(page).getByRole('treeitem')).toHaveCount(6);
-		const rail = sidebar(page).getByRole('separator', { name: 'Resize Versions' });
-		const versions = sidebar(page).getByRole('region', { name: 'Versions', exact: true });
-		// Versions fits its rows once they load, which moves the rail
-		await expect(graph(page).getByRole('button', { name: /Create workspace/ })).toBeVisible();
-		const fitted = Number(await rail.getAttribute('aria-valuenow'));
-
-		// Dragged up past the top third, then down to near the bottom: any height, not a share of the space
-		const box = await rail.boundingBox();
-		const sidebarBox = await sidebar(page).boundingBox();
-		expect(box).not.toBeNull();
-		expect(sidebarBox).not.toBeNull();
-		if (box == null || sidebarBox == null) {
-			return;
-		}
-		const x = box.x + box.width / 2;
-		await page.mouse.move(x, box.y + box.height / 2);
-		await page.mouse.down();
-		await page.mouse.move(x, sidebarBox.y + sidebarBox.height * 0.25, { steps: 8 });
-		await page.mouse.up();
-		const tall = Number(await rail.getAttribute('aria-valuenow'));
-		expect(tall).toBeGreaterThan(sidebarBox.height * 0.6);
-		const tallBox = await rail.boundingBox();
-		await page.mouse.move(x, (tallBox?.y ?? 0) + 6);
-		await page.mouse.down();
-		await page.mouse.move(x, sidebarBox.y + sidebarBox.height - 40, { steps: 8 });
-		await page.mouse.up();
-		const short = Number(await rail.getAttribute('aria-valuenow'));
-		expect(short).toBeLessThanOrEqual(Math.max(fitted, 60));
-		const versionsBox = await versions.boundingBox();
-		expect(Math.round(versionsBox?.height ?? 0)).toBe(short);
-
-		await sectionToggle(page, 'Versions').click();
-		await expect(sectionToggle(page, 'Versions')).toHaveAttribute('aria-expanded', 'false');
-		await expect(graph(page)).toBeHidden();
-		await expect(rail).toBeHidden();
-
-		await workspace.open(page);
-		await showChanges(page);
-		await expect(sectionToggle(page, 'Versions')).toHaveAttribute('aria-expanded', 'false');
-		await expect(graph(page)).toBeHidden();
-		await sectionToggle(page, 'Versions').click();
-		await expect(graph(page)).toBeVisible();
-		await expect(rail).toHaveAttribute('aria-valuenow', String(short));
-		await sectionToggle(page, 'Changes').click();
-		await expect(sectionToggle(page, 'Changes')).toHaveAttribute('aria-expanded', 'false');
-		await workspace.open(page);
-		await showChanges(page);
-		await expect(sectionToggle(page, 'Changes')).toHaveAttribute('aria-expanded', 'false');
-		await expect(graph(page)).toBeVisible();
 	});
 });

@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
-import { editor, expect, showChanges, sidebar, test } from './test';
+import { editor, expect, showHistory, sidebar, test } from './test';
 
 /** Counts the window's calls of `command` from now on */
 function countCalls(page: Page, command: string): () => number {
@@ -47,15 +47,14 @@ test.describe('changes on disk', () => {
 
 	test('should show versions and branches made outside the app', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await showChanges(page);
-		const graph = sidebar(page).getByRole('list', { name: 'Version graph' });
-		await expect(graph.getByRole('button', { name: /Create workspace/ })).toBeVisible();
+		const history = await showHistory(page);
+		await expect(history.getByRole('button', { name: /Create workspace/ })).toBeVisible();
 
 		await workspace.write('Compost.md', 'Turn it weekly.\n');
 		workspace.commit('Plan the compost');
-		await expect(graph.getByRole('button', { name: /Plan the compost/ })).toBeVisible();
+		await expect(history.getByRole('button', { name: /Plan the compost/ })).toBeVisible();
 
 		execFileSync('git', ['-C', workspace.root, 'checkout', '-q', '-b', 'trip']);
-		await expect(graph.getByText('trip', { exact: true })).toBeVisible();
+		await expect(history.getByText('trip', { exact: true })).toBeVisible();
 	});
 });
