@@ -5,7 +5,7 @@
 //! agent's never mix. Outside changes waiting for review are never part of one. The app decides when, at the
 //! first natural break: see `VersionsCx` in `src/modules/versions/` and `close_version` in `commands.rs` beside this file.
 
-use crate::modules::history::git::FileState;
+use crate::environment::git::FileState;
 
 /// A version message in plain words, naming up to 3 pages: "Edited Daily 28 Nov, Garden plan and Projects",
 /// or "Edited A, B, C and 4 more"

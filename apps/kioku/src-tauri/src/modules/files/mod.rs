@@ -18,6 +18,23 @@ pub struct FileEntry {
     pub is_dir: bool,
 }
 
+/// Files of a workspace that changed: written by this process through `pages::apply`, or seen by the workspace's
+/// watcher
+#[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct FilesChanged {
+    /// The workspace as the window opened it
+    pub root: String,
+    /// Workspace-relative files and folders. A folder's change can be anything below it, and `""` is the whole
+    /// workspace, sent when the watcher lost track of single changes.
+    pub paths: Vec<String>,
+    /// The agent that changed them through `pages::apply`, `None` for the person and for changes the watcher saw
+    pub agent: Option<String>,
+    /// Seen by the watcher, not written by this process: an agent through `kioku mcp`, another app or git. Whether
+    /// a file is an outside change waiting for review is for `changes` to tell.
+    pub external: bool,
+}
+
 /// Lists every file and folder below `root`, skipping hidden entries such as `.git`
 pub fn list(root: &Path) -> Result<Vec<FileEntry>, String> {
     let mut entries = Vec::new();
@@ -313,7 +330,7 @@ mod tests {
     #[test]
     fn names_blobs_like_git() {
         let dir = tempfile::tempdir().unwrap();
-        crate::modules::history::git::run_ok(dir.path(), &["init", "-q"]).unwrap();
+        crate::environment::git::run_ok(dir.path(), &["init", "-q"]).unwrap();
         let id = crate::modules::history::agent_edits::store_text(dir.path(), "Hello\n").unwrap();
         assert_eq!(blob_id(b"Hello\n"), id);
     }

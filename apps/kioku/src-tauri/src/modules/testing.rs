@@ -1,11 +1,13 @@
 //! Workspaces and agents' writes for the modules' tests.
 
 use crate::common::KiokuError;
+use crate::environment::git;
 use crate::modules::changes::commands::changes;
 use crate::modules::files::commands::read_text;
-use crate::modules::files::{self, trust};
+use crate::modules::files::trust;
 use crate::modules::history::commands::make_version;
-use crate::modules::history::{agent_edits, git};
+use crate::modules::history::{self, agent_edits};
+use crate::modules::pages;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
@@ -14,7 +16,7 @@ use std::path::Path;
 /// Writes a file the way the app does, from the text it has now
 pub fn write_text(root: String, path: String, content: String) -> Result<Wrote, KiokuError> {
     let base = read_text(root.clone(), path.clone()).ok();
-    return files::commands::write_text(root, path, content, base);
+    return pages::commands::write_text(root, path, content, base);
 }
 
 pub fn workspace() -> (tempfile::TempDir, String) {
@@ -46,7 +48,7 @@ pub fn save_version(root: String, paths: Vec<String>, message: String) -> Result
     let root = Path::new(&root);
     return crate::environment::workspace::locked(root, || {
         let trailers = agent_edits::trailers(root, &paths)?;
-        git::commit(root, &paths, &format!("{message}\n\n{trailers}"))?;
+        history::git::commit(root, &paths, &format!("{message}\n\n{trailers}"))?;
         trust::prune_clean_locked(root)?;
         return agent_edits::prune_attribution_locked(root);
     });
@@ -146,7 +148,7 @@ pub const PLAN: &str = "One\n\nTwo\n\nThree\n\nFour\n";
 
 pub fn saved_plan() -> (tempfile::TempDir, String) {
     let (dir, root) = workspace();
-    files::commands::write_text(root.clone(), "Plan.md".into(), PLAN.into(), None).unwrap();
+    pages::commands::write_text(root.clone(), "Plan.md".into(), PLAN.into(), None).unwrap();
     make_version(root.clone(), Some("Start".into())).unwrap();
     return (dir, root);
 }

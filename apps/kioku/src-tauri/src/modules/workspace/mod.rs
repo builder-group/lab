@@ -7,9 +7,10 @@ pub mod media;
 mod set_up;
 
 use crate::common::KiokuError;
+use crate::environment::git;
 use crate::environment::{events, workspace};
 use crate::modules::files;
-use crate::modules::history::git;
+use crate::modules::history;
 use serde::Serialize;
 use std::fs;
 use std::path::Path;
@@ -43,7 +44,7 @@ pub fn open(path: String) -> Result<WorkspaceInfo, KiokuError> {
         set_up::set_up(&root)?;
     }
     media::opened(&root, &path);
-    let user = git::user_name(&root);
+    let user = history::git::user_name(&root);
     // Only where events reach a window: `kioku mcp` and tests check stamps instead. After set-up, so the watcher
     // doesn't report its files.
     let is_watched = events::is_connected() && files::watcher::start(&root);

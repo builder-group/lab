@@ -4,7 +4,7 @@
 //! a link in code is text, here as in the index.
 
 use crate::modules::files::names::{fold, strip_md};
-use kioku_markdown::{Block, BlockKind, Inline, InlineKind, Span};
+use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind, Span};
 use serde_json::Value;
 
 /// The page a link names: its text up to `#` or `|`, without `.md`
@@ -131,12 +131,7 @@ impl Leaf<'_> {
 
 fn leaves(blocks: &[Block]) -> Vec<Leaf<'_>> {
     let mut out = Vec::new();
-    push_leaves(blocks, &mut out);
-    return out;
-}
-
-fn push_leaves<'a>(blocks: &'a [Block], out: &mut Vec<Leaf<'a>>) {
-    for block in blocks {
+    for block in walk(blocks) {
         match &block.kind {
             BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } => {
                 out.push(Leaf {
@@ -144,22 +139,13 @@ fn push_leaves<'a>(blocks: &'a [Block], out: &mut Vec<Leaf<'a>>) {
                     content,
                 })
             }
-            BlockKind::Item { children, .. } | BlockKind::Quote { children } => {
-                push_leaves(children, out)
-            }
-            BlockKind::Callout {
-                title, children, ..
-            }
-            | BlockKind::Directive {
-                title, children, ..
-            } => {
+            BlockKind::Callout { title, .. } | BlockKind::Directive { title, .. } => {
                 if let Some(title) = title {
                     out.push(Leaf {
                         span: title.span,
                         content: &title.content,
                     });
                 }
-                push_leaves(children, out);
             }
             BlockKind::Table { rows, .. } => {
                 for cell in rows.iter().flat_map(|row| &row.cells) {
@@ -172,6 +158,7 @@ fn push_leaves<'a>(blocks: &'a [Block], out: &mut Vec<Leaf<'a>>) {
             _ => {}
         }
     }
+    return out;
 }
 
 /// The page links' targets in `nodes`, in order, and the spans of code, math and HTML
@@ -230,8 +217,12 @@ pub fn rewrite_view_databases(
     rename: &dyn Fn(&str) -> Option<String>,
 ) -> Option<String> {
     let document = kioku_markdown::parse(text);
-    let mut sources = Vec::new();
-    push_view_sources(&document.blocks, &mut sources);
+    let sources = walk(&document.blocks).filter_map(|block| match &block.kind {
+        BlockKind::Fence {
+            name, source, text, ..
+        } if name == "view" => Some((*source, text)),
+        _ => None,
+    });
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
     for (source, yaml) in sources {
@@ -261,21 +252,6 @@ pub fn rewrite_view_databases(
     }
     out.push_str(&text[copied..]);
     return Some(out);
-}
-
-fn push_view_sources<'a>(blocks: &'a [Block], out: &mut Vec<(Span, &'a str)>) {
-    for block in blocks {
-        match &block.kind {
-            BlockKind::Fence {
-                name, source, text, ..
-            } if name == "view" => out.push((*source, text)),
-            BlockKind::Item { children, .. }
-            | BlockKind::Quote { children }
-            | BlockKind::Callout { children, .. }
-            | BlockKind::Directive { children, .. } => push_view_sources(children, out),
-            _ => {}
-        }
-    }
 }
 
 /// Rewrites the values of `database:` lines in a `database.yaml` that `rename` maps to a new database name,

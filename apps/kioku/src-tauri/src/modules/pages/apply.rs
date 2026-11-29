@@ -23,14 +23,14 @@
 //! Ops of one call run in order and stop at the first refusal; the ops before it stay applied and recorded.
 
 use crate::common::{ErrorKind, KiokuError};
+use crate::environment::git;
 use crate::environment::{events, workspace};
 use crate::modules::database::definition::{self, PropertyType};
 use crate::modules::database::schema::DATABASE_FILE;
 use crate::modules::files::format::{self, Format};
 use crate::modules::files::names::{self, is_page, parent, strip_md, title_of};
-use crate::modules::files::{self, trust, watcher};
+use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
-use crate::modules::history::git;
 use crate::modules::pages::frontmatter::{self, Refusal};
 use crate::modules::pages::rename;
 use crate::modules::templates::{self, render};
@@ -224,22 +224,6 @@ pub struct Applied {
     pub done: Vec<Done>,
     /// Every file the ops wrote, created, moved or removed
     pub paths: Vec<String>,
-}
-
-/// Files of a workspace that changed: written by this process through `apply`, or seen by the workspace's watcher
-#[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
-#[serde(rename_all = "camelCase")]
-pub struct FilesChanged {
-    /// The workspace as the window opened it
-    pub root: String,
-    /// Workspace-relative files and folders. A folder's change can be anything below it, and `""` is the whole
-    /// workspace, sent when the watcher lost track of single changes.
-    pub paths: Vec<String>,
-    /// The agent that changed them through `apply`, `None` for the person and for changes the watcher saw
-    pub agent: Option<String>,
-    /// Seen by the watcher, not written by this process: an agent through `kioku mcp`, another app or git. Whether
-    /// a file is an outside change waiting for review is for `changes` to tell.
-    pub external: bool,
 }
 
 /// Applies `ops` in order under the workspace's lock, see the module's documentation
@@ -1260,8 +1244,9 @@ mod tests {
     };
     use crate::modules::changes::commands::{bring_back, changes, discard_change, revert_change};
     use crate::modules::database::commands::{rename_option, SchemaEdit};
-    use crate::modules::files::commands::{add_file, read_text, write_text};
+    use crate::modules::files::commands::read_text;
     use crate::modules::history::commands::{make_version, switch_branch};
+    use crate::modules::pages::commands::{add_file, write_text};
     use crate::modules::pages::commands::{remove_path, rename_path};
     use crate::modules::testing::{
         agent, agent_writes, origin_of, read, saved_plan, workspace, PLAN,

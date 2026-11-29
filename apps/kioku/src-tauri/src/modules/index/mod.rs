@@ -22,15 +22,14 @@ use fresh::Reader;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, TransactionBehavior};
-use serde::{Deserialize, Serialize};
-use serde_json::{Map, Number, Value};
+use serde::Serialize;
+use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
-use yaml_rust2::Yaml;
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
 const VERSION: i64 = 7;
@@ -38,139 +37,6 @@ const VERSION: i64 = 7;
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
 const MATCH_END: &str = "\u{3}";
-
-#[derive(Debug, Clone, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct RowQuery {
-    /// The database folder; its rows are the pages directly inside it
-    pub folder: String,
-    /// Rows must match every item
-    #[serde(default)]
-    pub filters: Vec<FilterNode>,
-    #[serde(default)]
-    pub sorts: Vec<Sort>,
-    #[serde(default)]
-    pub group_by: Option<GroupBy>,
-    /// Titles in a view's dragged order, `order:` in database.yaml: these rows come first in each group, in this
-    /// order, and the rest after them. Sorts come before it.
-    #[serde(default)]
-    pub order: Option<Vec<String>>,
-    /// Rows skipped before the first returned, so a long table can fetch only the rows in view
-    #[serde(default)]
-    pub offset: u32,
-    pub limit: u32,
-    /// The page showing the view, which a relation filter `contains: this` means
-    #[serde(default)]
-    pub this: Option<String>,
-    /// `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing
-    #[serde(default)]
-    pub today: Option<String>,
-}
-
-#[derive(Debug, Clone, Deserialize, specta::Type)]
-#[serde(untagged)]
-pub enum FilterNode {
-    Any { any: Vec<FilterNode> },
-    All { all: Vec<FilterNode> },
-    Condition(Filter),
-}
-
-#[derive(Debug, Clone, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct Filter {
-    /// Property name, or `None` for the page title
-    pub property: Option<String>,
-    pub op: FilterOp,
-    #[serde(default)]
-    #[specta(type = specta_typescript::Unknown)]
-    pub value: Value,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize, Serialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum FilterOp {
-    /// Equal; with a list of values, equal to any of them
-    Is,
-    /// Not equal; with a list of values, equal to none of them
-    IsNot,
-    /// Text contains, or a list has the value as an item; with a list of values, any of them
-    Contains,
-    /// The opposite of `Contains`, keeping empty rows like Notion
-    DoesNotContain,
-    StartsWith,
-    EndsWith,
-    /// Greater than; for dates, after the day
-    Above,
-    Below,
-    /// For dates: on the day or after it, and on the day or before it
-    OnOrAfter,
-    OnOrBefore,
-    IsEmpty,
-    IsNotEmpty,
-    /// A status group: `todo`, `doing` or `done`
-    InGroup,
-    /// A relative date such as `this_week`
-    Within,
-    /// Dates from a day to a day, both included: `{ start, end }`
-    Between,
-}
-
-#[derive(Debug, Clone, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct Sort {
-    /// Property name, or `None` for the page title
-    pub property: Option<String>,
-    pub descending: bool,
-}
-
-#[derive(Debug, Clone, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct GroupBy {
-    /// Property name, or `None` for the page title
-    pub property: Option<String>,
-    #[serde(default)]
-    pub hide_empty: bool,
-    /// Groups by their text, A to Z or with `true` Z to A, instead of in option order
-    #[serde(default)]
-    #[specta(optional)]
-    pub descending: Option<bool>,
-}
-
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct RowPage {
-    /// Rows matching the filters, of which `rows` holds `limit` from `offset` on
-    pub matching: u32,
-    /// The query's `offset`: the position of the first row in `rows` among all matching
-    pub offset: u32,
-    /// Rows in the database before filtering
-    pub total: u32,
-    /// Rows in group order when the query groups, then in sort order
-    pub rows: Vec<Row>,
-    /// Groups in option order with their matching rows, when the query groups
-    pub groups: Option<Vec<RowGroup>>,
-    /// Properties other databases add to this one with `reverse:`
-    pub reverse: Vec<String>,
-}
-
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct Row {
-    pub path: String,
-    pub title: String,
-    /// Frontmatter values, with relations as `{ path, title }` lists and computed values added
-    #[specta(type = std::collections::HashMap<String, specta_typescript::Unknown>)]
-    pub properties: Value,
-}
-
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct RowGroup {
-    /// The group's value, `null` for rows without one
-    #[specta(type = specta_typescript::Unknown)]
-    pub value: Value,
-    pub count: u32,
-}
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -518,7 +384,7 @@ pub fn stamp_of(meta: &fs::Metadata) -> Stamp {
 }
 
 fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Result<(), String> {
-    let (properties, body) = parse_page(text);
+    let (properties, body) = frontmatter::parse(text);
     let folder = path.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
     let title = title_of(path);
     let key = fold(&title);
@@ -695,44 +561,6 @@ fn link_text(text: &str) -> String {
     return target.rsplit('/').next().unwrap_or(target).to_string();
 }
 
-/// A page's properties and body, see `pages::frontmatter`
-pub fn parse_page(text: &str) -> (Map<String, Value>, &str) {
-    return frontmatter::parse(text);
-}
-
-/// A YAML mapping's key as a property name
-pub fn key_text(key: Yaml) -> Option<String> {
-    return match key {
-        Yaml::String(s) | Yaml::Real(s) => Some(s),
-        Yaml::Integer(i) => Some(i.to_string()),
-        Yaml::Boolean(b) => Some(b.to_string()),
-        _ => None,
-    };
-}
-
-pub fn to_json(value: Yaml) -> Value {
-    return match value {
-        Yaml::String(s) => Value::String(s),
-        Yaml::Integer(i) => Value::Number(i.into()),
-        Yaml::Real(s) => s
-            .parse::<f64>()
-            .ok()
-            .and_then(Number::from_f64)
-            .map(Value::Number)
-            .unwrap_or(Value::String(s)),
-        Yaml::Boolean(b) => Value::Bool(b),
-        Yaml::Array(items) => Value::Array(items.into_iter().map(to_json).collect()),
-        Yaml::Hash(hash) => Value::Object(
-            hash.into_iter()
-                .filter_map(|(k, v)| return Some((key_text(k)?, to_json(v))))
-                .collect(),
-        ),
-        Yaml::Null | Yaml::Alias(_) | Yaml::BadValue => Value::Null,
-    };
-}
-
-pub use crate::modules::database::query::query_rows;
-
 /// Pages with a link whose title is `title`, and whether a page other than `except` still has that title,
 /// so a link by title alone may mean it. Run `refresh` first, once for many calls.
 pub fn linking_pages(
@@ -851,6 +679,9 @@ pub fn sql(error: rusqlite::Error) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::modules::database::query::{
+        query_rows, Filter, FilterNode, FilterOp, GroupBy, RowPage, RowQuery, Sort,
+    };
     use serde_json::json;
     use std::time::Instant;
 
@@ -941,13 +772,15 @@ mod tests {
     #[test]
     fn frontmatter_keeps_dates_as_text_and_types_numbers() {
         let (props, body) =
-            parse_page("---\nFinished: 2026-10-12\nRating: 4.5\nOn: yes\n---\nText\n");
+            frontmatter::parse("---\nFinished: 2026-10-12\nRating: 4.5\nOn: yes\n---\nText\n");
         assert_eq!(
             Value::Object(props),
             json!({"Finished": "2026-10-12", "Rating": 4.5, "On": "yes"})
         );
         assert_eq!(body, "Text\n");
-        assert!(parse_page("---\n---\nNot frontmatter\n").0.is_empty());
+        assert!(frontmatter::parse("---\n---\nNot frontmatter\n")
+            .0
+            .is_empty());
     }
 
     #[test]

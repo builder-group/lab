@@ -34,10 +34,11 @@ mod values;
 #[cfg(test)]
 mod tests;
 
+use crate::environment::git;
 use crate::modules::files;
 use crate::modules::files::format::Format;
 use crate::modules::files::names::{asset_name, file_name, fold, join, name_of, parent};
-use crate::modules::history::git;
+use crate::modules::history;
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
 use names::Names;
 use serde::Serialize;
@@ -1600,7 +1601,7 @@ fn move_in_locked(
         }
     }
     if result.is_ok() {
-        result = git::commit(root, &moved, message);
+        result = history::git::commit(root, &moved, message);
     }
     // The moved folders' pages are read by their stamps before the watcher tells of them
     crate::modules::index::fresh::rescan(root);

@@ -55,14 +55,14 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src/modules/design/`: in a development build, "Design system" in ⌘K shows every shared component in its states
 - `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
 - `src-tauri/src/common/`: `KiokuError`, the error every command answers with
-- `src-tauri/src/environment/`: the registry of open workspaces, the lock every change of files runs under, and where events go
+- `src-tauri/src/environment/`: the registry of open workspaces, the lock every change of files runs under, where events go, running git, and Kioku's own records of a workspace
 - `src-tauri/src/modules/workspace/`: opening a folder as a workspace and setting a new one up from `seed/`, and the images the window shows
-- `src-tauri/src/modules/files/`: reading and writing inside a workspace, the trust record and the watcher
-- `src-tauri/src/modules/pages/`: `apply`, the one pipeline that changes files, the frontmatter writer, links, renames and moves
+- `src-tauri/src/modules/files/`: reading files inside a workspace, their names, the trust record and the watcher
+- `src-tauri/src/modules/pages/`: `apply`, the one pipeline that changes files, and the commands that write, the frontmatter writer, links, renames and moves
 - `src-tauri/src/modules/database/`: `database.yaml`'s reader, queries, filters, computed values and formulas
 - `src-tauri/src/modules/templates/`: rendering templates, periods and repeats
 - `src-tauri/src/modules/index/`: the SQLite index of pages, links and text, and search
-- `src-tauri/src/modules/history/`: git, versions and their messages, branches, sync, blame and agents' attribution
+- `src-tauri/src/modules/history/`: versions and their messages, branches, sync, blame and agents' attribution
 - `src-tauri/src/modules/changes/`: changes not in a version yet, their parts and who made each, keep and discard
 - `src-tauri/src/modules/agents/`: `kioku mcp`, the MCP server, and connecting an agent
 - `src-tauri/src/modules/import/`: the Notion importers, from an export and through Notion's API in `notion_api/`

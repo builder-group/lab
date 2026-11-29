@@ -41,17 +41,6 @@ pub fn with_children(block: &Block, children: Vec<EditBlock>) -> Option<EditBloc
     return Some(EditBlock::Node(Box::new(node)));
 }
 
-/// The blocks a block holds, for walking a page's containers
-pub fn children_of(block: &Block) -> Option<&[Block]> {
-    return match &block.kind {
-        BlockKind::Item { children, .. }
-        | BlockKind::Quote { children }
-        | BlockKind::Callout { children, .. }
-        | BlockKind::Directive { children, .. } => Some(children),
-        _ => None,
-    };
-}
-
 /// Writes `blocks` over `original` with the frontmatter kept, through the serializer and the write guard
 pub fn write(
     original: &str,
@@ -153,8 +142,8 @@ fn convert(blocks: &[Block], found: &mut Found) -> (Vec<EditBlock>, bool) {
                 found.left += 1;
             }
         }
-        match children_of(block).map(|c| convert(c, found)) {
-            Some((children, true)) => {
+        match convert(block.children(), found) {
+            (children, true) => {
                 out.push(with_children(block, children).unwrap_or_else(|| EditBlock::keep(block)));
                 changed = true;
             }

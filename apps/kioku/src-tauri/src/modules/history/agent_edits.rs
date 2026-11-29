@@ -11,8 +11,9 @@
 //! out of the file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits
 //! the person made in the same file before, between and after the agent's writes, for Discard and for versions.
 
+use crate::environment::git;
+use crate::environment::keep;
 use crate::modules::files::{self, trust};
-use crate::modules::history::{git, keep};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashSet};
 use std::path::Path;
@@ -181,7 +182,7 @@ pub fn merge_keeping_proposed(
 
 const RECORD: &str = "attribution";
 
-/// Who wrote each file not in a version yet. A record that doesn't read fails, see `history::keep`.
+/// Who wrote each file not in a version yet. A record that doesn't read fails, see `environment::keep`.
 pub fn attribution(root: &Path) -> Result<BTreeMap<String, Vec<Attribution>>, String> {
     return keep::read(root, RECORD);
 }
@@ -366,6 +367,7 @@ mod tests {
     use super::*;
     use crate::common::KiokuError;
     use crate::modules::files::trust;
+    use crate::modules::history;
     use crate::modules::pages::apply::Wrote;
     use crate::modules::testing::{agent_write as write, Edit};
     use std::fs;
@@ -375,7 +377,7 @@ mod tests {
         git::init_if_needed(dir.path()).unwrap();
         files::write(dir.path(), "Note.md", "one\ntwo\nthree\n").unwrap();
         trust::trust_current(dir.path(), &["Note.md".to_string()]).unwrap();
-        git::commit(dir.path(), &["Note.md".to_string()], "Start").unwrap();
+        history::git::commit(dir.path(), &["Note.md".to_string()], "Start").unwrap();
         return dir;
     }
 
@@ -490,7 +492,7 @@ mod tests {
         let bytes: Vec<u8> = vec![0x89, b'P', b'N', b'G', 0xff, 0x00, 0xfe];
         fs::write(root.join("logo.png"), &bytes).unwrap();
         trust::trust_current(root, &["logo.png".to_string()]).unwrap();
-        git::commit(root, &["logo.png".to_string()], "Logo").unwrap();
+        history::git::commit(root, &["logo.png".to_string()], "Logo").unwrap();
 
         write(
             root,

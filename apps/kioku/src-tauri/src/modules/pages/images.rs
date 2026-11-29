@@ -6,7 +6,7 @@
 use crate::modules::files;
 use crate::modules::files::names::parent;
 use crate::modules::pages::frontmatter::{self, Refusal};
-use kioku_markdown::{Block, BlockKind, Inline, InlineKind};
+use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind};
 use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 use serde_json::{Map, Value};
 
@@ -93,8 +93,7 @@ pub fn follow(
     };
     let current = text_now.as_deref().unwrap_or(text);
     let document = kioku_markdown::parse(current);
-    let mut destinations = Vec::new();
-    push_destinations(current, &document.blocks, &mut destinations);
+    let destinations = destinations(current, &document.blocks);
     let mut out = String::with_capacity(current.len());
     let mut copied = 0;
     for (start, end) in destinations {
@@ -146,34 +145,27 @@ fn relative(page: &str, target: &str, src: &str, encode: fn(&str) -> String) -> 
 }
 
 /// The byte ranges of the destinations of links and images in `blocks`, in page order
-fn push_destinations(text: &str, blocks: &[Block], out: &mut Vec<(usize, usize)>) {
-    for block in blocks {
+fn destinations(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    for block in walk(blocks) {
         match &block.kind {
             BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } => {
-                push_inline_destinations(text, content, out)
+                push_inline_destinations(text, content, &mut out)
             }
-            BlockKind::Item { children, .. } | BlockKind::Quote { children } => {
-                push_destinations(text, children, out)
-            }
-            BlockKind::Callout {
-                title, children, ..
-            }
-            | BlockKind::Directive {
-                title, children, ..
-            } => {
+            BlockKind::Callout { title, .. } | BlockKind::Directive { title, .. } => {
                 if let Some(title) = title {
-                    push_inline_destinations(text, &title.content, out);
+                    push_inline_destinations(text, &title.content, &mut out);
                 }
-                push_destinations(text, children, out);
             }
             BlockKind::Table { rows, .. } => {
                 for cell in rows.iter().flat_map(|row| &row.cells) {
-                    push_inline_destinations(text, &cell.content, out);
+                    push_inline_destinations(text, &cell.content, &mut out);
                 }
             }
             _ => {}
         }
     }
+    return out;
 }
 
 fn push_inline_destinations(text: &str, nodes: &[Inline], out: &mut Vec<(usize, usize)>) {

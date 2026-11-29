@@ -123,12 +123,6 @@ export const commands = {
 	 *  `Merge::Never`, since the parts were worked out against what the person saw.
 	 */
 	discardParts: (rootPath: string, path: string, seen: string, ids: string[]) => typedError<null, KiokuError>(__TAURI_INVOKE("discard_parts", { rootPath, path, seen, ids })),
-	/**
-	 *  Keeps some parts of an outside change by id, as the review showed them for `seen`: they become the person's
-	 *  text, and the rest waits for review against it. Keeping every part of several files is `keep_changes`. Refused
-	 *  like `discard_parts` when the file changed since.
-	 */
-	keepParts: (rootPath: string, path: string, seen: string, ids: string[]) => typedError<null, KiokuError>(__TAURI_INVOKE("keep_parts", { rootPath, path, seen, ids })),
 	readBlob: (rootPath: string, spec: string) => typedError<string | null, KiokuError>(__TAURI_INVOKE("read_blob", { rootPath, spec })),
 	/**
 	 *  Saves everything not in a version yet: the person's own edits as one version, then files agents wrote as
@@ -210,7 +204,7 @@ export const commands = {
 	 *  Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
 	 *  property the link is written in the other row, which holds the relation, so it is never stored twice.
 	 */
-	linkRow: (rootPath: string, folder: string, path: string, property: string, target: string, linked: boolean) => typedError<string, KiokuError>(__TAURI_INVOKE("link_row", { rootPath, folder, path, property, target, linked })),
+	linkRow: (rootPath: string, args: LinkRow) => typedError<string, KiokuError>(__TAURI_INVOKE("link_row", { rootPath, args })),
 	/**
 	 *  Renames the property `from` to `to` in every row of `database` that has it, changing only that key in each,
 	 *  and writes `schema`, `database.yaml` with the property and what names it renamed, all in one op under one lock.
@@ -234,11 +228,10 @@ export const commands = {
 	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
-	 *  `text`, the page at `path` with no text yet, started from a template of the database at `database`, as Notion
-	 *  does when one is picked on an empty page: the template's body, and its presets where the page has no value. The
-	 *  window writes it through the page's own save.
+	 *  The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
+	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save.
 	 */
-	startFromTemplate: (rootPath: string, database: string, template: string, path: string, text: string, at: string) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, database, template, path, text, at })),
+	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
 	/**  Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats` */
 	runRepeats: (rootPath: string, now: string) => typedError<RepeatsRun, KiokuError>(__TAURI_INVOKE("run_repeats", { rootPath, now })),
 	/**  Today's page of the template that repeats daily, as it starts, see `repeats::today_page` */
@@ -266,8 +259,12 @@ export const commands = {
 	 *  how far it is as `import-progress` events.
 	 */
 	importNotion: (rootPath: string, sourcePath: string) => typedError<ImportSummary, KiokuError>(__TAURI_INVOKE("import_notion", { rootPath, sourcePath })),
+	/**
+	 *  Whether there is a secret, and whether an import runs or was stopped. Async, as reading the Keychain can wait on
+	 *  the person allowing it.
+	 */
 	notionApiStatus: (rootPath: string) => typedError<NotionApiStatus, KiokuError>(__TAURI_INVOKE("notion_api_status", { rootPath })),
-	/**  Keeps the integration's secret in the Keychain */
+	/**  Keeps the integration's secret in the Keychain. Async, as the Keychain can wait on the person allowing it. */
 	notionApiSaveSecret: (secret: string) => typedError<null, KiokuError>(__TAURI_INVOKE("notion_api_save_secret", { secret })),
 	/**
 	 *  Imports everything shared with the integration, resuming a stopped import, and saves it as one version.
@@ -363,8 +360,8 @@ export type ChangePart = {
 /**  A file's change not in a version yet in pieces, its parts each credited to who made it, see `parts` */
 export type ChangeParts = {
 	/**
-	 *  Blob id of the file as it was split, `None` when it is deleted. `discard_parts` and `keep_parts` act only while
-	 *  the file is still this.
+	 *  Blob id of the file as it was split, `None` when it is deleted. `discard_parts` acts only while the file is
+	 *  still this.
 	 */
 	seen: string | null,
 	pieces: Piece[],
@@ -524,7 +521,10 @@ export type FileEntry = {
 
 export type FileState = "added" | "modified" | "deleted";
 
-/**  Files of a workspace that changed: written by this process through `apply`, or seen by the workspace's watcher */
+/**
+ *  Files of a workspace that changed: written by this process through `pages::apply`, or seen by the workspace's
+ *  watcher
+ */
 export type FilesChanged = {
 	/**  The workspace as the window opened it */
 	root: string,
@@ -533,7 +533,7 @@ export type FilesChanged = {
 	 *  workspace, sent when the watcher lost track of single changes.
 	 */
 	paths: string[],
-	/**  The agent that changed them through `apply`, `None` for the person and for changes the watcher saw */
+	/**  The agent that changed them through `pages::apply`, `None` for the person and for changes the watcher saw */
 	agent: string | null,
 	/**
 	 *  Seen by the watcher, not written by this process: an agent through `kioku mcp`, another app or git. Whether
@@ -649,6 +649,20 @@ export type LastEdit = {
 export type Lines = {
 	start: number,
 	end: number,
+};
+
+/**  A relation link between two rows to add or remove, see `link_row` */
+export type LinkRow = {
+	/**  The folder of the database `path` is a row of */
+	database: string,
+	/**  The row the link is set in */
+	path: string,
+	/**  A relation of the database, or the reverse side another database adds to it */
+	property: string,
+	/**  The row it links to */
+	target: string,
+	/**  Added when true, removed when false */
+	linked: boolean,
 };
 
 /**  What a link names */
@@ -843,6 +857,20 @@ export type Sort = {
 	/**  Property name, or `None` for the page title */
 	property: string | null,
 	descending: boolean,
+};
+
+/**  A page with no text yet to start from a template, see `start_from_template` */
+export type StartFromTemplate = {
+	/**  The database's folder */
+	database: string,
+	/**  The template's name in `Templates/<database name>/` */
+	template: string,
+	/**  The page, a row of the database */
+	path: string,
+	/**  The page's text, its frontmatter if any */
+	text: string,
+	/**  The day the template's variables mean, `YYYY-MM-DD` */
+	at: string,
 };
 
 export type StatusGroup = "todo" | "doing" | "done";

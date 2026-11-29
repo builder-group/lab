@@ -195,7 +195,7 @@ pub fn handle_event(app: &AppHandle, event: MenuEvent) {
 
 /// Shows a file or folder of a workspace selected in a Finder window, `""` for the workspace's folder. Nothing
 /// outside the workspace is shown.
-#[tauri::command]
+#[tauri::command(async)]
 #[specta::specta]
 pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuError> {
     let root = workspace::root(&root_path)?;
@@ -222,7 +222,7 @@ pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuErro
 }
 
 /// Opens a link from a url, email or phone property with the system's default app
-#[tauri::command]
+#[tauri::command(async)]
 #[specta::specta]
 pub fn open_url(url: String) -> Result<(), KiokuError> {
     let allowed = ["https://", "http://", "mailto:", "tel:"];

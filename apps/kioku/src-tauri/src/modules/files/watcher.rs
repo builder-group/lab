@@ -18,8 +18,8 @@
 use crate::environment::events;
 use crate::environment::workspace::{self, Workspace};
 use crate::modules::files;
+use crate::modules::files::FilesChanged;
 use crate::modules::index::fresh;
-use crate::modules::pages::apply::FilesChanged;
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher as _};
 use serde::Serialize;
 use std::collections::{BTreeSet, HashMap};
@@ -475,8 +475,8 @@ impl Batcher {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::environment::git;
     use crate::modules::files::commands::read_text;
-    use crate::modules::history::git;
     use crate::modules::index;
     use crate::modules::testing::*;
     use std::sync::mpsc::Receiver;

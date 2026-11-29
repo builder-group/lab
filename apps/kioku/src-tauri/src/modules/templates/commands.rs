@@ -8,6 +8,7 @@ use crate::modules::pages::apply::Author;
 use crate::modules::templates::repeats::{self, RepeatsRun};
 use crate::modules::templates::{self, periods, render, FromTemplate, Made, NewPage};
 use chrono::{Local, NaiveDate, NaiveDateTime};
+use serde::Deserialize;
 
 /// Makes a row from one of a database's templates, the default when none is named, see `FromTemplate`
 #[tauri::command(async)]
@@ -17,24 +18,35 @@ pub fn create_from_template(root_path: String, args: FromTemplate) -> Result<Mad
     return templates::create_from_template(&root(&root_path)?, &Author::You, args, today);
 }
 
-/// `text`, the page at `path` with no text yet, started from a template of the database at `database`, as Notion
-/// does when one is picked on an empty page: the template's body, and its presets where the page has no value. The
-/// window writes it through the page's own save.
+/// A page with no text yet to start from a template, see `start_from_template`
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct StartFromTemplate {
+    /// The database's folder
+    pub database: String,
+    /// The template's name in `Templates/<database name>/`
+    pub template: String,
+    /// The page, a row of the database
+    pub path: String,
+    /// The page's text, its frontmatter if any
+    pub text: String,
+    /// The day the template's variables mean, `YYYY-MM-DD`
+    pub at: String,
+}
+
+/// The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
+/// template's body, and its presets where the page has no value. The window writes it through the page's own save.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn start_from_template(
     root_path: String,
-    database: String,
-    template: String,
-    path: String,
-    text: String,
-    at: String,
+    args: StartFromTemplate,
 ) -> Result<String, KiokuError> {
     let root = root(&root_path)?;
-    let source =
-        crate::modules::files::read(&root, &templates::template_path(&database, &template))?;
-    let title = crate::modules::files::names::title_of(&path);
-    return render::start(&text, &source, day(&at)?, title).map_err(KiokuError::invalid);
+    let template = templates::template_path(&args.database, &args.template);
+    let source = crate::modules::files::read(&root, &template)?;
+    let title = crate::modules::files::names::title_of(&args.path);
+    return render::start(&args.text, &source, day(&args.at)?, title).map_err(KiokuError::invalid);
 }
 
 /// Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats`

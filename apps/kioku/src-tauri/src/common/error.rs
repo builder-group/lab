@@ -4,7 +4,8 @@
 //!
 //! Module code below the commands mostly returns `Result<_, String>`. Such a message becomes `Io` at the command, so
 //! an error that the window or an agent can act on, such as a write refused for a change since it was read, gets its
-//! own kind where it is found.
+//! own kind where it is found. The other way there is no conversion: code returning `String` that calls code
+//! returning `KiokuError` drops the kind in plain sight, with `.map_err(|e| e.message)`.
 
 use serde::Serialize;
 use std::fmt;
@@ -78,12 +79,5 @@ impl From<String> for KiokuError {
 impl From<&str> for KiokuError {
     fn from(message: &str) -> KiokuError {
         return KiokuError::from(message.to_string());
-    }
-}
-
-/// For module code that returns `String` errors and calls code that returns `KiokuError`
-impl From<KiokuError> for String {
-    fn from(error: KiokuError) -> String {
-        return error.message;
     }
 }
