@@ -1,0 +1,46 @@
+# Known limits
+
+What Kioku doesn't do, or does differently from what a person might expect. A limit that is fixed leaves this list.
+
+## Versions and sync
+
+- Needs `git` installed. Sync assumes credentials already work for the remote, and merge conflicts on sync are detected but not resolved in the app.
+- A workspace in a folder inside a repository's checkout makes versions and syncs on that repository's branch: saving a version unstages what was staged outside the folder, and sync rebases the whole branch.
+- Quitting from the Dock or by logging out ends the app without asking the window, so typing from the last 300 ms before it can be lost. Quit Kioku, ⌘Q, closing the window and ⇧⌘W wait for it.
+- History of a renamed page shows versions from before the rename under their old name, without Restore.
+
+## Changes and agents
+
+- A direct file edit by an agent outside `kioku mcp` that lands within 300 ms of the person typing on the same page makes the page wait for review, and the typing not saved yet is refused with a message.
+- An agent's change and the person's edits on the same or neighbouring lines can't be told apart: Discard then offers to discard the whole file, and the file goes into the agents' version as a whole.
+- Changes are shown and discarded by text lines, so a change inside a table or long paragraph is one change and a frontmatter change is discarded as a whole. Changes made outside Kioku are kept or discarded as a whole file.
+- An edit's reason shows beside the change whose new text holds the edit's replacement, so a very short replacement can show its reason beside another change too.
+- A page renamed or moved outside Kioku, such as in Finder, shows in Changes as a deleted page and a new one, each kept or discarded on its own.
+
+## Files
+
+- Symlinks in the workspace are ignored. Frontmatter that doesn't parse as YAML shows its properties read-only until it is fixed in the file.
+- A rename or move follows the files the moved pages link by relative path, but not files other pages link inside a moved folder that way. A rename keeps a link by title alone that another page also has, since it may mean that page.
+- Pages whose titles clash in a database from outside Kioku, such as through a pull, aren't reported on the database; links to them show as ambiguous.
+- A database with hundreds of thousands of rows that have no page text, such as an imported spreadsheet, would be better stored as one CSV file, which isn't supported.
+
+## The editor
+
+- Adding or removing a table column rewrites the whole table; a table with a row holding more cells than its header is edited as its Markdown; inline code inside bold or italic text reads as code alone; and a link ending in a space at the end of a heading loses that space.
+- The caret moves into and out of page columns as the browser moves it. Embed and bookmark blocks aren't built, a file block links files in the workspace only, and an image's alt text is edited in its Markdown only. A file shows no size, and a click shows it in Finder rather than opening it.
+- Code blocks have no in-block search and no line numbers.
+
+## Databases
+
+- Property names containing `"` together with `.` or `[` can't be sorted or filtered by. Created and edited times run `git log` over the database folder on each query that shows them.
+- Resizing and freezing database columns aren't built; widths come from the property types. Wrapper pages are designed but not built.
+- Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property doesn't update rollups and formulas in other databases that name it.
+- A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Calculations under columns, conditional colours and a view's search aren't built.
+- A board shows a card in each of its options' columns only for a multi-select; a board grouped by a relation shows it under its first link.
+- A board's dragged order names rows by title, and renaming a row doesn't update it, so the row loses its place and goes after the ordered cards. Dropping within a column of a sorted board does nothing, where Notion offers to remove the sort.
+- An embedded grouped view counts its first 25 rows across all groups, so a large first group can push later ones' rows behind "Load more". A gallery loads 100 cards at a time the same way.
+
+## The browser build and imports
+
+- In the browser, "Open or create a workspace" needs the Tauri folder dialog and does nothing. Open a folder with `KIOKU_WORKSPACE`, `kioku serve <folder>` or `?workspace=`.
+- Notion's export leaves out property types, select options and their order, status groups, view filters, formulas and rollups, which the import through Notion's API brings; [moving from Notion](moving-from-notion.md) says what each import leaves out.

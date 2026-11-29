@@ -1,13 +1,44 @@
 # Architecture
 
-How Kioku's code is split between Rust and the window, how they talk, and how files are written. The file format it reads and writes is in [workspace format](workspace-format.md); versions and sync are in [versions and sync](versions-and-sync.md).
+How Kioku's code is split between Rust and the window, how they talk, and how files are written. The file format it reads and writes is in [workspace format](workspace-format.md); versions and sync are in [versions and sync](versions-and-sync.md). Why it is built this way is in [decisions](decisions/README.md).
+
+## Code map
+
+The window is React 19 under `src/`, the Rust side a Cargo workspace at the app's root with `target/` beside `package.json`.
+
+- `src/environment/`: the Rust commands, events and types as `bindings.gen.ts` generates them, typed command errors, the browser's route to the dev bridge, and the native window's helpers
+- `src/components/`: the UI library on Base UI with Capy's token names, and the shared date picker
+- `src/lib/`: helpers without UI, such as relative times
+- `src/modules/workspace/`: `WorkspaceCx`, one open folder: its files, icons, favourites, links, templates and repeats, the page ops it asks Rust for, its tabs (`TabsCx`) and peek, and its versions (`VersionsCx`)
+- `src/modules/editor/`: the editor kernel, Kioku's own editor on ProseMirror: one folder per block, the inline nodes, and the block chrome: gutter, drag, block menu, `/` menu and selection toolbar, see [blocks](blocks.md)
+- `src/modules/database/`: tables, boards, lists and galleries, property editors, filters, embedded views, and templates with their repeats
+- `src/modules/source-control/`: Changes, the version graph, the review tab and the bar on a page changed outside Kioku
+- `src/modules/page/`: a page and a database's page: their header, cover and uploaded images, properties, saving and reading outside changes into the editor
+- `src/modules/shell/`: the app frame: the tab strip, sidebar, top bar, peek, ⌘K and dialogs
+- `src/modules/design/`: in a development build, "Design system" in ⌘K shows every shared component in its states
+- `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
+- `src-tauri/src/common/`: `KiokuError`, the error every command answers with
+- `src-tauri/src/environment/`: the registry of open workspaces, the lock every change of files runs under, where events go, running git, and Kioku's own records of a workspace
+- `src-tauri/src/modules/workspace/`: opening a folder as a workspace and setting a new one up from `seed/`, and the images the window shows
+- `src-tauri/src/modules/files/`: reading files inside a workspace, their names, the trust record and the watcher
+- `src-tauri/src/modules/pages/`: `apply`, the one pipeline that changes files, and the commands that write, the frontmatter writer, links, renames and moves
+- `src-tauri/src/modules/database/`: `database.yaml`'s reader, queries, filters, computed values and formulas
+- `src-tauri/src/modules/templates/`: rendering templates, periods and repeats
+- `src-tauri/src/modules/index/`: the SQLite index of pages, links and text, and search
+- `src-tauri/src/modules/history/`: versions and their messages, branches, sync, blame and agents' attribution
+- `src-tauri/src/modules/changes/`: changes not in a version yet, their parts and who made each, keep and discard
+- `src-tauri/src/modules/agents/`: `kioku mcp`, the MCP server, and connecting an agent
+- `src-tauri/src/modules/import/`: the Notion importers, from an export and through Notion's API in `notion_api/`
+- `src-tauri/src/modules/markdown/`: the editor's calls into `kioku-markdown`, and toggle conversion
+- `crates/kioku-markdown/`: the Markdown engine, which parses a page into blocks with byte spans and writes edits back, see [its README](../crates/kioku-markdown/README.md)
+- `e2e/`: Playwright tests in WebKit against the real Rust commands, and their fixtures
 
 ## Rust
 
 The Rust code is a Cargo workspace at `apps/kioku` with two members:
 
 - `src-tauri`, the app.
-- `crates/kioku-markdown`, the Markdown engine. It does no I/O and builds for `wasm32` too. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles and `kioku convert-toggles` (`modules/markdown/toggles.rs`), and every page the import through Notion's API writes (`modules/import/notion_api/build.rs`). Frontmatter has its own reader and writer, `pages::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
+- `crates/kioku-markdown`, the Markdown engine. It does no I/O and keeps no state. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles and `kioku convert-toggles` (`modules/markdown/toggles.rs`), and every page the import through Notion's API writes (`modules/import/notion_api/build.rs`). Frontmatter has its own reader and writer, `pages::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
 
 They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root, and the bundle lands in `target/release/bundle/`.
 
@@ -204,7 +235,7 @@ The repeats run in Rust once per due page and device (`templates/repeats.rs`, re
 
 ## The index
 
-Files stay the truth; `index.sqlite` among the local records is a cache of every page's properties, wikilinks, headings, date mentions and text, read through `kioku-markdown`, that is never committed and rebuilds itself when deleted (`modules/index`). Where the pages and databases are is remembered between queries, and a folder is listed again only once it changed. Sorting, filtering, grouping and counting run in SQL. ⌘K searches titles, headings, property values and page text with SQLite full-text search, by word prefix and without accents, a word in the title counting most, then one in a heading, a property and the text. Words of one and two letters have lists of their own, so the short last word of "weekly r" doesn't merge the lists of every word it starts. The window ranks titles itself, from a list of pages it works out once per file list, and makes rows only for the results it shows; text matches come from the index once typing pauses for 80 ms. On the owner's 7,000-page import a query takes 3 to 11 ms in a release build. How the index learns of changes is under "The index and the watcher".
+Files stay the truth; `index.sqlite` among the local records is a cache of every page's properties, wikilinks, headings, date mentions and text, read through `kioku-markdown`, that is never committed and rebuilds itself when deleted (`modules/index`). Where the pages and databases are is remembered between queries, and a folder is listed again only once it changed. Sorting, filtering, grouping and counting run in SQL. ⌘K searches titles, headings, property values and page text with SQLite full-text search, by word prefix and without accents, a word in the title counting most, then one in a heading, a property and the text. Words of one and two letters have lists of their own, so the short last word of "weekly r" doesn't merge the lists of every word it starts. The window ranks titles itself, from a list of pages it works out once per file list, and makes rows only for the results it shows; text matches come from the index once typing pauses for 80 ms. On a real 7,000-page Notion import a query takes 3 to 11 ms in a release build. How the index learns of changes is under "The index and the watcher".
 
 The index reads `database.yaml` itself, see "Database files". Relations are wikilinks in frontmatter; reverse sides, date matches, rollups, formulas and created and edited times are worked out per query and never written to files (`database/query.rs`, `compute.rs`). Each database a query touches loads once, rows parse their frontmatter on first use, and values are cached per row, so a rollup over 10,000 linked rows reads each once. Only computed values that a filter, sort or group reads are worked out for every row, into a temporary table SQL then filters; the rest only for the rows shown.
 
