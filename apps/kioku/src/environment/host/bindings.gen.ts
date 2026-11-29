@@ -248,6 +248,8 @@ export const commands = {
 	revealInFinder: (path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_in_finder", { path })),
 	/**  Opens a link from a url, email or phone property with the system's default app */
 	openUrl: (url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_url", { url })),
+	/**  Shows in the View menu whether pages open in the new editor */
+	checkNewEditor: (isChecked: boolean) => typedError<null, KiokuError>(__TAURI_INVOKE("check_new_editor", { isChecked })),
 };
 
 /** Events */
@@ -292,7 +294,9 @@ export type AgentSetup = {
 export type AppClosing = number;
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
-export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "next_tab" | "previous_tab";
+export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "next_tab" | "previous_tab" | 
+/**  Switches pages between the Milkdown editor and the kernel, see `NEW_EDITOR` */
+"use_new_editor";
 
 export type Change = {
 	path: string,

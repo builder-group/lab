@@ -10,7 +10,7 @@ import {
 	TemplatePicker,
 	useDatabaseSchema
 } from '../database';
-import { isKernelEditor, KernelEditor, type TKernelEditorHandle } from '../editor';
+import { isKernelEditor, KernelEditor, useKernelEditor, type TKernelEditorHandle } from '../editor';
 import {
 	canShowInPlace,
 	PageChanges,
@@ -505,7 +505,8 @@ interface TLinkPick {
 export const PagePart: React.FC<TPagePartProps> = (props) => {
 	const { path, markdown, before } = props;
 	const workspace = useWorkspace();
-	if (isKernelEditor()) {
+	const isKernel = useKernelEditor();
+	if (isKernel) {
 		return (
 			<KernelEditor
 				initial={markdown}

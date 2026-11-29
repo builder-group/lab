@@ -2,6 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Card, WindowHeader } from '@/components';
 import { cn } from '@/lib';
+import { useKernelEditor } from '../editor';
 import { DatabasePage, PageHeader, PagePart, PageView } from '../page';
 import {
 	PageRenderContext,
@@ -33,6 +34,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const review = useFeatureState(workspace.$openReview);
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const isDesignOpen = useFeatureState(shell.$isDesignOpen);
+	const isKernel = useKernelEditor();
 	const openKind = useCompute(
 		workspace.$tree,
 		(tree) => (openPath == null ? null : (findNode(tree, openPath)?.kind ?? null)),
@@ -90,7 +92,11 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 										) : isFolder && openPath != null ? (
 											<FolderView key={openPath} folder={openPath} />
 										) : isPage && openPath != null ? (
-											<PageView key={openPath} path={openPath} />
+											// Opens again in the other editor when it is switched, writing its typing first
+											<PageView
+												key={`${openPath}:${isKernel ? 'kernel' : 'milkdown'}`}
+												path={openPath}
+											/>
 										) : (
 											<NewTab shell={shell} />
 										)}

@@ -20,6 +20,7 @@ import {
 	IconButton,
 	Kbd,
 	Menu,
+	MenuCheckboxItem,
 	MenuContent,
 	MenuItem,
 	MenuRadioGroup,
@@ -38,6 +39,7 @@ import {
 } from '@/components';
 import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
+import { setKernelEditor, useKernelEditor } from '../editor';
 import { ReviewSidebar } from '../source-control';
 import {
 	baseName,
@@ -214,6 +216,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const { shell, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
 	const syncView = useSyncView();
+	const isKernel = useKernelEditor();
 	const [branches, setBranches] = React.useState<string[]>([]);
 	return (
 		<Menu
@@ -237,6 +240,11 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				) : null}
 				<MenuItem onClick={() => shell.$isConnectOpen.set(true)}>Connect an agent…</MenuItem>
 				<MenuItem onClick={() => void importFromNotion(workspace)}>Import from Notion…</MenuItem>
+				<MenuSeparator />
+				{/* TODO: Remove with the switch to the new editor, see src/modules/editor/flag.ts */}
+				<MenuCheckboxItem checked={isKernel} onCheckedChange={setKernelEditor}>
+					Use New Editor
+				</MenuCheckboxItem>
 				<MenuSeparator />
 				<MenuItem onClick={() => shell.showView('changes')}>
 					Source control

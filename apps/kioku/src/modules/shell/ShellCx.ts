@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
 import { isNative, onAppMenu, type AppMenu } from '@/environment';
+import { isKernelEditor, setKernelEditor, showKernelEditorInMenu } from '../editor';
 import type { WorkspaceCx } from '../workspace';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
@@ -60,6 +61,7 @@ export class ShellCx {
 		};
 		window.addEventListener('keydown', onKeyDown);
 		const unlistenMenu = onAppMenu((command) => this.run(command));
+		showKernelEditorInMenu();
 		const trackYours = (yours: readonly unknown[]): void => {
 			if (!yours.length) {
 				this.$unversionedSince.set(null);
@@ -132,6 +134,9 @@ export class ShellCx {
 			case 'previous_tab':
 				tabs.selectNext(-1);
 				break;
+			case 'use_new_editor':
+				setKernelEditor(!isKernelEditor());
+				break;
 			case 'back':
 				tabs.back();
 				break;
@@ -176,7 +181,7 @@ export class ShellCx {
 type TShellCommand = AppMenu | 'back' | 'forward' | { tab: number };
 
 /** Shortcuts of the app menu's items, by command. See src-tauri/src/app/menu.rs */
-const MENU_SHORTCUTS: Record<AppMenu, TShortcut> = {
+const MENU_SHORTCUTS: Partial<Record<AppMenu, TShortcut>> = {
 	search: { code: 'KeyK' },
 	open_today: { code: 'KeyJ' },
 	new_page: { code: 'KeyN' },
@@ -203,7 +208,7 @@ function menuCommandOf(e: KeyboardEvent): AppMenu | null {
 	const commands = Object.keys(MENU_SHORTCUTS) as AppMenu[];
 	const command = commands.find((c) => {
 		const shortcut = MENU_SHORTCUTS[c];
-		return shortcut.code === e.code && (shortcut.shift ?? false) === e.shiftKey;
+		return shortcut?.code === e.code && (shortcut.shift ?? false) === e.shiftKey;
 	});
 	return command ?? null;
 }
