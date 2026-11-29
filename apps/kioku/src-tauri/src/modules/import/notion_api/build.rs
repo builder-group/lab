@@ -9,7 +9,7 @@
 //! - **Linked views** of a database, in the page that had them, are ` ```kioku-view ` blocks with the view's
 //!   layout, filters, sorts, grouping and shown properties.
 
-use super::super::names::{self, Names};
+use super::super::names::Names;
 use super::super::values::yaml_string;
 use super::super::{join, parent, relative_url, ImportProgress, ImportSummary, REPORT_TITLE};
 use super::blocks::{self, Cx};
@@ -19,7 +19,7 @@ use super::schema::{self, Kind, Schema, Stored};
 use super::store::{Api, Request};
 use super::views::{self, Scope};
 use crate::modules::files::format::Format;
-use crate::modules::index::fold_text;
+use crate::modules::files::names::{self, fold};
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -215,7 +215,7 @@ impl<'a> Build<'a> {
         for sources in self.own_sources.values_mut() {
             sources.sort_by_key(|s| {
                 let title = Self::title(&self.model.data_sources[s]);
-                (fold_text(&title), s.clone())
+                (fold(&title), s.clone())
             });
         }
         let pages: Vec<String> = self.model.pages.keys().cloned().collect();
@@ -324,7 +324,7 @@ impl<'a> Build<'a> {
                     Child::Database(d) => (Self::title(&self.model.databases[d]), d.clone()),
                     Child::Source(s) => (Self::title(&self.model.data_sources[s]), s.clone()),
                 };
-                (fold_text(&title), key)
+                (fold(&title), key)
             });
         }
         return out;
@@ -335,7 +335,7 @@ impl<'a> Build<'a> {
         self.place_children(&children, &Place::Root, "");
         for path in self.path.values() {
             let stem = path.rsplit('/').next().unwrap_or(path);
-            *self.titles.entry(fold_text(stem)).or_default() += 1;
+            *self.titles.entry(fold(stem)).or_default() += 1;
         }
     }
 
@@ -349,7 +349,7 @@ impl<'a> Build<'a> {
             match child {
                 Child::Page(page) => {
                     let name = self.page_name(&self.model.pages[&page]);
-                    let name = self.names.claim_page(folder, &name, true);
+                    let name = self.names.claim_page(folder, &name);
                     let path = join(folder, &name);
                     self.path.insert(page.clone(), path.clone());
                     match self.wrapper.get(&page).cloned() {
@@ -405,10 +405,10 @@ impl<'a> Build<'a> {
             .filter(|r| self.model.pages.contains_key(*r))
             .cloned()
             .collect();
-        rows.sort_by_key(|r| (fold_text(&Self::title(&self.model.pages[r])), r.clone()));
+        rows.sort_by_key(|r| (fold(&Self::title(&self.model.pages[r])), r.clone()));
         for row in rows {
             let name = self.page_name(&self.model.pages[&row]);
-            let name = self.names.claim_page(folder, &name, true);
+            let name = self.names.claim_page(folder, &name);
             let path = join(folder, &name);
             self.path.insert(row.clone(), path.clone());
             self.place_children(children, &Place::Page(row), &path);
@@ -432,7 +432,7 @@ impl<'a> Build<'a> {
                 self.left_out_add("Templates titled @Today: Kioku names a new row by its day when the template repeats, so set `repeat:` in its database.yaml");
             }
             let name = names::file_name(&Self::title(object));
-            let name = self.names.claim_page(&templates_folder, &name, true);
+            let name = self.names.claim_page(&templates_folder, &name);
             self.path.insert(template, join(&templates_folder, &name));
         }
     }
@@ -834,7 +834,7 @@ impl<'a> Build<'a> {
     fn copy_into(&mut self, key: &str, name: &str, folder: &str) -> Option<String> {
         let source = self.api.store.file_path(key);
         let bytes = fs::read(&source).ok()?;
-        let name = with_extension(&super::super::asset_name(name), &bytes);
+        let name = with_extension(&names::asset_name(name), &bytes);
         let name = self.names.claim_file(folder, &name);
         let target = join(folder, &name);
         let dest = self.staged(&target).ok()?;
@@ -922,7 +922,7 @@ impl<'a> Build<'a> {
         }
         let path = self.path.get(page)?;
         let stem = path.rsplit('/').next().unwrap_or(path);
-        if self.titles.get(&fold_text(stem)).copied().unwrap_or(0) <= 1 {
+        if self.titles.get(&fold(stem)).copied().unwrap_or(0) <= 1 {
             return Some(stem.to_string());
         }
         return Some(path.clone());
@@ -969,7 +969,7 @@ impl<'a> Build<'a> {
         let (not_recorded, not_shared): (Vec<_>, Vec<_>) = missing
             .iter()
             .partition(|(_, m)| matches!(m.error, ApiError::NotRecorded(_)));
-        let name = self.names.claim_page("", REPORT_TITLE, false);
+        let name = self.names.claim_page("", REPORT_TITLE);
         let mut out = String::new();
         let date = chrono::Local::now().format("%Y-%m-%d");
         out.push_str(&format!("Imported from Notion's API on {date}.\n\n"));

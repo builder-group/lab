@@ -4,6 +4,7 @@
 //! new places, keeping how each segment was written.
 
 use crate::modules::files;
+use crate::modules::files::names::parent;
 use crate::modules::pages::frontmatter::{self, Refusal};
 use kioku_markdown::{Block, BlockKind, Inline, InlineKind};
 use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
@@ -243,13 +244,6 @@ fn destination(source: &str) -> Option<(usize, usize)> {
         at += 1;
     }
     return (at > start).then_some((start, at.min(bytes.len())));
-}
-
-fn parent(path: &str) -> &str {
-    return path
-        .rsplit_once('/')
-        .map(|(folder, _)| folder)
-        .unwrap_or("");
 }
 
 fn decode(segment: &str) -> String {

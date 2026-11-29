@@ -34,12 +34,10 @@ mod values;
 #[cfg(test)]
 mod tests;
 
-pub use names::asset_name;
-
 use crate::modules::files;
 use crate::modules::files::format::Format;
+use crate::modules::files::names::{asset_name, file_name, fold, join, name_of, parent};
 use crate::modules::history::git;
-use crate::modules::index::fold_text;
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
 use names::Names;
 use serde::Serialize;
@@ -300,22 +298,6 @@ fn property_name(source: &str, columns: &[String]) -> String {
     return name.to_string();
 }
 
-fn parent(path: &str) -> &str {
-    return path.rsplit_once('/').map(|(p, _)| p).unwrap_or("");
-}
-
-fn file_part(path: &str) -> &str {
-    return path.rsplit_once('/').map(|(_, f)| f).unwrap_or(path);
-}
-
-fn join(dir: &str, name: &str) -> String {
-    return if dir.is_empty() {
-        name.to_string()
-    } else {
-        format!("{dir}/{name}")
-    };
-}
-
 /// Resolves `..` and `.` in a relative path, or `None` when it leaves the export
 fn normalize(path: &str) -> Option<String> {
     let mut parts: Vec<&str> = Vec::new();
@@ -385,7 +367,7 @@ impl<'a> Import<'a> {
         let mut view_csvs = Vec::new();
         for (entry, item) in export.entries.iter().enumerate() {
             let dir = parent(&item.path).to_string();
-            let file = file_part(&item.path);
+            let file = name_of(&item.path);
             let mut ancestor = dir.as_str();
             while !ancestor.is_empty() && import.dirs.insert(ancestor.to_string()) {
                 let up = parent(ancestor);
@@ -549,7 +531,7 @@ impl<'a> Import<'a> {
     /// The database a link from `dir` points at: its CSV, the CSV of a linked view, or its page
     fn database_of_href(&self, dir: &str, href: &str) -> Option<usize> {
         let path = self.export_path(dir, href)?;
-        let file = file_part(&path);
+        let file = name_of(&path);
         if let Some(stem) = strip_ext(file, "_all.csv").or_else(|| strip_ext(file, ".csv")) {
             if let (_, Some(id)) = names::split_id(stem) {
                 return self.database_by_id.get(id).copied();
@@ -591,19 +573,17 @@ impl<'a> Import<'a> {
         let existing = files::list(self.root).unwrap_or_default();
         let mut counts: HashMap<String, usize> = HashMap::new();
         for entry in existing.iter().filter(|e| !e.is_dir) {
-            if let Some(stem) = strip_ext(file_part(&entry.path), ".md") {
-                *counts.entry(fold_text(stem)).or_default() += 1;
+            if let Some(stem) = strip_ext(name_of(&entry.path), ".md") {
+                *counts.entry(fold(stem)).or_default() += 1;
             }
         }
         for page in &self.pages {
             if let Some(out) = &page.out {
-                *counts.entry(fold_text(file_part(out))).or_default() += 1;
+                *counts.entry(fold(name_of(out))).or_default() += 1;
             }
         }
         for database in self.databases.iter().filter(|d| d.has_note) {
-            *counts
-                .entry(fold_text(file_part(&database.folder)))
-                .or_default() += 1;
+            *counts.entry(fold(name_of(&database.folder))).or_default() += 1;
         }
         self.title_counts = counts;
     }
@@ -614,9 +594,7 @@ impl<'a> Import<'a> {
             return out.clone();
         }
         let up = self.out_dir(parent(dir));
-        let name = self
-            .names
-            .claim_folder(&up, &names::file_name(file_part(dir)));
+        let name = self.names.claim_folder(&up, &file_name(name_of(dir)));
         let out = join(&up, &name);
         self.dir_map.insert(dir.to_string(), out.clone());
         return out;
@@ -652,14 +630,14 @@ impl<'a> Import<'a> {
         } else {
             let mut pages: Vec<usize> = self.pages_in.get(dir).cloned().unwrap_or_default();
             pages.retain(|p| self.pages[*p].page_of.is_none());
-            pages.sort_by_key(|p| (fold_text(&self.pages[*p].title), *p));
+            pages.sort_by_key(|p| (fold(&self.pages[*p].title), *p));
             for p in pages {
                 let (name, title) = (self.pages[p].name.clone(), self.pages[p].title.clone());
                 let child = join(dir, &name);
                 let has_children = self.has_children(dir, &name);
                 let only = has_children.then(|| self.only_database(&child)).flatten();
-                let file_name = names::file_name(&title);
-                let claimed = self.names.claim_page(out, &file_name, has_children);
+                let file_name = file_name(&title);
+                let claimed = self.names.claim_page(out, &file_name);
                 let path = join(out, &claimed);
                 match only {
                     Some(database) => {
@@ -685,7 +663,7 @@ impl<'a> Import<'a> {
                     None => self.databases[database].base.clone(),
                 };
                 let title = title.strip_suffix(" (DB)").unwrap_or(&title).to_string();
-                let claimed = self.names.claim_page(out, &names::file_name(&title), true);
+                let claimed = self.names.claim_page(out, &file_name(&title));
                 self.place_database(database, join(out, &claimed));
             }
         }
@@ -693,9 +671,7 @@ impl<'a> Import<'a> {
         subdirs.sort();
         for sub in subdirs {
             if !self.dir_map.contains_key(&sub) {
-                let name = self
-                    .names
-                    .claim_folder(out, &names::file_name(file_part(&sub)));
+                let name = self.names.claim_folder(out, &file_name(name_of(&sub)));
                 self.layout_dir(&sub, &join(out, &name));
             }
         }
@@ -717,13 +693,11 @@ impl<'a> Import<'a> {
 
     fn layout_rows(&mut self, database: usize, dir: &str, out: &str) {
         let mut rows = self.databases[database].rows.clone();
-        rows.sort_by_key(|p| (fold_text(&self.pages[*p].title), *p));
+        rows.sort_by_key(|p| (fold(&self.pages[*p].title), *p));
         for p in rows {
             let (name, title) = (self.pages[p].name.clone(), self.pages[p].title.clone());
             let has_children = self.has_children(dir, &name);
-            let claimed = self
-                .names
-                .claim_page(out, &names::file_name(&title), has_children);
+            let claimed = self.names.claim_page(out, &file_name(&title));
             let path = join(out, &claimed);
             self.pages[p].out = Some(path.clone());
             if has_children {
@@ -738,11 +712,9 @@ impl<'a> Import<'a> {
         for (entry, dir) in self.assets.clone() {
             let out_dir = self.out_dir(&dir);
             let path = &export.entries[entry].path;
-            let name = self
-                .names
-                .claim_file(&out_dir, &names::asset_name(file_part(path)));
+            let name = self.names.claim_file(&out_dir, &asset_name(name_of(path)));
             let out = join(&out_dir, &name);
-            self.asset_out_folded.insert(fold_text(path), out.clone());
+            self.asset_out_folded.insert(fold(path), out.clone());
             self.asset_out.insert(path.clone(), out);
         }
         for d in 0..self.databases.len() {
@@ -883,7 +855,7 @@ impl<'a> Import<'a> {
                     .as_deref()
                     .and_then(|h| self.export_path(&dir, h))
                     .and_then(|path| {
-                        let stem = strip_ext(file_part(&path), ".md")?.to_string();
+                        let stem = strip_ext(name_of(&path), ".md")?.to_string();
                         return names::split_id(&stem).1.map(String::from);
                     })
                     .and_then(|id| self.page_by_id.get(&id).copied());
@@ -920,7 +892,7 @@ impl<'a> Import<'a> {
         let by_title: HashMap<String, usize> = self.databases[target]
             .rows
             .iter()
-            .map(|&r| (fold_text(&self.pages[r].title), r))
+            .map(|&r| (fold(&self.pages[r].title), r))
             .collect();
         for (p, row) in resolved {
             let links = row
@@ -928,7 +900,7 @@ impl<'a> Import<'a> {
                 .map(|(title, page)| {
                     let row = page
                         .filter(|page| self.pages[*page].row_of == Some(target))
-                        .or_else(|| by_title.get(&fold_text(&title)).copied());
+                        .or_else(|| by_title.get(&fold(&title)).copied());
                     return match row {
                         Some(row) => RelLink::Row(row),
                         None => RelLink::Unresolved(title),
@@ -1224,7 +1196,7 @@ impl<'a> Import<'a> {
         let Some(path) = self.export_path(dir, href) else {
             return Target::Keep;
         };
-        let file = file_part(&path);
+        let file = name_of(&path);
         if let Some(stem) = strip_ext(file, ".md") {
             return match names::split_id(stem).1 {
                 Some(id) => self.resolve_id(id),
@@ -1242,7 +1214,7 @@ impl<'a> Import<'a> {
         let asset = self
             .asset_out
             .get(&path)
-            .or_else(|| self.asset_out_folded.get(&fold_text(&path)));
+            .or_else(|| self.asset_out_folded.get(&fold(&path)));
         return match asset {
             Some(out) => Target::Asset {
                 url: relative_url(out_dir, out),
@@ -1262,13 +1234,8 @@ impl<'a> Import<'a> {
         };
         let page = &self.pages[p];
         if let Some(out) = &page.out {
-            let title = file_part(out).to_string();
-            let is_unique = self
-                .title_counts
-                .get(&fold_text(&title))
-                .copied()
-                .unwrap_or(0)
-                <= 1;
+            let title = name_of(out).to_string();
+            let is_unique = self.title_counts.get(&fold(&title)).copied().unwrap_or(0) <= 1;
             return Target::Page {
                 target: if is_unique {
                     title.clone()
@@ -1281,13 +1248,8 @@ impl<'a> Import<'a> {
         if let Some(d) = self.databases.iter().position(|d| d.wrapper == Some(p)) {
             let database = &self.databases[d];
             if database.has_note {
-                let title = file_part(&database.folder).to_string();
-                let is_unique = self
-                    .title_counts
-                    .get(&fold_text(&title))
-                    .copied()
-                    .unwrap_or(0)
-                    <= 1;
+                let title = name_of(&database.folder).to_string();
+                let is_unique = self.title_counts.get(&fold(&title)).copied().unwrap_or(0) <= 1;
                 return Target::Page {
                     target: if is_unique {
                         title.clone()
@@ -1507,9 +1469,9 @@ impl<'a> Import<'a> {
                             RelLink::Row(row) => self.pages[*row]
                                 .out
                                 .as_deref()
-                                .map(|o| file_part(o).to_string())
-                                .unwrap_or_else(|| names::file_name(&self.pages[*row].title)),
-                            RelLink::Unresolved(title) => names::file_name(title),
+                                .map(|o| name_of(o).to_string())
+                                .unwrap_or_else(|| file_name(&self.pages[*row].title)),
+                            RelLink::Unresolved(title) => file_name(title),
                         };
                         if !targets.contains(&target) {
                             targets.push(target);
@@ -1580,7 +1542,7 @@ impl<'a> Import<'a> {
                 }
             }
         }
-        let report_name = self.names.claim_page("", REPORT_TITLE, false);
+        let report_name = self.names.claim_page("", REPORT_TITLE);
         summary.report = format!("{report_name}.md");
         summary.seconds = started.elapsed().as_secs_f64();
         let text = report::render(self, &summary, source_name);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendBlocks, fileNameFromTitle, pageText, pageTitle, parsePageFile } from './page-file';
+import { appendBlocks, pageText, pageTitle, parsePageFile } from './page-file';
 
 describe('page files', () => {
 	it('should add moved blocks after a blank line, keeping the frontmatter as written', () => {
@@ -61,10 +61,5 @@ describe('page files', () => {
 		expect(pageTitle('Journal/2026-11-27.md')).toBe('Friday, 27 November 2026');
 		expect(pageTitle('Reviews/2026-W48.md')).toBe('Week 48, 2026');
 		expect(pageTitle('Ideas/Garden plan.md')).toBe('Garden plan');
-	});
-
-	it('makes titles safe as file names', () => {
-		expect(fileNameFromTitle('  a/b: c?  ')).toBe('a b c');
-		expect(fileNameFromTitle('...')).toBe('Untitled');
 	});
 });

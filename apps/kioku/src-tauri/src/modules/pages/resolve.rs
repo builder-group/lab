@@ -4,7 +4,8 @@
 //! title. A link that more than one page fits is ambiguous, with all of them, so the window can ask which one.
 
 use crate::modules::database::schema::DATABASE_FILE;
-use crate::modules::index::{self, fold_text};
+use crate::modules::files::names::{fold, parent, strip_md};
+use crate::modules::index;
 use crate::modules::pages::links;
 use crate::modules::templates::TEMPLATE_FOLDER;
 use rusqlite::Connection;
@@ -48,10 +49,10 @@ fn resolve_in(
         return Ok(LinkTarget::Missing);
     }
     let titled = index::titled(conn, links::title(target))?;
-    let wanted = fold_text(target);
+    let wanted = fold(target);
     let by_path: Vec<String> = titled
         .iter()
-        .filter(|path| fold_text(strip_md(path)) == wanted)
+        .filter(|path| fold(strip_md(path)) == wanted)
         .cloned()
         .collect();
     if !by_path.is_empty() {
@@ -98,21 +99,10 @@ fn of(mut paths: Vec<String>) -> LinkTarget {
 /// `text` with every link whose target is `link`'s, without case or accents, pointed at the page at `path` by its
 /// path, `[[Folder/Title]]`, keeping each link's `#heading` and `|label`. Links in code stay as written.
 pub fn with_link_pointed(text: &str, link: &str, path: &str) -> String {
-    let wanted = fold_text(links::target(link));
+    let wanted = fold(links::target(link));
     let page = strip_md(path);
     return links::rewrite(text, |target| {
-        return (fold_text(target) == wanted && target != page).then(|| page.to_string());
+        return (fold(target) == wanted && target != page).then(|| page.to_string());
     })
     .unwrap_or_else(|| text.to_string());
-}
-
-fn strip_md(path: &str) -> &str {
-    return path.strip_suffix(".md").unwrap_or(path);
-}
-
-fn parent(path: &str) -> &str {
-    return path
-        .rsplit_once('/')
-        .map(|(folder, _)| folder)
-        .unwrap_or("");
 }

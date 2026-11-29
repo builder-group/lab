@@ -23,7 +23,7 @@ src-tauri/src/
 └── modules/       files, pages, database, templates, index, history, changes, agents, import, markdown
 ```
 
-`common/` holds only what every module shares without belonging to one: the error type. Every other helper belongs to the module that uses it.
+`common/` holds only what every module shares without belonging to one: the error type. Every other helper belongs to the module that uses it; names and paths of files belong to `files`, see "Names".
 
 ### Commands
 
@@ -90,8 +90,10 @@ Kioku keeps what it knows about a workspace's files, and never commits, in the c
 Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in `src-tauri/src/modules/pages/apply.rs`. The app's commands and `kioku mcp`'s tools both call it, so the person and agents get the same checks, merges, renames and records. `author` is `You` or `Agent { agent, reason, summary }`; the ops are:
 
 - `Write { path, text, base, merge }`: new text for a file. `base` is what the caller read: `New` for a file it creates, the text as the app sends it, or a blob id as `read_page` gives agents. A new page in a database under a title one of its rows has, without case or accents, is refused with `invalid` (`rename::title_taken`).
+- `Create { folder, title, text }`: a new page named for its title under a free name, see "Names". The window's New, Duplicate and a link to no page make pages this way (`create_page`).
 - `Add { folder, name, bytes }`: a file under a free name, such as an image, never a page or YAML.
-- `Rename { from, to }` and `Move { from, folder }`: a page or folder with what belongs to it, see "Renames and moves". `Move` keeps the name, adding ` 2` where it is taken (`rename::free_place`). A page renamed to a name without `.md` is refused with `invalid`, since it would drop out of every list.
+- `Rename { from, to }` and `Move { from, folder }`: a page or folder with what belongs to it, see "Renames and moves". `Move` keeps the name under a free name. A page renamed to a name without `.md` is refused with `invalid`, since it would drop out of every list.
+- `Retitle { from, title }`: a `Rename` of a page to the name its new title gets, for the window's title fields (`retitle_page`). An empty title names it `Untitled` under a free name, and leaves a page named `Untitled` or `Untitled 2` as it is.
 - `Delete { path }`: a page or folder. A folder holding a hidden file or folder, such as a nested repository's `.git`, or a link is refused with `invalid`, since Changes couldn't bring it back.
 - `Revert { path, scope }`: everything since the last version, only the agents' change, an outside change back to the person's text, or only a deleted file brought back as it was deleted (`Revert::Deleted`, for the Undo of a delete). Only the person reverts.
 - `SetProperties { path, set, remove, base }`: properties of one page, see "Frontmatter".
@@ -100,6 +102,14 @@ Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in 
 The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded.
 
 No op changes a path with a hidden part, such as `.git/config`, whose settings can run commands, or another app's `.obsidian/`: the person is refused with `invalid`, and an agent is told the path is hidden from it. The workspace's own `.gitignore`, which setting a workspace up writes, is the person's exception.
+
+### Names
+
+`files::names` (`src-tauri/src/modules/files/names.rs`) is the one owner of how files are named, for every writer: the window's ops, `kioku mcp`, templates, the repeats and both Notion importers. The window names no file itself; it sends the title and gets the path back.
+
+- **A page** is a file ending in `.md` in any case, so `Notes.MD` is one too (`is_page`). Its title is its name without `.md` (`title_of`), and `strip_md`, `parent`, `name_of` and `join` take paths apart the same way everywhere.
+- **A title's file name** is `file_name`: NFC, characters that break paths or wikilinks (`\ / : * ? " < > | # ^ [ ]`) and control characters become spaces, runs of spaces one, leading dots go, and names are cut to 200 bytes at a whole character, leaving room for ` 2` and `.md` under the disk's 255. Nothing left is `Untitled`. `asset_name` does the same for an attachment's stem and lowers its extension. An agent's `create_page` with a database and a title names the page this way too, so a `/` in the title stays in the name.
+- **Free names** are `free_name`: the name, or with ` 2`, ` 3` and on before its extension, compared without case or accents (`fold`), as macOS disks compare names and as a database's titles are unique. A page's name is free only when its companion's is too, the folder of the same name that would hold its subpages, and a folder's only when the page of its name is free, so a new page never takes over a folder that isn't its own. `free_path` asks the disk; the importers' `Names` keeps the names it claimed in memory, since it writes the files later. `Create`, `Add`, `Move`, `Retitle` to `Untitled`, a template's row with a title and the importers all pick names this way. A `Write` of a new page and a `Rename` take the path as given, and refuse a title its database has (`rename::title_taken`).
 
 ### Guarantees
 

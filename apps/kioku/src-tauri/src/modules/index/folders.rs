@@ -5,8 +5,9 @@
 
 use crate::environment::workspace;
 use crate::modules::database::schema::DATABASE_FILE;
+use crate::modules::files::names::is_page;
 use crate::modules::index::fresh::{self, Reader};
-use crate::modules::index::{is_page, stamp_of, Stamp};
+use crate::modules::index::{stamp_of, Stamp};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};

@@ -1,14 +1,9 @@
 //! Names in a Notion export and the file names they get in the workspace. Notion ends every page and
 //! database file with its 32-hex id (`Pillars 1a2b….md`) and names the folder of its children without it.
 
-use crate::modules::index::fold_text;
+use crate::modules::files::names;
 use std::collections::{HashMap, HashSet};
-use std::fs;
 use std::path::Path;
-use unicode_normalization::UnicodeNormalization;
-
-/// Long titles are cut to this many bytes, leaving room for ` 2` and `.md` under the 255-byte limit
-const MAX_NAME_BYTES: usize = 200;
 
 fn is_hex(text: &str) -> bool {
     return text
@@ -73,49 +68,9 @@ pub fn find_id(text: &str) -> Option<String> {
     return None;
 }
 
-/// A page's file name for its title, like `fileNameFromTitle` in `page-file.ts`: characters that break
-/// paths or wikilinks become spaces, and very long titles are cut
-pub fn file_name(title: &str) -> String {
-    let replaced: String = title
-        .nfc()
-        .map(|c| match c {
-            '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|' | '#' | '^' | '[' | ']' => ' ',
-            c if c.is_control() => ' ',
-            c => c,
-        })
-        .collect();
-    let collapsed = replaced.split_whitespace().collect::<Vec<_>>().join(" ");
-    let mut name = collapsed.trim_start_matches('.').trim().to_string();
-    if name.len() > MAX_NAME_BYTES {
-        let mut end = MAX_NAME_BYTES;
-        while !name.is_char_boundary(end) {
-            end -= 1;
-        }
-        name.truncate(end);
-        name = name.trim_end().to_string();
-    }
-    return if name.is_empty() {
-        "Untitled".to_string()
-    } else {
-        name
-    };
-}
-
-/// File names for an attachment: path characters become spaces, the extension stays
-pub fn asset_name(name: &str) -> String {
-    let (stem, ext) = match name.rsplit_once('.') {
-        Some((stem, ext)) if !stem.is_empty() && ext.len() <= 8 => (stem, Some(ext)),
-        _ => (name, None),
-    };
-    let stem = file_name(stem);
-    return match ext {
-        Some(ext) => format!("{stem}.{}", ext.to_lowercase()),
-        None => stem,
-    };
-}
-
-/// Names taken in each folder of the workspace, compared without case or accents like macOS's disk.
-/// Starts from what is already on disk, so an import never overwrites a page.
+/// Names taken in each folder of the workspace, by the rule of `files::names::free_name`. Starts from what is
+/// already on disk, so an import never overwrites a page, and keeps the names it claimed, since it writes the files
+/// later.
 pub struct Names<'a> {
     root: &'a Path,
     taken: HashMap<String, HashSet<String>>,
@@ -129,91 +84,42 @@ impl<'a> Names<'a> {
         };
     }
 
-    fn folder(&mut self, folder: &str) -> &mut HashSet<String> {
+    /// A free name in `folder` for `name`, a file or, with `is_dir`, a folder, claimed with its companion, which the
+    /// import may make later, such as a page's folder of children
+    fn claim(&mut self, folder: &str, name: &str, is_dir: bool) -> String {
         let root = self.root;
-        return self.taken.entry(folder.to_string()).or_insert_with(|| {
-            let dir = if folder.is_empty() {
-                root.to_path_buf()
-            } else {
-                root.join(folder)
-            };
-            return fs::read_dir(dir)
-                .map(|read| {
-                    read.flatten()
-                        .map(|e| fold_text(&e.file_name().to_string_lossy()))
-                        .collect()
-                })
-                .unwrap_or_default();
-        });
+        let taken = self
+            .taken
+            .entry(folder.to_string())
+            .or_insert_with(|| names::taken_in(root, folder));
+        let claimed = names::free_name(name, is_dir, |key| taken.contains(key));
+        taken.extend(names::companion(&claimed, is_dir).map(|c| names::fold(&c)));
+        taken.insert(names::fold(&claimed));
+        return claimed;
     }
 
-    /// A free page name in `folder` for `name`: `name`, `name 2`, … A page that has children also needs
-    /// the folder of the same name, so both are claimed together.
-    pub fn claim_page(&mut self, folder: &str, name: &str, with_folder: bool) -> String {
-        let taken = self.folder(folder);
-        for n in 1.. {
-            let candidate = if n == 1 {
-                name.to_string()
-            } else {
-                format!("{name} {n}")
-            };
-            let page = fold_text(&format!("{candidate}.md"));
-            let dir = fold_text(&candidate);
-            if !taken.contains(&page) && !taken.contains(&dir) {
-                taken.insert(page);
-                if with_folder {
-                    taken.insert(dir);
-                }
-                return candidate;
-            }
-        }
-        unreachable!();
+    /// A free page name in `folder` for `name`, without `.md`: `name`, `name 2`, … whose folder of the same name, for
+    /// its children, is free too
+    pub fn claim_page(&mut self, folder: &str, name: &str) -> String {
+        let page = self.claim(folder, &format!("{name}.md"), false);
+        return names::strip_md(&page).to_string();
     }
 
     /// A free folder name, for folders that aren't a page's
     pub fn claim_folder(&mut self, folder: &str, name: &str) -> String {
-        let taken = self.folder(folder);
-        for n in 1.. {
-            let candidate = if n == 1 {
-                name.to_string()
-            } else {
-                format!("{name} {n}")
-            };
-            let dir = fold_text(&candidate);
-            if !taken.contains(&dir) && !taken.contains(&format!("{dir}.md")) {
-                taken.insert(dir);
-                return candidate;
-            }
-        }
-        unreachable!();
+        return self.claim(folder, name, true);
     }
 
     /// A free file name for an attachment, keeping its extension
     pub fn claim_file(&mut self, folder: &str, name: &str) -> String {
-        let (stem, ext) = match name.rsplit_once('.') {
-            Some((stem, ext)) if !stem.is_empty() => (stem, format!(".{ext}")),
-            _ => (name, String::new()),
-        };
-        let taken = self.folder(folder);
-        for n in 1.. {
-            let candidate = if n == 1 {
-                format!("{stem}{ext}")
-            } else {
-                format!("{stem} {n}{ext}")
-            };
-            let key = fold_text(&candidate);
-            if !taken.contains(&key) {
-                taken.insert(key);
-                return candidate;
-            }
-        }
-        unreachable!();
+        return self.claim(folder, name, false);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
 
     #[test]
     fn strips_ids_from_names() {
@@ -244,28 +150,18 @@ mod tests {
     }
 
     #[test]
-    fn makes_file_names_from_titles() {
-        assert_eq!(file_name("Why? / How: #1"), "Why How 1");
-        assert_eq!(file_name("..hidden"), "hidden");
-        assert_eq!(file_name("  "), "Untitled");
-        assert_eq!(file_name("Café"), "Café");
-        let long = "Ä".repeat(150);
-        let name = file_name(&long);
-        assert!(name.len() <= MAX_NAME_BYTES && name.chars().all(|c| c == 'Ä'));
-        assert_eq!(asset_name("Screen Shot: 1.PNG"), "Screen Shot 1.png");
-    }
-
-    #[test]
     fn claims_free_names_without_case() {
         let dir = tempfile::tempdir().unwrap();
         fs::write(dir.path().join("Notes.md"), "").unwrap();
         fs::create_dir(dir.path().join("Ideas")).unwrap();
+        fs::write(dir.path().join("trip.md"), "").unwrap();
         let mut names = Names::new(dir.path());
-        assert_eq!(names.claim_page("", "notes", false), "notes 2");
-        // The folder of a page with children must be free as well
-        assert_eq!(names.claim_page("", "Ideas", true), "Ideas 2");
-        assert_eq!(names.claim_page("", "Plan", true), "Plan");
-        assert_eq!(names.claim_page("", "plan", false), "plan 2");
+        assert_eq!(names.claim_page("", "notes"), "notes 2");
+        // The folder of a page's children must be free as well, and a folder's page
+        assert_eq!(names.claim_page("", "Ideas"), "Ideas 2");
+        assert_eq!(names.claim_page("", "Plan"), "Plan");
+        assert_eq!(names.claim_page("", "plan"), "plan 2");
+        assert_eq!(names.claim_folder("", "Trip"), "Trip 2");
         assert_eq!(names.claim_file("Plan", "a.png"), "a.png");
         assert_eq!(names.claim_file("Plan", "A.png"), "A 2.png");
     }

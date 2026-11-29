@@ -25,10 +25,10 @@ use crate::environment::{events, workspace};
 use crate::modules::database::definition::{self, PropertyType};
 use crate::modules::database::schema::DATABASE_FILE;
 use crate::modules::files::format::{self, Format};
+use crate::modules::files::names::{self, is_page, parent, strip_md, title_of};
 use crate::modules::files::{self, trust, watcher};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::history::git;
-use crate::modules::import;
 use crate::modules::pages::frontmatter::{self, Refusal};
 use crate::modules::pages::rename;
 use crate::modules::templates::{self, render};
@@ -60,6 +60,13 @@ pub enum Op {
         base: Base,
         merge: Merge,
     },
+    /// A new page in `folder` with `text`, named for `title` (`files::names::file_name`), with ` 2` added when that
+    /// name, its folder of subpages or the title in a database is taken there
+    Create {
+        folder: String,
+        title: String,
+        text: String,
+    },
     /// Adds a file under its own name in `folder`, with ` 2` added when that is taken; never a page or YAML
     Add {
         folder: String,
@@ -72,6 +79,10 @@ pub enum Op {
     /// Moves a page or a folder into `folder`, `""` for the top level, like `Rename` under its own name, or with ` 2`
     /// added when that is taken there
     Move { from: String, folder: String },
+    /// Renames a page for a new title, like `Rename` to the name the title gets in its folder. An empty title, or
+    /// `Untitled 2` and the like, names it `Untitled` with ` 2` added when that is taken, and leaves a page named so
+    /// as it is.
+    Retitle { from: String, title: String },
     /// Deletes a page or a folder with everything in it
     Delete { path: String },
     /// Takes changes not in a version yet out of a file. Only the person reverts.
@@ -171,7 +182,7 @@ pub enum Discarded {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Done {
     Wrote(Wrote),
-    /// The path the file was added at
+    /// The path the file or page was made at
     Added(String),
     Moved(Relocated),
     Deleted,
@@ -294,6 +305,19 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             base,
             merge,
         } => write(root, author, path, text, base, merge),
+        Op::Create {
+            folder,
+            title,
+            text,
+        } => {
+            let name = format!("{}.md", names::file_name(&title));
+            let path = names::free_path(root, folder.trim_matches('/'), &name, false);
+            let step = write(root, author, path.clone(), text, Base::New, Merge::Refuse)?;
+            Ok(Step {
+                done: Done::Added(path),
+                touched: step.touched,
+            })
+        }
         Op::Add {
             folder,
             name,
@@ -303,17 +327,32 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
         Op::Move { from, folder } => {
             let folder = folder.trim_matches('/').to_string();
             resolve(root, &folder)?;
-            let own = from.strip_suffix(".md").unwrap_or(&from);
+            let own = strip_md(&from);
             if folder == own || folder.starts_with(&format!("{own}/")) {
                 return Err(into_itself(&from));
             }
-            if parent_of(&from) == folder {
+            if parent(&from) == folder {
                 return Ok(Step {
                     done: Done::Moved(unmoved(from)),
                     touched: Vec::new(),
                 });
             }
-            let to = rename::free_place(root, &from, &folder);
+            let is_dir = root.join(&from).is_dir();
+            let to = names::free_path(root, &folder, names::name_of(&from), is_dir);
+            rename(root, author, from, to)
+        }
+        Op::Retitle { from, title } => {
+            if !is_page(&from) {
+                return Err(KiokuError::invalid(format!("{from} isn't a page")));
+            }
+            let name = names::file_name(&title);
+            let to = if !names::is_untitled(&name) {
+                names::join(parent(&from), &format!("{name}.md"))
+            } else if names::is_untitled(title_of(&from)) {
+                from.clone()
+            } else {
+                names::free_path(root, parent(&from), "Untitled.md", false)
+            };
             rename(root, author, from, to)
         }
         Op::Delete { path } => delete(root, author, path),
@@ -362,9 +401,10 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         | Op::Revert { path, .. }
         | Op::SetProperties { path, .. } => vec![path],
         // `add` refuses a hidden name itself
-        Op::Add { folder, .. } => vec![folder],
+        Op::Add { folder, .. } | Op::Create { folder, .. } => vec![folder],
         Op::Rename { from, to } => vec![from, to],
         Op::Move { from, folder } => vec![from, folder],
+        Op::Retitle { from, .. } => vec![from],
         Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
     };
     for path in paths {
@@ -670,7 +710,7 @@ fn merged(
 }
 
 fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step, KiokuError> {
-    let name = import::asset_name(&name);
+    let name = names::asset_name(&name);
     // A page or a settings file added this way would be read as one
     let extension = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
     if matches!(extension.as_deref(), Some("md" | "yaml" | "yml")) || name.starts_with('.') {
@@ -678,23 +718,7 @@ fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step
             "{name} can't be added as a file. Import Markdown pages instead."
         )));
     }
-    let (stem, extension) = name.rsplit_once('.').unwrap_or((name.as_str(), ""));
-    let folder = folder.trim_matches('/');
-    let path = (1..)
-        .map(|n| {
-            let file = if n == 1 {
-                name.clone()
-            } else {
-                format!("{stem} {n}.{extension}")
-            };
-            return if folder.is_empty() {
-                file
-            } else {
-                format!("{folder}/{file}")
-            };
-        })
-        .find(|candidate| !root.join(candidate).exists())
-        .unwrap_or_default();
+    let path = names::free_path(root, folder.trim_matches('/'), &name, false);
     resolve(root, &path)?;
     files::write_bytes(root, &path, &bytes)?;
     return Ok(Step {
@@ -730,20 +754,20 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
         let message = match author {
             Author::You => format!(
                 "There's already a page or folder called {} there. Choose another name.",
-                title(&to)
+                title_of(&to)
             ),
             Author::Agent { .. } => format!("{to} already exists. Choose another path."),
         };
         return Err(KiokuError::new(ErrorKind::CreatedMeanwhile, message));
     }
-    let own = from.strip_suffix(".md").unwrap_or(&from);
+    let own = strip_md(&from);
     if to.starts_with(&format!("{own}/")) {
         return Err(into_itself(&from));
     }
     // A page without `.md` drops out of every list, and its folder of subpages wouldn't follow it
-    if from.ends_with(".md") && source.is_file() && !to.ends_with(".md") {
+    if is_page(&from) && source.is_file() && !is_page(&to) {
         return Err(KiokuError::invalid(match author {
-            Author::You => format!("{} stays a page, so its name ends in .md", title(&from)),
+            Author::You => format!("{} stays a page, so its name ends in .md", title_of(&from)),
             Author::Agent { .. } => format!("{from} is a page, so {to} must end in .md too"),
         }));
     }
@@ -761,8 +785,8 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
                 ErrorKind::OutsideChanged,
                 format!(
                     "{} changed outside Kioku, and it moves with {}. Review the change first.",
-                    title(changed),
-                    title(&from)
+                    title_of(changed),
+                    title_of(&from)
                 ),
             ),
             _ => refused(author, ErrorKind::OutsideChanged, changed),
@@ -833,15 +857,8 @@ fn unmoved(path: String) -> Relocated {
 fn into_itself(from: &str) -> KiokuError {
     return KiokuError::invalid(format!(
         "{} can't move into itself or its own folder",
-        title(from)
+        title_of(from)
     ));
-}
-
-fn parent_of(path: &str) -> &str {
-    return path
-        .rsplit_once('/')
-        .map(|(folder, _)| folder)
-        .unwrap_or("");
 }
 
 fn delete(root: &Path, author: &Author, path: String) -> Result<Step, KiokuError> {
@@ -959,7 +976,7 @@ fn set_properties(
     base: Base,
 ) -> Result<Step, KiokuError> {
     let file = resolve(root, &path)?;
-    if !path.ends_with(".md") {
+    if !is_page(&path) {
         return Err(KiokuError::invalid(format!(
             "{path} isn't a page, so it has no properties"
         )));
@@ -1088,7 +1105,7 @@ fn rows(root: &Path, database: &str) -> Result<Vec<String>, KiokuError> {
         .flatten()
         .filter(|entry| entry.file_type().is_ok_and(|t| t.is_file()))
         .map(|entry| entry.file_name().to_string_lossy().to_string())
-        .filter(|name| !name.starts_with('.') && name.ends_with(".md"))
+        .filter(|name| !name.starts_with('.') && is_page(&name))
         .map(|name| format!("{database}/{name}"))
         .collect();
     rows.sort();
@@ -1122,12 +1139,6 @@ fn found(root: &Path, author: &Author, path: &str) -> Result<Option<String>, Kio
     };
 }
 
-/// A page's title, as the person sees it in refusals
-fn title(path: &str) -> &str {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    return name.strip_suffix(".md").unwrap_or(name);
-}
-
 /// An outside change refusing a property edit, which the person can make from a table, so it names the row
 fn row_outside_changed(author: &Author, path: &str) -> KiokuError {
     return match author {
@@ -1135,7 +1146,7 @@ fn row_outside_changed(author: &Author, path: &str) -> KiokuError {
             ErrorKind::OutsideChanged,
             format!(
                 "{} changed outside Kioku. Review the change first.",
-                title(path)
+                title_of(path)
             ),
         ),
         Author::Agent { .. } => refused(author, ErrorKind::OutsideChanged, path),
@@ -1145,7 +1156,7 @@ fn row_outside_changed(author: &Author, path: &str) -> KiokuError {
 /// A frontmatter that can't be changed, naming the page by its title for the person and by its path for an agent
 fn frontmatter_refused(author: &Author, refusal: Refusal, path: &str) -> KiokuError {
     let name = match author {
-        Author::You => title(path),
+        Author::You => title_of(path),
         Author::Agent { .. } => path,
     };
     return KiokuError::invalid(refusal.message(name));
@@ -1165,7 +1176,7 @@ fn holds_unlisted(author: &Author, path: &str, unlisted: &[String]) -> KiokuErro
     let message = match author {
         Author::You => format!(
             "{} holds {names}, which Kioku doesn't show and couldn't bring back, so it wasn't deleted. Move that out of the folder first.",
-            title(path)
+            title_of(path)
         ),
         Author::Agent { .. } => format!(
             "{path} holds {names}, which Kioku doesn't list and couldn't bring back, so it wasn't deleted. Ask the person to move that out first."

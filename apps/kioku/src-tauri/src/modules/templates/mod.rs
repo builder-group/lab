@@ -21,6 +21,7 @@ use crate::modules::database::dates;
 use crate::modules::database::definition::{Definition, PropertyType};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
+use crate::modules::files::names::{self, file_name, title_of};
 use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
 use crate::modules::pages::frontmatter;
 use chrono::NaiveDate;
@@ -133,10 +134,10 @@ pub fn create_from_template(
             }
             (path, Some(occurrence.value))
         }
-        (title, _) => (
-            free_path(root, &folder, &file_name(title.unwrap_or("Untitled"))),
-            None,
-        ),
+        (title, _) => {
+            let name = format!("{}.md", file_name(title.unwrap_or("Untitled")));
+            (names::free_path(root, &folder, &name, false), None)
+        }
     };
     let mut set = Map::new();
     if let (Some(property), Some(value)) = (date_property(&definition), date) {
@@ -190,10 +191,8 @@ pub fn names(root: &Path, database: &str) -> Vec<String> {
         .filter(|entry| entry.file_type().is_ok_and(|t| t.is_file()))
         .filter_map(|entry| {
             let name = entry.file_name().to_string_lossy().to_string();
-            return name
-                .strip_suffix(".md")
-                .filter(|n| !n.starts_with('.'))
-                .map(str::to_string);
+            let is_template = names::is_page(&name) && !name.starts_with('.');
+            return is_template.then(|| names::strip_md(&name).to_string());
         })
         .collect();
     names.sort();
@@ -207,41 +206,6 @@ pub fn date_property(definition: &Definition) -> Option<String> {
         .iter()
         .find(|p| p.kind == PropertyType::Date)
         .map(|p| p.name.clone());
-}
-
-/// A file name for a page's title, as the window names new pages: no characters that links or file systems take
-/// apart, no leading dots, "Untitled" for nothing left
-pub fn file_name(title: &str) -> String {
-    let cleaned: String = title
-        .chars()
-        .map(|c| match c {
-            '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|' | '#' | '^' | '[' | ']' => ' ',
-            c => c,
-        })
-        .collect();
-    let joined = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
-    let name = joined.trim_start_matches('.');
-    return if name.is_empty() {
-        "Untitled".to_string()
-    } else {
-        name.to_string()
-    };
-}
-
-/// `<folder>/<name>.md`, or with ` 2`, ` 3` and on added while that is taken
-fn free_path(root: &Path, folder: &str, name: &str) -> String {
-    return (1..)
-        .map(|n| match n {
-            1 => format!("{folder}/{name}.md"),
-            n => format!("{folder}/{name} {n}.md"),
-        })
-        .find(|path| !root.join(path).exists())
-        .unwrap_or_default();
-}
-
-fn title_of(path: &str) -> &str {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    return name.strip_suffix(".md").unwrap_or(name);
 }
 
 fn listed(folder: &str, names: &[String]) -> String {
@@ -383,12 +347,5 @@ mod tests {
         };
         let refused = create_from_template(root, &Author::You, elsewhere, today).unwrap_err();
         assert_eq!(refused.message, "Nowhere is not a database");
-    }
-
-    #[test]
-    fn file_names_leave_out_what_links_take_apart() {
-        assert_eq!(file_name("Plan: Q4 / #1"), "Plan Q4 1");
-        assert_eq!(file_name("..hidden"), "hidden");
-        assert_eq!(file_name("  "), "Untitled");
     }
 }

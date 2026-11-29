@@ -5,6 +5,7 @@
 
 use super::toggles;
 use crate::modules::files;
+use crate::modules::files::names;
 use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
 use std::path::Path;
 
@@ -38,7 +39,7 @@ impl Conversion {
 pub fn convert_workspace(root: &Path, dry_run: bool) -> Result<Conversion, String> {
     let mut conversion = Conversion::default();
     for entry in files::list(root)? {
-        if entry.is_dir || !entry.path.ends_with(".md") {
+        if entry.is_dir || !names::is_page(&entry.path) {
             continue;
         }
         let Ok(text) = files::read(root, &entry.path) else {

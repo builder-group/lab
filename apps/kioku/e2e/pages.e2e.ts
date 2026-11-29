@@ -80,6 +80,42 @@ test.describe('pages', () => {
 		await expect(item).toBeVisible();
 	});
 
+	test('should name pages from odd titles as agents and imports name them', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		const newPage = async (): Promise<void> => {
+			await sidebar(page).getByRole('button', { name: 'New page' }).click();
+			await expect(title).toBeFocused();
+		};
+
+		// Characters that break paths or links become spaces
+		await newPage();
+		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
+		await title.fill('Trip: Lisbon / Porto?');
+		await title.press('Enter');
+		await expect.poll(() => workspace.exists('Trip Lisbon Porto.md')).toBe(true);
+		await expect(title).toHaveValue('Trip Lisbon Porto');
+
+		// A title too long for a file name is cut, at a whole character
+		await newPage();
+		await title.fill('Ä'.repeat(150));
+		await title.press('Enter');
+		const long = 'Ä'.repeat(100);
+		await expect.poll(() => workspace.exists(`${long}.md`)).toBe(true);
+
+		// A copy, and a new page beside an untitled one, get ` 2`
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+		await expect.poll(() => workspace.exists(`${long} 2.md`)).toBe(true);
+		await newPage();
+		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
+		await newPage();
+		await expect.poll(() => workspace.exists('Untitled 2.md')).toBe(true);
+	});
+
 	test('should save today’s page opened with ⌘J when its repeat makes it before the first edit', async ({
 		page,
 		workspace
