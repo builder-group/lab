@@ -1,0 +1,88 @@
+# Testing
+
+Kioku has four kinds of tests: unit tests of the window's code, Rust tests of the commands and the Markdown engine, e2e tests of the app in WebKit, and checks over real pages that stay outside the repository.
+
+```sh
+pnpm --filter @repo/kioku test                               # unit tests, Vitest
+pnpm --filter @repo/kioku test:rust                          # cargo test --workspace
+pnpm --filter @repo/kioku e2e                                # every e2e suite, on Milkdown
+pnpm --filter @repo/kioku e2e tabs versions                  # some suites, by file name
+```
+
+## Unit tests
+
+Vitest runs `src/**/*.test.ts` in Node, beside the code they test. They cover what can be worked out without a window: tabs, search ranking, the version graph, rendered diffs and page marks, database filters and schema edits, the Milkdown editor's round trip, and the editor kernel. `npx vitest run --maxWorkers=2` keeps the machine responsive.
+
+The editor kernel's tests run against the crate's real answers, recorded in `src/modules/editor/testing/fixtures.json`. After a change to the crate or to what the tests send, build the crate's example, record them again and review the diff:
+
+```sh
+cargo build --example json -p kioku-markdown
+KIOKU_WRITE_FIXTURES=1 pnpm vitest run src/modules/editor --maxWorkers=1   # one file at a time, or they overwrite each other's answers
+```
+
+## Rust tests
+
+`cargo test --workspace` runs the app's tests and the crate's.
+
+- **Commands.** A command's tests sit beside it and call it as a plain function on a temporary workspace. `modules/testing.rs` holds the shared helpers, such as writing a file the way the app does or as an agent's edit.
+- **Bindings.** `export_bindings` writes `src/environment/host/bindings.gen.ts` from the command table and fails when the file it found was stale, so a binding that wasn't committed fails the run. Run it again after it rewrote the file, and commit the file.
+- **Database files.** `src-tauri/src/modules/database/corpus/` holds `database.yaml` files the reader must take tolerantly, such as unknown keys, a bad view or a newer format tag; the tests in `definition.rs` read each and check its diagnostics.
+- **LifeOS.** The queries in `src-tauri/src/modules/database/query.rs` run over `e2e/fixtures/lifeos` for relations, rollups, formulas and grouped queries.
+- **The Markdown crate.** Its corpus, writing rules and write guard are tested in `crates/kioku-markdown/tests/`, see [its README](../crates/kioku-markdown/README.md#tests).
+
+## e2e tests
+
+The e2e tests in `e2e/` run in WebKit, like the app's WKWebView, against the real Rust commands through the dev bridge. Playwright builds the debug binary and starts the bridge and Vite, on ports 1462 and 1463 by default; `KIOKU_E2E_PORT=1472` moves them to 1472 and 1473, so parallel checkouts don't collide. The first build takes a few minutes. Results and traces of failed tests go to `.local/e2e/results`.
+
+Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy of a fixture, made a git repository with one version. A test plays another app by writing files in the folder directly, and an agent through the real `kioku mcp`. `invoke` calls a Rust command through the bridge as the web build does.
+
+| Fixture                      | What it is                                                                                                                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2e/fixtures/basic`         | a few pages, a reading list database and a daily template, for most suites                                                                                                    |
+| `e2e/fixtures/lifeos`        | a made-up LifeOS in Notion's pillars, pipelines and vaults style: pillars, goals, projects, notes, people, 60 days of daily pages and tracking, reviews, habits and templates |
+| `e2e/fixtures/notion-export` | a small made-up export in Notion's format, for the importer's Rust and e2e tests                                                                                              |
+
+Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behaviour](behaviour.md) lists the editor's Notion behaviours and the surfaces' with the test holding each.
+
+### The editor kernel
+
+`VITE_KIOKU_EDITOR=kernel` runs any suite with pages on the editor kernel; `isKernel` in `e2e/test.ts` tells a test which editor runs. Tests that write toggles use `toggle()`, which writes `:::toggle` on the kernel and `<details>` on Milkdown.
+
+`KIOKU_E2E_TARGETS=1` also runs the tests declared with `target(…)` in `e2e/editor-feel.e2e.ts`: behaviour the kernel has and Milkdown doesn't, which otherwise skip as fixme. The editor behaviour checklist runs with:
+
+```sh
+VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel blocks page-content content tables
+```
+
+## The dry run
+
+The dry run saves every page of a folder through `KernelEditorCx` with the crate's real answers: untouched, one character at the deepest line, a block moved, a list moved out of its item, a to-do checked and two Turn intos, each read back. An untouched page must save byte for byte, and each edit change only its own lines. It prints counts, failures by cause and timings. The pages stay outside the repository:
+
+```sh
+cargo build --release --example json -p kioku-markdown
+KIOKU_PAGES=/path/to/workspace pnpm vitest run src/modules/editor/testing/dry-run.test.ts
+```
+
+The crate has the same checks for its parse and serializer, `tests/lifeos.rs` and `tests/lifeos_serialize.rs`, see [its README](../crates/kioku-markdown/README.md#tests).
+
+## Performance
+
+Budgets for a long page are tests run on demand, since timings are noisy while other work runs:
+
+```sh
+KIOKU_PERF=1 VITE_KIOKU_EDITOR=kernel pnpm e2e perf                            # open, type in and save 5,000 blocks
+cargo test --release -p kioku-markdown --test budgets -- --ignored --nocapture # the engine on the same page
+```
+
+`e2e/perf.e2e.ts` prints what it measured and fails above a budget: the slowest of three runs with about 1.5× headroom. On the Vite dev build in WebKit, with the engine in the debug build behind the dev bridge, a 5,000-block page measured:
+
+| Check                                                                          | Measured         | Budget             |
+| ------------------------------------------------------------------------------ | ---------------- | ------------------ |
+| Open to the first block, and to editable (the same: the page is made at once)  | 1.1 to 1.5 s     | 2.3 s              |
+| Key to the next frame, p50                                                     | 20 to 23 ms      | 35 ms              |
+| Key to the next frame, p95                                                     | 28 to 44 ms      | 66 ms              |
+| Save, from the edit tree to the answer placed                                  | 0.28 to 0.68 s   | 1 s                |
+| Save, the editor's part without the engine                                     | 19 to 21 ms      | 35 ms              |
+| Engine, release: parse and extract / serialize one changed block / write guard | 4 / 5.3 / 9.5 ms | 22.5 / 7.5 / 15 ms |
+
+What keeps them there: a save's answer and an outside change set spans in one `AttrsStep`; lines, rows and cells ignore bookkeeping in their views; block decorations are kept and made again only for the blocks a change touched (`view/decorations.ts`); and code colours are reused by text, so a block that only became a new node isn't coloured again.

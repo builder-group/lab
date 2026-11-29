@@ -8,16 +8,18 @@ In Notion, open Settings → Export. Choose Markdown & CSV, include subpages and
 
 ## 2. Import
 
-In Kioku, choose Import from Notion… from the workspace menu, from ⌘K, or on the Welcome screen for a new folder, then pick the zip. You can also run `kioku import-notion <workspace folder> <zip or folder>` in a terminal.
+In Kioku, choose Import from Notion… from the workspace menu, from ⌘K, or on the Welcome screen for a new folder, then pick the zip. You can also run `kioku import-notion <workspace folder> <zip or folder>` in a terminal, which also takes an extracted folder.
+
+The import runs in the background with its progress in a toast. Files are written to a staging folder among Kioku's [local records](versions-and-sync.md#local-records) and move into the workspace only once all of them are written, so a failed import leaves the workspace as it was and can be tried again without ` 2` copies. An 865 MB export with about 7,000 pages, 200 databases and 1,600 attachments imports in under a minute with under 60 MB of memory. The conventions the importer writes are in [imports](workspace-format.md#imports), and its code is `src-tauri/src/modules/import/`.
 
 The import:
 
 - **Pages:** keeps the page tree. A page with subpages becomes `Name.md` next to a `Name/` folder, and the sidebar shows them as one row.
-- **Databases:** turns each database into a folder with `database.yaml`, with one `.md` row per page. Property types are guessed from the values, and relations become `[[links]]` with the reverse side computed.
+- **Databases:** turns each database into a folder with `database.yaml`, with one `.md` row per page. Property types are inferred from all values, with numbers only where every value writes back as the same text, so zip codes like `01067` stay text. Relations become `[[links]]`, and the two sides Notion exports of a two-way relation become one stored side and a `reverse:`.
 - **Callouts and links:** turns `<aside>` callouts into callouts with their emoji, and links between pages into `[[links]]`. Images and files are copied next to their pages.
 - **Dates:** turns @ mentions of dates into Kioku's, `@2026-12-02`, and names daily pages titled `@December 30, 2023` by their day, `2023-12-30`.
 - **Linked views:** brings Notion's linked database views in as ` ```kioku-view ` blocks.
-- **Report and version:** writes a report, `Imported from Notion.md`, and saves everything as one version, "Import from Notion".
+- **Report and version:** writes a report, `Imported from Notion.md`, listing the inferred types, pages renamed because their title started with a dot, and what was left out, and saves everything as one version, "Import from Notion".
 
 ## 3. What the export leaves out
 
@@ -48,6 +50,6 @@ The agent reads Notion and changes your pages through Kioku's MCP tools. Its edi
 
 ## Known gaps
 
-- Formulas and rollups need to be declared again in `database.yaml` (see `workspace-format.md`). An agent can do this from Notion's definitions.
+- Formulas and rollups need to be declared again in `database.yaml`, see [rollups and formulas](workspace-format.md#rollups-and-formulas). An agent can do this from Notion's definitions.
 - Notion's "title contains `<<`" style markers lose the `<`, because file names can't hold it everywhere. Date filters such as `within: this_week` replace them.
 - Timeline, board and calendar layouts import as tables.

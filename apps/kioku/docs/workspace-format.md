@@ -1,14 +1,14 @@
 # Workspace format
 
-A Kioku workspace is a folder of plain files in a git repository. This document is the contract between the app, the index, agents and importers. Files are the truth. Everything computed (reverse relations, rollups, formulas, search) lives in the index, one of Kioku's local files, and is never written back to files.
+A Kioku workspace is a folder of plain files in a git repository. This document is the contract between the app, the index, agents and importers. Files are the truth. Everything computed (reverse relations, rollups, formulas, search) lives in the index, one of Kioku's [local records](versions-and-sync.md#local-records), and is never written back to files. How versions and sync use git is in [versions and sync](versions-and-sync.md), and how agents read and write in [agents](agents.md).
 
-Parts marked _planned_ are designed but not built yet.
+Parts marked _planned_ are designed but not built.
 
 ## Pages
 
 - A page is a `.md` file. Its title is the file name without `.md`.
 - Optional YAML frontmatter holds properties: a first line `---`, a YAML mapping, and the next line that is `---`. `\r\n` line endings work too. YAML follows the 1.2 core schema, so `2026-11-27` stays text and `yes` stays a word.
-- Changing a property, in the app or through `kioku mcp`, rewrites only that property's lines. Comments, the order of keys, quotes, line endings, block or flow lists and keys that are no property stay as written, and a changed value keeps its quotes, list style and comment. New properties go at the end. Kioku writes a list of links one per line and other lists as `[a, b]`, and quotes a string only where a YAML 1.1 or 1.2 reader would read it as something else, such as `"yes"` or `"10:30"`. Frontmatter that isn't a YAML mapping is never rewritten: its properties show read-only until it is fixed. See "Frontmatter" in `docs/architecture.md`.
+- Changing a property, in the app or through `kioku mcp`, rewrites only that property's lines. Comments, the order of keys, quotes, line endings, block or flow lists and keys that are no property stay as written, and a changed value keeps its quotes, list style and comment. New properties go at the end. Kioku writes a list of links one per line and other lists as `[a, b]`, and quotes a string only where a YAML 1.1 or 1.2 reader would read it as something else, such as `"yes"` or `"10:30"`. Frontmatter that isn't a YAML mapping is never rewritten: its properties show read-only until it is fixed. See [frontmatter](architecture.md#frontmatter).
 - Kioku keeps the text of every block the person didn't edit, moved ones included. Only edited top-level blocks are written in Kioku's Markdown style (`-` bullets, `---` dividers, padded tables); a list or table is one block. Opening a page never writes it. If the editor reads the page as different blocks than it has, such as two lists with different markers that it merges into one, the first edit writes the whole page in Kioku's style. See `src/modules/page/markdown/block-source.ts`.
 - Folders group pages. Names starting with `.` are ignored.
 - `icon:` and `cover:` in the frontmatter give a page its icon and cover, as in Notion. `icon` is an emoji, or an image path relative to the page ending in `.png`, `.jpg`, `.jpeg`, `.gif`, `.svg` or `.webp`, shown wherever emoji icons show. `cover` is a built-in cover's name (`sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky`, `stone`) or an image path relative to the page, like an image in the text. Both are reserved: they aren't database properties.
@@ -48,7 +48,7 @@ Images pasted or dropped into a page are saved in the page's folder, `Trip.md`'s
 
 A page link names, without case or accents, the page with that path; else, in a database's row, the row with that title; else the page with that title anywhere. A link with a folder, `[[Pillars/Health]]`, names only pages whose path ends that way. Templates count only where no other page has the title. When more than one page fits, the link is ambiguous: the app shows a quiet chip after it, such as "2 pages", and clicking the link lists them; picking one writes the link with its folder, `[[Pillars/Health]]`, keeping its heading and label, in every link of the page that had that target. One resolver in Rust (`pages::resolve`) answers for the app and agents. A link to no page creates it at the top level when clicked. Page links, headings and date mentions in code, math or HTML are text: the index doesn't count them and a rename doesn't rewrite them.
 
-Toggles nest like code fences: each outer fence is longer than the ones inside it, `::::toggle Outer` around `:::toggle Inner`, see the [crate's README](../crates/kioku-markdown/README.md#nesting-directives). They open and close in the app only. The Milkdown editor, the default until the kernel replaces it, writes HTML toggles, `<details><summary>Title</summary>` … `</details>` with blank lines around the body, and keeps `<details open>` as written. `kioku convert-toggles <workspace> [--dry-run]` turns a workspace's HTML toggles into `:::toggle`, as the person's edit, so they show in Changes until saved as a version; `--dry-run` lists them and writes nothing.
+Toggles nest like code fences: each outer fence is longer than the ones inside it, `::::toggle Outer` around `:::toggle Inner`, see the [crate's README](../crates/kioku-markdown/README.md#nesting-directives). They open and close in the app only. The Milkdown editor writes HTML toggles, `<details><summary>Title</summary>` … `</details>` with blank lines around the body, and keeps `<details open>` as written. `kioku convert-toggles <workspace> [--dry-run]` turns a workspace's HTML toggles into `:::toggle`, as the person's edit, so they show in Changes until saved as a version; `--dry-run` lists them and writes nothing.
 
 ### Date mentions
 
@@ -56,7 +56,7 @@ Notion's @Today is `@` and an ISO 8601 date in text: a day `@2026-12-02`, a day 
 
 - The `@` starts a word: after a letter, digit, `@`, `.`, `/` or `-` it is text, so `me@2026-12-02.com` stays an email. A date that doesn't exist, such as `@2026-02-30`, and `@2026` stay text, as does anything in code.
 - In a template, `@{{date:iso}}` is a mention of the day a page is made for, since the template's `{{date:iso}}` fills it in: the day New is pressed, or a repeat's day, so each daily from a repeating template mentions its own day. Today in the @ menu of a page under `Templates/` writes it.
-- The index keeps every mention by its first and last day, for a view of the pages mentioning a day, which is _planned_. Until then, full-text search reads a mention's date as its numbers, so searching `2026-11-28` in ⌘K finds the pages that mention the day, with those whose title or properties hold it.
+- The index keeps every mention by its first and last day, for a view of the pages mentioning a day, which is _planned_. Full-text search reads a mention's date as its numbers, so searching `2026-11-28` in ⌘K finds the pages that mention the day, with those whose title or properties hold it.
 
 ### Colours and attributes
 
@@ -281,9 +281,9 @@ Database templates work like Notion's. The menu next to New lists them, "Empty p
         title: 'Review {{month}}' # optional
   ```
 
-- **Default.** New starts from `default`, or an empty page without one. `default_template: <name>`, which older databases have at the top level, still reads as the default and moves into `templates:` the first time the default is set in the app. The values the shown view filters for win over the template's.
+- **Default.** New starts from `default`, or an empty page without one. `default_template: <name>` at the top level reads as the default too, and moves into `templates:` the first time the default is set in the app. The values the shown view filters for win over the template's.
 - **Starting from a template.** A row page with no text, such as a new empty row, lists the database's templates under its properties: "Press Enter to continue with an empty page, or pick a template". Picking one gives the page the template's text and the presets it has no value for.
-- **Repeating.** `every` is `day`, `week`, `month`, `quarter` or `year`. Kioku makes each repeat's page for today or the current period when it is due and the page isn't there yet: when the workspace opens in the app, at the next due moment and when the window gets focus, and before an agent's tool call through `kioku mcp`, at most once a minute. These pages are the person's own, not the agent's. A week's page is due from the latest `on` day of the week so far, a month's from its `on` day, a quarter's and a year's from their first day, each from `at` that day. Missed days and periods aren't made up for. The page is named by `title`, by default `{{date:iso}}`, `{{week}}`, `{{month}}`, `{{quarter}}` or `{{year}}`, and the database's first `date` property is set to the day, or to the period as a range: Monday to Sunday for a week, the first to the last day of a month, quarter or year. A page that is there by that name, such as one synced from another device, is left as it is. Each device remembers the occurrences it made, in `repeats.json` among Kioku's local files, so a page deleted after it was made doesn't come back.
+- **Repeating.** `every` is `day`, `week`, `month`, `quarter` or `year`. Kioku makes each repeat's page for today or the current period when it is due and the page isn't there yet: when the workspace opens in the app, at the next due moment and when the window gets focus, and before an agent's tool call through `kioku mcp`, at most once a minute. These pages are the person's own, not the agent's. A week's page is due from the latest `on` day of the week so far, a month's from its `on` day, a quarter's and a year's from their first day, each from `at` that day. Missed days and periods aren't made up for. The page is named by `title`, by default `{{date:iso}}`, `{{week}}`, `{{month}}`, `{{quarter}}` or `{{year}}`, and the database's first `date` property is set to the day, or to the period as a range: Monday to Sunday for a week, the first to the last day of a month, quarter or year. A page that is there by that name, such as one synced from another device, is left as it is. Each device remembers the occurrences it made, in `repeats.json` among Kioku's [local records](versions-and-sync.md#local-records), so a page deleted after it was made doesn't come back.
 - **Today's page.** ⌘J, and "Open today's page" in ⌘K, open today's page of the first template that repeats every day. Before its repeat makes it, such as before its `at`, the page opens from the template and is written on its first edit.
 - **From agents.** `create_from_template` in `kioku mcp` makes a row the way New does, from the named template or the default. For a template that repeats and no `title`, it makes the page for today, or the day `at` names, as the repeat would, named and dated by the day or period; a page already there is left as it is. With a `title`, it makes a row of that name, with ` 2` added when the name is taken.
 - **Variables.** `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` (2026) and `{{title}}` fill in when a row is created, in frontmatter and body, from the day it is made for. Unknown ones stay as written. In frontmatter a variable needs no quotes: `Date: {{date:iso}}` is read with the variable as text and filled in after, and a value that would read differently once filled in, such as a title `Plan: Q4`, is written quoted. The template's comments and the form of its other values stay.
@@ -291,7 +291,7 @@ Database templates work like Notion's. The menu next to New lists them, "Empty p
 
 ### Wrapper pages _(planned)_
 
-A Notion database often sits on a page that introduces it with text and linked views. The planned convention is a page next to the folder with the same name, `Pillars.md` beside `Pillars/`, shown above the database's table. It waits for the Notion importer, which decides how wrapper pages arrive.
+A Notion database often sits on a page that introduces it with text and linked views. The planned convention is a page next to the folder with the same name, `Pillars.md` beside `Pillars/`, shown above the database's table. The Notion importer writes a wrapper page's text that way, see Imports.
 
 ## Settings
 
@@ -350,70 +350,17 @@ Importers write the format above. The Notion importer (`src-tauri/src/modules/im
 
 ## Agents
 
-- **How agents connect.** Agents use MCP through `kioku mcp`, the app's own binary serving stdio, which works while the app is closed. The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app. Reading goes straight to files and the index.
-- **Tools.** `get_guide` (these rules, the view and filter syntax, templates, date mentions, colours and attributes, and the workspace's `AGENTS.md`), `list_pages`, `read_page` (text, properties and `base_id`), `search`, `query_database`, `edit_page` (find/replace edits, a whole text, or `properties` to set), `create_page` (a path, or a database and title), `create_from_template` (a database, and optionally a template, a day `at`, a `title` and `properties`), `rename_page`, `move_page` (into a folder, under its own name or with ` 2`) and `delete_page`. Every write takes a `reason`, and can name the session's whole work with `summary`.
-- **Writes apply at once.** The write tools change the workspace's files directly, like an editor would. Each write is recorded as trusted, so it is no outside change, and credited to the agent's session in `attribution.json`. The app shows it in Changes under the agent's avatar, and on the page as soon as the app's watcher sees it. The person discards it there, or reverts its version later.
-- **Discarding an agent's change keeps the person's edits.** Discard on a file agents wrote takes only the agents' change out: a three-way merge from what the agents last wrote to the file without their writes (`before` in the attribution), applied to the file as it is now. The person's typing in the same page, before, between or after the agents' writes, stays. Where the two change the same or neighbouring lines, nothing is discarded and the app offers to discard the whole file instead. Discarding again then puts the person's own change back to the last version.
-- **Writing from an older text.** `edit_page` takes the `base_id` the agent read. When the file changed since, the edit is merged three ways with what the file has now, and refused where both change the same or neighbouring lines; the agent reads the page again. An edit that leaves the page as it was, also one that only quotes or reorders the same properties, writes nothing. The app's own writes merge the same way, since each carries the text it was made from. Typing saved after an agent's write to the same page keeps the agent's lines, and where both changed the same lines the typing wins and the page says so. Any other app write, such as a cell's value, a view or a favourite, is refused where it overlaps, so it never overwrites an agent's write it didn't see. Every write, the app's and the agents', runs under `records.lock`.
-- **Outside changes come first.** A file with a change made outside Kioku waiting for review can't be written by an agent until the person keeps or discards that change, since the write would make it the agent's.
-- **Files agents create.** `create_page` makes a page, adding `.md` to a path without an extension, or one of the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with the body as its text. Other extensions are refused. `rename_page` and `move_page` are the app's rename: what belongs to the page moves with it and what names it follows, see "Renaming and moving".
-- **Queries.** `query_database` takes filters written like a view's, `{"property": "Date", "on_or_after": "today"}`, or the index's form, `{"property": "Date", "op": "on_or_after", "value": "today"}`, with `any` and `all` groups, and sorts as `{"property": "Date", "order": "descending"}`. A property the database doesn't have, an unknown operator, a status group or relative date that doesn't exist, or a date that doesn't read as a day is an error that names it and lists what would work.
-- **Checked views.** Views a write adds or changes, in a `database.yaml` or a ` ```kioku-view ` block, are checked the same way: the layout, the filter, and the properties in `sort`, `group_by` and `columns`, which can be declared, reverse or computed properties, or `Name`. A block's database and saved view must exist. Views already in the file aren't checked, since they aren't the agent's.
-- **Attribution.** `attribution.json` in Kioku's local files lists, per file not in a version yet, each agent session that wrote it: the agent's name and session (Claude Code's `CLAUDE_CODE_SESSION_ID`, otherwise the client's name, process id and start time), the reasons it gave, its `summary`, the blob it last wrote and when, and `before`: the file as it would be without any agent's writes, `""` for a file an agent created. The session that wrote last comes last. `before` is the file when an agent first wrote it; when the person edits the file between agents' writes, the next write takes the agents' change so far out of the file to keep those edits in `before`. Where that overlaps, `before` is left out, and the file's change can only be discarded as a whole until it is in a version. Changes shows the agents' avatars on the file, and yours too once the file differs from what every agent last wrote. Lines of the page found in an agent's last write are credited to it in a block's "last edited". Discarding a file's change, saving a version or a pull drops its entries.
-
-  ```json
-  {
-    "Reading list/Dune.md": [
-      {
-        "agent": "Claude Code",
-        "session": "8c1f…",
-        "reasons": ["You finished it"],
-        "summary": "Finish Dune",
-        "written": "<blob>",
-        "before": "<blob>",
-        "time": 1764280000
-      }
-    ]
-  }
-  ```
-
-- **Direct edits.** An agent that edits files directly, without the tools, is still detected, because a file differs from what Kioku last wrote. It waits as a change made outside Kioku, without attribution.
-
-`AGENTS.md` at the workspace root tells agents these rules.
+`AGENTS.md` at the workspace root tells agents how the workspace is organized and how to change it. Agents change files through `kioku mcp` with the same rules as the app, and the agents' changes not in a version yet are recorded in `attribution.json`, see [agents](agents.md).
 
 ## Versions
 
-A version is an ordinary git commit on the workspace's current branch. Every edit, the person's or an agent's, is written to disk at once, as an uncommitted change, and the app commits them at the first natural break:
-
-- some minutes without edits, 15 by default, or 5 or 30
-- closing the workspace, the window or the app, once the window has written the typing it held back
-- midnight, so a version never spans two days
-- before a sync, so a pull merges onto a clean state
-- about an hour of continuous editing
-
-Its message is generated from the files' titles, up to three and then a count: `Edited Daily 28 Nov, Garden plan and Projects`, `Edited A, B, C and 4 more`, `Added Dune`. A dated page is its folder and short date, a `database.yaml` its database. ⌘S makes a version at once, named with what was typed in Changes, such as `Before restructuring PPV`.
-
-- **Agents' changes.** Files agents wrote are never mixed with the person's edits: at a break, the person's edits become one version, then the agents' files another, named by the session's `summary` or its first reason, with a `Kioku-Agent:` and a `Kioku-Session:` trailer for each agent. A file both edited splits by author: the person's version has it without the agents' change, worked out as Discard does, and the agents' version has it as it is. Where their edits change the same or neighbouring lines, the whole file counts as the agents'. History credits the version to the agent, saved by you.
-- **Outside changes** waiting for review are never committed. Keeping one makes it the person's edit, which goes into the next version.
-- **Backup.** With a remote, the app pulls and pushes after each version in the background. A failure shows in the sidebar's foot.
-- **Settings.** Automatic versions or only when the person saves, the length of a break, and backing up after each version are personal preferences, kept per workspace in the app's local storage and not in `kioku.yaml`. Version settings… in Changes' ⋯ menu sets them.
-- **Branches.** Versions go on the current branch. The sidebar's foot names it only when it isn't the main one: the remote's HEAD, else `main` or `master`. Switching, in the workspace menu, needs every edit in a version first and offers to save one.
+A version is an ordinary git commit on the workspace's current branch. A version of agents' files carries a `Kioku-Agent:` and a `Kioku-Session:` trailer for each agent. When versions are made and how they sync is in [versions and sync](versions-and-sync.md).
 
 ## Format versions
 
 The YAML files Kioku reads name their format with a `kioku:` key at the top: `kioku: database@1` in a `database.yaml` and `kioku: workspace@1` in `kioku.yaml`. Pages and rows carry none.
 
 - **Written on create.** Kioku writes the tag when it makes the file: a new workspace's databases, a Notion import, the first favourite, and an agent's `create_page` of one of these files, unless its text has a tag.
-- **Read tolerantly.** A file without a tag is version 1, so files written by hand or before the tag need nothing. A tag naming another kind of file, or without a version number, reads as version 1 and is listed as a diagnostic.
+- **Read tolerantly.** A file without a tag is version 1, so files written by hand need nothing. A tag naming another kind of file, or without a version number, reads as version 1 and is listed as a diagnostic.
 - **Newer versions.** A file whose version is newer than this build of Kioku knows is read as well as it can be and never written: the database shows a notice, "This database is in a newer format, database@2, than this version of Kioku reads, so it can't be changed here. Update Kioku to change it.", and every write of the file is refused with that message, the person's and agents' alike.
 - **No migrations.** Kioku never rewrites a file to move it to another version. A format change that needs one comes with a one-off script.
-
-## Kioku's local files
-
-Kioku keeps these in `<git dir>/kioku/root/` for a workspace at the top of its checkout, where `<git dir>` is `.git`, or `.git/worktrees/<name>` in a linked worktree. A workspace in a folder inside a checkout keeps them in `<git dir>/kioku/<folder name>-<hash>/`. Nothing here is committed or synced.
-
-- `trusted.json` maps each path to the blob the app last wrote. It is how Kioku tells your edits from outside ones.
-- `index.sqlite` holds properties, wikilinks from frontmatter and page text, and full-text search. It is rebuilt when deleted. Reverse relations, date matches, rollups, formulas and created and edited times are worked out per query and never stored.
-- `attribution.json` names the agents whose writes are not in a version yet, see Agents.
-- `records.lock` keeps the app and agents' `kioku mcp` processes from changing a file and these records at the same time.
-- `repeats.json` names, per repeating template, the day of the last page this device made for it, see Templates.

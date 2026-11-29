@@ -1,5 +1,7 @@
 # Architecture
 
+How Kioku's code is split between Rust and the window, how they talk, and how files are written. The file format it reads and writes is in [workspace format](workspace-format.md); versions and sync are in [versions and sync](versions-and-sync.md).
+
 ## Rust
 
 The Rust code is a Cargo workspace at `apps/kioku` with two members:
@@ -7,7 +9,7 @@ The Rust code is a Cargo workspace at `apps/kioku` with two members:
 - `src-tauri`, the app.
 - `crates/kioku-markdown`, the Markdown engine. It does no I/O and builds for `wasm32` too. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor kernel's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles and `kioku convert-toggles` (`modules/markdown/toggles.rs`). Frontmatter has its own reader and writer, `pages::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
 
-They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root as before, and the bundle lands in `target/release/bundle/`.
+They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root, and the bundle lands in `target/release/bundle/`.
 
 `src-tauri/src` follows the [Rust app structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-rust.md):
 
@@ -18,7 +20,7 @@ src-tauri/src/
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
 ├── common/        `KiokuError`, the error of every command
 ├── environment/   the workspace registry, the lock every change of files runs under, where events go
-└── modules/       files, pages, database, index, history, changes, agents, import, markdown
+└── modules/       files, pages, database, templates, index, history, changes, agents, import, markdown
 ```
 
 `common/` holds only what every module shares without belonging to one: the error type. Every other helper belongs to the module that uses it.
@@ -36,6 +38,10 @@ A command is a plain function in its module's `commands.rs`, marked `#[tauri::co
 The window imports `commands` and `events` from `@/environment`. In the app they go through Tauri. In a plain browser, `src/environment/host/bridge.ts` installs Tauri's IPC mock, which sends each command to the bridge, re-emits the bridge's `/events` stream to the generated listeners, points `convertFileSrc` at the bridge's `/file/` and answers native dialogs as cancelled. So the desktop app, the browser build, the e2e tests and the Rust tests run the same code through the same client.
 
 A command resolves to its value or throws. Large integers are typed as `number`: they are Unix seconds, counts and request ids.
+
+### The dev bridge
+
+In a debug build, `kioku serve [--port 1461] [--origin http://localhost:1460] [folder]` serves the command table over HTTP (`app/bridge.rs`): `POST /invoke/<command>` with Tauri's camelCase arguments as JSON answers with the result, or `{"error": …}` and a non-2xx status, `GET /events` streams the events Rust sends the window, and `GET /file/` serves a workspace's images. It listens on 127.0.0.1 only and refuses requests from other origins or with another `Host`, so web pages can't reach it. Release builds leave it out.
 
 ### Errors
 
@@ -70,16 +76,7 @@ To add a command:
 
 ### Local records
 
-Kioku keeps what it knows about a workspace's files, and never commits, in one folder per workspace, `Workspace::local_dir`: the index, the trust record, agents' attribution, the repeats this device made, `records.lock` and an import's staging folder. It is
-
-```txt
-<git dir>/kioku/<workspace>/
-```
-
-- `<git dir>` is the checkout's own git folder, as `git rev-parse --absolute-git-dir` names it: `.git` at the top of the main checkout, or `.git/worktrees/<name>` for a linked worktree. So each worktree keeps its own records, git removes them with the worktree, and the blobs they name are in the repository's shared object store.
-- `<workspace>` is `root` for a workspace at the checkout's top. A workspace in a folder inside the checkout gets the folder's name and a hash of its path from the top, such as `Notes-1a2b3c4d`, so one repository holds several.
-
-Opening a folder in no repository runs `git init` there. A folder inside a repository's checkout is part of that repository and gets none of its own (`git::init_if_needed`), unless the repository ignores it, as a project ignores its `.local`. Git then runs in the workspace's folder: arguments are paths from there already, `<rev>:<path>` specs read as `<rev>:./<path>`, and output git writes from the checkout's top, such as `status --porcelain` and `--cacheinfo`, has the workspace's prefix taken off or put on in `history/git.rs`.
+Kioku keeps what it knows about a workspace's files, and never commits, in the checkout's git folder: the index, the trust record, agents' attribution, the repeats this device made, `records.lock` and an import's staging folder. `Workspace::local_dir` names the folder, see [local records](versions-and-sync.md#local-records).
 
 ### Modules
 
@@ -113,6 +110,12 @@ Each op holds `records.lock` in the workspace's local records (see "Local record
 
 After the lock is released, `apply` emits `FilesChanged` for the files it changed, with `external: false`. Under the lock it also tells the workspace's watcher what each file is now, so the watcher doesn't report the app's own writes again, see "Events". `kioku mcp` runs without a window, so the app learns of agents' writes from its watcher.
 
+### Saving from the window
+
+The editor writes a page 300 ms after typing stops, and at once before the page reloads, is renamed, deleted or reverted, or the window closes. A close or Quit waits for it: `app/closing.rs` holds the close, sends `AppClosing`, waits up to 2 seconds for the window to write its typing, then runs `close_version`.
+
+Every write the window makes carries the text it was made from, so `apply` merges it with a write that landed since, such as an agent's: typing takes the lines both changed and the page says so (`save_page`, `Merge::KeepNew`), any other write is refused there (`write_text`), and a cell's value only when the same property changed since (`set_properties`). Opening a page never rewrites it, and the Milkdown editor rewrites only the top-level blocks an edit touched: every block that still equals the editor's reading of the original is written back as its original text (`src/modules/page/markdown/block-source.ts`). The editor kernel keeps every untouched node's bytes, see "Reading and saving" under "Editor".
+
 ### Frontmatter
 
 Properties have one writer, `pages::frontmatter` (`src-tauri/src/modules/pages/frontmatter.rs`), and every change of them goes through it: a cell or a property on a row's page (`set_properties`), a page's icon and cover, linking rows (`link_row`), renaming a property or an option (`rename_property`, `rename_option`), and `kioku mcp`'s `edit_page` and `create_page` with `properties`. So the same edit makes the same diff whether the person or an agent makes it. The window only reads frontmatter (`parsePageFile`); a page it hasn't written yet, such as a new row or a page from a template waiting in memory, gets its properties from `with_properties`, which runs the same writer without writing.
@@ -128,7 +131,7 @@ The frontmatter is the text between a first line `---` and the next line that is
 
 ### Renames and moves
 
-A rename or move is one op, the same for the window (`rename_path`, `move_path`) and agents (`rename_page`, `move_page`), in `pages/rename.rs`. What moves with a page and what follows it is in "Renaming and moving" in `docs/workspace-format.md`.
+A rename or move is one op, the same for the window (`rename_path`, `move_path`) and agents (`rename_page`, `move_page`), in `pages/rename.rs`. What moves with a page and what follows it is in [renaming and moving](workspace-format.md#renaming-and-moving).
 
 - **Plan, then carry out.** `rename::plan` works out under the lock, from the files as they are, every move (the page or folder, its companion and a database's templates) and the new text of every file that changes. Each file is read once and changed in turn (`Texts`): links to the moved pages, found through the index's `links` table and rewritten by `links::rewrite`; relative paths in the moved pages (`pages/images.rs`); `database:` names; a renamed template's name in `templates:` (`links::rewrite_template_names`); and `favorites:` in `kioku.yaml`, through the frontmatter writer over the file. Any refusal comes here, so nothing has moved. `apply` then checks that no moving file has an outside change and that rewritten YAML files keep their format, and `rename::carry_out` moves the folders and files and writes the new texts. A rename's `database.yaml` rewrites get only the format check, since they name folders that don't exist until the move.
 - **Links.** A link is rewritten only where `kioku_markdown` reads one: each block's text is scanned again for `[[…]]` outside code, math and HTML, since the crate's inline spans are the least certain ones, and an occurrence counts when its target is the next one the crate read in that block.
@@ -149,9 +152,23 @@ A new kind of change of files is a new `Op`, never a command that writes on its 
 - **The window** calls `read_database` for one database and `read_databases` for all, and gets a typed `Database`: its own properties, `reverse` (the sides other databases add), views, `defaultTemplate`, `repeats`, `icon`, `cover`, `version`, `isReadOnly` and `diagnostics`. TypeScript names these `TDatabaseSchema`, `TProperty` and `TView` in `src/modules/database/database.ts`. `check_database` reads a text as a database's file would read, for the review's words about a version of it.
 - **Diagnostics** list what the reader kept or left out, by `kind`: `syntax`, `format`, `unknownKey`, `property`, `view` (with the view's name) and `template`. Every kind but `unknownKey` is a problem. A view's problems come from `filter_input::view`, the same check `query_database` applies to an agent's filters. The window shows a view's problems, and the file's `syntax` and `format` ones, as a notice in the view (`ViewProblems` in `DatabaseContent.tsx`).
 - **Caching.** Parsed files are kept per workspace in the registry with the stamp they were read at. While a watcher follows the workspace, a file is read again only once the watcher or `apply` named it or a folder above it; otherwise once its stamp changed. Diagnostics of views are worked out on each read, since they depend on other databases' reverse sides.
-- **Writes.** `apply` checks every write of a `database.yaml` or `kioku.yaml` (`check_config` in `pages/apply.rs`): neither the file as it is nor the new text may be in a newer format (`files::format`), and the new text must read as YAML. For a `database.yaml`, `definition::check` lists the problems the new text adds to the file's, compared by view too; an agent's write that adds one is refused with `definition::refusal`, the notice's message naming the file and view. The person's isn't, see "Reading what doesn't fit" in `docs/workspace-format.md`. The window still edits the file's text itself, keeping comments (`schema-edit.ts`, `withViews`, `template-settings.ts`), so these checks are what keep it and agents from writing a file the reader would take differently.
+- **Writes.** `apply` checks every write of a `database.yaml` or `kioku.yaml` (`check_config` in `pages/apply.rs`): neither the file as it is nor the new text may be in a newer format (`files::format`), and the new text must read as YAML. For a `database.yaml`, `definition::check` lists the problems the new text adds to the file's, compared by view too; an agent's write that adds one is refused with `definition::refusal`, the notice's message naming the file and view. The person's isn't, see [reading what doesn't fit](workspace-format.md#property-types). The window edits the file's text itself, keeping comments (`schema-edit.ts`, `withViews`, `template-settings.ts`), so these checks are what keep it and agents from writing a file the reader would take differently.
 - **Blocks.** A ` ```kioku-view ` block's own settings are read in the window by `readBlockView` in `embed.ts`, with the operator words Rust exports as `FILTER_OPERATORS`, since the block's edits are worked out from what it shows as the person types. `definition::check_block` checks a block for `kioku mcp`.
-- **Format tags** are `files::format`: `read` takes a file's `kioku:` tag tolerantly, `check_write` refuses a newer version, and `Format::tag_line` is what a new file starts with. See "Format versions" in `docs/workspace-format.md`.
+- **Format tags** are `files::format`: `read` takes a file's `kioku:` tag tolerantly, `check_write` refuses a newer version, and `Format::tag_line` is what a new file starts with. See [format versions](workspace-format.md#format-versions).
+
+## Templates and repeats
+
+Rust renders templates and makes their pages for the window and agents alike (`modules/templates`), so New, the empty row's template picker, the repeats and `create_from_template` make the same page: its variables filled in, its presets set where the page has no value, and the template's comments kept. A page from a template that isn't written yet, such as today's page that ⌘J opens before its repeat made it, comes back as text the window keeps in memory until its first edit.
+
+The repeats run in Rust once per due page and device (`templates/repeats.rs`, recorded in `repeats.json`). The window's `RepeatsCx` asks for them when the workspace opens, at the next due moment and when the window gets focus, passing its local time; `kioku mcp` runs them before an agent's tool call, so today's page is there while the app is closed.
+
+## The index
+
+Files stay the truth; `index.sqlite` among the local records is a cache of every page's properties, wikilinks, headings, date mentions and text, read through `kioku-markdown`, that is never committed and rebuilds itself when deleted (`modules/index`). Where the pages and databases are is remembered between queries, and a folder is listed again only once it changed. Sorting, filtering, grouping and counting run in SQL. ⌘K searches titles, property values and page text with SQLite full-text search, by word prefix and without accents. How the index learns of changes is under "The index and the watcher".
+
+The index reads `database.yaml` itself, see "Database files". Relations are wikilinks in frontmatter; reverse sides, date matches, rollups, formulas and created and edited times are worked out per query and never written to files (`database/query.rs`, `compute.rs`). Each database a query touches loads once, rows parse their frontmatter on first use, and values are cached per row, so a rollup over 10,000 linked rows reads each once. Only computed values that a filter, sort or group reads are worked out for every row, into a temporary table SQL then filters; the rest only for the rows shown.
+
+The window asks only for rows near what it shows: a table or list renders the rows near the visible part and fetches those plus 100 on either side, and an embedded view shows its first 25 rows with "Load more" adding 100, like Notion's load limit. In a release build a 10,000-row database indexes in about 0.3 s the first time, and later queries take about 40 ms; with 10,000 rows linked to 50 pillars, queries filtering by a relation, sorting by a formula or rolling up all links take 45 to 60 ms.
 
 ## Events
 
@@ -164,6 +181,8 @@ Events go from Rust to the window. One is a type deriving `tauri_specta::Event`,
 | `ImportProgress`  | the Notion import           | How far an import got                                                   |
 | `AppClosing`      | `app/closing.rs`            | The window should write its typing before the close version             |
 | `AppMenu`         | `app/menu.rs`               | The person picked a menu item that acts in the window                   |
+
+The native menu's items that act in the window, such as ⌘W closing the current tab and ⇧⌘W the window, arrive as `AppMenu` events. Shortcuts without a menu item, such as ⌘1 to ⌘9 and ⌘[, are read from keydown in both builds, see `ShellCx`.
 
 ### The watcher
 
@@ -214,11 +233,15 @@ Parts are acted on by id, as the review showed them for `seen`:
 
 Both are refused with `changedSinceRead` when the file is no longer `seen` or a part isn't in it any more. The window then reads the parts again and shows the file as it is.
 
+### Who last edited
+
+`last_edit` (`history/commands.rs`) names who last changed a page for the top bar: the agent whose write is the change not in a version yet, from the attribution, or the newest version's `Kioku-Agent:` agents or its author. `block_edit` does the same for the block menu's foot, by `git blame` over the blocks' lines of the page as the editor holds it: lines not in a version are "You · unsaved", or the agent's when its last write has them, and saved lines are credited to their version's agents or author.
+
 ### In the window
 
-- **`VersionsCx`** keeps the change list, makes versions at natural breaks and syncs, see "In the window" under "Events". `WorkspaceCx` holds it as `workspace.versions`, since pages, databases and the shell read the change list. Source-control's views use the workspace module, so `WorkspaceCx` names `VersionsCx` by type only and the shell hands the class in, `WorkspaceCx.open(path, VersionsCx)`; no module imports another in a cycle.
+- **`VersionsCx`** keeps the change list, makes versions at natural breaks and syncs, see "In the window" under "Events". `WorkspaceCx` holds it as `workspace.versions`, since pages, databases and the shell read the change list. Source-control's views use the workspace module, so `WorkspaceCx` names `VersionsCx` by type only and the shell hands the class in, see "Module boundaries".
 - **Parts.** `useChangeParts(path, revision)` reads a file's parts again whenever its entry in the change list changes. `parts.ts` only renders: `partsOf` turns Rust's pieces into the parts `RenderedDiff` draws, each led by its first author, `partsText` joins a side for the Markdown and `database.yaml` views, and `partIds` gives Discard the ids of the sections it acts on. Diffs nothing acts on, a version against the one before or against now and a view's YAML, are split in the window by `splitPage` with the same rules.
-- **Review.** The review tab (`ReviewView`) and a page's outside change in place (`usePageReview`, `PageReviewBar`, `PageChanges`) render the parts through `RenderedDiff`. Each changed section's bar takes the colour of who made its first part (`authorTint`). Discard per part shows on a file of the person's with more than one part; an outside change is kept or discarded as a whole there and on the page's bar.
+- **Review.** A review tab's place is a `review:` string beside page paths in the tabs (`workspace/review-place.ts`). The review renders a page as the page does through `PageRenderContext`, which the shell fills from the page module: its header and `PagePart`, the page's own renderer, read-only. The review tab (`ReviewView`) and a page's outside change in place (`usePageReview`, `PageReviewBar`, `PageChanges`) render the parts through `RenderedDiff`. Each changed section's bar takes the colour of who made its first part (`authorTint`). Discard per part shows on a file of the person's with more than one part; an outside change is kept or discarded as a whole there and on the page's bar.
 
 ## Window
 
@@ -228,13 +251,26 @@ The window's code follows the [React app structure](https://github.com/builder-g
 
 A module under `src/modules/` is used from outside only through its `index.ts`, as `../database` or `@/modules/database`, never by a file inside it. Within a module, imports are direct. What another module needs goes into the index; what only one module uses moves into it. Modules don't import each other in a cycle.
 
-`kioku/module-boundaries`, a rule in `eslint.module-boundaries.js`, enforces this in `pnpm lint`, which fails on any warning. An import that can't follow the rule yet is listed in `ALLOWED_DEEP_IMPORTS` there by file, and removed once it is fixed.
+`kioku/module-boundaries`, a rule in `eslint.module-boundaries.js`, enforces this in `pnpm lint`, which fails on any warning. `ALLOWED_DEEP_IMPORTS` there lists, by file, imports allowed past a module's index; it stays empty.
+
+The modules depend on each other in one direction, each only on those before it:
+
+```txt
+blocks ← workspace ← editor, database ← source-control ← page ← shell
+```
+
+- **`workspace`** is one open folder, `WorkspaceCx`: files, icons, favourites, links, templates, repeats and the page ops it asks Rust for. It holds the workspace's `versions` and `tabs` but names their classes, source-control's `VersionsCx` and the shell's `TabsCx`, by type only; the shell hands both in, `WorkspaceCx.open(path, { Versions, Tabs })`. Other modules navigate through `WorkspaceCx` (`open`, `openReview`, `closeReview`, `$openPath`, `$openReview`).
+- **`page`** owns what a tab shows for a path: `PageView` for a page and `DatabasePage` for a database, each with the page's cover, icon and title (`PageHeader`). A database's views and rows below its title are database's `DatabaseBody`.
+- **`source-control`** can't use `page`, which shows its review bars, so a review gets the page's renderer through `PageRenderContext`, filled by the shell.
+- **`shell`** is the frame: `App`, `Workbench`, `TabsCx`, the tab strip, sidebar, top bar, ⌘K and dialogs.
+
+`src/components/` is the UI library on Base UI with Capy's token names, class strings and variants from `src/styles.css`, in `display/`, `input/`, `layout/` and `provider/`, with the shared date picker in `date-picker/`. Icons take their size from where they sit, `--icon-inline`, `-row`, `-crumb`, `-link`, `-title` and `-header`, shared by Lucide icons, emoji and image icons through `PageIcon` and the `icon-glyph` box, which scales an emoji or image to look as big as a Lucide icon of that size. In a development build, "Design system" in ⌘K (`src/modules/design`) shows every shared component in its states, for comparing with Capy's /design page.
 
 Errors the person should see are told with `tellError` and `tryOrTell` from `@/components`, beside the toasts they show. YAML is read and written with `yaml` only: `parse` with the core schema where only the values matter, and `parseDocument` where a file is edited keeping its comments and formatting, such as `database.yaml`. The window never reads `database.yaml` itself: it gets each database from Rust, see "Database files". A page's frontmatter is only read in the window; Rust writes it, see "Frontmatter".
 
 ## Editor
 
-Pages are edited by one of two engines. Milkdown (`src/modules/page/MarkdownEditor.tsx`) is the default. The kernel, `src/modules/editor`, is Kioku's own layer straight on ProseMirror, and runs pages while `kioku.editor=kernel` is in localStorage or Vite starts with `VITE_KIOKU_EDITOR=kernel` (`flag.ts`). It replaces Milkdown once it passes the editor behaviour checklist and a dry run over real pages.
+Pages are edited by one of two engines. Milkdown (`src/modules/page/MarkdownEditor.tsx`) is the default, with its blocks in `src/modules/blocks`. The kernel, `src/modules/editor`, is Kioku's own layer straight on ProseMirror, and runs pages while `kioku.editor=kernel` is in localStorage or Vite starts with `VITE_KIOKU_EDITOR=kernel` (`flag.ts`). The kernel is meant to take Milkdown's place; the [editor behaviour checklist](behaviour.md) and the [dry run](testing.md#the-dry-run) over real pages are what it has to pass.
 
 ```txt
 src/modules/editor/
@@ -242,7 +278,7 @@ src/modules/editor/
 ├── KernelEditorCx.ts    one page's view: saving through the engine, outside changes, paste
 ├── markdown/            the crate's JSON shapes (`ast.ts`) and the two calls (`host.ts`)
 ├── spec/                block specs (`types.ts`) and the registry that looks them up
-├── blocks/              the kernel's built-in blocks, one folder each, see docs/blocks.md
+├── blocks/              the kernel's built-in blocks, one folder each, see blocks.md
 ├── inline/              what the / menu inserts into text: page links, dates, equations
 ├── model/               the schema, reading the crate's tree, writing the edit tree, applying a save's answer and outside changes
 ├── ops/                 block operations and the keys
@@ -260,11 +296,11 @@ A table is a `table` node of `table_row`s of `table_cell`s, the header row first
 
 A block the kernel has no spec for, such as raw HTML, is a `source` block: it shows its bytes, moves like any block and is written back as it was. Page links, date mentions and inline equations are inline nodes of their own, and Notion's colours and highlights are marks, each written as read while its fields are the same. Inline nodes the kernel doesn't edit, such as embeds and inline HTML, are atoms kept as written.
 
-Blocks with React parts, such as a code block's header or rendered math, render them through `BlockPortals`, as the Milkdown editor's node views do; see docs/blocks.md, "Parts".
+Blocks with React parts, such as a code block's header or rendered math, render them through `BlockPortals`, as the Milkdown editor's node views do; see [parts](blocks.md#parts).
 
 ### Reading and saving
 
-The kernel never parses or writes Markdown itself; `kioku-markdown` does both, through `parse_page` and `serialize_page` (`src-tauri/src/modules/markdown`). The page view still saves the file through `save_page`, so every write keeps the merge and trust rules of "Writing files".
+The kernel never parses or writes Markdown itself; `kioku-markdown` does both, through `parse_page` and `serialize_page` (`src-tauri/src/modules/markdown`). The page view saves the file through `save_page`, so every write keeps the merge and trust rules of "Writing files".
 
 - **Reading** (`model/read.ts`) builds the document from the crate's tree. Every block and line keeps its span and the revision of the text it refers to; every top-level inline piece of a line carries an `origin` mark: where it stood, relative to the line, and the form it was read as.
 - **Saving** (`model/write.ts`) builds the crate's edit tree a moment after typing. A block that is still the node read or saved last is `{span}`, at any depth, so its bytes are copied: ProseMirror keeps an untouched node the same object through every edit around it, and a moved block keeps its node. A changed block is written out naming its origin, with its untouched children and inline pieces kept. A changed table sends its untouched rows as `{span}` and a changed row as its cells, each naming the cell it was read as, so an edited cell rewrites only its row and keeps the row's spacing. A block turned into another Markdown form keeps nothing of its origin's form, whose bytes the new form can't hold, and names it only so the blank lines around it stay. `serialize_page` runs the crate's write guard before it answers, so a serializer bug can't change a block the person didn't touch.
@@ -291,7 +327,7 @@ Undo: the history plugin maps the person's own steps through the outside step, s
 
 Tables are edited cell by cell (`ops/table.ts`), as Notion's simple tables: a click puts the caret in a cell, Tab and Shift+Tab go to the next and previous cell and add a row after the last, Up and Down move between rows from a cell's first or last line, and Enter goes to the cell below, adding a row at the end. A cell holds one line: Shift+Enter does nothing, pasted lines are joined by spaces, Backspace and Delete never join two cells, and a row that a cut across cells leaves short gets its empty cells back. The table's view (`view/table-view.ts`) draws a grip above the hovered column and left of the hovered row, each with its menu (insert, delete, a column's alignment), and `+` bars below and right of the table, a React part, `blocks/table/TableHandles.tsx`. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit.
 
-A table whose rows hold more than their cells, such as cells beyond the header's, which writing its cells back would drop, is read as its source instead: it shows rendered with a note saying so and is edited as Markdown, as every table was before.
+A table whose rows hold more than their cells, such as cells beyond the header's, which writing its cells back would drop, is read as its source instead: it shows rendered with a note saying so and is edited as Markdown.
 
 ### Review
 
@@ -311,43 +347,6 @@ Which toggles are open is a plugin's set of block positions, mapped through ever
 
 The gutter, block menu, `/` menu, selection toolbar and page search popups of `src/modules/blocks/kit/chrome` and `src/modules/page` are reused as they are. `KernelChromeCx`, `KernelSlashCx` and `KernelToolbarCx` implement `BlockChromeCx`'s, `SlashMenuCx`'s and `SelectionToolbarCx`'s public members on the kernel's document, and `KernelLinkSearch` the page search's `TLinkSearch`. The menus list the kernel's specs through `MenuCatalog`, by their `/` menu ids, such as `h2`.
 
-### Performance
+### Performance and tests
 
-Budgets for a long page are tests run on demand, since timings are noisy while other work runs:
-
-```sh
-KIOKU_PERF=1 VITE_KIOKU_EDITOR=kernel pnpm e2e perf                            # open, type in and save 5,000 blocks
-cargo test --release -p kioku-markdown --test budgets -- --ignored --nocapture # the engine on the same page
-```
-
-`e2e/perf.e2e.ts` prints what it measured and fails above a budget: the slowest of three runs with about 1.5× headroom. On the Vite dev build in WebKit, with the engine in the debug build behind the dev bridge, a 5,000-block page measured:
-
-| Check                                                                          | Measured         | Budget             |
-| ------------------------------------------------------------------------------ | ---------------- | ------------------ |
-| Open to the first block, and to editable (the same: the page is made at once)  | 1.1 to 1.5 s     | 2.3 s              |
-| Key to the next frame, p50                                                     | 20 to 23 ms      | 35 ms              |
-| Key to the next frame, p95                                                     | 28 to 44 ms      | 66 ms              |
-| Save, from the edit tree to the answer placed                                  | 0.28 to 0.68 s   | 1 s                |
-| Save, the editor's part without the engine                                     | 19 to 21 ms      | 35 ms              |
-| Engine, release: parse and extract / serialize one changed block / write guard | 4 / 5.3 / 9.5 ms | 22.5 / 7.5 / 15 ms |
-
-What keeps them there: a save's answer and an outside change set spans in one `AttrsStep`; lines, rows and cells ignore bookkeeping in their views; block decorations are kept and made again only for the blocks a change touched (`view/decorations.ts`); and code colours are reused by text, so a block that only became a new node isn't coloured again.
-
-### Tests
-
-- Unit tests run against the crate's real answers, recorded in `testing/fixtures.json`. After a change to the crate or to what the tests send, build the crate's example, record them again and review the diff:
-
-  ```sh
-  cargo build --example json -p kioku-markdown
-  KIOKU_WRITE_FIXTURES=1 pnpm vitest run src/modules/editor --maxWorkers=1   # one file at a time, or they overwrite each other's answers
-  ```
-
-- The dry run saves every page of a folder through `KernelEditorCx` with the crate's real answers: untouched, one character at the deepest line, a block moved, a list moved out of its item, a to-do checked and two Turn intos, each read back. It prints counts, failures by cause and timings:
-
-  ```sh
-  cargo build --release --example json -p kioku-markdown
-  KIOKU_PAGES=/path/to/workspace pnpm vitest run src/modules/editor/testing/dry-run.test.ts
-  ```
-
-- `docs/behaviour.md` lists the editor's Notion behaviours with the e2e test holding each.
-- The editor behaviour checklist runs on the kernel with `VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel`, and any other suite with `VITE_KIOKU_EDITOR=kernel`, such as `blocks`, `content`, `page-content`, `dates` and `tables`. Tests that write toggles use `toggle()` from `e2e/test.ts`, which writes `:::toggle` on the kernel and `<details>` on Milkdown.
+The kernel's performance budgets, its unit tests against the crate's recorded answers and the dry run over real pages are in [testing](testing.md).

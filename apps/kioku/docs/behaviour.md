@@ -1,8 +1,8 @@
-# Editor behaviour
+# Behaviour
 
-The page editor behaves like Notion's. This is the checklist a change to the editor must keep: one line per behaviour, with the e2e test that holds it. The ids are the acceptance spec's, `[K2]` and the like in the names of `e2e/editor-feel.e2e.ts`. Lines marked **untested** have no e2e test yet and are checked by hand.
+Kioku behaves like Notion where it can, and like VS Code for changes and review. This is the checklist a change must keep, per surface: one line per behaviour, with the e2e test that holds it. The editor's lines come first. The ids are the acceptance spec's, `[K2]` and the like in the names of `e2e/editor-feel.e2e.ts`. Lines marked **untested** have no e2e test and are checked by hand.
 
-Run the checklist on the editor kernel:
+Run the editor's checklist on the editor kernel:
 
 ```sh
 VITE_KIOKU_EDITOR=kernel KIOKU_E2E_TARGETS=1 pnpm e2e editor-feel blocks page-content content tables
@@ -47,10 +47,12 @@ At the start of a line, then a space.
 
 - **S1** `/` opens the menu at the caret with "Type to search"; typing filters, Enter runs the first match, Esc closes: [blocks › should filter the / menu as you type and run the first match on Enter](../e2e/blocks.e2e.ts)
 - **S1** The menu opens below the caret's line, and above it near the bottom, inside the content area: [blocks › should open the / menu below the caret, and above it near the bottom inside the content area](../e2e/blocks.e2e.ts)
+- The menu is at most 320px high with 32px rows, inside the content area and below the top bar; Suggested holds the blocks used last on this device, then common ones, so Quote and Callout show without scrolling: **untested**
 - **S2** On an empty line the block replaces the line; on a line with text it goes below, and "· Turn into" rows turn the line; Suggested holds the blocks used last: [blocks › should suggest the blocks used last and offer Turn into on a line with text](../e2e/blocks.e2e.ts)
 - **S3** Turn into keeps the text, the colour and the nested blocks; into text or a heading, nested blocks follow as siblings: [editor-feel › should keep a toggle's blocks when it turns into a bulleted list [S3]](../e2e/editor-feel.e2e.ts), [page-content › should colour a block from the block menu and keep its colour on Turn into](../e2e/page-content.e2e.ts)
 - **S4** ⌘⌥4 to ⌘⌥8 turn the line into a to-do, bulleted list, numbered list, toggle and code: [editor-feel › should turn a line into a to-do with ⌘⌥4 [S4]](../e2e/editor-feel.e2e.ts) and the four after it; ⌘⌥0 to ⌘⌥3 for text and headings are **untested**
 - **S5** ⌘/ and a click on the handle open the block menu beside the handle, never over its blocks or the title: [blocks › should open the block menu beside the handle without covering its block or the title](../e2e/blocks.e2e.ts)
+- **S5** The block menu holds Turn into, Color, Copy as Markdown, Duplicate, Move to, Move up and down and Delete, with its search focused and no action highlighted until an arrow key or typing. There is no Copy link, since blocks have no ids in the file: **untested**
 - **S5** Turn into from the block menu: [blocks › should turn a block into another from the block menu](../e2e/blocks.e2e.ts)
 - **S5** The + menu and the block menu close on a click elsewhere or Esc: [blocks › should close the + menu and the block menu on a click elsewhere or Escape](../e2e/blocks.e2e.ts)
 - **S5** Move to sends the blocks to the end of another page, with Undo: [blocks › should move a block to another page, with Undo](../e2e/blocks.e2e.ts)
@@ -150,3 +152,107 @@ At the start of a line, then a space.
 ## Saving real pages
 
 The kernel's dry run (`src/modules/editor/testing/dry-run.test.ts`) holds the save path to these over a folder of real pages: an untouched page saves byte for byte, an edit at the deepest line changes that line, a block moved and a list moved out of its item read back as moved, and a to-do checked or a block turned into another changes that block's lines only.
+
+## Page look
+
+Page text follows Capy's rendered Markdown with Notion's type scale, set once as `--content-*` variables in `src/styles.css` and read by the editor, the read-only parts of review and history, and a row page's properties.
+
+- A 16px body at 1.5, headings 30, 24 and 20px with Notion's space above them, code and tables 14px, inline code at 0.9em, properties 14px and muted meta 12px: **untested**
+- Quiet inline code, hairline table and code cards, and links in Capy's link colour: **untested**
+- `[[Page]]` links in text read like Notion's page mentions, with the page's emoji: see P1
+- Callouts have 16px padding and Notion's gray unless coloured, with the emoji in a 24px box: see C1
+- Code blocks have Capy's header and Shiki's colours from a worker, as CSS variables in Capy's two themes, so switching the theme never highlights again; text shows plain first and colours arrive without moving it: see CD1
+- Equations render with KaTeX and Mermaid fences as diagrams, drawn once near the screen, and both show their source while the caret is in them; diagrams scale to the column and at most 360px high, with Expand for full size: [content › should render a Mermaid diagram in its card, and its source when it can't](../e2e/content.e2e.ts)
+- A page's icon is 56px above its title and a database's 32px beside it, with "Add icon" and "Add cover" on hover beside the icon, so the title never moves: [pages › should give a page an icon and a cover in its frontmatter](../e2e/pages.e2e.ts)
+
+## Tabs and the top bar
+
+- Tabs sit in the window's top band as Capy's floating chips: the current one a card with a hairline and shadow, the others on the panel surface until hovered, the title fading out at its end and the close button on hover: **untested**
+- Tabs share the width from 180px down to 100px, then scroll, and grow in and shrink away as they open and close: **untested**
+- ⌘-click opens a page in a tab behind the current one, ⌘⇧-click in front: [tabs › should open a ⌘-clicked page in a tab behind the current one](../e2e/tabs.e2e.ts)
+- Tabs switch by click, ⌘1 to ⌘9, ⌃Tab and ⌘⇧[ and ⌘⇧]: [tabs › should switch tabs by clicking and by shortcut](../e2e/tabs.e2e.ts)
+- ⌘W closes a tab and ⌘⇧T reopens the last tab closed; ⇧⌘W closes the window: [tabs › should close a tab with ⌘W and reopen it with ⌘⇧T](../e2e/tabs.e2e.ts)
+- ⌘T opens an empty tab with New page, Today's page when a template repeats daily, Search and the pages opened last, creating no file: [tabs › should open a new tab with ⌘T without creating a file](../e2e/tabs.e2e.ts)
+- Each tab has its own back and forward, ⌘[ and ⌘]: [tabs › should go back and forward within a tab](../e2e/tabs.e2e.ts)
+- Tabs are kept per workspace across a reload, without pages that are gone, follow a rename and close on a delete: [tabs › should keep tabs across a reload, without pages that are gone](../e2e/tabs.e2e.ts), [tabs › should follow a renamed page and close a deleted one](../e2e/tabs.e2e.ts)
+- The top bar shows the page's parents with their icons, each opening its page or database: [shell › should open a parent from the breadcrumb](../e2e/shell.e2e.ts)
+- Then "Edited 2 min ago by you", or by the agent that wrote the last version or the change not in a version yet, which opens the page's history: [shell › should name the agent that made the last edit](../e2e/shell.e2e.ts)
+- Nothing says unsaved: an edit not in a version yet says so in the tooltip, and in the line once edits have waited 10 minutes: **untested**
+- A star adds the page to Favorites, kept in `kioku.yaml`: [shell › should star a page into Favorites and kioku.yaml](../e2e/shell.e2e.ts)
+- The page's menu holds Copy path, Reveal in Finder, Open in new tab, Duplicate, Move to… and Delete: [page-ops › should rename a page with its folder of images and subpages, and a template with its default](../e2e/page-ops.e2e.ts) covers renames; the menu itself is **untested**
+
+## Sidebar and search
+
+- The sidebar's fixed row is Search; everything else, such as a weekly review database, is a favourite to pin: **untested**
+- Opening a page from a tab, a link or ⌘J expands its parents in the tree and scrolls its row into view: **untested**
+- A plain folder opens as a list of its pages: [shell › should list the pages of a plain folder](../e2e/shell.e2e.ts)
+- `Templates/` isn't in the tree or ⌘K, and a link to a template still opens it: [templates › should keep templates out of the sidebar and search, and open them from links](../e2e/templates.e2e.ts)
+- The sidebar's foot is one line in the words the top bar and the rows' dots use: "1 to review", a sync problem such as "Couldn't sync · Retry", "Not in a version yet" once your edits have waited 10 minutes while versions are made only when you save, "Only on this Mac · Back up", or how syncing stands, such as "Synced 2 min ago". A line about changes opens Changes: **untested**
+- The states that need the person have one colour, the same as the dot on a page's row: a calm dark grey to review and a lighter grey not in a version yet: **untested**
+- The sidebar's foot names the branch only off the main one: [watcher › should show versions and branches made outside the app](../e2e/watcher.e2e.ts)
+- ⌘K lists recent pages before typing, and finds pages by title and by text inside them: [search › should find a page by its title and by text inside it](../e2e/search.e2e.ts)
+- ⌘K ranks titles that start with the query first, then a word that does, then the query anywhere: [search › should rank a title prefix above a word prefix and a substring](../e2e/search.e2e.ts)
+- Letters scattered through a title count only for 4 or more and come last, so "pil" finds Pillars but not Progressive overload: [search › should rank Pillars first for "pil" and leave out scattered letters](../e2e/search.e2e.ts)
+- Each page shows once, a database before the page of the same name, and the Notion import's report is left out: [search › should list a page once and leave out pages only their parent matches](../e2e/search.e2e.ts)
+- Matched letters are bold, with the last two of each page's parents, and for a match in a page's text the text around it with its blocks joined by " · ": [shell › should bold the letters search matched](../e2e/shell.e2e.ts)
+- Icons can be images: the icon picker's Upload tab and the cover's Upload… copy one beside the page: [shell › should upload an image as a page icon](../e2e/shell.e2e.ts)
+- ⌘J opens today's page, written on its first edit when its repeat hasn't made it yet: [shell › should write today's page on its first edit when ⌘J opens it before its repeat](../e2e/shell.e2e.ts)
+
+## Databases
+
+- A folder with `database.yaml` shows as a table, list or gallery, grouped in any of them: [views › should show lists and galleries in groups](../e2e/views.e2e.ts)
+- Cells edit like Notion's: text in place, options, dates and relations in pickers, arrow keys between cells: [views › should add and rename properties and edit cells with the keyboard](../e2e/views.e2e.ts)
+- Properties are added, renamed, retyped and removed from the column header; renaming a property or an option renames it in every row: [database › should rename a property and an option in every row, changing only those lines](../e2e/database.e2e.ts)
+- A cell edit keeps the frontmatter's comments, order, quotes and lists byte for byte: [database › should keep comments and order byte for byte when a cell or a page property changes](../e2e/database.e2e.ts)
+- Options have Notion's tag colours, and the options of one property take different colours: [database › should give two options of a property different colours](../e2e/database.e2e.ts)
+- Typing a new option into a multi-select creates it: [views › should create a multi-select option by typing it](../e2e/views.e2e.ts)
+- Status options show their group in their dot: an empty ring for to-do, half filled in progress, full when complete: **untested**
+- Related pages, also a rollup showing `Name`, are chips with the page's icon that open the page: [lifeos › should show related pages as chips that open the page](../e2e/lifeos.e2e.ts)
+- Relations link from both sides: [views › should link relations from both sides](../e2e/views.e2e.ts)
+- A view's sort comes from the column header, and its filter from the view bar, with Or groups and status groups; a new row gets the values its view filters for: [database › should show rows, filter by view and sort from a column header](../e2e/database.e2e.ts), [views › should filter by status group with Or and add rows that match](../e2e/views.e2e.ts)
+- Changes in the table reach `database.yaml` 400 ms later, rewriting only `views:`: **untested**
+- A database's page uses the panel's whole width with even padding, its title and table starting at the same edge; an embedded view stays in the page's column: **untested**
+- Columns take a width by type, checkboxes and numbers narrow, options, dates and links medium, text and relations wider, and Name fits its longest title between 160 and 320px: [database › should fit the Projects columns at a 1280px window without scrolling](../e2e/database.e2e.ts)
+- A table wider than its space scrolls sideways with the Name column pinned, a soft shadow at its edge while scrolled and the right edge fading while there is more: [database › should scroll a wide table sideways with the Name column pinned](../e2e/database.e2e.ts)
+- An embedded view shows the columns that fit the page's column, then "+N more", which opens the database: [blocks › should show a wide imported database in an embed and say why a view fails](../e2e/blocks.e2e.ts)
+- Links show their site, the whole address on hover, and long values fade out at the cell's edge: **untested**
+- A big table renders only the rows near the visible part and scrolls like a short one: [big-database › should open, scroll to the end, edit, sort and filter 1,500 rows](../e2e/big-database.e2e.ts)
+- A view that doesn't fit, such as one naming a property the database doesn't have, shows without that part and a notice saying why: [schema › should show a bad view's problem in the view and refuse an agent with the same reason](../e2e/schema.e2e.ts)
+- A row page lists its properties in Notion's 34px rows with Add a property, then a hairline rule 16px above the page's text: see the rule under "Other blocks"
+- A row changed outside Kioku locks its cells until the change is reviewed: [safety › should lock the cells of a row that changed outside Kioku](../e2e/safety.e2e.ts)
+
+## Dates
+
+- One date picker everywhere, in cells, a row page's properties, filters and date mentions: a field that reads typed dates (`today`, `next fri`, `in 3 days`, `dec 2`, `2026-12-02`, `2.12.2026`), a calendar of six weeks from Monday with Today and ‹ ›, End date for a range, Include time, and Clear: [dates › should pick a day, read a typed one, include a time and clear it](../e2e/dates.e2e.ts)
+- Arrow keys move between days, Page Up and Down between months, Enter picks and Esc closes: **untested**
+- `@` opens the mention menu: Today, Tomorrow and Yesterday, the day typed text means (`@next fri`, `@dec 2`), then pages; a date mention is a muted chip that opens the picker: [dates › should mention today and pages with @, and change a mention in the picker](../e2e/dates.e2e.ts)
+- In a page under `Templates/`, Today writes `@{{date:iso}}`: **untested**
+
+## Templates
+
+- The menu next to New lists `Templates/<database name>/` with the default marked, "Empty page" and "New template", and each template's ⋯ sets it as the default, edits, duplicates, deletes or repeats it: [templates › should list templates next to New and set the default](../e2e/templates.e2e.ts), [templates › should set how a template repeats](../e2e/templates.e2e.ts)
+- A template opens as a page with a banner, "You're editing a template in Daily", and the database's stored properties as presets: [templates › should show a banner and the presets while editing a template](../e2e/templates.e2e.ts)
+- A row page with no text offers the templates under its properties: [templates › should start an empty row from a template](../e2e/templates.e2e.ts)
+- Repeating templates make today's or this period's page once, when the workspace opens, at the next due moment and when the window gets focus: [templates › should make today's and this week's pages once when the workspace opens](../e2e/templates.e2e.ts)
+
+## Changes and versions
+
+- The sidebar switches between Pages and Source control with ⇧⌘G, or a changes line in its foot, like VS Code's, and a page's row has a dot while it has a change not in a version: [pages › should save typing to disk and into a version](../e2e/pages.e2e.ts)
+- Source control holds Changes on top and Versions below, two sections that fold; Changes fits its files into up to 60% of the space, more while Versions needs less, and dragging the edge between them sets the most Changes takes, kept per device: [history › should keep the sections folded and sized as left](../e2e/history.e2e.ts)
+- Changes lists every file not in a version yet as VS Code's tree, folders first and compacted, each with its icon, title, who changed it and its status letter, M, A, D or R: [versions › should list every change with who made it, above the versions](../e2e/versions.e2e.ts)
+- On hover a file offers Open page and Discard, with Undo in the toast; the header holds Save version (⌘S, named by the field above the files) and Discard all behind a confirm: [versions › should make a named version with ⌘S](../e2e/versions.e2e.ts)
+- Versions is the version graph: one row per version, a dot on a line in the colour of who made it or the agent's avatar, the message, who, and the branch at the tip; a version opens in place into its files, and runs of three or more versions by you fold: **untested**
+- Clicking "Edited …" in the top bar scopes both to the page, its History: [history › should show only this page](../e2e/history.e2e.ts)
+- There are no captions: sections say what they hold by their names, and buttons by their tooltips: **untested**
+
+## Review
+
+- A file opens its change in the review tab, like VS Code's diff editor: one tab after the page it was opened from, reused for the next file; ⌘-click opens another: [agents › should open an agent edit as the page, with who made it in the header](../e2e/agents.e2e.ts)
+- The top bar shows Folder › Page › Changes, and on its right Page or Markdown (kept per device), who changed it as avatars with when and their reasons on hover, the actions, and Close: [agents › should open an agent edit as the page, with who made it in the header](../e2e/agents.e2e.ts)
+- Page mode reads as the page, with new words highlighted, removed words small and struck through, a block whose formatting or kind changed tagged "Changed", removed blocks as a slim marker, and a bar in the margin in the colour of who made the change: [review › should show a change through the kernel, read-only, with its marks and Discard per part](../e2e/review.e2e.ts)
+- With more than one change, each has Discard on hover: [agents › should discard one of several changes in the review](../e2e/agents.e2e.ts)
+- Markdown is a unified or side-by-side line diff with old and new line numbers: [agents › should show the line diff in Markdown with old and new line numbers](../e2e/agents.e2e.ts)
+- A changed ` ```kioku-view ` block or `database.yaml` reads in words, such as "Adds views: Inbox, Active", with the YAML behind Show YAML: [agents › should say what changed views do, with their YAML one click away](../e2e/agents.e2e.ts)
+- A version of a page shows the page as it was against the version before, or with Compare with now against the page today, with Restore, which writes the version's text as your edit: [history › should show the page at a version, against the one before or against now](../e2e/history.e2e.ts), [history › should restore a version as an edit of yours to save](../e2e/history.e2e.ts)
+- A change made outside Kioku shows on its page in place, read-only, and is kept or discarded as a whole there and in the review: [review › should show an outside edit for review and keep it](../e2e/review.e2e.ts)
+- Close, ⌘W, Discard, Keep and the sidebar's back arrow close the review tab and go back to the tab that opened it: [history › should close the review tab with Close, ⌘W and going back to the pages](../e2e/history.e2e.ts)

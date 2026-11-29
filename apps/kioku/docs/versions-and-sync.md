@@ -1,0 +1,76 @@
+# Versions and sync
+
+Every edit is on disk at once. A version is a git commit of what changed since the last one, sync is push and pull to a git remote, and Kioku tells the person's edits from changes made outside it by a record of what it wrote. The code is `history` and `changes` in Rust and `src/modules/source-control` in the window, see [source control](architecture.md#source-control).
+
+## Your edits and outside changes
+
+Every write by the app or by an agent through `kioku mcp` records the file's git blob id as trusted in `trusted.json` and stores the blob, so it is never committed and can be restored (`files/trust.rs`). A file that differs from its last version and from its trusted blob was changed by something else: another editor, a script, git, or an agent writing files directly.
+
+- An outside change shows in Changes with a file for its avatar, and its page shows the change in place and stays read-only, with a bar whose Keep or Discard resolves it.
+- Keep records the content the person reviewed, so a file that changed again meanwhile stays for review. Discard restores the person's own last content byte for byte, not only the last version.
+- The app never records a file with a waiting outside change as the person's: saving it, linking rows in it and an agent's write to it are refused with `outsideChanged` until the change is reviewed. The person can still delete it, and bring it back from Changes.
+- After a pull, the trust record drops files that match their last version, so Discard never brings back content older than a pull.
+
+## Versions
+
+A version is an ordinary git commit on the workspace's current branch of everything not in a version yet, made at the first natural break:
+
+- some minutes without edits, 15 by default, or 5 or 30
+- closing the workspace, the window or the app, once the window has written the typing it held back
+- midnight, so a version never spans two days
+- before a sync, so a pull merges onto a clean state
+- about an hour of continuous editing
+
+Breaks are timers set from the last edit; nothing counts down, and Changes doesn't say when the next comes. ⌘S makes a version at once, named with what was typed in Changes' field, such as `Before restructuring PPV`.
+
+Its message is generated from the files' titles, up to three and then a count: `Edited Daily 28 Nov, Garden plan and Projects`, `Edited A, B, C and 4 more`, `Added Dune`. A dated page is its folder and short date, a `database.yaml` its database (`history/versions.rs`).
+
+- **Agents' changes.** Files agents wrote never mix with the person's edits: at a break, the person's edits become one version, then the agents' files another, named by the session's `summary` or its first reason, with a `Kioku-Agent:` and a `Kioku-Session:` trailer for each agent. A file both edited splits by author: the person's version has it without the agents' change, worked out as Discard does, and the agents' version has it as it is. Where their edits change the same or neighbouring lines, the whole file counts as the agents'. History credits the version to the agent, saved by you. See [agents](agents.md).
+- **Outside changes** waiting for review are never committed. Keeping one makes it the person's edit, which goes into the next version.
+- **Settings.** Automatic versions or only when the person saves, the length of a break, and backing up after each version are personal preferences, kept per workspace on this device and not in `kioku.yaml`. Version settings… in Changes' ⋯ menu sets them.
+- **Branches.** Versions go on the current branch. The sidebar's foot names it only when it isn't the main one: the remote's HEAD, else `main` or `master`. Switching, in the workspace menu, needs every edit in a version first and offers to save one.
+- **A folder with files.** Only an empty folder starts with the example workspace. A folder that has files and no versions, such as an Obsidian vault, keeps every file as it is, gets `AGENTS.md` and a `.gitignore` listing its hidden files only where they are missing, and its files are saved as a first version, "Start versions".
+
+## Where versions live
+
+A workspace is a git repository's folder: its top, or a folder inside a checkout, whose versions are then that repository's commits of the folder. Opening a folder in no repository runs `git init` there. A folder inside a repository's checkout is part of that repository and gets none of its own (`git::init_if_needed`), unless the repository ignores it, as a project ignores its `.local`.
+
+Git then runs in the workspace's folder: arguments are paths from there already, `<rev>:<path>` specs read as `<rev>:./<path>`, and output git writes from the checkout's top, such as `status --porcelain` and `--cacheinfo`, has the workspace's prefix taken off or put on in `history/git.rs`. A workspace inside a checkout makes versions and syncs on that repository's branch, so saving a version unstages what was staged outside the folder, and sync rebases the whole branch.
+
+## Sync
+
+Back up connects an empty git repository as the remote. After each version, and after making one of pending edits before a sync, the app rebases onto the remote and pushes in the background, using the person's own git credentials. Offline, versions wait and sync later. Fetching and pushing don't hold up saving, and pages reload after a pull.
+
+- **Unsaved edits against remote ones.** When a file has changes not in a version here and new versions on the remote, sync stops and asks for a version first, because git's autostash would leave conflict markers while reporting success. Should markers or a stash be left anyway, sync reports a conflict.
+- **Conflicts.** A rebase that conflicts is aborted and reported, leaving the workspace as it was. Kioku doesn't resolve conflicts in the app.
+- **Where it shows.** The sidebar's foot says how syncing stands, such as "Synced 2 min ago", "Couldn't sync · Retry", or "Only on this Mac · Back up" while there are versions and no remote. Sync also lives in the workspace menu.
+
+## Media
+
+Images and attachments are files beside their pages, committed in versions and synced like pages.
+
+- An image pasted or dropped into a page, and an icon or cover uploaded in the app, are copied into the folder of the page's name beside it (`Trips/Lisbon.md` gets `Trips/Lisbon/photo.png`), where the Notion importer puts a page's attachments too. A database's go in its own folder. See [pages](workspace-format.md#pages) for the paths.
+- The window loads images linked by relative path through the app's `kioku-file:` protocol, or the dev bridge's `/file/` in the browser. Both serve only image and video files inside a workspace opened in that run (`media_file` in `environment/workspace.rs`).
+- Uploads go through the file dialog in the app and a file input in the browser, both through `add_file`.
+- The watcher doesn't hash files over 64 MB, so they always count as changed when they move on disk.
+
+## Local records
+
+Kioku keeps what it knows about a workspace's files, and never commits or syncs, in one folder per workspace, `Workspace::local_dir`:
+
+```txt
+<git dir>/kioku/<workspace>/
+```
+
+- `<git dir>` is the checkout's own git folder, as `git rev-parse --absolute-git-dir` names it: `.git` at the top of the main checkout, or `.git/worktrees/<name>` for a linked worktree. So each worktree keeps its own records, git removes them with the worktree, and the blobs they name are in the repository's shared object store.
+- `<workspace>` is `root` for a workspace at the checkout's top. A workspace in a folder inside the checkout gets the folder's name and a hash of its path from the top, such as `Notes-1a2b3c4d`, so one repository holds several.
+
+| File               | What it holds                                                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `trusted.json`     | each path's blob as the app last wrote it, which tells your edits from outside ones                                                   |
+| `index.sqlite`     | properties, wikilinks, headings, date mentions and full-text search, rebuilt when deleted, see [the index](architecture.md#the-index) |
+| `attribution.json` | the agents whose writes are not in a version yet, see [agents](agents.md#attribution)                                                 |
+| `records.lock`     | the lock the app and every `kioku mcp` process take before changing a file and these records                                          |
+| `repeats.json`     | per repeating template, the day of the last page this device made for it, see [templates](workspace-format.md#templates)              |
+
+An import's staging folder lives here too while an import runs.

@@ -88,7 +88,7 @@ fn a_long_page_parses_and_saves_within_its_budgets() {
         "kioku-markdown, {BLOCKS} blocks: parse and extract {parse_time:?}, serialize {serialize_time:?}, guard {guard_time:?}"
     );
 
-    // The review's budgets with 1.5× headroom, see `docs/architecture.md`, "Performance"
+    // The budgets with 1.5× headroom, see `docs/testing.md`, "Performance"
     assert!(
         parse_time <= Duration::from_micros(22_500),
         "parse {parse_time:?}"

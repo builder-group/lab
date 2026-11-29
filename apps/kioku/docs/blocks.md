@@ -1,6 +1,8 @@
 # Blocks
 
-How blocks are declared for the editor kernel, `src/modules/editor`, and how to add one. The kernel itself is described under "Editor" in `docs/architecture.md`; the Markdown each block is written as is in `docs/workspace-format.md`.
+How blocks are declared for the editor kernel, `src/modules/editor`, and how to add one. The kernel itself is described under [editor](architecture.md#editor); the Markdown each block is written as is in [workspace format](workspace-format.md#blocks-beyond-commonmark).
+
+The Milkdown editor, the default, declares its blocks apart, in `src/modules/blocks/`: one `TBlockSpec` per block and inline atom in `registry.ts`, each folder in `blocks/` and `inline/` holding its remark plugins, its Milkdown node and node view, its menu entries and its Turn into. `kit/` holds what they share: inline sets, Markdown and node view helpers, `BlockPortals` for React parts of node views, fenced settings and source blocks, Notion's colours as Pandoc attributes (`kit/attributes.ts`), and the block chrome the kernel reuses, see "The menus". Blocks reach the rest of the app only through `TBlockHost`, such as `DatabaseView`, which the page fills with database's `EmbeddedView` for a ` ```kioku-view ` block.
 
 ## A block is a folder
 
@@ -87,14 +89,14 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 1. Pick its Markdown form. Prefer a CommonMark or GFM form. A block with Markdown inside is a directive, `:::name`; a block configured only by settings is a fence, ```` ```kioku-name ````. The grammar is fixed: a block extends it by name, never by syntax, so nothing in `kioku-markdown` changes.
 2. Make its folder under `src/modules/editor/blocks/` with the spec, written with `defineBlock`, and its parts, then list it in `BUILT_IN_BLOCKS`.
 3. Give it a look in `kernel.css`, by its `data-kind` or its `view.className`. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
-4. Add its Markdown form to `docs/workspace-format.md`, and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive.
+4. Add its Markdown form to [workspace format](workspace-format.md#blocks-beyond-commonmark), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive.
 
 A block nobody has declared stays a source block: it keeps its bytes and moves like any block, so a page never loses one.
 
 ## The menus
 
-The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/blocks/kit/chrome`. On the kernel they list only its specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into the popups' entry shape, by id, and the kernel's chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables.
+The `/` menu, Turn into, the block menu and the selection toolbar are the popups of `src/modules/blocks/kit/chrome`. On the kernel they list only its specs: `MenuCatalog` (`chrome/catalog.ts`) turns each spec's `slash` entries and each inline definition into the popups' entry shape, by id, and the kernel's chrome runs a picked entry through the spec it came from. Turn into offers the blocks with a line or code, but not tables. Blocks have no ids in the file, so the block menu has no Copy link. The popups place themselves through `kit/chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar.
 
 ## Tables
 
-A table's spec is plain data like every other's; its cells, keys and handles are the kernel's, see "Tables" under "Editor" in `docs/architecture.md`. A table the cell editor can't hold, one whose rows hold more cells than its header, is read with its source in a `code_text` and shows the spec's `preview` with a note, so it keeps the source block's path.
+A table's spec is plain data like every other's; its cells, keys and handles are the kernel's, see [tables](architecture.md#tables). A table the cell editor can't hold, one whose rows hold more cells than its header, is read with its source in a `code_text` and shows the spec's `preview` with a note, so it keeps the source block's path.
