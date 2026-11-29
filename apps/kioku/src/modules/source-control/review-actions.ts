@@ -36,6 +36,9 @@ export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): 
 		await workspace.undo(item.path);
 		return true;
 	}
+	if (item.from != null) {
+		return discardRename(workspace, item.path, item.from);
+	}
 	const text =
 		item.after != null && isText(item.path) ? await readText(workspace, item.path) : null;
 	let discarded: Discarded;
@@ -62,6 +65,38 @@ export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): 
 		return false;
 	}
 	tellDiscarded(workspace, item.path, text, discarded.text);
+	return true;
+}
+
+/**
+ * Renames a page back to where it was in the last version, which points the links the rename changed back at it
+ * too, then puts its text back. Undo in the toast renames it again with the text it had.
+ */
+async function discardRename(workspace: WorkspaceCx, path: string, from: string): Promise<boolean> {
+	const text = isText(path) ? await readText(workspace, path) : null;
+	try {
+		await workspace.renameTo(path, from);
+		await workspace.revert(from);
+	} catch (error) {
+		tellError("Couldn't discard the rename", error);
+		return false;
+	}
+	const now = await readText(workspace, from);
+	toasts.add({
+		title: `Discarded renaming ${pageTitle(from)}`,
+		actionProps: {
+			children: 'Undo',
+			onClick: () =>
+				void (async () => {
+					await workspace.renameTo(from, path);
+					if (text != null && text !== now) {
+						await workspace.restore(path, text, now);
+					}
+				})().catch((error: unknown) => {
+					tellError("Couldn't bring the change back", error);
+				})
+		}
+	});
 	return true;
 }
 
@@ -107,6 +142,10 @@ function tellDiscarded(
 export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): Promise<void> {
 	for (const item of items) {
 		try {
+			// A rename's old side, which its item stands for too
+			if (item.from != null) {
+				await workspace.revert(item.from);
+			}
 			await (item.isOutside ? workspace.undo(item.path) : workspace.revert(item.path));
 		} catch (error) {
 			tellError(`Couldn't discard ${pageTitle(item.path)}`, error);

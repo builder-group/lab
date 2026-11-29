@@ -39,6 +39,22 @@ test.describe('page history', () => {
 		await expect(change.locator('del').first()).toHaveText('along');
 	});
 
+	test("should open the page's history from Version history in its menu", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
+		workspace.commit('Move the tomatoes');
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await page.getByRole('menuitem', { name: 'Version history' }).click();
+
+		await expect(sidebar(page).getByText('History', { exact: true })).toBeVisible();
+		await expect(graph(page).getByRole('button', { name: /Move the tomatoes/ })).toBeVisible();
+		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
+	});
+
 	test('should show the page at a version, against the one before or against now', async ({
 		page,
 		workspace

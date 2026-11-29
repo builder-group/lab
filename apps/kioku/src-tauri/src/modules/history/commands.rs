@@ -3,6 +3,7 @@
 
 use crate::common::KiokuError;
 use crate::environment::workspace::{self, root};
+use crate::modules::changes::renames;
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history::agent_edits;
@@ -74,10 +75,15 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Strin
     let mut saved = 0;
     let has_yours = !own.is_empty() || !split.is_empty();
     if has_yours {
-        let mut files: Vec<(&str, git::FileState)> =
-            own.iter().map(|c| (c.path.as_str(), c.state)).collect();
-        files.extend(split.iter().map(|(path, state, _)| (path.as_str(), *state)));
-        let message = name.clone().unwrap_or_else(|| versions::message(&files));
+        let message = name.clone().unwrap_or_else(|| {
+            if split.is_empty() {
+                return message_of(root, &own);
+            }
+            let mut files: Vec<(&str, git::FileState)> =
+                own.iter().map(|c| (c.path.as_str(), c.state)).collect();
+            files.extend(split.iter().map(|(path, state, _)| (path.as_str(), *state)));
+            return versions::message(&files);
+        });
         let blobs: Vec<(String, Option<String>)> = split
             .iter()
             .map(|(path, _, blob)| (path.clone(), blob.clone()))
@@ -99,7 +105,7 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Strin
         let message = name
             .filter(|_| !has_yours)
             .or_else(|| agent_edits::version_title(root, &paths))
-            .unwrap_or_else(|| message_of(&kept));
+            .unwrap_or_else(|| message_of(root, &kept));
         let trailers = agent_edits::trailers(root, &paths);
         git::commit(root, &paths, &format!("{message}\n\n{trailers}"))?;
         saved += 1;
@@ -138,8 +144,9 @@ fn persons_part(
 #[tauri::command(async)]
 #[specta::specta]
 pub fn version_message(root_path: String) -> Result<Option<String>, KiokuError> {
-    let (own, _) = pending_versions(&root(&root_path)?)?;
-    return Ok((!own.is_empty()).then(|| message_of(&own)));
+    let root = root(&root_path)?;
+    let (own, _) = pending_versions(&root)?;
+    return Ok((!own.is_empty()).then(|| message_of(&root, &own)));
 }
 
 /// The changes not in a version yet: the person's own edits, and files agents wrote
@@ -156,9 +163,19 @@ fn paths_of(changes: &[Change]) -> Vec<String> {
     return changes.iter().map(|c| c.path.clone()).collect();
 }
 
-fn message_of(changes: &[Change]) -> String {
-    let files: Vec<(&str, git::FileState)> =
-        changes.iter().map(|c| (c.path.as_str(), c.state)).collect();
+/// A version message for `changes`, a rename by its new name only, and a version that only renames one page saying so
+fn message_of(root: &Path, changes: &[Change]) -> String {
+    let renames = renames::renames(root, changes);
+    if let [rename] = renames.as_slice() {
+        if changes.len() == 2 {
+            return versions::renamed(&rename.from, &rename.to);
+        }
+    }
+    let files: Vec<(&str, git::FileState)> = changes
+        .iter()
+        .filter(|c| !renames.iter().any(|r| r.from == c.path))
+        .map(|c| (c.path.as_str(), c.state))
+        .collect();
     return versions::message(&files);
 }
 

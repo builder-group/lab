@@ -54,7 +54,8 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 							onValueChange={settings.setMode}
 							options={MODES}
 						/>
-						{authors.length > 0 ? (
+						{/* Your own change needs no avatar, as in Changes */}
+						{authors.some((author) => author.kind !== 'you') ? (
 							<Tooltip content={details} className="max-w-sm text-left">
 								<span
 									role="img"
@@ -159,13 +160,26 @@ export const PageRenderContext = React.createContext<TPageRender | null>(null);
 
 /**
  * A page as a text of it has it, like the page shows it: its icon and title in the page's header, then `children`
- * as its body
+ * as its body. A page renamed from `from` shows its old title struck through before the new one, as a property's
+ * change reads.
  */
 export const PageSnapshot: React.FC<TPageSnapshotProps> = (props) => {
-	const { path, text, children } = props;
+	const { path, from, text, children } = props;
 	const render = React.use(PageRenderContext);
 	const icon = text == null ? null : frontmatterText(parsePageFile(text).properties, 'icon');
-	const title = <h1 className={PAGE_TITLE}>{pageTitle(path)}</h1>;
+	const isRetitled = from != null && pageTitle(from) !== pageTitle(path);
+	const title = (
+		<h1 className={PAGE_TITLE}>
+			{isRetitled ? (
+				<>
+					<del className="text-muted-foreground-2 mr-3 line-through">{pageTitle(from)}</del>
+					<ins className="bg-diff-add-emphasis rounded-sm no-underline">{pageTitle(path)}</ins>
+				</>
+			) : (
+				pageTitle(path)
+			)}
+		</h1>
+	);
 	return (
 		<>
 			{render == null ? title : render.header(path, icon, title)}
@@ -176,6 +190,8 @@ export const PageSnapshot: React.FC<TPageSnapshotProps> = (props) => {
 
 interface TPageSnapshotProps {
 	path: string;
+	/** The path it had before, for a renamed page */
+	from?: string | null;
 	text: string | null;
 	children: React.ReactNode;
 }

@@ -4,6 +4,7 @@ import {
 	FileInput,
 	FilePlus,
 	FileText,
+	History,
 	Monitor,
 	Moon,
 	Palette,
@@ -20,16 +21,15 @@ import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/co
 import type { SearchHit } from '@/environment';
 import { cn } from '@/lib';
 import {
-	DATABASE_FILE,
 	IconGlyph,
 	isTemplatePath,
 	pageAncestors,
 	pageTitle,
-	parentPath,
 	useWorkspace,
 	type TAncestor
 } from '../workspace';
 import { importFromNotion } from './import-notion';
+import { IMPORT_REPORT, palettePages, rankPages } from './palette-pages';
 import { matchText, snippetText } from './search-rank';
 import type { ShellCx } from './ShellCx';
 
@@ -57,12 +57,30 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const recent = useFeatureState(workspace.$recent);
 	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
 	const [query, setQuery] = React.useState('');
+	// The field shows each key at once, and the results follow when React has time
+	const shownQuery = React.useDeferredValue(query);
 	const [index, setIndex] = React.useState(0);
 	const listRef = React.useRef<HTMLDivElement>(null);
 	const { hits, isSearching } = useTextSearch(query);
+	const pages = React.useMemo(() => palettePages(files), [files]);
 
-	const groups = React.useMemo((): TGroup[] => {
-		const commands: TItem[] = [
+	// Rows are made only for what shows, never for every page on a key
+	const pageItem = React.useMemo(() => {
+		const paths = new Set(files.map((f) => f.path));
+		const exists = (path: string): boolean => paths.has(path);
+		return (path: string, id = path): TItem => ({
+			id,
+			icon: path.endsWith('.md') ? FileText : Table2,
+			path,
+			pageIcon: icons[path],
+			ancestors: pageAncestors(path, tree, exists),
+			label: pageTitle(path),
+			run: () => workspace.open(path)
+		});
+	}, [files, tree, icons, workspace]);
+
+	const commands = React.useMemo(
+		(): TItem[] => [
 			...(hasDaily
 				? [
 						{
@@ -89,6 +107,14 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				run: () => void workspace.versions.save()
 			},
 			{
+				id: 'source-control',
+				icon: History,
+				label: 'Source control',
+				hint: '⇧⌘G',
+				keywords: ['changes', 'versions', 'history', 'review'],
+				run: () => shell.showView('changes')
+			},
+			{
 				id: 'connect',
 				icon: Bot,
 				label: 'Connect an agent',
@@ -112,6 +138,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				id: `theme-${theme}`,
 				icon,
 				label,
+				keywords: ['theme', 'dark mode', 'light mode'],
 				isSearchOnly: true,
 				run: () => setTheme(theme)
 			})),
@@ -127,57 +154,27 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 						}
 					]
 				: [])
-		];
-		const exists = (path: string): boolean => files.some((f) => f.path === path);
-		const pageItem = (path: string, id = path): TItem => ({
-			id,
-			icon: path.endsWith('.md') ? FileText : Table2,
-			path,
-			pageIcon: icons[path],
-			ancestors: pageAncestors(path, tree, exists),
-			label: pageTitle(path),
-			run: () => workspace.open(path)
-		});
-		const databases = files
-			.filter((f) => f.path.endsWith(`/${DATABASE_FILE}`))
-			.map((f) => parentPath(f.path));
-		// Each page once, by title and parent: a database before a page of the same name, such as the page
-		// Notion exports beside a database. The Notion import's report and templates are left out, as in
-		// Notion's search; a database's New menu lists its templates.
-		const seen = new Set<string>();
-		const paths = [
-			...databases,
-			...files.filter((f) => !f.isDir && f.path.endsWith('.md')).map((f) => f.path)
-		].filter((path) => {
-			const key = `${parentPath(path)}/${pageTitle(path)}`;
-			if (path === IMPORT_REPORT || isTemplatePath(path) || seen.has(key)) {
-				return false;
-			}
-			seen.add(key);
-			return true;
-		});
-		if (query.trim() === '') {
+		],
+		[hasDaily, workspace, shell, setTheme]
+	);
+
+	const groups = React.useMemo((): TGroup[] => {
+		if (shownQuery.trim() === '') {
+			const listed = new Set(pages.map((page) => page.path));
 			const recentItems = recent
-				.filter((path) => paths.includes(path))
+				.filter((path) => listed.has(path))
 				.slice(0, RECENT_COUNT)
 				.map((path) => pageItem(path, `recent:${path}`));
 			const all: TGroup[] = [
 				{ label: 'Recent', items: recentItems },
 				{ label: 'Commands', items: commands.filter((c) => c.isSearchOnly !== true) },
-				{ label: 'Pages', items: paths.slice(0, LIST_LIMIT).map((path) => pageItem(path)) }
+				{ label: 'Pages', items: pages.slice(0, LIST_LIMIT).map((page) => pageItem(page.path)) }
 			];
 			return all.filter((group) => group.items.length > 0);
 		}
-		const byScore = (list: TItem[]): TItem[] =>
-			list
-				.flatMap((item) => {
-					const found = matchText(item.label, query);
-					return found == null ? [] : [{ item: { ...item, matches: found.positions }, ...found }];
-				})
-				.sort((a, b) => b.score - a.score)
-				.map((s) => s.item);
-		const pages = paths.map((path) => pageItem(path));
-		const matchingPages = byScore(pages).slice(0, LIST_LIMIT);
+		const matchingPages = rankPages(pages, shownQuery, LIST_LIMIT).map(
+			({ path, positions }): TItem => ({ ...pageItem(path), matches: positions })
+		);
 		const shown = new Set(matchingPages.map((item) => item.id));
 		// Pages whose text matches come last, unless their name already matched
 		const byText = hits
@@ -187,11 +184,11 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			.map((hit): TItem => ({ ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }));
 		const all: TGroup[] = [
 			{ label: 'Pages', items: matchingPages },
-			{ label: 'Commands', items: byScore(commands) },
+			{ label: 'Commands', items: rankCommands(commands, shownQuery) },
 			{ label: 'In page text', items: byText }
 		];
 		return all.filter((group) => group.items.length > 0);
-	}, [files, icons, tree, recent, hasDaily, query, hits, workspace, shell, setTheme]);
+	}, [pages, pageItem, commands, recent, shownQuery, hits]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -428,6 +425,8 @@ interface TItem {
 	/** Text around a match inside the page */
 	snippet?: string;
 	hint?: string;
+	/** Other words a command is found by, such as "changes" for Source control */
+	keywords?: string[];
 	/** Shown only for a matching query, not in the full list */
 	isSearchOnly?: boolean;
 	run: () => void;
@@ -436,9 +435,26 @@ interface TItem {
 // Recent pages shown before typing, and pages listed at most, so a big workspace still opens the palette at once
 const RECENT_COUNT = 5;
 const LIST_LIMIT = 60;
-// Pages shown under a parent whose name matched
-// The report a Notion import writes, which is about the import rather than the person's notes
-const IMPORT_REPORT = 'Imported from Notion.md';
+
+/**
+ * Commands whose name matches, best first, then those found by one of their other words, so "chang" finds Source
+ * control as Notion finds settings by what they do
+ */
+function rankCommands(commands: TItem[], query: string): TItem[] {
+	return commands
+		.flatMap((item) => {
+			const found = matchText(item.label, query);
+			if (found != null) {
+				return [{ item: { ...item, matches: found.positions }, score: found.score }];
+			}
+			const needle = query.trim().toLowerCase();
+			const byKeyword = (item.keywords ?? []).some((word) => word.includes(needle));
+			// Below every match by name
+			return byKeyword ? [{ item, score: -1 }] : [];
+		})
+		.sort((a, b) => b.score - a.score)
+		.map((s) => s.item);
+}
 
 const THEMES: { theme: TTheme; label: string; icon: LucideIcon }[] = [
 	{ theme: 'light', label: 'Light appearance', icon: SunMedium },
@@ -447,7 +463,7 @@ const THEMES: { theme: TTheme; label: string; icon: LucideIcon }[] = [
 ];
 
 // Short enough to feel instant, long enough not to query on every key while typing fast
-const SEARCH_DELAY_MS = 120;
+const SEARCH_DELAY_MS = 80;
 
 /** Pages whose text, title or properties contain the words, from the index */
 function useTextSearch(query: string): { hits: SearchHit[]; isSearching: boolean } {

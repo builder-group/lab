@@ -5,6 +5,7 @@ import {
 	CornerUpRight,
 	Ellipsis,
 	FolderOpen,
+	History,
 	Link2,
 	PanelTopOpen,
 	Star,
@@ -260,6 +261,16 @@ const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				<MenuItem onClick={() => shell.$movingPath.set(path)}>
 					<CornerUpRight />
 					Move to…
+				</MenuItem>
+				<MenuSeparator />
+				<MenuItem
+					onClick={() => {
+						shell.showView('history');
+						void openLatestEdit(workspace, path);
+					}}
+				>
+					<History />
+					Version history
 				</MenuItem>
 				<MenuSeparator />
 				<MenuItem

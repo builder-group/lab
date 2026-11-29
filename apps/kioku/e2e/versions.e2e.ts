@@ -58,8 +58,8 @@ test.describe('versions', () => {
 				.filter({ has: page.getByRole('button', { name: title, exact: true }) });
 		await expect(row('Welcome').getByRole('img', { name: 'Claude Code' })).toBeVisible();
 		await expect(row('Compost').getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
-		await expect(row('Compost').getByLabel('Added')).toBeVisible();
-		await expect(row('Garden plan').getByLabel('Modified')).toBeVisible();
+		await expect(row('Compost').getByLabel('New')).toBeVisible();
+		await expect(row('Garden plan').getByLabel('Edited')).toBeVisible();
 		await expect(row('Garden plan').getByRole('img')).toHaveCount(0);
 		await expect(changesList(page).getByRole('textbox', { name: 'Version name' })).toBeVisible();
 		// No captions: the sections say what they hold by their names
@@ -170,5 +170,87 @@ test.describe('versions', () => {
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
 		expect(await workspace.read('Garden plan.md')).toContain('Beans by the shed.');
+	});
+
+	test('should show status in words on hover, no avatar for your own change, and Save version without hovering', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
+		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
+		await showChanges(page);
+		const row = changesList(page)
+			.getByRole('treeitem')
+			.filter({ has: page.getByRole('button', { name: 'Garden plan', exact: true }) });
+		await expect(row.locator('[data-slot="avatar"]')).toHaveCount(0);
+		await row.getByLabel('Edited').hover();
+		await expect(page.locator('[data-slot="tooltip"]')).toHaveText('Edited');
+
+		// Shown before any hover: no ancestor fades it out
+		await page.mouse.move(800, 600);
+		const save = changesList(page).getByRole('button', { name: 'Save version' });
+		const opacity = await save.evaluate((element) => {
+			let value = 1;
+			for (let node: Element | null = element; node != null; node = node.parentElement) {
+				value *= Number(getComputedStyle(node).opacity);
+			}
+			return value;
+		});
+		expect(opacity).toBe(1);
+		await save.click();
+		await expect
+			.poll(() => workspace.versions())
+			.toEqual(['Edited Garden plan', 'Create workspace']);
+		await expect(save).toBeHidden();
+		// On the main branch, the graph names no branch
+		const graph = sidebar(page).getByRole('list', { name: 'Version graph' });
+		await expect(graph.getByText(/^(master|main)$/)).toHaveCount(0);
+	});
+
+	test('should show a rename as one change from the old name to the new, and discard it back', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Welcome.md', 'Plans live in [[Garden plan]].\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await title.fill('Garden notes');
+		await title.press('Enter');
+		await expect.poll(() => workspace.exists('Garden notes.md')).toBe(true);
+
+		await showChanges(page);
+		const rename = changesList(page).getByRole('button', {
+			name: 'Garden plan renamed to Garden notes'
+		});
+		await expect(rename).toBeVisible();
+		await expect(
+			changesList(page).getByRole('button', { name: 'Garden plan', exact: true })
+		).toHaveCount(0);
+		const row = changesList(page)
+			.getByRole('treeitem')
+			.filter({ has: page.getByRole('button', { name: 'Garden plan renamed to Garden notes' }) });
+		await expect(row.getByLabel('Renamed', { exact: true })).toBeVisible();
+
+		// The review shows the old title struck through before the new one, and the text unchanged
+		await rename.click();
+		const review = page.getByRole('main');
+		await expect(review.locator('h1 del')).toHaveText('Garden plan');
+		await expect(review.locator('h1 ins')).toHaveText('Garden notes');
+		await expect(review.getByText('Tomatoes along the fence.')).toBeVisible();
+
+		// Discard renames it back, pointing the link back at it too
+		await row.hover();
+		await row.getByRole('button', { name: 'Discard changes' }).click();
+		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(true);
+		expect(await workspace.exists('Garden notes.md')).toBe(false);
+		await expect.poll(() => workspace.read('Welcome.md')).toBe('Plans live in [[Garden plan]].\n');
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await expect.poll(() => workspace.exists('Garden notes.md')).toBe(true);
+		await expect(rename).toBeVisible();
 	});
 });

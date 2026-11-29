@@ -93,6 +93,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - With Milkdown, the default editor, an open page reloads its whole text when an agent's write or an outside change reaches it, and editing inside a list or table rewrites that whole block in Kioku's style (`*` becomes `-`). The editor kernel takes outside changes block by block and rewrites only the item or row that changed.
 - On the editor kernel, adding or removing a table column rewrites the whole table; a table with a row holding more cells than its header is edited as its Markdown; inline code inside bold or italic text reads as code alone; and a link ending in a space at the end of a heading loses that space. An image's `{width=…}` is set and shown by the kernel only.
 - History of a renamed page shows versions from before the rename under their old name, without Restore.
+- A page renamed or moved outside Kioku, such as in Finder, shows in Changes as a deleted page and a new one, each kept or discarded on its own.
 - Symlinks in the workspace are ignored. Frontmatter that doesn't parse as YAML shows its properties read-only until it is fixed in the file.
 - In the browser, "Open or create a workspace" needs the Tauri folder dialog and does nothing. Open a folder with `KIOKU_WORKSPACE`, `kioku serve <folder>` or `?workspace=`.
 - A database with hundreds of thousands of rows that have no page text, such as an imported spreadsheet, would be better stored as one CSV file, which isn't supported.

@@ -46,6 +46,13 @@ pub struct Change {
     head: Option<String>,
 }
 
+impl Change {
+    /// Blob id of the file in the last version, `None` for a file added since
+    pub fn head(&self) -> Option<&str> {
+        return self.head.as_deref();
+    }
+}
+
 fn store_path(root: &Path) -> PathBuf {
     return workspace::local_dir(root).join("trusted.json");
 }

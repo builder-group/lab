@@ -20,7 +20,9 @@ export const VersionGraph: React.FC<{ path: string | null }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
 	const versions = useVersions(path);
-	const branch = useFeatureState(workspace.versions.$sync).branch;
+	const sync = useFeatureState(workspace.versions.$sync);
+	// Named only off the main branch, like the sidebar's foot
+	const branch = sync.isDefaultBranch ? null : sync.branch;
 	const rows = React.useMemo(
 		() => (versions == null ? [] : graphRows(versions, workspace.info.user)),
 		[versions, workspace]

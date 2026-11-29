@@ -97,3 +97,22 @@ What keeps them there:
 Where the open goes, on this page in the dev build: about 200 ms for the debug engine's parse behind the bridge (a few ms in release), 90 ms to read the tree and make the view (20 ms reading, 70 ms making the DOM of 37,000 nodes), then WebKit's style and layout of that DOM, about 450 ms each, before the first frame shows. Making the DOM smaller is what would take it further; each inline piece of a line is a `<span>` of its `origin` mark.
 
 `content-visibility: auto` on the top-level blocks isn't used: in WebKit it makes every selection change cost about 130 ms on this page, as WebKit works out again which blocks are on screen.
+
+### Search
+
+⌘K has budgets of its own on a workspace the size of a real Notion import, 7,000 pages:
+
+```sh
+KIOKU_PERF=1 pnpm e2e search-perf                                                    # ⌘K in the window
+cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocapture   # the index's query
+```
+
+`KIOKU_SEARCH_WORKSPACE=<folder>` before the second runs its queries on a copy of a real workspace instead. It writes the index into that folder's local records, so point it at a copy, never the original.
+
+| Check                                                                                   | Measured      | Budget |
+| --------------------------------------------------------------------------------------- | ------------- | ------ |
+| Longest frame gap while a key's results are worked out, dev build in WebKit             | 21 to 36 ms   | 60 ms  |
+| Key to the text matches, after the 80 ms pause and the debug index behind the bridge    | 137 to 193 ms | 300 ms |
+| The index's query in release, two letters or more: generated pages / the owner's import | 3–7 / 3–11 ms | 30 ms  |
+
+What keeps it there: the window works out the list of pages once per file list, ranks titles over it (about 2 ms for 7,000 in WebKit), and makes rows with their breadcrumbs only for the results it shows, so a key never walks the tree for every page. `findNode` indexes each tree by path on its first lookup. The field shows each key at once, and the results follow through `useDeferredValue`.

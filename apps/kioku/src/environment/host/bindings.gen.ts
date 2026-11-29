@@ -467,6 +467,10 @@ export type ErrorKind =
 export type FileChange = {
 	/**  Empty when only the person changed it, and for an outside change */
 	agents: AgentEdit[],
+	/**  For a file added by renaming or moving one, the path it had in the last version, which `base` is then of */
+	renamedFrom: string | null,
+	/**  For a file deleted by renaming or moving it, its path now */
+	renamedTo: string | null,
 } & Change;
 
 export type FileEntry = {

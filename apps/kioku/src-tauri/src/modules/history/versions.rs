@@ -38,6 +38,15 @@ pub fn message(files: &[(&str, FileState)]) -> String {
     return format!("{verb} {list}");
 }
 
+/// The message of a version that only renames or moves one page: "Renamed Garden plan to Garden notes"
+pub fn renamed(from: &str, to: &str) -> String {
+    let (old, new) = (title(from), title(to));
+    if old == new {
+        return format!("Moved {new}");
+    }
+    return format!("Renamed {old} to {new}");
+}
+
 /// A file's name in a version message: a page's title, a dated page as its folder and short date, such as
 /// "Daily 28 Nov", and a database's settings as the database
 fn title(path: &str) -> String {
@@ -110,6 +119,18 @@ mod tests {
         );
         assert_eq!(message(&edited(&["Garden plan.md"])), "Edited Garden plan");
         assert_eq!(message(&edited(&["A.md", "B.md"])), "Edited A and B");
+    }
+
+    #[test]
+    fn says_what_a_rename_or_move_did() {
+        assert_eq!(
+            renamed("Garden plan.md", "Garden notes.md"),
+            "Renamed Garden plan to Garden notes"
+        );
+        assert_eq!(
+            renamed("Garden plan.md", "Archive/Garden plan.md"),
+            "Moved Garden plan"
+        );
     }
 
     #[test]

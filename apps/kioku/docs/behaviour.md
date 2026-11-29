@@ -188,7 +188,8 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - Then "Edited 2 min ago by you", or by the agent that wrote the last version or the change not in a version yet, which opens the page's history: [shell › should name the agent that made the last edit](../e2e/shell.e2e.ts)
 - Nothing says unsaved: an edit not in a version yet says so in the tooltip, and in the line once edits have waited 10 minutes: **untested**
 - A star adds the page to Favorites, kept in `kioku.yaml`: [shell › should star a page into Favorites and kioku.yaml](../e2e/shell.e2e.ts)
-- The page's menu holds Copy path, Reveal in Finder, Open in new tab, Duplicate, Move to… and Delete: [page-ops › should rename a page with its folder of images and subpages, and a template with its default](../e2e/page-ops.e2e.ts) covers renames; the menu itself is **untested**
+- The page's menu holds Version history, as in Notion, opening the page's history like the top bar's "Edited …": [history › should open the page's history from Version history in its menu](../e2e/history.e2e.ts)
+- The page's menu holds Copy path, Reveal in Finder, Open in new tab, Duplicate, Move to…, Version history and Delete: [page-ops › should rename a page with its folder of images and subpages, and a template with its default](../e2e/page-ops.e2e.ts) covers renames; the menu itself is **untested**
 
 ## Sidebar and search
 
@@ -203,6 +204,7 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - ⌘K ranks titles that start with the query first, then a word that does, then the query anywhere: [search › should rank a title prefix above a word prefix and a substring](../e2e/search.e2e.ts)
 - Letters scattered through a title count only for 4 or more and come last, so "pil" finds Pillars but not Progressive overload: [search › should rank Pillars first for "pil" and leave out scattered letters](../e2e/search.e2e.ts)
 - Each page shows once, a database before the page of the same name, and the Notion import's report is left out: [search › should list a page once and leave out pages only their parent matches](../e2e/search.e2e.ts)
+- Commands are found by name and by what they show, so "chang" finds Source control: [search › should find Source control by what it shows, such as "chang"](../e2e/search.e2e.ts)
 - Matched letters are bold, with the last two of each page's parents, and for a match in a page's text the text around it with its blocks joined by " · ": [shell › should bold the letters search matched](../e2e/shell.e2e.ts)
 - Icons can be images: the icon picker's Upload tab and the cover's Upload… copy one beside the page: [shell › should upload an image as a page icon](../e2e/shell.e2e.ts)
 - ⌘J opens today's page, written on its first edit when its repeat hasn't made it yet: [shell › should write today's page on its first edit when ⌘J opens it before its repeat](../e2e/shell.e2e.ts)
@@ -255,8 +257,10 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - The sidebar switches between Pages and Source control with ⇧⌘G, or a changes line in its foot, like VS Code's, and a page's row has a dot while it has a change not in a version: [pages › should save typing to disk and into a version](../e2e/pages.e2e.ts)
 - Source control holds Changes on top and Versions below, two sections that fold; Changes fits its files into up to 60% of the space, more while Versions needs less, and dragging the edge between them sets the most Changes takes, kept per device: [history › should keep the sections folded and sized as left](../e2e/history.e2e.ts)
 - Changes lists every file not in a version yet as VS Code's tree, folders first and compacted, each with its icon, title, who changed it and its status letter, M, A, D or R: [versions › should list every change with who made it, above the versions](../e2e/versions.e2e.ts)
-- On hover a file offers Open page and Discard, with Undo in the toast; the header holds Save version (⌘S, named by the field above the files) and Discard all behind a confirm: [versions › should make a named version with ⌘S](../e2e/versions.e2e.ts)
-- Versions is the version graph: one row per version, a dot on a line in the colour of who made it or the agent's avatar, the message, who, and the branch at the tip; a version opens in place into its files, and runs of three or more versions by you fold: **untested**
+- A status letter says Edited, New, Deleted or Renamed on hover, and only agents and outside changes show an avatar, never your own: [versions › should show status in words on hover, no avatar for your own change, and Save version without hovering](../e2e/versions.e2e.ts)
+- A renamed or moved page is one change, old name → new name, its review showing the old title struck through and only what its text changed; Discard renames it back, links too, with Undo, and its version reads "Renamed Garden plan to Garden notes": [versions › should show a rename as one change from the old name to the new, and discard it back](../e2e/versions.e2e.ts)
+- On hover a file offers Open page and Discard, with Undo in the toast. The header always shows Save version while you have changes (⌘S, named by the field above the files), and on hover Discard all behind a confirm: [versions › should make a named version with ⌘S](../e2e/versions.e2e.ts)
+- Versions is the version graph: one row per version, a dot on a line in the colour of who made it or the agent's avatar, the message, who, and the branch at the tip when it isn't the main one; a version opens in place into its files, and runs of three or more versions by you fold: **untested**
 - Clicking "Edited …" in the top bar scopes both to the page, its History: [history › should show only this page](../e2e/history.e2e.ts)
 - There are no captions: sections say what they hold by their names, and buttons by their tooltips: **untested**
 
