@@ -37,6 +37,11 @@ export interface TBlockDefinition {
 	emptyHint?: string;
 	/** View state the kernel keeps outside the file for this block, see `state/view-state.ts` */
 	viewState?: { open: { whenNew: boolean } };
+	/**
+	 * The block's own rows, first in its block menu under its name, such as an image's Caption. Its parts carry them
+	 * out through `useBlockAction`; `keys` run one on the selected block.
+	 */
+	actions?: TBlockAction[];
 	/** How the block shows around its content; host-defined, see `view/block-view.ts` */
 	view?: TBlockView;
 }
@@ -47,7 +52,12 @@ export interface TBlockDefinition {
  * block, `code` a code fence by its language, `*` for any language not claimed by another block.
  */
 export type TBlockMarkdown =
-	| { native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' | 'image' }
+	| { native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' | 'file' }
+	| {
+			native: 'image';
+			/** The file extensions it claims, such as a video's `mp4`; without, every image no other spec claims */
+			extensions?: string[];
+	  }
 	| { native: 'item'; list: 'bullet' | 'ordered' | 'todo' }
 	| { directive: string }
 	| { fence: string }
@@ -103,8 +113,8 @@ export interface TShortcut {
  * React parts it renders into the block's element through portals, with the block's attributes and source.
  */
 export interface TBlockView {
-	/** What stands left of the first line */
-	lead?: 'bullet' | 'number' | 'checkbox' | 'triangle' | 'icon';
+	/** What stands left of the first line; `resize` is a column's bar on its left edge, which sets its width */
+	lead?: 'bullet' | 'number' | 'checkbox' | 'triangle' | 'icon' | 'resize';
 	/** Classes on the block's element, for its look in `kernel.css` and `src/styles.css` */
 	className?: string;
 	/** `data-type` on the block's element, for looks in `src/styles.css` shared by blocks, such as `math_block` */
@@ -118,6 +128,28 @@ export interface TBlockView {
 	preview?: React.FC<TBlockPartProps>;
 	/** Drawn in the lead, such as a callout's emoji with its picker */
 	leadPart?: React.FC<TBlockPartProps>;
+	/**
+	 * Where a block with code and a preview edits its source: in place of the preview (the default), or in a popover
+	 * under the preview, which stays and follows the typing, where Enter is Done, as an equation's
+	 */
+	source?: 'inline' | 'popover';
+	/**
+	 * A layout block, whose line never shows: `columns` lays its blocks out side by side, `column` is one of them. Turn
+	 * into skips them, and the `/` menu makes a row of `count` columns, each with an empty line.
+	 */
+	layout?: 'columns' | 'column';
+}
+
+/** A row of a block's own in its block menu */
+export interface TBlockAction {
+	/** What `useBlockAction` hears, such as `caption` */
+	id: string;
+	label: string;
+	icon: LucideIcon;
+	/** Shown on the right, such as ⌘⌥M */
+	hint?: string;
+	/** A key, in ProseMirror's notation, that runs it on the selected block */
+	keys?: string;
 }
 
 /** What a block's React parts get: its attributes and source, and the changes they may make */
@@ -128,10 +160,17 @@ export interface TBlockPartProps extends TPortalContext {
 	/** Whether the block is in the block selection */
 	isSelected: boolean;
 	setAttrs: (change: TBlockAttrs) => void;
+	/** A block without a line's new settings, or a block's new code */
 	setSource: (source: string) => void;
 	remove: () => void;
 	/** Puts the caret at the end of the block's source, which shows it */
 	edit: () => void;
+	/** Selects the block in blue, as a click on a media block does */
+	select: () => void;
+	/** Opens the block menu at `anchor`, as a toolbar's ⋯ does */
+	openMenu: (anchor: HTMLElement) => void;
+	/** Whether the block was made in this editor rather than read from the file, so its empty state opens its popover */
+	isNew: boolean;
 	/** The URL that loads an image written as `src` on this page */
 	imageUrl: (src: string) => string;
 }

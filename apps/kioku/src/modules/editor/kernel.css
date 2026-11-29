@@ -21,13 +21,22 @@
 	padding: 0;
 }
 
+/*
+ * Notion's rhythm: a block pads 6px above and below its line, which pads 2px more, so a line of text is a 40px
+ * block; media and cards pad 8px. A block holding blocks ends 1px under its last one, which brings its own padding.
+ */
 .kioku-kernel .kk-block {
+	position: relative;
 	display: flex;
 	align-items: flex-start;
 	gap: 2px;
-	margin: 1px 0;
+	padding-block: 6px;
 	border-radius: 4px;
 	background: var(--content-background, transparent);
+}
+
+.kioku-kernel .kk-block:has(> .kk-content > .kk-group) {
+	padding-bottom: 1px;
 }
 
 .kioku-kernel .kk-content {
@@ -37,7 +46,7 @@
 
 .kioku-kernel .kk-line {
 	min-height: 1lh;
-	padding: 3px 2px;
+	padding: 2px;
 }
 
 .kioku-kernel .kk-group {
@@ -49,6 +58,69 @@
 	padding-left: 26px;
 }
 
+/*
+ * Columns, Notion's: a row of columns 46px apart, each its share of the row (`--kk-width`, from `{width=…}`) and 12px
+ * of room above and below it. Neither has a title, so their lines never show. The whole gap left of a column resizes
+ * it against the one before it, with Notion's 4px bar in its middle on hover; the gutter of the column's blocks sits
+ * in the same gap, over it, as in Notion.
+ */
+.kioku-kernel .kk-columns {
+	padding-block: 0;
+}
+
+.kioku-kernel .kk-column {
+	padding-block: 12px;
+}
+
+.kioku-kernel :is(.kk-columns, .kk-column) > .kk-content > .kk-line {
+	display: none;
+}
+
+.kioku-kernel .kk-block.kk-columns > .kk-content > .kk-group {
+	display: flex;
+	gap: 46px;
+	padding-left: 0;
+}
+
+.kioku-kernel .kk-column {
+	flex: var(--kk-width, 1) 1 0;
+	min-width: 0;
+}
+
+.kioku-kernel .kk-column > .kk-content > .kk-group {
+	padding-left: 0;
+}
+
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize'] {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -46px;
+	width: 46px;
+	height: auto;
+	margin: 0;
+	cursor: col-resize;
+	opacity: 0;
+	transition: opacity 200ms ease-out;
+	touch-action: none;
+}
+
+.kioku-kernel .kk-column:first-child > .kk-lead[data-lead='resize'] {
+	display: none;
+}
+
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']::before {
+	content: '';
+	width: 4px;
+	height: 100%;
+	background: var(--border-2);
+}
+
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']:hover,
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']:active {
+	opacity: 1;
+}
+
 /* Leads: 24px boxes centred on the first line */
 .kioku-kernel .kk-lead {
 	display: flex;
@@ -57,7 +129,7 @@
 	justify-content: center;
 	width: 24px;
 	height: 1lh;
-	margin-top: 3px;
+	margin-top: 2px;
 	color: var(--fg);
 	user-select: none;
 }
@@ -111,9 +183,11 @@
 	background: var(--primary);
 }
 
+/* A done item keeps its colours, faded, with Notion's half-strength strike */
 .kioku-kernel [data-kind='todo'][data-checked] > .kk-content > .kk-line {
-	color: var(--muted-foreground-2);
+	opacity: 0.7;
 	text-decoration: line-through;
+	text-decoration-color: color-mix(in oklch, currentColor 50%, transparent);
 }
 
 /* Toggles: Notion's triangle, muted while the toggle holds nothing; closed ones hide their blocks */
@@ -124,7 +198,7 @@
 	border-top: 5px solid transparent;
 	border-bottom: 5px solid transparent;
 	border-left: 8px solid currentColor;
-	transition: rotate 150ms var(--ease-out-quint);
+	transition: rotate 200ms ease-out;
 }
 
 .kioku-kernel [data-kind='toggle'][data-open] > .kk-lead::before {
@@ -132,7 +206,7 @@
 }
 
 .kioku-kernel [data-kind='toggle'][data-empty] > .kk-lead {
-	color: var(--muted-foreground-3);
+	opacity: 0.5;
 }
 
 .kioku-kernel [data-kind='toggle']:not([data-open]) > .kk-content > .kk-group {
@@ -140,7 +214,7 @@
 }
 
 .kioku-kernel .kk-empty-hint {
-	padding: 3px 2px;
+	padding: 2px;
 	color: var(--muted-foreground-3);
 	cursor: text;
 	user-select: none;
@@ -152,8 +226,17 @@
 	line-height: 1.3;
 }
 
-.kioku-kernel .kk-heading {
-	margin-top: 1.4em;
+/* Notion's room above each level */
+.kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='1'] {
+	padding-top: 30px;
+}
+
+.kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='2'] {
+	padding-top: 26px;
+}
+
+.kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='3'] {
+	padding-top: 22px;
 }
 
 .kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='1'] > .kk-content > .kk-line {
@@ -169,27 +252,26 @@
 }
 
 /* Quotes: a bar left of the text */
+.kioku-kernel .kk-quote {
+	padding-block: 8px;
+}
+
 .kioku-kernel .kk-quote > .kk-content {
-	padding-left: 14px;
+	padding-left: 22px;
 	border-left: 3px solid currentColor;
 }
 
-/* Callouts: the emoji in a 24px box at the first line, on Notion's gray unless coloured */
-.kioku-kernel .kk-callout {
-	padding: 16px 16px 16px 12px;
-	background: var(--content-background, var(--notion-gray-bg));
-}
-
+/* Callouts: the emoji in a 24px box at the first line; their card is in src/styles.css */
 .kioku-kernel .kk-callout > .kk-lead {
 	font-size: 18px;
 }
 
+/* Notion's 13px divider: the block's padding around a hairline */
 .kioku-kernel .kk-divider .kk-atom {
 	height: 1px;
-	margin: 12px 0;
 	overflow: hidden;
 	color: transparent;
-	background: var(--border-1);
+	background: var(--border-2);
 }
 
 /*
@@ -238,6 +320,86 @@
 	border-bottom: 0.5px solid var(--border-1);
 }
 
+/*
+ * An equation, Notion's: centred on an 8px-padded box at rest, the pointer saying it opens. Its TeX is edited in a
+ * 400px popover under it, a monospace field on the tinted surface with Done on the right, while the box takes the
+ * hover tint and the equation follows the typing.
+ */
+.kioku-kernel .kioku-source[data-source='popover'] {
+	padding-block: 8px;
+}
+
+.kioku-kernel
+	.kioku-source[data-source='popover']
+	> .kioku-source-preview:not(:has(> .kioku-media-empty)) {
+	padding: 4px 8px;
+	border-radius: var(--radius-card);
+	cursor: pointer;
+}
+
+.kioku-kernel .kioku-source[data-source='popover'] .kioku-math-display {
+	padding-block: 12px;
+	font-size: 1.21em;
+}
+
+/* Open only while the page has focus, so a caret left in the TeX, as at the page's start, never covers the page */
+.kioku-kernel
+	.ProseMirror:not(.ProseMirror-focused)
+	.kioku-source[data-source='popover']
+	> .kk-content {
+	display: none;
+}
+
+.kioku-kernel .ProseMirror-focused .kioku-source[data-source='popover'][data-editing] {
+	z-index: 3;
+}
+
+.kioku-kernel
+	.ProseMirror-focused
+	.kioku-source[data-source='popover'][data-editing]
+	> .kioku-source-preview {
+	background: var(--secondary);
+}
+
+.kioku-kernel .kioku-source[data-source='popover'] > .kk-content {
+	position: absolute;
+	top: calc(100% - 4px);
+	left: 0;
+	width: min(400px, 100%);
+	padding: 8px 84px 8px 10px;
+	border: 0.5px solid var(--border-2);
+	border-radius: var(--radius-overlay);
+	background: var(--popover);
+	box-shadow: var(--sh-overlay);
+}
+
+.kioku-kernel .ProseMirror .kioku-source[data-source='popover'] > .kk-content > .kioku-source-code {
+	max-height: 40vh;
+	margin: 0;
+	padding: 3px 6px;
+	border: 0;
+	border-radius: var(--radius-button);
+	background: var(--inset);
+	overflow: auto;
+}
+
+.kioku-kernel .ProseMirror .kioku-source[data-source='popover'] .kioku-source-code code {
+	font-size: 14px;
+	white-space: pre-wrap;
+}
+
+.kioku-kernel .kioku-source-done {
+	position: absolute;
+	top: calc(100% - 4px + 10px);
+	left: calc(min(400px, 100%) - 76px);
+	z-index: 1;
+	display: none;
+}
+
+.kioku-kernel .ProseMirror-focused .kioku-source[data-editing] .kioku-source-done {
+	display: inline-flex;
+}
+
 /* A block without a line shows its preview only, such as a database view or an image */
 .kioku-kernel .kk-stack > .kk-content:has(> .kk-atom) {
 	display: none;
@@ -269,8 +431,9 @@
 }
 
 .kioku-kernel .kioku-table :is(th, td) {
-	min-width: 80px;
-	padding: 6px 8px;
+	min-width: 120px;
+	padding: 7px 9px;
+	line-height: 20px;
 	border: 0.5px solid var(--border-2, var(--border-1));
 	text-align: left;
 	vertical-align: top;
@@ -278,8 +441,8 @@
 
 .kioku-kernel .kioku-table th,
 .kioku-kernel .kk-table-frame tr:first-child > td {
-	background: var(--secondary);
-	font-weight: 560;
+	background: var(--inset);
+	font-weight: 500;
 }
 
 .kioku-kernel .kk-table-frame td {
@@ -354,83 +517,282 @@
 	left: 0;
 	right: 22px;
 	bottom: 2px;
-	height: 18px;
+	height: 16px;
 }
 
 .kioku-kernel .kk-table-add[data-axis='column'] {
 	top: 0;
 	right: 2px;
 	bottom: 22px;
-	width: 18px;
+	width: 16px;
 }
 
-/* Images: rounded, with Expand on hover */
-.kioku-kernel .kioku-image {
-	margin: 4px 0 var(--block-gap);
+/*
+ * Images and videos, as Notion's: 8px around the block, the media at its width with 2px corners, aligned by
+ * `data-align`, centred by default. A dark pill on each side edge resizes it and the toolbar sits in its top-right
+ * corner, both on hover. The caption sits right under it. Selected, the blue covers media and caption only.
+ */
+.kioku-kernel .kk-media {
+	padding-block: 8px;
 }
 
-.kioku-kernel .kioku-image-frame {
+.kioku-kernel .kioku-media-box {
 	position: relative;
 	width: fit-content;
 	max-width: 100%;
+	margin-inline: auto;
 }
 
-.kioku-kernel .kioku-image-frame[style*='width'] img {
+.kioku-kernel .kioku-media[data-align='left'] .kioku-media-box {
+	margin-left: 0;
+}
+
+.kioku-kernel .kioku-media[data-align='right'] .kioku-media-box {
+	margin-right: 0;
+}
+
+.kioku-kernel .kioku-media-frame {
+	position: relative;
+}
+
+.kioku-kernel .kioku-media-box[style*='width'] :is(img, video) {
 	width: 100%;
 }
 
-/* The width handle: a bar on the image's right edge on hover */
-.kioku-kernel .kioku-image-resize {
+.kioku-kernel .ProseMirror .kioku-media :is(img, video) {
+	display: block;
+	max-width: 100%;
+	border-radius: var(--radius-inner);
+}
+
+.kioku-kernel .ProseMirror .kioku-media video {
+	border-radius: var(--radius-card);
+	background: var(--inset);
+}
+
+/* Dark on any photo, as Notion's, so no theme tokens: a 15px zone on each edge with a 6×48 pill 4px in */
+.kioku-kernel .kioku-media-resize {
 	position: absolute;
-	top: 50%;
-	right: 6px;
-	width: 6px;
-	height: 40px;
-	max-height: 50%;
-	border: 0.5px solid var(--border-2, var(--border-1));
-	border-radius: 3px;
-	background: var(--bg);
+	top: 0;
+	bottom: 0;
+	z-index: 1;
+	width: 15px;
 	cursor: col-resize;
 	opacity: 0;
-	transform: translateY(-50%);
 	transition: opacity 120ms;
 	touch-action: none;
 }
 
-.kioku-kernel .kioku-image-frame:hover .kioku-image-resize,
-.kioku-kernel .kioku-image-resize:active {
-	opacity: 1;
+.kioku-kernel .kioku-media-resize[data-side='left'] {
+	left: 0;
 }
 
-.kioku-kernel .kioku-image img {
-	display: block;
-	max-width: 100%;
-	border-radius: var(--radius-card);
+.kioku-kernel .kioku-media-resize[data-side='right'] {
+	right: 0;
 }
 
-.kioku-kernel .kioku-image-expand {
+.kioku-kernel .kioku-media-resize::after {
+	content: '';
 	position: absolute;
-	top: 6px;
-	right: 6px;
-	opacity: 0;
-	background: var(--popover);
-	transition: opacity 100ms;
+	top: 50%;
+	width: 6px;
+	height: 48px;
+	max-height: 50%;
+	border: 1px solid rgb(255 255 255 / 0.9);
+	border-radius: 20px;
+	background: rgb(15 15 15 / 0.6);
+	transform: translateY(-50%);
 }
 
-.kioku-kernel .kioku-image-frame:hover .kioku-image-expand {
+.kioku-kernel .kioku-media-resize[data-side='left']::after {
+	left: 4px;
+}
+
+.kioku-kernel .kioku-media-resize[data-side='right']::after {
+	right: 4px;
+}
+
+.kioku-kernel .kioku-media-frame:hover .kioku-media-resize,
+.kioku-kernel .kioku-media-box[data-resizing] .kioku-media-resize {
 	opacity: 1;
 }
 
-.kioku-kernel .kioku-image figcaption {
-	margin-top: 6px;
+/* Notion's hover toolbar: a pill 4px inside the block's top-right corner, on Capy's popover surface */
+.kioku-kernel .kioku-block-toolbar {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	gap: 1px;
+	height: 28px;
+	padding: 2px;
+	border: 0.5px solid var(--border-2);
+	border-radius: var(--radius-button);
+	background: var(--popover);
+	box-shadow: var(--sh-overlay);
+	color: var(--muted-foreground-2);
+	opacity: 0;
+	transition: opacity 120ms;
+}
+
+.kioku-kernel .kioku-media-frame:hover .kioku-block-toolbar,
+.kioku-kernel .kk-block:hover > .kioku-code-header .kioku-block-toolbar,
+.kioku-kernel .kioku-block-toolbar:focus-within,
+.kioku-kernel .kioku-block-toolbar:has([data-popup-open]) {
+	opacity: 1;
+}
+
+.kioku-kernel .kioku-media-caption {
+	display: block;
+	min-height: 1lh;
+	padding: 6px 0 6px 2px;
 	color: var(--muted-foreground-2);
 	font-size: 14px;
+	line-height: 1.4;
+	white-space: pre-wrap;
+	cursor: text;
+	user-select: text;
 }
 
-.kioku-kernel .kioku-image-empty {
-	padding: 8px;
-	border-radius: var(--radius-card);
+.kioku-kernel .kioku-media-caption:empty::before {
+	content: attr(data-placeholder);
+	color: var(--muted-foreground-3);
+	pointer-events: none;
+}
+
+/* The blue of a selected media block covers the media and its caption, inset like Notion's */
+.kioku-kernel .ProseMirror .kk-media.kioku-block-selected::after {
+	content: none;
+}
+
+.kioku-kernel .kk-media.kioku-block-selected :is(.kioku-media-box, .kioku-media-empty)::after {
+	content: '';
+	position: absolute;
+	inset: -2px;
+	z-index: 1;
+	border-radius: 4px;
+	background: var(--block-selection);
+	pointer-events: none;
+}
+
+/* A file, Notion's row: its icon, red for a PDF, and its name, tinted on hover */
+.kioku-kernel .kk-file {
+	padding-block: 6px;
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	min-height: 28px;
+	padding: 2px 4px;
+	border-radius: 4px;
+	color: var(--fg);
+	text-align: left;
+	transition: background-color 100ms;
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row:hover {
 	background: var(--secondary);
+}
+
+.kioku-kernel .kioku-file-icon {
+	width: 20px;
+	height: 20px;
+	flex-shrink: 0;
+	color: var(--icon-muted);
+}
+
+.kioku-kernel .kioku-file-row[data-type='pdf'] .kioku-file-icon {
+	color: var(--notion-red);
+}
+
+/*
+ * The empty bar of an image, a video or an equation: Notion's tinted 49px bar with the block's icon and what to
+ * add, the whole bar a button. Selected, it keeps its tint under the blue.
+ */
+.kioku-kernel .kioku-media-empty {
+	position: relative;
+}
+
+.kioku-kernel .ProseMirror .kioku-media-bar {
+	display: flex;
+	align-items: center;
+	width: 100%;
+	min-height: 49px;
+	padding: 12px 36px 12px 12px;
+	border-radius: var(--radius-card);
+	background: var(--inset);
+	color: var(--muted-foreground-2);
+	font-size: 14px;
+	text-align: left;
+	cursor: pointer;
+	user-select: none;
+	transition: background-color 120ms;
+}
+
+.kioku-kernel .ProseMirror .kioku-media-bar:hover,
+.kioku-kernel .ProseMirror .kioku-media-bar[data-popup-open] {
+	background: color-mix(in oklch, var(--inset), var(--fg) 3%);
+}
+
+.kioku-kernel .kioku-media-bar-icon {
+	width: 25px;
+	height: 25px;
+	margin-right: 12px;
+	padding: 2px;
+	flex-shrink: 0;
+	color: var(--icon-muted);
+	stroke-width: 1.5;
+}
+
+/* The media popover's tabs, Notion's: text tabs on a hairline, the current one underlined */
+.kioku-media-tabs {
+	display: flex;
+	align-items: stretch;
+	gap: 2px;
+	height: 40px;
+	padding: 0 8px;
+	box-shadow: inset 0 -0.5px var(--border-2);
+}
+
+.kioku-media-tab {
+	position: relative;
+	display: flex;
+	align-items: center;
+	padding: 0 8px;
+	color: var(--muted-foreground-2);
+	font-size: 14px;
+	font-weight: 500;
+}
+
+.kioku-media-tab::before {
+	content: '';
+	position: absolute;
+	inset: 6px 0;
+	z-index: -1;
+	border-radius: var(--radius-button);
+}
+
+.kioku-media-tab:hover::before {
+	background: var(--secondary);
+}
+
+.kioku-media-tab[aria-selected='true'] {
+	color: var(--fg);
+}
+
+.kioku-media-tab[aria-selected='true']::after {
+	content: '';
+	position: absolute;
+	right: 8px;
+	bottom: 0;
+	left: 8px;
+	height: 2px;
+	background: var(--fg);
 }
 
 /* A block the kernel keeps as written, such as a table until it has its own block */

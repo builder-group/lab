@@ -1,6 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/components';
+import { commands, isNative } from '@/environment';
 import { cn } from '@/lib';
 import {
 	EmbeddedView,
@@ -460,6 +461,16 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							const added = await workspace.addImage(path, { name: file.name, bytes });
 							return markdownPath(added);
 						}}
+						revealFile={
+							isNative
+								? (src) => {
+										const media = imagePath(path, src);
+										if (media != null) {
+											void commands.revealInFinder(`${workspace.root}/${media}`);
+										}
+									}
+								: undefined
+						}
 						isTemplate={isTemplatePath(path)}
 						viewStateKey={`${workspace.root}/${path}`}
 						DatabaseView={PageDatabaseView}

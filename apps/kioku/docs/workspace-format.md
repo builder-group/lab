@@ -27,24 +27,48 @@ A rename or move, in the app or by an agent's `rename_page` or `move_page`, is o
 
 Most extra blocks use syntax that GitHub and Obsidian already render. Toggles are directives, `:::name` … `:::`, which other tools show as text.
 
-| Block               | Markdown                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------ |
-| Checklist           | `- [ ] task`                                                                                     |
-| Callout             | `> [!note] Title` followed by `> body`; types `note`, `tip`, `important`, `warning`, `caution`   |
-| Toggle              | `:::toggle Title` … `:::`, a toggle heading `:::toggle Title {level=2}`, see below               |
-| Colours             | `[text]{color=red}`, `==highlight==`, `{background=gray}` ending a block's first line, see below |
-| Embedded view       | a ` ```kioku-view ` fence, see below                                                             |
-| Code                | a ` ```lang ` fence; the language is the fence's name                                            |
-| Block equation      | `$$` on a line, the LaTeX, then `$$` on a line, as Notion exports it                             |
-| Inline equation     | `$E = mc^2$` or `$$E = mc^2$$` in text                                                           |
-| Mermaid diagram     | a ` ```mermaid ` fence                                                                           |
-| Image               | `![alt](Page/photo.png "caption")` alone in a paragraph; `{width=320}` after it, in pixels       |
-| Table               | GFM's rows, `\| Item \| Qty \|`, a delimiter row, cells of inline Markdown with `\|` escaped     |
-| Page link           | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                   |
-| Date mention        | `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29` in text, see below                |
-| Columns _(planned)_ | `:::columns` with `:::column` children, directives                                               |
+| Block           | Markdown                                                                                              |
+| --------------- | ----------------------------------------------------------------------------------------------------- |
+| Checklist       | `- [ ] task`                                                                                          |
+| Callout         | `> [!note] Title` followed by `> body`; types `note`, `tip`, `important`, `warning`, `caution`        |
+| Toggle          | `:::toggle Title` … `:::`, a toggle heading `:::toggle Title {level=2}`, see below                    |
+| Colours         | `[text]{color=red}`, `==highlight==`, `{background=gray}` ending a block's first line, see below      |
+| Embedded view   | a ` ```kioku-view ` fence, see below                                                                  |
+| Code            | a ` ```lang ` fence; the language is the fence's name                                                 |
+| Block equation  | `$$` on a line, the LaTeX, then `$$` on a line, as Notion exports it                                  |
+| Inline equation | `$E = mc^2$` or `$$E = mc^2$$` in text                                                                |
+| Mermaid diagram | a ` ```mermaid ` fence                                                                                |
+| Image           | `![alt](Page/photo.png "caption")` alone in a paragraph, `{width=320 align=left}` after it, see below |
+| Video           | an image's form naming a video file, `![alt](Page/clip.mp4 "caption")`                                |
+| File            | `[report.pdf](Page/report.pdf)` alone in a paragraph, a relative link to a file that isn't a page     |
+| Table           | GFM's rows, `\| Item \| Qty \|`, a delimiter row, cells of inline Markdown with `\|` escaped          |
+| Page link       | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                        |
+| Date mention    | `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29` in text, see below                     |
+| Columns         | `::::columns` holding a `:::column` for each, see below                                               |
 
-Images pasted or dropped into a page are saved in the page's folder, `Trip.md`'s in `Trip/`, and linked relative to the page with each path segment URL-escaped, `Trip/beach%20day.png`. An edited table row keeps its spacing; a new table is padded so its columns line up.
+Images pasted, dropped or uploaded into a page are saved in the page's folder, `Trip.md`'s in `Trip/`, and linked relative to the page with each path segment URL-escaped, `Trip/beach%20day.png`. An edited table row keeps its spacing; a new table is padded so its columns line up.
+
+**Images and videos.** The link's title is the caption, edited under the image in the app, and the alt text stays as written; an image without a caption has no title. `{…}` after the image, after a space, holds its look: `width`, in pixels, and `align`, `left` or `right`, centred without it. Kioku writes them in that order, sorted by key, and drops a width as wide as the page. A link to a file ending in `.mp4`, `.m4v`, `.mov`, `.webm` or `.ogv` is a video, which takes the same caption, width and alignment. An empty image or video is `![]()`, which reads back as an empty image.
+
+**Files.** A paragraph holding only a link to a file beside the page, a relative path with an extension other than `.md`, is a file block, as Notion's export writes attachments: `[Report 2026.pdf](Trip/Report%202026.pdf)`. The link text is the name it shows. Links to pages, to folders and to the web stay links in text. An empty file block is `[]()`. Uploading saves any file but a page or YAML beside the page.
+
+```md
+![Beach at dawn](Trip/beach.png 'The first morning') {align=left width=420}
+```
+
+**Columns.** Notion's columns are directives without titles: `columns` holding a `column` for each, the outer fence longer as for any nested directive. A column's `{width=…}` is its share of the row, 1 when left out, so `2` beside a column without one takes two thirds. The Notion importer through the API writes them, and dropping a block on another's left or right edge in the app makes them. 2, 3 or 4 columns from the `/` menu make a row of empty columns. A column left without blocks by a drag goes, and columns left with one give their blocks back to the page; a column written without blocks shows "Empty column" to write in.
+
+```md
+::::columns
+:::column{width=2}
+The wide column
+:::
+
+:::column
+The narrow one
+:::
+::::
+```
 
 A page link names, without case or accents, the page with that path; else, in a database's row, the row with that title; else the page with that title anywhere. A link with a folder, `[[Pillars/Health]]`, names only pages whose path ends that way. Templates count only where no other page has the title. When more than one page fits, the link is ambiguous: the app shows a quiet chip after it, such as "2 pages", and clicking the link lists them; picking one writes the link with its folder, `[[Pillars/Health]]`, keeping its heading and label, in every link of the page that had that target. One resolver in Rust (`pages::resolve`) answers for the app and agents. A link to no page creates it at the top level when clicked. Page links, headings and date mentions in code, math or HTML are text: the index doesn't count them and a rename doesn't rewrite them.
 
@@ -72,7 +96,7 @@ Notion's text colours and backgrounds use Pandoc's attribute syntax, `{key=value
 | Toggle                  | `:::toggle More {color=purple}`                                                                 |
 
 - Colours are Notion's: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. Like Notion, the app gives a block or text a colour or a background, not both; `default` clears it.
-- A callout's kind stays in `[!note]`, which sets its emoji; `icon=` gives it another one. Its background defaults to Notion's gray.
+- A callout's kind stays in `[!note]`, which sets its emoji; `icon=` gives it another one. Without a background it shows as Notion's default callout, a hairline card with no fill.
 - Read as well: Pandoc's class `.red` as `color=red`, and Obsidian's callout colour `[!note|red]` as `background=red`. Kioku writes `{color=…}` and `{background=…}` first, then other keys, then ids and classes.
 - Keys Kioku doesn't know, ids (`#plans`) and other classes are kept as written. Values with spaces are quoted: `icon="a b"`.
 - Braces that aren't attributes stay text: `Costs {5}`, and `[text]` without `{…}` after it. Attributes after a link, `[link](url){.wide}`, stay text too.

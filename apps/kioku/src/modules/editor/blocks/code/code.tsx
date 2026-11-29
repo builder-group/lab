@@ -1,17 +1,18 @@
-import { Code } from 'lucide-react';
+import { Code, Copy, WrapText } from 'lucide-react';
 import type React from 'react';
 import { defineBlock, type TBlockPartProps } from '../../spec/types';
-import { CodeHeader } from './CodeHeader';
+import { CodeToolbar } from './CodeToolbar';
 
-/** Capy's header: the language, which opens a picker, then wrap and copy */
-const CodeHeaderPart: React.FC<TBlockPartProps> = (props) => {
-	const { attrs, source, setAttrs, host, pagePath, readOnly } = props;
+/** Notion's hover toolbar: the language, which opens a picker, then wrap, copy and the block menu */
+const CodeToolbarPart: React.FC<TBlockPartProps> = (props) => {
+	const { attrs, source, setAttrs, openMenu, host, pagePath, readOnly } = props;
 	return (
-		<CodeHeader
+		<CodeToolbar
 			language={String(attrs['info'] ?? '')}
 			getText={() => source}
 			// A language that is a block of its own, such as Mermaid, turns the block into it
 			onLanguageChange={(info) => setAttrs({ info })}
+			onMore={openMenu}
 			host={host}
 			pagePath={pagePath}
 			readOnly={readOnly}
@@ -32,5 +33,9 @@ export const code = defineBlock({
 	attrs: { info: { type: 'string', default: '' } },
 	slash: [{ id: 'code', label: 'Code', hint: '```', keywords: ['snippet', 'pre', 'fence'] }],
 	shortcuts: [{ keys: 'Mod-Alt-8' }],
-	view: { className: 'kioku-code', header: CodeHeaderPart }
+	actions: [
+		{ id: 'copy-code', label: 'Copy code', icon: Copy },
+		{ id: 'wrap', label: 'Wrap code', icon: WrapText }
+	],
+	view: { className: 'kioku-code', header: CodeToolbarPart }
 });

@@ -66,6 +66,14 @@ export function readBlock(
 		};
 		return make(attrsOf(spec, native, block.attrs), nodeType('atom').create(), []);
 	}
+	if (nativeOf(spec) === 'file' && block.type === 'paragraph') {
+		const link = block.content.find((node) => node.type === 'link');
+		const native = {
+			src: link?.type === 'link' ? link.url : '',
+			name: link?.type === 'link' ? plainText(link.children) : ''
+		};
+		return make(attrsOf(spec, native, block.attrs), nodeType('atom').create(), []);
+	}
 	switch (block.type) {
 		case 'paragraph':
 			return make(attrsOf(spec, {}, block.attrs), lineOf(block.span, block.content), []);

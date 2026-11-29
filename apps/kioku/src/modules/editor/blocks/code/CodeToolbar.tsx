@@ -1,17 +1,21 @@
 import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
-import { Check, Copy, WrapText } from 'lucide-react';
+import { Check, ChevronDown, Copy, WrapText } from 'lucide-react';
 import React from 'react';
-import { IconButton, Picker } from '@/components';
+import { Picker } from '@/components';
+import { useBlockAction } from '../../spec/actions';
 import type { TPortalContext } from '../../view/BlockPortals';
+import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
 import { CODE_LANGUAGES } from './languages';
 
 /**
- * A code block's header, Capy's: the language, which opens a picker, then wrap and copy. Always shown, since a
- * page is read more than it is hovered.
+ * A code block's tools, Notion's hover toolbar in the card's top-right corner: the language, which opens a picker,
+ * then wrap, copy and the block menu. The card shows only the code at rest. The block menu's Copy code and Wrap code
+ * come here too.
  */
-export const CodeHeader: React.FC<TCodeHeaderProps> = (props) => {
-	const { language, readOnly, onLanguageChange, getText } = props;
+export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
+	const { language, readOnly, onLanguageChange, getText, onMore } = props;
+	const ref = React.useRef<HTMLDivElement>(null);
 	const isWrapped = useFeatureState($codeWrap);
 	const [isCopied, setIsCopied] = React.useState(false);
 	const options = React.useMemo(() => {
@@ -31,47 +35,61 @@ export const CodeHeader: React.FC<TCodeHeaderProps> = (props) => {
 		void navigator.clipboard.writeText(getText()).then(() => setIsCopied(true));
 	};
 
+	useBlockAction(ref, (id) => {
+		if (id === 'copy-code') {
+			copy();
+			return true;
+		}
+		if (id === 'wrap') {
+			toggleCodeWrap();
+			return true;
+		}
+		return false;
+	});
+
 	return (
-		<>
-			<Picker
-				options={options}
-				value={languageLabel(language) ?? language}
-				placeholder="Search languages"
-				disabled={readOnly}
-				onValueChange={(label) => {
-					if (label != null) {
-						onLanguageChange(languageId(label));
+		<div ref={ref} className="contents">
+			<BlockToolbar onMore={readOnly ? undefined : onMore}>
+				<Picker
+					options={options}
+					value={languageLabel(language) ?? language}
+					placeholder="Search languages"
+					disabled={readOnly}
+					onValueChange={(label) => {
+						if (label != null) {
+							onLanguageChange(languageId(label));
+						}
+					}}
+					trigger={
+						<button type="button" className="kioku-code-language" aria-label="Language">
+							{languageLabel(language) ?? (language === '' ? 'Plain text' : language)}
+							{!readOnly ? <ChevronDown aria-hidden /> : null}
+						</button>
 					}
-				}}
-				trigger={
-					<button type="button" className="kioku-code-language" aria-label="Language">
-						{language === '' ? 'text' : language}
-					</button>
-				}
-			/>
-			<div className="flex items-center">
-				<IconButton
+				/>
+				<ToolbarButton
 					label="Wrap lines"
-					size="xs"
 					aria-pressed={isWrapped}
 					data-selected={isWrapped ? '' : undefined}
 					onClick={toggleCodeWrap}
 				>
 					<WrapText />
-				</IconButton>
-				<IconButton label={isCopied ? 'Copied' : 'Copy code'} size="xs" onClick={copy}>
+				</ToolbarButton>
+				<ToolbarButton label={isCopied ? 'Copied' : 'Copy code'} onClick={copy}>
 					{isCopied ? <Check /> : <Copy />}
-				</IconButton>
-			</div>
-		</>
+				</ToolbarButton>
+			</BlockToolbar>
+		</div>
 	);
 };
 
-interface TCodeHeaderProps extends TPortalContext {
+interface TCodeToolbarProps extends TPortalContext {
 	/** The fence name as written, empty for none */
 	language: string;
 	onLanguageChange: (language: string) => void;
 	getText: () => string;
+	/** The block menu, from ⋯ */
+	onMore: (anchor: HTMLElement) => void;
 }
 
 /** Whether code blocks wrap long lines, one setting for every block like Capy's, kept on this device */

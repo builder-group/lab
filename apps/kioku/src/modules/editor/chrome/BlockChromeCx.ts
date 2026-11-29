@@ -39,11 +39,14 @@ import {
 	type TBlockRange,
 	type TDropTarget
 } from '../ops/blocks';
+import { canDropBeside, dropBeside, tidyColumns, type TBesideTarget } from '../ops/columns';
 import { lineAbove, lineBelow } from '../ops/keys';
 import { cellAt } from '../ops/table';
+import { isKeys, runBlockAction } from '../spec/actions';
 import type { BlockRegistry } from '../spec/registry';
-import { holdsBlocks } from '../spec/types';
+import { holdsBlocks, type TBlockAction } from '../spec/types';
 import { isOpen, setOpen, toggleOpen } from '../state/view-state';
+import { OPEN_MENU_EVENT, type TOpenMenu } from '../view/block-view';
 import { isLinkRow } from '../view/decorations';
 import type { MenuCatalog, TMenuEntry } from './catalog';
 import type { TBlockChromeHost, TBlockEdit } from './chrome-host';
@@ -86,11 +89,21 @@ export class BlockChromeCx {
 				this.pressOutside(event);
 			}
 		};
+		// A block's part asks for its menu, such as a toolbar's ⋯
+		const onOpenMenu = (event: Event): void => {
+			const { pos, anchor } = (event as CustomEvent<TOpenMenu>).detail;
+			const block = this.blockAtPos(pos);
+			if (block != null) {
+				this.openMenu(blockRange(block), anchor.getBoundingClientRect());
+			}
+		};
 		document.addEventListener('mousemove', onMove, { passive: true });
 		document.addEventListener('pointerdown', onDown, true);
+		frame.addEventListener(OPEN_MENU_EVENT, onOpenMenu);
 		return () => {
 			document.removeEventListener('mousemove', onMove);
 			document.removeEventListener('pointerdown', onDown, true);
+			frame.removeEventListener(OPEN_MENU_EVENT, onOpenMenu);
 			cancelAnimationFrame(this.hoverRequest);
 			if (this.frameEl === frame) {
 				this.frameEl = null;
@@ -121,9 +134,27 @@ export class BlockChromeCx {
 		return this.blocksOf(range).map((block) => ({ block, spec: this.menuSpec(block) }));
 	}
 
+	/** The block's own rows for the block menu, such as an image's Caption, when the range is one block */
+	actionsOf(range: TBlockRange): TBlockAction[] {
+		const blocks = this.blocksOf(range);
+		const only = blocks.length === 1 ? blocks[0] : undefined;
+		return only != null ? (this.registry.get(blockAttrs(only.node).kind)?.actions ?? []) : [];
+	}
+
+	/** Has the block's parts carry out one of its actions; `false` when none did */
+	runAction(range: TBlockRange, id: string): boolean {
+		const dom = this.editor?.nodeDOM(range.from);
+		return dom instanceof HTMLElement && runBlockAction(dom, id);
+	}
+
 	turnIntoTargets(range: TBlockRange): TMenuEntry[] {
 		const blocks = this.blocksOf(range);
-		const isText = blocks.every((b) => b.node.firstChild?.type.name !== 'atom');
+		// Layouts, such as columns, hold blocks without a line of their own to turn
+		const isText = blocks.every(
+			(b) =>
+				b.node.firstChild?.type.name !== 'atom' &&
+				this.registry.get(blockAttrs(b.node).kind)?.view?.layout == null
+		);
 		if (!isText) {
 			return [];
 		}
@@ -497,17 +528,19 @@ export class BlockChromeCx {
 			line: null
 		});
 		this.dropTarget = null;
+		this.dragStartX = start.x;
 		document.body.classList.add('kioku-block-dragging');
 	}
 
-	private dropTarget: TDropTarget | null = null;
+	private dropTarget: TDropTarget | TBesideTarget | null = null;
+	private dragStartX = 0;
 
 	private dragTo(x: number, y: number): void {
 		const drag = this.$drag.get();
 		if (drag == null) {
 			return;
 		}
-		const drop = this.dropAtPointer(drag.range, x, y);
+		const drop = this.besideAtPointer(drag.range, x, y) ?? this.dropAtPointer(drag.range, x, y);
 		this.dropTarget = drop?.target ?? null;
 		this.$drag.set({ ...drag, x, y, target: drop != null ? 0 : null, line: drop?.line ?? null });
 	}
@@ -522,16 +555,74 @@ export class BlockChromeCx {
 		}
 		const tr = view.state.tr;
 		const runs = this.runsFor(drag.range);
-		const moved = isCopy ? copyRuns(tr, runs, target) : moveRuns(tr, runs, target);
-		if (moved != null) {
-			this.dispatchWith(tr, moved);
+		if ('beside' in target) {
+			const moved = dropBeside(tr, runs, target, isCopy);
+			if (moved != null) {
+				this.dispatchWith(tr, moved);
+			}
+			return;
 		}
+		const moved = isCopy ? copyRuns(tr, runs, target) : moveRuns(tr, runs, target);
+		if (moved == null) {
+			return;
+		}
+		// A column the blocks left empty goes
+		const steps = tr.steps.length;
+		tidyColumns(tr);
+		const map = tr.mapping.slice(steps);
+		this.dispatchWith(tr, { from: map.map(moved.from, 1), to: map.map(moved.to, -1) });
 	}
 
 	private stopDrag(): void {
 		this.$drag.set(null);
 		this.dropTarget = null;
 		document.body.classList.remove('kioku-block-dragging');
+	}
+
+	/**
+	 * Blocks dropped on another block's left or right edge go into a column beside it, as in Notion, which a vertical
+	 * line shows: on its last 48px or a little past it, or up to 40px left of its text once the pointer has come there
+	 * from elsewhere, since a drag straight down from the handle passes there. Only top-level blocks and blocks in
+	 * columns take columns, as only those the file can hold beside each other.
+	 */
+	private besideAtPointer(
+		range: TBlockRange,
+		x: number,
+		y: number
+	): { target: TBesideTarget; line: TLine } | null {
+		const view = this.editor;
+		const frame = this.frameEl;
+		const block = view != null ? this.blockAtPointer2(x, y) : null;
+		const dom = block != null ? view?.nodeDOM(block.pos) : null;
+		if (view == null || frame == null || block == null || !(dom instanceof HTMLElement)) {
+			return null;
+		}
+		const isInside = block.pos >= range.from && block.pos < range.to;
+		if (isInside || !canDropBeside(view.state.doc, block.pos)) {
+			return null;
+		}
+		const rect = dom.getBoundingClientRect();
+		const isFromAside = Math.abs(x - this.dragStartX) > 40;
+		const side =
+			isFromAside && x >= rect.left - 40 && x < rect.left + 4
+				? 'left'
+				: x > rect.right - 48 && x < rect.right + 24
+					? 'right'
+					: null;
+		if (side == null || y < rect.top || y > rect.bottom) {
+			return null;
+		}
+		const frameRect = frame.getBoundingClientRect();
+		const edge = side === 'left' ? rect.left - 6 : rect.right + 4;
+		return {
+			target: { beside: block.pos, side },
+			line: {
+				top: rect.top - frameRect.top,
+				left: edge - frameRect.left,
+				width: 3,
+				height: rect.height
+			}
+		};
 	}
 
 	/**
@@ -693,9 +784,12 @@ export class BlockChromeCx {
 			group.node.forEach((child, offset) => {
 				const pos = group.pos + 1 + offset;
 				const dom = view.nodeDOM(pos);
-				if (inner == null && dom instanceof HTMLElement) {
+				if (dom instanceof HTMLElement) {
 					const rect = dom.getBoundingClientRect();
-					if (y >= rect.top && y < rect.bottom) {
+					// Columns stand side by side: the last one whose gutter or text the pointer is right of wins
+					const isUnder = y >= rect.top && y < rect.bottom;
+					const isRightOf = x >= rect.left - GUTTER_WIDTH;
+					if ((inner == null && isUnder) || (isUnder && isRightOf)) {
 						inner = { pos, node: child };
 					}
 				}
@@ -1007,6 +1101,14 @@ export class BlockChromeCx {
 			}
 			return true;
 		}
+		const action =
+			selected != null
+				? this.actionsOf(selected).find((a) => a.keys != null && isKeys(event, a.keys, isMac()))
+				: undefined;
+		if (selected != null && action != null) {
+			this.runAction(selected, action.id);
+			return true;
+		}
 		if (selected == null) {
 			if (event.key === 'Escape' && range != null) {
 				this.select(range);
@@ -1036,6 +1138,14 @@ export class BlockChromeCx {
 				if (block == null || block.node.firstChild?.type.name === 'atom') {
 					return true;
 				}
+				// An equation opens its TeX in its popover, selected whole
+				if (this.isPopoverSource(block)) {
+					const code = block.node.firstChild;
+					const end = block.pos + 1 + (code?.nodeSize ?? 2) - 1;
+					const tr = view.state.tr.setMeta(SELECTED_KEY, null);
+					view.dispatch(tr.setSelection(TextSelection.create(tr.doc, block.pos + 2, end)));
+					return true;
+				}
 				const tr = view.state.tr.setMeta(SELECTED_KEY, null);
 				const end = lineEnd(block) ?? selected.from + 1;
 				tr.setSelection(Selection.near(tr.doc.resolve(end), -1));
@@ -1045,7 +1155,7 @@ export class BlockChromeCx {
 			case ' ': {
 				const block = this.blockAtPos(selected.from);
 				if (block != null && selected.to === block.pos + block.node.nodeSize) {
-					this.expandImage(block);
+					this.runAction(selected, 'fullscreen');
 				}
 				return true;
 			}
@@ -1151,7 +1261,7 @@ export class BlockChromeCx {
 		}
 		const next = direction < 0 ? lineAbove(state, block) : lineBelow(state, block);
 		const tr = state.tr;
-		if (next != null && isAtom(next)) {
+		if (next != null && (isAtom(next) || this.isPopoverSource(next))) {
 			view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, next.pos)).scrollIntoView());
 			return true;
 		}
@@ -1183,6 +1293,11 @@ export class BlockChromeCx {
 		return true;
 	}
 
+	/** Whether a block edits its source in a popover, as an equation does, so arrows select it on their way past */
+	private isPopoverSource(block: TBlock): boolean {
+		return this.registry.get(blockAttrs(block.node).kind)?.view?.source === 'popover';
+	}
+
 	/** Opens the page a line holding only a page link links to, `false` for any other block */
 	private openLinkRow(block: TBlock): boolean {
 		const line = block.node.firstChild;
@@ -1202,15 +1317,9 @@ export class BlockChromeCx {
 		return true;
 	}
 
-	/** Opens an image full screen, as its Expand button does; `false` for any other block */
+	/** Opens an image full screen, as its Full screen button does; `false` for any other block */
 	private expandImage(block: TBlock): boolean {
-		const dom = this.editor?.nodeDOM(block.pos);
-		const expand =
-			blockAttrs(block.node).kind === 'image' && dom instanceof HTMLElement
-				? dom.querySelector<HTMLElement>('.kioku-image-expand')
-				: null;
-		expand?.click();
-		return expand != null;
+		return this.runAction(blockRange(block), 'fullscreen');
 	}
 
 	/** Arrows move the block selection, Shift extends it; past a nested group's edge it grows to the parent's level */
@@ -1378,7 +1487,12 @@ export class BlockChromeCx {
 						state.doc,
 						runs.flatMap((run) =>
 							rangeBlocks(state.doc, run).map(({ pos, node }) =>
-								Decoration.node(pos, pos + node.nodeSize, { class: 'kioku-block-selected' })
+								Decoration.node(
+									pos,
+									pos + node.nodeSize,
+									{ class: 'kioku-block-selected' },
+									{ selected: true }
+								)
 							)
 						)
 					);
@@ -1441,6 +1555,8 @@ interface TLine {
 	top: number;
 	left: number;
 	width: number;
+	/** A vertical line's height, for a drop beside a block */
+	height?: number;
 }
 
 export interface TBlockMenu {

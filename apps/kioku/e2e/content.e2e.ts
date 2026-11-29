@@ -44,7 +44,8 @@ test.describe('content blocks', () => {
 		await openPage(page, workspace, original);
 		const block = editor(page).locator('.kioku-code');
 		await expect(block.locator('code')).toHaveText('const a = 1;\nconst b = "two";');
-		await expect(block.getByRole('combobox', { name: 'Language' })).toHaveText('ts');
+		// The toolbar names the language as Notion's does
+		await expect(block.getByRole('combobox', { name: 'Language' })).toHaveText('TypeScript');
 		// Colours arrive from the worker as CSS variables for both themes
 		await expect(block.locator('code span[style*="--shiki-dark"]').first()).toBeVisible();
 
@@ -119,9 +120,10 @@ test.describe('content blocks', () => {
 		await expect(block.locator('.katex-display')).toBeVisible();
 		await expect(block.locator('pre.kioku-source-code')).toBeHidden();
 
-		// Clicking the equation shows its source to edit
+		// Clicking the equation opens its source in the popover, selected whole as in Notion
 		await block.locator('.katex-display').click();
 		await expect(block.locator('pre.kioku-source-code')).toBeVisible();
+		await page.keyboard.press('ArrowRight');
 		await page.keyboard.type(' + 1');
 		await expect
 			.poll(() => workspace.read('Content.md'))

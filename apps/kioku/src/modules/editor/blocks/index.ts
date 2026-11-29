@@ -1,9 +1,11 @@
 import { callout } from './callout/callout';
 import { code } from './code/code';
+import { column, columns } from './columns/columns';
 import { databaseView } from './database-view/database-view';
 import { divider } from './divider/divider';
+import { file } from './file/file';
 import { heading } from './heading/heading';
-import { image } from './image/image';
+import { image, video } from './image/image';
 import { bulleted, numbered, todo } from './list/list';
 import { math } from './math/math';
 import { mermaid } from './mermaid/mermaid';
@@ -32,6 +34,10 @@ export const BUILT_IN_BLOCKS = [
 	divider,
 	table,
 	image,
+	video,
+	file,
 	mermaid,
-	databaseView
+	databaseView,
+	columns,
+	column
 ];

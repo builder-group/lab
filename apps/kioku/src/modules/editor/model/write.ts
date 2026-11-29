@@ -342,6 +342,20 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 			attrs: writeAttrs(spec, node, isCurrent)
 		};
 	}
+	if ('native' in form && form.native === 'file') {
+		const name = String(attrs.data['name'] ?? '');
+		return {
+			type: 'paragraph',
+			content: [
+				{
+					type: 'link',
+					url: String(attrs.data['src'] ?? ''),
+					children: name !== '' ? [{ type: 'text', text: name }] : []
+				}
+			],
+			attrs: writeAttrs(spec, node, isCurrent)
+		};
+	}
 	return { type: 'rule' };
 }
 

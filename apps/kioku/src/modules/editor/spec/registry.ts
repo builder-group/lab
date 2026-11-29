@@ -52,11 +52,15 @@ export class BlockRegistry {
 
 	/** The spec claiming a node of the Markdown tree, `null` for a node the editor keeps as its source */
 	claim(block: TMdBlock): TBlockDefinition | null {
-		const image = isImageOnly(block)
-			? this.specs.find((spec) => 'native' in spec.markdown && spec.markdown.native === 'image')
-			: undefined;
+		const image = isImageOnly(block) ? this.imageSpec(block) : undefined;
 		if (image != null) {
 			return image;
+		}
+		const file = isFileOnly(block)
+			? this.specs.find((spec) => 'native' in spec.markdown && spec.markdown.native === 'file')
+			: undefined;
+		if (file != null) {
+			return file;
 		}
 		return (
 			this.specs.find((spec) => {
@@ -87,6 +91,24 @@ export class BlockRegistry {
 		);
 	}
 
+	/** The spec an image's form is by its file's extension, such as a video's, else the image's */
+	private imageSpec(block: TMdBlock): TBlockDefinition | undefined {
+		const forms = this.specs.filter(
+			(spec) => 'native' in spec.markdown && spec.markdown.native === 'image'
+		);
+		const image = block.type === 'paragraph' ? block.content.find((n) => n.type === 'image') : null;
+		const path = image?.type === 'image' ? image.url.split(/[?#]/)[0] : '';
+		const extension = /\.([a-z\d]+)$/i.exec(path ?? '')?.[1]?.toLowerCase();
+		const extensionsOf = (spec: TBlockDefinition): string[] | undefined =>
+			'native' in spec.markdown && spec.markdown.native === 'image'
+				? spec.markdown.extensions
+				: undefined;
+		return (
+			forms.find((spec) => extension != null && extensionsOf(spec)?.includes(extension)) ??
+			forms.find((spec) => extensionsOf(spec) == null)
+		);
+	}
+
 	/** The spec a code block of `language` is, such as Mermaid's for `mermaid`, else the general code block */
 	codeSpec(language: string): TBlockDefinition | null {
 		const lang = language.trim().split(/\s+/)[0] ?? '';
@@ -112,13 +134,38 @@ export function isImageOnly(block: TMdBlock): boolean {
 	return content.length === 1 && content[0]?.type === 'image';
 }
 
+/**
+ * Whether a block is a paragraph holding only a link to a file beside the page, `[report.pdf](Page/report.pdf)`, as
+ * Notion's export writes an attachment and a file block is written: a relative path with an extension other than
+ * `.md`, or the empty `[]()` of a file block without one. Links to pages and the web stay text.
+ */
+export function isFileOnly(block: TMdBlock): boolean {
+	if (block.type !== 'paragraph') {
+		return false;
+	}
+	const content = block.content.filter(
+		(node) => !(node.type === 'text' && node.text.trim() === '')
+	);
+	const link = content.length === 1 ? content[0] : undefined;
+	if (link?.type !== 'link' || link.autolink === true) {
+		return false;
+	}
+	if (link.url === '') {
+		return link.children.length === 0;
+	}
+	const path = link.url.split(/[?#]/)[0] ?? '';
+	const isRelative = !/^[a-z][a-z\d+.-]*:/i.test(link.url) && !link.url.startsWith('#');
+	return isRelative && /\.[a-z\d]{1,8}$/i.test(path) && !/\.md$/i.test(path);
+}
+
 /** Attributes a native Markdown form carries in its own syntax, never in `{attrs}` */
 export const NATIVE_ATTRS: Record<string, readonly string[]> = {
 	heading: ['level'],
 	item: ['checked', 'number'],
 	callout: ['kind'],
 	code: ['info'],
-	image: ['src', 'alt', 'title']
+	image: ['src', 'alt', 'title'],
+	file: ['src', 'name']
 };
 
 /** The attribute names a spec reads from `{key=value}`, colours included */

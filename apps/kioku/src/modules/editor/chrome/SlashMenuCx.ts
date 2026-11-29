@@ -4,6 +4,7 @@ import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts } from '@/components';
 import { nodeType } from '../model/schema';
 import { blockAround, newBlock, turnInto } from '../ops/blocks';
+import { newColumns } from '../ops/columns';
 import type { BlockRegistry } from '../spec/registry';
 import { hasLine, isCode, isTable } from '../spec/types';
 import { setOpen } from '../state/view-state';
@@ -151,6 +152,18 @@ export class SlashMenuCx {
 		const { spec, attrs } = found;
 		const isEmptyLine =
 			line.node.firstChild?.type.name === 'line' && line.node.firstChild.content.size === 0;
+		if (spec.view?.layout === 'columns') {
+			// Columns take an empty line's place, else go below it, with the caret in the first column's line
+			const row = newColumns(Number(attrs['count'] ?? 2));
+			const after = line.pos + line.node.nodeSize;
+			const at = isEmptyLine ? line.pos : after;
+			tr.replaceWith(at, isEmptyLine ? after : at, row);
+			// Past the row's start, its line, its group's start, the column's start and line, its group, the text
+			const caret = at + 1 + 2 + 1 + 1 + 2 + 1 + 2;
+			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
+			view.focus();
+			return;
+		}
 		const isText = hasLine(spec) || isCode(spec);
 		if (
 			isText &&

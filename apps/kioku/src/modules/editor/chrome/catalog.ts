@@ -122,7 +122,7 @@ function menuEntry(
 		hint: entry.hint,
 		keywords: entry.keywords,
 		// The kernel turns blocks through their specs, see `ops/blocks.ts`
-		canTurnInto: hasLine(spec) || isCode(spec)
+		canTurnInto: (hasLine(spec) || isCode(spec)) && spec.view?.layout == null
 	};
 }
 
