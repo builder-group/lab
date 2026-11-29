@@ -1,8 +1,10 @@
 //! Wikilinks: `[[Title]]`, `[[Folder/Title]]`, with an optional `#heading` or `|label`. Relations store
 //! them in frontmatter and pages write them in text. Edits here change only the link text or the one
-//! frontmatter property, so the rest of a file stays byte-identical.
+//! frontmatter property, so the rest of a file stays byte-identical. Page text is read through `kioku_markdown`, so
+//! a link in code is text, here as in the index.
 
 use crate::modules::index::fold_text;
+use kioku_markdown::{Block, BlockKind, Inline, InlineKind, Span};
 use serde_json::Value;
 
 /// The page a link names: its text up to `#` or `|`, without `.md`
@@ -47,27 +49,6 @@ pub fn in_value(value: &Value) -> Vec<String> {
     };
 }
 
-/// Link targets written in page text
-pub fn in_text(text: &str) -> Vec<String> {
-    let mut out = Vec::new();
-    let mut rest = text;
-    while let Some(start) = rest.find("[[") {
-        let after = &rest[start + 2..];
-        let Some(end) = after.find("]]") else {
-            break;
-        };
-        let inner = &after[..end];
-        if !inner.contains('\n') && !inner.contains("[[") {
-            let target = target(inner);
-            if !target.is_empty() {
-                out.push(target.to_string());
-            }
-        }
-        rest = &after[end + 2..];
-    }
-    return out;
-}
-
 /// The title part of a target, which is what the index matches links by
 pub fn title(target: &str) -> &str {
     return target.rsplit('/').next().unwrap_or(target);
@@ -92,80 +73,232 @@ pub fn names(target: &str, path: &str) -> bool {
     return page == target || page.ends_with(&format!("/{target}"));
 }
 
-/// Rewrites every link whose target `rename` maps to a new one, keeping its `#heading` and `|label`.
-/// `None` when nothing changed.
+/// Rewrites every link whose target `rename` maps to a new one, keeping its `#heading` and `|label`. Links in the
+/// frontmatter's values count, and in the body those `kioku_markdown` reads, so links in code, math and HTML stay
+/// as written. `None` when nothing changed.
 pub fn rewrite(text: &str, rename: impl Fn(&str) -> Option<String>) -> Option<String> {
-    let mut out = String::with_capacity(text.len());
-    let mut rest = text;
-    let mut changed = false;
-    while let Some(start) = rest.find("[[") {
-        let after = &rest[start + 2..];
-        let Some(end) = after.find("]]") else {
-            break;
-        };
-        let inner = &after[..end];
-        out.push_str(&rest[..start + 2]);
-        let next = if inner.contains('\n') || inner.contains("[[") {
-            None
-        } else {
-            rename(target(inner))
-        };
-        match next {
-            Some(next) => {
-                let suffix = inner.find(['#', '|']).map(|i| &inner[i..]).unwrap_or("");
-                out.push_str(&next);
-                out.push_str(suffix);
-                changed = true;
-            }
-            None => out.push_str(inner),
-        }
-        out.push_str("]]");
-        rest = &after[end + 2..];
+    let document = kioku_markdown::parse(text);
+    let mut found = Vec::new();
+    if let Some(frontmatter) = &document.frontmatter {
+        found.extend(scan(text, frontmatter.yaml, &[]));
     }
-    out.push_str(rest);
-    return if changed { Some(out) } else { None };
+    for leaf in leaves(&document.blocks) {
+        found.extend(leaf.links(text));
+    }
+    found.sort();
+    let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
+    for target in found {
+        let Some(next) = rename(self::target(&text[target.0..target.1])) else {
+            continue;
+        };
+        out.push_str(&text[copied..target.0]);
+        out.push_str(&next);
+        copied = target.1;
+    }
+    if copied == 0 {
+        return None;
+    }
+    out.push_str(&text[copied..]);
+    return Some(out);
 }
 
-/// Rewrites the values of `database:` lines that `rename` maps to a new database name, keeping each line's
-/// indent, quotes and comment. With `in_views`, only top-level keys inside ` ```kioku-view ` blocks count,
-/// else every `database:` key in the file, as in a `database.yaml`. `None` when nothing changed.
+/// Text that holds inline Markdown: a paragraph, heading, title or table cell, with the page links the crate read
+/// in it and the ranges of code, math and HTML in it.
+///
+/// Inline spans are the crate's least certain ones, so the link rewrite doesn't write at the link nodes' spans. It
+/// scans the leaf's own text for `[[…]]` again, skips what lies in code, math or HTML, and keeps the links whose
+/// targets are, in order, the ones the crate read there.
+struct Leaf<'a> {
+    span: Span,
+    content: &'a [Inline],
+}
+
+impl Leaf<'_> {
+    /// The target ranges of the leaf's links, from `[[` up to `#`, `|` or `]]`
+    fn links(&self, text: &str) -> Vec<(usize, usize)> {
+        let mut read = Vec::new();
+        let mut skip = Vec::new();
+        collect_inlines(self.content, &mut read, &mut skip);
+        if read.is_empty() {
+            return Vec::new();
+        }
+        let mut read = read.into_iter().peekable();
+        let mut out = Vec::new();
+        for target in scan(text, self.span, &skip) {
+            let Some(expected) = read.peek() else {
+                break;
+            };
+            if fold_text(self::target(&text[target.0..target.1])) == fold_text(expected) {
+                out.push(target);
+                read.next();
+            }
+        }
+        return out;
+    }
+}
+
+fn leaves(blocks: &[Block]) -> Vec<Leaf<'_>> {
+    let mut out = Vec::new();
+    push_leaves(blocks, &mut out);
+    return out;
+}
+
+fn push_leaves<'a>(blocks: &'a [Block], out: &mut Vec<Leaf<'a>>) {
+    for block in blocks {
+        match &block.kind {
+            BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } => {
+                out.push(Leaf {
+                    span: block.span,
+                    content,
+                })
+            }
+            BlockKind::Item { children, .. } | BlockKind::Quote { children } => {
+                push_leaves(children, out)
+            }
+            BlockKind::Callout {
+                title, children, ..
+            }
+            | BlockKind::Directive {
+                title, children, ..
+            } => {
+                if let Some(title) = title {
+                    out.push(Leaf {
+                        span: title.span,
+                        content: &title.content,
+                    });
+                }
+                push_leaves(children, out);
+            }
+            BlockKind::Table { rows, .. } => {
+                for cell in rows.iter().flat_map(|row| &row.cells) {
+                    out.push(Leaf {
+                        span: cell.span,
+                        content: &cell.content,
+                    });
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// The page links' targets in `nodes`, in order, and the spans of code, math and HTML
+fn collect_inlines(nodes: &[Inline], read: &mut Vec<String>, skip: &mut Vec<Span>) {
+    for node in nodes {
+        match &node.kind {
+            InlineKind::WikiLink { target, .. } => read.push(target.clone()),
+            InlineKind::Code { .. } | InlineKind::Math { .. } | InlineKind::Html { .. } => {
+                skip.push(node.span)
+            }
+            InlineKind::Emph { children }
+            | InlineKind::Strong { children }
+            | InlineKind::Strike { children }
+            | InlineKind::Highlight { children }
+            | InlineKind::Link { children, .. }
+            | InlineKind::Image { children, .. }
+            | InlineKind::Span { children, .. } => collect_inlines(children, read, skip),
+            _ => {}
+        }
+    }
+}
+
+/// The target ranges of `[[…]]` in `span` of `text` on one line, outside `skip` and not after a backslash
+fn scan(text: &str, span: Span, skip: &[Span]) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let mut at = span.0;
+    while let Some(found) = text[at..span.1].find("[[") {
+        let start = at + found;
+        let inner_start = start + 2;
+        let Some(length) = text[inner_start..span.1].find("]]") else {
+            break;
+        };
+        let inner_end = inner_start + length;
+        at = inner_end + 2;
+        let inner = &text[inner_start..inner_end];
+        let is_skipped = skip.iter().any(|s| s.0 <= start && start < s.1);
+        let backslashes = text[..start]
+            .bytes()
+            .rev()
+            .take_while(|b| *b == b'\\')
+            .count();
+        if inner.contains('\n') || inner.contains("[[") || is_skipped || backslashes % 2 == 1 {
+            continue;
+        }
+        let end = inner.find(['#', '|']).unwrap_or(inner.len());
+        out.push((inner_start, inner_start + end));
+    }
+    return out;
+}
+
+/// Rewrites the `database:` of every ` ```kioku-view ` block in a page that `rename` maps to a new database name,
+/// keeping each line's quotes and comment. Only the block's top-level key counts, and blocks are found by
+/// `kioku_markdown`, also inside lists and quotes. `None` when nothing changed.
+pub fn rewrite_view_databases(
+    text: &str,
+    rename: &dyn Fn(&str) -> Option<String>,
+) -> Option<String> {
+    let document = kioku_markdown::parse(text);
+    let mut sources = Vec::new();
+    push_view_sources(&document.blocks, &mut sources);
+    let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
+    for (source, yaml) in sources {
+        // The source's lines are the YAML's with their containers' prefixes, `> ` or an item's indent
+        let mut at = source.0;
+        for (line, yaml_line) in text[source.0..source.1]
+            .split_inclusive('\n')
+            .zip(yaml.split_inclusive('\n'))
+        {
+            let start = at;
+            at += line.len();
+            let content = line.trim_end_matches(['\n', '\r']);
+            let key = yaml_line.trim_end_matches(['\n', '\r']);
+            let Some(prefix) = content.strip_suffix(key) else {
+                continue;
+            };
+            let Some(next) = database_line(key, true, rename) else {
+                continue;
+            };
+            out.push_str(&text[copied..start + prefix.len()]);
+            out.push_str(&next);
+            copied = start + content.len();
+        }
+    }
+    if copied == 0 {
+        return None;
+    }
+    out.push_str(&text[copied..]);
+    return Some(out);
+}
+
+fn push_view_sources<'a>(blocks: &'a [Block], out: &mut Vec<(Span, &'a str)>) {
+    for block in blocks {
+        match &block.kind {
+            BlockKind::Fence {
+                name, source, text, ..
+            } if name == "view" => out.push((*source, text)),
+            BlockKind::Item { children, .. }
+            | BlockKind::Quote { children }
+            | BlockKind::Callout { children, .. }
+            | BlockKind::Directive { children, .. } => push_view_sources(children, out),
+            _ => {}
+        }
+    }
+}
+
+/// Rewrites the values of `database:` lines in a `database.yaml` that `rename` maps to a new database name,
+/// keeping each line's indent, quotes and comment. `None` when nothing changed.
 pub fn rewrite_database_keys(
     text: &str,
-    in_views: bool,
     rename: &dyn Fn(&str) -> Option<String>,
 ) -> Option<String> {
     let mut out = String::with_capacity(text.len());
-    let mut fence: Option<&str> = None;
     let mut changed = false;
     for line in text.split_inclusive('\n') {
         let content = line.trim_end_matches(['\n', '\r']);
         let ending = &line[content.len()..];
-        let trimmed = content.trim_start();
-        if in_views {
-            match fence {
-                None => {
-                    if let Some(rest) = trimmed.strip_prefix("```") {
-                        let ticks = trimmed.len() - trimmed.trim_start_matches('`').len();
-                        let info = rest.trim_start_matches('`').trim();
-                        if info == "kioku-view" {
-                            fence = Some(&trimmed[..ticks]);
-                        }
-                    }
-                    out.push_str(line);
-                    continue;
-                }
-                Some(ticks) => {
-                    let is_close =
-                        trimmed.starts_with(ticks) && trimmed.trim_end().chars().all(|c| c == '`');
-                    if is_close {
-                        fence = None;
-                        out.push_str(line);
-                        continue;
-                    }
-                }
-            }
-        }
-        let next = database_line(content, in_views, rename);
+        let next = database_line(content, false, rename);
         match next {
             Some(next) => {
                 out.push_str(&next);
@@ -236,17 +369,17 @@ fn database_line(
 mod tests {
     use super::*;
 
+    fn to_body(target: &str) -> Option<String> {
+        return (target == "Health").then(|| "Body".to_string());
+    }
+
     #[test]
-    fn reads_links_in_values_and_text() {
+    fn reads_links_in_values() {
         assert_eq!(
             parse_value("[[Pillars/Health.md|Health]]"),
             Some("Pillars/Health")
         );
         assert_eq!(parse_value("see [[Health]]"), None);
-        assert_eq!(
-            in_text("Met [[Ada]] about [[Projects/Kioku#Plan]] and [[broken\n]]"),
-            ["Ada", "Projects/Kioku"]
-        );
         assert!(names("Health", "Pillars/Health.md"));
         assert!(names("Pillars/health", "PPV/Pillars/Health.md"));
         assert!(!names("Areas/Health", "Pillars/Health.md"));
@@ -254,13 +387,25 @@ mod tests {
 
     #[test]
     fn rewrites_links_keeping_labels() {
-        let text = "Pillar: \"[[Health]]\"\n\nSee [[Health#Sleep]] and [[Health|my health]], not [[Wealth]].\n";
-        let next = rewrite(text, |t| (t == "Health").then(|| "Body".to_string())).unwrap();
+        let text = "---\nPillar: \"[[Health]]\"\n---\nSee [[Health#Sleep]] and [[Health|my health]], not [[Wealth]].\n";
         assert_eq!(
-            next,
-            "Pillar: \"[[Body]]\"\n\nSee [[Body#Sleep]] and [[Body|my health]], not [[Wealth]].\n"
+            rewrite(text, to_body).unwrap(),
+            "---\nPillar: \"[[Body]]\"\n---\nSee [[Body#Sleep]] and [[Body|my health]], not [[Wealth]].\n"
         );
         assert_eq!(rewrite(text, |_| None), None);
+    }
+
+    #[test]
+    fn rewrites_links_at_every_depth_but_never_in_code() {
+        let text = "# [[Health]]\n\n- > [!note] About [[health]]\n  > :::toggle **[[Health|Body]]** `[[Health]]`\n  > | [[Health]] | $[[Health]]$ |\n  > |---|---|\n  > :::\n\nIn `[[Health]]` code, \\[[Health]] escaped, ![[Health]] embedded\n\n```\n[[Health]]\n```\n\n    [[Health]]\n\n<div>[[Health]]</div>\n";
+        assert_eq!(
+            rewrite(text, |t| fold_text(t).eq("health").then(|| "Body".to_string())).unwrap(),
+            "# [[Body]]\n\n- > [!note] About [[Body]]\n  > :::toggle **[[Body|Body]]** `[[Health]]`\n  > | [[Body]] | $[[Health]]$ |\n  > |---|---|\n  > :::\n\nIn `[[Health]]` code, \\[[Health]] escaped, ![[Body]] embedded\n\n```\n[[Health]]\n```\n\n    [[Health]]\n\n<div>[[Health]]</div>\n"
+        );
+        assert_eq!(
+            rewrite("`[[Health]]`\n\n~~~\n[[Health]]\n~~~\n", to_body),
+            None
+        );
     }
 
     #[test]
@@ -268,14 +413,19 @@ mod tests {
         let rename = |name: &str| (name == "Pillars").then(|| "Life/Areas".to_string());
         let yaml = "properties:\n  - name: Pillar\n    type: relation\n    database: Pillars # the areas\n  - name: Also\n    database: 'Pillars'\n  - database: Other\n";
         assert_eq!(
-            rewrite_database_keys(yaml, false, &rename).unwrap(),
+            rewrite_database_keys(yaml, &rename).unwrap(),
             "properties:\n  - name: Pillar\n    type: relation\n    database: Life/Areas # the areas\n  - name: Also\n    database: 'Life/Areas'\n  - database: Other\n"
         );
-        let page = "database: Pillars\n\n```kioku-view\ndatabase: Pillars\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n";
+    }
+
+    #[test]
+    fn rewrites_the_database_of_view_blocks_in_lists_and_quotes() {
+        let rename = |name: &str| (name == "Pillars").then(|| "Life/Areas".to_string());
+        let page = "database: Pillars\n\n```kioku-view\ndatabase: Pillars\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku-view\n  database: \"Pillars\" # areas\n  ```\n\n> ```kioku-view\n> database: Pillars\n> ```\n\n```yaml\ndatabase: Pillars\n```\n";
         assert_eq!(
-            rewrite_database_keys(page, true, &rename).unwrap(),
-            "database: Pillars\n\n```kioku-view\ndatabase: Life/Areas\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n"
+            rewrite_view_databases(page, &rename).unwrap(),
+            "database: Pillars\n\n```kioku-view\ndatabase: Life/Areas\nfilter:\n  - property: Pillar\n    database: Pillars\n```\n\n- In a list\n\n  ```kioku-view\n  database: \"Life/Areas\" # areas\n  ```\n\n> ```kioku-view\n> database: Life/Areas\n> ```\n\n```yaml\ndatabase: Pillars\n```\n"
         );
-        assert_eq!(rewrite_database_keys("no views\n", true, &rename), None);
+        assert_eq!(rewrite_view_databases("no views\n", &rename), None);
     }
 }

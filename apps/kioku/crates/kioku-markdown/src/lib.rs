@@ -3,7 +3,8 @@
 //!
 //! - [`parse`] reads a page into a [`Document`]: frontmatter, then a tree of generic blocks and inline nodes, each
 //!   with its byte span in the page
-//! - [`extract`] collects what the index needs from a parsed page
+//! - [`extract`] collects what the index needs from a parsed page, and [`outline`] and [`search_text`] what a reader
+//!   sees of it
 //! - [`serialize`] writes the editor's tree, an [`EditDocument`], back over the page it was read from, copying the
 //!   bytes of everything the person didn't touch
 //! - [`check`], the write guard, refuses a save that would change a block the person didn't change
@@ -48,6 +49,7 @@ mod guard;
 mod layout;
 mod parse;
 mod serialize;
+mod text;
 
 pub use ast::*;
 pub use edit::*;
@@ -55,3 +57,4 @@ pub use extract::{extract, plain_text, DateMention, Extract, Heading, Named, Pag
 pub use guard::{check, GuardError};
 pub use parse::{parse, parse_inline};
 pub use serialize::{serialize, Change, Output, Placed, SerializeError};
+pub use text::{outline, search_text};

@@ -160,7 +160,7 @@ fn rewrite_database_names(
         let Ok(text) = files::read(root, &rel) else {
             continue;
         };
-        if let Some(next) = links::rewrite_database_keys(&text, false, &rename) {
+        if let Some(next) = links::rewrite_database_keys(&text, &rename) {
             files::write(root, &rel, &next)?;
             changed.push((rel, text));
         }
@@ -172,10 +172,10 @@ fn rewrite_database_names(
         let Ok(text) = files::read(root, &entry.path) else {
             continue;
         };
-        if !text.contains("```kioku-view") {
+        if !text.contains("kioku-view") {
             continue;
         }
-        if let Some(next) = links::rewrite_database_keys(&text, true, &rename) {
+        if let Some(next) = links::rewrite_view_databases(&text, &rename) {
             files::write(root, &entry.path, &next)?;
             changed.push((entry.path, text));
         }

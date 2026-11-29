@@ -175,6 +175,27 @@ mod tests {
     }
 
     #[test]
+    fn a_rename_leaves_links_in_code_as_written() {
+        let (_dir, root) = workspace();
+        let page = "See [[Health]], not `[[Health]]`.\n\n```md\n[[Health]]\n```\n";
+        let only_code = "Write `[[Health]]` for a link.\n";
+        write_text(root.clone(), "Notes.md".into(), page.into()).unwrap();
+        write_text(root.clone(), "Help.md".into(), only_code.into()).unwrap();
+        rename_path(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Pillars/Body.md".into(),
+        )
+        .unwrap();
+        let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
+        assert_eq!(
+            read("Notes.md"),
+            "See [[Body]], not `[[Health]]`.\n\n```md\n[[Health]]\n```\n"
+        );
+        assert_eq!(read("Help.md"), only_code);
+    }
+
+    #[test]
     fn renaming_a_page_rewrites_links_to_it() {
         let (_dir, root) = workspace();
         rename_path(

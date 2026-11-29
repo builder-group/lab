@@ -16,13 +16,13 @@ Parts marked _planned_ are designed but not built yet.
 
 ### Blocks beyond CommonMark
 
-Each extra block uses syntax that GitHub and Obsidian already render.
+Most extra blocks use syntax that GitHub and Obsidian already render. Toggles are directives, `:::name` … `:::`, which other tools show as text.
 
 | Block               | Markdown                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------ |
 | Checklist           | `- [ ] task`                                                                                     |
 | Callout             | `> [!note] Title` followed by `> body`; types `note`, `tip`, `important`, `warning`, `caution`   |
-| Toggle              | `<details><summary>Title</summary>` … `</details>`, with blank lines around the body             |
+| Toggle              | `:::toggle Title` … `:::`, a toggle heading `:::toggle Title {level=2}`, see below               |
 | Colours             | `[text]{color=red}`, `==highlight==`, `{background=gray}` ending a block's first line, see below |
 | Embedded view       | a ` ```kioku-view ` fence, see below                                                             |
 | Code                | a ` ```lang ` fence; the language is the fence's name                                            |
@@ -37,7 +37,9 @@ Each extra block uses syntax that GitHub and Obsidian already render.
 
 Images pasted or dropped into a page are saved in the page's folder, `Trip.md`'s in `Trip/`, and linked relative to the page with each path segment URL-escaped, `Trip/beach%20day.png`. An edited table row keeps its spacing; a new table is padded so its columns line up.
 
-A page link opens the page with that path, or else the page with that title, without case or accents. A link to no page creates it at the top level when clicked. Toggles open and close in the app only; `<details open>` is kept as written.
+A page link opens the page with that path, or else the page with that title, without case or accents. A link to no page creates it at the top level when clicked. Page links, headings and date mentions in code, math or HTML are text: the index doesn't count them and a rename doesn't rewrite them.
+
+Toggles nest like code fences: each outer fence is longer than the ones inside it, `::::toggle Outer` around `:::toggle Inner`, see the [crate's README](../crates/kioku-markdown/README.md#nesting-directives). They open and close in the app only. The Milkdown editor, the default until the kernel replaces it, writes HTML toggles, `<details><summary>Title</summary>` … `</details>` with blank lines around the body, and keeps `<details open>` as written. `kioku convert-toggles <workspace> [--dry-run]` turns a workspace's HTML toggles into `:::toggle`, as the person's edit, so they show in Changes until saved as a version; `--dry-run` lists them and writes nothing.
 
 ### Date mentions
 
@@ -45,7 +47,7 @@ Notion's @Today is `@` and an ISO 8601 date in text: a day `@2026-12-02`, a day 
 
 - The `@` starts a word: after a letter, digit, `@`, `.`, `/` or `-` it is text, so `me@2026-12-02.com` stays an email. A date that doesn't exist, such as `@2026-02-30`, and `@2026` stay text, as does anything in code.
 - In a template, `@{{date:iso}}` is a mention of the day a page is made for, since the template's `{{date:iso}}` fills it in: the day New is pressed, or a repeat's day, so each daily from a repeating template mentions its own day. Today in the @ menu of a page under `Templates/` writes it.
-- _Planned:_ an index of mentions by day, for a view of pages mentioning today. Until then, full-text search reads a mention's date as its numbers, so searching `2026-11-28` in ⌘K finds the pages that mention the day, with those whose title or properties hold it.
+- The index keeps every mention by its first and last day, for a view of the pages mentioning a day, which is _planned_. Until then, full-text search reads a mention's date as its numbers, so searching `2026-11-28` in ⌘K finds the pages that mention the day, with those whose title or properties hold it.
 
 ### Colours and attributes
 
@@ -58,7 +60,7 @@ Notion's text colours and backgrounds use Pandoc's attribute syntax, `{key=value
 | Paragraph, heading      | `A line {color=blue}`, `## Plans {background=gray}`: after a space at the end of the first line |
 | List item, to-do, quote | `- Item {color=green}`, `> Quoted {color=gray}`: the end of the item's or quote's first line    |
 | Callout                 | `> [!note] Title {background=red icon=🌱}`, or `> [!note] {background=red}` without a title     |
-| Toggle                  | `<details><summary>More {color=purple}</summary>`                                               |
+| Toggle                  | `:::toggle More {color=purple}`, or `<details><summary>More {color=purple}</summary>`           |
 
 - Colours are Notion's: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. Like Notion, the app gives a block or text a colour or a background, not both; `default` clears it.
 - A callout's kind stays in `[!note]`, which sets its emoji; `icon=` gives it another one. Its background defaults to Notion's gray.
@@ -330,6 +332,7 @@ Importers write the format above. The Notion importer (`src-tauri/src/modules/im
 - **Embedded views** name the database Notion's linked view showed and its sort. A filter is only written when the property it names is a relation to the page showing the view, as `contains: this`; other filter properties are listed in a YAML comment.
 - **Callouts**, which Notion exports as `<aside>` html, become `> [!kind]` callouts without a title, written as the editor writes them. Their first emoji stays their emoji: one that means a kind, such as ⚠️ for `warning` or ⛔ for `caution`, sets the kind, and an emoji other than the kind's own is kept as `{icon=…}`. Notion's default 💡 is a plain `> [!note]`, and 🌱 is `> [!note] {icon=🌱}`.
 - **Date mentions**, which Notion exports as the date it shows, such as `@December 2, 2026`, `@December 2, 2026 9:30 AM` or `@December 1, 2026 → December 5, 2026`, become `@2026-12-02`, `@2026-12-02T09:30` and `@2026-12-01/2026-12-05`. Relative ones, `@Today`, `@Yesterday`, `@Tomorrow`, `@Last Monday` and `@Next Friday`, are read from the day of the export, which the zip records; an extracted folder doesn't, so there they stay as written. Mentions in code stay as written.
+- **Toggles**, which Notion's export writes as bullets, become `:::toggle` where the export tells them apart. It writes a toggle as `- Title`, a line holding only the indent, then the toggle's blocks. It writes a bullet's own blocks the same way unless the first of them is a list item, which then follows on the next line. So a bullet followed by a blank line and a list is a toggle; one followed by a blank line and text, an image or a callout can be either, and stays a bullet. Toggle headings are exported as plain headings with their blocks after them, so they stay headings. The toggles are written through `kioku-markdown`'s writer, and the report counts them.
 - **Daily pages** titled with only a mention of their day, such as `@December 30, 2023`, are named by the day, `2023-12-30`, like the pages a daily template makes, and links to them follow.
 - **Option colours** aren't in Notion's export, neither in the CSV nor in the row pages, so imported options get colours picked from their names. Setting `color:` in `database.yaml` brings Notion's back.
 - **The report**, `Imported from Notion.md` at the root, lists counts, each database's inferred types, left-out properties and links that couldn't be resolved.

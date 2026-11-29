@@ -5,6 +5,9 @@
 //! modification time changed, so edits by agents, other apps and pulls are picked up the same way as the
 //! app's own. While a watcher follows the workspace, a query re-reads only the files it named and checks no
 //! other stamps, see `fresh.rs`. Deleting the index loses nothing: it is rebuilt on the next query.
+//!
+//! A page's body is read through `kioku_markdown`, as the editor and MCP read it: its page links, its headings and
+//! toggle headings, its date mentions and its text for search. So nothing in code, math or HTML counts.
 
 pub mod commands;
 pub mod folders;
@@ -31,7 +34,7 @@ use unicode_normalization::UnicodeNormalization;
 use yaml_rust2::Yaml;
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 4;
+const VERSION: i64 = 5;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -204,6 +207,8 @@ pub fn open(root: &Path) -> Result<Connection, String> {
             "DROP TABLE IF EXISTS pages;
              DROP TABLE IF EXISTS page_text;
              DROP TABLE IF EXISTS links;
+             DROP TABLE IF EXISTS headings;
+             DROP TABLE IF EXISTS dates;
              CREATE TABLE pages (
                  id INTEGER PRIMARY KEY,
                  path TEXT NOT NULL UNIQUE,
@@ -224,6 +229,22 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              );
              CREATE INDEX links_source ON links(source, property);
              CREATE INDEX links_key ON links(key);
+             -- Headings and toggle headings in page order, for `[[Page#Heading]]`
+             CREATE TABLE headings (
+                 source INTEGER NOT NULL,
+                 level INTEGER NOT NULL,
+                 text TEXT NOT NULL,
+                 key TEXT NOT NULL
+             );
+             CREATE INDEX headings_source ON headings(source);
+             -- Date mentions in page text by their first and last day, `YYYY-MM-DD`
+             CREATE TABLE dates (
+                 source INTEGER NOT NULL,
+                 start TEXT NOT NULL,
+                 end TEXT NOT NULL
+             );
+             CREATE INDEX dates_source ON dates(source);
+             CREATE INDEX dates_start ON dates(start);
              -- One row per page with the same rowid as in pages
              CREATE VIRTUAL TABLE page_text USING fts5(
                  title, properties, body,
@@ -528,14 +549,26 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
             conn.last_insert_rowid()
         }
     };
+    // The body through the Markdown engine, so links, headings and dates in code don't count
+    let document = kioku_markdown::parse(body);
+    let facts = kioku_markdown::extract(&document);
     conn.prepare_cached(
         "INSERT INTO page_text (rowid, title, properties, body) VALUES (?1, ?2, ?3, ?4)",
     )
-    .and_then(|mut s| s.execute(params![id, title, property_text(&properties), body]))
+    .and_then(|mut s| {
+        s.execute(params![
+            id,
+            title,
+            property_text(&properties),
+            kioku_markdown::search_text(&document)
+        ])
+    })
     .map_err(sql)?;
-    conn.prepare_cached("DELETE FROM links WHERE source = ?1")
-        .and_then(|mut s| s.execute(params![id]))
-        .map_err(sql)?;
+    for table in PAGE_FACTS {
+        conn.prepare_cached(&format!("DELETE FROM {table} WHERE source = ?1"))
+            .and_then(|mut s| s.execute(params![id]))
+            .map_err(sql)?;
+    }
     let mut insert = conn
         .prepare_cached("INSERT INTO links (source, property, target, key) VALUES (?1, ?2, ?3, ?4)")
         .map_err(sql)?;
@@ -546,25 +579,63 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
                 .map_err(sql)?;
         }
     }
-    for target in links::in_text(body) {
+    for link in &facts.links {
+        let target = links::target(&link.target);
+        if target.is_empty() {
+            continue;
+        }
         insert
             .execute(params![
                 id,
                 Option::<&str>::None,
                 target,
-                links::key(&target)
+                links::key(target)
             ])
             .map_err(sql)?;
+    }
+    let mut insert = conn
+        .prepare_cached("INSERT INTO headings (source, level, text, key) VALUES (?1, ?2, ?3, ?4)")
+        .map_err(sql)?;
+    for heading in kioku_markdown::outline(&document) {
+        insert
+            .execute(params![
+                id,
+                heading.level,
+                heading.text,
+                fold_text(&heading.text)
+            ])
+            .map_err(sql)?;
+    }
+    let mut insert = conn
+        .prepare_cached("INSERT INTO dates (source, start, end) VALUES (?1, ?2, ?3)")
+        .map_err(sql)?;
+    for date in &facts.dates {
+        // A template's `@{{date:iso}}` has no day until a page is made from it
+        let Some(start) = date.start.as_deref().and_then(day_of) else {
+            continue;
+        };
+        let end = date.end.as_deref().and_then(day_of).unwrap_or(start);
+        insert.execute(params![id, start, end]).map_err(sql)?;
     }
     return Ok(());
 }
 
+// Tables of what a page holds, by the page's id as `source`
+const PAGE_FACTS: [&str; 3] = ["links", "headings", "dates"];
+
+/// The `YYYY-MM-DD` a mention's start or end begins with
+fn day_of(value: &str) -> Option<&str> {
+    return value.get(..10);
+}
+
 fn delete_page(conn: &Connection, path: &str) -> Result<(), String> {
-    conn.execute(
-        "DELETE FROM links WHERE source = (SELECT id FROM pages WHERE path = ?1)",
-        params![path],
-    )
-    .map_err(sql)?;
+    for table in PAGE_FACTS {
+        conn.execute(
+            &format!("DELETE FROM {table} WHERE source = (SELECT id FROM pages WHERE path = ?1)"),
+            params![path],
+        )
+        .map_err(sql)?;
+    }
     conn.execute(
         "DELETE FROM page_text WHERE rowid = (SELECT id FROM pages WHERE path = ?1)",
         params![path],
@@ -949,6 +1020,52 @@ mod tests {
         assert_eq!(
             (titles(&page), page.matching, page.total),
             (vec!["The Dispossessed"], 1, 4)
+        );
+    }
+
+    #[test]
+    fn page_text_is_read_through_the_markdown_engine() {
+        let (dir, mut conn) = workspace();
+        write(
+            dir.path(),
+            "Trip.md",
+            "---\nWith: \"[[Ada]]\"\n---\n# Lisbon\n\nSee [[Packing#Tent]] on @2026-12-02, back @2026-12-05/2026-12-09T18:00.\n\n::::toggle Plans {level=2}\n:::toggle Day 1\nArrive\n:::\n::::\n\nNot `[[Code]]` or `@2026-01-01`:\n\n```\n[[Fenced]] @2026-01-02\n# Not a heading\n```\n",
+        );
+        refresh(&mut conn, dir.path(), None).unwrap();
+        let rows = |sql: &str| -> Vec<String> {
+            let mut statement = conn.prepare(sql).unwrap();
+            return statement
+                .query_map([], |r| r.get::<_, String>(0))
+                .unwrap()
+                .collect::<Result<_, _>>()
+                .unwrap();
+        };
+        let source = "(SELECT id FROM pages WHERE path = 'Trip.md')";
+        assert_eq!(
+            rows(&format!(
+                "SELECT coalesce(property, '') || ':' || target FROM links WHERE source = {source} ORDER BY rowid"
+            )),
+            ["With:Ada", ":Packing"]
+        );
+        assert_eq!(
+            rows(&format!(
+                "SELECT level || ' ' || text FROM headings WHERE source = {source} ORDER BY rowid"
+            )),
+            ["1 Lisbon", "2 Plans"]
+        );
+        assert_eq!(
+            rows(&format!(
+                "SELECT start || '/' || end FROM dates WHERE source = {source} ORDER BY rowid"
+            )),
+            ["2026-12-02/2026-12-02", "2026-12-05/2026-12-09"]
+        );
+        // Search reads the text a reader sees, code included, without Markdown's syntax
+        let hits = search(&mut conn, dir.path(), "arrive", 10).unwrap();
+        assert_eq!(hits[0].path, "Trip.md");
+        assert!(!hits[0].snippet.contains(":::"), "{}", hits[0].snippet);
+        assert_eq!(
+            search(&mut conn, dir.path(), "fenced", 10).unwrap()[0].path,
+            "Trip.md"
         );
     }
 
