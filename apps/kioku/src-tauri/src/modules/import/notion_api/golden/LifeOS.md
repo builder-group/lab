@@ -32,22 +32,26 @@ Left
 
 :::column
 ```kioku-view
-# From Notion: grouped by status group, here by each status
+# From Notion, High first: grouped by status group, here by each status
 database: LifeOS/Tasks
-type: table
-filter:
-  - property: Priority
-    is: High
-  - any:
-      - property: Status
-        is: Not started
-      - property: Status
-        is: In progress
-sort:
-  - property: Due
-    order: descending
-group_by:
-  property: Status
+tabs:
+  - name: High first
+    type: table
+    filter:
+      - property: Priority
+        is: High
+      - any:
+          - property: Status
+            is: Not started
+          - property: Status
+            is: In progress
+    sort:
+      - property: Due
+        order: descending
+    group_by:
+      property: Status
+  - name: Second tab
+    type: table
 ```
 :::
 ::::
@@ -96,6 +100,9 @@ view: All tasks
 
 1. First
 2. Second
+
+```kioku-contents
+```
 
 #### Small print
 

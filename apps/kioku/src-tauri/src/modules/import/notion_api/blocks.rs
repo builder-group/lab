@@ -242,14 +242,27 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
                 })
                 .collect();
         }
-        "table_of_contents" => cx.left_out("Tables of contents"),
+        // Kioku's table of contents lists the page's headings itself, so it holds nothing; Notion's colour is left
+        "table_of_contents" => {
+            return vec![node(EditKind::Fence {
+                name: "contents".to_string(),
+                info: String::new(),
+                text: String::new(),
+                closed: true,
+            })];
+        }
         "breadcrumb" => cx.left_out("Breadcrumbs"),
         "template" => cx.left_out("Template buttons"),
         "meeting_notes" | "transcription" => cx.left_out("Meeting notes"),
-        "unsupported" => {
-            let what = content["block_type"].as_str().unwrap_or("unknown");
-            cx.left_out(&format!("Blocks the API doesn't read: {what}"));
-        }
+        "unsupported" => match content["block_type"].as_str().unwrap_or("unknown") {
+            // `alias` is Notion's own name for a link to page. The API answers one as `link_to_page` when it can
+            // name its target and as an unsupported `alias` without the target otherwise, such as for a page in
+            // another workspace, so there is nothing to link to.
+            "alias" => {
+                cx.left_out("Links to pages the API doesn't name, which it calls alias blocks")
+            }
+            what => cx.left_out(&format!("Blocks the API doesn't read: {what}")),
+        },
         other => cx.left_out(&format!("Blocks of type {other}")),
     }
     return Vec::new();

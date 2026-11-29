@@ -28,12 +28,12 @@ In a terminal, `kioku import-notion-api <workspace folder>` imports with the sec
 ### 3. What comes over
 
 - **Pages** keep their tree: a page with subpages, databases or files is `Name.md` with a `Name/` folder beside it. A page whose only child is a full-page database becomes that database's folder, with its own text as `Name.md` beside it; without text of its own, it has no page, and where Notion showed it as a subpage the database's view shows. Pages titled with only a date mention, as dailies often are, are named by the day, `2026-11-30`. Icons and covers are in the frontmatter: emoji as they are, and image icons, Notion's own icons and covers downloaded next to the page.
-- **Blocks** become Kioku's Markdown: toggles and toggle headings as `:::toggle Title {level=2}`, callouts as `> [!note] {background=green icon=🌱}` with the kind their emoji means, block colours as `{color=…}` and `{background=…}`, to-dos, quotes, code with its language, equations, dividers, tables, images and files downloaded next to the page, and bookmarks and embeds as links.
+- **Blocks** become Kioku's Markdown: toggles and toggle headings as `:::toggle Title {level=2}`, callouts as `> [!note] {background=green icon=🌱}` with the kind their emoji means, block colours as `{color=…}` and `{background=…}`, to-dos, quotes, code with its language, equations, dividers, tables, tables of contents as ` ```kioku-contents `, images and files downloaded next to the page, and bookmarks and embeds as links.
 - **Text** keeps bold, italic, strikethrough, code, inline equations and links. Colours and backgrounds become `[text]{color=red}`. Mentions of pages and links to Notion pages become `[[links]]`, date mentions `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29`, in your time zone, and @Today in a template `@{{date:iso}}`.
 - **Columns** become `::::columns` with a `:::column` for each, laid out side by side as in Notion, see [columns](workspace-format.md#blocks-beyond-commonmark).
 - **Synced blocks** become their content where each copy was. Notion won't list a copy's content when part of its original isn't shared, so the original's content stands in; a copy whose original isn't shared at all is left out and counted in the report. **Tabs** become a toggle for each tab.
 - **Databases** become folders with `database.yaml` and a row per page. Properties keep their types, their options in Notion's order with their colours, status groups, number formats and currencies. Relations name their database, and a two-way relation is stored on the side with fewer links per row, with the other as `reverse:`. Rollups keep their relation, property and function. Formulas are kept as formulas, also where Notion's API writes a property by its id, `{{notion:block_property:…}}`. A database with several data sources is a folder holding a database for each.
-- **Views** of a database are its saved views, with their layout, filters, sorts, grouping and shown properties. A linked view in a page is a ` ```kioku-view ` block with the same settings; a filter on a relation to the page holding the view is `contains: this`. Board views are `type: board` with `group_by`. Calendar and timeline views come in as tables, with a comment above the view saying what they were.
+- **Views** of a database are its saved views, with their layout, filters, sorts, grouping and shown properties. A linked view in a page is a ` ```kioku-view ` block with the same settings, and one with tabs a block with `tabs:`, each tab showing the database its view does; a filter on a relation to the page holding the view is `contains: this`. Board views are `type: board` with `group_by`. Calendar and timeline views come in as tables, with a comment above the view saying what they were.
 - **Templates** of a database go to `Templates/<database>/`, with their property presets, and the default one is the database's `templates: default`.
 - **The report** lists what was left out by kind, the properties kept as values and why, and what the integration couldn't read by kind, each with its link in Notion and the page it was found in. A template titled @Today is named so; Kioku names new rows by their day when a template repeats, so set its `repeat:`.
 
@@ -43,12 +43,12 @@ Notion's API, version 2026-03-11, has no:
 
 - repeating schedules of templates: set `repeat:` in `database.yaml`, see [templates](workspace-format.md#templates)
 - comments, page history, page locks, full-width and small-text settings, page fonts, and whether a toggle was open
-- the content of buttons, forms, AI blocks and other blocks it calls `unsupported`, and of meeting notes
+- the content of buttons, forms, AI blocks and other blocks it calls `unsupported`, and of meeting notes. Links to pages it can't name, such as to a page in another workspace, are `unsupported` blocks of the type `alias`, Notion's own name for a link to page, without their target; the report counts them.
 - a board's hidden groups and its cards' order, and a table's column widths, which Kioku can't store either
 
 And Kioku has no place for:
 
-- form, chart, map and dashboard views, and a linked view's tabs after the first; the report counts them
+- form, chart, map and dashboard views, also as a linked view's tab; the report counts them
 - sub-grouping, grouping a date by week or month, and grouping a status by its groups: views group by each value instead, and say so in a YAML comment above the view
 - filters on people whose name no row shows, created or edited times, `starts with`, `does not contain` and Notion's other conditions Kioku's filters don't have, and sorts by created or edited time: a YAML comment above the view names each
 - formulas using what Kioku's formulas don't have, such as `formatNumber` or `id`, rollups with functions Kioku doesn't have, such as `median`, and created and edited times: they keep the values they had as plain properties, and the report names each

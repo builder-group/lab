@@ -886,10 +886,13 @@ impl<'a> Build<'a> {
                 self.summary.missing_views += 1;
                 return None;
             };
-            let schema = self.schemas.get(&source)?.clone();
             if views_of.len() > 1 {
-                self.left_out_add("Linked views' tabs after the first");
+                if let Some(yaml) = self.tabs_block(&views_of, page) {
+                    self.summary.views += 1;
+                    return Some(view_fence(yaml));
+                }
             }
+            let schema = self.schemas.get(&source)?.clone();
             let title_of = |p: &str| self.row_title(p);
             let person_of = |user: &str| self.people.get(user).cloned();
             let scope = Scope {
@@ -909,15 +912,42 @@ impl<'a> Build<'a> {
             }
         };
         self.summary.views += 1;
-        return Some(EditBlock::Node(Box::new(EditNode {
-            span: None,
-            kind: EditKind::Fence {
-                name: "view".to_string(),
-                info: String::new(),
-                text: yaml,
-                closed: true,
-            },
-        })));
+        return Some(view_fence(yaml));
+    }
+
+    /// A linked view's tabs as one block with `tabs:`, each tab showing the data source its view names. Tabs of a
+    /// database the integration can't read and tabs of a layout Kioku doesn't have are left out and counted;
+    /// `None` when no tab is left.
+    fn tabs_block(&mut self, views_of: &[Value], page: &str) -> Option<String> {
+        let mut tabs = Vec::new();
+        for notion_view in views_of {
+            let folder = notion_view["data_source_id"]
+                .as_str()
+                .map(id)
+                .and_then(|s| Some((s.clone(), self.source_folder.get(&s)?.clone())));
+            let Some((source, folder)) = folder else {
+                self.left_out_add("Linked views' tabs of databases the integration can't read");
+                continue;
+            };
+            let Some(schema) = self.schemas.get(&source).cloned() else {
+                continue;
+            };
+            let title_of = |p: &str| self.row_title(p);
+            let person_of = |user: &str| self.people.get(user).cloned();
+            let scope = Scope {
+                schema: &schema,
+                this: Some(page),
+                title_of: &title_of,
+                person_of: &person_of,
+            };
+            match views::convert(notion_view, &scope) {
+                Ok(view) => tabs.push((folder, view)),
+                Err(what) => self.left_out_add(&format!(
+                    "Linked views' tabs Kioku has no layout for: {what}"
+                )),
+            }
+        }
+        return (!tabs.is_empty()).then(|| views::tabs_yaml(&tabs));
     }
 
     /// A page's link target: its name when no other page has it, else its path
@@ -1071,6 +1101,19 @@ impl<'a> Build<'a> {
 }
 
 /// The page's text: through `kioku-markdown`'s writer over an empty page, then its write guard
+/// A ` ```kioku-view ` block of this YAML
+fn view_fence(yaml: String) -> EditBlock {
+    return EditBlock::Node(Box::new(EditNode {
+        span: None,
+        kind: EditKind::Fence {
+            name: "view".to_string(),
+            info: String::new(),
+            text: yaml,
+            closed: true,
+        },
+    }));
+}
+
 fn write_checked(edit: &EditDocument) -> Result<String, String> {
     let output = kioku_markdown::serialize(edit, "").map_err(|e| e.to_string())?;
     kioku_markdown::check("", &output.text, &output.changes).map_err(|e| e.to_string())?;

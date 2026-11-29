@@ -15,10 +15,9 @@ Imported from Notion's API on DATE.
 ## Left out or changed
 
 - Blocks the API doesn't read: button: 1
-- Linked views' tabs after the first: 1
+- Links to pages the API doesn't name, which it calls alias blocks: 1
 - Mentions of pages the integration can't read, kept as their text: 1
 - Synced blocks whose original isn't shared with the integration: 1
-- Tables of contents: 1
 - Tabs, imported as a toggle for each tab: 1
 - Templates titled @Today: Kioku names a new row by its day when the template repeats, so set `repeat:` in its database.yaml: 1
 - Views Kioku has no layout for: form views: 1
