@@ -1,4 +1,4 @@
-import { changesList, editor, expect, showChanges, sidebar, test } from './test';
+import { changesList, editor, expect, isKernel, showChanges, sidebar, test } from './test';
 
 test.describe('pages', () => {
 	test('should leave the file unchanged when opening a page', async ({ page, workspace }) => {
@@ -48,7 +48,7 @@ test.describe('pages', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('Untitled');
+		await expect(title).toHaveValue('');
 		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
 
 		await title.fill('Shopping list');
@@ -67,6 +67,59 @@ test.describe('pages', () => {
 		await page.getByRole('button', { name: 'Undo' }).click();
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
 		await expect(item).toBeVisible();
+	});
+
+	test('should start a new page with its title empty and focused, and Enter going on in its text', async ({
+		page,
+		workspace
+	}) => {
+		test.skip(!isKernel, 'The editor kernel keeps the caret across the rename');
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'New page' }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		// Like Notion: no title yet, "Untitled" as the placeholder, and the caret in it
+		await expect(title).toHaveValue('');
+		await expect(title).toHaveAttribute('placeholder', 'Untitled');
+		await expect(title).toBeFocused();
+		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
+
+		await page.keyboard.type('Packing list');
+		await page.keyboard.press('Enter');
+		await expect(editor(page)).toBeFocused();
+		await page.keyboard.type('Socks and a towel');
+		await expect.poll(() => workspace.read('Packing list.md').catch(() => '')).toBe('Socks and a towel\n');
+		expect(await workspace.exists('Untitled.md')).toBe(false);
+
+		// Back in the title, Enter starts a text line above the first block; an emptied title is Untitled again
+		await title.fill('');
+		await title.press('Enter');
+		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
+		await expect(title).toHaveValue('');
+		await expect(editor(page)).toBeFocused();
+		await page.keyboard.type('Pack tonight');
+		await expect
+			.poll(() => workspace.read('Untitled.md'))
+			.toBe('Pack tonight\n\nSocks and a towel\n');
+	});
+
+	test('should keep the caret in the text when a click there renames the page', async ({
+		page,
+		workspace
+	}) => {
+		test.skip(!isKernel, 'The editor kernel keeps the caret across the rename');
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await title.fill('Allotment');
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await expect.poll(() => workspace.exists('Allotment.md')).toBe(true);
+		await expect(title).toHaveValue('Allotment');
+		await expect(editor(page)).toBeFocused();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Beans.');
+		await expect
+			.poll(() => workspace.read('Allotment.md'))
+			.toBe('Tomatoes along the fence. Beans.\n');
 	});
 
 	test('should give a page an icon and a cover in its frontmatter', async ({ page, workspace }) => {

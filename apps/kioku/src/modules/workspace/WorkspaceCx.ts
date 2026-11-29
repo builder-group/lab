@@ -27,12 +27,14 @@ import {
 import type { TabsCx } from '../shell';
 import type { VersionsCx } from '../source-control';
 import { readFavorites, withFavorite } from './favorites';
+import { KeyHold } from './key-hold';
 import { assetFolder, relativeImagePath } from './media-path';
 import type { TOpenTarget } from './open-target';
 import {
 	appendBlocks,
 	baseName,
 	fileNameFromTitle,
+	isUntitledName,
 	joinPath,
 	pageTitle,
 	parentPath
@@ -45,6 +47,20 @@ import { buildTree, DATABASE_FILE } from './tree';
 
 /** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
 export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array };
+
+/**
+ * Where a page's editor takes the caret: its first block's start, creating one when the page has none, its end, or
+ * `offset` characters into the text block at `pos` that reads `text`, or else the first that does
+ */
+export type TBodyFocus = 'start' | 'end' | { text: string; offset: number; pos?: number };
+
+/** An open page's editor, for a rename to keep its caret */
+export interface TPageCaret {
+	/** Where the caret is while the editor has focus, else `null` */
+	caret: () => TBodyFocus | null;
+	/** Types text at the caret, the keys held while a rename was refused */
+	type: (text: string) => void;
+}
 
 /** The classes a workspace keeps its versions and tabs in, handed in by the shell, see `WorkspaceCx.open` */
 export interface TWorkspaceKinds {
@@ -90,8 +106,12 @@ export class WorkspaceCx {
 	private readonly drafts = new Map<string, string>();
 	// The last property change of each file, queued through `setProperties`
 	private readonly updates = new Map<string, Promise<unknown>>();
-	// The page whose editor takes the caret once it shows, such as today's page just opened
-	private bodyFocus: string | null = null;
+	// The page whose editor takes the caret once it shows, such as today's page just opened, and where
+	private bodyFocus: { path: string; at: TBodyFocus; hold?: KeyHold } | null = null;
+	// The page whose title takes the caret once it shows: a page just made, as in Notion
+	private titleFocus: string | null = null;
+	// Where the caret is in each open page's editor while it has focus, so a rename keeps it, see `relocate`
+	private readonly carets = new Map<string, TPageCaret>();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
 	private refreshingFiles: Promise<void> | null = null;
 	private isFilesRefreshQueued = false;
@@ -514,6 +534,7 @@ export class WorkspaceCx {
 		const { path } = await commands.createFromTemplate(this.root, args);
 		await this.afterWrite(path);
 		if (shouldOpen) {
+			this.titleFocus = path;
 			this.open(path);
 		}
 		return path;
@@ -549,6 +570,7 @@ export class WorkspaceCx {
 		const path = this.freePath(folder, fileNameFromTitle(title));
 		await this.write(path, content, null);
 		if (shouldOpen) {
+			this.titleFocus = path;
 			this.open(path);
 		}
 		return path;
@@ -600,7 +622,7 @@ export class WorkspaceCx {
 					this.drafts.set(path, content);
 				}
 			}
-			this.bodyFocus = path;
+			this.bodyFocus = { path, at: 'end' };
 			this.open(path, target);
 		});
 	}
@@ -714,13 +736,36 @@ export class WorkspaceCx {
 		}
 	}
 
-	/** Whether `path`'s editor should take the caret once it shows, asked once per opening */
-	takeBodyFocus(path: string): boolean {
-		if (this.bodyFocus !== path) {
-			return false;
+	/**
+	 * Where `path`'s editor should take the caret once it shows, `null` for nowhere, asked once per opening, and the
+	 * text to type there: what was typed while the page moved to `path`, read as the editor takes the caret
+	 */
+	takeBodyFocus(path: string): { at: TBodyFocus; typed: () => string } | null {
+		const focus = this.bodyFocus;
+		if (focus?.path !== path) {
+			return null;
 		}
 		this.bodyFocus = null;
+		return { at: focus.at, typed: () => focus.hold?.release() ?? '' };
+	}
+
+	/** Whether `path`'s title should take the caret once it shows, asked once per opening */
+	takeTitleFocus(path: string): boolean {
+		if (this.titleFocus !== path) {
+			return false;
+		}
+		this.titleFocus = null;
 		return true;
+	}
+
+	/** Tells where the caret is in `path`'s editor while it has focus, for a rename to keep it, see `relocate` */
+	registerCaret(path: string, caret: TPageCaret): () => void {
+		this.carets.set(path, caret);
+		return () => {
+			if (this.carets.get(path) === caret) {
+				this.carets.delete(path);
+			}
+		};
 	}
 
 	registerFlush(path: string, flush: () => Promise<void>): () => void {
@@ -734,10 +779,18 @@ export class WorkspaceCx {
 
 	/**
 	 * Renames a page from a new title and returns its new path. A name a file has there, or a title its database
-	 * has, is refused with a message for the title field.
+	 * has, is refused with a message for the title field. An empty title names it `Untitled`, or `Untitled 2` beside
+	 * another, see `isUntitledName`.
 	 */
 	async rename(path: string, title: string): Promise<string> {
-		const next = joinPath(parentPath(path), `${fileNameFromTitle(title)}.md`);
+		const name = fileNameFromTitle(title);
+		const isCleared = isUntitledName(name);
+		if (isCleared && isUntitledName(baseName(path))) {
+			return path;
+		}
+		const next = isCleared
+			? this.freePath(parentPath(path), 'Untitled')
+			: joinPath(parentPath(path), `${name}.md`);
 		if (next === path) {
 			return path;
 		}
@@ -773,10 +826,31 @@ export class WorkspaceCx {
 	 */
 	private async relocate(path: string, run: () => Promise<Relocated>): Promise<string> {
 		const companion = /\.md$/i.test(path) ? path.slice(0, -3) : `${path}.md`;
-		await Promise.all([this.flushBelow(path), this.flushBelow(companion)]);
-		const relocated = await run();
+		// A page typed in, such as one whose title was just left for its text, keeps its caret and the keys typed
+		// until it shows again on its new path
+		const typing = this.carets.get(path);
+		if (typing != null) {
+			// A title's blur renames before the focus it gives up reaches the text
+			await new Promise((resolve) => window.setTimeout(resolve, 0));
+		}
+		const hold = typing?.caret() != null ? new KeyHold() : null;
+		let relocated: Relocated;
+		try {
+			await Promise.all([this.flushBelow(path), this.flushBelow(companion)]);
+			relocated = await run();
+		} catch (error) {
+			const typed = hold?.release() ?? '';
+			if (typed !== '') {
+				typing?.type(typed);
+			}
+			throw error;
+		}
 		// Before the files refresh, which would close tabs on the old paths
 		for (const { from, to } of relocated.moves) {
+			const caret = from === path && hold != null ? (typing?.caret() ?? null) : null;
+			if (caret != null && hold != null) {
+				this.bodyFocus = { path: to, at: caret, hold };
+			}
 			this.tabs.followRename(from, to);
 		}
 		await this.refreshFiles();

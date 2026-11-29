@@ -205,20 +205,25 @@ export const MarkdownEditor: React.FC<TMarkdownEditorProps> = (props) => {
 				isDisposed || baseline == null || !hasUserInput
 					? null
 					: preserveBlocks(initial, baseline, crepe.getMarkdown()),
-			focus: (at) => {
+			focus: (at, typed = '') => {
 				if (isDisposed) {
 					return;
 				}
 				crepe.editor.action((ctx) => {
 					const view = ctx.get(editorViewCtx);
 					const { tr } = view.state;
-					if (at === 'end') {
+					if (at === 'start') {
+						view.dispatch(tr.setSelection(Selection.atStart(tr.doc)));
+					} else if (at === 'end') {
 						view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)));
 					} else {
 						const pos = at != null ? textPos(view.state.doc, at.text, at.offset) : null;
 						if (pos != null) {
 							view.dispatch(tr.setSelection(TextSelection.create(tr.doc, pos)).scrollIntoView());
 						}
+					}
+					if (typed !== '') {
+						view.dispatch(view.state.tr.insertText(typed));
 					}
 					view.focus();
 				});
@@ -297,8 +302,11 @@ interface TMarkdownEditorProps {
 export interface TMarkdownEditorHandle {
 	/** The text as `onChange` would report it now, `null` before the person typed */
 	currentText: () => string | null;
-	/** Focuses the editor, with the caret `offset` characters into the first text block that reads `text`, or at the end */
-	focus: (at: { text: string; offset: number } | 'end' | null) => void;
+	/**
+	 * Focuses the editor, with the caret `offset` characters into the first text block that reads `text`, or at the
+	 * start or the end
+	 */
+	focus: (at: { text: string; offset: number } | 'start' | 'end' | null, typed?: string) => void;
 }
 
 /** The position `offset` characters into the first text block that reads `text`, if there is one */

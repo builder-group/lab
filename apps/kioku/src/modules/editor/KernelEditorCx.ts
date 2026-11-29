@@ -43,6 +43,9 @@ import { TableView } from './view/table-view';
  *   keep their nodes, so the caret, scroll, open toggles and undo stay; the others are replaced in one step outside
  *   the undo history, except blocks the person changed since the last save. The editor is never remounted.
  */
+/** Where `focus` puts the caret, see there */
+export type TFocusAt = 'start' | 'end' | { text: string; offset: number; pos?: number };
+
 export class KernelEditorCx {
 	private view: EditorView | null = null;
 	private state: EditorState | null = null;
@@ -465,21 +468,68 @@ export class KernelEditorCx {
 
 	// MARK: - Focus
 
-	focus(at: { text: string; offset: number } | 'end' | null): void {
+	/**
+	 * Focuses the editor with the caret at `at`: a text line at the top, the page's first block when that is an empty
+	 * one or a new one above it, as Enter in Notion's title makes; the end; or `offset` characters into the text
+	 * block at `pos` reading `text`, else the first reading `text`. `null` keeps the selection. `typed` is typed there.
+	 */
+	focus(at: TFocusAt | null, typed = ''): void {
 		const view = this.view;
 		if (view == null) {
 			return;
 		}
 		const { tr } = view.state;
-		if (at === 'end') {
+		if (at === 'start') {
+			const first = tr.doc.firstChild;
+			const isEmptyText =
+				first != null &&
+				first.attrs['kind'] === 'text' &&
+				first.childCount === 1 &&
+				first.firstChild?.type.name === 'line' &&
+				first.firstChild.content.size === 0;
+			if (!isEmptyText) {
+				tr.insert(0, emptyBlock());
+			}
+			// Inside the first block, then inside its line
+			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, 2)).scrollIntoView());
+		} else if (at === 'end') {
 			view.dispatch(tr.setSelection(Selection.atEnd(tr.doc)));
 		} else if (at != null) {
-			const pos = textPos(view.state.doc, at.text, at.offset);
+			const pos = caretPos(view.state.doc, at) ?? textPos(view.state.doc, at.text, at.offset);
 			if (pos != null) {
 				view.dispatch(tr.setSelection(TextSelection.create(tr.doc, pos)).scrollIntoView());
 			}
 		}
+		if (typed !== '') {
+			view.dispatch(view.state.tr.insertText(typed).scrollIntoView());
+		}
 		view.focus();
+	}
+
+	/**
+	 * Where the caret is while the editor has focus, for `focus` to put it back in the same page read again. An empty
+	 * text line at the top, which the file doesn't keep, is `start`.
+	 */
+	caret(): Exclude<TFocusAt, 'end'> | null {
+		const view = this.view;
+		if (view == null || !view.hasFocus()) {
+			return null;
+		}
+		const { $from, empty } = view.state.selection;
+		if (!empty || !$from.parent.isTextblock) {
+			return null;
+		}
+		const block = $from.depth >= 2 ? $from.node(1) : null;
+		const isEmptyTop =
+			$from.index(0) === 0 &&
+			$from.depth === 2 &&
+			block?.attrs['kind'] === 'text' &&
+			block.childCount === 1 &&
+			$from.parent.content.size === 0;
+		if (isEmptyTop) {
+			return 'start';
+		}
+		return { text: $from.parent.textContent, offset: $from.parentOffset, pos: $from.pos };
 	}
 
 	/** Shows the editable state again, after `isReadOnly` changed */
@@ -658,6 +708,17 @@ function shiftSpans(
 		update(pos + 1 + offset, child);
 		return !isTextLine(child);
 	});
+}
+
+/** `at.pos` when it is still `at.offset` into a text block reading `at.text` */
+function caretPos(doc: Node, at: { text: string; offset: number; pos?: number }): number | null {
+	if (at.pos == null || at.pos > doc.content.size) {
+		return null;
+	}
+	const $pos = doc.resolve(at.pos);
+	const isSame =
+		$pos.parent.isTextblock && $pos.parent.textContent === at.text && $pos.parentOffset === at.offset;
+	return isSame ? at.pos : null;
 }
 
 function textPos(doc: Node, text: string, offset: number): number | null {

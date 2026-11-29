@@ -202,7 +202,7 @@ test.describe('blocks', () => {
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await expect(page.getByRole('menuitem', { name: /^Today/ })).toContainText('Default');
 		await page.getByRole('menuitem', { name: /^Today/ }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Untitled');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
 		await expect
 			.poll(() => lifeos.read('Daily/Untitled.md'))
 			.toMatch(/^---\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);

@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { editor, expect, sidebar, test } from './test';
+import { editor, expect, isKernel, sidebar, test } from './test';
 
 // Saturday, in week 48. The fixture's Daily database repeats its Today template every day, and Weekly reviews its
 // Weekly review template every Monday.
@@ -30,7 +30,7 @@ test.describe('templates', () => {
 
 		// New starts from it
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Untitled');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
 		await expect.poll(() => lifeos.read('Daily/Untitled.md')).toContain('Sleep in.');
 	});
 
@@ -105,13 +105,38 @@ test.describe('templates', () => {
 		await expect(banner).toHaveText(/You’re editing a template in Daily/);
 	});
 
+	test('should open a new row with its title empty and focused, and Enter going on in its text', async ({
+		page,
+		lifeos
+	}) => {
+		test.skip(!isKernel, 'The editor kernel keeps the caret across the rename');
+		await page.clock.setFixedTime(NOW);
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
+		// New starts from the default template, Today
+		await page.getByRole('button', { name: 'New page in Daily' }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('');
+		await expect(title).toBeFocused();
+		await expect(editor(page)).toContainText('Three priorities');
+
+		await page.keyboard.type('Long run');
+		await page.keyboard.press('Enter');
+		await expect(editor(page)).toBeFocused();
+		await page.keyboard.type('Felt strong');
+		await expect
+			.poll(() => lifeos.read('Daily/Long run.md').catch(() => ''))
+			.toMatch(/^---\nArchived: false\n---\nFelt strong\n\n## Plan\n/);
+		expect(await lifeos.exists('Daily/Untitled.md')).toBe(false);
+	});
+
 	test('should start an empty row from a template', async ({ page, lifeos }) => {
 		await page.clock.setFixedTime(NOW);
 		await lifeos.open(page);
 		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: /^Empty page/ }).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Untitled');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
 
 		const picker = page.getByRole('region', { name: 'Start from a template' });
 		await expect(picker).toContainText('Press Enter to continue with an empty page');

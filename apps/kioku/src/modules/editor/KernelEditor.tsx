@@ -25,7 +25,7 @@ import { KernelLinkSearch } from './chrome/KernelLinkSearch';
 import { KernelSlashCx } from './chrome/KernelSlashCx';
 import { KernelToolbarCx } from './chrome/KernelToolbarCx';
 import { BUILT_IN_INLINES } from './inline/inline';
-import { KernelEditorCx, type TReceived } from './KernelEditorCx';
+import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx';
 import { markdownHost } from './markdown/host';
 import { BlockRegistry } from './spec/registry';
 import './kernel.css';
@@ -152,7 +152,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		const mounted = editor.mount(root, initial);
 		const handle: TKernelEditorHandle = {
 			currentText: () => editor.currentText(),
-			focus: (at) => editor.focus(at),
+			focus: (at, typed) => editor.focus(at, typed),
+			caret: () => editor.caret(),
 			settle: () => editor.settle(),
 			receive: (text) => editor.receive(text)
 		};
@@ -247,14 +248,17 @@ export interface TKernelEditorProps {
 export interface TKernelEditorHandle {
 	/** The text as last saved, `null` before the person changed anything */
 	currentText: () => string | null;
-	focus: (at: { text: string; offset: number } | 'end' | null) => void;
+	/** Focuses the editor with the caret at `at`, see `KernelEditorCx.focus`, and types `typed` there */
+	focus: (at: TFocusAt | null, typed?: string) => void;
+	/** Where the caret is while the editor has focus, `null` otherwise */
+	caret?: () => Exclude<TFocusAt, 'end'> | null;
 	/** Waits until the changes typed so far are saved, as a flush before the page closes needs */
 	settle?: () => Promise<void>;
 	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
 	receive?: (text: string) => Promise<TReceived>;
 }
 
-export type { TReceived } from './KernelEditorCx';
+export type { TFocusAt, TReceived } from './KernelEditorCx';
 
 const REGISTRY = new BlockRegistry(BUILT_IN_BLOCKS);
 const MENUS = new MenuCatalog(REGISTRY, BUILT_IN_INLINES);

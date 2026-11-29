@@ -26,6 +26,7 @@ import {
 	imagePath,
 	isImageIcon,
 	isTemplatePath,
+	isUntitledName,
 	openTargetOf,
 	pageText,
 	pageTitle,
@@ -222,21 +223,33 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		};
 	}, [workspace, path, flush]);
 
+	// A rename while the editor has the caret, such as leaving the title for the text, keeps it there
+	React.useEffect(
+		() =>
+			workspace.registerCaret(path, {
+				caret: () => editorRef.current?.caret?.() ?? null,
+				type: (text) => editorRef.current?.focus(null, text)
+			}),
+		[workspace, path]
+	);
+
 	// MARK: - UI
 
 	// A change from outside Kioku keeps the page read-only until it is reviewed, and shows in place
 	const isInPlace = canShowInPlace(review);
 
-	// A journal page just opened takes the caret in its text as soon as its editor is ready
+	// A journal page just opened takes the caret in its text as soon as its editor is ready, and a page renamed
+	// while typing in it keeps the caret where it was
 	React.useEffect(() => {
-		if (loadCount === 0 || !workspace.takeBodyFocus(path)) {
+		const focusAt = loadCount === 0 ? null : workspace.takeBodyFocus(path);
+		if (focusAt == null) {
 			return;
 		}
 		let frame = 0;
 		let tries = 0;
 		const focus = (): void => {
 			if (editorRef.current != null) {
-				editorRef.current.focus('end');
+				editorRef.current.focus(focusAt.at, focusAt.typed());
 			} else if (tries++ < 60) {
 				frame = requestAnimationFrame(focus);
 			}
@@ -388,7 +401,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					readOnly={isHeaderReadOnly}
 					onSet={setFrontmatter}
 				>
-					<PageTitle path={path} />
+					<PageTitle
+						path={path}
+						// Like Notion, Enter in the title goes on in the text's first block
+						onEnter={() => editorRef.current?.focus('start')}
+					/>
 				</PageHeader>
 				{schema != null ? (
 					<PropertyList
@@ -621,30 +638,40 @@ function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null 
 }
 
 /**
- * Editable title that renames the file, or a fixed date title for journal pages. A refused rename, such as a title
- * the page's database already has, keeps the old title and says why under it until the title is edited again.
+ * Editable title that renames the file, or a fixed date title for journal pages. A page without a title, named
+ * `Untitled`, shows the title empty with "Untitled" as its placeholder, and a page just made takes the caret in it.
+ * A refused rename, such as a title the page's database already has, keeps the old title and says why under it
+ * until the title is edited again.
  */
-const PageTitle: React.FC<{ path: string }> = (props) => {
-	const { path } = props;
+const PageTitle: React.FC<TPageTitleProps> = (props) => {
+	const { path, onEnter } = props;
 	const workspace = useWorkspace();
+	const inputRef = React.useRef<HTMLInputElement>(null);
 	const name = baseName(path);
+	const title = isUntitledName(name) ? '' : name;
 	const isDated = pageTitle(path) !== name;
-	const [draft, setDraft] = React.useState(name);
-	const [draftFor, setDraftFor] = React.useState(name);
+	const [draft, setDraft] = React.useState(title);
+	const [draftFor, setDraftFor] = React.useState(title);
 	const [refusal, setRefusal] = React.useState<string | null>(null);
-	if (draftFor !== name) {
-		setDraftFor(name);
-		setDraft(name);
+	if (draftFor !== title) {
+		setDraftFor(title);
+		setDraft(title);
 		setRefusal(null);
 	}
 
+	React.useEffect(() => {
+		if (workspace.takeTitleFocus(path)) {
+			inputRef.current?.focus();
+		}
+	}, [workspace, path]);
+
 	const commit = (): void => {
-		if (draft.trim() === '' || draft === name) {
-			setDraft(name);
+		if (draft.trim() === title) {
+			setDraft(title);
 			return;
 		}
 		void workspace.rename(path, draft).catch((error: unknown) => {
-			setDraft(name);
+			setDraft(title);
 			setRefusal(error instanceof Error ? error.message : String(error));
 		});
 	};
@@ -656,6 +683,7 @@ const PageTitle: React.FC<{ path: string }> = (props) => {
 	return (
 		<>
 			<input
+				ref={inputRef}
 				value={draft}
 				onChange={(e) => {
 					setDraft(e.target.value);
@@ -663,11 +691,16 @@ const PageTitle: React.FC<{ path: string }> = (props) => {
 				}}
 				onBlur={commit}
 				onKeyDown={(e) => {
-					if (e.key === 'Enter') {
-						e.currentTarget.blur();
+					if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+						e.preventDefault();
+						// The text takes the caret, and the title's blur renames the page
+						onEnter();
+						if (document.activeElement === e.currentTarget) {
+							e.currentTarget.blur();
+						}
 					}
 					if (e.key === 'Escape') {
-						setDraft(name);
+						setDraft(title);
 						setRefusal(null);
 					}
 				}}
@@ -685,6 +718,12 @@ const PageTitle: React.FC<{ path: string }> = (props) => {
 		</>
 	);
 };
+
+interface TPageTitleProps {
+	path: string;
+	/** Enter in the title, after which the title's blur renames the page */
+	onEnter: () => void;
+}
 
 /**
  * A workspace file as a page's Markdown links it: `addImage`'s answer with each segment URL-escaped, so a name with
