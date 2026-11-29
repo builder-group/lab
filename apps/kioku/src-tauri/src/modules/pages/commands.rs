@@ -1,9 +1,12 @@
-//! The app's commands for pages: removing, and renaming or moving with the links and database names that
-//! point at them. Both go through `pages::apply`.
+//! The app's commands for pages: removing, renaming or moving with the links and database names that point at
+//! them, and changing properties. Changes go through `pages::apply`.
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
-use crate::modules::pages::apply::{self, Author, Op};
+use crate::modules::pages::apply::{self, Author, Base, Done, Op};
+use crate::modules::pages::frontmatter;
+use serde::Deserialize;
+use serde_json::{Map, Value};
 
 #[tauri::command(async)]
 #[specta::specta]
@@ -19,6 +22,48 @@ pub fn rename_path(root_path: String, from: String, to: String) -> Result<(), Ki
     return Ok(());
 }
 
+/// Properties to change: values to set, where `null` removes, and names to remove
+#[derive(Debug, Clone, Default, Deserialize, specta::Type)]
+pub struct PropertyChanges {
+    #[serde(default)]
+    #[specta(type = std::collections::HashMap<String, specta_typescript::Unknown>)]
+    pub set: Map<String, Value>,
+    #[serde(default)]
+    pub remove: Vec<String>,
+}
+
+/// Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `base` is the
+/// text the app read: a property an agent changed since to another value is refused with `changedSinceRead`, and
+/// other changes since stay. A frontmatter that can't be read is refused with `invalid`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn set_properties(
+    root_path: String,
+    path: String,
+    changes: PropertyChanges,
+    base: String,
+) -> Result<String, KiokuError> {
+    let op = Op::SetProperties {
+        path,
+        set: changes.set,
+        remove: changes.remove,
+        base: Base::Text(base),
+    };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Properties { text, .. } => Ok(text),
+        _ => Err(KiokuError::from("The properties weren't set")),
+    };
+}
+
+/// `text` with properties changed like `set_properties` does, for a page not written yet, such as a new row or a
+/// page from a template that waits in memory for its first edit
+#[tauri::command(async)]
+#[specta::specta]
+pub fn with_properties(text: String, changes: PropertyChanges) -> Result<String, KiokuError> {
+    return frontmatter::set(&text, &changes.set, &changes.remove)
+        .map_err(|refusal| KiokuError::invalid(refusal.message("the page")));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -27,6 +72,107 @@ mod tests {
     use crate::modules::files::commands::read_text;
     use crate::modules::files::trust;
     use crate::modules::testing::*;
+    use serde_json::json;
+
+    fn props(pairs: &[(&str, Value)]) -> PropertyChanges {
+        let set = pairs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.clone()))
+            .collect();
+        return PropertyChanges {
+            set,
+            remove: Vec::new(),
+        };
+    }
+
+    #[test]
+    fn setting_properties_keeps_an_agents_write_since_of_other_lines() {
+        let (dir, root) = workspace();
+        let path = "Goals/Lift.md";
+        let row = "---\n# from the template\nTerm: Short\nPillar: \"[[Health]]\"\n---\nNotes\n";
+        write_text(root.clone(), path.into(), row.into()).unwrap();
+        let by_agent = row
+            .replace("[[Health]]", "[[Career]]")
+            .replace("Notes", "Notes by the agent");
+        agent_writes(dir.path(), "s1", path, &by_agent);
+
+        // Made from the text before the agent's write, it changes only the Term line of the file as it is now
+        let set = |changes: PropertyChanges, base: &str| {
+            return set_properties(root.clone(), path.into(), changes, base.into());
+        };
+        let text = set(props(&[("Term", json!("Long"))]), row).unwrap();
+        assert_eq!(text, by_agent.replace("Term: Short", "Term: Long"));
+        assert_eq!(read(&dir, path), text);
+
+        // The agent changes Term again: setting it from the older text is refused, unless to the agent's value
+        agent_writes(dir.path(), "s1", path, &text.replace("Long", "Medium"));
+        let refused = set(props(&[("Term", json!("Short"))]), &text).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::ChangedSinceRead);
+        assert!(set(props(&[("Term", json!("Medium"))]), &text).is_ok());
+        let now = read(&dir, path);
+        let remove = PropertyChanges {
+            set: Map::new(),
+            remove: vec!["Pillar".into()],
+        };
+        let removed = set(remove, &now).unwrap();
+        assert_eq!(
+            removed,
+            "---\n# from the template\nTerm: Medium\n---\nNotes by the agent\n"
+        );
+    }
+
+    #[test]
+    fn setting_properties_refuses_what_it_cant_write() {
+        let (dir, root) = workspace();
+        let term = props(&[("Term", json!("Long"))]);
+        let broken = "---\nTerm: Short\nAuthor: [Herbert\n---\n";
+        write_text(root.clone(), "Goals/Broken.md".into(), broken.into()).unwrap();
+        let refused = set_properties(
+            root.clone(),
+            "Goals/Broken.md".into(),
+            term.clone(),
+            broken.into(),
+        )
+        .unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Invalid);
+        assert!(
+            refused
+                .message
+                .contains("frontmatter of Broken can't be read"),
+            "{}",
+            refused.message
+        );
+        assert_eq!(read(&dir, "Goals/Broken.md"), broken);
+
+        let outside = "---\nTerm: Agent\n---\n";
+        std::fs::write(dir.path().join("Goals/Run.md"), outside).unwrap();
+        let refused = set_properties(
+            root.clone(),
+            "Goals/Run.md".into(),
+            term.clone(),
+            outside.into(),
+        )
+        .unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::OutsideChanged);
+        assert_eq!(
+            refused.message,
+            "Run changed outside Kioku. Review the change first."
+        );
+
+        let schema = read(&dir, "Goals/database.yaml");
+        let refused = set_properties(root.clone(), "Goals/database.yaml".into(), term, schema);
+        assert_eq!(refused.unwrap_err().kind, ErrorKind::Invalid);
+    }
+
+    #[test]
+    fn a_page_not_written_yet_gets_its_properties_the_same_way() {
+        let text = with_properties(
+            "Body\n".into(),
+            props(&[("Status", json!("Done")), ("Tags", json!(["a", "b"]))]),
+        )
+        .unwrap();
+        assert_eq!(text, "---\nStatus: Done\nTags: [a, b]\n---\nBody\n");
+    }
 
     #[test]
     fn renaming_a_page_rewrites_links_to_it() {

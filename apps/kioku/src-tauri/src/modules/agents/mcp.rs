@@ -9,6 +9,7 @@ use crate::modules::database::filter_input;
 use crate::modules::database::schema::{Schemas, DATABASE_FILE};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
+use crate::modules::pages::frontmatter;
 use crate::modules::{files, index};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -419,114 +420,13 @@ fn apply_edits(text: &str, edits: &[TextEdit]) -> Result<String, String> {
     return Ok(text);
 }
 
-/// Whether a YAML 1.1 or 1.2 reader would take `s`, written plain, as a number: `0x1F`, `0o17`, `017`,
-/// `1_000`, `1e3`, `.inf`, `.NaN` or a base 60 number like `10:30`. Dates aren't counted: the workspace
-/// format writes them plain and reads them as strings.
-fn reads_as_number(s: &str) -> bool {
-    let body = s.strip_prefix(['+', '-']).unwrap_or(s);
-    let lower = body.to_lowercase();
-    if lower.starts_with("0x") || lower.starts_with("0o") || lower.starts_with("0b") {
-        return lower.len() > 2
-            && lower[2..]
-                .chars()
-                .all(|c| c.is_ascii_hexdigit() || c == '_');
-    }
-    if [".inf", ".nan"].contains(&lower.as_str()) {
-        return true;
-    }
-    if body.replace('_', "").parse::<f64>().is_ok() {
-        return true;
-    }
-    let is_base_60 = body.starts_with(|c: char| c.is_ascii_digit())
-        && body.contains(':')
-        && body
-            .chars()
-            .all(|c| c.is_ascii_digit() || matches!(c, ':' | '.' | '_'));
-    return is_base_60;
-}
-
-/// A YAML value for one frontmatter line, quoted only when it would otherwise read as something else
-fn yaml_value(value: &Value, is_in_list: bool) -> String {
-    return match value {
-        Value::String(s) => {
-            // YAML 1.1 also reads y, n, on and off as booleans, and = and << specially
-            let reserved = [
-                "true", "false", "null", "yes", "no", "on", "off", "y", "n", "~", "=", "<<",
-            ];
-            let is_plain = !s.is_empty()
-                && s.trim() == s
-                && !s.contains('\n')
-                && !s.contains(": ")
-                && !s.contains(" #")
-                && !s.ends_with(':')
-                && !s.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c))
-                && !(is_in_list && s.contains(|c: char| ",[]{}".contains(c)))
-                && !reserved.contains(&s.to_lowercase().as_str())
-                && !reads_as_number(s);
-            if is_plain {
-                s.clone()
-            } else {
-                Value::String(s.clone()).to_string()
-            }
-        }
-        Value::Array(items) => format!(
-            "[{}]",
-            items
-                .iter()
-                .map(|item| yaml_value(item, true))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-        other => other.to_string(),
-    };
-}
-
-/// Sets frontmatter properties line by line, so the rest of the file stays byte for byte
-pub fn set_properties(text: &str, properties: &Map<String, Value>) -> String {
-    let (mut lines, body) = match text.strip_prefix("---\n").and_then(|rest| {
-        // An empty block, `---` right after `---`, has no newline before its closing line
-        let end = if rest.starts_with("---") {
-            0
-        } else {
-            rest.find("\n---")? + 1
-        };
-        let after = &rest[end + 3..];
-        let body = after.strip_prefix('\n').unwrap_or(after);
-        return Some((
-            rest[..end].lines().map(str::to_string).collect::<Vec<_>>(),
-            body,
-        ));
-    }) {
-        Some((lines, body)) => (lines, body),
-        None => (Vec::new(), text),
-    };
-    for (key, value) in properties {
-        let start = lines.iter().position(|line| {
-            let name = line
-                .split(':')
-                .next()
-                .unwrap_or("")
-                .trim_matches(['"', '\'']);
-            return !line.starts_with([' ', '\t', '-']) && line.contains(':') && name == key;
-        });
-        let replacement =
-            (!value.is_null()).then(|| format!("{key}: {}", yaml_value(value, false)));
-        match start {
-            Some(start) => {
-                // A block list or nested value continues on indented or `- ` lines
-                let mut end = start + 1;
-                while end < lines.len() && lines[end].starts_with([' ', '\t', '-']) {
-                    end += 1;
-                }
-                lines.splice(start..end, replacement);
-            }
-            None => lines.extend(replacement),
-        }
-    }
-    if lines.is_empty() {
-        return body.to_string();
-    }
-    return format!("---\n{}\n---\n{body}", lines.join("\n"));
+/// `text` with `properties` set line by line, like the app's property edits, see `pages::frontmatter`
+fn with_properties(
+    path: &str,
+    text: &str,
+    properties: &Map<String, Value>,
+) -> Result<String, String> {
+    return frontmatter::set(text, properties, &[]).map_err(|refusal| refusal.message(path));
 }
 
 /// What a write did, for the agent
@@ -589,29 +489,36 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
             args.base_id
         ));
     };
-    let mut text = match (&args.text, &args.edits) {
-        (Some(_), Some(_)) => return Err("Give either edits or text, not both".to_string()),
-        (Some(text), None) => text.clone(),
-        (None, Some(edits)) => apply_edits(&base_text, edits)?,
-        (None, None) if args.properties.is_some() => base_text.clone(),
-        (None, None) => return Err("Give edits, text or properties".to_string()),
+    let author = author(agent, reason, args.summary);
+    let base = Base::Blob(args.base_id.trim().to_string());
+    let mut text = match (&args.text, &args.edits, &args.properties) {
+        (Some(_), Some(_), _) => return Err("Give either edits or text, not both".to_string()),
+        (Some(text), None, _) => text.clone(),
+        (None, Some(edits), _) => apply_edits(&base_text, edits)?,
+        // Only properties: the same op as a cell edit in the app, which changes only their lines
+        (None, None, Some(properties)) => {
+            let op = Op::SetProperties {
+                path: path.clone(),
+                set: properties.clone(),
+                remove: Vec::new(),
+                base,
+            };
+            return match apply::apply_one(root, &author, op)? {
+                Done::Properties { wrote, .. } => Ok(reply(&path, wrote)),
+                _ => Ok(reply(&path, Wrote::Written)),
+            };
+        }
+        (None, None, None) => return Err("Give edits, text or properties".to_string()),
     };
     if let Some(properties) = &args.properties {
-        text = set_properties(&text, properties);
+        text = with_properties(&path, &text, properties)?;
     }
     // Properties written the same in other quotes or order change nothing the person would see
     if is_same_page(&base_text, &text) {
         text = base_text.clone();
     }
     check_views(root, &path, &base_text, &text)?;
-    let base = Base::Blob(args.base_id.trim().to_string());
-    return write(
-        root,
-        &author(agent, reason, args.summary),
-        &path,
-        text,
-        base,
-    );
+    return write(root, &author, &path, text, base);
 }
 
 fn is_schema_file(path: &str) -> bool {
@@ -806,7 +713,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         ));
     }
     let text = match &args.properties {
-        Some(properties) => set_properties(&body, properties),
+        Some(properties) => with_properties(&path, &body, properties)?,
         None => body,
     };
     check_views(root, &path, "", &text)?;
@@ -1440,41 +1347,6 @@ mod tests {
         assert!(!agent.session.is_empty());
     }
 
-    #[test]
-    fn yaml_values_quote_only_when_needed() {
-        assert_eq!(yaml_value(&json!("Done"), false), "Done");
-        assert_eq!(yaml_value(&json!("2026-11-27"), false), "2026-11-27");
-        assert_eq!(yaml_value(&json!("[[Health]]"), false), "\"[[Health]]\"");
-        assert_eq!(yaml_value(&json!("yes"), false), "\"yes\"");
-        assert_eq!(yaml_value(&json!("42"), false), "\"42\"");
-        assert_eq!(yaml_value(&json!(["a", "b, c"]), false), "[a, \"b, c\"]");
-        assert_eq!(yaml_value(&json!(true), false), "true");
-    }
-
-    #[test]
-    fn yaml_values_that_a_reader_would_turn_into_numbers_or_booleans_are_quoted() {
-        for text in [
-            "0x1F", "0o17", "0b101", "01067", "1_000", "1e3", ".inf", "-.inf", ".NaN", "10:30",
-            "y", "N", "On", "~",
-        ] {
-            assert_eq!(
-                yaml_value(&json!(text), false),
-                format!("\"{text}\""),
-                "{text}"
-            );
-        }
-        for text in [
-            "Done",
-            "2026-11-27",
-            "2026-W48",
-            "v1.2",
-            "0xford",
-            "Room 101",
-        ] {
-            assert_eq!(yaml_value(&json!(text), false), text, "{text}");
-        }
-    }
-
     fn schema_edit(
         root: &Path,
         agent: &Agent,
@@ -1637,20 +1509,5 @@ mod tests {
         for path in ["kioku.yaml", "Films/database.yaml", "Plans/v1.2.md"] {
             assert!(root.join(path).is_file(), "{path}");
         }
-    }
-
-    #[test]
-    fn set_properties_fills_an_empty_frontmatter_block() {
-        let mut properties = Map::new();
-        properties.insert("Status".to_string(), json!("Done"));
-
-        assert_eq!(
-            set_properties("---\n---\nBody\n", &properties),
-            "---\nStatus: Done\n---\nBody\n"
-        );
-        assert_eq!(
-            set_properties("---\nA: 1\n---\nBody\n", &properties),
-            "---\nA: 1\nStatus: Done\n---\nBody\n"
-        );
     }
 }

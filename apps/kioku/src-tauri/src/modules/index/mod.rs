@@ -13,7 +13,7 @@ pub mod fresh;
 use crate::environment::workspace;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
-use crate::modules::pages::links;
+use crate::modules::pages::{frontmatter, links};
 use fresh::Reader;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
@@ -28,7 +28,7 @@ use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 use unicode_normalization::char::is_combining_mark;
 use unicode_normalization::UnicodeNormalization;
-use yaml_rust2::{Yaml, YamlLoader};
+use yaml_rust2::Yaml;
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
 const VERSION: i64 = 4;
@@ -619,38 +619,13 @@ fn link_text(text: &str) -> String {
     return target.rsplit('/').next().unwrap_or(target).to_string();
 }
 
-/// Splits YAML frontmatter from the body, like `parsePageFile` in `page-file.ts`
+/// A page's properties and body, see `pages::frontmatter`
 pub fn parse_page(text: &str) -> (Map<String, Value>, &str) {
-    let Some(rest) = text
-        .strip_prefix("---\n")
-        .or_else(|| text.strip_prefix("---\r\n"))
-    else {
-        return (Map::new(), text);
-    };
-    let Some(end) = rest.find("\n---") else {
-        return (Map::new(), text);
-    };
-    let yaml = rest[..end].strip_suffix('\r').unwrap_or(&rest[..end]);
-    let after = &rest[end + 4..];
-    let body = after
-        .strip_prefix("\r\n")
-        .or_else(|| after.strip_prefix('\n'))
-        .unwrap_or(after);
-    // YAML 1.2 like the app's core schema: dates stay strings, `yes` stays a word
-    let properties = match YamlLoader::load_from_str(yaml)
-        .ok()
-        .and_then(|d| d.into_iter().next())
-    {
-        Some(Yaml::Hash(hash)) => hash
-            .into_iter()
-            .filter_map(|(k, v)| return Some((key_text(k)?, to_json(v))))
-            .collect(),
-        _ => Map::new(),
-    };
-    return (properties, body);
+    return frontmatter::parse(text);
 }
 
-fn key_text(key: Yaml) -> Option<String> {
+/// A YAML mapping's key as a property name
+pub fn key_text(key: Yaml) -> Option<String> {
     return match key {
         Yaml::String(s) | Yaml::Real(s) => Some(s),
         Yaml::Integer(i) => Some(i.to_string()),

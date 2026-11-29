@@ -293,10 +293,23 @@ pub fn store_file(root: &Path, rel: &str) -> Result<String, String> {
 
 /// Blob ids of several files on disk, without storing them
 pub fn hash_files(root: &Path, rels: &[String]) -> Result<Vec<String>, String> {
+    return hash_many(root, rels, false);
+}
+
+/// `store_file` of several files, with one git call per 500
+pub fn store_files(root: &Path, rels: &[String]) -> Result<Vec<String>, String> {
+    return hash_many(root, rels, true);
+}
+
+fn hash_many(root: &Path, rels: &[String], is_stored: bool) -> Result<Vec<String>, String> {
     let mut ids = Vec::with_capacity(rels.len());
     // In chunks, so thousands of paths stay below the argument length limit
     for chunk in rels.chunks(500) {
-        let mut args = vec!["hash-object", "--"];
+        let mut args = if is_stored {
+            vec!["hash-object", "-w", "--"]
+        } else {
+            vec!["hash-object", "--"]
+        };
         args.extend(chunk.iter().map(|s| s.as_str()));
         let out = run_ok(root, &args)?;
         ids.extend(out.lines().map(|l| l.trim().to_string()));
