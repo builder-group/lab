@@ -9,12 +9,12 @@ import { KernelEditorCx } from './KernelEditorCx';
 import { emptyBlock } from './model/read';
 import { BlockRegistry } from './spec/registry';
 import { isOpen, setOpen } from './state/view-state';
-import { fixtureHost } from './testing/fixture-host';
+import { crateHost } from './testing/crate-host';
 
-const host = fixtureHost();
+const host = crateHost();
 const registry = new BlockRegistry(BUILT_IN_BLOCKS);
 
-afterAll(() => host.flush());
+afterAll(() => host.close());
 
 describe('KernelEditorCx class', () => {
 	it('should save typing through the engine and report the new text', async () => {

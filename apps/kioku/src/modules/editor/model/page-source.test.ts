@@ -5,13 +5,13 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from '../blocks';
 import { isKeep, type TEditBlock } from '../markdown/ast';
 import { BlockRegistry } from '../spec/registry';
-import { fixtureHost } from '../testing/fixture-host';
+import { crateHost } from '../testing/crate-host';
 import { PageSource } from './page-source';
 
-const host = fixtureHost();
+const host = crateHost();
 const registry = new BlockRegistry(BUILT_IN_BLOCKS);
 
-afterAll(() => host.flush());
+afterAll(() => host.close());
 
 const PAGE = [
 	'# Plans',
