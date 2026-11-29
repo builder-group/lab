@@ -1,8 +1,10 @@
-import { Plugin, PluginKey, type EditorState } from '@milkdown/kit/prose/state';
+import { Plugin, PluginKey } from '@milkdown/kit/prose/state';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import { $prose } from '@milkdown/kit/utils';
 import { createState } from 'feature-state';
-import { contentBounds, type TBox } from '../../blocks';
+import { findLinkQuery, type TLinkQuery, type TLinkSearch } from '../../blocks';
+
+export type { TLinkQuery };
 
 /*
  * The page search typing `[[` opens, and the mention menu typing `@` opens. Picking a page replaces the typed text
@@ -10,25 +12,11 @@ import { contentBounds, type TBox } from '../../blocks';
  * `blocks/inline/date-mention`.
  */
 
-export interface TLinkQuery {
-	/** `[[` for a page link, `@` for a mention of a page or a date */
-	trigger: '[[' | '@';
-	/** Text typed after the trigger */
-	query: string;
-	from: number;
-	to: number;
-	/** The line of the `[[`, in viewport coordinates, and the content area the popup stays inside */
-	left: number;
-	top: number;
-	bottom: number;
-	bounds: TBox;
-}
-
 /**
  * The `[[` page search and `@` menu: the editor reports what is typed, the React popup lists pages and dates, and
  * arrow keys, Enter and Escape reach the popup through `onKey` while it shows
  */
-export class LinkSearch {
+export class LinkSearch implements TLinkSearch {
 	readonly $query = createState<TLinkQuery | null>(null);
 	private onKey: ((key: string) => boolean) | null = null;
 	private view: EditorView | null = null;
@@ -72,7 +60,7 @@ export class LinkSearch {
 					view: (view) => {
 						this.view = view;
 						return {
-							update: (next) => this.$query.set(findQuery(next.state, next)),
+							update: (next) => this.$query.set(findLinkQuery(next.state, next)),
 							// An editor created twice, as React's strict mode does, may be destroyed after the next one
 							destroy: () => {
 								if (this.view === view) {
@@ -103,39 +91,4 @@ export class LinkSearch {
 				})
 		);
 	}
-}
-
-const OPEN_LINK = /\[\[([^[\]\n]*)$/;
-// An `@` starting a word, so an email doesn't open the menu, then up to 40 characters not starting with a space
-const OPEN_MENTION = /(?:^|[\s([{"'“‘])@((?:[^\s@][^@\n]{0,39})?)$/;
-
-function findQuery(state: EditorState, view: EditorView): TLinkQuery | null {
-	const { selection } = state;
-	if (!selection.empty || !selection.$from.parent.isTextblock) {
-		return null;
-	}
-	const { $from } = selection;
-	if ($from.parent.type.spec.code === true) {
-		return null;
-	}
-	const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
-	const link = OPEN_LINK.exec(before);
-	const mention = link == null ? OPEN_MENTION.exec(before) : null;
-	const match = link ?? mention;
-	if (match == null) {
-		return null;
-	}
-	// A mention's match starts with the character before the `@`
-	const from = $from.pos - (match[0].length - (mention != null ? match[0].indexOf('@') : 0));
-	const coords = view.coordsAtPos(from);
-	return {
-		trigger: link != null ? '[[' : '@',
-		query: match[1] ?? '',
-		from,
-		to: $from.pos,
-		left: coords.left,
-		top: coords.top,
-		bottom: coords.bottom,
-		bounds: contentBounds(view.dom)
-	};
 }

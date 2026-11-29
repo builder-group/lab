@@ -52,6 +52,12 @@ export class BlockRegistry {
 
 	/** The spec claiming a node of the Markdown tree, `null` for a node the editor keeps as its source */
 	claim(block: TMdBlock): TBlockDefinition | null {
+		const image = isImageOnly(block)
+			? this.specs.find((spec) => 'native' in spec.markdown && spec.markdown.native === 'image')
+			: undefined;
+		if (image != null) {
+			return image;
+		}
 		return (
 			this.specs.find((spec) => {
 				const form = spec.markdown;
@@ -80,6 +86,25 @@ export class BlockRegistry {
 			null
 		);
 	}
+
+	/** The spec a code block of `language` is, such as Mermaid's for `mermaid`, else the general code block */
+	codeSpec(language: string): TBlockDefinition | null {
+		const lang = language.trim().split(/\s+/)[0] ?? '';
+		return (
+			this.specs.find((spec) => 'code' in spec.markdown && spec.markdown.code === lang) ??
+			this.specs.find((spec) => 'code' in spec.markdown && spec.markdown.code === '*') ??
+			null
+		);
+	}
+}
+
+/** Whether a block is a paragraph holding only an image, `![alt](src)`, as an image block is written */
+export function isImageOnly(block: TMdBlock): boolean {
+	if (block.type !== 'paragraph' || block.attrs != null) {
+		return false;
+	}
+	const content = block.content.filter((node) => !(node.type === 'text' && node.text.trim() === ''));
+	return content.length === 1 && content[0]?.type === 'image';
 }
 
 /** Attributes a native Markdown form carries in its own syntax, never in `{attrs}` */
@@ -87,7 +112,8 @@ export const NATIVE_ATTRS: Record<string, readonly string[]> = {
 	heading: ['level'],
 	item: ['checked', 'number'],
 	callout: ['kind'],
-	code: ['info']
+	code: ['info'],
+	image: ['src', 'alt', 'title']
 };
 
 /** The attribute names a spec reads from `{key=value}`, colours included */

@@ -1,0 +1,39 @@
+import { Table2 } from 'lucide-react';
+import type React from 'react';
+import { defineBlock, type TBlockPartProps } from '../../spec/types';
+
+/** The database module's view, through the host; changing its view, filter or sort rewrites the fence's YAML */
+const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {
+	const { host, source, isSelected, setSource, remove, pagePath, readOnly } = props;
+	return (
+		<host.DatabaseView
+			source={source}
+			isSelected={isSelected}
+			onSourceChange={setSource}
+			onRemove={remove}
+			pagePath={pagePath}
+			readOnly={readOnly}
+		/>
+	);
+};
+
+/**
+ * Database view: one of a database's views in a page, like Notion's linked views, configured by the YAML of a
+ * ```` ```kioku-view ```` fence
+ */
+export const databaseView = defineBlock({
+	id: 'view',
+	label: 'Database view',
+	icon: Table2,
+	markdown: { fence: 'view' },
+	content: 'none',
+	group: 'Kioku',
+	slash: [
+		{
+			id: 'view',
+			label: 'Database view',
+			keywords: ['database', 'linked view', 'table', 'embed']
+		}
+	],
+	view: { className: 'kioku-embed', preview: DatabaseViewPart }
+});

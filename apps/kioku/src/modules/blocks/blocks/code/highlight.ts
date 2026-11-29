@@ -9,9 +9,10 @@ import { Decoration, DecorationSet, type EditorView } from '@milkdown/kit/prose/
  * the worker in tests.
  */
 export function codeHighlight(
-	nodeName: string,
+	target: string | THighlightTarget,
 	tokenize: (code: string, language: string) => Promise<TTokenSpan[]> = tokenizeInWorker
 ): Plugin {
+	const read = typeof target === 'string' ? nodeTarget(target) : target.read;
 	return new Plugin<DecorationSet>({
 		key: HIGHLIGHT_KEY,
 		state: {
@@ -21,10 +22,11 @@ export function codeHighlight(
 				const results = tr.getMeta(HIGHLIGHT_KEY) as THighlightResult[] | undefined;
 				for (const result of results ?? []) {
 					const to = result.pos + result.node.nodeSize;
+					const at = result.pos + result.offset;
 					next = next.remove(next.find(result.pos, to)).add(
 						tr.doc,
 						result.spans.map(([start, end, style]) =>
-							Decoration.inline(result.pos + 1 + start, result.pos + 1 + end, { style })
+							Decoration.inline(at + start, at + end, { style })
 						)
 					);
 				}
@@ -34,8 +36,20 @@ export function codeHighlight(
 		props: {
 			decorations: (state) => HIGHLIGHT_KEY.getState(state)
 		},
-		view: (view) => new HighlightView(view, nodeName, tokenize)
+		view: (view) => new HighlightView(view, read, tokenize)
 	});
+}
+
+/** Which nodes are code to colour: their text, language and where the text starts inside them */
+export interface THighlightTarget {
+	read: (node: Node) => { code: string; language: string; offset: number } | null;
+}
+
+function nodeTarget(nodeName: string): THighlightTarget['read'] {
+	return (node) =>
+		node.type.name === nodeName
+			? { code: node.textContent, language: String(node.attrs['language'] ?? ''), offset: 1 }
+			: null;
 }
 
 /** What the worker is asked: a block's text and its language as written */
@@ -58,6 +72,7 @@ const HIGHLIGHT_KEY = new PluginKey<DecorationSet>('kioku-code-highlight');
 interface THighlightResult {
 	node: Node;
 	pos: number;
+	offset: number;
 	spans: TTokenSpan[];
 }
 
@@ -70,13 +85,13 @@ class HighlightView {
 	// Nodes are immutable and shared between documents, so a node seen before is a block that didn't change
 	private readonly asked = new WeakSet<Node>();
 	private readonly answers = new WeakMap<Node, TTokenSpan[]>();
-	private arrived: { node: Node; spans: TTokenSpan[] }[] = [];
+	private arrived: { node: Node; offset: number; spans: TTokenSpan[] }[] = [];
 	private flushTimer: number | null = null;
 	private isDestroyed = false;
 
 	constructor(
 		private readonly view: EditorView,
-		private readonly nodeName: string,
+		private readonly read: THighlightTarget['read'],
 		private readonly tokenize: (code: string, language: string) => Promise<TTokenSpan[]>
 	) {
 		this.scan(view.state.doc);
@@ -98,20 +113,21 @@ class HighlightView {
 	private scan(doc: Node): void {
 		const shown = HIGHLIGHT_KEY.getState(this.view.state);
 		doc.descendants((node, pos) => {
-			if (node.type.name !== this.nodeName) {
+			const code = this.read(node);
+			if (code == null) {
 				return !node.isTextblock;
 			}
 			const known = this.answers.get(node);
 			if (known != null) {
 				const isPlain = !shown?.find(pos + 1, pos + node.nodeSize - 1).length;
 				if (known.length > 0 && isPlain) {
-					this.apply(node, known);
+					this.apply(node, code.offset, known);
 				}
 			} else if (!this.asked.has(node)) {
 				this.asked.add(node);
-				void this.tokenize(node.textContent, String(node.attrs['language'] ?? '')).then((spans) => {
+				void this.tokenize(code.code, code.language).then((spans) => {
 					this.answers.set(node, spans);
-					this.apply(node, spans);
+					this.apply(node, code.offset, spans);
 				});
 			}
 			return false;
@@ -119,14 +135,14 @@ class HighlightView {
 	}
 
 	// Blocks answered together, such as on opening a page, apply in one transaction
-	private apply(node: Node, spans: TTokenSpan[]): void {
-		this.arrived.push({ node, spans });
+	private apply(node: Node, offset: number, spans: TTokenSpan[]): void {
+		this.arrived.push({ node, offset, spans });
 		this.flushTimer ??= window.setTimeout(() => this.flush(), 16);
 	}
 
 	private flush(): void {
 		this.flushTimer = null;
-		const arrived = new Map(this.arrived.map((entry) => [entry.node, entry.spans]));
+		const arrived = new Map(this.arrived.map((entry) => [entry.node, entry]));
 		this.arrived = [];
 		if (this.isDestroyed) {
 			return;
@@ -135,9 +151,9 @@ class HighlightView {
 		// duplicated block, takes its colours at both.
 		const results: THighlightResult[] = [];
 		this.view.state.doc.descendants((node, pos) => {
-			const spans = arrived.get(node);
-			if (spans != null) {
-				results.push({ node, pos, spans });
+			const entry = arrived.get(node);
+			if (entry != null) {
+				results.push({ node, pos, offset: entry.offset, spans: entry.spans });
 			}
 			return !node.isTextblock;
 		});

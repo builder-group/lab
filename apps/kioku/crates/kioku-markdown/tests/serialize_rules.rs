@@ -96,6 +96,23 @@ fn text_that_would_read_as_syntax_is_escaped() {
 }
 
 #[test]
+fn spaces_typed_at_a_paragraphs_end_are_kept_and_dropped_before_a_break() {
+    // Typed before a `/` menu turned the line, or after a link picked from the page search
+    let (written, _) = write(vec![paragraph(vec![text("Intro ")])]);
+    assert_eq!(written, "Intro \n");
+    let (written, document) = write(vec![paragraph(vec![
+        text("One  "),
+        inline(EditInlineKind::SoftBreak),
+        text("Two"),
+    ])]);
+    assert_eq!(written, "One\nTwo\n");
+    assert_eq!(first_text(&document), "One Two");
+    // Leading spaces would read as indentation, so they still go
+    let (written, _) = write(vec![paragraph(vec![text("  Indented ")])]);
+    assert_eq!(written, "Indented \n");
+}
+
+#[test]
 fn text_at_a_continuation_line_is_escaped_too() {
     for case in [
         "# no",

@@ -325,7 +325,7 @@ interface TReader {
 }
 
 /** The database module's view, for database view blocks */
-const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
+export const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 	const { pagePath, ...rest } = props;
 	return <EmbeddedView thisPath={pagePath} {...rest} />;
 };

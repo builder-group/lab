@@ -13,6 +13,7 @@ import {
 	iconBase,
 	imagePath,
 	isImageIcon,
+	isTemplatePath,
 	openTargetOf,
 	PageCover,
 	PageHeader,
@@ -29,7 +30,8 @@ import {
 	type TPageFile,
 	type WorkspaceCx
 } from '../workspace';
-import { MarkdownEditor } from './MarkdownEditor';
+import { LinkSearchPopup } from './LinkSearchPopup';
+import { MarkdownEditor, PageDatabaseView } from './MarkdownEditor';
 import { PagePicker } from './PagePicker';
 
 const SAVE_DELAY_MS = 300;
@@ -368,7 +370,18 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				>
 					{/* The kernel's editor stays mounted across reloads and takes new text as an outside change */}
 					{isKernelEditor() ? (
-						<KernelEditor key={path} {...editorProps} PagePicker={PagePicker} />
+						<KernelEditor
+							key={path}
+							{...editorProps}
+							imageUrl={(src) => {
+								const media = imagePath(path, src);
+								return media == null ? src : workspace.mediaUrl(media);
+							}}
+							isTemplate={isTemplatePath(path)}
+							DatabaseView={PageDatabaseView}
+							LinkSearchPopup={LinkSearchPopup}
+							PagePicker={PagePicker}
+						/>
 					) : (
 						<MarkdownEditor key={`${path}:${loadCount}`} {...editorProps} />
 					)}

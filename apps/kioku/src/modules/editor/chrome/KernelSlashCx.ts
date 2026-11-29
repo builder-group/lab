@@ -10,26 +10,32 @@ import {
 	type TBlockSpec,
 	type TSlashMenu
 } from '../../blocks';
+import { nodeType } from '../model/schema';
 import { blockAround, newBlock, turnInto } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
 import { hasLine, isCode } from '../spec/types';
 import { setOpen } from '../state/view-state';
+import type { MenuCatalog } from './catalog';
 
 /**
  * The `/` menu on the kernel. The menu's popup, `SlashMenu`, is reused as it is and talks to this class through
- * `SlashMenuCx`'s public members; this class keeps the menu's anchor in a kernel plugin and runs the picked entry
- * through the kernel's specs. Entries are matched by their `/` menu id, such as `h2`; an entry no kernel spec has
- * yet, such as a table, says so instead.
- *
- * Note: the popup lists the blocks of `src/modules/blocks/registry.ts` until it reads the kernel's specs
+ * `SlashMenuCx`'s public members; it lists the kernel's specs, through `MenuCatalog`. This class keeps the menu's
+ * anchor in a kernel plugin and runs the picked entry through the specs, matched by its `/` menu id, such as `h2`.
  */
 export class KernelSlashCx extends SlashMenuCx {
 	private editor: EditorView | null = null;
 	private keyHandler: ((key: string) => boolean) | null = null;
 	private misses: number | null = null;
 
-	constructor(private readonly registry: BlockRegistry) {
+	constructor(
+		private readonly registry: BlockRegistry,
+		private readonly menus: MenuCatalog
+	) {
 		super();
+	}
+
+	override catalog(): readonly TBlockSpec[] {
+		return this.menus.entries;
 	}
 
 	override handleKeys(onKey: (key: string) => boolean): () => void {
@@ -73,6 +79,18 @@ export class KernelSlashCx extends SlashMenuCx {
 		remember(block.id);
 		const tr = view.state.tr.delete(menu.from, menu.to).setMeta(SLASH_KEY, null);
 		const line = blockAround(tr.doc, menu.from);
+		const inline = this.menus.inline(block.id);
+		if (inline != null) {
+			const at = tr.mapping.map(menu.from);
+			if ('text' in inline.insert) {
+				tr.insertText(inline.insert.text, at);
+			} else {
+				tr.insert(at, nodeType(inline.insert.node).create());
+			}
+			view.dispatch(tr.scrollIntoView());
+			view.focus();
+			return;
+		}
 		const found = this.registry.slash(block.id);
 		if (line == null || found == null) {
 			view.dispatch(tr);
@@ -194,7 +212,7 @@ export class KernelSlashCx extends SlashMenuCx {
 			}
 			return;
 		}
-		if (filterBlocks(menu.query).length > 0) {
+		if (filterBlocks(menu.query, this.menus.entries).length > 0) {
 			this.misses = null;
 		} else {
 			this.misses ??= menu.query.length;

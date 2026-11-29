@@ -106,6 +106,8 @@ struct Ictx {
 struct At {
     line_start: bool,
     line_end: bool,
+    /// The last piece of a paragraph
+    block_end: bool,
     after: Option<char>,
 }
 
@@ -320,6 +322,7 @@ impl<'d> Writer<'d> {
             let at = At {
                 line_start,
                 line_end: next.is_none_or(|n| n.is_break()),
+                block_end: next.is_none() && starts_line && ictx.lines && open.is_empty() && close.is_empty(),
                 after: match next {
                     Some(next) => self.first_char(next),
                     None => close.chars().next(),
@@ -679,6 +682,7 @@ impl<'d> Writer<'d> {
                 line_start,
                 item_start: ictx.item_start && at.line_start && j == 0,
                 line_end: if last { at.line_end } else { ictx.lines },
+                block_end: last && at.block_end,
                 cell: ictx.cell,
                 bracket: ictx.bracket,
                 heading: ictx.heading && last && at.line_end,

@@ -12,6 +12,8 @@ pub(super) struct Context {
     pub item_start: bool,
     /// Before a line ending or the end of the block, where trailing spaces vanish
     pub line_end: bool,
+    /// At the end of a paragraph, where trailing spaces vanish on reading but can be kept as typed
+    pub block_end: bool,
     /// In a table cell, where `|` ends the cell
     pub cell: bool,
     /// Inside `[…]`, a link's text, a span or a page link's label
@@ -24,14 +26,14 @@ pub(super) struct Context {
     pub after: Option<char>,
 }
 
-/// `text` with the escapes it needs in `ctx`. A text can't keep spaces at the start or end of a line, so they're
-/// dropped there.
+/// `text` with the escapes it needs in `ctx`. A text can't keep spaces at the start of a line or before a line
+/// break, so they're dropped there; at the end of a paragraph they're kept as typed, since nothing follows them.
 pub(super) fn text(text: &str, ctx: Context) -> String {
     let mut text = text;
     if ctx.line_start {
         text = text.trim_start_matches([' ', '\t']);
     }
-    if ctx.line_end {
+    if ctx.line_end && !ctx.block_end {
         text = text.trim_end_matches([' ', '\t']);
     }
     let chars: Vec<(usize, char)> = text.char_indices().collect();

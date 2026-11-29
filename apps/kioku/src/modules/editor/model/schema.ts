@@ -93,7 +93,7 @@ export const schema = new Schema({
 			marks: '',
 			code: true,
 			attrs: { span: { default: null } },
-			toDOM: () => ['pre', { class: 'kk-code-text' }, ['code', 0]]
+			toDOM: () => ['pre', { class: 'kk-code-text kioku-source-code' }, ['code', 0]]
 		},
 		atom: {
 			atom: true,
@@ -124,7 +124,45 @@ export const schema = new Schema({
 			selectable: false,
 			toDOM: () => ['br', { 'data-soft': '' }]
 		},
-		// An inline node the kernel doesn't edit yet, such as a page link or a date, kept as written
+		// `[[target#heading|label]]`; `md` is the node as read, which it is written as while its fields are the same
+		wiki_link: {
+			inline: true,
+			group: 'inline',
+			atom: true,
+			attrs: {
+				target: { default: '' },
+				heading: { default: null },
+				label: { default: null },
+				embed: { default: false },
+				md: { default: null }
+			},
+			toDOM: (node) => [
+				'a',
+				{ 'class': 'kioku-wikilink', 'data-type': 'wikilink', 'data-value': wikiValue(node) },
+				wikiValue(node)
+			]
+		},
+		// `@2026-12-02`, a date mention
+		date: {
+			inline: true,
+			group: 'inline',
+			atom: true,
+			attrs: { value: { default: '' }, md: { default: null } },
+			toDOM: (node) => [
+				'span',
+				{ 'class': 'kioku-date-mention', 'data-type': 'date-mention' },
+				`@${node.attrs['value'] as string}`
+			]
+		},
+		// `$…$`, an equation in text
+		math_inline: {
+			inline: true,
+			group: 'inline',
+			atom: true,
+			attrs: { text: { default: '' }, md: { default: null } },
+			toDOM: (node) => ['span', { class: 'kioku-math-inline' }, node.attrs['text'] as string]
+		},
+		// An inline node the kernel doesn't edit, such as raw html or an embed, kept as written
 		inline_atom: {
 			inline: true,
 			group: 'inline',
@@ -144,6 +182,20 @@ export const schema = new Schema({
 			attrs: { key: {}, at: {}, len: {}, sig: {}, md: {} },
 			toDOM: () => ['span', 0]
 		},
+		// Notion's text colour or background, `[text]{color=red}`; `extra` are the span's other entries, kept
+		color: {
+			attrs: { color: { default: null }, background: { default: null }, extra: { default: [] } },
+			toDOM: (mark) => {
+				const attrs: Record<string, string> = { 'data-kioku-color': '' };
+				if (mark.attrs['color'] != null) {
+					attrs['data-color'] = mark.attrs['color'] as string;
+				}
+				if (mark.attrs['background'] != null) {
+					attrs['data-background'] = mark.attrs['background'] as string;
+				}
+				return ['span', attrs, 0];
+			}
+		},
 		link: {
 			inclusive: false,
 			attrs: { url: {}, title: { default: '' }, autolink: { default: false } },
@@ -152,10 +204,16 @@ export const schema = new Schema({
 		strong: { toDOM: () => ['strong', 0] },
 		em: { toDOM: () => ['em', 0] },
 		strike: { toDOM: () => ['s', 0] },
-		highlight: { toDOM: () => ['mark', 0] },
+		highlight: { toDOM: () => ['mark', { class: 'kioku-highlight' }, 0] },
 		code: { excludes: '_', code: true, toDOM: () => ['code', 0] }
 	}
 });
+
+/** A page link as written between its brackets, `target#heading|label`, which the page opens and ⌘-clicks read */
+export function wikiValue(node: Node): string {
+	const { target, heading, label } = node.attrs as { target: string; heading: string | null; label: string | null };
+	return `${target}${heading != null ? `#${heading}` : ''}${label != null ? `|${label}` : ''}`;
+}
 
 export function nodeType(name: string): NodeType {
 	const type = schema.nodes[name];

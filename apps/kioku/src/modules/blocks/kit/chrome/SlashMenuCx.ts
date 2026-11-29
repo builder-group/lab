@@ -25,15 +25,20 @@ const RECENT_COUNT = 4;
  * The / menu's Suggested blocks: those used last, newest first, then common blocks up to `SUGGESTED_COUNT` in the
  * menu's order, so the first screen of the menu holds Quote and Callout without scrolling
  */
-export function suggestedBlocks(recent: readonly string[]): TBlockSpec[] {
+export function suggestedBlocks(
+	recent: readonly string[],
+	blocks: readonly TBlockSpec[] = BLOCKS
+): TBlockSpec[] {
+	const byId = (id: string): TBlockSpec | null =>
+		blocks === BLOCKS ? blockSpecById(id) : (blocks.find((block) => block.id === id) ?? null);
 	const used = recent.flatMap((id) => {
-		const block = blockSpecById(id);
+		const block = byId(id);
 		return block?.menu != null ? [block] : [];
 	});
 	const common = COMMON_BLOCKS.filter((id) => !recent.includes(id))
 		.slice(0, Math.max(0, SUGGESTED_COUNT - used.length))
-		.flatMap((id) => blockSpecById(id) ?? [])
-		.sort((a, b) => BLOCKS.indexOf(a) - BLOCKS.indexOf(b));
+		.flatMap((id) => byId(id) ?? [])
+		.sort((a, b) => blocks.indexOf(a) - blocks.indexOf(b));
 	return [...used, ...common];
 }
 
@@ -77,6 +82,11 @@ export class SlashMenuCx {
 	private onKey: ((key: string) => boolean) | null = null;
 	// Characters typed since the query last matched a block; the menu closes after a few
 	private missedFrom: number | null = null;
+
+	/** The blocks and inline entries the menu offers, in its order */
+	catalog(): readonly TBlockSpec[] {
+		return BLOCKS;
+	}
 
 	/** Lets the popup take arrow keys and Enter while it shows; returns how to stop */
 	handleKeys(onKey: (key: string) => boolean): () => void {

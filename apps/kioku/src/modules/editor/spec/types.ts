@@ -1,4 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
+import type React from 'react';
+import type { TBlockGroup, TPortalContext } from '../../blocks';
 
 /**
  * One kind of block, declared as data: how it is written in Markdown, what it holds, its attributes, how it shows
@@ -24,6 +26,8 @@ export interface TBlockDefinition {
 	colors?: boolean;
 	/** Entries in the `/` menu and Turn into, each with the attributes it presets */
 	slash?: TSlashEntry[];
+	/** The `/` menu's group its entries show in, `Basic blocks` when left out */
+	group?: TBlockGroup;
 	/** Typed at the start of a line, then a space; and keys that turn the caret's block into it */
 	shortcuts?: TShortcut[];
 	/** What an empty line of this block says; text says it only while it has the caret */
@@ -37,22 +41,30 @@ export interface TBlockDefinition {
 }
 
 /**
- * Which node of the Markdown tree the block is. `native` names a CommonMark or GFM form, `directive` a
- * `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku-name ```` settings block, `code` a code fence by its
- * language, `*` for any language not claimed by another block.
+ * Which node of the Markdown tree the block is. `native` names a CommonMark or GFM form, `image` a paragraph holding
+ * only an image, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku-name ```` settings
+ * block, `code` a code fence by its language, `*` for any language not claimed by another block.
  */
 export type TBlockMarkdown =
-	| { native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' }
+	| { native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' | 'image' }
 	| { native: 'item'; list: 'bullet' | 'ordered' | 'todo' }
 	| { directive: string }
 	| { fence: string }
 	| { code: string };
 
 /**
- * What a block holds: nothing but its view (`none`), a line of rich text, a line and nested blocks, or code.
- * Only forms Markdown can nest under may hold blocks: list items, to-dos, toggles, callouts and quotes.
+ * What a block holds: nothing but its view (`none`), a line of rich text, a line and nested blocks, or code, plain
+ * text such as a code block's, an equation's or a table's source. Only forms Markdown can nest under may hold
+ * blocks: list items, to-dos, toggles, callouts and quotes.
  */
-export type TBlockContent = 'none' | { line: 'richText'; holds?: 'blocks' } | { code: true };
+export type TBlockContent =
+	| 'none'
+	| { line: 'richText'; holds?: 'blocks' }
+	| {
+			code: true;
+			/** The source a new block starts with, such as an empty table's rows */
+			initial?: string;
+	  };
 
 export interface TAttrSpec {
 	type: 'string' | 'number' | 'boolean';
@@ -79,12 +91,61 @@ export interface TShortcut {
 	attrs?: TBlockAttrs;
 }
 
-/** The kernel's own ways to show a block; built-in blocks with views of their own come with the block port */
+/**
+ * How a block shows around its content. The kernel draws the lead itself; `header`, `preview` and `leadPart` are
+ * React parts it renders into the block's element through portals, with the block's attributes and source.
+ */
 export interface TBlockView {
 	/** What stands left of the first line */
 	lead?: 'bullet' | 'number' | 'checkbox' | 'triangle' | 'icon';
-	/** Classes on the block's element, for its look in `kernel.css` */
+	/** Classes on the block's element, for its look in `kernel.css` and `src/styles.css` */
 	className?: string;
+	/** `data-type` on the block's element, for looks shared with the Milkdown editor */
+	dataType?: string;
+	/** Above the block's code, such as a code block's language picker */
+	header?: React.FC<TBlockPartProps>;
+	/**
+	 * What the block shows of its content: for code, in place of the source until the caret is in it, such as
+	 * rendered math; for a block without a line, all of it, such as a database view
+	 */
+	preview?: React.FC<TBlockPartProps>;
+	/** Drawn in the lead, such as a callout's emoji with its picker */
+	leadPart?: React.FC<TBlockPartProps>;
+}
+
+/** What a block's React parts get: its attributes and source, and the changes they may make */
+export interface TBlockPartProps extends TPortalContext {
+	attrs: TBlockAttrs;
+	/** The block's code, or a block without a line's settings, such as a database view's YAML */
+	source: string;
+	/** Whether the block is in the block selection */
+	isSelected: boolean;
+	setAttrs: (change: TBlockAttrs) => void;
+	setSource: (source: string) => void;
+	remove: () => void;
+	/** Puts the caret at the end of the block's source, which shows it */
+	edit: () => void;
+	/** The URL that loads an image written as `src` on this page */
+	imageUrl: (src: string) => string;
+}
+
+/**
+ * Something the `/` menu inserts into text rather than a block of its own: a page link, a date mention or an
+ * equation. Their editor nodes are part of the kernel's schema, see `model/schema.ts`.
+ */
+export interface TInlineDefinition {
+	id: string;
+	label: string;
+	icon: LucideIcon;
+	group?: TBlockGroup;
+	hint?: string;
+	keywords?: string[];
+	/** Text typed at the caret, which opens its search such as `[[`, or an empty node made in place */
+	insert: { text: string } | { node: 'math_inline' };
+}
+
+export function defineInline(definition: TInlineDefinition): TInlineDefinition {
+	return definition;
 }
 
 /** Declares a block; the identity function, for typing and one place to grow checks */

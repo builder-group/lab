@@ -7,3 +7,4 @@ export * from './SlashMenu';
 export * from './SlashMenuCx';
 export * from './SelectionToolbar';
 export * from './SelectionToolbarCx';
+export * from './link-query';

@@ -1,0 +1,28 @@
+import { ListCollapse } from 'lucide-react';
+import { defineBlock } from '../../spec/types';
+
+/** `:::toggle Title {level=2}` … `:::`; `level` 1 to 3 makes a toggle heading. Open or closed is view state. */
+export const toggle = defineBlock({
+	id: 'toggle',
+	label: 'Toggle list',
+	icon: ListCollapse,
+	markdown: { directive: 'toggle' },
+	content: { line: 'richText', holds: 'blocks' },
+	attrs: { level: { type: 'number' } },
+	colors: true,
+	slash: [
+		{ id: 'toggle', label: 'Toggle list', hint: '>', keywords: ['details', 'collapse'] },
+		...[1, 2, 3].map((level) => ({
+			id: `toggle-h${level}`,
+			label: `Toggle heading ${level}`,
+			attrs: { level },
+			keywords: ['collapse']
+		}))
+	],
+	shortcuts: [{ typed: ['> '], keys: 'Mod-Alt-7' }],
+	placeholder: (attrs) =>
+		attrs['level'] != null ? `Toggle heading ${String(attrs['level'])}` : 'Toggle',
+	emptyHint: 'Empty toggle. Click or drop blocks inside.',
+	viewState: { open: { whenNew: true } },
+	view: { lead: 'triangle', className: 'kioku-toggle' }
+});

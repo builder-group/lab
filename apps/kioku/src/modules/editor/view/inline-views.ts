@@ -1,0 +1,232 @@
+import { InputRule, inputRules } from '@milkdown/kit/prose/inputrules';
+import type { Node } from '@milkdown/kit/prose/model';
+import { Plugin, PluginKey, TextSelection } from '@milkdown/kit/prose/state';
+import type { EditorView, NodeView } from '@milkdown/kit/prose/view';
+import {
+	DateMention,
+	InlineMath,
+	paintLinkIcon,
+	wikiLinkLabel,
+	type BlockPortals,
+	type TBlockHost
+} from '../../blocks';
+import { nodeType, wikiValue } from '../model/schema';
+
+/*
+ * The views of the kernel's inline nodes, reusing the Milkdown editor's: a page link with its page's icon, a date
+ * mention's chip that opens the date picker, and an equation that opens its source. Clicking a link, or anywhere on
+ * a link row, opens the page.
+ */
+
+/** What inline views need: the app's links and icons, and where React parts render (`null` in unit tests) */
+export interface TInlineViewEnv {
+	host: TBlockHost;
+	portals: BlockPortals | null;
+}
+
+export function inlineViews(env: TInlineViewEnv): Record<
+	string,
+	(node: Node, view: EditorView, getPos: () => number | undefined) => NodeView
+> {
+	return {
+		wiki_link: (node) => wikiLinkView(node, env.host),
+		date: (node, view, getPos) => dateView(node, view, getPos, env.portals),
+		math_inline: (node, view, getPos) => mathView(node, view, getPos, env.portals)
+	};
+}
+
+function wikiLinkView(initial: Node, host: TBlockHost): NodeView {
+	const value = wikiValue(initial);
+	const dom = document.createElement('a');
+	dom.className = 'kioku-wikilink';
+	dom.href = '#';
+	dom.contentEditable = 'false';
+	// Kept on the link itself, which the page's ⌘-click and middle click read to open it in a tab
+	dom.dataset['type'] = 'wikilink';
+	dom.dataset['value'] = value;
+	const icon = document.createElement('span');
+	icon.className = 'kioku-wikilink-icon icon-glyph';
+	icon.setAttribute('aria-hidden', 'true');
+	const label = document.createElement('span');
+	label.className = 'kioku-wikilink-label';
+	label.textContent = wikiLinkLabel(value);
+	dom.append(icon, label);
+	const unwatch = host.watchLinkIcon(value, (next) => paintLinkIcon(icon, next));
+	return {
+		dom,
+		// The value is the node's identity here, so another value gets a new view
+		update: (next) => next.type === initial.type && wikiValue(next) === value,
+		ignoreMutation: () => true,
+		destroy: unwatch
+	};
+}
+
+function dateView(
+	initial: Node,
+	view: EditorView,
+	getPos: () => number | undefined,
+	portals: BlockPortals | null
+): NodeView {
+	let current = initial;
+	const dom = document.createElement('span');
+	dom.className = 'kioku-date-mention';
+	dom.contentEditable = 'false';
+	dom.dataset['type'] = 'date-mention';
+	const value = (node: Node): string => String(node.attrs['value']);
+	if (portals == null) {
+		dom.textContent = `@${value(initial)}`;
+	}
+	const portal = portals?.mount(dom, DateMention, {
+		value: value(current),
+		onChange: (next) => {
+			const pos = getPos();
+			if (pos == null) {
+				return;
+			}
+			const tr =
+				next == null
+					? view.state.tr.delete(pos, pos + current.nodeSize)
+					: view.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, value: next });
+			// The caret after the mention, so typing goes on there once the picker closes
+			const after = next == null ? pos : pos + current.nodeSize;
+			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, after)));
+		},
+		onClose: () => view.focus()
+	});
+	return {
+		dom,
+		update: (next) => {
+			if (next.type !== current.type) {
+				return false;
+			}
+			current = next;
+			portal?.update({ value: value(next) });
+			return true;
+		},
+		stopEvent: (event) => event.type === 'mousedown',
+		ignoreMutation: () => true,
+		destroy: () => portal?.unmount()
+	};
+}
+
+function mathView(
+	initial: Node,
+	view: EditorView,
+	getPos: () => number | undefined,
+	portals: BlockPortals | null
+): NodeView {
+	let current = initial;
+	const dom = document.createElement('span');
+	dom.className = 'kioku-math-inline';
+	dom.contentEditable = 'false';
+	const text = (node: Node): string => String(node.attrs['text']);
+	if (portals == null) {
+		dom.textContent = text(initial);
+	}
+	const portal = portals?.mount(dom, InlineMath, {
+		value: text(current),
+		onChange: (next) => {
+			const pos = getPos();
+			if (pos == null) {
+				return;
+			}
+			const tr =
+				next === ''
+					? view.state.tr.delete(pos, pos + current.nodeSize)
+					: view.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, text: next });
+			const after = next === '' ? pos : pos + current.nodeSize;
+			view.dispatch(tr.setSelection(TextSelection.create(tr.doc, after)));
+			view.focus();
+		}
+	});
+	return {
+		dom,
+		update: (next) => {
+			if (next.type !== current.type) {
+				return false;
+			}
+			current = next;
+			portal?.update({ value: text(next) });
+			return true;
+		},
+		stopEvent: (event) => event.type === 'mousedown',
+		ignoreMutation: () => true,
+		destroy: () => portal?.unmount()
+	};
+}
+
+/**
+ * Opens the page a clicked link points at, or the link of a clicked link row. Pressing one never selects it or
+ * places the caret, so nothing flashes before the page opens.
+ */
+export function linkClicks(openLink: (value: string) => void): Plugin {
+	return new Plugin({
+		key: new PluginKey('kioku-kernel-link-clicks'),
+		props: {
+			handleDOMEvents: {
+				mousedown: (_view, event) => {
+					const isPlain = event.button === 0 && !event.shiftKey;
+					if (!isPlain || clickedLink(event.target) == null) {
+						return false;
+					}
+					event.preventDefault();
+					return true;
+				},
+				click: (_view, event) => {
+					const link = clickedLink(event.target);
+					if (link == null || event.shiftKey) {
+						return false;
+					}
+					event.preventDefault();
+					openLink(link.dataset['value'] ?? '');
+					return true;
+				}
+			}
+		}
+	});
+}
+
+function clickedLink(target: EventTarget | null): HTMLElement | null {
+	if (!(target instanceof Element)) {
+		return null;
+	}
+	const link = target.closest<HTMLElement>('a[data-type="wikilink"]');
+	return (
+		link ??
+		target.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]') ??
+		null
+	);
+}
+
+/** Typing `[[Page]]` by hand makes it a link, and `$$x$$` an equation, as in Notion */
+export function inlineInputRules(): Plugin {
+	return inputRules({
+		rules: [
+			new InputRule(/\[\[([^[\]\n]+)\]\]$/, (state, match, start, end) => {
+				const link = linkAttrs(match[1] ?? '');
+				return link != null
+					? state.tr.replaceWith(start, end, nodeType('wiki_link').create(link))
+					: null;
+			}),
+			new InputRule(/(?<!\$)\$\$([^$\s](?:[^$]*[^$\s])?)\$\$$/, (state, match, start, end) =>
+				state.tr.replaceWith(start, end, nodeType('math_inline').create({ text: match[1] ?? '' }))
+			)
+		]
+	});
+}
+
+/** A page link's fields from the link as written between its brackets, `target#heading|label` */
+export function linkAttrs(
+	value: string
+): { target: string; heading: string | null; label: string | null } | null {
+	const [path = '', label] = value.split('|');
+	const [target = '', heading] = path.split('#');
+	if (target.trim() === '') {
+		return null;
+	}
+	return {
+		target: target.trim(),
+		heading: heading != null && heading.trim() !== '' ? heading.trim() : null,
+		label: label != null && label.trim() !== '' ? label.trim() : null
+	};
+}

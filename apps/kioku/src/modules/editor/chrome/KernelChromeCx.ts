@@ -12,7 +12,6 @@ import { toasts } from '@/components';
 import {
 	belowHeader,
 	BlockChromeCx,
-	blockSpecById,
 	contentArea,
 	GUTTER_HEIGHT,
 	GUTTER_WIDTH,
@@ -47,8 +46,9 @@ import {
 	type TDropTarget
 } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
-import { hasLine, holdsBlocks, isCode } from '../spec/types';
+import { holdsBlocks } from '../spec/types';
 import { isOpen, setOpen } from '../state/view-state';
+import type { MenuCatalog } from './catalog';
 import type { KernelSlashCx } from './KernelSlashCx';
 
 /**
@@ -68,6 +68,7 @@ export class KernelChromeCx extends BlockChromeCx {
 		slash: KernelSlashCx,
 		host: TBlockChromeHost,
 		private readonly registry: BlockRegistry,
+		private readonly menus: MenuCatalog,
 		private readonly env: TKernelChromeEnv
 	) {
 		super(slash, host);
@@ -119,9 +120,7 @@ export class KernelChromeCx extends BlockChromeCx {
 		if (!isText) {
 			return [];
 		}
-		return this.registry.specs
-			.filter((spec) => hasLine(spec) || isCode(spec))
-			.flatMap((spec) => (spec.slash ?? []).flatMap((entry) => blockSpecById(entry.id) ?? []));
+		return this.menus.turnIntoTargets();
 	}
 
 	override colorOf(range: TBlockRange): TColorAttrs | null {
@@ -748,8 +747,7 @@ export class KernelChromeCx extends BlockChromeCx {
 	private menuSpec(block: TBlock): TBlockSpec | null {
 		const attrs = blockAttrs(block.node);
 		const spec = this.registry.get(attrs.kind);
-		const id = spec != null ? this.registry.slashIdOf(spec, attrs.data) : null;
-		return id != null ? blockSpecById(id) : null;
+		return spec != null ? this.menus.entryOf(attrs.kind, attrs.data) : null;
 	}
 
 	private change(range: TBlockRange, edit: (tr: Transaction, block: TBlock) => void): void {
@@ -829,7 +827,7 @@ export class KernelChromeCx extends BlockChromeCx {
 		const turnKey = /^Digit([0-8])$/.exec(event.code);
 		if (selected != null && mod && event.altKey && turnKey != null) {
 			const entry = TURN_KEYS[Number(turnKey[1])];
-			const spec = entry != null ? blockSpecById(entry) : null;
+			const spec = entry != null ? this.menus.entries.find((e) => e.id === entry) : null;
 			if (spec != null) {
 				this.turnInto(selected, spec);
 			}

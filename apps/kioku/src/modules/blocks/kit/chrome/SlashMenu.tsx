@@ -26,7 +26,10 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 	const recent = useFeatureState($recentBlocks);
 	const query = menu?.query ?? '';
 	const hasText = menu?.hasText ?? false;
-	const groups = React.useMemo(() => slashGroups(query, hasText, recent), [query, hasText, recent]);
+	const groups = React.useMemo(
+		() => slashGroups(query, hasText, recent, slash.catalog()),
+		[query, hasText, recent, slash]
+	);
 	// The highlight goes back to the first block whenever the query changes. Kept in a ref too, since keys arrive
 	// from the editor faster than the menu renders, such as ↓ and Enter pressed together.
 	const [highlightFor, setHighlightFor] = React.useState({ query, index: 0 });
@@ -45,7 +48,12 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 		if (current == null) {
 			return false;
 		}
-		const currentGroups = slashGroups(current.query, current.hasText, $recentBlocks.get());
+		const currentGroups = slashGroups(
+			current.query,
+			current.hasText,
+			$recentBlocks.get(),
+			slash.catalog()
+		);
 		const rows = currentGroups.flatMap((group) => group.items);
 		const index = activeRow(highlightRef.current, current.query, currentGroups);
 		if (key === 'ArrowDown' || key === 'ArrowUp') {
@@ -160,9 +168,10 @@ interface TSlashMenuProps {
 function slashGroups(
 	query: string,
 	hasText: boolean,
-	recent: readonly string[]
+	recent: readonly string[],
+	catalog: readonly TBlockSpec[]
 ): { label: string; items: TSlashRow[]; start: number }[] {
-	const items = filterBlocks(query);
+	const items = filterBlocks(query, catalog);
 	const rowsOf = (blocks: TBlockSpec[], isTurnInto = false): TSlashRow[] =>
 		blocks.map((block) => ({ block, isTurnInto }));
 	const grouped =
@@ -182,7 +191,7 @@ function slashGroups(
 					}
 				]
 			: [
-					{ label: 'Suggested', items: rowsOf(suggestedBlocks(recent)) },
+					{ label: 'Suggested', items: rowsOf(suggestedBlocks(recent, catalog)) },
 					...BLOCK_GROUPS.map((group) => ({
 						label: group,
 						items: rowsOf(items.filter((item) => item.menu?.group === group))

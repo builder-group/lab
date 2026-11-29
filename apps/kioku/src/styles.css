@@ -1584,7 +1584,7 @@ body.kioku-block-dragging * {
  * with the title's underline kept quiet
  */
 /* Notion's 30px rows, close together so a column of them reads as one list */
-.milkdown .ProseMirror p.kioku-link-row {
+.milkdown .ProseMirror :is(p, .kk-line).kioku-link-row {
 	margin: 0 -4px 2px;
 	padding: 3px 4px;
 	border-radius: 6px;
@@ -1592,11 +1592,11 @@ body.kioku-block-dragging * {
 	transition: background-color 100ms;
 }
 
-.milkdown .ProseMirror p.kioku-link-row:hover {
+.milkdown .ProseMirror :is(p, .kk-line).kioku-link-row:hover {
 	background: var(--secondary);
 }
 
-.milkdown .ProseMirror p.kioku-link-row a.kioku-wikilink:hover {
+.milkdown .ProseMirror :is(p, .kk-line).kioku-link-row a.kioku-wikilink:hover {
 	text-decoration-color: var(--border-3);
 }
 

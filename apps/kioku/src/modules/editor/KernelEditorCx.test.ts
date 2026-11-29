@@ -3,14 +3,14 @@ import type { Node } from '@milkdown/kit/prose/model';
 import { TextSelection } from '@milkdown/kit/prose/state';
 import type { EditorView } from '@milkdown/kit/prose/view';
 import { afterAll, describe, expect, it } from 'vitest';
-import { BASIC_BLOCKS } from './blocks/basic';
+import { BUILT_IN_BLOCKS } from './blocks';
 import { KernelEditorCx } from './KernelEditorCx';
 import { BlockRegistry } from './spec/registry';
 import { isOpen, setOpen } from './state/view-state';
 import { fixtureHost } from './testing/fixture-host';
 
 const host = fixtureHost();
-const registry = new BlockRegistry(BASIC_BLOCKS);
+const registry = new BlockRegistry(BUILT_IN_BLOCKS);
 
 afterAll(() => host.flush());
 

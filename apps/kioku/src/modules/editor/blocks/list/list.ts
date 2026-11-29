@@ -1,0 +1,48 @@
+import { List, ListOrdered, ListTodo } from 'lucide-react';
+import { defineBlock } from '../../spec/types';
+
+/*
+ * Lists: bulleted, numbered and to-do items. A list exists only in the file: consecutive items are sibling blocks,
+ * and a numbered run counts from its first item's number.
+ */
+
+export const bulleted = defineBlock({
+	id: 'bullet',
+	label: 'Bulleted list',
+	icon: List,
+	markdown: { native: 'item', list: 'bullet' },
+	content: { line: 'richText', holds: 'blocks' },
+	colors: true,
+	slash: [{ id: 'bullet', label: 'Bulleted list', hint: '-', keywords: ['unordered', 'ul'] }],
+	shortcuts: [{ typed: ['- ', '* ', '+ '], keys: 'Mod-Alt-5' }],
+	placeholder: 'List',
+	view: { lead: 'bullet' }
+});
+
+export const numbered = defineBlock({
+	id: 'numbered',
+	label: 'Numbered list',
+	icon: ListOrdered,
+	markdown: { native: 'item', list: 'ordered' },
+	content: { line: 'richText', holds: 'blocks' },
+	attrs: { number: { type: 'number' } },
+	colors: true,
+	slash: [{ id: 'numbered', label: 'Numbered list', hint: '1.', keywords: ['ordered', 'ol'] }],
+	shortcuts: [{ typed: ['1. ', 'a. ', 'i. '], keys: 'Mod-Alt-6' }],
+	placeholder: 'List',
+	view: { lead: 'number' }
+});
+
+export const todo = defineBlock({
+	id: 'todo',
+	label: 'To-do list',
+	icon: ListTodo,
+	markdown: { native: 'item', list: 'todo' },
+	content: { line: 'richText', holds: 'blocks' },
+	attrs: { checked: { type: 'boolean', default: false } },
+	colors: true,
+	slash: [{ id: 'todo', label: 'To-do list', hint: '[]', keywords: ['task', 'checkbox'] }],
+	shortcuts: [{ typed: ['[] ', '[ ] '], keys: 'Mod-Alt-4' }],
+	placeholder: 'To-do',
+	view: { lead: 'checkbox' }
+});
