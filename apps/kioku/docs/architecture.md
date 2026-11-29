@@ -272,7 +272,7 @@ The window's code follows the [React app structure](https://github.com/builder-g
 
 A module under `src/modules/` is used from outside only through its `index.ts`, as `../database` or `@/modules/database`, never by a file inside it. Within a module, imports are direct. What another module needs goes into the index; what only one module uses moves into it. Modules don't import each other in a cycle.
 
-`kioku/module-boundaries`, a rule in `eslint.module-boundaries.js`, enforces this in `pnpm lint`, which fails on any warning. `ALLOWED_DEEP_IMPORTS` there lists, by file, imports allowed past a module's index; it stays empty.
+`kioku/module-boundaries`, a rule in `eslint.module-boundaries.js`, enforces this in `pnpm lint`, which fails on any warning. `ALLOWED_DEEP_IMPORTS` there lists, by file, imports allowed past a module's index; it stays empty. Inside the editor, `kioku/block-imports` keeps its block folders on the block core, see [blocks](blocks.md#what-a-block-may-import).
 
 The modules depend on each other in one direction, each only on those before it:
 
@@ -298,13 +298,13 @@ src/modules/editor/
 ├── KernelEditor.tsx     the page's editor with its chrome
 ├── KernelEditorCx.ts    one page's view: saving through the engine, outside changes, paste
 ├── markdown/            the crate's JSON shapes (`ast.ts`) and the two calls (`host.ts`)
-├── spec/                block specs (`types.ts`) and the registry that looks them up
+├── spec/                the block core: block specs (`types.ts`), the registry that looks them up, and `index.ts`, all a block imports
 ├── blocks/              the built-in blocks, one folder each with their React parts, see blocks.md
 ├── inline/              what the / menu inserts into text, and the views of page links, dates and equations
 ├── model/               the schema, reading the crate's tree, writing the edit tree, applying a save's answer and outside changes
 ├── ops/                 block operations and the keys
-├── state/               view state outside the file: open toggles
-├── view/                the block view, `BlockPortals` for React parts, inline views, placeholders, link rows and numbering
+├── state/               view and device state outside the file: open toggles, code blocks' wrap
+├── view/                the block view, `BlockPortals` for React parts, inline views, placeholders, link rows and numbering, tables' handles and source preview, and code's colours
 ├── chrome/              the gutter, drag, block menu, / menu, selection toolbar and page search, and the menus' catalog
 └── testing/             the crate's answers for unit tests
 ```
@@ -346,7 +346,7 @@ Undo: the history plugin maps the person's own steps through the outside step, s
 
 ### Tables
 
-Tables are edited cell by cell (`ops/table.ts`), as Notion's simple tables: a click puts the caret in a cell, Tab and Shift+Tab go to the next and previous cell and add a row after the last, Up and Down move between rows from a cell's first or last line, and Enter goes to the cell below, adding a row at the end. A cell holds one line: Shift+Enter does nothing, pasted lines are joined by spaces, Backspace and Delete never join two cells, and a row that a cut across cells leaves short gets its empty cells back. The table's view (`view/table-view.ts`) draws a grip above the hovered column and left of the hovered row, each with its menu (insert, delete, a column's alignment), and `+` bars below and right of the table, a React part, `blocks/table/TableHandles.tsx`. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit.
+Tables are edited cell by cell (`ops/table.ts`), as Notion's simple tables: a click puts the caret in a cell, Tab and Shift+Tab go to the next and previous cell and add a row after the last, Up and Down move between rows from a cell's first or last line, and Enter goes to the cell below, adding a row at the end. A cell holds one line: Shift+Enter does nothing, pasted lines are joined by spaces, Backspace and Delete never join two cells, and a row that a cut across cells leaves short gets its empty cells back. The table's view (`view/table-view.ts`) draws a grip above the hovered column and left of the hovered row, each with its menu (insert, delete, a column's alignment), and `+` bars below and right of the table, a React part, `view/TableHandles.tsx`. A column's alignment shows through a style rule for its table, since styles on the cells would read back as an edit.
 
 A table whose rows hold more than their cells, such as cells beyond the header's, which writing its cells back would drop, is read as its source instead: it shows rendered with a note saying so and is edited as Markdown.
 

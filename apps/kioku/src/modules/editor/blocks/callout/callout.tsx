@@ -1,6 +1,6 @@
 import { MessageSquareText } from 'lucide-react';
 import type React from 'react';
-import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { defineBlock, type TBlockPartProps } from '../../spec';
 import { calloutIcon } from './callout-line';
 import { CalloutIcon } from './CalloutIcon';
 
@@ -29,5 +29,5 @@ export const callout = defineBlock({
 	colors: true,
 	group: 'Kioku',
 	slash: [{ id: 'callout', label: 'Callout', keywords: ['note', 'tip', 'warning', 'admonition'] }],
-	view: { lead: 'icon', className: 'kk-callout kioku-callout', leadPart: CalloutIconPart }
+	view: { className: 'kk-callout kioku-callout', leadPart: CalloutIconPart }
 });

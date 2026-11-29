@@ -1,5 +1,5 @@
 import { Minus } from 'lucide-react';
-import { defineBlock } from '../../spec/types';
+import { defineBlock } from '../../spec';
 
 export const divider = defineBlock({
 	id: 'divider',

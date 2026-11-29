@@ -1,5 +1,5 @@
 import { Type } from 'lucide-react';
-import { defineBlock } from '../../spec/types';
+import { defineBlock } from '../../spec';
 
 /** Text: a paragraph. A line holding only a page link reads as Notion's link to page, see `view/decorations.ts`. */
 export const text = defineBlock({

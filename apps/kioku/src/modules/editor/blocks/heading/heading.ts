@@ -1,5 +1,5 @@
 import { Heading1, Heading2, Heading3 } from 'lucide-react';
-import { defineBlock } from '../../spec/types';
+import { defineBlock } from '../../spec';
 
 /** Headings 1 to 3, `#` to `###`; deeper ones read as level 3's look but keep their level */
 export const heading = defineBlock({

@@ -4,7 +4,7 @@ import type { ThemeRegistration } from 'shiki';
 export async function loadCodeTheme(mode: 'light' | 'dark'): Promise<ThemeRegistration> {
 	const theme =
 		mode === 'light'
-			? await import('./themes/capy-light.json')
-			: await import('./themes/capy-dark.json');
+			? await import('./code-themes/capy-light.json')
+			: await import('./code-themes/capy-dark.json');
 	return theme.default as ThemeRegistration;
 }

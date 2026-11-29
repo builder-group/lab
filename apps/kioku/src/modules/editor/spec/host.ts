@@ -7,6 +7,8 @@ import type React from 'react';
 export interface TBlockHost {
 	/** Opens a `[[link]]` as written */
 	openLink: (value: string) => void;
+	/** Opens a web link, such as a linked image's or file's `https://…`, in the browser */
+	openUrl: (url: string) => void;
 	/**
 	 * Calls `onIcon` with the icon of the page a `[[link]]` points at, `null` when it has none or doesn't exist, or
 	 * how many pages it may mean when more than one fits, and again whenever that changes, until the returned

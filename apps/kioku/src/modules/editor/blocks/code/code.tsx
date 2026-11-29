@@ -1,6 +1,6 @@
 import { Code, Copy, WrapText } from 'lucide-react';
 import type React from 'react';
-import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { defineBlock, type TBlockPartProps } from '../../spec';
 import { CodeToolbar } from './CodeToolbar';
 
 /** Notion's hover toolbar: the language, which opens a picker, then wrap, copy and the block menu */

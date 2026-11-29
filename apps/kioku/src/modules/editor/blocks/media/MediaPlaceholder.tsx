@@ -2,7 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import React from 'react';
 import { Button, Input, Popover, PopoverContent, tellError } from '@/components';
 import { cn, focusOnMount } from '@/lib';
-import type { TBlockHost } from '../../spec/host';
+import type { TBlockHost } from '../../spec';
 
 /**
  * Notion's empty media block: a tinted bar with the block's icon and what to add, the whole bar a button. A click

@@ -1,5 +1,5 @@
 import { ListCollapse } from 'lucide-react';
-import { defineBlock } from '../../spec/types';
+import { defineBlock } from '../../spec';
 import { ToggleHeading1, ToggleHeading2, ToggleHeading3 } from './icons';
 
 /** `:::toggle Title {level=2}` … `:::`; `level` 1 to 3 makes a toggle heading. Open or closed is view state. */

@@ -25,9 +25,7 @@ import {
 	tellError,
 	toasts
 } from '@/components';
-import { openLink } from '@/environment';
-import { useBlockAction } from '../../spec/actions';
-import { defineBlock, type TBlockAction, type TBlockPartProps } from '../../spec/types';
+import { defineBlock, useBlockAction, type TBlockAction, type TBlockPartProps } from '../../spec';
 import { BlockToolbar, ToolbarButton, ToolbarSeparator } from '../media/BlockToolbar';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
@@ -56,7 +54,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 
 	const reveal = (): boolean => {
 		if (isRemote) {
-			openLink('url', src);
+			host.openUrl(src);
 			return true;
 		}
 		host.revealFile?.(src);

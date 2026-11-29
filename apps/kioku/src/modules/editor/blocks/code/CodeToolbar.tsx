@@ -1,10 +1,7 @@
-import { useFeatureState } from 'feature-react/state';
-import { createState } from 'feature-state';
 import { Check, ChevronDown, Copy, WrapText } from 'lucide-react';
 import React from 'react';
 import { Picker } from '@/components';
-import { useBlockAction } from '../../spec/actions';
-import type { TPortalContext } from '../../view/BlockPortals';
+import { useBlockAction, useCodeWrap, type TPortalContext } from '../../spec';
 import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
 import { CODE_LANGUAGES } from './languages';
 
@@ -16,7 +13,7 @@ import { CODE_LANGUAGES } from './languages';
 export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 	const { language, readOnly, onLanguageChange, getText, onMore } = props;
 	const ref = React.useRef<HTMLDivElement>(null);
-	const isWrapped = useFeatureState($codeWrap);
+	const { isWrapped, toggle: toggleCodeWrap } = useCodeWrap();
 	const [isCopied, setIsCopied] = React.useState(false);
 	const options = React.useMemo(() => {
 		const labels = CODE_LANGUAGES.map((option) => option.label);
@@ -91,29 +88,6 @@ interface TCodeToolbarProps extends TPortalContext {
 	/** The block menu, from ⋯ */
 	onMore: (anchor: HTMLElement) => void;
 }
-
-/** Whether code blocks wrap long lines, one setting for every block like Capy's, kept on this device */
-export const $codeWrap = createState(readCodeWrap());
-
-function toggleCodeWrap(): void {
-	const next = !$codeWrap.get();
-	$codeWrap.set(next);
-	try {
-		localStorage.setItem(CODE_WRAP_KEY, next ? 'true' : 'false');
-	} catch {
-		// Not kept when storage is unavailable
-	}
-}
-
-function readCodeWrap(): boolean {
-	try {
-		return localStorage.getItem(CODE_WRAP_KEY) === 'true';
-	} catch {
-		return false;
-	}
-}
-
-const CODE_WRAP_KEY = 'kioku:code-wrap';
 
 function languageLabel(language: string): string | null {
 	const lower = language.toLowerCase();

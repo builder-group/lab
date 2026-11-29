@@ -13,6 +13,7 @@ import { insertInto } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
 import type { TBlockDefinition } from '../spec/types';
 import { isOpen, OPEN_KEY } from '../state/view-state';
+import { viewOf } from './block-view';
 
 /**
  * What blocks show beyond their nodes:
@@ -157,7 +158,11 @@ function caretDecorations(state: EditorState, registry: BlockRegistry): Decorati
 	if (editing != null) {
 		const node = state.doc.nodeAt(editing);
 		const spec = node != null ? registry.get(blockAttrs(node).kind) : null;
-		if (node != null && spec?.view?.preview != null && node.firstChild?.type.name === 'code_text') {
+		if (
+			node != null &&
+			viewOf(spec, node)?.preview != null &&
+			node.firstChild?.type.name === 'code_text'
+		) {
 			items.push(Decoration.node(editing, editing + node.nodeSize, { 'data-editing': 'true' }));
 		}
 	}

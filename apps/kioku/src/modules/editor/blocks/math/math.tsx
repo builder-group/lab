@@ -1,7 +1,7 @@
 import { Sigma } from 'lucide-react';
 import type React from 'react';
 import { Button } from '@/components';
-import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { defineBlock, type TBlockPartProps } from '../../spec';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 import { MathView } from './MathView';
 

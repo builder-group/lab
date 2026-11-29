@@ -17,5 +17,11 @@ export default [
 		files: ['src/**/*.{ts,tsx}'],
 		plugins: { kioku: kiokuPlugin },
 		rules: { 'kioku/module-boundaries': 'error' }
+	},
+	{
+		// The block tests drive the kernel, which blocks themselves never reach
+		files: ['src/modules/editor/blocks/**/*.{ts,tsx}'],
+		ignores: ['**/*.test.ts'],
+		rules: { 'kioku/block-imports': 'error' }
 	}
 ];

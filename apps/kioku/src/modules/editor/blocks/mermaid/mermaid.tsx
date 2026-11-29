@@ -1,6 +1,6 @@
 import { Workflow } from 'lucide-react';
 import type React from 'react';
-import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { defineBlock, type TBlockPartProps } from '../../spec';
 import { MermaidDiagram, MermaidHeader } from './MermaidDiagram';
 
 const MermaidHeaderPart: React.FC<TBlockPartProps> = (props) => (

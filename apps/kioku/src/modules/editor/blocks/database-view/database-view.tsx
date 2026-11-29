@@ -1,6 +1,6 @@
 import { Table2 } from 'lucide-react';
 import type React from 'react';
-import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { defineBlock, type TBlockPartProps } from '../../spec';
 
 /** The database module's view, through the host; changing its view, filter or sort rewrites the fence's YAML */
 const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {

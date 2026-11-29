@@ -64,6 +64,96 @@ const moduleBoundaries = {
 	}
 };
 
+const EDITOR = path.join(MODULES, 'editor');
+const BLOCKS = path.join(EDITOR, 'blocks');
+
+/** What every block may import from the app besides the block core: its UI components and their helpers */
+const BLOCK_APP_IMPORTS = [path.join(SRC, 'components'), path.join(SRC, 'lib')];
+
+/** The packages every block may import */
+const BLOCK_PACKAGES = ['react', 'lucide-react'];
+
+/** The render libraries a block folder brings for itself, by folder */
+const BLOCK_LIBRARIES = { math: ['katex'], mermaid: ['mermaid'] };
+
+/**
+ * `kioku/block-imports`: a block folder under `editor/blocks/` builds only on the block core, `editor/spec`'s
+ * `index.ts`. Besides it, a block imports its own folder, the media blocks' shared parts in `blocks/media`,
+ * `@/components` and `@/lib`, React, Lucide's icons and its own render library from `BLOCK_LIBRARIES`. Never the
+ * kernel (`model`, `markdown`, `view`, `ops`, `chrome`, `state`), ProseMirror, another module or `@/environment`,
+ * so a block could later come from outside the app. `blocks/index.ts` lists the block folders.
+ *
+ * @type {import('eslint').Rule.RuleModule}
+ */
+const blockImports = {
+	meta: {
+		type: 'problem',
+		messages: {
+			kernel:
+				"'{{source}}' reaches past the block core. Blocks import the editor and the app only through '{{spec}}'.",
+			package:
+				"'{{source}}' isn't a package blocks may import. Add a block's own render library to BLOCK_LIBRARIES."
+		},
+		schema: []
+	},
+	create(context) {
+		const file = context.filename;
+		const folder = path.relative(BLOCKS, file).split(path.sep);
+		// A file in a block's folder, or `blocks/index.ts` when it has no folder
+		const own = folder.length > 1 ? path.join(BLOCKS, folder[0] ?? '') : null;
+		const libraries = BLOCK_LIBRARIES[folder[0] ?? ''] ?? [];
+		const spec = path.relative(path.dirname(file), path.join(EDITOR, 'spec'));
+
+		/** @param {import('estree').Node | null | undefined} node */
+		function check(node) {
+			if (node?.type !== 'Literal' || typeof node.value !== 'string') {
+				return;
+			}
+			const source = node.value;
+			const target = resolve(file, source);
+			if (target == null) {
+				if (![...BLOCK_PACKAGES, ...libraries].includes(packageOf(source))) {
+					context.report({ node, messageId: 'package', data: { source } });
+				}
+				return;
+			}
+			const isAllowed =
+				isInside(target, own ?? BLOCKS) ||
+				isInside(target, path.join(BLOCKS, 'media')) ||
+				isIndex(target, path.join(EDITOR, 'spec')) ||
+				BLOCK_APP_IMPORTS.some((allowed) => isIndex(target, allowed));
+			if (!isAllowed) {
+				context.report({ node, messageId: 'kernel', data: { source, spec } });
+			}
+		}
+
+		return {
+			ImportDeclaration: (node) => check(node.source),
+			ExportAllDeclaration: (node) => check(node.source),
+			ExportNamedDeclaration: (node) => check(node.source),
+			ImportExpression: (node) => check(node.source)
+		};
+	}
+};
+
+/** Whether `target` is `folder` or a file under it */
+function isInside(target, folder) {
+	const relative = path.relative(folder, target);
+	return !relative.startsWith('..') && !path.isAbsolute(relative);
+}
+
+/** Whether `target` is `folder` imported through its `index.ts` */
+function isIndex(target, folder) {
+	const inside = path.relative(folder, target);
+	return inside === '' || inside === 'index' || inside === 'index.ts';
+}
+
+/** The package an import names, such as `katex` for `katex/dist/katex.min.css` */
+function packageOf(source) {
+	const parts = source.split('/');
+	return source.startsWith('@') ? parts.slice(0, 2).join('/') : (parts[0] ?? source);
+}
+
 /** The absolute path an app import points at, `null` for a package */
 function resolve(file, source) {
 	if (source.startsWith('@/')) {
@@ -84,4 +174,6 @@ function moduleOf(file) {
 	return relative.split(path.sep)[0] ?? null;
 }
 
-export const kiokuPlugin = { rules: { 'module-boundaries': moduleBoundaries } };
+export const kiokuPlugin = {
+	rules: { 'module-boundaries': moduleBoundaries, 'block-imports': blockImports }
+};

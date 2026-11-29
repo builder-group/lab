@@ -1,6 +1,6 @@
 import React from 'react';
 import { EmojiPicker, Popover, PopoverContent, PopoverTrigger } from '@/components';
-import type { TPortalContext } from '../../view/BlockPortals';
+import type { TPortalContext } from '../../spec';
 
 /** A callout's emoji, which opens the emoji picker to change it, like Notion's */
 export const CalloutIcon: React.FC<TCalloutIconProps> = (props) => {

@@ -10,7 +10,6 @@ import {
 } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
 import { EditorView, type Decoration } from 'prosemirror-view';
-import { codeHighlight } from './blocks/code/highlight';
 import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
@@ -32,6 +31,7 @@ import { BlockView } from './view/block-view';
 import { type BlockPortals } from './view/BlockPortals';
 import { changesPlugin } from './view/changes';
 import { decorationsPlugin } from './view/decorations';
+import { codeHighlight } from './view/highlight';
 import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
 import { LineView } from './view/line-view';
 import { TableView } from './view/table-view';

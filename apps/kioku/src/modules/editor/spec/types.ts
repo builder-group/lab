@@ -130,7 +130,7 @@ export interface TShortcut {
  */
 export interface TBlockView {
 	/** What stands left of the first line; `resize` is a column's bar on its left edge, which sets its width */
-	lead?: 'bullet' | 'number' | 'checkbox' | 'triangle' | 'icon' | 'resize';
+	lead?: 'bullet' | 'number' | 'checkbox' | 'triangle' | 'resize';
 	/** Classes on the block's element, for its look in `kernel.css` and `src/styles.css` */
 	className?: string;
 	/** `data-type` on the block's element, for looks in `src/styles.css` shared by blocks, such as `math_block` */
@@ -142,7 +142,7 @@ export interface TBlockView {
 	 * rendered math; for a block without a line, all of it, such as a database view
 	 */
 	preview?: React.FC<TBlockPartProps>;
-	/** Drawn in the lead, such as a callout's emoji with its picker */
+	/** Drawn left of the first line in place of a `lead`, such as a callout's emoji with its picker */
 	leadPart?: React.FC<TBlockPartProps>;
 	/**
 	 * Where a block with code and a preview edits its source: in place of the preview (the default), or in a popover

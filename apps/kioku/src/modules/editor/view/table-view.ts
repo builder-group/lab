@@ -1,12 +1,8 @@
 import type { Node } from 'prosemirror-model';
 import type { EditorView, NodeView } from 'prosemirror-view';
-import {
-	TableHandles,
-	type TTableCommand,
-	type TTableHandlesProps
-} from '../blocks/table/TableHandles';
 import { addColumn, addRow, alignColumn, cellAt, removeColumn, removeRow } from '../ops/table';
 import type { BlockPortals, TPortalHandle } from './BlockPortals';
+import { TableHandles, type TTableCommand, type TTableHandlesProps } from './TableHandles';
 
 /**
  * A table's element: the scrolling table, whose body holds the rows, and its hover handles beside it, a React part

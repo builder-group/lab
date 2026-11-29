@@ -21,7 +21,7 @@ import {
 	MenuSeparator,
 	MenuTrigger
 } from '@/components';
-import type { TPortalContext } from '../../view/BlockPortals';
+import type { TPortalContext } from './BlockPortals';
 
 /**
  * A table's hover handles, as Notion's simple table has them: a grip above the hovered column and left of the hovered

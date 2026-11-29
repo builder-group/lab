@@ -1,9 +1,9 @@
 import { createHighlighterCore, type HighlighterCore, type ThemeRegistration } from 'shiki/core';
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript';
 import { bundledLanguages } from 'shiki/langs';
+import capyDark from './code-themes/capy-dark.json';
+import capyLight from './code-themes/capy-light.json';
 import type { THighlightRequest, THighlightResponse, TTokenSpan } from './highlight';
-import capyDark from './themes/capy-dark.json';
-import capyLight from './themes/capy-light.json';
 
 /*
  * Shiki in a worker, so highlighting never holds up typing. Each token carries both themes' colours as CSS

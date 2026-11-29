@@ -1,8 +1,6 @@
 import { Download, File, FileText, FileUp, Link2, Replace } from 'lucide-react';
 import React from 'react';
-import { openLink } from '@/environment';
-import { useBlockAction } from '../../spec/actions';
-import { defineBlock, type TBlockPartProps } from '../../spec/types';
+import { defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 
 /**
@@ -19,7 +17,7 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 
 	const reveal = (): boolean => {
 		if (isRemote) {
-			openLink('url', src);
+			host.openUrl(src);
 			return true;
 		}
 		host.revealFile?.(src);

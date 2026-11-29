@@ -161,6 +161,7 @@ const INLINE_CLASSES = { date: '.kioku-date-mention', math: '.kioku-math-inline'
 
 const BLOCK_HOST: TBlockHost = {
 	openLink: () => undefined,
+	openUrl: () => undefined,
 	watchLinkIcon: () => () => undefined,
 	DatabaseView: () => null
 };

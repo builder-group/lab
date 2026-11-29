@@ -1,5 +1,5 @@
 import { Columns2, RectangleVertical } from 'lucide-react';
-import { defineBlock } from '../../spec/types';
+import { defineBlock } from '../../spec';
 
 /**
  * Notion's columns: `::::columns` holding a `:::column` for each, side by side. They have no title, so their lines

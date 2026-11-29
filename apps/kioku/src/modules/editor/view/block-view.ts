@@ -1,19 +1,25 @@
 import type { Node } from 'prosemirror-model';
 import { NodeSelection, TextSelection } from 'prosemirror-state';
 import type { Decoration, EditorView, NodeView } from 'prosemirror-view';
-import { calloutIcon } from '../blocks/callout/callout-line';
 import { blockAttrs } from '../model/schema';
 import { flipCheck, removeRange } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
-import { type TBlockAttrs, type TBlockPartProps, type TBlockView } from '../spec/types';
+import {
+	isTable,
+	type TBlockAttrs,
+	type TBlockDefinition,
+	type TBlockPartProps,
+	type TBlockView
+} from '../spec/types';
 import { toggleOpen } from '../state/view-state';
 import { type BlockPortals, type TPortalContext, type TPortalHandle } from './BlockPortals';
+import { TABLE_SOURCE_VIEW } from './TableSource';
 
 /**
- * Every block's element: its lead left of the first line (a bullet, number, check box, triangle or emoji, from its
- * spec's `view`), then its line or code and nested blocks, with the spec's React parts around them: a header above,
- * a preview below. It redraws only when what shows changes, so a save updating a block's spans leaves the DOM, the
- * caret and IME alone.
+ * Every block's element: its lead left of the first line (a bullet, number, check box or triangle from its spec's
+ * `view`, or its lead part, such as a callout's emoji), then its line or code and nested blocks, with the spec's
+ * React parts around them: a header above, a preview below. It redraws only when what shows changes, so a save
+ * updating a block's spans leaves the DOM, the caret and IME alone.
  */
 export class BlockView implements NodeView {
 	readonly dom: HTMLElement;
@@ -101,10 +107,11 @@ export class BlockView implements NodeView {
 		const spec = this.env.registry.get(attrs.kind);
 		const isOpen = decorations.some((d) => (d.spec as { open?: boolean }).open === true);
 		const hasChildren = this.node.childCount > 1;
-		const lead = spec?.view?.lead ?? null;
-		// A table edited by its cells shows them, not its spec's view of the source
+		// A lead part draws the lead itself, as the callout's emoji
+		const lead = spec?.view?.leadPart != null ? 'part' : (spec?.view?.lead ?? null);
 		const isCells = isCellTable(this.node);
-		this.renderParts(isCells ? undefined : spec?.view, decorations);
+		const view = viewOf(spec, this.node);
+		this.renderParts(view, decorations);
 		const shown = JSON.stringify([
 			attrs.kind,
 			attrs.data,
@@ -118,12 +125,12 @@ export class BlockView implements NodeView {
 		}
 		this.shown = shown;
 		const dom = this.dom;
-		const hasParts = !isCells && (spec?.view?.header != null || spec?.view?.preview != null);
-		const className = isCells ? 'kk-table-block' : (spec?.view?.className ?? '');
+		const hasParts = view?.header != null || view?.preview != null;
+		const className = isCells ? 'kk-table-block' : (view?.className ?? '');
 		dom.className = ['kk-block', className, hasParts ? 'kk-stack' : ''].join(' ').trim();
 		dom.dataset['kind'] = attrs.kind;
-		setData(dom, 'type', isCells ? null : (spec?.view?.dataType ?? null));
-		setData(dom, 'source', spec?.view?.source === 'popover' ? 'popover' : null);
+		setData(dom, 'type', view?.dataType ?? null);
+		setData(dom, 'source', view?.source === 'popover' ? 'popover' : null);
 		setData(dom, 'align', attrs.data['align'] || null);
 		setData(dom, 'level', attrs.data['level']);
 		setData(dom, 'color', attrs.data['color'] || null);
@@ -411,7 +418,6 @@ export class BlockView implements NodeView {
 		if (lead == null) {
 			return;
 		}
-		const data = blockAttrs(this.node).data;
 		switch (lead.dataset['lead']) {
 			case 'triangle':
 				lead.setAttribute('aria-label', isOpen ? 'Close toggle' : 'Open toggle');
@@ -421,12 +427,6 @@ export class BlockView implements NodeView {
 				lead.setAttribute('role', 'checkbox');
 				lead.setAttribute('aria-checked', String(isChecked(this.node, this.env.registry)));
 				lead.setAttribute('aria-label', 'Done');
-				break;
-			case 'icon':
-				// A lead part gets its props with the other parts; without React the emoji is text
-				if (this.leadHandle == null) {
-					lead.textContent = calloutIcon(data);
-				}
 				break;
 			default:
 				break;
@@ -498,12 +498,23 @@ function sourceOf(node: Node): string {
 	return first?.type.name === 'atom' ? String(first.attrs['text'] ?? '') : '';
 }
 
-/** Which parts a block's spec draws, so a view is made again when they change */
+/**
+ * How a block shows around its content: as its spec's `view` says, apart from tables, whose views are the kernel's.
+ * A table edited by its cells shows them, and one edited as its source shows the kernel's preview of it.
+ */
+export function viewOf(spec: TBlockDefinition | null, node: Node): TBlockView | undefined {
+	if (isCellTable(node)) {
+		return undefined;
+	}
+	return isTable(spec) ? TABLE_SOURCE_VIEW : spec?.view;
+}
+
+/** Which parts a block draws, so a view is made again when they change */
 function partsOf(registry: BlockRegistry, node: Node): string {
-	const view = registry.get(blockAttrs(node).kind)?.view;
 	if (isCellTable(node)) {
 		return 'cells';
 	}
+	const view = viewOf(registry.get(blockAttrs(node).kind), node);
 	return view?.header != null || view?.preview != null || view?.leadPart != null
 		? blockAttrs(node).kind
 		: '';

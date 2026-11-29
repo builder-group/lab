@@ -1,5 +1,5 @@
 import { List, ListOrdered, ListTodo } from 'lucide-react';
-import { defineBlock } from '../../spec/types';
+import { defineBlock } from '../../spec';
 
 /*
  * Lists: bulleted, numbered and to-do items. A list exists only in the file: consecutive items are sibling blocks,

@@ -1,4 +1,4 @@
-export { loadCodeTheme } from './blocks/code/themes';
+export { loadCodeTheme } from './view/code-themes';
 export type { TPagePickerProps } from './chrome/chrome-host';
 export {
 	OPEN_MENTION as MENTION_QUERY,

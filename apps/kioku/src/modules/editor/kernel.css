@@ -289,7 +289,10 @@
 	width: 100%;
 }
 
-/* Wrap lines, one setting for every code block; above src/styles.css's `white-space: pre` for code */
+/*
+ * Wrap lines, the editor's one setting for every code block on this device (`state/code-wrap.ts`); above
+ * src/styles.css's `white-space: pre` for code
+ */
 .kioku-kernel[data-code-wrap] .ProseMirror .kioku-code pre {
 	overflow-x: hidden;
 }

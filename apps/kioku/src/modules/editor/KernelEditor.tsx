@@ -3,9 +3,9 @@ import type { Node as ProseNode } from 'prosemirror-model';
 import type { Decoration } from 'prosemirror-view';
 import React from 'react';
 import { toasts } from '@/components';
+import { openLink } from '@/environment';
 import { cn } from '@/lib';
 import { BUILT_IN_BLOCKS } from './blocks';
-import { $codeWrap } from './blocks/code/CodeToolbar';
 import { BlockChromeCx } from './chrome/BlockChromeCx';
 import { BlockGutter } from './chrome/BlockGutter';
 import { BlockMenu } from './chrome/BlockMenu';
@@ -22,6 +22,7 @@ import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx'
 import { markdownHost } from './markdown/host';
 import { type TBlockHost } from './spec/host';
 import { BlockRegistry } from './spec/registry';
+import { $codeWrap } from './state/code-wrap';
 import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
 import './kernel.css';
 
@@ -77,6 +78,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	// What blocks may ask of the app, and where their React parts render
 	const [host] = React.useState<TBlockHost>(() => ({
 		openLink: (value) => handleOpenLink(value),
+		openUrl: (url) => openLink('url', url),
 		watchLinkIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon),
 		DatabaseView,
 		addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
