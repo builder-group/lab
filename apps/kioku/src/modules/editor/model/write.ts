@@ -356,7 +356,14 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 			attrs: writeAttrs(spec, node, isCurrent)
 		};
 	}
-	return { type: 'rule' };
+	if ('native' in form && form.native === 'rule') {
+		return { type: 'rule' };
+	}
+	// A form with a line, such as a directive, that lost its line: writing anything in its place would lose data.
+	// `checkBlock` refuses specs that would make one.
+	throw new Error(
+		`Block "${spec.id}" has no line, and its Markdown form can't be written without one`
+	);
 }
 
 function sourceEdit(node: Node): TEditNode {

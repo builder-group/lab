@@ -84,7 +84,7 @@ Notion's @Today is `@` and an ISO 8601 date in text: a day `@2026-12-02`, a day 
 
 ### Colours and attributes
 
-Notion's text colours and backgrounds use Pandoc's attribute syntax, `{key=value}`, which Pandoc and Quarto read. Kioku reads and writes it in `src/modules/blocks/kit/attributes.ts`, and blocks opt in through the block registry.
+Notion's text colours and backgrounds use Pandoc's attribute syntax, `{key=value}`, which Pandoc and Quarto read. The Markdown crate reads and writes it, and each block's spec names the keys it reads, see [blocks](blocks.md#the-fields). Fences, code, equations, tables and dividers have no `{…}`.
 
 | Where                   | Markdown                                                                                        |
 | ----------------------- | ----------------------------------------------------------------------------------------------- |
@@ -101,6 +101,7 @@ Notion's text colours and backgrounds use Pandoc's attribute syntax, `{key=value
 - Keys Kioku doesn't know, ids (`#plans`) and other classes are kept as written. Values with spaces are quoted: `icon="a b"`.
 - Braces that aren't attributes stay text: `Costs {5}`, and `[text]` without `{…}` after it. Attributes after a link, `[link](url){.wide}`, stay text too.
 - As with every block, an unedited block keeps its text byte for byte, `.red` included; an edited one is written in Kioku's form.
+- Reserved for inline blocks, _planned_: a span whose first class names a registered inline kind is that kind, such as a status `[Done]{.status value=done}`. A span whose kind isn't registered, as every span is today, keeps its text, classes and keys as written.
 
 A single `$` reads as math only the way Pandoc reads it: no space after the opening `$`, no space before the closing one and no digit after it. So "$5 and $10" stays text, while `$x$` is math. Kioku writes math back as it was written and never escapes a `$` in text.
 
@@ -371,7 +372,7 @@ columns: [Status, Energy]
 - `filter` adds to the saved view's filter. `sort`, `type`, `group_by`, `columns` and `order` replace the view's, for this block only, and are written as in views. `group_by: none` turns the view's grouping off, and `columns: []` hides every property.
 - `this` is the page that contains the block.
 - The block shows the view's first 25 rows, and "Load more" adds 100, so a page with several big views opens fast.
-- In the app the block shows the database and view as its title, which opens the database, and the rows with New and "New page" at the end. Choosing another view, or changing the filter, sort, grouping or shown properties, rewrites only this block's YAML and keeps its other keys and comments. Only what changed is written, and a sort, grouping or set of columns that matches the view's again is removed from the block. "Linked view of database" in the `/` menu adds one after asking for the database.
+- In the app the block shows the database and view as its title, which opens the database, and the rows with New and "New page" at the end. Choosing another view, or changing the filter, sort, grouping or shown properties, rewrites only this block's YAML and keeps its other keys and comments. Only what changed is written, and a sort, grouping or set of columns that matches the view's again is removed from the block. "Database view" in the `/` menu adds one after asking for the database.
 
 Other Markdown tools show the block as code, so nothing is lost outside Kioku.
 

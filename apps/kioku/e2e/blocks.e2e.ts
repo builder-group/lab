@@ -113,6 +113,28 @@ test.describe('blocks', () => {
 		expect(await workspace.read('Trip & Notes.md')).toBe(text);
 	});
 
+	test('should turn an image into a video at once when its link is a video file', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Media.md', 'Before\n\n![]()\n\nAfter\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Media' }).click();
+		const image = editor(page).locator('.kk-block[data-kind="image"]');
+		await image.getByRole('button', { name: 'Add an image' }).click();
+		const popover = page.getByRole('dialog', { name: 'Add an image' });
+		await popover.getByRole('tab', { name: 'Link' }).click();
+		await popover.getByPlaceholder('Paste the image link…').fill('Media/clip.mp4');
+		await page.keyboard.press('Enter');
+
+		await expect(editor(page).locator('.kk-block[data-kind="video"] video')).toHaveCount(1);
+		await expect(image).toHaveCount(0);
+		await expect
+			.poll(() => workspace.read('Media.md'))
+			.toBe('Before\n\n![](Media/clip.mp4)\n\nAfter\n');
+	});
+
 	test('should write an embed’s view and filter back into its block', async ({ page, lifeos }) => {
 		// No fixed clock: the editor's change events are debounced by the time
 		await lifeos.open(page);

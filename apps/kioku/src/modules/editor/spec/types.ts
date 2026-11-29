@@ -2,6 +2,7 @@ import type { LucideIcon } from 'lucide-react';
 import type React from 'react';
 import type { TPortalContext } from '../view/BlockPortals';
 import type { TBlockGroup } from './host';
+import { checkBlock } from './registry';
 
 /**
  * One kind of block, declared as data: how it is written in Markdown, what it holds, its attributes, how it shows
@@ -20,7 +21,8 @@ export interface TBlockDefinition {
 	/**
 	 * Attributes beyond the Markdown form's own fields. Native fields (a heading's level, a to-do's check, an item's
 	 * number, a callout's kind, a code block's info) come from the form; every other attribute is read from and
-	 * written to `{key=value}` ending the block's first line. Unknown keys are kept as written.
+	 * written to `{key=value}` ending the block's first line, which fences, code, math, tables and rules lack, so
+	 * they take native fields only. Unknown keys are kept as written.
 	 */
 	attrs?: Record<string, TAttrSpec>;
 	/** Takes Notion's text colour and background, `{color=…}` and `{background=…}` */
@@ -194,8 +196,9 @@ export function defineInline(definition: TInlineDefinition): TInlineDefinition {
 	return definition;
 }
 
-/** Declares a block; the identity function, for typing and one place to grow checks */
+/** Declares a block; throws when its Markdown form can't save what it declares, see `checkBlock` */
 export function defineBlock(definition: TBlockDefinition): TBlockDefinition {
+	checkBlock(definition);
 	return definition;
 }
 

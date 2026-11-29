@@ -10,11 +10,30 @@ export class BlockRegistry {
 	private readonly byId = new Map<string, TBlockDefinition>();
 	private readonly bySlash = new Map<string, { spec: TBlockDefinition; entry: TSlashEntry }>();
 
+	/** Throws for a spec the writer couldn't save, and for two specs with the same id, form or `/` id */
 	constructor(specs: readonly TBlockDefinition[]) {
 		this.specs = specs;
+		const claimed = new Set<string>();
 		for (const spec of specs) {
+			checkBlock(spec);
+			if (this.byId.has(spec.id)) {
+				throw new Error(`Two blocks have the id "${spec.id}"`);
+			}
 			this.byId.set(spec.id, spec);
+			for (const key of claimKeys(spec)) {
+				if (claimed.has(key)) {
+					throw new Error(
+						`Block "${spec.id}" claims the Markdown form ${key}, as another block does`
+					);
+				}
+				claimed.add(key);
+			}
 			for (const entry of spec.slash ?? []) {
+				if (this.bySlash.has(entry.id)) {
+					throw new Error(
+						`Block "${spec.id}" has the / menu id "${entry.id}", as another block does`
+					);
+				}
 				this.bySlash.set(entry.id, { spec, entry });
 			}
 		}
@@ -52,7 +71,7 @@ export class BlockRegistry {
 
 	/** The spec claiming a node of the Markdown tree, `null` for a node the editor keeps as its source */
 	claim(block: TMdBlock): TBlockDefinition | null {
-		const image = isImageOnly(block) ? this.imageSpec(block) : undefined;
+		const image = isImageOnly(block) ? this.imageSpec(imageUrl(block)) : undefined;
 		if (image != null) {
 			return image;
 		}
@@ -91,13 +110,28 @@ export class BlockRegistry {
 		);
 	}
 
+	/**
+	 * The spec a block of `spec`'s form is with these attributes, as `claim` would read it: an image's file or a code
+	 * block's language may make it another block, such as a video or Mermaid. Only a change to the form's own fields
+	 * can, since every other attribute is the same `{…}` for each block of a form.
+	 */
+	claimWith(spec: TBlockDefinition, data: TBlockAttrs): TBlockDefinition {
+		const native = nativeOf(spec);
+		if (native === 'image') {
+			return this.imageSpec(String(data['src'] ?? '')) ?? spec;
+		}
+		if (native === 'code') {
+			return this.codeSpec(String(data['info'] ?? '')) ?? spec;
+		}
+		return spec;
+	}
+
 	/** The spec an image's form is by its file's extension, such as a video's, else the image's */
-	private imageSpec(block: TMdBlock): TBlockDefinition | undefined {
+	private imageSpec(url: string): TBlockDefinition | undefined {
 		const forms = this.specs.filter(
 			(spec) => 'native' in spec.markdown && spec.markdown.native === 'image'
 		);
-		const image = block.type === 'paragraph' ? block.content.find((n) => n.type === 'image') : null;
-		const path = image?.type === 'image' ? image.url.split(/[?#]/)[0] : '';
+		const path = url.split(/[?#]/)[0];
 		const extension = /\.([a-z\d]+)$/i.exec(path ?? '')?.[1]?.toLowerCase();
 		const extensionsOf = (spec: TBlockDefinition): string[] | undefined =>
 			'native' in spec.markdown && spec.markdown.native === 'image'
@@ -118,6 +152,12 @@ export class BlockRegistry {
 			null
 		);
 	}
+}
+
+/** The URL of the first image a paragraph holds */
+function imageUrl(block: TMdBlock): string {
+	const image = block.type === 'paragraph' ? block.content.find((n) => n.type === 'image') : null;
+	return image?.type === 'image' ? image.url : '';
 }
 
 /**
@@ -156,6 +196,96 @@ export function isFileOnly(block: TMdBlock): boolean {
 	const path = link.url.split(/[?#]/)[0] ?? '';
 	const isRelative = !/^[a-z][a-z\d+.-]*:/i.test(link.url) && !link.url.startsWith('#');
 	return isRelative && /\.[a-z\d]{1,8}$/i.test(path) && !/\.md$/i.test(path);
+}
+
+/**
+ * Throws for a spec whose Markdown form can't save what it declares: content other than what its form holds when
+ * read, or attributes on a form without `{attrs}`, which the writer would drop
+ */
+export function checkBlock(spec: TBlockDefinition): void {
+	const native = nativeOf(spec);
+	const content = contentKind(spec);
+	const expected = FORM_CONTENT[native];
+	if (content !== expected) {
+		throw new Error(
+			`Block "${spec.id}": a ${native} holds ${expected ?? 'nothing known'}, not ${content}`
+		);
+	}
+	if (!WITH_ATTRS.has(native)) {
+		const own = NATIVE_ATTRS[native] ?? [];
+		const unwritten = Object.keys(spec.attrs ?? {}).filter((key) => !own.includes(key));
+		if (spec.colors === true) {
+			unwritten.push('color', 'background');
+		}
+		if (unwritten.length > 0) {
+			throw new Error(
+				`Block "${spec.id}": a ${native} has no {attrs}, so ${unwritten.join(', ')} would never be written`
+			);
+		}
+	}
+}
+
+/** What each Markdown form holds, as the reader makes it and the writer saves it */
+const FORM_CONTENT: Record<string, TContentKind> = {
+	paragraph: 'line',
+	heading: 'line',
+	item: 'line and blocks',
+	quote: 'line and blocks',
+	callout: 'line and blocks',
+	directive: 'line and blocks',
+	code: 'code',
+	math: 'code',
+	table: 'table',
+	rule: 'none',
+	fence: 'none',
+	image: 'none',
+	file: 'none'
+};
+
+/** The forms that end their first line with `{key=value}`; on the others only the form's own fields are attributes */
+const WITH_ATTRS = new Set([
+	'paragraph',
+	'heading',
+	'item',
+	'quote',
+	'callout',
+	'directive',
+	'image',
+	'file'
+]);
+
+type TContentKind = 'none' | 'line' | 'line and blocks' | 'code' | 'table';
+
+function contentKind(spec: TBlockDefinition): TContentKind {
+	const content = spec.content;
+	if (content === 'none') {
+		return 'none';
+	}
+	if ('line' in content) {
+		return content.holds === 'blocks' ? 'line and blocks' : 'line';
+	}
+	return 'code' in content ? 'code' : 'table';
+}
+
+/** The Markdown nodes a spec claims, by which no two specs may be the same */
+function claimKeys(spec: TBlockDefinition): string[] {
+	const form = spec.markdown;
+	if ('directive' in form) {
+		return [`:::${form.directive}`];
+	}
+	if ('fence' in form) {
+		return [`\`\`\`kioku-${form.fence}`];
+	}
+	if ('code' in form) {
+		return [`\`\`\`${form.code}`];
+	}
+	if (form.native === 'item') {
+		return [`${form.list} item`];
+	}
+	if (form.native === 'image') {
+		return form.extensions != null ? form.extensions.map((ext) => `image .${ext}`) : ['image'];
+	}
+	return [form.native];
 }
 
 /** Attributes a native Markdown form carries in its own syntax, never in `{attrs}` */
