@@ -3,7 +3,13 @@ import React from 'react';
 import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/components';
 import { cn } from '@/lib';
 import type { TLinkIcon } from '../blocks';
-import { PropertyList, TemplateBanner, TemplatePicker, useDatabaseSchema } from '../database';
+import {
+	propertyChange,
+	PropertyList,
+	TemplateBanner,
+	TemplatePicker,
+	useDatabaseSchema
+} from '../database';
 import { isKernelEditor, KernelEditor, type TKernelEditorHandle } from '../editor';
 import { canShowInPlace, PageChanges, PageReviewBar, usePageReview } from '../review';
 import {
@@ -17,15 +23,14 @@ import {
 	openTargetOf,
 	PageCover,
 	PageHeader,
+	pageText,
 	pageTitle,
 	parentPath,
 	parsePageFile,
-	serializePageFile,
 	templateDatabase,
 	templatePath,
+	templateStart,
 	useWorkspace,
-	withProperty,
-	withTemplate,
 	type TOpenTarget,
 	type TPageFile,
 	type WorkspaceCx
@@ -90,7 +95,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		const current = fileRef.current;
 		if (typed != null && current != null && typed !== current.body) {
 			const next = { ...current, body: typed };
-			const text = serializePageFile(next);
+			const text = pageText(next);
 			fileRef.current = next;
 			if (text !== lastWrittenRef.current) {
 				lastWrittenRef.current = text;
@@ -133,7 +138,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const save = React.useCallback(
 		(next: TPageFile) => {
 			fileRef.current = next;
-			const text = serializePageFile(next);
+			const text = pageText(next);
 			if (text === lastWrittenRef.current) {
 				if (pendingRef.current != null) {
 					window.clearTimeout(pendingRef.current.timer);
@@ -225,14 +230,43 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	if (file == null) {
 		return null;
 	}
-	const setFrontmatter = (name: 'icon' | 'cover', value: string | null): void => {
-		const current = fileRef.current ?? file;
-		if (current.isUnreadable) {
+	// Rust changes the properties' lines in the file as it is, after the page's typing. The page shows the new
+	// values at once and then takes the text Rust wrote, without reloading its editor.
+	const changeProperties = (changes: ReturnType<typeof propertyChange>): void => {
+		const before = fileRef.current ?? file;
+		if (before.isUnreadable) {
 			return;
 		}
-		const next = withProperty(current, name, value);
-		setFile(next);
-		save(next);
+		const shown = Object.fromEntries(
+			Object.entries({ ...before.properties, ...changes.set }).filter(
+				([name]) => !changes.remove.includes(name)
+			)
+		);
+		fileRef.current = { ...before, properties: shown };
+		setFile(fileRef.current);
+		void (async () => {
+			try {
+				const text = await workspace.setProperties(path, changes);
+				const written = parsePageFile(text);
+				// Typing since the write stays, below the new frontmatter
+				const next = { ...written, body: (fileRef.current ?? written).body };
+				diskTextRef.current = text;
+				fileRef.current = next;
+				lastWrittenRef.current = pageText(next);
+				if (pendingRef.current != null) {
+					pendingRef.current.text = pageText(next);
+				}
+				setFile(next);
+			} catch (error) {
+				// Such as a value an agent changed meanwhile: the page shows what is on disk again
+				tellError("Couldn't change the property", error);
+				lastWrittenRef.current = null;
+				setRefusedCount((n) => n + 1);
+			}
+		})();
+	};
+	const setFrontmatter = (name: 'icon' | 'cover', value: string | null): void => {
+		changeProperties(propertyChange(name, value));
 		if (name === 'icon') {
 			workspace.showIcon(path, value);
 		}
@@ -251,7 +285,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const startFromTemplate = (name: string): void => {
 		void tryOrTell("Couldn't start from the template", async () => {
 			const text = await workspace.read(templatePath(database, name));
-			const next = withTemplate(fileRef.current ?? file, text, new Date(), baseName(path));
+			const current = fileRef.current ?? file;
+			const start = templateStart(current, text, new Date(), baseName(path));
+			const page = pageText({ ...current, body: start.body });
+			const next = parsePageFile(
+				await workspace.withProperties(page, { set: start.set, remove: [] })
+			);
 			setFile(next);
 			save(next);
 			// The editor starts again from the template's text
@@ -269,8 +308,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			workspace.watchLinkIcon(value, (icon) => onIcon(linkIcon(workspace, value, icon))),
 		mediaUrl: (media: string) => workspace.mediaUrl(media),
 		lastEdit: async (body: string, from: number, to: number) => {
-			// The file's lines: the frontmatter as it would be written, then the body
-			const text = serializePageFile({ ...(fileRef.current ?? file), body });
+			// The file's lines: the frontmatter, then the body
+			const text = pageText({ ...(fileRef.current ?? file), body });
 			const offset = text.slice(0, text.length - body.length).split('\n').length - 1;
 			const edit = await workspace.blockEdit(path, text, from + offset, to + offset);
 			if (edit == null) {
@@ -316,15 +355,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						isUnreadable={file.isUnreadable}
 						editSchema={editSchema}
 						templateOf={templateOf}
-						onChange={(name, value) => {
-							const current = fileRef.current ?? file;
-							if (current.isUnreadable) {
-								return;
-							}
-							const next = withProperty(current, name, value);
-							setFile(next);
-							save(next);
-						}}
+						onChange={(name, value) => changeProperties(propertyChange(name, value))}
 					/>
 				) : null}
 				{isPickerShown ? (

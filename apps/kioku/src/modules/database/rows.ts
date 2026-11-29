@@ -1,16 +1,6 @@
-import { CommandError, type FilterNode } from '@/environment';
-import {
-	baseName,
-	instantiateTemplate,
-	parsePageFile,
-	serializePageFile,
-	templatePath,
-	UnreadableFrontmatterError,
-	withProperty,
-	type WorkspaceCx
-} from '../workspace';
-import { localDate, type TDatabaseSchema } from './database';
-import { withKeyRenamed } from './schema-edit';
+import { CommandError } from '@/environment';
+import { baseName, instantiateTemplate, templatePath, type WorkspaceCx } from '../workspace';
+import type { TDatabaseSchema } from './database';
 
 /**
  * Creates a row in `folder` with `properties` and returns its path. The row starts from a template in
@@ -36,11 +26,9 @@ export async function createRow(
 			({ properties: preset, body } = instantiateTemplate(text, date, title));
 		}
 	}
-	const content = serializePageFile({
-		properties: { ...preset, ...properties },
-		rawFrontmatter: null,
-		isUnreadable: false,
-		body
+	const content = await workspace.withProperties(body, {
+		set: { ...preset, ...properties },
+		remove: []
 	});
 	return workspace.createPage(folder, title, content, shouldOpen);
 }
@@ -54,9 +42,8 @@ export interface TCreateRowOptions {
 }
 
 /**
- * Sets one property in a row's frontmatter; `null` removes it. Refuses a row whose frontmatter can't be read
- * or that changed outside Kioku, since the write would drop or overwrite what is there. The write carries the text
- * it was made from, so an agent's edit that lands between the read and the write merges with it, or refuses it.
+ * Sets one property in a row's frontmatter, changing only its lines; `null` or an empty text removes it. Rust refuses
+ * a row whose frontmatter can't be read or that changed outside Kioku, and a value an agent changed since.
  */
 export async function setRowValue(
 	workspace: WorkspaceCx,
@@ -64,14 +51,17 @@ export async function setRowValue(
 	name: string,
 	value: unknown
 ): Promise<void> {
-	refuseOutsideChanges(workspace, [path]);
-	await workspace.update(path, (text) => {
-		const file = parsePageFile(text);
-		if (file.isUnreadable) {
-			throw new UnreadableFrontmatterError(baseName(path));
-		}
-		return serializePageFile(withProperty(file, name, value));
-	});
+	await workspace.setProperties(path, propertyChange(name, value));
+}
+
+/** The change that gives property `name` the value a cell or a page's property field picked */
+export function propertyChange(
+	name: string,
+	value: unknown
+): { set: Record<string, unknown>; remove: string[] } {
+	return value == null || value === ''
+		? { set: {}, remove: [name] }
+		: { set: { [name]: value }, remove: [] };
 }
 
 /**
@@ -86,84 +76,5 @@ export function refuseOutsideChanges(workspace: WorkspaceCx, paths: readonly str
 			kind: 'outsideChanged',
 			message: `${baseName(pending.path)} changed outside Kioku. Review the change first.`
 		});
-	}
-}
-
-/** Rows of `folder` matching `filter`, all of them, for edits across a database */
-async function matchingRows(
-	workspace: WorkspaceCx,
-	folder: string,
-	filter: FilterNode
-): Promise<string[]> {
-	const page = await workspace.queryRows({
-		folder,
-		filters: [filter],
-		sorts: [],
-		groupBy: null,
-		limit: 1_000_000,
-		this: null,
-		today: localDate(new Date())
-	});
-	return page.rows.map((row) => row.path);
-}
-
-/** Moves every row's value from the old property name to the new one, changing only that frontmatter line */
-export async function renameKeyInRows(
-	workspace: WorkspaceCx,
-	folder: string,
-	from: string,
-	to: string
-): Promise<void> {
-	const paths = await matchingRows(workspace, folder, {
-		property: from,
-		op: 'is_not_empty',
-		value: null
-	});
-	// Every row is checked before any is written, so a refused row doesn't leave the rename half done
-	refuseOutsideChanges(workspace, paths);
-	const texts = await Promise.all(paths.map((path) => workspace.read(path)));
-	for (const [i, path] of paths.entries()) {
-		const text = texts[i] ?? '';
-		const next = withKeyRenamed(text, from, to);
-		if (next !== text) {
-			await workspace.write(path, next, text);
-		}
-	}
-}
-
-/** Renames an option in every row that has it, also inside multi-select lists */
-export async function renameOptionInRows(
-	workspace: WorkspaceCx,
-	folder: string,
-	property: string,
-	from: string,
-	to: string | null
-): Promise<void> {
-	const paths = await matchingRows(workspace, folder, { property, op: 'is', value: from });
-	refuseOutsideChanges(workspace, paths);
-	const files = await Promise.all(
-		paths.map(async (path) => {
-			const text = await workspace.read(path);
-			return [path, parsePageFile(text), text] as const;
-		})
-	);
-	const unreadable = files.find(([, file]) => file.isUnreadable);
-	if (unreadable != null) {
-		throw new UnreadableFrontmatterError(baseName(unreadable[0]));
-	}
-	for (const [path, file, text] of files) {
-		const value = file.properties[property];
-		const next = Array.isArray(value)
-			? value.flatMap((item: unknown) => (item === from ? (to == null ? [] : [to]) : [item]))
-			: value === from
-				? to
-				: value;
-		await workspace.write(
-			path,
-			serializePageFile(
-				withProperty(file, property, Array.isArray(next) && !next.length ? null : next)
-			),
-			text
-		);
 	}
 }

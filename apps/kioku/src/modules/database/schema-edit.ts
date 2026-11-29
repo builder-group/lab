@@ -62,7 +62,7 @@ export function withPropertyAdded(
 
 /**
  * Renames a property and every view, rollup and formula in this file that names it. Rows keep their values
- * under the old key until `withKeyRenamed` rewrites them.
+ * under the old key until `renameProperty` renames them in every row.
  */
 export function withPropertyRenamed(text: string, from: string, to: string): string {
 	return edit(text, (doc) => {
@@ -186,25 +186,6 @@ export function withPropertyRemoved(text: string, name: string): string {
 			}
 		}
 	});
-}
-
-/**
- * Renames a top-level frontmatter key in a page's text, changing only that line, so the rest of the file stays
- * byte-identical
- */
-export function withKeyRenamed(text: string, from: string, to: string): string {
-	const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text);
-	if (match == null) {
-		return text;
-	}
-	const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	const line = new RegExp(`^(?:${escaped}|"${escaped}"|'${escaped}')(\\s*:)`, 'm');
-	const frontmatter = match[0].replace(line, (_all, colon: string) => `${yamlKey(to)}${colon}`);
-	return frontmatter + text.slice(match[0].length);
-}
-
-function yamlKey(name: string): string {
-	return /^[A-Za-z][\w ()-]*$/.test(name) && !name.endsWith(' ') ? name : JSON.stringify(name);
 }
 
 function removeConditions(node: YAMLSeq | YAMLMap, name: string): void {

@@ -1,9 +1,13 @@
-import { Document, parse, visit } from 'yaml';
+import { parse } from 'yaml';
 
+/**
+ * A page's text as the window reads it. The window only reads properties; Rust writes them line by line, see
+ * `set_properties` and `src-tauri/src/modules/pages/frontmatter.rs`.
+ */
 export interface TPageFile {
 	/** Properties from the YAML frontmatter, empty when there is none */
 	properties: Record<string, unknown>;
-	/** The frontmatter exactly as written, kept so untouched files stay byte-identical */
+	/** The frontmatter exactly as written, its `---` lines included, `null` when there is none */
 	rawFrontmatter: string | null;
 	/**
 	 * Whether the frontmatter isn't YAML properties, such as a half-typed edit by hand. Its properties then read
@@ -13,7 +17,8 @@ export interface TPageFile {
 	body: string;
 }
 
-const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
+// The first line that is `---` again closes it, as in Rust's `frontmatter::split`
+const FRONTMATTER = /^---\r?\n(?:([\s\S]*?)\r?\n)?---(?:\r?\n|$)/;
 
 export function parsePageFile(text: string): TPageFile {
 	const match = FRONTMATTER.exec(text);
@@ -23,7 +28,7 @@ export function parsePageFile(text: string): TPageFile {
 	let properties: Record<string, unknown> = {};
 	let isUnreadable = false;
 	try {
-		// Core schema keeps dates as plain strings, so they are written back unchanged
+		// Core schema keeps dates as plain strings
 		const loaded: unknown = parse(match[1] ?? '', { schema: 'core' });
 		if (loaded != null && typeof loaded === 'object' && !Array.isArray(loaded)) {
 			properties = loaded as Record<string, unknown>;
@@ -41,72 +46,19 @@ export function parsePageFile(text: string): TPageFile {
 	};
 }
 
-/** Thrown when a property would be written to a page whose frontmatter can't be read */
-export class UnreadableFrontmatterError extends Error {
-	constructor(path?: string) {
-		super(
-			`${path == null ? 'The frontmatter' : `The frontmatter of ${path}`} can't be read, so its properties can't be changed. Fix the YAML at the top of the page first.`
-		);
-		this.name = 'UnreadableFrontmatterError';
-	}
+/** The page's text: its frontmatter as written, then its body */
+export function pageText(file: TPageFile): string {
+	return (file.rawFrontmatter ?? '') + file.body;
 }
-
-export function serializePageFile(file: TPageFile): string {
-	if (file.rawFrontmatter != null) {
-		return file.rawFrontmatter + file.body;
-	}
-	if (!Object.keys(file.properties).length) {
-		return file.body;
-	}
-	return `---\n${stringifyProperties(file.properties)}---\n${file.body}`;
-}
-
-/**
- * Properties as frontmatter YAML: one line per value, single quotes where quoting is needed, and text that YAML 1.1
- * reads as a boolean or a sexagesimal number quoted, such as `'No'` and `'10:30'`, so older YAML readers keep it as
- * text. Strings with several lines stay one double-quoted line.
- */
-function stringifyProperties(properties: Record<string, unknown>): string {
-	const doc = new Document(properties, { schema: 'core' });
-	visit(doc, {
-		Scalar(_key, node) {
-			if (typeof node.value !== 'string') {
-				return;
-			}
-			if (node.value.includes('\n')) {
-				node.type = 'QUOTE_DOUBLE';
-			} else if (YAML_1_1_AMBIGUOUS.test(node.value)) {
-				node.type = 'QUOTE_SINGLE';
-			}
-		}
-	});
-	return doc.toString({ lineWidth: 0, singleQuote: true });
-}
-
-const YAML_1_1_AMBIGUOUS =
-	/^(?:y|Y|yes|Yes|YES|n|N|no|No|NO|on|On|ON|off|Off|OFF|[-+]?[0-9_]+(?::[0-9_]+)+(?:\.[0-9_]*)?)$/;
 
 /** A page's text with Markdown blocks added at the end of its body, after a blank line, as Move to adds them */
 export function appendBlocks(text: string, markdown: string): string {
 	const file = parsePageFile(text);
 	const body = file.body.trimEnd();
-	return serializePageFile({
+	return pageText({
 		...file,
 		body: `${body === '' ? '' : `${body}\n\n`}${markdown.trim()}\n`
 	});
-}
-
-/**
- * Returns the file with one property changed, rewriting the frontmatter. Throws `UnreadableFrontmatterError`
- * when the frontmatter can't be read, since rewriting it would keep only the changed property.
- */
-export function withProperty(file: TPageFile, name: string, value: unknown): TPageFile {
-	if (file.isUnreadable) {
-		throw new UnreadableFrontmatterError();
-	}
-	const { [name]: _previous, ...rest } = file.properties;
-	const properties = value == null || value === '' ? rest : { ...file.properties, [name]: value };
-	return { properties, rawFrontmatter: null, isUnreadable: false, body: file.body };
 }
 
 export function baseName(path: string): string {

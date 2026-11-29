@@ -35,6 +35,17 @@ export const commands = {
 	removePath: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
 	renamePath: (rootPath: string, from: string, to: string) => typedError<null, KiokuError>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
 	/**
+	 *  Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `base` is the
+	 *  text the app read: a property an agent changed since to another value is refused with `changedSinceRead`, and
+	 *  other changes since stay. A frontmatter that can't be read is refused with `invalid`.
+	 */
+	setProperties: (rootPath: string, path: string, changes: PropertyChanges, base: string) => typedError<string, KiokuError>(__TAURI_INVOKE("set_properties", { rootPath, path, changes, base })),
+	/**
+	 *  `text` with properties changed like `set_properties` does, for a page not written yet, such as a new row or a
+	 *  page from a template that waits in memory for its first edit
+	 */
+	withProperties: (text: string, changes: PropertyChanges) => typedError<string, KiokuError>(__TAURI_INVOKE("with_properties", { text, changes })),
+	/**
 	 *  Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
 	 *  changes are checked again under it, since an app or agent write landing meanwhile could look like one.
 	 */
@@ -136,6 +147,19 @@ export const commands = {
 	 *  property the link is written in the other row, which holds the relation, so it is never stored twice.
 	 */
 	linkRow: (rootPath: string, folder: string, path: string, property: string, target: string, linked: boolean) => typedError<string, KiokuError>(__TAURI_INVOKE("link_row", { rootPath, folder, path, property, target, linked })),
+	/**
+	 *  Renames the property `from` to `to` in every row of `database` that has it, changing only that key in each,
+	 *  all under one lock, and returns the rows it changed. A row with an outside change, or one naming `from` in a
+	 *  frontmatter that can't be read, refuses the whole rename before any row is written. `database.yaml` is the
+	 *  window's to change.
+	 */
+	renameProperty: (rootPath: string, database: string, from: string, to: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_property", { rootPath, database, from, to })),
+	/**
+	 *  Renames the option `from` of `property` to `to` in every row of `database` that has it, also as an item of a
+	 *  multi-select list, like `rename_property`. `None` removes the option, and the property of a row it leaves
+	 *  without a value.
+	 */
+	renameOption: (rootPath: string, database: string, property: string, from: string, to: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_option", { rootPath, database, property, from, to })),
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `index::icons` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
@@ -361,6 +385,12 @@ export type Origin =
 "you" | 
 /**  Made by anything else while the app was open or closed */
 "outside";
+
+/**  Properties to change: values to set, where `null` removes, and names to remove */
+export type PropertyChanges = {
+	set?: { [key in string]: unknown },
+	remove?: string[],
+};
 
 /**  An outside change as the person reviewed it */
 export type ReviewedChange = {

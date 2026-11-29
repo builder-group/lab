@@ -7,7 +7,9 @@
 //!   would make that change the author's. A write made from a base that is no longer the file merges three ways with
 //!   what is there, and is refused where both change the same or neighbouring lines, so no write overwrites one it
 //!   didn't see. `Merge` says how a write takes an overlap.
-//! - **Change.** Write, add, rename or move (with the links and database names that point at it), delete or revert.
+//! - **Change.** Write, add, rename or move (with the links and database names that point at it), delete or revert,
+//!   or change properties line by line through `pages::frontmatter`: of one page, or a property's or option's name
+//!   in every row of a database at once.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
 //!   an agent credited to its session with its reason (`history::agent_edits`).
 //! - **Event.** `FilesChanged` names the files, for the window. Each file is also known to the workspace's watcher
@@ -17,12 +19,15 @@
 
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
+use crate::modules::database::schema::DATABASE_FILE;
 use crate::modules::files::{self, trust, watcher};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::history::git;
 use crate::modules::import;
+use crate::modules::pages::frontmatter::{self, Refusal};
 use crate::modules::pages::rename;
 use serde::Serialize;
+use serde_json::{Map, Value};
 use std::collections::HashSet;
 use std::path::Path;
 
@@ -61,6 +66,28 @@ pub enum Op {
     Delete { path: String },
     /// Takes changes not in a version yet out of a file. Only the person reverts.
     Revert { path: String, scope: Revert },
+    /// Sets and removes properties of a page, made from `base`, changing only their lines. A `null` in `set`
+    /// removes the property too.
+    SetProperties {
+        path: String,
+        set: Map<String, Value>,
+        remove: Vec<String>,
+        base: Base,
+    },
+    /// Renames a property in every row of a database, changing only its key in each
+    RenameProperty {
+        database: String,
+        from: String,
+        to: String,
+    },
+    /// Renames an option of a property in every row of a database that has it, also as an item of a list; `None`
+    /// removes it
+    RenameOption {
+        database: String,
+        property: String,
+        from: String,
+        to: Option<String>,
+    },
 }
 
 /// What a write was made from
@@ -129,6 +156,13 @@ pub enum Done {
     Renamed,
     Deleted,
     Reverted(Discarded),
+    /// The page's text after its properties changed
+    Properties {
+        wrote: Wrote,
+        text: String,
+    },
+    /// The rows a rename across a database changed
+    Rows(Vec<String>),
 }
 
 #[derive(Debug, Clone, Default)]
@@ -230,6 +264,26 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
                 "Only the person discards changes, in Kioku's Changes",
             )),
         },
+        Op::SetProperties {
+            path,
+            set,
+            remove,
+            base,
+        } => set_properties(root, author, path, set, remove, base),
+        Op::RenameProperty { database, from, to } => {
+            let in_row = |text: &str| frontmatter::rename_key(text, &from, &to);
+            in_rows(root, author, &database, &from, in_row)
+        }
+        Op::RenameOption {
+            database,
+            property,
+            from,
+            to,
+        } => {
+            let in_row =
+                |text: &str| frontmatter::rename_option(text, &property, &from, to.as_deref());
+            in_rows(root, author, &database, &property, in_row)
+        }
     };
 }
 
@@ -522,6 +576,154 @@ fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, KiokuError> 
     return Ok(reverted(path, Discarded::Done { text }));
 }
 
+fn set_properties(
+    root: &Path,
+    author: &Author,
+    path: String,
+    set: Map<String, Value>,
+    remove: Vec<String>,
+    base: Base,
+) -> Result<Step, KiokuError> {
+    let file = resolve(root, &path)?;
+    if !path.ends_with(".md") {
+        return Err(KiokuError::invalid(format!(
+            "{path} isn't a page, so it has no properties"
+        )));
+    }
+    if trust::has_outside_change(root, &path)? {
+        return Err(row_outside_changed(author, &path));
+    }
+    if !file.is_file() {
+        return Err(refused(author, ErrorKind::DeletedSinceRead, &path));
+    }
+    let current = std::fs::read_to_string(&file).map_err(|e| format!("Can't read {path}: {e}"))?;
+    let base = match base {
+        Base::New => {
+            return Err(KiokuError::invalid(
+                "Properties are set on a page that exists",
+            ))
+        }
+        Base::Text(text) => text,
+        Base::Blob(id) => git::read_blob(root, &id)?.ok_or_else(|| {
+            KiokuError::invalid(format!("Unknown base {id:?}. Read {path} again."))
+        })?,
+    };
+    // A property changed since the base to another value than this sets would be overwritten unseen. Changes of
+    // other properties or of the text since stay.
+    let mut wrote = Wrote::Written;
+    if current != base {
+        let (was, _) = frontmatter::parse(&base);
+        let (now, _) = frontmatter::parse(&current);
+        for key in set.keys().chain(&remove) {
+            let wanted = set.get(key).filter(|v| !v.is_null());
+            if was.get(key) != now.get(key) && now.get(key) != wanted {
+                return Err(refused(author, ErrorKind::ChangedSinceRead, &path));
+            }
+        }
+        wrote = Wrote::Merged;
+    }
+    let text = frontmatter::set(&current, &set, &remove)
+        .map_err(|refusal| frontmatter_refused(author, refusal, &path))?;
+    if text == current {
+        return Ok(Step {
+            done: Done::Properties {
+                wrote: Wrote::Unchanged,
+                text,
+            },
+            touched: Vec::new(),
+        });
+    }
+    let found = match author {
+        Author::Agent { .. } => Some(agent_edits::store_text(root, &current)?),
+        Author::You => None,
+    };
+    files::write(root, &path, &text)?;
+    return Ok(Step {
+        done: Done::Properties { wrote, text },
+        touched: vec![Touched {
+            path,
+            found,
+            record: true,
+        }],
+    });
+}
+
+/// Changes every row of `database` by `change`, reading each under the lock. Every row is checked before any is
+/// written, so a refused row leaves the database as it was. A row whose frontmatter can't be read is refused only
+/// when its YAML names `property`.
+fn in_rows(
+    root: &Path,
+    author: &Author,
+    database: &str,
+    property: &str,
+    change: impl Fn(&str) -> Result<String, Refusal>,
+) -> Result<Step, KiokuError> {
+    let database = database.trim_matches('/');
+    let folder = resolve(root, database)?;
+    if !folder.join(DATABASE_FILE).is_file() {
+        return Err(KiokuError::invalid(format!("{database} is not a database")));
+    }
+    let outside: HashSet<String> = trust::changes(root)?
+        .into_iter()
+        .filter(|c| c.origin == trust::Origin::Outside)
+        .map(|c| c.path)
+        .collect();
+    let mut changed = Vec::new();
+    for path in rows(root, database)? {
+        let Ok(text) = std::fs::read_to_string(root.join(&path)) else {
+            continue;
+        };
+        let next = match change(&text) {
+            Ok(next) => next,
+            Err(Refusal::Unreadable)
+                if !frontmatter::split(&text).is_some_and(|s| s.yaml.contains(property)) =>
+            {
+                continue
+            }
+            Err(refusal) => return Err(frontmatter_refused(author, refusal, &path)),
+        };
+        if next == text {
+            continue;
+        }
+        if outside.contains(&path) {
+            return Err(row_outside_changed(author, &path));
+        }
+        changed.push((path, text, next));
+    }
+    let mut touched = Vec::with_capacity(changed.len());
+    for (path, text, next) in changed {
+        let found = match author {
+            Author::Agent { .. } => Some(agent_edits::store_text(root, &text)?),
+            Author::You => None,
+        };
+        files::write(root, &path, &next)?;
+        touched.push(Touched {
+            path,
+            found,
+            record: true,
+        });
+    }
+    return Ok(Step {
+        done: Done::Rows(touched.iter().map(|t| t.path.clone()).collect()),
+        touched,
+    });
+}
+
+/// A database's rows: the pages directly in its folder, sorted
+fn rows(root: &Path, database: &str) -> Result<Vec<String>, KiokuError> {
+    let entries = std::fs::read_dir(root.join(database))
+        .map_err(|e| format!("Can't read {database}: {e}"))?;
+    let mut rows: Vec<String> = entries
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|t| t.is_file()))
+        .map(|entry| entry.file_name().to_string_lossy().to_string())
+        .filter(|name| !name.starts_with('.') && name.ends_with(".md"))
+        .map(|name| format!("{database}/{name}"))
+        .collect();
+    rows.sort();
+    return Ok(rows);
+}
+
 /// A revert's step: it recorded the file itself, so the file is only reported
 fn reverted(path: String, discarded: Discarded) -> Step {
     return Step {
@@ -546,6 +748,35 @@ fn found(root: &Path, author: &Author, path: &str) -> Result<Option<String>, Kio
         Author::You => Ok(None),
         Author::Agent { .. } => Ok(agent_edits::disk_blob(root, path)?),
     };
+}
+
+/// A page's title, as the person sees it in refusals
+fn title(path: &str) -> &str {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    return name.strip_suffix(".md").unwrap_or(name);
+}
+
+/// An outside change refusing a property edit, which the person can make from a table, so it names the row
+fn row_outside_changed(author: &Author, path: &str) -> KiokuError {
+    return match author {
+        Author::You => KiokuError::new(
+            ErrorKind::OutsideChanged,
+            format!(
+                "{} changed outside Kioku. Review the change first.",
+                title(path)
+            ),
+        ),
+        Author::Agent { .. } => refused(author, ErrorKind::OutsideChanged, path),
+    };
+}
+
+/// A frontmatter that can't be changed, naming the page by its title for the person and by its path for an agent
+fn frontmatter_refused(author: &Author, refusal: Refusal, path: &str) -> KiokuError {
+    let name = match author {
+        Author::You => title(path),
+        Author::Agent { .. } => path,
+    };
+    return KiokuError::invalid(refusal.message(name));
 }
 
 /// A refusal, worded for the person in the app or for the agent that made the call

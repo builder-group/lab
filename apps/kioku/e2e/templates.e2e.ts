@@ -136,7 +136,7 @@ test.describe('templates', () => {
 		// The week from Monday to Sunday, not made up for the weeks before
 		await expect.poll(() => lifeos.exists('Weekly reviews/2026-W48.md')).toBe(true);
 		expect(await lifeos.read('Weekly reviews/2026-W48.md')).toMatch(
-			/^---\nDate:\n {2}start: 2026-11-23\n {2}end: 2026-11-29\n---\n## Wins\n/
+			/^---\nDate: \{ start: 2026-11-23, end: 2026-11-29 \}\n---\n## Wins\n/
 		);
 		expect(await lifeos.exists('Weekly reviews/2026-W47.md')).toBe(false);
 
@@ -164,7 +164,7 @@ test.describe('templates', () => {
 		await expect(tracking.getByLabel('7 pages', { exact: true })).toBeVisible();
 		await expect(tracking.getByRole('row').filter({ hasText: '2026-10-26' })).toBeVisible();
 		const text = await lifeos.read('Weekly reviews/2026-W44.md');
-		expect(text).toMatch(/^---\nDate:\n {2}start: 2026-10-26\n {2}end: 2026-11-01\n---\n## Wins\n/);
+		expect(text).toMatch(/^---\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/);
 		expect(text).toContain(
 			'```kioku-view\ndatabase: Daily Tracking\nfilter:\n  - property: Week\n    contains: this\n```'
 		);

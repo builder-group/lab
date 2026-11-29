@@ -111,3 +111,98 @@ test.describe('databases', () => {
 		expect(await fill('Writing')).not.toBe(await fill('Money'));
 	});
 });
+
+test.describe('frontmatter', () => {
+	// Comments, an order of its own, quotes, a block list and a key no property names, which every edit keeps
+	const DISPOSSESSED =
+		'---\n# Picked up at the station\nRating: 4 # out of 5\nAuthor: "Ursula K. Le Guin"\nTags:\n  - Fiction # the genre\n  - Space\nStatus: Reading # since May\nsource: notion\n---\n\nThe ansible chapter is the one to reread.\n';
+	const ROW = 'Reading list/The Dispossessed.md';
+
+	test('should keep comments and order byte for byte when a cell or a page property changes', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(ROW, DISPOSSESSED);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+
+		const row = page.getByRole('row').filter({ hasText: 'The Dispossessed' });
+		await row.locator('[data-property="Author"]').click();
+		await page.keyboard.type('Le Guin');
+		await page.keyboard.press('Enter');
+		const edited = DISPOSSESSED.replace('"Ursula K. Le Guin"', '"Le Guin"');
+		await expect.poll(() => workspace.read(ROW)).toBe(edited);
+
+		// The row's page writes its properties the same way
+		await page.getByRole('table').getByRole('button', { name: 'The Dispossessed' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('The Dispossessed');
+		await page.locator('[data-property="Rating"]').click();
+		await page.keyboard.type('5');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read(ROW))
+			.toBe(edited.replace('Rating: 4 # out of 5', 'Rating: 5 # out of 5'));
+		await expect(page.locator('[data-property="Rating"]')).toContainText('5');
+	});
+
+	test('should rename a property and an option in every row, changing only those lines', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(ROW, DISPOSSESSED);
+		workspace.commit();
+		const rows = ['Piranesi', 'Four Thousand Weeks', 'The Dispossessed'].map(
+			(title) => `Reading list/${title}.md`
+		);
+		const before = await Promise.all(rows.map((path) => workspace.read(path)));
+		const now = (): Promise<string[]> => Promise.all(rows.map((path) => workspace.read(path)));
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+
+		await page.getByRole('columnheader', { name: 'Status' }).getByRole('button').click();
+		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Stage');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('Reading list/database.yaml'))
+			.toContain('- name: Stage');
+		const renamed = before.map((text) => text.replace('\nStatus:', '\nStage:'));
+		await expect.poll(now).toEqual(renamed);
+		await page.keyboard.press('Escape');
+
+		await page.getByRole('columnheader', { name: 'Stage' }).getByRole('button').click();
+		await page.getByRole('button', { name: 'Edit options' }).click();
+		const option = page.getByRole('textbox', { name: 'Rename Reading' });
+		await option.fill('Started');
+		await option.press('Enter');
+		await expect
+			.poll(() => workspace.read('Reading list/database.yaml'))
+			.toContain('options: [To read, Started, Done]');
+		await expect
+			.poll(now)
+			.toEqual(renamed.map((text) => text.replace('Stage: Reading', 'Stage: Started')));
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('row').filter({ hasText: 'The Dispossessed' })).toContainText(
+			'Started'
+		);
+	});
+
+	test('should rename an option inside block lists, keeping the other items', async ({
+		page,
+		lifeos
+	}) => {
+		const rows = ['Ada Example', 'Bo Sample', 'Cleo Writer'].map((name) => `People/${name}.md`);
+		const before = await Promise.all(rows.map((path) => lifeos.read(path)));
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'People', exact: true }).click();
+		await page.getByRole('columnheader', { name: 'Tags' }).getByRole('button').click();
+		await page.getByRole('button', { name: 'Edit options' }).click();
+		const option = page.getByRole('textbox', { name: 'Rename Mentor' });
+		await option.fill('Advisor');
+		await option.press('Enter');
+		await expect
+			.poll(() => Promise.all(rows.map((path) => lifeos.read(path))))
+			.toEqual(before.map((text) => text.replace('  - Mentor\n', '  - Advisor\n')));
+		expect(before[0]).toContain('  - Mentor\n');
+	});
+});

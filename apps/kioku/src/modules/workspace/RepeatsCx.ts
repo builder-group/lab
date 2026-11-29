@@ -1,6 +1,6 @@
 import { createState } from 'feature-state';
 import { parseDocument } from 'yaml';
-import { baseName, fileNameFromTitle, joinPath, parentPath, serializePageFile } from './page-file';
+import { baseName, fileNameFromTitle, joinPath, parentPath } from './page-file';
 import { dueOccurrence, occurrence, type TOccurrence } from './repeat';
 import { readTemplateSettings, type TRepeat } from './template-settings';
 import { instantiateTemplate, isoDate, TEMPLATE_FOLDER, templatePath } from './templates';
@@ -121,12 +121,7 @@ export class RepeatsCx {
 			entry.dateProperty == null
 				? page.properties
 				: { ...page.properties, [entry.dateProperty]: due.value };
-		const content = serializePageFile({
-			properties,
-			rawFrontmatter: null,
-			isUnreadable: false,
-			body: page.body
-		});
+		const content = await this.workspace.withProperties(page.body, { set: properties, remove: [] });
 		return { path, content };
 	}
 
