@@ -7,6 +7,7 @@ import {
 	FolderOpen,
 	History,
 	Link2,
+	PanelRight,
 	PanelTopOpen,
 	Star,
 	Trash2
@@ -14,6 +15,7 @@ import {
 import React from 'react';
 import {
 	Button,
+	copyText,
 	IconButton,
 	Menu,
 	MenuContent,
@@ -23,8 +25,9 @@ import {
 	Tooltip,
 	tryOrTell
 } from '@/components';
-import { commands, isNative, type LastEdit } from '@/environment';
+import { commands, isNative } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
+import { editAuthor, useLastEdit } from '../page';
 import {
 	findNode,
 	openTargetOf,
@@ -34,7 +37,7 @@ import {
 	useWorkspace,
 	type TTreeKind
 } from '../workspace';
-import { copyText, deleteWithUndo, nodeOf } from './page-actions';
+import { deleteWithUndo, nodeOf } from './page-actions';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -216,13 +219,33 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 	);
 };
 
-/** The top bar's right side for a page or database: when it was edited and by whom, its star and its menu */
-export const PageActions: React.FC<{ path: string; shell: ShellCx }> = (props) => {
-	const { path, shell } = props;
+/**
+ * The top bar's right side for a page or database: when it was edited and by whom, its star, a page's panel and its
+ * menu
+ */
+export const PageActions: React.FC<{
+	path: string;
+	shell: ShellCx;
+	hasPanel: boolean;
+	isPanelShown: boolean;
+}> = (props) => {
+	const { path, shell, hasPanel, isPanelShown } = props;
 	return (
 		<div className="flex items-center gap-0.5">
 			<LastEdited path={path} shell={shell} />
 			<FavoriteButton path={path} />
+			{hasPanel ? (
+				<IconButton
+					label="Page info"
+					shortcut="⇧⌘I"
+					data-page-panel-toggle
+					data-selected={isPanelShown ? '' : undefined}
+					aria-pressed={isPanelShown}
+					onClick={() => shell.togglePagePanel()}
+				>
+					<PanelRight />
+				</IconButton>
+			) : null}
 			<PageMenu path={path} shell={shell} />
 		</div>
 	);
@@ -241,10 +264,7 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 		return null;
 	}
 	// Agents first, then whoever saved the version: you, or someone whose versions came with a sync
-	const person = edit.author == null || edit.author === workspace.info.user ? 'you' : edit.author;
-	const by = isOutside
-		? 'outside Kioku'
-		: `by ${edit.agents.length > 0 ? [...new Set(edit.agents)].join(', ') : person}`;
+	const by = isOutside ? 'outside Kioku' : `by ${editAuthor(edit, workspace.info.user)}`;
 	const at = new Date(edit.time * 1000);
 	const edited = `Edited ${relativeTime(edit.time * 1000, now)} ${by}`;
 	const notInVersion = edit.isUnsaved ? 'not in a version yet' : null;
@@ -271,43 +291,6 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	);
 };
 
-/** The page's last edit, read again whenever its changes do */
-function useLastEdit(path: string): { edit: LastEdit | null; isOutside: boolean } {
-	const workspace = useWorkspace();
-	const changeKey = useCompute(
-		workspace.versions.$changes,
-		(changes) =>
-			changes
-				.filter((c) => c.path === path || c.path.startsWith(`${path}/`))
-				.map((c) => `${c.path}:${c.id ?? ''}:${c.origin}`)
-				.join('\n'),
-		[path]
-	);
-	const diskRevision = useFeatureState(workspace.$diskRevision);
-	const history = useFeatureState(workspace.versions.$history);
-	const [result, setResult] = React.useState<{ path: string; edit: LastEdit | null } | null>(null);
-
-	React.useEffect(() => {
-		let isCurrent = true;
-		workspace.lastEdit(path).then(
-			(edit) => {
-				if (isCurrent) {
-					setResult({ path, edit });
-				}
-			},
-			(error: unknown) => console.error(error)
-		);
-		return () => {
-			isCurrent = false;
-		};
-	}, [workspace, path, changeKey, diskRevision, history]);
-
-	return {
-		edit: result?.path === path ? result.edit : null,
-		isOutside: changeKey.includes(':outside')
-	};
-}
-
 const FavoriteButton: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
@@ -325,12 +308,14 @@ const FavoriteButton: React.FC<{ path: string }> = (props) => {
 	);
 };
 
-/** The page's or database's actions behind "…" */
+/**
+ * The page's or database's actions behind "…". A page's Copy path and Reveal in Finder are in its panel's Info, so
+ * only a database, which has no panel, lists them here.
+ */
 const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	const { path, shell } = props;
 	const workspace = useWorkspace();
 	const isPage = path.endsWith('.md');
-	const absolute = `${workspace.root}/${path}`;
 	return (
 		<Menu>
 			<MenuTrigger
@@ -341,11 +326,13 @@ const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				}
 			/>
 			<MenuContent align="end" className="w-52">
-				<MenuItem onClick={() => copyText(absolute, 'path')}>
-					<Link2 />
-					Copy path
-				</MenuItem>
-				{isNative ? (
+				{isPage ? null : (
+					<MenuItem onClick={() => copyText(`${workspace.root}/${path}`, 'path')}>
+						<Link2 />
+						Copy path
+					</MenuItem>
+				)}
+				{isNative && !isPage ? (
 					<MenuItem onClick={() => void commands.revealInFinder(workspace.root, path)}>
 						<FolderOpen />
 						Reveal in Finder

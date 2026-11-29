@@ -1,5 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/components';
 import { commands, DATABASE_FILE, isErrorKind, isNative } from '@/environment';
 import { cn, errorMessage } from '@/lib';
@@ -33,6 +34,7 @@ import {
 	isPeekClick,
 	isTemplatePath,
 	isUntitledName,
+	joinPath,
 	openTargetOf,
 	pageText,
 	pageTitle,
@@ -48,13 +50,17 @@ import {
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import { PageCover, PageHeader } from './PageHeader';
+import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
 import { titleLabel, TitleMentions } from './title-mentions';
 import { usePageReload } from './use-page-reload';
 
-/** A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. */
+/**
+ * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
+ * the tab's page also renders its panel there.
+ */
 export const PageView: React.FC<TPageViewProps> = (props) => {
-	const { path } = props;
+	const { path, panel = null } = props;
 	const workspace = useWorkspace();
 	const diskRevision = useFeatureState(workspace.$diskRevision);
 	const change = useCompute(
@@ -77,6 +83,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	);
 	const database = templateOf ?? parentPath(path);
 	const { schema, editSchema } = useDatabaseSchema(database);
+	// A page outside a database, whose properties its panel shows; known before the schema is read
+	const isPlain = useCompute(
+		workspace.$files,
+		(files) => !files.some((f) => f.path === joinPath(database, DATABASE_FILE)),
+		[database]
+	);
 	// The template choice of an empty row page, put aside once the person continues with an empty page
 	const [isPickerDismissed, setIsPickerDismissed] = React.useState(false);
 	const [file, setFile] = React.useState<TPageFile | null>(null);
@@ -88,6 +100,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const pendingRef = React.useRef<{ timer: number; text: string } | null>(null);
 	const savingRef = React.useRef<Promise<void> | null>(null);
 	const editorRef = React.useRef<TKernelEditorHandle | null>(null);
+	// The same once ready, for the panel's words and headings
+	const [editor, setEditor] = React.useState<TKernelEditorHandle | null>(null);
 	// Puts the caret at the title's end, `null` for a journal page's fixed title
 	const titleFocusRef = React.useRef<(() => void) | null>(null);
 	// Bumped when a write was refused, so the page shows what is on disk again
@@ -440,6 +454,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						path={path}
 						readOnly={isOutside}
 						handleRef={editorRef}
+						onReady={setEditor}
 						onChange={(body) => save({ ...(fileRef.current ?? file), body })}
 						onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
 						onLeaveTop={() => {
@@ -490,12 +505,35 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					/>
 				) : null}
 			</PageFrame>
+			{panel != null
+				? createPortal(
+						<PagePanel
+							path={path}
+							slot={panel}
+							editor={editor}
+							// A row's and a template's properties stay under the title, as their database's
+							properties={
+								isPlain
+									? {
+											values: file.properties,
+											readOnly: isOutside || isInPlace,
+											isUnreadable: file.isUnreadable,
+											onChange: (name, value) => changeProperties(propertyChange(name, value))
+										}
+									: null
+							}
+						/>,
+						panel.element
+					)
+				: null}
 		</>
 	);
 };
 
 interface TPageViewProps {
 	path: string;
+	/** Where the tab's page panel shows, while it does */
+	panel?: TPagePanelSlot | null;
 }
 
 interface TLinkPick {

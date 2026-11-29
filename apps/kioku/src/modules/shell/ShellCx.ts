@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
 import { isNative, MENU_SHORTCUTS, onAppMenu, type AppMenu } from '@/environment';
+import type { TPagePanelView } from '../page';
 import { openLatestEdit, type TVersionsPart } from '../source-control';
 import type { WorkspaceCx } from '../workspace';
 import { NotionApiImportCx } from './NotionApiImportCx';
@@ -33,6 +34,10 @@ export class ShellCx {
 	readonly $movingPath = createState<string | null>(null);
 	/** The component gallery, in development builds only */
 	readonly $isDesignOpen = createState(false);
+	/** The page panel on the right of a page tab */
+	readonly $pagePanel = createState<TPagePanel>(readPagePanel());
+	/** Counts requests to show the open page's history in its panel, see `openPageHistory` */
+	readonly $historyFocus = createState(0);
 
 	/** An import through Notion's API, which runs on while its dialog is closed */
 	readonly notionApi: NotionApiImportCx;
@@ -62,9 +67,15 @@ export class ShellCx {
 		};
 		window.addEventListener('keydown', onKeyDown);
 		const unlistenMenu = onAppMenu((command) => this.run(command));
+		// A request to show a page's history is for the panel showing then, not for one that shows later
+		const forgetHistoryFocus = (): void => this.$historyFocus.set(0);
+		const unlistenPath = this.workspace.$openPath.listen(forgetHistoryFocus);
+		const unlistenPeek = this.workspace.$peek.listen(forgetHistoryFocus);
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
 			unlistenMenu();
+			unlistenPath();
+			unlistenPeek();
 		};
 	}
 
@@ -77,6 +88,9 @@ export class ShellCx {
 			case 'show_changes':
 				// ⇧⌘G always lands on Changes, also when it has nothing to save
 				this.showTab('versions', 'changes');
+				break;
+			case 'toggle_page_panel':
+				this.togglePagePanel();
 				break;
 			case 'search':
 				this.$isPaletteOpen.set((isOpen) => !isOpen);
@@ -161,13 +175,106 @@ export class ShellCx {
 	}
 
 	/**
-	 * A page's history, from "Edited …" in the top bar and Version history in the page's menu. It belongs in the
-	 * page's own panel; until that exists it opens the page's newest edit in the review tab, and the sidebar stays
-	 * as it is either way, since its Versions tab is always the whole workspace.
+	 * Opens or closes the page panel, on the view it showed last. With the side peek open, the peek closes and the
+	 * panel opens, since the window's right side holds one of them at a time.
+	 */
+	togglePagePanel(): void {
+		if (!this.isPageTab()) {
+			return;
+		}
+		if (this.workspace.$peek.get() != null) {
+			this.workspace.peek(null);
+			this.setPagePanel({ isOpen: true });
+			return;
+		}
+		this.setPagePanel({ isOpen: !this.$pagePanel.get().isOpen });
+	}
+
+	/** Opens the page panel on Info or Contents */
+	showPagePanel(view: TPagePanelView): void {
+		if (this.workspace.$peek.get() != null) {
+			this.workspace.peek(null);
+		}
+		this.setPagePanel({ isOpen: true, view });
+	}
+
+	hidePagePanel(): void {
+		this.setPagePanel({ isOpen: false });
+	}
+
+	/** While the panel's edge is dragged; `savePagePanelWidth` keeps the width once it is let go */
+	resizePagePanel(width: number): void {
+		this.$pagePanel.set({ ...this.$pagePanel.get(), width: clampPanelWidth(width) });
+	}
+
+	savePagePanelWidth(): void {
+		this.setPagePanel({});
+	}
+
+	/**
+	 * A page's history, from "Edited …" in the top bar and Version history in the page's menu: the page panel on Info
+	 * with its History in view and the newest row selected. A database has no panel, so its newest edit opens in the
+	 * review tab. The sidebar stays as it is, since its Versions tab is always the whole workspace.
 	 */
 	openPageHistory(path: string): void {
-		void openLatestEdit(this.workspace, path);
+		if (!path.endsWith('.md')) {
+			void openLatestEdit(this.workspace, path);
+			return;
+		}
+		this.showPagePanel('info');
+		this.$historyFocus.set((count) => count + 1);
 	}
+
+	/** Whether the current tab shows a page, the only kind of tab with a page panel */
+	isPageTab(): boolean {
+		return this.workspace.$openPath.get()?.endsWith('.md') === true;
+	}
+
+	private setPagePanel(change: Partial<TPagePanel>): void {
+		const next = { ...this.$pagePanel.get(), ...change };
+		if (!next.isOpen) {
+			this.$historyFocus.set(0);
+		}
+		try {
+			localStorage.setItem(PAGE_PANEL_KEY, JSON.stringify(next));
+		} catch {
+			// Storage can be full or blocked; the panel then stays as it is until the window closes
+		}
+		this.$pagePanel.set(next);
+	}
+}
+
+/** Whether the page panel is open, on which view and how wide, kept per device */
+export interface TPagePanel {
+	isOpen: boolean;
+	view: TPagePanelView;
+	width: number;
+}
+
+export const PAGE_PANEL_WIDTH = { min: 280, max: 440, initial: 320 } as const;
+
+const PAGE_PANEL_KEY = 'kioku:page-panel';
+
+function readPagePanel(): TPagePanel {
+	const fallback: TPagePanel = { isOpen: false, view: 'info', width: PAGE_PANEL_WIDTH.initial };
+	try {
+		const stored: unknown = JSON.parse(localStorage.getItem(PAGE_PANEL_KEY) ?? 'null');
+		if (stored == null || typeof stored !== 'object') {
+			return fallback;
+		}
+		const { isOpen, view, width } = stored as Partial<Record<keyof TPagePanel, unknown>>;
+		return {
+			isOpen: isOpen === true,
+			view: view === 'contents' ? 'contents' : 'info',
+			width: typeof width === 'number' ? clampPanelWidth(width) : fallback.width
+		};
+	} catch {
+		return fallback;
+	}
+}
+
+function clampPanelWidth(width: number): number {
+	return Math.round(Math.min(PAGE_PANEL_WIDTH.max, Math.max(PAGE_PANEL_WIDTH.min, width)));
 }
 
 /** A menu command, or a shortcut that has no menu item */

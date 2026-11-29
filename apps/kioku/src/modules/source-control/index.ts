@@ -1,4 +1,5 @@
 export * from './page-history';
+export * from './PageHistory';
 export * from './page-marks';
 export * from './PageReviewBar';
 export * from './review-items';

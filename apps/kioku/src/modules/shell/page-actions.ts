@@ -33,11 +33,3 @@ export function nodeOf(workspace: WorkspaceCx, path: string): TTreeNode {
 		}
 	);
 }
-
-/** Copies text and says so in a toast */
-export function copyText(text: string, what: string): void {
-	navigator.clipboard.writeText(text).then(
-		() => toasts.add({ title: `Copied ${what}`, type: 'success' }),
-		() => toasts.add({ title: `The ${what} couldn't be copied`, type: 'error' })
-	);
-}

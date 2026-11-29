@@ -42,15 +42,26 @@ async function openVersionFile(history: Locator, message: string, file: string):
 		.click();
 }
 
+/** Opens the newest version in the page panel's History, from "Edited …" in the top bar */
+async function openNewestVersion(page: Page): Promise<void> {
+	await page.getByRole('button', { name: /^Edited / }).click();
+	await page
+		.getByRole('complementary', { name: 'Page panel' })
+		.getByRole('list', { name: 'Page history' })
+		.getByRole('button')
+		.first()
+		.click();
+}
+
 test.describe('page history', () => {
-	test("should open the page's newest edit from Edited, leaving the sidebar as it is", async ({
+	test("should open the page's newest version from its panel, with its change marked", async ({
 		page,
 		workspace
 	}) => {
 		await openGardenPlan(page, workspace);
-		await page.getByRole('button', { name: /^Edited / }).click();
+		await openNewestVersion(page);
 
-		// The edit the top bar named opens: the page as that version left it, its change marked
+		// The page as that version left it, its change marked
 		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
 		const main = page.getByRole('main');
 		await expect(main.getByRole('heading', { name: 'Garden plan', level: 1 })).toBeVisible();
@@ -74,7 +85,7 @@ test.describe('page history', () => {
 		workspace.commit('Plan Monday');
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Plans' }).click();
-		await page.getByRole('button', { name: /^Edited / }).click();
+		await openNewestVersion(page);
 
 		const main = page.getByRole('main');
 		const change = main.getByRole('group', { name: 'Change' }).first();
@@ -101,7 +112,13 @@ test.describe('page history', () => {
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitem', { name: 'Version history' }).click();
 
-		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
+		const history = page
+			.getByRole('complementary', { name: 'Page panel' })
+			.getByRole('list', { name: 'Page history' });
+		await expect(history.getByRole('button', { name: /^Move the tomatoes/ })).toHaveAttribute(
+			'aria-current',
+			'true'
+		);
 		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
 	});
 

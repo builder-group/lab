@@ -16,6 +16,7 @@ import { FolderView } from './FolderView';
 import { ImportDialog } from './ImportDialog';
 import { MoveDialog } from './MoveDialog';
 import { NewTab } from './NewTab';
+import { PagePanelFrame } from './PagePanelFrame';
 import { RowPeek } from './RowPeek';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './Sidebar';
@@ -35,6 +36,10 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const review = useFeatureState(workspace.$openReview);
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const isDesignOpen = useFeatureState(shell.$isDesignOpen);
+	const pagePanel = useFeatureState(shell.$pagePanel);
+	const historyFocus = useFeatureState(shell.$historyFocus);
+	const peek = useFeatureState(workspace.$peek);
+	const [panelSlot, setPanelSlot] = React.useState<HTMLElement | null>(null);
 	const openKind = useCompute(
 		workspace.$tree,
 		(tree) => (openPath == null ? null : (findNode(tree, openPath)?.kind ?? null)),
@@ -60,13 +65,19 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const isFolder = openKind === 'folder';
 	const shownPath =
 		!isDesignOpen && review == null && (isPage || isDatabase || isFolder) ? openPath : null;
+	// The right side holds one thing: the page panel folds away while the side peek shows
+	const hasPanel = isPage && !isDesignOpen && review == null;
+	const isPanelShown = hasPanel && pagePanel.isOpen && peek?.mode !== 'side_peek';
 	return (
 		<div className="bg-chrome flex h-full flex-col">
 			<TabStrip shell={shell} />
 			<div className="flex min-h-0 flex-1">
 				<Sidebar shell={shell} onSwitch={onSwitch} onClose={onClose} />
 				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
-					<Card variant="panel" className="@container min-w-0 flex-1">
+					<Card
+						variant="panel"
+						className={cn('@container relative min-w-0 flex-1', !isReview && 'flex-row')}
+					>
 						{review != null && isReview ? (
 							// A review draws its own header, with its actions on the right
 							<ReviewCrumbContext value={renderReviewCrumb}>
@@ -76,32 +87,53 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							</ReviewCrumbContext>
 						) : (
 							<>
-								<WindowHeader
-									className="pr-1.5 pl-4"
-									trailing={
-										shownPath != null && !isFolder ? (
-											<PageActions path={shownPath} shell={shell} />
-										) : null
-									}
-								>
-									{shownPath != null ? <Breadcrumb path={shownPath} /> : null}
-								</WindowHeader>
-								{/* A size container, so a database's table can run to the panel's right padding */}
-								<div className="@container relative min-h-0 flex-1 overflow-y-auto">
-									{isDesignOpen && DesignGallery != null ? (
-										<React.Suspense>
-											<DesignGallery />
-										</React.Suspense>
-									) : isDatabase && openPath != null ? (
-										<DatabasePage key={openPath} folder={openPath} />
-									) : isFolder && openPath != null ? (
-										<FolderView key={openPath} folder={openPath} />
-									) : isPage && openPath != null ? (
-										<PageView key={openPath} path={openPath} />
-									) : (
-										<NewTab shell={shell} />
-									)}
+								<div className="flex min-w-0 flex-1 flex-col">
+									<WindowHeader
+										className="pr-1.5 pl-4"
+										trailing={
+											shownPath != null && !isFolder ? (
+												<PageActions
+													path={shownPath}
+													shell={shell}
+													hasPanel={hasPanel}
+													isPanelShown={isPanelShown}
+												/>
+											) : null
+										}
+									>
+										{shownPath != null ? <Breadcrumb path={shownPath} /> : null}
+									</WindowHeader>
+									{/* A size container, so a database's table can run to the panel's right padding */}
+									<div
+										data-page-scroll
+										className="@container relative min-h-0 flex-1 overflow-y-auto"
+									>
+										{isDesignOpen && DesignGallery != null ? (
+											<React.Suspense>
+												<DesignGallery />
+											</React.Suspense>
+										) : isDatabase && openPath != null ? (
+											<DatabasePage key={openPath} folder={openPath} />
+										) : isFolder && openPath != null ? (
+											<FolderView key={openPath} folder={openPath} />
+										) : isPage && openPath != null ? (
+											<PageView
+												key={openPath}
+												path={openPath}
+												panel={
+													isPanelShown && panelSlot != null
+														? { element: panelSlot, view: pagePanel.view, historyFocus }
+														: null
+												}
+											/>
+										) : (
+											<NewTab shell={shell} />
+										)}
+									</div>
 								</div>
+								{hasPanel ? (
+									<PagePanelFrame shell={shell} isShown={isPanelShown} onSlot={setPanelSlot} />
+								) : null}
 							</>
 						)}
 					</Card>

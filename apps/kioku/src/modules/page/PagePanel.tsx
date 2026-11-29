@@ -1,0 +1,334 @@
+import { Copy, FolderOpen } from 'lucide-react';
+import React from 'react';
+import { copyText, IconButton, Tooltip } from '@/components';
+import { commands, isNative, type Backlink, type LastEdit } from '@/environment';
+import { cn } from '@/lib';
+import { PlainPropertyList } from '../database';
+import type { TKernelEditorHandle } from '../editor';
+import { PageHistory } from '../source-control';
+import {
+	isPeekClick,
+	openTargetOf,
+	PageIcon,
+	pageTitle,
+	parentPath,
+	useFilesChanged,
+	useWorkspace
+} from '../workspace';
+import { PageContents } from './PageContents';
+import { useEditorValue } from './use-editor-value';
+import { editAuthor, useLastEdit, usePageCreated } from './use-page-edits';
+
+/** The page panel's two views: the page's Properties, Info, Linked from and History; or its headings */
+export type TPagePanelView = 'info' | 'contents';
+
+/** Where the window shows a page tab's panel, given to the tab's `PageView` while the panel shows */
+export interface TPagePanelSlot {
+	/** The panel's body, which the page renders its view into */
+	element: HTMLElement;
+	view: TPagePanelView;
+	/** Bumped to bring History into view with its newest row selected */
+	historyFocus: number;
+}
+
+/**
+ * The body of a page's panel. Info lists, in one scroll: the page's own properties when it is a plain page (a row
+ * keeps them under its title), when it was modified and made and by whom, its words and path, the pages that link to
+ * it, and its history at the bottom. Contents lists its headings.
+ */
+export const PagePanel: React.FC<TPagePanelProps> = (props) => {
+	const { path, slot, editor, properties } = props;
+	if (slot.view === 'contents') {
+		return <PageContents editor={editor} />;
+	}
+	return (
+		<div className="flex flex-col pb-4">
+			{properties != null ? <PropertiesSection path={path} {...properties} /> : null}
+			<InfoSection path={path} editor={editor} isFirst={properties == null} />
+			<LinkedFromSection path={path} />
+			<HistorySection path={path} focus={slot.historyFocus} />
+		</div>
+	);
+};
+
+interface TPagePanelProps {
+	path: string;
+	slot: TPagePanelSlot;
+	/** The page's editor once it is ready, for the words and headings as typed */
+	editor: TKernelEditorHandle | null;
+	/** A plain page's frontmatter and how to change it, `null` for a row, whose properties are under its title */
+	properties: TPanelProperties | null;
+}
+
+interface TPanelProperties {
+	values: Record<string, unknown>;
+	readOnly: boolean;
+	isUnreadable: boolean;
+	onChange: (name: string, value: unknown) => void;
+}
+
+// MARK: - Sections
+
+const Section: React.FC<{
+	label: string | null;
+	count?: number;
+	isFirst?: boolean;
+	children: React.ReactNode;
+}> = (props) => {
+	const { label, count, isFirst = false, children } = props;
+	return (
+		<section
+			aria-label={label ?? undefined}
+			className={cn('flex flex-col', !isFirst && 'border-border-1 mt-3 border-t-[0.5px] pt-1')}
+		>
+			{label != null ? (
+				<h2 className="text-muted-foreground-2 flex h-7 shrink-0 items-center px-2 text-xs font-medium select-none">
+					{label}
+					{count != null && count > 0 ? (
+						<span className="text-muted-foreground-3">&nbsp;· {count}</span>
+					) : null}
+				</h2>
+			) : null}
+			{children}
+		</section>
+	);
+};
+
+const PropertiesSection: React.FC<{ path: string } & TPanelProperties> = (props) => {
+	const { path, values, readOnly, isUnreadable, onChange } = props;
+	const workspace = useWorkspace();
+	const hasAny = Object.keys(values).some((name) => name !== 'icon' && name !== 'cover');
+	return (
+		// With none yet, only "Add a property" shows, without a header
+		<Section label={hasAny || isUnreadable ? 'Properties' : null} isFirst>
+			<PlainPropertyList
+				path={path}
+				values={values}
+				readOnly={readOnly}
+				isUnreadable={isUnreadable}
+				onChange={onChange}
+				onOpenLink={(link, e) => {
+					const value = link.trim().replace(/^\[\[|\]\]$/g, '');
+					if (isPeekClick(e)) {
+						void workspace.resolveLink(path, value).then((found) => {
+							if (found.kind === 'page') {
+								workspace.peekPage(found.path);
+							}
+						});
+					} else {
+						void workspace.openLink(value, openTargetOf(e), path);
+					}
+				}}
+			/>
+		</Section>
+	);
+};
+
+const InfoSection: React.FC<{
+	path: string;
+	editor: TKernelEditorHandle | null;
+	isFirst: boolean;
+}> = (props) => {
+	const { path, editor, isFirst } = props;
+	const workspace = useWorkspace();
+	const user = workspace.info.user;
+	const { edit } = useLastEdit(path);
+	const created = usePageCreated(path);
+	const words = useEditorValue(editor, (e) => e.words());
+	const folder = parentPath(path);
+	const name = path.slice(folder === '' ? 0 : folder.length + 1);
+	return (
+		<Section label="Info" isFirst={isFirst}>
+			<InfoRow label="Modified">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
+			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
+			<InfoRow label="Words">{words != null ? words.toLocaleString('en-GB') : null}</InfoRow>
+			<div className="flex h-7 items-center gap-2 pr-0.5 pl-2">
+				<span className="text-muted-foreground-2 w-16 shrink-0 text-xs">Path</span>
+				<Tooltip content={path}>
+					{/* The folder gives way first, so the file's name stays readable */}
+					<span
+						aria-label={`Path ${path}`}
+						className="text-foreground flex min-w-0 flex-1 font-mono text-xs"
+					>
+						{folder !== '' ? <span className="min-w-0 truncate">{folder}/</span> : null}
+						<span className="min-w-0 shrink-0 truncate">{name}</span>
+					</span>
+				</Tooltip>
+				{isNative ? (
+					<IconButton
+						label="Reveal in Finder"
+						size="xs"
+						onClick={() => void commands.revealInFinder(workspace.root, path)}
+					>
+						<FolderOpen />
+					</IconButton>
+				) : null}
+				<IconButton
+					label="Copy path"
+					size="xs"
+					onClick={() => copyText(`${workspace.root}/${path}`, 'path')}
+				>
+					<Copy />
+				</IconButton>
+			</div>
+		</Section>
+	);
+};
+
+const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
+	const { label, children } = props;
+	return (
+		<div role="group" aria-label={label} className="flex min-h-7 items-start gap-2 px-2 py-1.5">
+			<span className="text-muted-foreground-2 w-16 shrink-0 text-xs">{label}</span>
+			{children != null ? (
+				<span className="text-foreground flex min-w-0 flex-1 flex-col items-end text-right text-xs tabular-nums">
+					{children}
+				</span>
+			) : (
+				// Loading: a bar where the value comes, so nothing jumps when it does
+				<span aria-hidden className="bg-secondary mt-0.5 ml-auto h-2 w-20 rounded" />
+			)}
+		</div>
+	);
+};
+
+/** "29 Nov 2026, 14:02 · Claude", with "Not in a version yet" under it while it isn't */
+function editLine(edit: LastEdit, user: string, hasTime: boolean): React.ReactNode {
+	const date = new Date(edit.time * 1000);
+	const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+	const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+	return (
+		<>
+			<span className="max-w-full truncate">
+				{hasTime ? `${day}, ${time}` : day} · {editAuthor(edit, user)}
+			</span>
+			{edit.isUnsaved ? (
+				<span className="text-muted-foreground-3">Not in a version yet</span>
+			) : null}
+		</>
+	);
+}
+
+/** Pages shown in Linked from before "Show all" */
+const FIRST_LINKS = 8;
+
+const LinkedFromSection: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const workspace = useWorkspace();
+	const backlinks = useBacklinks(path);
+	const [isShowingAll, setIsShowingAll] = React.useState(false);
+	const shown = isShowingAll ? backlinks : backlinks?.slice(0, FIRST_LINKS);
+	return (
+		<Section label="Linked from" count={backlinks?.length}>
+			{backlinks == null ? (
+				<span aria-hidden className="bg-secondary mx-2 my-2.5 h-2 w-1/2 rounded" />
+			) : !backlinks.length ? (
+				<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">No pages link here</p>
+			) : (
+				<div role="list" aria-label="Linked from" className="flex flex-col">
+					{shown?.map((link) => (
+						<LinkRow
+							key={link.path}
+							link={link}
+							onOpen={(e) => {
+								if (isPeekClick(e)) {
+									workspace.peekPage(link.path);
+								} else {
+									workspace.open(link.path, openTargetOf(e));
+								}
+							}}
+						/>
+					))}
+					{!isShowingAll && backlinks.length > FIRST_LINKS ? (
+						<button
+							type="button"
+							onClick={() => setIsShowingAll(true)}
+							className="text-muted-foreground-2 hover:text-foreground text-2xs flex h-7 w-fit items-center px-2 font-medium transition-colors duration-100"
+						>
+							Show all {backlinks.length}
+						</button>
+					) : null}
+				</div>
+			)}
+		</Section>
+	);
+};
+
+const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void }> = (props) => {
+	const { link, onOpen } = props;
+	const folder = parentPath(link.path);
+	return (
+		<div role="listitem" aria-label={pageTitle(link.path)}>
+			<button
+				type="button"
+				onClick={onOpen}
+				title={link.path}
+				className="text-foreground hover:bg-secondary focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
+			>
+				<PageIcon path={link.path} size="row" />
+				<span className="min-w-0 truncate">{pageTitle(link.path)}</span>
+				{link.property != null ? (
+					<span className="text-muted-foreground-2 shrink-0 text-xs">via {link.property}</span>
+				) : null}
+				<span className="text-muted-foreground-3 ml-auto min-w-0 shrink truncate pl-2 text-xs">
+					{folder.split('/').pop()}
+				</span>
+			</button>
+		</div>
+	);
+};
+
+/**
+ * The pages that link to `path`, `null` until the first answer. Read again once files other than the page itself
+ * change, a moment after they stop, since the page's own typing never changes what links to it.
+ */
+function useBacklinks(path: string): Backlink[] | null {
+	const workspace = useWorkspace();
+	const [loaded, setLoaded] = React.useState<{ path: string; links: Backlink[] } | null>(null);
+	const [revision, setRevision] = React.useState(0);
+	const timerRef = React.useRef(0);
+	useFilesChanged((change) => {
+		if (change.paths.some((changed) => changed !== path)) {
+			window.clearTimeout(timerRef.current);
+			timerRef.current = window.setTimeout(() => setRevision((n) => n + 1), 300);
+		}
+	});
+	React.useEffect(() => () => window.clearTimeout(timerRef.current), []);
+	React.useEffect(() => {
+		let isCurrent = true;
+		commands.backlinks(workspace.root, path).then(
+			(links) => {
+				if (isCurrent) {
+					setLoaded({ path, links });
+				}
+			},
+			(error: unknown) => console.error(error)
+		);
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace, path, revision]);
+	return loaded?.path === path ? loaded.links : null;
+}
+
+const HistorySection: React.FC<{ path: string; focus: number }> = (props) => {
+	const { path, focus } = props;
+	const { edit } = useLastEdit(path);
+	const sectionRef = React.useRef<HTMLDivElement>(null);
+	React.useEffect(() => {
+		if (focus > 0) {
+			sectionRef.current?.scrollIntoView({ block: 'nearest' });
+		}
+	}, [focus]);
+	return (
+		<div ref={sectionRef}>
+			<Section label="History">
+				<PageHistory
+					path={path}
+					waitingSince={edit?.isUnsaved === true ? edit.time * 1000 : null}
+					focus={focus}
+				/>
+			</Section>
+		</div>
+	);
+};

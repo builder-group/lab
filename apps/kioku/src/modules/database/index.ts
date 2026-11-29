@@ -5,6 +5,7 @@ export * from './describe-view';
 export * from './embed';
 export * from './EmbeddedView';
 export * from './format';
+export * from './PlainPropertyList';
 export * from './PropertyList';
 export * from './rows';
 export { withDatabaseKey } from './schema-edit';

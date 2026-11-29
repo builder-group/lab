@@ -4,21 +4,26 @@ import {
 	FileInput,
 	FilePlus,
 	FileText,
+	FolderOpen,
 	History,
+	Info,
+	Link2,
 	Monitor,
 	Moon,
 	Palette,
 	PanelLeft,
+	PanelRight,
 	Save,
 	Search,
 	Sun,
 	SunMedium,
 	Table2,
+	TableOfContents,
 	type LucideIcon
 } from 'lucide-react';
 import React from 'react';
-import { Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
-import type { SearchHit } from '@/environment';
+import { copyText, Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
+import { commands as host, isNative, type SearchHit } from '@/environment';
 import { cn, rankMatch } from '@/lib';
 import {
 	IconGlyph,
@@ -56,6 +61,10 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const tree = useFeatureState(workspace.$tree);
 	const recent = useFeatureState(workspace.$recent);
 	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
+	const openPage = useCompute(workspace.$openPath, (path) =>
+		path?.endsWith('.md') === true ? path : null
+	);
+	const isPanelOpen = useCompute(shell.$pagePanel, (panel) => panel.isOpen);
 	const [query, setQuery] = React.useState('');
 	// The field shows each key at once, and the results follow when React has time
 	const shownQuery = React.useDeferredValue(query);
@@ -133,6 +142,57 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				hint: '⌘\\',
 				run: () => shell.toggleSidebar()
 			},
+			// The open page's panel and file, found by typing
+			...(openPage != null
+				? [
+						{
+							id: 'page-info',
+							icon: Info,
+							label: 'Show page info',
+							hint: '⇧⌘I',
+							keywords: ['properties', 'backlinks', 'linked from', 'history', 'words'],
+							isSearchOnly: true,
+							run: () => shell.showPagePanel('info')
+						},
+						{
+							id: 'page-contents',
+							icon: TableOfContents,
+							label: 'Show contents',
+							keywords: ['outline', 'headings', 'table of contents'],
+							isSearchOnly: true,
+							run: () => shell.showPagePanel('contents')
+						},
+						...(isPanelOpen
+							? [
+									{
+										id: 'page-panel-hide',
+										icon: PanelRight,
+										label: 'Hide panel',
+										isSearchOnly: true,
+										run: () => shell.hidePagePanel()
+									}
+								]
+							: []),
+						{
+							id: 'copy-path',
+							icon: Link2,
+							label: 'Copy path',
+							isSearchOnly: true,
+							run: () => copyText(`${workspace.root}/${openPage}`, 'path')
+						},
+						...(isNative
+							? [
+									{
+										id: 'reveal',
+										icon: FolderOpen,
+										label: 'Reveal in Finder',
+										isSearchOnly: true,
+										run: () => void host.revealInFinder(workspace.root, openPage)
+									}
+								]
+							: [])
+					]
+				: []),
 			// Only found by typing, so they don't crowd the list
 			...THEMES.map(({ theme, label, icon }) => ({
 				id: `theme-${theme}`,
@@ -155,7 +215,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 					]
 				: [])
 		],
-		[hasDaily, workspace, shell, setTheme]
+		[hasDaily, workspace, shell, setTheme, openPage, isPanelOpen]
 	);
 
 	const groups = React.useMemo((): TGroup[] => {
