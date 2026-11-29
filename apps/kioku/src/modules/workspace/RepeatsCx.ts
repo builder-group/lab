@@ -1,8 +1,7 @@
 import { createState } from 'feature-state';
-import { parseDocument } from 'yaml';
 import { baseName, fileNameFromTitle, joinPath, parentPath } from './page-file';
 import { dueOccurrence, occurrence, type TOccurrence } from './repeat';
-import { readTemplateSettings, type TRepeat } from './template-settings';
+import type { TRepeat } from './template-settings';
 import { instantiateTemplate, isoDate, TEMPLATE_FOLDER, templatePath } from './templates';
 import { DATABASE_FILE } from './tree';
 // Note: a type only, the workspace owns this like its versions and tabs
@@ -84,25 +83,19 @@ export class RepeatsCx {
 				.filter((f) => f.isDir && parentPath(f.path) === TEMPLATE_FOLDER)
 				.map((f) => baseName(f.path))
 		);
-		const schemas = files.filter(
+		const hasTemplates = files.some(
 			(f) =>
 				!f.isDir &&
 				f.path.endsWith(`/${DATABASE_FILE}`) &&
 				templateFolders.has(baseName(parentPath(f.path)))
 		);
-		const loaded = await Promise.all(
-			schemas.map(async (f) => {
-				const text = await this.workspace.read(f.path).catch(() => '');
-				const folder = parentPath(f.path);
-				const dateProperty = firstDateProperty(text);
-				return readTemplateSettings(text).repeats.map((repeat) => ({
-					folder,
-					repeat,
-					dateProperty
-				}));
-			})
-		);
-		const repeats = loaded.flat();
+		const databases = hasTemplates ? await this.workspace.readDatabases().catch(() => []) : [];
+		const repeats = databases
+			.filter((d) => templateFolders.has(baseName(d.folder)))
+			.flatMap((d) => {
+				const dateProperty = d.properties.find((p) => p.type === 'date')?.name ?? null;
+				return d.repeats.map((repeat) => ({ folder: d.folder, repeat, dateProperty }));
+			});
 		if (JSON.stringify(repeats) !== JSON.stringify(this.$repeats.get())) {
 			this.$repeats.set(repeats);
 		}
@@ -149,17 +142,4 @@ export interface TDatabaseRepeat {
 	repeat: TRepeat;
 	/** The database's first date property, set to the day or the period */
 	dateProperty: string | null;
-}
-
-function firstDateProperty(text: string): string | null {
-	const loaded = parseDocument(text).toJS() as { properties?: unknown } | null;
-	const list: unknown[] = Array.isArray(loaded?.properties) ? loaded.properties : [];
-	const found = list.find(
-		(p): p is { name: string } =>
-			p != null &&
-			typeof p === 'object' &&
-			(p as Record<string, unknown>)['type'] === 'date' &&
-			typeof (p as Record<string, unknown>)['name'] === 'string'
-	);
-	return found?.name ?? null;
 }

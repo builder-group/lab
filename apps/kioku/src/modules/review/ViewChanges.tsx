@@ -4,14 +4,15 @@ import { Button } from '@/components';
 import { cn } from '@/lib';
 // Note: imported directly, since the database module's barrel reaches back to this one
 import {
+	allProperties,
 	describeEmbed,
 	describeSchemaChange,
 	parseEmbed,
 	resolveDatabase,
-	reverseProperties,
 	useDatabaseSchemas,
 	type TSchemaChange
 } from '../database';
+import { parentPath, useWorkspace } from '../workspace';
 import { DiffView } from './DiffView';
 
 /**
@@ -60,18 +61,44 @@ function useViewWords(): (block: string) => string | null {
 		const folders = [...schemas.keys()];
 		const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
 		const schema = folder == null ? null : schemas.get(folder);
-		const properties =
-			folder == null || schema == null
-				? []
-				: [...schema.properties, ...reverseProperties(folder, schemas)];
-		return describeEmbed(spec, properties);
+		return describeEmbed(spec, schema == null ? [] : allProperties(schema));
 	};
 }
 
 /** A database.yaml change in words, "Adds views: Inbox, Active", with its YAML behind Show YAML */
 export const SchemaChanges: React.FC<TSchemaChangesProps> = (props) => {
-	const { before, after } = props;
-	const changes = React.useMemo(() => describeSchemaChange(before, after), [before, after]);
+	const { path, before, after } = props;
+	const workspace = useWorkspace();
+	const [read, setRead] = React.useState<{ key: string; changes: TSchemaChange[] } | null>(null);
+	const key = JSON.stringify([path, before, after]);
+
+	// Both texts as Rust reads them, as the database's file in its folder
+	React.useEffect(() => {
+		let isCurrent = true;
+		const folder = parentPath(path);
+		void Promise.all([
+			workspace.checkDatabase(folder, before),
+			workspace.checkDatabase(folder, after)
+		])
+			.then(([old, next]) => describeSchemaChange(old, next))
+			.catch((error: unknown) => {
+				console.error(error);
+				return [];
+			})
+			.then((changes) => {
+				if (isCurrent) {
+					setRead({ key, changes });
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace, key, path, before, after]);
+
+	if (read?.key !== key) {
+		return null;
+	}
+	const { changes } = read;
 	if (!changes.length) {
 		// Only comments or formatting changed, which only the YAML shows
 		return <DiffView before={before} after={after} />;
@@ -86,6 +113,8 @@ export const SchemaChanges: React.FC<TSchemaChangesProps> = (props) => {
 };
 
 interface TSchemaChangesProps {
+	/** The database.yaml */
+	path: string;
 	before: string;
 	after: string;
 }

@@ -34,6 +34,7 @@ mod tests;
 pub use names::asset_name;
 
 use crate::modules::files;
+use crate::modules::files::format::Format;
 use crate::modules::history::git;
 use crate::modules::index::fold_text;
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
@@ -1375,7 +1376,7 @@ impl<'a> Import<'a> {
 
     fn database_yaml(&self, d: usize) -> String {
         let database = &self.databases[d];
-        let mut out = String::from("properties:\n");
+        let mut out = format!("{}properties:\n", Format::Database.tag_line());
         let mut declared = 0;
         for prop in &database.properties {
             let name = values::yaml_string(&prop.name);

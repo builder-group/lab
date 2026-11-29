@@ -1,11 +1,17 @@
 import { useEventCallback } from 'feature-react/state';
-import { Plus } from 'lucide-react';
+import { Plus, TriangleAlert } from 'lucide-react';
 import React from 'react';
 import { Button, EmptyState, tryOrTell } from '@/components';
 import type { Row } from '@/environment';
 import { cn } from '@/lib';
 import { baseName, useWorkspace } from '../workspace';
-import { newRowProperties, shownProperties, type TDatabaseSchema, type TView } from './database';
+import {
+	newRowProperties,
+	shownProperties,
+	viewProblems,
+	type TDatabaseSchema,
+	type TView
+} from './database';
 import { GalleryView } from './GalleryView';
 import { ListView } from './ListView';
 import type { TDatabaseControls } from './PropertyMenu';
@@ -86,6 +92,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 
 	return (
 		<div className={cn('transition-opacity', isStale && 'opacity-70')}>
+			<ViewProblems messages={viewProblems(schema, view.name)} />
 			{type === 'table' ? (
 				<TableView
 					folder={folder}
@@ -163,6 +170,31 @@ interface TPendingEdit extends TCellEdit {
 	/** The rows' revision from which on they show the write, infinite while it runs */
 	until: number;
 }
+
+/**
+ * What Rust found wrong with the shown view, or with database.yaml as a whole, in the view's place like Notion's
+ * notices: the view shows without the parts it names until the file is fixed
+ */
+const ViewProblems: React.FC<{ messages: string[] }> = (props) => {
+	const { messages } = props;
+	if (!messages.length) {
+		return null;
+	}
+	return (
+		<div aria-label="View problems" className="flex flex-col gap-0.5 px-1 py-1.5">
+			{messages.map((message) => (
+				<p
+					key={message}
+					role="note"
+					className="text-muted-foreground-1 flex items-start gap-1.5 text-xs leading-snug"
+				>
+					<TriangleAlert className="text-attention mt-px size-3 shrink-0" />
+					<span>{message}</span>
+				</p>
+			))}
+		</div>
+	);
+};
 
 /** "New page" at the end: type a title and press Enter to add a row and stay in the view */
 const NewRow: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props) => {

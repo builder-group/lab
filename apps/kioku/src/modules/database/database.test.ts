@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
 import {
 	DEFAULT_VIEW,
 	localDate,
 	newRowProperties,
 	parseInput,
-	parseSchema,
 	relativeDay,
 	toRowQuery,
 	withViews,
+	type TProperty,
 	type TView
 } from './database';
 import { formatValue } from './format';
+import { testSchema } from './test-schema';
+
+// Note: Rust reads database.yaml (`definition.rs` and its corpus); these tests cover what the window does with a
+// database as Rust sends it, and the views it writes back
 
 const SCHEMA = `# Columns of the reading list
 properties:
@@ -39,78 +44,88 @@ views:
 icon: book
 `;
 
-const LIFEOS = `properties:
-  - name: Status
-    type: status
-    options:
-      - { name: Inbox, group: todo }
-      - { name: Active, group: doing }
-      - { name: Done, group: done }
-  - name: Pillar
-    type: relation
-    database: Pillars
-    reverse: Notes
-  - name: Progress
-    type: formula
-    formula: prop("Completed") / prop("Goal")
-    format: percent
+const PROPERTIES: TProperty[] = [
+	{ name: 'Status', type: 'select', options: ['To read', 'Reading', 'Done'] },
+	{ name: 'Rating', type: 'number' },
+	{ name: 'Finished', type: 'date' }
+];
 
-views:
-  - name: Inbox
-    type: list
-    filter:
-      - any:
-          - property: Status
-            is_empty: true
-          - property: Name
-            contains: "<<"
-          - all:
-              - property: Pillar
-                contains: this
-    group_by:
-      property: Status
-      hide_empty: true
-    columns: [Status, Pillar]
-`;
+const FINISHED: TView = {
+	name: 'Finished',
+	filters: [
+		{ property: 'Status', op: 'is', value: 'Done' },
+		{ property: 'Finished', op: 'above', value: '2026-01-01' },
+		{ property: 'Rating', op: 'is_not_empty', value: null }
+	],
+	sorts: [{ property: 'Rating', descending: true }]
+};
+
+const BOOKS = testSchema(PROPERTIES, [FINISHED]);
+
+const NOTES = testSchema(
+	[
+		{
+			name: 'Status',
+			type: 'status',
+			options: ['Inbox', 'Active', 'Done'],
+			groups: { Inbox: 'todo', Active: 'doing', Done: 'done' }
+		},
+		{ name: 'Pillar', type: 'relation', database: 'Pillars', reverse: 'Notes' },
+		{
+			name: 'Progress',
+			type: 'formula',
+			formula: 'prop("Completed") / prop("Goal")',
+			format: 'percent'
+		}
+	],
+	[
+		{
+			name: 'Inbox',
+			type: 'list',
+			filters: [],
+			groups: [
+				{
+					any: [
+						{ property: 'Status', op: 'is_empty', value: null },
+						{ property: 'Name', op: 'contains', value: '<<' },
+						{ all: [{ property: 'Pillar', op: 'contains', value: 'this' }] }
+					]
+				}
+			],
+			sorts: [],
+			groupBy: { property: 'Status', hideEmpty: true },
+			columns: ['Status', 'Pillar']
+		}
+	]
+);
+
+/** The views a database.yaml holds, as plain YAML */
+function writtenViews(text: string): unknown {
+	return (parse(text, { schema: 'core' }) as { views?: unknown }).views;
+}
 
 describe('databases', () => {
-	it('reads property types and falls back to text', () => {
-		const schema = parseSchema(
-			'properties:\n  - name: Status\n    type: select\n    options: [A, B]\n  - name: Note\n    type: weird\n'
-		);
-		expect(schema.properties).toEqual([
-			{ name: 'Status', type: 'select', options: ['A', 'B'] },
-			{ name: 'Note', type: 'text', options: undefined }
-		]);
-		expect(schema.views).toEqual([DEFAULT_VIEW]);
-	});
-
-	it('reads views written like sentences', () => {
-		expect(parseSchema(SCHEMA).views).toEqual([
-			{
-				name: 'Finished',
-				filters: [
-					{ property: 'Status', op: 'is', value: 'Done' },
-					{ property: 'Finished', op: 'above', value: '2026-01-01' },
-					{ property: 'Rating', op: 'is_not_empty', value: null }
-				],
-				sorts: [{ property: 'Rating', descending: true }]
-			}
-		]);
-		expect(parseSchema('properties: [\n').views).toEqual([DEFAULT_VIEW]);
-	});
-
 	it('writes views back without touching the rest of the file', () => {
-		const schema = parseSchema(SCHEMA);
 		const views: TView[] = [
-			...schema.views,
+			FINISHED,
 			{ name: 'Reading', filters: [{ property: 'Status', op: 'is', value: 'Reading' }], sorts: [] }
 		];
-		const next = withViews(SCHEMA, views, schema.properties);
+		const next = withViews(SCHEMA, views, PROPERTIES);
 		expect(next.startsWith(SCHEMA.slice(0, SCHEMA.indexOf('views:')))).toBe(true);
 		expect(next.endsWith('\n# Added by hand\nicon: book\n')).toBe(true);
-		expect(parseSchema(next).views).toEqual(views);
-		// Dates keep their words, so the file reads naturally
+		expect(writtenViews(next)).toEqual([
+			{
+				name: 'Finished',
+				filter: [
+					{ property: 'Status', is: 'Done' },
+					// Dates keep their words, so the file reads naturally
+					{ property: 'Finished', after: '2026-01-01' },
+					{ property: 'Rating', is_empty: false }
+				],
+				sort: [{ property: 'Rating', order: 'descending' }]
+			},
+			{ name: 'Reading', filter: [{ property: 'Status', is: 'Reading' }] }
+		]);
 		expect(next).toContain('after: 2026-01-01');
 
 		const added = withViews('properties: []\n', [DEFAULT_VIEW], []);
@@ -121,7 +136,7 @@ describe('databases', () => {
 		const flat =
 			'properties: []\nviews:\n- name: Old\n# a note about the next view\n- name: Other\nicon: book\n';
 		const next = withViews(flat, [DEFAULT_VIEW], []);
-		expect(parseSchema(next).views).toEqual([DEFAULT_VIEW]);
+		expect(writtenViews(next)).toEqual([{ name: 'All' }]);
 		expect(next).toContain('icon: book');
 		const quoted = withViews('"views": []\n', [DEFAULT_VIEW], []);
 		expect(quoted.match(/views/g)).toHaveLength(1);
@@ -129,7 +144,6 @@ describe('databases', () => {
 	});
 
 	it('turns a view into a query the index understands', () => {
-		const schema = parseSchema(SCHEMA);
 		const view: TView = {
 			name: 'Mixed',
 			filters: [
@@ -144,7 +158,7 @@ describe('databases', () => {
 				{ property: 'Name', descending: true }
 			]
 		};
-		expect(toRowQuery('Books', schema, view, 100)).toEqual({
+		expect(toRowQuery('Books', BOOKS, view, 100)).toEqual({
 			folder: 'Books',
 			filters: [
 				{ property: 'Rating', op: 'above', value: 3 },
@@ -162,9 +176,8 @@ describe('databases', () => {
 	});
 
 	it('passes nested groups, grouping and the showing page to the index', () => {
-		const schema = parseSchema(LIFEOS);
-		const view = schema.views[0] ?? DEFAULT_VIEW;
-		const query = toRowQuery('Notes', schema, view, 50, 'LifeOS.md');
+		const view = NOTES.views[0] ?? DEFAULT_VIEW;
+		const query = toRowQuery('Notes', NOTES, view, 50, 'LifeOS.md');
 		expect(query.filters).toEqual([
 			{
 				any: [
@@ -179,38 +192,27 @@ describe('databases', () => {
 	});
 
 	it('gives a new row the values its view filters for', () => {
-		const schema = parseSchema(SCHEMA);
-		expect(newRowProperties(schema, schema.views[0] ?? DEFAULT_VIEW)).toEqual({ Status: 'Done' });
+		expect(newRowProperties(BOOKS, FINISHED)).toEqual({ Status: 'Done' });
 	});
 
-	it('reads relative days and on-or-after filters and writes them back as written', () => {
-		const text = `properties:
-  - name: Date
-    type: date
-views:
-  - name: Upcoming
-    filter:
-      - property: Date
-        on_or_after: today
-      - property: Date
-        before: tomorrow
-    group_by: Date
-`;
-		const schema = parseSchema(text);
-		const [view] = schema.views;
-		expect(view?.filters).toEqual([
-			{ property: 'Date', op: 'on_or_after', value: 'today' },
-			{ property: 'Date', op: 'below', value: 'tomorrow' }
-		]);
-		expect(view?.groupBy).toEqual({ property: 'Date', hideEmpty: false });
-		const written = withViews(text, schema.views, schema.properties);
+	it('writes relative days and on-or-after filters back as written', () => {
+		const properties: TProperty[] = [{ name: 'Date', type: 'date' }];
+		const view: TView = {
+			name: 'Upcoming',
+			filters: [
+				{ property: 'Date', op: 'on_or_after', value: 'today' },
+				{ property: 'Date', op: 'below', value: 'tomorrow' }
+			],
+			sorts: [],
+			groupBy: { property: 'Date', hideEmpty: false }
+		};
+		const written = withViews('properties: []\n', [view], properties);
 		expect(written).toContain('on_or_after: today');
 		expect(written).toContain('before: tomorrow');
-		expect(parseSchema(written).views).toEqual(schema.views);
 	});
 
 	it('gives a new row the day a relative date filter asks for', () => {
-		const schema = parseSchema('properties:\n  - name: Date\n    type: date\n');
+		const schema = testSchema([{ name: 'Date', type: 'date' }]);
 		const view: TView = {
 			name: 'Today',
 			filters: [{ property: 'Date', op: 'is', value: 'today' }],
@@ -228,32 +230,29 @@ views:
 		expect(parseInput('multi_select', 'Health, Joy,')).toEqual(['Health', 'Joy']);
 	});
 
-	it('reads relations, rollups, formulas and status groups', () => {
-		const [status, pillar, progress] = parseSchema(LIFEOS).properties;
-		expect(status).toEqual({
-			name: 'Status',
-			type: 'status',
-			options: ['Inbox', 'Active', 'Done'],
-			groups: { Inbox: 'todo', Active: 'doing', Done: 'done' }
-		});
-		expect(pillar).toEqual({
-			name: 'Pillar',
-			type: 'relation',
-			database: 'Pillars',
-			reverse: 'Notes'
-		});
-		expect(progress).toMatchObject({ type: 'formula', format: 'percent' });
-	});
-
 	it('keeps view type, groups, grouping and columns when views are saved', () => {
-		const schema = parseSchema(LIFEOS);
-		const next = withViews(LIFEOS, schema.views, schema.properties);
-		expect(parseSchema(next).views).toEqual(schema.views);
-		expect(schema.views[0]).toMatchObject({ type: 'list', columns: ['Status', 'Pillar'] });
+		const next = withViews('properties: []\n', NOTES.views, NOTES.properties);
+		expect(writtenViews(next)).toEqual([
+			{
+				name: 'Inbox',
+				type: 'list',
+				filter: [
+					{
+						any: [
+							{ property: 'Status', is_empty: true },
+							{ property: 'Name', contains: '<<' },
+							{ all: [{ property: 'Pillar', contains: 'this' }] }
+						]
+					}
+				],
+				group_by: { property: 'Status', hide_empty: true },
+				columns: ['Status', 'Pillar']
+			}
+		]);
 	});
 
 	it('shows computed values as text', () => {
-		const progress = parseSchema(LIFEOS).properties[2];
+		const progress = NOTES.properties[2];
 		expect(formatValue(0.756, progress)).toBe('75.6%');
 		expect(
 			formatValue([

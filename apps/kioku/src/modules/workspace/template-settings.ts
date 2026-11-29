@@ -1,9 +1,10 @@
-import { isMap, isSeq, parseDocument, type Document, type YAMLMap } from 'yaml';
-import type { TPeriod } from './templates';
+import { isMap, isScalar, isSeq, parseDocument, type Document, type YAMLMap } from 'yaml';
+import type { Repeat, Weekday } from '@/environment';
 
 /*
- * The `templates:` section of a database's database.yaml: the default template New uses and the templates that
- * repeat. Edits keep every other key and comment as written, like the edits of `properties:` and `views:`.
+ * Edits of the `templates:` section of a database's database.yaml: the default template New uses and the templates
+ * that repeat. They keep every other key and comment as written, like the edits of `properties:` and `views:`.
+ * Rust reads the section, into a database's `defaultTemplate` and `repeats`.
  *
  *   templates:
  *     default: Daily
@@ -15,7 +16,7 @@ import type { TPeriod } from './templates';
  *         on: [monday]
  */
 
-export const WEEKDAYS = [
+export const WEEKDAYS: readonly TWeekday[] = [
 	'monday',
 	'tuesday',
 	'wednesday',
@@ -23,46 +24,25 @@ export const WEEKDAYS = [
 	'friday',
 	'saturday',
 	'sunday'
-] as const;
+];
 
-export type TWeekday = (typeof WEEKDAYS)[number];
+export type TWeekday = Weekday;
 
-export interface TRepeat {
-	/** The template's name in `Templates/<database name>/` */
-	template: string;
-	every: TPeriod;
-	/** `on:` of a weekly repeat: the days a page is due, Monday when left out */
-	weekdays?: TWeekday[];
-	/** `on:` of a monthly repeat: the day of the month, 1 when left out, the last day in a shorter month */
-	day?: number;
-	/** `at:` the time of day from which the page is due, `HH:MM`; from the day's start when left out */
-	at?: string;
-	/** `title:` the new page's name with template variables, `{{date:iso}}` for a day when left out */
-	title?: string;
-}
+/** A template that makes a page every day, week, month, quarter or year */
+export type TRepeat = Repeat;
 
-export interface TTemplateSettings {
-	/** The template New starts from, `null` for an empty page */
-	default: string | null;
-	repeats: TRepeat[];
-}
-
-const PERIODS = new Set<string>(['day', 'week', 'month', 'quarter', 'year']);
-
-/** Reads `templates:`, and `default_template:`, which databases written before it still have */
-export function readTemplateSettings(text: string): TTemplateSettings {
-	const doc = parseDocument(text);
-	const loaded: unknown = doc.errors.length ? null : doc.toJS();
-	const root = isRecord(loaded) ? loaded : {};
-	const section = isRecord(root['templates']) ? root['templates'] : {};
-	const name = (value: unknown): string | null =>
-		typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
-	const list = Array.isArray(section['repeat']) ? (section['repeat'] as unknown[]) : [];
+/** The templates the section names: its default, an old `default_template:`, and the ones that repeat */
+function namedTemplates(doc: Document): { default: string | null; repeats: string[] } {
+	const name = (value: unknown): string | null => {
+		const text = isScalar(value) ? value.value : value;
+		return typeof text === 'string' && text.trim() !== '' ? text.trim() : null;
+	};
+	const list = doc.getIn(['templates', 'repeat']);
 	return {
-		default: name(section['default']) ?? name(root['default_template']),
-		repeats: list.flatMap((item): TRepeat[] => {
-			const repeat = isRecord(item) ? parseRepeat(item) : null;
-			return repeat != null ? [repeat] : [];
+		default: name(doc.getIn(['templates', 'default'])) ?? name(doc.get('default_template')),
+		repeats: (isSeq(list) ? list.items : []).flatMap((item) => {
+			const template = isMap(item) ? name(item.get('template')) : null;
+			return template != null ? [template] : [];
 		})
 	};
 }
@@ -106,8 +86,8 @@ export function withRepeat(text: string, template: string, repeat: TRepeat | nul
 
 /** Follows a template's rename in its default and repeat */
 export function withTemplateRenamed(text: string, from: string, to: string): string {
-	const settings = readTemplateSettings(text);
-	const isNamed = settings.default === from || settings.repeats.some((r) => r.template === from);
+	const settings = namedTemplates(parseDocument(text));
+	const isNamed = settings.default === from || settings.repeats.includes(from);
 	if (!isNamed) {
 		return text;
 	}
@@ -127,41 +107,9 @@ export function withTemplateRenamed(text: string, from: string, to: string): str
 
 /** Drops a deleted template's default and repeat */
 export function withTemplateRemoved(text: string, name: string): string {
-	const settings = readTemplateSettings(text);
+	const settings = namedTemplates(parseDocument(text));
 	const withoutDefault = settings.default === name ? withDefaultTemplate(text, null) : text;
-	return settings.repeats.some((r) => r.template === name)
-		? withRepeat(withoutDefault, name, null)
-		: withoutDefault;
-}
-
-function parseRepeat(item: Record<string, unknown>): TRepeat | null {
-	const template = item['template'];
-	const every = item['every'];
-	if (typeof template !== 'string' || typeof every !== 'string' || !PERIODS.has(every)) {
-		return null;
-	}
-	const repeat: TRepeat = { template, every: every as TPeriod };
-	const on = item['on'];
-	if (every === 'week') {
-		const days = (Array.isArray(on) ? on : [on])
-			.map((d) => (typeof d === 'string' ? d.trim().toLowerCase() : ''))
-			.filter((d): d is TWeekday => (WEEKDAYS as readonly string[]).includes(d));
-		if (days.length > 0) {
-			repeat.weekdays = WEEKDAYS.filter((d) => days.includes(d));
-		}
-	}
-	if (every === 'month' && typeof on === 'number' && Number.isInteger(on) && on >= 1 && on <= 31) {
-		repeat.day = on;
-	}
-	const at = item['at'];
-	if (typeof at === 'string' && /^\d{1,2}:\d{2}$/.test(at.trim())) {
-		repeat.at = at.trim().padStart(5, '0');
-	}
-	const title = item['title'];
-	if (typeof title === 'string' && title.trim() !== '') {
-		repeat.title = title;
-	}
-	return repeat;
+	return settings.repeats.includes(name) ? withRepeat(withoutDefault, name, null) : withoutDefault;
 }
 
 function repeatNode(doc: Document, repeat: TRepeat): YAMLMap {
@@ -210,8 +158,4 @@ function edit(text: string, change: (doc: Document) => void): string {
 		doc.delete('templates');
 	}
 	return doc.toString({ lineWidth: 0, flowCollectionPadding: false });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return value != null && typeof value === 'object' && !Array.isArray(value);
 }

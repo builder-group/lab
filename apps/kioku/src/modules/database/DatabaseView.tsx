@@ -13,10 +13,10 @@ import { ViewBar } from './ViewBar';
 export const DatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 	const { folder } = props;
 	const workspace = useWorkspace();
-	const { schema, saveViews, editSchema } = useDatabaseSchema(folder);
+	const { schema, saveViews, editSchema, reload } = useDatabaseSchema(folder);
 	const schemas = useDatabaseSchemas();
 	const views = useViews(folder, schema, saveViews);
-	const rows = useViewRows(folder, schema, schemas, views.view);
+	const rows = useViewRows(folder, schema, views.view);
 	const [isFilterOpen, setIsFilterOpen] = React.useState(false);
 
 	if (schema == null) {
@@ -27,6 +27,7 @@ export const DatabaseView: React.FC<TDatabaseViewProps> = (props) => {
 	const controls: TDatabaseControls = {
 		views,
 		editSchema,
+		reload,
 		openFilter: () => setIsFilterOpen(true)
 	};
 	const matching = page?.matching ?? 0;

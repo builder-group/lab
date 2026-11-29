@@ -1,0 +1,11 @@
+kioku: database@1
+description: Everything I watch
+properties:
+  - name: Status
+    type: select
+    width: 120
+    options:
+      - { name: Done, colour: green }
+views:
+  - name: All films
+    layout: board

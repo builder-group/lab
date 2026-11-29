@@ -1,0 +1,7 @@
+properties:
+  - name: Stage
+    type: board
+views:
+  - name: Board
+    type: kanban
+    columns: [Stage, Score]

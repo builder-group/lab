@@ -1,9 +1,12 @@
 import { Document, isMap, isSeq, parse, parseDocument } from 'yaml';
+import { FILTER_OPERATORS } from '@/environment';
 import {
 	DEFAULT_VIEW,
 	filtersToYaml,
-	parseViewYaml,
 	sortsToYaml,
+	type TFilter,
+	type TFilterGroup,
+	type TFilterNode,
 	type TGroupBy,
 	type TProperty,
 	type TSort,
@@ -44,16 +47,7 @@ export function parseEmbed(source: string): TEmbedSpec {
 		const value = loaded[key];
 		return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
 	};
-	const parsed = parseViewYaml(
-		{
-			filter: loaded['filter'],
-			sort: loaded['sort'],
-			type: loaded['type'],
-			group_by: loaded['group_by'],
-			columns: loaded['columns']
-		},
-		''
-	);
+	const parsed = readBlockView(loaded);
 	const spec: TEmbedSpec = {
 		database: text('database'),
 		view: text('view'),
@@ -77,6 +71,86 @@ export function parseEmbed(source: string): TEmbedSpec {
 		spec.columns = parsed.columns;
 	}
 	return spec;
+}
+
+/*
+ * The block's own view settings, read like `read_view` in `src-tauri/src/modules/database/definition.rs` reads a
+ * saved view, with its operator words from there. Note: the block is read here, synchronously, because its edits
+ * are worked out from what it shows as the person types; database.yaml's views come from Rust, and Rust checks a
+ * block (`definition::check_block`) for agents. Moves to Rust with the database view block.
+ */
+function readBlockView(loaded: Record<string, unknown>): TView {
+	const view: TView = { name: '', filters: [], sorts: [] };
+	const type = loaded['type'];
+	if (type === 'table' || type === 'list' || type === 'gallery') {
+		view.type = type;
+	}
+	// `filter:` is a list, and a lone `any:` or `all:` group counts as a list of one
+	const filter = loaded['filter'];
+	const items: unknown[] = Array.isArray(filter) ? filter : filter != null ? [filter] : [];
+	const groups: TFilterGroup[] = [];
+	for (const node of items.flatMap(readFilter)) {
+		if ('op' in node) {
+			view.filters.push(node);
+		} else {
+			groups.push(node);
+		}
+	}
+	if (groups.length > 0) {
+		view.groups = groups;
+	}
+	const sort = loaded['sort'];
+	view.sorts = (Array.isArray(sort) ? (sort as unknown[]) : []).flatMap((value): TSort[] => {
+		const s = asRecord(value);
+		return typeof s?.['property'] === 'string'
+			? [{ property: s['property'], descending: s['order'] === 'descending' }]
+			: [];
+	});
+	// `group_by: Status` is short for `group_by: { property: Status }`
+	const groupBy = loaded['group_by'];
+	const group = typeof groupBy === 'string' ? { property: groupBy } : asRecord(groupBy);
+	if (typeof group?.['property'] === 'string' && group['property'] !== 'none') {
+		view.groupBy = { property: group['property'], hideEmpty: group['hide_empty'] === true };
+	}
+	const columns = loaded['columns'];
+	if (Array.isArray(columns)) {
+		view.columns = columns.map(String);
+	}
+	return view;
+}
+
+function readFilter(value: unknown): TFilterNode[] {
+	const f = asRecord(value);
+	if (f == null) {
+		return [];
+	}
+	for (const key of ['any', 'all'] as const) {
+		const list = f[key];
+		if (Array.isArray(list)) {
+			const nodes = (list as unknown[]).flatMap(readFilter);
+			return [key === 'any' ? { any: nodes } : { all: nodes }];
+		}
+	}
+	const property = f['property'];
+	const found = FILTER_OPERATORS.find(([word]) => word in f);
+	if (typeof property !== 'string' || found == null) {
+		return [];
+	}
+	const [word, op] = found;
+	const written = f[word];
+	// `is_empty: false` reads as "is not empty"
+	if (op === 'is_empty' || op === 'is_not_empty') {
+		const isEmpty = op === 'is_empty' && written !== false;
+		return [{ property, op: isEmpty ? 'is_empty' : 'is_not_empty', value: null }];
+	}
+	const condition: TFilter = { property, op, value: written };
+	return [condition];
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+	return value != null && typeof value === 'object' && !Array.isArray(value)
+		? (value as Record<string, unknown>)
+		: null;
 }
 
 /**

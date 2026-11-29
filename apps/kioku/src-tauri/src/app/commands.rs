@@ -64,6 +64,9 @@ commands![
     history::commands::sync,
     history::commands::last_edit,
     history::commands::block_edit,
+    database::commands::read_database,
+    database::commands::read_databases,
+    database::commands::check_database,
     database::commands::query_rows,
     database::commands::link_row,
     database::commands::rename_property,
@@ -91,6 +94,9 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             closing::AppClosing,
             menu::AppMenu
         ])
+        // The words a view's condition takes in database.yaml and ```kioku-view blocks, and the index's operator for
+        // each, for the window's reading of a block it edits
+        .constant("FILTER_OPERATORS", database::filter_input::operators())
         // Every command answers with a `Result` whose error is a `KiokuError`. The window's `typedError` turns it into
         // a thrown `CommandError`, see `src/environment/host/errors.ts`, the one place an error's shape meets the
         // window.

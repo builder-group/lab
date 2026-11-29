@@ -181,7 +181,7 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 		return <SourceDiff path={path} before={before} after={after} diffStyle={settings.diffStyle} />;
 	}
 	if (path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`)) {
-		return <SchemaChanges before={before ?? ''} after={after ?? ''} />;
+		return <SchemaChanges path={path} before={before ?? ''} after={after ?? ''} />;
 	}
 	if (isCompact || !path.endsWith('.md')) {
 		return before === after ? (

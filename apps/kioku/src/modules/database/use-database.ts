@@ -2,11 +2,10 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { tryOrTell } from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
-import { DATABASE_FILE, joinPath, parentPath, useWorkspace, type WorkspaceCx } from '../workspace';
+import { DATABASE_FILE, joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
 import {
+	allProperties,
 	localDate,
-	parseSchema,
-	reverseProperties,
 	toRowQuery,
 	withViews,
 	type TDatabaseSchema,
@@ -16,7 +15,10 @@ import {
 import { rowWindow, type TRowWindow } from './row-window';
 import { refuseOutsideChanges } from './rows';
 
-/** Schema of the database at `folder`, `null` when the folder isn't a database */
+/**
+ * The database at `folder` as Rust reads its database.yaml, `null` when the folder isn't a database. Read again
+ * when files change, and after each write from here.
+ */
 export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const workspace = useWorkspace();
 	const schemaPath = joinPath(folder, DATABASE_FILE);
@@ -25,25 +27,30 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	]);
 	const changes = useFeatureState(workspace.versions.$changes);
 	const diskRevision = useFeatureState(workspace.$diskRevision);
-	const [loaded, setLoaded] = React.useState<{ path: string; text: string } | null>(null);
+	const [loaded, setLoaded] = React.useState<{ key: string; schema: TDatabaseSchema } | null>(null);
+	// Reads land in the order they were asked for, so an older read can't replace a newer one
+	const readRef = React.useRef(0);
+
+	const reload = React.useCallback(async (): Promise<void> => {
+		const read = ++readRef.current;
+		const schema = await workspace.readDatabase(folder).catch((error: unknown) => {
+			console.error(error);
+			return null;
+		});
+		if (schema != null && read === readRef.current) {
+			// Keeps the same object while nothing changed, so views don't query again
+			const key = JSON.stringify(schema);
+			setLoaded((current) => (current?.key === key ? current : { key, schema }));
+		}
+	}, [workspace, folder]);
 
 	React.useEffect(() => {
-		if (!exists) {
-			return;
+		if (exists) {
+			void reload();
 		}
-		let isCurrent = true;
-		void workspace.read(schemaPath).then((text) => {
-			if (isCurrent) {
-				setLoaded({ path: schemaPath, text });
-			}
-		});
-		return () => {
-			isCurrent = false;
-		};
-	}, [workspace, schemaPath, exists, changes, diskRevision]);
+	}, [reload, exists, changes, diskRevision]);
 
-	const text = exists && loaded?.path === schemaPath ? loaded.text : null;
-	const schema = React.useMemo(() => (text == null ? null : parseSchema(text)), [text]);
+	const schema = exists && loaded?.schema.folder === folder ? loaded.schema : null;
 
 	/** Writes views into database.yaml, keeping the rest of the file as written */
 	const properties = schema?.properties;
@@ -55,48 +62,44 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 			const text = await workspace.read(schemaPath);
 			const next = withViews(text, views, properties);
 			await workspace.write(schemaPath, next, text);
-			setLoaded({ path: schemaPath, text: next });
+			await reload();
 			await workspace.versions.refresh();
 		},
-		[workspace, schemaPath, properties]
+		[workspace, schemaPath, properties, reload]
 	);
 
 	/**
-	 * Changes database.yaml's text, such as with the edits in schema-edit.ts. A refused write, such as while the
-	 * file changed outside Kioku, is told, and the menus show the file as it is.
+	 * Changes database.yaml's text, such as with the edits in schema-edit.ts. Rust refuses a write it couldn't read
+	 * back (`pages::apply`), such as while the file changed outside Kioku; that is told, and the menus show the file
+	 * as it is.
 	 */
 	const editSchema = React.useCallback(
 		async (change: (text: string) => string): Promise<void> => {
-			const isSaved = await tryOrTell("Couldn't change the database", async () => {
+			await tryOrTell("Couldn't change the database", async () => {
 				refuseOutsideChanges(workspace, [schemaPath]);
 				const text = await workspace.read(schemaPath);
-				const next = change(text);
-				await workspace.write(schemaPath, next, text);
-				setLoaded({ path: schemaPath, text: next });
+				await workspace.write(schemaPath, change(text), text);
 			});
-			if (!isSaved) {
-				const text = await workspace.read(schemaPath).catch(() => null);
-				if (text != null) {
-					setLoaded({ path: schemaPath, text });
-				}
-			}
+			await reload();
 			await workspace.versions.refresh();
 		},
-		[workspace, schemaPath]
+		[workspace, schemaPath, reload]
 	);
 
-	return { schema, saveViews, editSchema };
+	return { schema, saveViews, editSchema, reload };
 }
 
 interface TDatabaseSchemaState {
 	schema: TDatabaseSchema | null;
 	saveViews: (views: TView[]) => Promise<void>;
 	editSchema: (change: (text: string) => string) => Promise<void>;
+	/** Reads the database again, such as after a write elsewhere */
+	reload: () => Promise<void>;
 }
 
 /**
- * Every database in the workspace by folder, for relation targets and the reverse sides other databases add.
- * Read again when files change, like a single schema.
+ * Every database in the workspace by folder, as Rust reads them, for relation targets and embedded views. Read
+ * again when files change, like a single schema.
  */
 export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 	const workspace = useWorkspace();
@@ -119,13 +122,15 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 
 	React.useEffect(() => {
 		let isCurrent = true;
-		void readSchemas(workspace, { paths, changes, diskRevision }).then((entries) => {
+		void readSchemas(workspace, { paths, changes, diskRevision }).then((list) => {
 			if (!isCurrent) {
 				return;
 			}
-			const key = JSON.stringify(entries);
+			const key = JSON.stringify(list);
 			// Keeps the same map while nothing changed, so views don't query again
-			setSchemas((current) => (current.key === key ? current : { key, map: new Map(entries) }));
+			setSchemas((current) =>
+				current.key === key ? current : { key, map: new Map(list.map((d) => [d.folder, d])) }
+			);
 		});
 		return () => {
 			isCurrent = false;
@@ -135,11 +140,11 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 	return schemas.map;
 }
 
-// The last read of every database.yaml by workspace, shared by the views showing at once, such as a dashboard's
-// embedded ones, so a change reads the files once rather than once per view
+// The last read of every database by workspace, shared by the views showing at once, such as a dashboard's
+// embedded ones, so a change reads them once rather than once per view
 const schemaReads = new WeakMap<
 	WorkspaceCx,
-	{ cause: TSchemaReadCause; entries: Promise<(readonly [string, TDatabaseSchema])[]> }
+	{ cause: TSchemaReadCause; list: Promise<TDatabaseSchema[]> }
 >();
 
 interface TSchemaReadCause {
@@ -148,10 +153,7 @@ interface TSchemaReadCause {
 	diskRevision: number;
 }
 
-function readSchemas(
-	workspace: WorkspaceCx,
-	cause: TSchemaReadCause
-): Promise<(readonly [string, TDatabaseSchema])[]> {
+function readSchemas(workspace: WorkspaceCx, cause: TSchemaReadCause): Promise<TDatabaseSchema[]> {
 	const last = schemaReads.get(workspace);
 	const isSame =
 		last != null &&
@@ -159,17 +161,17 @@ function readSchemas(
 		last.cause.changes === cause.changes &&
 		last.cause.diskRevision === cause.diskRevision;
 	if (isSame) {
-		return last.entries;
+		return last.list;
 	}
-	const list = cause.paths === '' ? [] : cause.paths.split('\n');
-	const entries = Promise.all(
-		list.map(async (path) => {
-			const text = await workspace.read(path).catch(() => '');
-			return [parentPath(path), parseSchema(text)] as const;
-		})
-	);
-	schemaReads.set(workspace, { cause, entries });
-	return entries;
+	const list =
+		cause.paths === ''
+			? Promise.resolve([])
+			: workspace.readDatabases().catch((error: unknown) => {
+					console.error(error);
+					return [];
+				});
+	schemaReads.set(workspace, { cause, list });
+	return list;
 }
 
 /**
@@ -267,7 +269,6 @@ export const EMBED_ROWS = 25;
 export function useViewRows(
 	folder: string,
 	schema: TDatabaseSchema | null,
-	schemas: ReadonlyMap<string, TDatabaseSchema>,
 	view: TView,
 	thisPath: string | null = null,
 	firstRows: number | null = null
@@ -277,10 +278,7 @@ export function useViewRows(
 		rows: firstRows
 	});
 	const [inView, setInView] = React.useState<TRowWindow>(() => rowWindow(null, 0, 0));
-	const properties = React.useMemo(
-		() => (schema == null ? [] : [...schema.properties, ...reverseProperties(folder, schemas)]),
-		[folder, schema, schemas]
-	);
+	const properties = React.useMemo(() => (schema == null ? [] : allProperties(schema)), [schema]);
 	const viewKey = JSON.stringify(view);
 	const isGallery = view.type === 'gallery';
 	// A different view starts again from the first rows
