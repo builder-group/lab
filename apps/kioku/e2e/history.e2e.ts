@@ -39,6 +39,38 @@ test.describe('page history', () => {
 		await expect(change.locator('del').first()).toHaveText('along');
 	});
 
+	test('should show a one-line change between its unchanged blocks without gaps', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Plans.md', '## Plan\n\n- [ ] Three priorities\n\nStarted today.\n');
+		workspace.commit('Plan');
+		await workspace.write(
+			'Plans.md',
+			'## Plan\n\n- [ ] Three priorities for Monday\n\nStarted today.\n'
+		);
+		workspace.commit('Plan Monday');
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Plans' }).click();
+		await page.getByRole('button', { name: /^Edited / }).click();
+
+		const main = page.getByRole('main');
+		const change = main.getByRole('group', { name: 'Change' }).first();
+		await expect(change.locator('ins').first()).toHaveText('for Monday');
+		const heading = await main.getByText('Plan', { exact: true }).boundingBox();
+		const changed = await change.boundingBox();
+		const after = await main.getByText('Started today.').boundingBox();
+		expect(heading).not.toBeNull();
+		expect(changed).not.toBeNull();
+		expect(after).not.toBeNull();
+		if (heading != null && changed != null && after != null) {
+			// The parts sit as close as the page's blocks do, each as tall as its text
+			expect(changed.y - (heading.y + heading.height)).toBeLessThan(40);
+			expect(changed.height).toBeLessThan(60);
+			expect(after.y - (changed.y + changed.height)).toBeLessThan(40);
+		}
+	});
+
 	test("should open the page's history from Version history in its menu", async ({
 		page,
 		workspace

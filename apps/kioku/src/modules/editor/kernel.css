@@ -16,6 +16,11 @@
 	counter-reset: kk-number;
 }
 
+/* A part of a page in review is as tall as its text, so its changes sit where the page has them, without gaps */
+.kioku-kernel.kioku-part .ProseMirror {
+	padding: 0;
+}
+
 .kioku-kernel .kk-block {
 	display: flex;
 	align-items: flex-start;
