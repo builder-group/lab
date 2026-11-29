@@ -179,7 +179,8 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - Then "Edited 2 min ago by you", or by the agent that wrote the last version or the change not in a version yet, which opens the page's history: [shell › should name the agent that made the last edit](../e2e/shell.e2e.ts)
 - Nothing says unsaved: an edit not in a version yet says so in the tooltip, and in the line once edits have waited 10 minutes: **untested**
 - A star adds the page to Favorites, kept in `kioku.yaml`: [shell › should star a page into Favorites and kioku.yaml](../e2e/shell.e2e.ts)
-- The page's menu holds Copy path, Reveal in Finder, Open in new tab, Duplicate, Move to… and Delete: [page-ops › should rename a page with its folder of images and subpages, and a template with its default](../e2e/page-ops.e2e.ts) covers renames; the menu itself is **untested**
+- The page's menu holds Version history, as in Notion, opening the page's history like the top bar's "Edited …": [history › should open the page's history from Version history in its menu](../e2e/history.e2e.ts)
+- The page's menu holds Copy path, Reveal in Finder, Open in new tab, Duplicate, Move to…, Version history and Delete: [page-ops › should rename a page with its folder of images and subpages, and a template with its default](../e2e/page-ops.e2e.ts) covers renames; the menu itself is **untested**
 
 ## Sidebar and search
 
