@@ -582,12 +582,9 @@ mod tests {
         let base = disk_blob(root, "Note.md").unwrap();
         edit(root, base, "one\nTWO\nthree\n").unwrap();
 
-        crate::modules::history::commands::save_version(
-            root.to_string_lossy().to_string(),
-            vec!["Note.md".to_string()],
-            "Edit Note".to_string(),
-        )
-        .unwrap();
+        let root_path = root.to_string_lossy().to_string();
+        crate::modules::history::commands::make_version(root_path, Some("Edit Note".to_string()))
+            .unwrap();
 
         let body = git::run_ok(root, &["log", "-1", "--format=%B"]).unwrap();
         assert!(body.contains("Kioku-Agent: Claude Code"), "{body}");

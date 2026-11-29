@@ -20,7 +20,7 @@ pub fn write_text(root: String, path: String, content: String) -> Result<Wrote, 
 pub fn workspace() -> (tempfile::TempDir, String) {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().to_string_lossy().to_string();
-    crate::environment::workspace::open(root.clone()).unwrap();
+    crate::environment::workspace::init(dir.path()).unwrap();
     let write =
         |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
     write("Pillars/database.yaml", "properties: []\n");
@@ -39,6 +39,17 @@ pub fn workspace() -> (tempfile::TempDir, String) {
         "Felt good, see [[Pillars/Health|my health]] and [[Health]].\n",
     );
     return (dir, root);
+}
+
+/// Saves `paths` alone as a version, with the trailers of the agents that wrote them
+pub fn save_version(root: String, paths: Vec<String>, message: String) -> Result<(), String> {
+    let root = Path::new(&root);
+    return crate::environment::workspace::locked(root, || {
+        let trailers = agent_edits::trailers(root, &paths)?;
+        git::commit(root, &paths, &format!("{message}\n\n{trailers}"))?;
+        trust::prune_clean_locked(root)?;
+        return agent_edits::prune_attribution_locked(root);
+    });
 }
 
 pub fn origin_of(root: &str, path: &str) -> Option<trust::Origin> {

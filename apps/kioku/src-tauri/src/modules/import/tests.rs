@@ -49,8 +49,7 @@ fn notion_zip(temp: &Path) -> PathBuf {
 
 fn import_into(source: &Path) -> (tempfile::TempDir, ImportSummary) {
     let dir = tempfile::tempdir().unwrap();
-    let root = dir.path().to_string_lossy().to_string();
-    crate::environment::workspace::open(root.clone()).unwrap();
+    crate::environment::workspace::init(dir.path()).unwrap();
     // A page already there keeps its name
     fs::write(dir.path().join("Home.md"), "Mine\n").unwrap();
     let summary = import_notion(dir.path(), source, &|_| {}).unwrap();
@@ -277,7 +276,7 @@ fn leaves_the_workspace_as_it_was_when_an_import_fails() {
     let photo = export.path().join("Trip/photo.png");
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
-    crate::environment::workspace::open(root.to_string_lossy().to_string()).unwrap();
+    crate::environment::workspace::init(root).unwrap();
     fs::write(root.join("Home.md"), "Mine\n").unwrap();
 
     // Prepare: the attachment can't be read, so the import fails after writing the pages

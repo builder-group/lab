@@ -403,8 +403,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
 }
 
 /// Hidden files and folders are git's and other apps', such as `.git/config`, whose settings can run commands, so
-/// no op changes one. The person's `.gitignore` at the top is the exception, which setting a workspace up
-/// writes.
+/// no op changes one. Setting a workspace up writes its `.gitignore`, see `workspace::set_up`.
 fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
     let paths = match op {
         Op::Write { path, .. }
@@ -419,9 +418,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
     };
     for path in paths {
-        let is_hidden = path.split('/').any(|part| part.starts_with('.'));
-        let is_gitignore = path == ".gitignore" && matches!(author, Author::You);
-        if is_hidden && !is_gitignore {
+        if path.split('/').any(|part| part.starts_with('.')) {
             return Err(KiokuError::invalid(match author {
                 Author::You => {
                     format!("{path} is hidden, and Kioku doesn't change hidden files or folders")
@@ -1440,7 +1437,7 @@ mod tests {
     }
 
     #[test]
-    fn hidden_files_are_refused_but_the_workspaces_gitignore() {
+    fn hidden_files_are_refused() {
         let (dir, root) = workspace();
         let config = read(&dir, ".git/config");
         let changed = format!("{config}[core]\n\tfsmonitor = true\n");
@@ -1457,13 +1454,9 @@ mod tests {
         assert!(rename_path(root.clone(), "Journal.md".into(), ".Journal.md".into()).is_err());
         assert_eq!(read(&dir, ".git/config"), config);
 
-        write_text(
-            root.clone(),
-            ".gitignore".into(),
-            ".DS_Store\n".into(),
-            None,
-        )
-        .unwrap();
+        std::fs::write(dir.path().join(".gitignore"), ".DS_Store\n").unwrap();
+        let mine = write_text(root.clone(), ".gitignore".into(), "*\n".into(), None).unwrap_err();
+        assert_eq!(mine.kind, ErrorKind::Invalid);
         let by_agent = Author::Agent {
             agent: agent("s1"),
             reason: "Why".to_string(),

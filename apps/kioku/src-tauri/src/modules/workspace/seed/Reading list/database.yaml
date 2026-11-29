@@ -1,0 +1,24 @@
+kioku: database@1
+properties:
+  - name: Status
+    type: select
+    options: [To read, Reading, Done]
+  - name: Author
+    type: text
+  - name: Rating
+    type: number
+  - name: Finished
+    type: date
+
+views:
+  - name: All books
+    sort:
+      - property: Status
+        order: ascending
+  - name: Finished
+    filter:
+      - property: Status
+        is: Done
+    sort:
+      - property: Rating
+        order: descending

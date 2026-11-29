@@ -37,7 +37,7 @@ Its message is generated from the files' titles, up to three and then a count: `
 - **Outside changes** waiting for review are never committed. Keeping one makes it the person's edit, which goes into the next version.
 - **Settings.** Automatic versions or only when the person saves, the length of a break, and backing up after each version are personal preferences, kept per workspace on this device and not in `kioku.yaml`. Version settings… in Changes' ⋯ menu sets them.
 - **Branches.** Versions go on the current branch. The workspace at the sidebar's foot names it only when it isn't the main one: the remote's HEAD, else `main` or `master`. Switching, in the workspace menu, needs every edit in a version first and offers to save one.
-- **A folder with files.** Only an empty folder starts with the example workspace. A folder that has files and no versions, such as an Obsidian vault, keeps every file as it is, gets `AGENTS.md` and a `.gitignore` listing its hidden files only where they are missing, and its files are saved as a first version, "Start versions".
+- **A new workspace.** Opening a folder without versions sets it up as one version, under the lock, so an agent's write waits for it (`modules/workspace/set_up.rs`). Only an empty folder, ignoring hidden files, starts with the example workspace, "Create workspace". A folder that has files, such as an Obsidian vault, keeps every file as it is, gets a `.gitignore` listing its hidden files if it has none, and its visible files are saved as a first version, "Start versions". Hidden files a `.gitignore` already there doesn't ignore stay as outside changes.
 
 ## Where versions live
 
@@ -45,7 +45,7 @@ A workspace is a git repository's folder: its top, or a folder inside a checkout
 
 Git then runs in the workspace's folder: arguments are paths from there already, `<rev>:<path>` specs read as `<rev>:./<path>`, and output git writes from the checkout's top, such as `status --porcelain` and `--cacheinfo`, has the workspace's prefix taken off or put on in `history/git.rs`. A workspace inside a checkout makes versions and syncs on that repository's branch, so saving a version unstages what was staged outside the folder, and sync rebases the whole branch.
 
-A version may hold any number of files: `git add` reads its paths from stdin, and `status` and `hash-object` take them 500 at a time, so a first version of a big Notion export stays below the argument length limit. "Start versions" of 20,000 files, keeping them and saving the version, takes about half a minute in a debug build. Reading a file from a version, `read_blob_bytes`, answers that there is no such file only when the version has none, or there is no version yet. A blob git can't read, damaged or missing from the object store, is an error, so Revert and Discard never take it for a file the version doesn't have and delete the file.
+A version may hold any number of files: `git add` reads its paths from stdin, and `status` and `hash-object` take them 500 at a time, so a first version of a big Notion export stays below the argument length limit. "Start versions" of 20,000 files takes about half a minute in a debug build. Reading a file from a version, `read_blob_bytes`, answers that there is no such file only when the version has none, or there is no version yet. A blob git can't read, damaged or missing from the object store, is an error, so Revert and Discard never take it for a file the version doesn't have and delete the file.
 
 ## Sync
 
@@ -60,7 +60,7 @@ Back up connects an empty git repository as the remote. After each version, and 
 Images and attachments are files beside their pages, committed in versions and synced like pages.
 
 - An image pasted or dropped into a page, and an icon or cover uploaded in the app, are copied into the folder of the page's name beside it (`Trips/Lisbon.md` gets `Trips/Lisbon/photo.png`), where the Notion importer puts a page's attachments too. A database's go in its own folder. See [pages](workspace-format.md#pages) for the paths.
-- The window loads images linked by relative path through the app's `kioku-file:` protocol, or the dev bridge's `/file/` in the browser. Both serve only image and video files inside a workspace opened in that run (`media_file` in `environment/workspace.rs`).
+- The window loads images linked by relative path through the app's `kioku-file:` protocol, or the dev bridge's `/file/` in the browser. Both serve only image and video files inside a workspace opened in that run (`modules/workspace/media.rs`).
 - Uploads go through the file dialog in the app and a file input in the browser, both through `add_file`.
 - The watcher doesn't hash files over 64 MB, so they always count as changed when they move on disk.
 

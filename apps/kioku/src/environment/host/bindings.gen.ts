@@ -7,7 +7,7 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 export const commands = {
 	/**  Folder to open on launch, from `kioku <folder>` or `KIOKU_WORKSPACE` */
 	launchWorkspace: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("launch_workspace")),
-	/**  Opens a folder as a workspace, made a git repository if it is in none, and remembers it for `kioku mcp` */
+	/**  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp` */
 	openWorkspace: (path: string) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path })),
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`. */
@@ -125,7 +125,6 @@ export const commands = {
 	 */
 	keepParts: (rootPath: string, path: string, seen: string, ids: string[]) => typedError<null, KiokuError>(__TAURI_INVOKE("keep_parts", { rootPath, path, seen, ids })),
 	readBlob: (rootPath: string, spec: string) => typedError<string | null, KiokuError>(__TAURI_INVOKE("read_blob", { rootPath, spec })),
-	saveVersion: (rootPath: string, paths: string[], message: string) => typedError<null, KiokuError>(__TAURI_INVOKE("save_version", { rootPath, paths, message })),
 	/**
 	 *  Saves everything not in a version yet: the person's own edits as one version, then files agents wrote as
 	 *  another, credited to their agents, so the two never mix. Outside changes waiting for review stay out. `name`
@@ -921,7 +920,7 @@ export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday"
 export type WorkspaceInfo = {
 	path: string,
 	name: string,
-	/**  True when the folder has no versions yet, so the app should set it up */
+	/**  True when the folder had no versions, so opening it set it up, see `set_up` */
 	isNew: boolean,
 	/**  The name the person's versions are saved under, git's `user.name` */
 	user: string,

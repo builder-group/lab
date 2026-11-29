@@ -15,8 +15,8 @@
 use super::commands;
 use crate::common::KiokuError;
 use crate::environment::events;
-use crate::environment::workspace::{self, media_file};
 use crate::modules::agents::{self, connect::ConnectResult};
+use crate::modules::workspace::{self, media::media_file};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{json, Map, Value};

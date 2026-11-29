@@ -41,7 +41,7 @@ fn copy_dir(from: &Path, to: &Path) {
 
 fn workspace() -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
-    crate::environment::workspace::open(dir.path().to_string_lossy().to_string()).unwrap();
+    crate::environment::workspace::init(dir.path()).unwrap();
     return dir;
 }
 
@@ -677,7 +677,7 @@ fn imports_a_real_recording_the_app_reads_without_problems() {
         fs::remove_dir_all(&root).unwrap();
     }
     fs::create_dir_all(&root).unwrap();
-    crate::environment::workspace::open(root.to_string_lossy().to_string()).unwrap();
+    crate::environment::workspace::init(&root).unwrap();
     let source = Source::Replay(recorded);
     let summary = done(import(&root, source, Options::default(), &|_| {}, no_stop()).unwrap());
     println!("{}", serde_json::to_string_pretty(&summary).unwrap());

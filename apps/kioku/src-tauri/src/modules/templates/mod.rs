@@ -228,7 +228,7 @@ mod tests {
     pub fn journal() -> (tempfile::TempDir, String) {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_string_lossy().to_string();
-        crate::environment::workspace::open(root.clone()).unwrap();
+        crate::environment::workspace::init(dir.path()).unwrap();
         let write =
             |path: &str, text: &str| write_text(root.clone(), path.into(), text.into()).unwrap();
         write(

@@ -1,0 +1,10 @@
+kioku: database@1
+properties:
+  - name: Date
+    type: date
+
+templates:
+  default: Daily
+  repeat:
+    - template: Daily
+      every: day
