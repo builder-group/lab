@@ -42,6 +42,8 @@ test.describe('shell', () => {
 			.getByRole('button', { name: 'Piranesi' })
 			.first()
 			.click();
+		// From the side peek to the full page, which the breadcrumb follows
+		await page.getByRole('button', { name: 'Open as full page' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
 
 		const breadcrumb = page.getByRole('navigation', { name: 'Breadcrumb' });

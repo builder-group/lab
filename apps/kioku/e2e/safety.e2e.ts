@@ -60,11 +60,13 @@ test.describe('data safety', () => {
 			.getByRole('button', { name: 'Piranesi' })
 			.click();
 
-		await expect(page.getByText("Frontmatter can't be read")).toBeVisible();
+		// The row opens in the side peek
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByText("Frontmatter can't be read")).toBeVisible();
 		// Properties don't open for editing, and typing in the page keeps the frontmatter as written
-		await page.locator('[data-property="Rating"]').click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeVisible();
-		await expect(page.locator('[data-property="Rating"] input')).toHaveCount(0);
+		await peek.locator('[data-property="Rating"]').click();
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toBeVisible();
+		await expect(peek.locator('[data-property="Rating"] input')).toHaveCount(0);
 		await editor(page).getByText('A house of tides.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Statues.');

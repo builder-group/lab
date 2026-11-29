@@ -115,8 +115,11 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 	const sortRef = React.useRef<HTMLButtonElement>(null);
 	const isFiltered = view.filters.some(isActive) || countRules(view) > 0;
 	const isSorted = view.sorts.length > 0;
+	// Each icon shows and hides the row once it has chips of its own kind; until then it asks for a property
 	const onClick = (kind: 'filter' | 'sort'): void => {
-		if (hasChips(view)) {
+		const hasOwn =
+			kind === 'filter' ? view.filters.length > 0 || countRules(view) > 0 : view.sorts.length > 0;
+		if (hasOwn) {
 			chips.setIsHidden(!chips.isHidden);
 			chips.setOpen(null);
 		} else {
