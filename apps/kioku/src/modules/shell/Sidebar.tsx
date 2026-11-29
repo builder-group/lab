@@ -184,13 +184,16 @@ interface TSidebarProps {
 const NavRow: React.FC<TNavRowProps> = (props) => {
 	const { icon: Icon, label, shortcut, onClick } = props;
 	return (
-		<SidebarRow onClick={onClick}>
+		// The shortcut shows while the row has keyboard focus through a variable the row sets: a variant like
+		// `group-focus-visible` matches every element under a focused one, and WebKit then restyles the whole editor
+		// on each key, see "Performance" in docs/testing.md
+		<SidebarRow onClick={onClick} className="focus-visible:[--row-hint:1]">
 			<Icon />
 			<span className="flex-1 truncate">{label}</span>
 			{shortcut != null ? (
 				<Kbd
 					variant="chip"
-					className="ml-auto opacity-0 transition-opacity duration-100 group-hover/row:opacity-100 group-focus-visible/row:opacity-100"
+					className="ml-auto opacity-[var(--row-hint,0)] transition-opacity duration-100 group-hover/row:opacity-100"
 				>
 					{shortcut}
 				</Kbd>
