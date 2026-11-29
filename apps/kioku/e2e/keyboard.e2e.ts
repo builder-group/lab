@@ -88,6 +88,7 @@ const CASES: TCase[] = [
 	{ id: 'TG3', does: 'Enter at the start pushes the toggle down with its blocks', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: `${toggle('X')}\n\n${toggle('Tog', 'Child')}\n` },
 	{ id: 'TG4', does: 'Enter on an empty toggle turns it into text', md: `${toggle('T')}\n`, at: { line: 'T' }, keys: ['Backspace', 'Enter'], expect: 'X\n' },
 	{ id: 'TG16', does: 'Enter on an empty last line inside a toggle leaves it', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: [`${MOD}+Enter`, 'ArrowDown', 'End', 'Enter', 'Enter'], expect: `${toggle('Tog', 'Child')}\n\nX\n` },
+	{ id: 'TG9 I?', does: 'Delete at the end of an open toggle pulls its first line up', md: `${toggle('Tog', 'Child')}\n`, at: { line: 'Tog' }, keys: [`${MOD}+Enter`, 'Delete'], expect: `${toggle('TogXChild')}\n` },
 	{ id: 'TH1 I?', does: 'Enter at the end of a closed toggle heading starts text', md: ':::toggle Big {level=2}\nChild\n:::\n', at: { line: 'Big' }, keys: ['Enter'], expect: ':::toggle Big {level=2}\nChild\n:::\n\nX\n' },
 
 	// MARK: Quotes

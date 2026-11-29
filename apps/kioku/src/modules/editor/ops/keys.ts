@@ -406,7 +406,10 @@ export function lineBelow(state: EditorState, block: TBlock): TBlock | null {
 	return null;
 }
 
-/** Delete at a line's end pulls the next line's text up, when that block holds nothing else */
+/**
+ * Delete at a line's end pulls the text of the line below up, its first nested block's when they show, when that
+ * block holds nothing else
+ */
 const deleteForward: Command = (state, dispatch) => {
 	const { $from, empty } = state.selection;
 	// Code never pulls the block below into itself
@@ -428,16 +431,19 @@ const deleteForward: Command = (state, dispatch) => {
 	if (block == null) {
 		return false;
 	}
-	const next =
-		groupOf(block) != null ? null : state.doc.resolve(block.pos + block.node.nodeSize).nodeAfter;
-	if (next?.type.name === 'block' && next.firstChild?.type.name === 'atom') {
+	// The block below on screen: the first nested block when they show, as an open toggle's, else the next one
+	const group = groupOf(block);
+	const isClosed = blockAttrs(block.node).kind === 'toggle' && !isOpen(state, block.pos);
+	const nextPos =
+		group != null ? (isClosed ? null : group.pos + 1) : block.pos + block.node.nodeSize;
+	const next = nextPos != null ? state.doc.nodeAt(nextPos) : null;
+	if (nextPos != null && next?.type.name === 'block' && next.firstChild?.type.name === 'atom') {
 		// A divider, an image or a view below is selected, as Backspace selects one above
-		dispatch?.(
-			state.tr.setSelection(NodeSelection.create(state.doc, block.pos + block.node.nodeSize))
-		);
+		dispatch?.(state.tr.setSelection(NodeSelection.create(state.doc, nextPos)));
 		return true;
 	}
 	if (
+		nextPos == null ||
 		next == null ||
 		next.type.name !== 'block' ||
 		next.firstChild?.type.name !== 'line' ||
@@ -446,7 +452,6 @@ const deleteForward: Command = (state, dispatch) => {
 		return true;
 	}
 	const tr = state.tr;
-	const nextPos = block.pos + block.node.nodeSize;
 	const content = next.firstChild.content;
 	removeRange(tr, { from: nextPos, to: nextPos + next.nodeSize });
 	tr.insert($from.pos, content);
