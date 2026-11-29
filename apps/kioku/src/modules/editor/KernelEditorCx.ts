@@ -16,6 +16,7 @@ import { AttrsStep } from './model/attrs-step';
 import { sliceBytes, spanText } from './model/bytes';
 import { planExternal, type TExternalPlan } from './model/external';
 import { PageSource, PLACED } from './model/page-source';
+import { pageOutline, wordCount, type THeadingEntry } from './model/outline';
 import { emptyBlock, readDocument } from './model/read';
 import { blockAttrs, isTextLine, nodeType, SPANNED } from './model/schema';
 import { blockAround, newBlock } from './ops/blocks';
@@ -25,7 +26,13 @@ import { tableKeysPlugin } from './ops/table';
 import { type TBlockHost } from './spec/host';
 import type { BlockRegistry } from './spec/registry';
 import type { TBlockDefinition } from './spec/types';
-import { keepOpenByKey, rememberOpen, viewStatePlugin } from './state/view-state';
+import {
+	isClosed,
+	keepOpenByKey,
+	rememberOpen,
+	setOpen,
+	viewStatePlugin
+} from './state/view-state';
 import { arrivalsPlugin, markArrived } from './view/arrivals';
 import { BlockView } from './view/block-view';
 import { type BlockPortals } from './view/BlockPortals';
@@ -63,6 +70,7 @@ export class KernelEditorCx {
 	private reports = 0;
 	private receiving: Promise<void> = Promise.resolve();
 	private isReceiving = false;
+	private readonly docListeners = new Set<() => void>();
 
 	constructor(private readonly options: TKernelEditorOptions) {
 		this.source = new PageSource(options.registry);
@@ -168,6 +176,9 @@ export class KernelEditorCx {
 		const next = state.apply(tr);
 		this.state = next;
 		this.view?.updateState(next);
+		if (tr.docChanged) {
+			this.docListeners.forEach((listener) => listener());
+		}
 		if (tr.docChanged && tr.getMeta(PLACED) == null) {
 			this.savingMapping?.appendMapping(tr.mapping);
 			this.isDirty = true;
@@ -252,6 +263,9 @@ export class KernelEditorCx {
 		const next = state.apply(tr);
 		this.state = next;
 		this.view?.updateState(next);
+		if (tr.docChanged) {
+			this.docListeners.forEach((listener) => listener());
+		}
 		return next;
 	}
 
@@ -568,6 +582,65 @@ export class KernelEditorCx {
 		this.view?.setProps({});
 	}
 
+	// MARK: - Outline
+
+	/** The page's headings as the editor holds them now, typing included, see `pageOutline` */
+	outline(): THeadingEntry[] {
+		return this.state != null ? pageOutline(this.state.doc) : [];
+	}
+
+	/** How many words the page's text has as the editor holds it now */
+	words(): number {
+		return this.state != null ? wordCount(this.state.doc) : 0;
+	}
+
+	/** Calls `listener` after every change of the document: typing, a save's answer or an outside change */
+	onDocChange(listener: () => void): () => void {
+		this.docListeners.add(listener);
+		return () => void this.docListeners.delete(listener);
+	}
+
+	/** The element a block at `pos` is drawn as, such as a heading `outline` lists */
+	blockElement(pos: number): HTMLElement | null {
+		const node = this.view?.nodeDOM(pos);
+		return node instanceof HTMLElement ? node : null;
+	}
+
+	/**
+	 * Shows the block at `pos`, such as a heading picked in Contents: opens the toggles it is in, then scrolls its
+	 * scrolling parent smoothly so the block sits `offset` pixels under that parent's top. The caret and the focus stay
+	 * where they are, as in Notion.
+	 */
+	reveal(pos: number, offset = 24): void {
+		const view = this.view;
+		if (view == null || pos < 0 || pos >= view.state.doc.content.size) {
+			return;
+		}
+		const $pos = view.state.doc.resolve(pos);
+		const closed: number[] = [];
+		for (let depth = $pos.depth; depth >= 1; depth--) {
+			const node = $pos.node(depth);
+			const at = $pos.before(depth);
+			if (node.type.name === 'block' && isClosed(view.state, { pos: at, node }, this.options.registry)) {
+				closed.push(at);
+			}
+		}
+		if (closed.length > 0) {
+			view.dispatch(setOpen(view.state.tr, closed, true));
+		}
+		const element = this.blockElement(pos);
+		const scroller = element != null ? scrollParent(element) : null;
+		if (element == null || scroller == null) {
+			return;
+		}
+		const top =
+			scroller.scrollTop +
+			element.getBoundingClientRect().top -
+			scroller.getBoundingClientRect().top -
+			offset;
+		scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+	}
+
 	/** The engine's Markdown for blocks, written over the page as last saved */
 	async writeBlocks(nodes: readonly Node[]): Promise<string> {
 		const doc = nodeType('doc').create(null, nodes);
@@ -758,6 +831,17 @@ function shiftSpans(
 		update(pos + 1 + offset, child);
 		return !isTextLine(child);
 	});
+}
+
+/** The nearest ancestor that scrolls vertically, the page's scrolling panel in the app */
+function scrollParent(element: HTMLElement): HTMLElement | null {
+	for (let parent = element.parentElement; parent != null; parent = parent.parentElement) {
+		const { overflowY } = getComputedStyle(parent);
+		if (overflowY === 'auto' || overflowY === 'scroll') {
+			return parent;
+		}
+	}
+	return null;
 }
 
 /** `at.pos` when it is still `at.offset` into a text block reading `at.text` */

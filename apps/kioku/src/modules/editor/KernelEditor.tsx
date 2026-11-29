@@ -20,6 +20,7 @@ import { SlashMenuCx } from './chrome/SlashMenuCx';
 import { BUILT_IN_INLINES } from './inline/inline';
 import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx';
 import { markdownHost } from './markdown/host';
+import type { THeadingEntry } from './model/outline';
 import { type TBlockHost } from './spec/host';
 import { BlockRegistry } from './spec/registry';
 import { $codeWrap } from './state/code-wrap';
@@ -43,6 +44,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		lastEdit,
 		moveTo,
 		handleRef,
+		onReady,
 		onOpenLink,
 		onLeaveTop,
 		watchLinkIcon,
@@ -64,6 +66,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
 	const handleImageUrl = useEventCallback((src: string) => imageUrl?.(src) ?? src);
 	const handleRevealFile = useEventCallback((src: string) => revealFile?.(src));
+	const handleReady = useEventCallback((handle: TKernelEditorHandle | null) => onReady?.(handle));
 	const handleAddFile = useEventCallback(
 		(file: File): Promise<string> => addFile?.(file) ?? Promise.reject(new Error('No files here'))
 	);
@@ -153,7 +156,12 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			focus: (at, typed, isCaretBefore) => editor.focus(at, typed, isCaretBefore),
 			caret: () => editor.caret(),
 			settle: () => editor.settle(),
-			receive: (text) => editor.receive(text)
+			receive: (text) => editor.receive(text),
+			outline: () => editor.outline(),
+			words: () => editor.words(),
+			onDocChange: (listener) => editor.onDocChange(listener),
+			blockElement: (pos) => editor.blockElement(pos),
+			reveal: (pos) => editor.reveal(pos)
 		};
 		let isCurrent = true;
 		void mounted.ready.then(() => {
@@ -166,12 +174,14 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			if (handleRef != null) {
 				handleRef.current = handle;
 			}
+			handleReady(handle);
 		});
 		return () => {
 			isCurrent = false;
 			if (handleRef != null && handleRef.current === handle) {
 				handleRef.current = null;
 			}
+			handleReady(null);
 			mounted.unmount();
 			portals.destroy();
 			link.detach(editor);
@@ -240,6 +250,8 @@ export interface TKernelEditorProps {
 	moveTo: (path: string, markdown: string) => Promise<TMoved>;
 	/** Set while the editor is ready */
 	handleRef?: React.RefObject<TKernelEditorHandle | null>;
+	/** Called with the handle once the editor is ready, and with `null` as it goes */
+	onReady?: (handle: TKernelEditorHandle | null) => void;
 	/**
 	 * Saves a file pasted, dropped or uploaded into the page and answers its `src`; left out, files can't be added
 	 */
@@ -270,9 +282,20 @@ export interface TKernelEditorHandle {
 	settle: () => Promise<void>;
 	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
 	receive: (text: string) => Promise<TReceived>;
+	/** The page's headings as typed, see `KernelEditorCx.outline` */
+	outline: () => THeadingEntry[];
+	/** How many words the page has as typed */
+	words: () => number;
+	/** Calls `listener` after every change of the page's document; returns what stops it */
+	onDocChange: (listener: () => void) => () => void;
+	/** The element of the block at `pos`, such as a heading of `outline` */
+	blockElement: (pos: number) => HTMLElement | null;
+	/** Scrolls to the block at `pos`, opening the toggles it is in, without moving the caret */
+	reveal: (pos: number) => void;
 }
 
 export type { TFocusAt, TReceived } from './KernelEditorCx';
+export type { THeadingEntry } from './model/outline';
 
 const REGISTRY = new BlockRegistry(BUILT_IN_BLOCKS);
 const MENUS = new MenuCatalog(REGISTRY, BUILT_IN_INLINES);

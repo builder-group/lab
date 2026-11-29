@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 import { undo } from 'prosemirror-history';
-import type { Node } from 'prosemirror-model';
+import { Fragment, type Node } from 'prosemirror-model';
 import { TextSelection } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from './blocks';
 import { KernelEditorCx } from './KernelEditorCx';
 import { emptyBlock } from './model/read';
+import { newBlock } from './ops/blocks';
 import { BlockRegistry } from './spec/registry';
 import { isOpen, setOpen } from './state/view-state';
 import { crateHost } from './testing/crate-host';
@@ -211,7 +212,50 @@ describe('KernelEditorCx class', () => {
 		expect(view.state.doc.child(1).textContent).toContain('More inside');
 		expect(isOpen(view.state, at)).toBe(true);
 	});
+
+	it('should list headings and toggle headings as typed, and count words', async () => {
+		// Prepare
+		const page = '# Plan\n\nSome words here\n\n:::toggle Details {level=2}\n### Inside\n:::\n';
+		const { editor, view } = await mount(page);
+
+		// Act
+		view.dispatch(view.state.tr.insert(view.state.doc.content.size, heading('Next', 2)));
+
+		// Assert
+		expect(editor.outline().map((h) => [h.level, h.text])).toEqual([
+			[1, 'Plan'],
+			[2, 'Details'],
+			[3, 'Inside'],
+			[2, 'Next']
+		]);
+		expect(editor.words()).toBe(7);
+	});
+
+	it('should reveal a heading in a closed toggle without moving the caret', async () => {
+		// Prepare
+		const { editor, view } = await mount('First\n\n:::toggle Tog\n## Hidden\n:::\n');
+		const caret = lineEnd(view.state.doc, 'First');
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, caret)));
+		const hidden = editor.outline().find((h) => h.text === 'Hidden');
+		const toggleAt = view.state.doc.child(0).nodeSize;
+
+		// Act
+		editor.reveal(hidden?.pos ?? -1);
+
+		// Assert
+		expect(isOpen(view.state, toggleAt)).toBe(true);
+		expect(view.state.selection.from).toBe(caret);
+	});
 });
+
+/** A heading block made as the `/` menu makes one */
+function heading(text: string, level: number): Node {
+	const block = registry.get('heading');
+	if (block == null) {
+		throw new Error('No heading block');
+	}
+	return newBlock(block, { level }, Fragment.from(emptyBlock().type.schema.text(text)));
+}
 
 function lines(view: EditorView): string[] {
 	const texts: string[] = [];
