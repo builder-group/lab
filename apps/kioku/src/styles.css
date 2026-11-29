@@ -1613,6 +1613,25 @@ body.kioku-block-dragging * {
 	color: var(--icon-muted);
 }
 
+/* A link more than one page fits: a quiet chip after the title, which asks which page is meant */
+.milkdown .ProseMirror .kioku-wikilink-chip {
+	display: inline-block;
+	margin-left: 0.3em;
+	padding: 0 5px;
+	border-radius: 3px;
+	background: var(--muted);
+	color: var(--muted-foreground-1);
+	font-size: 0.8em;
+	font-weight: 400;
+	line-height: 1.5;
+	vertical-align: 0.05em;
+	text-decoration: none;
+}
+
+.milkdown .ProseMirror a.kioku-wikilink[data-ambiguous]:hover .kioku-wikilink-chip {
+	color: var(--fg);
+}
+
 /* A date mention reads like Notion's: muted text after a fainter @, a quiet fill on hover */
 .milkdown .ProseMirror .kioku-date-mention-chip {
 	padding: 0 1px;

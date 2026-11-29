@@ -257,7 +257,7 @@ pub fn rewrite_view_databases(
             let Some(prefix) = content.strip_suffix(key) else {
                 continue;
             };
-            let Some(next) = database_line(key, true, rename) else {
+            let Some(next) = key_line(key, "database", true, rename) else {
                 continue;
             };
             out.push_str(&text[copied..start + prefix.len()]);
@@ -298,7 +298,7 @@ pub fn rewrite_database_keys(
     for line in text.split_inclusive('\n') {
         let content = line.trim_end_matches(['\n', '\r']);
         let ending = &line[content.len()..];
-        let next = database_line(content, false, rename);
+        let next = key_line(content, "database", false, rename);
         match next {
             Some(next) => {
                 out.push_str(&next);
@@ -311,13 +311,51 @@ pub fn rewrite_database_keys(
     return changed.then_some(out);
 }
 
-/// One `database: <name>` line with the name renamed, or `None`
-fn database_line(
+/// Renames the templates `templates:` of a `database.yaml` names, its `default` and each repeat's `template`, and
+/// an older top-level `default_template:`, from `from` to `to`, keeping each line's quotes and comment. `None` when
+/// nothing changed.
+pub fn rewrite_template_names(text: &str, from: &str, to: &str) -> Option<String> {
+    let rename = |name: &str| (name == from).then(|| to.to_string());
+    let mut out = String::with_capacity(text.len());
+    let mut is_in_templates = false;
+    let mut changed = false;
+    for line in text.split_inclusive('\n') {
+        let content = line.trim_end_matches(['\n', '\r']);
+        let ending = &line[content.len()..];
+        let is_top_level_key = !content.is_empty()
+            && !content.starts_with([' ', '\t', '#', '-'])
+            && content.contains(':');
+        if is_top_level_key {
+            is_in_templates = content.starts_with("templates:");
+        }
+        let next = if is_in_templates && !is_top_level_key {
+            key_line(content, "default", false, &rename)
+                .or_else(|| key_line(content, "template", false, &rename))
+        } else {
+            key_line(content, "default_template", true, &rename)
+        };
+        match next {
+            Some(next) => {
+                out.push_str(&next);
+                out.push_str(ending);
+                changed = true;
+            }
+            None => out.push_str(line),
+        }
+    }
+    return changed.then_some(out);
+}
+
+/// One `<key>: <value>` line with the value renamed, or `None`. A top-level key starts the line; another may follow
+/// indentation and a list item's `-`.
+fn key_line(
     line: &str,
+    key: &str,
     is_top_level: bool,
     rename: &dyn Fn(&str) -> Option<String>,
 ) -> Option<String> {
-    let at = line.find("database:")?;
+    let key = format!("{key}:");
+    let at = line.find(&key)?;
     let lead = &line[..at];
     let is_key = if is_top_level {
         lead.is_empty()
@@ -328,7 +366,7 @@ fn database_line(
     if !is_key {
         return None;
     }
-    let after = &line[at + "database:".len()..];
+    let after = &line[at + key.len()..];
     if !after.is_empty() && !after.starts_with([' ', '\t']) {
         return None;
     }
@@ -360,7 +398,7 @@ fn database_line(
         None => format!("\"{}\"", next.replace('\\', "\\\\").replace('"', "\\\"")),
     };
     return Some(format!(
-        "{lead}database:{}{written}{rest}",
+        "{lead}{key}{}{written}{rest}",
         &after[..value_start]
     ));
 }
@@ -416,6 +454,16 @@ mod tests {
             rewrite_database_keys(yaml, &rename).unwrap(),
             "properties:\n  - name: Pillar\n    type: relation\n    database: Life/Areas # the areas\n  - name: Also\n    database: 'Life/Areas'\n  - database: Other\n"
         );
+    }
+
+    #[test]
+    fn renames_a_template_in_its_default_and_repeats_only() {
+        let yaml = "default_template: Daily\nproperties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Daily\" # the usual\n  repeat:\n    - template: Daily\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n";
+        assert_eq!(
+            rewrite_template_names(yaml, "Daily", "Morning").unwrap(),
+            "default_template: Morning\nproperties:\n  - name: Date\n    type: date\n    default: Daily\ntemplates:\n  default: \"Morning\" # the usual\n  repeat:\n    - template: Morning\n      every: day\n    - template: Weekly\n      every: week\nviews: []\n"
+        );
+        assert_eq!(rewrite_template_names(yaml, "Other", "Morning"), None);
     }
 
     #[test]

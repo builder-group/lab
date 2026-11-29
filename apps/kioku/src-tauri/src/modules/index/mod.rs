@@ -34,7 +34,7 @@ use unicode_normalization::UnicodeNormalization;
 use yaml_rust2::Yaml;
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 5;
+const VERSION: i64 = 6;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -214,12 +214,15 @@ pub fn open(root: &Path) -> Result<Connection, String> {
                  path TEXT NOT NULL UNIQUE,
                  folder TEXT NOT NULL,
                  title TEXT NOT NULL,
+                 -- The title without case or accents, which links name pages by
+                 key TEXT NOT NULL,
                  properties TEXT NOT NULL,
                  modified INTEGER NOT NULL,
                  changed INTEGER NOT NULL,
                  size INTEGER NOT NULL
              );
              CREATE INDEX pages_folder ON pages(folder);
+             CREATE INDEX pages_key ON pages(key);
              -- Wikilinks from frontmatter properties, and from page text with no property
              CREATE TABLE links (
                  source INTEGER NOT NULL,
@@ -516,6 +519,7 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
     let (properties, body) = parse_page(text);
     let folder = path.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
     let title = title_of(path);
+    let key = fold_text(&title);
     let json = Value::Object(properties.clone()).to_string();
     let existing: Option<i64> = conn
         .prepare_cached("SELECT id FROM pages WHERE path = ?1")
@@ -525,9 +529,13 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
         Some(id) => {
             conn.prepare_cached(
                 "UPDATE pages SET folder = ?2, title = ?3, properties = ?4, modified = ?5, changed = ?6,
-                 size = ?7 WHERE id = ?1",
+                 size = ?7, key = ?8 WHERE id = ?1",
             )
-            .and_then(|mut s| s.execute(params![id, folder, title, json, stamp.0, stamp.1, stamp.2]))
+            .and_then(|mut s| {
+                s.execute(params![
+                    id, folder, title, json, stamp.0, stamp.1, stamp.2, key
+                ])
+            })
             .map_err(sql)?;
             // By rowid, since full-text tables can only look up rows quickly that way
             conn.prepare_cached("DELETE FROM page_text WHERE rowid = ?1")
@@ -537,12 +545,12 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
         }
         None => {
             conn.prepare_cached(
-                "INSERT INTO pages (path, folder, title, properties, modified, changed, size)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                "INSERT INTO pages (path, folder, title, properties, modified, changed, size, key)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             )
             .and_then(|mut s| {
                 s.execute(params![
-                    path, folder, title, json, stamp.0, stamp.1, stamp.2
+                    path, folder, title, json, stamp.0, stamp.1, stamp.2, key
                 ])
             })
             .map_err(sql)?;
@@ -748,12 +756,25 @@ pub fn linking_pages(
         .map_err(sql)?;
     let others: u32 = conn
         .query_row(
-            "SELECT count(*) FROM pages WHERE path != ?1 AND fold(title) = ?2",
+            "SELECT count(*) FROM pages WHERE path != ?1 AND key = ?2",
             params![except, fold_text(title)],
             |r| r.get(0),
         )
         .map_err(sql)?;
     return Ok((paths, others > 0));
+}
+
+/// The pages titled `title`, without case or accents, sorted by path. Run `refresh` first.
+pub fn titled(conn: &mut Connection, title: &str) -> Result<Vec<String>, String> {
+    let mut statement = conn
+        .prepare_cached("SELECT path FROM pages WHERE key = ?1 ORDER BY path")
+        .map_err(sql)?;
+    let paths = statement
+        .query_map(params![fold_text(title)], |r| r.get(0))
+        .map_err(sql)?
+        .collect::<Result<Vec<String>, _>>()
+        .map_err(sql)?;
+    return Ok(paths);
 }
 
 /// Icons by path: `icon:` in a page's frontmatter, and in a database's `database.yaml` keyed by its folder.

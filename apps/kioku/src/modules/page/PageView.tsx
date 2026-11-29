@@ -37,8 +37,10 @@ import {
 	useWorkspace,
 	type TOpenTarget,
 	type TPageFile,
+	type TWatchedLink,
 	type WorkspaceCx
 } from '../workspace';
+import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import { MarkdownEditor, PageDatabaseView } from './MarkdownEditor';
 import { PagePicker } from './PagePicker';
@@ -85,6 +87,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// Bumped when a write was refused, so the page shows what is on disk again
 	const [refusedCount, setRefusedCount] = React.useState(0);
 	const review = usePageReview(path);
+	// The ambiguous link whose pages show for picking one, see `AmbiguousLinkPicker`
+	const [linkPick, setLinkPick] = React.useState<TLinkPick | null>(null);
 
 	// MARK: - Loading and saving
 
@@ -295,6 +299,19 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			workspace.showIcon(path, value);
 		}
 	};
+	const pickLinkTarget = (link: HTMLElement): void => {
+		const value = link.dataset['value'] ?? '';
+		void tryOrTell("Couldn't read the link", async () => {
+			const target = await workspace.resolveLink(path, value);
+			if (target.kind === 'ambiguous') {
+				setLinkPick({ anchor: link, value, paths: target.paths });
+			}
+		});
+	};
+	const pointLink = (pick: TLinkPick, target: string): void => {
+		setLinkPick(null);
+		void tryOrTell("Couldn't change the link", () => workspace.pointLink(path, pick.value, target));
+	};
 	const cover = frontmatterText(file.properties, 'cover');
 	const isHeaderReadOnly = isOutside || isInPlace || file.isUnreadable;
 	const isPickerShown =
@@ -329,9 +346,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		readOnly: isOutside,
 		handleRef: editorRef,
 		onChange: (body: string) => save({ ...(fileRef.current ?? file), body }),
-		onOpenLink: (value: string) => void workspace.openLink(value),
+		onOpenLink: (value: string) => void workspace.openLink(value, 'current-tab', path),
 		watchLinkIcon: (value: string, onIcon: (icon: TLinkIcon | null) => void) =>
-			workspace.watchLinkIcon(value, (icon) => onIcon(linkIcon(workspace, value, icon))),
+			workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link))),
 		mediaUrl: (media: string) => workspace.mediaUrl(media),
 		lastEdit: async (body: string, from: number, to: number) => {
 			// The file's lines: the frontmatter, then the body
@@ -415,13 +432,21 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					hidden={isInPlace}
 					className={cn(schema == null && 'mt-3')}
 					onClickCapture={(e) => {
+						// A link more than one page fits asks which one it means, before the editor opens anything
+						const link = clickedLink(e);
+						if (link?.dataset['ambiguous'] != null) {
+							e.preventDefault();
+							e.stopPropagation();
+							pickLinkTarget(link);
+							return;
+						}
 						if (e.metaKey) {
-							openLinkInTab(workspace, e, openTargetOf(e));
+							openLinkInTab(workspace, path, e, openTargetOf(e));
 						}
 					}}
 					onMouseUpCapture={(e) => {
 						if (e.button === 1) {
-							openLinkInTab(workspace, e, 'background-tab');
+							openLinkInTab(workspace, path, e, 'background-tab');
 						}
 					}}
 				>
@@ -448,6 +473,14 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						<MarkdownEditor key={`${path}:${loadCount}`} {...editorProps} />
 					)}
 				</div>
+				{linkPick != null && !isOutside ? (
+					<AmbiguousLinkPicker
+						anchor={linkPick.anchor}
+						paths={linkPick.paths}
+						onPick={(target) => pointLink(linkPick, target)}
+						onClose={() => setLinkPick(null)}
+					/>
+				) : null}
 			</PageFrame>
 		</>
 	);
@@ -455,6 +488,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 
 interface TPageViewProps {
 	path: string;
+}
+
+interface TLinkPick {
+	anchor: HTMLElement;
+	/** The link as written between the brackets */
+	value: string;
+	paths: string[];
 }
 
 /**
@@ -474,9 +514,9 @@ export const PagePart: React.FC<TPagePartProps> = (props) => {
 				before={before}
 				markChanges={pageMarkDecorations}
 				onChange={() => {}}
-				onOpenLink={(value) => void workspace.openLink(value)}
+				onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
 				watchLinkIcon={(value, onIcon) =>
-					workspace.watchLinkIcon(value, (icon) => onIcon(linkIcon(workspace, value, icon)))
+					workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link)))
 				}
 				mediaUrl={(file) => workspace.mediaUrl(file)}
 				imageUrl={(src) => {
@@ -499,9 +539,9 @@ export const PagePart: React.FC<TPagePartProps> = (props) => {
 			isPart
 			before={before}
 			onChange={() => {}}
-			onOpenLink={(value) => void workspace.openLink(value)}
+			onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
 			watchLinkIcon={(value, onIcon) =>
-				workspace.watchLinkIcon(value, (icon) => onIcon(linkIcon(workspace, value, icon)))
+				workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link)))
 			}
 			mediaUrl={(file) => workspace.mediaUrl(file)}
 			lastEdit={async () => null}
@@ -519,21 +559,32 @@ interface TPagePartProps {
 }
 
 /**
- * Opens a `[[link]]` that was ⌘-clicked or middle-clicked in a tab, before the editor opens it in this one. See
- * the wikilink inline block in modules/blocks/inline/wikilink.
+ * Opens a `[[link]]` in the page at `from` that was ⌘-clicked or middle-clicked in a tab, before the editor opens
+ * it in this one. See the wikilink inline block in modules/blocks/inline/wikilink.
  */
-function openLinkInTab(workspace: WorkspaceCx, e: React.MouseEvent, target: TOpenTarget): void {
-	const clicked = e.target as HTMLElement;
-	// A link, or a link row, which opens its link from anywhere on it
-	const link =
-		clicked.closest<HTMLElement>('a[data-type="wikilink"]') ??
-		clicked.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]');
+function openLinkInTab(
+	workspace: WorkspaceCx,
+	from: string,
+	e: React.MouseEvent,
+	target: TOpenTarget
+): void {
+	const link = clickedLink(e);
 	if (link == null) {
 		return;
 	}
 	e.preventDefault();
 	e.stopPropagation();
-	void workspace.openLink(link.dataset['value'] ?? '', target);
+	void workspace.openLink(link.dataset['value'] ?? '', target, from);
+}
+
+/** The link under a click: the link itself, or the one on a link row, which opens it from anywhere on it */
+function clickedLink(e: React.MouseEvent): HTMLElement | null {
+	const clicked = e.target as HTMLElement;
+	return (
+		clicked.closest<HTMLElement>('a[data-type="wikilink"]') ??
+		clicked.closest('.kioku-link-row')?.querySelector<HTMLElement>('a[data-type="wikilink"]') ??
+		null
+	);
 }
 
 /**
@@ -551,17 +602,26 @@ function tellReplaced(workspace: WorkspaceCx, path: string): void {
 	});
 }
 
-/** A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it */
-function linkIcon(workspace: WorkspaceCx, value: string, icon: string | null): TLinkIcon | null {
+/**
+ * A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it, or for a link that
+ * more than one page fits, how many
+ */
+function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null {
+	const { target, icon } = link;
+	if (target.kind === 'ambiguous') {
+		return { ambiguous: target.paths.length };
+	}
 	if (icon == null || !isImageIcon(icon)) {
 		return icon == null ? null : { emoji: icon };
 	}
-	const page = workspace.linkedPage(value);
-	const file = page != null ? imagePath(iconBase(page), icon) : null;
+	const file = target.kind === 'page' ? imagePath(iconBase(target.path), icon) : null;
 	return file != null ? { image: workspace.mediaUrl(file) } : null;
 }
 
-/** Editable title that renames the file, or a fixed date title for journal pages */
+/**
+ * Editable title that renames the file, or a fixed date title for journal pages. A refused rename, such as a title
+ * the page's database already has, keeps the old title and says why under it until the title is edited again.
+ */
 const PageTitle: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
@@ -569,9 +629,11 @@ const PageTitle: React.FC<{ path: string }> = (props) => {
 	const isDated = pageTitle(path) !== name;
 	const [draft, setDraft] = React.useState(name);
 	const [draftFor, setDraftFor] = React.useState(name);
+	const [refusal, setRefusal] = React.useState<string | null>(null);
 	if (draftFor !== name) {
 		setDraftFor(name);
 		setDraft(name);
+		setRefusal(null);
 	}
 
 	const commit = (): void => {
@@ -579,8 +641,10 @@ const PageTitle: React.FC<{ path: string }> = (props) => {
 			setDraft(name);
 			return;
 		}
-		// A failed rename, such as a name taken by a file only differing in case, keeps the old title
-		void workspace.rename(path, draft).catch(() => setDraft(name));
+		void workspace.rename(path, draft).catch((error: unknown) => {
+			setDraft(name);
+			setRefusal(error instanceof Error ? error.message : String(error));
+		});
 	};
 
 	const className = PAGE_TITLE;
@@ -588,22 +652,35 @@ const PageTitle: React.FC<{ path: string }> = (props) => {
 		return <h1 className={className}>{pageTitle(path)}</h1>;
 	}
 	return (
-		<input
-			value={draft}
-			onChange={(e) => setDraft(e.target.value)}
-			onBlur={commit}
-			onKeyDown={(e) => {
-				if (e.key === 'Enter') {
-					e.currentTarget.blur();
-				}
-				if (e.key === 'Escape') {
-					setDraft(name);
-				}
-			}}
-			placeholder="Untitled"
-			aria-label="Page title"
-			className={className}
-		/>
+		<>
+			<input
+				value={draft}
+				onChange={(e) => {
+					setDraft(e.target.value);
+					setRefusal(null);
+				}}
+				onBlur={commit}
+				onKeyDown={(e) => {
+					if (e.key === 'Enter') {
+						e.currentTarget.blur();
+					}
+					if (e.key === 'Escape') {
+						setDraft(name);
+						setRefusal(null);
+					}
+				}}
+				placeholder="Untitled"
+				aria-label="Page title"
+				aria-invalid={refusal != null}
+				aria-describedby={refusal != null ? 'page-title-refusal' : undefined}
+				className={className}
+			/>
+			{refusal != null ? (
+				<p id="page-title-refusal" role="alert" className="text-destructive mt-1 text-sm">
+					{refusal}
+				</p>
+			) : null}
+		</>
 	);
 };
 

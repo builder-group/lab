@@ -98,16 +98,20 @@ export interface TBlockHost {
 	/** Opens a `[[link]]` as written */
 	openLink: (value: string) => void;
 	/**
-	 * Calls `onIcon` with the icon of the page a `[[link]]` points at, `null` when it has none or doesn't exist,
-	 * and again whenever that changes, until the returned function is called
+	 * Calls `onIcon` with the icon of the page a `[[link]]` points at, `null` when it has none or doesn't exist, or
+	 * how many pages it may mean when more than one fits, and again whenever that changes, until the returned
+	 * function is called
 	 */
 	watchLinkIcon: (value: string, onIcon: (icon: TLinkIcon | null) => void) => () => void;
 	/** The database module's view of a database, from a database view block's settings */
 	DatabaseView: React.FC<TDatabaseViewProps>;
 }
 
-/** A page's icon: an emoji, or an image by a URL that loads it */
-export type TLinkIcon = { emoji: string } | { image: string };
+/**
+ * A page's icon: an emoji, or an image by a URL that loads it. For a link that more than one page fits, how many,
+ * which the link shows as a quiet chip that asks which one is meant.
+ */
+export type TLinkIcon = { emoji: string } | { image: string } | { ambiguous: number };
 
 export type TDatabaseViewProps = Omit<TBlockViewProps, 'host'>;
 

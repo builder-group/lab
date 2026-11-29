@@ -164,9 +164,26 @@ function wikiLinkView(host: TBlockHost) {
 	});
 }
 
-/** Shows a page's icon in a link's icon element: its emoji or image, or the page glyph when it has none */
+/**
+ * Shows a page's icon in a link's icon element: its emoji or image, or the page glyph when it has none. A link that
+ * more than one page fits gets a muted chip after its label, `2 pages`, and `data-ambiguous` on the link, which the
+ * page reads to ask which one is meant.
+ */
 export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null): void {
-	if (next == null) {
+	const link = icon.parentElement;
+	const ambiguous = next != null && 'ambiguous' in next ? next.ambiguous : null;
+	link?.querySelector(':scope > .kioku-wikilink-chip')?.remove();
+	if (link != null && ambiguous != null) {
+		link.dataset['ambiguous'] = String(ambiguous);
+		const chip = document.createElement('span');
+		chip.className = 'kioku-wikilink-chip';
+		chip.textContent = `${ambiguous} pages`;
+		chip.title = 'More than one page has this title. Click to pick one.';
+		link.append(chip);
+	} else if (link != null) {
+		delete link.dataset['ambiguous'];
+	}
+	if (next == null || 'ambiguous' in next) {
 		icon.innerHTML = PAGE_GLYPH;
 		icon.dataset['glyph'] = '';
 	} else if ('image' in next) {
