@@ -155,8 +155,11 @@ export class WorkspaceCx {
 	static async open(path: string): Promise<WorkspaceCx> {
 		const info = await commands.openWorkspace(path);
 		const cx = new WorkspaceCx(info);
-		await cx.refreshFiles();
-		await cx.repeats.run();
+		// The pages due are made first, so the first open of a day reads the tree once, after them
+		const made = await cx.repeats.run();
+		if (made === 0) {
+			await cx.refreshFiles();
+		}
 		cx.tabs.load((p) => cx.exists(p), cx.firstPage(cx.repeats.$today.get()));
 		return cx;
 	}

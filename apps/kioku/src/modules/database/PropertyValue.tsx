@@ -279,7 +279,8 @@ export const RowChip: React.FC<{
 			) : (
 				<PageIcon path={path} size="link" />
 			)}
-			<span className="truncate">{path == null ? link.title : pageTitle(path)}</span>
+			{/* A day's page reads as the day, also through a link to none */}
+			<span className="truncate">{pageTitle(path ?? link.title)}</span>
 		</>
 	);
 	// A small page chip like Notion's relations: the page's icon and title on a quiet fill
