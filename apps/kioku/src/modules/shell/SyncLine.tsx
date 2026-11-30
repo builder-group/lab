@@ -56,14 +56,14 @@ export const SyncLine: React.FC<{ shell: ShellCx }> = (props) => {
 		const state = workspace.sync.$state.get();
 		switch (view.need) {
 			case 'conflict':
-				workspace.openReview({ kind: 'conflict', path: null });
+				workspace.tabs.openReview({ kind: 'conflict', path: null });
 				break;
 			case 'unsaved':
 				void workspace.sync.saveAndSync();
 				break;
 			case 'review':
 				if (state.kind === 'review' && state.paths[0] != null) {
-					workspace.openReview({ kind: 'outside', path: state.paths[0] });
+					workspace.tabs.openReview({ kind: 'outside', path: state.paths[0] });
 				} else {
 					shell.showChanges();
 				}

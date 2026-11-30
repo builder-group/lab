@@ -23,6 +23,8 @@ export const IDLE_MINUTES: TIdleMinutes[] = [5, 15, 30];
 
 // Only without a watcher, see `isWatched`, and between checks for a break that left edits waiting
 const POLL_MS = 1500;
+// A change list that couldn't be read is read again after this
+const RETRY_MS = 5000;
 // One version never spans more than about an hour of continuous editing, such as a whole afternoon
 const LONGEST_MS = 60 * 60_000;
 // With versions only when the person saves, edits older than this are mentioned in the footer and top bar.
@@ -79,6 +81,7 @@ export class VersionsCx {
 	private lastEditAt = 0;
 	private isMounted = false;
 	private breakTimer: number | undefined;
+	private retryTimer: number | undefined;
 	private refreshing: Promise<void> | null = null;
 	private isRefreshQueued = false;
 	private isVersioning = false;
@@ -122,6 +125,7 @@ export class VersionsCx {
 		return () => {
 			this.isMounted = false;
 			window.clearTimeout(this.breakTimer);
+			window.clearTimeout(this.retryTimer);
 			window.clearInterval(poll);
 			stopFiles();
 			stopVersions();
@@ -145,14 +149,23 @@ export class VersionsCx {
 		return since != null && now - since >= OVERDUE_MS;
 	}
 
-	/** Reads the changes again, once more after a read in progress, so a burst of events costs at most two reads */
+	/**
+	 * Reads the changes again, once more after a read in progress, so a burst of events costs at most two reads. A read
+	 * that fails, such as git timing out on a busy Mac, is tried again a moment later.
+	 */
 	refreshSoon(): void {
 		if (this.refreshing != null) {
 			this.isRefreshQueued = true;
 			return;
 		}
+		window.clearTimeout(this.retryTimer);
 		this.refreshing = this.refresh()
-			.catch((error: unknown) => console.error(error))
+			.catch((error: unknown) => {
+				console.error(error);
+				if (this.isMounted) {
+					this.retryTimer = window.setTimeout(() => this.refreshSoon(), RETRY_MS);
+				}
+			})
 			.finally(() => {
 				this.refreshing = null;
 				if (this.isRefreshQueued) {
@@ -279,13 +292,19 @@ export class VersionsCx {
 	}
 
 	private async checkBreak(): Promise<void> {
-		await this.refresh();
-		const hasYours = this.$yours.get().length > 0;
-		if (this.$settings.get().isAutomatic && hasYours && this.isBreak(Date.now())) {
-			await this.makeVersion(null);
+		try {
+			await this.refresh();
+			const hasYours = this.$yours.get().length > 0;
+			if (this.$settings.get().isAutomatic && hasYours && this.isBreak(Date.now())) {
+				await this.makeVersion(null);
+			}
+		} catch (error) {
+			// A change list that couldn't be read is read again at the next check
+			console.error(error);
+		} finally {
+			// Edits still waiting, such as new ones meanwhile, or ones a version in progress or a failed one left
+			this.scheduleBreak(POLL_MS);
 		}
-		// Edits still waiting, such as new ones meanwhile, or ones a version in progress or a failed one left
-		this.scheduleBreak(POLL_MS);
 	}
 
 	// MARK: - Sync and branches

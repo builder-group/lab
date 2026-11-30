@@ -57,8 +57,8 @@ export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 	const isGone = item == null && wasShown;
 	React.useEffect(() => {
 		// Only while this review is the tab shown, so a discard that closed it already closes nothing else
-		if (isGone && isSameReview(workspace.$openReview.get(), target)) {
-			workspace.clearReview();
+		if (isGone && isSameReview(workspace.tabs.$review.get(), target)) {
+			workspace.tabs.clearReview();
 		}
 	}, [isGone, target, workspace]);
 	if (target.kind === 'version') {
@@ -94,7 +94,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const discard = (): void => {
 		void discardChange(workspace, item).then((isDiscarded) => {
 			if (isDiscarded) {
-				workspace.clearReview();
+				workspace.tabs.clearReview();
 			}
 		});
 	};
@@ -111,7 +111,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const keep = (): void => {
 		void keepOutside(workspace, item.path).then((isKept) => {
 			if (isKept) {
-				workspace.clearReview();
+				workspace.tabs.clearReview();
 			}
 		});
 	};
@@ -214,7 +214,7 @@ const NothingChanged: React.FC<{ path: string | null }> = (props) => {
 	return (
 		<EmptyState variant="boxed" title="No changes" className="mx-auto mt-12 w-full max-w-md">
 			{canOpen ? (
-				<Button variant="solid" onClick={() => workspace.open(path)}>
+				<Button variant="solid" onClick={() => workspace.tabs.open(path)}>
 					Open page
 				</Button>
 			) : null}
@@ -272,7 +272,7 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 								status={f.from != null ? 'renamed' : f.state}
 								isActive={false}
 								onClick={() =>
-									workspace.openReview({ ...target, path: f.path, message: version.message })
+									workspace.tabs.openReview({ ...target, path: f.path, message: version.message })
 								}
 							/>
 						)}
@@ -313,7 +313,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	// A restored page shows as your change, which Discard takes back
 	const restoreAndShow = async (): Promise<void> => {
 		if (await restore()) {
-			workspace.openReview({ kind: 'change', path: file.path });
+			workspace.tabs.openReview({ kind: 'change', path: file.path });
 		}
 	};
 
@@ -355,7 +355,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 			}
 			menu={
 				version.fileCount > 1 ? (
-					<MenuItem onClick={() => workspace.openReview({ ...target, path: null })}>
+					<MenuItem onClick={() => workspace.tabs.openReview({ ...target, path: null })}>
 						Show the whole version
 					</MenuItem>
 				) : null

@@ -155,7 +155,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 			variant="ghost"
 			aria-label={title}
 			title={isNarrow ? title : undefined}
-			onClick={() => workspace.open(folder)}
+			onClick={() => workspace.tabs.open(folder)}
 			className={cn(
 				'-ml-2 text-sm font-semibold [--intent-text:var(--fg)]',
 				isNarrow ? 'shrink-0' : 'max-w-48 min-w-24 shrink'
@@ -203,7 +203,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 						<>
 							{/* In a narrow column the database's name opens it, and New is its "+" */}
 							{isNarrow ? null : (
-								<IconButton label={`Open ${title}`} onClick={() => workspace.open(folder)}>
+								<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
 									<ArrowUpRightIcon />
 								</IconButton>
 							)}

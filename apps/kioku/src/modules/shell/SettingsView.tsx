@@ -274,7 +274,11 @@ const AboutSection: React.FC = () => {
 			/>
 			<SettingsGroup>
 				<SettingRow id="version" label="Version" description={`Kioku ${BUILD}`}>
-					<Button variant="outline" size="sm" onClick={() => copyText(`Kioku ${BUILD}`, 'version')}>
+					<Button
+						variant="outline"
+						size="sm"
+						onClick={() => void copyText(`Kioku ${BUILD}`, 'version')}
+					>
 						Copy
 					</Button>
 				</SettingRow>

@@ -83,7 +83,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 								/>
 								<MenuContent align="end" className="min-w-(--w-menu-sm)">
 									{canOpen && owner != null ? (
-										<MenuItem onClick={() => workspace.open(owner)}>Open page</MenuItem>
+										<MenuItem onClick={() => workspace.tabs.open(owner)}>Open page</MenuItem>
 									) : null}
 									{menu}
 									{hasModes && settings.mode === 'markdown' ? (
@@ -105,7 +105,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 					activity={line}
 					details={details}
 					canOpen={canOpen}
-					onOpen={() => owner != null && workspace.open(owner)}
+					onOpen={() => owner != null && workspace.tabs.open(owner)}
 				/>
 			</WindowHeader>
 			<div className="@container relative min-h-0 flex-1 overflow-y-auto">

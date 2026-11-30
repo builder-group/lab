@@ -1,6 +1,12 @@
 import { createComputed, createState } from 'feature-state';
 import type { TOpenTarget } from './open-target';
-import { isReviewPlace, parseReviewPlace, renameReviewPlace } from './review-place';
+import {
+	isReviewPlace,
+	parseReviewPlace,
+	renameReviewPlace,
+	reviewPlace,
+	type TReviewTarget
+} from './review-place';
 import {
 	isModePlace,
 	modeOf,
@@ -110,9 +116,9 @@ export class TabsCx {
 		}));
 	}
 
-	/** Shows a review's place in the Versions tab, like VS Code's diff editor, see `show` */
-	openReview(place: string): void {
-		this.show(place);
+	/** Shows a review in the Versions tab, like VS Code's diff editor, see `show` */
+	openReview(review: TReviewTarget): void {
+		this.show(reviewPlace(review));
 	}
 
 	/** Shows `section` in the Settings tab, see `show` */

@@ -1,5 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { tellError, toasts } from '@/components';
+import { tellError, toasts, toastWithUndo } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { pageTitle, useWorkspace } from '../workspace';
 import type { TPart } from './parts';
@@ -20,14 +20,9 @@ export function usePageVersion(
 ): TPageVersion {
 	const workspace = useWorkspace();
 	const changes = useFeatureState(workspace.versions.$changes);
-	const diskRevision = useFeatureState(workspace.$diskRevision);
-	// Read again when the page changes on disk
+	// Read again when the page changes on disk, which moves its entry in the change list
 	const change = changes.find((c) => c.path === file.path);
-	const now = useText(
-		workspace.root,
-		`disk:${file.path}`,
-		`${diskRevision}:${change?.origin}:${change?.id}`
-	);
+	const now = useText(workspace.root, `disk:${file.path}`, `${change?.origin}:${change?.id}`);
 	const [previous, after] = useVersionTexts(version, file);
 	// Without Show changes the page shows as it was, the same text on both sides
 	const before =
@@ -50,20 +45,16 @@ export function usePageVersion(
 		}
 		// Undo writes back the page as it was before, from the restored text, like Undo after a delete
 		const was = now;
-		toasts.add({
-			title: `Restored ${pageTitle(file.path)}`,
+		const title = `Restored ${pageTitle(file.path)}`;
+		if (was == null) {
+			toasts.add({ title, type: 'success' });
+			return true;
+		}
+		toastWithUndo({
+			title,
 			type: 'success',
-			...(was != null
-				? {
-						actionProps: {
-							children: 'Undo',
-							onClick: () =>
-								void workspace.restore(file.path, was, after).catch((error: unknown) => {
-									tellError("Couldn't undo the restore", error);
-								})
-						}
-					}
-				: {})
+			undo: () => workspace.restore(file.path, was, after),
+			failure: "Couldn't undo the restore"
 		});
 		return true;
 	};

@@ -1,6 +1,6 @@
 import { isoDay } from '@/components';
-import type { PropertyChanges, Row } from '@/environment';
-import { templatePath, type WorkspaceCx } from '../workspace';
+import type { Row } from '@/environment';
+import { propertyChange, templatePath, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema } from './database';
 
 /**
@@ -60,40 +60,4 @@ export async function setRowValue(
 	value: unknown
 ): Promise<void> {
 	await workspace.setProperties(row.path, propertyChange(name, value), row.properties);
-}
-
-/** The change that gives property `name` the value a cell or a page's property field picked */
-export function propertyChange(
-	name: string,
-	value: unknown
-): { set: Record<string, unknown>; remove: string[] } {
-	return value == null || value === ''
-		? { set: {}, remove: [name] }
-		: { set: { [name]: value }, remove: [] };
-}
-
-/**
- * A page's properties as `changes` leave them, for showing a change before Rust writes it: a renamed property and one
- * left with no value keep their place, a new one goes last
- */
-export function changedProperties(
-	properties: Record<string, unknown>,
-	changes: PropertyChanges
-): Record<string, unknown> {
-	const renames = new Map((changes.rename ?? []).map((r) => [r.from, r.to]));
-	const removed = new Set(changes.remove ?? []);
-	const set = changes.set ?? {};
-	const next = new Map<string, unknown>(
-		Object.entries(properties)
-			.filter(([name]) => !removed.has(name))
-			.map(([name, value]) => [renames.get(name) ?? name, value])
-	);
-	for (const name of changes.empty ?? []) {
-		next.set(name, null);
-	}
-	for (const [name, value] of Object.entries(set)) {
-		next.set(name, value);
-	}
-	// A `null` in `set` removes the property, as Rust does
-	return Object.fromEntries([...next].filter(([name, value]) => value != null || !(name in set)));
 }

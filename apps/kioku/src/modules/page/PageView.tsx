@@ -1,19 +1,11 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/components';
-import {
-	commands,
-	DATABASE_FILE,
-	isErrorKind,
-	isNative,
-	type PropertyChanges
-} from '@/environment';
+import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
+import { commands, DATABASE_FILE, isNative } from '@/environment';
 import { cn, errorMessage } from '@/lib';
 import {
-	changedProperties,
 	EmbeddedView,
-	propertyChange,
 	PropertyList,
 	TemplateBanner,
 	TemplatePicker,
@@ -23,8 +15,7 @@ import {
 	KernelEditor,
 	type TDatabaseViewProps,
 	type TKernelEditorHandle,
-	type TLinkIcon,
-	type TMarkdownTextHandle
+	type TLinkIcon
 } from '../editor';
 import {
 	canShowInPlace,
@@ -46,16 +37,15 @@ import {
 	isTemplatePath,
 	isUntitledName,
 	joinPath,
-	KeyHold,
 	openTargetOf,
 	pageText,
 	pageTitle,
 	parentPath,
-	parsePageFile,
+	propertyChange,
 	templateDatabase,
 	useWorkspace,
+	type PageCx,
 	type TOpenTarget,
-	type TPageFile,
 	type TWatchedLink,
 	type WorkspaceCx
 } from '../workspace';
@@ -70,12 +60,10 @@ import {
 	type TEditorCaret
 } from './markdown-mode';
 import { MarkdownMode } from './MarkdownMode';
-import { LOCKED_KEY, pageSettings, registerPageSettings, WIDTH_KEY } from './page-settings';
 import { PageCover, PageHeader } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
 import { titleLabel, TitleMentions } from './title-mentions';
-import { usePageReload } from './use-page-reload';
 
 /**
  * A page: its title, database properties when it is a row, and the editor. Saves to disk as you type. With `panel`,
@@ -92,16 +80,20 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	}
 	const closeVersion = React.useCallback(() => setShownVersion(null), []);
 	const workspace = useWorkspace();
-	const diskRevision = useFeatureState(workspace.$diskRevision);
 	const isMarkdownMode = useFeatureState($isMarkdownMode) && canEditAsMarkdown;
-	const change = useCompute(
+	// The page's file, saving and reading; the view is keyed by who the page is, so it stays as the title renames it
+	const [page] = React.useState(() =>
+		workspace.openPage(path, { isTab: canEditAsMarkdown, isMarkdownMode })
+	);
+	const file = useFeatureState(page.$file);
+	// Markdown mode's text when it was shown, `null` while the page's editor shows
+	const markdown = useFeatureState(page.$markdown);
+	const { isFullWidth, isLocked } = useFeatureState(page.$settings);
+	const isOutside = useCompute(
 		workspace.versions.$changes,
-		(list) => list.find((c) => c.path === path) ?? null,
+		(list) => list.some((c) => c.path === path && c.origin === 'outside'),
 		[path]
 	);
-	// The file's content on disk, which changes with an agent's write or an outside change, so the page reloads
-	const diskId = change?.id ?? null;
-	const isOutside = change?.origin === 'outside';
 	// A database's template shows that database's properties, as the presets of rows made from it
 	const templateOf = useCompute(
 		workspace.$files,
@@ -123,275 +115,36 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// The template choice of an empty row page, put aside once the person goes into its text, as Enter in Notion's
 	// title does
 	const [isPickerDismissed, setIsPickerDismissed] = React.useState(false);
-	// The page's path now: the view stays as its title renames the file, so saves and reads go by this
-	const pathRef = React.useRef(path);
-	React.useLayoutEffect(() => {
-		pathRef.current = path;
-	}, [path]);
-	const [file, setFile] = React.useState<TPageFile | null>(null);
-	const fileRef = React.useRef<TPageFile | null>(null);
-	const lastWrittenRef = React.useRef<string | null>(null);
-	// The file's text as the page last read or wrote it, which typing merges from with an agent's write since
-	const diskTextRef = React.useRef<string | null>(null);
-	const pendingRef = React.useRef<{ timer: number; text: string } | null>(null);
-	const savingRef = React.useRef<Promise<void> | null>(null);
 	const editorRef = React.useRef<TKernelEditorHandle | null>(null);
 	// The same once ready, for the panel's words and headings
 	const [editor, setEditor] = React.useState<TKernelEditorHandle | null>(null);
 	// Puts the caret at the title's end, `null` for a journal page's fixed title
 	const titleFocusRef = React.useRef<(() => void) | null>(null);
-	// Bumped when a write was refused, so the page shows what is on disk again
-	const [refusedCount, setRefusedCount] = React.useState(0);
 	const review = usePageReview(path);
 	// The ambiguous link whose pages show for picking one, see `AmbiguousLinkPicker`
 	const [linkPick, setLinkPick] = React.useState<TLinkPick | null>(null);
-	// Markdown mode's text when it was shown, `null` while the page's editor shows; the reload hook sets it
-	const [markdown, setMarkdown] = React.useState<string | null>(null);
-	const markdownRef = React.useRef<TMarkdownTextHandle | null>(null);
-	const isMarkdownRef = React.useRef(isMarkdownMode);
-	// While Markdown mode has the page, its text is the typing, and the page's editor lacks it until the mode is left
-	const isEditorBehindRef = React.useRef(false);
-	// Reads the file again, set once the reload hook is made
-	const reloadRef = React.useRef<(() => void) | null>(null);
-	// Whether the person switched the mode in this view, so Markdown mode takes the caret
-	const [isModeSwitched, setIsModeSwitched] = React.useState(false);
-	// Where the page's editor had the caret when Markdown mode came on, so the text puts it in the same line
-	const [caretAtSwitch, setCaretAtSwitch] = React.useState<TEditorCaret | null>(null);
+	/*
+	 * Set once the person switched Markdown mode in this view, so its text takes the caret, in the line where the
+	 * page's editor had it when the mode came on
+	 */
+	const [modeSwitch, setModeSwitch] = React.useState<{ caret: TEditorCaret | null } | null>(null);
 
-	// MARK: - Loading and saving
+	React.useEffect(() => page.mount(), [page]);
 
-	const flush = React.useCallback(async () => {
-		// The editor reports typing a moment after it, so take what it holds now, before anything waits: a flush
-		// as the page closes runs while its editor unmounts
-		const editor = isEditorBehindRef.current ? null : editorRef.current;
-		// The editor writes its text through the Markdown engine a moment after typing; wait for it
-		if (editor?.settle != null) {
-			await editor.settle();
-		}
-		const typed = editor?.currentText() ?? null;
-		const current = fileRef.current;
-		if (typed != null && current != null && typed !== current.body) {
-			const next = { ...current, body: typed };
-			const text = pageText(next);
-			fileRef.current = next;
-			if (text !== lastWrittenRef.current) {
-				lastWrittenRef.current = text;
-				window.clearTimeout(pendingRef.current?.timer);
-				pendingRef.current = { text, timer: 0 };
-			}
-		}
-		// A save on its way finishes first, so a close or a rename that flushes waits for it too, and saves stay
-		// in order, each from the text the one before wrote
-		await savingRef.current;
-		const pending = pendingRef.current;
-		if (pending == null) {
-			// Another flush took it, and its save may have started meanwhile
-			await savingRef.current;
-			return;
-		}
-		window.clearTimeout(pending.timer);
-		pendingRef.current = null;
-		const isMarkdownTyping = isEditorBehindRef.current;
-		if (isMarkdownTyping) {
-			// The panel's properties follow the frontmatter as typed
-			fileRef.current = parsePageFile(pending.text);
-			setFile(fileRef.current);
-		}
-		const saving = (async (): Promise<void> => {
-			try {
-				const wrote = await workspace.savePage(pathRef.current, pending.text, diskTextRef.current);
-				diskTextRef.current = pending.text;
-				if (wrote === 'replaced') {
-					tellReplaced(workspace, pathRef.current);
-				}
-				// Merged with a write since, such as an agent's: Markdown mode shows the file as it is now
-				if (isMarkdownTyping && wrote !== 'written') {
-					reloadRef.current?.();
-				}
-			} catch (error) {
-				// Deleted meanwhile, such as by an agent or a pull: the typing stays in the editor while its tab is open,
-				// and in a toast that writes the page again
-				if (isErrorKind(error, 'deletedSinceRead')) {
-					tellDeleted(workspace, pathRef.current, pending.text);
-					return;
-				}
-				// Such as a page that changed outside Kioku meanwhile: Rust refuses to write over that change
-				tellError("Couldn't save this page", error);
-				lastWrittenRef.current = null;
-				setRefusedCount((n) => n + 1);
-			}
-		})();
-		savingRef.current = saving;
-		await saving;
-		if (savingRef.current === saving) {
-			savingRef.current = null;
-		}
-	}, [workspace]);
-
-	// The editor reports once typing pauses, so its text goes to disk at once
-	const save = React.useCallback(
-		(next: TPageFile) => {
-			fileRef.current = next;
-			const text = pageText(next);
-			if (text === lastWrittenRef.current) {
-				if (pendingRef.current != null) {
-					window.clearTimeout(pendingRef.current.timer);
-					pendingRef.current = null;
-				}
-				return;
-			}
-			lastWrittenRef.current = text;
-			if (pendingRef.current != null) {
-				window.clearTimeout(pendingRef.current.timer);
-			}
-			pendingRef.current = { text, timer: window.setTimeout(() => void flush(), 0) };
-		},
-		[flush]
-	);
-
-	// Markdown mode reports each change, and its text goes to disk once typing pauses
-	const saveMarkdown = React.useCallback(
-		(text: string) => {
-			if (text === lastWrittenRef.current) {
-				return;
-			}
-			lastWrittenRef.current = text;
-			window.clearTimeout(pendingRef.current?.timer);
-			pendingRef.current = { text, timer: window.setTimeout(() => void flush(), SAVE_DELAY_MS) };
-		},
-		[flush]
-	);
-
-	// The editor takes new text in place, see `usePageReload`
-	const reload = usePageReload({
-		pathRef,
-		flush,
-		editorRef,
-		fileRef,
-		lastWrittenRef,
-		diskTextRef,
-		pendingRef,
-		markdownRef,
-		isMarkdownRef,
-		isEditorBehindRef,
-		setMarkdown,
-		setFile
-	});
+	// Switching Markdown mode goes through a read of the page, see `PageCx.setMarkdownMode`
 	React.useEffect(() => {
-		reloadRef.current = reload;
-	}, [reload]);
-
-	// Entering and leaving Markdown mode go through a read, one at a time with the others: entering writes the
-	// editor's typing and shows the file, leaving writes the text's typing and hands the file to the editor
-	React.useEffect(() => {
-		if (isMarkdownRef.current === isMarkdownMode) {
-			return;
+		const caret = editorRef.current?.caret() ?? null;
+		if (page.setMarkdownMode(isMarkdownMode)) {
+			setModeSwitch({ caret: isMarkdownMode ? caret : null });
 		}
-		isMarkdownRef.current = isMarkdownMode;
-		if (isMarkdownMode) {
-			setCaretAtSwitch(editorRef.current?.caret?.() ?? null);
-		}
-		setIsModeSwitched(true);
-		reload();
-	}, [isMarkdownMode, reload]);
+	}, [page, isMarkdownMode]);
 
-	// Reads the file again when it may have changed on disk: an undo, a link written from another page, a pull, an
-	// agent's write
-	React.useEffect(() => {
-		reload();
-	}, [diskRevision, diskId, refusedCount, reload]);
+	// MARK: - Find
 
-	// Write what's typed before switching pages or closing, and before a rename or delete moves the file
-	React.useEffect(() => {
-		const unregister = workspace.registerFlush(path, flush);
-		return () => {
-			unregister();
-			void flush();
-		};
-	}, [workspace, path, flush]);
-
-	// MARK: - Properties
-
-	// In Markdown mode, Rust changes the lines in the file once its typing is written, and the text then reads the
-	// file again. Typing meanwhile is written from the text before the change, so it merges with it.
-	const changePropertiesAsText = React.useCallback(
-		(changes: PropertyChanges): void => {
-			void (async () => {
-				try {
-					await flush();
-					const before = parsePageFile(lastWrittenRef.current ?? '');
-					if (before.isUnreadable) {
-						return;
-					}
-					await workspace.setProperties(path, changes, before.properties);
-				} catch (error) {
-					tellError("Couldn't change the property", error);
-				}
-				reload();
-			})();
-		},
-		[workspace, path, flush, reload]
-	);
-	// Rust changes the properties' lines in the file as it is, after the page's typing. The page shows the new
-	// values at once and then takes the text Rust wrote, without reloading its editor.
-	const changeProperties = React.useCallback(
-		(changes: PropertyChanges): void => {
-			const before = fileRef.current;
-			if (before == null || before.isUnreadable) {
-				return;
-			}
-			fileRef.current = { ...before, properties: changedProperties(before.properties, changes) };
-			setFile(fileRef.current);
-			if (isEditorBehindRef.current) {
-				changePropertiesAsText(changes);
-				return;
-			}
-			void (async () => {
-				try {
-					const text = await workspace.setProperties(path, changes, before.properties);
-					const written = parsePageFile(text);
-					// Typing since the write stays, below the new frontmatter
-					const next = { ...written, body: (fileRef.current ?? written).body };
-					diskTextRef.current = text;
-					fileRef.current = next;
-					lastWrittenRef.current = pageText(next);
-					if (pendingRef.current != null) {
-						pendingRef.current.text = pageText(next);
-					}
-					setFile(next);
-				} catch (error) {
-					// Such as a value an agent changed meanwhile: the page shows what is on disk again
-					tellError("Couldn't change the property", error);
-					lastWrittenRef.current = null;
-					setRefusedCount((n) => n + 1);
-				}
-			})();
-		},
-		[workspace, path, changePropertiesAsText]
-	);
-
-	// MARK: - Page settings and find
-
-	const { isFullWidth, isLocked } = pageSettings(file?.properties ?? {});
-	const [isFindOpen, setIsFindOpen] = React.useState(false);
+	const isFindOpen = useFeatureState(page.$isFindOpen);
 	// The page's text, which Find in page searches
 	const [content, setContent] = React.useState<HTMLElement | null>(null);
 	const canFind = !isMarkdownMode && markdown == null;
-
-	// The page's menu, in the top bar, sets these through the page, so they follow its typing like a property. It is
-	// the tab's page's; the side peek's page has none.
-	React.useEffect(() => {
-		if (!canEditAsMarkdown) {
-			return;
-		}
-		return registerPageSettings(path, {
-			isFullWidth,
-			isLocked,
-			setFullWidth: (isFull) => changeProperties(propertyChange(WIDTH_KEY, isFull ? 'full' : null)),
-			setLocked: (locked) => changeProperties(propertyChange(LOCKED_KEY, locked ? true : null)),
-			find: () => setIsFindOpen(true)
-		});
-	}, [path, canEditAsMarkdown, isFullWidth, isLocked, changeProperties]);
 
 	// ⌘F finds in the tab's page, as in Notion; Markdown mode's text has its own
 	React.useEffect(() => {
@@ -402,49 +155,17 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			const isFind = e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f';
 			if (isFind && !e.defaultPrevented) {
 				e.preventDefault();
-				setIsFindOpen(true);
+				page.openFind();
 			}
 		};
 		window.addEventListener('keydown', onKeyDown);
 		return () => window.removeEventListener('keydown', onKeyDown);
-	}, [canEditAsMarkdown, canFind]);
+	}, [page, canEditAsMarkdown, canFind]);
 
 	// MARK: - UI
 
 	// A change from outside Kioku keeps the page read-only until it is reviewed, and shows in place
 	const isInPlace = canShowInPlace(review);
-
-	// Enter in the title goes on in a text line at the top, with `rest`, the title after the caret, after the caret,
-	// and `typed`, keys typed after an Enter before the page showed, typed there. The editor can show a moment after
-	// the title; keys typed until then are held for it and typed after.
-	const goOnInText = React.useCallback((rest: string, typed: string): void => {
-		const goOn = (editor: TKernelEditorHandle, held: string): void => {
-			editor.focus('start', rest, true);
-			if (typed + held !== '') {
-				editor.focus(null, typed + held);
-			}
-		};
-		if (editorRef.current != null) {
-			goOn(editorRef.current, '');
-			return;
-		}
-		const hold = new KeyHold();
-		// The title's blur renames the page meanwhile
-		if (document.activeElement instanceof HTMLElement) {
-			document.activeElement.blur();
-		}
-		const until = performance.now() + 3000;
-		const focus = (): void => {
-			if (editorRef.current != null) {
-				goOn(editorRef.current, hold.release());
-			} else if (performance.now() < until) {
-				requestAnimationFrame(focus);
-			} else {
-				hold.release();
-			}
-		};
-		requestAnimationFrame(focus);
-	}, []);
 
 	// Floats over the top of the page, where the header's Add icon row is, so the page doesn't move when it comes
 	const bar =
@@ -462,7 +183,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		isFindOpen && canFind && content != null ? (
 			<div className="sticky top-2 z-30 h-0">
 				<div className="flex justify-end pr-3">
-					<FindInPage root={content} onClose={() => setIsFindOpen(false)} />
+					<FindInPage root={content} onClose={() => page.closeFind()} />
 				</div>
 			</div>
 		) : null;
@@ -470,7 +191,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		return null;
 	}
 	const setFrontmatter = (name: 'icon' | 'cover', value: string | null): void => {
-		changeProperties(propertyChange(name, value));
+		page.setProperties(propertyChange(name, value));
 		if (name === 'icon') {
 			workspace.showIcon(path, value);
 		}
@@ -503,22 +224,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		!isInPlace &&
 		!file.isUnreadable &&
 		file.body.trim() === '';
-	// Like Notion, picking a template on an empty row page gives it the template's text and the presets it lacks
-	const startFromTemplate = (name: string): void => {
-		void tryOrTell("Couldn't start from the template", async () => {
-			const current = fileRef.current ?? file;
-			const next = parsePageFile(
-				await workspace.startFromTemplate(database, name, path, pageText(current))
-			);
-			setFile(next);
-			save(next);
-			// The editor takes the template's text in place
-			await editorRef.current?.receive(next.body);
-		});
-	};
 	const lastEdit = async (body: string, from: number, to: number) => {
 		// The file's lines: the frontmatter, then the body
-		const text = pageText({ ...(fileRef.current ?? file), body });
+		const text = pageText({ ...file, body });
 		const offset = text.slice(0, text.length - body.length).split('\n').length - 1;
 		const edit = await workspace.blockEdit(path, text, from + offset, to + offset);
 		if (edit == null) {
@@ -562,14 +270,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						onSet={setFrontmatter}
 					>
 						<PageTitle
+							page={page}
 							path={path}
 							isSmall={isPeek}
 							// The title is the file's name, which isn't in the text; renaming stays in the page
 							readOnly={isMarkdownShown || isLocked}
 							focusRef={titleFocusRef}
-							// Like Notion, Enter in the title goes on in the text's first block, taking the title after the caret
-							onEnter={(rest) => goOnInText(rest, '')}
-							onTyped={(typed) => goOnInText('', typed)}
 							onDown={() => editorRef.current?.focus('top')}
 						/>
 					</PageHeader>
@@ -582,13 +288,14 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							isUnreadable={file.isUnreadable}
 							controls={{ editSchema, reload: reloadSchema }}
 							templateOf={templateOf}
-							onChange={(name, value) => changeProperties(propertyChange(name, value))}
+							onChange={(name, value) => page.setProperties(propertyChange(name, value))}
 						/>
 					) : null}
 					{isPickerShown ? (
 						<TemplatePicker
 							folder={database}
-							onPick={startFromTemplate}
+							// Like Notion, picking a template on an empty row page gives it the template's text and the presets it lacks
+							onPick={(name) => page.startFromTemplate(database, name)}
 							onEmpty={() => {
 								setIsPickerDismissed(true);
 								editorRef.current?.focus('end');
@@ -601,10 +308,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							initial={markdown}
 							// An outside change waiting for review keeps it read-only, as it does the page
 							readOnly={isOutside || isInPlace || !isMarkdownMode}
-							autoFocus={isModeSwitched}
-							caret={markdownCaret(markdown, caretAtSwitch)}
-							handleRef={markdownRef}
-							onChange={saveMarkdown}
+							autoFocus={modeSwitch != null}
+							caret={markdownCaret(markdown, modeSwitch?.caret ?? null)}
+							handleRef={page.textRef}
+							onChange={(text) => page.saveText(text)}
 							onDone={() => setMarkdownMode(false)}
 						/>
 					) : null}
@@ -657,8 +364,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							path={path}
 							readOnly={isOutside || isLocked}
 							handleRef={editorRef}
-							onReady={setEditor}
-							onChange={(body) => save({ ...(fileRef.current ?? file), body })}
+							onReady={(handle) => {
+								setEditor(handle);
+								page.setEditor(handle);
+							}}
+							onChange={(body) => page.save(body)}
 							onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
 							onLeaveTop={() => {
 								const focusTitle = titleFocusRef.current;
@@ -730,7 +440,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 											values: file.properties,
 											readOnly: isOutside || isInPlace || isLocked,
 											isUnreadable: file.isUnreadable,
-											onChange: changeProperties
+											onChange: (changes) => page.setProperties(changes)
 										}
 									: null
 							}
@@ -751,9 +461,6 @@ interface TPageViewProps {
 	/** Shown in the peek, with a smaller title and less room above it, as Notion's peek has */
 	isPeek?: boolean;
 }
-
-// Markdown mode writes 300 ms after typing stops, as the page's editor does
-const SAVE_DELAY_MS = 300;
 
 interface TLinkPick {
 	anchor: HTMLElement;
@@ -870,53 +577,6 @@ function clickedLink(e: React.MouseEvent): HTMLElement | null {
 }
 
 /**
- * Tells the person their typing took the place of lines an agent changed at the same time, so that edit isn't lost
- * without a word. See `commands::save_page`.
- */
-function tellReplaced(workspace: WorkspaceCx, path: string): void {
-	const change = workspace.versions.$changes.get().find((c) => c.path === path);
-	const agents = [...new Set((change?.agents ?? []).map((edit) => edit.agent))];
-	const who = agents.length > 0 ? agents.join(' and ') : 'Another edit';
-	toasts.add({
-		title: `Your typing replaced part of ${agents.length > 0 ? `${who}'s edit` : 'another edit'}`,
-		description: `${who} changed the same lines of ${pageTitle(path)} while you typed. Your text is there now.`,
-		type: 'warning'
-	});
-}
-
-/**
- * Tells that the page was deleted while the person typed, with Write it again, which makes the page again from
- * `text`, the typing the save had. The toast stays until it is closed, and a later save's toast replaces it.
- */
-function tellDeleted(workspace: WorkspaceCx, path: string, text: string): void {
-	const shown = deletedToasts.get(path);
-	if (shown != null) {
-		toasts.close(shown);
-	}
-	const id = toasts.add({
-		title: `${pageTitle(path)} was deleted while you typed`,
-		description: 'Your typing is kept here until you write the page again.',
-		type: 'warning',
-		timeout: 0,
-		actionProps: {
-			children: 'Write it again',
-			onClick: () => {
-				toasts.close(id);
-				deletedToasts.delete(path);
-				void tryOrTell("Couldn't write the page again", async () => {
-					await workspace.write(path, text, null);
-					workspace.open(path);
-				});
-			}
-		}
-	});
-	deletedToasts.set(path, id);
-}
-
-// The toast of each page deleted while its typing was saved, see `tellDeleted`
-const deletedToasts = new Map<string, string>();
-
-/**
  * A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it, or for a link that
  * more than one page fits, how many. A link to a database without an icon shows none, as Notion's do, rather than
  * the page glyph.
@@ -971,7 +631,7 @@ const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
  * until the title is edited again.
  */
 const PageTitle: React.FC<TPageTitleProps> = (props) => {
-	const { path, readOnly = false, isSmall = false, focusRef, onEnter, onTyped, onDown } = props;
+	const { page, path, readOnly = false, isSmall = false, focusRef, onDown } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const name = baseName(path);
@@ -1012,26 +672,24 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 
 	// A page just made takes the keys typed since it was asked for: the title's, then after an Enter the text's
 	React.useEffect(() => {
-		const focus = workspace.takeTitleFocus(path);
 		const input = inputRef.current;
-		if (focus == null || input == null) {
-			focus?.typed();
+		const keys = page.takeTitleKeys(input != null);
+		if (keys == null || input == null) {
 			return;
 		}
 		input.focus();
-		const [typed = '', ...lines] = focus.typed().split('\n');
-		if (typed !== '') {
-			const next = draftRef.current + typed;
+		if (keys.title !== '') {
+			const next = draftRef.current + keys.title;
 			edit(next);
 			requestAnimationFrame(() => input.setSelectionRange(next.length, next.length));
 		}
-		if (lines.length > 0) {
+		if (keys.isGoingOn) {
 			// The text takes the caret, and the title's blur renames the page
-			onTyped(lines.join('\n'));
+			page.goOnInText('');
 		}
-		// Note: once per opening, as `takeTitleFocus` answers once
+		// Note: once per page, as `takeTitleKeys` answers once
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [workspace, path]);
+	}, [page]);
 
 	// The text hands the caret up to the title's end
 	React.useEffect(() => {
@@ -1088,8 +746,9 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 			if (rest !== '') {
 				edit(input.value.slice(0, caret).trimEnd());
 			}
-			// The text takes the caret, and the title's blur renames the page
-			onEnter(rest.trimStart());
+			// Like Notion, the text's first block takes the caret with the title after it, and the title's blur renames
+			// the page
+			page.goOnInText(rest.trimStart());
 		} else if (event.key === 'ArrowDown' || (event.key === 'ArrowRight' && isAtEnd)) {
 			event.preventDefault();
 			onDown();
@@ -1146,6 +805,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 };
 
 interface TPageTitleProps {
+	page: PageCx;
 	path: string;
 	/** Shows the title without renaming, as a journal page's fixed title does */
 	readOnly?: boolean;
@@ -1153,10 +813,6 @@ interface TPageTitleProps {
 	isSmall?: boolean;
 	/** Set to what puts the caret at the title's end while the title can take it */
 	focusRef: React.RefObject<(() => void) | null>;
-	/** Enter in the title, with the title after the caret; the title's blur renames the page */
-	onEnter: (rest: string) => void;
-	/** Text typed after an Enter before the page showed, for the text's first line */
-	onTyped: (text: string) => void;
 	/** ↓, or → at the title's end: the caret goes to the start of the first block */
 	onDown: () => void;
 }

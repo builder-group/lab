@@ -106,7 +106,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 		label: 'Copy path',
 		isSearchOnly: true,
 		isAvailable: ({ openPage }) => openPage != null,
-		run: ({ workspace, openPage }) => copyText(`${workspace.root}/${openPage ?? ''}`, 'path')
+		run: ({ workspace, openPage }) => void copyText(`${workspace.root}/${openPage ?? ''}`, 'path')
 	},
 	{
 		id: 'reveal',

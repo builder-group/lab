@@ -4,8 +4,7 @@ import { commands, type LastEdit } from '@/environment';
 import { useWorkspace } from '../workspace';
 
 /**
- * When a page or database last changed and who changed it, read again whenever its changes do, a version is made or
- * files change on disk. `isOutside` while a change made outside Kioku waits for review.
+ * When a page or database last changed and who changed it, read again whenever its changes do or a version is made. `isOutside` while a change made outside Kioku waits for review.
  */
 export function useLastEdit(path: string): { edit: LastEdit | null; isOutside: boolean } {
 	const workspace = useWorkspace();
@@ -29,7 +28,7 @@ export function editAuthor(edit: LastEdit, user: string): string {
 	return edit.author == null || edit.author === user ? 'you' : edit.author;
 }
 
-// What a page's edits are read again on: its entries in the change list, files changing on disk and versions
+// What a page's edits are read again on: its entries in the change list, which every write moves, and versions
 function useEditKeys(path: string): { changeKey: string; reload: string } {
 	const workspace = useWorkspace();
 	const changeKey = useCompute(
@@ -41,9 +40,8 @@ function useEditKeys(path: string): { changeKey: string; reload: string } {
 				.join('\n'),
 		[path]
 	);
-	const diskRevision = useFeatureState(workspace.$diskRevision);
 	const history = useFeatureState(workspace.versions.$history);
-	return { changeKey, reload: `${changeKey}\u0000${diskRevision}\u0000${String(history)}` };
+	return { changeKey, reload: `${changeKey}\u0000${String(history)}` };
 }
 
 function useLoaded<T>(path: string, reload: string, load: () => Promise<T | null>): T | null {

@@ -1,4 +1,4 @@
-import { toasts } from '@/components';
+import { toastWithUndo, tryOrTell } from '@/components';
 import { pageTitle } from './page-file';
 import { findNode, type TTreeNode } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -8,32 +8,44 @@ import type { WorkspaceCx } from './WorkspaceCx';
  * and until a version is saved Changes can too.
  */
 export async function moveToTrash(workspace: WorkspaceCx, ...nodes: TTreeNode[]): Promise<void> {
+	// A page goes with its subpages, and a database with the page that introduces it
+	const paths = nodes.flatMap((node) =>
+		node.companion != null ? [node.path, node.companion] : [node.path]
+	);
 	const restores: (() => Promise<void>)[] = [];
-	// One step for ⌘Z, as the toast's Restore brings them all back
-	await workspace.history.joined(async () => {
-		for (const node of nodes) {
-			// A page goes with its subpages, and a database with the page that introduces it
-			restores.push(await workspace.remove(node.path));
-			if (node.companion != null) {
-				restores.push(await workspace.remove(node.companion));
-			}
-		}
-	});
 	const restore = async (): Promise<void> => {
 		for (const back of restores) {
 			await back();
 		}
 	};
-	const id = toasts.add({
-		title: 'Moved to Trash',
-		actionProps: {
-			children: 'Restore',
-			onClick: () => {
-				toasts.close(id);
-				void restore();
+	const isMoved = await tryOrTell(`Couldn't move ${what(nodes)} to Trash`, () =>
+		// One step for ⌘Z, as the toast's Restore brings them all back
+		workspace.history.joined(async () => {
+			try {
+				for (const path of paths) {
+					restores.push(await workspace.remove(path));
+				}
+			} catch (error) {
+				// All or nothing: what went already comes back
+				await restore();
+				throw error;
 			}
-		}
-	});
+		})
+	);
+	if (isMoved) {
+		toastWithUndo({
+			title: 'Moved to Trash',
+			label: 'Restore',
+			undo: restore,
+			failure: `Couldn't restore ${what(nodes)}`
+		});
+	}
+}
+
+// The pages moved, as a failure names them
+function what(nodes: readonly TTreeNode[]): string {
+	const [node] = nodes;
+	return nodes.length === 1 && node != null ? `“${node.title}”` : `${nodes.length} pages`;
 }
 
 /** The sidebar's node for a page or database, or a node of its own for a database row, which has none */

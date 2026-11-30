@@ -5,6 +5,7 @@ import {
 	Avatar,
 	Button,
 	ChevronRightIcon,
+	copyText,
 	EllipsisIcon,
 	FileTextIcon,
 	FolderIcon,
@@ -86,7 +87,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const mode = useFeatureState(workspace.tabs.$mode);
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isChangesOpen = useFeatureState(shell.$isChangesOpen);
-	const openPath = useFeatureState(workspace.$openPath);
+	const openPath = useFeatureState(workspace.tabs.$path);
 	const tabsId = React.useId();
 
 	// Opening a page, from a tab, a link or ⌘J, scrolls its row under Pages into view once its parents expand
@@ -510,7 +511,10 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuSeparator />
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 				<MenuSeparator />
-				<MenuItem className="text-muted-foreground-2 text-xs tabular-nums" onClick={copyBuild}>
+				<MenuItem
+					className="text-muted-foreground-2 text-xs tabular-nums"
+					onClick={() => void copyText(`Kioku ${BUILD}`, 'version')}
+				>
 					Kioku {BUILD}
 				</MenuItem>
 			</MenuContent>
@@ -622,7 +626,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const { shell, drag } = React.use(TreeContext);
 	// Favorites and Pages expand their rows apart, as in Notion
 	const key = `${inFavorites ? 'f:' : ''}${node.path}`;
-	const isActive = useCompute(workspace.$openPath, (p) => p === node.path, [node.path]);
+	const isActive = useCompute(workspace.tabs.$path, (p) => p === node.path, [node.path]);
 	const marker = useCompute(
 		workspace.versions.$changes,
 		(changes) => {
@@ -644,7 +648,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	// The folder holding this row's children: its own path, or a page's folder of subpages
 	const holder = node.kind === 'page' ? (node.companion ?? null) : node.path;
 	const holdsOpenPage = useCompute(
-		workspace.$openPath,
+		workspace.tabs.$path,
 		(p) => holder != null && p != null && p.startsWith(`${holder}/`),
 		[holder]
 	);
@@ -684,7 +688,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		if (isFolder && target === 'current-tab') {
 			setIsExpanded(true);
 		}
-		workspace.open(node.path, target);
+		workspace.tabs.open(node.path, target);
 	};
 
 	const newPageInside = (): void => {
@@ -969,15 +973,6 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 		/>
 	);
 };
-
-/** Copies which build this is, for telling which one is under review */
-function copyBuild(): void {
-	const text = `Kioku ${BUILD}`;
-	navigator.clipboard.writeText(text).then(
-		() => toasts.add({ title: `Copied ${text}`, type: 'success' }),
-		() => toasts.add({ title: "The build couldn't be copied", type: 'error' })
-	);
-}
 
 /*
  * Rows keyed by who their page is, so a row and its open menu stay as the page is renamed. A page's old path keeps

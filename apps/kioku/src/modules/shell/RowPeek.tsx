@@ -177,7 +177,7 @@ const PeekBody: React.FC<{
 	};
 	const openFull = (): void => {
 		setTarget(null);
-		workspace.open(target.path);
+		workspace.tabs.open(target.path);
 	};
 
 	// The peek takes the keys when it opens or shows another page, so ↑, ↓ and Escape act on it rather than on the view

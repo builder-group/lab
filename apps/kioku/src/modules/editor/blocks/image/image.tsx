@@ -1,6 +1,7 @@
 import React from 'react';
 import {
 	CaptionsIcon,
+	copyText,
 	Dialog,
 	DialogBody,
 	DialogContent,
@@ -78,7 +79,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 			case 'reveal':
 				return reveal();
 			case 'copy-path':
-				void navigator.clipboard.writeText(src);
+				void copyText(src, 'path');
 				return true;
 			default:
 				return false;

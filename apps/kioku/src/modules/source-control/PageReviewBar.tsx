@@ -44,7 +44,7 @@ export const PageReviewBar: React.FC<{ review: TPageReview }> = (props) => {
 	const { review } = props;
 	const workspace = useWorkspace();
 	const keep = (): void => void keepOutside(workspace, review.path);
-	const discard = (): void => void workspace.undo(review.path);
+	const discard = (): void => void workspace.undoOutsideChange(review.path);
 	useReviewKeys(keep, discard);
 	const tint = authorTint({ kind: 'outside' });
 	return (
@@ -65,7 +65,7 @@ export const PageReviewBar: React.FC<{ review: TPageReview }> = (props) => {
 					variant="bare"
 					size="xs"
 					className="underline-offset-2 hover:underline"
-					onClick={() => workspace.openReview({ kind: 'outside', path: review.path })}
+					onClick={() => workspace.tabs.openReview({ kind: 'outside', path: review.path })}
 				>
 					Open diff
 				</Button>

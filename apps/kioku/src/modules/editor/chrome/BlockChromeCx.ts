@@ -10,7 +10,7 @@ import {
 	type Transaction
 } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
-import { toasts } from '@/components';
+import { toasts, toastWithUndo } from '@/components';
 import { errorMessage } from '@/lib';
 import { blocksHtml, writeClipboard } from '../clipboard/clipboard';
 import { PLACED } from '../model/page-source';
@@ -292,12 +292,15 @@ export class BlockChromeCx {
 		return this.env.bytesOf(blocks) ?? blocks.map((b) => b.node.textContent).join('\n\n');
 	}
 
+	/** Copies the blocks as ⌘C does: their Markdown as text, and their HTML for apps that paste it formatted */
 	copyAsMarkdown(range: TBlockRange): void {
-		void this.markdownOf(range)
-			.then((markdown) => navigator.clipboard.writeText(markdown))
-			.catch((error: unknown) => {
-				toasts.add({ title: "Couldn't copy", description: errorMessage(error), type: 'error' });
-			});
+		const html = blocksHtml(
+			this.blocksOf(range).map((b) => b.node),
+			this.registry
+		);
+		writeClipboard(this.markdownOf(range), html).catch((error: unknown) =>
+			toasts.add({ title: "Couldn't copy", description: errorMessage(error), type: 'error' })
+		);
 	}
 
 	lastEdit(range: TBlockRange): Promise<TBlockEdit | null> {
@@ -332,20 +335,17 @@ export class BlockChromeCx {
 			}
 			tr.setSelection(Selection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size)), -1));
 			view.dispatch(tr.setMeta(SELECTED_KEY, null).scrollIntoView());
-			toasts.add({
+			toastWithUndo({
 				title: `Moved to ${moved.title}`,
 				type: 'success',
-				actionProps: {
-					children: 'Undo',
-					onClick: () => {
-						void moved.undo().then(() => {
-							if (this.editor === view) {
-								const back = view.state.tr.insert(Math.min(at, view.state.doc.content.size), nodes);
-								view.dispatch(back);
-							}
-						});
+				undo: async () => {
+					await moved.undo();
+					if (this.editor === view) {
+						const back = view.state.tr.insert(Math.min(at, view.state.doc.content.size), nodes);
+						view.dispatch(back);
 					}
-				}
+				},
+				failure: "Couldn't undo the move"
 			});
 		} catch (error) {
 			toasts.add({

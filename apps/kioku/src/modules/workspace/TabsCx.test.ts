@@ -139,8 +139,8 @@ describe('TabsCx class', () => {
 	it('should show reviews in one Versions tab after the current one, with its own history', () => {
 		// Prepare
 		const tabs = tabsOn('A.md', 'B.md', 'C.md');
-		const first = reviewPlace({ kind: 'change', path: 'Notes/New.md' });
-		const second = reviewPlace({ kind: 'change', path: 'C.md' });
+		const first = { kind: 'change', path: 'Notes/New.md' } as const;
+		const second = { kind: 'change', path: 'C.md' } as const;
 
 		// Act
 		tabs.openReview(first);
@@ -150,7 +150,7 @@ describe('TabsCx class', () => {
 		tabs.followRename('Notes', 'Ideas');
 
 		// Assert
-		expect(paths(tabs)).toEqual(['A.md', second, 'B.md', 'C.md']);
+		expect(paths(tabs)).toEqual(['A.md', reviewPlace(second), 'B.md', 'C.md']);
 		expect(tabs.$mode.get()).toBe('versions');
 		expect(tabs.$path.get()).toBeNull();
 		tabs.back();
@@ -243,7 +243,7 @@ describe('TabsCx class', () => {
 
 	it('should open a page from a mode in the Home tab current last', () => {
 		const tabs = tabsOn('A.md', 'B.md');
-		tabs.openReview(reviewPlace({ kind: 'change', path: 'A.md' }));
+		tabs.openReview({ kind: 'change', path: 'A.md' });
 
 		tabs.open('C.md');
 
@@ -253,7 +253,7 @@ describe('TabsCx class', () => {
 
 	it('should show Versions without a review once its change is gone', () => {
 		const tabs = tabsOn('A.md');
-		tabs.openReview(reviewPlace({ kind: 'change', path: 'A.md' }));
+		tabs.openReview({ kind: 'change', path: 'A.md' });
 
 		tabs.clearReview();
 

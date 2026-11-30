@@ -13,6 +13,19 @@ function countCalls(page: Page, command: string): () => number {
 	return () => count;
 }
 
+/** The window's calls from now on, each as its command and the path it names, such as `read_text Welcome.md` */
+function recordCalls(page: Page): () => string[] {
+	const calls: string[] = [];
+	page.on('request', (request) => {
+		const command = /\/invoke\/(\w+)$/.exec(request.url())?.[1];
+		if (command != null) {
+			const args = (request.postDataJSON() ?? {}) as { path?: unknown };
+			calls.push(typeof args.path === 'string' ? `${command} ${args.path}` : command);
+		}
+	});
+	return () => calls;
+}
+
 // Rust's watcher tells the window of changes on disk, so nothing polls
 test.describe('changes on disk', () => {
 	test('should show a file written outside within 500 ms, and ask nothing while nothing changes', async ({
@@ -56,5 +69,50 @@ test.describe('changes on disk', () => {
 
 		execFileSync('git', ['-C', workspace.root, 'checkout', '-q', '-b', 'trip']);
 		await expect(history.getByText('trip', { exact: true })).toBeVisible();
+	});
+});
+
+// The app's own writes reach the open pages they changed, and only those, without reading back what a page wrote
+test.describe('own writes', () => {
+	test('should save typing without reading the page or the file tree back', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await page.keyboard.press('End');
+		const calls = recordCalls(page);
+		await page.keyboard.type(' Beans by the shed.');
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toBe('Tomatoes along the fence. Beans by the shed.\n');
+
+		// The change list follows the save, and the next version's name is read last
+		await expect.poll(() => calls().includes('version_message')).toBe(true);
+		await page.waitForTimeout(500);
+		const reads = calls().filter((call) =>
+			/^(read_text|list_files|page_icons|page_orders)\b/.test(call)
+		);
+		expect(reads).toEqual([]);
+	});
+
+	test('should read again only the open pages a write changed', async ({ page, workspace }) => {
+		await workspace.write('Compost.md', 'Turn it weekly.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+		const item = sidebar(page).getByRole('button', { name: 'Compost' });
+		await item.hover();
+		await item.getByRole('button', { name: 'More' }).click();
+		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
+		await expect.poll(() => workspace.exists('Compost.md')).toBe(false);
+
+		const calls = recordCalls(page);
+		await page.getByRole('button', { name: 'Restore' }).click();
+		await expect(item).toBeVisible();
+		await page.waitForTimeout(500);
+		expect(calls()).not.toContain('read_text Garden plan.md');
 	});
 });

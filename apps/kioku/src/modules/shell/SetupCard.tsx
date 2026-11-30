@@ -128,7 +128,7 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 ) => {
 	const { isOpen, onOpenChange } = props;
 	const workspace = useWorkspace();
-	const openPath = useFeatureState(workspace.$openPath);
+	const openPath = useFeatureState(workspace.tabs.$path);
 	return (
 		<Dialog open={isOpen} onOpenChange={onOpenChange}>
 			<DialogContent aria-label="Star your favorites">

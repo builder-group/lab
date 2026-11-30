@@ -1,5 +1,5 @@
 import { parse } from 'yaml';
-import { DATABASE_FILE, SETTINGS_FILE } from '@/environment';
+import { DATABASE_FILE, SETTINGS_FILE, type PropertyChanges } from '@/environment';
 
 /**
  * A page's text as the window reads it. The window only reads properties; Rust writes them line by line, see
@@ -51,6 +51,42 @@ export function parsePageFile(text: string): TPageFile {
 /** The page's text: its frontmatter as written, then its body */
 export function pageText(file: TPageFile): string {
 	return (file.rawFrontmatter ?? '') + file.body;
+}
+
+/** The change that gives property `name` the value a cell or a page's property field picked */
+export function propertyChange(
+	name: string,
+	value: unknown
+): { set: Record<string, unknown>; remove: string[] } {
+	return value == null || value === ''
+		? { set: {}, remove: [name] }
+		: { set: { [name]: value }, remove: [] };
+}
+
+/**
+ * A page's properties as `changes` leave them, for showing a change before Rust writes it: a renamed property and one
+ * left with no value keep their place, a new one goes last
+ */
+export function changedProperties(
+	properties: Record<string, unknown>,
+	changes: PropertyChanges
+): Record<string, unknown> {
+	const renames = new Map((changes.rename ?? []).map((r) => [r.from, r.to]));
+	const removed = new Set(changes.remove ?? []);
+	const set = changes.set ?? {};
+	const next = new Map<string, unknown>(
+		Object.entries(properties)
+			.filter(([name]) => !removed.has(name))
+			.map(([name, value]) => [renames.get(name) ?? name, value])
+	);
+	for (const name of changes.empty ?? []) {
+		next.set(name, null);
+	}
+	for (const [name, value] of Object.entries(set)) {
+		next.set(name, value);
+	}
+	// A `null` in `set` removes the property, as Rust does
+	return Object.fromEntries([...next].filter(([name, value]) => value != null || !(name in set)));
 }
 
 /** A page's text with Markdown blocks added at the end of its body, after a blank line, as Move to adds them */

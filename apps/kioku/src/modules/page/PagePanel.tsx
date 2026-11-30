@@ -173,7 +173,7 @@ const InfoSection: React.FC<{
 				<IconButton
 					label="Copy path"
 					size="xs"
-					onClick={() => copyText(`${workspace.root}/${path}`, 'path')}
+					onClick={() => void copyText(`${workspace.root}/${path}`, 'path')}
 				>
 					<CopyIcon />
 				</IconButton>
@@ -245,7 +245,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 								if (isPeekClick(e)) {
 									workspace.peekPage(link.path);
 								} else {
-									workspace.open(link.path, openTargetOf(e));
+									workspace.tabs.open(link.path, openTargetOf(e));
 								}
 							}}
 						/>

@@ -89,7 +89,7 @@ export class ShellCx {
 		const unlistenMenu = onAppMenu((command) => this.run(command));
 		// A request to show a page's history is for the panel showing then, not for one that shows later
 		const forgetHistoryFocus = (): void => this.$historyFocus.set(0);
-		const unlistenPath = this.workspace.$openPath.listen(forgetHistoryFocus);
+		const unlistenPath = this.workspace.tabs.$path.listen(forgetHistoryFocus);
 		const unlistenPeek = this.workspace.$peek.listen(forgetHistoryFocus);
 		const unmountActivity = this.agentActivity.mount();
 		const unmountImport = this.notionApi.mount();
@@ -320,7 +320,7 @@ export class ShellCx {
 
 	/** Whether the current tab shows a page, the only kind of tab with a page panel */
 	isPageTab(): boolean {
-		return this.workspace.$openPath.get()?.endsWith('.md') === true;
+		return this.workspace.tabs.$path.get()?.endsWith('.md') === true;
 	}
 
 	private setPagePanel(change: Partial<TPagePanel>): void {

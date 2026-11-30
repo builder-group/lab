@@ -9,7 +9,7 @@ import { matchPages } from './page-search';
 export const PagePicker: React.FC<TPagePickerProps> = (props) => {
 	const { onPick } = props;
 	const workspace = useWorkspace();
-	const path = useFeatureState(workspace.$openPath);
+	const path = useFeatureState(workspace.tabs.$path);
 	const pages = useCompute(
 		workspace.$files,
 		(files) =>

@@ -11,6 +11,7 @@ import {
 	SettingsIcon,
 	Spinner,
 	Table2Icon,
+	useFocusReturn,
 	useTheme,
 	type TIcon
 } from '@/components';
@@ -34,7 +35,6 @@ import { SETTINGS_ENTRIES } from './settings-entries';
 import { SETTINGS_SECTIONS } from './SettingsView';
 import type { ShellCx } from './ShellCx';
 import { snippetText } from './snippet-text';
-import { useFocusReturn } from './use-focus-return';
 
 /** ⌘K: jump to any page, search page text or run a command by typing a few letters */
 export const CommandPalette: React.FC<{ shell: ShellCx }> = (props) => {
@@ -99,7 +99,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const tree = useFeatureState(workspace.$tree);
 	const recent = useFeatureState(workspace.$recent);
 	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
-	const openPage = useCompute(workspace.$openPath, (path) =>
+	const openPage = useCompute(workspace.tabs.$path, (path) =>
 		path?.endsWith('.md') === true ? path : null
 	);
 	const isPanelOpen = useCompute(shell.$pagePanel, (panel) => panel.isOpen);
@@ -122,7 +122,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			pageIcon: icons[path],
 			ancestors: pageAncestors(path, tree, exists),
 			label: pageTitle(path),
-			run: () => workspace.open(path)
+			run: () => workspace.tabs.open(path)
 		});
 	}, [files, tree, icons, workspace]);
 
@@ -172,7 +172,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				icon: GitCompareArrowsIcon,
 				label: pageTitle(ownerPath(item.path)),
 				trail: 'Changes',
-				run: () => workspace.openReview(item.target)
+				run: () => workspace.tabs.openReview(item.target)
 			})),
 		[reviewItems, workspace]
 	);
@@ -184,7 +184,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				label: version.message,
 				trail: relativeTime(version.time * 1000, now),
 				run: () =>
-					workspace.openReview({
+					workspace.tabs.openReview({
 						kind: 'version',
 						id: version.id,
 						path: null,

@@ -28,8 +28,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const { isImportPending, onImportShown, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
 	const shell = React.useMemo(() => new ShellCx(workspace), [workspace]);
-	const openPath = useFeatureState(workspace.$openPath);
-	const review = useFeatureState(workspace.$openReview);
+	const openPath = useFeatureState(workspace.tabs.$path);
+	const review = useFeatureState(workspace.tabs.$review);
 	const mode = useFeatureState(workspace.tabs.$mode);
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
@@ -65,7 +65,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	}, [shell, isImportPending, onImportShown]);
 	// Opening a page leaves the gallery
 	React.useEffect(
-		() => workspace.$openPath.listen(() => shell.$isDesignOpen.set(false)),
+		() => workspace.tabs.$path.listen(() => shell.$isDesignOpen.set(false)),
 		[workspace, shell]
 	);
 

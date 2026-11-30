@@ -84,7 +84,7 @@ const CardPopup: React.FC<{
 			<IconButton
 				label="Copy link"
 				size="xs"
-				onClick={() => copyText(state.url, 'link')}
+				onClick={() => void copyText(state.url, 'link')}
 				className="text-icon-muted shrink-0"
 			>
 				<CopyIcon />

@@ -26,7 +26,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 						<li key={child.path}>
 							<button
 								type="button"
-								onClick={(e) => workspace.open(child.path, openTargetOf(e))}
+								onClick={(e) => workspace.tabs.open(child.path, openTargetOf(e))}
 								className="hover:bg-section focus-visible:outline-ring-inset flex h-8 w-full min-w-0 items-center gap-2.5 rounded px-2 text-left transition-colors duration-100 outline-none"
 							>
 								<PageIcon path={child.path} companion={child.companion} kind={child.kind} />

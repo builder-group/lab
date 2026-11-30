@@ -152,7 +152,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 	const { item, depth } = props;
 	const workspace = useWorkspace();
-	const openReview = useFeatureState(workspace.$openReview);
+	const openReview = useFeatureState(workspace.tabs.$review);
 	const [isConfirming, setIsConfirming] = React.useState(false);
 	const isActive = isSameReview(openReview, item.target);
 	const canOpenPage = item.path.endsWith('.md') && workspace.exists(item.path);
@@ -176,7 +176,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 				data-tree-row
 				data-level={depth}
 				title={item.from != null ? `${item.from} → ${item.path}` : item.path}
-				onClick={() => workspace.openReview(item.target)}
+				onClick={() => workspace.tabs.openReview(item.target)}
 				style={{ paddingLeft: indent(depth) }}
 				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 items-center gap-1.5 rounded text-left outline-none"
 			>
@@ -199,7 +199,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			</span>
 			<span className="hidden shrink-0 items-center gap-0.5 group-focus-within/file:flex group-hover/file:flex">
 				{canOpenPage ? (
-					<IconButton label="Open page" size="2xs" onClick={() => workspace.open(item.path)}>
+					<IconButton label="Open page" size="2xs" onClick={() => workspace.tabs.open(item.path)}>
 						<FileTextIcon />
 					</IconButton>
 				) : null}
