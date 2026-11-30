@@ -134,7 +134,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 											<FolderView key={openPath} folder={openPath} />
 										) : isPage && openPath != null ? (
 											<PageView
-												key={openPath}
+												// Kept as the page's title renames it, so typing goes on in the same editor
+												key={workspace.pageKey(openPath)}
 												path={openPath}
 												canEditAsMarkdown
 												panel={

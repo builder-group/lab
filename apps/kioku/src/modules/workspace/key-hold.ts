@@ -1,8 +1,8 @@
 /**
- * Holds the text typed while the caret has nowhere to go yet: while a page moves to another file, such as a rename as
- * the title is left for the text, whose view opens again on the new path, and while a new page is made, whose title
- * shows only after its file is written. Keys typed meanwhile would go into the view closing, or the page left. The
- * page that shows takes what was held with `release`, Enter as `\n`. Held keys are dropped after `timeoutMs`.
+ * Holds the text typed while the caret has nowhere to go yet: while a new page is made, whose title shows only after
+ * its file is written, and while its editor is made after the title. Keys typed meanwhile would go into the page left.
+ * The page that shows takes what was held with `release`, Enter as `\n`, and its editor plays it through its keys as
+ * typed, so Markdown shortcuts and the `/` menu work (`KernelEditorCx.focus`). Held keys are dropped after `timeoutMs`.
  */
 export class KeyHold {
 	private typed = '';

@@ -142,6 +142,8 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 
 	return (
 		<Popover
+			// Like Notion's, the page under the open menu doesn't scroll away from it
+			modal
 			open={isOpen}
 			onOpenChange={(open) => {
 				if (open && !isPressedRef.current) {

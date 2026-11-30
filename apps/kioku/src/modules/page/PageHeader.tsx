@@ -24,7 +24,17 @@ import { useImageUpload } from './image-upload';
  * icon rather than above it, so they never push the title down.
  */
 export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
-	const { owner, icon, hasCover, readOnly, layout = 'stacked', onSet, children } = props;
+	const {
+		owner,
+		icon,
+		hasCover,
+		readOnly,
+		layout = 'stacked',
+		isTight = false,
+		onSet,
+		children
+	} = props;
+	const top = isTight ? 'pt-2' : 'pt-4';
 	const [isPickingIcon, setIsPickingIcon] = React.useState(false);
 	const hasIcon = icon != null;
 	const isInline = layout === 'inline';
@@ -110,12 +120,12 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 			{upload.input}
 			{/* Without an icon, Add icon and Add cover take a line above the title, as tall whether shown or not */}
 			{!hasIcon ? (
-				<div className={cn('-ml-2', hasCover ? 'pt-3' : 'pt-4')}>
+				<div className={cn('-ml-2', hasCover ? 'pt-3' : top)}>
 					{actions ?? <div className="h-7" />}
 				</div>
 			) : null}
 			{hasIcon && isInline ? (
-				<div className="flex items-center gap-2 pt-4">
+				<div className={cn('flex items-center gap-2', top)}>
 					{iconPicker}
 					<div className="min-w-0 flex-1">{children}</div>
 					{actions}
@@ -124,7 +134,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				<>
 					{hasIcon ? (
 						// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top
-						<div className={cn('flex items-end gap-2', hasCover ? 'relative z-[1] -mt-8' : 'pt-4')}>
+						<div className={cn('flex items-end gap-2', hasCover ? 'relative z-[1] -mt-8' : top)}>
 							{iconPicker}
 							{actions}
 						</div>
@@ -144,6 +154,8 @@ interface TPageHeaderProps {
 	readOnly: boolean;
 	/** `inline` puts the icon beside the title, as on a database's page */
 	layout?: 'stacked' | 'inline';
+	/** Less room above, as in the peek, whose title sits 36px under its bar as in Notion's */
+	isTight?: boolean;
 	onSet: (name: 'icon' | 'cover', value: string | null) => void;
 	/** The title and anything else under the icon */
 	children: React.ReactNode;

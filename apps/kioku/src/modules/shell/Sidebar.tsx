@@ -53,6 +53,7 @@ import {
 	pageTitle,
 	parentPath,
 	usePageIcon,
+	useShownTitle,
 	useWorkspace,
 	type TOpenTarget,
 	type TTabMode,
@@ -643,6 +644,8 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const canExpand = isFolder || node.children.length > 0;
 	// Journal and review pages are named by their date
 	const canRename = node.kind === 'page' && pageTitle(node.path) === baseName(node.path);
+	// As typed in the page's title, before the rename to it is written
+	const title = useShownTitle(node.path, node.title);
 	const ownIcon = usePageIcon(node.path);
 	const companionIcon = usePageIcon(node.companion);
 	const isFavorite = useCompute(workspace.$favorites, (list) => list.includes(node.path), [
@@ -731,7 +734,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	return (
 		<>
 			<SidebarRow
-				render={<div role="button" tabIndex={0} aria-label={node.title} />}
+				render={<div role="button" tabIndex={0} aria-label={title} />}
 				isActive={isActive}
 				{...treeRowProps({ key, node, parent, depth, isFavorite: isFavoriteRow, isOpen })}
 				onPointerDown={(e: React.PointerEvent<HTMLElement>) => {
@@ -823,7 +826,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						}}
 					/>
 				) : (
-					<span className="min-w-0 flex-1 truncate">{node.title}</span>
+					<span className="min-w-0 flex-1 truncate">{title}</span>
 				)}
 				{dot != null ? (
 					<span

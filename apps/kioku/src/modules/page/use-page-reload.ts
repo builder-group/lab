@@ -18,9 +18,8 @@ import { parsePageFile, useFilesChanged, useWorkspace, type TPageFile } from '..
  * bytes are the same, as for any outside change.
  */
 export function usePageReload(options: TPageReloadOptions): () => void {
-	const { path, flush, editorRef, fileRef, lastWrittenRef, diskTextRef, pendingRef } = options;
-	const { markdownRef, isMarkdownRef, isEditorBehindRef, setMarkdown, setFile, setLoadCount } =
-		options;
+	const { pathRef, flush, editorRef, fileRef, lastWrittenRef, diskTextRef, pendingRef } = options;
+	const { markdownRef, isMarkdownRef, isEditorBehindRef, setMarkdown, setFile } = options;
 	const workspace = useWorkspace();
 	const stateRef = React.useRef({ isMounted: true, running: false, isQueued: false });
 
@@ -30,6 +29,8 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 			let text: string | null;
 			do {
 				await flush();
+				// A read as the page is renamed, such as for the change list following the rename, waits for it
+				const path = await workspace.pathAfterMoves(pathRef.current);
 				text = await workspace.read(path).catch(() => null);
 			} while (pendingRef.current != null && state.isMounted);
 			if (!state.isMounted) {
@@ -43,9 +44,6 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 			const parsed = text == null ? null : parsePageFile(text);
 			if (isMarkdownRef.current && text != null && parsed != null) {
 				// Every text Markdown mode had is written, so its text is what this page last wrote
-				if (fileRef.current == null) {
-					setLoadCount((n) => n + 1);
-				}
 				isEditorBehindRef.current = true;
 				diskTextRef.current = text;
 				lastWrittenRef.current = text;
@@ -78,7 +76,6 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 				isEditorBehindRef.current = false;
 				setFile(parsed);
 				setMarkdown(null);
-				setLoadCount((n) => n + 1);
 				return;
 			}
 			const received = await receive(parsed.body);
@@ -98,7 +95,7 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 		}
 	}, [
 		workspace,
-		path,
+		pathRef,
 		flush,
 		editorRef,
 		fileRef,
@@ -109,8 +106,7 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 		isMarkdownRef,
 		isEditorBehindRef,
 		setMarkdown,
-		setFile,
-		setLoadCount
+		setFile
 	]);
 
 	const reload = React.useCallback(() => {
@@ -139,6 +135,7 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 
 	useFilesChanged((change) => {
 		// The app's own writes reload through the page view: a save of this page needs nothing, others bump a revision
+		const path = pathRef.current;
 		const isNamed = change.paths.some((p) => p === '' || p === path || path.startsWith(`${p}/`));
 		if (change.external && isNamed) {
 			reload();
@@ -149,7 +146,8 @@ export function usePageReload(options: TPageReloadOptions): () => void {
 }
 
 interface TPageReloadOptions {
-	path: string;
+	/** The page's path now, which a rename changes while the view stays */
+	pathRef: React.RefObject<string>;
 	flush: () => Promise<void>;
 	editorRef: React.RefObject<TKernelEditorHandle | null>;
 	fileRef: React.RefObject<TPageFile | null>;
@@ -165,7 +163,6 @@ interface TPageReloadOptions {
 	/** Shows Markdown mode on the file's text, or the page's editor again on `null` */
 	setMarkdown: (text: string | null) => void;
 	setFile: (file: TPageFile | null) => void;
-	setLoadCount: React.Dispatch<React.SetStateAction<number>>;
 }
 
 // Reads again while the editor reported text in between, a few times at most

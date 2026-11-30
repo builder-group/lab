@@ -76,6 +76,34 @@ test.describe('row peek', () => {
 		expect(await workspace.exists('Reading list/Untitled.md')).toBe(false);
 	});
 
+	test('should apply Markdown shortcuts and the / menu to keys typed right after a new row’s title in the peek', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await page.getByRole('button', { name: 'New page in Reading list' }).click();
+		await page.keyboard.type('Kindred');
+		// The row names the title as it is typed, before the title's Enter renames the file
+		await expect(page.getByRole('row').filter({ hasText: 'Kindred' })).toBeVisible();
+		await expect(page.getByRole('row').filter({ hasText: 'Untitled' })).toHaveCount(0);
+
+		// No waits, as a person types on through the title's Enter
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('## Notes');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/todo');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Return it');
+
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.locator('[data-kind="heading"]', { hasText: 'Notes' })).toBeVisible();
+		await expect
+			.poll(() => workspace.read('Reading list/Kindred.md').catch(() => ''))
+			.toBe('## Notes\n\n- [ ] Return it\n');
+		expect(await workspace.exists('Reading list/Untitled.md')).toBe(false);
+	});
+
 	test("should show on a row's Open the icon of where it opens, as the view's Open pages in does", async ({
 		page,
 		workspace

@@ -567,7 +567,16 @@ pub struct StatusEntry {
     pub state: FileState,
 }
 
-/// Files that differ from the last version, untracked files included
+/// How the hidden file a write goes through before it is renamed over its file starts, see `files::write_bytes`
+pub const WRITING_PREFIX: &str = ".kioku-write-";
+
+/// Whether `path` is such a file, which is gone a moment later and never a change
+pub fn is_being_written(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    return name.starts_with(WRITING_PREFIX);
+}
+
+/// Files that differ from the last version, untracked files included, without files being written
 pub fn status(root: &Path) -> Result<Vec<StatusEntry>, String> {
     return status_of(root, &[]);
 }
@@ -620,7 +629,7 @@ fn status_in(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> 
         let is_link = std::fs::symlink_metadata(root.join(path))
             .map(|m| m.file_type().is_symlink())
             .unwrap_or(false);
-        if path.ends_with('/') || is_link {
+        if path.ends_with('/') || is_link || is_being_written(path) {
             continue;
         }
         let state = if code.contains('D') {
@@ -682,5 +691,19 @@ mod tests {
             head_blob_id(root, "Bücher/Dune.md").as_ref()
         );
         assert_eq!(ids.len(), 1);
+    }
+
+    #[test]
+    fn status_leaves_out_files_being_written() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        fs::create_dir(root.join("Projects")).unwrap();
+        fs::write(root.join("Projects/Plan.md"), "a\n").unwrap();
+        fs::write(root.join("Projects/.kioku-write-1-2"), "a\n").unwrap();
+
+        let paths: Vec<String> = status(root).unwrap().into_iter().map(|e| e.path).collect();
+
+        assert_eq!(paths, vec!["Projects/Plan.md".to_string()]);
     }
 }

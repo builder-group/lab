@@ -266,7 +266,7 @@ const PeekBody: React.FC<{
 				) : null}
 			</div>
 			<div className={cn('@container relative min-h-0 flex-1 overflow-y-auto')}>
-				<PageView key={target.path} path={target.path} />
+				<PageView key={workspace.pageKey(target.path)} path={target.path} isPeek />
 			</div>
 		</div>
 	);

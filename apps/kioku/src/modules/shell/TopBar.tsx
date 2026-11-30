@@ -22,6 +22,7 @@ import {
 	pageAncestors,
 	PageIcon,
 	pageTitle,
+	useShownTitle,
 	useWorkspace,
 	type TTreeKind
 } from '../workspace';
@@ -41,6 +42,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 	const { path, trailing } = props;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.$tree);
+	const title = useShownTitle(path, pageTitle(path));
 	const ancestors = pageAncestors(path, tree, (p) => workspace.exists(p));
 	const kind: TTreeKind =
 		findNode(tree, path)?.kind ?? (path.endsWith('.md') ? 'page' : 'database');
@@ -48,7 +50,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 		...ancestors.map((a) => ({ ...a, icon: a.target ?? a.folder, companion: a.folder })),
 		{
 			folder: path,
-			title: pageTitle(path),
+			title,
 			target: trailing != null && workspace.exists(path) && path.endsWith('.md') ? path : null,
 			kind,
 			icon: path,

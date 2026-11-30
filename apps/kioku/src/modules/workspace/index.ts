@@ -8,6 +8,7 @@ export * from './page-file';
 export * from './peek';
 export * from './RepeatsCx';
 export * from './review-place';
+export * from './ShownTitle';
 export * from './SyncCx';
 export * from './tab-mode';
 export * from './TabsCx';

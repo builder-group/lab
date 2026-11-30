@@ -46,24 +46,10 @@ import { VersionsCx } from './VersionsCx';
 export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array };
 
 /**
- * Where a page's editor takes the caret: a text line at the top, the first block when that is an empty one or a new
- * one above it, or `offset` characters into the text block at `pos` that reads `text`, or else the first that does
- */
-export type TBodyFocus = 'start' | { text: string; offset: number; pos?: number };
-
-/**
  * How a page just made opens, with the caret in its title: `true` in the current tab, a function opening it
  * elsewhere, such as in its view's peek, or `false` not at all
  */
 export type TOpenMade = boolean | ((path: string) => void);
-
-/** An open page's editor, for a rename to keep its caret */
-export interface TPageCaret {
-	/** Where the caret is while the editor has focus, else `null` */
-	caret: () => TBodyFocus | null;
-	/** Types text at the caret, the keys held while a rename was refused */
-	type: (text: string) => void;
-}
 
 /** What a `[[link]]` names, and that page's icon, see `WorkspaceCx.watchLink` */
 export interface TWatchedLink {
@@ -111,6 +97,11 @@ export class WorkspaceCx {
 	readonly $linkRevision = createState(0);
 	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
 	readonly $peek = createState<TPeekTarget | null>(null);
+	/**
+	 * Titles typed in a page's title but not yet its file's name, by path, so the tab, the sidebar and a database's
+	 * rows show them as they are typed, as Notion does. See `showTitle`.
+	 */
+	readonly $titles = createState<Readonly<Record<string, string>>>({});
 
 	// Open pages register how to write their unsaved typing, so a rename or delete never races it
 	private readonly flushers = new Map<string, () => Promise<void>>();
@@ -121,18 +112,21 @@ export class WorkspaceCx {
 	private readonly drafts = new Map<string, string>();
 	// The last property change of each file, queued through `setProperties`
 	private readonly updates = new Map<string, Promise<unknown>>();
-	// The page whose editor takes the caret once it shows, such as today's page just opened, and where
-	private bodyFocus: { path: string; at: TBodyFocus; hold?: KeyHold } | null = null;
 	// Pages and folders being renamed or moved, whose tabs stay while a refresh meanwhile no longer finds them
 	private readonly moving = new Set<string>();
+	// Renames and moves on their way in Rust, by the path moved, which saves of typing meanwhile wait for
+	private readonly relocating = new Map<string, Promise<Relocated | null>>();
+	// Pages renamed or moved in this window, from their old path to their new one, until a page is made at the old one
+	private readonly movedTo = new Map<string, string>();
+	// Who a page is across its renames in this window, see `pageKey`
+	private readonly pageKeys = new Map<string, string>();
+	private pageKeyCount = 0;
 	// Pages just written and opened, which exist before the tree read after them lists them
 	private readonly made = new Set<string>();
 	// The page whose title takes the caret once it shows, a page just made as in Notion, with the keys typed since
 	private titleFocus: { path: string; hold: KeyHold | null } | null = null;
 	// Keys typed since a new page was asked for, until its title shows, see `holdTyping`
 	private newPageHold: KeyHold | null = null;
-	// Where the caret is in each open page's editor while it has focus, so a rename keeps it, see `relocate`
-	private readonly carets = new Map<string, TPageCaret>();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
 	private refreshingFiles: Promise<void> | null = null;
 	private isFilesRefreshQueued = false;
@@ -569,11 +563,28 @@ export class WorkspaceCx {
 	 * and where both change the same lines the typing wins and the answer is `replaced`. See `commands::save_page`.
 	 */
 	async savePage(path: string, content: string, base: string | null): Promise<Wrote> {
-		const wrote = await this.sendWrite(path, base, (from) =>
-			commands.savePage(this.root, path, content, from)
+		// Typing during a rename of its page, such as right after Enter leaves a new page's title, goes to the new name
+		const target = await this.pathAfterMoves(path);
+		const wrote = await this.sendWrite(target, base, (from) =>
+			commands.savePage(this.root, target, content, from)
 		);
-		await this.afterWrite([path], { isTyping: true });
+		await this.afterWrite([target], { isTyping: true });
 		return wrote;
+	}
+
+	/**
+	 * The path the page at `path` has once the renames and moves on their way that take it along are done, also for
+	 * a view that still names its old path a moment after one, so its reads and saves never ask for a file just moved
+	 */
+	async pathAfterMoves(path: string): Promise<string> {
+		let current = path;
+		for (const [moving, pending] of this.relocating) {
+			if (isBelow(current, moving)) {
+				const relocated = await pending;
+				current = relocated == null ? current : movedPath(current, relocated.moves);
+			}
+		}
+		return this.movedTo.get(current) ?? current;
 	}
 
 	/*
@@ -778,12 +789,14 @@ export class WorkspaceCx {
 	 * tree is read again meanwhile, which takes longest in a big workspace, and the page counts as existing until then.
 	 */
 	private async afterMade(path: string, open: TOpenMade): Promise<void> {
+		this.movedTo.delete(path);
 		if (open !== false) {
 			// One the title of an earlier page never took, such as one opened in Markdown mode
 			this.titleFocus?.hold?.release();
 			this.titleFocus = { path, hold: this.newPageHold };
 			this.newPageHold = null;
 			this.made.add(path);
+			this.showTitle(path, null);
 			if (open === true) {
 				this.open(path);
 			} else {
@@ -986,22 +999,30 @@ export class WorkspaceCx {
 		}
 	}
 
-	/** Whether `path`'s editor takes the caret once it shows, as after a rename while typing in it */
-	hasBodyFocus(path: string): boolean {
-		return this.bodyFocus?.path === path;
+	/**
+	 * Who the page at `path` is in this window, the same across its renames and moves in Kioku, so the view showing
+	 * it keys on this rather than the path and keeps its editor, caret and typing as the title renames the file
+	 */
+	pageKey(path: string): string {
+		let key = this.pageKeys.get(path);
+		if (key == null) {
+			key = `page-${++this.pageKeyCount}`;
+			this.pageKeys.set(path, key);
+		}
+		return key;
 	}
 
 	/**
-	 * Where `path`'s editor should take the caret once it shows, `null` for nowhere, asked once per opening, and the
-	 * text to type there: what was typed while the page moved to `path`, read as the editor takes the caret
+	 * Shows `title` as the page's title everywhere it is named while it is typed, before the rename to it is written;
+	 * `null` shows the file's name again
 	 */
-	takeBodyFocus(path: string): { at: TBodyFocus; typed: () => string } | null {
-		const focus = this.bodyFocus;
-		if (focus?.path !== path) {
-			return null;
+	showTitle(path: string, title: string | null): void {
+		const titles = this.$titles.get();
+		if (titles[path] === (title ?? undefined)) {
+			return;
 		}
-		this.bodyFocus = null;
-		return { at: focus.at, typed: () => focus.hold?.release() ?? '' };
+		const { [path]: _shown, ...rest } = titles;
+		this.$titles.set(title == null ? rest : { ...rest, [path]: title });
 	}
 
 	/**
@@ -1015,16 +1036,6 @@ export class WorkspaceCx {
 		}
 		this.titleFocus = null;
 		return { typed: () => focus.hold?.release() ?? '' };
-	}
-
-	/** Tells where the caret is in `path`'s editor while it has focus, for a rename to keep it, see `relocate` */
-	registerCaret(path: string, caret: TPageCaret): () => void {
-		this.carets.set(path, caret);
-		return () => {
-			if (this.carets.get(path) === caret) {
-				this.carets.delete(path);
-			}
-		};
 	}
 
 	registerFlush(path: string, flush: () => Promise<void>): () => void {
@@ -1092,43 +1103,27 @@ export class WorkspaceCx {
 	 */
 	private async relocate(path: string, run: () => Promise<Relocated>): Promise<string> {
 		const companion = /\.md$/i.test(path) ? path.slice(0, -3) : `${path}.md`;
-		// A page typed in, such as one whose title was just left for its text, keeps its caret and the keys typed
-		// until it shows again on its new path
-		const typing = this.carets.get(path);
-		if (typing != null) {
-			// A title's blur renames before the focus it gives up reaches the text
-			await new Promise((resolve) => window.setTimeout(resolve, 0));
-		}
-		// Read now as well: the page may close its editor while the files move, and its caret with it
-		const caretBefore = typing?.caret() ?? null;
-		const hold = caretBefore != null ? new KeyHold() : null;
-		// The page stays where it is, so it gets the keys typed meanwhile back
-		const giveBack = (): void => {
-			const typed = hold?.release() ?? '';
-			if (typed !== '') {
-				typing?.type(typed);
-			}
-		};
-		let relocated: Relocated;
+		let relocated: Relocated | null = null;
+		let settle = (_done: Relocated | null): void => {};
 		this.moving.add(path).add(companion);
 		try {
 			await Promise.all([this.flushBelow(path), this.flushBelow(companion)]);
+			// The open page keeps its editor while its file moves, so typing goes on there. Its saves meanwhile wait for
+			// the move and go to the new path, see `savePage`.
+			this.relocating.set(path, new Promise((resolve) => (settle = resolve)));
 			relocated = await run();
-		} catch (error) {
-			this.moving.delete(path);
-			this.moving.delete(companion);
-			giveBack();
-			throw error;
-		}
-		if (!relocated.moves.length) {
-			giveBack();
+		} finally {
+			this.relocating.delete(path);
+			settle(relocated);
+			if (relocated == null) {
+				this.moving.delete(path);
+				this.moving.delete(companion);
+			}
 		}
 		// Before the files refresh, which would close tabs on the old paths
 		for (const { from, to } of relocated.moves) {
-			const caret = from === path && hold != null ? (typing?.caret() ?? caretBefore) : null;
-			if (caret != null && hold != null) {
-				this.bodyFocus = { path: to, at: caret, hold };
-			}
+			this.followMovedTo(from, to);
+			this.followPageKeys(from, to);
 			this.tabs.followRename(from, to);
 			this.followRenameInPeek(from, to);
 		}
@@ -1138,6 +1133,7 @@ export class WorkspaceCx {
 			relocated.moves.map((move) => move.to),
 			{ isTreeChanged: true }
 		);
+		this.forgetOldPathsSoon(relocated.moves.map((move) => move.from));
 		const open = this.$openPath.get();
 		if (open != null && relocated.rewritten.includes(open)) {
 			this.$diskRevision.set((n) => n + 1);
@@ -1147,6 +1143,41 @@ export class WorkspaceCx {
 			await this.repeats.run();
 		}
 		return relocated.path;
+	}
+
+	// Remembers where a page went, see `pathAfterMoves`; a page that takes its new path is no longer the one moved
+	private followMovedTo(from: string, to: string): void {
+		for (const [old, now] of this.movedTo) {
+			if (now === from) {
+				this.movedTo.set(old, to);
+			}
+		}
+		this.movedTo.delete(to);
+		this.movedTo.set(from, to);
+	}
+
+	// The pages below `from` keep who they are at their new paths
+	private followPageKeys(from: string, to: string): void {
+		for (const [path, key] of [...this.pageKeys]) {
+			if (isBelow(path, from)) {
+				this.pageKeys.delete(path);
+				this.pageKeys.set(movedPath(path, [{ from, to }]), key);
+			}
+		}
+	}
+
+	/*
+	 * A title typed stays shown for its old path a moment after the rename: lists of a database's rows read again only
+	 * once the change list follows the rename. A page made at the old path meanwhile shows its own name at once. By
+	 * then every view shows the new path, so the old one no longer leads there either.
+	 */
+	private forgetOldPathsSoon(paths: readonly string[]): void {
+		window.setTimeout(() => {
+			for (const path of paths) {
+				this.showTitle(path, null);
+				this.movedTo.delete(path);
+			}
+		}, 3000);
 	}
 
 	private isMoving(path: string): boolean {
@@ -1274,6 +1305,24 @@ export class WorkspaceCx {
 		);
 		await Promise.all(matching.map(([, flush]) => flush()));
 	}
+}
+
+/** Whether `path` is `folder`, below it, or its page beside it, which moves with it */
+function isBelow(path: string, folder: string): boolean {
+	return path === folder || path.startsWith(`${folder}/`) || path === `${folder}.md`;
+}
+
+/** Where `path` is after `moves`, each moving a page or folder with what is below it */
+function movedPath(path: string, moves: readonly { from: string; to: string }[]): string {
+	for (const { from, to } of moves) {
+		if (path === from) {
+			return to;
+		}
+		if (path.startsWith(`${from}/`)) {
+			return to + path.slice(from.length);
+		}
+	}
+	return path;
 }
 
 // Takes the caret and focus from whatever has it, so keys typed next reach no field
