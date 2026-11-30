@@ -92,7 +92,8 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 						shell.resizePagePanel(next);
 						shell.savePagePanelWidth();
 					}}
-					className="left-0 w-2"
+					// The line sits on the panel's edge, as Capy's right panel has it
+					className="left-0 w-2 after:left-0 after:translate-x-0"
 				/>
 			)}
 			<div

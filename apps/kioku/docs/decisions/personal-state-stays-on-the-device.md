@@ -34,7 +34,7 @@ This is the current fit for the person's view.
 
 ## Decision
 
-- Personal UI state never goes into the workspace. Open tabs, open toggles, the sidebar's expanded pages, a database's shown view, the sidebar and peek sizes, the theme, a code block's wrap, the review's layout and the version settings (automatic versions, the length of a break, backing up after each version) are kept by the window on this device, per workspace where they belong to one.
+- Personal UI state never goes into the workspace. Open tabs, open toggles, the sidebar's expanded pages, a database's shown view, the sidebar and peek sizes, the theme, a code block's wrap, the review's layout, whether the "Finish setting up" card was put away and the version settings (automatic versions, the length of a break, backing up after each version) are kept by the window on this device, per workspace where they belong to one.
 - What a device knows about the files, such as `repeats.json`, lives in Kioku's local records, see [versions are git commits](versions-are-git-commits.md).
 - Files in the workspace hold content and the workspace's own settings: pages, `database.yaml` with its saved views and templates, and `kioku.yaml`.
 

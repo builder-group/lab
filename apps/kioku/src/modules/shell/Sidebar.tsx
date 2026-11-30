@@ -64,6 +64,7 @@ import { BackgroundWork } from './BackgroundWork';
 import { moveToTrash, nodeOf } from './page-actions';
 import { SEARCH_PLACEHOLDERS } from './search-modes';
 import { SettingsNav } from './SettingsView';
+import { SetupCard } from './SetupCard';
 import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
 import { syncLabel } from './sync-view';
 import { BranchChip, STATE_DOT, SyncLine } from './SyncLine';
@@ -259,6 +260,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					</div>
 				) : null}
 
+				{/* Capy's setup card, in Home only, above the background work and the bottom bar */}
+				{mode === 'home' ? <SetupCard shell={shell} /> : null}
 				<BackgroundWork shell={shell} />
 				{/* Capy's bottom bar: the workspace as its icon, then the modes, the current one filled and named */}
 				<footer className="border-border-1 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2">
@@ -441,6 +444,9 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const branch = sync.isDefaultBranch ? null : sync.branch;
 	const name = useFeatureState(workspace.$name);
 	const [branches, setBranches] = React.useState<string[]>([]);
+	// Brings the setup card back while it is put away with steps left, as Capy's account menu does
+	const hasSetupLeft = useCompute(shell.setup.$state, (state) => state.open.length > 0);
+	const isSetupRestorable = useFeatureState(shell.setup.$isDismissed) && hasSetupLeft;
 	return (
 		<Menu
 			onOpenChange={(isOpen) => {
@@ -487,6 +493,16 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					</MenuItem>
 				)}
 				{branches.length > 1 ? <BranchMenu branches={branches} /> : null}
+				{isSetupRestorable ? (
+					<MenuItem
+						onClick={() => {
+							shell.setup.restore();
+							shell.showMode('home');
+						}}
+					>
+						Finish setting up
+					</MenuItem>
+				) : null}
 				<MenuSeparator />
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 				<MenuSeparator />
@@ -824,7 +840,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						}}
 					/>
 				) : (
-					<span className="min-w-0 flex-1 truncate">{node.title}</span>
+					<span className="text-fade-r flex-1">{node.title}</span>
 				)}
 				{dot != null ? (
 					<span

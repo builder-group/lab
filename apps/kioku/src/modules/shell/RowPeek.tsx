@@ -114,11 +114,7 @@ const SidePeek: React.FC<{
 					savePeekWidth(next);
 				}}
 				// The whole gap between the panels is the handle
-				className="peer/rail -left-2 w-2"
-			/>
-			<span
-				aria-hidden
-				className="bg-border-3 peer-hover/rail:bg-muted-foreground-3 peer-active/rail:bg-muted-foreground-2 pointer-events-none absolute top-1/2 -left-[5px] h-8 w-[3px] -translate-y-1/2 rounded-full transition-colors duration-100"
+				className="-left-2 w-2"
 			/>
 			<Card variant="panel" className="@container min-w-0 flex-1">
 				<PeekBody target={target} setTarget={setTarget} />
