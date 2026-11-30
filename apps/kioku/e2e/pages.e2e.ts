@@ -72,7 +72,7 @@ test.describe('pages', () => {
 		// Deleting happens at once; the toast's Undo brings the page back
 		await item.hover();
 		await item.getByRole('button', { name: 'More' }).click();
-		await page.getByRole('menuitem', { name: 'Delete' }).click();
+		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(false);
 		await expect(item).toBeHidden();
 		await page.getByRole('button', { name: 'Undo' }).click();

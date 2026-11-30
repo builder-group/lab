@@ -174,7 +174,7 @@ test.describe('tabs', () => {
 		const item = sidebar(page).getByRole('button', { name: 'Vegetable plan' });
 		await item.hover();
 		await item.getByRole('button', { name: 'More' }).click();
-		await page.getByRole('menuitem', { name: 'Delete' }).click();
+		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect(tabs(page)).toHaveCount(1);
 		await expect(tab(page, 'Hello')).toBeVisible();
 	});
