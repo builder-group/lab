@@ -21,11 +21,11 @@ import {
 } from './authors';
 
 /**
- * Who made a change, in one square slot, in three kinds of actor:
- * - a person, you included, is a rounded-square avatar with the initials of their name
- * - an agent is its product's mark on a tile, Claude's orange on a light orange one, or its two letters on its own
- *   hue for an agent Kioku has no mark for; Notion, for an import, is its logo
- * - a change made outside Kioku is a quiet glyph without a tile
+ * Who made a change, in one rounded-square tile, so every mark has the same shape:
+ * - a person, you included, is the tile with the initials of their name
+ * - an agent is its product's logo, smaller, on the same tile, Claude's in its orange; an agent Kioku has no logo for
+ *   shows its two letters on its own hue
+ * - Notion, for an import, is its logo on the tile, and a change made outside Kioku a quiet glyph on it
  *
  * `row` is 16px, for History, Changes and the background-work card; `panel` 20px, for the page panel's history;
  * `header` 24px, for a version's header. Hovering an agent or an outside change names it.
@@ -76,50 +76,34 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 			);
 		case 'outside':
 			return (
-				<span
-					role="img"
-					aria-label="Changed outside Kioku"
-					className={cn(
-						SLOT[size],
-						'text-faint flex shrink-0 items-center justify-center',
-						className
-					)}
-				>
-					<OutsideEditIcon className="size-[80%]" />
-				</span>
+				<LogoTile label="Changed outside Kioku" size={size} className={cn('text-muted', className)}>
+					<OutsideEditIcon />
+				</LogoTile>
 			);
 		case 'service':
+			if (author.name !== 'Notion') {
+				return (
+					<Avatar
+						name={author.name}
+						size={null}
+						aria-label={author.name}
+						className={cn(SLOT[size], PERSON_TEXT[size], className)}
+					/>
+				);
+			}
 			return (
-				<span
-					role="img"
-					aria-label={author.name}
-					className={cn(SLOT[size], 'flex shrink-0 items-center justify-center', className)}
-				>
-					{author.name === 'Notion' ? (
-						<NotionIcon className="size-full" />
-					) : (
-						<Avatar name={author.name} size={null} className={cn(SLOT[size], PERSON_TEXT[size])} />
-					)}
-				</span>
+				<LogoTile label={author.name} size={size} className={className}>
+					<NotionIcon />
+				</LogoTile>
 			);
 		case 'agent': {
 			const brand = agentBrand(author.name);
 			if (brand != null) {
-				const { icon: Icon, tile } = BRANDS[brand];
+				const Icon = BRANDS[brand];
 				return (
-					<span
-						role="img"
-						aria-label={author.name}
-						data-brand={brand}
-						className={cn(
-							SLOT[size],
-							'flex shrink-0 items-center justify-center rounded',
-							tile,
-							className
-						)}
-					>
-						<Icon className="size-[68%]" />
-					</span>
+					<LogoTile label={author.name} brand={brand} size={size} className={className}>
+						<Icon />
+					</LogoTile>
 				);
 			}
 			return (
@@ -143,6 +127,33 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 	}
 };
 
+/** A logo or glyph on the tile a person's initials have, smaller than the tile so its corners stay clear */
+const LogoTile: React.FC<TLogoTileProps> = (props) => {
+	const { label, brand, size, className, children } = props;
+	return (
+		<span
+			role="img"
+			aria-label={label}
+			data-brand={brand}
+			className={cn(
+				SLOT[size],
+				'bg-neutral text-neutral-content flex shrink-0 items-center justify-center [&_svg]:size-[62%]',
+				className
+			)}
+		>
+			{children}
+		</span>
+	);
+};
+
+interface TLogoTileProps {
+	label: string;
+	brand?: TAgentBrand;
+	size: TActorSize;
+	className?: string;
+	children: React.ReactNode;
+}
+
 const SLOT: Record<TActorSize, string> = {
 	row: 'size-4 rounded',
 	panel: 'size-5 rounded',
@@ -165,12 +176,12 @@ const AGENT_TEXT: Record<TActorSize, string> = {
 };
 /* eslint-enable design/no-raw-px */
 
-// Claude's orange on a light tile of it; the monochrome marks in the text colour on the muted tile a person has
-const BRANDS: Record<TAgentBrand, { icon: TIcon; tile: string }> = {
-	claude: { icon: ClaudeIcon, tile: 'bg-[color:color-mix(in_oklch,#D97757_18%,var(--base-300))]' },
-	openai: { icon: OpenAIIcon, tile: 'bg-neutral text-neutral-content' },
-	cursor: { icon: CursorIcon, tile: 'bg-neutral text-neutral-content' },
-	github: { icon: GithubIcon, tile: 'bg-neutral text-neutral-content' }
+// Claude's logo keeps its orange; the monochrome logos take the tile's text color
+const BRANDS: Record<TAgentBrand, TIcon> = {
+	claude: ClaudeIcon,
+	openai: OpenAIIcon,
+	cursor: CursorIcon,
+	github: GithubIcon
 };
 
 /** "Claude Code" and, when known, "Session 3f2a9c1e" */
