@@ -14,7 +14,7 @@ order:
 
 # Dashboard {color=blue}
 
-Plan with **focus** and [_care_]{color=red}, see [[Weekly review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[Weekly review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and Untitled.
+Plan with **focus** and [*care*]{color=red}, see [[Weekly review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[Weekly review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and Untitled.
 
 > [!note] {background=green icon=🌱}
 > Grow daily
@@ -25,16 +25,14 @@ Plan with **focus** and [_care_]{color=red}, see [[Weekly review]] on @2026-12-0
 > Careful
 
 :::toggle More {color=purple}
-
 - One
 - Two {color=red}
-  :::
+:::
 
 :::toggle Plans {level=2}
-
 - [x] Pack
 - [ ] Book
-      :::
+:::
 
 ::::columns
 :::column{width=0.5}
@@ -42,7 +40,6 @@ Left
 :::
 
 :::column{width=1.5}
-
 ```kioku-view
 # From Notion, High first: grouped by status group, here by each status
 database: LifeOS/Tasks
@@ -65,7 +62,6 @@ tabs:
   - name: Second tab
     type: table
 ```
-
 :::
 ::::
 
@@ -82,7 +78,7 @@ $$
 
 ---
 
-![Sunrise](LifeOS/sunrise.png 'Sunrise')
+![Sunrise](LifeOS/sunrise.png "Sunrise")
 
 [Image not imported](https://www.notion.so/10000000000000000000000000000001#70000000000000000000000000000060) {color=gray}
 
@@ -119,7 +115,6 @@ view: All tasks
 2. Second
 
 ```kioku-contents
-
 ```
 
 #### Small print
