@@ -41,6 +41,7 @@ Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy 
 | `e2e/fixtures/lifeos`        | a made-up LifeOS in Notion's pillars, pipelines and vaults style: pillars, goals, projects, notes, people, 60 days of daily pages and tracking, reviews, habits and templates |
 | `e2e/fixtures/notion-export` | a small made-up export in Notion's format, for the importer's Rust and e2e tests                                                                                              |
 | `e2e/fixtures/notion-api`    | a made-up workspace as Notion's API answers it, for the API import's Rust tests, whose output is `notion_api/golden/`, and its e2e test                                       |
+| `e2e/fixtures/visual`        | a page with one of each block and a database with a table, board, list and gallery, for the screenshots                                                                       |
 
 Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behaviour](behaviour.md) lists the editor's Notion behaviours and the surfaces' with the test holding each.
 
@@ -51,6 +52,21 @@ Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `w
 ```sh
 pnpm e2e keyboard editor-feel blocks page-content content tables
 ```
+
+### Screenshots
+
+`e2e/visual.e2e.ts` keeps the look from drifting: 18 screenshots of the surfaces that share the scales in `src/styles.css`, a page with each block, a table, Settings, each in light and dark, the other layouts, the page, `/` and block menus, the filter menu and a rule, the side peek, ⌘K, Trash and Versions. They are the one exception to "no pixel sizes" in tests: what they hold is the look itself, and a behaviour belongs in the other suites.
+
+Each shot is compared with its image in `e2e/visual.e2e.ts-snapshots/` at 1440 × 900 and a device scale of 1. A window may differ in 150 pixels and a menu or dialog in 1% of its own, enough for font rendering and too little for a row 2px taller or a menu 4px wider. The window's clock is fixed so pages read "Edited just now", and History's times are masked.
+
+The images belong to macOS and WebKit, `-webkit-darwin.png`. After a change to the look that is meant, run the suite, look at the diffs in `.local/e2e/results`, then write the new images and commit them with the change, saying in the commit what changed:
+
+```sh
+pnpm --filter @repo/kioku e2e visual                     # compare
+pnpm --filter @repo/kioku e2e visual --update-snapshots  # write the images again
+```
+
+A failure that isn't a change you made is drift: find the surface that no longer takes its size from the scales.
 
 ## The dry run
 

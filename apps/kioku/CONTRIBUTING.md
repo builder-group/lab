@@ -44,7 +44,7 @@ Core logic gets unit tests. Behaviour a person sees and does gets e2e tests.
 
 - **Unit tests** (Vitest beside the code, Rust tests beside the command) cover rules that can be worked out without a window: parsing, merging, queries, ranking, the editor's model and saves. Name each by its observable behaviour, `should …`.
 - **e2e tests** drive the real app in WebKit against the real Rust commands. A test plays another app by writing files, and an agent through the real `kioku mcp`.
-- **No churn.** A test states a rule in the terms its callers use, so a refactor that keeps the behaviour keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters; don't test every combination.
+- **No churn.** A test states a rule in the terms its callers use, so a refactor that keeps the behaviour keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters; don't test every combination. The screenshots in `e2e/visual.e2e.ts` are the exception, since the look is what they hold, see [testing](docs/testing.md#screenshots).
 - When better logic changes an expectation, update it and say why in the commit.
 - Fixtures are made up. Never commit real notes, a recording of a real Notion workspace, or anything with a name, an email or a secret in it. Checks over real pages, such as the dry run, read a folder outside the repository.
 
