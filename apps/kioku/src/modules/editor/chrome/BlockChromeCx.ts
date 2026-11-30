@@ -792,9 +792,25 @@ export class BlockChromeCx {
 		return block;
 	}
 
-	/** The box of a block's first line, which the gutter centres on and the drop line measures against */
+	/**
+	 * The box the gutter centres on and the drop line measures against: a block's first line, or for a block drawn as
+	 * a box, the handle's height at the box's top or the element it centres on, see `TBlockView.handle`
+	 */
 	private firstLineBox(block: TBlock, rect: DOMRect): { top: number; height: number } {
 		const view = this.editor;
+		const handle = this.registry.get(blockAttrs(block.node).kind)?.view?.handle;
+		const dom = view?.nodeDOM(block.pos);
+		if (handle != null && dom instanceof HTMLElement) {
+			const selector = 'top' in handle ? handle.top : handle.center;
+			const box = (
+				selector === ':scope' ? dom : dom.querySelector(selector)
+			)?.getBoundingClientRect();
+			if (box != null && box.height > 0) {
+				return 'top' in handle
+					? { top: box.top, height: GUTTER_HEIGHT }
+					: { top: box.top, height: box.height };
+			}
+		}
 		const start = lineStart(block);
 		if (view != null && start != null) {
 			try {
@@ -860,19 +876,8 @@ export class BlockChromeCx {
 			this.select(selectionRange(view.state.doc, from, to) ?? selected);
 			return true;
 		}
-		const area = contentArea(frame);
-		const content = view.dom.getBoundingClientRect();
-		const isMargin =
-			area != null &&
-			area.contains(target) &&
-			!view.dom.contains(target) &&
-			target.closest(
-				'[data-block-chrome], button, input, textarea, a, [role="dialog"], [contenteditable]'
-			) == null &&
-			(event.clientX < content.left || event.clientX > content.right) &&
-			event.clientY >= content.top &&
-			event.clientY <= content.bottom;
-		if (!isMargin) {
+		const place = this.pressPlace(event, frame);
+		if (place == null) {
 			return false;
 		}
 		event.preventDefault();
@@ -894,12 +899,82 @@ export class BlockChromeCx {
 			this.$marquee.set(null);
 			if (!isDrawing) {
 				this.pressOutside(event);
+				this.placeCaret(place, start.x, start.y);
 			}
 		};
 		window.addEventListener('pointermove', onMove);
 		window.addEventListener('pointerup', onUp);
 		window.addEventListener('pointercancel', onUp);
 		return true;
+	}
+
+	/**
+	 * Where a press on the page around the text puts the caret, as in Notion: beside a line, in the margin left or
+	 * right of the text, at that line's start or end; below the last block, in an empty line at the page's end.
+	 * Only presses on the page itself count, the editor's own padding or the panels holding it, never on its
+	 * controls or the title. `null` for any other press.
+	 */
+	private pressPlace(event: PointerEvent, frame: HTMLElement): TPressPlace | null {
+		const view = this.editor;
+		const target = event.target as Element | null;
+		const area = contentArea(frame);
+		const last = view?.state.doc.lastChild;
+		const lastDom =
+			view != null && last != null
+				? view.nodeDOM(view.state.doc.content.size - last.nodeSize)
+				: null;
+		if (view == null || target == null || area == null || !(lastDom instanceof HTMLElement)) {
+			return null;
+		}
+		const isPage = target === view.dom || (area.contains(target) && target.contains(view.dom));
+		if (!isPage || event.altKey || event.metaKey || event.ctrlKey) {
+			return null;
+		}
+		// The editor stays mounted, hidden, while Markdown mode or a review shows
+		if (!view.dom.getClientRects().length) {
+			return null;
+		}
+		const content = view.dom.getBoundingClientRect();
+		const bottom = lastDom.getBoundingClientRect().bottom;
+		const { clientX: x, clientY: y } = event;
+		if (y > bottom) {
+			return 'below';
+		}
+		const isBeside = (x < content.left || x > content.right) && y >= content.top;
+		return isBeside ? (x < content.left ? 'start' : 'end') : null;
+	}
+
+	/** Puts the caret where a press on the page around the text meant, see `pressPlace` */
+	private placeCaret(place: TPressPlace, x: number, y: number): void {
+		const view = this.editor;
+		if (view == null || !view.editable) {
+			return;
+		}
+		if (place === 'below') {
+			view.dispatch(lineAtEnd(view.state).setMeta(SELECTED_KEY, null).scrollIntoView());
+			view.focus();
+			return;
+		}
+		const block = this.blockAtPointer2(x, y);
+		const line = block != null ? view.nodeDOM(block.pos + 1) : null;
+		const start = block != null ? lineStart(block) : null;
+		const end = block != null ? lineEnd(block) : null;
+		if (start == null || end == null || !(line instanceof HTMLElement)) {
+			return;
+		}
+		// The visual line at the pointer's height, at its start or end, as a wrapped line has several
+		const rect = line.getBoundingClientRect();
+		const top = Math.min(Math.max(y, rect.top + 2), rect.bottom - 2);
+		const left = place === 'start' ? rect.left + 1 : rect.right - 1;
+		const found = view.posAtCoords({ left, top })?.pos;
+		const isOnLine = found != null && found >= start && found <= end;
+		const pos = isOnLine ? found : place === 'start' ? start : end;
+		view.dispatch(
+			view.state.tr
+				.setSelection(TextSelection.create(view.state.doc, pos))
+				.setMeta(SELECTED_KEY, null)
+		);
+		view.focus();
 	}
 
 	/**
@@ -1613,6 +1688,29 @@ export const GUTTER_WIDTH = 44;
 export const GUTTER_HEIGHT = 24;
 
 // The selected runs of sibling blocks, top to bottom, `null` when none is
+/** Where a press beside or below the text puts the caret: a line's start or end, or a line at the page's end */
+type TPressPlace = 'start' | 'end' | 'below';
+
+/**
+ * An empty text line at the page's end with the caret in it, as a click below the page makes in Notion: the last
+ * block when it is one already, else a new one
+ */
+function lineAtEnd(state: EditorState): Transaction {
+	const { doc } = state;
+	const last = doc.lastChild;
+	const isEmptyText =
+		last != null &&
+		blockAttrs(last).kind === 'text' &&
+		last.childCount === 1 &&
+		last.firstChild?.isTextblock === true &&
+		last.firstChild.content.size === 0;
+	if (isEmptyText) {
+		return state.tr.setSelection(TextSelection.create(doc, doc.content.size - 2));
+	}
+	const tr = state.tr.insert(doc.content.size, emptyBlock());
+	return tr.setSelection(TextSelection.create(tr.doc, doc.content.size + 2));
+}
+
 const SELECTED_KEY = new PluginKey<TBlockRange[] | null>('kioku-block-selection');
 
 /** The block after a block, or after the nearest block holding it that has one */

@@ -62,5 +62,9 @@ export const contents = defineBlock({
 			keywords: ['toc', 'outline', 'headings', 'contents']
 		}
 	],
-	view: { className: 'kioku-contents', preview: ContentsPart }
+	view: {
+		className: 'kioku-contents',
+		preview: ContentsPart,
+		handle: { center: '.kioku-contents-row' }
+	}
 });
