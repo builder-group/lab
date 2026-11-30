@@ -41,7 +41,6 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const peek = useFeatureState(workspace.$peek);
 	const [panelSlot, setPanelSlot] = React.useState<HTMLElement | null>(null);
 	const mainRef = React.useRef<HTMLElement>(null);
-	const mainWidth = useContentWidth(mainRef);
 	const openKind = useCompute(
 		workspace.$tree,
 		(tree) => (openPath == null ? null : (findNode(tree, openPath)?.kind ?? null)),
@@ -69,10 +68,10 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 		!isDesignOpen && review == null && (isPage || isDatabase || isFolder) ? openPath : null;
 	// The page panel shows beside the side peek where the window holds both at their smallest; in a narrower one it
 	// folds away while the peek shows and comes back as it closes
-	const hasRoom = mainWidth == null || hasRoomBesidePeek(mainWidth, pagePanel.width);
+	useRoomBesidePeek(mainRef, shell, pagePanel.width);
+	const hasRoom = useFeatureState(shell.$hasRoomBesidePeek);
 	const hasPanel = isPage && !isDesignOpen && review == null;
 	const isPanelShown = hasPanel && pagePanel.isOpen && (peek?.mode !== 'side_peek' || hasRoom);
-	React.useEffect(() => shell.$hasRoomBesidePeek.set(hasRoom), [shell, hasRoom]);
 	return (
 		<div className="bg-chrome flex h-full flex-col">
 			<TabStrip shell={shell} />
@@ -171,9 +170,16 @@ interface TWorkbenchProps {
 	onClose: () => void;
 }
 
-/** An element's width inside its padding, followed as the window and the sidebar change it; `null` until measured */
-function useContentWidth(ref: React.RefObject<HTMLElement | null>): number | null {
-	const [width, setWidth] = React.useState<number | null>(null);
+/**
+ * Keeps `ShellCx.$hasRoomBesidePeek`: whether the main area, inside its padding, holds the page panel `panelWidth`
+ * wide beside the side peek, followed as the window and the sidebar change it. Only a change of the answer is set, so
+ * resizing never renders the open page anew.
+ */
+function useRoomBesidePeek(
+	ref: React.RefObject<HTMLElement | null>,
+	shell: ShellCx,
+	panelWidth: number
+): void {
 	React.useLayoutEffect(() => {
 		const element = ref.current;
 		if (element == null) {
@@ -181,16 +187,18 @@ function useContentWidth(ref: React.RefObject<HTMLElement | null>): number | nul
 		}
 		const measure = (): void => {
 			const style = getComputedStyle(element);
-			setWidth(
-				element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
-			);
+			const width =
+				element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+			const hasRoom = hasRoomBesidePeek(width, panelWidth);
+			if (hasRoom !== shell.$hasRoomBesidePeek.get()) {
+				shell.$hasRoomBesidePeek.set(hasRoom);
+			}
 		};
 		measure();
 		const observer = new ResizeObserver(measure);
 		observer.observe(element);
 		return () => observer.disconnect();
-	}, [ref]);
-	return width;
+	}, [ref, shell, panelWidth]);
 }
 
 /** A review's crumbs, the page's own with the page opening it, then what the review shows */
