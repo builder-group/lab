@@ -57,7 +57,8 @@ import {
 	useWorkspace,
 	type TOpenTarget,
 	type TTabMode,
-	type TTreeNode
+	type TTreeNode,
+	type WorkspaceCx
 } from '../workspace';
 import { BackgroundWork } from './BackgroundWork';
 import { moveToTrash, nodeOf } from './page-actions';
@@ -189,8 +190,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 								}
 							/>
 							<div role="group" aria-label="Pages" className="flex flex-col gap-px">
-								{tree.map((node) => (
-									<TreeItem key={workspace.pageKey(node.path)} node={node} depth={0} parent="" />
+								{rowKeys(workspace, tree).map(([key, node]) => (
+									<TreeItem key={key} node={node} depth={0} parent="" />
 								))}
 							</div>
 							{/* The space below the pages takes a page dragged there to the end of the top level */}
@@ -588,8 +589,8 @@ const Favorites: React.FC = () => {
 				<SidebarSection label="Favorites" />
 			</div>
 			<div role="group" aria-label="Favorites" className="flex flex-col gap-px">
-				{nodes.map((node) => (
-					<TreeItem key={workspace.pageKey(node.path)} node={node} depth={0} parent="" isFavorite />
+				{rowKeys(workspace, nodes).map(([key, node]) => (
+					<TreeItem key={key} node={node} depth={0} parent="" isFavorite />
 				))}
 			</div>
 		</>
@@ -868,9 +869,9 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				</div>
 			</SidebarRow>
 			{isOpen
-				? node.children.map((child) => (
+				? rowKeys(workspace, node.children).map(([key, child]) => (
 						<TreeItem
-							key={workspace.pageKey(child.path)}
+							key={key}
 							node={child}
 							depth={depth + 1}
 							parent={folderInside}
@@ -963,4 +964,20 @@ function copyBuild(): void {
 		() => toasts.add({ title: `Copied ${text}`, type: 'success' }),
 		() => toasts.add({ title: "The build couldn't be copied", type: 'error' })
 	);
+}
+
+/*
+ * Rows keyed by who their page is, so a row and its open menu stay as the page is renamed. A page's old path keeps
+ * its key until the tree is read again, so one made there meanwhile falls back to its path rather than share it.
+ */
+function rowKeys(workspace: WorkspaceCx, nodes: TTreeNode[]): [string, TTreeNode][] {
+	const seen = new Set<string>();
+	return nodes.map((node) => {
+		const key = workspace.pageKey(node.path);
+		if (seen.has(key)) {
+			return [node.path, node];
+		}
+		seen.add(key);
+		return [key, node];
+	});
 }
