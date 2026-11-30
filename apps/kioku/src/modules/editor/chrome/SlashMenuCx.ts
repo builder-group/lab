@@ -1,14 +1,17 @@
 import { createState } from 'feature-state';
+import { Fragment } from 'prosemirror-model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts } from '@/components';
-import { nodeType } from '../model/schema';
+import { blockAttrs, nodeType } from '../model/schema';
 import { blockAround, newBlock, turnInto } from '../ops/blocks';
 import { newColumns } from '../ops/columns';
 import type { BlockRegistry } from '../spec/registry';
 import { hasLine, isCode, isTable } from '../spec/types';
 import { setOpen } from '../state/view-state';
+import { linkAttrs } from '../view/inline-views';
 import { filterBlocks, type MenuCatalog, type TMenuEntry } from './catalog';
+import type { TBlockChromeHost } from './chrome-host';
 import { contentBounds, type TBox } from './placement';
 
 /** The blocks last picked in the / menu on this device, newest first, which it suggests */
@@ -79,7 +82,8 @@ export class SlashMenuCx {
 
 	constructor(
 		private readonly registry: BlockRegistry,
-		private readonly menus: MenuCatalog
+		private readonly menus: MenuCatalog,
+		private readonly createSubPage?: TBlockChromeHost['createSubPage']
 	) {}
 
 	/** The blocks and inline entries the menu offers, in its order */
@@ -134,6 +138,11 @@ export class SlashMenuCx {
 		const inline = this.menus.inline(block.id);
 		if (inline != null) {
 			const at = tr.mapping.map(menu.from);
+			if ('subPage' in inline.insert) {
+				view.dispatch(tr);
+				this.makeSubPage(view, at);
+				return;
+			}
 			if ('text' in inline.insert) {
 				tr.insertText(inline.insert.text, at);
 			} else {
@@ -198,6 +207,45 @@ export class SlashMenuCx {
 		}
 		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());
 		view.focus();
+	}
+
+	/**
+	 * Makes a page inside this one and links it as a line of its own, as Notion's Page does: in place of an empty text
+	 * line, else below the line at `at`. The new page then opens with the caret in its title.
+	 */
+	private makeSubPage(view: EditorView, at: number): void {
+		const create = this.createSubPage;
+		if (create == null) {
+			toasts.add({ title: "A page can't be made here" });
+			return;
+		}
+		create((value) => {
+			const link = linkAttrs(value);
+			if (link == null || this.editor !== view) {
+				return;
+			}
+			const node = nodeType('wiki_link').create(link);
+			const tr = view.state.tr;
+			const line = blockAround(tr.doc, Math.min(at, tr.doc.content.size));
+			if (line == null) {
+				return;
+			}
+			const first = line.node.firstChild;
+			const isEmptyText =
+				blockAttrs(line.node).kind === 'text' &&
+				first?.type.name === 'line' &&
+				first.content.size === 0;
+			if (isEmptyText) {
+				// Inside the block and its line
+				tr.insert(line.pos + 2, node);
+			} else {
+				tr.insert(
+					line.pos + line.node.nodeSize,
+					newBlock(this.registry.require('text'), {}, Fragment.from(node))
+				);
+			}
+			view.dispatch(tr);
+		});
 	}
 
 	plugin(): Plugin {

@@ -1,6 +1,6 @@
 import { dropCursor } from 'prosemirror-dropcursor';
 import { history } from 'prosemirror-history';
-import type { Node } from 'prosemirror-model';
+import { Fragment, Slice, type Node } from 'prosemirror-model';
 import {
 	EditorState,
 	Selection,
@@ -10,6 +10,8 @@ import {
 } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
 import { EditorView, type Decoration } from 'prosemirror-view';
+import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
+import { htmlToMarkdown } from './clipboard/from-html';
 import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
@@ -18,9 +20,10 @@ import { planExternal, type TExternalPlan } from './model/external';
 import { pageOutline, wordCount, type THeadingEntry } from './model/outline';
 import { PageSource, PLACED } from './model/page-source';
 import { emptyBlock, readDocument } from './model/read';
-import { blockAttrs, isTextLine, nodeType, SPANNED } from './model/schema';
+import { blockAttrs, isTextLine, markType, nodeType, schema, SPANNED } from './model/schema';
 import { blockAround, newBlock } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
+import { autolinkPlugin, webAddress } from './ops/links';
 import { marksPlugins } from './ops/marks';
 import { tableKeysPlugin } from './ops/table';
 import { type TBlockHost } from './spec/host';
@@ -122,6 +125,9 @@ export class KernelEditorCx {
 			doc,
 			plugins: [
 				...this.options.plugins,
+				// Before the keys, so Enter links an address before it starts a line
+				autolinkPlugin(),
+				copyPlugin(registry),
 				...tableKeysPlugin(),
 				...keysPlugin(registry, { onLeaveTop: this.options.onLeaveTop }),
 				...marksPlugins(),
@@ -134,7 +140,10 @@ export class KernelEditorCx {
 				...(changes != null && beforeDoc != null ? [changesPlugin(beforeDoc, changes.mark)] : []),
 				...(views != null
 					? [
-							linkClicks((value) => views.host.openLink(value)),
+							linkClicks(
+								(value) => views.host.openLink(value),
+								(url) => views.host.openUrl(url)
+							),
 							codeHighlight({ read: (node) => codeOf(node, registry) })
 						]
 					: [])
@@ -411,60 +420,103 @@ export class KernelEditorCx {
 	// MARK: - Paste
 
 	/**
-	 * Pasted Markdown with more than one line, or a block's syntax, becomes blocks: in place of an empty line, else
-	 * below the caret's block. The engine reads it, so it reads as the file would.
+	 * What a paste makes, first match first:
+	 *
+	 * - files are saved beside the page and become blocks
+	 * - in code, the plain text
+	 * - a page's Copy link becomes a link to the page, as a Notion page link does
+	 * - a web address alone links the selected text, or goes in as a link
+	 * - in a table cell, the plain text on one line
+	 * - text copied in this window, with everything it had
+	 * - Markdown as a page's file has it, from Kioku's copied blocks or from Notion
+	 * - a web page's HTML, as Markdown with its headings, lists, quotes, code, tables and formatting
+	 * - plain text with more than one line, or a block's syntax, as Markdown
+	 *
+	 * Markdown is read by the engine, as the file would be. Blocks go in place of an empty line, else below the caret's
+	 * block, and a single paragraph goes into the line at the caret. Any other plain text goes in as it reads.
 	 */
 	private paste(view: EditorView, event: ClipboardEvent): boolean {
-		const files = this.filesOf(event.clipboardData);
+		const data = event.clipboardData;
+		const files = this.filesOf(data);
 		if (files.length > 0) {
 			event.preventDefault();
 			void this.insertFiles(files, view.state.selection.from);
 			return true;
 		}
-		const text = event.clipboardData?.getData('text/plain') ?? '';
-		// A page's link pasted on its own becomes a link to the page, as a Notion page link does
+		const { selection } = view.state;
+		const parent = selection.$from.parent.type.name;
+		if (data == null || parent === 'code_text') {
+			return false;
+		}
+		const text = data.getData('text/plain');
+		const html = data.getData('text/html');
 		const linked = /^\S+$/.test(text.trim())
 			? (this.options.linkForUrl?.(text.trim()) ?? null)
 			: null;
 		const link = linked != null ? linkAttrs(linked) : null;
-		if (link != null && view.state.selection.$from.parent.type.name !== 'code_text') {
+		if (link != null) {
 			event.preventDefault();
 			view.dispatch(
 				view.state.tr.replaceSelectionWith(nodeType('wiki_link').create(link)).scrollIntoView()
 			);
 			return true;
 		}
+		const address = webAddress(text);
+		if (address != null) {
+			event.preventDefault();
+			view.dispatch(pasteAddress(view.state, address).scrollIntoView());
+			return true;
+		}
 		// A cell holds one line: pasted text goes in as it reads, its lines joined by spaces
-		if (view.state.selection.$from.parent.type.name === 'table_cell') {
+		if (parent === 'table_cell') {
 			event.preventDefault();
 			view.dispatch(
 				view.state.tr.insertText(text.trim().replace(/\s*\n\s*/g, ' ')).scrollIntoView()
 			);
 			return true;
 		}
+		const own = ownCopy(data);
+		if (own != null) {
+			event.preventDefault();
+			view.dispatch(view.state.tr.replaceSelection(own).scrollIntoView());
+			return true;
+		}
+		const fromHtml = html !== '' && !isPageMarkdown(data) ? htmlToMarkdown(html) : '';
 		const isBlocks = text.trim().includes('\n') || BLOCK_START.test(text.trim());
-		if (!isBlocks || view.state.selection.$from.parent.type.name === 'code_text') {
+		const markdown =
+			fromHtml !== '' ? fromHtml : isBlocks || (isPageMarkdown(data) && text !== '') ? text : null;
+		if (markdown == null) {
 			return false;
 		}
 		event.preventDefault();
-		void this.options.host.parse(text).then((document) => {
-			const current = this.view;
-			if (current == null) {
-				return;
-			}
-			// Read without spans: pasted blocks are new to the page
-			const pasted = readDocument(document, text, this.options.registry, -1);
-			const blocks: Node[] = [];
-			pasted.forEach((block) => blocks.push(block));
-			const tr = current.state.tr;
-			if (!tr.selection.empty) {
-				tr.deleteSelection();
-			}
-			if (insertBlocks(tr, tr.selection.from, blocks)) {
-				current.dispatch(tr.scrollIntoView());
-			}
-		});
+		void this.pasteMarkdown(markdown);
 		return true;
+	}
+
+	private async pasteMarkdown(text: string): Promise<void> {
+		const document = await this.options.host.parse(text);
+		const current = this.view;
+		if (current == null) {
+			return;
+		}
+		// Read without spans: pasted blocks are new to the page
+		const pasted = readDocument(document, text, this.options.registry, -1);
+		const blocks: Node[] = [];
+		pasted.forEach((block) => blocks.push(block));
+		const tr = current.state.tr;
+		const only = blocks.length === 1 ? blocks[0] : null;
+		const isParagraph = only != null && blockAttrs(only).kind === 'text' && only.childCount === 1;
+		if (isParagraph && isTextLine(tr.selection.$from.parent)) {
+			const line = only.firstChild?.content ?? Fragment.empty;
+			current.dispatch(tr.replaceSelection(new Slice(line, 0, 0)).scrollIntoView());
+			return;
+		}
+		if (!tr.selection.empty) {
+			tr.deleteSelection();
+		}
+		if (insertBlocks(tr, tr.selection.from, blocks)) {
+			current.dispatch(tr.scrollIntoView());
+		}
 	}
 
 	/** Files dropped from outside the app, such as from Finder, are saved beside the page and go in where they fall */
@@ -836,6 +888,27 @@ function insertBlocks(tr: Transaction, pos: number, blocks: readonly Node[]): bo
 	const end = at + blocks.reduce((sum, b) => sum + b.nodeSize, 0);
 	tr.setSelection(Selection.near(tr.doc.resolve(end), -1));
 	return true;
+}
+
+/**
+ * A web address pasted alone: over selected text in one line it links the text, as in Notion; elsewhere it goes in
+ * as a link, written as the address itself. Notion also offers to paste it as a mention, bookmark or embed, which
+ * Kioku has no blocks for.
+ */
+function pasteAddress(state: EditorState, address: string): Transaction {
+	const { selection } = state;
+	const type = markType('link');
+	const isOneLine = selection.$from.sameParent(selection.$to) && isTextLine(selection.$from.parent);
+	if (!selection.empty && isOneLine) {
+		return state.tr
+			.removeMark(selection.from, selection.to, type)
+			.addMark(selection.from, selection.to, type.create({ url: address }));
+	}
+	const marks = selection.$from.marks().filter((m) => m.type !== type && m.type.name !== 'origin');
+	return state.tr.replaceSelectionWith(
+		schema.text(address, [...marks, type.create({ url: address, autolink: true })]),
+		false
+	);
 }
 
 // Text that starts a block other than a paragraph, which pastes as blocks even on one line

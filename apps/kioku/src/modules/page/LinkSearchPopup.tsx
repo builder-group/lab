@@ -13,7 +13,7 @@ import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overla
 import { cn, foldText } from '@/lib';
 import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
 import { baseName, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
-import { matchPages } from './page-search';
+import { linkValue, matchPages } from './page-search';
 
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
@@ -223,12 +223,3 @@ const NEAR_DAYS = [
 	{ label: 'Tomorrow', days: 1 },
 	{ label: 'Yesterday', days: -1 }
 ];
-
-/** A link by title, with the folder only when another page has the same title */
-function linkValue(path: string, pages: string[]): string {
-	const title = baseName(path);
-	const isShared = pages.some(
-		(other) => other !== path && foldText(baseName(other)) === foldText(title)
-	);
-	return isShared ? path.replace(/\.md$/i, '') : title;
-}

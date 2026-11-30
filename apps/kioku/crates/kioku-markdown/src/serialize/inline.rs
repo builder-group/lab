@@ -490,11 +490,12 @@ impl<'d> Writer<'d> {
                 children,
             } => {
                 let same = matches!(origin_node.map(|o| &o.kind), Some(InlineKind::Link { url: u, title: t, autolink: a, .. }) if u == url && t == title && a == autolink);
-                if *autolink
-                    && !children.is_empty()
-                    && plain(children) == Some(url.as_str())
-                    && angle_ok(url)
+                let is_auto =
+                    *autolink && !children.is_empty() && plain(children) == Some(url.as_str());
+                if is_auto && !ictx.bracket && bare_ok(url, self.out.chars().next_back(), at.after)
                 {
+                    self.push(url);
+                } else if is_auto && angle_ok(url) {
                     self.push("<");
                     self.push(url);
                     self.push(">");
@@ -741,6 +742,57 @@ fn plain(children: &[EditInline]) -> Option<&str> {
         },
         _ => None,
     }
+}
+
+/// Whether a web address written bare reads back as the same autolink, as GFM reads one typed in text: a whole
+/// `http` or `https` address with a domain, standing apart from the text around it, without characters that would
+/// read as emphasis or that GFM leaves out at its end
+fn bare_ok(url: &str, before: Option<char>, after: Option<char>) -> bool {
+    let Some(rest) = url
+        .strip_prefix("https://")
+        .or_else(|| url.strip_prefix("http://"))
+    else {
+        return false;
+    };
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let is_domain = host.contains('.')
+        && !host.starts_with('.')
+        && !host.ends_with('.')
+        && host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '.'));
+    let is_plain = rest.chars().all(|c| {
+        !c.is_whitespace()
+            && !c.is_control()
+            && !matches!(
+                c,
+                '<' | '>'
+                    | '*'
+                    | '_'
+                    | '~'
+                    | '`'
+                    | '\\'
+                    | '['
+                    | ']'
+                    | '('
+                    | ')'
+                    | '|'
+                    | '"'
+                    | '\''
+                    | '{'
+                    | '}'
+                    | '$'
+                    | '@'
+            )
+    });
+    let is_end = url
+        .chars()
+        .next_back()
+        .is_some_and(|c| c.is_alphanumeric() || matches!(c, '/' | '-' | '=' | '#'));
+    let is_apart_before = before.is_none_or(|c| c.is_whitespace());
+    let is_apart_after =
+        after.is_none_or(|c| c.is_whitespace() || matches!(c, '.' | ',' | ':' | ';' | '!' | '?'));
+    is_domain && is_plain && is_end && is_apart_before && is_apart_after
 }
 
 fn angle_ok(url: &str) -> bool {

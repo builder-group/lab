@@ -3,8 +3,9 @@ import type { MarkType } from 'prosemirror-model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import type { TMdAttr } from '../markdown/ast';
-import { blockAttrs, isTextLine, markType } from '../model/schema';
+import { blockAttrs, isTextLine, markType, nodeType } from '../model/schema';
 import { blockAround, selectionRange } from '../ops/blocks';
+import { linkAttrs } from '../view/inline-views';
 import type { BlockChromeCx } from './BlockChromeCx';
 import type { MenuCatalog, TMenuEntry } from './catalog';
 import { pickColor, type TColor, type TColorAttrs } from './colors';
@@ -18,6 +19,8 @@ import { contentBounds, type TBox } from './placement';
  */
 export class SelectionToolbarCx {
 	readonly $toolbar = createState<TSelectionToolbar | null>(null);
+	/** The toolbar shows its link field, which searches pages and takes a web address, in place of its buttons */
+	readonly $isLinkOpen = createState(false);
 	private editor: EditorView | null = null;
 	private isPressed = false;
 
@@ -43,7 +46,36 @@ export class SelectionToolbarCx {
 		view.dispatch(tr);
 	}
 
-	/** Links the selected text, or unlinks it with an empty address */
+	/**
+	 * Opens the link field for the selected text, as the toolbar's link button and ⌘K do; `false` when no text is
+	 * selected, so ⌘K searches instead
+	 */
+	openLink(): boolean {
+		this.show();
+		if (this.$toolbar.get() == null) {
+			return false;
+		}
+		this.$isLinkOpen.set(true);
+		return true;
+	}
+
+	/** Selects the text of a link from `from` to `to` and opens its field, as the link's card's Edit does */
+	editLink(from: number, to: number): void {
+		const view = this.editor;
+		if (view == null) {
+			return;
+		}
+		view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)));
+		view.focus();
+		this.openLink();
+	}
+
+	closeLink(): void {
+		this.$isLinkOpen.set(false);
+		this.editor?.focus();
+	}
+
+	/** Links the selected text to a web address */
 	setLink(href: string): void {
 		const view = this.editor;
 		if (view == null) {
@@ -51,12 +83,35 @@ export class SelectionToolbarCx {
 		}
 		const type = markType('link');
 		const { from, to } = view.state.selection;
-		const tr = view.state.tr.removeMark(from, to, type);
-		if (href.trim() !== '') {
-			tr.addMark(from, to, type.create({ url: href.trim() }));
+		view.dispatch(
+			view.state.tr.removeMark(from, to, type).addMark(from, to, type.create({ url: href.trim() }))
+		);
+		this.closeLink();
+	}
+
+	/** Links the selected text to a page, as `[[Page|selected text]]` */
+	linkPage(value: string): void {
+		const view = this.editor;
+		const link = linkAttrs(value);
+		if (view == null || link == null) {
+			return;
 		}
-		view.dispatch(tr);
-		view.focus();
+		const { from, to } = view.state.selection;
+		const label = view.state.doc.textBetween(from, to, ' ').trim();
+		const node = nodeType('wiki_link').create({ ...link, label: label !== '' ? label : null });
+		view.dispatch(view.state.tr.replaceWith(from, to, node));
+		this.closeLink();
+	}
+
+	/** Takes the link off the selected text */
+	removeLink(): void {
+		const view = this.editor;
+		if (view == null) {
+			return;
+		}
+		const { from, to } = view.state.selection;
+		view.dispatch(view.state.tr.removeMark(from, to, markType('link')));
+		this.closeLink();
 	}
 
 	/** A text colour or a background, `[text]{color=red}`, keeping the span's other entries; it replaces `==` */
@@ -135,6 +190,14 @@ export class SelectionToolbarCx {
 			},
 			props: {
 				handleDOMEvents: {
+					// ⌘K, which the window sends here first, see `LINK_KEY_EVENT`
+					[LINK_KEY_EVENT]: (_view, event) => {
+						if (!this.openLink()) {
+							return false;
+						}
+						event.preventDefault();
+						return true;
+					},
 					focus: () => {
 						this.show();
 						return false;
@@ -170,10 +233,14 @@ export class SelectionToolbarCx {
 		) {
 			if (this.$toolbar.get() != null) {
 				this.$toolbar.set(null);
+				this.$isLinkOpen.set(false);
 			}
 			return;
 		}
 		const { from, to } = selection;
+		if (this.$toolbar.get()?.key !== `${from}:${to}`) {
+			this.$isLinkOpen.set(false);
+		}
 		const start = view.coordsAtPos(from);
 		const end = view.coordsAtPos(to, -1);
 		const block = blockAround(state.doc, from);
@@ -220,6 +287,13 @@ export interface TSelectionToolbar {
 	block: TMenuEntry | null;
 	targets: TMenuEntry[];
 }
+
+/**
+ * ⌘K with text selected links it, as in Notion; without, it searches. The window sends this cancelable event to the
+ * focused element before it opens search, and an editor with selected text cancels it and opens the link field. The
+ * app menu's accelerator owns ⌘K in the app, so the editor never sees the key itself.
+ */
+export const LINK_KEY_EVENT = 'kioku-link-key';
 
 /** The marks the toolbar's buttons set, by the schema's names */
 export type TToolbarMark = (typeof TOOLBAR_MARKS)[number];

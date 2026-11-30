@@ -7,46 +7,59 @@ import {
 	ChevronDownIcon,
 	CodeIcon,
 	IconButton,
-	Input,
 	ItalicIcon,
 	LinkIcon,
 	StrikethroughIcon
 } from '@/components';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
-import { cn, focusOnMount } from '@/lib';
+import { cn } from '@/lib';
+import type { TLinkPickerProps } from './chrome-host';
 import { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch, isCurrentColor } from './ColorSwatch';
 import type { SelectionToolbarCx, TSelectionToolbar, TToolbarMark } from './SelectionToolbarCx';
 
 /**
  * Notion's toolbar over selected text, in Capy's popover look: Turn into, then bold, italic, strikethrough and
  * code, a link and Color with Notion's text colours and backgrounds. It sits above the selection, or below it when
- * there is no room above, inside the content area.
+ * there is no room above, inside the content area. The link button and ⌘K show the link field in its place, which
+ * links a web address or a page.
  */
 export const SelectionToolbar: React.FC<TSelectionToolbarProps> = (props) => {
-	const { toolbar } = props;
+	const { toolbar, LinkPicker } = props;
 	const state = useFeatureState(toolbar.$toolbar);
+	const isLinkOpen = useFeatureState(toolbar.$isLinkOpen);
 	if (state == null) {
 		return null;
 	}
 	return createPortal(
-		<ToolbarPopup key={state.key} toolbar={toolbar} state={state} />,
+		<ToolbarPopup
+			key={state.key}
+			toolbar={toolbar}
+			state={state}
+			isLinkOpen={isLinkOpen}
+			LinkPicker={LinkPicker}
+		/>,
 		document.body
 	);
 };
 
 interface TSelectionToolbarProps {
 	toolbar: SelectionToolbarCx;
+	LinkPicker: React.FC<TLinkPickerProps>;
 }
 
-const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToolbar }> = (
-	props
-) => {
-	const { toolbar, state } = props;
-	const [open, setOpen] = React.useState<'turn' | 'color' | 'link' | null>(null);
+const ToolbarPopup: React.FC<{
+	toolbar: SelectionToolbarCx;
+	state: TSelectionToolbar;
+	isLinkOpen: boolean;
+	LinkPicker: React.FC<TLinkPickerProps>;
+}> = (props) => {
+	const { toolbar, state, isLinkOpen, LinkPicker } = props;
+	const [open, setOpen] = React.useState<'turn' | 'color' | null>(null);
 	const ref = React.useRef<HTMLDivElement>(null);
 	const [place, setPlace] = React.useState<{ top: number; left: number } | null>(null);
 
-	// Above the selection, or below it without room above, kept inside the content area sideways
+	// Above the selection, or below it without room above, kept inside the content area sideways. The link field goes
+	// below, as Notion's does, and above only without room below.
 	React.useLayoutEffect(() => {
 		const element = ref.current;
 		if (element == null) {
@@ -56,13 +69,17 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 		const height = element.offsetHeight;
 		const width = element.offsetWidth;
 		const above = line.top - GAP - height;
+		const below = line.bottom + GAP;
+		const isBelow = isLinkOpen
+			? below + height <= window.innerHeight || above < bounds.top
+			: above < bounds.top;
 		setPlace({
-			top: above >= bounds.top ? above : line.bottom + GAP,
+			top: isBelow ? below : above,
 			left: Math.max(bounds.left, Math.min(line.left, bounds.right - width))
 		});
-	}, [state]);
+	}, [state, isLinkOpen]);
 
-	const toggle = (next: 'turn' | 'color' | 'link'): void => setOpen(open === next ? null : next);
+	const toggle = (next: 'turn' | 'color'): void => setOpen(open === next ? null : next);
 	const colorRow = COLOR_ROWS.find(
 		(row) => row.color !== 'default' && isCurrentColor(row, state.color)
 	);
@@ -83,18 +100,17 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 			}}
 			className={cn(
 				OVERLAY_SURFACE,
-				'animate-popover-in fixed z-(--z-overlay-content) flex h-9 items-center gap-0.5 px-1'
+				'animate-popover-in fixed z-(--z-overlay-content)',
+				isLinkOpen ? 'flex max-h-80 w-88 flex-col' : 'flex h-9 items-center gap-0.5 px-1'
 			)}
 		>
-			{open === 'link' ? (
-				<LinkField
-					initial={state.link}
-					onDone={(href) => {
-						if (href != null) {
-							toolbar.setLink(href);
-						}
-						setOpen(null);
-					}}
+			{isLinkOpen ? (
+				<LinkPicker
+					current={state.link}
+					onPickUrl={(url) => toolbar.setLink(url)}
+					onPickPage={(value) => toolbar.linkPage(value)}
+					onRemove={state.link !== '' ? () => toolbar.removeLink() : null}
+					onClose={() => toolbar.closeLink()}
 				/>
 			) : (
 				<>
@@ -125,8 +141,9 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 					))}
 					<IconButton
 						label={state.link !== '' ? 'Edit link' : 'Link'}
+						shortcut="⌘K"
 						data-selected={state.link !== '' ? '' : undefined}
-						onClick={() => toggle('link')}
+						onClick={() => toolbar.openLink()}
 						className="text-foreground"
 					>
 						<LinkIcon />
@@ -193,32 +210,6 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 				</Dropdown>
 			) : null}
 		</div>
-	);
-};
-
-/** The link's address: Enter links, an empty address unlinks, Escape leaves it as it was */
-const LinkField: React.FC<{ initial: string; onDone: (href: string | null) => void }> = (props) => {
-	const { initial, onDone } = props;
-	const [href, setHref] = React.useState(initial);
-	return (
-		<Input
-			ref={focusOnMount}
-			size="sm"
-			value={href}
-			placeholder="Paste a link…"
-			aria-label="Link address"
-			onChange={(event) => setHref(event.target.value)}
-			onKeyDown={(event) => {
-				if (event.key === 'Enter') {
-					event.preventDefault();
-					onDone(href);
-				} else if (event.key === 'Escape') {
-					event.preventDefault();
-					onDone(null);
-				}
-			}}
-			className="w-64"
-		/>
 	);
 };
 

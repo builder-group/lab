@@ -39,7 +39,7 @@ import { reviewPlace, type TReviewTarget } from './review-place';
 import { SyncCx } from './SyncCx';
 import { TabsCx } from './TabsCx';
 import { isTemplatePath, templateFolder } from './templates';
-import { buildTree, findNode, orderName, type TPageOrders } from './tree';
+import { buildTree, childFolder, findNode, orderName, type TPageOrders } from './tree';
 import { VersionsCx } from './VersionsCx';
 
 /** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
@@ -764,6 +764,20 @@ export class WorkspaceCx {
 		}
 		await this.afterMade(path, open);
 		return path;
+	}
+
+	/**
+	 * Makes an untitled page inside the page at `parent`, in the folder of its subpages, as `/page` does in Notion, so
+	 * the sidebar nests it. `place` puts the link to it, its path without `.md`, in the parent's text, which is written
+	 * before the new page opens with the caret in its title; the link follows the page when the title renames it.
+	 */
+	async createSubPage(parent: string, place: (link: string) => void): Promise<string> {
+		const node = findNode(this.$pageTree.get(), parent);
+		const folder = node != null ? childFolder(node) : parent.replace(/\.md$/i, '');
+		return this.createPage(folder, 'Untitled', '', (path) => {
+			place(path.replace(/\.md$/i, ''));
+			void this.flushBelow(parent).finally(() => this.open(path));
+		});
 	}
 
 	/**

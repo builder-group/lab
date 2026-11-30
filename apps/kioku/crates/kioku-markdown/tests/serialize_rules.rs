@@ -96,6 +96,65 @@ fn text_that_would_read_as_syntax_is_escaped() {
 }
 
 #[test]
+fn a_new_autolink_is_written_bare_where_it_reads_back_as_one() {
+    let auto = |url: &str| {
+        inline(EditInlineKind::Link {
+            url: url.into(),
+            title: String::new(),
+            autolink: true,
+            children: vec![text(url)],
+        })
+    };
+    let cases = [
+        // Typed in text, as the editor links a web address
+        (
+            vec![
+                text("see "),
+                auto("https://example.com/a/b?q=1#top"),
+                text(" now"),
+            ],
+            "see https://example.com/a/b?q=1#top now\n",
+        ),
+        (
+            vec![auto("http://example.com"), text(".")],
+            "http://example.com.\n",
+        ),
+        // Where GFM would read it otherwise: right after a letter, with emphasis characters, a trailing dot, or
+        // not a web address
+        (
+            vec![text("x"), auto("https://example.com")],
+            "x<https://example.com>\n",
+        ),
+        (
+            vec![text("see "), auto("https://en.wikipedia.org/wiki/Foo_bar")],
+            "see <https://en.wikipedia.org/wiki/Foo_bar>\n",
+        ),
+        (
+            vec![auto("https://example.com/.")],
+            "<https://example.com/.>\n",
+        ),
+        (
+            vec![auto("mailto:me@example.com")],
+            "<mailto:me@example.com>\n",
+        ),
+    ];
+    for (content, expected) in cases {
+        let (written, document) = write(vec![paragraph(content)]);
+        assert_eq!(written, expected);
+        let BlockKind::Paragraph { content, .. } = &document.blocks[0].kind else {
+            panic!("not a paragraph: {written:?}");
+        };
+        let is_link = content.iter().any(|node| {
+            matches!(
+                &node.kind,
+                kioku_markdown::InlineKind::Link { autolink: true, .. }
+            )
+        });
+        assert!(is_link, "{written:?} doesn't read back as an autolink");
+    }
+}
+
+#[test]
 fn spaces_typed_at_a_paragraphs_end_are_kept_and_dropped_before_a_break() {
     // Typed before a `/` menu turned the line, or after a link picked from the page search
     let (written, _) = write(vec![paragraph(vec![text("Intro ")])]);

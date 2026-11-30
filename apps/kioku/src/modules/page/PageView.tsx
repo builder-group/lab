@@ -61,6 +61,7 @@ import {
 } from '../workspace';
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
 import { FindInPage } from './FindInPage';
+import { LinkPicker } from './LinkPicker';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import {
 	$isMarkdownMode,
@@ -695,6 +696,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							DatabaseView={PageDatabaseView}
 							LinkSearchPopup={LinkSearchPopup}
 							PagePicker={PagePicker}
+							LinkPicker={LinkPicker}
+							createSubPage={(place) =>
+								void tryOrTell("Couldn't make the page", () => workspace.createSubPage(path, place))
+							}
 						/>
 					</div>
 					{linkPick != null && !isOutside ? (
