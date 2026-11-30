@@ -116,6 +116,8 @@ export const App: React.FC = () => {
 			if (last != null) {
 				await openPath(last);
 			} else {
+				// A gone folder was forgotten from the recent ones too
+				setRecent(recentFolders());
 				setOpening(null);
 			}
 		};
