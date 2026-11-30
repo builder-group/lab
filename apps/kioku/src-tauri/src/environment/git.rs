@@ -9,16 +9,17 @@
 //! relative to the workspace: arguments are relative to the folder git runs in already, `<rev>:<path>` specs get
 //! `./`, and output that git writes from the checkout's top has `--relative` or loses the workspace's prefix.
 
+use crate::common::process::{read_all, wait_within, WaitError};
 use crate::environment::workspace;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Output, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 pub struct GitOutput {
     pub ok: bool,
@@ -307,46 +308,6 @@ fn write_all(
             Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
             other => other,
         };
-    });
-}
-
-fn read_all(pipe: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
-    return std::thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut bytes);
-        }
-        return bytes;
-    });
-}
-
-enum WaitError {
-    TimedOut,
-    Io(String),
-}
-
-/// Waits for `child` and its output, killing it when it runs longer than `timeout`
-fn wait_within(mut child: Child, timeout: Duration) -> Result<Output, WaitError> {
-    // Read while waiting, so a full pipe can't block the child
-    let stdout = read_all(child.stdout.take());
-    let stderr = read_all(child.stderr.take());
-    let deadline = Instant::now() + timeout;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if Instant::now() >= deadline => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(WaitError::TimedOut);
-            }
-            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
-            Err(e) => return Err(WaitError::Io(e.to_string())),
-        }
-    };
-    return Ok(Output {
-        status,
-        stdout: stdout.join().unwrap_or_default(),
-        stderr: stderr.join().unwrap_or_default(),
     });
 }
 
@@ -771,22 +732,8 @@ mod tests {
     use crate::modules::history::git::commit;
     use std::fs;
 
-    #[cfg(unix)]
     #[test]
-    fn a_command_that_hangs_fails_after_its_timeout() {
-        let child = Command::new("sleep")
-            .arg("5")
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let started = Instant::now();
-        assert!(matches!(
-            wait_within(child, Duration::from_millis(100)),
-            Err(WaitError::TimedOut)
-        ));
-        assert!(started.elapsed() < Duration::from_secs(2));
-
+    fn whether_there_are_versions_fails_when_git_can_not_tell() {
         let dir = tempfile::tempdir().unwrap();
         init_if_needed(dir.path()).unwrap();
         assert_eq!(try_has_commits(dir.path()), Ok(false));

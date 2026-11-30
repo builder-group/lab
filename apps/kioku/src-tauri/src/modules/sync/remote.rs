@@ -134,12 +134,7 @@ fn default_branch(root: &Path) -> Option<String> {
     }
     return ["main", "master"]
         .into_iter()
-        .find(|name| {
-            let reference = format!("refs/heads/{name}");
-            return run(root, &["rev-parse", "-q", "--verify", &reference])
-                .map(|o| o.ok)
-                .unwrap_or(false);
-        })
+        .find(|name| git::rev(root, &format!("refs/heads/{name}")).is_ok_and(|b| b.is_some()))
         .map(String::from);
 }
 
