@@ -298,7 +298,7 @@ function versionLines(version: Version, user: string): TAuthorLine[] {
 }
 
 /**
- * A page at a version: the page as it was, marked against the version before, or with Compare with now against the
+ * A page at a version: the page as it was, marked against the version before, or Compared with: Now against the
  * page as it is now, marking what Restore would change. Restore writes it as an edit of yours, not in a version yet.
  */
 const PageVersion: React.FC<TPageVersionProps> = (props) => {
