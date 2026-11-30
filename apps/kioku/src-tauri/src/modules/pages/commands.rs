@@ -84,6 +84,33 @@ pub fn add_file(
     };
 }
 
+/// `add_file` for the app's window, with the file's bytes as the request's body rather than a list of numbers in
+/// JSON, so a large video or recording goes over as it is. The workspace, folder and name are its headers
+/// `Kioku-Root`, `Kioku-Folder` and `Kioku-Name`, each percent-encoded. Not in the typed bindings, since its body
+/// is raw: the window calls it through `addFileBytes` in `src/environment`.
+#[tauri::command(async)]
+pub fn add_file_bytes(request: tauri::ipc::Request<'_>) -> Result<String, KiokuError> {
+    let header = |name: &str| -> Result<String, KiokuError> {
+        let value = request
+            .headers()
+            .get(name)
+            .and_then(|value| value.to_str().ok())
+            .ok_or_else(|| KiokuError::invalid(format!("The file's {name} is missing")))?;
+        return Ok(percent_encoding::percent_decode_str(value)
+            .decode_utf8_lossy()
+            .to_string());
+    };
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(KiokuError::invalid("The file's bytes are missing"));
+    };
+    return add_file(
+        header("Kioku-Root")?,
+        header("Kioku-Folder")?,
+        header("Kioku-Name")?,
+        bytes.clone(),
+    );
+}
+
 /// Like `add_file` for a file the person picked in the app's file dialog, by its absolute path
 #[tauri::command(async)]
 #[specta::specta]

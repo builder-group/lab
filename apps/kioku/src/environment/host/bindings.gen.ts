@@ -17,6 +17,8 @@ export const commands = {
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
+	/**  The size of a file of the workspace in bytes, as a file block shows it. `NotFound` when there is none. */
+	fileSize: (rootPath: string, path: string) => typedError<number, KiokuError>(__TAURI_INVOKE("file_size", { rootPath, path })),
 	/**
 	 *  Writes a file the app read and changed, such as a row with a new cell value. `base` is the text it read, `None`
 	 *  for a file it creates. When the file changed since, such as by an agent's write, the two merge three ways, and
@@ -50,6 +52,11 @@ export const commands = {
 	 *  embed's poster are kept in `folder`, the folder beside the page, see `links::preview`.
 	 */
 	linkPreview: (rootPath: string, folder: string, url: string, purpose: PreviewFor) => typedError<LinkPreview, KiokuError>(__TAURI_INVOKE("link_preview", { rootPath, folder, url, purpose })),
+	/**
+	 *  Where the page that plays YouTube videos is served, `http://127.0.0.1:<port>`, or `None` when it couldn't start,
+	 *  see `links::player`
+	 */
+	videoPlayerOrigin: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("video_player_origin")),
 	/**
 	 *  Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with ` 2` added when
 	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
@@ -258,6 +265,8 @@ export const commands = {
 	/**  Of `file_count`, the files it deleted */
 	deleted: number,
 } | null, KiokuError>(__TAURI_INVOKE("version", { rootPath, id, path })),
+	/**  What adding a file of `size` bytes means for the workspace's backup, see `sizes::file_size` */
+	fileSizeForBackup: (rootPath: string, size: number) => typedError<FileSize, KiokuError>(__TAURI_INVOKE("file_size_for_backup", { rootPath, size })),
 	syncStatus: (rootPath: string) => typedError<SyncStatus, KiokuError>(__TAURI_INVOKE("sync_status", { rootPath })),
 	/**
 	 *  Connects the repository at `url` as the backup, after checking this Mac can reach it and that it is empty or
@@ -444,6 +453,12 @@ export const commands = {
 	 *  outside the workspace is shown.
 	 */
 	revealInFinder: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_in_finder", { rootPath, path })),
+	/**
+	 *  Opens a file of a workspace in its default app, as a click on a file block does, such as a PDF in Preview. A file
+	 *  that would run as a program when opened, such as a script or an app, is refused: a workspace's files may come from
+	 *  a backup or an agent, so Kioku only shows those in Finder.
+	 */
+	openFile: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_file", { rootPath, path })),
 	/**  Opens a web link with the system's default app: a link in a page's text, or a url, email or phone property's */
 	openUrl: (url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_url", { url })),
 };
@@ -768,6 +783,17 @@ export type FileEntry = {
 	path: string,
 	isDir: boolean,
 };
+
+/**  What a file of some size means for the backup */
+export type FileSize = 
+/**  Fine for every backup */
+"fine" | 
+/**  Over 50 MB: it goes up with every sync that changes it */
+"large" | 
+/**  Over GitHub's limit while there is no backup yet: it stays on this Mac and can't go to GitHub later */
+"onlyHere" | 
+/**  Over GitHub's limit while GitHub is the backup, which it would stop */
+"tooLarge";
 
 export type FileState = "added" | "modified" | "deleted";
 

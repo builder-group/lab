@@ -37,6 +37,8 @@ pub fn serve(args: &[String]) -> Result<(), String> {
     let server = Server::http(&address).map_err(|e| format!("Can't listen on {address}: {e}"))?;
     println!("Kioku bridge on http://{address}, for {}", config.origin);
     events::connect(|name, payload| broadcast(name, payload));
+    // Embeds in the browser build play YouTube through the same page as the app's
+    crate::modules::links::player::start(vec![config.origin.clone()]);
     let bridge = Arc::new(Bridge {
         routes: routes(&config),
         config,

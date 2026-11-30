@@ -4,6 +4,7 @@
 
 pub mod commands;
 mod html;
+pub mod player;
 pub mod youtube;
 
 use crate::common::KiokuError;

@@ -1,6 +1,6 @@
 use crate::environment;
-use crate::modules::history;
 use crate::modules::workspace::media;
+use crate::modules::{history, links, pages};
 use tauri::{Emitter, Manager};
 
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
@@ -13,11 +13,18 @@ pub mod window;
 
 pub fn run() {
     let commands = commands::builder();
+    let typed = commands.invoke_handler();
+    // Commands with a raw body, outside the typed bindings, see `pages::commands::add_file_bytes`
+    let raw: Box<dyn Fn(tauri::ipc::Invoke) -> bool + Send + Sync> =
+        Box::new(tauri::generate_handler![pages::commands::add_file_bytes]);
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .menu(menu::build)
         .on_menu_event(menu::handle_event)
-        .invoke_handler(commands.invoke_handler())
+        .invoke_handler(move |invoke| match invoke.message.command() {
+            "add_file_bytes" => raw(invoke),
+            _ => typed(invoke),
+        })
         // Media in pages, read off the main thread
         .register_asynchronous_uri_scheme_protocol("kioku-file", |_ctx, request, responder| {
             let path = request.uri().path().trim_start_matches('/').to_string();
@@ -37,6 +44,19 @@ pub fn run() {
             environment::events::connect(move |name, payload| {
                 let _ = handle.emit(name, payload);
             });
+            // The page embeds play YouTube videos through, framed by the window's page and, in a debug build, by
+            // the dev server's
+            let mut ancestors = vec!["tauri://localhost".to_string()];
+            if let Some(dev) = app
+                .config()
+                .build
+                .dev_url
+                .as_ref()
+                .filter(|_| cfg!(debug_assertions))
+            {
+                ancestors.push(dev.origin().ascii_serialization());
+            }
+            links::player::start(ancestors);
             window::show_main(app.handle())?;
             return Ok(());
         })

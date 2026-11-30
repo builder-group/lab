@@ -29,32 +29,6 @@ pub fn video_id(url: &str) -> Option<String> {
     return id.filter(|id| is_video_id(id));
 }
 
-/// Where a link starts the video, in whole seconds, from `t=` or `start=`: `90`, `90s` or `1h2m3s`
-pub fn start_seconds(url: &str) -> Option<u32> {
-    let query = url.split_once('?')?.1.split('#').next().unwrap_or("");
-    let value = query_value(query, "t").or_else(|| query_value(query, "start"))?;
-    if let Ok(seconds) = value.trim_end_matches('s').parse::<u32>() {
-        return Some(seconds);
-    }
-    let mut total = 0u32;
-    let mut number = String::new();
-    for c in value.chars() {
-        if c.is_ascii_digit() {
-            number.push(c);
-            continue;
-        }
-        let unit = match c {
-            'h' => 3600,
-            'm' => 60,
-            's' => 1,
-            _ => return None,
-        };
-        total = total.checked_add(number.parse::<u32>().ok()?.checked_mul(unit)?)?;
-        number.clear();
-    }
-    return (number.is_empty() && total > 0).then_some(total);
-}
-
 /// Whether `id` is written as YouTube's video ids are: eleven letters, digits, `-` or `_`
 pub fn is_video_id(id: &str) -> bool {
     return id.len() == 11
@@ -104,20 +78,5 @@ mod tests {
         ] {
             assert_eq!(video_id(url), None, "{url}");
         }
-    }
-
-    #[test]
-    fn reads_where_a_link_starts_the_video() {
-        assert_eq!(start_seconds("https://youtu.be/QEcGImetsBc?t=42"), Some(42));
-        assert_eq!(
-            start_seconds("https://youtu.be/QEcGImetsBc?t=90s"),
-            Some(90)
-        );
-        assert_eq!(
-            start_seconds("https://www.youtube.com/watch?v=QEcGImetsBc&t=1h2m3s"),
-            Some(3723)
-        );
-        assert_eq!(start_seconds("https://youtu.be/QEcGImetsBc"), None);
-        assert_eq!(start_seconds("https://youtu.be/QEcGImetsBc?t=soon"), None);
     }
 }

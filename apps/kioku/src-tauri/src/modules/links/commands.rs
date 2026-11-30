@@ -16,3 +16,11 @@ pub fn link_preview(
 ) -> Result<LinkPreview, KiokuError> {
     return links::preview(&root(&root_path)?, &folder, &url, purpose);
 }
+
+/// Where the page that plays YouTube videos is served, `http://127.0.0.1:<port>`, or `None` when it couldn't start,
+/// see `links::player`
+#[tauri::command]
+#[specta::specta]
+pub fn video_player_origin() -> Result<Option<String>, KiokuError> {
+    return Ok(links::player::origin());
+}

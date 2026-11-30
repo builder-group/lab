@@ -41,6 +41,7 @@ commands![
     workspace::commands::open_workspace,
     files::commands::list_files,
     files::commands::read_text,
+    files::commands::file_size,
     pages::commands::write_text,
     pages::commands::save_page,
     pages::commands::copy_file,
@@ -48,6 +49,7 @@ commands![
     pages::commands::add_file,
     pages::commands::create_page,
     links::commands::link_preview,
+    links::commands::video_player_origin,
     pages::commands::create_database,
     pages::commands::remove_path,
     pages::commands::retitle_page,
@@ -84,6 +86,7 @@ commands![
     history::commands::switch_branch,
     history::commands::versions,
     history::commands::version,
+    sync::commands::file_size_for_backup,
     sync::commands::sync_status,
     sync::commands::connect_backup,
     sync::commands::stop_connecting,
@@ -125,6 +128,7 @@ commands![
     import::notion_api::commands::notion_api_start_over,
     closing::closing_flushed,
     menu::reveal_in_finder,
+    menu::open_file,
     menu::open_url,
 ];
 
