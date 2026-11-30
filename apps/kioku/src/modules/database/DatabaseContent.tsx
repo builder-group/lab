@@ -159,6 +159,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					groupName={groupName}
 					controls={controls}
 					wrapped={wrapped}
+					widths={view.widths}
+					// Only a database's own page keeps widths; an embedded view's block has no place for them yet
+					onResizeColumn={
+						controls == null || views == null
+							? null
+							: (name, width) =>
+									views.updateView((v) => ({ ...v, widths: { ...v.widths, [name]: width } }))
+					}
 					openIn={view.open}
 					onOpenRow={openRow}
 					onShowRows={showRows}

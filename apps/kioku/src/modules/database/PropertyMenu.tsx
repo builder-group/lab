@@ -132,7 +132,7 @@ interface TPropertyNameProps {
  * database that declares them.
  */
 export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
-	const { folder, property, properties, schemas, controls, className } = props;
+	const { folder, property, properties, schemas, controls, edge, className } = props;
 	const name = property?.name ?? TITLE;
 	const view = controls?.views.view;
 	const sort = view?.sorts.find((s) => s.property === name);
@@ -152,14 +152,16 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 			{isFiltered ? <ListFilter className="text-primary-ink size-3 shrink-0" /> : null}
 		</>
 	);
-	// Numbers align right in their cells, so their title does too
+	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's, and only
+	// the title column, first in the row, rounds its outer side with the header's rounded edge.
 	const trigger = cn(
-		'flex h-8 w-full items-center gap-1.5 rounded px-2 text-left transition-colors duration-100',
+		'flex h-8 w-full items-center gap-1.5 px-2 text-left transition-colors duration-100',
+		property == null && 'rounded-l-(--radius-card)',
 		property?.type === 'number' && 'justify-end'
 	);
 
 	return (
-		<th className={cn('h-8 p-0 font-normal', className)}>
+		<th className={cn('relative h-8 p-0 font-normal', className)}>
 			{controls == null ? (
 				<div className={trigger}>{label}</div>
 			) : (
@@ -181,6 +183,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 					</PopoverContent>
 				</Popover>
 			)}
+			{edge}
 		</th>
 	);
 };
@@ -192,6 +195,8 @@ interface TColumnHeaderProps {
 	properties: TProperty[];
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	controls: TDatabaseControls | null;
+	/** Something at the column's right edge, such as the handle that resizes it */
+	edge?: React.ReactNode;
 	className?: string;
 }
 
@@ -476,7 +481,10 @@ function withoutProperty(view: TView, name: string): TView {
 		filters: view.filters.filter((f) => f.property !== name),
 		sorts: view.sorts.filter((sort) => sort.property !== name),
 		...(view.columns != null ? { columns: view.columns.filter((n) => n !== name) } : {}),
-		...(view.wrap != null ? { wrap: view.wrap.filter((n) => n !== name) } : {})
+		...(view.wrap != null ? { wrap: view.wrap.filter((n) => n !== name) } : {}),
+		...(view.widths != null
+			? { widths: Object.fromEntries(Object.entries(view.widths).filter(([n]) => n !== name)) }
+			: {})
 	};
 }
 

@@ -39,6 +39,61 @@ test.describe('databases', () => {
 			.toMatch(/- name: All books\n\s+sort:\n\s+- property: Rating\n\s+order: ascending/);
 	});
 
+	test('should resize a column by dragging its edge and keep the width in the view’s lines', async ({
+		page,
+		workspace
+	}) => {
+		const file = 'Reading list/database.yaml';
+		const before = await workspace.read(file);
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
+
+		const edge = page.getByRole('separator', { name: 'Resize Author' });
+		const width = Number(await edge.getAttribute('aria-valuenow'));
+		const box = await edge.boundingBox();
+		if (box == null) {
+			throw new Error('The column edge is not on screen');
+		}
+		const drag = async (dx: number): Promise<void> => {
+			const at = (await edge.boundingBox()) ?? box;
+			await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+			await page.mouse.down();
+			await page.mouse.move(at.x + at.width / 2 + dx, at.y + at.height / 2, { steps: 5 });
+			await page.mouse.up();
+		};
+		await drag(60);
+		const wider = width + 60;
+		await expect(edge).toHaveAttribute('aria-valuenow', String(wider));
+		// The view gains the column's line and nothing else changes
+		await expect
+			.poll(() => workspace.read(file))
+			.toBe(
+				before.replace(
+					'  - name: All books\n',
+					`  - name: All books\n    widths:\n      Author: ${wider}\n`
+				)
+			);
+
+		// The width is the view's: it comes back when the database opens again, and the other view has its own
+		await page.reload();
+		await expect(page.getByRole('separator', { name: 'Resize Author' })).toHaveAttribute(
+			'aria-valuenow',
+			String(wider)
+		);
+		await page.getByRole('button', { name: 'Finished' }).click();
+		await expect(page.getByRole('separator', { name: 'Resize Author' })).toHaveAttribute(
+			'aria-valuenow',
+			String(width)
+		);
+
+		// A column stops at Notion's narrowest
+		await page.getByRole('button', { name: 'All books' }).click();
+		await drag(-400);
+		await expect(edge).toHaveAttribute('aria-valuenow', '100');
+		await expect.poll(() => workspace.read(file)).toContain('      Author: 100\n');
+	});
+
 	test('should scroll a wide table sideways with the Name column pinned', async ({
 		page,
 		lifeos

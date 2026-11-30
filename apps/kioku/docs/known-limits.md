@@ -36,7 +36,7 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 ## Databases
 
 - Property names containing `"` together with `.` or `[` can't be sorted or filtered by. Created and edited times run `git log` over the database folder on each query that shows them.
-- Resizing and freezing database columns aren't built; widths come from the property types. Wrapper pages are designed but not built.
+- Freezing database columns isn't built, and a view embedded in a page takes the column widths of the saved view it names, without widths of its own to drag. Wrapper pages are designed but not built.
 - Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property doesn't update rollups and formulas in other databases that name it.
 - A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Calculations under columns, conditional colours and a view's search aren't built.
 - A board shows a card in each of its options' columns only for a multi-select; a board grouped by a relation shows it under its first link.

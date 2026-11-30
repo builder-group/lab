@@ -44,6 +44,7 @@ import {
 	RELATIVE_DATES,
 	toGroup,
 	withAdvancedRoot,
+	withOperator,
 	type TConjunction,
 	type TFilterRoot
 } from './filters';
@@ -697,12 +698,7 @@ export const OperatorSelect: React.FC<{
 				...(known ? [] : [{ value: filter.op, label: filter.op.replaceAll('_', ' ') }]),
 				...conditions.map((c) => ({ value: c.op, label: c.label }))
 			]}
-			onValueChange={(op) => {
-				const kind = (o: string): string =>
-					o === 'in_group' || o === 'within' || o === 'between' ? o : 'value';
-				const keepsValue = kind(op) === kind(filter.op) && needsValue(op);
-				onChange({ ...filter, op, value: keepsValue ? filter.value : null });
-			}}
+			onValueChange={(op) => onChange(withOperator(filter, op))}
 			className={className}
 		/>
 	);

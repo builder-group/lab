@@ -44,6 +44,9 @@ views:
     group_by:
       property: Category
     columns: [Category, Status]
+    wrap: [Category]
+    widths:
+      Category: 180
 `;
 
 // Note: Rust reads what these edits write (`definition.rs`); the e2e tests check it accepts the app's edits
@@ -91,7 +94,9 @@ describe('schema edits', () => {
 		expect(written(next).views?.[0]).toMatchObject({
 			sort: [{ property: 'Area', order: 'ascending' }],
 			group_by: { property: 'Area' },
-			columns: ['Area', 'Status']
+			columns: ['Area', 'Status'],
+			wrap: ['Area'],
+			widths: { Area: 180 }
 		});
 		expect(next).toContain('          - property: Area\n            is: Personal');
 		expect(withPropertyRenamed(SCHEMA, 'Outcomes', 'Goals')).toContain(

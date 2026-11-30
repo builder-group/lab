@@ -650,6 +650,8 @@ export type DatabaseView = {
 	wrap?: string[] | null,
 	/**  How a row opens from the view, `open:`; a side peek when missing, like Notion */
 	open?: OpenPagesIn | null,
+	/**  Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's */
+	widths?: { [key in string]: number } | null,
 };
 
 /**  Something reading `database.yaml` found */
