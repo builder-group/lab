@@ -154,8 +154,8 @@ pub fn notion_api_stop(root_path: String) -> Result<(), KiokuError> {
     return Ok(());
 }
 
-/// Forgets a stopped import, so the next one starts over
-#[tauri::command]
+/// Forgets a stopped import, so the next one starts over. Async, as removing a big checkpoint takes a while.
+#[tauri::command(async)]
 #[specta::specta]
 pub fn notion_api_start_over(root_path: String) -> Result<(), KiokuError> {
     let root = root(&root_path)?;

@@ -287,17 +287,13 @@ fn refresh_by_stamps(
         Some(folder) => pages_in(root, folder)?,
         None => folders::pages(root)?,
     };
-    // Immediate, so two refreshes at once take turns instead of failing to upgrade their locks
-    let tx = conn
-        .transaction_with_behavior(TransactionBehavior::Immediate)
-        .map_err(sql)?;
     let mut indexed: HashMap<String, Stamp> = HashMap::new();
     {
         let (where_clause, args): (&str, Vec<&str>) = match folder {
             Some(folder) => ("WHERE folder = ?1", vec![folder]),
             None => ("", vec![]),
         };
-        let mut statement = tx
+        let mut statement = conn
             .prepare(&format!(
                 "SELECT path, modified, changed, size FROM pages {where_clause}"
             ))
@@ -325,6 +321,8 @@ fn refresh_by_stamps(
     }
     let mut progress = Progress::new(stale.len());
     let batches: Vec<_> = stale.chunks(READ_BATCH).collect();
+    // A transaction per batch, so the first index of a big workspace keeps what it read when it fails, and
+    // `kioku mcp` queries in between instead of waiting for all of it
     // The next batch is read while this one is written, so a big refresh takes about as long as its writes
     std::thread::scope(|scope| -> Result<(), String> {
         let mut next = batches
@@ -340,6 +338,7 @@ fn refresh_by_stamps(
             next = batches
                 .get(i + 1)
                 .map(|&batch| scope.spawn(move || read_pages(root, batch)));
+            let tx = begin(conn)?;
             for (path, entry) in &pages {
                 match entry {
                     Some(entry) => write_page(&tx, entry)?,
@@ -347,10 +346,12 @@ fn refresh_by_stamps(
                     None => delete_page(&tx, path)?,
                 }
             }
+            tx.commit().map_err(sql)?;
             progress.advance(pages.len());
         }
         return Ok(());
     })?;
+    let tx = begin(conn)?;
     for path in indexed.keys().filter(|p| !seen.contains(*p)) {
         delete_page(&tx, path)?;
     }
@@ -359,6 +360,13 @@ fn refresh_by_stamps(
 
 // Pages read and parsed together before their writes, which take turns on the one connection
 const READ_BATCH: usize = 256;
+
+/// A write transaction, immediate so two refreshes at once take turns instead of failing to upgrade their locks
+fn begin(conn: &mut Connection) -> Result<rusqlite::Transaction<'_>, String> {
+    return conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(sql);
+}
 
 /// Reads and parses `pages` on a few threads, since parsing is most of a big refresh. `None` for a file that isn't
 /// UTF-8 text. Fails rather than leave pages out, so the refresh reads them again.

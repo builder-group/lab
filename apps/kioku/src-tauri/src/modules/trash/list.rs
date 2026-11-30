@@ -8,6 +8,7 @@ use crate::modules::files::names::{is_page, join, name_of, parent, strip_md};
 use crate::modules::files::trust::{self, Origin};
 use std::collections::HashSet;
 use std::path::Path;
+use std::sync::{Arc, Mutex};
 
 /// A deleted file and where its bytes are kept
 #[derive(Debug, Clone, PartialEq)]
@@ -167,6 +168,24 @@ pub struct Deletion {
 const LOG_FORMAT: &str =
     "--format=%x1e%H%x1f%at%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f%s%x1f";
 
+/// The last log of deletions by the version it was read at, kept in the workspace's entry of the registry
+#[derive(Default)]
+struct DeletionLog(Mutex<Option<(String, Arc<String>)>>);
+
+/// The output of `git log` with `args`, read again only when HEAD moved, since it walks the whole history and
+/// Trash lists every time it opens
+fn deletion_log(root: &Path, args: &[&str]) -> Result<Arc<String>, String> {
+    let head = git::rev(root, "HEAD")?.unwrap_or_default();
+    let log = workspace::get(root).state::<DeletionLog>();
+    let mut kept = log.0.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, out)) = kept.as_ref().filter(|(at, _)| *at == head) {
+        return Ok(out.clone());
+    }
+    let out = Arc::new(git::run_ok(root, args)?);
+    *kept = Some((head, out.clone()));
+    return Ok(out);
+}
+
 /// The deletions in versions, newest first, at most `limit`. A page or database counts only while that deletion is
 /// the last change history has of its file: one added, renamed or deleted again in a later version, or in `seen`,
 /// counts from there.
@@ -191,7 +210,7 @@ pub fn in_history(
     if !workspace::get(root).prefix()?.is_empty() {
         args.extend(["--", "."]);
     }
-    let out = git::run_ok(root, &args)?;
+    let out = deletion_log(root, &args)?;
     let mut deletions = Vec::new();
     for record in out.split('\x1e').skip(1) {
         let (header, body) = record.split_once('\0').unwrap_or((record, ""));

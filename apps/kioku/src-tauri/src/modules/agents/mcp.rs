@@ -921,19 +921,26 @@ impl KiokuServer {
         }
     }
 
-    fn run(
+    /// Runs a tool's `work` on one of the runtime's threads for blocking work, so while it waits, such as for the
+    /// workspace's lock, the server still answers pings and cancels
+    async fn run(
         &self,
         context: &RequestContext<RoleServer>,
-        work: impl FnOnce(&Path, &Agent) -> Result<String, String>,
+        work: impl FnOnce(&Path, &Agent) -> Result<String, String> + Send + 'static,
     ) -> CallToolResult {
         let agent = self.agent(context);
-        let result = workspace().and_then(|root| {
-            self.run_repeats(&root);
+        let server = self.clone();
+        let blocking = tokio::task::spawn_blocking(move || {
+            let root = workspace()?;
+            server.run_repeats(&root);
             let result = work(&root, &agent);
             // After the work, so noting the agent never holds up its edit
-            self.note_agent(&root, &agent);
+            server.note_agent(&root, &agent);
             return result;
         });
+        let result = blocking
+            .await
+            .unwrap_or_else(|e| Err(format!("Kioku failed on this call: {e}")));
         return match result {
             Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),
             Err(message) => CallToolResult::error(vec![ContentBlock::text(message)]),
@@ -945,7 +952,7 @@ impl KiokuServer {
 impl KiokuServer {
     #[tool(description = "How this workspace is organized and how to change it. Call it first.")]
     async fn get_guide(&self, context: RequestContext<RoleServer>) -> CallToolResult {
-        return self.run(&context, |root, _| get_guide(root));
+        return self.run(&context, move |root, _| get_guide(root)).await;
     }
 
     #[tool(description = "Pages and databases in the workspace, by path")]
@@ -954,7 +961,9 @@ impl KiokuServer {
         Parameters(args): Parameters<ListPagesArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, _| list_pages(root, args));
+        return self
+            .run(&context, move |root, _| list_pages(root, args))
+            .await;
     }
 
     #[tool(description = "A page's text, properties and base_id")]
@@ -963,7 +972,9 @@ impl KiokuServer {
         Parameters(args): Parameters<ReadPageArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, _| read_page(root, args));
+        return self
+            .run(&context, move |root, _| read_page(root, args))
+            .await;
     }
 
     #[tool(
@@ -974,7 +985,7 @@ impl KiokuServer {
         Parameters(args): Parameters<SearchArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, _| search(root, args));
+        return self.run(&context, move |root, _| search(root, args)).await;
     }
 
     #[tool(description = "Rows of a database with their properties, filtered and sorted")]
@@ -983,7 +994,9 @@ impl KiokuServer {
         Parameters(args): Parameters<QueryDatabaseArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, _| query_database(root, args));
+        return self
+            .run(&context, move |root, _| query_database(root, args))
+            .await;
     }
 
     #[tool(
@@ -994,7 +1007,9 @@ impl KiokuServer {
         Parameters(args): Parameters<EditPageArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, agent| edit_page(root, agent, args));
+        return self
+            .run(&context, move |root, agent| edit_page(root, agent, args))
+            .await;
     }
 
     #[tool(
@@ -1005,7 +1020,9 @@ impl KiokuServer {
         Parameters(args): Parameters<CreatePageArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, agent| create_page(root, agent, args));
+        return self
+            .run(&context, move |root, agent| create_page(root, agent, args))
+            .await;
     }
 
     #[tool(
@@ -1016,9 +1033,11 @@ impl KiokuServer {
         Parameters(args): Parameters<CreateFromTemplateArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, agent| {
-            create_from_template(root, agent, args)
-        });
+        return self
+            .run(&context, move |root, agent| {
+                create_from_template(root, agent, args)
+            })
+            .await;
     }
 
     #[tool(
@@ -1029,7 +1048,9 @@ impl KiokuServer {
         Parameters(args): Parameters<RenamePageArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, agent| rename_page(root, agent, args));
+        return self
+            .run(&context, move |root, agent| rename_page(root, agent, args))
+            .await;
     }
 
     #[tool(
@@ -1040,7 +1061,9 @@ impl KiokuServer {
         Parameters(args): Parameters<MovePageArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, agent| move_page(root, agent, args));
+        return self
+            .run(&context, move |root, agent| move_page(root, agent, args))
+            .await;
     }
 
     #[tool(
@@ -1051,7 +1074,9 @@ impl KiokuServer {
         Parameters(args): Parameters<DeletePageArgs>,
         context: RequestContext<RoleServer>,
     ) -> CallToolResult {
-        return self.run(&context, |root, agent| delete_page(root, agent, args));
+        return self
+            .run(&context, move |root, agent| delete_page(root, agent, args))
+            .await;
     }
 }
 
