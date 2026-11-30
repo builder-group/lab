@@ -74,13 +74,15 @@ export const FloatingBar: React.FC<TFloatingBarProps> = (props) => {
 		return () => unregister?.(id);
 	}, [register, unregister, id, priority]);
 
-	// Escape leaves the shown bar, once a menu or field open over it has had the key
+	// Escape leaves the shown bar, once a menu or field open over it has had the key. Not the Escape that brought it,
+	// such as the one that turns a table's range into selected rows, which reaches the window after React showed it.
 	React.useEffect(() => {
 		if (!isShown || onClose == null) {
 			return;
 		}
+		const shownAt = performance.now();
 		const onKeyDown = (e: KeyboardEvent): void => {
-			if (e.key === 'Escape' && !e.defaultPrevented) {
+			if (e.key === 'Escape' && !e.defaultPrevented && e.timeStamp >= shownAt) {
 				onClose();
 			}
 		};

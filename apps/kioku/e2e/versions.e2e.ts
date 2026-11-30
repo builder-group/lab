@@ -443,8 +443,11 @@ test.describe('versions', () => {
 			.getByRole('treeitem')
 			.filter({ has: page.getByRole('button', { name: 'Shopping list', exact: true }) });
 		await expect(row.getByLabel('New', { exact: true })).toBeVisible();
-		await expect(changesList(page).getByPlaceholder('New Shopping list')).toBeVisible();
-		await changesList(page).getByRole('button', { name: 'Save version' }).click();
+		// Save version names the version it makes on hover
+		const save = changesList(page).getByRole('button', { name: 'Save version' });
+		await save.hover();
+		await expect(page.locator('[data-slot="tooltip"]')).toContainText('New Shopping list');
+		await save.click();
 		// The new page goes last in the sidebar, which kioku.yaml's order keeps
 		await expect
 			.poll(() => workspace.versions()[0])

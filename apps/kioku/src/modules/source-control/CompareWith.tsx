@@ -33,13 +33,13 @@ export const CompareWith: React.FC<TCompareWithProps> = (props) => {
 					</Button>
 				}
 			/>
-			<MenuContent align="end" className="min-w-(--w-menu-sm)">
+			<MenuContent align="end" className="min-w-(--w-menu-lg)">
 				<MenuRadioGroup value={value} onValueChange={(next) => onChange(next as TCompareWith)}>
 					{ORDER.map((option) => (
 						<MenuRadioItem key={option} value={option} closeOnClick>
-							<span className="flex flex-col">
-								<span>{OPTIONS[option].label}</span>
-								<span className="text-subtle text-xs">{OPTIONS[option].hint}</span>
+							<span className="flex min-w-0 flex-1 items-baseline gap-3">
+								<span className="shrink-0">{OPTIONS[option].label}</span>
+								<span className="text-subtle ml-auto truncate text-xs">{OPTIONS[option].hint}</span>
 							</span>
 						</MenuRadioItem>
 					))}
@@ -57,7 +57,7 @@ interface TCompareWithProps {
 const ORDER: TCompareWith[] = ['previous', 'now', 'nothing'];
 
 const OPTIONS: Record<TCompareWith, { label: string; hint: string }> = {
-	previous: { label: 'Previous version', hint: 'What this version changed' },
-	now: { label: 'Now', hint: 'What restoring it would change' },
-	nothing: { label: 'Nothing', hint: 'The version as it was' }
+	previous: { label: 'Previous version', hint: 'What it changed' },
+	now: { label: 'Now', hint: 'What Restore changes' },
+	nothing: { label: 'Nothing', hint: 'As it was' }
 };

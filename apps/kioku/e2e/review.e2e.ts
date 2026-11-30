@@ -52,7 +52,10 @@ test.describe('outside changes', () => {
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yourText);
 
 		await workspace.write('Garden plan.md', 'Rewritten by another app.\n');
-		await page.getByRole('status').getByRole('button', { name: 'Open diff' }).click();
+		await page
+			.getByRole('toolbar', { name: 'Changed outside Kioku' })
+			.getByRole('button', { name: 'Open diff' })
+			.click();
 		await page.getByRole('main').getByRole('button', { name: 'Discard', exact: true }).click();
 
 		// Discard brings back the unsaved typing, not the last version, and leaves the review; ⌘W goes back to the page
