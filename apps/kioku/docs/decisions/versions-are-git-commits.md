@@ -27,7 +27,7 @@ Git inside the process, with no external tool. Not chosen because pushes and pul
 
 ### The system `git` command line
 
-Kioku runs `git` as the person would. Credentials, hooks and configuration work as they do in a terminal, with no setup in the app. The cost is that `git` must be installed, and every call starts a process.
+Kioku runs `git` as the person would. Credentials and configuration work as they do in a terminal, with no setup in the app. The cost is that `git` must be installed, and every call starts a process.
 
 This is the current fit.
 
@@ -35,6 +35,7 @@ This is the current fit.
 
 - A version is an ordinary git commit on the workspace's current branch, made at natural breaks or on ⌘S. Sync merges with the remote and pushes, using the person's own credentials, see [sync merges, and asks only about what doesn't merge](sync-merges-and-asks.md).
 - Kioku runs the system `git` CLI through one wrapper, `src-tauri/src/environment/git.rs`. Saving versions, listing them and blame are `modules/history`, sync is `modules/sync`.
+- Git runs without the repository's hooks, so a formatter hook never rewrites a page as it is saved and a hook that hangs never holds a write. A version is built in an index of its own, so what the person staged with git stays staged and out of it.
 - A folder in no repository gets `git init`. A folder inside a repository's checkout uses that repository and gets none of its own.
 - Kioku's records live in the checkout's git folder, `<git dir>/kioku/<workspace>/`: the trust record, agents' attribution, the index, the repeats this device made and the lock every write takes. Refs under `refs/kioku/` keep the blobs they name from git's gc. Sync pushes only the branch.
 
@@ -45,4 +46,5 @@ This is the current fit.
 - Calls are batched to stay below argument limits, such as 500 paths per `status` or `hash-object`, and the watcher skips git's own files so Kioku's `git status` doesn't wake it.
 - The records sit outside the working tree, so they are never committed, never synced and never seen by other tools. Each worktree keeps its own, git removes them with the worktree, and their blobs share the repository's object store.
 - The records are per device. A second device starts with a fresh index and trust record from the same versions.
-- A workspace inside a larger repository makes versions on that repository's branch: saving a version unstages what was staged outside the folder, and sync merges the whole branch.
+- A workspace inside a larger repository makes versions on that repository's branch: what is staged outside the folder stays staged, and sync merges the whole branch.
+- Hooks the person relies on, such as Git LFS's `pre-push`, don't run for Kioku's versions and syncs.

@@ -225,7 +225,7 @@ mod tests {
             std::thread::spawn(move || open(path))
         };
         // Once set-up holds the lock, as `kioku mcp` would find it
-        let lock = workspace::local_dir(&root).join("records.lock");
+        let lock = workspace::local_dir(&root).unwrap().join("records.lock");
         let started = Instant::now();
         loop {
             let held = fs::File::open(&lock)

@@ -16,7 +16,7 @@ pub mod fresh;
 use crate::environment::{events, workspace};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
-use crate::modules::files::names::{fold, folded, is_page, title_of};
+use crate::modules::files::names::{self, fold, folded, is_page, title_of};
 use crate::modules::pages::{frontmatter, links};
 use fresh::Reader;
 use rusqlite::functions::FunctionFlags;
@@ -58,7 +58,13 @@ pub fn with_index<T>(
     work: impl FnOnce(&mut Connection) -> Result<T, String>,
 ) -> Result<T, String> {
     let index = workspace::get(root).state::<IndexConnection>();
-    let mut guard = index.0.lock().map_err(|e| e.to_string())?;
+    let mut guard = index.0.lock().unwrap_or_else(|poisoned| {
+        // A query that panicked may have left the connection in a transaction, so the next one opens it again
+        let mut guard = poisoned.into_inner();
+        *guard = None;
+        return guard;
+    });
+    index.0.clear_poison();
     if guard.is_none() {
         *guard = Some(open(root)?);
     }
@@ -69,7 +75,7 @@ pub fn with_index<T>(
 }
 
 pub fn open(root: &Path) -> Result<Connection, String> {
-    let dir = workspace::local_dir(root);
+    let dir = workspace::local_dir(root)?;
     fs::create_dir_all(&dir).map_err(|e| format!("Can't create the index folder: {e}"))?;
     let mut conn = Connection::open(dir.join("index.sqlite")).map_err(sql)?;
     conn.busy_timeout(Duration::from_secs(5)).map_err(sql)?;
@@ -281,17 +287,13 @@ fn refresh_by_stamps(
         Some(folder) => pages_in(root, folder)?,
         None => folders::pages(root)?,
     };
-    // Immediate, so two refreshes at once take turns instead of failing to upgrade their locks
-    let tx = conn
-        .transaction_with_behavior(TransactionBehavior::Immediate)
-        .map_err(sql)?;
     let mut indexed: HashMap<String, Stamp> = HashMap::new();
     {
         let (where_clause, args): (&str, Vec<&str>) = match folder {
             Some(folder) => ("WHERE folder = ?1", vec![folder]),
             None => ("", vec![]),
         };
-        let mut statement = tx
+        let mut statement = conn
             .prepare(&format!(
                 "SELECT path, modified, changed, size FROM pages {where_clause}"
             ))
@@ -319,6 +321,8 @@ fn refresh_by_stamps(
     }
     let mut progress = Progress::new(stale.len());
     let batches: Vec<_> = stale.chunks(READ_BATCH).collect();
+    // A transaction per batch, so the first index of a big workspace keeps what it read when it fails, and
+    // `kioku mcp` queries in between instead of waiting for all of it
     // The next batch is read while this one is written, so a big refresh takes about as long as its writes
     std::thread::scope(|scope| -> Result<(), String> {
         let mut next = batches
@@ -330,10 +334,11 @@ fn refresh_by_stamps(
             };
             let pages = reading
                 .join()
-                .map_err(|_| "Reading pages failed".to_string())?;
+                .map_err(|_| "Reading pages failed".to_string())??;
             next = batches
                 .get(i + 1)
                 .map(|&batch| scope.spawn(move || read_pages(root, batch)));
+            let tx = begin(conn)?;
             for (path, entry) in &pages {
                 match entry {
                     Some(entry) => write_page(&tx, entry)?,
@@ -341,10 +346,12 @@ fn refresh_by_stamps(
                     None => delete_page(&tx, path)?,
                 }
             }
+            tx.commit().map_err(sql)?;
             progress.advance(pages.len());
         }
         return Ok(());
     })?;
+    let tx = begin(conn)?;
     for path in indexed.keys().filter(|p| !seen.contains(*p)) {
         delete_page(&tx, path)?;
     }
@@ -354,9 +361,19 @@ fn refresh_by_stamps(
 // Pages read and parsed together before their writes, which take turns on the one connection
 const READ_BATCH: usize = 256;
 
+/// A write transaction, immediate so two refreshes at once take turns instead of failing to upgrade their locks
+fn begin(conn: &mut Connection) -> Result<rusqlite::Transaction<'_>, String> {
+    return conn
+        .transaction_with_behavior(TransactionBehavior::Immediate)
+        .map_err(sql);
+}
+
 /// Reads and parses `pages` on a few threads, since parsing is most of a big refresh. `None` for a file that isn't
-/// UTF-8 text.
-fn read_pages<'a>(root: &Path, pages: &[(&'a str, Stamp)]) -> Vec<(&'a str, Option<PageEntry>)> {
+/// UTF-8 text. Fails rather than leave pages out, so the refresh reads them again.
+fn read_pages<'a>(
+    root: &Path,
+    pages: &[(&'a str, Stamp)],
+) -> Result<Vec<(&'a str, Option<PageEntry>)>, String> {
     let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
     let chunk = pages.len().div_ceil(threads).max(1);
     let read = |&(path, stamp): &(&'a str, Stamp)| {
@@ -370,10 +387,15 @@ fn read_pages<'a>(root: &Path, pages: &[(&'a str, Stamp)]) -> Vec<(&'a str, Opti
             .chunks(chunk)
             .map(|part| scope.spawn(move || part.iter().map(read).collect::<Vec<_>>()))
             .collect();
-        return parts
-            .into_iter()
-            .flat_map(|handle| handle.join().unwrap_or_default())
-            .collect();
+        let mut read = Vec::with_capacity(pages.len());
+        for handle in parts {
+            read.extend(
+                handle
+                    .join()
+                    .map_err(|_| "Reading pages failed".to_string())?,
+            );
+        }
+        return Ok(read);
     });
 }
 
@@ -495,7 +517,38 @@ struct PageEntry {
 }
 
 impl PageEntry {
+    /// The entry of the page at `path` with `text`. A page the Markdown engine fails on is indexed by its title
+    /// alone, so one page can't stop search or leave a whole batch of pages out.
     fn read(path: &str, text: &str, stamp: Stamp) -> PageEntry {
+        let parsed = std::panic::catch_unwind(|| PageEntry::parsed(path, text, stamp));
+        return parsed.unwrap_or_else(|_| {
+            eprintln!("Kioku's Markdown engine failed on {path}, so the index has only its title");
+            return PageEntry::titled(path, stamp);
+        });
+    }
+
+    fn titled(path: &str, stamp: Stamp) -> PageEntry {
+        let title = title_of(path);
+        return PageEntry {
+            path: path.to_string(),
+            stamp,
+            folder: names::parent(path).to_string(),
+            title: title.to_string(),
+            key: fold(title),
+            properties: "{}".to_string(),
+            property_text: String::new(),
+            headings: Vec::new(),
+            body_text: String::new(),
+            links: Vec::new(),
+            dates: Vec::new(),
+        };
+    }
+
+    fn parsed(path: &str, text: &str, stamp: Stamp) -> PageEntry {
+        #[cfg(test)]
+        if text.contains(tests::PARSE_PANICS) {
+            panic!("A page the Markdown engine fails on");
+        }
         let (properties, body) = frontmatter::parse(text);
         let title = title_of(path);
         // The body through the Markdown engine, so links, headings and dates in code don't count
@@ -526,11 +579,7 @@ impl PageEntry {
         return PageEntry {
             path: path.to_string(),
             stamp,
-            folder: path
-                .rsplit_once('/')
-                .map(|(f, _)| f)
-                .unwrap_or("")
-                .to_string(),
+            folder: names::parent(path).to_string(),
             key: fold(title),
             title: title.to_string(),
             property_text: property_text(&properties),
@@ -836,7 +885,7 @@ fn says_retired(text: &str) -> bool {
 }
 
 fn is_in_retired_folder(path: &str) -> bool {
-    let folders = path.rsplit_once('/').map_or("", |(folders, _)| folders);
+    let folders = names::parent(path);
     return folders
         .split('/')
         .any(|folder| !folder.is_empty() && says_retired(folder));
@@ -912,6 +961,38 @@ mod tests {
     };
     use serde_json::json;
     use std::time::Instant;
+
+    /// Text that makes the Markdown engine panic in tests, as a bug in it would on some page
+    pub const PARSE_PANICS: &str = "\u{0}panic in tests\u{0}";
+
+    #[test]
+    fn a_page_the_markdown_engine_fails_on_keeps_search_working() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        crate::environment::workspace::init(root).unwrap();
+        write(root, "Journal.md", "Felt rested\n");
+        write(root, "Broken.md", &format!("Beans {PARSE_PANICS}\n"));
+        let found = |text: &str| -> Vec<String> {
+            let hits = with_index(root, |conn| search(conn, root, text, 10)).unwrap();
+            return hits.into_iter().map(|hit| hit.path).collect();
+        };
+
+        assert_eq!(found("broken"), ["Broken.md"]);
+        assert_eq!(found("felt"), ["Journal.md"]);
+        // Read again one by one, as a watcher names it
+        fresh::watch_started(root);
+        found("felt");
+        write(root, "Broken.md", &format!("Peas {PARSE_PANICS}\n"));
+        fresh::changed(root, &["Broken.md".to_string()]);
+        assert_eq!(found("broken"), ["Broken.md"]);
+
+        // A query that panics holding the connection leaves the next one working
+        let panicked = std::panic::catch_unwind(|| {
+            with_index(root, |_| -> Result<(), String> { panic!("A query fails") })
+        });
+        assert!(panicked.is_err());
+        assert_eq!(found("felt"), ["Journal.md"]);
+    }
 
     fn write(root: &Path, path: &str, text: &str) {
         let full = root.join(path);
@@ -1203,7 +1284,12 @@ mod tests {
 
         // Deleting the index file loses nothing
         drop(conn);
-        fs::remove_file(workspace::local_dir(dir.path()).join("index.sqlite")).unwrap();
+        fs::remove_file(
+            workspace::local_dir(dir.path())
+                .unwrap()
+                .join("index.sqlite"),
+        )
+        .unwrap();
         let mut conn = open(dir.path()).unwrap();
         assert_eq!(
             query_rows(&mut conn, dir.path(), &done()).unwrap().matching,
@@ -1244,7 +1330,12 @@ mod tests {
     #[test]
     fn queries_at_once_share_one_new_index() {
         let (dir, _conn) = workspace();
-        fs::remove_file(workspace::local_dir(dir.path()).join("index.sqlite")).unwrap();
+        fs::remove_file(
+            workspace::local_dir(dir.path())
+                .unwrap()
+                .join("index.sqlite"),
+        )
+        .unwrap();
         let root = dir.path().to_path_buf();
         let threads: Vec<_> = (0..6)
             .map(|_| {

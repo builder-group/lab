@@ -5,12 +5,14 @@
 //!
 //! Paths here start at the checkout's top, as git's trees have them.
 
+use crate::common::KiokuError;
 use crate::environment::git::{self, run, run_ok, run_with_env};
 use crate::environment::workspace;
+use crate::modules::files::names;
 use crate::modules::history::git::identity_args;
 use crate::modules::pages::frontmatter;
 use crate::modules::sync::yaml_merge;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use yaml_rust2::{Yaml, YamlLoader};
 
@@ -114,17 +116,17 @@ pub fn resolve(
     ours: &str,
     theirs: &str,
     choices: &[(String, Keep)],
-) -> Result<(String, Vec<String>), String> {
-    let top = top_of(root)?;
-    let merged = merge(root, ours, theirs)?;
+) -> Result<(String, Vec<String>), KiokuError> {
+    let top = top_of(root).map_err(KiokuError::git)?;
+    let merged = merge(root, ours, theirs).map_err(KiokuError::git)?;
     let mut replaced: Vec<(String, Option<String>)> = Vec::new();
     let mut copies = Vec::new();
     for conflict in &merged.conflicts {
         let Some((_, keep)) = choices.iter().find(|(path, _)| *path == conflict.path) else {
-            return Err(format!(
+            return Err(KiokuError::invalid(format!(
                 "{} changed again since you chose. Look at the pages again.",
                 conflict.path
-            ));
+            )));
         };
         match keep {
             Keep::Ours => replaced.push((conflict.path.clone(), conflict.ours.clone())),
@@ -138,17 +140,19 @@ pub fn resolve(
                     continue;
                 };
                 replaced.push((conflict.path.clone(), Some(ours_blob.clone())));
-                let copy = copy_path(&top, &merged.tree, &conflict.path, &replaced)?;
+                let copy = copy_path(&top, &merged.tree, &conflict.path, &replaced)
+                    .map_err(KiokuError::git)?;
                 copies.push(copy.clone());
                 replaced.push((copy, Some(theirs_blob.clone())));
             }
             Keep::Text(text) => {
-                let blob = store_text(&top, &conflict.path, text)?;
+                let blob = store_text(&top, &conflict.path, text).map_err(KiokuError::git)?;
                 replaced.push((conflict.path.clone(), Some(blob)));
             }
         }
     }
-    return Ok((tree_with_entries(root, &merged.tree, &replaced)?, copies));
+    let tree = tree_with_entries(root, &merged.tree, &replaced).map_err(KiokuError::git)?;
+    return Ok((tree, copies));
 }
 
 /// A merge commit of `tree` after `ours` and `theirs`, named `message`
@@ -174,8 +178,7 @@ pub fn draft(root: &Path, conflict: &Conflict) -> Result<String, String> {
         ours.unwrap_or_default(),
         theirs.unwrap_or_default(),
     );
-    let is_page = conflict.path.ends_with(".md");
-    if is_page {
+    if names::is_page(&conflict.path) {
         let (b_yaml, b_body) = page_parts(&base);
         let (o_yaml, o_body) = page_parts(&ours);
         let (t_yaml, t_body) = page_parts(&theirs);
@@ -197,8 +200,8 @@ fn merge_structured(top: &Path, conflict: &Conflict) -> Result<Option<String>, S
     let (Some(_), Some(_)) = (&conflict.ours, &conflict.theirs) else {
         return Ok(None);
     };
-    let is_page = conflict.path.ends_with(".md");
-    let is_yaml = conflict.path.ends_with(".yaml") || conflict.path.ends_with(".yml");
+    let is_page = names::is_page(&conflict.path);
+    let is_yaml = names::is_yaml(&conflict.path);
     if !is_page && !is_yaml {
         return Ok(None);
     }
@@ -299,15 +302,14 @@ fn unreadable_merges(
     let theirs_changed = changed(theirs)?;
     let mut found = Vec::new();
     for path in changed(ours)? {
-        let is_yaml_kind =
-            path.ends_with(".md") || path.ends_with(".yaml") || path.ends_with(".yml");
+        let is_yaml_kind = names::is_page(&path) || names::is_yaml(&path);
         if !is_yaml_kind || conflicted.contains_key(&path) || !theirs_changed.contains(&path) {
             continue;
         }
         let Some(merged) = git::read_blob(top, &format!("{tree}:{path}"))? else {
             continue;
         };
-        let reads = if path.ends_with(".md") {
+        let reads = if names::is_page(&path) {
             frontmatter::read(&merged).is_ok()
         } else {
             reads_as_mapping(&merged)
@@ -315,12 +317,12 @@ fn unreadable_merges(
         if reads {
             continue;
         }
-        let blob = |rev: &str| blob_at(top, &format!("{rev}:{path}"));
+        let blob = |rev: &str| git::rev(top, &format!("{rev}:{path}"));
         found.push(Conflict {
             path: path.clone(),
-            base: blob(base),
-            ours: blob(ours),
-            theirs: blob(theirs),
+            base: blob(base)?,
+            ours: blob(ours)?,
+            theirs: blob(theirs)?,
         });
     }
     return Ok(found);
@@ -361,7 +363,7 @@ fn texts(top: &Path, conflict: &Conflict) -> Result<[Option<String>; 3], String>
 
 /// The repository's top, where paths in trees start
 fn top_of(root: &Path) -> Result<PathBuf, String> {
-    let prefix = workspace::get(root).prefix();
+    let prefix = workspace::get(root).prefix()?;
     if prefix.is_empty() {
         return Ok(root.to_path_buf());
     }
@@ -372,14 +374,6 @@ fn top_of(root: &Path) -> Result<PathBuf, String> {
 
 fn merge_base(top: &Path, ours: &str, theirs: &str) -> Option<String> {
     return run(top, &["merge-base", ours, theirs])
-        .ok()
-        .filter(|o| o.ok)
-        .map(|o| o.stdout.trim().to_string());
-}
-
-/// The blob id a `<rev>:<path>` from the top names, `None` when there's no such file
-fn blob_at(top: &Path, spec: &str) -> Option<String> {
-    return run(top, &["rev-parse", "-q", "--verify", spec])
         .ok()
         .filter(|o| o.ok)
         .map(|o| o.stdout.trim().to_string());
@@ -397,20 +391,9 @@ pub fn tree_with_entries(
     replaced: &[(String, Option<String>)],
 ) -> Result<String, String> {
     let top = top_of(root)?;
-    // One index per call, as listing conflicts runs without the workspace's lock
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let name = format!("merge-index-{}-{stamp}", std::process::id());
-    let index = workspace::get(root).local_dir().join(name);
-    if let Some(folder) = index.parent() {
-        std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
-    }
-    let index_path = index.to_string_lossy().to_string();
-    let env = [("GIT_INDEX_FILE", index_path.as_str())];
+    let index = git::IndexFile::new(root)?;
     let run_in = |args: &[&str], input: Option<&[u8]>| -> Result<String, String> {
-        let output = run_with_env(&top, args, input, &env)?;
+        let output = run_with_env(&top, args, input, &[index.env()])?;
         if !output.ok {
             return Err(output.stderr);
         }
@@ -426,40 +409,35 @@ pub fn tree_with_entries(
         info.extend_from_slice(line.as_bytes());
     }
     run_in(&["update-index", "-z", "--index-info"], Some(&info))?;
-    let written = run_in(&["write-tree"], None);
-    let _ = std::fs::remove_file(&index);
-    return Ok(written?.trim().to_string());
+    return Ok(run_in(&["write-tree"], None)?.trim().to_string());
 }
 
-/// A free path beside `path` for the other device's copy: `Plan (other device).md`, then `Plan (other device 2).md`
+/// A free path beside `path` for the other device's copy, see `names::copy_name`: free in the merged `tree` and among
+/// the files the choices add
 fn copy_path(
     top: &Path,
     tree: &str,
     path: &str,
     replaced: &[(String, Option<String>)],
 ) -> Result<String, String> {
-    let (folder, name) = path.rsplit_once('/').map_or(("", path), |(f, n)| (f, n));
-    let (stem, extension) = match name.rsplit_once('.') {
-        Some((stem, ext)) if !stem.is_empty() => (stem, format!(".{ext}")),
-        _ => (name, String::new()),
+    let folder = names::parent(path);
+    let listed = match folder {
+        "" => tree.to_string(),
+        folder => format!("{tree}:{folder}"),
     };
-    for n in 1.. {
-        let label = if n == 1 {
-            "other device".to_string()
-        } else {
-            format!("other device {n}")
-        };
-        let candidate = format!("{stem} ({label}){extension}");
-        let candidate = if folder.is_empty() {
-            candidate
-        } else {
-            format!("{folder}/{candidate}")
-        };
-        let is_taken = replaced.iter().any(|(p, _)| *p == candidate)
-            || blob_at(top, &format!("{tree}:{candidate}")).is_some();
-        if !is_taken {
-            return Ok(candidate);
-        }
-    }
-    unreachable!();
+    let names_in_tree = run_ok(top, &["ls-tree", "-z", "--name-only", &listed])?;
+    let added = replaced
+        .iter()
+        .filter(|(added, _)| names::parent(added) == folder)
+        .map(|(added, _)| names::name_of(added));
+    let taken: HashSet<String> = names_in_tree
+        .split('\0')
+        .filter(|name| !name.is_empty())
+        .chain(added)
+        .map(names::fold)
+        .collect();
+    let name = names::copy_name(names::name_of(path), "other device", |key| {
+        taken.contains(key)
+    });
+    return Ok(names::join(folder, &name));
 }

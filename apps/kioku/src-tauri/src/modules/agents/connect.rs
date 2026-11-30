@@ -2,12 +2,13 @@
 //! for other apps such as the Claude desktop app. Like MidiMarble's connect flow, the app never writes
 //! another tool's config itself.
 
+use crate::common::process::{wait_within, WaitError};
 use serde::Serialize;
 use serde_json::json;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 const SERVER_NAME: &str = "kioku";
 const TIMEOUT: Duration = Duration::from_secs(20);
@@ -117,11 +118,15 @@ fn locate_claude(home: &Path) -> Option<PathBuf> {
         }
     }
     let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".to_string());
-    let output = Command::new(shell)
+    // A login shell runs the person's profile, which may wait on something
+    let child = Command::new(shell)
         .args(["-lc", "command -v claude"])
         .stdin(Stdio::null())
-        .output()
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
         .ok()?;
+    let output = wait_within(child, TIMEOUT).ok()?;
     return String::from_utf8_lossy(&output.stdout)
         .lines()
         .rev()
@@ -142,7 +147,7 @@ fn run(program: &Path, args: &[&str], home: &Path) -> Result<(bool, String), Str
         home.join(".local/bin").display(),
         std::env::var("PATH").unwrap_or_default()
     );
-    let mut child = Command::new(program)
+    let child = Command::new(program)
         .args(args)
         .current_dir(home)
         .env("PATH", path)
@@ -151,25 +156,18 @@ fn run(program: &Path, args: &[&str], home: &Path) -> Result<(bool, String), Str
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| format!("Claude Code couldn't start: {e}"))?;
-    let deadline = Instant::now() + TIMEOUT;
-    loop {
-        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
-            let output = child.wait_with_output().map_err(|e| e.to_string())?;
-            let text = String::from_utf8_lossy(&output.stderr).to_string()
-                + &String::from_utf8_lossy(&output.stdout);
-            let line = text
-                .lines()
-                .map(str::trim)
-                .find(|l| !l.is_empty())
-                .unwrap_or("");
-            return Ok((status.success(), line.to_string()));
-        }
-        if Instant::now() > deadline {
-            let _ = child.kill();
-            return Err("Claude Code didn't answer in time. Try again.".to_string());
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
+    let output = wait_within(child, TIMEOUT).map_err(|e| match e {
+        WaitError::TimedOut => "Claude Code didn't answer in time. Try again.".to_string(),
+        WaitError::Io(message) => message,
+    })?;
+    let text = String::from_utf8_lossy(&output.stderr).to_string()
+        + &String::from_utf8_lossy(&output.stdout);
+    let line = text
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("");
+    return Ok((output.status.success(), line.to_string()));
 }
 
 /// Adds Kioku to Claude Code for every project. An entry from a moved app is replaced.

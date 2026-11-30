@@ -2,19 +2,18 @@
 //! the other device's versions in and pushing. Fetching and pushing talk to the network and run without the
 //! workspace's lock; `pull` changes files and runs under it.
 
-use crate::environment::events;
 use crate::environment::git::{
-    self, has_commits, run, run_ok, run_streamed, run_with_env, run_with_input, status,
+    self, is_ancestor, run, run_ok, run_streamed, run_with_input, status, try_has_commits,
 };
+use crate::environment::{events, workspace};
 use crate::modules::files::trust;
 use crate::modules::history::git::identity_args;
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge;
 use serde::Serialize;
-use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 pub const REMOTE: &str = "origin";
 
@@ -85,7 +84,7 @@ pub fn sync_status(root: &Path) -> Result<SyncStatus, String> {
         (Some(branch), Some(default)) => *branch == default,
         _ => true,
     };
-    if !has_commits(root) {
+    if !try_has_commits(root)? {
         return Ok(SyncStatus {
             remote,
             ahead: 0,
@@ -135,12 +134,7 @@ fn default_branch(root: &Path) -> Option<String> {
     }
     return ["main", "master"]
         .into_iter()
-        .find(|name| {
-            let reference = format!("refs/heads/{name}");
-            return run(root, &["rev-parse", "-q", "--verify", &reference])
-                .map(|o| o.ok)
-                .unwrap_or(false);
-        })
+        .find(|name| git::rev(root, &format!("refs/heads/{name}")).is_ok_and(|b| b.is_some()))
         .map(String::from);
 }
 
@@ -153,13 +147,16 @@ pub fn current_branch(root: &Path) -> Result<String, String> {
 // MARK: - Connecting
 
 /// Checks that `url` is a repository this Mac can reach and that it can hold this workspace's backup: empty, or
-/// already this workspace's. Allows Git Credential Manager's sign-in window, the only call that does.
+/// already this workspace's. Allows Git Credential Manager's sign-in window, the only call that does, so it waits
+/// as long as the person takes there, and fails with `git::STOPPED` when they stop connecting.
 pub fn check(root: &Path, url: &str) -> Result<(), String> {
     if url.starts_with('-') || url.chars().any(char::is_whitespace) {
         return Err("That doesn't read as a repository address. It looks like https://github.com/you/notes.git or git@github.com:you/notes.git.".to_string());
     }
+    let stop = stop_flag(root);
     let env = [("GCM_INTERACTIVE", "auto")];
-    let output = run_with_env(root, &["ls-remote", "--heads", "--", url], None, &env)?;
+    let ls_remote = ["ls-remote", "--heads", "--", url];
+    let output = run_streamed(root, &ls_remote, &env, &stop, &mut |_| {})?;
     if !output.ok {
         return Err(match failure::classify(&output.stderr, url) {
             Failure::Offline(_) => format!(
@@ -175,7 +172,7 @@ pub fn check(root: &Path, url: &str) -> Result<(), String> {
         .lines()
         .filter_map(|line| line.split_once('\t'))
         .collect();
-    if heads.is_empty() || !has_commits(root) {
+    if heads.is_empty() || !try_has_commits(root)? {
         return Ok(());
     }
     // A repository with versions must share this workspace's history, such as one another device backs up to
@@ -184,7 +181,8 @@ pub fn check(root: &Path, url: &str) -> Result<(), String> {
     let Some((tip, _)) = heads.iter().find(|(_, name)| *name == wanted) else {
         return Err(not_this_workspace());
     };
-    let fetched = run(root, &["fetch", "-q", "--", url, &wanted])?;
+    let fetch = ["fetch", "-q", "--", url, &wanted];
+    let fetched = run_streamed(root, &fetch, &[], &stop, &mut |_| {})?;
     if !fetched.ok {
         return Err(failure_message(&fetched.stderr, url));
     }
@@ -243,17 +241,14 @@ pub fn fetch(root: &Path) -> Result<Option<SyncResult>, String> {
 
 // MARK: - Stopping and progress
 
-/// Per workspace, whether the person asked to stop connecting its backup, which the long git calls of a sync check
-static STOPS: Mutex<Option<HashMap<PathBuf, Arc<AtomicBool>>>> = Mutex::new(None);
+/// Whether the person asked to stop connecting the workspace's backup, which the long git calls of a sync check.
+/// Kept in the workspace's entry of the registry, so every way of writing its path finds the same flag.
+#[derive(Default)]
+struct SyncStop(Arc<AtomicBool>);
 
-/// The flag that stops `root`'s fetches and pushes while it is set
+/// The flag that stops `root`'s checks, fetches and pushes while it is set
 pub fn stop_flag(root: &Path) -> Arc<AtomicBool> {
-    let mut stops = STOPS.lock().unwrap_or_else(|e| e.into_inner());
-    return stops
-        .get_or_insert_with(HashMap::new)
-        .entry(root.to_path_buf())
-        .or_default()
-        .clone();
+    return workspace::get(root).state::<SyncStop>().0.clone();
 }
 
 /// How far an upload of versions is, sent as `backup-progress` events while a sync pushes: "Uploading 3.1 GB… 40%"
@@ -302,10 +297,12 @@ pub enum Pull {
 pub fn pull(root: &Path) -> Result<Pull, String> {
     let branch = current_branch(root)?;
     let remote_ref = format!("{REMOTE}/{branch}");
-    let Some(theirs) = rev(root, &remote_ref) else {
+    let Some(theirs) = commit_of(root, &remote_ref)? else {
         return Ok(Pull::Push { pulled: false });
     };
-    if !has_commits(root) {
+    // Only a branch that surely has no versions may take the remote's: one whose versions git didn't list in time
+    // would lose them from the branch
+    if !try_has_commits(root)? {
         // A folder without versions joins the backup. Git refuses if a local file would be overwritten.
         let checkout = run(root, &["checkout", "-q", "-B", &branch, &remote_ref])?;
         if !checkout.ok {
@@ -316,11 +313,11 @@ pub fn pull(root: &Path) -> Result<Pull, String> {
         run(root, &["branch", "-q", "-u", &remote_ref]).ok();
         return Ok(Pull::Done(SyncResult::Synced { pulled: true }));
     }
-    let ours = rev(root, "HEAD").ok_or("No version here")?;
-    if is_ancestor(root, &theirs, &ours) {
+    let ours = commit_of(root, "HEAD")?.ok_or("No version here")?;
+    if is_ancestor(root, &theirs, &ours)? {
         return Ok(Pull::Push { pulled: false });
     }
-    let target = if is_ancestor(root, &ours, &theirs) {
+    let target = if is_ancestor(root, &ours, &theirs)? {
         theirs
     } else {
         let merged = merge::merge(root, &ours, &theirs)?;
@@ -546,7 +543,8 @@ const UPLOAD_BRANCH: &str = "kioku-upload";
 
 /// Deletes the upload branch from the remote after a push in parts. Not finding it is fine.
 pub fn remove_upload_branch(root: &Path) {
-    let has_branch = rev(root, &format!("{REMOTE}/{UPLOAD_BRANCH}")).is_some();
+    let has_branch =
+        commit_of(root, &format!("{REMOTE}/{UPLOAD_BRANCH}")).is_ok_and(|c| c.is_some());
     if has_branch {
         run(root, &["push", "-q", REMOTE, "--delete", UPLOAD_BRANCH]).ok();
     }
@@ -564,16 +562,7 @@ fn with_identity(root: &Path, args: &[&str]) -> Result<String, String> {
     return Ok(run_ok(root, &all)?.trim().to_string());
 }
 
-fn rev(root: &Path, name: &str) -> Option<String> {
-    let spec = format!("{name}^{{commit}}");
-    return run(root, &["rev-parse", "-q", "--verify", &spec])
-        .ok()
-        .filter(|o| o.ok)
-        .map(|o| o.stdout.trim().to_string());
-}
-
-fn is_ancestor(root: &Path, ancestor: &str, of: &str) -> bool {
-    return run(root, &["merge-base", "--is-ancestor", ancestor, of])
-        .map(|o| o.ok)
-        .unwrap_or(false);
+/// The commit `name` points at, `None` when there's no such branch
+pub fn commit_of(root: &Path, name: &str) -> Result<Option<String>, String> {
+    return git::rev(root, &format!("{name}^{{commit}}"));
 }

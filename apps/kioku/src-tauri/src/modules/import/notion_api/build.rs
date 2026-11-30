@@ -392,7 +392,7 @@ impl<'a> Build<'a> {
         let children = self.children();
         self.place_children(&children, &Place::Root, "");
         for path in self.path.values() {
-            let stem = path.rsplit('/').next().unwrap_or(path);
+            let stem = names::name_of(path);
             *self.titles.entry(fold(stem)).or_default() += 1;
         }
     }
@@ -487,7 +487,7 @@ impl<'a> Build<'a> {
             self.path.insert(row.clone(), path.clone());
             self.place_children(children, &Place::Page(row), &path);
         }
-        let database_name = folder.rsplit('/').next().unwrap_or(folder).to_string();
+        let database_name = names::name_of(folder).to_string();
         let templates_folder = format!(
             "{}/{database_name}",
             crate::modules::files::layout::TEMPLATE_FOLDER
@@ -697,7 +697,7 @@ impl<'a> Build<'a> {
             .flatten()
             .find(|(_, is_default)| *is_default)
             .and_then(|(t, _)| self.path.get(t))
-            .map(|p| p.rsplit('/').next().unwrap_or(p).to_string());
+            .map(|p| names::name_of(p).to_string());
         let repeat = self.repeat_of.get(source).cloned();
         if default.is_some() || repeat.is_some() {
             out.push_str("\ntemplates:\n");
@@ -741,7 +741,7 @@ impl<'a> Build<'a> {
             let Some(folder) = self.source_folder.get(target).cloned() else {
                 continue;
             };
-            let database = folder.rsplit('/').next().unwrap_or(&folder);
+            let database = names::name_of(&folder);
             let every = period_named(database).filter(|every| length(every) > length(repeat.every));
             let has_date = self.schemas.get(target).is_some_and(|schema| {
                 return schema.props.iter().any(|p| p.kind == Kind::Value("date"));
@@ -762,7 +762,7 @@ impl<'a> Build<'a> {
             let Some(path) = self.path.get(&template) else {
                 continue;
             };
-            let name = path.rsplit('/').next().unwrap_or(path).to_string();
+            let name = names::name_of(path).to_string();
             let from = &self.source_folder[source];
             self.repeats.push(format!(
                 "`{folder}`: {name} every {every}, for the pages of `{from}` to link to"
@@ -858,7 +858,7 @@ impl<'a> Build<'a> {
         .filter(|t| self.model.pages.get(*t).is_some_and(is_titled_today))?
         .clone();
         let path = self.path.get(&today)?;
-        let name = path.rsplit('/').next().unwrap_or(path).to_string();
+        let name = names::name_of(path).to_string();
         let folder = self.source_folder.get(source)?.clone();
         let has_date = self
             .schemas
@@ -866,7 +866,7 @@ impl<'a> Build<'a> {
             .props
             .iter()
             .any(|p| p.kind == Kind::Value("date"));
-        let database = folder.rsplit('/').next().unwrap_or(&folder);
+        let database = names::name_of(&folder);
         let every = period_named(database).or_else(|| period_named(&name));
         let Some(every) = every.filter(|_| has_date) else {
             self.left_out_add("Templates titled @Today that don't repeat, since their database has no date property or its name says no period: New names their pages by the day");
@@ -923,7 +923,7 @@ impl<'a> Build<'a> {
     /// A row's title as relations and links name it
     fn row_title(&self, page: &str) -> Option<String> {
         let path = self.path.get(page)?;
-        return Some(path.rsplit('/').next().unwrap_or(path).to_string());
+        return Some(names::name_of(path).to_string());
     }
 
     // MARK: - Pages
@@ -1312,7 +1312,7 @@ impl<'a> Build<'a> {
             return None;
         }
         let path = self.path.get(page)?;
-        let stem = path.rsplit('/').next().unwrap_or(path);
+        let stem = names::name_of(path);
         if self.titles.get(&fold(stem)).copied().unwrap_or(0) <= 1 {
             return Some(stem.to_string());
         }

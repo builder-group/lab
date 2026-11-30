@@ -53,12 +53,11 @@ pub fn set_author_name(root_path: String, name: String) -> Result<String, KiokuE
 #[specta::specta]
 pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, KiokuError> {
     let root = root(&root_path)?;
-    return workspace::locked(&root, || {
-        make_version_locked(&root, name).map_err(KiokuError::git)
-    });
+    return workspace::locked(&root, || make_version_locked(&root, name));
 }
 
-fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, String> {
+/// Git's failures are `git`; a record that doesn't read, or anything else, keeps its own kind
+fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, KiokuError> {
     let (own, kept) = pending_versions(root)?;
     if own.is_empty() && kept.is_empty() {
         return Ok(0);
@@ -91,7 +90,8 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Strin
             .iter()
             .map(|(path, _, blob)| (path.clone(), blob.clone()))
             .collect();
-        history::git::commit_with(root, &paths_of(&own), &blobs, &message)?;
+        history::git::commit_with(root, &paths_of(&own), &blobs, &message)
+            .map_err(KiokuError::git)?;
         saved += 1;
     }
     // A file whose change was the person's alone is in their version already. Asked only for the agents' files,
@@ -99,7 +99,8 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Strin
     let paths: Vec<String> = if kept.is_empty() {
         Vec::new()
     } else {
-        git::status_of(root, &paths_of(&kept))?
+        git::status_of(root, &paths_of(&kept))
+            .map_err(KiokuError::git)?
             .into_iter()
             .map(|entry| entry.path)
             .collect()
@@ -111,7 +112,8 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Strin
             .or(title)
             .unwrap_or_else(|| message_of(root, &kept));
         let trailers = agent_edits::trailers(root, &paths)?;
-        history::git::commit(root, &paths, &format!("{message}\n\n{trailers}"))?;
+        history::git::commit(root, &paths, &format!("{message}\n\n{trailers}"))
+            .map_err(KiokuError::git)?;
         saved += 1;
     }
     trust::prune_clean_locked(root)?;
@@ -132,7 +134,7 @@ fn persons_part(
         let Some(without) = agent_edits::without_agents(root, change.id.clone(), &by)? else {
             continue;
         };
-        let head = git::head_blob_id(root, &change.path);
+        let head = git::head_blob_id(root, &change.path)?;
         let state = match (&head, &without) {
             (_, x) if *x == head => continue,
             (None, _) => git::FileState::Added,
@@ -468,6 +470,23 @@ mod tests {
     use crate::modules::testing::*;
 
     #[test]
+    fn a_version_refused_for_a_damaged_record_says_so_rather_than_blame_git() {
+        let (dir, root) = saved_plan();
+        write_text(root.clone(), "Plan.md".into(), "Edited\n".into()).unwrap();
+        let local = workspace::local_dir(dir.path()).unwrap();
+        std::fs::write(local.join("trusted.json"), "{ damaged").unwrap();
+
+        let refused = make_version(root, None).unwrap_err();
+
+        assert_ne!(refused.kind, crate::common::ErrorKind::Git);
+        assert!(
+            refused.message.contains("couldn't be read"),
+            "{}",
+            refused.message
+        );
+    }
+
+    #[test]
     fn last_edit_names_the_agent_of_unsaved_and_saved_changes() {
         let (dir, root) = workspace();
         let paths: Vec<String> = ["Journal.md", "Goals/Run.md"].map(String::from).to_vec();
@@ -481,7 +500,9 @@ mod tests {
         write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
         let attribution = r#"{"Journal.md":[{"agent":"Claude Code","session":"s1"}]}"#;
         std::fs::write(
-            workspace::local_dir(dir.path()).join("attribution.json"),
+            workspace::local_dir(dir.path())
+                .unwrap()
+                .join("attribution.json"),
             attribution,
         )
         .unwrap();
@@ -524,7 +545,9 @@ mod tests {
         // An agent's page, saved, then edited and renamed in later versions by the person
         let attribution = r#"{"Plan.md":[{"agent":"Claude Code","session":"s1"}]}"#;
         std::fs::write(
-            workspace::local_dir(dir.path()).join("attribution.json"),
+            workspace::local_dir(dir.path())
+                .unwrap()
+                .join("attribution.json"),
             attribution,
         )
         .unwrap();
@@ -632,7 +655,9 @@ mod tests {
         write_text(root.clone(), "Goals/Run.md".into(), "Run a 10k\n".into()).unwrap();
         let attribution = r#"{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}"#;
         std::fs::write(
-            workspace::local_dir(dir.path()).join("attribution.json"),
+            workspace::local_dir(dir.path())
+                .unwrap()
+                .join("attribution.json"),
             attribution,
         )
         .unwrap();

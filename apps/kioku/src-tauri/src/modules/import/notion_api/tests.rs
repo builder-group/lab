@@ -261,7 +261,10 @@ fn resumes_a_stopped_import_asking_only_for_what_it_lacks() {
     let source = Source::Live(Box::new(Counted(first.clone())));
     let outcome = import(root, source, utc(), &|_| {}, stop).unwrap();
     assert!(matches!(outcome, Outcome::Stopped));
-    assert!(checkpoint(root).is_some(), "the checkpoint is kept");
+    assert!(
+        checkpoint(root).unwrap().is_some(),
+        "the checkpoint is kept"
+    );
     assert!(
         !root.join("LifeOS.md").exists(),
         "nothing is in the workspace yet"
@@ -274,7 +277,7 @@ fn resumes_a_stopped_import_asking_only_for_what_it_lacks() {
     let after = second.answered.load(Ordering::SeqCst);
     assert_eq!(before + after, all, "no answer is asked for twice");
     assert!(
-        checkpoint(root).is_none(),
+        checkpoint(root).unwrap().is_none(),
         "the checkpoint is gone once imported"
     );
     assert_eq!(tree(root), tree(whole.path()));
@@ -505,7 +508,7 @@ fn the_secret_reaches_only_the_api_never_a_file_or_message() {
         )
         .unwrap(),
     );
-    let local = crate::environment::workspace::local_dir(dir.path());
+    let local = crate::environment::workspace::local_dir(dir.path()).unwrap();
     for path in files_under(out.path())
         .into_iter()
         .chain(files_under(dir.path()))
