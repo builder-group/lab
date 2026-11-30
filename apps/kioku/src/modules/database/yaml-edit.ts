@@ -5,7 +5,6 @@ import {
 	isSeq,
 	parse,
 	parseDocument,
-	visit,
 	type Document,
 	type Node,
 	type Pair,
@@ -115,22 +114,15 @@ function mergeSeq(doc: Document, node: YAMLSeq, value: unknown[]): void {
 }
 
 /**
- * A node for a value the file doesn't have yet. A list of short names reads as `[A, B]`, as people and the
- * importer write them; other lists one item per line. `sibling` gives a new list item the flow style of its
- * neighbours.
+ * A node for a value the file doesn't have yet. Lists are one item per line, so a later change of one item is one
+ * line; a list the file already has keeps its own style. `sibling` gives a new list item the flow style of its
+ * neighbours, such as `{ name: A, color: red }` among such options.
  */
 function newNode(doc: Document, value: unknown, sibling: unknown): unknown {
 	const node = doc.createNode(value);
 	if (isMap(node) && isMap(sibling)) {
 		node.flow = sibling.flow === true;
 	}
-	visit(node, {
-		Seq: (_key, seq) => {
-			const names = seq.items.map((item) => (isScalar(item) ? item.value : null));
-			const isShort = names.every((n) => typeof n === 'string') && names.join(', ').length <= 80;
-			seq.flow = seq.flow === true || (names.length > 0 && isShort);
-		}
-	});
 	return node;
 }
 
