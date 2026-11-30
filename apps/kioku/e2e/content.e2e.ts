@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { editor, expect, sidebar, test, type TWorkspace } from './test';
+import { editor, expect, settled, sidebar, test, type TWorkspace } from './test';
 
 /** Opens a page written with `text`, as the person's own */
 async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
@@ -177,7 +177,7 @@ test.describe('content blocks', () => {
 		await expect(editor(page).locator('.kioku-mermaid-diagram svg')).toBeVisible({
 			timeout: 15_000
 		});
-		await page.waitForTimeout(800);
+		await settled(page);
 		expect(await workspace.read('Content.md')).toBe(original);
 	});
 });

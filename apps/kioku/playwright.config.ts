@@ -5,20 +5,36 @@ import { defineConfig, devices } from '@playwright/test';
 const port = Number(process.env['KIOKU_E2E_PORT'] ?? '1462');
 const bridgePort = port + 1;
 
+// The app runs in WKWebView on macOS
+const webkit = { ...devices['Desktop Safari'] };
+
 export default defineConfig({
 	testDir: 'e2e',
 	testMatch: '*.e2e.ts',
 	outputDir: '.local/e2e/results',
+	// One set of images, whichever project takes them, since every project runs WebKit
+	snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}-webkit-{platform}{ext}',
 	reporter: 'line',
 	fullyParallel: true,
 	// Each worker runs its own WebKit, two keep the machine responsive
 	workers: 2,
+	// Generous, since the suites share one debug build of the Rust side and Vite's unbundled dev build, and run
+	// beside other work. A test that needs longer, such as one writing a thousand pages, says so with `test.slow()`.
+	timeout: 60_000,
+	expect: { timeout: 10_000 },
 	use: {
 		baseURL: `http://localhost:${port}`,
 		trace: 'retain-on-failure'
 	},
-	// The app runs in WKWebView on macOS
-	projects: [{ name: 'webkit', use: { ...devices['Desktop Safari'] } }],
+	projects: [
+		// `pnpm e2e`: behavior, without timings and screenshots, which depend on the machine
+		{ name: 'app', use: webkit, grepInvert: /@perf|@visual/ },
+		// `pnpm e2e:perf`: the budgets, run on a quiet machine. Tests tagged `@budget` also run in `app`, without
+		// their budget, see `budget()` in e2e/test.ts.
+		{ name: 'perf', use: webkit, grep: /@perf|@budget/ },
+		// `pnpm e2e:visual`: the screenshots, whose images belong to macOS and WebKit
+		{ name: 'visual', use: webkit, grep: /@visual/ }
+	],
 	webServer: [
 		{
 			// The real Rust commands; the first build takes a few minutes

@@ -38,7 +38,7 @@ describe('rankMatch function', () => {
 		);
 		expect(rankMatch('Progressive overload', 'prov')).toBeNull();
 		// The letters of "lifeos" are all in the title, but "os" starts no word
-		expect(rankMatch('Rotating Acres The Life Podcast', 'lifeos', { wordStarts: true })).toBeNull();
+		expect(rankMatch('Sunny Fields The Life Podcast', 'lifeos', { wordStarts: true })).toBeNull();
 		expect(rankMatch('Progressive overload', 'prol', { wordStarts: true })).toBeNull();
 		// Each part starts the word after the one before, not any later word
 		expect(rankMatch('Life Operating System', 'lifeos', { wordStarts: true })?.kind).toBe(

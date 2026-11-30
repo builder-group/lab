@@ -477,7 +477,11 @@ mod tests {
         let took = started.elapsed();
         eprintln!("Renamed a property in {rows} rows in {took:?}");
         assert_eq!(renamed.len(), rows);
-        assert!(took < std::time::Duration::from_secs(20), "{took:?}");
+        // A budget only in a release build (`cargo test --release`): a debug build beside other work takes several
+        // times as long, so the default run checks that every row is renamed and prints the time
+        if !cfg!(debug_assertions) {
+            assert!(took < std::time::Duration::from_secs(20), "{took:?}");
+        }
         assert_eq!(
             read(&dir, "Books/Book 0001.md"),
             row(1, "Reading").replace("Status:", "State:")

@@ -58,7 +58,7 @@ const CHANGES: FileChange[] = [
 
 describe('reviewItems function', () => {
 	it('should list every change by path with who made it', () => {
-		const items = reviewItems(CHANGES, 'Benno');
+		const items = reviewItems(CHANGES, 'Ada');
 
 		expect(items.map((i) => i.path)).toEqual([
 			'Areas/Health/Run.md',
@@ -99,7 +99,7 @@ describe('reviewItems function', () => {
 					renamedTo: null
 				}
 			],
-			'Benno'
+			'Ada'
 		);
 
 		expect(items).toHaveLength(1);
@@ -113,7 +113,7 @@ describe('reviewItems function', () => {
 	});
 
 	it('should find an item by its review', () => {
-		const items = reviewItems(CHANGES, 'Benno');
+		const items = reviewItems(CHANGES, 'Ada');
 
 		expect(findItem(items, { kind: 'change', path: 'Mine.md' })?.path).toBe('Mine.md');
 		expect(findItem(items, { kind: 'change', path: 'Gone.md' })).toBeNull();
@@ -123,7 +123,7 @@ describe('reviewItems function', () => {
 
 describe('changeTree function', () => {
 	it('should put folders first and join a folder holding only one folder', () => {
-		const tree = changeTree(reviewItems(CHANGES, 'Benno'));
+		const tree = changeTree(reviewItems(CHANGES, 'Ada'));
 
 		expect(tree.map((n) => (n.kind === 'folder' ? n.name : n.item.path))).toEqual([
 			'Areas/Health',
@@ -141,7 +141,7 @@ describe('authors', () => {
 		const version: Version = {
 			id: 'v1',
 			message: 'Edit A',
-			author: 'Benno',
+			author: 'Ada',
 			time: 0,
 			agents: ['Claude Code'],
 			files: [],
@@ -152,12 +152,12 @@ describe('authors', () => {
 			deleted: 0
 		};
 
-		expect(versionAuthors(version, 'Benno')).toEqual([
+		expect(versionAuthors(version, 'Ada')).toEqual([
 			{ kind: 'agent', name: 'Claude Code' },
-			{ kind: 'you', name: 'Benno' }
+			{ kind: 'you', name: 'Ada' }
 		]);
 		expect(versionAuthors({ ...version, agents: [] }, 'Kioku')).toEqual([
-			{ kind: 'person', name: 'Benno' }
+			{ kind: 'person', name: 'Ada' }
 		]);
 		expect(agentHue('Claude Code')).toBe(agentHue('Claude Code'));
 	});

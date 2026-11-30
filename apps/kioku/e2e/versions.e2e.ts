@@ -3,6 +3,7 @@ import {
 	changesList,
 	editor,
 	expect,
+	settled,
 	showChanges,
 	showHistory,
 	sidebar,
@@ -165,7 +166,8 @@ test.describe('versions', () => {
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
 
-		await page.waitForTimeout(3000);
+		// Well past the 300 ms break
+		await settled(page, 1500);
 		expect(workspace.versions()).toEqual(['Create workspace']);
 		await showChanges(page);
 		await expect(

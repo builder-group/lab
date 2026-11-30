@@ -24,9 +24,9 @@ What the window had. Nothing to build, but no one place lists the icons, and mar
 
 One file of every icon. It loses Lucide's tree shaking and typed names, and needs a build step.
 
-### One module, as Abstand has it
+### One module of icons
 
-`src/components/display/icons/`: Lucide's icons re-exported under their `…Icon` names, and Kioku's own beside them, all typed `TIconProps`. It is Abstand's module, which the same people keep.
+`src/components/display/icons/`: Lucide's icons re-exported under their `…Icon` names, and Kioku's own beside them, all typed `TIconProps`.
 
 This is the current fit.
 

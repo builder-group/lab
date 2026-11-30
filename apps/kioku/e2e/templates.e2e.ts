@@ -190,9 +190,9 @@ test.describe('templates', () => {
 
 		// Opening again makes nothing new, and a page deleted after it was made stays deleted
 		await fs.rm(path.join(lifeos.root, 'Weekly reviews/2026-W48.md'));
+		// The repeats run before the sidebar shows
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
-		await page.waitForTimeout(500);
 		const days = await fs.readdir(path.join(lifeos.root, 'Daily'));
 		expect(days.filter((name) => name.startsWith('2026-11-28'))).toEqual(['2026-11-28.md']);
 		expect(await lifeos.read('Daily/2026-11-28.md')).toBe(today);
@@ -266,7 +266,7 @@ test.describe('templates', () => {
 		page,
 		workspace
 	}) => {
-		// As the Notion import writes the owner's setup: days linking to weeks named "23.11 - 29.11"
+		// As the Notion import writes a LifeOS: days linking to weeks named "23.11 - 29.11"
 		for (const folder of ['Daily', 'Weekly', 'Templates/Daily', 'Templates/Weekly']) {
 			await fs.mkdir(path.join(workspace.root, folder), { recursive: true });
 		}

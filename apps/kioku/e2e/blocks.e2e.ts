@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
+import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from './test';
 
 test.describe('blocks', () => {
 	test('should show the dashboard embedded views with their rows', async ({ page, lifeos }) => {
@@ -44,12 +44,12 @@ test.describe('blocks', () => {
 			'properties:',
 			...names.map((name) => `  - name: ${JSON.stringify(name)}\n    type: text`)
 		].join('\n');
-		await fs.mkdir(path.join(workspace.root, 'Cycles & Reviews/Daily Tracking'), {
+		await fs.mkdir(path.join(workspace.root, 'Plans & Reviews/Daily Tracking'), {
 			recursive: true
 		});
-		await workspace.write('Cycles & Reviews/Daily Tracking/database.yaml', `${yaml}\n`);
+		await workspace.write('Plans & Reviews/Daily Tracking/database.yaml', `${yaml}\n`);
 		await workspace.write(
-			'Cycles & Reviews/Daily Tracking/Monday.md',
+			'Plans & Reviews/Daily Tracking/Monday.md',
 			`---\n"*Body / Status": Rested\n"🔥 Streak": "12"\n---\n`
 		);
 		await workspace.write(
@@ -58,13 +58,13 @@ test.describe('blocks', () => {
 				'## ⚡ Tracking',
 				'',
 				'```kioku-view',
-				'database: "Cycles & Reviews/Daily Tracking"',
+				'database: "Plans & Reviews/Daily Tracking"',
 				'```',
 				'',
 				'- Inside a list',
 				'',
 				'  ```kioku-view',
-				'  database: "Cycles & Reviews/Daily Tracking"',
+				'  database: "Plans & Reviews/Daily Tracking"',
 				'  sort:',
 				'    - property: Habit 3',
 				'      order: descending',
@@ -562,7 +562,7 @@ test.describe('blocks', () => {
 		await expect(editor(page).getByText('Hidden text')).toBeHidden();
 		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
 		await expect(editor(page).getByText('Hidden text')).toBeVisible();
-		await page.waitForTimeout(1000);
+		await settled(page);
 		expect(await workspace.read('Notes.md')).toBe(before);
 	});
 

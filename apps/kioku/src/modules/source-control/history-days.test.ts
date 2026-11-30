@@ -4,7 +4,7 @@ import { dayLabel, historyDays, runTimes } from './history-days';
 
 const NOW = new Date(2026, 10, 29, 15, 0).getTime();
 
-function version(id: string, author = 'Benno', agents: string[] = [], at = NOW): Version {
+function version(id: string, author = 'Ada', agents: string[] = [], at = NOW): Version {
 	return {
 		id,
 		message: id,
@@ -22,7 +22,7 @@ function version(id: string, author = 'Benno', agents: string[] = [], at = NOW):
 
 /** Each day as its label and its rows, a run as "3 by you" and the newest marked */
 function shape(versions: Version[]): string[][] {
-	return historyDays(versions, 'Benno', NOW).map((day) => [
+	return historyDays(versions, 'Ada', NOW).map((day) => [
 		`${day.label} (${day.count})`,
 		...day.rows.map((row) =>
 			row.kind === 'run'
@@ -35,9 +35,9 @@ function shape(versions: Version[]): string[][] {
 describe('historyDays function', () => {
 	it('should group versions under their day, newest first', () => {
 		const versions = [
-			version('v3', 'Benno', [], NOW),
-			version('v2', 'Benno', [], new Date(2026, 10, 28, 9, 0).getTime()),
-			version('v1', 'Benno', [], new Date(2026, 9, 17, 9, 0).getTime())
+			version('v3', 'Ada', [], NOW),
+			version('v2', 'Ada', [], new Date(2026, 10, 28, 9, 0).getTime()),
+			version('v1', 'Ada', [], new Date(2026, 9, 17, 9, 0).getTime())
 		];
 
 		expect(shape(versions)).toEqual([
@@ -57,7 +57,7 @@ describe('historyDays function', () => {
 		const versions = [
 			version('v5'),
 			version('v4'),
-			version('v3', 'Benno', ['Claude Code']),
+			version('v3', 'Ada', ['Claude Code']),
 			version('v2'),
 			version('v1', 'Ana')
 		];
@@ -71,7 +71,7 @@ describe('historyDays function', () => {
 			version('v8'),
 			...['v7', 'v6', 'v5'].map((id) => version(id, 'Ana')),
 			...['v4', 'v3'].map((id) => version(id)),
-			...['v2', 'v1'].map((id) => version(id, 'Benno', [], yesterday))
+			...['v2', 'v1'].map((id) => version(id, 'Ada', [], yesterday))
 		];
 
 		expect(shape(versions)).toEqual([
@@ -94,9 +94,9 @@ describe('runTimes function', () => {
 			new Date(2026, 10, 29, hour, minute).getTime();
 		// git lists by commit time, so a rebased version can sit above a later one
 		const versions = [
-			version('v3', 'Benno', [], at(21, 35)),
-			version('v2', 'Benno', [], at(21, 50)),
-			version('v1', 'Benno', [], at(22, 18))
+			version('v3', 'Ada', [], at(21, 35)),
+			version('v2', 'Ada', [], at(21, 50)),
+			version('v1', 'Ada', [], at(22, 18))
 		];
 
 		expect(runTimes(versions)).toEqual({ from: at(21, 35) / 1000, to: at(22, 18) / 1000 });

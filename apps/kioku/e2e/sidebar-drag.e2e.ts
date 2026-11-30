@@ -130,7 +130,7 @@ test.describe('sidebar drag', () => {
 			})
 			.toBe(1);
 		await expect
-			.poll(() => workspace.read('kioku.yaml'))
+			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
 			.toContain('order:\n  - Lisbon\n  - Garden plan\n');
 
 		// Never into itself or a page inside it
@@ -157,7 +157,7 @@ test.describe('sidebar drag', () => {
 		await drag(page, row(pages(page), 'Welcome'), row(favorites, 'Garden plan'), 'before');
 		await expect.poll(() => titles(favorites)).toEqual(['Welcome', 'Garden plan']);
 		await expect
-			.poll(() => workspace.read('kioku.yaml'))
+			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
 			.toBe('kioku: workspace@1\nfavorites:\n  - Welcome.md\n  - Garden plan.md\n');
 		// The page stays where it is
 		await expect(row(pages(page), 'Welcome')).toBeVisible();

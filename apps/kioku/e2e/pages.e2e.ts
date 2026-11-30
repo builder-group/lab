@@ -5,6 +5,7 @@ import {
 	editor,
 	expect,
 	invoke,
+	settled,
 	showChanges,
 	sidebar,
 	sidebarTab,
@@ -19,8 +20,8 @@ test.describe('pages', () => {
 		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
 		await expect(editor(page)).toContainText('one jar of marmalade');
 
-		// Longer than the 300 ms save delay and the watcher's report of a write
-		await page.waitForTimeout(1000);
+		// A save the open made would have been made by now
+		await settled(page);
 		expect(await workspace.read('Welcome.md')).toBe(before);
 		// Nothing waits for the person: Versions carries no dot
 		await expect(sidebarTab(page, 'Versions').locator('[data-state]')).toHaveCount(0);
@@ -212,8 +213,8 @@ test.describe('pages', () => {
 			.poll(() => workspace.read('Packing list.md').catch(() => ''))
 			.toBe('Socks and a towel\n');
 		expect(await workspace.exists('Untitled.md')).toBe(false);
-		// Longer than the 300 ms save delay, so typing that reached the page left would be on disk
-		await page.waitForTimeout(1000);
+		// Typing that reached the page left would be on disk by now
+		await settled(page);
 		expect(await workspace.read('Garden plan.md')).toBe(before);
 	});
 
@@ -292,7 +293,7 @@ test.describe('pages', () => {
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('Roof.md')).toBe(true);
 		// The panel's reads and the change list after the renames
-		await page.waitForTimeout(1500);
+		await settled(page);
 		expect(errors).toEqual([]);
 	});
 
@@ -328,8 +329,8 @@ test.describe('pages', () => {
 		await page.keyboard.type('zz');
 		await expect(page.getByRole('heading', { level: 1 })).toContainText(String(now.getFullYear()));
 		await expect(editor(page)).not.toBeFocused();
-		// Longer than the 300 ms save delay, so keys that reached either page would be on disk
-		await page.waitForTimeout(1000);
+		// Keys that reached either page would be on disk by now
+		await settled(page);
 		expect(await workspace.read(today)).toBe(before);
 		expect(await workspace.read('Garden plan.md')).toBe(garden);
 	});

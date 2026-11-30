@@ -60,7 +60,7 @@ test.describe('shell', () => {
 		await expect(favorites.getByRole('button', { name: 'Garden plan' })).toBeVisible();
 		// A new kioku.yaml starts with its format's tag
 		await expect
-			.poll(() => workspace.read('kioku.yaml'))
+			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
 			.toBe('kioku: workspace@1\nfavorites:\n  - Garden plan.md\n');
 
 		// From a favourite, like from its row under Pages

@@ -53,8 +53,8 @@ describe('rankPages', () => {
 
 	it('should rank pages edited last next, after the pages opened lately', () => {
 		const pages = [
-			'Fokus Framework/Weekly Review DB',
-			'Fokus Framework (2.0)/Weekly Review DB',
+			'Focus Kit/Weekly Review DB',
+			'Focus Kit (2.0)/Weekly Review DB',
 			'Cycles/Weekly Review & Retro',
 			'Cycles/Weekly Review & Retro/30.11 - 06.12'
 		].map((path) => ({ path, title: path.split('/').pop() ?? path }));
@@ -62,18 +62,18 @@ describe('rankPages', () => {
 			[
 				'Cycles/Weekly Review & Retro/30.11 - 06.12',
 				'Cycles/Weekly Review & Retro',
-				'Fokus Framework (2.0)/Weekly Review DB',
-				'Fokus Framework/Weekly Review DB'
+				'Focus Kit (2.0)/Weekly Review DB',
+				'Focus Kit/Weekly Review DB'
 			].map((path, i) => [path, i])
 		);
-		const recent = ['Fokus Framework/Weekly Review DB'];
+		const recent = ['Focus Kit/Weekly Review DB'];
 
 		expect(
 			rankPages(pages, 'weekly review', 10, { edited, recent }).map((hit) => hit.path)
 		).toEqual([
-			'Fokus Framework/Weekly Review DB',
+			'Focus Kit/Weekly Review DB',
 			'Cycles/Weekly Review & Retro',
-			'Fokus Framework (2.0)/Weekly Review DB'
+			'Focus Kit (2.0)/Weekly Review DB'
 		]);
 	});
 

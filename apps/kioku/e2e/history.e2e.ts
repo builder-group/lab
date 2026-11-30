@@ -337,7 +337,7 @@ test.describe('history', () => {
 		page,
 		workspace
 	}) => {
-		test.setTimeout(60_000);
+		test.slow();
 		// 300 versions a day apart, so none fold into a run, made in one go by git fast-import
 		const day = 24 * 60 * 60;
 		const now = Math.floor(Date.now() / 1000);
