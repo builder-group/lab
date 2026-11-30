@@ -53,6 +53,14 @@ export const commands = {
 	 *  added when that is taken there
 	 */
 	movePath: (rootPath: string, path: string, folder: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("move_path", { rootPath, path, folder })),
+	/**
+	 *  Puts a page, folder or database the person dragged in the sidebar into `folder`, `""` for the top level, at
+	 *  `index` among `others`, the names of the rest of `folder` in the order the sidebar shows them, and keeps that
+	 *  order in the folder's page, see `Op::Place`
+	 */
+	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
+	/**  The order of every folder whose pages were put in one, by folder, `""` for the top level, see `pages::order` */
+	pageOrders: (rootPath: string) => typedError<{ [key in string]: string[] }, KiokuError>(__TAURI_INVOKE("page_orders", { rootPath })),
 	/**  What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve` */
 	resolveLinks: (rootPath: string, from: string, links: string[]) => typedError<LinkTarget[], KiokuError>(__TAURI_INVOKE("resolve_links", { rootPath, from, links })),
 	/**  The pages that link to the page at `path`, each once, for its panel's Linked from, see `resolve::backlinks` */
@@ -75,10 +83,10 @@ export const commands = {
 	 */
 	withProperties: (text: string, changes: PropertyChanges) => typedError<string, KiokuError>(__TAURI_INVOKE("with_properties", { text, changes })),
 	/**
-	 *  Adds a page or database to the sidebar's Favorites, at their end, or takes it out, and returns the favourites
-	 *  after, see `Op::SetFavorite`
+	 *  Adds a page or database to the sidebar's Favorites, before the favourite `before` or at their end, or takes it
+	 *  out, and returns the favourites after, see `Op::SetFavorite`
 	 */
-	setFavorite: (rootPath: string, path: string, isFavorite: boolean) => typedError<string[], KiokuError>(__TAURI_INVOKE("set_favorite", { rootPath, path, isFavorite })),
+	setFavorite: (rootPath: string, path: string, isFavorite: boolean, before: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("set_favorite", { rootPath, path, isFavorite, before })),
 	/**
 	 *  Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
 	 *  changes are checked again under it, since an app or agent write landing meanwhile could look like one.

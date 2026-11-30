@@ -3,7 +3,7 @@ import React from 'react';
 import { copyText, IconButton, Tooltip } from '@/components';
 import { commands, isNative, type Backlink, type LastEdit } from '@/environment';
 import { cn } from '@/lib';
-import { PlainPropertyList } from '../database';
+import { PAGE_KEYS, PlainPropertyList } from '../database';
 import type { TKernelEditorHandle } from '../editor';
 import { PageHistory } from '../source-control';
 import {
@@ -97,7 +97,7 @@ const Section: React.FC<{
 const PropertiesSection: React.FC<{ path: string } & TPanelProperties> = (props) => {
 	const { path, values, readOnly, isUnreadable, onChange } = props;
 	const workspace = useWorkspace();
-	const hasAny = Object.keys(values).some((name) => !['icon', 'cover', 'created'].includes(name));
+	const hasAny = Object.keys(values).some((name) => !PAGE_KEYS.has(name));
 	return (
 		// With none yet, only "Add a property" shows, without a header
 		<Section label={hasAny || isUnreadable ? 'Properties' : null} isFirst>

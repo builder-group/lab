@@ -37,7 +37,7 @@ import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
 import { TabsCx } from './TabsCx';
 import { isTemplatePath, templateFolder } from './templates';
-import { buildTree } from './tree';
+import { buildTree, type TPageOrders } from './tree';
 import { VersionsCx } from './VersionsCx';
 
 /** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
@@ -74,7 +74,11 @@ export class WorkspaceCx {
 	readonly tabs: TabsCx;
 	readonly repeats: RepeatsCx;
 	readonly $files = createState<FileEntry[]>([]);
-	readonly $tree = createComputed(this.$files, buildTree);
+	/** The order the person put pages in, by folder, see `TPageOrders` */
+	readonly $orders = createState<TPageOrders>({});
+	readonly $tree = createComputed([this.$files, this.$orders], ([files, orders]) =>
+		buildTree(files, orders)
+	);
 	/** The tree the sidebar shows, without `Templates/`: like Notion's, templates open from a database's New menu */
 	readonly $pageTree = createComputed(this.$tree, (tree) =>
 		tree.filter((node) => node.path !== TEMPLATE_FOLDER)
@@ -230,10 +234,14 @@ export class WorkspaceCx {
 	}
 
 	async refreshFiles(): Promise<void> {
-		const [files, icons] = await Promise.all([
+		const [files, icons, orders] = await Promise.all([
 			commands.listFiles(this.root),
-			commands.pageIcons(this.root).catch(() => this.$icons.get())
+			commands.pageIcons(this.root).catch(() => this.$icons.get()),
+			commands.pageOrders(this.root).catch(() => this.$orders.get())
 		]);
+		if (JSON.stringify(orders) !== JSON.stringify(this.$orders.get())) {
+			this.$orders.set(orders);
+		}
 		if (JSON.stringify(files) !== JSON.stringify(this.$files.get())) {
 			this.$files.set(files);
 		}
@@ -265,9 +273,12 @@ export class WorkspaceCx {
 		}
 	}
 
-	/** Adds a page or database to Favorites, or removes it, in kioku.yaml */
-	async setFavorite(path: string, isFavorite: boolean): Promise<void> {
-		const favorites = await commands.setFavorite(this.root, path, isFavorite);
+	/**
+	 * Adds a page or database to Favorites, before the favourite `before` or at their end, or removes it, in
+	 * kioku.yaml. A favourite added again moves there.
+	 */
+	async setFavorite(path: string, isFavorite: boolean, before?: string): Promise<void> {
+		const favorites = await commands.setFavorite(this.root, path, isFavorite, before ?? null);
 		await this.afterWrite([SETTINGS_FILE]);
 		this.$favorites.set(favorites);
 	}
@@ -867,6 +878,19 @@ export class WorkspaceCx {
 			return path;
 		}
 		return this.relocate(path, () => commands.movePath(this.root, path, folder));
+	}
+
+	/**
+	 * Puts a page, folder or database dragged in the sidebar into `folder`, `''` for the top level, at `index` among
+	 * `others`, the names of the rest of the folder as the sidebar shows them, and returns its new path. The folder's
+	 * page keeps the order (`commands.placePath`), so its typing is written first.
+	 */
+	async place(path: string, folder: string, others: string[], index: number): Promise<string> {
+		const holder = folder === '' ? null : `${folder}.md`;
+		if (holder != null) {
+			await this.flushBelow(holder);
+		}
+		return this.relocate(path, () => commands.placePath(this.root, path, folder, others, index));
 	}
 
 	/** Renames or moves a page or folder to the path `to`, such as back to where it was, and returns its new path */

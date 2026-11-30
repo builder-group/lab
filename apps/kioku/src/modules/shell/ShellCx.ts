@@ -38,6 +38,11 @@ export class ShellCx {
 	readonly $pagePanel = createState<TPagePanel>(readPagePanel());
 	/** Counts requests to show the open page's history in its panel, see `openPageHistory` */
 	readonly $historyFocus = createState(0);
+	/**
+	 * The sidebar's expanded rows by key, `f:` and the path in Favorites and the path under Pages, kept per workspace
+	 * on this device, so a reload opens them again
+	 */
+	readonly $expanded: ReturnType<typeof createState<string[]>>;
 
 	/** An import through Notion's API, which runs on while its dialog is closed */
 	readonly notionApi: NotionApiImportCx;
@@ -46,6 +51,7 @@ export class ShellCx {
 
 	constructor(workspace: WorkspaceCx) {
 		this.workspace = workspace;
+		this.$expanded = createState(readExpanded(expandedKey(workspace)));
 		this.notionApi = new NotionApiImportCx(workspace);
 	}
 
@@ -145,6 +151,23 @@ export class ShellCx {
 	resizeSidebar(width: number): void {
 		this.$isSidebarResizing.set(true);
 		this.$sidebarWidth.set(clampWidth(width));
+	}
+
+	/** Expands or collapses a row of the sidebar, see `$expanded` */
+	setExpanded(key: string, isExpanded: boolean): void {
+		const current = this.$expanded.get();
+		if (current.includes(key) === isExpanded) {
+			return;
+		}
+		const list = current.filter((k) => k !== key);
+		// The most recently opened last, so the oldest go first once the list is full
+		const next = isExpanded ? [...list, key].slice(-EXPANDED_LIMIT) : list;
+		this.$expanded.set(next);
+		try {
+			localStorage.setItem(expandedKey(this.workspace), JSON.stringify(next));
+		} catch {
+			// Not kept when storage is unavailable
+		}
 	}
 
 	saveSidebarWidth(): void {
@@ -309,6 +332,24 @@ function otherCommandOf(e: KeyboardEvent): TShellCommand | null {
 	}
 	return e.code === 'BracketLeft' ? 'back' : e.code === 'BracketRight' ? 'forward' : null;
 }
+
+function expandedKey(workspace: WorkspaceCx): string {
+	return `kioku:sidebar-expanded:${workspace.info.path}`;
+}
+
+function readExpanded(key: string): string[] {
+	try {
+		const list: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+		return Array.isArray(list)
+			? list.filter((item): item is string => typeof item === 'string')
+			: [];
+	} catch {
+		return [];
+	}
+}
+
+// Rows kept expanded per workspace; the oldest are forgotten first
+const EXPANDED_LIMIT = 500;
 
 function readVersionsPart(): TVersionsPart {
 	try {

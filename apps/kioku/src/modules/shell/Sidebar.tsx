@@ -18,6 +18,7 @@ import {
 	Trash2
 } from 'lucide-react';
 import React from 'react';
+import { createPortal } from 'react-dom';
 import {
 	Avatar,
 	IconButton,
@@ -44,10 +45,13 @@ import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
 import { VersionsTab } from '../source-control';
 import {
 	baseName,
+	childFolder,
 	IconGlyph,
 	isPeekClick,
 	openTargetOf,
+	orderName,
 	pageTitle,
+	parentPath,
 	usePageIcon,
 	useWorkspace,
 	type TOpenTarget,
@@ -57,6 +61,7 @@ import { deleteWithUndo, nodeOf } from './page-actions';
 import { SIDEBAR_WIDTH, type ShellCx, type TSidebarTab } from './ShellCx';
 import { BranchChip, STATE_DOT, StatusFooter } from './StatusFooter';
 import { useSyncView } from './SyncDialog';
+import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { shell, onSwitch, onClose } = props;
@@ -83,6 +88,41 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	}, [openPath, tree]);
 	useFeatureState(workspace.versions.$unversionedSince);
 	const isVersionOverdue = workspace.versions.isOverdue(useNow(30_000));
+
+	// MARK: - Drag
+
+	const drag = useTreeDrag({
+		containerRef: treeRef,
+		tree: () => workspace.$pageTree.get(),
+		favorites: () => workspace.$favorites.get(),
+		onRest: (key) => shell.setExpanded(key, true),
+		onDrop: (item, drop) => {
+			const { path } = item.node;
+			if (drop.kind === 'favorite') {
+				void tryOrTell("Couldn't change Favorites", () =>
+					workspace.setFavorite(path, true, drop.before ?? undefined)
+				);
+				return;
+			}
+			const shown = childrenOf(workspace.$pageTree.get(), drop.folder).map((c) =>
+				orderName(c.path)
+			);
+			const next = [...drop.others];
+			next.splice(drop.index, 0, orderName(path));
+			const isUnchanged = parentPath(path) === drop.folder && next.join('\n') === shown.join('\n');
+			if (isUnchanged) {
+				return;
+			}
+			if (drop.inside != null) {
+				shell.setExpanded(drop.inside, true);
+			}
+			void tryOrTell("Couldn't move the page", () =>
+				workspace.place(path, drop.folder, drop.others, drop.index)
+			);
+		}
+	});
+	const { dragging } = drag;
+	const treeContext: TTreeContext = { shell, drag };
 
 	return (
 		<nav
@@ -121,31 +161,59 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					id={`${tabsId}-home`}
 					aria-labelledby={`${tabsId}-home-tab`}
 					hidden={tab !== 'home'}
-					className="scroll-fade-y flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
+					className="scroll-fade-y relative flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
 				>
 					<OverdueContext value={isVersionOverdue}>
-						<Favorites />
-						<SidebarSection
-							label="Pages"
-							className="mt-1"
-							action={
-								<IconButton
-									label="New page"
-									shortcut="⌘N"
-									size="2xs"
-									onClick={() => void workspace.createPage('')}
-								>
-									<Plus />
-								</IconButton>
-							}
-						/>
-						<div role="group" aria-label="Pages" className="flex flex-col gap-px">
-							{tree.map((node) => (
-								<TreeItem key={node.path} node={node} depth={0} />
-							))}
-						</div>
+						<TreeContext value={treeContext}>
+							<Favorites />
+							<SidebarSection
+								label="Pages"
+								className="mt-1"
+								action={
+									<IconButton
+										label="New page"
+										shortcut="⌘N"
+										size="2xs"
+										onClick={() => void workspace.createPage('')}
+									>
+										<Plus />
+									</IconButton>
+								}
+							/>
+							<div role="group" aria-label="Pages" className="flex flex-col gap-px">
+								{tree.map((node) => (
+									<TreeItem key={node.path} node={node} depth={0} parent="" />
+								))}
+							</div>
+							{/* The space below the pages takes a page dragged there to the end of the top level */}
+							<div data-tree-zone="end" className="min-h-4 flex-1" />
+						</TreeContext>
 					</OverdueContext>
+					{dragging?.drop?.line != null ? (
+						<div
+							aria-hidden
+							className="bg-primary/40 pointer-events-none absolute right-2 z-10 h-[3px] -translate-y-1/2 rounded-full"
+							style={{ top: dragging.drop.line.top, left: dragging.drop.line.left }}
+						/>
+					) : null}
 				</div>
+				{dragging != null
+					? createPortal(
+							<div
+								aria-hidden
+								// Below and right of the pointer, so it never covers the line where the page goes
+								className="bg-card shadow-card text-foreground pointer-events-none fixed z-[600] flex h-6 items-center truncate rounded px-2 text-sm font-medium opacity-90"
+								style={{
+									left: dragging.x + 12,
+									top: dragging.y + 10,
+									maxWidth: dragging.width
+								}}
+							>
+								<span className="truncate">{dragging.item.node.title}</span>
+							</div>,
+							document.body
+						)
+					: null}
 				{tab === 'versions' ? (
 					<div
 						role="tabpanel"
@@ -407,27 +475,47 @@ const Favorites: React.FC = () => {
 				.map((path) => nodeOf(workspace, path)),
 		[workspace, favorites, files]
 	);
+	// Like Notion's, Favorites show once there is one; a page dropped on the heading goes first
 	if (!nodes.length) {
 		return null;
 	}
 	return (
 		<>
-			<SidebarSection label="Favorites" className="mt-3" />
+			<div data-tree-zone="favorites" className="mt-3">
+				<SidebarSection label="Favorites" />
+			</div>
 			<div role="group" aria-label="Favorites" className="flex flex-col gap-px">
 				{nodes.map((node) => (
-					<TreeItem key={node.path} node={node} depth={0} />
+					<TreeItem key={node.path} node={node} depth={0} parent="" isFavorite />
 				))}
 			</div>
 		</>
 	);
 };
 
+/** The shell and the drag, for every row of the tree */
+const TreeContext = React.createContext<TTreeContext>(null as unknown as TTreeContext);
+
+interface TTreeContext {
+	shell: ShellCx;
+	drag: TTreeDrag;
+}
+
 /** Whether your edits have waited long enough for the footer to say "Not in a version yet" */
 const OverdueContext = React.createContext(false);
 
 const TreeItem: React.FC<TTreeItemProps> = (props) => {
-	const { node, depth } = props;
+	const {
+		node,
+		depth,
+		parent,
+		isFavorite: isFavoriteRow = false,
+		inFavorites = isFavoriteRow
+	} = props;
 	const workspace = useWorkspace();
+	const { shell, drag } = React.use(TreeContext);
+	// Favorites and Pages expand their rows apart, as in Notion
+	const key = `${inFavorites ? 'f:' : ''}${node.path}`;
 	const isActive = useCompute(workspace.$openPath, (p) => p === node.path, [node.path]);
 	const marker = useCompute(
 		workspace.versions.$changes,
@@ -454,20 +542,19 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		(p) => holder != null && p != null && p.startsWith(`${holder}/`),
 		[holder]
 	);
-	const [isExpanded, setIsExpanded] = React.useState(() => holdsOpenPage);
+	// Kept on this device, so a reload opens the same rows
+	const isExpanded = useCompute(shell.$expanded, (list) => list.includes(key), [key]);
+	const setIsExpanded = (next: boolean): void => shell.setExpanded(key, next);
 	// Opening a page inside, from a link or search, reveals it like Notion's sidebar does
-	const [revealedFor, setRevealedFor] = React.useState(holdsOpenPage);
-	if (holdsOpenPage !== revealedFor) {
-		setRevealedFor(holdsOpenPage);
+	React.useEffect(() => {
 		if (holdsOpenPage) {
-			setIsExpanded(true);
+			shell.setExpanded(key, true);
 		}
-	}
+	}, [holdsOpenPage, shell, key]);
 	const [isRenaming, setIsRenaming] = React.useState(false);
 	const isFolder = node.kind === 'folder';
 	// Any page can hold subpages, kept in the folder of the same name next to it
-	const childFolder =
-		node.kind === 'page' ? (node.companion ?? node.path.replace(/\.md$/i, '')) : node.path;
+	const folderInside = childFolder(node);
 	const canHoldPages = node.kind !== 'database';
 	const canExpand = isFolder || node.children.length > 0;
 	// Journal and review pages are named by their date
@@ -493,7 +580,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	const newPageInside = (): void => {
 		setIsExpanded(true);
-		void workspace.createPage(childFolder);
+		void workspace.createPage(folderInside);
 	};
 
 	const actions: TTreeAction[] = [
@@ -545,13 +632,23 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	// MARK: - UI
 
+	const isOpen = canExpand && isExpanded;
+	const isDragged = drag.dragging?.item.node.path === node.path;
+	const isDropInside = drag.dragging?.drop?.inside === key;
+
 	return (
 		<>
 			<SidebarRow
 				render={<div role="button" tabIndex={0} aria-label={node.title} />}
 				isActive={isActive}
+				{...treeRowProps({ key, node, parent, depth, isFavorite: isFavoriteRow, isOpen })}
+				onPointerDown={(e: React.PointerEvent<HTMLElement>) => {
+					if (!isRenaming) {
+						drag.start({ node, isFavorite: isFavoriteRow }, e);
+					}
+				}}
 				onClick={(e: React.MouseEvent) => {
-					if (e.button !== 0 || isRenaming) {
+					if (e.button !== 0 || isRenaming || drag.wasDropped()) {
 						return;
 					}
 					if (canPeek && isPeekClick(e)) {
@@ -578,7 +675,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				}}
 				onContextMenu={onContextMenu}
 				style={{ paddingLeft: 8 + depth * 12 }}
-				className="pr-1"
+				className={cn(
+					'pr-1',
+					isDragged && 'opacity-40',
+					isDropInside &&
+						'bg-primary/15 data-active:bg-primary/15 not-data-active:hover:bg-primary/15'
+				)}
 			>
 				{/* Notion's leading slot: the row's icon, which turns into the chevron on hover when it holds pages */}
 				<span className="relative -ml-0.5 flex size-5 shrink-0 items-center justify-center">
@@ -652,8 +754,16 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					) : null}
 				</div>
 			</SidebarRow>
-			{canExpand && isExpanded
-				? node.children.map((child) => <TreeItem key={child.path} node={child} depth={depth + 1} />)
+			{isOpen
+				? node.children.map((child) => (
+						<TreeItem
+							key={child.path}
+							node={child}
+							depth={depth + 1}
+							parent={folderInside}
+							inFavorites={inFavorites}
+						/>
+					))
 				: null}
 		</>
 	);
@@ -662,6 +772,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 interface TTreeItemProps {
 	node: TTreeNode;
 	depth: number;
+	/** The folder the row is in, `''` for the top level and for a favourite */
+	parent: string;
+	/** A favourite itself, at the top of Favorites */
+	isFavorite?: boolean;
+	/** Under Favorites, a favourite or a page inside one */
+	inFavorites?: boolean;
 }
 
 interface TTreeAction {
