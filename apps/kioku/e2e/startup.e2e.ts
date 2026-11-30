@@ -20,6 +20,22 @@ test.describe('startup', () => {
 		}
 	});
 
+	test('should remember the opened workspace in the run’s own state folder, not the app’s', async ({
+		page,
+		workspace
+	}) => {
+		// playwright.config.ts gives the bridge this folder; the release app's is in Application Support
+		const state = path.join(import.meta.dirname, '..', '.local', 'e2e', 'state', 'last-workspace');
+		const since = Date.now();
+		await workspace.open(page);
+
+		await expect
+			.poll(async () => (await fs.stat(state).catch(() => null))?.mtimeMs ?? 0)
+			.toBeGreaterThanOrEqual(since - 1000);
+		// Tests run two at a time, so it holds this test's workspace or another's
+		expect(await fs.readFile(state, 'utf8')).toContain('kioku-e2e-');
+	});
+
 	test('should say when opening a workspace takes long and offer another folder', async ({
 		page,
 		workspace
