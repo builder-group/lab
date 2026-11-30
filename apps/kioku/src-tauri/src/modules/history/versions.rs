@@ -7,6 +7,7 @@
 
 use crate::environment::git::FileState;
 use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
+use crate::modules::files::names;
 
 /// What a version did to a file, in the words Changes and History show beside it
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,17 +99,18 @@ pub fn renamed(from: &str, to: &str) -> String {
 /// A file's name in a version message: a page's title, a dated page as its folder and short date, such as
 /// "Daily 28 Nov", and a database's settings as the database
 fn title(path: &str) -> String {
-    let (folder, name) = path.rsplit_once('/').unwrap_or(("", path));
-    let folder_name = folder.rsplit('/').next().unwrap_or(folder);
+    let (folder, name) = (names::parent(path), names::name_of(path));
+    let folder_name = names::name_of(folder);
     if name == DATABASE_FILE && !folder.is_empty() {
         return folder_name.to_string();
     }
     if name == SETTINGS_FILE {
         return "workspace settings".to_string();
     }
-    let Some(stem) = name.strip_suffix(".md") else {
+    if !names::is_page(name) {
         return name.to_string();
-    };
+    }
+    let stem = names::strip_md(name);
     // A dated name keeps what follows it in brackets, such as Keep both's "2026-11-28 (other device)"
     let (dated, suffix) = stem
         .split_once(" (")

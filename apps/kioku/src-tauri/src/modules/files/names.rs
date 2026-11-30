@@ -80,6 +80,13 @@ pub fn folded(text: &str) -> impl Iterator<Item = char> + '_ {
         .flat_map(char::to_lowercase);
 }
 
+/// Whether `path` is a YAML file, such as a database's settings, in any case
+pub fn is_yaml(path: &str) -> bool {
+    let extension = name_of(path).rsplit_once('.').map(|(_, e)| e);
+    return extension
+        .is_some_and(|e| e.eq_ignore_ascii_case("yaml") || e.eq_ignore_ascii_case("yml"));
+}
+
 pub fn is_page(path: &str) -> bool {
     return path.len() > 3
         && path.is_char_boundary(path.len() - 3)
@@ -131,21 +138,45 @@ pub fn free_path(root: &Path, folder: &str, name: &str, is_dir: bool) -> String 
 /// `name`, or with ` 2`, ` 3` and on added before its extension, the first that is free along with its companion: a
 /// page's folder of the same name, or a folder's page. `is_taken` gets each name folded.
 pub fn free_name(name: &str, is_dir: bool, is_taken: impl Fn(&str) -> bool) -> String {
-    let (stem, extension) = if is_dir {
-        (name, "")
-    } else if is_page(name) {
-        name.split_at(name.len() - 3)
-    } else {
-        match name.rfind('.') {
-            Some(dot) if dot > 0 => name.split_at(dot),
-            _ => (name, ""),
-        }
+    let (stem, extension) = split_extension(name, is_dir);
+    return first_free(is_dir, is_taken, |n| match n {
+        1 => name.to_string(),
+        n => format!("{stem} {n}{extension}"),
+    });
+}
+
+/// A free name for a copy of the file `name` beside it, marked with `label`: `Plan (other device).md`, then
+/// `Plan (other device 2).md`, free along with its companion like `free_name`
+pub fn copy_name(name: &str, label: &str, is_taken: impl Fn(&str) -> bool) -> String {
+    let (stem, extension) = split_extension(name, false);
+    return first_free(false, is_taken, |n| match n {
+        1 => format!("{stem} ({label}){extension}"),
+        n => format!("{stem} ({label} {n}){extension}"),
+    });
+}
+
+/// A name's stem and its extension with the dot: `.md` for a page in any case, none for a folder
+fn split_extension(name: &str, is_dir: bool) -> (&str, &str) {
+    if is_dir {
+        return (name, "");
+    }
+    if is_page(name) {
+        return name.split_at(name.len() - 3);
+    }
+    return match name.rfind('.') {
+        Some(dot) if dot > 0 => name.split_at(dot),
+        _ => (name, ""),
     };
+}
+
+/// The first of `candidate(1)`, `candidate(2)` and on that is free along with its companion
+fn first_free(
+    is_dir: bool,
+    is_taken: impl Fn(&str) -> bool,
+    candidate: impl Fn(usize) -> String,
+) -> String {
     for n in 1.. {
-        let candidate = match n {
-            1 => name.to_string(),
-            n => format!("{stem} {n}{extension}"),
-        };
+        let candidate = candidate(n);
         let is_free = !is_taken(&fold(&candidate))
             && companion(&candidate, is_dir).is_none_or(|companion| !is_taken(&fold(&companion)));
         if is_free {
@@ -187,6 +218,28 @@ mod tests {
     use crate::modules::templates::{self, FromTemplate};
     use crate::modules::testing::{agent, write_text};
     use std::fs;
+
+    #[test]
+    fn a_copy_takes_a_name_free_in_any_case_with_its_companion() {
+        let taken = |names: &[&str]| -> std::collections::HashSet<String> {
+            return names.iter().map(|name| super::fold(name)).collect();
+        };
+        let copy = |name: &str, names: &[&str]| {
+            let taken = taken(names);
+            return super::copy_name(name, "other device", |key| taken.contains(key));
+        };
+
+        assert_eq!(copy("Plan.MD", &[]), "Plan (other device).MD");
+        assert_eq!(
+            copy("Plan.md", &["plan (other device).md"]),
+            "Plan (other device 2).md"
+        );
+        assert_eq!(
+            copy("Plan.md", &["Plan (other device)"]),
+            "Plan (other device 2).md"
+        );
+        assert_eq!(copy("photo.png", &[]), "photo (other device).png");
+    }
 
     /// Titles and the one name every writer gives them, in a folder that has `Café.md`
     fn titles() -> Vec<(String, String)> {

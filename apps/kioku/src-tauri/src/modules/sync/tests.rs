@@ -114,25 +114,25 @@ fn changes_to_different_pages_merge_into_a_version_with_both_sides() {
 
 #[test]
 fn subpages_ordered_on_both_devices_merge_without_asking() {
-    let d = two_devices();
-    let page = |order: &str, body: &str| format!("---\norder: [{order}]\n---\n# Trips\n\n{body}\n");
-    save(&d.here, "Trips.md", &page("Lisbon, Porto", "Plans"));
-    sync(d.here.clone()).unwrap();
-    sync(d.there.clone()).unwrap();
-    save(
-        &d.there,
-        "Trips.md",
-        &page("Lisbon, Porto, Madeira", "Plans"),
-    );
-    sync(d.there.clone()).unwrap();
-    save(&d.here, "Trips.md", &page("Porto, Lisbon", "Plans for May"));
+    // A page is a page in any case of `.md`
+    for name in ["Trips.md", "Ideas.MD"] {
+        let d = two_devices();
+        let page =
+            |order: &str, body: &str| format!("---\norder: [{order}]\n---\n# Trips\n\n{body}\n");
+        save(&d.here, name, &page("Lisbon, Porto", "Plans"));
+        sync(d.here.clone()).unwrap();
+        sync(d.there.clone()).unwrap();
+        save(&d.there, name, &page("Lisbon, Porto, Madeira", "Plans"));
+        sync(d.there.clone()).unwrap();
+        save(&d.here, name, &page("Porto, Lisbon", "Plans for May"));
 
-    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+        assert_eq!(sync(d.here.clone()).unwrap(), synced(true), "{name}");
 
-    assert_eq!(
-        read(&d.here, "Trips.md"),
-        page("Porto, Lisbon, Madeira", "Plans for May")
-    );
+        assert_eq!(
+            read(&d.here, name),
+            page("Porto, Lisbon, Madeira", "Plans for May")
+        );
+    }
 }
 
 #[test]

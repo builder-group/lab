@@ -681,7 +681,7 @@ fn file_path(path: &str) -> Result<String, String> {
     if is_page(path) || path == SETTINGS_FILE || is_schema_file(path) {
         return Ok(path.to_string());
     }
-    let name = path.rsplit('/').next().unwrap_or(path);
+    let name = names::name_of(path);
     // A title such as "v1.2" or "Dr. Who" has a dot without being an extension
     let extension = name.rsplit_once('.').map(|(_, e)| e).unwrap_or("");
     let is_extension = (1..=4).contains(&extension.len())

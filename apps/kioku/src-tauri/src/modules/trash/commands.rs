@@ -280,8 +280,7 @@ fn written_back(path: String, bytes: Vec<u8>) -> Result<Op, KiokuError> {
             "Kioku can't bring {name} back unchanged, so nothing was restored. The version that deleted it still has it."
         ));
     };
-    let extension = path.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
-    if is_page(&path) || matches!(extension.as_deref(), Some("yaml" | "yml")) {
+    if is_page(&path) || names::is_yaml(&path) {
         let text = String::from_utf8(bytes).map_err(|_| unchanged(name_of(&path)))?;
         return Ok(Op::Write {
             path,

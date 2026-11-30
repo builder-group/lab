@@ -8,6 +8,7 @@ use crate::environment::git::{
 };
 use crate::environment::workspace;
 use crate::modules::files::layout::DATABASE_FILE;
+use crate::modules::files::names;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
@@ -470,7 +471,7 @@ fn parse_version(record: &str, max_files: usize) -> Option<Version> {
         message: fields[3].to_string(),
         agents: unique_agents(fields[4]),
         file_count: files.len(),
-        page_count: files.iter().filter(|f| is_page(&f.path)).count(),
+        page_count: files.iter().filter(|f| counts_as_page(&f.path)).count(),
         added,
         modified: files.len() - added - deleted,
         deleted,
@@ -479,9 +480,8 @@ fn parse_version(record: &str, max_files: usize) -> Option<Version> {
 }
 
 /// Whether a file of a version counts as a page in History: a page, or a database's settings
-fn is_page(path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    return name.to_lowercase().ends_with(".md") || name == DATABASE_FILE;
+fn counts_as_page(path: &str) -> bool {
+    return names::is_page(path) || names::name_of(path) == DATABASE_FILE;
 }
 
 /// Agent names from `Kioku-Agent:` trailers, once each in order: a version keeps one trailer per session, so the

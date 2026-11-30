@@ -877,7 +877,7 @@ fn says_retired(text: &str) -> bool {
 }
 
 fn is_in_retired_folder(path: &str) -> bool {
-    let folders = path.rsplit_once('/').map_or("", |(folders, _)| folders);
+    let folders = names::parent(path);
     return folders
         .split('/')
         .any(|folder| !folder.is_empty() && says_retired(folder));

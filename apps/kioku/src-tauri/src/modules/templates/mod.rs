@@ -272,7 +272,7 @@ fn new_page_op(page: NewPage) -> Op {
 
 /// `Templates/<database name>/`, by the last name of the database's folder
 pub fn template_folder(database: &str) -> String {
-    let name = database.trim_matches('/').rsplit('/').next().unwrap_or("");
+    let name = names::name_of(database.trim_matches('/'));
     return format!("{TEMPLATE_FOLDER}/{name}");
 }
 
