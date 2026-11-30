@@ -1,17 +1,23 @@
-import type { Page } from '@playwright/test';
-import { editor, expect, sidebar, test, toggle } from './test';
+import { devices, type Page } from '@playwright/test';
+import { createWorkspace, editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
 
 /*
  * Writing a page without the mouse, as in Notion: one case per row of the keyboard spec, by its id (TX3, Q1 and
  * the like, see docs/behaviour.md). Each case opens a page, puts the caret in the line reading `at` (or in the
  * title), presses `keys` and types `X`, so the file afterwards shows where the caret went. A case that ends on a
  * selected block, in the title or in another page checks that instead of typing.
+ *
+ * The cases share one workspace and window per worker, each on a page of its own, since loading the app for each
+ * would cost more than the case itself. Cases that read or change the title, which names the page, or that leave a
+ * dialog open get a fresh workspace of their own.
  */
 
 interface TCase {
 	/** The spec's id, and `I?` when the row is Notion's behaviour as inferred, not yet checked in Notion by hand */
 	id: string;
 	does: string;
+	/** Kioku's own behaviour, where Notion does otherwise or nothing; see "Where Kioku differs" in docs/behaviour.md */
+	own?: true;
 	md: string;
 	/** The line the caret starts in, by its text, or the title, and where in it: an offset, or its end */
 	at: { line: string; offset?: number | 'end' } | { title: number | 'end' };
@@ -20,13 +26,13 @@ interface TCase {
 	expect?: string;
 	/** Instead of typing: the block selected afterwards, by its kind */
 	selected?: string;
-	/** Instead of typing in the text: `X` is typed in the title, which must then read this */
+	/** Instead of typing in the text: `X` is typed in the title of the page `Blocks`, which must then read this */
 	title?: string;
 	/** Instead of typing: the page that opened, by its title */
 	opens?: string;
 	/** Instead of typing: a dialog shows, by its name */
 	dialog?: string;
-	/** The page was renamed to this title, and the file is read from there */
+	/** The page `Blocks` was renamed to this title, and the file is read from there */
 	renamed?: string;
 }
 
@@ -106,26 +112,26 @@ const CASES: TCase[] = [
 	{ id: 'CO3 I?', does: 'Enter at the start pushes the callout down', md: '> [!note]\n> Body\n', at: { line: 'Body', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'X\n\n> [!note]\n> Body\n' },
 	{ id: 'CO5', does: 'Shift+Enter stays in the callout line', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Shift+Enter'], expect: '> [!note]\n> Body\\\n> X\n' },
 	{ id: 'CO8', does: 'Enter on an empty last line inside a callout leaves it', md: '> [!note]\n> Body\n', at: { line: 'Body' }, keys: ['Enter', 'Enter'], expect: '> [!note]\n> Body\n\nX\n' },
-	{ id: 'CO12', does: "↓ from the last line of the page's last callout adds a line below", md: '> [!note]\n> Body\n>\n> Inner\n', at: { line: 'Inner' }, keys: ['ArrowDown'], expect: '> [!note]\n> Body\n>\n> Inner\n\nX\n' },
+	{ id: 'CO12', does: "↓ from the last line of the page's last callout adds a line below", own: true, md: '> [!note]\n> Body\n>\n> Inner\n', at: { line: 'Inner' }, keys: ['ArrowDown'], expect: '> [!note]\n> Body\n>\n> Inner\n\nX\n' },
 
 	// MARK: Code
 	{ id: 'CD1', does: 'Enter in code types a new line', md: CODE, at: { line: 'code' }, keys: ['Enter'], expect: '```\ncode\nX\n```\n' },
 	{ id: 'CD3', does: 'Shift+Enter in code types a new line', md: CODE, at: { line: 'code' }, keys: ['Shift+Enter'], expect: '```\ncode\nX\n```\n' },
 	{ id: 'CD5', does: 'Backspace at the start of code does nothing', md: `One\n\n${CODE}`, at: { line: 'code', offset: 0 }, keys: ['Backspace'], expect: 'One\n\n```\nXcode\n```\n' },
 	{ id: 'CD7', does: 'Shift+Tab in code outdents the line', md: '```\n\tcode\n```\n', at: { line: '\tcode' }, keys: ['Shift+Tab'], expect: '```\ncodeX\n```\n' },
-	{ id: 'CD12', does: "↓ from the last line of the page's last code block adds a line below", md: CODE, at: { line: 'code' }, keys: ['ArrowDown'], expect: `${CODE}\nX\n` },
-	{ id: 'TB9', does: "↓ from the last row of the page's last table adds a line below", md: TABLE, at: { line: 'c' }, keys: ['ArrowDown'], expect: `${TABLE}\nX\n` },
+	{ id: 'CD12', does: "↓ from the last line of the page's last code block adds a line below", own: true, md: CODE, at: { line: 'code' }, keys: ['ArrowDown'], expect: `${CODE}\nX\n` },
+	{ id: 'TB9', does: "↓ from the last row of the page's last table adds a line below", own: true, md: TABLE, at: { line: 'c' }, keys: ['ArrowDown'], expect: `${TABLE}\nX\n` },
 
 	// MARK: Images, dividers, views and page links
-	{ id: 'IM1', does: '↓ onto an image selects it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'image' },
-	{ id: 'IM2', does: 'Enter on a selected image keeps it selected', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Enter'], selected: 'image' },
+	{ id: 'IM1', does: '↓ onto an image selects it', own: true, md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'image' },
+	{ id: 'IM2', does: 'Enter on a selected image keeps it selected', own: true, md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Enter'], selected: 'image' },
 	{ id: 'IM3', does: 'Space on a selected image opens it full screen', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Space'], dialog: 'Pic' },
 	{ id: 'IM4', does: '⌘Enter on a selected image opens it full screen', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', `${MOD}+Enter`], dialog: 'Pic' },
 	{ id: 'IM7', does: 'Delete at the end of the line above an image selects it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['Delete'], selected: 'image' },
 	{ id: 'IM5', does: 'Backspace on a selected image deletes it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Backspace'], expect: 'OneX\n\nTwo\n' },
 	{ id: 'DV1', does: '↑ from below onto a divider and Backspace deletes it', md: 'One\n\n---\n\nTwo\n', at: { line: 'Two', offset: 0 }, keys: ['ArrowUp', 'Backspace'], expect: 'OneX\n\nTwo\n' },
-	{ id: 'DB1', does: '↓ onto a database view selects it', md: 'One\n\n```kioku-view\ndatabase: Reading list\n```\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'view' },
-	{ id: 'F5', does: "↓ from a selected divider at the page's end adds a line below", md: 'One\n\n---\n', at: { line: 'One' }, keys: ['ArrowDown', 'ArrowDown'], expect: 'One\n\n---\n\nX\n' },
+	{ id: 'DB1', does: '↓ onto a database view selects it', own: true, md: 'One\n\n```kioku-view\ndatabase: Reading list\n```\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'view' },
+	{ id: 'F5', does: "↓ from a selected divider at the page's end adds a line below", own: true, md: 'One\n\n---\n', at: { line: 'One' }, keys: ['ArrowDown', 'ArrowDown'], expect: 'One\n\n---\n\nX\n' },
 	{ id: 'PL2', does: 'Enter on a selected page link opens the page', md: 'One\n\n[[Welcome]]\n', at: { line: 'One' }, keys: ['ArrowDown', 'Escape', 'Enter'], opens: 'Welcome' },
 	{ id: 'PL3', does: '⌘Enter on a page link line opens the page', md: 'One\n\n[[Welcome]]\n', at: { line: 'One' }, keys: ['ArrowDown', `${MOD}+Enter`], opens: 'Welcome' },
 
@@ -147,47 +153,106 @@ const CASES: TCase[] = [
 	{ id: 'SEL14', does: '⌘Enter checks the selected to-do', md: '- [ ] Task\n', at: { line: 'Task' }, keys: ['Escape', `${MOD}+Enter`, 'Enter'], expect: '- [x] TaskX\n' }
 ];
 
-test.describe('keyboard', () => {
-	for (const item of CASES) {
-		test(`should match Notion: ${item.does} [${item.id}]`, async ({ page, workspace }) => {
-			await workspace.write('Blocks.md', item.md);
+/** One workspace and window per worker, for the cases that leave the title alone */
+const shared = test.extend<object, { blocks: { page: Page; workspace: TWorkspace } }>({
+	blocks: [
+		async ({ browser }, provide, workerInfo) => {
+			const workspace = await createWorkspace('basic');
 			await workspace.write('pic.png', '');
 			workspace.commit();
+			const context = await browser.newContext({
+				...devices['Desktop Safari'],
+				baseURL: workerInfo.project.use.baseURL
+			});
+			const page = await context.newPage();
+			// The cases save their pages in versions, which one the app makes meanwhile would race
+			await workspace.saveVersionsByHand(page);
 			await workspace.open(page);
-			await sidebar(page).getByRole('button', { name: 'Blocks', exact: true }).click();
-			await expect(editor(page)).toBeVisible();
-			await placeCaret(page, item.at);
-			for (const key of item.keys) {
-				await page.keyboard.press(key);
-			}
-			if (item.selected != null) {
-				const selected = editor(page).locator('.kioku-block-selected');
-				await expect(selected).toHaveCount(1);
-				await expect(selected).toHaveAttribute('data-kind', item.selected);
-			} else if (item.opens != null) {
-				await expect(title(page)).toHaveValue(item.opens);
-			} else if (item.dialog != null) {
-				await expect(page.getByRole('dialog', { name: item.dialog })).toBeVisible();
-			} else if (item.renamed != null && item.expect == null) {
-				await expect(title(page)).toHaveValue(item.renamed);
-				await expect(title(page)).not.toBeFocused();
-			} else if (item.title != null) {
-				await page.keyboard.type('X');
-				await expect(title(page)).toHaveValue(item.title);
-				await expect(title(page)).toBeFocused();
-			} else {
-				if (item.renamed != null) {
-					// The rename opens the page again under its new name, with the caret where it was
-					await expect.poll(() => workspace.exists(`${item.renamed}.md`)).toBe(true);
-					await expect(editor(page)).toBeFocused();
-				}
-				await page.keyboard.type('X');
-			}
-			const file = `${item.renamed ?? 'Blocks'}.md`;
-			await expect.poll(() => workspace.read(file).catch(() => null)).toBe(item.expect ?? item.md);
-		});
-	}
+			await provide({ page, workspace });
+			await context.close();
+			await workspace.remove();
+		},
+		{ scope: 'worker' }
+	]
 });
+
+test.describe('keyboard', () => {
+	CASES.forEach((item, index) => {
+		const name = `${caseName(item)} [${item.id}]`;
+		if (item.title != null || item.renamed != null || item.dialog != null) {
+			test(name, async ({ page, workspace }) => {
+				await workspace.write('Blocks.md', item.md);
+				await workspace.write('pic.png', '');
+				workspace.commit();
+				await workspace.open(page);
+				await openCase(page, 'Blocks');
+				await runCase(page, workspace, 'Blocks', item);
+			});
+			return;
+		}
+		shared(name, async ({ blocks: { page, workspace } }) => {
+			const file = `Case ${index + 1}`;
+			await workspace.write(`${file}.md`, item.md);
+			workspace.commit();
+			await openCase(page, file);
+			await runCase(page, workspace, file, item);
+		});
+	});
+});
+
+/** What a case's test is named: whether it holds Notion's behaviour, Notion's as inferred, or Kioku's own */
+function caseName(item: TCase): string {
+	if (item.own === true) {
+		return `should differ from Notion on purpose: ${item.does}`;
+	}
+	if (item.id.endsWith('I?')) {
+		return `should match Notion as inferred: ${item.does}`;
+	}
+	return `should match Notion: ${item.does}`;
+}
+
+async function openCase(page: Page, name: string): Promise<void> {
+	await sidebar(page).getByRole('button', { name, exact: true }).click();
+	await expect(title(page)).toHaveValue(name);
+	await expect(editor(page)).toBeVisible();
+}
+
+async function runCase(
+	page: Page,
+	workspace: TWorkspace,
+	name: string,
+	item: TCase
+): Promise<void> {
+	await placeCaret(page, item.at);
+	for (const key of item.keys) {
+		await page.keyboard.press(key);
+	}
+	if (item.selected != null) {
+		const selected = editor(page).locator('.kioku-block-selected');
+		await expect(selected).toHaveCount(1);
+		await expect(selected).toHaveAttribute('data-kind', item.selected);
+	} else if (item.opens != null) {
+		await expect(title(page)).toHaveValue(item.opens);
+	} else if (item.dialog != null) {
+		await expect(page.getByRole('dialog', { name: item.dialog })).toBeVisible();
+	} else if (item.renamed != null && item.expect == null) {
+		await expect(title(page)).toHaveValue(item.renamed);
+		await expect(title(page)).not.toBeFocused();
+	} else if (item.title != null) {
+		await page.keyboard.type('X');
+		await expect(title(page)).toHaveValue(item.title);
+		await expect(title(page)).toBeFocused();
+	} else {
+		if (item.renamed != null) {
+			// The rename opens the page again under its new name, with the caret where it was
+			await expect.poll(() => workspace.exists(`${item.renamed}.md`)).toBe(true);
+			await expect(editor(page)).toBeFocused();
+		}
+		await page.keyboard.type('X');
+	}
+	const file = `${item.renamed ?? name}.md`;
+	await expect.poll(() => workspace.read(file).catch(() => null)).toBe(item.expect ?? item.md);
+}
 
 function title(page: Page) {
 	return page.getByRole('textbox', { name: 'Page title' });
