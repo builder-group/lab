@@ -152,7 +152,8 @@ Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in 
 - `Revert { path, scope }`: everything since the last version, only the agents' change, an outside change back to the person's text, or only a deleted file brought back as it was deleted (`Revert::Deleted`, for the Undo of a delete). Only the person reverts.
 - `SetProperties { path, set, remove, base }`: properties of one page, see "Frontmatter".
 - `RenameProperty { database, from, to, schema }` and `RenameOption { database, property, from, to, schema }`: a property's or an option's name in every row of a database and in `database.yaml`, whose new text the window makes in `schema`, in one op.
-- `SetFavorite { path, is_favorite }`: a page or database added at the end of `favorites:` in `kioku.yaml`, or taken out, through the frontmatter writer over the file (`pages/favorites.rs`), as a rename points favourites at the new place (`set_favorite`).
+- `SetFavorite { path, is_favorite, before }`: a page or database added to `favorites:` in `kioku.yaml` before the favourite `before` or at the end, or taken out, through the frontmatter writer over the file (`pages/favorites.rs`), as a rename points favourites at the new place (`set_favorite`).
+- `Place { from, folder, others, index }`: the sidebar's drag (`place_path`). A `Move` into `folder` when the page is elsewhere, then the folder's `order:` written as `others` with the page's new name at `index`, in the folder's page or `kioku.yaml` (`pages/order.rs`). The order's file is checked before the move, so a list that can't be written moves nothing. A rename keeps a page's place in its parent's `order:` and a move takes it out of the old one, in `rename::plan` beside the favourites.
 
 The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded.
 
@@ -343,7 +344,7 @@ The editor depends on no module at runtime, only its dry run's test on `workspac
 - **`database`** draws views, rows and property editors, and edits `database.yaml`'s text, its `templates:` section included (`template-settings.ts`). A view opens a row through `useOpenRow`: as a full page, or in the workspace's peek.
 - **`page`** owns what a tab shows for a path: `PageView` for a page and `DatabasePage` for a database, each with the page's cover, icon and title (`PageHeader`). A database's views and rows below its title are database's `DatabaseBody`.
 - **`source-control`** can't use `page`, which shows its review bars, so a review gets the page's renderer through `PageRenderContext`, filled by the shell.
-- **`shell`** is the frame: `App`, `Workbench`, the tab strip, sidebar, top bar, ⌘K and dialogs. It draws the peek, `workspace.$peek`, as the page's `PageView` in a panel of its own beside the tab's or over it. A database view puts its rows there, and any page opens there with ⌥-click (`isPeekClick`, `peekPage`) from the page's links, the sidebar and ⌘K. A page opening in the tab closes it.
+- **`shell`** is the frame: `App`, `Workbench`, the tab strip, sidebar, top bar, ⌘K and dialogs. The sidebar's tree is `workspace.$pageTree`, sorted by each folder's `order:` (`page_orders`, `sortChildren` in `workspace/tree.ts`); dragging a row (`shell/tree-drag.ts`) places it through `WorkspaceCx.place` or `setFavorite`, and the expanded rows are `ShellCx.$expanded`, kept per workspace on the device. It draws the peek, `workspace.$peek`, as the page's `PageView` in a panel of its own beside the tab's or over it. A database view puts its rows there, and any page opens there with ⌥-click (`isPeekClick`, `peekPage`) from the page's links, the sidebar and ⌘K. A page opening in the tab closes it.
 
 ### Commands
 

@@ -13,7 +13,8 @@
 //! - what the moved pages link by relative path, images and attachments, and an image `icon` or `cover`;
 //! - `database:` in `database.yaml` files and ` ```kioku-view ` blocks, for the databases that moved;
 //! - a renamed template's name in its database's `templates:`;
-//! - `favorites:` in `kioku.yaml`.
+//! - `favorites:` in `kioku.yaml`;
+//! - the `order:` of the parent it leaves or is renamed in (`pages::order`).
 //!
 //! `plan` works out every move and every new text from the files as they are, and refuses before anything changed.
 //! `carry_out` then moves and writes, so a refused rename leaves the workspace as it was, and undoes its steps in
@@ -25,7 +26,7 @@ use crate::modules::files;
 use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE, TEMPLATE_FOLDER};
 use crate::modules::files::names::{fold, is_page, parent, strip_md, title_of};
 use crate::modules::index;
-use crate::modules::pages::{favorites, images, links};
+use crate::modules::pages::{favorites, images, links, order};
 use crate::modules::templates;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
@@ -83,6 +84,7 @@ pub fn plan(root: &Path, from: &str, to: &str) -> Result<Plan, KiokuError> {
     rewrite_database_names(root, &mut texts, &moves, &schemas)?;
     rewrite_template_settings(&mut texts, from, to, &schemas)?;
     rewrite_favorites(&mut texts, &moves)?;
+    rewrite_orders(root, &mut texts, &moves)?;
 
     let rewrites = texts
         .changed()
@@ -548,6 +550,40 @@ fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<()
     });
 }
 
+/// A page or folder renamed in its parent keeps its place in the parent's `order:`, and one that moves to another
+/// parent leaves the old one's list; the new parent lists it after its listed pages until it is dragged. A list
+/// that can't be changed line by line stays as it is, since a stale name is only skipped.
+fn rewrite_orders(
+    root: &Path,
+    texts: &mut Texts,
+    moves: &[(String, String)],
+) -> Result<(), KiokuError> {
+    for (from, to) in moves {
+        let Some(holder) = order::holder(root, parent(from)) else {
+            continue;
+        };
+        let (old, new) = (title_of(from).to_string(), title_of(to).to_string());
+        let is_rename = parent(from) == parent(to);
+        texts.edit(&holder, |text| {
+            let Ok(list) = order::read(&holder, text) else {
+                return Ok(None);
+            };
+            let next = if is_rename {
+                order::renamed(&list, &old, &new)
+            } else {
+                let kept: Vec<String> = list
+                    .iter()
+                    .filter(|name| fold(name) != fold(&old))
+                    .cloned()
+                    .collect();
+                (kept.len() != list.len()).then_some(kept)
+            };
+            return Ok(next.and_then(|next| order::with_list(&holder, text, &next).ok()));
+        })?;
+    }
+    return Ok(());
+}
+
 #[cfg(test)]
 mod tests {
     use crate::common::ErrorKind;
@@ -555,7 +591,7 @@ mod tests {
     use crate::modules::files::trust;
     use crate::modules::history::agent_edits;
     use crate::modules::history::commands::make_version;
-    use crate::modules::pages::commands::{move_path, rename_path};
+    use crate::modules::pages::commands::{move_path, place_path, rename_path};
     use crate::modules::pages::resolve::{resolve_links, with_link_pointed, LinkTarget};
     use crate::modules::testing::{agent, origin_of, read, workspace, write_text};
 
@@ -641,6 +677,72 @@ mod tests {
         assert_eq!(
             origin_of(&root, "Trips/Porto/Day 1.md"),
             Some(trust::Origin::You)
+        );
+    }
+
+    #[test]
+    fn a_placed_page_keeps_its_order_through_renames_and_moves() {
+        let (dir, root) = workspace();
+        saved(
+            &root,
+            &[
+                ("Trips.md", "---\nicon: \"🌍\"\n---\nAll trips\n"),
+                ("Trips/Lisbon.md", ""),
+                ("Trips/Porto.md", ""),
+                ("Trips/Faro.md", ""),
+                ("Porto.md", "Another Porto\n"),
+            ],
+        );
+
+        // A drag within the folder writes its order in the folder's page
+        let others = vec!["Faro".to_string(), "Lisbon".to_string()];
+        let placed = place_path(
+            root.clone(),
+            "Trips/Porto.md".into(),
+            "Trips".into(),
+            others,
+            0,
+        );
+        assert_eq!(placed.unwrap().rewritten, ["Trips.md"]);
+        assert_eq!(
+            read(&dir, "Trips.md"),
+            "---\nicon: \"🌍\"\norder:\n  - Porto\n  - Faro\n  - Lisbon\n---\nAll trips\n"
+        );
+
+        // A rename keeps its place, and a move out leaves the list
+        rename_path(
+            root.clone(),
+            "Trips/Faro.md".into(),
+            "Trips/Lagos.md".into(),
+        )
+        .unwrap();
+        move_path(root.clone(), "Trips/Lisbon.md".into(), String::new()).unwrap();
+        assert_eq!(
+            read(&dir, "Trips.md"),
+            "---\nicon: \"🌍\"\norder:\n  - Porto\n  - Lagos\n---\nAll trips\n"
+        );
+
+        // A page dropped in from elsewhere is listed under the name the move gave it
+        let others = vec!["Porto".to_string(), "Lagos".to_string()];
+        let placed = place_path(root.clone(), "Porto.md".into(), "Trips".into(), others, 1);
+        assert_eq!(placed.unwrap().path, "Trips/Porto 2.md");
+        assert_eq!(
+            read(&dir, "Trips.md"),
+            "---\nicon: \"🌍\"\norder:\n  - Porto\n  - Porto 2\n  - Lagos\n---\nAll trips\n"
+        );
+
+        // The top level keeps its order in kioku.yaml
+        let others = vec!["Trips".to_string()];
+        place_path(root.clone(), "Lisbon.md".into(), String::new(), others, 0).unwrap();
+        assert_eq!(
+            read(&dir, "kioku.yaml"),
+            "kioku: workspace@1\norder:\n  - Lisbon\n  - Trips\n"
+        );
+        assert_eq!(
+            crate::modules::pages::order::all(dir.path())
+                .get("Trips")
+                .cloned(),
+            Some(vec!["Porto".into(), "Porto 2".into(), "Lagos".into()])
         );
     }
 

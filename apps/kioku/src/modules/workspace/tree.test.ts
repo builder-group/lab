@@ -22,4 +22,23 @@ describe('sidebar tree', () => {
 			['database', 'Pillars', 'Pillars.md']
 		]);
 	});
+
+	it('should list the pages a parent orders first, the rest after them by title', () => {
+		const files = entries([
+			'Trips',
+			'Trips.md',
+			'Trips/Lisbon.md',
+			'Trips/Porto.md',
+			'Trips/Faro.md',
+			'Trips/Évora.md',
+			'Notes.md',
+			'Reading'
+		]);
+		const tree = buildTree(files, {
+			'': ['Trips', 'Reading'],
+			'Trips': ['porto', 'Gone', 'evora']
+		});
+		expect(tree.map((n) => n.path)).toEqual(['Trips.md', 'Reading', 'Notes.md']);
+		expect(tree[0]?.children.map((n) => n.title)).toEqual(['Porto', 'Évora', 'Faro', 'Lisbon']);
+	});
 });

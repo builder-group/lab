@@ -12,8 +12,11 @@ export type TPlainProperty =
 	| { kind: 'list'; items: string[] }
 	| { kind: 'other'; text: string };
 
-/** Frontmatter keys a page uses for itself, which aren't its properties: its icon, cover and `created:` from an import */
-export const PAGE_KEYS = new Set(['icon', 'cover', 'created']);
+/**
+ * Frontmatter keys a page uses for itself, which aren't its properties: its icon, cover, `created:` from an import
+ * and the `order:` of its subpages
+ */
+export const PAGE_KEYS = new Set(['icon', 'cover', 'created', 'order']);
 
 export function plainProperty(name: string, value: unknown): TPlainProperty {
 	const field = (type: TProperty['type']): TPlainProperty => ({

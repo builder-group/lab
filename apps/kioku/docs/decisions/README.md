@@ -18,6 +18,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [A table of contents is an empty fence](table-of-contents-fence.md): ` ```kioku-contents `, its headings read from the page
 - [Formulas are Notion's](notion-formulas.md): Notion's formulas 2.0 with Notion's semantics, computed in Rust
 - [An import keeps when a page was made](created-from-the-source.md): `created:` in the frontmatter from Notion's record, not a version per page
+- [A page's subpages keep their order in the page](order-in-the-parent.md): `order:` in the parent page or `kioku.yaml`, absent until someone reorders
 
 ## Code
 

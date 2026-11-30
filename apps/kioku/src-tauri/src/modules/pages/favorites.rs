@@ -10,18 +10,30 @@ const KEY: &str = "favorites";
 
 /// The favourites in the text of a `kioku.yaml`, `Refusal::Unreadable` when it doesn't read as settings
 pub fn read(text: &str) -> Result<Vec<Value>, Refusal> {
-    let settings = frontmatter::read(&Wrapped::new(text).text)?;
-    return Ok(match settings.get(KEY) {
-        Some(Value::Array(list)) => list.clone(),
-        _ => Vec::new(),
-    });
+    return settings_list(text, KEY);
 }
 
 /// The text with `list` as its favourites, one per line when the file has none yet, and without the key when the
 /// list is empty
 pub fn with_list(text: &str, list: &[Value]) -> Result<String, Refusal> {
+    return with_settings_list(text, KEY, list);
+}
+
+/// The list under `key` in the text of a `kioku.yaml`, empty without one, such as `favorites:` or the top level's
+/// `order:` (`pages::order`)
+pub fn settings_list(text: &str, key: &str) -> Result<Vec<Value>, Refusal> {
+    let settings = frontmatter::read(&Wrapped::new(text).text)?;
+    return Ok(match settings.get(key) {
+        Some(Value::Array(list)) => list.clone(),
+        _ => Vec::new(),
+    });
+}
+
+/// The text of a `kioku.yaml` with `list` under `key`, changing only the list's lines, and without the key when the
+/// list is empty
+pub fn with_settings_list(text: &str, key: &str, list: &[Value]) -> Result<String, Refusal> {
     let wrapped = Wrapped::new(text);
-    let written = frontmatter::set_list(&wrapped.text, KEY, list)?;
+    let written = frontmatter::set_list(&wrapped.text, key, list)?;
     return Ok(wrapped.unwrap(&written));
 }
 

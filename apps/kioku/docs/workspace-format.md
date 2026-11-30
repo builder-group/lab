@@ -12,6 +12,7 @@ Parts marked _planned_ are designed but not built.
 - Kioku keeps the bytes of every block the person didn't edit, at any depth, moved ones included. An edited block keeps its own formatting where it still fits, such as its list marker, and is otherwise written in Kioku's Markdown style (`-` bullets, `---` dividers, padded new tables); an edited table cell rewrites only its row. Opening a page never writes it. See the Markdown crate's [writing rules](../crates/kioku-markdown/README.md#writing).
 - Folders group pages. Names starting with `.` are ignored.
 - `icon:` and `cover:` in the frontmatter give a page its icon and cover, as in Notion. `icon` is an emoji, or an image file's path relative to the page, such as `Lisbon/photo.png` or `Tools/favicon.ico`, shown wherever emoji icons show; a value with a `/` or a file extension is a path. An icon file that is gone or doesn't show as an image, in a format the window can't decode, shows the page glyph instead, never its path. `cover` is a built-in cover's name (`sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky`, `stone`) or an image path relative to the page, like an image in the text. Both are reserved: they aren't database properties.
+- `order:` lists the names of the page's subpages, the titles of pages and the names of folders and databases in its folder, in the order the sidebar shows them; the top level's order is `order:` in `kioku.yaml`, see Settings. Listed ones come first, the rest after them by title, and a name that names nothing there is skipped. It is there once someone dragged a page in the sidebar, or the Notion import kept Notion's order, and is the page's own like `icon:`, not a property. A plain folder without a page of its name lists by title. See [the decision](decisions/order-in-the-parent.md).
 - `created:` says when the page was made, a local `2024-08-26T10:00` or a day, and the page's Info shows it in place of the version that added the file. An import writes it from the source's own record, such as Notion's, see [the decision](decisions/created-from-the-source.md); Kioku never writes it otherwise. It is the page's own like `icon:`, not a property.
 - An icon or cover uploaded in the app is copied into the folder of the page's name beside it, where the Notion importer puts a page's attachments and its subpages live: `Trips/Lisbon.md` gets `Trips/Lisbon/photo.png` and `icon: Lisbon/photo.png`. A name that is taken gets ` 2`, and a `%` in it is written `%25`, as in a Markdown link. A database's go in its own folder. Renaming or moving the page moves the folder with it and rewrites both keys, see "Renaming and moving".
 
@@ -20,7 +21,7 @@ Parts marked _planned_ are designed but not built.
 A rename or move, in the app or by an agent's `rename_page` or `move_page`, is one change: everything is worked out from the files as they are first, and a refusal leaves every file as it was.
 
 - **What moves with it.** A page's folder of the same name beside it, with its subpages and images (`Trips/Lisbon.md` and `Trips/Lisbon/`), and a folder's page of the same name beside it (`Pillars/` and `Pillars.md`). When a database's folder takes another name, its templates move from `Templates/<old name>/` to `Templates/<new name>/`, unless another database still has the old name.
-- **What follows it.** Links to every page that moved, see "Renames" under Relations. Files the moved pages link by relative path, images and attachments in their text and an image `icon` or `cover`, are linked from the new place, keeping how each path segment was written; a link to a file that isn't there stays as written. `database:` in other `database.yaml` files and in ` ```kioku-view ` blocks follows a database. A template renamed in its folder stays its database's `templates: default` and keeps its repeat. `favorites:` in `kioku.yaml` follows, also for pages inside a moved folder, changing only the moved entries' lines.
+- **What follows it.** Links to every page that moved, see "Renames" under Relations. Files the moved pages link by relative path, images and attachments in their text and an image `icon` or `cover`, are linked from the new place, keeping how each path segment was written; a link to a file that isn't there stays as written. `database:` in other `database.yaml` files and in ` ```kioku-view ` blocks follows a database. A template renamed in its folder stays its database's `templates: default` and keeps its repeat. `favorites:` in `kioku.yaml` follows, also for pages inside a moved folder, changing only the moved entries' lines. So does the parent's `order:`: a rename keeps its place there, and a move to another folder takes it out of the old list.
 - **What refuses it.** A name a file or folder has there; a title the database already has, see Databases; a folder or templates folder of the new name that is already there; a page or folder moving into itself; and a change made outside Kioku, waiting for review, in any file that moves. A file whose links change and that has such a change keeps it, with the new links, for review.
 - **What stays.** Files other pages link inside a moved folder by relative path aren't followed, and a link by title alone that another page also has stays as written.
 
@@ -369,12 +370,18 @@ A Notion database often sits on a page that introduces it with text and linked v
 
 `kioku.yaml` at the workspace root is optional, and starts with `kioku: workspace@1` when Kioku makes it, see Format versions. Daily and weekly pages come from repeating templates, see Templates. A new workspace starts with a `Journal` database whose Daily template repeats every day and a `Reviews` database whose Weekly review repeats every Monday.
 
-`favorites:` lists the pages and databases in the sidebar's Favorites, in order: pages by file path and databases by folder. The star in a page's top bar adds and removes them, keeping the file's other keys and comments. Renaming or moving a page or folder in the app updates the list.
+`favorites:` lists the pages and databases in the sidebar's Favorites, in order: pages by file path and databases by folder. The star in a page's top bar adds and removes them, and dragging in the sidebar adds and reorders them, keeping the file's other keys and comments. Renaming or moving a page or folder in the app updates the list.
+
+`order:` lists the names at the top level in the order the sidebar shows them, like a page's `order:` for its subpages, see Pages.
 
 ```yaml
 favorites:
   - LifeOS.md
   - Projects
+order:
+  - LifeOS
+  - Projects
+  - Archive
 ```
 
 ## Embedded views

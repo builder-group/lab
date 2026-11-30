@@ -32,7 +32,7 @@ use crate::modules::files::names::{self, is_page, parent, strip_md, title_of};
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::frontmatter::{self, Refusal};
-use crate::modules::pages::{favorites, rename};
+use crate::modules::pages::{favorites, order, rename};
 use crate::modules::templates::{self, render};
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -116,9 +116,24 @@ pub enum Op {
         /// The new text and the text it was made from
         schema: Option<(String, String)>,
     },
-    /// Adds a page or database to `favorites:` in `kioku.yaml`, at its end, or takes it out, changing only the
-    /// list's lines (`pages::favorites`). A missing `kioku.yaml` is made.
-    SetFavorite { path: String, is_favorite: bool },
+    /// Adds a page or database to `favorites:` in `kioku.yaml`, before the favourite `before` or at the end, or
+    /// takes it out, changing only the list's lines (`pages::favorites`). A favourite added again moves to its new
+    /// place. A missing `kioku.yaml` is made.
+    SetFavorite {
+        path: String,
+        is_favorite: bool,
+        before: Option<String>,
+    },
+    /// Puts a page, folder or database in `folder`, `""` for the top level, at `index` among `others`, the names of
+    /// the rest of what is in `folder` as the sidebar shows them. Moves it there first like `Move` when it is
+    /// elsewhere, and writes the list as the folder's `order:` (`pages::order`), naming it as the move named it. A
+    /// folder without a page of its name keeps no order, so there the op only moves.
+    Place {
+        from: String,
+        folder: String,
+        others: Vec<String>,
+        index: usize,
+    },
 }
 
 /// What a write was made from
@@ -322,23 +337,13 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             bytes,
         } => add(root, folder, name, bytes),
         Op::Rename { from, to } => rename(root, author, from, to),
-        Op::Move { from, folder } => {
-            let folder = folder.trim_matches('/').to_string();
-            resolve(root, &folder)?;
-            let own = strip_md(&from);
-            if folder == own || folder.starts_with(&format!("{own}/")) {
-                return Err(into_itself(&from));
-            }
-            if parent(&from) == folder {
-                return Ok(Step {
-                    done: Done::Moved(unmoved(from)),
-                    touched: Vec::new(),
-                });
-            }
-            let is_dir = root.join(&from).is_dir();
-            let to = names::free_path(root, &folder, names::name_of(&from), is_dir);
-            rename(root, author, from, to)
-        }
+        Op::Move { from, folder } => move_into(root, author, from, folder),
+        Op::Place {
+            from,
+            folder,
+            others,
+            index,
+        } => place(root, author, from, folder, others, index),
         Op::Retitle { from, title } => {
             if !is_page(&from) {
                 return Err(KiokuError::invalid(format!("{from} isn't a page")));
@@ -386,7 +391,11 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             let rows = in_rows(root, author, database, &property, in_row)?;
             write_whole(root, author, rows, schema)
         }
-        Op::SetFavorite { path, is_favorite } => set_favorite(root, author, &path, is_favorite),
+        Op::SetFavorite {
+            path,
+            is_favorite,
+            before,
+        } => set_favorite(root, author, &path, is_favorite, before.as_deref()),
     };
 }
 
@@ -402,7 +411,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         // `add` refuses a hidden name itself
         Op::Add { folder, .. } | Op::Create { folder, .. } => vec![folder],
         Op::Rename { from, to } => vec![from, to],
-        Op::Move { from, folder } => vec![from, folder],
+        Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } => vec![from],
         Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
     };
@@ -861,6 +870,95 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
     });
 }
 
+/// `Op::Move`: into `folder` under the page's own name, with ` 2` added when that is taken there
+fn move_into(
+    root: &Path,
+    author: &Author,
+    from: String,
+    folder: String,
+) -> Result<Step, KiokuError> {
+    let folder = folder.trim_matches('/').to_string();
+    // `""` is the top level, which `resolve` refuses as no file's path
+    if !folder.is_empty() {
+        resolve(root, &folder)?;
+    }
+    let own = strip_md(&from);
+    if folder == own || folder.starts_with(&format!("{own}/")) {
+        return Err(into_itself(&from));
+    }
+    if parent(&from) == folder {
+        return Ok(Step {
+            done: Done::Moved(unmoved(from)),
+            touched: Vec::new(),
+        });
+    }
+    let is_dir = root.join(&from).is_dir();
+    let to = names::free_path(root, &folder, names::name_of(&from), is_dir);
+    return rename(root, author, from, to);
+}
+
+/// `Op::Place`. The folder's order is checked before anything moves, so a list that can't be written leaves the
+/// page where it was.
+fn place(
+    root: &Path,
+    author: &Author,
+    from: String,
+    folder: String,
+    others: Vec<String>,
+    index: usize,
+) -> Result<Step, KiokuError> {
+    let folder = folder.trim_matches('/').to_string();
+    let holder = order::holder(root, &folder);
+    let unwritable = |refusal: Refusal, holder: &str| {
+        return match author {
+            Author::You if holder == SETTINGS_FILE => KiokuError::invalid(
+                "The order can't be kept, since kioku.yaml doesn't read as settings. Fix its YAML first.",
+            ),
+            _ => frontmatter_refused(author, refusal, holder),
+        };
+    };
+    if let Some(holder) = &holder {
+        if trust::has_outside_change(root, holder)? {
+            return Err(refused(author, ErrorKind::OutsideChanged, holder));
+        }
+        let text = files::read(root, holder).unwrap_or_default();
+        order::with_list(holder, &text, &others).map_err(|r| unwritable(r, holder))?;
+    }
+    let moved = move_into(root, author, from, folder.clone())?;
+    let (Some(holder), Done::Moved(relocated)) = (holder, &moved.done) else {
+        return Ok(moved);
+    };
+    let mut list = others;
+    list.insert(index.min(list.len()), title_of(&relocated.path).to_string());
+    let list = order::kept(&list, &order::children(root, &folder));
+    let current = root
+        .join(&holder)
+        .is_file()
+        .then(|| files::read(root, &holder))
+        .transpose()?;
+    // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
+    let text = current
+        .clone()
+        .unwrap_or_else(|| Format::Workspace.tag_line());
+    let next = order::with_list(&holder, &text, &list).map_err(|r| unwritable(r, &holder))?;
+    let base = current.map_or(Base::New, Base::Text);
+    let wrote = write(root, author, holder.clone(), next, base, Merge::Never)?;
+    let Done::Moved(mut relocated) = moved.done else {
+        return Err(KiokuError::from("Nothing was moved"));
+    };
+    let mut touched = moved.touched;
+    if !wrote.touched.is_empty() && !relocated.rewritten.contains(&holder) {
+        relocated.rewritten.push(holder);
+    }
+    touched.extend(wrote.touched);
+    let mut seen = HashSet::new();
+    touched.retain(|t| seen.insert(t.path.clone()));
+    return Ok(Step {
+        done: Done::Moved(relocated),
+        touched,
+    });
+}
+
 /// A rename or move that left the page where it is
 fn unmoved(path: String) -> Relocated {
     return Relocated {
@@ -1069,6 +1167,7 @@ fn set_favorite(
     author: &Author,
     path: &str,
     is_favorite: bool,
+    before: Option<&str>,
 ) -> Result<Step, KiokuError> {
     let file = resolve(root, SETTINGS_FILE)?;
     let current = if file.is_file() {
@@ -1090,7 +1189,10 @@ fn set_favorite(
     let mut list = favorites::read(&text).map_err(unreadable)?;
     list.retain(|item| item.as_str() != Some(path));
     if is_favorite {
-        list.push(Value::String(path.to_string()));
+        let at = before
+            .and_then(|before| list.iter().position(|item| item.as_str() == Some(before)))
+            .unwrap_or(list.len());
+        list.insert(at, Value::String(path.to_string()));
     }
     let next = favorites::with_list(&text, &list).map_err(unreadable)?;
     let base = current.map_or(Base::New, Base::Text);

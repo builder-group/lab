@@ -8,7 +8,7 @@ use crate::modules::files;
 use crate::modules::files::layout::SETTINGS_FILE;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
-use crate::modules::pages::{favorites, frontmatter};
+use crate::modules::pages::{favorites, frontmatter, order};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -161,6 +161,36 @@ pub fn move_path(root_path: String, path: String, folder: String) -> Result<Relo
     return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
 }
 
+/// Puts a page, folder or database the person dragged in the sidebar into `folder`, `""` for the top level, at
+/// `index` among `others`, the names of the rest of `folder` in the order the sidebar shows them, and keeps that
+/// order in the folder's page, see `Op::Place`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn place_path(
+    root_path: String,
+    path: String,
+    folder: String,
+    others: Vec<String>,
+    index: u32,
+) -> Result<Relocated, KiokuError> {
+    let op = Op::Place {
+        from: path,
+        folder,
+        others,
+        index: index as usize,
+    };
+    return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
+}
+
+/// The order of every folder whose pages were put in one, by folder, `""` for the top level, see `pages::order`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn page_orders(
+    root_path: String,
+) -> Result<std::collections::HashMap<String, Vec<String>>, KiokuError> {
+    return Ok(order::all(&root(&root_path)?));
+}
+
 fn relocated(done: Done) -> Result<Relocated, KiokuError> {
     return match done {
         Done::Moved(relocated) => Ok(relocated),
@@ -196,17 +226,23 @@ pub fn with_link_pointed(text: String, link: String, path: String) -> Result<Str
     return Ok(resolve::with_link_pointed(&text, &link, &path));
 }
 
-/// Adds a page or database to the sidebar's Favorites, at their end, or takes it out, and returns the favourites
-/// after, see `Op::SetFavorite`
+/// Adds a page or database to the sidebar's Favorites, before the favourite `before` or at their end, or takes it
+/// out, and returns the favourites after, see `Op::SetFavorite`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn set_favorite(
     root_path: String,
     path: String,
     is_favorite: bool,
+    before: Option<String>,
 ) -> Result<Vec<String>, KiokuError> {
     let root = root(&root_path)?;
-    apply::apply_one(&root, &Author::You, Op::SetFavorite { path, is_favorite })?;
+    let op = Op::SetFavorite {
+        path,
+        is_favorite,
+        before,
+    };
+    apply::apply_one(&root, &Author::You, op)?;
     let text = files::read(&root, SETTINGS_FILE).unwrap_or_default();
     let list = favorites::read(&text).unwrap_or_default();
     return Ok(list
@@ -323,7 +359,7 @@ mod tests {
     fn a_favourite_is_added_and_taken_out_of_kioku_yaml() {
         let (dir, root) = workspace();
         let star = |path: &str, is_favorite: bool| {
-            return set_favorite(root.clone(), path.into(), is_favorite);
+            return set_favorite(root.clone(), path.into(), is_favorite, None);
         };
         // A new kioku.yaml starts with its format's tag
         assert_eq!(star("Garden.md", true).unwrap(), ["Garden.md"]);

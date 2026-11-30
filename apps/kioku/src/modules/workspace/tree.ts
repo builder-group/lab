@@ -1,4 +1,5 @@
 import { DATABASE_FILE, type FileEntry } from '@/environment';
+import { foldText } from '@/lib';
 import { pageTitle } from './page-file';
 
 export type TTreeKind = 'folder' | 'page' | 'database';
@@ -18,8 +19,11 @@ export interface TTreeNode {
 // Files that belong to the workspace but aren't pages people browse
 const HIDDEN_AT_ROOT = new Set(['AGENTS.md', 'README.md', 'CLAUDE.md']);
 
-/** Builds the sidebar tree: folders, Markdown pages and databases (folders with a `database.yaml`) */
-export function buildTree(entries: FileEntry[]): TTreeNode[] {
+/**
+ * Builds the sidebar tree: folders, Markdown pages and databases (folders with a `database.yaml`), in the order
+ * `orders` gives each folder, by folder path, `''` for the top level, see `sortChildren`
+ */
+export function buildTree(entries: FileEntry[], orders: TPageOrders = {}): TTreeNode[] {
 	const databases = new Set(
 		entries
 			.filter((e) => !e.isDir && e.path.endsWith(`/${DATABASE_FILE}`))
@@ -60,8 +64,16 @@ export function buildTree(entries: FileEntry[]): TTreeNode[] {
 	}
 
 	mergeCompanions(root);
-	sortTree(root);
+	sortTree(root, '', orders);
 	return root.children;
+}
+
+/** The names each folder's pages were put in, by folder, as `order:` keeps them (`commands.pageOrders`) */
+export type TPageOrders = Partial<Record<string, string[]>>;
+
+/** The folder holding a node's children: a page's folder of subpages, or a folder's or database's own path */
+export function childFolder(node: TTreeNode): string {
+	return node.kind === 'page' ? (node.companion ?? node.path.replace(/\.md$/i, '')) : node.path;
 }
 
 /**
@@ -92,13 +104,41 @@ function mergeCompanions(node: TTreeNode): void {
 	node.children.forEach(mergeCompanions);
 }
 
-function sortTree(node: TTreeNode): void {
-	node.children.sort((a, b) => {
+function sortTree(node: TTreeNode, folder: string, orders: TPageOrders): void {
+	node.children = sortChildren(node.children, orders[folder] ?? []);
+	for (const child of node.children) {
+		sortTree(child, childFolder(child), orders);
+	}
+}
+
+/**
+ * The children in the order the person put them in, `order:` of their parent: the names it lists first, in its
+ * order, then the rest as before anything was dragged. A name matches without case or accents, as names on disk
+ * compare, and one naming no child is skipped. See docs/decisions/order-in-the-parent.md.
+ */
+export function sortChildren(children: TTreeNode[], order: string[]): TTreeNode[] {
+	const place = new Map<string, number>();
+	order.forEach((name, i) => {
+		const key = foldText(name);
+		if (!place.has(key)) {
+			place.set(key, i);
+		}
+	});
+	return [...children].sort((a, b) => {
+		const placeA = place.get(foldText(orderName(a.path)));
+		const placeB = place.get(foldText(orderName(b.path)));
+		if (placeA != null || placeB != null) {
+			return (placeA ?? Infinity) - (placeB ?? Infinity);
+		}
 		// Journal-style folders list newest first, everything else alphabetically
 		const isDated = /^\d{4}-/.test(a.path.split('/').pop() ?? '');
 		return isDated ? b.path.localeCompare(a.path) : a.title.localeCompare(b.title);
 	});
-	node.children.forEach(sortTree);
+}
+
+/** A node's name in its parent's `order:`: a page's file name without `.md`, a folder's name */
+export function orderName(path: string): string {
+	return (path.split('/').pop() ?? path).replace(/\.md$/i, '');
 }
 
 /**
