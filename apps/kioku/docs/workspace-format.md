@@ -181,8 +181,11 @@ templates:
 | `checkbox`              | `true` / `false`; missing means unchecked                                                                                                          |
 | `url`, `email`, `phone` | string                                                                                                                                             |
 | `relation`              | a wikilink `"[[Title]]"` or a list of them                                                                                                         |
+| `files`                 | Notion's Files & media: a list of paths relative to the row's folder, such as `[Trip/ticket.pdf]`, or web addresses; one counts as a list of one   |
 | `created`, `edited`     | not stored; the first and last version that touched the file. A file with changes since its last version, or none yet, uses its modification time. |
 | `rollup`, `formula`     | not stored; computed. `format` works as for numbers.                                                                                               |
+
+**Files.** Uploading to a `files` property copies the file into the row's folder of subpages, as a pasted image is, under a free name. A path may be written with `%20` for spaces, as a Markdown link does, or plainly. A `files` property filters by whether it has files.
 
 **Option colours.** Select, multi-select and status options can name a colour, as Notion's do. The app shows them with Notion's tag fills and text, in light and in dark:
 

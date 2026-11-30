@@ -130,6 +130,8 @@ pub enum PropertyType {
     Url,
     Email,
     Phone,
+    /// Notion's Files & media: workspace files by path relative to the row's folder, or web addresses
+    Files,
     Created,
     Edited,
     Relation,
@@ -150,6 +152,7 @@ impl PropertyType {
             "url" => PropertyType::Url,
             "email" => PropertyType::Email,
             "phone" => PropertyType::Phone,
+            "files" => PropertyType::Files,
             "created" => PropertyType::Created,
             "edited" => PropertyType::Edited,
             "relation" => PropertyType::Relation,

@@ -94,6 +94,7 @@ export {
 	PanelLeftIcon,
 	PanelRightIcon,
 	PanelTopOpenIcon,
+	PaperclipIcon,
 	PencilIcon,
 	PhoneIcon,
 	PlayIcon,

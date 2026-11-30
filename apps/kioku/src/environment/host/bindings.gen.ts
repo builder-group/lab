@@ -971,7 +971,9 @@ export type PropertyRename = {
 	to: string,
 };
 
-export type PropertyType = "text" | "number" | "select" | "multi_select" | "status" | "date" | "checkbox" | "url" | "email" | "phone" | "created" | "edited" | "relation" | "rollup" | "formula";
+export type PropertyType = "text" | "number" | "select" | "multi_select" | "status" | "date" | "checkbox" | "url" | "email" | "phone" | 
+/**  Notion's Files & media: workspace files by path relative to the row's folder, or web addresses */
+"files" | "created" | "edited" | "relation" | "rollup" | "formula";
 
 /**  Where a rename or move put a page or folder, and what moved and changed with it */
 export type Relocated = {

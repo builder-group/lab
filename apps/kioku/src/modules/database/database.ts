@@ -383,6 +383,9 @@ export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
 		{ label: 'Is not empty', op: 'is_not_empty' }
 	];
 	switch (type) {
+		// Notion's Files & media filters by whether it has files
+		case 'files':
+			return empty;
 		case 'title':
 		case 'text':
 		case 'url':

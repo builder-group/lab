@@ -92,9 +92,10 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool) -> Schema {
         let name = super::super::property_name(source_name, &columns);
         let kind = match kind_name {
             "title" => Kind::Title,
-            "rich_text" | "unique_id" | "place" | "files" | "created_by" | "last_edited_by" => {
+            "rich_text" | "unique_id" | "place" | "created_by" | "last_edited_by" => {
                 Kind::Value("text")
             }
+            "files" => Kind::Value("files"),
             "number" => Kind::Value("number"),
             "select" => Kind::Value("select"),
             "multi_select" | "people" => Kind::Value("multi_select"),

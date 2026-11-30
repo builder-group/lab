@@ -609,7 +609,12 @@ impl Plan<'_> {
             FilterOp::Is | FilterOp::IsNot => {
                 let is_list = matches!(
                     kind,
-                    Some(Kind::MultiSelect(_) | Kind::Relation { .. } | Kind::Reverse { .. })
+                    Some(
+                        Kind::MultiSelect(_)
+                            | Kind::Files
+                            | Kind::Relation { .. }
+                            | Kind::Reverse { .. }
+                    )
                 );
                 let equal = if is_list {
                     format!("coalesce({}, 0)", self.contains_sql(&field, value)?)

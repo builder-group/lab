@@ -73,6 +73,8 @@ export function pastedValue(text: string, property: TProperty): unknown {
 			return items(trimmed).map((item) => optionName(item, property));
 		case 'relation':
 			return items(trimmed).map((title) => `[[${title}]]`);
+		case 'files':
+			return items(trimmed);
 		case 'date':
 			return pastedDate(trimmed);
 		default:

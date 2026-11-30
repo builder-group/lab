@@ -21,6 +21,7 @@ export function columnWidth(type: TPropertyType): number {
 		case 'url':
 		case 'rollup':
 		case 'multi_select':
+		case 'files':
 			return 160;
 		case 'email':
 			return 180;
