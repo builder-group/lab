@@ -86,7 +86,7 @@ test.describe('settings', () => {
 		await name.press('Enter');
 
 		await expect
-			.poll(() => workspace.read('kioku.yaml'))
+			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
 			.toBe('kioku: workspace@1\n# By hand\nfavorites:\n  - Welcome.md\nname: Garden notes\n');
 		await expect(sidebar(page).getByRole('button', { name: 'Garden notes' })).toBeVisible();
 	});
