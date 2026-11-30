@@ -125,6 +125,8 @@ Titles are unique within a database, compared without case or accents, since lin
 
 A database's own `icon:` and `cover:` are top-level keys of its `database.yaml`, with image paths relative to the database folder. `kioku: database@1` names the file's format, see Format versions.
 
+Changing a property, an option, a view or a template in the app rewrites only the lines of what changed: a new filter is its own few lines, and every other line, comments, key order, quotes and `[a, b]` or one-per-line lists included, stays as written. New lists of short names are written as `[a, b]`.
+
 ```yaml
 kioku: database@1
 properties:

@@ -1,18 +1,11 @@
-import {
-	isMap,
-	isScalar,
-	isSeq,
-	parseDocument,
-	visit,
-	type Document,
-	type YAMLMap,
-	type YAMLSeq
-} from 'yaml';
+import { isMap, isScalar, isSeq, visit, type Document, type YAMLMap, type YAMLSeq } from 'yaml';
 import type { TPropertyType, TStatusGroup } from './database';
+import { editYaml, mergeValue } from './yaml-edit';
 
 /*
  * Edits of database.yaml's `properties:` that keep every other key, comment and its formatting as written, like
- * `withViews`. Each takes the file's text and returns the new text, and refuses a file that doesn't parse.
+ * `withViews`. Each takes the file's text and returns the new text, changing only the lines of what it changes
+ * (`editYaml`), and refuses a file that doesn't parse.
  */
 
 export interface TOption {
@@ -147,7 +140,12 @@ export function withOptions(text: string, name: string, options: TOption[]): str
 	return edit(text, (doc) => {
 		const item = propertyNode(doc, name);
 		const type = item.get('type') as TPropertyType;
-		item.set('options', optionsNode(doc, type, options));
+		const next = optionsNode(doc, type, options);
+		const current = item.get('options', true);
+		// Options written in the same form change in place, so one new option is one new line
+		const isSameForm =
+			isSeq(current) && current.items.every((o) => isMap(o) === isMap(next.items[0]));
+		item.set('options', isSameForm ? mergeValue(doc, current, next.toJSON()) : next);
 	});
 }
 
@@ -335,21 +333,5 @@ function propertyNode(doc: Document, name: string): YAMLMap {
 }
 
 function edit(text: string, change: (doc: Document) => void): string {
-	const doc = parseDocument(text);
-	if (doc.errors.length || (doc.contents != null && !isMap(doc.contents))) {
-		// Never rewrite a file that doesn't parse: the person or an agent is mid-edit
-		throw new Error('database.yaml has a syntax error, so it was not changed');
-	}
-	change(doc);
-	return toText(doc);
-}
-
-/**
- * The document as text, in the style people write by hand: `[A, B]` lists and `{ name: A, group: todo }` maps.
- * The YAML library pads both kinds or neither.
- */
-export function toText(doc: Document): string {
-	return doc
-		.toString({ lineWidth: 0, flowCollectionPadding: false })
-		.replace(/\{(\w[^{}\n]*?:[^{}\n]*)\}/g, '{ $1 }');
+	return editYaml(text, change);
 }

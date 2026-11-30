@@ -1,4 +1,4 @@
-import { isMap, parseDocument, stringify } from 'yaml';
+import { isMap, isScalar } from 'yaml';
 import { addDays, isoDay } from '@/components';
 import {
 	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
@@ -16,7 +16,7 @@ import {
 	type ViewSort,
 	type ViewType
 } from '@/environment';
-import { toText } from './schema-edit';
+import { editYaml, mergeValue } from './yaml-edit';
 
 /*
  * A database as Rust reads its database.yaml (`read_database`, `src-tauri/src/modules/database/definition.rs`):
@@ -162,22 +162,32 @@ function filterToYaml(node: TFilterNode, properties: TProperty[]): Record<string
 	return { property: node.property, [words[node.op] ?? node.op]: node.value ?? null };
 }
 
-/** Replaces the views in database.yaml, keeping every other key, comment and its formatting as written */
+/**
+ * Writes the views into database.yaml, changing only the lines of what changed: a filter added to a view is the
+ * filter's lines. Every other key, comment and line stays as written.
+ */
 export function withViews(text: string, views: TView[], properties: TProperty[]): string {
-	const doc = parseDocument(text);
-	if (doc.errors.length || (doc.contents != null && !isMap(doc.contents))) {
-		// Never rewrite a file that doesn't parse: the person or an agent is mid-edit
-		throw new Error('database.yaml has a syntax error, so views were not saved');
-	}
 	const value = views.map((v) => viewToYaml(v, properties));
-	if (doc.contents == null) {
-		return stringify({ views: value }, { lineWidth: 0 });
-	}
-	const hadViews = doc.has('views');
-	doc.set('views', doc.createNode(value));
-	const next = toText(doc);
-	// A new section gets a blank line before it, like the sections people write by hand
-	return hadViews ? next : next.replace(/\n(views:)/, '\n\n$1');
+	return editYaml(
+		text,
+		(doc) => {
+			const current = doc.get('views', true);
+			if (current != null) {
+				doc.set('views', mergeValue(doc, current, value));
+				return;
+			}
+			const pair = doc.createPair('views', mergeValue(doc, null, value));
+			if (!isMap(doc.contents)) {
+				doc.contents = doc.createNode({});
+			}
+			// A new section gets a blank line before it, like the sections people write by hand
+			if (isScalar(pair.key) && doc.contents.items.length > 0) {
+				pair.key.spaceBefore = true;
+			}
+			doc.contents.items.push(pair);
+		},
+		'database.yaml has a syntax error, so views were not saved'
+	);
 }
 
 /**
