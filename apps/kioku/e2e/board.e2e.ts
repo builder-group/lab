@@ -209,4 +209,34 @@ test.describe('board', () => {
 			.poll(() => lifeos.read('Projects/database.yaml'))
 			.toMatch(/property: Category\n\s+sort: descending\n\s+colors: false\n/);
 	});
+
+	test("should keep a card's long text inside the card", async ({ page, workspace }) => {
+		const schema = await workspace.read('Reading list/database.yaml');
+		const board =
+			'  - name: Shelf\n    type: board\n    group_by:\n      property: Status\n    columns: [Author]\n';
+		await workspace.write('Reading list/database.yaml', `${schema.trimEnd()}\n${board}`);
+		const author =
+			'Susanna Clarke, who also wrote Jonathan Strange and Mr Norrell, a long novel of English magic';
+		await workspace.write(
+			'Reading list/Piranesi.md',
+			`---\nStatus: Done\nAuthor: ${author}\n---\n`
+		);
+		workspace.commit('Add the board');
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'Shelf' }).click();
+
+		// Like Notion's, the value ends in an ellipsis at the card's edge rather than running into the next column
+		const card = column(page, 'Done').getByRole('link', { name: 'Piranesi' });
+		await expect(card).toContainText('Susanna Clarke');
+		const overflow = await card.evaluate((element) => {
+			const edge = element.getBoundingClientRect().right;
+			const rights = Array.from(
+				element.querySelectorAll('span'),
+				(span) => span.getBoundingClientRect().right
+			);
+			return Math.max(...rights) - edge;
+		});
+		expect(overflow).toBeLessThanOrEqual(0);
+	});
 });

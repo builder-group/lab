@@ -146,7 +146,7 @@
 	white-space: pre-wrap;
 }
 
-/* An empty line names its block; text says it only where the caret is, and never under the / menu's hint */
+/* An empty line names its block; text and to-dos say it only where the caret is, and never under the / menu's hint */
 .kioku-kernel .kk-line[data-placeholder]::before {
 	content: attr(data-placeholder);
 	position: absolute;
@@ -154,11 +154,7 @@
 	pointer-events: none;
 }
 
-.kioku-kernel
-	.ProseMirror:not(:focus)
-	[data-kind='text']
-	> .kk-content
-	> .kk-line[data-placeholder]::before,
+.kioku-kernel .ProseMirror:not(:focus) .kk-line[data-placeholder][data-at-caret]::before,
 .kioku-kernel .ProseMirror.kioku-slash-open .kk-line[data-placeholder]::before {
 	content: none;
 }

@@ -18,6 +18,7 @@
    },
    "cover": null,
    "in_trash": false,
+   "is_locked": true,
    "created_time": "2026-01-01T10:00:00.000Z",
    "last_edited_time": "2026-01-02T10:00:00.000Z",
    "properties": {
@@ -350,7 +351,7 @@
      "id": "70000000-0000-0000-0000-000000000015",
      "type": "column",
      "column": {
-      "width_ratio": 0.5
+      "width_ratio": 0.25
      },
      "has_children": true,
      "in_trash": false
@@ -360,7 +361,7 @@
      "id": "70000000-0000-0000-0000-000000000016",
      "type": "column",
      "column": {
-      "width_ratio": 0.5
+      "width_ratio": 0.75
      },
      "has_children": true,
      "in_trash": false
@@ -4165,6 +4166,7 @@
      },
      "cover": null,
      "in_trash": false,
+     "is_locked": true,
      "created_time": "2026-01-01T10:00:00.000Z",
      "last_edited_time": "2026-01-02T10:00:00.000Z",
      "properties": {

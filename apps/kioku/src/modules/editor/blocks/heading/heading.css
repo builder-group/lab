@@ -28,3 +28,31 @@
 .kioku-kernel :is(.kk-heading, [data-kind='toggle'])[data-level='3'] > .kk-content > .kk-line {
 	font-size: var(--content-h3);
 }
+
+/*
+ * A heading's background is a band around its line, as in Notion's, 4px taller than the text: the room above the
+ * heading stays outside it. A toggle heading's covers its blocks too, so its room above becomes a margin.
+ */
+.kioku-kernel .ProseMirror .kk-heading[data-background] {
+	background: transparent;
+}
+
+.kioku-kernel .ProseMirror .kk-heading[data-background] > .kk-content > .kk-line {
+	border-radius: 4px;
+	background: var(--content-background);
+}
+
+.kioku-kernel .ProseMirror [data-kind='toggle'][data-background][data-level='1'] {
+	margin-top: 24px;
+	padding-top: 6px;
+}
+
+.kioku-kernel .ProseMirror [data-kind='toggle'][data-background][data-level='2'] {
+	margin-top: 20px;
+	padding-top: 6px;
+}
+
+.kioku-kernel .ProseMirror [data-kind='toggle'][data-background][data-level='3'] {
+	margin-top: 16px;
+	padding-top: 6px;
+}

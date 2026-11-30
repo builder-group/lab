@@ -40,6 +40,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		before,
 		markChanges,
 		addFile,
+		linkForUrl,
 		onChange,
 		lastEdit,
 		moveTo,
@@ -67,6 +68,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleImageUrl = useEventCallback((src: string) => imageUrl?.(src) ?? src);
 	const handleRevealFile = useEventCallback((src: string) => revealFile?.(src));
 	const handleReady = useEventCallback((handle: TKernelEditorHandle | null) => onReady?.(handle));
+	const handleLinkForUrl = useEventCallback((url: string) => linkForUrl?.(url) ?? null);
 	const handleAddFile = useEventCallback(
 		(file: File): Promise<string> => addFile?.(file) ?? Promise.reject(new Error('No files here'))
 	);
@@ -136,6 +138,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			label: before != null ? 'Changed text' : isPart ? 'Unchanged text' : 'Page text',
 			changes: before != null && markChanges != null ? { before, mark: markChanges } : undefined,
 			addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
+			linkForUrl: (url) => handleLinkForUrl(url),
 			// Key handlers run in this order: the page search, the / menu, then block selection's keys
 			plugins: [linkSearch.plugin(), slash.plugin(), chrome.plugin(), toolbar.plugin()],
 			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
@@ -256,6 +259,8 @@ export interface TKernelEditorProps {
 	 * Saves a file pasted, dropped or uploaded into the page and answers its `src`; left out, files can't be added
 	 */
 	addFile?: (file: File) => Promise<string>;
+	/** See `TKernelEditorOptions.linkForUrl` */
+	linkForUrl?: (url: string) => string | null;
 	/** The URL that loads an image written as `src` on this page; left out, `src` as written */
 	imageUrl?: (src: string) => string;
 	/** Shows a file the page links as `src` in Finder, as an image's Download does */

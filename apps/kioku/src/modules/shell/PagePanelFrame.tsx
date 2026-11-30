@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import { Info, TableOfContents, X } from 'lucide-react';
 import React from 'react';
-import { IconButton, ResizeRail } from '@/components';
+import { Button, IconButton, ResizeRail, Tooltip } from '@/components';
 import { cn } from '@/lib';
 import type { TPagePanelView } from '../page';
 import { PAGE_PANEL_WIDTH, type ShellCx } from './ShellCx';
@@ -105,17 +105,21 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 				)}
 			>
 				<header className="flex h-11 shrink-0 items-center gap-0.5 pr-1.5 pl-3">
+					{/* Icon and word, as Capy's segmented tabs: two icons alone didn't say what they held */}
 					{VIEWS.map((v) => (
-						<IconButton
-							key={v.view}
-							label={v.label}
-							shortcut={v.view === view ? '⇧⌘I' : undefined}
-							data-selected={v.view === view ? '' : undefined}
-							aria-pressed={v.view === view}
-							onClick={() => shell.showPagePanel(v.view)}
-						>
-							<v.icon />
-						</IconButton>
+						<Tooltip key={v.view} content={v.hint} shortcut={v.view === view ? '⇧⌘I' : undefined}>
+							<Button
+								variant="ghost"
+								size="sm"
+								data-selected={v.view === view ? '' : undefined}
+								aria-pressed={v.view === view}
+								onClick={() => shell.showPagePanel(v.view)}
+								className="text-muted-foreground-1 gap-1.5 text-sm"
+							>
+								<v.icon />
+								{v.label}
+							</Button>
+						</Tooltip>
 					))}
 					<IconButton label="Close" onClick={() => shell.hidePagePanel()} className="ml-auto">
 						<X />
@@ -134,9 +138,9 @@ interface TPagePanelFrameProps {
 	onSlot: (element: HTMLElement | null) => void;
 }
 
-const VIEWS: { view: TPagePanelView; label: string; icon: React.FC }[] = [
-	{ view: 'info', label: 'Page info', icon: Info },
-	{ view: 'contents', label: 'Contents', icon: TableOfContents }
+const VIEWS: { view: TPagePanelView; label: string; hint: string; icon: React.FC }[] = [
+	{ view: 'info', label: 'Info', hint: 'Properties, links and history', icon: Info },
+	{ view: 'contents', label: 'Contents', hint: 'The page’s headings', icon: TableOfContents }
 ];
 
 /** The page column's smallest width beside the panel, the same as beside the side peek */

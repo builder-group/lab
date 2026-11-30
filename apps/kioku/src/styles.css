@@ -729,3 +729,14 @@
 .diff-surface diffs-container {
 	background-color: var(--card);
 }
+
+/* Find in page's matches, see page/FindInPage.tsx: every match in a soft yellow, the current one stronger */
+::highlight(kioku-find) {
+	background-color: color-mix(in oklch, var(--warning) 25%, transparent);
+	color: inherit;
+}
+
+::highlight(kioku-find-current) {
+	background-color: color-mix(in oklch, var(--warning) 60%, transparent);
+	color: inherit;
+}

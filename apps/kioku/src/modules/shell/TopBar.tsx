@@ -8,9 +8,13 @@ import {
 	FileText,
 	FolderOpen,
 	History,
+	Link,
 	Link2,
+	Lock,
+	MoveHorizontal,
 	PanelRight,
 	PanelTopOpen,
+	Search,
 	Star,
 	Trash2
 } from 'lucide-react';
@@ -24,13 +28,14 @@ import {
 	MenuItem,
 	MenuSeparator,
 	MenuShortcut,
+	MenuSwitchItem,
 	MenuTrigger,
 	Tooltip,
 	tryOrTell
 } from '@/components';
 import { commands, isNative } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
-import { $isMarkdownMode, editAuthor, toggleMarkdownMode, useLastEdit } from '../page';
+import { $isMarkdownMode, $openPages, editAuthor, toggleMarkdownMode, useLastEdit } from '../page';
 import {
 	findNode,
 	openTargetOf,
@@ -312,14 +317,21 @@ const FavoriteButton: React.FC<{ path: string }> = (props) => {
 };
 
 /**
- * The page's or database's actions behind "…". A page's Copy path and Reveal in Finder are in its panel's Info, so
- * only a database, which has no panel, lists them here.
+ * The page's or database's actions behind "…", like Notion's: Copy link, Duplicate, Move to and Version history, then
+ * a page's Full width and Lock page, Find in page and Markdown mode, and "Last edited" at its foot. A page's Copy path
+ * and Reveal in Finder are in its panel's Info, so only a database, which has no panel, lists them here.
  */
 const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	const { path, shell } = props;
 	const workspace = useWorkspace();
 	const isPage = path.endsWith('.md');
 	const isMarkdownMode = useFeatureState($isMarkdownMode);
+	// The open page's settings, which it reads from its file; absent for a database
+	const page = useCompute($openPages, (pages) => (isPage ? (pages[path] ?? null) : null), [
+		path,
+		isPage
+	]);
+	const isLocked = page?.isLocked ?? false;
 	return (
 		<Menu>
 			<MenuTrigger
@@ -329,8 +341,13 @@ const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 					</IconButton>
 				}
 			/>
-			<MenuContent align="end" className="w-52">
-				{isPage ? null : (
+			<MenuContent align="end" className="w-60">
+				{isPage ? (
+					<MenuItem onClick={() => copyText(fileUrl(`${workspace.root}/${path}`), 'link')}>
+						<Link />
+						Copy link
+					</MenuItem>
+				) : (
 					<MenuItem onClick={() => copyText(`${workspace.root}/${path}`, 'path')}>
 						<Link2 />
 						Copy path
@@ -342,11 +359,6 @@ const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 						Reveal in Finder
 					</MenuItem>
 				) : null}
-				<MenuItem onClick={() => workspace.open(path, 'new-tab')}>
-					<PanelTopOpen />
-					Open in new tab
-				</MenuItem>
-				<MenuSeparator />
 				{isPage ? (
 					<MenuItem
 						onClick={() =>
@@ -361,27 +373,131 @@ const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 					<CornerUpRight />
 					Move to…
 				</MenuItem>
-				<MenuSeparator />
 				<MenuItem onClick={() => shell.openPageHistory(path)}>
 					<History />
 					Version history
 				</MenuItem>
+				<MenuItem onClick={() => workspace.open(path, 'new-tab')}>
+					<PanelTopOpen />
+					Open in new tab
+				</MenuItem>
+				{page != null ? (
+					<>
+						<MenuSeparator />
+						<MenuSwitchItem
+							checked={page.isFullWidth}
+							disabled={isLocked}
+							onCheckedChange={(checked) => page.setFullWidth(checked)}
+						>
+							<MoveHorizontal />
+							Full width
+						</MenuSwitchItem>
+						<MenuSwitchItem
+							checked={isLocked}
+							onCheckedChange={(checked) => page.setLocked(checked)}
+						>
+							<Lock />
+							Lock page
+						</MenuSwitchItem>
+					</>
+				) : null}
 				{isPage ? (
-					<MenuItem onClick={() => toggleMarkdownMode()}>
-						{isMarkdownMode ? <FileText /> : <FileCode />}
-						{isMarkdownMode ? 'Edit as page' : 'Edit as Markdown'}
-						<MenuShortcut>⇧⌘\</MenuShortcut>
-					</MenuItem>
+					<>
+						<MenuSeparator />
+						{page != null && !isMarkdownMode ? (
+							<MenuItem onClick={() => page.find()}>
+								<Search />
+								Find in page
+								<MenuShortcut>⌘F</MenuShortcut>
+							</MenuItem>
+						) : null}
+						<MenuItem onClick={() => toggleMarkdownMode()}>
+							{isMarkdownMode ? <FileText /> : <FileCode />}
+							{isMarkdownMode ? 'Edit as page' : 'Edit as Markdown'}
+							<MenuShortcut>⇧⌘\</MenuShortcut>
+						</MenuItem>
+					</>
 				) : null}
 				<MenuSeparator />
 				<MenuItem
 					intent="danger"
+					disabled={isLocked}
 					onClick={() => void deleteWithUndo(workspace, nodeOf(workspace, path))}
 				>
 					<Trash2 />
 					Delete
 				</MenuItem>
+				<LastEditedFooter path={path} />
 			</MenuContent>
 		</Menu>
 	);
 };
+
+/** Notion's foot of the page menu: who edited the page last, and when in full */
+const LastEditedFooter: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const workspace = useWorkspace();
+	const { edit, isOutside } = useLastEdit(path);
+	if (edit == null) {
+		return null;
+	}
+	const by = isOutside ? 'Outside Kioku' : capitalize(editAuthor(edit, workspace.info.user));
+	const at = new Date(edit.time * 1000).toLocaleString('en-GB', {
+		dateStyle: 'medium',
+		timeStyle: 'short'
+	});
+	return (
+		<>
+			<MenuSeparator />
+			<div
+				role="note"
+				aria-label="Last edited"
+				className="text-muted-foreground-2 flex flex-col gap-0.5 px-2 pt-1 pb-1.5 text-xs"
+			>
+				<span aria-hidden className="text-muted-foreground-3">
+					Last edited
+				</span>
+				<span>
+					{by} · {at}
+				</span>
+			</div>
+		</>
+	);
+};
+
+/**
+ * Notion's "Locked" after the crumbs of a locked page, which unlocks it on a click, as Lock page in the page's menu
+ * does
+ */
+export const LockedBadge: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const page = useCompute($openPages, (pages) => pages[path] ?? null, [path]);
+	if (page?.isLocked !== true) {
+		return null;
+	}
+	return (
+		<Tooltip content="Unlock page">
+			<Button
+				variant="ghost"
+				size="xs"
+				onClick={() => page.setLocked(false)}
+				className="text-muted-foreground-2 shrink-0 gap-1 text-sm"
+			>
+				<Lock className="size-(--icon-xs)" />
+				Locked
+			</Button>
+		</Tooltip>
+	);
+};
+
+function capitalize(text: string): string {
+	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** A file's `file://` URL, each part of its path escaped, as Finder and other apps take it */
+function fileUrl(path: string): string {
+	return `file://${path
+		.split('/')
+		.map((part) => encodeURIComponent(part))
+		.join('/')}`;
+}

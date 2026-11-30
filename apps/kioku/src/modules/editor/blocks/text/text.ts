@@ -11,5 +11,6 @@ export const text = defineBlock({
 	colors: true,
 	slash: [{ id: 'text', label: 'Text', keywords: ['paragraph', 'plain'] }],
 	shortcuts: [{ keys: 'Mod-Alt-0' }],
-	placeholder: 'Press / to insert blocks'
+	placeholder: 'Press / to insert blocks',
+	isPlaceholderAtCaret: true
 });

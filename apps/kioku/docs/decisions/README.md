@@ -24,6 +24,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [A page's subpages keep their order in the page](order-in-the-parent.md): `order:` in the parent page or `kioku.yaml`, absent until someone reorders
 - [Trash is read from history](trash-from-history.md): no trash folder, restore through `pages::apply`, Delete forever hides on this device
 - [Personal settings stay in the window's storage](personal-settings-on-the-device.md): `localStorage` for now, a dotfiles settings file once settings should follow a person
+- [Copy link copies the page's file URL](copy-link-is-a-file-url.md): `file://`, which pastes back as a page link, until the app takes `kioku://` links
 
 ## Code
 

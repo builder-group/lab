@@ -46,6 +46,7 @@ export const todo = defineBlock({
 	slash: [{ id: 'todo', label: 'To-do list', hint: '[]', keywords: ['task', 'checkbox'] }],
 	shortcuts: [{ typed: ['[] ', '[ ] '], keys: 'Mod-Alt-4' }],
 	placeholder: 'To-do',
+	isPlaceholderAtCaret: true,
 	traits: { check: 'checked', exitsWhenEmpty: true },
 	view: { lead: 'checkbox' }
 });

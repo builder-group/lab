@@ -471,7 +471,8 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 				used += width + TAB_GAP;
 				count++;
 			}
-			setFitCount(Math.max(1, count));
+			// Too narrow for a tab and "+N" beside it: the shown tab alone, its menu listing the others
+			setFitCount(count === 0 && widths.length > 1 ? 0 : Math.max(1, count));
 		};
 		update();
 		const observer = new ResizeObserver(update);
@@ -481,11 +482,14 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 
 	// The shown view always has a tab: it takes the last place that fits
 	const indexes = views.views.map((_view, i) => i);
-	const shown =
-		views.activeIndex < fitCount
+	const isFolded = fitCount === 0;
+	const shown = isFolded
+		? [views.activeIndex]
+		: views.activeIndex < fitCount
 			? indexes.slice(0, fitCount)
 			: [...indexes.slice(0, fitCount - 1), views.activeIndex];
-	const hidden = indexes.filter((i) => !shown.includes(i));
+	const hidden = isFolded ? [] : indexes.filter((i) => !shown.includes(i));
+	const otherViews = isFolded ? <OtherViews views={views} /> : null;
 
 	return (
 		<div
@@ -548,6 +552,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 								<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 							</MenuTrigger>
 							<MenuContent>
+								{otherViews}
 								<LayoutChoice views={views} properties={properties} />
 							</MenuContent>
 						</Menu>
@@ -577,6 +582,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 							<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 						</MenuTrigger>
 						<MenuContent>
+							{otherViews}
 							<LayoutChoice views={views} properties={properties} />
 							<MenuSeparator />
 							<MenuGroup>
@@ -669,6 +675,27 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 				</Menu>
 			) : null}
 		</div>
+	);
+};
+
+/** The views without a tab of their own, first in the shown tab's menu while the row has room for that tab only */
+const OtherViews: React.FC<{ views: TViews }> = (props) => {
+	const { views } = props;
+	return (
+		<>
+			<MenuGroup>
+				<MenuLabel>Views</MenuLabel>
+				{views.views.map((view, i) =>
+					i === views.activeIndex ? null : (
+						<MenuItem key={view.name} onClick={() => views.select(view.name)}>
+							<LayoutIcon view={view} />
+							{view.name}
+						</MenuItem>
+					)
+				)}
+			</MenuGroup>
+			<MenuSeparator />
+		</>
 	);
 };
 

@@ -1,6 +1,7 @@
 import { useCompute } from 'feature-react/state';
-import { FileText, Folder, Table2 } from 'lucide-react';
+import { FileText, Folder, Settings, Table2 } from 'lucide-react';
 import React from 'react';
+import { SETTINGS_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { imagePath } from './media-path';
 import type { TTreeKind } from './tree';
@@ -9,7 +10,8 @@ import { useWorkspace } from './WorkspaceProvider';
 /**
  * A page's or database's icon: its emoji or image when it has one, otherwise the icon for its kind. A page with
  * subpages can also take the icon of its `companion`, the database or folder it shows as. `size` names where it
- * sits, so it matches the Lucide icons around it.
+ * sits, so it matches the Lucide icons around it. The workspace's settings, `kioku.yaml`, show a gear, such as in
+ * the crumbs of a review of them.
  */
 export const PageIcon: React.FC<TPageIconProps> = (props) => {
 	const { path, companion, kind = 'page', size = 'row', className } = props;
@@ -21,7 +23,7 @@ export const PageIcon: React.FC<TPageIconProps> = (props) => {
 	if (other != null && companion != null) {
 		return <IconGlyph icon={other} owner={companion} size={size} className={className} />;
 	}
-	const Fallback = FALLBACKS[kind];
+	const Fallback = path === SETTINGS_FILE ? Settings : FALLBACKS[kind];
 	return (
 		<span aria-hidden className={cn('icon-glyph text-icon-muted', ICON_SIZES[size], className)}>
 			<Fallback />

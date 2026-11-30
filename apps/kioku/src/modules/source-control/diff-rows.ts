@@ -383,3 +383,14 @@ export function wordsPart(blocks: TDiffBlock[]): TChangePart | null {
 	const row = rows[0];
 	return rows.length === 1 && row?.kind === 'part' ? row.part : null;
 }
+
+/**
+ * Whether Markdown holds no words, only empty lines, list items, to-dos, quotes or headings, such as a template's
+ * empty bullets: a change of only those shows nothing to read, so it gets no change bar beside blank space
+ */
+export function isWordless(markdown: string): boolean {
+	return markdown.split('\n').every((line) => line.replace(EMPTY_BLOCK_MARKS, '').trim() === '');
+}
+
+// A line's quote markers, then a list item's marker with a to-do's box, or a heading's hashes
+const EMPTY_BLOCK_MARKS = /^\s*(?:>\s*)*(?:(?:[-*+]|\d+[.)])(?:\s+\[[ xX]\])?\s*|#{1,6}\s*)?/;
