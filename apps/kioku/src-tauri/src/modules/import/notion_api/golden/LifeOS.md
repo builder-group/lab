@@ -2,6 +2,13 @@
 icon: 🧭
 cover: LifeOS/cover-gradients_8.png
 created: 2026-01-01T10:00
+order:
+  - Weekly review
+  - Projects
+  - Archive
+  - Tasks
+  - Daily tracking
+  - Journal
 ---
 
 # Dashboard {color=blue}
