@@ -749,8 +749,11 @@ export class WorkspaceCx {
 		}
 	}
 
-	// Open pages whose file one of `paths` names read it again, but `by`, whose own write it was; `''` names every file
-	private reloadPages(paths: readonly string[], by: PageCx | null): void {
+	/**
+	 * Has the open pages whose file one of `paths` names read it again, but `by`, whose own write it was; `''` names
+	 * every file. For writes made outside `afterWrite`, such as the pages a run of repeats made.
+	 */
+	reloadPages(paths: readonly string[], by: PageCx | null = null): void {
 		for (const page of this.$pages.get()) {
 			const path = page.path;
 			if (page !== by && paths.some((p) => p === '' || p === path || path.startsWith(`${p}/`))) {
