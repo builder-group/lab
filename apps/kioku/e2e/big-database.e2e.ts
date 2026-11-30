@@ -67,11 +67,18 @@ test.describe('big databases', () => {
 		await expect(page.getByRole('textbox', { name: 'New page' })).toBeVisible();
 		expect((await rowTitles(page)).length).toBeLessThan(150);
 
-		// A cell at the end edits like one at the top, at once and on disk
+		// A cell at the end edits like one at the top, at once and on disk. Rows measured late can still move the end
+		// out of the rendered rows, so it scrolls there again until the click lands.
 		const done = last.getByRole('checkbox');
-		await done.click();
-		await expect(done).toHaveAttribute('aria-checked', 'true');
+		await expect(async () => {
+			await scrollPage(grid, 'end');
+			await done.click({ timeout: 1000 });
+		}).toPass();
 		await expect.poll(() => workspace.read(`Big/Row ${ROWS}.md`)).toContain('Done: true');
+		await expect(async () => {
+			await scrollPage(grid, 'end');
+			await expect(done).toHaveAttribute('aria-checked', 'true', { timeout: 1000 });
+		}).toPass();
 
 		// Sorting and filtering run in the index, over every row
 		await scrollPage(grid, 'top');
