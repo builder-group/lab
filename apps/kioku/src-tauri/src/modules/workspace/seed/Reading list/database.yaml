@@ -2,7 +2,10 @@ kioku: database@1
 properties:
   - name: Status
     type: select
-    options: [To read, Reading, Done]
+    options:
+      - { name: To read, color: gray }
+      - { name: Reading, color: blue }
+      - { name: Done, color: green }
   - name: Author
     type: text
   - name: Rating
@@ -15,6 +18,11 @@ views:
     sort:
       - property: Status
         order: ascending
+  - name: Board
+    type: board
+    group_by:
+      property: Status
+    columns: [Author]
   - name: Finished
     filter:
       - property: Status
