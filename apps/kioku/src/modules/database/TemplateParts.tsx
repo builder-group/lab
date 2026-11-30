@@ -31,7 +31,7 @@ export const TemplateBanner: React.FC<{ database: string }> = (props) => {
 
 /**
  * Notion's choice on an empty row page: continue with an empty page, or start it from one of the database's
- * templates. Shows only while the database has templates.
+ * templates. Shows only while the database has templates; the page puts it aside once the person goes into its text.
  */
 export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 	const { folder, onPick, onEmpty } = props;
@@ -39,7 +39,7 @@ export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 	const templates = useCompute(workspace.$files, (files) => rowTemplates(files, folder), [folder]);
 	const hasTemplates = templates.length > 0;
 
-	// Enter in the title or the text continues with an empty page
+	// Enter continues with an empty page, unless something took it, such as the title, whose Enter goes into the text
 	React.useEffect(() => {
 		if (!hasTemplates) {
 			return;
@@ -47,7 +47,7 @@ export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 		const onKey = (event: KeyboardEvent): void => {
 			const target = event.target instanceof Element ? event.target : null;
 			const isElsewhere = target?.closest('button, [role="dialog"], [role="menu"]') != null;
-			if (event.key === 'Enter' && !isElsewhere) {
+			if (event.key === 'Enter' && !event.defaultPrevented && !isElsewhere) {
 				onEmpty();
 			}
 		};

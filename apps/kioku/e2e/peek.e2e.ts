@@ -49,6 +49,33 @@ test.describe('row peek', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
+	test('should open a table’s new row in the side peek, with the keys typed at once in its title and text', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+
+		// No waits, as a person types right after New
+		await page.getByRole('button', { name: 'New page in Reading list' }).click();
+		await page.keyboard.type('Kindred');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Lent by a friend.');
+
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Kindred');
+		await expect
+			.poll(() => workspace.read('Reading list/Kindred.md').catch(() => ''))
+			.toBe('Lent by a friend.\n');
+		// The table stays beside it, with the new row marked as the peeked one
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		await expect(page.getByRole('row').filter({ hasText: 'Kindred' })).toHaveAttribute(
+			'data-peeked',
+			''
+		);
+		expect(await workspace.exists('Reading list/Untitled.md')).toBe(false);
+	});
+
 	test('should switch to a center peek for the view and open a full page with ⌘', async ({
 		page,
 		workspace

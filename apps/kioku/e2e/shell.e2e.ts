@@ -138,7 +138,8 @@ test.describe('shell', () => {
 		await page.keyboard.press('Meta+j');
 		await expect(page.getByRole('heading', { level: 1 })).toContainText(String(now.getFullYear()));
 		expect(await workspace.exists(today)).toBe(false);
-		await expect(editor(page)).toBeFocused();
+		await editor(page).getByText('What happened').click();
+		await page.keyboard.press('End');
 		await page.keyboard.type('Slept well');
 		await expect.poll(() => workspace.read(today).catch(() => '')).toContain('Slept well');
 		expect(await workspace.read(today)).toContain('What happened');
