@@ -112,9 +112,10 @@ test.describe('board', () => {
 		await expect(column(page, 'Idea')).toBeHidden();
 		const drawer = page.getByRole('region', { name: 'Hidden groups' });
 		await expect(drawer).toContainText('Idea');
+		// Written into the list as the file has it, `[…]` here
 		await expect
 			.poll(() => lifeos.read('Projects/database.yaml'))
-			.toMatch(/hidden:\n(\s+- .+\n)*\s+- Idea\n/);
+			.toMatch(/hidden: \[.*\bIdea\b.*\]/);
 		await drawer.getByText('Researching').hover();
 		await drawer.getByRole('button', { name: 'Show Researching' }).click();
 		await expect(column(page, 'Researching')).toContainText('Chapter outline');

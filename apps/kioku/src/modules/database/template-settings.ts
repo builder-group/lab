@@ -1,9 +1,10 @@
 import { isMap, isScalar, isSeq, parseDocument, type Document, type YAMLMap } from 'yaml';
 import type { Repeat, Weekday } from '@/environment';
+import { editYaml } from './yaml-edit';
 
 /*
  * Edits of the `templates:` section of a database's database.yaml: the default template New uses and the templates
- * that repeat. They keep every other key and comment as written, like the edits of `properties:` and `views:`.
+ * that repeat. Like the edits of `properties:` and `views:`, they change only the lines of what they change.
  * Rust reads the section, into a database's `defaultTemplate` and `repeats`.
  *
  *   templates:
@@ -121,20 +122,16 @@ function section(doc: Document): YAMLMap {
 }
 
 function edit(text: string, change: (doc: Document) => void): string {
-	const doc = parseDocument(text);
-	if (doc.errors.length || (doc.contents != null && !isMap(doc.contents))) {
-		// Never rewrite a file that doesn't parse: the person or an agent is mid-edit
-		throw new Error('database.yaml has a syntax error, so it was not changed');
-	}
-	change(doc);
-	// An empty list or section goes, rather than staying as `[]` or `{}`
-	const list = doc.getIn(['templates', 'repeat'], true);
-	if (isSeq(list) && !list.items.length) {
-		doc.deleteIn(['templates', 'repeat']);
-	}
-	const current = doc.get('templates', true);
-	if (isMap(current) && !current.items.length) {
-		doc.delete('templates');
-	}
-	return doc.toString({ lineWidth: 0, flowCollectionPadding: false });
+	return editYaml(text, (doc) => {
+		change(doc);
+		// An empty list or section goes, rather than staying as `[]` or `{}`
+		const list = doc.getIn(['templates', 'repeat'], true);
+		if (isSeq(list) && !list.items.length) {
+			doc.deleteIn(['templates', 'repeat']);
+		}
+		const current = doc.get('templates', true);
+		if (isMap(current) && !current.items.length) {
+			doc.delete('templates');
+		}
+	});
 }

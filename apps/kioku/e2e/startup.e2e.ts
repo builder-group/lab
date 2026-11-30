@@ -20,6 +20,26 @@ test.describe('startup', () => {
 		}
 	});
 
+	test('should never remember a test’s workspace where the app’s agents look for it', async ({
+		page,
+		workspace
+	}) => {
+		// Where the release app and debug builds remember the last workspace for `kioku mcp`, read only
+		const support = path.join(os.homedir(), 'Library', 'Application Support');
+		const remembered = (): Promise<(string | null)[]> =>
+			Promise.all(
+				['com.buildergroup.kioku', 'com.buildergroup.kioku.dev'].map((id) =>
+					fs.readFile(path.join(support, id, 'last-workspace'), 'utf8').catch(() => null)
+				)
+			);
+		const before = await remembered();
+
+		await workspace.open(page);
+		await expect(sidebar(page).getByRole('button', { name: 'Garden plan' })).toBeVisible();
+
+		expect(await remembered()).toEqual(before);
+	});
+
 	test('should say when opening a workspace takes long and offer another folder', async ({
 		page,
 		workspace

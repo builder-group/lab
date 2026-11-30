@@ -13,13 +13,17 @@ export function pageMarkDecorations(before: ProseNode, after: ProseNode): Decora
 	return toDecorations(diffMarks(before, after), after.type.schema);
 }
 
-/** What changed from one document to the other, by positions in `after` */
+/**
+ * What changed from one document to the other, by positions in `after`. Whole blocks removed from the page are
+ * `removedBlocks`, a marker that shows them on a click; blocks removed from inside a block that stays, such as a
+ * list item's nested items, are `removedLines`, shown struck through where they were.
+ */
 export type TPageMark =
 	| { kind: 'inserted'; from: number; to: number }
 	| { kind: 'insertedBlock'; from: number; to: number }
 	| { kind: 'removed'; at: number; text: string }
 	| { kind: 'changed'; at: number; isInline: boolean }
-	| { kind: 'removedBlocks'; at: number; nodes: ProseNode[] };
+	| { kind: 'removedBlocks' | 'removedLines'; at: number; nodes: ProseNode[] };
 
 /**
  * Lines up the two documents' top-level blocks, pairing a block with its edited self, or a block of the same kind
@@ -27,8 +31,19 @@ export type TPageMark =
  * changed. Blocks only `after` has are new, blocks only `before` has are removed.
  */
 export function diffMarks(before: ProseNode, after: ProseNode): TPageMark[] {
-	const olds = topBlocks(before);
-	const news = topBlocks(after);
+	return alignMarks(topBlocks(before, 0), topBlocks(after, 0), after.content.size, 'removedBlocks');
+}
+
+/**
+ * Marks two runs of sibling blocks, lined up. Removed blocks show as `removed` at the next block that stays, or at
+ * `end`.
+ */
+function alignMarks(
+	olds: TBlock[],
+	news: TBlock[],
+	end: number,
+	removedKind: 'removedBlocks' | 'removedLines'
+): TPageMark[] {
 	const marks: TPageMark[] = [];
 	let removed: ProseNode[] = [];
 	let oi = 0;
@@ -36,11 +51,7 @@ export function diffMarks(before: ProseNode, after: ProseNode): TPageMark[] {
 	// Removed blocks show where they were: before the next block that stays
 	const endRemoved = (): void => {
 		if (removed.length > 0) {
-			marks.push({
-				kind: 'removedBlocks',
-				at: news[ni]?.pos ?? after.content.size,
-				nodes: removed
-			});
+			marks.push({ kind: removedKind, at: news[ni]?.pos ?? end, nodes: removed });
 			removed = [];
 		}
 	};
@@ -91,15 +102,24 @@ interface TBlock {
 	pos: number;
 }
 
-/** A document's top-level blocks, without empty lines, which the editor keeps for typing */
-function topBlocks(doc: ProseNode): TBlock[] {
+/**
+ * A document's top-level blocks, or a group's, without empty lines, which the editor keeps for typing. `start` is
+ * the position of the parent's content.
+ */
+function topBlocks(parent: ProseNode, start: number): TBlock[] {
 	const blocks: TBlock[] = [];
-	doc.forEach((node, pos) => {
+	parent.forEach((node, offset) => {
 		if (!(node.isTextblock && node.content.size === 0)) {
-			blocks.push({ node, pos });
+			blocks.push({ node, pos: start + offset });
 		}
 	});
 	return blocks;
+}
+
+/** The blocks nested in a block, such as a list item's items, `null` when it holds none */
+function nestedOf(block: ProseNode): ProseNode | null {
+	const last = block.lastChild;
+	return block.childCount > 1 && last != null && !last.isTextblock && !last.isLeaf ? last : null;
 }
 
 /** The same block, maybe edited: equal, the same words, or the same kind of block keeping most of its words */
@@ -134,8 +154,38 @@ function insertedMarks(block: TBlock): TPageMark[] {
 	return [{ kind: 'inserted', from: first, to: last + 1 }];
 }
 
-/** A block and its edited self: its words, and "Changed" when its formatting, settings or type changed */
+/**
+ * A block and its edited self: its words, and "Changed" when its formatting, settings or type changed. A block with
+ * nested blocks has its own line marked, then its nested blocks lined up like the page's, so a removed nested item
+ * shows as its own struck line in its place rather than as words joined onto its parent's.
+ */
 function pairMarks(old: ProseNode, now: TBlock): TPageMark[] {
+	const oldNested = nestedOf(old);
+	const newNested = nestedOf(now.node);
+	const [oldLine, newLine] = [old.firstChild, now.node.firstChild];
+	if ((oldNested == null && newNested == null) || oldLine == null || newLine == null) {
+		return blockMarks(old, now);
+	}
+	const lineStart = now.pos + 1;
+	const changed = old.type !== now.node.type || !sameAttrs(old, now.node);
+	const lineMarks =
+		textOf(oldLine, 0).text === textOf(newLine, lineStart + 1).text
+			? []
+			: wordMarks(textOf(oldLine, 0).text, textOf(newLine, lineStart + 1));
+	// The nested blocks' content starts inside the group after the block's own line
+	const groupPos = lineStart + newLine.nodeSize;
+	const news = newNested == null ? [] : topBlocks(newNested, groupPos + 1);
+	const olds = oldNested == null ? [] : topBlocks(oldNested, 0);
+	const end = newNested == null ? groupPos : groupPos + 1 + newNested.content.size;
+	return [
+		...(changed ? [changedMark(now)] : []),
+		...lineMarks,
+		...alignMarks(olds, news, end, 'removedLines')
+	];
+}
+
+/** A block without nested blocks and its edited self, marked as one text */
+function blockMarks(old: ProseNode, now: TBlock): TPageMark[] {
 	const before = textOf(old, 0).text;
 	const after = textOf(now.node, now.pos + 1);
 	const changed = changedMark(now);
@@ -282,9 +332,57 @@ function toDecorations(marks: TPageMark[], schema: Schema): Decoration[] {
 					ignoreSelection: true,
 					stopEvent: () => true
 				});
+			case 'removedLines':
+				return Decoration.widget(mark.at, () => removedLines(mark.nodes), {
+					side: -1,
+					key: `lines:${mark.at}:${mark.nodes.map((n) => n.textContent).join('\n')}`,
+					ignoreSelection: true
+				});
 		}
 	});
 }
+
+/**
+ * Nested blocks removed from a block that stays, each line struck through on its own, indented as deep as it was
+ * nested and with its list marker, so a removed sub-item still reads as one
+ */
+function removedLines(nodes: ProseNode[]): HTMLElement {
+	const root = document.createElement('div');
+	root.contentEditable = 'false';
+	root.setAttribute('aria-label', 'Removed');
+	const add = (node: ProseNode, depth: number): void => {
+		const line = node.firstChild;
+		const text = line == null ? '' : textOf(line, 0).text.replace(/￼\{[^\n]*?\}/g, '');
+		const row = document.createElement('del');
+		row.className = REMOVED_LINE;
+		row.style.paddingLeft = `${depth * 1.5}em`;
+		row.textContent = `${listMarker(node)}${text}`;
+		root.append(row);
+		const nested = nestedOf(node);
+		nested?.forEach((child) => add(child, depth + 1));
+	};
+	nodes.forEach((node) => add(node, 0));
+	return root;
+}
+
+/** "• ", "☐ " or "1. " for a list item, by the block's kind */
+function listMarker(node: ProseNode): string {
+	const data = (node.attrs['data'] ?? {}) as Record<string, unknown>;
+	switch (node.attrs['kind']) {
+		case 'bullet':
+			return '• ';
+		case 'todo':
+			return data['checked'] === true ? '☑ ' : '☐ ';
+		case 'numbered':
+			return `${typeof data['number'] === 'number' ? data['number'] : 1}. `;
+		default:
+			return '';
+	}
+}
+
+// A removed line, struck through in the removal colour, at the text's size so its nesting reads
+const REMOVED_LINE =
+	'text-diff-del decoration-diff-del/70 block line-through opacity-80 select-none';
 
 // Like a suggestion in a shared document: new words highlighted, removed words small and struck through
 const INSERTED = 'bg-diff-add-emphasis rounded-sm no-underline box-decoration-clone';

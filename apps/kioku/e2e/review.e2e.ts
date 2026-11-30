@@ -125,6 +125,30 @@ test.describe('review in the page', () => {
 		await expect(changes).toHaveCount(1);
 	});
 
+	test('should show a removed nested item as its own struck line under its parent', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'Garden plan.md',
+			'- Called the van dealer\n  - Ask about the L2H3 prices\n- Book the test drive\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await workspace
+			.agent()
+			.edit('Garden plan.md', '- Called the van dealer\n- Book the test drive\n', 'Tidy the list');
+		await showChanges(page);
+		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+
+		const change = page.getByRole('main').getByRole('group', { name: 'Change' });
+		const removed = change.locator('del', { hasText: 'Ask about the L2H3 prices' });
+		await expect(removed).toHaveCount(1);
+		// Its own line, not joined onto the item above it
+		await expect(removed).not.toContainText('Called the van dealer');
+		await expect(change.locator('del', { hasText: 'Called the van dealer' })).toHaveCount(0);
+	});
+
 	test('should show a change inside a toggle with the whole toggle', async ({
 		page,
 		workspace

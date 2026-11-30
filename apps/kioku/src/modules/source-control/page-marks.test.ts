@@ -6,8 +6,9 @@ import { diffMarks, type TPageMark } from './page-marks';
 const schema = new Schema({
 	nodes: {
 		doc: { content: 'block+' },
-		block: { content: 'line', attrs: { kind: { default: 'text' }, data: { default: {} } } },
+		block: { content: 'line group?', attrs: { kind: { default: 'text' }, data: { default: {} } } },
 		line: { content: 'text*' },
+		group: { content: 'block+' },
 		text: {}
 	}
 });
@@ -22,6 +23,13 @@ function block(text: string, kind = 'text', data: Record<string, unknown> = {}):
 	]);
 }
 
+/** A bulleted item with items nested under it */
+function item(text: string, ...nested: Node[]): Node {
+	const line = schema.node('line', null, text !== '' ? [schema.text(text)] : []);
+	const group = nested.length > 0 ? [schema.node('group', null, nested)] : [];
+	return schema.node('block', { kind: 'bullet', data: {} }, [line, ...group]);
+}
+
 /** Each mark with the text it covers in `after`, or the text it says was removed */
 function read(before: Node, after: Node): [TPageMark['kind'], string][] {
 	return diffMarks(before, after).map((mark) => {
@@ -32,6 +40,7 @@ function read(before: Node, after: Node): [TPageMark['kind'], string][] {
 			case 'removed':
 				return [mark.kind, mark.text];
 			case 'removedBlocks':
+			case 'removedLines':
 				return [mark.kind, mark.nodes.map((node) => node.textContent).join('\n')];
 			case 'changed':
 				return [mark.kind, ''];
@@ -106,5 +115,18 @@ describe('diffMarks function', () => {
 		);
 
 		expect(marks).toEqual([['inserted', 'Basil beside the tomatoes.']]);
+	});
+
+	it('should show a removed nested item as its own line, not joined onto its parent', () => {
+		const before = page(item('Called the van dealer', item('nested point')), item('Next'));
+
+		const kept = read(before, page(item('Called the van dealer'), item('Next')));
+		const emptied = read(before, page(item(''), item('Next')));
+
+		expect(kept).toEqual([['removedLines', 'nested point']]);
+		expect(emptied).toEqual([
+			['removed', 'Called the van dealer'],
+			['removedLines', 'nested point']
+		]);
 	});
 });
