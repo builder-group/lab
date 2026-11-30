@@ -18,7 +18,7 @@ import {
 	Select
 } from '@/components';
 import { OVERLAY_BUTTON_ROW, OVERLAY_LABEL, OVERLAY_ROW } from '@/components/overlay';
-import { cn } from '@/lib';
+import { cn, scrollIntoList } from '@/lib';
 import {
 	conditionsFor,
 	isDateType,
@@ -206,7 +206,8 @@ const ChoiceList: React.FC<{
 
 /**
  * Options ticked with checkboxes, any of which a row may have, like Notion's select filter. A status lists its
- * options under their groups, whose checkbox ticks the whole group.
+ * options under their groups, whose checkbox ticks the whole group. Typing narrows them with the first one
+ * highlighted; ↑ and ↓ move the highlight and Enter ticks or unticks it and clears the search, as in Notion.
  */
 const OptionsValue: React.FC<{
 	property: TProperty;
@@ -215,15 +216,55 @@ const OptionsValue: React.FC<{
 }> = (props) => {
 	const { property, value, onChange } = props;
 	const [query, setQuery] = React.useState('');
+	const [highlight, setHighlight] = React.useState(0);
+	const listRef = React.useRef<HTMLDivElement>(null);
 	const ticked = filterValues(value);
 	const needle = query.trim().toLowerCase();
 	const options = (property.options ?? []).filter((o) => o.toLowerCase().includes(needle));
 	const set = (next: string[]): void => onChange(fromValues(next));
 	const toggle = (option: string): void =>
 		set(ticked.includes(option) ? ticked.filter((o) => o !== option) : [...ticked, option]);
+	const groups =
+		property.type === 'status'
+			? STATUS_GROUPS.map((g) => ({
+					...g,
+					options: options.filter((o) => (property.groups?.[o] ?? 'todo') === g.group)
+				})).filter((g) => g.options.length > 0)
+			: null;
+	// In the order they show, groups and all
+	const shown = groups != null ? groups.flatMap((g) => g.options) : options;
+	const active = Math.min(highlight, Math.max(0, shown.length - 1));
+
+	React.useEffect(() => {
+		scrollIntoList(listRef.current, listRef.current?.querySelector('[data-highlighted]'));
+	}, [active]);
+
+	const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>): void => {
+		if (event.nativeEvent.isComposing || !shown.length) {
+			return;
+		}
+		if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+			event.preventDefault();
+			const step = event.key === 'ArrowDown' ? 1 : -1;
+			setHighlight((active + step + shown.length) % shown.length);
+		} else if (event.key === 'Enter') {
+			event.preventDefault();
+			const option = shown[active];
+			if (option != null) {
+				toggle(option);
+				setQuery('');
+				setHighlight(0);
+			}
+		}
+	};
 
 	const row = (option: string): React.ReactNode => (
-		<label key={option} className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'cursor-pointer')}>
+		<label
+			key={option}
+			data-highlighted={option === shown[active] ? '' : undefined}
+			onPointerMove={() => setHighlight(shown.indexOf(option))}
+			className={cn(OVERLAY_ROW, 'cursor-pointer')}
+		>
 			<Checkbox
 				checked={ticked.includes(option)}
 				onCheckedChange={() => toggle(option)}
@@ -232,14 +273,6 @@ const OptionsValue: React.FC<{
 			<OptionBadge property={property} option={option} className="min-w-0" />
 		</label>
 	);
-	const groups =
-		property.type === 'status'
-			? STATUS_GROUPS.map((g) => ({
-					...g,
-					options: options.filter((o) => (property.groups?.[o] ?? 'todo') === g.group)
-				})).filter((g) => g.options.length > 0)
-			: null;
-
 	return (
 		<div className="flex min-h-0 flex-col">
 			<div className="flex flex-wrap items-center gap-1 p-1">
@@ -249,10 +282,14 @@ const OptionsValue: React.FC<{
 					value={query}
 					placeholder={ticked.length > 0 ? 'Select more options…' : 'Select one or more options…'}
 					aria-label="Search options"
-					onChange={(e) => setQuery(e.target.value)}
+					onChange={(e) => {
+						setQuery(e.target.value);
+						setHighlight(0);
+					}}
+					onKeyDown={onKeyDown}
 				/>
 			</div>
-			<div className="flex max-h-72 flex-col overflow-y-auto">
+			<div ref={listRef} className="flex max-h-72 flex-col overflow-y-auto">
 				{groups != null
 					? groups.map((g) => {
 							const all = g.options.every((o) => ticked.includes(o));
