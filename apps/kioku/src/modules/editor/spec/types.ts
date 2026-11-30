@@ -241,8 +241,11 @@ export interface TInlineDefinition {
 	group?: TBlockGroup;
 	hint?: string;
 	keywords?: string[];
-	/** Text typed at the caret, which opens its search such as `[[`, or an empty node made in place */
-	insert: { text: string } | { node: 'math_inline' };
+	/**
+	 * Text typed at the caret, which opens its search such as `[[`, an empty node made in place, or a new page inside
+	 * this one, linked where the line is
+	 */
+	insert: { text: string } | { node: 'math_inline' } | { subPage: true };
 }
 
 export function defineInline(definition: TInlineDefinition): TInlineDefinition {

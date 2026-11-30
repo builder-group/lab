@@ -1,4 +1,4 @@
-import { rankMatch } from '@/lib';
+import { foldText, rankMatch } from '@/lib';
 import { baseName, pageTitle } from '../workspace';
 
 /**
@@ -17,4 +17,16 @@ export function matchPages(pages: readonly string[], query: string, limit = 8): 
 		.sort((a, b) => b.score - a.score)
 		.slice(0, limit)
 		.map((found) => found.path);
+}
+
+/**
+ * How a link to `path` is written between `[[` and `]]`: by title, with the folder only when another page has the
+ * same title. The `[[` search and the link field write links this way.
+ */
+export function linkValue(path: string, pages: readonly string[]): string {
+	const title = baseName(path);
+	const isShared = pages.some(
+		(other) => other !== path && foldText(baseName(other)) === foldText(title)
+	);
+	return isShared ? path.replace(/\.md$/i, '') : title;
 }

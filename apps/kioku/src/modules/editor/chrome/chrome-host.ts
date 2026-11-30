@@ -1,6 +1,6 @@
 import type React from 'react';
 
-/** What the block chrome asks of the page it edits: opening page links and moving blocks to another page */
+/** What the block chrome asks of the page it edits: opening and making page links, and moving blocks to another page */
 export interface TBlockChromeHost {
 	/** Opens a page link, as written between its brackets, as a click on it does */
 	openLink: (value: string) => void;
@@ -11,6 +11,13 @@ export interface TBlockChromeHost {
 	moveTo: (path: string, markdown: string) => Promise<TMoved>;
 	/** A page search for Move to, like the one `[[` opens */
 	PagePicker: React.FC<TPagePickerProps>;
+	/** The link field the selection toolbar's link button and ⌘K open */
+	LinkPicker: React.FC<TLinkPickerProps>;
+	/**
+	 * Makes a page inside this one, as `/page` does: `place` puts the link to it, as written between `[[` and `]]`, in
+	 * the text before the new page opens with its title taking the caret. Left out, `/page` can't make one.
+	 */
+	createSubPage?: (place: (link: string) => void) => void;
 }
 
 /** Who last edited blocks and when */
@@ -31,4 +38,20 @@ export interface TMoved {
 /** Offers every page but the one the blocks are on */
 export interface TPagePickerProps {
 	onPick: (path: string) => void;
+}
+
+/**
+ * The link field of selected text, as Notion's "Paste link or search pages": a web address typed or pasted, or a page
+ * found by its title
+ */
+export interface TLinkPickerProps {
+	/** The text's web address, which the field starts with; empty for text without a link */
+	current: string;
+	onPickUrl: (url: string) => void;
+	/** A page, as a link to it is written between `[[` and `]]` */
+	onPickPage: (value: string) => void;
+	/** Offered as Remove link while the text has one */
+	onRemove: (() => void) | null;
+	/** Escape: the text stays as it was */
+	onClose: () => void;
 }

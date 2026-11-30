@@ -270,22 +270,68 @@ pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuErro
     return Ok(());
 }
 
-/// Opens a link from a url, email or phone property with the system's default app
+/// Opens a web link with the system's default app: a link in a page's text, or a url, email or phone property's
 #[tauri::command(async)]
 #[specta::specta]
 pub fn open_url(url: String) -> Result<(), KiokuError> {
+    return open_with(&url, |url| {
+        std::process::Command::new("open").arg(url).status()
+    });
+}
+
+/// Hands `url` to `open`, the system's launcher, once it is a web, email or phone link: a link in a page can't open
+/// a file, an app's scheme or a script
+fn open_with(
+    url: &str,
+    open: impl FnOnce(&str) -> std::io::Result<std::process::ExitStatus>,
+) -> Result<(), KiokuError> {
     let allowed = ["https://", "http://", "mailto:", "tel:"];
     if !allowed.iter().any(|scheme| url.starts_with(scheme)) {
         return Err(KiokuError::invalid(format!(
             "{url} isn't a web, email or phone link"
         )));
     }
-    let status = std::process::Command::new("open")
-        .arg(&url)
-        .status()
-        .map_err(|e| e.to_string())?;
+    let status = open(url).map_err(|e| e.to_string())?;
     if !status.success() {
         return Err(format!("Couldn't open {url}").into());
     }
     return Ok(());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::os::unix::process::ExitStatusExt;
+    use std::process::ExitStatus;
+
+    #[test]
+    fn opens_web_and_email_links_with_the_system() {
+        for url in [
+            "https://example.com/a?b=1",
+            "http://example.com",
+            "mailto:me@example.com",
+        ] {
+            let mut opened = None;
+            let result = open_with(url, |url| {
+                opened = Some(url.to_string());
+                return Ok(ExitStatus::from_raw(0));
+            });
+            assert!(result.is_ok(), "{url}");
+            assert_eq!(opened.as_deref(), Some(url));
+        }
+    }
+
+    #[test]
+    fn refuses_files_scripts_and_app_schemes() {
+        for url in [
+            "file:///etc/passwd",
+            "javascript:alert(1)",
+            "Notes/Page.md",
+            "-a Calculator",
+            "x-apple.systempreferences:",
+        ] {
+            let result = open_with(url, |_| panic!("{url} reached the launcher"));
+            assert!(result.is_err(), "{url}");
+        }
+    }
 }

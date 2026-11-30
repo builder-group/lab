@@ -125,7 +125,7 @@ Parts change only their own block. A block's nested blocks are the kernel's, dra
 
 ### Inline
 
-What the `/` menu inserts into text is a `TInlineDefinition` in `src/modules/editor/inline/inline.ts`: Link to page types `[[`, which opens the page search, Date types `@` for the mention menu, and Inline equation makes an empty equation that opens its source. Their nodes are in `model/schema.ts`, with the views of `view/inline-views.ts` and their parts in `inline/`:
+What the `/` menu inserts into text is a `TInlineDefinition` in `src/modules/editor/inline/inline.ts`: Page makes a page inside this one and links it on a line of its own, through the page's `createSubPage`, Link to page types `[[`, which opens the page search, Date types `@` for the mention menu, and Inline equation makes an empty equation that opens its source. Their nodes are in `model/schema.ts`, with the views of `view/inline-views.ts` and their parts in `inline/`:
 
 - `wiki_link`, `[[target#heading|label]]`, with the page's icon; a click opens the page, and a text line holding only a link is Notion's link to page, a row that opens from anywhere on it
 - `date`, `@2026-12-02`, the chip that opens the shared date picker

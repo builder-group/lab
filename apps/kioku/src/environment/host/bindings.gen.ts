@@ -425,7 +425,7 @@ export const commands = {
 	 *  outside the workspace is shown.
 	 */
 	revealInFinder: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_in_finder", { rootPath, path })),
-	/**  Opens a link from a url, email or phone property with the system's default app */
+	/**  Opens a web link with the system's default app: a link in a page's text, or a url, email or phone property's */
 	openUrl: (url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_url", { url })),
 };
 

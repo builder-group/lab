@@ -42,6 +42,7 @@ Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy 
 | `e2e/fixtures/notion-export` | a small made-up export in Notion's format, for the importer's Rust and e2e tests                                                                                              |
 | `e2e/fixtures/notion-api`    | a made-up workspace as Notion's API answers it, for the API import's Rust tests, whose output is `notion_api/golden/`, and its e2e test                                       |
 | `e2e/fixtures/visual`        | a page with one of each block and a database with a table, board, list and gallery, for the screenshots                                                                       |
+| `e2e/fixtures/paste`         | made-up text in the HTML a browser copies from a Wikipedia article and a GitHub README, for pasting from other apps, in the e2e and unit tests                                |
 
 Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behaviour](behaviour.md) lists the editor's Notion behaviours and the surfaces' with the test holding each.
 
@@ -50,7 +51,7 @@ Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `w
 `e2e/editor-feel.e2e.ts` holds Notion's editor behaviour, one test per item of the checklist. `e2e/keyboard.e2e.ts` holds the keys as a table: one case per block, key and caret position, each the page's text before, the keys, and the text after with `X` typed where the caret ended, or the block left selected, the title or the page that opened. A new key behaviour is a row there. Tests that write toggles use `toggle()` in `e2e/test.ts`, which writes `:::toggle Title` … `:::`. The editor behaviour checklist runs with:
 
 ```sh
-pnpm e2e keyboard editor-feel blocks page-content content tables
+pnpm e2e keyboard editor-feel blocks page-content content tables links-and-paste
 ```
 
 ### Screenshots

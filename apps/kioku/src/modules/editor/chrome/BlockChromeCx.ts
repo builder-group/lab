@@ -12,6 +12,7 @@ import {
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts } from '@/components';
 import { errorMessage } from '@/lib';
+import { blocksHtml, writeClipboard } from '../clipboard/clipboard';
 import { PLACED } from '../model/page-source';
 import { emptyBlock } from '../model/read';
 import { blockAttrs, wikiValue } from '../model/schema';
@@ -1388,8 +1389,8 @@ export class BlockChromeCx {
 	}
 
 	/**
-	 * ⌘C and ⌘X, and Copy and Cut from the app menu, on selected blocks: their Markdown as the file has it; blocks
-	 * changed since the last save are written by the engine first
+	 * ⌘C and ⌘X, and Copy and Cut from the app menu, on selected blocks: their Markdown as the file has it, and their
+	 * HTML for other apps; blocks changed since the last save are written by the engine first
 	 */
 	private copySelected(event: ClipboardEvent | null, isCut: boolean): boolean {
 		const range = this.selected();
@@ -1401,14 +1402,17 @@ export class BlockChromeCx {
 		const runs = this.runsFor(range).map((run) => rangeBlocks(doc, run));
 		const parts = runs.map((blocks) => this.env.bytesOf(blocks));
 		const bytes = parts.every((part) => part != null) ? parts.join('\n\n') : null;
+		const html = blocksHtml(
+			runs.flat().map((b) => b.node),
+			this.registry
+		);
 		if (bytes != null && event?.clipboardData != null) {
 			event.clipboardData.setData('text/plain', bytes);
+			event.clipboardData.setData('text/html', html);
 		} else {
-			void this.markdownOf(range)
-				.then((markdown) => navigator.clipboard.writeText(markdown))
-				.catch((error: unknown) =>
-					toasts.add({ title: "Couldn't copy", description: errorMessage(error), type: 'error' })
-				);
+			writeClipboard(bytes ?? this.markdownOf(range), html).catch((error: unknown) =>
+				toasts.add({ title: "Couldn't copy", description: errorMessage(error), type: 'error' })
+			);
 		}
 		if (isCut) {
 			this.remove(range);

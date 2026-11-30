@@ -1,5 +1,6 @@
 export { loadCodeTheme } from './view/code-themes';
-export type { TPagePickerProps } from './chrome/chrome-host';
+export type { TLinkPickerProps, TPagePickerProps } from './chrome/chrome-host';
+export { LINK_KEY_EVENT } from './chrome/SelectionToolbarCx';
 export {
 	OPEN_MENTION as MENTION_QUERY,
 	type TLinkQuery,

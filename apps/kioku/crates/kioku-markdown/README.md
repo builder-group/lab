@@ -146,6 +146,7 @@ An `EditDocument` is the whole page. Nodes the person didn't touch are `{"span":
 What a written node looks like where its origin doesn't decide:
 
 - Paragraphs and headings: `#` headings, `{attrs}` after a space at the end of the first line, `\` hard breaks. A setext heading stays setext.
+- Links: `[text](url "title")`. A new autolink, whose text is its address, is the bare address where GFM reads it back as the same link: an `http` or `https` address with a domain, apart from the text around it, without `*`, `_`, `~`, brackets, quotes or a closing `.` or `)`; else `<url>`.
 - Lists: `-` bullets, `1.` numbers, `- [ ] ` and `- [x] ` to-dos, one space after the marker, blocks indented under the marker's text. Items of a tight list are written without blank lines between them; a list after an item's first paragraph starts on the next line.
 - Quotes and callouts: `> ` on every line, `>` on blank ones; a callout's first line is `> [!kind|metadata]fold Title {attrs}`.
 - Directives: `:::name Title {attrs}` or `:::name{attrs}`, the blocks, then the closing fence. Each outer fence is longer than every closing fence inside it, so moving a toggle into another lengthens the outer one's fences; an unclosed directive inside doesn't count. A directive with `closed: false` stays unclosed only as the last block of its container.

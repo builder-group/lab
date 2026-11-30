@@ -398,10 +398,11 @@ src/modules/editor/
 ├── blocks/              the built-in blocks, one folder each with their React parts, see blocks.md
 ├── inline/              what the / menu inserts into text, and the views of page links, dates and equations
 ├── model/               the schema, reading the crate's tree, writing the edit tree, applying a save's answer and outside changes
-├── ops/                 block operations and the keys
+├── ops/                 block operations, the keys, and web links typed and pasted (`links.ts`)
 ├── state/               view and device state outside the file: open toggles, code blocks' wrap
 ├── view/                the block view, `BlockPortals` for React parts, inline views, placeholders, link rows and numbering, tables' handles and source preview, and code's colours
-├── chrome/              the gutter, drag, block menu, / menu, selection toolbar and page search, and the menus' catalog
+├── chrome/              the gutter, drag, block menu, / menu, selection toolbar, link card and page search, and the menus' catalog
+├── clipboard/           what a copy writes and how a paste reads other apps' HTML
 └── testing/             the crate's answers for unit tests
 ```
 
@@ -466,13 +467,21 @@ An outside change applied to an open page tints the blocks it brought in the rev
 
 A file pasted or dropped into the page, or uploaded from an empty media block's popover, is saved beside it through `add_file`, in the page's folder; a pasted or dropped one goes in below the caret's or the drop's block, in place of an empty line, as the first block whose spec accepts it: an image, a video, or a file row for anything else, see [blocks](blocks.md#the-fields). The handles on the image's side edges set its width, written as `{width=…}` in pixels after the image, the toolbar's Align writes `align`, and the caption under it is the link's title, see [workspace format](workspace-format.md#blocks-beyond-commonmark).
 
+### Clipboard
+
+A paste is read in `KernelEditorCx.paste`, first match first: files become blocks; in code, plain text; a page's Copy link a link to the page; a web address alone links the selected text or goes in as a link; in a table cell, plain text on one line; text copied in this window, with everything it had; Markdown from Kioku's copied blocks or Notion; a web page's HTML; plain text with more than one line, or a block's syntax, as Markdown; anything else as it reads. Markdown is read by the engine as a file would be, without spans, so pasted blocks are new to the page; a single paragraph goes into the line at the caret.
+
+- **Other apps' HTML** (`clipboard/from-html.ts`) becomes Markdown in Kioku's grammar: headings to level 3, lists with their nesting and to-dos, quotes, code with its language from `language-…` or GitHub's `highlight-source-…`, simple tables, rules, web images, and bold, italic, strikethrough, code, highlights and links in text, also from Google Docs' and Word's styles. The HTML is parsed with `DOMParser`, which runs no script and loads nothing, and only its structure and text are read: styles, attributes, scripts, forms, embeds and links other than `http`, `https` and `mailto` never reach the page. Text that would read as syntax is escaped.
+- **Copies** (`clipboard/clipboard.ts`) write plain text and HTML (`clipboard/to-html.ts`), as Notion's do. Selected blocks write their Markdown as the file has it, which a paste in Kioku reads instead of the HTML; ⌘C on them writes through the async clipboard with the Markdown as a promise, since the engine may still be writing it. Selected text is kept as copied, so the next paste of it in this window keeps page links, dates and colours; its spans count no longer, as for any pasted block.
+- **Web links** (`ops/links.ts`): an address before a typed space or Enter, or in pasted text, takes a link mark marked `autolink`, which the crate writes as the bare address where it reads back as one. A click opens a link through `TBlockHost.openUrl`, the `open_url` command in the app, which takes only web, email and phone links.
+
 ### View state
 
 Which toggles are open is a plugin's set of block positions, mapped through every transaction (`state/view-state.ts`). A new toggle opens, and the others show as they were last left on this device. A toggle an outside change replaced, such as one an agent wrote a line into, is found again by its key: per level, its kind, its first line's text and how many blocks before it in the same place have the same. The open ones are kept by those keys per page, by workspace and path, in memory and in localStorage (`kioku.openToggles`, the last 300 pages) a moment after they change and when the editor closes, so blocks added above them meanwhile don't open another. A part of a page in review keeps none. Nothing is written to the file.
 
 ### Chrome
 
-`chrome/` holds the block chrome: `BlockChromeCx` (the gutter, drag and drop, block selection and the block menu), `SlashMenuCx` (the `/` menu) and `SelectionToolbarCx`, each a plugin on the editor with state its popup reads, `BlockGutter`, `BlockMenu`, `SlashMenu` and `SelectionToolbar`. `LinkSearch` is the page search `[[` and `@` open; its popup is the page module's `LinkSearchPopup`, which lists pages and dates through `TLinkSearch`. The menus list the specs through `MenuCatalog` (`chrome/catalog.ts`), one `TMenuEntry` per `/` menu id, such as `h2`, and run a picked entry through the spec it came from. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar.
+`chrome/` holds the block chrome: `BlockChromeCx` (the gutter, drag and drop, block selection and the block menu), `SlashMenuCx` (the `/` menu) and `SelectionToolbarCx`, each a plugin on the editor with state its popup reads, `BlockGutter`, `BlockMenu`, `SlashMenu` and `SelectionToolbar`. `LinkSearch` is the page search `[[` and `@` open; its popup is the page module's `LinkSearchPopup`, which lists pages and dates through `TLinkSearch`. The toolbar's link field is the page module's `LinkPicker` through `TBlockChromeHost`, opened by its Link button, by ⌘K with text selected (the shell sends `LINK_KEY_EVENT` to the focused editor before it opens search) and by the Edit of `LinkCard`, the card `LinkCardCx` shows under a web link the pointer rests on. `/page` makes a page through `TBlockChromeHost.createSubPage`, see [a subpage is a link line](decisions/subpage-is-a-link-line.md). The menus list the specs through `MenuCatalog` (`chrome/catalog.ts`), one `TMenuEntry` per `/` menu id, such as `h2`, and run a picked entry through the spec it came from. The popups place themselves through `chrome/placement.ts`, inside the content area, so they never cover the blocks they act on, the page's title, the sidebar or the top bar.
 
 ### Performance and tests
 
