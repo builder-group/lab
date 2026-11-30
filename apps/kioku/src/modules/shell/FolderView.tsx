@@ -30,7 +30,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 								className="hover:bg-section focus-visible:outline-ring-inset flex h-8 w-full min-w-0 items-center gap-2.5 rounded px-2 text-left transition-colors duration-100 outline-none"
 							>
 								<PageIcon path={child.path} companion={child.companion} kind={child.kind} />
-								<span className="text-foreground text-fade-r flex-1 text-sm font-medium">
+								<span className="text-foreground label-fade flex-1 text-sm font-medium">
 									{child.title}
 								</span>
 								{child.children.length > 0 ? (

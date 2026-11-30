@@ -131,7 +131,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 				) : (
 					<ChevronRightIcon className="size-(--icon-sm) shrink-0" />
 				)}
-				<span className="truncate">{node.name}</span>
+				<span className="label-fade">{node.name}</span>
 			</button>
 			{isOpen ? (
 				<div role="group">
@@ -186,7 +186,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 				) : (
 					<span
 						className={cn(
-							'truncate',
+							'label-fade',
 							item.status === 'deleted' ? 'text-muted-foreground-1 line-through' : 'text-foreground'
 						)}
 					>

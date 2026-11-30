@@ -116,7 +116,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 		>
 			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
 			<PageIcon path={row.path} className="shrink-0" />
-			<span className="text-foreground text-fade-r flex-1 text-sm font-medium">
+			<span className="text-foreground label-fade flex-1 text-sm font-medium">
 				{pageTitle(row.path)}
 			</span>
 			<RowProperties row={row} columns={columns} className="max-w-[60%] justify-end" />

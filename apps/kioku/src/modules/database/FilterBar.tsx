@@ -293,7 +293,7 @@ const CHIP =
 const SEGMENT =
 	'border-border-2 flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
 // A long name or value fades at the segment's end, its fade taking the segment's own end padding
-const CHIP_TEXT = 'text-fade-r max-w-48 -mr-2.5 [--mask-fade-ramp:10px]';
+const CHIP_TEXT = 'label-fade max-w-48 -mr-2.5 [--mask-fade-ramp:10px]';
 const SEGMENT_BUTTON =
 	'cursor-pointer outline-none transition-colors duration-100 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset data-popup-open:bg-secondary';
 

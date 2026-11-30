@@ -275,6 +275,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					max={SIDEBAR_WIDTH.max}
 					onResize={(next) => shell.resizeSidebar(next)}
 					onResizeEnd={() => shell.saveSidebarWidth()}
+					// The sidebar clips what runs past its edge, so the band and its line sit just inside it
+					className="right-0 w-2 after:right-0 after:left-auto after:translate-x-0"
 				/>
 			) : null}
 		</nav>
@@ -839,7 +841,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						}}
 					/>
 				) : (
-					<span className="text-fade-r flex-1">{node.title}</span>
+					<span className="label-fade flex-1">{node.title}</span>
 				)}
 				{dot != null ? (
 					<span

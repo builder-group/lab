@@ -154,7 +154,7 @@ export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 			className={cn(
 				"absolute z-10 touch-none outline-none after:absolute after:rounded-full after:transition-colors after:duration-150 after:content-['']",
 				// A short delay keeps the line from flickering as the pointer crosses the edge on its way elsewhere
-				'hover:after:bg-border-3 active:after:bg-muted-foreground-3 hover:after:delay-150 focus-visible:after:bg-(--ring) active:after:delay-0',
+				'hover:after:bg-muted-foreground-3 active:after:bg-muted-foreground-2 hover:after:delay-150 focus-visible:after:bg-(--ring) active:after:delay-0',
 				isVertical
 					? 'inset-x-0 h-3 cursor-row-resize after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2'
 					: 'inset-y-0 cursor-col-resize after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2',

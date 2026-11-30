@@ -101,7 +101,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 									aria-label="To do"
 									className="text-muted-foreground-2 size-(--icon-sm) shrink-0"
 								/>
-								<span className="text-foreground text-fade-r flex-1 font-medium">
+								<span className="text-foreground label-fade flex-1 font-medium">
 									{SETUP_LABELS[step]}
 								</span>
 							</button>

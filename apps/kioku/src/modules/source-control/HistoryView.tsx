@@ -145,7 +145,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 			>
 				<span className="flex min-w-0 items-center gap-1.5">
 					<ActorMark author={author} />
-					<span className="text-muted-foreground-1 text-fade-r flex-1 text-sm">{label}</span>
+					<span className="text-muted-foreground-1 label-fade flex-1 text-sm">{label}</span>
 					<Chevron isOpen={isOpen} />
 				</span>
 				<span
@@ -204,7 +204,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 			>
 				<span className="flex min-w-0 items-center gap-1.5">
 					{lead != null ? <ActorMark author={lead} hasTooltip={false} /> : null}
-					<span className="text-foreground text-fade-r flex-1 text-sm">
+					<span className="text-foreground label-fade flex-1 text-sm">
 						{did != null ? (
 							<>
 								<span className="font-medium">{who}</span> {did}

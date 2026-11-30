@@ -554,7 +554,7 @@
  * the label's end padding, which text reaches only when it overflows; a caller takes the padding back with a
  * negative end margin where the gap matters.
  */
-@utility text-fade-r {
+@utility label-fade {
 	min-width: 0;
 	overflow: hidden;
 	white-space: nowrap;

@@ -223,7 +223,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 			>
 				<Icon className="text-icon-muted mt-0.5 size-(--icon-row) shrink-0" />
 				<span className="flex min-w-0 flex-col">
-					<span className="text-foreground text-fade-r text-sm font-medium">{title}</span>
+					<span className="text-foreground label-fade text-sm font-medium">{title}</span>
 					<span className="text-muted-foreground-2 truncate text-xs">{detailOf(item, now)}</span>
 				</span>
 			</button>
