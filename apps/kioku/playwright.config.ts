@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 
 // Parallel checkouts each need their own ports. The defaults stay clear of `dev:web` on 1460 and 1461.
@@ -27,13 +26,8 @@ export default defineConfig({
 			url: `http://127.0.0.1:${bridgePort}/`,
 			timeout: 10 * 60_000,
 			stdout: 'pipe',
-			env: {
-				// e2e/notion-api.e2e.ts serves a stand-in for Notion's API there
-				KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`,
-				KIOKU_NOTION_RATE: '50',
-				// The workspaces the tests open are remembered here, never where `kioku mcp` looks for the app's
-				KIOKU_STATE_DIR: path.join(import.meta.dirname, '.local/e2e/state')
-			}
+			// e2e/notion-api.e2e.ts serves a stand-in for Notion's API there
+			env: { KIOKU_NOTION_API_URL: `http://127.0.0.1:${port + 2}`, KIOKU_NOTION_RATE: '50' }
 		},
 		{
 			command: `pnpm exec vite dev --port ${port}`,
