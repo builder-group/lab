@@ -36,18 +36,12 @@ export type TSidebarRowProps = useRender.ComponentProps<'button'> & { isActive?:
 /**
  * A section heading in the sidebar, with an action such as New page that shows on hover. With `onToggle`, a click on
  * the heading folds the section, as Notion's Private does, a chevron after the label showing on hover and while
- * folded. `count` follows the label in a lighter tone, such as how many files Changes holds.
+ * folded. The label sits on the left and what describes the section on the right: `count` in a lighter tone, such as
+ * how many files Changes holds, or a `badge`, which always shows, after the hover action.
  */
 export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
-	const { label, count, action, isOpen = true, onToggle, className } = props;
-	const heading = (
-		<>
-			<span className="truncate">{label}</span>
-			{count != null && count > 0 ? (
-				<span className="text-faint font-normal tabular-nums">{count}</span>
-			) : null}
-		</>
-	);
+	const { label, count, action, badge, isOpen = true, onToggle, className } = props;
+	const heading = <span className="truncate">{label}</span>;
 	return (
 		<div
 			className={cn(
@@ -82,6 +76,12 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					{action}
 				</div>
 			) : null}
+			{count != null && count > 0 ? (
+				<span className="text-faint flex h-6 items-center px-1 text-xs tabular-nums select-none">
+					{count}
+				</span>
+			) : null}
+			{badge}
 		</div>
 	);
 };
@@ -90,6 +90,8 @@ export interface TSidebarSectionProps {
 	label: string;
 	count?: number;
 	action?: React.ReactNode;
+	/** On the right, always shown, such as how the backup stands */
+	badge?: React.ReactNode;
 	/** Whether the section shows its rows, with `onToggle` */
 	isOpen?: boolean;
 	onToggle?: (isOpen: boolean) => void;

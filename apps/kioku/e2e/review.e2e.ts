@@ -9,7 +9,7 @@ test.describe('outside changes', () => {
 
 		const otherText = 'Tomatoes along the fence.\n\nAnother app added peppers.\n';
 		await workspace.write('Garden plan.md', otherText);
-		const bar = page.getByRole('status').filter({ hasText: 'Changed outside Kioku' });
+		const bar = page.getByRole('toolbar', { name: 'Changed outside Kioku' });
 		await expect(bar).toBeVisible();
 		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
 		// The page shows the change in place and can't be edited until it is kept or discarded
@@ -52,7 +52,10 @@ test.describe('outside changes', () => {
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yourText);
 
 		await workspace.write('Garden plan.md', 'Rewritten by another app.\n');
-		await page.getByRole('status').getByRole('button', { name: 'Open diff' }).click();
+		await page
+			.getByRole('toolbar', { name: 'Changed outside Kioku' })
+			.getByRole('button', { name: 'Open diff' })
+			.click();
 		await page.getByRole('main').getByRole('button', { name: 'Discard', exact: true }).click();
 
 		// Discard brings back the unsaved typing, not the last version, and leaves the review; ⌘W goes back to the page

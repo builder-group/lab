@@ -6,6 +6,7 @@ import {
 	changesList,
 	editor,
 	expect,
+	openTrash,
 	settled,
 	showChanges,
 	sidebar,
@@ -273,8 +274,7 @@ test.describe('data safety', () => {
 			changesList(page).getByRole('button', { name: 'Shopping list', exact: true })
 		).toHaveCount(0);
 		await sidebarTab(page, 'Home').click();
-		await sidebar(page).getByRole('button', { name: 'Trash', exact: true }).click();
-		const trash = page.getByRole('dialog', { name: 'Trash', exact: true });
+		const trash = await openTrash(page);
 		await trash
 			.getByRole('listitem', { name: 'Shopping list', exact: true })
 			.getByRole('button', { name: 'Restore' })

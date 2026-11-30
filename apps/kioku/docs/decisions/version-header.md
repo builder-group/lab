@@ -47,19 +47,18 @@ A review's header is one row, `ReviewFrame`:
 
 - **Left, who did what.** The lead author's 24px mark (`ActorMark`), their name, what they did to the file, "edited", "created", "renamed" or "deleted", the page's title as a link that opens it, and when: "Today at 09:24" for a version, "5 min ago" for an agent's change, "Not in a version yet" for yours. A whole version reads "You saved a version". Hovering the author lists every author with their reasons, as before.
 - **Right, in order.** The view's controls, Page | Markdown, the one action, then ⋯.
-  - A version of a page has **Show changes**, Google Docs' word for it. On, its changes are marked against the version before it, as Notion marks them. Off, the page shows as it was, with no marks, in Markdown too. It is remembered per device.
-  - While Show changes is on, **Compared with: Previous version ▾** offers **Now**, which marks how the version differs from the page today: what Restore would change. This is Notion's Begin restore view, made a choice rather than a mode, so it can be looked at before restoring.
-  - **Restore version**, Notion's words, is the accent button. It restores at once, as an edit of the person's not in a version yet, with Undo in the toast, so it needs no confirmation as Google Docs' does.
+  - A version of a page has one control, **Compared with: Previous version ▾**, the default, which marks its changes against the version before it, as Notion marks them. **Now** marks how the version differs from the page today: what Restore would change, Notion's Begin restore view made a choice rather than a mode, so it can be looked at before restoring. **Nothing** shows the version as it was, with no marks, in Markdown too, which Google Docs' Show changes switch did off. The choice is remembered per device.
+  - Every control in the row has the compact 24px height of Page | Markdown. **Restore version**, Notion's words, is the accent button and stands out by its fill, not its size. It restores at once, as an edit of the person's not in a version yet, with Undo in the toast, so it needs no confirmation as Google Docs' does.
   - A change not in a version yet has Discard, or Keep and Discard for an outside change, in the same place.
   - **⋯** holds what is used less: Open page, Show the whole version, and Side by side in Markdown.
 - **No close button.** The tab closes the review, as every tab closes, see [every tab has a mode](tabs-and-modes.md).
 - The breadcrumb is gone: the page's name in the sentence opens the page, and its folder shows in History and Changes.
 
-The same words and switch serve the page's history shown in place in its panel.
+The same words and Compared with serve the page's history shown in place, in the floating bar at the page's foot, see [writing the UI](../writing-ui.md#floating-bar).
 
 ## Consequences
 
 - History, Changes, the page panel and the header all identify people and agents by the same mark, so who did what reads the same everywhere.
-- Compare with now is a named choice next to the switch rather than an icon, at the cost of one more control while Show changes is on.
+- Show changes and Compared with were two controls for one question, what the marks are against, and the switch hid the menu while off. One menu with three answers says it in one place; seeing the version as it was takes two clicks instead of one.
 - A version's message stays its name: History's first line and the tooltip show it, and the header says what happened in its place.
 - The header is wider than before. On a narrow window the sentence truncates first and the controls stay whole.

@@ -20,6 +20,7 @@ import {
 	type TAuthor
 } from './authors';
 import { KeepDiscard } from './ChangeActions';
+import { CompareWith } from './CompareWith';
 import { ConflictReview } from './ConflictReview';
 import { FileChange } from './FileChange';
 import { FileLine, VersionFileList } from './FileLine';
@@ -34,7 +35,6 @@ import {
 	type TActivity,
 	type TAuthorLine
 } from './ReviewFrame';
-import { ShowChanges, type TCompareWith } from './ShowChanges';
 import { usePageVersion } from './use-page-version';
 import { useChangeParts, useReviewItems, useVersion } from './use-review-data';
 import { useReviewSettings, type TReviewSettings } from './use-review-settings';
@@ -133,9 +133,9 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			isFullWidth={isFullWidthText(after ?? before)}
 			action={
 				item.isOutside ? (
-					<KeepDiscard onKeep={keep} onDiscard={discard} />
+					<KeepDiscard size="xs" onKeep={keep} onDiscard={discard} />
 				) : (
-					<IconButton label="Discard changes" shortcut="⌘⌫" onClick={discard}>
+					<IconButton label="Discard changes" shortcut="⌘⌫" size="xs" onClick={discard}>
 						<Undo2Icon />
 					</IconButton>
 				)
@@ -296,18 +296,16 @@ function versionLines(version: Version, user: string): TAuthorLine[] {
 
 /**
  * A page at a version: the page as it was, marked against the version before, or Compared with: Now against the
- * page as it is now, marking what Restore would change. Restore writes it as an edit of yours, not in a version yet.
+ * page as it is now, marking what Restore would change, or Nothing, without marks. Restore writes it as an edit of
+ * yours, not in a version yet.
  */
 const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	const { target, version, file, settings } = props;
 	const workspace = useWorkspace();
-	const [compareWith, setCompareWith] = React.useState<TCompareWith>('previous');
-	const isShowingChanges = settings.isShowingChanges;
 	const { shown, isSameAsNow, canRestore, restore } = usePageVersion(
 		version,
 		file,
-		isShowingChanges,
-		compareWith
+		settings.compareWith
 	);
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
 	// A restored page shows as your change, which Discard takes back
@@ -333,18 +331,14 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 			controls={
 				// A deleted page has nothing to show as it was
 				file.state === 'deleted' ? null : (
-					<ShowChanges
-						isOn={isShowingChanges}
-						onChange={settings.setShowingChanges}
-						compareWith={compareWith}
-						onCompareWith={setCompareWith}
-					/>
+					<CompareWith value={settings.compareWith} onChange={settings.setCompareWith} />
 				)
 			}
 			action={
 				<Button
 					variant="solid"
 					intent="primary"
+					size="xs"
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restoreAndShow()}

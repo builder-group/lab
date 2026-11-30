@@ -14,8 +14,14 @@ import {
 } from './test';
 
 /** The page panel on the right of a page tab */
+/** The tab's page's panel */
 function panel(page: Page): Locator {
-	return page.getByRole('complementary', { name: 'Page panel' });
+	return page.locator('[data-page-panel="page"]');
+}
+
+/** The peeked page's panel, inside the peek */
+function peekPanel(page: Page): Locator {
+	return page.locator('[data-page-panel="peek"]');
 }
 
 async function openPage(page: Page, workspace: TWorkspace, title: string): Promise<void> {
@@ -171,9 +177,7 @@ test.describe('page panel', () => {
 		await page.keyboard.press('End');
 		await page.keyboard.type(' And basil.');
 		await expect(info.getByRole('group', { name: 'Words' })).toContainText('6');
-		await expect(info.getByRole('group', { name: 'Edited' })).toContainText(
-			'Not in a version yet'
-		);
+		await expect(info.getByRole('group', { name: 'Edited' })).toContainText('Not in a version yet');
 
 		await info.getByRole('button', { name: 'Copy path' }).click();
 		await expect(page.getByText('Copied path')).toBeVisible();
@@ -222,7 +226,7 @@ test.describe('page panel', () => {
 		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
 
 		await history.getByRole('button', { name: /^Create workspace/ }).click();
-		await expect(page.getByRole('main').getByRole('region', { name: 'Version' })).toBeVisible();
+		await expect(page.getByRole('main').getByRole('toolbar', { name: 'Version' })).toBeVisible();
 	});
 
 	test('should show a version in place of the page, go back, and restore it', async ({
@@ -235,12 +239,18 @@ test.describe('page panel', () => {
 		await page.keyboard.press('Meta+Shift+i');
 		const history = panel(page).getByRole('list', { name: 'Page history' });
 		const older = history.getByRole('button', { name: /^Create workspace/ });
-		const version = page.getByRole('main').getByRole('region', { name: 'Version' });
+		const version = page.getByRole('main').getByRole('toolbar', { name: 'Version' });
 
-		// The version shows in place of the page, with its changes, the panel open and no new tab
+		// The version shows in place of the page, with its changes, the panel open and no new tab, under the
+		// floating bar at the page's foot
 		await older.click();
 		await expect(version).toContainText('You created');
-		await expect(version.getByRole('switch', { name: 'Show changes' })).toBeChecked();
+		await expect(version.getByRole('button', { name: /Compared with/ })).toContainText(
+			'Previous version'
+		);
+		const bar = await version.boundingBox();
+		const viewport = page.viewportSize();
+		expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeGreaterThan((viewport?.height ?? 0) - 80);
 		await expect(page.getByRole('main').getByText('Tomatoes along the fence.')).toBeVisible();
 		await expect(editor(page)).toBeHidden();
 		await expect(older).toHaveAttribute('aria-current', 'true');
@@ -260,7 +270,7 @@ test.describe('page panel', () => {
 
 		// Restore writes it as your edit and shows the page again
 		await older.click();
-		await version.getByRole('button', { name: 'Restore this version' }).click();
+		await version.getByRole('button', { name: 'Restore version' }).click();
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
 		await expect(version).toBeHidden();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
@@ -295,7 +305,7 @@ test.describe('page panel', () => {
 		await expect(panel(page).getByText('created', { exact: true })).toHaveCount(0);
 	});
 
-	test('should stay open beside the side peek, with an icon of its own', async ({
+	test('should stay open beside the side peek, which has a panel of its own', async ({
 		page,
 		workspace
 	}) => {
@@ -308,20 +318,23 @@ test.describe('page panel', () => {
 		await toggle.click();
 		await panel(page).getByRole('button', { name: 'Contents' }).click();
 
-		// The peek opens beside the panel, which keeps its view, and ⇧⌘I closes the panel alone
+		// The peek opens beside the panel, which keeps its view
 		await page.getByRole('link', { name: 'Welcome' }).click({ modifiers: ['Alt'] });
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek).toBeVisible();
 		await expect(panel(page)).toContainText('No headings yet');
-		await page.keyboard.press('Meta+Shift+i');
-		await expect(panel(page)).toBeHidden();
-		await expect(peek).toBeVisible();
-		await page.keyboard.press('Meta+Shift+i');
+
+		// The peek's own Page info shows the peeked page's panel inside it, and ⇧⌘I in the peek closes it alone
+		await peek.getByRole('button', { name: 'Page info' }).click();
+		await expect(peekPanel(page).getByRole('region', { name: 'Info' })).toBeVisible();
 		await expect(panel(page)).toContainText('No headings yet');
+		await page.keyboard.press('Meta+Shift+i');
+		await expect(peekPanel(page)).toBeHidden();
 		await expect(peek).toBeVisible();
+		await expect(panel(page)).toContainText('No headings yet');
 	});
 
-	test('should fold away for the side peek where there is no room for both, and come back when it closes', async ({
+	test('should keep the side peek open where there is no room for both', async ({
 		page,
 		workspace
 	}) => {
@@ -329,22 +342,20 @@ test.describe('page panel', () => {
 		await workspace.write('Garden plan.md', 'Tomatoes, see [[Welcome]].\n');
 		workspace.commit('Link');
 		await openPage(page, workspace, 'Garden plan');
-		await page.keyboard.press('Meta+Shift+i');
-		await expect(panel(page).getByRole('region', { name: 'Info' })).toBeVisible();
-
 		await page.getByRole('link', { name: 'Welcome' }).click({ modifiers: ['Alt'] });
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek).toBeVisible();
-		await expect(panel(page)).toBeHidden();
-		await peek.getByRole('button', { name: 'Close' }).click();
-		await expect(panel(page).getByRole('region', { name: 'Info' })).toBeVisible();
 
-		// ⇧⌘I with the peek open closes the peek and shows the panel
-		await page.getByRole('link', { name: 'Welcome' }).click({ modifiers: ['Alt'] });
-		await expect(peek).toBeVisible();
-		await page.keyboard.press('Meta+Shift+i');
-		await expect(peek).toBeHidden();
+		// The page's info opens over its right edge, and the peek stays
+		await page.getByRole('button', { name: 'Page info' }).first().click();
 		await expect(panel(page).getByRole('region', { name: 'Info' })).toBeVisible();
+		await expect(peek).toBeVisible();
+
+		// The peeked page's info opens inside the peek, which stays too
+		await peek.getByRole('button', { name: 'Page info' }).click();
+		await expect(peekPanel(page).getByRole('region', { name: 'Info' })).toBeVisible();
+		await expect(peek).toBeVisible();
+		await expect(peekPanel(page).getByRole('region', { name: 'Info' })).toContainText('Welcome.md');
 	});
 
 	test('should open over the page in a narrow window and close on Escape', async ({

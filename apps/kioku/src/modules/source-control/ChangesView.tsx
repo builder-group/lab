@@ -3,7 +3,6 @@ import React from 'react';
 import {
 	ArrowRightIcon,
 	Button,
-	CheckIcon,
 	ChevronDownIcon,
 	ChevronRightIcon,
 	Dialog,
@@ -15,6 +14,12 @@ import {
 	FileTextIcon,
 	IconButton,
 	Input,
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuTrigger,
+	Popover,
+	PopoverContent,
 	Tooltip,
 	Undo2Icon
 } from '@/components';
@@ -29,67 +34,103 @@ import type { TReviewItem } from './review-items';
 import { onTreeKeyDown } from './tree-keys';
 
 /**
- * Changes, like VS Code's: the next version's name with Save version while you have changes, then every file not in
- * a version yet as a tree with who changed it. Shown only while there are changes.
+ * Changes, like VS Code's: every file not in a version yet as a tree with who changed it, and while you have changes,
+ * Save version under it, which stays in view however long the list is. Shown only while there are changes.
  */
 export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
 	const hasYours = items.some((i) => !i.isOutside);
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
+			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-1">
+				<ChangeTree items={items} />
+			</div>
 			{hasYours ? (
-				<div className="flex shrink-0 items-center gap-1 px-2 pt-0.5 pb-1.5">
-					<VersionName />
+				<div className="shrink-0 px-2 pt-1 pb-2">
 					<SaveVersion />
 				</div>
 			) : null}
-			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-				<ChangeTree items={items} />
-			</div>
 		</div>
 	);
 };
 
-/** VS Code's Commit beside the version's name: saves your changes as a version, as ⌘S does */
+/**
+ * Save version under the changes, as VS Code has its button there, with the name Kioku gives it; its ▾ offers "Save
+ * with a name…", as New's ▾ offers templates. ⌘S saves the same way.
+ */
 const SaveVersion: React.FC = () => {
-	const workspace = useWorkspace();
-	return (
-		<Tooltip content="Save version" shortcut="⌘S">
-			{/* "Save" fits beside the name in a narrow sidebar, like VS Code's Commit */}
-			<Button
-				variant="ghost"
-				size="xs"
-				aria-label="Save version"
-				className="shrink-0"
-				onClick={() => void workspace.versions.save()}
-			>
-				<CheckIcon />
-				Save
-			</Button>
-		</Tooltip>
-	);
-};
-
-/** VS Code's commit message box: the next version's name, which ⌘S and Save version use, Enter saving */
-const VersionName: React.FC = () => {
 	const { versions } = useWorkspace();
-	const name = useFeatureState(versions.$draftName);
 	const message = useFeatureState(versions.$message);
+	const [isNaming, setIsNaming] = React.useState(false);
+	const [name, setName] = React.useState('');
+	const rowRef = React.useRef<HTMLDivElement>(null);
+	const saveNamed = (): void => {
+		setIsNaming(false);
+		void versions.save(name);
+		setName('');
+	};
 	return (
-		<Input
-			size="sm"
-			value={name}
-			onChange={(e) => versions.$draftName.set(e.target.value)}
-			onKeyDown={(e) => {
-				if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-					e.preventDefault();
-					void versions.save();
-				}
-			}}
-			placeholder={message ?? 'Version name'}
-			aria-label="Version name"
-			className="min-w-0 flex-1"
-		/>
+		<div ref={rowRef} className="flex items-center">
+			<Tooltip content={message ?? 'Save version'} shortcut="⌘S">
+				<Button
+					variant="solid"
+					intent="primary"
+					size="sm"
+					className="min-w-0 flex-1 rounded-r-none"
+					onClick={() => void versions.save()}
+				>
+					Save version
+				</Button>
+			</Tooltip>
+			<Menu>
+				<MenuTrigger
+					render={
+						<Button
+							variant="solid"
+							intent="primary"
+							size="sm"
+							className="ml-px rounded-l-none px-1"
+							aria-label="More ways to save"
+						/>
+					}
+				>
+					<ChevronDownIcon />
+				</MenuTrigger>
+				<MenuContent align="end" className="min-w-(--w-menu-sm)">
+					<MenuItem onClick={() => setIsNaming(true)}>Save with a name…</MenuItem>
+				</MenuContent>
+			</Menu>
+			<Popover open={isNaming} onOpenChange={setIsNaming}>
+				<PopoverContent
+					anchor={rowRef}
+					side="top"
+					align="start"
+					aria-label="Save with a name"
+					className="w-(--w-menu-xl) p-1.5"
+				>
+					<form
+						className="flex items-center gap-1"
+						onSubmit={(e) => {
+							e.preventDefault();
+							saveNamed();
+						}}
+					>
+						<Input
+							autoFocus
+							size="sm"
+							value={name}
+							onChange={(e) => setName(e.target.value)}
+							placeholder={message ?? 'Version name'}
+							aria-label="Version name"
+							className="min-w-0 flex-1"
+						/>
+						<Button type="submit" variant="solid" intent="primary" size="sm">
+							Save
+						</Button>
+					</form>
+				</PopoverContent>
+			</Popover>
+		</div>
 	);
 };
 

@@ -20,6 +20,7 @@ import {
 import {
 	canShowInPlace,
 	PageChanges,
+	PageConflictBar,
 	pageMarkDecorations,
 	PageRenderContext,
 	PageReviewBar,
@@ -167,17 +168,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// A change from outside Kioku keeps the page read-only until it is reviewed, and shows in place
 	const isInPlace = canShowInPlace(review);
 
-	// Floats over the top of the page, where the header's Add icon row is, so the page doesn't move when it comes
-	const bar =
-		review != null ? (
-			<div className="sticky top-0 z-20 h-0">
-				<div
-					className={cn('mx-auto w-full px-12 pt-1.5', !isFullWidth && 'max-w-(--w-page-column)')}
-				>
-					<PageReviewBar review={review} />
-				</div>
-			</div>
-		) : null;
+	// The page's floating bars, of which the host shows the most pressing
+	const bar = (
+		<>
+			{review != null ? <PageReviewBar review={review} /> : null}
+			<PageConflictBar path={path} />
+		</>
+	);
 	// Over the page's top right, where it stays while the page scrolls
 	const findBar =
 		isFindOpen && canFind && content != null ? (

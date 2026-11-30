@@ -1,7 +1,6 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
-import { Button } from '@/components';
-import { cn } from '@/lib';
+import { BAR_PRIORITY, Button, CloudAlertIcon, FloatingBar, FloatingBarLead } from '@/components';
 import { useWorkspace } from '../workspace';
 import { ActorMark } from './ActorMark';
 import { authorTint } from './authors';
@@ -37,8 +36,8 @@ export function usePageReview(path: string): TPageReview | null {
 }
 
 /**
- * The slim bar over the top of a page changed outside Kioku: who, Open diff, and Discard and Keep. ⌘↵ and ⌘⌫ keep
- * or discard it.
+ * The floating bar of a page changed outside Kioku: who, Open diff, and Discard and Keep. It has no ×, since the page
+ * stays read-only until the change is kept or discarded. ⌘↵ and ⌘⌫ keep or discard it.
  */
 export const PageReviewBar: React.FC<{ review: TPageReview }> = (props) => {
 	const { review } = props;
@@ -46,32 +45,56 @@ export const PageReviewBar: React.FC<{ review: TPageReview }> = (props) => {
 	const keep = (): void => void keepOutside(workspace, review.path);
 	const discard = (): void => void workspace.undoOutsideChange(review.path);
 	useReviewKeys(keep, discard);
-	const tint = authorTint({ kind: 'outside' });
 	return (
-		<div
-			role="status"
-			aria-label="Changed outside Kioku"
-			className={cn(
-				'bg-base-100 shadow-overlay flex h-10 items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) pr-1.5 pl-3 text-sm',
-				tint.className
-			)}
-		>
-			<span className="flex min-w-0 flex-1 items-center gap-1.5">
+		<FloatingBar label="Changed outside Kioku" priority={BAR_PRIORITY.outside}>
+			<FloatingBarLead>
 				<ActorMark author={{ kind: 'outside' }} />
 				<span className="text-base-content truncate font-medium">Changed outside Kioku</span>
-			</span>
-			<span className="flex shrink-0 items-center gap-1">
-				<Button
-					variant="bare"
-					size="xs"
-					className="underline-offset-2 hover:underline"
-					onClick={() => workspace.tabs.openReview({ kind: 'outside', path: review.path })}
-				>
-					Open diff
-				</Button>
-				<KeepDiscard size="xs" onKeep={keep} onDiscard={discard} />
-			</span>
-		</div>
+			</FloatingBarLead>
+			<Button
+				variant="ghost"
+				size="xs"
+				className="shrink-0"
+				onClick={() => workspace.tabs.openReview({ kind: 'outside', path: review.path })}
+			>
+				Open diff
+			</Button>
+			<KeepDiscard size="xs" onKeep={keep} onDiscard={discard} />
+		</FloatingBar>
+	);
+};
+
+/**
+ * The floating bar of a page changed on this Mac and on another device in ways that don't merge, while the sync waits
+ * for the person: Choose opens both sides in the Versions tab
+ */
+export const PageConflictBar: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const workspace = useWorkspace();
+	const isInConflict = useCompute(
+		workspace.sync.$conflicts,
+		(conflicts) => conflicts?.files.some((file) => file.path === path) === true,
+		[path]
+	);
+	if (!isInConflict) {
+		return null;
+	}
+	return (
+		<FloatingBar label="Changed on both devices" priority={BAR_PRIORITY.conflict}>
+			<FloatingBarLead>
+				<CloudAlertIcon className="text-error-ink size-(--icon-base) shrink-0" />
+				<span className="text-base-content truncate font-medium">Changed on both devices</span>
+			</FloatingBarLead>
+			<Button
+				variant="solid"
+				intent="primary"
+				size="xs"
+				className="ml-1 shrink-0"
+				onClick={() => workspace.tabs.openReview({ kind: 'conflict', path })}
+			>
+				Choose
+			</Button>
+		</FloatingBar>
 	);
 };
 

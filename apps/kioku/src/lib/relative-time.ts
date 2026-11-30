@@ -33,3 +33,28 @@ export function relativeTime(ms: number, now = Date.now()): string {
 		year: sameYear ? undefined : 'numeric'
 	});
 }
+
+/** A short age for a narrow place: "now", "5m", "2h", "3d", "17 Oct", and with the year before this one */
+export function shortAge(ms: number, now = Date.now()): string {
+	const minutes = Math.round((now - ms) / 60_000);
+	if (minutes < 1) {
+		return 'now';
+	}
+	if (minutes < 60) {
+		return `${minutes}m`;
+	}
+	const hours = Math.round(minutes / 60);
+	if (hours < 24) {
+		return `${hours}h`;
+	}
+	const days = Math.round(hours / 24);
+	if (days < 7) {
+		return `${days}d`;
+	}
+	const date = new Date(ms);
+	return date.toLocaleDateString('en-GB', {
+		day: 'numeric',
+		month: 'short',
+		year: date.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric'
+	});
+}

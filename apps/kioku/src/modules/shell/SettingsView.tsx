@@ -67,7 +67,7 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 					>
 						{section === 'preferences' ? <PreferencesSection /> : null}
 						{section === 'workspace' ? <WorkspaceSection shell={shell} /> : null}
-						{section === 'sync' ? <SyncSection /> : null}
+						{section === 'sync' ? <SyncSection shell={shell} /> : null}
 						{section === 'about' ? <AboutSection /> : null}
 					</main>
 				</div>
@@ -294,7 +294,8 @@ const VERSION_MODES = [
 ] as const;
 
 /** Backing up to a git repository and syncing through it, see `SyncSettings` */
-const SyncSection: React.FC = () => {
+const SyncSection: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
 	const { versions } = useWorkspace();
 	const settings = useFeatureState(versions.$settings);
 	return (
@@ -304,7 +305,7 @@ const SyncSection: React.FC = () => {
 				description="Back up this workspace and sync it between your devices"
 			/>
 			<SettingTarget id="backup">
-				<SyncSettings />
+				<SyncSettings shell={shell} />
 			</SettingTarget>
 			<SettingsGroup>
 				<SettingRow

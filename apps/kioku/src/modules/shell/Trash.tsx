@@ -8,8 +8,6 @@ import {
 	Input,
 	Popover,
 	PopoverContent,
-	PopoverTrigger,
-	SidebarRow,
 	Spinner,
 	Table2Icon,
 	tellError,
@@ -24,21 +22,20 @@ import { pageTitle, parentPath, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
- * Notion's Trash: a row at the end of Home's sidebar opening a popover beside it with a search field and the deleted pages,
- * newest first, each with where it was and when, Restore and Delete forever. A row opens the deletion in the Versions
- * tab, where the page reads as it was. Nothing is held in a trash folder: Rust reads the list from history and the
- * changes not in a version yet, see docs/decisions/trash-from-history.md.
+ * Notion's Trash: a popover beside the sidebar's foot, opened from the workspace menu or ⌘K, with a search field and
+ * the deleted pages, newest first, each with where it was and when, Restore and Delete forever. A row opens the
+ * deletion in the Versions tab, where the page reads as it was. Nothing is held in a trash folder: Rust reads the list
+ * from history and the changes not in a version yet, see docs/decisions/trash-from-history.md.
  */
-export const Trash: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
+export const Trash: React.FC<{ shell: ShellCx; anchor: React.RefObject<HTMLElement | null> }> = (
+	props
+) => {
+	const { shell, anchor } = props;
 	const isOpen = useFeatureState(shell.$isTrashOpen);
 	return (
 		<Popover open={isOpen} onOpenChange={(open) => shell.$isTrashOpen.set(open)}>
-			<PopoverTrigger render={<SidebarRow />}>
-				<Trash2Icon />
-				<span className="flex-1 truncate">Trash</span>
-			</PopoverTrigger>
 			<PopoverContent
+				anchor={anchor}
 				side="right"
 				align="end"
 				sideOffset={8}
