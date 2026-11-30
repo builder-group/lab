@@ -110,14 +110,18 @@
 	font-weight: 560;
 }
 
+/* Web links read as Notion's, in the text's colour with a gray underline that darkens on hover, as page links do */
 .kioku-kernel .ProseMirror a:not(.kioku-wikilink) {
-	color: var(--link);
-	text-decoration: none;
+	color: inherit;
+	text-decoration: underline;
+	text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 2px;
+	transition: text-decoration-color 100ms;
 }
 
 .kioku-kernel .ProseMirror a:not(.kioku-wikilink):hover {
-	text-decoration: underline;
-	text-underline-offset: 2px;
+	text-decoration-color: currentColor;
 }
 
 /* Inline code: a quiet pill in the text colour */

@@ -76,7 +76,7 @@ Colour comes in two layers, in `src/styles.css`. The palette holds raw colours n
 | `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                                |
 | `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text                                             |
 | `primary`, `primary-content`     | actions, selection and focus                                                                                                          |
-| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and links in pages                                                 |
+| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and link buttons                                                     |
 | `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over                                           |
 | `accent`, `accent-content`       | what waits for the person, such as a change made outside Kioku                                                                        |
 | `info`, `info-content`           | neutral news                                                                                                                          |
