@@ -88,6 +88,8 @@ export class PageCx {
 	private diskText: string | null = null;
 	private pending: { timer: number; text: string } | null = null;
 	private saving: Promise<void> | null = null;
+	// Counts property changes, so an answer to one that a later change overtook doesn't show older values
+	private propertyChanges = 0;
 	private isMounted = false;
 	private isReading = false;
 	private isReadQueued = false;
@@ -398,8 +400,14 @@ export class PageCx {
 	}
 
 	private async setPropertiesInPlace(changes: PropertyChanges, before: TPageFile): Promise<void> {
+		const change = ++this.propertyChanges;
 		try {
 			const text = await this.workspace.setProperties(this.path, changes, before.properties, this);
+			// A later change shows its values already and its answer the file: showing this one would take the page
+			// back to older values, which the next change would then be checked against and refused
+			if (change !== this.propertyChanges) {
+				return;
+			}
 			const written = parsePageFile(text);
 			// Typing since the write stays, below the new frontmatter
 			const next = { ...written, body: (this.file ?? written).body };
