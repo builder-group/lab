@@ -16,9 +16,9 @@ import { blurActive } from '@/lib';
  * for a table cell that takes focus back itself.
  */
 export function useFocusReturn(): TFocusReturn {
-	const beforeRef = React.useRef<TFocused | null>(null);
-	const remember = React.useCallback(() => {
-		beforeRef.current = focusedBeforeOpen();
+	const beforeRef = React.useRef<TFocusedBefore | null>(null);
+	const remember = React.useCallback((focused: TFocusedBefore | null = focusedBeforeOpen()) => {
+		beforeRef.current = focused;
 	}, []);
 	const forget = React.useCallback(() => {
 		beforeRef.current = null;
@@ -44,31 +44,36 @@ export function useFocusReturn(): TFocusReturn {
 }
 
 export interface TFocusReturn {
-	remember: () => void;
+	/** Remembers what has focus now, or `focused`, read as the popup began to open */
+	remember: (focused?: TFocusedBefore | null) => void;
 	forget: () => void;
 	/** For the popup's `finalFocus`; it moves focus itself and tells Base UI to leave it alone */
 	finalFocus: () => boolean;
 }
 
 /**
- * Rendered first inside a popup, so it mounts as the popup opens: calls `onOpen` before the popup takes focus, which
- * Base UI moves in its own effects after its children's
+ * Rendered inside a popup, so it mounts as the popup opens: reads what has focus as it first renders, before the
+ * popup or a field in it takes focus, and hands it to `onOpen`
  */
-export const RememberFocus: React.FC<{ onOpen: () => void }> = (props) => {
+export const RememberFocus: React.FC<{ onOpen: (focused: TFocusedBefore | null) => void }> = (
+	props
+) => {
 	const { onOpen } = props;
-	React.useLayoutEffect(() => onOpen(), [onOpen]);
+	const [focused] = React.useState(focusedBeforeOpen);
+	React.useLayoutEffect(() => onOpen(focused), [onOpen, focused]);
 	return null;
 };
 
 // The content components' surfaces, which focus left inside of is the popup's
 const POPUPS = '[data-slot="popover"], [data-slot="menu"], [data-slot="dialog"]';
 
-interface TFocused {
+/** What had focus before a popup opened, and whether it showed a focus ring */
+export interface TFocusedBefore {
 	element: HTMLElement;
 	hasRing: boolean;
 }
 
-function focusedBeforeOpen(): TFocused | null {
+function focusedBeforeOpen(): TFocusedBefore | null {
 	const press = lastPress;
 	// A popup opens within moments of the press that opened it
 	const isPressed = press != null && performance.now() - press.at < PRESS_MS;
