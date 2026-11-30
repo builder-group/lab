@@ -176,7 +176,7 @@ describe('schema edits', () => {
 });
 
 describe('withDatabaseKey', () => {
-	it('puts an icon first and keeps the comment and properties', () => {
+	it('should put an icon first and keep the comment and properties', () => {
 		const next = withDatabaseKey(SCHEMA, 'icon', '🧭');
 		expect(next.split('\n').slice(0, 3)).toEqual([
 			'# The areas of life everything else serves',
@@ -186,7 +186,7 @@ describe('withDatabaseKey', () => {
 		expect(names(next)).toEqual(names(SCHEMA));
 	});
 
-	it('changes and removes it', () => {
+	it('should change a key and remove it', () => {
 		const withIcon = withDatabaseKey(SCHEMA, 'icon', '🧭');
 		expect(withDatabaseKey(withIcon, 'icon', '📚')).toContain('icon: 📚');
 		expect(withDatabaseKey(withIcon, 'icon', null)).toBe(withDatabaseKey(SCHEMA, 'icon', null));

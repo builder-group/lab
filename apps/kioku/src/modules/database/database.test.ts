@@ -106,7 +106,7 @@ function writtenViews(text: string): unknown {
 }
 
 describe('databases', () => {
-	it('writes views back without touching the rest of the file', () => {
+	it('should write views back without touching the rest of the file', () => {
 		const views: TView[] = [
 			FINISHED,
 			{ name: 'Reading', filters: [{ property: 'Status', op: 'is', value: 'Reading' }], sorts: [] }
@@ -133,7 +133,7 @@ describe('databases', () => {
 		expect(added).toBe('properties: []\n\nviews:\n  - name: All\n');
 	});
 
-	it('rewrites views written in any YAML style without losing items', () => {
+	it('should rewrite views written in any YAML style without losing items', () => {
 		const flat =
 			'properties: []\nviews:\n- name: Old\n# a note about the next view\n- name: Other\nicon: book\n';
 		const next = withViews(flat, [DEFAULT_VIEW], []);
@@ -144,7 +144,7 @@ describe('databases', () => {
 		expect(() => withViews('properties: [\n', [DEFAULT_VIEW], [])).toThrow();
 	});
 
-	it('turns a view into a query the index understands', () => {
+	it('should turn a view into a query the index understands', () => {
 		const view: TView = {
 			name: 'Mixed',
 			filters: [
@@ -176,7 +176,7 @@ describe('databases', () => {
 		});
 	});
 
-	it('passes nested groups, grouping and the showing page to the index', () => {
+	it('should pass nested groups, grouping and the showing page to the index', () => {
 		const view = NOTES.views[0] ?? DEFAULT_VIEW;
 		const query = toRowQuery('Notes', NOTES, view, 50, 'LifeOS.md');
 		expect(query.filters).toEqual([
@@ -192,11 +192,11 @@ describe('databases', () => {
 		expect(query.this).toBe('LifeOS.md');
 	});
 
-	it('gives a new row the values its view filters for', () => {
+	it('should give a new row the values its view filters for', () => {
 		expect(newRowProperties(BOOKS, FINISHED)).toEqual({ Status: 'Done' });
 	});
 
-	it('writes relative days and on-or-after filters back as written', () => {
+	it('should write relative days and on-or-after filters back as written', () => {
 		const properties: TProperty[] = [{ name: 'Date', type: 'date' }];
 		const view: TView = {
 			name: 'Upcoming',
@@ -212,7 +212,7 @@ describe('databases', () => {
 		expect(written).toContain('before: tomorrow');
 	});
 
-	it('gives a new row the day a relative date filter asks for', () => {
+	it('should give a new row the day a relative date filter asks for', () => {
 		const schema = testSchema([{ name: 'Date', type: 'date' }]);
 		const view: TView = {
 			name: 'Today',
@@ -225,13 +225,13 @@ describe('databases', () => {
 		expect(relativeDay('2026-02-28', now)).toBeNull();
 	});
 
-	it('stores numbers as numbers and empty input as nothing', () => {
+	it('should store numbers as numbers and empty input as nothing', () => {
 		expect(parseInput('number', ' 4 ')).toBe(4);
 		expect(parseInput('text', '  ')).toBeNull();
 		expect(parseInput('multi_select', 'Health, Joy,')).toEqual(['Health', 'Joy']);
 	});
 
-	it('writes a board with its hidden groups and dragged order, which applies until it sorts', () => {
+	it('should write a board with its hidden groups and dragged order, which applies until it sorts', () => {
 		const board: TView = {
 			name: 'Pipeline',
 			type: 'board',
@@ -254,7 +254,7 @@ describe('databases', () => {
 		expect(toRowQuery('Books', schema, sorted, 0).order).toBeUndefined();
 	});
 
-	it('groups a board by the first status, else the first select', () => {
+	it('should group a board by the first status, else the first select', () => {
 		const board: TView = { ...DEFAULT_VIEW, type: 'board' };
 		const select: TProperty = { name: 'Kind', type: 'select', options: ['A'] };
 		const status: TProperty = { name: 'Stage', type: 'status', options: ['Idea'] };
@@ -266,7 +266,7 @@ describe('databases', () => {
 		expect(layoutView(written, [select, status])).toBe(written);
 	});
 
-	it('keeps view type, groups, grouping and columns when views are saved', () => {
+	it('should keep view type, groups, grouping and columns when views are saved', () => {
 		const next = withViews('properties: []\n', NOTES.views, NOTES.properties);
 		expect(writtenViews(next)).toEqual([
 			{
@@ -287,7 +287,7 @@ describe('databases', () => {
 		]);
 	});
 
-	it('shows computed values as text', () => {
+	it('should show computed values as text', () => {
 		const progress = NOTES.properties[2];
 		expect(formatValue(0.756, progress)).toBe('75.6%');
 		expect(

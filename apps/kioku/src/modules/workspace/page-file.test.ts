@@ -12,7 +12,7 @@ describe('page files', () => {
 		expect(appendBlocks('', 'Moved')).toBe('Moved\n');
 	});
 
-	it('keeps untouched frontmatter byte-identical', () => {
+	it('should keep untouched frontmatter byte-identical', () => {
 		const text = '---\nStatus:   Reading # note\nAuthor: Le Guin\n---\n# Body\n';
 		const file = parsePageFile(text);
 		expect(file.properties).toEqual({ Status: 'Reading', Author: 'Le Guin' });
@@ -38,7 +38,7 @@ describe('page files', () => {
 		expect(pageText(bom)).toBe('\uFEFF---\nStatus: Done\n---\nBody\n');
 	});
 
-	it('reads pages without frontmatter as plain body', () => {
+	it('should read pages without frontmatter as plain body', () => {
 		expect(parsePageFile('# Hi\n')).toEqual({
 			properties: {},
 			rawFrontmatter: null,
@@ -57,7 +57,7 @@ describe('page files', () => {
 		expect(parsePageFile('---\n# only a comment\n---\n').isUnreadable).toBe(false);
 	});
 
-	it('shows journal and review file names as dates', () => {
+	it('should show journal and review file names as dates', () => {
 		expect(pageTitle('Journal/2026-11-27.md')).toBe('Friday, 27 November 2026');
 		expect(pageTitle('Reviews/2026-W48.md')).toBe('Week 48, 2026');
 		// The other device's copy that Keep both makes reads like its row
