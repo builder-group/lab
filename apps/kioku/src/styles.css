@@ -389,6 +389,8 @@
 	--w-menu: 256px;
 	--w-menu-lg: 288px;
 	--w-menu-xl: 320px;
+	/* The tallest the `/` menu and other lists of blocks grow, as Notion's, so about eleven rows show */
+	--h-menu-blocks: 448px;
 	--w-popover: 400px;
 	--w-popover-lg: 600px;
 	/* A gallery's cards by their size, Notion's Card size, and the height of their preview */
