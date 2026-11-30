@@ -171,9 +171,14 @@ test.describe('tabs', () => {
 		await title.press('Enter');
 		await expect(tab(page, 'Hello')).toHaveAttribute('aria-selected', 'true');
 
+		// The sidebar sorts the renamed page into place, which can move the row from under the pointer, so More, shown
+		// on hover, is hovered again until the click lands
+		await expect(sidebar(page).getByRole('button', { name: 'Hello' })).toBeVisible();
 		const item = sidebar(page).getByRole('button', { name: 'Vegetable plan' });
-		await item.hover();
-		await item.getByRole('button', { name: 'More' }).click();
+		await expect(async () => {
+			await item.hover();
+			await item.getByRole('button', { name: 'More' }).click({ timeout: 1000 });
+		}).toPass();
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect(tabs(page)).toHaveCount(1);
 		await expect(tab(page, 'Hello')).toBeVisible();
