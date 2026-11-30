@@ -89,6 +89,10 @@ pub enum Op {
         name: String,
         bytes: Vec<u8>,
     },
+    /// Writes files back as they were, each `(path, bytes)` at exactly its path, for Trash: a page, a YAML file or
+    /// an attachment, whatever its name and bytes. Every path must be free. All or nothing: a write that fails takes
+    /// the files and folders written before it away again.
+    Restore { files: Vec<(String, Vec<u8>)> },
     /// Renames or moves a page or a folder with what belongs to it, and points what names it at its new place, see
     /// `pages::rename`
     Rename { from: String, to: String },
@@ -432,6 +436,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             name,
             bytes,
         } => Ok(add(root, folder, name, bytes)?),
+        Op::Restore { files } => Ok(restore(root, author, files)?),
         Op::Rename { from, to } => Ok(rename(root, author, from, to)?),
         Op::Move { from, folder } => Ok(move_into(root, author, from, folder)?),
         Op::Place {
@@ -536,6 +541,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         Op::Retitle { from, .. } => vec![from],
         Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
         Op::SetSettings { .. } => Vec::new(),
+        Op::Restore { files } => files.iter().map(|(path, _)| path).collect(),
     };
     for path in paths {
         if path.split('/').any(|part| part.starts_with('.')) {
@@ -873,6 +879,59 @@ fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step
             kept: None,
             written: Some(bytes),
         }],
+    });
+}
+
+/// `Op::Restore`: every path is checked before the first write, and a write that fails undoes those before it
+fn restore(
+    root: &Path,
+    author: &Author,
+    files: Vec<(String, Vec<u8>)>,
+) -> Result<Step, KiokuError> {
+    for (path, bytes) in &files {
+        if resolve(root, path)?.exists() {
+            return Err(refused(author, ErrorKind::CreatedMeanwhile, path));
+        }
+        if let Some(existing) = rename::title_taken(root, path, None) {
+            return Err(rename::title_taken_error(path, &existing));
+        }
+        check_config(root, author, path, None, bytes)?;
+    }
+    // The folders the files make, outermost first, which an undo takes away again
+    let mut made: Vec<std::path::PathBuf> = Vec::new();
+    for (i, (path, bytes)) in files.iter().enumerate() {
+        let mut folder = root.join(parent(path));
+        let mut missing = Vec::new();
+        while folder.starts_with(root) && folder != root && !folder.exists() {
+            missing.push(folder.clone());
+            folder = folder.parent().map(Path::to_path_buf).unwrap_or_default();
+        }
+        made.extend(missing.into_iter().rev());
+        if let Err(error) = files::write_bytes(root, path, bytes) {
+            let undone = files[..i]
+                .iter()
+                .rev()
+                .try_for_each(|(done, _)| files::remove(root, done));
+            // Only folders left empty, so nothing another writer put there meanwhile goes
+            for folder in made.iter().rev() {
+                let _ = std::fs::remove_dir(folder);
+            }
+            return Err(KiokuError::from(rename::after_undo(error, undone)));
+        }
+    }
+    let touched = files
+        .into_iter()
+        .map(|(path, bytes)| Touched {
+            path,
+            found: None,
+            record: true,
+            kept: None,
+            written: Some(bytes),
+        })
+        .collect();
+    return Ok(Step {
+        done: Done::Wrote(Wrote::Written),
+        touched,
     });
 }
 
