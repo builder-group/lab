@@ -1,7 +1,9 @@
 //! Which page a `[[link]]` names, one way for the window and `kioku mcp`: by path, then by title among the rows of the
 //! linking page's database, then by title in the whole workspace, each without case or accents. A link with a folder,
 //! `[[Pillars/Health]]`, names only pages whose path ends that way. Templates count only where no other page has the
-//! title. A link that more than one page fits is ambiguous, with all of them, so the window can ask which one.
+//! title. A link that more than one page fits is ambiguous, with all of them, so the window can ask which one. A link
+//! that names no page but a database, by its folder path or a folder name only one database has, such as a
+//! full-page database's link line, names the database's folder.
 //!
 //! The same reading answers the other way round: the pages whose links name a page, its backlinks.
 
@@ -66,7 +68,7 @@ fn resolve_in(
             .into_iter()
             .filter(|path| links::names(target, path))
             .collect();
-        return Ok(of(by_folder));
+        return or_database(root, target, of(by_folder));
     }
     let is_template = |path: &String| path.starts_with(&format!("{TEMPLATE_FOLDER}/"));
     let pages: Vec<String> = if titled.iter().all(is_template) {
@@ -86,7 +88,18 @@ fn resolve_in(
             return Ok(of(rows));
         }
     }
-    return Ok(of(pages));
+    return or_database(root, target, of(pages));
+}
+
+/// `found`, or the database `target` names when no page fits it
+fn or_database(root: &Path, target: &str, found: LinkTarget) -> Result<LinkTarget, String> {
+    if found != LinkTarget::Missing {
+        return Ok(found);
+    }
+    return Ok(match Schemas::load(root)?.find_folder(target) {
+        Some(path) => LinkTarget::Page { path },
+        None => LinkTarget::Missing,
+    });
 }
 
 /// A page that links to another, once however many links it has
