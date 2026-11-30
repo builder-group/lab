@@ -328,7 +328,10 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					}}
 					className="scroll-fade-x overflow-hidden"
 				>
-					<table style={tableStyle} className="table-fixed border-separate border-spacing-0 text-sm">
+					<table
+						style={tableStyle}
+						className="table-fixed border-separate border-spacing-0 text-sm"
+					>
 						{colgroup}
 						<TableHead
 							folder={folder}
