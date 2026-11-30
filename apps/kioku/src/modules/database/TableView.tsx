@@ -307,11 +307,14 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			data-overflow-end={edges['data-overflow-end']}
 			data-scrolled={edges['data-overflow-start']}
 			data-hover-quiet={isHoverQuiet ? '' : undefined}
-			className={cn('group/grid outline-none', QUIET_HOVER)}
+			// A column, so the header's margin below stays its own, see the header
+			className={cn('group/grid flex flex-col outline-none', QUIET_HOVER)}
 		>
 			{/*
 			 * The header sticks to the top of the page while its rows scroll past, like Notion's. It is a table of its
 			 * own, since the rows' sideways scrolling would hold a sticky header inside it, and follows that scrolling.
+			 * A margin below it as tall as a row and the sideways scroll bar, which the rows take back, ends its sticking
+			 * one row before the table does: it leaves with the last row instead of staying over it, above what follows.
 			 */}
 			<div
 				ref={headRef}
@@ -321,7 +324,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						scrollRef.current.scrollLeft += e.deltaX;
 					}
 				}}
-				className="bg-panel scroll-fade-x sticky top-0 z-[2] overflow-hidden"
+				className="bg-panel scroll-fade-x sticky top-0 z-[2] mb-10 overflow-hidden"
 			>
 				<table style={tableStyle} className="table-fixed border-separate border-spacing-0 text-sm">
 					{colgroup}
@@ -346,7 +349,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				// The right edge fades while more columns are out of view, like Capy's lists; the pinned Name column
 				// covers the start. In a page, where the column is often narrow, the scroll bar stays, like Notion's.
 				data-overflow-end={edges['data-overflow-end']}
-				className={cn('scroll-fade-x overflow-x-auto', isEmbedded && 'scrollbar-x')}
+				className={cn('scroll-fade-x -mt-10 overflow-x-auto', isEmbedded && 'scrollbar-x')}
 			>
 				<table style={tableStyle} className="table-fixed border-separate border-spacing-0 text-sm">
 					{colgroup}

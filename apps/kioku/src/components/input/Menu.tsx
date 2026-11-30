@@ -92,6 +92,27 @@ export const MenuCheckboxItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (pro
 };
 
 /**
+ * A row with a switch at its end, like Notion's Full width and Lock page in a page's menu: a setting of what the menu
+ * is for, which stays open as it flips
+ */
+export const MenuSwitchItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (props) => {
+	const { className, children, ...rest } = props;
+	return (
+		<MenuPrimitive.CheckboxItem className={cn(OVERLAY_ROW, 'group/switch', className)} {...rest}>
+			{children}
+			<MenuTrailing>
+				<span
+					aria-hidden
+					className="border-border-2 bg-muted group-data-checked/switch:bg-primary duration-fast relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border-[0.5px] p-[1.5px] transition-colors group-data-checked/switch:border-transparent"
+				>
+					<span className="bg-primary-foreground shadow-plate duration-fast ease-out-quint block size-3 rounded-full transition-transform group-data-checked/switch:translate-x-3 motion-reduce:transition-none" />
+				</span>
+			</MenuTrailing>
+		</MenuPrimitive.CheckboxItem>
+	);
+};
+
+/**
  * One choice of several, such as a view's layout. The chosen row shows a check at its end, so rows with icons
  * keep them lined up with the menu's other rows.
  */

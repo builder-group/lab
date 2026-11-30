@@ -33,8 +33,10 @@ export interface TBlockDefinition {
 	group?: TBlockGroup;
 	/** Typed at the start of a line, then a space; and keys that turn the caret's block into it */
 	shortcuts?: TShortcut[];
-	/** What an empty line of this block says; text says it only while it has the caret */
+	/** What an empty line of this block says */
 	placeholder?: string | ((attrs: TBlockAttrs) => string);
+	/** Says the placeholder only while the line has the caret, as Notion's text and to-dos do */
+	isPlaceholderAtCaret?: boolean;
 	/** Muted text in an open block that holds no blocks yet, which a click or a drop fills */
 	emptyHint?: string;
 	/** Behaviour the kernel gives the block for what it declares, rather than for its id */

@@ -60,3 +60,108 @@
 .kioku-kernel .kk-column > .kk-lead[data-lead='resize']:active {
 	opacity: 1;
 }
+
+/*
+ * A row too narrow to give each column 110px stacks its columns, each as tall as its blocks and without a bar to
+ * resize it, so text in a narrow column, such as a heading in three columns nested in a column, never breaks inside
+ * its words. The row's content is the container it measures; a row of n columns needs n × 110px and its 46px gaps.
+ */
+.kioku-kernel .kk-block.kk-columns > .kk-content {
+	container: kk-columns / inline-size;
+}
+
+@container kk-columns (max-width: 266px) {
+	.kioku-kernel .kk-columns > .kk-content > .kk-group:has(> .kk-column:nth-child(2):last-child) {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(2):last-child)
+		> .kk-column {
+		flex: none;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(2):last-child)
+		> .kk-column
+		> .kk-lead[data-lead='resize'] {
+		display: none;
+	}
+}
+
+@container kk-columns (max-width: 422px) {
+	.kioku-kernel .kk-columns > .kk-content > .kk-group:has(> .kk-column:nth-child(3):last-child) {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(3):last-child)
+		> .kk-column {
+		flex: none;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(3):last-child)
+		> .kk-column
+		> .kk-lead[data-lead='resize'] {
+		display: none;
+	}
+}
+
+@container kk-columns (max-width: 578px) {
+	.kioku-kernel .kk-columns > .kk-content > .kk-group:has(> .kk-column:nth-child(4):last-child) {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(4):last-child)
+		> .kk-column {
+		flex: none;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(4):last-child)
+		> .kk-column
+		> .kk-lead[data-lead='resize'] {
+		display: none;
+	}
+}
+
+@container kk-columns (max-width: 734px) {
+	.kioku-kernel .kk-columns > .kk-content > .kk-group:has(> .kk-column:nth-child(n + 5)) {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(n + 5))
+		> .kk-column {
+		flex: none;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(n + 5))
+		> .kk-column
+		> .kk-lead[data-lead='resize'] {
+		display: none;
+	}
+}

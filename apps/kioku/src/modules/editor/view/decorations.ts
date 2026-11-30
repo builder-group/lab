@@ -97,10 +97,10 @@ function documentDecorations(
 		if (attrs.kind === 'text' && line != null && isLinkRow(line)) {
 			items.push(Decoration.node(pos + 1, pos + 1 + line.nodeSize, { class: 'kioku-link-row' }));
 		}
-		// Text says its placeholder only at the caret, see `caretDecorations`
+		// Text and to-dos say their placeholder only at the caret, see `caretDecorations`
 		if (
 			spec != null &&
-			spec.id !== 'text' &&
+			spec.isPlaceholderAtCaret !== true &&
 			line?.type.name === 'line' &&
 			line.content.size === 0
 		) {
@@ -172,10 +172,13 @@ function caretDecorations(state: EditorState, registry: BlockRegistry): Decorati
 	if (selection.empty && line.type.name === 'line' && line.content.size === 0 && head.depth >= 2) {
 		const block = head.node(head.depth - 1);
 		const spec = registry.get(blockAttrs(block).kind);
-		const text = spec?.id === 'text' ? spec.placeholder : null;
-		if (typeof text === 'string') {
+		const text = spec?.isPlaceholderAtCaret === true ? spec.placeholder : null;
+		const said = typeof text === 'function' ? text(blockAttrs(block).data) : text;
+		if (said != null) {
 			const pos = head.before(head.depth);
-			items.push(Decoration.node(pos, pos + line.nodeSize, { 'data-placeholder': text }));
+			items.push(
+				Decoration.node(pos, pos + line.nodeSize, { 'data-placeholder': said, 'data-at-caret': '' })
+			);
 		}
 	}
 	return items;

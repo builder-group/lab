@@ -5,6 +5,7 @@ import { authorTint, type TAuthor } from './authors';
 import {
 	blocksText,
 	diffSegments,
+	isWordless,
 	sideText,
 	wordsPart,
 	type TChangePart,
@@ -48,6 +49,19 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 						// Unchanged stretches have no identity beyond their order
 						// eslint-disable-next-line @eslint-react/no-array-index-key
 						<React.Fragment key={`same:${i}`}>{renderPart(text)}</React.Fragment>
+					);
+				}
+				// Only empty blocks added or removed, such as a template's bullets: shown as they are, without a bar
+				const after = sideText(segment.blocks, 'after');
+				if (
+					wordsPart(segment.blocks) == null &&
+					isWordless(after) &&
+					isWordless(sideText(segment.blocks, 'before'))
+				) {
+					return after.trim() === '' ? null : (
+						<React.Fragment key={`change:${segment.changes.join(',')}`}>
+							{renderPart(after)}
+						</React.Fragment>
 					);
 				}
 				return (

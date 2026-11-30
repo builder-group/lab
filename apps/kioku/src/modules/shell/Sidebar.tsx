@@ -51,6 +51,7 @@ import {
 	isPeekClick,
 	openTargetOf,
 	orderName,
+	PageIcon,
 	pageTitle,
 	parentPath,
 	usePageIcon,
@@ -203,14 +204,20 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					? createPortal(
 							<div
 								aria-hidden
-								// Below and right of the pointer, so it never covers the line where the page goes
-								className="bg-card shadow-card text-foreground pointer-events-none fixed z-[600] flex h-6 items-center truncate rounded px-2 text-sm font-medium opacity-90"
+								// Below and right of the pointer, so it never covers the line where the page goes; the row as it
+								// shows, its icon and title, faded like Notion's
+								className="bg-card shadow-card text-foreground pointer-events-none fixed z-[600] flex h-7 items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
 								style={{
 									left: dragging.x + 12,
 									top: dragging.y + 10,
 									maxWidth: dragging.width
 								}}
 							>
+								<PageIcon
+									path={dragging.item.node.path}
+									companion={dragging.item.node.companion ?? undefined}
+									kind={dragging.item.node.kind}
+								/>
 								<span className="truncate">{dragging.item.node.title}</span>
 							</div>,
 							document.body

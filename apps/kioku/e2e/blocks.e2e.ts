@@ -288,6 +288,38 @@ test.describe('blocks', () => {
 		await expect(shownRows).toHaveCount(25);
 	});
 
+	test('should keep a view’s sticky header within its table, leaving with its last row', async ({
+		page,
+		lifeos
+	}) => {
+		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n\n');
+		await lifeos.write(
+			'Days.md',
+			`Every day:\n\n\`\`\`kioku-view\ndatabase: Daily\n\`\`\`\n\n${lines}\n`
+		);
+		lifeos.commit();
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'Days' }).click();
+		const days = page.getByRole('region', { name: 'Daily · All' });
+		const lastRow = days
+			.getByRole('row')
+			.filter({ has: page.locator('[data-row-title]') })
+			.last();
+		await expect(days.locator('[data-row-title]')).toHaveCount(10);
+
+		// The last row's top just under the top of the page's scrolling area, where the header sticks
+		await lastRow.evaluate((row) => {
+			const scroller = row.closest('[data-page-scroll]');
+			if (scroller != null) {
+				const top = scroller.getBoundingClientRect().top;
+				scroller.scrollBy(0, row.getBoundingClientRect().top - top - 8);
+			}
+		});
+		const rowTop = await lastRow.evaluate((row) => row.getBoundingClientRect().top);
+		const header = await days.getByRole('columnheader', { name: 'Name' }).boundingBox();
+		expect((header?.y ?? 0) + (header?.height ?? 0)).toBeLessThanOrEqual(rowTop + 1);
+	});
+
 	test('should keep a view’s toolbar in a narrow column, its settings in one menu and New as +', async ({
 		page,
 		workspace
@@ -518,6 +550,37 @@ test.describe('blocks', () => {
 		await expect
 			.poll(() => workspace.read('Links.md'))
 			.toBe('See [[Garden plan]] for beds. Also [[Welcome]] \n');
+	});
+
+	test('should show a link to a database with its icon, or with none, never the page glyph', async ({
+		page,
+		workspace
+	}) => {
+		// Each database has a page beside its folder that introduces it, as a Notion import's do; Notes has no icon
+		await workspace.write('Books.md', 'What I read.\n');
+		await workspace.write('Books/database.yaml', 'kioku: database@1\nicon: "📚"\nproperties: []\n');
+		await workspace.write('Notes.md', 'Loose notes.\n');
+		await workspace.write('Notes/database.yaml', 'kioku: database@1\nproperties: []\n');
+		await workspace.write(
+			'Links.md',
+			'[[Notes|Jottings]]\n\n[[Books|Library]]\n\n[[Garden plan]]\n\n[[Welcome|👋 Welcome]]\n'
+		);
+		await workspace.write(
+			'Welcome.md',
+			`---\nicon: 👋\n---\n${await workspace.read('Welcome.md')}`
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Links' }).click();
+
+		const icon = (name: string) =>
+			editor(page).getByRole('link', { name }).locator('.kioku-wikilink-icon');
+		await expect(icon('Library')).toHaveText('📚');
+		await expect(icon('Jottings')).toBeHidden();
+		// A page without an icon keeps Notion's page glyph
+		await expect(icon('Garden plan').locator('svg')).toBeVisible();
+		// A label that starts with the page's emoji shows it once
+		await expect(icon('👋 Welcome')).toBeHidden();
 	});
 
 	test('should keep every other block byte-identical when one paragraph changes', async ({

@@ -56,7 +56,15 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const defaultTemplate =
 		pickedDefault != null ? pickedDefault.name : (own?.defaultTemplate ?? null);
 	const repeats = own?.repeats ?? [];
-	const [repeating, setRepeating] = React.useState<TRepeat | null>(null);
+	// The repeat whose dialog shows, which takes the place of the menus it was opened from
+	const [shownRepeat, setShownRepeat] = React.useState<TRepeat | null>(null);
+	const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+	const showRepeat = (next: TRepeat | null): void => {
+		if (next != null) {
+			setIsMenuOpen(false);
+		}
+		setShownRepeat(next);
+	};
 
 	// MARK: - Actions
 
@@ -94,7 +102,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	// Picking a period opens the settings for it, starting from the template's own when it has that period
 	const pickRepeat = (template: string, every: TPeriod): void => {
 		const current = repeats.find((r) => r.template === template);
-		setRepeating(current?.every === every ? current : { template, every });
+		showRepeat(current?.every === every ? current : { template, every });
 	};
 
 	// MARK: - UI
@@ -119,7 +127,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 			>
 				New
 			</Button>
-			<Menu>
+			<Menu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
 				<MenuTrigger
 					render={
 						<Button
@@ -188,7 +196,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 											{repeat != null ? (
 												<>
 													<MenuSeparator />
-													<MenuItem onClick={() => setRepeating(repeat)}>
+													<MenuItem onClick={() => showRepeat(repeat)}>
 														{describeRepeat(repeat)}…
 													</MenuItem>
 												</>
@@ -219,13 +227,13 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				</MenuContent>
 			</Menu>
 			<RepeatDialog
-				template={repeating?.template ?? null}
-				initial={repeating}
+				template={shownRepeat?.template ?? null}
+				initial={shownRepeat}
 				onSave={(repeat) => {
-					setRepeating(null);
+					showRepeat(null);
 					void setRepeat(repeat.template, repeat);
 				}}
-				onClose={() => setRepeating(null)}
+				onClose={() => showRepeat(null)}
 			/>
 		</div>
 	);

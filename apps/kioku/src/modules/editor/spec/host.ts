@@ -28,9 +28,11 @@ export interface TBlockHost {
 
 /**
  * A page's icon: an emoji, or an image by a URL that loads it. For a link that more than one page fits, how many,
- * which the link shows as a quiet chip that asks which one is meant.
+ * which the link shows as a quiet chip that asks which one is meant. `none` for a link that shows no icon, such as to
+ * a database without one.
  */
-export type TLinkIcon = { emoji: string } | { image: string } | { ambiguous: number };
+export type TLinkIcon =
+	{ emoji: string } | { image: string } | { ambiguous: number } | { none: true };
 
 /** What a database view block's view gets: its settings as written, and the page it is on */
 export interface TDatabaseViewProps {

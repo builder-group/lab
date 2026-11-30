@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	blocksText,
 	diffSegments,
+	isWordless,
 	lineBlocks,
 	rowsOf,
 	sideText,
@@ -92,6 +93,15 @@ describe('rowsOf function', () => {
 			'Line 8',
 			'Line 9'
 		]);
+	});
+});
+
+describe('isWordless function', () => {
+	it('should tell empty list items, to-dos and lines from blocks with words or a divider', () => {
+		expect(isWordless('- \n- [ ]\n\n> \n## \n1. \n')).toBe(true);
+		expect(isWordless('- Milk\n')).toBe(false);
+		expect(isWordless('---\n')).toBe(false);
+		expect(isWordless('![](photo.png)\n')).toBe(false);
 	});
 });
 

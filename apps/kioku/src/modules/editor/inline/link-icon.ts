@@ -16,7 +16,7 @@ export function wikiLinkLabel(value: string): string {
 
 /**
  * Shows a page's icon in a link's icon element: its emoji or image, or the page glyph when it has none or its image
- * doesn't load. A link that
+ * doesn't load, or nothing for `{ none }`, such as a database without an icon. A link that
  * more than one page fits gets a muted chip after its label, `2 pages`, and `data-ambiguous` on the link, which the
  * page reads to ask which one is meant.
  */
@@ -34,6 +34,12 @@ export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null): void {
 	} else if (link != null) {
 		delete link.dataset['ambiguous'];
 	}
+	if (next != null && 'none' in next) {
+		icon.replaceChildren();
+		icon.hidden = true;
+		return;
+	}
+	icon.hidden = false;
 	if (next == null || 'ambiguous' in next) {
 		icon.innerHTML = PAGE_GLYPH;
 		icon.dataset['glyph'] = '';
@@ -54,6 +60,9 @@ export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null): void {
 		emoji.textContent = next.emoji;
 		icon.replaceChildren(emoji);
 		delete icon.dataset['glyph'];
+		// A label that starts with the page's emoji, as Notion's links often do, shows it once
+		const label = link?.querySelector(':scope > .kioku-wikilink-label')?.textContent ?? '';
+		icon.hidden = label.trimStart().startsWith(next.emoji);
 	}
 }
 

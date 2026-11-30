@@ -39,7 +39,7 @@ import { type BlockPortals } from './view/BlockPortals';
 import { changesPlugin } from './view/changes';
 import { decorationsPlugin } from './view/decorations';
 import { codeHighlight } from './view/highlight';
-import { inlineInputRules, inlineViews, linkClicks } from './view/inline-views';
+import { inlineInputRules, inlineViews, linkAttrs, linkClicks } from './view/inline-views';
 import { LineView } from './view/line-view';
 import { TableView } from './view/table-view';
 
@@ -422,6 +422,18 @@ export class KernelEditorCx {
 			return true;
 		}
 		const text = event.clipboardData?.getData('text/plain') ?? '';
+		// A page's link pasted on its own becomes a link to the page, as a Notion page link does
+		const linked = /^\S+$/.test(text.trim())
+			? (this.options.linkForUrl?.(text.trim()) ?? null)
+			: null;
+		const link = linked != null ? linkAttrs(linked) : null;
+		if (link != null && view.state.selection.$from.parent.type.name !== 'code_text') {
+			event.preventDefault();
+			view.dispatch(
+				view.state.tr.replaceSelectionWith(nodeType('wiki_link').create(link)).scrollIntoView()
+			);
+			return true;
+		}
 		// A cell holds one line: pasted text goes in as it reads, its lines joined by spaces
 		if (view.state.selection.$from.parent.type.name === 'table_cell') {
 			event.preventDefault();
@@ -713,6 +725,11 @@ export interface TKernelEditorOptions {
 	 * `Trip/photo.png`; left out, files can't be pasted
 	 */
 	addFile?: (file: File) => Promise<string>;
+	/**
+	 * The page link a pasted URL names, written as between `[[` and `]]`, such as a page's Copy link; `null` for a URL
+	 * that names no page, which pastes as text
+	 */
+	linkForUrl?: (url: string) => string | null;
 	/**
 	 * Marks what changed against `before`, the page part's text before a change, for review: `mark` gets both
 	 * documents without the editor's bookkeeping, so only what shows counts, and decorates the second

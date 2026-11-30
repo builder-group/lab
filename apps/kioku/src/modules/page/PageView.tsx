@@ -49,6 +49,7 @@ import {
 	type WorkspaceCx
 } from '../workspace';
 import { AmbiguousLinkPicker } from './AmbiguousLinkPicker';
+import { FindInPage } from './FindInPage';
 import { LinkSearchPopup } from './LinkSearchPopup';
 import {
 	$isMarkdownMode,
@@ -57,6 +58,7 @@ import {
 	type TEditorCaret
 } from './markdown-mode';
 import { MarkdownMode } from './MarkdownMode';
+import { LOCKED_KEY, pageSettings, registerPageSettings, WIDTH_KEY } from './page-settings';
 import { PageCover, PageHeader } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
@@ -295,6 +297,110 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		[workspace, path]
 	);
 
+	// MARK: - Properties
+
+	// In Markdown mode, Rust changes the lines in the file once its typing is written, and the text then reads the
+	// file again. Typing meanwhile is written from the text before the change, so it merges with it.
+	const changePropertiesAsText = React.useCallback(
+		(changes: ReturnType<typeof propertyChange>): void => {
+			void (async () => {
+				try {
+					await flush();
+					const before = parsePageFile(lastWrittenRef.current ?? '');
+					if (before.isUnreadable) {
+						return;
+					}
+					await workspace.setProperties(path, changes, before.properties);
+				} catch (error) {
+					tellError("Couldn't change the property", error);
+				}
+				reload();
+			})();
+		},
+		[workspace, path, flush, reload]
+	);
+	// Rust changes the properties' lines in the file as it is, after the page's typing. The page shows the new
+	// values at once and then takes the text Rust wrote, without reloading its editor.
+	const changeProperties = React.useCallback(
+		(changes: ReturnType<typeof propertyChange>): void => {
+			const before = fileRef.current;
+			if (before == null || before.isUnreadable) {
+				return;
+			}
+			const shown = Object.fromEntries(
+				Object.entries({ ...before.properties, ...changes.set }).filter(
+					([name]) => !changes.remove.includes(name)
+				)
+			);
+			fileRef.current = { ...before, properties: shown };
+			setFile(fileRef.current);
+			if (isEditorBehindRef.current) {
+				changePropertiesAsText(changes);
+				return;
+			}
+			void (async () => {
+				try {
+					const text = await workspace.setProperties(path, changes, before.properties);
+					const written = parsePageFile(text);
+					// Typing since the write stays, below the new frontmatter
+					const next = { ...written, body: (fileRef.current ?? written).body };
+					diskTextRef.current = text;
+					fileRef.current = next;
+					lastWrittenRef.current = pageText(next);
+					if (pendingRef.current != null) {
+						pendingRef.current.text = pageText(next);
+					}
+					setFile(next);
+				} catch (error) {
+					// Such as a value an agent changed meanwhile: the page shows what is on disk again
+					tellError("Couldn't change the property", error);
+					lastWrittenRef.current = null;
+					setRefusedCount((n) => n + 1);
+				}
+			})();
+		},
+		[workspace, path, changePropertiesAsText]
+	);
+
+	// MARK: - Page settings and find
+
+	const { isFullWidth, isLocked } = pageSettings(file?.properties ?? {});
+	const [isFindOpen, setIsFindOpen] = React.useState(false);
+	// The page's text, which Find in page searches
+	const [content, setContent] = React.useState<HTMLElement | null>(null);
+	const canFind = !isMarkdownMode && markdown == null;
+
+	// The page's menu, in the top bar, sets these through the page, so they follow its typing like a property. It is
+	// the tab's page's; the side peek's page has none.
+	React.useEffect(() => {
+		if (!canEditAsMarkdown) {
+			return;
+		}
+		return registerPageSettings(path, {
+			isFullWidth,
+			isLocked,
+			setFullWidth: (isFull) => changeProperties(propertyChange(WIDTH_KEY, isFull ? 'full' : null)),
+			setLocked: (locked) => changeProperties(propertyChange(LOCKED_KEY, locked ? true : null)),
+			find: () => setIsFindOpen(true)
+		});
+	}, [path, canEditAsMarkdown, isFullWidth, isLocked, changeProperties]);
+
+	// ⌘F finds in the tab's page, as in Notion; Markdown mode's text has its own
+	React.useEffect(() => {
+		if (!canEditAsMarkdown || !canFind) {
+			return;
+		}
+		const onKeyDown = (e: KeyboardEvent): void => {
+			const isFind = e.metaKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'f';
+			if (isFind && !e.defaultPrevented) {
+				e.preventDefault();
+				setIsFindOpen(true);
+			}
+		};
+		window.addEventListener('keydown', onKeyDown);
+		return () => window.removeEventListener('keydown', onKeyDown);
+	}, [canEditAsMarkdown, canFind]);
+
 	// MARK: - UI
 
 	// A change from outside Kioku keeps the page read-only until it is reviewed, and shows in place
@@ -325,70 +431,23 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const bar =
 		review != null ? (
 			<div className="sticky top-0 z-20 h-0">
-				<div className="mx-auto w-full max-w-[804px] px-12 pt-1.5">
+				<div className={cn('mx-auto w-full px-12 pt-1.5', !isFullWidth && 'max-w-[804px]')}>
 					<PageReviewBar review={review} />
+				</div>
+			</div>
+		) : null;
+	// Over the page's top right, where it stays while the page scrolls
+	const findBar =
+		isFindOpen && canFind && content != null ? (
+			<div className="sticky top-2 z-30 h-0">
+				<div className="flex justify-end pr-3">
+					<FindInPage root={content} onClose={() => setIsFindOpen(false)} />
 				</div>
 			</div>
 		) : null;
 	if (file == null) {
 		return null;
 	}
-	// Rust changes the properties' lines in the file as it is, after the page's typing. The page shows the new
-	// values at once and then takes the text Rust wrote, without reloading its editor.
-	const changeProperties = (changes: ReturnType<typeof propertyChange>): void => {
-		const before = fileRef.current ?? file;
-		if (before.isUnreadable) {
-			return;
-		}
-		const shown = Object.fromEntries(
-			Object.entries({ ...before.properties, ...changes.set }).filter(
-				([name]) => !changes.remove.includes(name)
-			)
-		);
-		fileRef.current = { ...before, properties: shown };
-		setFile(fileRef.current);
-		if (isEditorBehindRef.current) {
-			changePropertiesAsText(changes);
-			return;
-		}
-		void (async () => {
-			try {
-				const text = await workspace.setProperties(path, changes, before.properties);
-				const written = parsePageFile(text);
-				// Typing since the write stays, below the new frontmatter
-				const next = { ...written, body: (fileRef.current ?? written).body };
-				diskTextRef.current = text;
-				fileRef.current = next;
-				lastWrittenRef.current = pageText(next);
-				if (pendingRef.current != null) {
-					pendingRef.current.text = pageText(next);
-				}
-				setFile(next);
-			} catch (error) {
-				// Such as a value an agent changed meanwhile: the page shows what is on disk again
-				tellError("Couldn't change the property", error);
-				lastWrittenRef.current = null;
-				setRefusedCount((n) => n + 1);
-			}
-		})();
-	};
-	// In Markdown mode, Rust changes the lines in the file once its typing is written, and the text then reads the
-	// file again. Typing meanwhile is written from the text before the change, so it merges with it.
-	const changePropertiesAsText = (changes: ReturnType<typeof propertyChange>): void => {
-		void (async () => {
-			try {
-				await flush();
-				const before = parsePageFile(lastWrittenRef.current ?? '');
-				if (before.isUnreadable) {
-					return;
-				}
-				await workspace.setProperties(path, changes, before.properties);
-			} catch (error) {
-				tellError("Couldn't change the property", error);
-			}
-			reload();
-		})();
-	};
 	const setFrontmatter = (name: 'icon' | 'cover', value: string | null): void => {
 		changeProperties(propertyChange(name, value));
 		if (name === 'icon') {
@@ -411,7 +470,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const cover = frontmatterText(file.properties, 'cover');
 	// Markdown mode shows the page's header, but its icon, cover and properties are lines of the text below it
 	const isMarkdownShown = markdown != null;
-	const isHeaderReadOnly = isOutside || isInPlace || file.isUnreadable || isMarkdownShown;
+	// A locked page, like Notion's, keeps its title, icon, properties and text as they are until it is unlocked
+	const isHeaderReadOnly =
+		isOutside || isInPlace || file.isUnreadable || isMarkdownShown || isLocked;
 	const isPickerShown =
 		!isMarkdownShown &&
 		schema != null &&
@@ -454,10 +515,14 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	return (
 		<>
 			{bar}
+			{findBar}
 			{cover != null ? (
 				<PageCover path={path} cover={cover} readOnly={isHeaderReadOnly} onSet={setFrontmatter} />
 			) : null}
-			<PageFrame className={cn('pb-0', cover != null ? 'pt-0' : 'pt-4')}>
+			<PageFrame
+				width={isFullWidth ? 'full' : 'page'}
+				className={cn('pb-0', cover != null ? 'pt-0' : 'pt-4')}
+			>
 				{templateOf != null ? <TemplateBanner database={templateOf} /> : null}
 				<PageHeader
 					owner={path}
@@ -469,7 +534,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					<PageTitle
 						path={path}
 						// The title is the file's name, which isn't in the text; renaming stays in the page
-						readOnly={isMarkdownShown}
+						readOnly={isMarkdownShown || isLocked}
 						focusRef={titleFocusRef}
 						// Like Notion, Enter in the title goes on in the text's first block, taking the title after the caret
 						onEnter={(rest) => editorRef.current?.focus('start', rest, true)}
@@ -481,7 +546,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						path={path}
 						schema={schema}
 						values={file.properties}
-						readOnly={isOutside || isInPlace}
+						readOnly={isOutside || isInPlace || isLocked}
 						isUnreadable={file.isUnreadable}
 						editSchema={editSchema}
 						templateOf={templateOf}
@@ -527,6 +592,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					</div>
 				) : null}
 				<div
+					ref={setContent}
 					// The editor stays while the changes or Markdown mode show, so it keeps its state once they go
 					hidden={isInPlace || isMarkdownShown}
 					className={cn(schema == null && 'mt-3')}
@@ -556,7 +622,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						key={path}
 						initial={file.body}
 						path={path}
-						readOnly={isOutside}
+						readOnly={isOutside || isLocked}
 						handleRef={editorRef}
 						onReady={setEditor}
 						onChange={(body) => save({ ...(fileRef.current ?? file), body })}
@@ -578,6 +644,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							const media = imagePath(path, src);
 							return media == null ? src : workspace.mediaUrl(media);
 						}}
+						linkForUrl={(url) => pageLinkForUrl(workspace, url)}
 						addFile={async (file) => {
 							const bytes = new Uint8Array(await file.arrayBuffer());
 							const added = await workspace.addImage(path, { name: file.name, bytes });
@@ -620,7 +687,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								isPlain
 									? {
 											values: file.properties,
-											readOnly: isOutside || isInPlace,
+											readOnly: isOutside || isInPlace || isLocked,
 											isUnreadable: file.isUnreadable,
 											onChange: (name, value) => changeProperties(propertyChange(name, value))
 										}
@@ -793,18 +860,44 @@ const deletedToasts = new Map<string, string>();
 
 /**
  * A linked page's icon for its `[[link]]`: an emoji, or an image icon by a URL that loads it, or for a link that
- * more than one page fits, how many
+ * more than one page fits, how many. A link to a database without an icon shows none, as Notion's do, rather than
+ * the page glyph.
  */
 function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null {
-	const { target, icon } = link;
+	const { target, icon, iconOwner, isDatabase } = link;
 	if (target.kind === 'ambiguous') {
 		return { ambiguous: target.paths.length };
 	}
-	if (icon == null || !isImageIcon(icon)) {
-		return icon == null ? null : { emoji: icon };
+	if (icon == null) {
+		return isDatabase ? { none: true } : null;
 	}
-	const file = target.kind === 'page' ? imagePath(iconBase(target.path), icon) : null;
+	if (!isImageIcon(icon)) {
+		return { emoji: icon };
+	}
+	const file = iconOwner != null ? imagePath(iconBase(iconOwner), icon) : null;
 	return file != null ? { image: workspace.mediaUrl(file) } : null;
+}
+
+/**
+ * The page a pasted `file://` URL names, as Copy link in the page's menu writes it, written as a `[[link]]` names it:
+ * its path without `.md`. `null` for any other URL, or a page outside this workspace.
+ */
+function pageLinkForUrl(workspace: WorkspaceCx, url: string): string | null {
+	if (!url.startsWith('file://')) {
+		return null;
+	}
+	let path: string;
+	try {
+		path = decodeURIComponent(url.slice('file://'.length));
+	} catch {
+		return null;
+	}
+	const root = `${workspace.root}/`;
+	if (!path.startsWith(root) || !/\.md$/i.test(path)) {
+		return null;
+	}
+	const page = path.slice(root.length);
+	return workspace.exists(page) ? page.replace(/\.md$/i, '') : null;
 }
 
 /** The database module's view, for database view blocks */
