@@ -41,7 +41,7 @@ KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku start:dev  # open a folder dir
 KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku dev:web    # in a plain browser, through the dev bridge
 ```
 
-The first run builds the Rust side, which takes a few minutes. An empty folder starts as an example workspace; a folder with files, such as an Obsidian vault, keeps them as they are and gets its first version.
+The first run builds the Rust side, which takes a few minutes. An empty folder starts as the example workspace, a short tour of Kioku, which "New sample workspace…" on the open screen and in the workspace menu also makes; a folder with files, such as an Obsidian vault, keeps them as they are and gets its first version.
 
 `dev:web` builds the debug binary, runs `kioku serve` on port 1461 and Vite on port 1460. In the browser, `?workspace=<folder>` opens another folder. In a debug build, `KIOKU_TRACE_EVENTS=1` prints every event Rust sends the window to stderr.
 

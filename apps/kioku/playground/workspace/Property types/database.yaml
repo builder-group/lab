@@ -1,0 +1,176 @@
+kioku: database@1
+icon: 🧬
+# One property of every type, and views of every layout
+properties:
+  - name: Notes
+    type: text
+  - name: Count
+    type: number
+  - name: Share
+    type: number
+    format: percent
+  - name: Price
+    type: number
+    format: currency
+    currency: EUR
+  - name: Size
+    type: select
+    options:
+      - { name: Default, color: default }
+      - { name: Gray, color: gray }
+      - { name: Brown, color: brown }
+      - { name: Orange, color: orange }
+      - { name: Yellow, color: yellow }
+      - { name: Green, color: green }
+      - { name: Blue, color: blue }
+      - { name: Purple, color: purple }
+      - { name: Pink, color: pink }
+      - { name: Red, color: red }
+      - Picked from its name
+  - name: Tags
+    type: multi_select
+    options:
+      - { name: Alpha, color: blue }
+      - { name: Beta, color: green }
+      - { name: Gamma, color: purple }
+      - { name: Delta, color: orange }
+      - Epsilon
+  - name: Stage
+    type: status
+    options:
+      - { name: Not started, group: todo }
+      - { name: Waiting, group: todo, color: yellow }
+      - { name: In progress, group: doing }
+      - { name: In review, group: doing, color: purple }
+      - { name: Done, group: done }
+      - { name: Dropped, group: done, color: gray }
+  - name: When
+    type: date
+  - name: Done
+    type: checkbox
+  - name: Website
+    type: url
+  - name: Email
+    type: email
+  - name: Phone
+    type: phone
+  - name: Related
+    type: relation
+    database: Property types
+    reverse: Related from
+  - name: Ingredient
+    type: relation
+    database: Ingredients
+    reverse: Examples
+  - name: Attachments
+    type: files
+  - name: Created
+    type: created
+  - name: Edited
+    type: edited
+  - name: Related count
+    type: rollup
+    relation: Related
+    property: Name
+    function: count
+  - name: Related total
+    type: rollup
+    relation: Related
+    property: Count
+    function: sum
+  - name: Related done
+    type: rollup
+    relation: Related
+    property: Done
+    function: percent_checked
+  - name: Related names
+    type: rollup
+    relation: Related
+    property: Name
+    function: show
+  - name: Total
+    type: formula
+    formula: prop("Count") * prop("Price")
+    format: currency
+  - name: Label
+    type: formula
+    formula: prop("Name").upper() + " · " + prop("Stage")
+  - name: Overdue
+    type: formula
+    formula: not prop("Done") and not empty(prop("When")) and dateBetween(today(), prop("When"), "days") > 0
+  - name: Weekday
+    type: formula
+    formula: formatDate(prop("When"), "dddd")
+
+views:
+  - name: Table
+    type: table
+    wrap: [Notes]
+    widths:
+      Name: 240
+      Notes: 260
+  - name: Board
+    type: board
+    group_by:
+      property: Stage
+      show_no_value: true
+    columns: [Size, Tags]
+    order: [Everything filled, Date and time]
+  - name: Board by size
+    type: board
+    group_by:
+      property: Size
+      hidden: [Default, null]
+      sort: descending
+      colors: false
+    columns: [Count]
+  - name: List by tag
+    type: list
+    group_by:
+      property: Tags
+      hide_empty: true
+    columns: [Tags, Stage, When]
+  - name: Gallery
+    type: gallery
+    preview: Attachments
+    card_size: large
+    columns: [Size, Tags, Stage, Price]
+  - name: Small cards
+    type: gallery
+    preview: none
+    card_size: small
+    open: center_peek
+  - name: Filtered
+    open: full_page
+    filter:
+      - any:
+          - property: Stage
+            in_group: doing
+          - all:
+              - property: Count
+                at_least: 1
+              - property: Tags
+                contains: [Alpha, Beta]
+          - property: Name
+            starts_with: Date
+      - property: Notes
+        does_not_contain: secret
+      - property: When
+        on_or_after: 2026-01-01
+    sort:
+      - property: Stage
+        order: ascending
+      - property: Count
+        order: descending
+    columns: [Stage, Count, Tags, When]
+  - name: Relative dates
+    filter:
+      - property: When
+        within: past_year
+    sort:
+      - property: When
+        order: descending
+  - name: Empty values
+    filter:
+      - property: Size
+        is_empty: true

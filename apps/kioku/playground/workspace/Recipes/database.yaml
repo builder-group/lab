@@ -1,0 +1,64 @@
+kioku: database@1
+icon: 🍳
+properties:
+  - name: Cuisine
+    type: select
+    options:
+      - { name: Breakfast, color: yellow }
+      - { name: Italian, color: green }
+      - { name: Japanese, color: red }
+      - { name: Mexican, color: orange }
+      - { name: Soup, color: brown }
+  - name: Minutes
+    type: number
+  - name: Servings
+    type: number
+  - name: Rating
+    type: number
+  - name: Diet
+    type: multi_select
+    options: [Vegetarian, Vegan, Gluten free]
+  - name: Ingredients
+    type: relation
+    database: Ingredients
+    reverse: Recipes
+  - name: Photo
+    type: files
+  - name: Cost
+    type: rollup
+    relation: Ingredients
+    property: Price
+    function: sum
+  - name: Ingredient list
+    type: rollup
+    relation: Ingredients
+    property: Name
+    function: show
+  - name: Quick
+    type: formula
+    formula: prop("Minutes") <= 20
+
+views:
+  - name: Gallery
+    type: gallery
+    preview: cover
+    columns: [Cuisine, Minutes, Diet]
+  - name: Content cards
+    type: gallery
+    preview: content
+    card_size: small
+  - name: By cuisine
+    type: board
+    group_by: Cuisine
+    columns: [Minutes, Rating]
+  - name: Table
+    columns: [Cuisine, Minutes, Servings, Rating, Diet, Ingredients, Cost, Quick]
+  - name: Best
+    type: list
+    sort:
+      - property: Rating
+        order: descending
+    columns: [Rating, Cuisine]
+
+templates:
+  default: New recipe

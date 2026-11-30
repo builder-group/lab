@@ -998,6 +998,25 @@ mod tests {
     }
 
     #[test]
+    fn a_link_to_a_database_names_its_folder_where_no_page_fits() {
+        let (_dir, root) = workspace();
+        let resolve = |links: &[&str]| {
+            let links = links.iter().map(|link| link.to_string()).collect();
+            return resolve_links(root.clone(), "Journal.md".into(), links).unwrap();
+        };
+        let page = |path: &str| LinkTarget::Page { path: path.into() };
+
+        // A full-page database's link line names it by path, and a link by its folder name names it too
+        assert_eq!(
+            resolve(&["Pillars", "Goals|my goals", "Nowhere"]),
+            [page("Pillars"), page("Goals"), LinkTarget::Missing]
+        );
+        // A page of the name, such as the page that introduces the database, comes first
+        write_text(root.clone(), "Goals.md".into(), "What I aim for\n".into()).unwrap();
+        assert_eq!(resolve(&["Goals"]), [page("Goals.md")]);
+    }
+
+    #[test]
     fn backlinks_count_only_links_that_name_the_page() {
         let (_dir, root) = workspace();
         write_text(

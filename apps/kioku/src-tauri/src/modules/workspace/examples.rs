@@ -1,0 +1,144 @@
+//! The example workspaces read as Kioku reads them: the tour in `seed/`, which a new workspace starts with, and the
+//! playground in `playground/workspace/`, the developers' workspace with one of everything. In each, every page
+//! parses and saves untouched byte for byte, its frontmatter reads, its ` ```kioku-view ` blocks name databases,
+//! views and properties that exist, and its page links name one page each; every `database.yaml` reads without a
+//! problem. The playground's edge cases that fail on purpose are listed in `PLAYGROUND_EXPECTED`.
+
+use super::set_up::SEED;
+use crate::environment::workspace;
+use crate::modules::database::definition;
+use crate::modules::database::schema::Schemas;
+use crate::modules::files;
+use crate::modules::pages::{frontmatter, resolve};
+use kioku_markdown::{extract, parse, serialize, walk, BlockKind, EditDocument};
+use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
+
+/// What the playground gets wrong on purpose, each as `problems` words it. "Resume" and "Résumé" are one name
+/// without accents, so a link fits both, also by path.
+const PLAYGROUND_EXPECTED: &[&str] = &[
+    "Blocks/Links and mentions.md: [[A page nobody wrote]] names no page",
+    "Blocks/Links and mentions.md: [[Resume]] fits 2 pages",
+    "Frontmatter edge cases/Not a mapping.md: frontmatter doesn't read",
+    "Frontmatter edge cases/Unreadable.md: frontmatter doesn't read",
+    "Odd file names.md: [[Odd file names/Resume]] fits 2 pages",
+    "Odd file names.md: [[Odd file names/Résumé]] fits 2 pages",
+    "Odd file names.md: [[Resume]] fits 2 pages",
+];
+
+/// Every way the workspace at `root` doesn't read as written, one line each
+fn problems(root: &Path) -> Vec<String> {
+    let schemas = Schemas::load(root).unwrap();
+    let mut out = Vec::new();
+    for folder in schemas.folders() {
+        let read = schemas.definition(&folder).unwrap();
+        let database = definition::database(&folder, &read, &schemas);
+        for diagnostic in database.diagnostics {
+            if diagnostic.kind.is_problem() {
+                out.push(format!("{folder}/database.yaml: {}", diagnostic.message));
+            }
+        }
+    }
+    let pages = files::list(root)
+        .unwrap()
+        .into_iter()
+        .filter(|entry| !entry.is_dir && entry.path.to_lowercase().ends_with(".md"));
+    for entry in pages {
+        let path = entry.path;
+        let text = fs::read_to_string(root.join(&path)).unwrap();
+        out.extend(page_problems(root, &schemas, &path, &text));
+    }
+    return out;
+}
+
+fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    if frontmatter::read(text).is_err() {
+        out.push(format!("{path}: frontmatter doesn't read"));
+    }
+    let document = parse(text);
+    match serialize(&EditDocument::untouched(&document), text) {
+        Ok(output) if output.text == text => {}
+        Ok(_) => out.push(format!("{path}: doesn't save untouched byte for byte")),
+        Err(error) => out.push(format!("{path}: doesn't save untouched, {error:?}")),
+    }
+    for block in walk(&document.blocks) {
+        if let BlockKind::Fence { name, text, .. } = &block.kind {
+            if name == "view" {
+                if let Err(error) = definition::check_block(schemas, text) {
+                    out.push(format!("{path}: {error}"));
+                }
+            }
+        }
+    }
+    // Templates' links fill in when a page is made from them
+    if path.starts_with("Templates/") {
+        return out;
+    }
+    let links: Vec<String> = extract(&document)
+        .links
+        .into_iter()
+        .map(|link| link.target)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    let targets = resolve::resolve_links(root, path, &links).unwrap();
+    for (link, target) in links.iter().zip(targets) {
+        match target {
+            resolve::LinkTarget::Page { .. } => {}
+            resolve::LinkTarget::Ambiguous { paths } => {
+                out.push(format!("{path}: [[{link}]] fits {} pages", paths.len()));
+            }
+            resolve::LinkTarget::Missing => out.push(format!("{path}: [[{link}]] names no page")),
+        }
+    }
+    return out;
+}
+
+/// A copy of the folder at `from` in `to`
+fn copy(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap().flatten() {
+        let target = to.join(entry.file_name());
+        if entry.file_type().unwrap().is_dir() {
+            copy(&entry.path(), &target);
+        } else {
+            fs::copy(entry.path(), target).unwrap();
+        }
+    }
+}
+
+#[test]
+fn the_tour_reads_as_written() {
+    let dir = tempfile::tempdir().unwrap();
+    super::open(dir.path().to_string_lossy().to_string()).unwrap();
+    assert_eq!(problems(dir.path()), Vec::<String>::new());
+}
+
+#[test]
+fn every_file_in_the_seed_folder_is_in_the_example() {
+    let seed = Path::new(env!("CARGO_MANIFEST_DIR")).join("src/modules/workspace/seed");
+    let on_disk: BTreeSet<String> = files::list(&seed)
+        .unwrap()
+        .into_iter()
+        .filter(|entry| !entry.is_dir)
+        .map(|entry| entry.path)
+        .collect();
+    // The guide's source isn't named `AGENTS.md`, see `SEED`
+    let written: BTreeSet<String> = SEED
+        .iter()
+        .filter(|(path, _)| *path != ".gitignore")
+        .map(|(path, _)| path.replace("AGENTS.md", "agents-guide.md"))
+        .collect();
+    assert_eq!(on_disk, written);
+}
+
+#[test]
+fn the_playground_reads_as_written_but_for_its_edge_cases() {
+    let dir = tempfile::tempdir().unwrap();
+    let playground = Path::new(env!("CARGO_MANIFEST_DIR")).join("../playground/workspace");
+    copy(&playground, dir.path());
+    workspace::init(dir.path()).unwrap();
+    assert_eq!(problems(dir.path()), PLAYGROUND_EXPECTED);
+}

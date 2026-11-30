@@ -76,7 +76,7 @@ import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-dr
 import { useSyncView } from './use-sync-view';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
-	const { shell, onSwitch, onClose } = props;
+	const { shell, onSwitch, onNewSample, onClose } = props;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.$pageTree);
 	const isOpen = useFeatureState(shell.$isSidebarOpen);
@@ -272,7 +272,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					ref={footerRef}
 					className="border-base-content/9 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
 				>
-					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onClose={onClose} />
+					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onNewSample={onNewSample} onClose={onClose} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
 				</footer>
 				{/* Opened from the workspace menu and ⌘K, beside the foot as Notion's opens beside its sidebar */}
@@ -297,6 +297,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 interface TSidebarProps {
 	shell: ShellCx;
 	onSwitch: () => void;
+	onNewSample: () => void;
 	onClose: () => void;
 }
 
@@ -447,7 +448,7 @@ function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string 
  * from the person. It names the branch only off the main one.
  */
 const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
-	const { shell, onSwitch, onClose } = props;
+	const { shell, onSwitch, onNewSample, onClose } = props;
 	const workspace = useWorkspace();
 	const syncView = useSyncView();
 	const sync = useFeatureState(workspace.versions.$sync);
@@ -479,6 +480,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<div className="text-base-content truncate px-2 py-1.5 text-sm font-medium">{name}</div>
 				<MenuSeparator />
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
+				<MenuItem onClick={onNewSample}>New sample workspace…</MenuItem>
 				{isNative ? (
 					<MenuItem onClick={() => void commands.revealInFinder(workspace.root, '')}>
 						Reveal in Finder
@@ -577,6 +579,7 @@ const BranchMenu: React.FC<{ branches: string[] }> = (props) => {
 interface TWorkspaceMenuProps {
 	shell: ShellCx;
 	onSwitch: () => void;
+	onNewSample: () => void;
 	onClose: () => void;
 }
 

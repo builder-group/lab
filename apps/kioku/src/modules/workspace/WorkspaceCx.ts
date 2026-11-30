@@ -189,7 +189,9 @@ export class WorkspaceCx {
 		if (made === 0) {
 			await cx.refreshFiles();
 		}
-		cx.tabs.load((p) => cx.exists(p), cx.firstPage(cx.repeats.$today.get()));
+		// A workspace just set up opens on its first page, the example's welcome, rather than today's
+		const today = info.isNew ? null : cx.repeats.$today.get();
+		cx.tabs.load((p) => cx.exists(p), cx.firstPage(today));
 		return cx;
 	}
 
