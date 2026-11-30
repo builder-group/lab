@@ -440,6 +440,32 @@ test.describe('editor feel', () => {
 			await expect.poll(() => read(workspace)).toBe('Two\n');
 		});
 
+		test('should draw the drop line across the column a block lands in, not the whole row [D1]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(
+				page,
+				workspace,
+				'::::columns\n:::column\nLeft column text\n:::\n\n:::column\nRight column text\n:::\n::::\n\nLast paragraph.\n'
+			);
+			const left = await box(editor(page).getByText('Left column text'));
+			const column = await box(editor(page).locator('[data-kind="column"]').first());
+			await editor(page).getByText('Last paragraph.', { exact: true }).hover();
+			const from = await box(handle(page));
+			await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+			await page.mouse.down();
+			await page.mouse.move(left.x + 20, left.y + left.height - 2, { steps: 10 });
+			const line = await box(page.locator('[data-drop-line]'));
+			expect(line.x + line.width).toBeLessThanOrEqual(column.x + column.width + 1);
+			await page.mouse.up();
+			await expect
+				.poll(() => read(workspace))
+				.toBe(
+					'::::columns\n:::column\nLeft column text\n\nLast paragraph.\n:::\n\n:::column\nRight column text\n:::\n::::\n'
+				);
+		});
+
 		test('should duplicate a block dragged with Option held [D8]', async ({ page, workspace }) => {
 			await openPage(page, workspace, 'One\n\nTwo\n');
 			const two = await box(editor(page).getByText('Two', { exact: true }));

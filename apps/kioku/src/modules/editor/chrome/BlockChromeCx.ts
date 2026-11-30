@@ -633,17 +633,21 @@ export class BlockChromeCx {
 		}
 		const content = view.dom.getBoundingClientRect();
 		const frameRect = frame.getBoundingClientRect();
-		const lineAt = (top: number, left: number) => ({
+		// A drop inside a column draws its line across that column only, not the whole row of columns
+		const lineAt = (top: number, left: number, pos: number) => ({
 			top: top - frameRect.top - 2,
 			left: left - frameRect.left,
-			width: Math.max(24, content.right - left)
+			width: Math.max(24, (this.columnRight(pos) ?? content.right) - left)
 		});
 		const hint = document.elementFromPoint(x, y)?.closest('.kk-empty-hint');
 		if (hint instanceof HTMLElement && view.dom.contains(hint)) {
 			const holder = blockAround(view.state.doc, view.posAtDOM(hint, 0));
 			if (holder != null && !(holder.pos >= range.from && holder.pos < range.to)) {
 				const box = hint.getBoundingClientRect();
-				return { target: { into: holder.pos, isFirst: true }, line: lineAt(box.top, box.left) };
+				return {
+					target: { into: holder.pos, isFirst: true },
+					line: lineAt(box.top, box.left, holder.pos)
+				};
 			}
 		}
 		const block = this.blockAtPointer2(x, y);
@@ -661,18 +665,21 @@ export class BlockChromeCx {
 			return null;
 		}
 		if (y < line.top + line.height / 2) {
-			return { target: { before: block.pos }, line: lineAt(rect.top, rect.left) };
+			return { target: { before: block.pos }, line: lineAt(rect.top, rect.left, block.pos) };
 		}
 		if (isNestedShown && group != null) {
 			const firstDom = view.nodeDOM(group.pos + 1);
 			const firstRect = firstDom instanceof HTMLElement ? firstDom.getBoundingClientRect() : rect;
-			return { target: { before: group.pos + 1 }, line: lineAt(firstRect.top, firstRect.left) };
+			return {
+				target: { before: group.pos + 1 },
+				line: lineAt(firstRect.top, firstRect.left, block.pos)
+			};
 		}
 		const textLeft = this.textLeftOf(block, rect);
 		if (holdsBlocks(this.registry.get(blockAttrs(block.node).kind)) && x > textLeft + 40) {
 			return {
 				target: { into: block.pos, isFirst: false },
-				line: lineAt(rect.bottom, textLeft + 24)
+				line: lineAt(rect.bottom, textLeft + 24, block.pos)
 			};
 		}
 		// Left of a last nested block: after its parent, as far out as the pointer is
@@ -698,7 +705,7 @@ export class BlockChromeCx {
 		if (end > range.from && end <= range.to) {
 			return null;
 		}
-		return { target: { after: end }, line: lineAt(rect.bottom, afterRect.left) };
+		return { target: { after: end }, line: lineAt(rect.bottom, afterRect.left, after.pos) };
 	}
 
 	// MARK: - Hover
@@ -823,6 +830,22 @@ export class BlockChromeCx {
 			}
 		}
 		return { top: rect.top, height: Math.min(rect.height, GUTTER_HEIGHT) };
+	}
+
+	/** The right edge of the column holding the block at `pos`, `null` for a block outside columns */
+	private columnRight(pos: number): number | null {
+		const view = this.editor;
+		if (view == null) {
+			return null;
+		}
+		for (let at = this.blockAtPos(pos); at != null; at = parentBlock(view.state.doc, at.pos)) {
+			const dom = view.nodeDOM(at.pos);
+			const isColumn = this.registry.get(blockAttrs(at.node).kind)?.traits?.layout === 'column';
+			if (isColumn && dom instanceof HTMLElement) {
+				return dom.getBoundingClientRect().right;
+			}
+		}
+		return null;
 	}
 
 	private textLeftOf(block: TBlock, rect: DOMRect): number {
