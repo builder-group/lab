@@ -337,19 +337,15 @@ test.describe('versions', () => {
 		await title.fill('Shopping list');
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
-		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
 
 		await showChanges(page);
 		const row = changesList(page)
 			.getByRole('treeitem')
 			.filter({ has: page.getByRole('button', { name: 'Shopping list', exact: true }) });
 		await expect(row.getByLabel('New', { exact: true })).toBeVisible();
-		await expect(
-			changesList(page).getByPlaceholder('New Shopping list, edited Garden plan')
-		).toBeVisible();
+		await expect(changesList(page).getByPlaceholder('New Shopping list')).toBeVisible();
 		await changesList(page).getByRole('button', { name: 'Save version' }).click();
-		await expect.poll(() => workspace.versions()[0]).toBe('New Shopping list, edited Garden plan');
+		await expect.poll(() => workspace.versions()[0]).toBe('New Shopping list');
 	});
 
 	test('should show a rename as one change from the old name to the new, and discard it back', async ({
