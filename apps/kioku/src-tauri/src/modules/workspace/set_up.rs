@@ -1,9 +1,10 @@
 //! Setting up a folder without versions as one version, under the workspace's lock, so `kioku mcp` never writes
 //! between its steps. No file that is there is ever written over.
 //!
-//! - **An empty folder**, ignoring hidden files such as `.git`, gets the example workspace, `seed/`: a journal and
-//!   weekly reviews made by their repeating templates, a reading list, and an `AGENTS.md` of its layout. Agents'
-//!   tools and the file format are `kioku mcp`'s `get_guide`.
+//! - **An empty folder**, ignoring hidden files such as `.git`, gets the example workspace, `seed/`: a short tour,
+//!   one page per part of Kioku under "Welcome to Kioku", a journal and weekly reviews made by their repeating
+//!   templates, a reading list, and an `AGENTS.md` of its layout. Agents' tools and the file format are
+//!   `kioku mcp`'s `get_guide`.
 //! - **A folder with files**, such as an Obsidian vault or an unzipped export, keeps them as they are, and its visible
 //!   files become the person's first version. A new `.gitignore` lists the hidden files found, such as `.obsidian/`
 //!   or `.env`, so they stay out of versions. Hidden files a `.gitignore` already there doesn't ignore stay for the
@@ -19,13 +20,42 @@ use std::path::Path;
 
 /// The example workspace, by path. The guide's source isn't named `AGENTS.md`, which agents working on Kioku would
 /// read as their own.
-const SEED: &[(&str, &str)] = &[
+pub(super) const SEED: &[(&str, &str)] = &[
     ("AGENTS.md", include_str!("seed/agents-guide.md")),
+    (".gitignore", ".DS_Store\n"),
+    ("kioku.yaml", include_str!("seed/kioku.yaml")),
     (
         "Welcome to Kioku.md",
         include_str!("seed/Welcome to Kioku.md"),
     ),
-    (".gitignore", ".DS_Store\n"),
+    (
+        "Welcome to Kioku/Pages and blocks.md",
+        include_str!("seed/Welcome to Kioku/Pages and blocks.md"),
+    ),
+    (
+        "Welcome to Kioku/Databases and views.md",
+        include_str!("seed/Welcome to Kioku/Databases and views.md"),
+    ),
+    (
+        "Welcome to Kioku/Links and search.md",
+        include_str!("seed/Welcome to Kioku/Links and search.md"),
+    ),
+    (
+        "Welcome to Kioku/Images and files.md",
+        include_str!("seed/Welcome to Kioku/Images and files.md"),
+    ),
+    (
+        "Welcome to Kioku/Versions and history.md",
+        include_str!("seed/Welcome to Kioku/Versions and history.md"),
+    ),
+    (
+        "Welcome to Kioku/Agents.md",
+        include_str!("seed/Welcome to Kioku/Agents.md"),
+    ),
+    (
+        "Welcome to Kioku/Backup.md",
+        include_str!("seed/Welcome to Kioku/Backup.md"),
+    ),
     (
         "Journal/database.yaml",
         include_str!("seed/Journal/database.yaml"),

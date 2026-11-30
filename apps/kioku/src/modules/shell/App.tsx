@@ -1,4 +1,4 @@
-import { open } from '@tauri-apps/plugin-dialog';
+import { open, save } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { tellError, toasts } from '@/components';
 import { commands, onAppClosing } from '@/environment';
@@ -86,6 +86,23 @@ export const App: React.FC = () => {
 		}
 	}, [openPath]);
 
+	// A new folder, named in the save panel as any new document is, which opening sets up as the example workspace
+	const newSample = React.useCallback(async () => {
+		const path = await save({ title: 'New sample workspace', defaultPath: 'Sample workspace' });
+		if (path == null) {
+			return;
+		}
+		// Only a new folder gets the example, so a folder chosen again in the panel is left as it is
+		if (await commands.folderExists(path)) {
+			toasts.add({
+				title: `“${path.split('/').pop() ?? path}” is already there`,
+				description: 'Choose a new name for the sample workspace.'
+			});
+			return;
+		}
+		await openPath(path);
+	}, [openPath]);
+
 	const importNew = React.useCallback(async () => {
 		const path = await open({
 			directory: true,
@@ -133,6 +150,7 @@ export const App: React.FC = () => {
 					isImportPending={isImportPending}
 					onImportShown={() => setIsImportPending(false)}
 					onSwitch={() => void choose()}
+					onNewSample={() => void newSample()}
 					onClose={() => {
 						// Closing is a natural break, so its edits become a version first
 						void workspace.versions.close().then(() => {
@@ -163,6 +181,7 @@ export const App: React.FC = () => {
 		<Welcome
 			recent={recent}
 			onChoose={() => void choose()}
+			onNewSample={() => void newSample()}
 			onImport={() => void importNew()}
 			onOpen={(p) => void openRecent(p)}
 		/>

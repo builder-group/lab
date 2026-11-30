@@ -54,6 +54,8 @@ Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy 
 
 Fixtures are made up: no real notes, names, emails or recordings of a real Notion workspace.
 
+The [playground](../playground/README.md) is a workspace with one of everything Kioku reads, every block, property type and layout, a database of 1,500 rows and the file and frontmatter edge cases, for trying a change by hand. It holds every file of the `lifeos` fixture at the same path and replaces it once the suites move. `workspace::examples` checks that it and the tour a new workspace starts with read as written, and `tour.e2e.ts` walks the tour in the app.
+
 Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behavior](behaviour.md) lists the Notion behaviors the app keeps, with the test holding each.
 
 ### Projects

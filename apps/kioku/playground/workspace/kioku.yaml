@@ -1,0 +1,25 @@
+kioku: workspace@1
+favorites:
+  - Playground.md
+  - Property types
+order:
+  - Playground
+  - Blocks
+  - Property types
+  - Recipes
+  - Ingredients
+  - Inventory
+  - Odd file names
+  - Frontmatter edge cases
+  - LifeOS
+# Types of the properties of pages outside a database, by name
+properties:
+  Due: date
+  Effort: number
+  Mood: { type: select, options: [Good, Okay, { name: Bad, color: red }] }
+  Labels: { type: multi_select, options: [{ name: Home, color: green }, { name: Work, color: blue }] }
+  Reviewed: checkbox
+  Website: url
+  Contact: email
+  Phone: phone
+  Summary: text

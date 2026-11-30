@@ -1,0 +1,61 @@
+properties:
+  - name: Date
+    type: date
+  - name: Sleep
+    type: select
+    options: [Under 6h, 6-7h, 7-8h, Over 8h]
+  - name: Sleep quality
+    type: select
+    options: [Poor, Okay, Good, Great]
+  - name: Mood
+    type: multi_select
+    options: [Calm, Focused, Tired, Anxious, Joyful]
+  - name: Steps
+    type: number
+  - name: Nutrition
+    type: number
+  - name: Focus hours
+    type: number
+  - name: Meditate
+    type: checkbox
+  - name: Workout
+    type: checkbox
+  - name: Read
+    type: checkbox
+  - name: Journal
+    type: checkbox
+  - name: Stretch
+    type: checkbox
+  - name: Language
+    type: checkbox
+  - name: No alcohol
+    type: checkbox
+  - name: Inbox zero
+    type: checkbox
+  - name: Highlight
+    type: text
+  - name: Weekday
+    type: formula
+    formula: formatDate(prop("Date"), "dddd")
+  - name: Habits done
+    type: formula
+    formula: if(prop("Meditate"), 1, 0) + if(prop("Workout"), 1, 0) + if(prop("Read"), 1, 0) + if(prop("Journal"), 1, 0)
+  - name: Day
+    type: relation
+    database: Daily
+    reverse: Tracking
+  - name: Week
+    type: relation
+    database: Weekly reviews
+    match_date: Date
+    reverse: Tracking
+
+views:
+  - name: Workout days
+    type: gallery
+    filter:
+      - property: Workout
+        is: true
+    sort:
+      - property: Steps
+        order: descending

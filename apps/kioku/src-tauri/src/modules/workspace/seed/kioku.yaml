@@ -1,0 +1,6 @@
+kioku: workspace@1
+order:
+  - Welcome to Kioku
+  - Journal
+  - Reviews
+  - Reading list

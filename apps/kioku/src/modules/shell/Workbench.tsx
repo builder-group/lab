@@ -25,7 +25,7 @@ import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
  * page, database or review in an inset panel, and a page in the side peek in a panel of its own beside it
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
-	const { isImportPending, onImportShown, onSwitch, onClose } = props;
+	const { isImportPending, onImportShown, onSwitch, onNewSample, onClose } = props;
 	const workspace = useWorkspace();
 	const shell = React.useMemo(() => new ShellCx(workspace), [workspace]);
 	const openPath = useFeatureState(workspace.tabs.$path);
@@ -93,7 +93,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 		<div className="bg-base-300 flex h-full flex-col">
 			<TabStrip shell={shell} />
 			<div className="flex min-h-0 flex-1">
-				<Sidebar shell={shell} onSwitch={onSwitch} onClose={onClose} />
+				<Sidebar shell={shell} onSwitch={onSwitch} onNewSample={onNewSample} onClose={onClose} />
 				<main
 					ref={mainRef}
 					className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}
@@ -197,6 +197,8 @@ interface TWorkbenchProps {
 	isImportPending: boolean;
 	onImportShown: () => void;
 	onSwitch: () => void;
+	/** Makes a new workspace from the example, the tour of Kioku */
+	onNewSample: () => void;
 	onClose: () => void;
 }
 
