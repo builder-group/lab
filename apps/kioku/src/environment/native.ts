@@ -1,6 +1,13 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { Menu } from '@tauri-apps/api/menu';
-import { commands, events, type AppMenu, type FilesChanged, type ImportProgress } from './host';
+import {
+	commands,
+	events,
+	type AppMenu,
+	type FilesChanged,
+	type ImportProgress,
+	type IndexProgress
+} from './host';
 
 /** Runs inside the Tauri app, so native menus, window controls and Finder are there */
 export const isNative = isTauri();
@@ -80,6 +87,15 @@ function isSameRoot(a: string, b: string): boolean {
 /** Calls `handler` with the progress of a running Notion import. See src-tauri/src/modules/import/mod.rs */
 export function onImportProgress(handler: (progress: ImportProgress) => void): () => void {
 	const unlisten = events.importProgress.listen((event) => handler(event.payload));
+	return () => void unlisten.then((stop) => stop());
+}
+
+/**
+ * Calls `handler` as the index reads many pages at once, such as on the first open of a big workspace. See
+ * `IndexProgress` in src-tauri/src/modules/index/mod.rs.
+ */
+export function onIndexProgress(handler: (progress: IndexProgress) => void): () => void {
+	const unlisten = events.indexProgress.listen((event) => handler(event.payload));
 	return () => void unlisten.then((stop) => stop());
 }
 

@@ -346,6 +346,7 @@ export const events = {
 	appMenu: makeEvent<AppMenu>("app-menu"),
 	filesChanged: makeEvent<FilesChanged>("files-changed"),
 	importProgress: makeEvent<ImportProgress>("import-progress"),
+	indexProgress: makeEvent<IndexProgress>("index-progress"),
 	versionsChanged: makeEvent<VersionsChanged>("versions-changed"),
 };
 
@@ -705,6 +706,15 @@ export type ImportSummary = {
 	attachments: number,
 	skipped: number,
 	seconds: number | null,
+};
+
+/**
+ *  How far a refresh that reads many pages is, such as the first open of a big workspace, so the window can say
+ *  what it waits for. Sent as `index-progress` events; a refresh of fewer pages sends none.
+ */
+export type IndexProgress = {
+	done: number,
+	total: number,
 };
 
 export type KiokuError = {

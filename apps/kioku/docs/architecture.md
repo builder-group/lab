@@ -252,6 +252,7 @@ Events go from Rust to the window. One is a type deriving `tauri_specta::Event`,
 | `FilesChanged`    | `pages::apply`, the watcher | Files and folders changed on disk; `external` when the watcher saw them |
 | `VersionsChanged` | the watcher                 | `HEAD` or a ref moved: a version, a checkout, a pull or a fetch         |
 | `ImportProgress`  | the Notion import           | How far an import got                                                   |
+| `IndexProgress`   | `index::refresh`            | How far a refresh of 500 pages or more got, such as a first open        |
 | `AppClosing`      | `app/closing.rs`            | The window should write its typing before the close version             |
 | `AppMenu`         | `app/menu.rs`               | The person picked a menu item that acts in the window                   |
 

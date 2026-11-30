@@ -126,3 +126,20 @@ cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocaptu
 | The index's query in release, two letters or more: generated pages / a real import   | 3–7 / 3–11 ms | 30 ms  |
 
 What keeps it there: the window works out the list of pages once per file list, ranks titles over it (about 2 ms for 7,000 in WebKit), and makes rows with their breadcrumbs only for the results it shows, so a key never walks the tree for every page. `findNode` indexes each tree by path on its first lookup. The field shows each key at once, and the results follow through `useDeferredValue`.
+
+### Opening a big workspace
+
+The first open of a workspace builds its index from every page, which is most of the wait on a big one. The search bench above prints how long that takes, `indexing:`, for the generated pages or, with `KIOKU_SEARCH_WORKSPACE`, a copy of a real workspace; run it without `--release` for the debug build the app runs from source.
+
+On a copy of a real 3 GB Notion import, 7,539 pages and rows, with the debug engine behind the dev bridge, Vite's dev build in headless WebKit and other work loading the machine (load average 5 to 8), from loading the window to the sidebar:
+
+| Step                                                                  | First open | Index build |
+| --------------------------------------------------------------------- | ---------- | ----------- |
+| Before: pages read and parsed one at a time, dependencies unoptimised | 40.9 s     | 39.5 s      |
+| Pages read and parsed on four threads                                 | 20.0 s     | 19.0 s      |
+| Dependencies and the Markdown crate optimised in debug builds         | 7.3 s      | 6.1 s       |
+| The next batch read while one is written                              | 6.4 s      | 5.2 s       |
+
+The index build alone, in the bench without the bridge, takes 3.5 s; opening the same workspace again takes 1.4 s. Before, the screen said "Git may be waiting for permission" from 8 s on; now it says "Reading 7,539 pages…" with how many are done from the first second.
+
+What keeps it there: parsing a page and writing it are split (`PageEntry::read` and `write_page` in `modules/index`), so the parsing of 256 pages runs on four threads while the batch before is written in the one transaction; the writes, mostly SQLite's full-text index, are what is left.

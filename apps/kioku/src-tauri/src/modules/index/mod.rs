@@ -13,7 +13,7 @@ pub mod commands;
 pub mod folders;
 pub mod fresh;
 
-use crate::environment::workspace;
+use crate::environment::{events, workspace};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::files::names::{fold, folded, is_page, title_of};
@@ -307,26 +307,113 @@ fn refresh_by_stamps(
         }
     }
     let mut seen = HashSet::new();
+    let mut stale = Vec::new();
     for (path, stamp) in on_disk.iter().zip(stamps(root, &on_disk)) {
-        let full = root.join(path);
         let Some(stamp) = stamp else {
             continue;
         };
         seen.insert(path.clone());
-        if indexed.get(path) == Some(&stamp) {
-            continue;
+        if indexed.get(path) != Some(&stamp) {
+            stale.push((path.as_str(), stamp));
         }
-        // A file that isn't UTF-8 text isn't a page
-        let Ok(text) = fs::read_to_string(&full) else {
-            delete_page(&tx, path)?;
-            continue;
-        };
-        upsert_page(&tx, path, &text, stamp)?;
     }
+    let mut progress = Progress::new(stale.len());
+    let batches: Vec<_> = stale.chunks(READ_BATCH).collect();
+    // The next batch is read while this one is written, so a big refresh takes about as long as its writes
+    std::thread::scope(|scope| -> Result<(), String> {
+        let mut next = batches
+            .first()
+            .map(|&batch| scope.spawn(move || read_pages(root, batch)));
+        for i in 0..batches.len() {
+            let Some(reading) = next.take() else {
+                break;
+            };
+            let pages = reading
+                .join()
+                .map_err(|_| "Reading pages failed".to_string())?;
+            next = batches
+                .get(i + 1)
+                .map(|&batch| scope.spawn(move || read_pages(root, batch)));
+            for (path, entry) in &pages {
+                match entry {
+                    Some(entry) => write_page(&tx, entry)?,
+                    // A file that isn't UTF-8 text isn't a page
+                    None => delete_page(&tx, path)?,
+                }
+            }
+            progress.advance(pages.len());
+        }
+        return Ok(());
+    })?;
     for path in indexed.keys().filter(|p| !seen.contains(*p)) {
         delete_page(&tx, path)?;
     }
     return tx.commit().map_err(sql);
+}
+
+// Pages read and parsed together before their writes, which take turns on the one connection
+const READ_BATCH: usize = 256;
+
+/// Reads and parses `pages` on a few threads, since parsing is most of a big refresh. `None` for a file that isn't
+/// UTF-8 text.
+fn read_pages<'a>(root: &Path, pages: &[(&'a str, Stamp)]) -> Vec<(&'a str, Option<PageEntry>)> {
+    let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(4));
+    let chunk = pages.len().div_ceil(threads).max(1);
+    let read = |&(path, stamp): &(&'a str, Stamp)| {
+        let entry = fs::read_to_string(root.join(path))
+            .ok()
+            .map(|text| PageEntry::read(path, &text, stamp));
+        return (path, entry);
+    };
+    return std::thread::scope(|scope| {
+        let parts: Vec<_> = pages
+            .chunks(chunk)
+            .map(|part| scope.spawn(move || part.iter().map(read).collect::<Vec<_>>()))
+            .collect();
+        return parts
+            .into_iter()
+            .flat_map(|handle| handle.join().unwrap_or_default())
+            .collect();
+    });
+}
+
+/// How far a refresh that reads many pages is, such as the first open of a big workspace, so the window can say
+/// what it waits for. Sent as `index-progress` events; a refresh of fewer pages sends none.
+#[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct IndexProgress {
+    pub done: usize,
+    pub total: usize,
+}
+
+struct Progress {
+    total: usize,
+    done: usize,
+}
+
+impl Progress {
+    // Fewer pages read quickly enough not to need a word
+    const MIN_TOTAL: usize = 500;
+
+    fn new(total: usize) -> Progress {
+        let progress = Progress { total, done: 0 };
+        progress.send();
+        return progress;
+    }
+
+    fn advance(&mut self, count: usize) {
+        self.done += count;
+        self.send();
+    }
+
+    fn send(&self) {
+        if self.total >= Self::MIN_TOTAL {
+            events::emit(&IndexProgress {
+                done: self.done,
+                total: self.total,
+            });
+        }
+    }
 }
 
 /// Stamps of `paths`, `None` for files gone. A big database has thousands, so a few threads read them.
@@ -384,11 +471,91 @@ pub fn stamp_of(meta: &fs::Metadata) -> Stamp {
 }
 
 fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Result<(), String> {
-    let (properties, body) = frontmatter::parse(text);
-    let folder = path.rsplit_once('/').map(|(f, _)| f).unwrap_or("");
-    let title = title_of(path);
-    let key = fold(&title);
-    let json = Value::Object(properties.clone()).to_string();
+    return write_page(conn, &PageEntry::read(path, text, stamp));
+}
+
+/// What the index keeps of a page, worked out from its text alone, so a big refresh reads many pages at once and
+/// only the writes take turns
+struct PageEntry {
+    path: String,
+    stamp: Stamp,
+    folder: String,
+    title: String,
+    key: String,
+    /// The frontmatter as JSON
+    properties: String,
+    property_text: String,
+    /// Headings and toggle headings in page order, with their level
+    headings: Vec<(u8, String)>,
+    body_text: String,
+    /// Wikilinks with the property they are in, `None` for the page's text
+    links: Vec<(Option<String>, String)>,
+    /// Date mentions by their first and last day
+    dates: Vec<(String, String)>,
+}
+
+impl PageEntry {
+    fn read(path: &str, text: &str, stamp: Stamp) -> PageEntry {
+        let (properties, body) = frontmatter::parse(text);
+        let title = title_of(path);
+        // The body through the Markdown engine, so links, headings and dates in code don't count
+        let document = kioku_markdown::parse(body);
+        let facts = kioku_markdown::extract(&document);
+        let mut page_links: Vec<(Option<String>, String)> = Vec::new();
+        for (name, value) in &properties {
+            for target in links::in_value(value) {
+                page_links.push((Some(name.clone()), target));
+            }
+        }
+        for link in &facts.links {
+            let target = links::target(&link.target);
+            if !target.is_empty() {
+                page_links.push((None, target.to_string()));
+            }
+        }
+        let dates = facts
+            .dates
+            .iter()
+            .filter_map(|date| {
+                // A template's `@{{date:iso}}` has no day until a page is made from it
+                let start = date.start.as_deref().and_then(day_of)?;
+                let end = date.end.as_deref().and_then(day_of).unwrap_or(start);
+                return Some((start.to_string(), end.to_string()));
+            })
+            .collect();
+        return PageEntry {
+            path: path.to_string(),
+            stamp,
+            folder: path
+                .rsplit_once('/')
+                .map(|(f, _)| f)
+                .unwrap_or("")
+                .to_string(),
+            key: fold(title),
+            title: title.to_string(),
+            property_text: property_text(&properties),
+            properties: Value::Object(properties).to_string(),
+            headings: kioku_markdown::outline(&document)
+                .into_iter()
+                .map(|heading| (heading.level, heading.text))
+                .collect(),
+            body_text: kioku_markdown::search_text(&document),
+            links: page_links,
+            dates,
+        };
+    }
+}
+
+fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
+    let PageEntry {
+        path,
+        stamp,
+        folder,
+        title,
+        key,
+        properties: json,
+        ..
+    } = page;
     let existing: Option<i64> = conn
         .prepare_cached("SELECT id FROM pages WHERE path = ?1")
         .and_then(|mut s| s.query_row(params![path], |r| r.get(0)).optional())
@@ -425,11 +592,11 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
             conn.last_insert_rowid()
         }
     };
-    // The body through the Markdown engine, so links, headings and dates in code don't count
-    let document = kioku_markdown::parse(body);
-    let facts = kioku_markdown::extract(&document);
-    let outline = kioku_markdown::outline(&document);
-    let headings: Vec<&str> = outline.iter().map(|h| h.text.as_str()).collect();
+    let headings: Vec<&str> = page
+        .headings
+        .iter()
+        .map(|(_, text)| text.as_str())
+        .collect();
     conn.prepare_cached(
         "INSERT INTO page_text (rowid, title, headings, properties, body) VALUES (?1, ?2, ?3, ?4, ?5)",
     )
@@ -438,8 +605,8 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
             id,
             title,
             headings.join("\n"),
-            property_text(&properties),
-            kioku_markdown::search_text(&document)
+            page.property_text,
+            page.body_text
         ])
     })
     .map_err(sql)?;
@@ -451,49 +618,23 @@ fn upsert_page(conn: &Connection, path: &str, text: &str, stamp: Stamp) -> Resul
     let mut insert = conn
         .prepare_cached("INSERT INTO links (source, property, target, key) VALUES (?1, ?2, ?3, ?4)")
         .map_err(sql)?;
-    for (name, value) in &properties {
-        for target in links::in_value(value) {
-            insert
-                .execute(params![id, name, target, links::key(&target)])
-                .map_err(sql)?;
-        }
-    }
-    for link in &facts.links {
-        let target = links::target(&link.target);
-        if target.is_empty() {
-            continue;
-        }
+    for (property, target) in &page.links {
         insert
-            .execute(params![
-                id,
-                Option::<&str>::None,
-                target,
-                links::key(target)
-            ])
+            .execute(params![id, property, target, links::key(target)])
             .map_err(sql)?;
     }
     let mut insert = conn
         .prepare_cached("INSERT INTO headings (source, level, text, key) VALUES (?1, ?2, ?3, ?4)")
         .map_err(sql)?;
-    for heading in outline {
+    for (level, text) in &page.headings {
         insert
-            .execute(params![
-                id,
-                heading.level,
-                heading.text,
-                fold(&heading.text)
-            ])
+            .execute(params![id, level, text, fold(text)])
             .map_err(sql)?;
     }
     let mut insert = conn
         .prepare_cached("INSERT INTO dates (source, start, end) VALUES (?1, ?2, ?3)")
         .map_err(sql)?;
-    for date in &facts.dates {
-        // A template's `@{{date:iso}}` has no day until a page is made from it
-        let Some(start) = date.start.as_deref().and_then(day_of) else {
-            continue;
-        };
-        let end = date.end.as_deref().and_then(day_of).unwrap_or(start);
+    for (start, end) in &page.dates {
         insert.execute(params![id, start, end]).map_err(sql)?;
     }
     return Ok(());
