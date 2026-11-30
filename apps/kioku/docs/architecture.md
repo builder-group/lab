@@ -344,10 +344,10 @@ The modules depend on each other in one direction, each only on those before it:
 
 ```txt
 workspace ← database ← source-control ← page ← shell
-editor ← source-control, page
+editor ← database, source-control, page
 ```
 
-The editor depends on no module at runtime, only its dry run's test on `workspace`. `design` stands alone, and only the shell loads it.
+The editor depends on no module at runtime, only its dry run's test on `workspace`. The database uses its clipboard writer for copied cells. `design` stands alone, and only the shell loads it.
 
 - **`workspace`** is one open folder, `WorkspaceCx`: files, icons, favourites, links, templates and repeats, the page ops it asks Rust for, and navigation. It holds the folder's `VersionsCx` as `versions` and its `TabsCx` as `tabs`, both classes of this module. Other modules navigate through `WorkspaceCx`: `open`, `openReview`, `clearReview` and `peek`, with `$openPath`, `$openReview` and `$peek` to follow.
 - **`database`** draws views, rows and property editors, and edits `database.yaml`'s text, its `templates:` section included (`template-settings.ts`). A view opens a row through `useOpenRow`: as a full page, or in the workspace's peek. Its New opens the new row the same way, passing `useOpenRow`'s answer to `createRow` as `open`, so the row's title takes the keys typed since the click wherever it shows.

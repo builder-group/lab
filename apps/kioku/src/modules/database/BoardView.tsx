@@ -616,6 +616,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			tabIndex={isLifted ? -1 : 0}
 			aria-label={title}
 			data-board-card=""
+			data-row-path={row.path.startsWith(NEW_CARD) || isLifted ? undefined : row.path}
 			data-peeked={isPeeked ? '' : undefined}
 			data-carried={isCarried ? '' : undefined}
 			onPointerDown={onPointerDown}

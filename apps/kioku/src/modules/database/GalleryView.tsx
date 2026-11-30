@@ -35,6 +35,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 								{section.rows.map((row) => (
 									<div
 										key={row.path}
+										data-row-path={row.path}
 										// Not a button: url properties inside have their own open button
 										role="link"
 										tabIndex={0}

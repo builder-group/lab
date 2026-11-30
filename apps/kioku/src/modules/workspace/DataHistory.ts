@@ -46,6 +46,16 @@ export class DataHistory {
 		this.join = { until: Date.now() + ms, isStarted: false };
 	}
 
+	/** Makes the changes `run` records one step, such as moving several rows to Trash */
+	async joined<T>(run: () => Promise<T>): Promise<T> {
+		this.joinNext(Number.POSITIVE_INFINITY);
+		try {
+			return await run();
+		} finally {
+			this.join = null;
+		}
+	}
+
 	get canUndo(): boolean {
 		return this.done.length > 0;
 	}

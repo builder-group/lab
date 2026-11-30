@@ -25,6 +25,7 @@ import {
 	MenuTrigger,
 	PencilIcon,
 	PlusIcon,
+	PointerMenu,
 	ResizeRail,
 	SearchIcon,
 	SettingsIcon,
@@ -39,7 +40,7 @@ import {
 	Trash2Icon,
 	tryOrTell
 } from '@/components';
-import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
+import { commands, isNative } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
 import { outsideCount, useReviewItems, VersionsTab } from '../source-control';
 import {
@@ -47,6 +48,8 @@ import {
 	childFolder,
 	IconGlyph,
 	isPeekClick,
+	moveToTrash,
+	nodeOf,
 	openTargetOf,
 	orderName,
 	PageIcon,
@@ -61,7 +64,6 @@ import {
 	type WorkspaceCx
 } from '../workspace';
 import { BackgroundWork } from './BackgroundWork';
-import { moveToTrash, nodeOf } from './page-actions';
 import { SEARCH_PLACEHOLDERS } from './search-modes';
 import { SettingsNav } from './SettingsView';
 import { SetupCard } from './SetupCard';
@@ -742,16 +744,11 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		}
 	];
 
+	// Right-click opens the row's "…" menu at the pointer, as Notion's sidebar does
+	const [menuAt, setMenuAt] = React.useState<{ x: number; y: number } | null>(null);
 	const onContextMenu = (e: React.MouseEvent): void => {
-		if (!isNative) {
-			return;
-		}
 		e.preventDefault();
-		const items: TContextMenuItem[] = actions.flatMap((action) => [
-			...(action.isDanger === true ? [{ separator: true as const }] : []),
-			{ label: action.label, onSelect: action.run }
-		]);
-		void showContextMenu(items);
+		setMenuAt({ x: e.clientX, y: e.clientY });
 	};
 
 	// MARK: - UI
@@ -797,7 +794,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						open('current-tab');
 					}
 				}}
-				onContextMenu={onContextMenu}
+				onContextMenu={isRenaming ? undefined : onContextMenu}
 				style={{ paddingLeft: 8 + depth * 12 }}
 				className={cn(
 					'pr-1',
@@ -878,6 +875,9 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					) : null}
 				</div>
 			</SidebarRow>
+			<PointerMenu at={menuAt} onClose={() => setMenuAt(null)} className="w-(--w-menu-sm)">
+				<TreeActionRows actions={actions} />
+			</PointerMenu>
 			{isOpen
 				? rowKeys(workspace, node.children).map(([key, child]) => (
 						<TreeItem
@@ -924,19 +924,22 @@ const TreeItemMenu: React.FC<{ actions: TTreeAction[] }> = (props) => {
 				}
 			/>
 			<MenuContent className="w-(--w-menu-sm)">
-				{actions.map((action) => (
-					<React.Fragment key={action.label}>
-						{action.isDanger === true ? <MenuSeparator /> : null}
-						<MenuItem intent={action.isDanger === true ? 'danger' : 'neutral'} onClick={action.run}>
-							<action.icon />
-							{action.label}
-						</MenuItem>
-					</React.Fragment>
-				))}
+				<TreeActionRows actions={actions} />
 			</MenuContent>
 		</Menu>
 	);
 };
+
+const TreeActionRows: React.FC<{ actions: TTreeAction[] }> = (props) =>
+	props.actions.map((action) => (
+		<React.Fragment key={action.label}>
+			{action.isDanger === true ? <MenuSeparator /> : null}
+			<MenuItem intent={action.isDanger === true ? 'danger' : 'neutral'} onClick={action.run}>
+				<action.icon />
+				{action.label}
+			</MenuItem>
+		</React.Fragment>
+	));
 
 const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) => void }> = (
 	props

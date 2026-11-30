@@ -1,5 +1,5 @@
 import { createComputed, createState } from 'feature-state';
-import { isoDay, tellError, toasts, tryOrTell } from '@/components';
+import { copyText, isoDay, tellError, toasts, tryOrTell } from '@/components';
 import {
 	commands,
 	DATABASE_FILE,
@@ -1157,14 +1157,16 @@ export class WorkspaceCx {
 	 * (`commands.retitlePage`). A name a file has there, or a title its database has, is refused with a message for
 	 * the title field. An empty title names it `Untitled`, or `Untitled 2` beside another, see `isUntitledName`.
 	 */
-	async rename(path: string, title: string): Promise<string> {
+	rename(path: string, title: string): Promise<string> {
 		const before = isUntitledName(baseName(path)) ? '' : baseName(path);
-		let current = await this.relocate(path, () => commands.retitlePage(this.root, path, title));
-		this.history.record({
-			undo: async () => (current = await this.rename(current, before)),
-			redo: async () => (current = await this.rename(current, title))
+		const run = this.relocate(path, () => commands.retitlePage(this.root, path, title));
+		// Where the page is now, followed through the undo and redo
+		let current = run;
+		this.recordWrite(run, {
+			undo: async () => (current = Promise.resolve(await this.rename(await current, before))),
+			redo: async () => (current = Promise.resolve(await this.rename(await current, title)))
 		});
-		return current;
+		return run;
 	}
 
 	/**
@@ -1196,14 +1198,28 @@ export class WorkspaceCx {
 		return this.relocate(path, () => commands.renamePath(this.root, path, to));
 	}
 
-	/** A copy of a page next to it, named like it with ` 2`, opened in the current tab */
-	async duplicate(path: string): Promise<string> {
+	/**
+	 * A copy of a page next to it, named like it with ` 2`, opened in the current tab unless `isOpened` is false, as
+	 * for a row duplicated from its view, which shows it in place
+	 */
+	async duplicate(path: string, isOpened = true): Promise<string> {
 		await this.flushBelow(path);
 		const text = await this.read(path);
 		const next = await commands.createPage(this.root, parentPath(path), baseName(path), text, null);
 		await this.afterWrite([next]);
-		this.open(next);
+		if (isOpened) {
+			this.open(next);
+		}
 		return next;
+	}
+
+	/** Copies the page's `file://` URL, which pastes back into a page as a link to it, see `copy-link-is-a-file-url` */
+	copyLink(path: string): void {
+		const url = `file://${`${this.root}/${path}`
+			.split('/')
+			.map((part) => encodeURIComponent(part))
+			.join('/')}`;
+		copyText(url, 'link');
 	}
 
 	/**
@@ -1318,7 +1334,24 @@ export class WorkspaceCx {
 	 * Deletes a page or folder and returns a function that puts it back as it was, for an Undo right after.
 	 * Until a version is saved, the delete can also be reverted in Changes.
 	 */
-	async remove(path: string): Promise<() => Promise<void>> {
+	remove(path: string): Promise<() => Promise<void>> {
+		const run = this.removeNow(path);
+		// Recorded as asked for, so ⌘Z pressed while the delete is on its way brings the page back once it is gone
+		let restore = run.catch(() => null);
+		this.history.record({
+			undo: async () => {
+				await (
+					await restore
+				)?.();
+			},
+			redo: async () => {
+				restore = Promise.resolve(await this.removeNow(path));
+			}
+		});
+		return run;
+	}
+
+	private async removeNow(path: string): Promise<() => Promise<void>> {
 		await this.flushBelow(path);
 		const below = this.$files
 			.get()
@@ -1330,11 +1363,6 @@ export class WorkspaceCx {
 		// Closes the tabs on it
 		await this.afterWrite([path], { isTreeChanged: true });
 
-		let bringBack = (): Promise<void> => restore();
-		this.history.record({
-			undo: () => bringBack(),
-			redo: async () => (bringBack = await this.remove(path))
-		});
 		const restore = async (): Promise<void> => {
 			// Each file comes back byte for byte as it was deleted, from the trust record, with who made what. A file
 			// made again meanwhile stays as it is, and the others still come back.

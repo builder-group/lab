@@ -17,3 +17,4 @@ export {
 } from './markdown-text/MarkdownText';
 export type { TDatabaseViewProps, TLinkIcon } from './spec/host';
 export { useCodeWrap } from './state/code-wrap';
+export { writeClipboard } from './clipboard/clipboard';

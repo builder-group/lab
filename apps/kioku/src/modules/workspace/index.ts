@@ -14,6 +14,7 @@ export * from './SyncCx';
 export * from './tab-mode';
 export * from './TabsCx';
 export * from './templates';
+export * from './trash-actions';
 export * from './tree';
 export * from './use-files-changed';
 export * from './VersionsCx';
