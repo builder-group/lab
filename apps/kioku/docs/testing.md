@@ -33,6 +33,8 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 - **Bindings.** `export_bindings` writes `src/environment/host/bindings.gen.ts` from the command table and fails when the file it found was stale, so a binding that wasn't committed fails the run. Run it again after it rewrote the file, and commit the file.
 - **Database files.** `src-tauri/src/modules/database/corpus/` holds `database.yaml` files the reader must take tolerantly, such as unknown keys, a bad view or a newer format tag; the tests in `definition.rs` read each and check its diagnostics.
 - **Queries** run over `e2e/fixtures/lifeos` for relations, rollups, formulas and grouped queries.
+- **Work counted.** Some tests count the work a change causes rather than time it, which holds under any load: a typing save runs at most a few git processes (`changes/commands.rs`), and `e2e/database-signals.e2e.ts` and `e2e/watcher.e2e.ts` record the window's calls to check that a write queries only the views and pages it touched.
+- **Timings** in Rust tests hold only in a release build (`cargo test --release`), since a debug build beside other work takes several times as long; the default run checks the result and prints the time.
 - **The Markdown crate.** Its corpus, writing rules and write guard are tested in `crates/kioku-markdown/tests/`, see [its README](../crates/kioku-markdown/README.md#tests).
 
 ## e2e tests
