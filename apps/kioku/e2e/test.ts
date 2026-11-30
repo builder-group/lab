@@ -117,6 +117,15 @@ export function sidebar(page: Page): Locator {
 	return page.getByRole('navigation', { name: 'Sidebar' });
 }
 
+/** Opens Trash from the workspace menu at the sidebar's foot and returns its popover */
+export async function openTrash(page: Page): Promise<Locator> {
+	await sidebar(page).locator('footer').getByRole('button').first().click();
+	await page.getByRole('menuitem', { name: 'Trash', exact: true }).click();
+	const trash = page.getByRole('dialog', { name: 'Trash', exact: true });
+	await expect(trash).toBeVisible();
+	return trash;
+}
+
 /** Shows Versions with ⇧⌘G, its Changes expanded, and returns the sidebar */
 export async function showChanges(page: Page): Promise<Locator> {
 	await page.keyboard.press('Meta+Shift+g');

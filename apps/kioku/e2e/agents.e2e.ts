@@ -41,6 +41,8 @@ test.describe('agent edits', () => {
 
 		await showChanges(page);
 		const row = changeRow(page, 'Garden plan');
+		// Away from the row, whose hover shows its actions in place of who changed it
+		await page.mouse.move(800, 600);
 		await expect(row.getByRole('img', { name: 'Claude Code' })).toBeVisible();
 		await expect(row.getByLabel('Edited')).toBeVisible();
 		await row.hover();

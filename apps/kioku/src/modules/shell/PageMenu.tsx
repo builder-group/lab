@@ -41,13 +41,14 @@ import type { ShellCx } from './ShellCx';
  * Enter runs it. A page's Copy path and Reveal in Finder are in its panel's Info, so only a database, which has no
  * panel, lists them here.
  */
-export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
-	const { path, shell } = props;
+export const PageMenu: React.FC<{ path: string; shell: ShellCx; isPeek?: boolean }> = (props) => {
+	const { path, shell, isPeek = false } = props;
 	const workspace = useWorkspace();
 	const isPage = path.endsWith('.md');
-	const isMarkdownMode = useFeatureState($isMarkdownMode);
+	// Markdown mode is the tab's; the peek's page always shows as a page
+	const isMarkdownMode = useFeatureState($isMarkdownMode) && !isPeek;
 	// The open page, whose settings it reads from its file; absent for a database
-	const page = useTabPage(path);
+	const page = useTabPage(path, isPeek);
 	const settings = useFeatureState(page?.$settings);
 	const isLocked = settings?.isLocked ?? false;
 	const [isOpen, setIsOpen] = React.useState(false);
@@ -121,12 +122,16 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 								}
 							]
 						: []),
-					{
-						label: isMarkdownMode ? 'Edit as page' : 'Edit as Markdown',
-						icon: isMarkdownMode ? FileTextIcon : FileCodeIcon,
-						shortcut: '⇧⌘\\',
-						run: () => toggleMarkdownMode()
-					}
+					...(isPeek
+						? []
+						: [
+								{
+									label: isMarkdownMode ? 'Edit as page' : 'Edit as Markdown',
+									icon: isMarkdownMode ? FileTextIcon : FileCodeIcon,
+									shortcut: '⇧⌘\\',
+									run: () => toggleMarkdownMode()
+								}
+							])
 				]
 			: [],
 		[

@@ -1,23 +1,29 @@
 import React from 'react';
-import { Button, IconButton, PageFrame, XIcon } from '@/components';
+import {
+	BAR_PRIORITY,
+	Button,
+	FloatingBar,
+	FloatingBarLead,
+	PageFrame,
+	RotateCcwIcon
+} from '@/components';
 import type { Version, VersionFile } from '@/environment';
-import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
 import { ActorMark } from './ActorMark';
 import { authorTint, changeVerb, versionActivity, versionAuthors } from './authors';
+import { CompareWith } from './CompareWith';
 import { FileChange } from './FileChange';
 import { versionWhen } from './history-days';
 import { isFullWidthText } from './ReviewFrame';
-import { ShowChanges } from './ShowChanges';
 import { usePageVersion } from './use-page-version';
 import { useVersion } from './use-review-data';
 import { useReviewSettings } from './use-review-settings';
 
 /**
  * A page's version shown in place of the page, as Google Docs and Notion show a version: the page as it was with
- * its changes against the version before marked, under a bar that says who made it and when, with Show changes,
- * "Restore this version" and a close. Escape, the close or picking the current version in the panel's History goes
- * back to the page, which stays open underneath. The page needs `PageRenderContext` around it.
+ * its changes against the version before marked, with the floating bar saying who made it and when, Compared with,
+ * Restore version and ×. Escape, × or picking the current version in the panel's History goes back to the page,
+ * which stays open underneath. The page needs `PageRenderContext` around it.
  */
 export const PageVersionInPlace: React.FC<TPageVersionInPlaceProps> = (props) => {
 	const { path, versionId, onClose } = props;
@@ -39,17 +45,6 @@ export const PageVersionInPlace: React.FC<TPageVersionInPlaceProps> = (props) =>
 			});
 		};
 	}, []);
-
-	React.useEffect(() => {
-		const onKeyDown = (e: KeyboardEvent): void => {
-			// A menu or dialog open over it takes Escape first
-			if (e.key === 'Escape' && !e.defaultPrevented) {
-				onClose();
-			}
-		};
-		window.addEventListener('keydown', onKeyDown);
-		return () => window.removeEventListener('keydown', onKeyDown);
-	}, [onClose]);
 
 	return (
 		<>
@@ -75,8 +70,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 	const { shown, isSameAsNow, canRestore, restore } = usePageVersion(
 		version,
 		file,
-		settings.isShowingChanges,
-		'previous'
+		settings.compareWith
 	);
 	const user = workspace.info.user;
 	const lead = versionAuthors(version, user)[0];
@@ -91,47 +85,34 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 	};
 	return (
 		<>
-			<div className="sticky top-0 z-20 h-0">
-				<div
-					className={cn('mx-auto w-full px-12 pt-1.5', !isFullWidth && 'max-w-(--w-page-column)')}
+			<FloatingBar
+				label="Version"
+				priority={BAR_PRIORITY.version}
+				onClose={onClose}
+				closeLabel="Back to the page"
+			>
+				<FloatingBarLead title={version.message}>
+					{lead != null ? <ActorMark author={lead} hasTooltip={false} /> : null}
+					<span className="text-base-content truncate font-medium">
+						{who} {changeVerb(file.from != null ? 'renamed' : file.state)}
+					</span>
+					<span className="text-subtle shrink-0 tabular-nums">{versionWhen(version.time)}</span>
+				</FloatingBarLead>
+				<CompareWith value={settings.compareWith} onChange={settings.setCompareWith} />
+				<Button
+					variant="solid"
+					intent="primary"
+					size="xs"
+					disabled={!canRestore}
+					title={isSameAsNow ? 'The page is the same as this version' : undefined}
+					onClick={() => void restoreAndClose()}
+					className="ml-1 shrink-0"
 				>
-					<div
-						role="region"
-						aria-label="Version"
-						title={version.message}
-						className="bg-base-100 shadow-overlay flex h-10 items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) pr-1.5 pl-3 text-sm"
-					>
-						<span className="flex min-w-0 flex-1 items-center gap-1.5">
-							{lead != null ? <ActorMark author={lead} hasTooltip={false} /> : null}
-							<span className="text-base-content truncate font-medium">
-								{who} {changeVerb(file.from != null ? 'renamed' : file.state)}
-							</span>{' '}
-							<span className="text-subtle shrink-0 tabular-nums">{versionWhen(version.time)}</span>
-						</span>
-						<span className="flex shrink-0 items-center gap-1">
-							<ShowChanges
-								isOn={settings.isShowingChanges}
-								onChange={settings.setShowingChanges}
-								compareWith="previous"
-							/>
-							<Button
-								variant="solid"
-								intent="primary"
-								size="xs"
-								disabled={!canRestore}
-								title={isSameAsNow ? 'The page is the same as this version' : undefined}
-								onClick={() => void restoreAndClose()}
-							>
-								Restore this version
-							</Button>
-							<IconButton label="Back to the page" shortcut="Esc" size="xs" onClick={onClose}>
-								<XIcon />
-							</IconButton>
-						</span>
-					</div>
-				</div>
-			</div>
-			<PageFrame width={isFullWidth ? 'full' : 'page'} className="pt-14">
+					<RotateCcwIcon />
+					Restore version
+				</Button>
+			</FloatingBar>
+			<PageFrame width={isFullWidth ? 'full' : 'page'} className="pt-4">
 				<div style={tint.style} className={tint.className}>
 					{shown != null ? (
 						<FileChange

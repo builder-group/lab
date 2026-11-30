@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import type { Locator, Page } from '@playwright/test';
-import { expect, invoke, sidebar, test } from './test';
+import { expect, invoke, openTrash, sidebar, test } from './test';
 
 /*
  * Trash, like Notion's: deleted pages newest first with where they were, search, restore and Delete forever, read
@@ -90,13 +90,6 @@ test.describe('trash', () => {
 		await expect(trashRow(trash, 'Trips')).toBeVisible();
 	});
 });
-
-async function openTrash(page: Page): Promise<Locator> {
-	await sidebar(page).getByRole('button', { name: 'Trash', exact: true }).click();
-	const trash = page.getByRole('dialog', { name: 'Trash', exact: true });
-	await expect(trash).toBeVisible();
-	return trash;
-}
 
 function trashRow(trash: Locator, title: string): Locator {
 	return trash.getByRole('listitem', { name: title, exact: true });

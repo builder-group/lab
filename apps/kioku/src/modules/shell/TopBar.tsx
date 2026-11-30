@@ -28,7 +28,7 @@ import {
 	type TTreeKind
 } from '../workspace';
 import { PageMenu } from './PageMenu';
-import type { ShellCx } from './ShellCx';
+import type { ShellCx, TPanelTarget } from './ShellCx';
 
 /**
  * Where the open page is, like Notion's top bar: its parents, each with its icon and opening it on a click, then
@@ -213,16 +213,18 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 };
 
 /**
- * The top bar's right side for a page or database: when it was edited and by whom, its star, a page's panel and its
- * menu
+ * The top bar's right side for a page or database, the tab's or the peek's: when it was edited and by whom, its star,
+ * a page's panel and its menu, each acting on `path`
  */
 export const PageActions: React.FC<{
 	path: string;
 	shell: ShellCx;
 	hasPanel: boolean;
 	isPanelShown: boolean;
+	/** The tab's page, or the peeked page, whose panel the toggle opens inside the peek */
+	target?: TPanelTarget;
 }> = (props) => {
-	const { path, shell, hasPanel, isPanelShown } = props;
+	const { path, shell, hasPanel, isPanelShown, target = 'page' } = props;
 	return (
 		<div className="flex items-center gap-0.5">
 			<LastEdited path={path} shell={shell} />
@@ -234,12 +236,12 @@ export const PageActions: React.FC<{
 					data-page-panel-toggle
 					data-selected={isPanelShown ? '' : undefined}
 					aria-pressed={isPanelShown}
-					onClick={() => shell.togglePagePanel()}
+					onClick={() => shell.togglePagePanel(target)}
 				>
 					<PagePanelIcon />
 				</IconButton>
 			) : null}
-			<PageMenu path={path} shell={shell} />
+			<PageMenu path={path} shell={shell} isPeek={target === 'peek'} />
 		</div>
 	);
 };

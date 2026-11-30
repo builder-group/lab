@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, sidebar, test, type TWorkspace } from './test';
+import { expect, openTrash, sidebar, test, type TWorkspace } from './test';
 
 // Bytes no text editor writes, so a restore that changed them shows
 const PHOTO = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0x80]);
@@ -56,8 +56,7 @@ test.describe('bringing back what was deleted', () => {
 		workspace.commit('Tidy up');
 		await workspace.open(page);
 
-		await sidebar(page).getByRole('button', { name: 'Trash', exact: true }).click();
-		const trash = page.getByRole('dialog', { name: 'Trash', exact: true });
+		const trash = await openTrash(page);
 		await trash
 			.getByRole('listitem', { name: 'Trips', exact: true })
 			.getByRole('button', { name: 'Restore' })

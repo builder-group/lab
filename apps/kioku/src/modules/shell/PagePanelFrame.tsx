@@ -11,22 +11,23 @@ import {
 } from '@/components';
 import { cn } from '@/lib';
 import type { TPagePanelView } from '../page';
-import { PAGE_PANEL_WIDTH, type ShellCx } from './ShellCx';
+import { PAGE_PANEL_WIDTH, type ShellCx, type TPanelTarget } from './ShellCx';
 
 /**
- * The page panel's frame on the right of a page tab: inside the page's card behind a hairline,
- * its width easing open and shut, with a rail on its left edge that resizes it. The header switches between Info and
- * Contents and closes it; the page renders the view into the body, `onSlot`. The page keeps at least `PAGE_MIN`
- * pixels: in a card too narrow for both, the panel opens over the page's right edge instead, as a popover that
- * Escape or a click outside closes.
+ * A page panel's frame on the right of its page: inside the page's card, or the peek's, behind a hairline, its width
+ * easing open and shut, with a rail on its left edge that resizes it. The header switches between Info and Contents
+ * and closes it; the page renders the view into the body, `onSlot`. The page keeps at least `pageMin` pixels: in a
+ * card too narrow for both, the panel opens over the page's right edge instead, as a popover that Escape or a click
+ * outside closes.
  */
 export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
-	const { shell, isShown, onSlot } = props;
-	const { view, width } = useFeatureState(shell.$pagePanel);
+	const { shell, target, isShown, onSlot, pageMin = PAGE_MIN } = props;
+	const { width } = useFeatureState(shell.$pagePanel);
+	const { view } = useFeatureState(target === 'peek' ? shell.$peekPanel : shell.$pagePanel);
 	const [isResizing, setIsResizing] = React.useState(false);
 	const [cardWidth, setCardWidth] = React.useState<number | null>(null);
 	const ref = React.useRef<HTMLElement>(null);
-	const isOverlay = cardWidth != null && cardWidth < PAGE_MIN + width;
+	const isOverlay = cardWidth != null && cardWidth < pageMin + width;
 
 	// The card's width, followed as the window, the sidebar or the peek changes it
 	React.useLayoutEffect(() => {
@@ -47,15 +48,15 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 		}
 		const onKeyDown = (e: KeyboardEvent): void => {
 			if (e.key === 'Escape' && !e.defaultPrevented) {
-				shell.hidePagePanel();
+				shell.hidePagePanel(target);
 			}
 		};
 		const onPointerDown = (e: PointerEvent): void => {
-			const target = e.target as Node | null;
+			const clicked = e.target as Node | null;
 			// Popups the panel opened, such as a date picker, render outside it
-			const isInPopup = target instanceof Element && target.closest(POPUPS) != null;
-			if (target != null && ref.current?.contains(target) !== true && !isInPopup) {
-				shell.hidePagePanel();
+			const isInPopup = clicked instanceof Element && clicked.closest(POPUPS) != null;
+			if (clicked != null && ref.current?.contains(clicked) !== true && !isInPopup) {
+				shell.hidePagePanel(target);
 			}
 		};
 		window.addEventListener('keydown', onKeyDown);
@@ -64,12 +65,14 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 			window.removeEventListener('keydown', onKeyDown);
 			window.removeEventListener('pointerdown', onPointerDown, true);
 		};
-	}, [shell, isShown, isOverlay]);
+	}, [shell, target, isShown, isOverlay]);
 
 	return (
 		<aside
 			ref={ref}
 			aria-label="Page panel"
+			data-page-panel={target}
+			data-overlay={isOverlay ? '' : undefined}
 			aria-hidden={!isShown}
 			inert={!isShown}
 			style={{ width: isShown ? width : 0 }}
@@ -121,7 +124,7 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 								size="sm"
 								data-selected={v.view === view ? '' : undefined}
 								aria-pressed={v.view === view}
-								onClick={() => shell.showPagePanel(v.view)}
+								onClick={() => shell.showPagePanel(v.view, target)}
 								className="text-muted gap-1.5 text-sm"
 							>
 								<v.icon />
@@ -129,7 +132,7 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 							</Button>
 						</Tooltip>
 					))}
-					<IconButton label="Close" onClick={() => shell.hidePagePanel()} className="ml-auto">
+					<IconButton label="Close" onClick={() => shell.hidePagePanel(target)} className="ml-auto">
 						<XIcon />
 					</IconButton>
 				</header>
@@ -141,9 +144,12 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 
 interface TPagePanelFrameProps {
 	shell: ShellCx;
-	/** Open on a page tab with nothing else on the right */
+	/** The tab's page's panel, or the peeked page's inside the peek */
+	target: TPanelTarget;
 	isShown: boolean;
 	onSlot: (element: HTMLElement | null) => void;
+	/** The page's smallest width beside the panel, less in the peek */
+	pageMin?: number;
 }
 
 const VIEWS: { view: TPagePanelView; label: string; hint: string; icon: React.FC }[] = [
@@ -151,7 +157,7 @@ const VIEWS: { view: TPagePanelView; label: string; hint: string; icon: React.FC
 	{ view: 'contents', label: 'Contents', hint: "The page's headings", icon: TableOfContentsIcon }
 ];
 
-/** The page column's smallest width beside the panel, the same as beside the side peek */
+/** The tab's page column's smallest width beside the panel, the same as beside the side peek */
 const PAGE_MIN = 420;
 
 // Popups render in portals outside the panel; a click in one isn't a click outside it

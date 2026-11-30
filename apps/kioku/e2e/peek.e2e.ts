@@ -20,8 +20,15 @@ test.describe('row peek', () => {
 		// A row opens beside its view, which stays usable, like Notion's default for tables
 		await openRow(page, 'Piranesi');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
-		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		const title = peek.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('Piranesi');
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+		// The title sits close under the peek's bar, as in Notion's peek, and the bar has the page's own actions
+		const top = async (locator: typeof peek): Promise<number> =>
+			(await locator.boundingBox())?.y ?? 0;
+		expect((await top(title)) - (await top(peek))).toBeLessThan(70);
+		await expect(peek.getByRole('button', { name: 'Page actions' })).toBeVisible();
+		await expect(peek.getByRole('button', { name: 'Add to Favorites' })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'Piranesi' })).toHaveAttribute(
 			'data-peeked',
 			''
@@ -145,6 +152,11 @@ test.describe('row peek', () => {
 		await page.getByRole('menuitemradio', { name: 'Center peek' }).click();
 		const center = page.getByRole('dialog', { name: 'Center peek' });
 		await expect(center.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+		// Notion's size: 72px from the window's top and bottom
+		const box = await center.boundingBox();
+		const viewport = page.viewportSize();
+		expect(Math.round(box?.y ?? 0)).toBe(72);
+		expect(Math.round(box?.height ?? 0)).toBe((viewport?.height ?? 0) - 144);
 		await expect
 			.poll(() => workspace.read('Reading list/database.yaml'))
 			.toMatch(/- name: All books\n\s+open: center_peek/);

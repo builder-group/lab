@@ -185,9 +185,7 @@ test.describe('markdown mode', () => {
 			'Garden plan.md',
 			'Tomatoes along the fence.\n\nAnother app added peppers.\n'
 		);
-		await expect(
-			page.getByRole('status').filter({ hasText: 'Changed outside Kioku' })
-		).toBeVisible();
+		await expect(page.getByRole('toolbar', { name: 'Changed outside Kioku' })).toBeVisible();
 		await expect(markdownText(page)).toContainText('Another app added peppers.');
 		await expect(markdownText(page)).toHaveAttribute('contenteditable', 'false');
 

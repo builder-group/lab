@@ -61,7 +61,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 			<WindowHeader
 				className="pr-1.5 pl-3"
 				trailing={
-					<div className="flex shrink-0 items-center gap-2">
+					<div className="flex shrink-0 items-center gap-1.5">
 						{controls}
 						{hasModes ? (
 							<SegmentedControl
@@ -76,7 +76,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 							<Menu>
 								<MenuTrigger
 									render={
-										<Button variant="ghost" size="icon-sm" aria-label="Review actions">
+										<Button variant="ghost" size="icon-xs" aria-label="Review actions">
 											<EllipsisIcon />
 										</Button>
 									}
@@ -128,9 +128,9 @@ interface TReviewFrameProps {
 	/** Who, when and why, shown on hovering the author */
 	details: React.ReactNode;
 	settings: TReviewSettings;
-	/** Controls before Page or Markdown, such as Show changes */
+	/** Controls before Page or Markdown, such as Compared with, at the header's one compact height */
 	controls?: React.ReactNode;
-	/** The one action, such as Restore version or Keep and Discard */
+	/** The one action, such as Restore version or Keep and Discard, standing out by its fill at the same height */
 	action?: React.ReactNode;
 	/** More items for the ⋯ menu, after Open page */
 	menu?: React.ReactNode;

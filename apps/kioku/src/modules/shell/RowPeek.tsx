@@ -6,6 +6,7 @@ import {
 	ChevronDownIcon,
 	ChevronsRightIcon,
 	ChevronUpIcon,
+	FloatingBarHost,
 	IconButton,
 	Maximize2Icon,
 	Menu,
@@ -17,7 +18,6 @@ import {
 	MenuTrigger,
 	ResizeRail
 } from '@/components';
-import { cn } from '@/lib';
 import { PageView } from '../page';
 import {
 	OPEN_MODES,
@@ -26,14 +26,18 @@ import {
 	type TOpenPagesIn,
 	type TPeekTarget
 } from '../workspace';
+import { PagePanelFrame } from './PagePanelFrame';
+import type { ShellCx } from './ShellCx';
+import { PageActions } from './TopBar';
 
 /**
  * The workspace's peek, Notion's side and center peek: the page in `WorkspaceCx.$peek`, editable, beside the
  * current tab's or over it, with Notion's bar: close, open as a full page, the way the view opens its rows, and the
- * rows before and after. Escape closes it and ↑ and ↓ move between rows while the keys aren't in its text.
+ * rows before and after, then the page's own actions on the right, as the tab's top bar has them. Its page info opens
+ * inside the peek. Escape closes it and ↑ and ↓ move between rows while the keys aren't in its text.
  */
-export const RowPeek: React.FC<{ reserved?: number }> = (props) => {
-	const { reserved = 0 } = props;
+export const RowPeek: React.FC<{ shell: ShellCx; reserved?: number }> = (props) => {
+	const { shell, reserved = 0 } = props;
 	const workspace = useWorkspace();
 	const target = useFeatureState(workspace.$peek);
 	const setTarget = React.useCallback(
@@ -48,34 +52,41 @@ export const RowPeek: React.FC<{ reserved?: number }> = (props) => {
 			<DialogPrimitive.Root open onOpenChange={(isOpen) => !isOpen && setTarget(null)}>
 				<DialogPrimitive.Portal>
 					<DialogPrimitive.Backdrop className="fixed inset-0 z-(--z-dialog) bg-black/40" />
-					<DialogPrimitive.Viewport className="pointer-events-none fixed inset-0 z-(--z-dialog) flex items-center justify-center p-12">
+					{/* Notion's size: 72px from the window's top and bottom, at most 1000px wide */}
+					<DialogPrimitive.Viewport className="pointer-events-none fixed inset-0 z-(--z-dialog) flex items-center justify-center px-12 py-18">
 						<DialogPrimitive.Popup
 							aria-label="Center peek"
-							className="bg-base-200 text-base-content border-base-content/13 shadow-overlay pointer-events-auto flex h-full max-h-[min(900px,100%)] w-full max-w-(--w-dialog-wide) flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none"
+							className="bg-base-200 text-base-content border-base-content/13 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none"
 						>
-							<PeekBody target={target} setTarget={setTarget} />
+							<PeekBody shell={shell} target={target} setTarget={setTarget} />
 						</DialogPrimitive.Popup>
 					</DialogPrimitive.Viewport>
 				</DialogPrimitive.Portal>
 			</DialogPrimitive.Root>
 		);
 	}
-	return <SidePeek target={target} setTarget={setTarget} reserved={reserved} />;
+	return <SidePeek shell={shell} target={target} setTarget={setTarget} reserved={reserved} />;
 };
 
 /**
  * The side peek as a panel of its own beside the page's, like it in rounding and shadow, with the window's
  * background between them. Dragging the gap sets its width, kept per device; the page and the peek each keep a
- * smallest width, the page's winning in a narrow window.
+ * smallest width, the page's winning in a narrow window. With its page info open it widens by the panel's width where
+ * the window has room.
  */
 const SidePeek: React.FC<{
+	shell: ShellCx;
 	target: TPeekTarget;
 	setTarget: (target: TPeekTarget | null) => void;
 	/** Width the page's card keeps beside its page, the page panel's while it shows */
 	reserved: number;
 }> = (props) => {
-	const { target, setTarget, reserved } = props;
+	const { shell, target, setTarget, reserved } = props;
 	const [width, setWidth] = React.useState(readPeekWidth);
+	const isPanelOpen = useFeatureState(shell.$peekPanel).isOpen;
+	const panelWidth = useFeatureState(shell.$pagePanel).width;
+	// The panel's width on top of the peek's own while it is open, so the peeked page keeps its room
+	const extra = isPanelOpen ? panelWidth : 0;
 	const [space, setSpace] = React.useState<number | null>(null);
 	const ref = React.useRef<HTMLElement>(null);
 
@@ -97,7 +108,7 @@ const SidePeek: React.FC<{
 	}, []);
 
 	const max = Math.max(PEEK_MIN, (space ?? PEEK_MAX) - reserved);
-	const shown = Math.round(Math.min(max, Math.max(PEEK_MIN, width)));
+	const shown = Math.round(Math.min(max, Math.max(PEEK_MIN, width + extra)));
 	return (
 		<aside
 			ref={ref}
@@ -109,18 +120,18 @@ const SidePeek: React.FC<{
 				edge="left"
 				label="Resize side peek"
 				size={shown}
-				min={PEEK_MIN}
+				min={PEEK_MIN + extra}
 				max={max}
-				onResize={setWidth}
+				onResize={(next) => setWidth(next - extra)}
 				onResizeEnd={(next) => {
-					setWidth(next);
-					savePeekWidth(next);
+					setWidth(next - extra);
+					savePeekWidth(next - extra);
 				}}
 				// The whole gap between the panels is the handle
 				className="-left-2 w-2"
 			/>
 			<Card variant="panel" className="@container min-w-0 flex-1">
-				<PeekBody target={target} setTarget={setTarget} />
+				<PeekBody shell={shell} target={target} setTarget={setTarget} />
 			</Card>
 		</aside>
 	);
@@ -158,12 +169,16 @@ function savePeekWidth(width: number): void {
 }
 
 const PeekBody: React.FC<{
+	shell: ShellCx;
 	target: TPeekTarget;
 	setTarget: (target: TPeekTarget | null) => void;
 }> = (props) => {
-	const { target, setTarget } = props;
+	const { shell, target, setTarget } = props;
 	const workspace = useWorkspace();
 	const boxRef = React.useRef<HTMLDivElement>(null);
+	const panel = useFeatureState(shell.$peekPanel);
+	const historyFocus = useFeatureState(shell.$historyFocus);
+	const [panelSlot, setPanelSlot] = React.useState<HTMLElement | null>(null);
 	const at = target.rows.indexOf(target.path);
 	// A row of a view, rather than a page peeked on its own with ⌥-click
 	const isRow = target.rows.length > 1 || target.setMode != null;
@@ -189,8 +204,12 @@ const PeekBody: React.FC<{
 
 	const onKeyDown = (event: React.KeyboardEvent): void => {
 		const inside = event.target instanceof Node && boxRef.current?.contains(event.target) === true;
-		// Keys in a popup, which React passes up from its portal, and keys typed into text are theirs
-		if (event.defaultPrevented || !inside || isTyping(event.target)) {
+		// Keys in a popup, which React passes up from its portal, and keys typed into text are theirs, and Escape closes
+		// the page info over the page's edge before the peek
+		const isOverOverlay =
+			event.key === 'Escape' &&
+			boxRef.current?.querySelector('[data-page-panel="peek"][data-overlay]:not([inert])') != null;
+		if (event.defaultPrevented || !inside || isTyping(event.target) || isOverOverlay) {
 			return;
 		}
 		if (event.key === 'Escape') {
@@ -206,6 +225,7 @@ const PeekBody: React.FC<{
 		<div
 			ref={boxRef}
 			tabIndex={-1}
+			data-peek
 			onKeyDown={onKeyDown}
 			className="flex min-h-0 flex-1 flex-col outline-none"
 		>
@@ -262,9 +282,43 @@ const PeekBody: React.FC<{
 						</IconButton>
 					</>
 				) : null}
+				{/* The peeked page's own actions, as Notion's peek has them on the right of its bar */}
+				<div className="ml-auto flex min-w-0 items-center">
+					<PageActions
+						path={target.path}
+						shell={shell}
+						target="peek"
+						hasPanel
+						isPanelShown={panel.isOpen}
+					/>
+				</div>
 			</div>
-			<div className={cn('@container relative min-h-0 flex-1 overflow-y-auto')}>
-				<PageView key={workspace.pageKey(target.path)} path={target.path} isPeek />
+			<div className="relative flex min-h-0 flex-1">
+				<FloatingBarHost className="flex min-w-0 flex-1 flex-col">
+					<div data-page-scroll className="@container relative min-h-0 flex-1 overflow-y-auto">
+						<PageView
+							key={workspace.pageKey(target.path)}
+							path={target.path}
+							isPeek
+							panel={
+								panel.isOpen && panelSlot != null
+									? {
+											element: panelSlot,
+											view: panel.view,
+											historyFocus: historyFocus.target === 'peek' ? historyFocus.count : 0
+										}
+									: null
+							}
+						/>
+					</div>
+				</FloatingBarHost>
+				<PagePanelFrame
+					shell={shell}
+					target="peek"
+					isShown={panel.isOpen}
+					onSlot={setPanelSlot}
+					pageMin={PEEK_MIN}
+				/>
 			</div>
 		</div>
 	);

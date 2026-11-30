@@ -43,8 +43,7 @@ test.describe('pages', () => {
 		await expect(
 			changesList(page).getByRole('button', { name: 'Garden plan', exact: true })
 		).toBeVisible();
-		await expect(panel.getByPlaceholder('Edited Garden plan')).toBeVisible();
-		await panel.getByRole('button', { name: /^Save version/ }).click();
+		await panel.getByRole('button', { name: 'Save version' }).click();
 
 		await expect
 			.poll(() => workspace.versions())

@@ -3,8 +3,9 @@ import { relativeTime } from '@/lib';
 import { ownerPath, pageTitle, type TSyncState } from '../workspace';
 
 /**
- * How syncing stands, in the words the footer and the workspace menu use: backed up, syncing, offline and trying
- * again on its own, or needing the person, with what they need to do. `null` without a backup.
+ * How syncing stands, in the words History's backup badge, the workspace menu and Settings › Backup use: backed up,
+ * syncing, offline and trying again on its own, or needing the person, with what they need to do. `null` without a
+ * backup.
  */
 export function syncView(
 	state: TSyncState,
@@ -25,6 +26,7 @@ export function syncView(
 		need,
 		label: 'Needs you',
 		when: null,
+		at: null,
 		detail,
 		action
 	});
@@ -35,6 +37,7 @@ export function syncView(
 				need: null,
 				label: 'Syncing…',
 				when: null,
+				at: null,
 				detail: remote,
 				action: null
 			};
@@ -44,6 +47,7 @@ export function syncView(
 				need: null,
 				label: 'Offline, will retry',
 				when: null,
+				at: null,
 				detail: [state.message, waiting].filter((s) => s != null).join(' '),
 				action: 'Retry'
 			};
@@ -77,6 +81,7 @@ export function syncView(
 				need: null,
 				label: at == null && status.ahead > 0 ? 'Not backed up yet' : 'Backed up',
 				when: at != null ? relativeTime(at, Math.max(now, at)) : null,
+				at,
 				detail: waiting ?? remote,
 				action: 'Sync now'
 			};
@@ -96,6 +101,8 @@ export interface TSyncView {
 	label: string;
 	/** When it was last backed up, "2 min ago", which a narrow line shows apart from the label */
 	when: string | null;
+	/** When it was last backed up, for a short age such as "2m" */
+	at: number | null;
 	/** The remote, or what happened and what to do */
 	detail: string;
 	/** A word saying what a click does */

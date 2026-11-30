@@ -1,6 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Card, EmptyState, WindowHeader } from '@/components';
+import { Card, EmptyState, FloatingBarHost, WindowHeader } from '@/components';
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { DatabasePage, PAGE_RENDER, PageView } from '../page';
@@ -82,12 +82,13 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const isFolder = openKind === 'folder';
 	const shownPath =
 		!isDesignOpen && review == null && (isPage || isDatabase || isFolder) ? openPath : null;
-	// The page panel shows beside the side peek where the window holds both at their smallest; in a narrower one it
-	// folds away while the peek shows and comes back as it closes
+	// The page panel shows beside the side peek where the window holds both at their smallest; in a narrower one the
+	// peek keeps its width and the panel opens over the page's right edge
 	useRoomBesidePeek(mainRef, shell, pagePanel.width);
 	const hasRoom = useFeatureState(shell.$hasRoomBesidePeek);
 	const hasPanel = isPage && !isDesignOpen && review == null;
-	const isPanelShown = hasPanel && pagePanel.isOpen && (peek?.mode !== 'side_peek' || hasRoom);
+	const isPanelShown = hasPanel && pagePanel.isOpen;
+	const isPanelBesidePeek = isPanelShown && peek?.mode === 'side_peek' && hasRoom;
 	return (
 		<div className="bg-base-300 flex h-full flex-col">
 			<TabStrip shell={shell} />
@@ -110,7 +111,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							modeView
 						) : (
 							<>
-								<div className="flex min-w-0 flex-1 flex-col">
+								{/* Floating bars, such as a version's or selected rows', show at the column's foot */}
+								<FloatingBarHost className="flex min-w-0 flex-1 flex-col">
 									<WindowHeader
 										className="pr-1.5 pl-4"
 										trailing={
@@ -152,7 +154,12 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 												canEditAsMarkdown
 												panel={
 													isPanelShown && panelSlot != null
-														? { element: panelSlot, view: pagePanel.view, historyFocus }
+														? {
+																element: panelSlot,
+																view: pagePanel.view,
+																historyFocus:
+																	historyFocus.target === 'page' ? historyFocus.count : 0
+															}
 														: null
 												}
 											/>
@@ -160,15 +167,20 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 											<NewTab shell={shell} />
 										)}
 									</div>
-								</div>
+								</FloatingBarHost>
 								{hasPanel ? (
-									<PagePanelFrame shell={shell} isShown={isPanelShown} onSlot={setPanelSlot} />
+									<PagePanelFrame
+										shell={shell}
+										target="page"
+										isShown={isPanelShown}
+										onSlot={setPanelSlot}
+									/>
 								) : null}
 							</>
 						)}
 					</Card>
 					{isReview || modeView != null ? null : (
-						<RowPeek reserved={isPanelShown ? pagePanel.width : 0} />
+						<RowPeek shell={shell} reserved={isPanelBesidePeek ? pagePanel.width : 0} />
 					)}
 				</main>
 			</div>

@@ -13,6 +13,8 @@ export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
 const CHANGES_OPEN_KEY = 'kioku:changes-open';
+const HISTORY_OPEN_KEY = 'kioku:history-open';
+const CHANGES_HEIGHT_KEY = 'kioku:changes-height';
 
 /**
  * The window frame around a workspace: sidebar, tabs, command palette, and the shortcuts and menu items that
@@ -25,12 +27,19 @@ export class ShellCx {
 	readonly $isSidebarResizing = createState(false);
 	/** Whether the Versions sidebar's Changes section is expanded, kept per device */
 	readonly $isChangesOpen = createState(readStored(CHANGES_OPEN_KEY) !== 'false');
+	/** Whether the Versions sidebar's History section is expanded, kept per device */
+	readonly $isHistoryOpen = createState(readStored(HISTORY_OPEN_KEY) !== 'false');
+	/**
+	 * The most the Versions sidebar's Changes takes above History while both are expanded, dragged on the edge between
+	 * them and kept per device; `null` for about half the sidebar
+	 */
+	readonly $changesHeight = createState<number | null>(readHeight(CHANGES_HEIGHT_KEY));
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
 	readonly $isImportOpen = createState(false);
 	/** The setting ⌘K landed on, which Settings brings into view and highlights */
 	readonly $settingsFocus = createState<{ id: string; at: number } | null>(null);
-	/** Trash, the popover beside its row at the end of Home's sidebar */
+	/** Trash, the popover beside the sidebar's foot, opened from the workspace menu and ⌘K */
 	readonly $isTrashOpen = createState(false);
 	/** The page or database "Move to…" is choosing a place for */
 	readonly $movingPath = createState<string | null>(null);
@@ -38,10 +47,15 @@ export class ShellCx {
 	readonly $isDesignOpen = createState(false);
 	/** The page panel on the right of a page tab */
 	readonly $pagePanel = createState<TPagePanel>(readPagePanel());
+	/**
+	 * The peeked page's own panel, inside the peek, open and on which view. It stays as the peek moves between rows and
+	 * is kept while the app runs; its width is the page panel's.
+	 */
+	readonly $peekPanel = createState<Omit<TPagePanel, 'width'>>({ isOpen: false, view: 'info' });
 	/** Whether the window has room for the page panel beside the side peek, which `Workbench` measures */
 	readonly $hasRoomBesidePeek = createState(true);
-	/** Counts requests to show the open page's history in its panel, see `openPageHistory` */
-	readonly $historyFocus = createState(0);
+	/** Counts requests to show a page's history in its panel, and which panel, see `openPageHistory` */
+	readonly $historyFocus = createState<THistoryFocus>(NO_HISTORY_FOCUS);
 	/**
 	 * The sidebar's expanded rows by key, `f:` and the path in Favorites and the path under Pages, kept per workspace
 	 * on this device, so a reload opens them again
@@ -88,7 +102,7 @@ export class ShellCx {
 		window.addEventListener('keydown', onKeyDown);
 		const unlistenMenu = onAppMenu((command) => this.run(command));
 		// A request to show a page's history is for the panel showing then, not for one that shows later
-		const forgetHistoryFocus = (): void => this.$historyFocus.set(0);
+		const forgetHistoryFocus = (): void => this.$historyFocus.set(NO_HISTORY_FOCUS);
 		const unlistenPath = this.workspace.tabs.$path.listen(forgetHistoryFocus);
 		const unlistenPeek = this.workspace.$peek.listen(forgetHistoryFocus);
 		const unmountActivity = this.agentActivity.mount();
@@ -140,6 +154,20 @@ export class ShellCx {
 	setChangesOpen(isOpen: boolean): void {
 		writeStored(CHANGES_OPEN_KEY, String(isOpen));
 		this.$isChangesOpen.set(isOpen);
+	}
+
+	/** Expands or collapses the Versions sidebar's History, kept on this device */
+	setHistoryOpen(isOpen: boolean): void {
+		writeStored(HISTORY_OPEN_KEY, String(isOpen));
+		this.$isHistoryOpen.set(isOpen);
+	}
+
+	/** While the edge between Changes and History is dragged; `isDone` keeps the height once it is let go */
+	resizeChanges(height: number, isDone: boolean): void {
+		this.$changesHeight.set(Math.round(height));
+		if (isDone) {
+			writeStored(CHANGES_HEIGHT_KEY, String(Math.round(height)));
+		}
 	}
 
 	/**
@@ -228,9 +256,9 @@ export class ShellCx {
 		this.$isSidebarOpen.set(next);
 	}
 
-	/** Opens Trash from its row at the end of Home's sidebar, showing Home first */
+	/** Opens Trash beside the sidebar's foot, which shows in every mode */
 	openTrash(): void {
-		this.showMode('home');
+		this.openSidebar();
 		this.$isTrashOpen.set(true);
 	}
 
@@ -262,37 +290,35 @@ export class ShellCx {
 	}
 
 	/**
-	 * Opens or closes the page panel, on the view it showed last. It opens beside the side peek where the window has
-	 * room for both; where it hasn't, or over a center peek, the peek closes, so opening the panel always shows it.
+	 * Opens or closes a page panel on the view it showed last: the peeked page's, inside the peek, while the peek has
+	 * the keys or is a center peek, otherwise the tab's page's. Neither closes the peek: where the window has no room
+	 * for a panel beside its page, it opens over the page's right edge.
 	 */
-	togglePagePanel(): void {
-		if (!this.isPageTab()) {
+	togglePagePanel(target: TPanelTarget = this.panelTarget()): void {
+		if (target === 'peek') {
+			this.setPeekPanel({ isOpen: !this.$peekPanel.get().isOpen });
 			return;
 		}
-		if (this.isPanelBehindPeek()) {
-			this.workspace.peek(null);
-			this.setPagePanel({ isOpen: true });
-			return;
+		if (this.isPageTab()) {
+			this.setPagePanel({ isOpen: !this.$pagePanel.get().isOpen });
 		}
-		this.setPagePanel({ isOpen: !this.$pagePanel.get().isOpen });
 	}
 
-	/** Opens the page panel on Info or Contents */
-	showPagePanel(view: TPagePanelView): void {
-		if (this.isPanelBehindPeek()) {
-			this.workspace.peek(null);
+	/** Opens a page panel on Info or Contents, the one `togglePagePanel` would */
+	showPagePanel(view: TPagePanelView, target: TPanelTarget = this.panelTarget()): void {
+		if (target === 'peek') {
+			this.setPeekPanel({ isOpen: true, view });
+		} else {
+			this.setPagePanel({ isOpen: true, view });
 		}
-		this.setPagePanel({ isOpen: true, view });
 	}
 
-	/** Whether the peek open now leaves no room for the page panel: a center peek, or a side peek in a narrow window */
-	private isPanelBehindPeek(): boolean {
-		const peek = this.workspace.$peek.get();
-		return peek != null && (peek.mode !== 'side_peek' || !this.$hasRoomBesidePeek.get());
-	}
-
-	hidePagePanel(): void {
-		this.setPagePanel({ isOpen: false });
+	hidePagePanel(target: TPanelTarget = 'page'): void {
+		if (target === 'peek') {
+			this.setPeekPanel({ isOpen: false });
+		} else {
+			this.setPagePanel({ isOpen: false });
+		}
 	}
 
 	/** While the panel's edge is dragged; `savePagePanelWidth` keeps the width once it is let go */
@@ -305,17 +331,36 @@ export class ShellCx {
 	}
 
 	/**
-	 * A page's history, from "Edited …" in the top bar and Version history in the page's menu: the page panel on Info
-	 * with its History in view and the newest row selected. A database has no panel, so its newest edit opens in the
-	 * Versions tab.
+	 * A page's history, from "Edited …" in a top bar and Version history in a page's menu: its panel on Info with its
+	 * History in view and the newest row selected, the peek's for the peeked page. A database has no panel, so its
+	 * newest edit opens in the Versions tab.
 	 */
 	openPageHistory(path: string): void {
 		if (!path.endsWith('.md')) {
 			void openLatestEdit(this.workspace, path);
 			return;
 		}
-		this.showPagePanel('info');
-		this.$historyFocus.set((count) => count + 1);
+		const target: TPanelTarget = this.workspace.$peek.get()?.path === path ? 'peek' : 'page';
+		this.showPagePanel('info', target);
+		this.$historyFocus.set(({ count }) => ({ target, count: count + 1 }));
+	}
+
+	/** The peek while one is open and has the keys, or covers the page as a center peek; else the tab's page */
+	private panelTarget(): TPanelTarget {
+		const peek = this.workspace.$peek.get();
+		if (peek == null) {
+			return 'page';
+		}
+		const hasKeys = document.activeElement?.closest('[data-peek]') != null;
+		return peek.mode === 'center_peek' || hasKeys ? 'peek' : 'page';
+	}
+
+	private setPeekPanel(change: Partial<Omit<TPagePanel, 'width'>>): void {
+		const next = { ...this.$peekPanel.get(), ...change };
+		if (!next.isOpen && this.$historyFocus.get().target === 'peek') {
+			this.$historyFocus.set(NO_HISTORY_FOCUS);
+		}
+		this.$peekPanel.set(next);
 	}
 
 	/** Whether the current tab shows a page, the only kind of tab with a page panel */
@@ -325,8 +370,8 @@ export class ShellCx {
 
 	private setPagePanel(change: Partial<TPagePanel>): void {
 		const next = { ...this.$pagePanel.get(), ...change };
-		if (!next.isOpen) {
-			this.$historyFocus.set(0);
+		if (!next.isOpen && this.$historyFocus.get().target === 'page') {
+			this.$historyFocus.set(NO_HISTORY_FOCUS);
 		}
 		try {
 			localStorage.setItem(PAGE_PANEL_KEY, JSON.stringify(next));
@@ -336,6 +381,17 @@ export class ShellCx {
 		this.$pagePanel.set(next);
 	}
 }
+
+/** The tab's page's panel, or the peeked page's inside the peek */
+export type TPanelTarget = 'page' | 'peek';
+
+/** A request to show a page's history in a panel, counted so each one scrolls and selects anew */
+export interface THistoryFocus {
+	target: TPanelTarget;
+	count: number;
+}
+
+const NO_HISTORY_FOCUS: THistoryFocus = { target: 'page', count: 0 };
 
 /** Whether the page panel is open, on which view and how wide, kept per device */
 export interface TPagePanel {
@@ -437,6 +493,11 @@ function writeStored(key: string, value: string): void {
 	} catch {
 		// Storage can be full or blocked; the value then lasts until the window closes
 	}
+}
+
+function readHeight(key: string): number | null {
+	const stored = Number(readStored(key));
+	return Number.isFinite(stored) && stored > 0 ? stored : null;
 }
 
 function readWidth(): number {

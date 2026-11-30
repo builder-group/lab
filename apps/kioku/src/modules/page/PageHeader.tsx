@@ -112,8 +112,13 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	return (
 		<div className="group/header">
 			{upload.input}
-			{/* Without an icon, Add icon and Add cover take a line above the title, as tall whether shown or not */}
-			{!hasIcon ? (
+			{/* Without an icon, Add icon and Add cover take a line above the title, as tall whether shown or not; in the
+			    peek they show on hover at the title's right instead, so the title sits close under the peek's bar */}
+			{!hasIcon && isTight && !hasCover ? (
+				<div className="relative">
+					<div className="absolute top-1 right-0 z-[1]">{actions}</div>
+				</div>
+			) : !hasIcon ? (
 				<div className={cn('-ml-2', hasCover ? 'pt-3' : top)}>
 					{actions ?? <div className="h-7" />}
 				</div>
@@ -148,7 +153,7 @@ interface TPageHeaderProps {
 	readOnly: boolean;
 	/** `inline` puts the icon beside the title, as on a database's page */
 	layout?: 'stacked' | 'inline';
-	/** Less room above, as in the peek, whose title sits 36px under its bar as in Notion's */
+	/** Less room above, as in the peek, whose title sits close under its bar as in Notion's */
 	isTight?: boolean;
 	onSet: (name: 'icon' | 'cover', value: string | null) => void;
 	/** The title and anything else under the icon */
