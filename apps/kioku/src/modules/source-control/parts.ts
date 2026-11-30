@@ -83,8 +83,9 @@ export interface TPropertyChange {
 
 /**
  * The properties a frontmatter change sets, adds or removes, each side read as the page shows it, like Notion's page
- * history: "Status: Doing → Done", a link by its page's title and a date as a date. The page's own keys read in
- * words too: its icon and cover by name, and its subpages' order as "Sidebar order changed".
+ * history: "Status: Doing → Done", a link by its page's title and a date as a date. The page's own keys, the ones
+ * `PAGE_KEYS` in the database module lists, read in the words its header and ⋯ menu use: "Icon: ☀️", "Cover added",
+ * "Full width on", "Locked" and "Sidebar order changed".
  */
 export function propertyChanges(before: string, after: string): TPropertyChange[] {
 	const old = parsePageFile(before).properties;
@@ -92,25 +93,58 @@ export function propertyChanges(before: string, after: string): TPropertyChange[
 	const names = [...new Set([...Object.keys(old), ...Object.keys(next)])];
 	return names
 		.filter((name) => JSON.stringify(old[name]) !== JSON.stringify(next[name]))
-		.map((name): TPropertyChange => {
-			if (name === 'order') {
-				return {
-					name: 'Sidebar order',
-					before: null,
-					after: null,
-					summary: 'Sidebar order changed'
-				};
-			}
+		.map(
+			(name): TPropertyChange =>
+				ownKeyChange(name, old, next) ?? {
+					name,
+					before: valueText(old, name),
+					after: valueText(next, name)
+				}
+		);
+}
+
+/** A change of one of the page's own keys in words, `null` for a property */
+function ownKeyChange(
+	name: string,
+	old: Record<string, unknown>,
+	next: Record<string, unknown>
+): TPropertyChange | null {
+	const said = (label: string, summary: string): TPropertyChange => ({
+		name: label,
+		before: null,
+		after: null,
+		summary
+	});
+	const has = (properties: Record<string, unknown>): boolean =>
+		Object.hasOwn(properties, name) && properties[name] != null;
+	switch (name) {
+		case 'icon':
+		case 'created':
 			return {
-				name: OWN_KEYS[name] ?? name,
+				name: name === 'icon' ? 'Icon' : 'Created',
 				before: valueText(old, name),
 				after: valueText(next, name)
 			};
-		});
+		case 'cover':
+			return said(
+				'Cover',
+				!has(old) ? 'Cover added' : !has(next) ? 'Cover removed' : 'Cover changed'
+			);
+		case 'width':
+			// Only `full` widens the page, as the page reads it
+			return said('Full width', isFullWidth(next[name]) ? 'Full width on' : 'Full width off');
+		case 'locked':
+			return said('Lock page', next[name] === true ? 'Locked' : 'Unlocked');
+		case 'order':
+			return said('Sidebar order', 'Sidebar order changed');
+		default:
+			return null;
+	}
 }
 
-// The page's own keys, which aren't properties, by the names the page shows them under
-const OWN_KEYS: Record<string, string> = { icon: 'Icon', cover: 'Cover', created: 'Created' };
+function isFullWidth(value: unknown): boolean {
+	return typeof value === 'string' && value.trim().toLowerCase() === 'full';
+}
 
 /** A property's value as the review shows it, a list's items joined, `null` when the page doesn't have it */
 function valueText(properties: Record<string, unknown>, name: string): string | null {
