@@ -1771,13 +1771,20 @@ mod tests {
         return page["base_id"].as_str().unwrap().to_string();
     }
 
-    fn agent_edit(root: &Path, session: &str, path: &str, text: String) -> Result<String, String> {
+    /// An agent's edit of `path` to `text`, made from the page as it was when `base_id` was read
+    fn agent_edit(
+        root: &Path,
+        session: &str,
+        path: &str,
+        base_id: String,
+        text: String,
+    ) -> Result<String, String> {
         return mcp::edit_page(
             root,
             &agent(session),
             EditPageArgs {
                 path: path.to_string(),
-                base_id: base_id(root, path),
+                base_id,
                 edits: None,
                 text: Some(text),
                 properties: None,
@@ -2046,13 +2053,17 @@ mod tests {
                         mcp::create_page(&dir, &agent(&session), create).unwrap();
                     }
                     for _ in 0..50 {
+                        // An agent's base is read before the text it edits, as `read_page` gives both, so a write
+                        // landing between the two merges with the edit rather than being written over
+                        let base = (i % 2 == 1).then(|| base_id(&dir, "Log.md"));
                         let before = read_text(root.clone(), "Log.md".into()).unwrap();
                         let next =
                             before.replace(&format!("line {i}\n"), &format!("line {i} done\n"));
                         let done = if i % 2 == 0 {
                             write_text(root.clone(), "Log.md".into(), next, Some(before)).is_ok()
                         } else {
-                            agent_edit(&dir, &session, "Log.md", next).is_ok()
+                            agent_edit(&dir, &session, "Log.md", base.unwrap_or_default(), next)
+                                .is_ok()
                         };
                         if done {
                             return;
