@@ -31,6 +31,7 @@ export {
 	ChevronsUpDownIcon,
 	CircleAlertIcon,
 	CircleCheckIcon,
+	CircleDashedIcon,
 	CircleDotIcon,
 	ClockIcon,
 	CloudIcon,

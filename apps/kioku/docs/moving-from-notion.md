@@ -47,7 +47,7 @@ Notion's API, version 2026-03-11, has no:
 - your Favorites: star them again in Kioku, or drag their rows into Favorites once there is one
 - the order of the pages at the top of your workspace, which lists by title until you drag them; pages inside them keep Notion's order
 - the content of buttons, forms, AI blocks and other blocks it calls `unsupported`, and of meeting notes. Links to pages it can't name, such as to a page in another workspace, are `unsupported` blocks of the type `alias`, Notion's own name for a link to page, without their target; the report counts them.
-- a board's hidden groups and its cards' order, and a table's column widths, which Kioku can't store either
+- a board's hidden groups and its cards' order, and a table's column widths; Kioku keeps each once it is set again in the app
 
 And Kioku has no place for:
 

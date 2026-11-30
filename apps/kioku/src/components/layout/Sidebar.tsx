@@ -92,9 +92,11 @@ export interface TSidebarSectionProps {
 }
 
 /**
- * A pane's edge, dragged or moved with the arrow keys to resize it between `min` and `max`, like Capy's rails. A
- * thin pill shows where it is while it has keyboard focus. `edge` is the side of the pane it sits on: the sidebar's
- * right edge, the left edge of a panel on the right, or the bottom or top edge of a section beside another.
+ * A pane's edge, dragged or moved with the arrow keys to resize it between `min` and `max`, like Capy's rails. It is
+ * unseen until the pointer rests on it, as in Notion and VS Code: then, and while it is dragged or has keyboard
+ * focus, a thin line shows where it is, while its band stays wider than the line to grab. `edge` is the side of the
+ * pane it sits on: the sidebar's right edge, the left edge of a panel on the right, or the bottom or top edge of a
+ * section beside another.
  */
 export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 	const { edge = 'right', label, size, min, max, onResize, onResizeEnd, className } = props;
@@ -150,7 +152,9 @@ export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 			onPointerDown={onPointerDown}
 			onKeyDown={onKeyDown}
 			className={cn(
-				"absolute z-10 touch-none outline-none after:absolute after:rounded-full after:content-[''] focus-visible:after:bg-(--ring)",
+				"absolute z-10 touch-none outline-none after:absolute after:rounded-full after:transition-colors after:duration-150 after:content-['']",
+				// A short delay keeps the line from flickering as the pointer crosses the edge on its way elsewhere
+				'hover:after:bg-muted-foreground-3 active:after:bg-muted-foreground-2 hover:after:delay-150 focus-visible:after:bg-(--ring) active:after:delay-0',
 				isVertical
 					? 'inset-x-0 h-3 cursor-row-resize after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2'
 					: 'inset-y-0 cursor-col-resize after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2',

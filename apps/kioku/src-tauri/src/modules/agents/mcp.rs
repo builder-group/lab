@@ -5,6 +5,7 @@
 //! person sees them in the app's Changes under the agent's avatar, and discards them or lets them become a version.
 //! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
 
+use crate::modules::agents::seen;
 use crate::modules::database::definition;
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
@@ -134,7 +135,7 @@ pub const DEV_APP_ID: &str = "com.buildergroup.kioku.dev";
 
 /// Where the app remembers the last workspace, so `kioku mcp` finds it with the app closed: `KIOKU_STATE_DIR`, or
 /// the build's own folder in Application Support
-fn state_dir() -> PathBuf {
+pub fn state_dir() -> PathBuf {
     return state_dir_from(
         std::env::var("KIOKU_STATE_DIR").ok(),
         cfg!(debug_assertions),
@@ -861,6 +862,8 @@ pub struct KiokuServer {
     agent: Arc<Mutex<Option<Agent>>>,
     /// When the repeats last ran, so a session's calls run them at most once a minute
     repeated: Arc<Mutex<Option<Instant>>>,
+    /// Whether this session noted its agent in this Mac's records, see `seen`
+    is_noted: Arc<Mutex<bool>>,
     tool_router: ToolRouter<Self>,
 }
 
@@ -874,6 +877,7 @@ impl KiokuServer {
             started,
             agent: Arc::new(Mutex::new(None)),
             repeated: Arc::new(Mutex::new(None)),
+            is_noted: Arc::new(Mutex::new(false)),
             tool_router: Self::tool_router(),
         };
     }
@@ -900,6 +904,23 @@ impl KiokuServer {
         }
     }
 
+    /// Notes the agent in this Mac's records once a session, see `seen`, so the app knows an agent is connected.
+    /// A failure only leaves the setup card's step open.
+    fn note_agent(&self, root: &Path, agent: &Agent) {
+        let mut is_noted = self.is_noted.lock().unwrap_or_else(|e| e.into_inner());
+        if *is_noted {
+            return;
+        }
+        *is_noted = true;
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        if let Err(e) = seen::remember(&state_dir(), root, &agent.name, now) {
+            eprintln!("Couldn't note the agent: {e}");
+        }
+    }
+
     fn run(
         &self,
         context: &RequestContext<RoleServer>,
@@ -908,7 +929,10 @@ impl KiokuServer {
         let agent = self.agent(context);
         let result = workspace().and_then(|root| {
             self.run_repeats(&root);
-            return work(&root, &agent);
+            let result = work(&root, &agent);
+            // After the work, so noting the agent never holds up its edit
+            self.note_agent(&root, &agent);
+            return result;
         });
         return match result {
             Ok(text) => CallToolResult::success(vec![ContentBlock::text(text)]),

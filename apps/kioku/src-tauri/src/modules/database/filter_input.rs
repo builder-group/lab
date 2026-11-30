@@ -350,6 +350,26 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
     for key in ["columns", "wrap"] {
         check_names(schema, folder, key, view.get(key))?;
     }
+    match view.get("widths") {
+        None | Some(Value::Null) => {}
+        Some(Value::Object(widths)) => {
+            let not_px = widths
+                .iter()
+                .find(|(_, width)| width.as_u64().is_none_or(|w| w == 0 || w > u64::from(u32::MAX)));
+            if let Some((name, width)) = not_px {
+                return Err(format!(
+                    "`widths` gives a column its width in px, such as `{name}: 120`, not {width}"
+                ));
+            }
+            let names = widths.keys().map(|name| Value::String(name.clone())).collect();
+            check_names(schema, folder, "widths", Some(&Value::Array(names)))?;
+        }
+        Some(other) => {
+            return Err(format!(
+                "`widths` maps property names to widths in px, such as {{ Name: 280, Status: 120 }}, not {other}"
+            ))
+        }
+    }
     return Ok(());
 }
 
@@ -502,6 +522,11 @@ mod tests {
         assert!(check(json!({ "wrap": ["Notes"] }))
             .unwrap_err()
             .contains("`wrap`"));
+        check(json!({ "widths": { "Name": 280, "Status": 120 } })).unwrap();
+        assert!(check(json!({ "widths": { "Notes": 120 } }))
+            .unwrap_err()
+            .contains("`widths`"));
+        assert!(check(json!({ "widths": { "Status": "wide" } })).is_err());
         assert!(check(json!({ "group_by": { "property": "Status", "sort": "newest" } })).is_err());
         // A filter just added waits for its value without a problem, inside groups too
         check(json!({ "filter": [{ "property": "Status", "is": null },

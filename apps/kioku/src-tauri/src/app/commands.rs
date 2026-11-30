@@ -112,6 +112,7 @@ commands![
     markdown::commands::serialize_page,
     agents::commands::connect_agent,
     agents::commands::agent_setup,
+    agents::commands::agents_seen,
     import::commands::import_notion,
     import::notion_api::commands::notion_api_status,
     import::notion_api::commands::notion_api_save_secret,

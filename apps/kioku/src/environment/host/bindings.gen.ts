@@ -389,6 +389,8 @@ export const commands = {
 	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
 	connectAgent: (rootPath: string) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath })),
 	agentSetup: (rootPath: string) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath })),
+	/**  The agents that have used the workspace through `kioku mcp`, by name, from this Mac's records */
+	agentsSeen: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("agents_seen", { rootPath })),
 	/**
 	 *  Imports a Notion export, a zip or an extracted folder, into the workspace and saves it as a version. Reports
 	 *  how far it is as `import-progress` events.
@@ -650,6 +652,8 @@ export type DatabaseView = {
 	wrap?: string[] | null,
 	/**  How a row opens from the view, `open:`; a side peek when missing, like Notion */
 	open?: OpenPagesIn | null,
+	/**  Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's */
+	widths?: { [key in string]: number } | null,
 };
 
 /**  Something reading `database.yaml` found */

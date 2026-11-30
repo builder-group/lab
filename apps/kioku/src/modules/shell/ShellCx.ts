@@ -5,6 +5,7 @@ import { openLatestEdit } from '../source-control';
 import type { TSettingsSection, TTabMode, WorkspaceCx } from '../workspace';
 import { AgentActivityCx } from './AgentActivityCx';
 import { NotionApiImportCx } from './NotionApiImportCx';
+import { SetupCx } from './SetupCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
@@ -50,6 +51,8 @@ export class ShellCx {
 	readonly notionApi: NotionApiImportCx;
 	/** Agents' bursts of writes, for the sidebar's background-work line */
 	readonly agentActivity: AgentActivityCx;
+	/** The "Finish setting up" card's steps and whether it was put away */
+	readonly setup: SetupCx;
 
 	private readonly workspace: WorkspaceCx;
 
@@ -58,6 +61,7 @@ export class ShellCx {
 		this.$expanded = createState(readExpanded(expandedKey(workspace)));
 		this.notionApi = new NotionApiImportCx(workspace);
 		this.agentActivity = new AgentActivityCx(workspace.versions);
+		this.setup = new SetupCx(workspace);
 	}
 
 	mount(): () => void {
@@ -84,6 +88,7 @@ export class ShellCx {
 		const unlistenPeek = this.workspace.$peek.listen(forgetHistoryFocus);
 		const unmountActivity = this.agentActivity.mount();
 		const unmountImport = this.notionApi.mount();
+		const unmountSetup = this.setup.mount();
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
 			unlistenMenu();
@@ -91,6 +96,7 @@ export class ShellCx {
 			unlistenPeek();
 			unmountActivity();
 			unmountImport();
+			unmountSetup();
 		};
 	}
 

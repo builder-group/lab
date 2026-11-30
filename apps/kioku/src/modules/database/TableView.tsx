@@ -59,6 +59,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		groupName,
 		controls,
 		wrapped,
+		widths,
+		onResizeColumn,
 		openIn,
 		onOpenRow,
 		onShowRows,
@@ -113,9 +115,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			),
 		[page.rows]
 	);
-	const titleWidth = useSettledWidth(folder, fetchedWidth, page.rows.length > 0);
+	const settledTitle = useSettledWidth(folder, fetchedWidth, page.rows.length > 0);
 	// At least as wide as the header's icon and 13px name, so a name such as Start never cuts off
-	const allWidths = React.useMemo(
+	const naturalWidths = React.useMemo(
 		() =>
 			allColumns.map((property) =>
 				Math.max(
@@ -124,6 +126,37 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				)
 			),
 		[allColumns]
+	);
+	// A column dragged to a width keeps it, in the view; the one being dragged follows the pointer
+	const [dragged, setDragged] = React.useState<{ name: string; width: number } | null>(null);
+	const titleWidth = dragged?.name === TITLE ? dragged.width : (widths?.[TITLE] ?? settledTitle);
+	const allWidths = React.useMemo(
+		() =>
+			allColumns.map((property, i) =>
+				dragged?.name === property.name
+					? dragged.width
+					: (widths?.[property.name] ?? naturalWidths[i] ?? 0)
+			),
+		[allColumns, naturalWidths, widths, dragged]
+	);
+	const resizeColumn = useEventCallback((name: string, width: number, isDone: boolean): void => {
+		if (!isDone) {
+			setDragged({ name, width });
+			return;
+		}
+		setDragged(null);
+		const at = allColumns.findIndex((p) => p.name === name);
+		const natural = name === TITLE ? settledTitle : (naturalWidths[at] ?? width);
+		// A click on the edge, without a drag, writes nothing
+		if (width !== (widths?.[name] ?? natural)) {
+			onResizeColumn?.(name, width);
+		}
+	});
+	const headWidths = React.useMemo(() => [titleWidth, ...allWidths], [titleWidth, allWidths]);
+	const minWidths = React.useMemo(
+		// Notion's columns go down to 100px; a type narrower than that, such as a checkbox, to its own width
+		() => [settledTitle, ...naturalWidths].map((natural) => Math.min(COLUMN_MIN, natural)),
+		[settledTitle, naturalWidths]
 	);
 	const columns = allColumns;
 	const tableWidth = allWidths.reduce((sum, w) => sum + w, titleWidth) + END_CELL;
@@ -339,6 +372,9 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 							properties={properties}
 							schemas={schemas}
 							controls={controls}
+							widths={headWidths}
+							minWidths={minWidths}
+							onResize={onResizeColumn == null ? null : resizeColumn}
 						/>
 					</table>
 				</div>
@@ -437,7 +473,17 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 
 /** The column headers, apart from the rows so scrolling renders only rows */
 const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
-	const { folder, columns, properties, schemas, controls } = props;
+	const { folder, columns, properties, schemas, controls, widths, minWidths, onResize } = props;
+	// The right edge of each column, dragged to resize it like Notion's
+	const edge = (name: string, at: number): React.ReactNode =>
+		onResize == null ? null : (
+			<ColumnResizer
+				label={`Resize ${name}`}
+				width={widths[at] ?? 0}
+				min={minWidths[at] ?? COLUMN_MIN}
+				onResize={(width, isDone) => onResize(name, width, isDone)}
+			/>
+		);
 	return (
 		<thead>
 			<tr className={HEADER_ROW}>
@@ -448,8 +494,9 @@ const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 					schemas={schemas}
 					controls={controls}
 					className={PINNED}
+					edge={edge(TITLE, 0)}
 				/>
-				{columns.map((property) => (
+				{columns.map((property, i) => (
 					<ColumnHeader
 						key={property.name}
 						folder={folder}
@@ -457,6 +504,7 @@ const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 						properties={properties}
 						schemas={schemas}
 						controls={controls}
+						edge={edge(property.name, i + 1)}
 					/>
 				))}
 				<th className="p-0 text-left">
@@ -481,7 +529,72 @@ interface TTableHeadProps {
 	properties: TProperty[];
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	controls: TDatabaseControls | null;
+	/** Each column's width in px, the title first */
+	widths: readonly number[];
+	/** The narrowest each column can be dragged to, the title first */
+	minWidths: readonly number[];
+	/** Follows a column's edge being dragged and its release; `null` where the widths can't be kept */
+	onResize: ((name: string, width: number, isDone: boolean) => void) | null;
 }
+
+// Notion's narrowest column
+const COLUMN_MIN = 100;
+const COLUMN_MAX = 1200;
+
+/**
+ * A column's right edge, a 5px band that resizes it when dragged, as Notion's: the resize cursor on it, and a
+ * line in the accent colour along the header while it is hovered or dragged. `onResize` follows the drag and is
+ * called once more with `isDone` when the pointer is let go.
+ */
+const ColumnResizer: React.FC<{
+	label: string;
+	width: number;
+	min: number;
+	onResize: (width: number, isDone: boolean) => void;
+}> = (props) => {
+	const { label, width, min, onResize } = props;
+	const [isDragging, setIsDragging] = React.useState(false);
+	const onPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
+		e.preventDefault();
+		e.stopPropagation();
+		const start = e.clientX;
+		const target = e.currentTarget;
+		target.setPointerCapture(e.pointerId);
+		setIsDragging(true);
+		document.body.style.cursor = 'col-resize';
+		document.body.style.userSelect = 'none';
+		let last = width;
+		const onMove = (move: PointerEvent): void => {
+			last = Math.round(Math.min(COLUMN_MAX, Math.max(min, width + move.clientX - start)));
+			onResize(last, false);
+		};
+		const onUp = (): void => {
+			target.removeEventListener('pointermove', onMove);
+			target.removeEventListener('pointerup', onUp);
+			target.removeEventListener('pointercancel', onUp);
+			document.body.style.cursor = '';
+			document.body.style.userSelect = '';
+			setIsDragging(false);
+			onResize(last, true);
+		};
+		target.addEventListener('pointermove', onMove);
+		target.addEventListener('pointerup', onUp);
+		target.addEventListener('pointercancel', onUp);
+	};
+	return (
+		<div
+			role="separator"
+			aria-label={label}
+			aria-orientation="vertical"
+			aria-valuenow={width}
+			data-dragging={isDragging ? '' : undefined}
+			onPointerDown={onPointerDown}
+			// The click that ends a drag stays off the header's menu
+			onClick={(e) => e.stopPropagation()}
+			className="after:bg-primary absolute inset-y-0 -right-[3px] z-[3] w-[5px] cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-px after:w-[3px] after:opacity-0 after:transition-opacity after:duration-150 after:content-[''] hover:after:opacity-100 data-dragging:after:opacity-100"
+		/>
+	);
+};
 
 // Heights before a line is measured: a row's cells are 32px, a group header adds its top padding
 const ROW_HEIGHT = 32;
@@ -584,6 +697,10 @@ interface TTableViewProps {
 	controls: TDatabaseControls | null;
 	/** Columns whose cells wrap onto more lines, the view's `wrap`, `Name` for the title */
 	wrapped: ReadonlySet<string>;
+	/** Columns dragged to a width of their own, the view's `widths`, `Name` for the title */
+	widths: Readonly<Partial<Record<string, number>>> | null | undefined;
+	/** Keeps a column's width after its edge is dragged; `null` where the widths can't be kept */
+	onResizeColumn: ((name: string, width: number) => void) | null;
 	/** Where the view opens its rows, Notion's "Open pages in", whose icon a hovered row's Open shows */
 	openIn: TOpenPagesIn | null | undefined;
 	/** Opens a row as its view says, see `useOpenRow` */

@@ -139,7 +139,8 @@ function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknow
 		...(view.columns != null ? { columns: view.columns } : {}),
 		...(view.order != null && view.order.length > 0 ? { order: view.order } : {}),
 		...(view.wrap != null && view.wrap.length > 0 ? { wrap: view.wrap } : {}),
-		...(view.open != null && view.open !== 'side_peek' ? { open: view.open } : {})
+		...(view.open != null && view.open !== 'side_peek' ? { open: view.open } : {}),
+		...(view.widths != null && Object.keys(view.widths).length > 0 ? { widths: view.widths } : {})
 	};
 }
 

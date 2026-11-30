@@ -4,7 +4,6 @@ import {
 	ArrowDownUpIcon,
 	ArrowUpIcon,
 	Button,
-	ChevronDownIcon,
 	GripVerticalIcon,
 	IconButton,
 	ListFilterIcon,
@@ -12,6 +11,8 @@ import {
 	Menu,
 	MenuContent,
 	MenuItem,
+	MenuRadioGroup,
+	MenuRadioItem,
 	MenuTrigger,
 	MoreHorizontalIcon,
 	PlusIcon,
@@ -23,6 +24,7 @@ import {
 	Trash2Icon,
 	XIcon
 } from '@/components';
+import type { FilterOp } from '@/environment';
 import { cn } from '@/lib';
 import {
 	conditionsFor,
@@ -32,7 +34,7 @@ import {
 	type TSort,
 	type TView
 } from './database';
-import { filterValueText } from './describe-view';
+import { chipWords } from './describe-view';
 import { AdvancedFilterEditor, FilterValueEditor, OperatorSelect } from './FilterEditor';
 import {
 	advancedRoot,
@@ -42,7 +44,8 @@ import {
 	needsValue,
 	newFilter,
 	sortDirections,
-	withAdvancedRoot
+	withAdvancedRoot,
+	withOperator
 } from './filters';
 import type { TViews } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
@@ -284,11 +287,15 @@ const PropertyPicker: React.FC<{
 	);
 };
 
-// Notion's chip: a 24px pill, blue while it filters, grey while it waits for a value
+// Capy's segmented chip: a raised 24px plate whose parts are each their own target, divided by hairlines
 const CHIP =
-	'inline-flex h-6 max-w-72 shrink-0 items-center gap-1 rounded-full px-2 text-sm transition-colors duration-100 outline-none focus-visible:outline-ring-inset';
-const CHIP_ACTIVE = 'bg-primary-soft text-primary-ink hover:bg-(--primary-soft-hover)';
-const CHIP_IDLE = 'bg-secondary text-muted-foreground-1 hover:bg-secondary-hover';
+	'border-border-2 bg-card shadow-plate flex h-6 max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
+const SEGMENT =
+	'border-border-2 flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
+// A long name or value fades at the segment's end, its fade taking the segment's own end padding
+const CHIP_TEXT = 'label-fade max-w-48 -mr-2.5 [--mask-fade-ramp:10px]';
+const SEGMENT_BUTTON =
+	'cursor-pointer outline-none transition-colors duration-100 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset data-popup-open:bg-secondary';
 
 /**
  * The chips of the shown view: its sorts, the advanced filter, a chip per filter with its own editor, and
@@ -315,40 +322,48 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 			className="flex flex-wrap items-center gap-1.5 py-1.5"
 		>
 			{view.sorts.length > 0 ? (
-				<Popover open={chips.open === 'sort'} onOpenChange={openChange('sort')}>
-					<PopoverTrigger className={cn(CHIP, CHIP_ACTIVE)}>
-						<SortIcon sorts={view.sorts} />
-						<span className="truncate">
-							{view.sorts.length === 1 ? view.sorts[0]?.property : `${view.sorts.length} sorts`}
-						</span>
-						<ChevronDownIcon className="size-3 shrink-0" />
-					</PopoverTrigger>
-					<PopoverContent className="w-[380px] p-1">
-						<SortEditor views={views} properties={properties} />
-					</PopoverContent>
-				</Popover>
+				<RuleChip
+					label={
+						view.sorts.length === 1 ? (view.sorts[0]?.property ?? '') : `${view.sorts.length} sorts`
+					}
+					icon={<SortIcon sorts={view.sorts} />}
+					removeLabel="Remove sort"
+					isOpen={chips.open === 'sort'}
+					onOpenChange={openChange('sort')}
+					onRemove={() => {
+						chips.setOpen(null);
+						views.updateView((v) => ({ ...v, sorts: [] }));
+					}}
+					className="w-[380px] p-1"
+				>
+					<SortEditor views={views} properties={properties} />
+				</RuleChip>
 			) : null}
 			{view.sorts.length > 0 && (rules > 0 || filters.length > 0) ? (
 				<span aria-hidden className="bg-border-2 mx-0.5 h-4 w-px" />
 			) : null}
 			{rules > 0 ? (
-				<Popover open={chips.open === 'advanced'} onOpenChange={openChange('advanced')}>
-					<PopoverTrigger className={cn(CHIP, CHIP_ACTIVE)}>
-						<ListFilterIcon className="size-3.5 shrink-0" />
-						{rules === 1 ? '1 rule' : `${rules} rules`}
-						<ChevronDownIcon className="size-3 shrink-0" />
-					</PopoverTrigger>
-					<PopoverContent className="p-2">
-						<AdvancedFilterEditor
-							views={views}
-							properties={properties}
-							onDelete={() => {
-								chips.setOpen(null);
-								views.updateView((v) => withAdvancedRoot(v, { conjunction: 'all', items: [] }));
-							}}
-						/>
-					</PopoverContent>
-				</Popover>
+				<RuleChip
+					label={rules === 1 ? '1 rule' : `${rules} rules`}
+					icon={<ListFilterIcon />}
+					removeLabel="Remove advanced filter"
+					isOpen={chips.open === 'advanced'}
+					onOpenChange={openChange('advanced')}
+					onRemove={() => {
+						chips.setOpen(null);
+						views.updateView((v) => withAdvancedRoot(v, { conjunction: 'all', items: [] }));
+					}}
+					className="p-2"
+				>
+					<AdvancedFilterEditor
+						views={views}
+						properties={properties}
+						onDelete={() => {
+							chips.setOpen(null);
+							views.updateView((v) => withAdvancedRoot(v, { conjunction: 'all', items: [] }));
+						}}
+					/>
+				</RuleChip>
 			) : null}
 			{filters.map(({ filter, index }) => (
 				<FilterChip
@@ -381,7 +396,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 			<Popover open={isAdding} onOpenChange={setIsAdding}>
 				<PopoverTrigger
 					aria-label="Add a filter"
-					className={cn(CHIP, 'text-muted-foreground-2 hover:bg-secondary hover:text-foreground')}
+					className="text-muted-foreground-2 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
 				>
 					<PlusIcon className="size-3.5 shrink-0" />
 					Filter
@@ -419,78 +434,177 @@ interface TChipRowProps {
 const SortIcon: React.FC<{ sorts: TSort[] }> = (props) => {
 	const only = props.sorts.length === 1 ? props.sorts[0] : null;
 	const Icon = only == null ? ArrowDownUpIcon : only.descending ? ArrowDownIcon : ArrowUpIcon;
-	return <Icon className="size-3.5 shrink-0" />;
+	return <Icon />;
 };
 
-/** A filter's chip, "Status: Done, Doing", which opens its condition and value like Notion's */
+/** A chip of one part and ×, for the sorts and the advanced filter: the part opens its editor */
+const RuleChip: React.FC<TRuleChipProps> = (props) => {
+	const { label, icon, removeLabel, isOpen, onOpenChange, onRemove, className, children } = props;
+	const chipRef = React.useRef<HTMLDivElement>(null);
+	return (
+		<div ref={chipRef} role="group" aria-label={label} className={CHIP}>
+			<Popover open={isOpen} onOpenChange={onOpenChange}>
+				<PopoverTrigger
+					className={cn(
+						SEGMENT,
+						SEGMENT_BUTTON,
+						'text-foreground min-w-0 [&_svg]:size-3 [&_svg]:shrink-0 [&_svg]:text-current'
+					)}
+				>
+					{icon}
+					<span className={CHIP_TEXT}>{label}</span>
+				</PopoverTrigger>
+				<PopoverContent anchor={chipRef} className={className}>
+					{children}
+				</PopoverContent>
+			</Popover>
+			<RemoveSegment label={removeLabel} onRemove={onRemove} />
+		</div>
+	);
+};
+
+interface TRuleChipProps {
+	label: string;
+	icon: React.ReactNode;
+	removeLabel: string;
+	isOpen: boolean;
+	onOpenChange: (isOpen: boolean) => void;
+	onRemove: () => void;
+	/** The editor's popover */
+	className: string;
+	children: React.ReactNode;
+}
+
+const RemoveSegment: React.FC<{ label: string; onRemove: () => void }> = (props) => (
+	<button
+		type="button"
+		aria-label={props.label}
+		// Keeps focus where it was, as Capy's chips do
+		onMouseDown={(e) => e.preventDefault()}
+		onClick={props.onRemove}
+		className={cn(SEGMENT, SEGMENT_BUTTON, 'text-muted-foreground-2 px-1')}
+	>
+		<XIcon className="size-3" />
+	</button>
+);
+
+/**
+ * A filter's chip, Capy's segmented plate in Notion's words: property, condition, value and ×. The property and
+ * the value open Notion's editor under the chip, the condition opens its list, and × removes the filter.
+ */
 const FilterChip: React.FC<TFilterChipProps> = (props) => {
 	const { filter, property, properties, isOpen, onOpenChange, onChange, onRemove, onToAdvanced } =
 		props;
-	const active = isActive(filter);
+	const chipRef = React.useRef<HTMLDivElement>(null);
 	const type = filterType(filter.property, properties);
-	const condition = conditionsFor(type).find((c) => c.op === filter.op);
-	const isNumber = type === 'number' || type === 'rollup' || type === 'formula';
-	// "Status: Done", "Tags: Contains Design", "Score ≥ 5", "Due: This week", "Notes: Is empty"
-	const words = !active
-		? ''
-		: !needsValue(filter.op)
-			? `: ${condition?.label ?? ''}`
-			: isNumber
-				? ` ${condition?.label ?? '='} ${filterValueText(filter, property)}`
-				: filter.op === 'is' || filter.op === 'within' || filter.op === 'in_group'
-					? `: ${filterValueText(filter, property)}`
-					: `: ${condition?.label ?? ''} ${filterValueText(filter, property)}`;
+	const words = chipWords(filter, property);
+	const conditions = conditionsFor(type);
+	const isKnown = conditions.some((c) => c.op === filter.op);
+	const hasValueSegment = needsValue(filter.op);
+	const label = [filter.property, words.operator, words.value].filter(Boolean).join(' ');
 
 	return (
-		<Popover open={isOpen} onOpenChange={onOpenChange}>
-			<PopoverTrigger className={cn(CHIP, active ? CHIP_ACTIVE : CHIP_IDLE)}>
-				<PropertyIcon property={property ?? null} className="text-current" />
-				<span className="truncate">
-					{filter.property}
-					{words}
-				</span>
-				<ChevronDownIcon className="size-3 shrink-0" />
-			</PopoverTrigger>
-			<PopoverContent className="flex w-72 flex-col p-1">
-				<div className="flex h-7 items-center gap-1 pl-2">
-					<span className="text-muted-foreground-2 truncate text-xs">{filter.property}</span>
-					{type === 'checkbox' ? (
-						<span className="text-muted-foreground-2 text-xs">is</span>
+		<div ref={chipRef} role="group" aria-label={label} className={CHIP}>
+			<button
+				type="button"
+				aria-haspopup="dialog"
+				onClick={() => onOpenChange(true)}
+				className={cn(
+					SEGMENT,
+					SEGMENT_BUTTON,
+					'text-foreground [&_svg]:text-icon-muted min-w-0 [&_svg]:size-3'
+				)}
+			>
+				<PropertyIcon property={property ?? null} />
+				<span className={CHIP_TEXT}>{filter.property}</span>
+			</button>
+			{type === 'checkbox' ? (
+				<span className={cn(SEGMENT, 'text-muted-foreground-2')}>{words.operator}</span>
+			) : (
+				<Menu>
+					<MenuTrigger
+						aria-label={`Condition: ${words.operator}`}
+						className={cn(SEGMENT, SEGMENT_BUTTON, 'text-muted-foreground-2')}
+					>
+						{words.operator}
+					</MenuTrigger>
+					<MenuContent className="w-40">
+						<MenuRadioGroup
+							value={filter.op}
+							onValueChange={(op: FilterOp) => onChange(withOperator(filter, op))}
+						>
+							{/* Picking a condition closes the list, as Notion's does */}
+							{isKnown ? null : (
+								<MenuRadioItem value={filter.op} closeOnClick>
+									{filter.op.replaceAll('_', ' ')}
+								</MenuRadioItem>
+							)}
+							{conditions.map((c) => (
+								<MenuRadioItem key={c.op} value={c.op} closeOnClick>
+									{c.label}
+								</MenuRadioItem>
+							))}
+						</MenuRadioGroup>
+					</MenuContent>
+				</Menu>
+			)}
+			{hasValueSegment ? (
+				<button
+					type="button"
+					aria-haspopup="dialog"
+					onClick={() => onOpenChange(true)}
+					className={cn(SEGMENT, SEGMENT_BUTTON, 'min-w-0 shrink')}
+				>
+					{words.value != null ? (
+						<span className={cn(CHIP_TEXT, 'text-foreground font-medium')}>{words.value}</span>
 					) : (
-						<OperatorSelect
-							variant="ghost"
-							size="xs"
-							filter={filter}
-							properties={properties}
-							onChange={onChange}
-							className="text-muted-foreground-1 w-auto text-xs"
-						/>
+						<span className="text-muted-foreground-3">Select…</span>
 					)}
-					<span className="flex-1" />
-					<Menu>
-						<MenuTrigger render={<IconButton label="Filter options" size="xs" />}>
-							<MoreHorizontalIcon />
-						</MenuTrigger>
-						<MenuContent align="end">
-							<MenuItem intent="danger" onClick={onRemove}>
-								<Trash2Icon />
-								Delete filter
-							</MenuItem>
-							<MenuItem onClick={onToAdvanced}>
-								<ListTreeIcon />
-								Add to advanced filter
-							</MenuItem>
-						</MenuContent>
-					</Menu>
-				</div>
-				<FilterValueEditor
-					filter={filter}
-					property={property}
-					onChange={(value) => onChange({ ...filter, value })}
-					onDone={() => onOpenChange(false)}
-				/>
-			</PopoverContent>
-		</Popover>
+				</button>
+			) : null}
+			<RemoveSegment label={`Remove ${filter.property} filter`} onRemove={onRemove} />
+			<Popover open={isOpen} onOpenChange={onOpenChange}>
+				<PopoverContent anchor={chipRef} className="flex w-72 flex-col p-1">
+					<div className="flex h-7 items-center gap-1 pl-2">
+						<span className="text-muted-foreground-2 truncate text-xs">{filter.property}</span>
+						{type === 'checkbox' ? (
+							<span className="text-muted-foreground-2 text-xs">is</span>
+						) : (
+							<OperatorSelect
+								variant="ghost"
+								size="xs"
+								filter={filter}
+								properties={properties}
+								onChange={onChange}
+								className="text-muted-foreground-1 w-auto text-xs"
+							/>
+						)}
+						<span className="flex-1" />
+						<Menu>
+							<MenuTrigger render={<IconButton label="Filter options" size="xs" />}>
+								<MoreHorizontalIcon />
+							</MenuTrigger>
+							<MenuContent align="end">
+								<MenuItem intent="danger" onClick={onRemove}>
+									<Trash2Icon />
+									Delete filter
+								</MenuItem>
+								<MenuItem onClick={onToAdvanced}>
+									<ListTreeIcon />
+									Add to advanced filter
+								</MenuItem>
+							</MenuContent>
+						</Menu>
+					</div>
+					<FilterValueEditor
+						filter={filter}
+						property={property}
+						onChange={(value) => onChange({ ...filter, value })}
+						onDone={() => onOpenChange(false)}
+					/>
+				</PopoverContent>
+			</Popover>
+		</div>
 	);
 };
 
