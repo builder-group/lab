@@ -86,7 +86,7 @@ export const toggle = defineBlock({
 - **`shortcuts`**: each `typed` and `keys` with the attributes it presets.
   - `typed` is text that ends with a space, such as `# `, typed at the start of a line of text, a heading or an item, which turns the line into the block. Text without a space at its end, such as the divider's `---` or code's three backticks, works as it is typed and only as a whole line of text. A block without a line, such as a divider, takes the line's place with an empty line below.
   - `keys` turns the caret's block, or the selected blocks, into it, such as ⌘⌥1 for Heading 1.
-- **`placeholder`**: what an empty line of the block says. Text says it only where the caret is.
+- **`placeholder`**: what an empty line of the block says. **`isPlaceholderAtCaret`** says it only where the caret is, as text and to-dos do, like Notion's; a heading or a bullet says it on every empty line.
 - **`emptyHint`**: muted text in an open block that holds no blocks yet; a click adds its first block and a drop lands in it.
 - **`traits`**: the behaviour the kernel's keys, menus and drops give the block. The kernel reads them rather than block ids, apart from text, its default block, so a new block gets this behaviour by declaring it.
   - `open`: it opens and closes like a toggle, as view state the editor keeps outside the file (`state/view-state.ts`). ⌘Enter and a `triangle` lead open and close it, ⌘⌥T opens or closes every one on the page, Tab into a closed one opens it, and arrows and Delete pass by its nested blocks while it is closed. `whenNew` opens a new one.
