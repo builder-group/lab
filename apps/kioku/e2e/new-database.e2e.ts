@@ -54,6 +54,30 @@ test.describe('new databases', () => {
 		await expect.poll(() => workspace.read('Welcome.md')).toContain('\n\n[[Welcome/Trips]]\n');
 	});
 
+	test('should open a full-page database made in a database’s row, which the sidebar doesn’t list', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Reading list/Piranesi.md', '---\nStatus: Done\n---\nNotes\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await page.getByRole('grid', { name: 'Pages' }).getByText('Piranesi').click();
+		await page.getByRole('button', { name: 'Open as full page' }).click();
+		await editor(page).getByText('Notes').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/database full');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('textbox', { name: 'Database title' })).toBeFocused();
+		await page.keyboard.type('Quotes');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.exists('Reading list/Piranesi/Quotes/database.yaml'))
+			.toBe(true);
+		await expect(page.getByRole('heading', { name: 'Quotes' })).toBeVisible();
+	});
+
 	test('should make a database from ⌘K and from a sidebar row’s menu', async ({
 		page,
 		workspace
