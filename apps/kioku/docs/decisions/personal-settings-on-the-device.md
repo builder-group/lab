@@ -34,7 +34,8 @@ This is the current fit.
 
 ## Decision
 
-- The person's settings stay keys in the window's storage, each read and written by the code that owns it: the theme by `ThemeProvider`, code wrapping by `editor/state/code-wrap.ts`, version settings by `VersionsCx`. Settings shows them and changes them through those owners, never by key.
+- The person's settings stay keys in the window's storage, each read and written by the code that owns it: the theme by `ThemeProvider`, code wrapping by `editor/state/code-wrap.ts`, version settings by `VersionsCx`, the week's first day by `date-picker/week-start.ts`, and Open on start with the remembered workspaces by `shell/start-folders.ts`. Settings shows them and changes them through those owners, never by key.
+- Start week on Monday changes only what the person sees and picks: the calendar's first column and a new weekly repeat's day. What the workspace stores stays the same on every device: `2026-W49` pages and the "this week" filter are ISO weeks from Monday, since two devices with different settings must name a week alike.
 - The name versions are saved under is git's own `user.name` in the repository's settings, which git keeps on this device and uses itself.
 - The workspace's settings are keys of `kioku.yaml`, written through `pages::apply`, such as `name:` by `Op::SetSettings`.
 

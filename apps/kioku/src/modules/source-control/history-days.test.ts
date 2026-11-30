@@ -13,6 +13,7 @@ function version(id: string, author = 'Benno', agents: string[] = [], at = NOW):
 		agents,
 		files: [],
 		fileCount: 0,
+		pageCount: 0,
 		added: 0,
 		modified: 0,
 		deleted: 0

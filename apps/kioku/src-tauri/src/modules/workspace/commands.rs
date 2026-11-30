@@ -14,10 +14,71 @@ pub fn open_workspace(path: String) -> Result<WorkspaceInfo, KiokuError> {
     return Ok(info);
 }
 
-/// Folder to open on launch, from `kioku <folder>` or `KIOKU_WORKSPACE`
+/// Folder to open on launch, from `kioku <folder>` or `KIOKU_WORKSPACE`, as a full path
 #[tauri::command]
 #[specta::specta]
 pub fn launch_workspace() -> Result<Option<String>, KiokuError> {
-    let from_args = std::env::args().skip(1).find(|a| !a.starts_with('-'));
-    return Ok(from_args.or_else(|| std::env::var("KIOKU_WORKSPACE").ok()));
+    let from_env = std::env::var("KIOKU_WORKSPACE")
+        .ok()
+        .filter(|p| !p.trim().is_empty());
+    let folder = launch_folder(std::env::args().skip(1)).or(from_env);
+    return Ok(folder.map(|path| {
+        std::path::absolute(&path)
+            .map(|p| p.to_string_lossy().to_string())
+            .unwrap_or(path)
+    }));
+}
+
+/// Whether `path` is a folder there is, for a workspace remembered from before, which may have been moved or deleted.
+/// Only a full path counts, so a word such as `serve` is never taken for a folder.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn folder_exists(path: String) -> Result<bool, KiokuError> {
+    let path = std::path::Path::new(&path);
+    return Ok(path.is_absolute() && path.is_dir());
+}
+
+/// The binary's commands that run without a window, see `main.rs`. Their names are never a folder to open, so
+/// `kioku serve` started from a release build doesn't open or remember a workspace called "serve".
+const SUBCOMMANDS: &[&str] = &[
+    "mcp",
+    "serve",
+    "import-notion",
+    "import-notion-api",
+    "notion-record",
+    "convert-toggles",
+];
+
+/// The folder given as the first argument. Options, such as the `-psn_…` macOS may pass, are skipped.
+fn launch_folder(args: impl Iterator<Item = String>) -> Option<String> {
+    let first = args.into_iter().find(|a| !a.starts_with('-'))?;
+    if SUBCOMMANDS.contains(&first.as_str()) {
+        return None;
+    }
+    return Some(first);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_subcommand_is_never_a_folder_to_open() {
+        let args = |list: &[&str]| list.iter().map(|a| a.to_string()).collect::<Vec<_>>();
+
+        assert_eq!(
+            launch_folder(args(&["serve", "--port", "1461"]).into_iter()),
+            None
+        );
+        assert_eq!(launch_folder(args(&["mcp"]).into_iter()), None);
+        assert_eq!(
+            launch_folder(args(&["-psn_0_123", "/Users/me/Notes"]).into_iter()),
+            Some("/Users/me/Notes".to_string())
+        );
+        assert_eq!(folder_exists("serve".to_string()), Ok(false));
+        assert_eq!(
+            folder_exists(env!("CARGO_MANIFEST_DIR").to_string()),
+            Ok(true)
+        );
+    }
 }

@@ -203,8 +203,17 @@ export function menuShortcut(command: AppMenu): string | undefined {
 	return `${shortcut.shift ? '⇧' : ''}⌘${key}`;
 }
 
+// The key each code names, as macOS menus show it: ⌘, for `Comma`
 const KEY_NAMES: Record<string, string> = {
 	Backslash: '\\',
 	BracketLeft: '[',
-	BracketRight: ']'
+	BracketRight: ']',
+	Comma: ',',
+	Period: '.',
+	Slash: '/',
+	Semicolon: ';',
+	Quote: "'",
+	Minus: '-',
+	Equal: '=',
+	Backquote: '`'
 };

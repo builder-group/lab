@@ -36,7 +36,11 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 		return null;
 	}
 	return (
-		<div ref={rootRef} className="text-[16px] leading-[1.5] break-words whitespace-pre-wrap">
+		// A page as it was shows no placeholders: an empty list item is a bullet, not "List", since nobody types here
+		<div
+			ref={rootRef}
+			className="text-[16px] leading-[1.5] break-words whitespace-pre-wrap [&_.kk-line[data-placeholder]]:before:content-none!"
+		>
 			{segments.map((segment, i) => {
 				if (segment.kind === 'same') {
 					const text = blocksText(segment.blocks);
@@ -215,29 +219,35 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 	const changes = propertyChanges(before, after);
 	return (
 		<div className="flex flex-col gap-0.5 py-0.5 text-sm whitespace-normal">
-			{changes.map((change) => (
-				<div key={change.name} className="flex flex-wrap items-baseline gap-1.5">
-					<span className="text-muted-foreground-1">{change.name}:</span>
-					{change.before != null ? (
-						<del
-							className={cn(
-								'line-through',
-								change.after == null
-									? 'text-diff-del decoration-diff-del/70'
-									: 'text-muted-foreground-1'
-							)}
-						>
-							{change.before}
-						</del>
-					) : null}
-					{change.before != null && change.after != null ? (
-						<ArrowRight className="text-muted-foreground-2 size-3 self-center" />
-					) : null}
-					{change.after != null ? (
-						<span className="bg-diff-add-emphasis rounded-sm">{change.after}</span>
-					) : null}
-				</div>
-			))}
+			{changes.map((change) =>
+				change.summary != null ? (
+					<p key={change.name} className="text-muted-foreground-1">
+						{change.summary}
+					</p>
+				) : (
+					<div key={change.name} className="flex flex-wrap items-baseline gap-1.5">
+						<span className="text-muted-foreground-1">{change.name}:</span>
+						{change.before != null ? (
+							<del
+								className={cn(
+									'line-through',
+									change.after == null
+										? 'text-diff-del decoration-diff-del/70'
+										: 'text-muted-foreground-1'
+								)}
+							>
+								{change.before}
+							</del>
+						) : null}
+						{change.before != null && change.after != null ? (
+							<ArrowRight className="text-muted-foreground-2 size-3 self-center" />
+						) : null}
+						{change.after != null ? (
+							<span className="bg-diff-add-emphasis rounded-sm">{change.after}</span>
+						) : null}
+					</div>
+				)
+			)}
 		</div>
 	);
 };

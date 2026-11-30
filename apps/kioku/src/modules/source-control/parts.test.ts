@@ -57,7 +57,21 @@ describe('propertyChanges', () => {
 			{ name: 'Rating', before: null, after: '5' }
 		]);
 		expect(propertyChanges('---\nPillar: "[[Health]]"\n---\n', '')).toEqual([
-			{ name: 'Pillar', before: '[[Health]]', after: null }
+			{ name: 'Pillar', before: 'Health', after: null }
+		]);
+	});
+
+	it('should read links, dates and the page’s own keys as the page shows them', () => {
+		const changes = propertyChanges(
+			'---\norder: [B, A]\n---\n',
+			'---\nicon: ☀️\norder: [A, B]\n"*Daily Tracking": "[[Daily Tracking/2026-11-30]]"\n"*Date": 2026-11-30\n---\n'
+		);
+
+		expect(changes).toEqual([
+			{ name: 'Sidebar order', before: null, after: null, summary: 'Sidebar order changed' },
+			{ name: 'Icon', before: null, after: '☀️' },
+			{ name: '*Daily Tracking', before: null, after: 'Monday, 30 November 2026' },
+			{ name: '*Date', before: null, after: '30 Nov 2026' }
 		]);
 	});
 });

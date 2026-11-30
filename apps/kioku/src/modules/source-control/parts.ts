@@ -1,5 +1,6 @@
+import { formatDay } from '@/components';
 import type { PartAuthor, Piece } from '@/environment';
-import { parsePageFile } from '../workspace';
+import { pageTitle, parsePageFile } from '../workspace';
 import type { TAuthor } from './authors';
 
 /**
@@ -76,17 +77,40 @@ export interface TPropertyChange {
 	name: string;
 	before: string | null;
 	after: string | null;
+	/** The change said as a whole instead of its values, such as "Sidebar order changed" */
+	summary?: string;
 }
 
-/** The properties a frontmatter change sets, adds or removes, each side read as the page reads its frontmatter */
+/**
+ * The properties a frontmatter change sets, adds or removes, each side read as the page shows it, like Notion's page
+ * history: "Status: Doing → Done", a link by its page's title and a date as a date. The page's own keys read in
+ * words too: its icon and cover by name, and its subpages' order as "Sidebar order changed".
+ */
 export function propertyChanges(before: string, after: string): TPropertyChange[] {
 	const old = parsePageFile(before).properties;
 	const next = parsePageFile(after).properties;
 	const names = [...new Set([...Object.keys(old), ...Object.keys(next)])];
 	return names
 		.filter((name) => JSON.stringify(old[name]) !== JSON.stringify(next[name]))
-		.map((name) => ({ name, before: valueText(old, name), after: valueText(next, name) }));
+		.map((name): TPropertyChange => {
+			if (name === 'order') {
+				return {
+					name: 'Sidebar order',
+					before: null,
+					after: null,
+					summary: 'Sidebar order changed'
+				};
+			}
+			return {
+				name: OWN_KEYS[name] ?? name,
+				before: valueText(old, name),
+				after: valueText(next, name)
+			};
+		});
 }
+
+// The page's own keys, which aren't properties, by the names the page shows them under
+const OWN_KEYS: Record<string, string> = { icon: 'Icon', cover: 'Cover', created: 'Created' };
 
 /** A property's value as the review shows it, a list's items joined, `null` when the page doesn't have it */
 function valueText(properties: Record<string, unknown>, name: string): string | null {
@@ -94,7 +118,25 @@ function valueText(properties: Record<string, unknown>, name: string): string | 
 		return null;
 	}
 	const value = properties[name];
-	const text = (item: unknown): string =>
-		item == null ? '' : typeof item === 'object' ? JSON.stringify(item) : String(item);
-	return Array.isArray(value) ? value.map(text).join(', ') : text(value);
+	return Array.isArray(value) ? value.map(itemText).join(', ') : itemText(value);
+}
+
+/** One value as the page shows it: `[[2026-11-30]]` as "Monday, 30 November 2026", `2026-11-30` as "30 Nov 2026" */
+function itemText(item: unknown): string {
+	if (item == null) {
+		return '';
+	}
+	if (typeof item === 'object') {
+		return JSON.stringify(item);
+	}
+	const text = String(item);
+	const link = /^\[\[([^\]|#]*)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]$/.exec(text.trim());
+	if (link != null) {
+		return link[2] ?? pageTitle(link[1] ?? '');
+	}
+	const date = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2})(?::\d{2})?)?$/.exec(text.trim());
+	if (date?.[1] == null) {
+		return text;
+	}
+	return date[2] != null ? `${formatDay(date[1])} ${date[2]}` : formatDay(date[1]);
 }

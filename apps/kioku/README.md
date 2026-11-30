@@ -64,7 +64,7 @@ pnpm --filter @repo/kioku e2e                                # e2e tests in WebK
 pnpm --filter @repo/kioku build
 ```
 
-The app bundle lands in `target/release/bundle/`. The built app opens a folder given as its first argument.
+The app bundle lands in `target/release/bundle/`. The built app opens a folder given as its first argument, and otherwise the last workspace, or the open screen when that folder is gone or Settings › Preferences › Open on start says to choose. `kioku serve` is part of debug builds only.
 
 The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md)), `kioku import-notion <workspace> <zip or folder>` imports a Notion export and `kioku import-notion-api <workspace>` a workspace through Notion's API, `kioku notion-record --out <folder>` records the API's answers ([moving from Notion](docs/moving-from-notion.md)), and `kioku convert-toggles <workspace> [--dry-run]` turns HTML toggles into `:::toggle` ([workspace format](docs/workspace-format.md#blocks-beyond-commonmark)).
 

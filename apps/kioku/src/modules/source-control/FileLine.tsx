@@ -1,5 +1,5 @@
 import React from 'react';
-import { DATABASE_FILE, type VersionFile } from '@/environment';
+import { DATABASE_FILE, SETTINGS_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, pageTitle, parentPath } from '../workspace';
 import type { TReviewStatus } from './review-items';
@@ -12,7 +12,11 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 	const { path, status, isActive, indent = 0, level, onClick } = props;
 	const isSchema = path.endsWith(`/${DATABASE_FILE}`) || path === DATABASE_FILE;
 	const title = isSchema ? pageTitle(parentPath(path)) : pageTitle(path);
-	const folder = isSchema ? 'columns and views' : (parentPath(path).split('/').pop() ?? '');
+	const folder = isSchema
+		? 'columns and views'
+		: path === SETTINGS_FILE
+			? 'favorites and sidebar'
+			: (parentPath(path).split('/').pop() ?? '');
 	return (
 		<button
 			type="button"

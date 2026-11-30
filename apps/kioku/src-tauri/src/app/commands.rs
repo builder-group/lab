@@ -10,6 +10,7 @@ use crate::modules::files::watcher::VersionsChanged;
 use crate::modules::files::FilesChanged;
 use crate::modules::import::ImportProgress;
 use crate::modules::index::IndexProgress;
+use crate::modules::sync::remote::BackupProgress;
 use crate::modules::{
     agents, changes, database, files, history, import, index, markdown, pages, sync, templates,
     trash, workspace,
@@ -36,6 +37,7 @@ macro_rules! commands {
 
 commands![
     workspace::commands::launch_workspace,
+    workspace::commands::folder_exists,
     workspace::commands::open_workspace,
     files::commands::list_files,
     files::commands::read_text,
@@ -81,6 +83,7 @@ commands![
     history::commands::version,
     sync::commands::sync_status,
     sync::commands::connect_backup,
+    sync::commands::stop_connecting,
     sync::commands::stop_backup,
     sync::commands::sync,
     sync::commands::sync_conflicts,
@@ -126,6 +129,7 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .events(collect_events![
             ImportProgress,
             IndexProgress,
+            BackupProgress,
             FilesChanged,
             VersionsChanged,
             closing::AppClosing,

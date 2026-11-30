@@ -105,7 +105,19 @@ pub fn classify(stderr: &str, url: &str) -> Failure {
     ]) {
         return Failure::Offline(format!("Can't reach {host}. Kioku tries again on its own."));
     }
-    let detail = stderr.lines().last().unwrap_or(stderr).trim();
+    // The host's own words when it gave a reason, such as a rule a pre-receive hook enforces, else git's last line
+    let host_said = stderr
+        .lines()
+        .filter_map(|line| line.trim().strip_prefix("remote:"))
+        .map(|line| line.trim().trim_start_matches("error:").trim())
+        .rfind(|line| !line.is_empty());
+    let detail = host_said.unwrap_or_else(|| stderr.lines().last().unwrap_or(stderr).trim());
+    if detail.is_empty() {
+        // Such as a git that was stopped before it could say anything
+        return Failure::Failed(format!(
+            "{host} didn't take the backup. Kioku tries again with the next sync."
+        ));
+    }
     return Failure::Failed(format!("{host} didn't take the backup: {detail}"));
 }
 
