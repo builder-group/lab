@@ -34,7 +34,7 @@ A block builds only on the block core, `spec/index.ts`: `defineBlock` and the sp
 - its own folder
 - `blocks/media`, the parts media blocks share
 - `@/components` and `@/lib`, the app's UI components and their helpers
-- `react` and `lucide-react`
+- `react`, and from `lucide-react` only `createLucideIcon` and its node type, for drawing an icon Lucide lacks; Lucide's own icons come from `@/components` as `…Icon`
 - its own render library, listed by folder in `BLOCK_LIBRARIES`: KaTeX for math, Mermaid for diagrams
 
 The rest is the kernel's or the app's: `model/`, `markdown/`, `view/`, `ops/`, `chrome/`, `state/`, ProseMirror, the other modules and `@/environment`. What a block needs from them comes through its part props and the host. So the kernel can change its schema, views and calls to the crate without touching a block, and a block could later come from outside the app, where it gets nothing else. A block that needs something new gets it added to the core, as a part prop or a host capability, rather than an import.
@@ -48,11 +48,14 @@ Some of what built-ins show is the kernel's, so no block folder holds kernel cod
 A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows, how menus and keys make it, and its traits, the behaviour the kernel gives it. The kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs, so a spec never sees ProseMirror.
 
 ```ts
+import { ListCollapseIcon } from '@/components';
+import { defineBlock } from '../../spec';
+
 // `:::toggle Title {level=2}` … `:::`; `level` 1 to 3 makes a toggle heading
 export const toggle = defineBlock({
   id: 'toggle',
   label: 'Toggle list',
-  icon: ListCollapse,
+  icon: ListCollapseIcon,
   markdown: { directive: 'toggle' },
   content: { line: 'richText', holds: 'blocks' },
   attrs: { level: { type: 'number' } },
@@ -139,7 +142,7 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 1. Pick its Markdown form. Prefer a CommonMark or GFM form. A block with Markdown inside is a directive, `:::name`; a block configured only by settings is a fence, ` ```kioku-name `. The grammar is fixed: a block extends it by name, never by syntax, so nothing in `kioku-markdown` changes.
 2. Make its folder under `src/modules/editor/blocks/` with the spec, written with `defineBlock`, and its parts, importing the editor only from `../../spec` (see [what a block may import](#what-a-block-may-import)), then list it in `BUILT_IN_BLOCKS`.
 3. Give it a look in a CSS file in its folder, by its `data-kind` or its `view.className`, and import the file in `kernel.css` among the blocks. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
-4. Add its Markdown form to [workspace format](workspace-format.md#blocks-beyond-commonmark), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive. The tests answer from the crate's recorded replies, so record them for the new test, see [testing](testing.md#unit-tests).
+4. Add its Markdown form to [workspace format](workspace-format.md#blocks-beyond-commonmark), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive. The tests ask the crate itself, so nothing is recorded, see [testing](testing.md#unit-tests).
 5. Give it the `traits` of the behaviour it shares with a built-in, such as `open` for a block that folds. Keys the traits don't cover are the kernel's, by the Markdown form: Enter goes on inside a callout, below a quote and after a heading (`ops/keys.ts`). Text, the paragraph, is the default block that Enter, Backspace and new lines make.
 
 `blocks/frame.test.ts` declares a directive and a fence that aren't built in and checks the same round trip for them, so the kernel's derivation is tested apart from any built-in.

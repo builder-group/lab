@@ -14,8 +14,8 @@ import { IDLE_MINUTES, useWorkspace, type TIdleMinutes } from '../workspace';
 
 /**
  * How versions are made, kept per workspace on this device: automatically at natural breaks or only when you save,
- * how long a break is, and backing up after each version. Changes' ⋯ menu opens it, since the app has no Settings
- * page.
+ * how long a break is, and backing up after each version. Changes' ⋯ menu opens it; they change rarely, so they stay
+ * in a dialog beside the versions rather than in Settings.
  */
 export const VersionSettingsDialog: React.FC<TVersionSettingsDialogProps> = (props) => {
 	const { open, onOpenChange } = props;
