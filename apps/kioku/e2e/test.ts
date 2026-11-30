@@ -129,7 +129,7 @@ export interface TWorkspace {
 	/** Opens the app on this workspace */
 	open: (page: Page) => Promise<void>;
 	read: (file: string) => Promise<string>;
-	/** Writes a file like an agent or another app would, outside Kioku */
+	/** Writes a file like an agent or another app would, outside Kioku, making the folders it is in */
 	write: (file: string, content: string) => Promise<void>;
 	exists: (file: string) => Promise<boolean>;
 	/** Saves every file as it is now in a version, so pages written by the test open as the person's own */
@@ -175,7 +175,10 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 			await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible();
 		},
 		read: (file) => fs.readFile(resolve(file), 'utf8'),
-		write: (file, content) => fs.writeFile(resolve(file), content),
+		write: async (file, content) => {
+			await fs.mkdir(path.dirname(resolve(file)), { recursive: true });
+			await fs.writeFile(resolve(file), content);
+		},
 		exists: (file) =>
 			fs.access(resolve(file)).then(
 				() => true,

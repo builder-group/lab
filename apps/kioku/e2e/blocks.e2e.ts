@@ -326,6 +326,48 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
 	});
 
+	test('should give a view’s name its room in a narrow column, the count and a lone tab going first', async ({
+		page,
+		workspace
+	}) => {
+		// A database with one view, whose tab names nothing its name doesn't
+		await workspace.write(
+			'Packing for trips/database.yaml',
+			'properties:\n  - name: Country\n    type: text\nviews:\n  - name: All\n'
+		);
+		await workspace.write('Packing for trips/Rome.md', '---\nCountry: Italy\n---\n');
+		const view = '```kioku-view\ndatabase: Packing for trips\n```';
+		await workspace.write(
+			'Shelf.md',
+			`::::columns\n:::column\n${view}\n:::\n\n:::column\nRight\n:::\n::::\n`
+		);
+		workspace.commit();
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Shelf' }).click();
+		const embed = page.getByRole('region', { name: 'Packing for trips · All' });
+		await expect(embed.getByText('Rome')).toBeVisible();
+
+		const name = embed.getByRole('button', { name: 'Packing for trips', exact: true });
+		await expect(name).toBeVisible();
+		await expect
+			.poll(() =>
+				name
+					.getByText('Packing for trips', { exact: true })
+					.evaluate((text) => text.scrollWidth <= text.clientWidth)
+			)
+			.toBe(true);
+		await expect(embed.getByLabel(/^\d+ pages?$/)).toHaveCount(0);
+		await expect(embed.getByRole('button', { name: /^All/ })).toHaveCount(0);
+
+		// The layout the tab switched is in View settings, as in Notion's
+		await embed.hover();
+		await embed.getByRole('button', { name: 'View settings' }).click();
+		await page.getByRole('menuitem', { name: /^Layout/ }).click();
+		await page.getByRole('menuitemradio', { name: 'List' }).click();
+		await expect.poll(() => workspace.read('Shelf.md')).toContain('type: list');
+	});
+
 	test('should keep a view’s filter and sort chips hidden in a page until its Filter or Sort is clicked', async ({
 		page,
 		workspace
