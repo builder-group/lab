@@ -27,17 +27,17 @@ import { useShownRows, useVirtualRows } from './use-virtual-rows';
 
 // Notion-style cell editing keeps hairline column edges to aim at, with row hairlines like the page's Markdown
 // tables
-const COLUMN_DIVIDER = 'border-border-1 border-l-[0.5px]';
+const COLUMN_DIVIDER = 'border-base-content/9 border-l-[0.5px]';
 // The header fill of the page's Markdown tables, opaque so the pinned Name column covers what scrolls under it
 const HEADER_ROW =
-	'text-muted-foreground-1 text-left text-xs [&>th]:bg-(--inset) [&>th:first-child]:rounded-l-(--radius-card) [&>th:last-child]:rounded-r-(--radius-card)';
+	'text-muted text-left text-xs [&>th]:bg-(--base-300) [&>th:first-child]:rounded-l-(--radius-card) [&>th:last-child]:rounded-r-(--radius-card)';
 // A hover fill laid over the panel, opaque for the same reason
 const BODY_ROW =
-	'group [&>td]:bg-panel [&>td]:border-border-1 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color-mix(in_oklch,var(--fg)_4%,var(--panel))]';
+	'group [&>td]:bg-base-200 [&>td]:border-base-content/9 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color:color-mix(in_oklch,var(--base-content)_4%,var(--base-200))]';
 // Name stays in place while the other columns scroll sideways, with a hairline and a soft shadow at its edge
 // once something is under it
 const PINNED =
-	'sticky left-0 z-[1] group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_var(--border-3),8px_0_8px_-8px_oklch(0%_0_0/0.16)] dark:group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_var(--border-3),8px_0_8px_-8px_oklch(0%_0_0/0.5)]';
+	'sticky left-0 z-[1] group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_color-mix(in_oklab,var(--base-content)_17%,transparent),8px_0_8px_-8px_oklch(0%_0_0/0.16)] dark:group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_color-mix(in_oklab,var(--base-content)_17%,transparent),8px_0_8px_-8px_oklch(0%_0_0/0.5)]';
 // Long values run into the cell's right padding and fade out there, like Capy's titles, instead of clipping
 const FADE = 'overflow-hidden mask-fade-r';
 // Types whose cells end in a button or align right, so they keep an ellipsis
@@ -548,7 +548,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				}}
 				className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
 			/>
-			<div className="bg-panel sticky top-0 z-[2] mb-10">
+			<div className="bg-base-200 sticky top-0 z-[2] mb-10">
 				{selected.size > 0 ? (
 					<SelectionBar
 						folder={folder}
@@ -630,7 +630,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 												name={groupName}
 												isCollapsed={item.isCollapsed}
 												onToggle={() => onToggleGroup(item.key)}
-												className="bg-section hover:bg-secondary mb-0.5 w-full rounded-(--radius-card)"
+												className="bg-base-content/4 hover:bg-base-content/7 mb-0.5 w-full rounded-(--radius-card)"
 											/>
 										</th>
 									</tr>
@@ -934,14 +934,14 @@ interface TTableViewProps {
 // While the peek moves on, rows other than the peeked one drop their hover fill and Open, their cells still taking
 // clicks
 const QUIET_HOVER =
-	'data-hover-quiet:[&_tbody>tr:not([data-peeked])>td]:bg-panel! data-hover-quiet:[&_[data-row-open]]:opacity-0!';
+	'data-hover-quiet:[&_tbody>tr:not([data-peeked])>td]:bg-base-200! data-hover-quiet:[&_[data-row-open]]:opacity-0!';
 
 // The row open in the peek, tinted like Notion's
-const PEEKED = '[&>td]:bg-[color-mix(in_oklch,var(--primary)_7%,var(--panel))]';
+const PEEKED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--base-200))]';
 
 // Cells in a range and rows selected, tinted like Notion's
-const IN_RANGE = 'bg-[color-mix(in_oklch,var(--primary)_10%,var(--panel))]!';
-const ROW_SELECTED = '[&>td]:bg-[color-mix(in_oklch,var(--primary)_10%,var(--panel))]!';
+const IN_RANGE = 'bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--base-200))]!';
+const ROW_SELECTED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--base-200))]!';
 
 function isInArea(at: number, area: { top: number; bottom: number }): boolean {
 	return at >= area.top && at <= area.bottom;
@@ -1040,7 +1040,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								data-row-title=""
 								onClick={(e) => onOpen(row.path, e)}
 								className={cn(
-									'text-foreground flex items-center gap-1.5 text-left font-medium',
+									'text-base-content flex items-center gap-1.5 text-left font-medium',
 									!wrapped.has(TITLE) && 'whitespace-nowrap'
 								)}
 							>
@@ -1048,7 +1048,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								{isLocked ? (
 									<BotIcon
 										aria-label="Changed outside Kioku"
-										className="text-attention size-3.5 shrink-0"
+										className="text-accent size-3.5 shrink-0"
 									>
 										<title>Changed outside Kioku. Review the change to edit this row again.</title>
 									</BotIcon>
@@ -1063,7 +1063,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							data-row-open={openAs.mode}
 							title={`Open in ${openAs.label.toLowerCase()}`}
 							onClick={(e) => onOpen(row.path, e)}
-							className="text-muted-foreground-1 text-2xs absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100"
+							className="text-muted text-2xs absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100"
 						>
 							<openAs.icon />
 							Open
@@ -1184,7 +1184,7 @@ const TitleEditor: React.FC<{
 					commit(true);
 				}
 			}}
-			className="text-foreground h-8 w-full bg-transparent text-sm font-medium outline-none"
+			className="text-base-content h-8 w-full bg-transparent text-sm font-medium outline-none"
 		/>
 	);
 };

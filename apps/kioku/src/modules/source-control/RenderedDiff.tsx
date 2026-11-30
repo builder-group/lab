@@ -167,7 +167,7 @@ function useScrollToFirstChange(
 
 /**
  * A changed section with Capy's 3px bar 16px left of the text, as tall as its blocks, in the colour of who made the
- * change: `--suggestion`, which an agent's change takes in its avatar's hue (see `authorTint`). `author` is who made
+ * change: `--author-color`, which an agent's change takes in its avatar's hue (see `authorTint`). `author` is who made
  * its first part, where Rust credited the parts; otherwise the review's colour shows. Its actions float at the top
  * right on hover. With actions it takes focus, so ⌘⌫ acts on it.
  */
@@ -190,15 +190,15 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 				}
 			}}
 			className={cn(
-				'group/change focus-visible:outline-ring relative my-1 flow-root rounded-sm outline-none',
+				'group/change focus-visible:outline-primary relative my-1 flow-root rounded-sm outline-none',
 				tint.className
 			)}
 		>
-			<div className="before:bg-suggestion relative before:absolute before:inset-y-0 before:-left-4 before:w-(--w-indicator) before:rounded-full">
+			<div className="relative before:absolute before:inset-y-0 before:-left-4 before:w-(--w-indicator) before:rounded-full before:bg-(--author-color)">
 				{children}
 			</div>
 			{hasActions ? (
-				<div className="bg-card shadow-overlay absolute top-0 right-0 z-10 rounded p-0.5 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100">
+				<div className="bg-base-100 shadow-overlay absolute top-0 right-0 z-10 rounded p-0.5 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100">
 					{actions}
 				</div>
 			) : null}
@@ -235,29 +235,27 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 		<div className="flex flex-col gap-0.5 py-0.5 text-sm whitespace-normal">
 			{changes.map((change) =>
 				change.summary != null ? (
-					<p key={change.name} className="text-muted-foreground-1">
+					<p key={change.name} className="text-muted">
 						{change.summary}
 					</p>
 				) : (
 					<div key={change.name} className="flex flex-wrap items-baseline gap-1.5">
-						<span className="text-muted-foreground-1">{change.name}:</span>
+						<span className="text-muted">{change.name}:</span>
 						{change.before != null ? (
 							<del
 								className={cn(
 									'line-through',
-									change.after == null
-										? 'text-diff-del decoration-diff-del/70'
-										: 'text-muted-foreground-1'
+									change.after == null ? 'text-error decoration-error/70' : 'text-muted'
 								)}
 							>
 								{change.before}
 							</del>
 						) : null}
 						{change.before != null && change.after != null ? (
-							<ArrowRightIcon className="text-muted-foreground-2 size-(--icon-xs) self-center" />
+							<ArrowRightIcon className="text-subtle size-(--icon-xs) self-center" />
 						) : null}
 						{change.after != null ? (
-							<span className="bg-diff-add-emphasis rounded-sm">{change.after}</span>
+							<span className="bg-success/20 dark:bg-success/32 rounded-sm">{change.after}</span>
 						) : null}
 					</div>
 				)

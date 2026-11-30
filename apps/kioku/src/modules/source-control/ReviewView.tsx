@@ -259,7 +259,7 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 				<EmptyState variant="panel" title="Not in the history any more" />
 			) : (
 				<div className="flex flex-col pt-8">
-					<h1 className="text-foreground mb-4 text-(length:--content-h1) leading-tight font-bold tracking-[-0.01em]">
+					<h1 className="text-base-content mb-4 text-(length:--content-h1) leading-tight font-bold tracking-[-0.01em]">
 						{version.message}
 					</h1>
 					<VersionFileList
@@ -344,7 +344,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 			action={
 				<Button
 					variant="solid"
-					intent="accent"
+					intent="primary"
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restoreAndShow()}

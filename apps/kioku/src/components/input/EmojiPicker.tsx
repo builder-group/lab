@@ -53,10 +53,10 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				{upload == null ? remove : null}
 			</div>
 			<Picker.Viewport className="relative min-h-0 flex-1 outline-none">
-				<Picker.Loading className="text-muted-foreground-2 absolute inset-0 flex items-center justify-center text-sm">
+				<Picker.Loading className="text-subtle absolute inset-0 flex items-center justify-center text-sm">
 					Loading…
 				</Picker.Loading>
-				<Picker.Empty className="text-muted-foreground-2 absolute inset-0 flex items-center justify-center text-sm">
+				<Picker.Empty className="text-subtle absolute inset-0 flex items-center justify-center text-sm">
 					No emoji found
 				</Picker.Empty>
 				<Picker.List className="pb-1.5 select-none" components={LIST_COMPONENTS} />
@@ -72,7 +72,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 		<div className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}>
 			<div
 				role="tablist"
-				className="border-border-1 flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
+				className="border-base-content/9 flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
 			>
 				{TABS.map(({ value, label }) => (
 					<Button
@@ -120,7 +120,7 @@ const COLUMNS = 10;
 const LIST_COMPONENTS: EmojiPickerListComponents = {
 	CategoryHeader: ({ category, ...rest }) => (
 		<div
-			className="bg-popover text-muted-foreground-2 flex h-7 items-center px-2.5 text-xs font-medium"
+			className="bg-overlay text-subtle flex h-7 items-center px-2.5 text-xs font-medium"
 			{...rest}
 		>
 			{category.label}
@@ -133,7 +133,7 @@ const LIST_COMPONENTS: EmojiPickerListComponents = {
 	),
 	Emoji: ({ emoji, ...rest }) => (
 		<button
-			className="data-active:bg-popover-hover flex size-8 items-center justify-center rounded text-xl leading-none"
+			className="data-active:bg-base-content/6 flex size-8 items-center justify-center rounded text-xl leading-none"
 			{...rest}
 		>
 			{emoji.emoji}

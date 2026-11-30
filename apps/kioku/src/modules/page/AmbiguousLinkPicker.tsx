@@ -27,7 +27,7 @@ export const AmbiguousLinkPicker: React.FC<TAmbiguousLinkPickerProps> = (props) 
 					<PopoverItem key={path} onClick={() => onPick(path)}>
 						<PageIcon path={path} />
 						<span className="min-w-0 truncate">{pageTitle(path)}</span>
-						<span className="text-muted-foreground-1 ml-auto min-w-0 shrink truncate text-xs">
+						<span className="text-muted ml-auto min-w-0 shrink truncate text-xs">
 							{parentPath(path) === '' ? 'Top level' : parentPath(path)}
 						</span>
 					</PopoverItem>

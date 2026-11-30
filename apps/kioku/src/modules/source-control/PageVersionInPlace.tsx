@@ -99,16 +99,14 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 						role="region"
 						aria-label="Version"
 						title={version.message}
-						className="bg-card shadow-overlay flex h-10 items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) pr-1.5 pl-3 text-sm"
+						className="bg-base-100 shadow-overlay flex h-10 items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) pr-1.5 pl-3 text-sm"
 					>
 						<span className="flex min-w-0 flex-1 items-center gap-1.5">
 							{lead != null ? <ActorMark author={lead} hasTooltip={false} /> : null}
-							<span className="text-foreground truncate font-medium">
+							<span className="text-base-content truncate font-medium">
 								{who} {changeVerb(file.from != null ? 'renamed' : file.state)}
 							</span>{' '}
-							<span className="text-muted-foreground-2 shrink-0 tabular-nums">
-								{versionWhen(version.time)}
-							</span>
+							<span className="text-subtle shrink-0 tabular-nums">{versionWhen(version.time)}</span>
 						</span>
 						<span className="flex shrink-0 items-center gap-1">
 							<ShowChanges
@@ -118,7 +116,7 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 							/>
 							<Button
 								variant="solid"
-								intent="accent"
+								intent="primary"
 								size="xs"
 								disabled={!canRestore}
 								title={isSameAsNow ? 'The page is the same as this version' : undefined}

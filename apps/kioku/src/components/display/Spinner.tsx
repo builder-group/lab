@@ -8,7 +8,7 @@ export const Spinner: React.FC<{ className?: string }> = (props) => {
 		<LoaderCircleIcon
 			role="status"
 			aria-label="Loading"
-			className={cn('text-icon-muted size-(--icon-sm) shrink-0 animate-spin', className)}
+			className={cn('text-faint size-(--icon-sm) shrink-0 animate-spin', className)}
 		/>
 	);
 };

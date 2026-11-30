@@ -56,10 +56,10 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 		<div className="shrink-0 px-2 pb-2">
 			<section
 				aria-label="Finish setting up"
-				className="bg-card shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-2.5 pt-2 pb-2.5"
+				className="bg-base-100 shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 pt-2 pb-2.5"
 			>
 				<div className="flex items-center gap-2">
-					<h2 className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
+					<h2 className="text-base-content min-w-0 flex-1 truncate text-sm font-medium">
 						Finish setting up
 					</h2>
 					<IconButton
@@ -78,14 +78,14 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 						aria-valuemin={0}
 						aria-valuemax={total}
 						aria-valuenow={state.done}
-						className="bg-border-2 flex h-1 flex-1 overflow-hidden rounded-full"
+						className="bg-base-content/13 flex h-1 flex-1 overflow-hidden rounded-full"
 					>
 						<span
 							className="bg-primary duration-base h-full rounded-full transition-[width]"
 							style={{ width: `${(state.done / total) * 100}%` }}
 						/>
 					</span>
-					<span className="text-muted-foreground-2 text-2xs shrink-0 tabular-nums">
+					<span className="text-subtle text-2xs shrink-0 tabular-nums">
 						{state.done} of {total}
 					</span>
 				</div>
@@ -95,13 +95,13 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 							<button
 								type="button"
 								onClick={() => run(step)}
-								className="hover:bg-secondary focus-visible:outline-ring-inset flex h-6 w-full min-w-0 cursor-pointer items-center gap-2 rounded px-1 text-left text-xs transition-colors duration-100 outline-none select-none"
+								className="hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-6 w-full min-w-0 cursor-pointer items-center gap-2 rounded px-1 text-left text-xs transition-colors duration-100 outline-none select-none"
 							>
 								<CircleDashedIcon
 									aria-label="To do"
-									className="text-muted-foreground-2 size-(--icon-sm) shrink-0"
+									className="text-subtle size-(--icon-sm) shrink-0"
 								/>
-								<span className="text-foreground label-fade flex-1 font-medium">
+								<span className="text-base-content label-fade flex-1 font-medium">
 									{SETUP_LABELS[step]}
 								</span>
 							</button>
@@ -140,7 +140,7 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 					</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
-					<p className="text-muted-foreground-1 text-sm">
+					<p className="text-muted text-sm">
 						Star a page with <StarIcon className="inline size-(--icon-sm) align-[-2px]" /> at the
 						top right of the page, or drag its row into Favorites.
 					</p>
@@ -151,7 +151,7 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 					</Button>
 					{openPath != null ? (
 						<Button
-							intent="accent"
+							intent="primary"
 							onClick={() => {
 								onOpenChange(false);
 								void tryOrTell("Couldn't change Favorites", () =>

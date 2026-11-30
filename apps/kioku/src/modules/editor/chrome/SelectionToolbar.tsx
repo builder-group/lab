@@ -123,7 +123,7 @@ const ToolbarPopup: React.FC<{
 						className={TEXT_BUTTON}
 					>
 						{state.block?.label ?? 'Text'}
-						<ChevronDownIcon className="text-icon-muted size-(--icon-xs)" />
+						<ChevronDownIcon className="text-faint size-(--icon-xs)" />
 					</button>
 					<Divider />
 					{MARK_BUTTONS.map((button) => (
@@ -134,7 +134,7 @@ const ToolbarPopup: React.FC<{
 							aria-pressed={state.marks[button.mark]}
 							data-selected={state.marks[button.mark] ? '' : undefined}
 							onClick={() => toolbar.toggleMark(button.mark)}
-							className="text-foreground"
+							className="text-base-content"
 						>
 							<button.icon />
 						</IconButton>
@@ -144,7 +144,7 @@ const ToolbarPopup: React.FC<{
 						shortcut="⌘K"
 						data-selected={state.link !== '' ? '' : undefined}
 						onClick={() => toolbar.openLink()}
-						className="text-foreground"
+						className="text-base-content"
 					>
 						<LinkIcon />
 					</IconButton>
@@ -158,7 +158,7 @@ const ToolbarPopup: React.FC<{
 						className={TEXT_BUTTON}
 					>
 						{colorRow != null ? <ColorSwatch row={colorRow} /> : <ColorSwatch row={DEFAULT_ROW} />}
-						<ChevronDownIcon className="text-icon-muted size-(--icon-xs)" />
+						<ChevronDownIcon className="text-faint size-(--icon-xs)" />
 					</button>
 				</>
 			)}
@@ -233,14 +233,14 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 	);
 };
 
-const Divider: React.FC = () => <div aria-hidden className="bg-border-1 mx-0.5 h-5 w-px" />;
+const Divider: React.FC = () => <div aria-hidden className="bg-base-content/9 mx-0.5 h-5 w-px" />;
 
 const GAP = 8;
 const DEFAULT_ROW = COLOR_ROWS[0] ?? { key: 'color', color: 'default', label: 'Default text' };
 
 const TEXT_BUTTON =
-	'text-foreground hover:bg-secondary data-popup-open:bg-secondary flex h-7 items-center gap-1 rounded px-2 text-sm font-medium whitespace-nowrap';
-const ROW_HOVER = 'hover:bg-popover-hover';
+	'text-base-content hover:bg-base-content/7 data-popup-open:bg-base-content/7 flex h-7 items-center gap-1 rounded px-2 text-sm font-medium whitespace-nowrap';
+const ROW_HOVER = 'hover:bg-base-content/6';
 
 const MARK_BUTTONS: {
 	mark: TToolbarMark;

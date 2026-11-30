@@ -17,11 +17,10 @@ export const cardVariants = cva('flex flex-col overflow-clip', {
 	variants: {
 		variant: {
 			default:
-				'bg-card shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-hairline)',
-			panel:
-				'bg-panel shadow-card rounded-(--radius-panel) border-[0.5px] border-(--card-hairline)',
+				'bg-base-100 shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-edge)',
+			panel: 'bg-base-200 shadow-card rounded-(--radius-panel) border-[0.5px] border-(--card-edge)',
 			ghost: 'rounded-(--radius-card) bg-transparent',
-			rows: 'bg-card shadow-card divide-border-1 divide-y-[0.5px] rounded-(--radius-card) border-[0.5px] border-(--card-hairline)'
+			rows: 'bg-base-100 shadow-card divide-base-content/9 divide-y-[0.5px] rounded-(--radius-card) border-[0.5px] border-(--card-edge)'
 		}
 	},
 	defaultVariants: { variant: 'default' }

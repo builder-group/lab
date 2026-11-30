@@ -73,7 +73,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 												onOpenRow(row.path);
 											}
 										}}
-										className="bg-card hover:bg-card-hover shadow-card flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-hairline) text-left transition-colors duration-100"
+										className="bg-base-100 shadow-card flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) text-left transition-colors duration-100 hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
 									>
 										<CardPicture
 											row={row}
@@ -83,7 +83,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 											height={size.height}
 										/>
 										<div className="flex flex-col items-start gap-2 p-3">
-											<span className="text-foreground line-clamp-2 text-sm font-medium">
+											<span className="text-base-content line-clamp-2 text-sm font-medium">
 												<ShownTitle path={row.path} />
 											</span>
 											<RowProperties
@@ -155,7 +155,10 @@ const CardPicture: React.FC<{
 		const path = imagePath(row.path, src);
 		return path == null ? src : workspace.mediaUrl(path);
 	};
-	const box = cn('bg-secondary/40 border-border-1 w-full shrink-0 border-b-[0.5px]', height);
+	const box = cn(
+		'bg-base-content/2.8 border-base-content/9 w-full shrink-0 border-b-[0.5px]',
+		height
+	);
 	if (mode === 'cover' || (mode === AUTO && preview?.cover != null)) {
 		const cover = preview?.cover ?? null;
 		const style = cover == null ? null : coverStyle(cover);
@@ -178,9 +181,7 @@ const CardPicture: React.FC<{
 	return (
 		<div aria-hidden className={cn(box, 'overflow-hidden px-3 pt-2.5')}>
 			{mode !== 'cover' && preview?.text != null ? (
-				<p className="text-muted-foreground-1 line-clamp-5 text-xs whitespace-pre-line">
-					{preview.text}
-				</p>
+				<p className="text-muted line-clamp-5 text-xs whitespace-pre-line">{preview.text}</p>
 			) : null}
 		</div>
 	);

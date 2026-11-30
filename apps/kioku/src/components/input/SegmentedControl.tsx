@@ -36,7 +36,7 @@ export const SegmentedControl = <GValue extends string>(
 				onValueChange(selected);
 			}}
 			className={cn(
-				'border-border-2 bg-secondary relative flex w-fit items-center gap-0.5 rounded-lg border-[0.5px] p-0.5',
+				'border-base-content/13 bg-base-content/7 relative flex w-fit items-center gap-0.5 rounded-lg border-[0.5px] p-0.5',
 				size === 'xs' && 'rounded p-[1.5px]',
 				className
 			)}
@@ -46,7 +46,7 @@ export const SegmentedControl = <GValue extends string>(
 					aria-hidden
 					style={{ left: indicator.left, width: indicator.width }}
 					className={cn(
-						'bg-card shadow-card duration-base ease-out-quint pointer-events-none absolute inset-y-0.5 rounded transition-[left,width]',
+						'bg-base-100 shadow-card duration-base ease-out-quint pointer-events-none absolute inset-y-0.5 rounded transition-[left,width]',
 						size === 'xs' && 'inset-y-[1.5px]'
 					)}
 				/>
@@ -62,7 +62,7 @@ export const SegmentedControl = <GValue extends string>(
 						size === 'xs' && 'h-5 px-1.5',
 						// The sliding card draws the chosen one
 						'relative data-selected:bg-transparent data-selected:shadow-none',
-						indicator == null && 'data-selected:bg-card data-selected:shadow-card'
+						indicator == null && 'data-selected:bg-base-100 data-selected:shadow-card'
 					)}
 				>
 					{option.label}

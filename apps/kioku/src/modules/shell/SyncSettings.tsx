@@ -55,7 +55,7 @@ const ConnectForm: React.FC = () => {
 
 	return (
 		<div className="flex flex-col gap-3">
-			<p className="text-muted-foreground-1 text-sm">
+			<p className="text-muted text-sm">
 				Back up this workspace to a private repository, such as a new, empty one on GitHub. Your
 				other devices sync through it.
 			</p>
@@ -72,22 +72,19 @@ const ConnectForm: React.FC = () => {
 				aria-invalid={error != null ? true : undefined}
 				font="mono"
 			/>
-			<p id={hintId} className="text-muted-foreground-2 text-xs">
+			<p id={hintId} className="text-subtle text-xs">
 				Kioku signs in the way this Mac already does for GitHub and other hosts, such as with the
 				Keychain or an SSH key. It keeps no passwords.
 			</p>
 			{error != null && !isBusy ? (
-				<p
-					role="alert"
-					className="bg-destructive-soft text-destructive rounded px-2.5 py-2 text-xs select-text"
-				>
+				<p role="alert" className="bg-error/20 text-error rounded px-2.5 py-2 text-xs select-text">
 					{error}
 				</p>
 			) : null}
 			<div className="flex items-center justify-end gap-2">
 				{isBusy ? (
 					<>
-						<p role="status" className="text-muted-foreground-1 flex-1 text-sm tabular-nums">
+						<p role="status" className="text-muted flex-1 text-sm tabular-nums">
 							{isStopping ? 'Stopping…' : uploadWords(upload)}
 						</p>
 						<Button variant="ghost" size="base" disabled={isStopping} onClick={stop}>
@@ -97,7 +94,7 @@ const ConnectForm: React.FC = () => {
 				) : null}
 				<Button
 					variant="solid"
-					intent="accent"
+					intent="primary"
 					size="base"
 					disabled={url.trim() === '' || isBusy}
 					onClick={() => void connect()}
@@ -150,21 +147,22 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 	};
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="bg-secondary flex items-center gap-2 rounded px-2.5 py-2">
-				<CloudIcon className="text-muted-foreground-2 size-(--icon-sm) shrink-0" />
-				<span className="text-foreground min-w-0 flex-1 truncate font-mono text-xs" title={remote}>
+			<div className="bg-base-content/7 flex items-center gap-2 rounded px-2.5 py-2">
+				<CloudIcon className="text-subtle size-(--icon-sm) shrink-0" />
+				<span
+					className="text-base-content min-w-0 flex-1 truncate font-mono text-xs"
+					title={remote}
+				>
 					{remote}
 				</span>
 			</div>
 			{view != null ? (
 				<div className="flex flex-col gap-1">
-					<p
-						className={cn('text-sm font-medium', isNeeded ? 'text-destructive' : 'text-foreground')}
-					>
+					<p className={cn('text-sm font-medium', isNeeded ? 'text-error' : 'text-base-content')}>
 						{syncLabel(view)}
 					</p>
 					{view.detail !== remote ? (
-						<p className="text-muted-foreground-1 text-sm select-text">{view.detail}</p>
+						<p className="text-muted text-sm select-text">{view.detail}</p>
 					) : null}
 				</div>
 			) : null}

@@ -18,11 +18,11 @@
 	gap: 1px;
 	height: 28px;
 	padding: 2px;
-	border: 0.5px solid var(--border-2);
+	border: 0.5px solid color-mix(in oklab, var(--base-content) 13%, transparent);
 	border-radius: var(--radius-button);
-	background: var(--popover);
+	background: var(--overlay);
 	box-shadow: var(--sh-overlay);
-	color: var(--muted-foreground-2);
+	color: var(--subtle);
 	opacity: 0;
 	transition: opacity 120ms;
 }
@@ -38,7 +38,7 @@
 	display: block;
 	min-height: 1lh;
 	padding: 6px 0 6px 2px;
-	color: var(--muted-foreground-2);
+	color: var(--subtle);
 	font-size: 14px;
 	line-height: 1.4;
 	white-space: pre-wrap;
@@ -48,7 +48,7 @@
 
 .kioku-kernel .kioku-media-caption:empty::before {
 	content: attr(data-placeholder);
-	color: var(--muted-foreground-3);
+	color: var(--faint);
 	pointer-events: none;
 }
 
@@ -63,7 +63,10 @@
 	inset: -2px;
 	z-index: 1;
 	border-radius: var(--radius-handle);
-	background: var(--block-selection);
+	background: light-dark(
+		color-mix(in oklab, var(--primary) 14%, transparent),
+		color-mix(in oklab, var(--primary) 20%, transparent)
+	);
 	pointer-events: none;
 }
 
@@ -82,8 +85,8 @@
 	min-height: 49px;
 	padding: 12px 36px 12px 12px;
 	border-radius: var(--radius-card);
-	background: var(--inset);
-	color: var(--muted-foreground-2);
+	background: var(--base-300);
+	color: var(--subtle);
 	font-size: 14px;
 	text-align: left;
 	cursor: pointer;
@@ -93,7 +96,7 @@
 
 .kioku-kernel .ProseMirror .kioku-media-bar:hover,
 .kioku-kernel .ProseMirror .kioku-media-bar[data-popup-open] {
-	background: color-mix(in oklch, var(--inset), var(--fg) 3%);
+	background: color-mix(in oklch, var(--base-300), var(--base-content) 3%);
 }
 
 .kioku-kernel .kioku-media-bar-icon {
@@ -102,7 +105,7 @@
 	margin-right: 12px;
 	padding: 2px;
 	flex-shrink: 0;
-	color: var(--icon-muted);
+	color: var(--faint);
 	stroke-width: 1.5;
 }
 
@@ -113,7 +116,7 @@
 	gap: 2px;
 	height: 40px;
 	padding: 0 8px;
-	box-shadow: inset 0 -0.5px var(--border-2);
+	box-shadow: inset 0 -0.5px color-mix(in oklab, var(--base-content) 13%, transparent);
 }
 
 .kioku-media-tab {
@@ -121,7 +124,7 @@
 	display: flex;
 	align-items: center;
 	padding: 0 8px;
-	color: var(--muted-foreground-2);
+	color: var(--subtle);
 	font-size: 14px;
 	font-weight: 500;
 }
@@ -135,11 +138,11 @@
 }
 
 .kioku-media-tab:hover::before {
-	background: var(--secondary);
+	background: color-mix(in oklab, var(--base-content) 7%, transparent);
 }
 
 .kioku-media-tab[aria-selected='true'] {
-	color: var(--fg);
+	color: var(--base-content);
 }
 
 .kioku-media-tab[aria-selected='true']::after {
@@ -149,5 +152,5 @@
 	bottom: 0;
 	left: 8px;
 	height: 2px;
-	background: var(--fg);
+	background: var(--base-content);
 }

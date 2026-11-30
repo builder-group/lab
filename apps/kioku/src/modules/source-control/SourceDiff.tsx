@@ -37,7 +37,7 @@ export const SourceDiff = <GNote,>(props: TSourceDiffProps<GNote>): React.ReactE
 		[isDark, diffStyle]
 	);
 	return (
-		<div className="diff-surface bg-card shadow-card overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-hairline)">
+		<div className="diff-surface bg-base-100 shadow-card overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge)">
 			<MultiFileDiff<GNote, undefined>
 				oldFile={{ name: path, contents: before ?? '' }}
 				newFile={{ name: path, contents: after ?? '' }}
@@ -133,8 +133,8 @@ function useIsDark(): boolean {
 // The unified gutter shows a row's old number from `numberOldLines` before its new one, after the bars, which use
 // ::before; a removed line shows only its old number.
 const UNSAFE_CSS = `
-:host { --diffs-bg: var(--card); --diffs-bg-separator: var(--card); --diffs-selection-base: var(--primary); }
-[data-line], [data-line] span { color: var(--fg) !important; }
+:host { --diffs-bg: var(--base-100); --diffs-bg-separator: var(--base-100); --diffs-selection-base: var(--primary); }
+[data-line], [data-line] span { color: var(--base-content) !important; }
 [data-diff-type="single"] { --diffs-min-number-column-width: 7ch; }
 [data-diff-type="single"] [data-column-number] { display: flex; justify-content: flex-end; gap: 1ch; }
 [data-diff-type="single"] [data-column-number]::after { content: attr(data-old-number); order: -1; min-width: 3ch; text-align: right; }
@@ -143,24 +143,24 @@ const UNSAFE_CSS = `
 [data-background] [data-line][data-line-type="change-addition"],
 [data-background] [data-no-newline][data-line-type="change-addition"],
 [data-background] [data-column-number][data-line-type="change-addition"],
-[data-background] [data-gutter-buffer][data-line-type="change-addition"] { --diffs-computed-diff-line-bg: var(--diff-add-wash); }
+[data-background] [data-gutter-buffer][data-line-type="change-addition"] { --diffs-computed-diff-line-bg: light-dark(color-mix(in oklab, var(--success) 6%, var(--base-100)), color-mix(in oklab, var(--success) 10%, var(--base-100))); }
 [data-background] [data-line][data-line-type="change-deletion"],
 [data-background] [data-no-newline][data-line-type="change-deletion"],
 [data-background] [data-column-number][data-line-type="change-deletion"],
-[data-background] [data-gutter-buffer][data-line-type="change-deletion"] { --diffs-computed-diff-line-bg: var(--diff-del-wash); }
+[data-background] [data-gutter-buffer][data-line-type="change-deletion"] { --diffs-computed-diff-line-bg: light-dark(color-mix(in oklab, var(--error) 6%, var(--base-100)), color-mix(in oklab, var(--error) 10%, var(--base-100))); }
 [data-background] [data-gutter-buffer], [data-background] [data-column-number] { --mix-light: 94%; --mix-dark: 90%; }
 [data-separator="line-info"], [data-separator="line-info-basic"] { background-color: var(--diffs-bg); height: 24px; }
 [data-separator-wrapper] { background-color: var(--diffs-bg); }
 [data-expand-button], [data-separator-content] { background-color: transparent; }
-[data-expand-button] { border-right: 0; min-width: 24px; margin: 2px 2px 2px 4px; color: var(--muted-foreground-3); pointer-events: none; transition: color 100ms; }
-[data-separator-content] { color: var(--muted-foreground-2); justify-content: center; background: linear-gradient(var(--border-1), var(--border-1)) center / 100% 1px no-repeat; }
+[data-expand-button] { border-right: 0; min-width: 24px; margin: 2px 2px 2px 4px; color: var(--faint); pointer-events: none; transition: color 100ms; }
+[data-separator-content] { color: var(--subtle); justify-content: center; background: linear-gradient(color-mix(in oklab, var(--base-content) 9%, transparent), color-mix(in oklab, var(--base-content) 9%, transparent)) center / 100% 1px no-repeat; }
 [data-expand-index] [data-separator-content]:hover { text-decoration: none; }
 [data-unmodified-lines] { background-color: var(--diffs-bg); padding-inline: 8px; transition: color 100ms, background-color 100ms; }
 [data-expand-index] [data-separator-wrapper] { cursor: pointer; border-radius: var(--radius-button, 6px); transition: background-color 100ms; }
 [data-expand-index] [data-unmodified-lines]::after { content: ""; position: absolute; inset: 0; }
-[data-expand-index] [data-separator-wrapper]:hover { background-color: var(--secondary); }
-[data-expand-index] [data-separator-wrapper]:hover [data-unmodified-lines] { background-color: var(--secondary); color: var(--fg); }
-[data-expand-index] [data-separator-wrapper]:hover [data-expand-button] { color: var(--fg); }
+[data-expand-index] [data-separator-wrapper]:hover { background-color: color-mix(in oklab, var(--base-content) 7%, transparent); }
+[data-expand-index] [data-separator-wrapper]:hover [data-unmodified-lines] { background-color: color-mix(in oklab, var(--base-content) 7%, transparent); color: var(--base-content); }
+[data-expand-index] [data-separator-wrapper]:hover [data-expand-button] { color: var(--base-content); }
 [data-overflow="wrap"] [data-code] { scrollbar-gutter: auto; }
 [data-diff-type="split"][data-overflow="wrap"] { --diffs-code-grid: var(--diffs-grid-number-column-width) minmax(0, 1fr); }
 `;

@@ -12,10 +12,8 @@ export const EmptyState: React.FC<TEmptyStateProps> = (props) => {
 		<div data-slot="empty-state" className={cn(emptyStateVariants({ variant }), className)}>
 			{variant === 'boxed' ? (
 				<>
-					<p className="text-foreground text-sm font-medium">{title}</p>
-					{children != null ? (
-						<p className="text-muted-foreground-2 text-xs font-normal">{children}</p>
-					) : null}
+					<p className="text-base-content text-sm font-medium">{title}</p>
+					{children != null ? <p className="text-subtle text-xs font-normal">{children}</p> : null}
 				</>
 			) : (
 				title
@@ -34,10 +32,10 @@ export type TEmptyStateProps = VariantProps<typeof emptyStateVariants> & {
 const emptyStateVariants = cva('', {
 	variants: {
 		variant: {
-			list: 'text-muted-foreground-2 px-2 py-3 text-sm font-normal',
-			panel: 'text-muted-foreground-2 px-2 py-10 text-center text-sm',
+			list: 'text-subtle px-2 py-3 text-sm font-normal',
+			panel: 'text-subtle px-2 py-10 text-center text-sm',
 			boxed:
-				'border-border-2 flex flex-col items-center gap-1 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center'
+				'border-base-content/13 flex flex-col items-center gap-1 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center'
 		}
 	},
 	defaultVariants: { variant: 'panel' }

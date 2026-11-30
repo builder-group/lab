@@ -86,7 +86,7 @@ const FileChip: React.FC<{ file: string; url: string | null }> = (props) => {
 					openLink('url', url);
 				}
 			}}
-			className="bg-secondary hover:bg-secondary-hover text-foreground flex h-5 max-w-40 shrink-0 items-center gap-1 rounded px-1 text-xs"
+			className="bg-base-content/7 hover:bg-base-content/10 text-base-content flex h-5 max-w-40 shrink-0 items-center gap-1 rounded px-1 text-xs"
 		>
 			{url != null && isImageFile(file) ? (
 				<img
@@ -95,7 +95,7 @@ const FileChip: React.FC<{ file: string; url: string | null }> = (props) => {
 					className="size-(--icon-sm) shrink-0 rounded-(--radius-handle) object-cover"
 				/>
 			) : (
-				<FileIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
+				<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
 			)}
 			<span className="truncate">{name}</span>
 		</button>
@@ -137,7 +137,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 		<div className="flex flex-col gap-1 p-1">
 			{files.map((file) => (
 				<div key={file} className="flex h-7 items-center gap-1.5 px-1.5 text-sm">
-					<FileIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
+					<FileIcon className="text-faint size-(--icon-sm) shrink-0" />
 					<span className="flex-1 truncate" title={file}>
 						{fileName(file)}
 					</span>
@@ -167,7 +167,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 				}}
 				placeholder="Paste a link…"
 				aria-label="Paste a link"
-				className="text-foreground placeholder:text-muted-foreground-3 h-7 bg-transparent px-1.5 text-sm outline-none"
+				className="text-base-content placeholder:text-faint h-7 bg-transparent px-1.5 text-sm outline-none"
 			/>
 			{isNative ? null : (
 				<input

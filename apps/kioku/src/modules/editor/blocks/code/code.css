@@ -6,15 +6,15 @@
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] {
 	margin: 2px 0;
 	padding-block: 0;
-	border: 0.5px solid var(--border-1);
+	border: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
 	border-radius: var(--radius-card);
-	background: var(--inset);
+	background: var(--base-300);
 	font-size: 13px;
 	letter-spacing: 0;
 }
 
 .kioku-kernel .ProseMirror .kioku-code-language {
-	color: var(--muted-foreground-2);
+	color: var(--subtle);
 	font-family: var(--font-mono);
 	font-size: 12px;
 	line-height: 1;
@@ -40,8 +40,8 @@
 
 .kioku-kernel .ProseMirror button.kioku-code-language:not(:disabled):hover,
 .kioku-kernel .ProseMirror button.kioku-code-language[data-popup-open] {
-	background: var(--secondary);
-	color: var(--fg);
+	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+	color: var(--base-content);
 }
 
 /* A code block's header holds only its toolbar, over the card's top-right corner */

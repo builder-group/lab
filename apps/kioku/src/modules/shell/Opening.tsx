@@ -44,11 +44,11 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 						// Shown after a moment, so a quick open doesn't flash
 						<p
 							role="status"
-							className="text-muted-foreground-2 animate-delayed-in flex items-center gap-2 text-sm"
+							className="text-subtle animate-delayed-in flex items-center gap-2 text-sm"
 						>
 							<LoaderCircleIcon
 								aria-hidden
-								className="text-icon-muted size-(--icon-sm) shrink-0 animate-spin"
+								className="text-faint size-(--icon-sm) shrink-0 animate-spin"
 							/>
 							{isReading
 								? `Reading ${COUNT.format(reading.total)} pages… ${COUNT.format(reading.done)} done`
@@ -58,19 +58,19 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 						</p>
 					) : (
 						<div role="alert" className="flex max-w-sm flex-col items-start gap-1">
-							<p className="text-foreground text-sm font-medium">
+							<p className="text-base-content text-sm font-medium">
 								{error == null
 									? `Opening “${name}” is taking long`
 									: name == null
 										? "Couldn't open the workspace"
 										: `Couldn't open “${name}”`}
 							</p>
-							<p className="text-muted-foreground-1 text-sm">
+							<p className="text-muted text-sm">
 								{error ??
 									'Git may be waiting for permission to read this folder, or another app is using it.'}
 							</p>
 							<div className="mt-3 flex gap-1">
-								<Button variant="solid" intent="accent" size="base" onClick={onChoose}>
+								<Button variant="solid" intent="primary" size="base" onClick={onChoose}>
 									<FolderOpenIcon />
 									Choose another folder
 								</Button>

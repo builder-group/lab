@@ -74,10 +74,10 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 			inert={!isShown}
 			style={{ width: isShown ? width : 0 }}
 			className={cn(
-				'bg-panel flex shrink-0 flex-col overflow-hidden',
+				'bg-base-200 flex shrink-0 flex-col overflow-hidden',
 				isOverlay
-					? 'border-border-2 shadow-overlay absolute top-2 right-2 bottom-2 z-30 rounded-(--radius-card) border-[0.5px]'
-					: 'border-border-1 relative border-l-[0.5px]',
+					? 'border-base-content/13 shadow-overlay absolute top-2 right-2 bottom-2 z-30 rounded-(--radius-card) border-[0.5px]'
+					: 'border-base-content/9 relative border-l-[0.5px]',
 				!isShown && 'border-0',
 				isResizing ? 'transition-none' : 'ease-out-quint duration-base transition-[width]',
 				!isShown && 'duration-fast'
@@ -122,7 +122,7 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 								data-selected={v.view === view ? '' : undefined}
 								aria-pressed={v.view === view}
 								onClick={() => shell.showPagePanel(v.view)}
-								className="text-muted-foreground-1 gap-1.5 text-sm"
+								className="text-muted gap-1.5 text-sm"
 							>
 								<v.icon />
 								{v.label}

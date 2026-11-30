@@ -134,7 +134,7 @@ const RepeatForm: React.FC<
 											'flex size-7 items-center justify-center rounded-full text-xs font-medium transition-colors',
 											isOn
 												? 'bg-primary text-primary-text'
-												: 'bg-secondary text-muted-foreground-1 hover:bg-section'
+												: 'bg-base-content/7 text-muted hover:bg-base-content/4'
 										)}
 									>
 										{weekday[0]?.toUpperCase()}
@@ -173,7 +173,7 @@ const RepeatForm: React.FC<
 						className="w-44"
 					/>
 				</Field>
-				<p className="text-muted-foreground-2 pt-3 text-xs">
+				<p className="text-subtle pt-3 text-xs">
 					Kioku makes the page while this workspace is open, or the next time it opens. Missed days
 					aren't made up for.
 				</p>
@@ -182,7 +182,7 @@ const RepeatForm: React.FC<
 				<Button type="button" variant="ghost" onClick={onClose}>
 					Cancel
 				</Button>
-				<Button type="submit" variant="solid" intent="accent">
+				<Button type="submit" variant="solid" intent="primary">
 					Save
 				</Button>
 			</DialogFooter>
@@ -193,10 +193,10 @@ const RepeatForm: React.FC<
 const Field: React.FC<{ label: string; hint?: string; children: React.ReactNode }> = (props) => {
 	const { label, hint, children } = props;
 	return (
-		<div className="border-border-1 flex min-h-12 items-center gap-4 border-b-[0.5px] py-2">
+		<div className="border-base-content/9 flex min-h-12 items-center gap-4 border-b-[0.5px] py-2">
 			<div className="min-w-0 flex-1">
-				<p className="text-foreground text-sm">{label}</p>
-				{hint != null ? <p className="text-muted-foreground-2 truncate text-xs">{hint}</p> : null}
+				<p className="text-base-content text-sm">{label}</p>
+				{hint != null ? <p className="text-subtle truncate text-xs">{hint}</p> : null}
 			</div>
 			{children}
 		</div>

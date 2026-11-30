@@ -11,8 +11,8 @@ export const MarkdownMode: React.FC<TMarkdownModeProps> = (props) => {
 	const { initial, readOnly, autoFocus, caret, handleRef, onChange, onDone } = props;
 	return (
 		<section aria-label="Markdown" className="mt-3">
-			<div className="border-border-1 flex h-8 items-center justify-between border-b-[0.5px]">
-				<span className="text-muted-foreground-2 text-xs">Markdown</span>
+			<div className="border-base-content/9 flex h-8 items-center justify-between border-b-[0.5px]">
+				<span className="text-subtle text-xs">Markdown</span>
 				<Tooltip content="Back to the page" shortcut="⇧⌘\">
 					<Button variant="soft" size="sm" onClick={onDone}>
 						Done

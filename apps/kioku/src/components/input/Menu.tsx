@@ -76,7 +76,7 @@ export type TMenuContentProps = MenuPrimitive.Popup.Props &
 
 const MENU_POPUP = cn(OVERLAY_SURFACE, OVERLAY_MOTION, OVERLAY_FRAME, 'min-w-(--w-menu-sm) p-1');
 
-/** A row. `intent="danger"` makes it red, with a red highlight. */
+/** A row. `intent="error"` makes it red, with a red highlight. */
 export const MenuItem: React.FC<TMenuItemProps> = (props) => {
 	const { intent = 'neutral', className, ...rest } = props;
 	return (
@@ -89,7 +89,7 @@ export const MenuItem: React.FC<TMenuItemProps> = (props) => {
 	);
 };
 
-export type TMenuItemProps = MenuPrimitive.Item.Props & { intent?: 'neutral' | 'danger' };
+export type TMenuItemProps = MenuPrimitive.Item.Props & { intent?: 'neutral' | 'error' };
 
 /** A row with a leading checkbox, for settings that are each on or off */
 export const MenuCheckboxItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (props) => {
@@ -140,7 +140,7 @@ export const MenuRadioItem: React.FC<MenuPrimitive.RadioItem.Props> = (props) =>
 			{children}
 			<MenuTrailing>
 				<MenuPrimitive.RadioItemIndicator className={OVERLAY_ICON_SLOT}>
-					<CheckIcon className="text-foreground" strokeWidth={2.25} />
+					<CheckIcon className="text-base-content" strokeWidth={2.25} />
 				</MenuPrimitive.RadioItemIndicator>
 			</MenuTrailing>
 		</MenuPrimitive.RadioItem>
@@ -196,7 +196,7 @@ export const MenuSubTrigger: React.FC<TMenuSubTriggerProps> = (props) => {
 			{children}
 			<MenuTrailing>
 				{value}
-				<ChevronRightIcon className="text-muted-foreground-3 size-(--icon-sm)" />
+				<ChevronRightIcon className="text-faint size-(--icon-sm)" />
 			</MenuTrailing>
 		</MenuPrimitive.SubmenuTrigger>
 	);

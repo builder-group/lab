@@ -5,8 +5,8 @@ import { cn } from '@/lib';
 import { Tooltip } from '../display/Tooltip';
 
 /**
- * Capy's button: a variant for the look, an intent for the colour. `solid` is the raised hairline plate and the
- * default; `ghost` is for quiet toolbar and row actions; `solid` with `intent="accent"` is the one primary action.
+ * A button: a variant for the look, an intent for the colour role. `solid` is the raised hairline plate and the
+ * default; `ghost` is for quiet toolbar and row actions; `solid` with `intent="primary"` is the one primary action.
  * `data-selected` marks the current one of a group, such as an open panel's button.
  */
 export const Button: React.FC<TButtonProps> = (props) => {
@@ -30,7 +30,7 @@ export const buttonVariants = cva(
 		'focus-visible:outline-ring-inset',
 		'disabled:pointer-events-none disabled:opacity-55 data-disabled:pointer-events-none data-disabled:opacity-55',
 		'[&_svg]:pointer-events-none [&_svg]:shrink-0',
-		'data-selected:bg-secondary data-selected:text-foreground',
+		'data-selected:bg-base-content/7 data-selected:text-base-content',
 		'group/button'
 	],
 	{
@@ -38,25 +38,26 @@ export const buttonVariants = cva(
 			variant: {
 				// Disabled, a neutral fill whatever the intent, so it never reads as a soft or pressed accent
 				solid:
-					'disabled:bg-secondary data-disabled:bg-secondary disabled:text-muted-foreground-2 data-disabled:text-muted-foreground-2 border-[var(--intent-border-solid,var(--intent-border,var(--border-2)))] bg-[var(--intent-bg,var(--button))] text-[var(--intent-text-on-bg,var(--fg))] shadow-[inset_0_1px_var(--intent-highlight,var(--highlight-top)),var(--sh-plate)] [--focus-ring:var(--intent-text-on-bg,var(--ring))] hover:bg-[var(--intent-bg-solid-hover,var(--button-hover))] active:shadow-none active:brightness-97 disabled:border-transparent disabled:opacity-100 disabled:shadow-none data-disabled:border-transparent data-disabled:opacity-100 data-disabled:shadow-none data-popup-open:bg-[var(--intent-bg-solid-hover,var(--button-hover))]',
-				soft: 'bg-[var(--intent-bg-soft,var(--secondary))] text-[var(--intent-text,var(--fg))] hover:bg-[var(--intent-bg-soft-hover,var(--secondary-hover))] active:brightness-97',
+					'disabled:bg-base-content/7 data-disabled:bg-base-content/7 disabled:text-subtle data-disabled:text-subtle border-[color:var(--intent-border-solid,var(--intent-border,color-mix(in_oklab,var(--base-content)_13%,transparent)))] bg-[var(--intent-bg,var(--base-100))] text-[var(--intent-text-on-bg,var(--base-content))] shadow-[inset_0_1px_var(--intent-highlight,var(--sh-highlight)),var(--sh-plate)] [--focus-ring:var(--intent-text-on-bg,var(--primary))] hover:bg-[color:var(--intent-bg-solid-hover,color-mix(in_oklab,var(--base-content)_4%,var(--base-100)))] active:shadow-none active:brightness-97 disabled:border-transparent disabled:opacity-100 disabled:shadow-none data-disabled:border-transparent data-disabled:opacity-100 data-disabled:shadow-none data-popup-open:bg-[color:var(--intent-bg-solid-hover,color-mix(in_oklab,var(--base-content)_4%,var(--base-100)))]',
+				soft: 'bg-[color:var(--intent-bg-soft,color-mix(in_oklab,var(--base-content)_7%,transparent))] text-[var(--intent-text,var(--base-content))] hover:bg-[color:var(--intent-bg-soft-hover,color-mix(in_oklab,var(--base-content)_10%,transparent))] active:brightness-97',
 				ghost:
-					'inactive:data-selected:bg-secondary/50 inactive:data-selected:text-muted-foreground-1 bg-transparent text-[var(--intent-text,var(--muted-foreground-1))] hover:bg-[var(--intent-bg-hover,var(--secondary))] hover:text-[var(--intent-text-hover,var(--fg))] active:brightness-97 data-popup-open:bg-[var(--intent-bg-hover,var(--secondary))] data-popup-open:text-[var(--intent-text-hover,var(--fg))]',
+					'inactive:data-selected:bg-base-content/3.5 inactive:data-selected:text-muted bg-transparent text-[var(--intent-text,var(--muted))] hover:bg-[color:var(--intent-bg-hover,color-mix(in_oklab,var(--base-content)_7%,transparent))] hover:text-[var(--intent-text-hover,var(--base-content))] active:brightness-97 data-popup-open:bg-[color:var(--intent-bg-hover,color-mix(in_oklab,var(--base-content)_7%,transparent))] data-popup-open:text-[var(--intent-text-hover,var(--base-content))]',
 				outline:
-					'border-[var(--intent-border,var(--border-2))] bg-transparent text-[var(--intent-text,var(--fg))] hover:bg-[var(--intent-bg-hover,var(--secondary))] active:brightness-97',
-				link: 'bg-transparent text-[var(--intent-text,var(--text-link))] underline-offset-2 hover:underline disabled:opacity-40',
-				bare: 'bg-transparent text-[var(--intent-text,var(--muted-foreground-1))] hover:text-[var(--intent-text-hover,var(--fg))] active:brightness-97 disabled:opacity-40 data-popup-open:text-[var(--intent-text-hover,var(--fg))] data-selected:bg-transparent data-selected:text-[var(--intent-text-hover,var(--fg))]',
+					'border-[color:var(--intent-border,color-mix(in_oklab,var(--base-content)_13%,transparent))] bg-transparent text-[var(--intent-text,var(--base-content))] hover:bg-[color:var(--intent-bg-hover,color-mix(in_oklab,var(--base-content)_7%,transparent))] active:brightness-97',
+				link: 'bg-transparent text-[var(--intent-text,var(--link))] underline-offset-2 hover:underline disabled:opacity-40',
+				bare: 'bg-transparent text-[var(--intent-text,var(--muted))] hover:text-[var(--intent-text-hover,var(--base-content))] active:brightness-97 disabled:opacity-40 data-popup-open:text-[var(--intent-text-hover,var(--base-content))] data-selected:bg-transparent data-selected:text-[var(--intent-text-hover,var(--base-content))]',
 				inverse:
-					'bg-[var(--intent-bg,var(--inverse))] text-[var(--intent-text-on-bg,var(--inverse-text))] hover:bg-[var(--intent-bg-solid-hover,var(--inverse-hover))] active:brightness-95 disabled:opacity-50 data-selected:bg-[var(--intent-bg,var(--inverse))] data-selected:text-[var(--intent-text-on-bg,var(--inverse-text))]',
+					'bg-[var(--intent-bg,var(--base-content))] text-[var(--intent-text-on-bg,var(--base-300))] hover:bg-[color:var(--intent-bg-solid-hover,color-mix(in_oklab,var(--base-content)_88%,var(--base-300)))] active:brightness-95 disabled:opacity-50 data-selected:bg-[var(--intent-bg,var(--base-content))] data-selected:text-[var(--intent-text-on-bg,var(--base-300))]',
 				segmented:
-					'data-selected:shadow-card bg-transparent text-[var(--intent-text,var(--segmented-foreground))] hover:text-[var(--intent-text-hover,var(--fg))] active:brightness-97 data-selected:bg-[var(--intent-bg,var(--card))] data-selected:text-[var(--intent-text-hover,var(--fg))]'
+					'data-selected:shadow-card bg-transparent text-[var(--intent-text,var(--muted))] hover:text-[var(--intent-text-hover,var(--base-content))] active:brightness-97 data-selected:bg-[var(--intent-bg,var(--base-100))] data-selected:text-[var(--intent-text-hover,var(--base-content))]'
 			},
 			intent: {
 				neutral: '',
-				accent:
-					'[--intent-bg-hover:var(--primary-soft)] [--intent-bg-soft-hover:var(--primary-soft-hover)] [--intent-bg-soft:var(--primary-soft)] [--intent-bg-solid-hover:color-mix(in_oklch,var(--primary)_92%,black)] [--intent-bg:var(--primary)] [--intent-border-solid:color-mix(in_oklch,var(--primary)_80%,black)] [--intent-border:var(--border-2)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-hover:var(--primary-ink)] [--intent-text-on-bg:var(--primary-text)] [--intent-text:var(--primary-ink)]',
-				danger:
-					'[--intent-bg-hover:var(--destructive-soft)] [--intent-bg-soft-hover:var(--destructive-soft-hover)] [--intent-bg-soft:var(--destructive-soft)] [--intent-bg-solid-hover:color-mix(in_oklch,var(--destructive)_92%,white)] [--intent-bg:var(--destructive)] [--intent-border-solid:color-mix(in_oklch,var(--destructive)_80%,black)] [--intent-border:var(--border-2)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-hover:var(--destructive)] [--intent-text-on-bg:var(--destructive-text)] [--intent-text:var(--destructive)]'
+				// Tints twice as strong in dark, where a light one disappears
+				primary:
+					'[--intent-bg-hover:color-mix(in_oklab,var(--primary)_8%,transparent)] [--intent-bg-soft-hover:color-mix(in_oklab,var(--primary)_12%,transparent)] [--intent-bg-soft:color-mix(in_oklab,var(--primary)_8%,transparent)] [--intent-bg-solid-hover:color-mix(in_oklch,var(--primary)_92%,black)] [--intent-bg:var(--primary)] [--intent-border-solid:color-mix(in_oklch,var(--primary)_80%,black)] [--intent-border:color-mix(in_oklab,var(--base-content)_13%,transparent)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-hover:var(--primary-ink)] [--intent-text-on-bg:var(--primary-content)] [--intent-text:var(--primary-ink)] dark:[--intent-bg-hover:color-mix(in_oklab,var(--primary)_20%,transparent)] dark:[--intent-bg-soft-hover:color-mix(in_oklab,var(--primary)_24%,transparent)] dark:[--intent-bg-soft:color-mix(in_oklab,var(--primary)_20%,transparent)]',
+				error:
+					'[--intent-bg-hover:color-mix(in_oklab,var(--error)_20%,transparent)] [--intent-bg-soft-hover:color-mix(in_oklab,var(--error)_26%,transparent)] [--intent-bg-soft:color-mix(in_oklab,var(--error)_20%,transparent)] [--intent-bg-solid-hover:color-mix(in_oklch,var(--error)_92%,white)] [--intent-bg:var(--error)] [--intent-border-solid:color-mix(in_oklch,var(--error)_80%,black)] [--intent-border:color-mix(in_oklab,var(--base-content)_13%,transparent)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-hover:var(--error)] [--intent-text-on-bg:var(--error-content)] [--intent-text:var(--error)]'
 			},
 			size: {
 				'auto': 'h-auto gap-1',

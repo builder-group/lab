@@ -60,7 +60,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 	}, [currentId, list.length]);
 
 	return (
-		<div data-tauri-drag-region className="bg-chrome flex h-10 w-full shrink-0 items-center">
+		<div data-tauri-drag-region className="bg-base-300 flex h-10 w-full shrink-0 items-center">
 			<TabControls shell={shell} tabs={tabs} />
 			{/* The padding keeps the first and last tab's hairline inside the scrolling list */}
 			<div
@@ -244,8 +244,8 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		'ease-out-quint transition-[color,background-color,border-color,box-shadow,max-width,min-width,opacity] [transition-duration:100ms,100ms,100ms,100ms,var(--duration-fast),var(--duration-fast),var(--duration-fast)] starting:max-w-0 starting:min-w-0 starting:opacity-0',
 		'focus-visible:outline-ring-inset max-w-45 outline-none data-dragging:z-10',
 		isCurrent
-			? 'text-foreground shadow-card border-(--card-hairline) [--tab-surface:var(--popover)]'
-			: 'text-tab-inactive-foreground hover:text-tab-hover-foreground border-transparent [--tab-surface:var(--panel)] hover:[--tab-surface:var(--card)]'
+			? 'text-base-content shadow-card border-(--card-edge) [--tab-surface:var(--overlay)]'
+			: 'text-muted hover:text-base-content/80 border-transparent [--tab-surface:var(--base-200)] hover:[--tab-surface:var(--base-100)]'
 	);
 
 	if (isLeaving) {
@@ -296,7 +296,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 								aria-label="Close tab"
 								onPointerDown={(e) => e.stopPropagation()}
 								onClick={() => tabs.close(tab.id)}
-								className="text-muted-foreground-2 hover:text-foreground focus-visible:outline-ring-inset flex size-5 cursor-pointer items-center justify-center rounded outline-none"
+								className="text-subtle hover:text-base-content focus-visible:outline-ring-inset flex size-5 cursor-pointer items-center justify-center rounded outline-none"
 							>
 								<XIcon className="size-(--icon-sm)" />
 							</button>

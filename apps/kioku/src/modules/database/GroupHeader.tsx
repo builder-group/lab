@@ -15,18 +15,18 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 			aria-expanded={!isCollapsed}
 			onClick={onToggle}
 			className={cn(
-				'hover:bg-secondary flex h-8 max-w-full items-center gap-1.5 rounded pr-2 pl-1 text-sm transition-colors duration-100',
+				'hover:bg-base-content/7 flex h-8 max-w-full items-center gap-1.5 rounded pr-2 pl-1 text-sm transition-colors duration-100',
 				className
 			)}
 		>
 			<ChevronRightIcon
 				className={cn(
-					'text-muted-foreground-3 ease-out-quint size-(--icon-sm) shrink-0 transition-transform duration-150',
+					'text-faint ease-out-quint size-(--icon-sm) shrink-0 transition-transform duration-150',
 					!isCollapsed && 'rotate-90'
 				)}
 			/>
 			<GroupLabel value={group.value} property={property} name={name} />
-			<span className="text-muted-foreground-2 text-xs tabular-nums">{group.count}</span>
+			<span className="text-subtle text-xs tabular-nums">{group.count}</span>
 		</button>
 	);
 };
@@ -49,12 +49,12 @@ export const GroupLabel: React.FC<{
 }> = (props) => {
 	const { value, property, name } = props;
 	if (value == null || value === '') {
-		return <span className="text-muted-foreground-2 truncate">No {name}</span>;
+		return <span className="text-subtle truncate">No {name}</span>;
 	}
 	const type = property?.type;
 	if (type === 'checkbox') {
 		return (
-			<span className="text-foreground">
+			<span className="text-base-content">
 				{value === true || value === 1 ? 'Checked' : 'Unchecked'}
 			</span>
 		);
@@ -63,7 +63,7 @@ export const GroupLabel: React.FC<{
 		return <OptionBadge property={property} option={String(value)} />;
 	}
 	const text = typeof value === 'string' ? linkTitle(value) : formatValue(value, property);
-	return <span className="text-foreground truncate font-medium">{text}</span>;
+	return <span className="text-base-content truncate font-medium">{text}</span>;
 };
 
 /** A stable key for a group's value, for remembering which groups are folded */

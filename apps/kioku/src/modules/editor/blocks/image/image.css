@@ -30,7 +30,7 @@
 
 .kioku-kernel .ProseMirror .kioku-media video {
 	border-radius: var(--radius-card);
-	background: var(--inset);
+	background: var(--base-300);
 }
 
 /* Dark on any photo, as Notion's, so no theme tokens: a 15px zone on each edge with a 6×48 pill 4px in */

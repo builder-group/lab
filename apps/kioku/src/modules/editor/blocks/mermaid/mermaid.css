@@ -5,12 +5,12 @@
 	justify-content: space-between;
 	height: 32px;
 	padding: 0 6px 0 12px;
-	border-bottom: 0.5px solid var(--border-1);
+	border-bottom: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
 	user-select: none;
 }
 
 .kioku-kernel .kioku-source[data-type='mermaid'] > .kk-content > .kioku-source-code {
-	border-bottom: 0.5px solid var(--border-1);
+	border-bottom: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
 }
 
 .kioku-kernel .ProseMirror .kioku-mermaid-diagram {
@@ -39,7 +39,7 @@
 	margin: 0;
 	padding: 0;
 	background: none;
-	color: var(--muted-foreground-1);
+	color: var(--muted);
 	font-family: var(--font-mono);
 	font-size: var(--content-code);
 	line-height: 1.5;
@@ -53,20 +53,20 @@
 .kioku-kernel .ProseMirror .kioku-mermaid-error p {
 	margin: 0 0 6px;
 	overflow: hidden;
-	color: var(--muted-foreground-1);
+	color: var(--muted);
 	font-size: var(--content-meta);
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
 
 .kioku-kernel .ProseMirror .kioku-mermaid-error pre {
-	color: var(--fg);
+	color: var(--base-content);
 }
 
 .kioku-kernel .ProseMirror .kioku-mermaid-empty {
 	margin: 0;
 	padding: 12px;
-	color: var(--muted-foreground-2);
+	color: var(--subtle);
 	font-size: var(--content-code);
 	text-align: center;
 }

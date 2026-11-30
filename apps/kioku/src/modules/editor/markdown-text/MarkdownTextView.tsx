@@ -163,26 +163,31 @@ function withoutAppKeys(bindings: readonly KeyBinding[]): KeyBinding[] {
 
 const theme = EditorView.theme({
 	'&': {
-		color: 'var(--fg)',
+		color: 'var(--base-content)',
 		backgroundColor: 'transparent',
 		fontSize: 'var(--text-code-block)',
 		letterSpacing: 'var(--text-code-block--letter-spacing)'
 	},
 	'&.cm-focused': { outline: 'none' },
 	'.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
-	'.cm-content': { padding: '8px 0 48px', caretColor: 'var(--fg)' },
+	'.cm-content': { padding: '8px 0 48px', caretColor: 'var(--base-content)' },
 	'.cm-line': { padding: '0 8px' },
-	'.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--fg)' },
+	'.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--base-content)' },
 	'&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection':
-		{ backgroundColor: 'var(--primary-soft)' },
+		{
+			backgroundColor:
+				'light-dark(color-mix(in oklab, var(--primary) 8%, transparent), color-mix(in oklab, var(--primary) 20%, transparent))'
+		},
 	'.cm-gutters': {
 		backgroundColor: 'transparent',
-		color: 'var(--muted-foreground-3)',
+		color: 'var(--faint)',
 		border: 'none'
 	},
 	'.cm-lineNumbers .cm-gutterElement': { padding: '0 4px 0 0', minWidth: '28px' },
-	'.cm-frontmatter': { backgroundColor: 'var(--section)' },
-	'.cm-specialChar': { color: 'var(--muted-foreground-3)' },
+	'.cm-frontmatter': {
+		backgroundColor: 'color-mix(in oklab, var(--base-content) 4%, transparent)'
+	},
+	'.cm-specialChar': { color: 'var(--faint)' },
 	'.cm-searchMatch': {
 		backgroundColor: 'color-mix(in oklch, var(--warning) 28%, transparent)',
 		borderRadius: '2px'
@@ -190,8 +195,10 @@ const theme = EditorView.theme({
 	'.cm-searchMatch.cm-searchMatch-selected': {
 		backgroundColor: 'color-mix(in oklch, var(--warning) 55%, transparent)'
 	},
-	'.cm-panels': { backgroundColor: 'var(--bg)', color: 'var(--fg)' },
-	'.cm-panels.cm-panels-top': { borderBottom: '0.5px solid var(--border-1)' },
+	'.cm-panels': { backgroundColor: 'var(--base-300)', color: 'var(--base-content)' },
+	'.cm-panels.cm-panels-top': {
+		borderBottom: '0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent)'
+	},
 	'.cm-panel.cm-search': {
 		display: 'flex',
 		flexWrap: 'wrap',
@@ -206,20 +213,20 @@ const theme = EditorView.theme({
 	'.cm-panel.cm-search [name=close]': {
 		top: '6px',
 		right: '6px',
-		color: 'var(--muted-foreground-2)',
+		color: 'var(--subtle)',
 		fontSize: '16px'
 	},
 	'.cm-textfield': {
 		height: '24px',
 		margin: 0,
 		padding: '0 6px',
-		border: '0.5px solid var(--border-2)',
+		border: '0.5px solid color-mix(in oklab, var(--base-content) 13%, transparent)',
 		borderRadius: '6px',
-		backgroundColor: 'var(--bg)',
-		color: 'var(--fg)',
+		backgroundColor: 'var(--base-300)',
+		color: 'var(--base-content)',
 		fontSize: '12px'
 	},
-	'.cm-textfield:focus': { outline: '2px solid var(--ring)', outlineOffset: '-1px' },
+	'.cm-textfield:focus': { outline: '2px solid var(--primary)', outlineOffset: '-1px' },
 	'.cm-button': {
 		height: '24px',
 		margin: 0,
@@ -227,11 +234,13 @@ const theme = EditorView.theme({
 		border: 'none',
 		borderRadius: '6px',
 		backgroundImage: 'none',
-		backgroundColor: 'var(--secondary)',
-		color: 'var(--fg)',
+		backgroundColor: 'color-mix(in oklab, var(--base-content) 7%, transparent)',
+		color: 'var(--base-content)',
 		fontSize: '12px'
 	},
-	'.cm-button:hover': { backgroundColor: 'var(--secondary-hover)' }
+	'.cm-button:hover': {
+		backgroundColor: 'color-mix(in oklab, var(--base-content) 10%, transparent)'
+	}
 });
 
 const EXTENSIONS: Extension = [

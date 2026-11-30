@@ -122,7 +122,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 		<div className="flex items-center">
 			<Button
 				variant="solid"
-				intent="accent"
+				intent="primary"
 				className="rounded-r-none pr-2"
 				onClick={() => void create()}
 				aria-label={`New page in ${baseName(folder)}`}
@@ -134,7 +134,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 					render={
 						<Button
 							variant="solid"
-							intent="accent"
+							intent="primary"
 							className="ml-px rounded-l-none px-1"
 							aria-label="Choose a template"
 						/>
@@ -169,7 +169,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 										Duplicate
 									</MenuItem>
 									<MenuItem
-										intent="danger"
+										intent="error"
 										onClick={() => void deleteTemplate(workspace, folder, name)}
 									>
 										<Trash2Icon />
@@ -278,7 +278,7 @@ const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 				<span className="truncate">{name}</span>
 				{repeat != null ? (
 					<span role="img" aria-label={describeRepeat(repeat)} title={describeRepeat(repeat)}>
-						<RepeatIcon className="text-muted-foreground-2 size-(--icon-sm)" />
+						<RepeatIcon className="text-subtle size-(--icon-sm)" />
 					</span>
 				) : null}
 				{isDefault ? (

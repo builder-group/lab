@@ -16,7 +16,7 @@
 
 .kioku-kernel .ProseMirror .kioku-callout:not([data-background]),
 .kioku-kernel .ProseMirror .kioku-callout[data-background='gray'] {
-	--content-background: var(--notion-gray-callout);
+	--content-background: var(--content-gray-callout);
 }
 
 /* The emoji's 24px button, centred by the lead's box on the first line of text, as every lead is */
@@ -33,7 +33,7 @@
 }
 
 .kioku-kernel .ProseMirror .kioku-callout-emoji:not(:disabled):hover {
-	background: var(--secondary-hover);
+	background: color-mix(in oklab, var(--base-content) 10%, transparent);
 }
 
 .kioku-kernel .ProseMirror .kioku-callout-emoji:disabled {

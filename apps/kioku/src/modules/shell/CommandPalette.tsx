@@ -320,8 +320,8 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 	return (
 		<>
-			<div className="border-border-1 flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
-				<SearchIcon aria-hidden className="text-icon-muted size-(--icon-base) shrink-0" />
+			<div className="border-base-content/9 flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
+				<SearchIcon aria-hidden className="text-faint size-(--icon-base) shrink-0" />
 				<input
 					autoFocus
 					value={query}
@@ -341,7 +341,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					}}
 					placeholder={PLACEHOLDERS[mode]}
 					aria-label="Search pages or type a command"
-					className="text-foreground placeholder:text-muted-foreground-3 h-full w-full min-w-0 flex-1 bg-transparent text-sm font-normal outline-none"
+					className="text-base-content placeholder:text-faint h-full w-full min-w-0 flex-1 bg-transparent text-sm font-normal outline-none"
 				/>
 				{isSearching ? <Spinner /> : null}
 			</div>
@@ -350,7 +350,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				className="max-h-[min(400px,60vh)] min-h-0 flex-1 scroll-py-1.5 overflow-y-auto p-1.5"
 			>
 				{!items.length ? (
-					<p className="text-muted-foreground-2 px-2 py-10 text-center text-sm">
+					<p className="text-subtle px-2 py-10 text-center text-sm">
 						{isSearching ? 'Searching…' : 'No matches'}
 					</p>
 				) : null}
@@ -361,7 +361,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 						aria-label={group.label}
 						className="flex flex-col gap-px"
 					>
-						<p className="text-muted-foreground-2 flex min-h-7 items-center px-2.5 text-xs font-medium">
+						<p className="text-subtle flex min-h-7 items-center px-2.5 text-xs font-medium">
 							{group.label}
 						</p>
 						{group.items.map((item, i) => {
@@ -380,7 +380,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 					</div>
 				))}
 			</div>
-			<div className="border-border-1 text-muted-foreground-2 flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
+			<div className="border-base-content/9 text-subtle flex h-10 shrink-0 items-center gap-4 border-t-[0.5px] px-4 text-xs">
 				<span className="flex items-center gap-1">
 					<Kbd>↑</Kbd>
 					<Kbd>↓</Kbd>
@@ -413,7 +413,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			className={cn(
 				'flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
 				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-row-lg)',
-				isActive && 'bg-popover-hover'
+				isActive && 'bg-base-content/6'
 			)}
 		>
 			{item.pageIcon != null && item.path != null ? (
@@ -424,10 +424,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 				/>
 			) : (
 				<Icon
-					className={cn(
-						'text-icon-muted size-(--icon-row) shrink-0',
-						hasSnippet && 'mt-px self-start'
-					)}
+					className={cn('text-faint size-(--icon-row) shrink-0', hasSnippet && 'mt-px self-start')}
 				/>
 			)}
 			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -439,14 +436,14 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 						// in an ellipsis, as in the sidebar. A title shown twice gives way to the trail that tells the two
 						// apart.
 						className={cn(
-							'text-foreground truncate text-sm',
+							'text-base-content truncate text-sm',
 							item.trailDepth != null ? 'min-w-8' : 'max-w-full shrink-0'
 						)}
 					/>
 					{item.ancestors != null && item.ancestors.length > 0 ? (
 						<PathTrail ancestors={item.ancestors} depth={item.trailDepth} />
 					) : item.trail != null ? (
-						<span className="text-muted-foreground-2 mask-fade-r min-w-0 overflow-hidden text-xs whitespace-nowrap">
+						<span className="text-subtle mask-fade-r min-w-0 overflow-hidden text-xs whitespace-nowrap">
 							{item.trail}
 						</span>
 					) : null}
@@ -470,7 +467,7 @@ const PathTrail: React.FC<{ ancestors: TAncestor[]; depth?: number }> = (props) 
 	return (
 		<span
 			title={ancestors.map((ancestor) => ancestor.title).join(' / ')}
-			className="text-muted-foreground-2 mask-fade-r min-w-0 overflow-hidden text-xs whitespace-nowrap"
+			className="text-subtle mask-fade-r min-w-0 overflow-hidden text-xs whitespace-nowrap"
 		>
 			{trail}
 		</span>
@@ -502,7 +499,7 @@ const Highlighted: React.FC<{ text: string; positions?: number[]; className?: st
 				run.isMatch ? (
 					// Runs have no identity beyond their order
 					// eslint-disable-next-line @eslint-react/no-array-index-key
-					<mark key={i} className="text-foreground bg-transparent font-bold">
+					<mark key={i} className="text-base-content bg-transparent font-bold">
 						{run.text}
 					</mark>
 				) : (
@@ -733,12 +730,12 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 			return match == null ? [before] : [before, MATCH_START + match];
 		});
 	return (
-		<span className="text-muted-foreground-2 min-w-0 truncate text-xs">
+		<span className="text-subtle min-w-0 truncate text-xs">
 			{parts.map((part, i) =>
 				part.startsWith(MATCH_START) ? (
 					// Parts have no identity beyond their order
 					// eslint-disable-next-line @eslint-react/no-array-index-key
-					<mark key={i} className="text-foreground bg-warning/30 rounded-(--radius-inner) px-px">
+					<mark key={i} className="text-base-content bg-warning/30 rounded-(--radius-inner) px-px">
 						{part.slice(1)}
 					</mark>
 				) : (

@@ -79,9 +79,7 @@ const ImportBody: React.FC<{ shell: ShellCx }> = (props) => {
 					<SegmentedControl value={source} onValueChange={setSource} options={SOURCES} />
 				) : null}
 				{source === 'export' && !isBusy ? (
-					<p className="text-muted-foreground-2 text-sm">
-						Notion's Markdown & CSV export, with subpages.
-					</p>
+					<p className="text-subtle text-sm">Notion's Markdown & CSV export, with subpages.</p>
 				) : (
 					<ApiBody
 						state={state}
@@ -94,7 +92,7 @@ const ImportBody: React.FC<{ shell: ShellCx }> = (props) => {
 			</DialogBody>
 			{source === 'export' && !isBusy ? (
 				<DialogFooter>
-					<Button variant="solid" intent="accent" size="base" onClick={fromExport}>
+					<Button variant="solid" intent="primary" size="base" onClick={fromExport}>
 						Choose the export…
 					</Button>
 				</DialogFooter>
@@ -123,10 +121,10 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 			const share = state.total > 0 ? Math.min(1, state.done / state.total) : 0;
 			return (
 				<div className="flex flex-col gap-2" role="status" aria-label="Import progress">
-					<p className="text-foreground text-sm tabular-nums">
+					<p className="text-base-content text-sm tabular-nums">
 						{state.isStopping ? 'Stopping…' : `${state.phase}${counted}${requests}`}
 					</p>
-					<div className="bg-secondary h-1 overflow-hidden rounded-full">
+					<div className="bg-base-content/7 h-1 overflow-hidden rounded-full">
 						<div
 							className="bg-primary duration-base h-full transition-[width]"
 							style={{ width: `${Math.round(share * 100)}%` }}
@@ -138,7 +136,7 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 		case 'done': {
 			const { pages, databases, rows } = state.summary;
 			return (
-				<p className="text-foreground text-sm" role="status">
+				<p className="text-base-content text-sm" role="status">
 					Imported {pages} pages, {databases} databases and {rows} rows.
 				</p>
 			);
@@ -170,7 +168,7 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 							</Button>
 						</div>
 					) : (
-						<p className="text-muted-foreground-2 text-sm">
+						<p className="text-subtle text-sm">
 							{state.stoppedAt != null
 								? `Stopped after ${state.stoppedAt} pages.`
 								: 'Imports every page shared with your integration.'}{' '}
@@ -180,7 +178,7 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 						</p>
 					)}
 					{state.kind === 'failed' ? (
-						<p className="bg-destructive-soft text-destructive rounded px-2.5 py-2 text-xs break-words">
+						<p className="bg-error/20 text-error rounded px-2.5 py-2 text-xs break-words">
 							{state.message}
 						</p>
 					) : null}
@@ -223,7 +221,7 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 		case 'done':
 			return (
 				<DialogFooter>
-					<Button variant="solid" intent="accent" size="base" onClick={onClose}>
+					<Button variant="solid" intent="primary" size="base" onClick={onClose}>
 						Done
 					</Button>
 				</DialogFooter>
@@ -237,7 +235,7 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 							Start over
 						</Button>
 					) : null}
-					<Button variant="solid" intent="accent" size="base" onClick={onStart}>
+					<Button variant="solid" intent="primary" size="base" onClick={onStart}>
 						{state.stoppedAt != null ? 'Resume' : 'Import'}
 					</Button>
 				</DialogFooter>

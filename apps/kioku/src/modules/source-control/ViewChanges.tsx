@@ -27,7 +27,7 @@ export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {
 	const label = old == null ? 'Adds a linked view' : next == null ? 'Removes a linked view' : null;
 	return (
 		<Explained before={before} after={after}>
-			{label != null ? <p className="text-muted-foreground-1 text-xs">{label}</p> : null}
+			{label != null ? <p className="text-muted text-xs">{label}</p> : null}
 			<BeforeAfter before={old} after={next} />
 		</Explained>
 	);
@@ -121,14 +121,14 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 	const { change } = props;
 	return (
 		<div className="flex flex-col gap-0.5">
-			<p className="text-foreground text-sm font-medium">{change.label}</p>
+			<p className="text-base-content text-sm font-medium">{change.label}</p>
 			{change.details.map((detail) => (
 				<p
 					key={`${detail.label}:${detail.before ?? ''}:${detail.after ?? ''}`}
-					className="text-foreground flex flex-wrap items-baseline gap-x-1.5 pl-3 text-sm"
+					className="text-base-content flex flex-wrap items-baseline gap-x-1.5 pl-3 text-sm"
 				>
 					{detail.label !== '' ? (
-						<span className="text-muted-foreground-1">
+						<span className="text-muted">
 							{detail.label}
 							{/* The space keeps "Filter added: Status is Done" one sentence when read or copied */}
 							{detail.before != null || detail.after != null ? ': ' : ''}
@@ -138,22 +138,17 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 						<del
 							className={cn(
 								'line-through',
-								detail.after == null
-									? 'text-diff-del decoration-diff-del/70'
-									: 'text-muted-foreground-1'
+								detail.after == null ? 'text-error decoration-error/70' : 'text-muted'
 							)}
 						>
 							{detail.before}
 						</del>
 					) : null}
 					{detail.before != null && detail.after != null ? (
-						<ArrowRightIcon
-							aria-label="becomes"
-							className="text-muted-foreground-2 size-3 self-center"
-						/>
+						<ArrowRightIcon aria-label="becomes" className="text-subtle size-3 self-center" />
 					) : null}
 					{detail.after != null ? (
-						<span className="bg-diff-add-emphasis rounded-sm">{detail.after}</span>
+						<span className="bg-success/20 dark:bg-success/32 rounded-sm">{detail.after}</span>
 					) : null}
 				</p>
 			))}
@@ -176,16 +171,15 @@ export const SettingsChanges: React.FC<{ before: string; after: string }> = (pro
 		<Explained before={before} after={after}>
 			{changes.map((change) => (
 				<div key={change.label} className="flex flex-col gap-0.5">
-					<p className="text-foreground text-sm font-medium">{change.label}</p>
+					<p className="text-base-content text-sm font-medium">{change.label}</p>
 					{change.added?.map((title) => (
-						<p key={`added:${title}`} className="text-foreground pl-3 text-sm">
-							Added <span className="bg-diff-add-emphasis rounded-sm">{title}</span>
+						<p key={`added:${title}`} className="text-base-content pl-3 text-sm">
+							Added <span className="bg-success/20 dark:bg-success/32 rounded-sm">{title}</span>
 						</p>
 					))}
 					{change.removed?.map((title) => (
-						<p key={`removed:${title}`} className="text-foreground pl-3 text-sm">
-							Removed{' '}
-							<span className="text-diff-del decoration-diff-del/70 line-through">{title}</span>
+						<p key={`removed:${title}`} className="text-base-content pl-3 text-sm">
+							Removed <span className="text-error decoration-error/70 line-through">{title}</span>
 						</p>
 					))}
 					{change.before !== undefined || change.after !== undefined ? (
@@ -212,7 +206,7 @@ const Explained: React.FC<{ before: string; after: string; children: React.React
 				variant="ghost"
 				size="xs"
 				aria-expanded={isShowingYaml}
-				className="text-muted-foreground-1 -ml-2 self-start"
+				className="text-muted -ml-2 self-start"
 				onClick={() => setIsShowingYaml(!isShowingYaml)}
 			>
 				{isShowingYaml ? 'Hide YAML' : 'Show YAML'}
@@ -221,7 +215,7 @@ const Explained: React.FC<{ before: string; after: string; children: React.React
 				<DiffView
 					before={before}
 					after={after}
-					className="bg-card -mx-1.5 rounded px-1.5 py-1 font-mono whitespace-pre-wrap"
+					className="bg-base-100 -mx-1.5 rounded px-1.5 py-1 font-mono whitespace-pre-wrap"
 				/>
 			) : null}
 		</div>
@@ -237,19 +231,19 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 					className={cn(
 						'w-fit rounded-sm',
 						after == null
-							? 'text-diff-del decoration-diff-del/70 line-through'
-							: 'text-muted-foreground-1 line-through'
+							? 'text-error decoration-error/70 line-through'
+							: 'text-muted line-through'
 					)}
 				>
 					{before}
 				</p>
 			) : null}
 			{before != null && after != null ? (
-				<ArrowRightIcon aria-label="becomes" className="text-muted-foreground-2 size-(--icon-xs)" />
+				<ArrowRightIcon aria-label="becomes" className="text-subtle size-(--icon-xs)" />
 			) : null}
 			{after != null ? (
 				<p>
-					<span className="bg-diff-add-emphasis rounded-sm">{after}</span>
+					<span className="bg-success/20 dark:bg-success/32 rounded-sm">{after}</span>
 				</p>
 			) : null}
 		</div>

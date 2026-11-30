@@ -28,9 +28,9 @@
 	content: '';
 	width: 16px;
 	height: 16px;
-	border: 0.5px solid var(--border-3);
+	border: 0.5px solid color-mix(in oklab, var(--base-content) 17%, transparent);
 	border-radius: var(--radius-inline);
-	background: var(--input);
+	background: var(--base-100);
 }
 
 .kioku-kernel [data-kind='todo'][data-checked] > .kk-lead::before {

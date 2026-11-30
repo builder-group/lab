@@ -169,7 +169,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 					})
 				)}
 			</div>
-			<p className="border-border-1 text-muted-foreground-2 shrink-0 border-t-[0.5px] px-3 py-2 text-xs text-pretty">
+			<p className="border-base-content/9 text-subtle shrink-0 border-t-[0.5px] px-3 py-2 text-xs text-pretty">
 				Versions keep every page saved before it was deleted. Delete forever takes it off this list.
 			</p>
 		</>
@@ -185,7 +185,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 			<div
 				role="listitem"
 				aria-label={title}
-				className="bg-section flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
+				className="bg-base-content/4 flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
 			>
 				<span className="min-w-0 flex-1 text-sm">
 					Delete <span className="font-medium">{title}</span> forever?
@@ -193,7 +193,7 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 				<Button variant="ghost" size="xs" onClick={onCancel}>
 					Cancel
 				</Button>
-				<Button variant="solid" intent="danger" size="xs" autoFocus onClick={onConfirm}>
+				<Button variant="solid" intent="error" size="xs" autoFocus onClick={onConfirm}>
 					Delete forever
 				</Button>
 			</div>
@@ -203,17 +203,17 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 		<div
 			role="listitem"
 			aria-label={title}
-			className="group/trash hover:bg-section flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
+			className="group/trash hover:bg-base-content/4 flex min-h-11 items-center gap-2 rounded px-2 py-1.5"
 		>
 			<button
 				type="button"
 				onClick={onOpen}
 				className="focus-visible:outline-ring-inset flex min-w-0 flex-1 items-start gap-2 rounded text-left outline-none"
 			>
-				<Icon className="text-icon-muted mt-0.5 size-(--icon-row) shrink-0" />
+				<Icon className="text-faint mt-0.5 size-(--icon-row) shrink-0" />
 				<span className="flex min-w-0 flex-col">
-					<span className="text-foreground label-fade text-sm font-medium">{title}</span>
-					<span className="text-muted-foreground-2 truncate text-xs">{detailOf(item, now)}</span>
+					<span className="text-base-content label-fade text-sm font-medium">{title}</span>
+					<span className="text-subtle truncate text-xs">{detailOf(item, now)}</span>
 				</span>
 			</button>
 			<IconButton label="Restore" size="xs" onClick={onRestore}>

@@ -64,7 +64,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 						<div className={OVERLAY_SEARCH_BAR}>
 							<ComboboxPrimitive.Input placeholder={placeholder} className={OVERLAY_SEARCH_INPUT} />
 						</div>
-						<ComboboxPrimitive.Empty className="text-muted-foreground-2 px-2 py-6 text-center text-sm empty:hidden">
+						<ComboboxPrimitive.Empty className="text-subtle px-2 py-6 text-center text-sm empty:hidden">
 							No options
 						</ComboboxPrimitive.Empty>
 						<ComboboxPrimitive.List className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 empty:hidden">
@@ -76,7 +76,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 								>
 									<span className="truncate">{option}</span>
 									<ComboboxPrimitive.ItemIndicator className="absolute right-2 flex">
-										<CheckIcon className="text-foreground" />
+										<CheckIcon className="text-base-content" />
 									</ComboboxPrimitive.ItemIndicator>
 								</ComboboxPrimitive.Item>
 							)}
@@ -87,7 +87,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 								<button
 									type="button"
 									onClick={clear}
-									className={cn(OVERLAY_ROW, 'text-muted-foreground-1 hover:bg-popover-hover')}
+									className={cn(OVERLAY_ROW, 'text-muted hover:bg-base-content/6')}
 								>
 									<XIcon />
 									Clear

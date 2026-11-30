@@ -55,9 +55,9 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 		<SettingsFocusContext value={focus}>
 			<div className="flex min-w-0 flex-1 flex-col">
 				<WindowHeader className="pr-1.5 pl-4">
-					<span className="text-muted-foreground-1 truncate px-1 text-sm">Settings</span>
-					<span className="text-muted-foreground-3 text-sm">/</span>
-					<span className="text-foreground truncate px-1 text-sm">{label}</span>
+					<span className="text-muted truncate px-1 text-sm">Settings</span>
+					<span className="text-faint text-sm">/</span>
+					<span className="text-base-content truncate px-1 text-sm">{label}</span>
 				</WindowHeader>
 				<div className="min-h-0 flex-1 overflow-y-auto">
 					<main
@@ -380,8 +380,8 @@ const SectionTitle: React.FC<{ title: string; description: string }> = (props) =
 	const { title, description } = props;
 	return (
 		<header className="flex flex-col gap-1">
-			<h2 className="text-foreground text-lg font-semibold">{title}</h2>
-			<p className="text-muted-foreground-2 text-sm">{description}</p>
+			<h2 className="text-base-content text-lg font-semibold">{title}</h2>
+			<p className="text-subtle text-sm">{description}</p>
 		</header>
 	);
 };
@@ -390,7 +390,7 @@ const SectionTitle: React.FC<{ title: string; description: string }> = (props) =
 const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (props) => {
 	const { title, children } = props;
 	const rows = (
-		<div className="border-border-1 divide-border-1 flex flex-col divide-y-[0.5px] border-t-[0.5px]">
+		<div className="border-base-content/9 divide-base-content/9 flex flex-col divide-y-[0.5px] border-t-[0.5px]">
 			{children}
 		</div>
 	);
@@ -399,7 +399,7 @@ const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (
 	}
 	return (
 		<section aria-label={title} className="flex flex-col gap-2">
-			<h3 className="text-foreground text-sm font-semibold">{title}</h3>
+			<h3 className="text-base-content text-sm font-semibold">{title}</h3>
 			{rows}
 		</section>
 	);
@@ -414,15 +414,15 @@ const SettingRow: React.FC<TSettingRowProps> = (props) => {
 			data-setting={id}
 			data-highlighted={isHighlighted ? '' : undefined}
 			className={cn(
-				'data-highlighted:bg-card-hover -mx-2 flex gap-x-6 gap-y-2 rounded px-2 py-4 transition-colors duration-300',
+				'-mx-2 flex gap-x-6 gap-y-2 rounded px-2 py-4 transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
 				isStacked ? 'flex-col' : 'items-center justify-between'
 			)}
 		>
 			<div className="flex min-w-0 flex-col gap-0.5">
-				<span className="text-foreground text-sm font-medium">{label}</span>
+				<span className="text-base-content text-sm font-medium">{label}</span>
 				<span
 					className={cn(
-						'text-muted-foreground-2 text-xs text-pretty',
+						'text-subtle text-xs text-pretty',
 						isPath && 'font-mono break-all select-text'
 					)}
 				>
@@ -524,7 +524,7 @@ const SettingTarget: React.FC<{ id: string; children: React.ReactNode }> = (prop
 		<div
 			data-setting={id}
 			data-highlighted={isHighlighted ? '' : undefined}
-			className="data-highlighted:bg-card-hover -mx-2 rounded px-2 transition-colors duration-300"
+			className="-mx-2 rounded px-2 transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
 		>
 			{children}
 		</div>

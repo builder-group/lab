@@ -40,7 +40,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			isSelected: current === '',
 			content: (
 				<>
-					<HouseIcon className="text-icon-muted" />
+					<HouseIcon className="text-faint" />
 					Top level
 				</>
 			)
@@ -56,7 +56,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 						<PageIcon path={d.node.path} companion={d.node.companion} kind={d.node.kind} />
 						<span className="truncate">{d.node.title}</span>
 						{parentPath(d.folder) !== '' ? (
-							<span className="text-muted-foreground-2 truncate text-xs">
+							<span className="text-subtle truncate text-xs">
 								{parentPath(d.folder).split('/').map(pageTitle).join(' / ')}
 							</span>
 						) : null}

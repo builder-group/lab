@@ -52,13 +52,13 @@ export const PageReviewBar: React.FC<{ review: TPageReview }> = (props) => {
 			role="status"
 			aria-label="Changed outside Kioku"
 			className={cn(
-				'bg-card shadow-overlay flex h-10 items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) pr-1.5 pl-3 text-sm',
+				'bg-base-100 shadow-overlay flex h-10 items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) pr-1.5 pl-3 text-sm',
 				tint.className
 			)}
 		>
 			<span className="flex min-w-0 flex-1 items-center gap-1.5">
 				<ActorMark author={{ kind: 'outside' }} />
-				<span className="text-foreground truncate font-medium">Changed outside Kioku</span>
+				<span className="text-base-content truncate font-medium">Changed outside Kioku</span>
 			</span>
 			<span className="flex shrink-0 items-center gap-1">
 				<Button

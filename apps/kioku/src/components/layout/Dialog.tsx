@@ -18,7 +18,7 @@ export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 	const focusReturn = useFocusReturn();
 	return (
 		<DialogPrimitive.Portal>
-			<DialogPrimitive.Backdrop className="bg-overlay duration-base data-ending-style:duration-fast fixed inset-0 z-(--z-dialog) transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
+			<DialogPrimitive.Backdrop className="duration-base data-ending-style:duration-fast fixed inset-0 z-(--z-dialog) bg-black/40 transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
 			{/* The window stays draggable by its top edge while a dialog is open, like a native sheet */}
 			<div data-tauri-drag-region className="fixed inset-x-0 top-0 z-(--z-dialog) h-11" />
 			<DialogPrimitive.Viewport className={dialogViewportVariants({ size })}>
@@ -53,7 +53,7 @@ const dialogViewportVariants = cva(
 );
 
 const dialogVariants = cva(
-	'bg-popover text-foreground border-border-2 shadow-overlay duration-base ease-out-quint data-ending-style:duration-fast pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) border-[0.5px] text-left transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
+	'bg-overlay text-base-content border-base-content/13 shadow-overlay duration-base ease-out-quint data-ending-style:duration-fast pointer-events-auto relative flex w-full flex-col rounded-(--radius-panel) border-[0.5px] text-left transition-[opacity,scale] outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0',
 	{
 		variants: {
 			size: {
@@ -81,7 +81,7 @@ export const DialogHeader: React.FC<TDialogHeaderProps> = (props) => {
 					render={
 						<IconButton
 							label="Close"
-							className="text-icon-muted col-start-2 row-start-1 -mt-0.5 -mr-1.5 self-start justify-self-end"
+							className="text-faint col-start-2 row-start-1 -mt-0.5 -mr-1.5 self-start justify-self-end"
 						/>
 					}
 				>
@@ -99,7 +99,7 @@ export const DialogTitle: React.FC<DialogPrimitive.Title.Props> = (props) => {
 	return (
 		<DialogPrimitive.Title
 			className={cn(
-				'text-foreground col-start-1 row-start-1 self-center font-medium text-balance',
+				'text-base-content col-start-1 row-start-1 self-center font-medium text-balance',
 				className
 			)}
 			{...rest}
@@ -111,10 +111,7 @@ export const DialogDescription: React.FC<DialogPrimitive.Description.Props> = (p
 	const { className, ...rest } = props;
 	return (
 		<DialogPrimitive.Description
-			className={cn(
-				'text-muted-foreground-2 col-span-full row-start-2 mt-1 text-sm text-pretty',
-				className
-			)}
+			className={cn('text-subtle col-span-full row-start-2 mt-1 text-sm text-pretty', className)}
 			{...rest}
 		/>
 	);

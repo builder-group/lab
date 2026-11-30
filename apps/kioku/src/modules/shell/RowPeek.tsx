@@ -47,11 +47,11 @@ export const RowPeek: React.FC<{ reserved?: number }> = (props) => {
 		return (
 			<DialogPrimitive.Root open onOpenChange={(isOpen) => !isOpen && setTarget(null)}>
 				<DialogPrimitive.Portal>
-					<DialogPrimitive.Backdrop className="bg-overlay fixed inset-0 z-(--z-dialog)" />
+					<DialogPrimitive.Backdrop className="fixed inset-0 z-(--z-dialog) bg-black/40" />
 					<DialogPrimitive.Viewport className="pointer-events-none fixed inset-0 z-(--z-dialog) flex items-center justify-center p-12">
 						<DialogPrimitive.Popup
 							aria-label="Center peek"
-							className="bg-panel text-foreground border-border-2 shadow-overlay pointer-events-auto flex h-full max-h-[min(900px,100%)] w-full max-w-(--w-dialog-wide) flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none"
+							className="bg-base-200 text-base-content border-base-content/13 shadow-overlay pointer-events-auto flex h-full max-h-[min(900px,100%)] w-full max-w-(--w-dialog-wide) flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none"
 						>
 							<PeekBody target={target} setTarget={setTarget} />
 						</DialogPrimitive.Popup>

@@ -181,7 +181,7 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 	const who = (
 		<span className="flex min-w-0 shrink-0 items-center gap-2">
 			{lead != null ? <ActorMark author={lead} size="header" hasTooltip={false} /> : null}
-			<span className="text-foreground font-medium">{activity.who}</span>
+			<span className="text-base-content font-medium">{activity.who}</span>
 		</span>
 	);
 	return (
@@ -191,7 +191,7 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 					<span
 						tabIndex={0}
 						aria-label={`Changed by ${authors.map((a) => authorWords(a)).join(', ')}`}
-						className="focus-visible:outline-ring flex min-w-0 rounded outline-none"
+						className="focus-visible:outline-primary flex min-w-0 rounded outline-none"
 					>
 						{who}
 					</span>
@@ -202,7 +202,7 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 			{activity.did != null ? (
 				<>
 					{' '}
-					<span className="text-foreground shrink-0">{activity.did}</span>
+					<span className="text-base-content shrink-0">{activity.did}</span>
 				</>
 			) : null}{' '}
 			{activity.page != null ? (
@@ -211,18 +211,18 @@ const ActivityLine: React.FC<TActivityLineProps> = (props) => {
 						type="button"
 						onClick={onOpen}
 						title="Open page"
-						className="text-foreground focus-visible:outline-ring min-w-0 truncate rounded font-medium underline-offset-2 outline-none hover:underline"
+						className="text-base-content focus-visible:outline-primary min-w-0 truncate rounded font-medium underline-offset-2 outline-none hover:underline"
 					>
 						{pageTitle(ownerPath(activity.page))}
 					</button>
 				) : (
-					<span className="text-foreground min-w-0 truncate font-medium">
+					<span className="text-base-content min-w-0 truncate font-medium">
 						{pageTitle(ownerPath(activity.page))}
 					</span>
 				)
 			) : null}{' '}
 			{activity.when != null ? (
-				<span className="text-muted-foreground-2 ml-1 shrink-0 tabular-nums">{activity.when}</span>
+				<span className="text-subtle ml-1 shrink-0 tabular-nums">{activity.when}</span>
 			) : null}
 		</div>
 	);
@@ -256,11 +256,11 @@ export const AuthorDetails: React.FC<{ lines: TAuthorLine[] }> = (props) => {
 					<span>
 						{line.who}
 						{line.when != null ? (
-							<span className="text-muted-foreground-2 font-normal"> · {line.when}</span>
+							<span className="text-subtle font-normal"> · {line.when}</span>
 						) : null}
 					</span>
 					{line.notes.map((note) => (
-						<span key={note} className="text-muted-foreground-1 font-normal">
+						<span key={note} className="text-muted font-normal">
 							{note}
 						</span>
 					))}
@@ -302,8 +302,10 @@ export const PageSnapshot: React.FC<TPageSnapshotProps> = (props) => {
 		<h1 className={PAGE_TITLE}>
 			{isRetitled ? (
 				<>
-					<del className="text-muted-foreground-2 mr-3 line-through">{pageTitle(from)}</del>
-					<ins className="bg-diff-add-emphasis rounded-sm no-underline">{pageTitle(path)}</ins>
+					<del className="text-subtle mr-3 line-through">{pageTitle(from)}</del>
+					<ins className="bg-success/20 dark:bg-success/32 rounded-sm no-underline">
+						{pageTitle(path)}
+					</ins>
 				</>
 			) : (
 				pageTitle(path)

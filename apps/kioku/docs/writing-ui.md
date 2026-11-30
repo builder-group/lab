@@ -1,6 +1,6 @@
 # Writing the UI
 
-The words Kioku shows, so every surface names the same thing the same way. Notion's word wins where Notion has one; Kioku's own parts, versions and agents, use the words below. A person who has never used git never needs a git word.
+The words Kioku shows, so every surface names the same thing the same way, and the colour roles it draws with, so every surface looks the same way. Notion's word wins where Notion has one; Kioku's own parts, versions and agents, use the words below. A person who has never used git never needs a git word.
 
 ## Style
 
@@ -43,3 +43,33 @@ Git's own words show only to people who use git: a branch's name when the worksp
 ## Settings
 
 Settings' sections are nouns, grouped by where they apply: Preferences on this Mac; Workspace and Backup of this workspace; About Kioku. A setting's label names what it sets, "Start week on Monday", and its hint says when it matters in one short sentence.
+
+## Colour
+
+Colour comes in two layers, in `src/styles.css`. The palette holds raw colours named by hue and lightness, and only the themes read it. Each theme, light and dark, is one block that gives every role a colour from the palette. Components use roles only, so a fork rethemes Kioku by editing those two blocks.
+
+| Role                             | For                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `base-100`                       | cards, inputs and buttons on the page                                                       |
+| `base-200`                       | the page's panel                                                                            |
+| `base-300`                       | the window behind it: the sidebar and tabs, and code and table headers on the page          |
+| `base-content`                   | text on every surface, and the tint of hovers, borders and washes                           |
+| `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                      |
+| `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text   |
+| `primary`, `primary-content`     | actions, selection and focus                                                                |
+| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and links in pages       |
+| `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over |
+| `accent`, `accent-content`       | what waits for the person, such as a change made outside Kioku                              |
+| `info`, `info-content`           | neutral news                                                                                |
+| `success`, `success-content`     | what worked, and added text in a diff                                                       |
+| `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its colour as text                           |
+| `error`, `error-content`         | destructive actions, failures and deleted text in a diff                                    |
+
+A `-content` role is the text on its fill. An `-ink` role or `link` exists where the fill's colour doesn't read as text on a surface, and dark makes it lighter than the fill. Three quieter text colours are worked out from `base-content` and `base-300` the same way in every theme: `muted` for secondary text, `subtle` for hints, meta and group labels, and `faint` for icons, placeholders and the faintest marks.
+
+- Hovers, washes and borders are `base-content` with an opacity, so they work on any surface: `hover:bg-base-content/7` for a row or a ghost button, `/6` for a menu row, `/10` for a soft button's hover, `/4` for a quiet section. Borders are `/9` between rows, `/13` around controls and cards, `/17` where an edge must hold, such as a checkbox.
+- Tints of a colour are the role with an opacity: `bg-primary/20` for selected text, `bg-error/20` for a destructive row's highlight, `bg-success/20` for added words. Where a light tint disappears in dark, dark takes about twice as much: `bg-primary/8 dark:bg-primary/20`, or `light-dark()` in CSS.
+- A hover on a surface that has its own fill mixes the tint into the fill, since an opacity would replace it: `hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]`.
+- An arbitrary colour value names its type, `border-[color:var(--intent-border,…)]`, so `cn` never mistakes it for a width and drops the real one.
+- Component props name colours by role too: `intent="primary"` and `intent="error"` on buttons and menu rows, `color="success"` on a badge.
+- Page content keeps its own colours: `--content-*` for the colours people pick for text and blocks, and `--option-*` for database options, both as Notion has them, in each theme's block.

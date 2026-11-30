@@ -131,7 +131,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
 							className={cn(
 								'gap-1.5 text-sm disabled:opacity-100 data-disabled:opacity-100',
-								isLast && '[--intent-text:var(--fg)]',
+								isLast && '[--intent-text:var(--base-content)]',
 								// Only once every parent is folded may the page's title give way
 								isPage && isAllFolded ? 'min-w-0 shrink' : 'shrink-0',
 								!isPage && 'max-w-52'
@@ -153,7 +153,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 					<Separator />
 					<span
 						aria-current="page"
-						className="text-foreground max-w-60 shrink-0 truncate px-2 text-sm"
+						className="text-base-content max-w-60 shrink-0 truncate px-2 text-sm"
 					>
 						{trailing}
 					</span>
@@ -173,7 +173,7 @@ interface TCrumb {
 }
 
 const Separator: React.FC = () => (
-	<ChevronRightIcon className="text-muted-foreground-3 size-(--icon-xs) shrink-0" />
+	<ChevronRightIcon className="text-faint size-(--icon-xs) shrink-0" />
 );
 
 /** Notion's "…" for the folded parents, its menu listing them from the top down */
@@ -270,11 +270,11 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				// The page's history, with the edit this line names open in the tab
 				onClick={() => shell.openPageHistory(path)}
 				// Hidden in a narrow panel, such as beside a peek, so the crumbs keep their room
-				className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
+				className="text-subtle hover:text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
 			>
 				<span>{edited}</span>
 				{notInVersion != null && workspace.versions.isOverdue(now) ? (
-					<span className="text-muted-foreground-3">· {notInVersion}</span>
+					<span className="text-faint">· {notInVersion}</span>
 				) : null}
 			</button>
 		</Tooltip>
@@ -315,7 +315,7 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 				variant="ghost"
 				size="xs"
 				onClick={() => page.setLocked(false)}
-				className="text-muted-foreground-2 shrink-0 gap-1 text-sm"
+				className="text-subtle shrink-0 gap-1 text-sm"
 			>
 				<LockIcon className="size-(--icon-crumb)" />
 				Locked

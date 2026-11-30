@@ -22,7 +22,7 @@ export const Tooltip: React.FC<TTooltipProps> = (props) => {
 					<TooltipPrimitive.Popup
 						data-slot="tooltip"
 						className={cn(
-							'bg-popover border-border-2 shadow-overlay text-foreground data-open:animate-tooltip-in w-fit max-w-xs rounded border-[0.5px] px-2 py-1 text-xs font-medium text-balance data-instant:animate-none',
+							'bg-overlay border-base-content/13 shadow-overlay text-base-content data-open:animate-tooltip-in w-fit max-w-xs rounded border-[0.5px] px-2 py-1 text-xs font-medium text-balance data-instant:animate-none',
 							shortcut != null && 'flex items-center gap-1.5',
 							className
 						)}

@@ -113,11 +113,11 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 					onOpen(row.path);
 				}
 			}}
-			className="hover:bg-secondary flex h-9 shrink-0 items-center gap-2 rounded px-2 text-left transition-colors duration-100"
+			className="hover:bg-base-content/7 flex h-9 shrink-0 items-center gap-2 rounded px-2 text-left transition-colors duration-100"
 		>
 			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
 			<PageIcon path={row.path} className="shrink-0" />
-			<span className="text-foreground label-fade flex-1 text-sm font-medium">
+			<span className="text-base-content label-fade flex-1 text-sm font-medium">
 				<ShownTitle path={row.path} />
 			</span>
 			<RowProperties row={row} columns={columns} className="max-w-[60%] justify-end" />
@@ -172,9 +172,7 @@ export const RowProperties: React.FC<{
 				>
 					{/* A bare number or checkbox says nothing without its name */}
 					{LABELLED.has(property.type) ? (
-						<span className="text-muted-foreground-2 shrink-0 text-xs leading-5">
-							{property.name}
-						</span>
+						<span className="text-subtle shrink-0 text-xs leading-5">{property.name}</span>
 					) : null}
 					<PropertyValue
 						property={property}
@@ -182,7 +180,7 @@ export const RowProperties: React.FC<{
 						// Cards have room for a second line of related pages
 						isWrapped={isStacked}
 						onOpenRow={(path) => workspace.tabs.open(path)}
-						className={cn('min-w-0', !isStacked && 'text-muted-foreground-1 shrink')}
+						className={cn('min-w-0', !isStacked && 'text-muted shrink')}
 					/>
 				</span>
 			))}

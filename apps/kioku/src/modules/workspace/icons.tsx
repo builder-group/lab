@@ -25,7 +25,7 @@ export const PageIcon: React.FC<TPageIconProps> = (props) => {
 	}
 	const Fallback = path === SETTINGS_FILE ? SettingsIcon : FALLBACKS[kind];
 	return (
-		<span aria-hidden className={cn('icon-glyph text-icon-muted', ICON_SIZES[size], className)}>
+		<span aria-hidden className={cn('icon-glyph text-faint', ICON_SIZES[size], className)}>
 			<Fallback />
 		</span>
 	);
@@ -67,7 +67,7 @@ export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
 	const [brokenFile, setBrokenFile] = React.useState<string | null>(null);
 	if (isImage && (file == null || file === brokenFile)) {
 		return (
-			<span aria-hidden className={cn('icon-glyph text-icon-muted', ICON_SIZES[size], className)}>
+			<span aria-hidden className={cn('icon-glyph text-faint', ICON_SIZES[size], className)}>
 				<FileTextIcon />
 			</span>
 		);

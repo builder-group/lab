@@ -8,7 +8,7 @@
 		position: relative;
 		font-family: var(--font-sans);
 		font-size: var(--content-body);
-		color: var(--fg);
+		color: var(--base-content);
 	}
 
 	.kioku-kernel * {
@@ -31,7 +31,10 @@
 
 	.kioku-kernel .ProseMirror .ProseMirror-selectednode {
 		outline: none;
-		background: color-mix(in srgb, var(--primary-soft), transparent 60%);
+		background: light-dark(
+			color-mix(in oklab, var(--primary) 3%, transparent),
+			color-mix(in oklab, var(--primary) 8%, transparent)
+		);
 	}
 
 	.kioku-kernel .ProseMirror .ProseMirror-selectednode::selection,
@@ -66,7 +69,7 @@
 	font-size: var(--content-body);
 	line-height: var(--content-line);
 	letter-spacing: -0.01em;
-	color: var(--fg);
+	color: var(--base-content);
 	white-space: pre-wrap;
 	word-wrap: break-word;
 	counter-reset: kk-number;
@@ -78,7 +81,10 @@
 }
 
 .kioku-kernel .ProseMirror ::selection {
-	background: var(--selection);
+	background: light-dark(
+		color-mix(in oklab, var(--primary) 20%, transparent),
+		color-mix(in oklab, var(--primary) 42%, transparent)
+	);
 }
 
 /*
@@ -105,7 +111,7 @@
 }
 
 .kioku-kernel .ProseMirror a:not(.kioku-wikilink) {
-	color: var(--text-link);
+	color: var(--link);
 	text-decoration: none;
 }
 
@@ -119,8 +125,8 @@
 	display: inline;
 	padding: 0.5px 4px;
 	border-radius: var(--radius-inline);
-	background: var(--secondary);
-	color: var(--fg);
+	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+	color: var(--base-content);
 	font-family: var(--font-mono);
 	font-size: 0.9em;
 	line-height: inherit;
@@ -136,75 +142,75 @@
  * Notion's 4px corners, text's follows the lines.
  */
 .kioku-kernel .ProseMirror [data-color='gray'] {
-	color: var(--notion-gray);
+	color: var(--content-gray);
 }
 
 .kioku-kernel .ProseMirror [data-color='brown'] {
-	color: var(--notion-brown);
+	color: var(--content-brown);
 }
 
 .kioku-kernel .ProseMirror [data-color='orange'] {
-	color: var(--notion-orange);
+	color: var(--content-orange);
 }
 
 .kioku-kernel .ProseMirror [data-color='yellow'] {
-	color: var(--notion-yellow);
+	color: var(--content-yellow);
 }
 
 .kioku-kernel .ProseMirror [data-color='green'] {
-	color: var(--notion-green);
+	color: var(--content-green);
 }
 
 .kioku-kernel .ProseMirror [data-color='blue'] {
-	color: var(--notion-blue);
+	color: var(--content-blue);
 }
 
 .kioku-kernel .ProseMirror [data-color='purple'] {
-	color: var(--notion-purple);
+	color: var(--content-purple);
 }
 
 .kioku-kernel .ProseMirror [data-color='pink'] {
-	color: var(--notion-pink);
+	color: var(--content-pink);
 }
 
 .kioku-kernel .ProseMirror [data-color='red'] {
-	color: var(--notion-red);
+	color: var(--content-red);
 }
 
 .kioku-kernel .ProseMirror [data-background='gray'] {
-	--content-background: var(--notion-gray-bg);
+	--content-background: var(--content-gray-bg);
 }
 
 .kioku-kernel .ProseMirror [data-background='brown'] {
-	--content-background: var(--notion-brown-bg);
+	--content-background: var(--content-brown-bg);
 }
 
 .kioku-kernel .ProseMirror [data-background='orange'] {
-	--content-background: var(--notion-orange-bg);
+	--content-background: var(--content-orange-bg);
 }
 
 .kioku-kernel .ProseMirror [data-background='yellow'] {
-	--content-background: var(--notion-yellow-bg);
+	--content-background: var(--content-yellow-bg);
 }
 
 .kioku-kernel .ProseMirror [data-background='green'] {
-	--content-background: var(--notion-green-bg);
+	--content-background: var(--content-green-bg);
 }
 
 .kioku-kernel .ProseMirror [data-background='blue'] {
-	--content-background: var(--notion-blue-bg);
+	--content-background: var(--content-blue-bg);
 }
 
 .kioku-kernel .ProseMirror [data-background='purple'] {
-	--content-background: var(--notion-purple-bg);
+	--content-background: var(--content-purple-bg);
 }
 
 .kioku-kernel .ProseMirror [data-background='pink'] {
-	--content-background: var(--notion-pink-bg);
+	--content-background: var(--content-pink-bg);
 }
 
 .kioku-kernel .ProseMirror [data-background='red'] {
-	--content-background: var(--notion-red-bg);
+	--content-background: var(--content-red-bg);
 }
 
 .kioku-kernel .ProseMirror [data-background] {
@@ -219,6 +225,6 @@
 }
 
 .kioku-kernel .ProseMirror mark.kioku-highlight {
-	background: var(--notion-yellow-bg);
+	background: var(--content-yellow-bg);
 	color: inherit;
 }

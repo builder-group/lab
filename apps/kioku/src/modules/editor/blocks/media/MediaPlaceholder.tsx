@@ -137,7 +137,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 								/>
 								<Button
 									variant="solid"
-									intent="accent"
+									intent="primary"
 									size="sm"
 									className={cn(kind.width > 400 ? 'w-(--w-menu-xl)' : 'w-full')}
 									disabled={link.trim() === ''}
@@ -145,7 +145,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 								>
 									{kind.link.button}
 								</Button>
-								<p className="text-muted-foreground-2 text-xs">{kind.link.hint}</p>
+								<p className="text-subtle text-xs">{kind.link.hint}</p>
 							</>
 						)}
 					</div>

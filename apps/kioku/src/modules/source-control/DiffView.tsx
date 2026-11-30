@@ -26,7 +26,7 @@ export const TextDiff: React.FC<{ parts: TPart[]; className?: string }> = (props
 	const { parts, className } = props;
 	const rows = React.useMemo(() => rowsOf(parts, false, true), [parts]);
 	if (changeCount(parts) === 0) {
-		return <p className="text-muted-foreground-2 px-3 py-2 text-xs">No differences</p>;
+		return <p className="text-subtle px-3 py-2 text-xs">No differences</p>;
 	}
 	return (
 		<div
@@ -90,9 +90,9 @@ const RowContent: React.FC<{ row: TDiffRow }> = (props) => {
 };
 
 // Like a suggestion in a shared document: new text highlighted, removed text struck through in the diff colour
-const ADDED = 'bg-diff-add-block rounded-sm no-underline box-decoration-clone';
-const ADDED_WORDS = 'bg-diff-add-emphasis rounded-sm no-underline box-decoration-clone';
-const REMOVED = 'text-diff-del decoration-diff-del/70 line-through';
+const ADDED = 'bg-success/12 dark:bg-success/16 rounded-sm no-underline box-decoration-clone';
+const ADDED_WORDS = 'bg-success/20 dark:bg-success/32 rounded-sm no-underline box-decoration-clone';
+const REMOVED = 'text-error decoration-error/70 line-through';
 
 /**
  * "N unchanged lines" on a hairline, like Capy's and the line diff's: one button the width of the row, which
@@ -115,12 +115,12 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 		<button
 			type="button"
 			onClick={() => setIsOpen(true)}
-			className="group/fold text-2xs text-muted-foreground-2 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset my-1 flex h-6 w-full items-center gap-2 rounded px-2 font-sans transition-colors duration-100 outline-none select-none"
+			className="group/fold text-2xs text-subtle hover:bg-base-content/7 hover:text-base-content focus-visible:outline-ring-inset my-1 flex h-6 w-full items-center gap-2 rounded px-2 font-sans transition-colors duration-100 outline-none select-none"
 		>
-			<ChevronsUpDownIcon className="text-muted-foreground-3 group-hover/fold:text-foreground size-(--icon-xs) shrink-0" />
-			<span className="bg-border-1 h-px flex-1" />
+			<ChevronsUpDownIcon className="text-faint group-hover/fold:text-base-content size-(--icon-xs) shrink-0" />
+			<span className="bg-base-content/9 h-px flex-1" />
 			{count} unchanged {count === 1 ? 'line' : 'lines'}
-			<span className="bg-border-1 h-px flex-1" />
+			<span className="bg-base-content/9 h-px flex-1" />
 		</button>
 	);
 };
