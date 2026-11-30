@@ -1,5 +1,6 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
+import { clearSelection, holdSelection } from '@/lib';
 import { childFolder, orderName, type TTreeNode } from '../workspace';
 
 /*
@@ -107,6 +108,9 @@ export function useTreeDrag(options: TTreeDragOptions): TTreeDrag {
 				if (!isActive && Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_DISTANCE) {
 					return;
 				}
+				if (!isActive) {
+					clearSelection();
+				}
 				isActive = true;
 				e.preventDefault();
 				scrollNear(containerRef.current, e.clientY);
@@ -143,7 +147,7 @@ export function useTreeDrag(options: TTreeDragOptions): TTreeDrag {
 				window.removeEventListener('pointerup', up);
 				window.removeEventListener('pointercancel', stop);
 				window.removeEventListener('keydown', key, true);
-				document.body.style.removeProperty('user-select');
+				releaseSelection();
 				stopRef.current = null;
 				setState(null);
 			};
@@ -151,7 +155,8 @@ export function useTreeDrag(options: TTreeDragOptions): TTreeDrag {
 			window.addEventListener('pointerup', up);
 			window.addEventListener('pointercancel', stop);
 			window.addEventListener('keydown', key, true);
-			document.body.style.setProperty('user-select', 'none');
+			// A drag never selects text, such as the "Pages" label it passes
+			const releaseSelection = holdSelection();
 			stopRef.current = stop;
 		},
 		[containerRef, dropOf, onDrop, onRest]

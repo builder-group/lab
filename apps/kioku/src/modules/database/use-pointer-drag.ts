@@ -1,5 +1,6 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
+import { clearSelection, holdSelection } from '@/lib';
 
 /**
  * Dragging a card with the pointer, as a board moves rows: the drag starts once the pointer has
@@ -37,6 +38,9 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 				if (!isActive && Math.hypot(e.clientX - from.x, e.clientY - from.y) < DRAG_DISTANCE) {
 					return;
 				}
+				if (!isActive) {
+					clearSelection();
+				}
 				isActive = true;
 				e.preventDefault();
 				setDragging({
@@ -69,7 +73,7 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 				window.removeEventListener('pointerup', up);
 				window.removeEventListener('pointercancel', cancel);
 				window.removeEventListener('keydown', key, true);
-				document.body.style.removeProperty('user-select');
+				releaseSelection();
 				stopRef.current = null;
 				setDragging(null);
 			};
@@ -82,7 +86,7 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 			window.addEventListener('pointercancel', cancel);
 			window.addEventListener('keydown', key, true);
 			// No text selection while a card is carried
-			document.body.style.setProperty('user-select', 'none');
+			const releaseSelection = holdSelection();
 			stopRef.current = stop;
 		},
 		[onMove, onDrop, onCancel]

@@ -1,6 +1,7 @@
 export * from './build';
 export * from './cn';
 export * from './error-message';
+export * from './hold-selection';
 export * from './popup-scroll';
 export * from './rank-match';
 export * from './relative-time';
