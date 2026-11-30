@@ -156,12 +156,10 @@ test.describe('versions', () => {
 		const changes = await showChanges(page);
 		await changes.getByRole('button', { name: 'More actions' }).click();
 		await page.getByRole('menuitem', { name: 'Version settings…' }).click();
-		const settings = page.getByRole('dialog', { name: 'Version settings' });
+		const settings = page.getByRole('main', { name: 'Settings: Workspace' });
 		await settings.getByRole('combobox', { name: 'Make versions' }).click();
 		await page.getByRole('option', { name: 'Only when I save' }).click();
 		await expect(settings.getByRole('combobox', { name: 'After a break of' })).toBeHidden();
-		await page.keyboard.press('Escape');
-		await expect(settings).toBeHidden();
 		await sidebarTab(page, 'Home').click();
 		await setIdle(page, 300);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
