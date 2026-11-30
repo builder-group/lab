@@ -39,7 +39,7 @@ interface TBlockToolbarProps {
 /** A 24px icon button of the toolbar, its label as the tooltip */
 export const ToolbarButton: React.FC<TIconButtonProps> = (props) => {
 	const { className, ...rest } = props;
-	return <IconButton size="xs" className={cn('rounded-[4px]', className)} {...rest} />;
+	return <IconButton size="xs" className={cn('rounded-(--radius-handle)', className)} {...rest} />;
 };
 
 export const ToolbarSeparator: React.FC = () => (

@@ -146,10 +146,11 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 const SLOT: Record<TActorSize, string> = {
 	row: 'size-4 rounded',
 	panel: 'size-5 rounded',
-	header: 'size-6 rounded-md'
+	header: 'size-6 rounded'
 };
 
-// `Avatar`'s initials for each size
+// `Avatar`'s initials for each size, sized to their box as a glyph is, below the type scale
+/* eslint-disable design/no-raw-px */
 const PERSON_TEXT: Record<TActorSize, string> = {
 	row: 'text-[8px]',
 	panel: 'text-[9px]',
@@ -162,6 +163,7 @@ const AGENT_TEXT: Record<TActorSize, string> = {
 	panel: 'text-[8.5px]',
 	header: 'text-[10px]'
 };
+/* eslint-enable design/no-raw-px */
 
 // Claude's orange on a light tile of it; the monochrome marks in the text colour on the muted tile a person has
 const BRANDS: Record<TAgentBrand, { icon: TIcon; tile: string }> = {

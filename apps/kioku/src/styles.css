@@ -128,12 +128,14 @@
 	--notion-red: #d44c47;
 	--notion-red-bg: #fdebec;
 	/*
-	 * Page content's type scale, Notion's sizes: body, headings, code (blocks, and inline code at 0.9em), tables,
-	 * property rows, and captions and muted meta. The editor, read-only parts of review and history, and properties
-	 * all read these.
+	 * Page content's type scale, Notion's sizes: a page's title, also in a peek, body, headings, code (blocks, and
+	 * inline code at 0.9em), tables, property rows, and captions and muted meta. The editor, read-only parts of review
+	 * and history, and properties all read these.
 	 */
 	--content-body: 16px;
 	--content-line: 1.5;
+	--content-title: 40px;
+	--content-title-peek: 32px;
 	--content-h1: 30px;
 	--content-h2: 24px;
 	--content-h3: 20px;
@@ -141,6 +143,9 @@
 	--content-table: 14px;
 	--content-property: 14px;
 	--content-meta: 12px;
+	/* A property row under a page's title, and its name column, Notion's */
+	--content-property-row: 34px;
+	--content-property-name: 154px;
 	/* Notion's option colours, see src/modules/database/option-colors.ts: Notion's tag fills and text, with their
 	 * own values in dark, where mixing one hue with the page collapsed brown, orange and yellow into one */
 	--option-default-bg: oklch(0% 0 0 / 0.06);
@@ -173,8 +178,14 @@
 	--sh-composer:
 		0 4px 12px oklch(0% 0 0 / 0.025), 0 2px 6px oklch(0% 0 0 / 0.03), 0 1px 1px oklch(0% 0 0 / 0.04);
 
-	/* Radii, density and layers, as plain variables for `rounded-(--radius-card)`, `h-(--h-control-sm)` and the like */
+	/*
+	 * Radii, density and layers, as plain variables for `rounded-(--radius-card)`, `h-(--h-control-sm)` and the like.
+	 * Radii grow with the size of what they round: marks, inline code and checkboxes, small targets inside rows and
+	 * page content, controls and rows, cards and floating surfaces, then panels and dialogs.
+	 */
 	--radius-inner: 2px;
+	--radius-inline: 3px;
+	--radius-handle: 4px;
 	--radius-button: 6px;
 	--radius-card: 8px;
 	--radius-overlay: 8px;
@@ -187,16 +198,52 @@
 	--h-control-sm: 28px;
 	--h-control-base: 32px;
 	--h-control-lg: 44px;
-	--h-menu-row: 28px;
-	--h-palette-row: 40px;
+	/*
+	 * Rows of a list: compact ones inside a review's file tree, the 28px row of the sidebar, menus, pickers and
+	 * panels, and the taller row of lists scanned with the keyboard, ⌘K and the `/` menu
+	 */
+	--h-row-sm: 24px;
+	--h-row: 28px;
+	--h-row-lg: 32px;
+	--h-menu-row: var(--h-row);
 	--h-badge-xs: 18px;
 	--h-badge-sm: 20px;
 	--h-badge-base: 24px;
 	--h-badge-count: 16px;
+	/*
+	 * Icons are 14px inside controls, chips and breadcrumbs, 16px in rows and menus, and 20px where an icon stands for
+	 * a whole thing, such as an empty state or a type picker's tiles. 12px is for marks only: chevrons, carets and a
+	 * chip's remove ×.
+	 */
 	--icon-xs: 12px;
 	--icon-sm: 14px;
 	--icon-base: 16px;
-	--icon-lg: 18px;
+	--icon-lg: 20px;
+	/*
+	 * Widths of floating surfaces: a short list of choices, the usual menu (Notion's page menu), a menu that edits a
+	 * rule or shows values beside names (Notion's filter menu), the `/` menu and other lists of blocks, and a popover
+	 * that holds a panel's worth, such as Trash or a grid of property types
+	 */
+	--w-menu-sm: 200px;
+	--w-menu: 256px;
+	--w-menu-lg: 288px;
+	--w-menu-xl: 320px;
+	--w-popover: 400px;
+	--w-popover-lg: 600px;
+	/* The emoji picker, and the cover picker beside it */
+	--w-picker: 348px;
+	--h-picker: 340px;
+	/* ⌘K and Move to, then the wide window of Settings and a center peek */
+	--w-dialog: 720px;
+	--w-dialog-wide: 960px;
+	/* A page's text column without full width, Notion's 708px of text inside 48px of padding on each side */
+	--w-page-column: 804px;
+	/* A page that holds tables, which need the room */
+	--w-page-wide: 1096px;
+	/* Settings' column of rows */
+	--w-settings-column: 640px;
+	/* A line that marks a place: where a drop lands, a changed block's bar, a column's resize edge */
+	--w-indicator: 3px;
 	/*
 	 * Icon sizes by where they sit, shared by Lucide icons, emoji and image icons so a page's icon matches the
 	 * icons around it: inside running text, a 28px row (sidebar, menus, search, tabs), a breadcrumb, a page link

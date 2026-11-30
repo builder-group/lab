@@ -37,7 +37,7 @@ export const SegmentedControl = <GValue extends string>(
 			}}
 			className={cn(
 				'border-border-2 bg-secondary relative flex w-fit items-center gap-0.5 rounded-lg border-[0.5px] p-0.5',
-				size === 'xs' && 'rounded-md p-[1.5px]',
+				size === 'xs' && 'rounded p-[1.5px]',
 				className
 			)}
 		>

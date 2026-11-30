@@ -62,14 +62,14 @@ export const buttonVariants = cva(
 				'auto': 'h-auto gap-1',
 				'auto-sm': 'h-auto gap-1 text-sm',
 				'auto-xs': 'h-auto gap-1 text-xs',
-				'xs': "h-(--h-control-xs) gap-1.5 px-2 text-xs [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-xs)",
+				'xs': "h-(--h-control-xs) gap-1.5 px-2 text-xs [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
 				'sm': "h-(--h-control-sm) gap-1.5 px-2 text-xs [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
 				'base':
 					"h-(--h-control-base) gap-2 px-2.5 text-sm [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-base)",
 				'lg': "h-(--h-control-lg) gap-2 px-4 text-sm [&_svg:first-child]:-ml-0.5 [&_svg:last-child]:-mr-0.5 [&_svg:not([class*='size-'])]:size-(--icon-base)",
 				// Kioku's in-row action, such as New page inside on a sidebar row
 				'icon-2xs': "size-5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
-				'icon-xs': "size-(--h-control-xs) [&_svg:not([class*='size-'])]:size-(--icon-xs)",
+				'icon-xs': "size-(--h-control-xs) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
 				'icon-sm': "size-(--h-control-sm) [&_svg:not([class*='size-'])]:size-(--icon-sm)",
 				'icon-sm-narrow': "h-(--h-control-sm) px-1 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
 				'icon-base': "size-(--h-control-base) [&_svg:not([class*='size-'])]:size-(--icon-base)"

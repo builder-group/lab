@@ -19,9 +19,9 @@ export const Checkbox: React.FC<CheckboxPrimitive.Root.Props> = (props) => {
 		>
 			<CheckboxPrimitive.Indicator className="flex items-center justify-center">
 				{rest.indeterminate === true ? (
-					<MinusIcon className="size-3" strokeWidth={2.5} />
+					<MinusIcon className="size-(--icon-xs)" strokeWidth={2.5} />
 				) : (
-					<CheckIcon className="size-3" strokeWidth={2.5} />
+					<CheckIcon className="size-(--icon-xs)" strokeWidth={2.5} />
 				)}
 			</CheckboxPrimitive.Indicator>
 		</CheckboxPrimitive.Root>

@@ -68,7 +68,7 @@ const CardPopup: React.FC<{
 			onMouseDown={(event) => event.preventDefault()}
 			className={cn(
 				OVERLAY_SURFACE,
-				'animate-popover-in fixed z-(--z-overlay-content) flex h-8 max-w-96 items-center gap-0.5 px-1'
+				'animate-popover-in fixed z-(--z-overlay-content) flex h-(--h-row-lg) max-w-(--w-popover) items-center gap-0.5 px-1'
 			)}
 		>
 			<Button

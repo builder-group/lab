@@ -40,7 +40,7 @@ export const RenderedDiff: React.FC<TRenderedDiffProps> = (props) => {
 		// A page as it was shows no placeholders: an empty list item is a bullet, not "List", since nobody types here
 		<div
 			ref={rootRef}
-			className="text-[16px] leading-[1.5] break-words whitespace-pre-wrap [&_.kk-line[data-placeholder]]:before:content-none!"
+			className="text-(length:--content-body) leading-(--content-line) break-words whitespace-pre-wrap [&_.kk-line[data-placeholder]]:before:content-none!"
 		>
 			{segments.map((segment, i) => {
 				if (segment.kind === 'same') {
@@ -194,11 +194,11 @@ const ChangeSection: React.FC<TChangeSectionProps> = (props) => {
 				tint.className
 			)}
 		>
-			<div className="before:bg-suggestion relative before:absolute before:inset-y-0 before:-left-4 before:w-[3px] before:rounded-full">
+			<div className="before:bg-suggestion relative before:absolute before:inset-y-0 before:-left-4 before:w-(--w-indicator) before:rounded-full">
 				{children}
 			</div>
 			{hasActions ? (
-				<div className="bg-card shadow-overlay absolute top-0 right-0 z-10 rounded-md p-0.5 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100">
+				<div className="bg-card shadow-overlay absolute top-0 right-0 z-10 rounded p-0.5 whitespace-normal opacity-0 transition-opacity duration-100 group-focus-within/change:opacity-100 group-hover/change:opacity-100">
 					{actions}
 				</div>
 			) : null}
@@ -254,7 +254,7 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 							</del>
 						) : null}
 						{change.before != null && change.after != null ? (
-							<ArrowRightIcon className="text-muted-foreground-2 size-3 self-center" />
+							<ArrowRightIcon className="text-muted-foreground-2 size-(--icon-xs) self-center" />
 						) : null}
 						{change.after != null ? (
 							<span className="bg-diff-add-emphasis rounded-sm">{change.after}</span>

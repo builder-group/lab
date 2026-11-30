@@ -598,7 +598,8 @@ const ColumnResizer: React.FC<{
 			onPointerDown={onPointerDown}
 			// The click that ends a drag stays off the header's menu
 			onClick={(e) => e.stopPropagation()}
-			className="after:bg-primary absolute inset-y-0 -right-[3px] z-[3] w-[5px] cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-px after:w-[3px] after:opacity-0 after:transition-opacity after:duration-150 after:content-[''] hover:after:opacity-100 data-dragging:after:opacity-100"
+			// eslint-disable-next-line design/no-raw-px -- a 5px band to grab, centred on the column edge
+			className="after:bg-primary absolute inset-y-0 -right-[3px] z-[3] w-[5px] cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-px after:w-(--w-indicator) after:opacity-0 after:transition-opacity after:duration-150 after:content-[''] hover:after:opacity-100 data-dragging:after:opacity-100"
 		/>
 	);
 };
@@ -823,7 +824,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							data-row-open={openAs.mode}
 							title={`Open in ${openAs.label.toLowerCase()}`}
 							onClick={(e) => onOpen(row.path, e)}
-							className="text-muted-foreground-1 absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-[11px] opacity-0 transition-opacity duration-100 group-hover:opacity-100"
+							className="text-muted-foreground-1 text-2xs absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 opacity-0 transition-opacity duration-100 group-hover:opacity-100"
 						>
 							<openAs.icon />
 							Open

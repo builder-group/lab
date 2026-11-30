@@ -46,7 +46,7 @@ export const ColorSwatch: React.FC<{ row: TColorRow; className?: string }> = (pr
 					row.key === 'background' && !isDefault ? `var(--notion-${row.color}-bg)` : undefined
 			}}
 			className={cn(
-				'border-border-2 flex size-5 shrink-0 items-center justify-center rounded-[4px] border-[0.5px] text-[13px] font-medium',
+				'border-border-2 flex size-5 shrink-0 items-center justify-center rounded-(--radius-handle) border-[0.5px] text-sm font-medium',
 				className
 			)}
 		>

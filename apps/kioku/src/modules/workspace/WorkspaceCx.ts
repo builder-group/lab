@@ -875,7 +875,7 @@ export class WorkspaceCx {
 				toasts.add({
 					title: 'No template repeats daily',
 					description:
-						'In a database, open the menu next to New, then a template’s ⋯ › Repeat › Daily.'
+						"In a database, open the menu next to New, then a template's ⋯ › Repeat › Daily."
 				});
 				return;
 			}

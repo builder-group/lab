@@ -21,18 +21,18 @@ test.describe('shell', () => {
 		await expect(card.getByRole('listitem')).toHaveText([
 			'Back up',
 			'Connect an agent',
-			'Star your favourites'
+			'Star your favorites'
 		]);
 
 		// An agent's first call through kioku mcp ticks off Connect an agent
 		await workspace.agent().call('list_pages', {});
 		await workspace.agent().edit('Welcome.md', '# Welcome\n\nHello.\n', 'Say hello');
 		await expect(steps).toHaveAttribute('aria-valuenow', '2');
-		await expect(card.getByRole('listitem')).toHaveText(['Back up', 'Star your favourites']);
+		await expect(card.getByRole('listitem')).toHaveText(['Back up', 'Star your favorites']);
 
-		// A row opens its step: starring the open page ticks off the favourites
+		// A row opens its step: starring the open page ticks off the favorites
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await card.getByRole('button', { name: 'Star your favourites' }).click();
+		await card.getByRole('button', { name: 'Star your favorites' }).click();
 		await page.getByRole('button', { name: 'Star “Garden plan”' }).click();
 		await expect(steps).toHaveAttribute('aria-valuenow', '3');
 		await expect(card.getByRole('listitem')).toHaveText(['Back up']);

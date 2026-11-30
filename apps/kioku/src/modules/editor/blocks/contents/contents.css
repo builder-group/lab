@@ -18,7 +18,7 @@
 	display: block;
 	width: 100%;
 	padding: 6px 2px;
-	border-radius: 4px;
+	border-radius: var(--radius-handle);
 	color: var(--muted-foreground-1);
 	font-size: 14px;
 	line-height: 1.3;

@@ -22,13 +22,14 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 	SearchIcon,
+	SwitchMark,
 	Trash2Icon,
 	tryOrTell,
 	type TIcon
 } from '@/components';
 import { OVERLAY_ROW, OVERLAY_SEPARATOR } from '@/components/overlay';
 import { commands, isNative } from '@/environment';
-import { cn, foldText, rankMatch, scrollIntoList } from '@/lib';
+import { cn, foldText, fullTime, rankMatch, scrollIntoList } from '@/lib';
 import { $isMarkdownMode, $openPages, editAuthor, toggleMarkdownMode, useLastEdit } from '../page';
 import { useWorkspace } from '../workspace';
 import { moveToTrash, nodeOf } from './page-actions';
@@ -180,7 +181,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 						popupRef.current?.contains(active) !== true;
 					return isTaken ? false : focusReturn.finalFocus();
 				}}
-				className="flex w-64 flex-col overflow-hidden p-1"
+				className="flex w-(--w-menu) flex-col overflow-hidden p-1"
 			>
 				{isOpen ? (
 					<ActionList groups={groups} onClose={() => setIsOpen(false)}>
@@ -313,7 +314,7 @@ const ActionList: React.FC<{
 									<Icon />
 									{action.label}
 									{action.shortcut != null ? <MenuShortcut>{action.shortcut}</MenuShortcut> : null}
-									{action.checked != null ? <SwitchMark isOn={action.checked} /> : null}
+									{action.checked != null ? <RowSwitch isOn={action.checked} /> : null}
 								</div>
 							);
 						})}
@@ -329,17 +330,11 @@ const ActionList: React.FC<{
 };
 
 /** The switch at a row's end, as `MenuSwitchItem` draws it */
-const SwitchMark: React.FC<{ isOn: boolean }> = (props) => {
+const RowSwitch: React.FC<{ isOn: boolean }> = (props) => {
 	const { isOn } = props;
 	return (
 		<MenuTrailing>
-			<span
-				aria-hidden
-				data-checked={isOn ? '' : undefined}
-				className="border-border-2 bg-muted data-checked:bg-primary duration-fast group relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border-[0.5px] p-[1.5px] transition-colors data-checked:border-transparent"
-			>
-				<span className="bg-primary-foreground shadow-plate duration-fast ease-out-quint block size-3 rounded-full transition-transform group-data-checked:translate-x-3 motion-reduce:transition-none" />
-			</span>
+			<SwitchMark isOn={isOn} />
 		</MenuTrailing>
 	);
 };
@@ -353,10 +348,7 @@ const LastEditedFooter: React.FC<{ path: string }> = (props) => {
 		return null;
 	}
 	const by = isOutside ? 'Outside Kioku' : capitalize(editAuthor(edit, workspace.info.user));
-	const at = new Date(edit.time * 1000).toLocaleString('en-GB', {
-		dateStyle: 'medium',
-		timeStyle: 'short'
-	});
+	const at = fullTime(edit.time * 1000);
 	return (
 		<>
 			<div role="separator" className={OVERLAY_SEPARATOR} />

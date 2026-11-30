@@ -42,7 +42,7 @@ export const DateMention: React.FC<TDateMentionProps> = (props) => {
 			</span>
 			<Popover open={isOpen} onOpenChange={(open) => !open && close()}>
 				{/* The editor puts the caret back itself, after the mention, see `onClose` */}
-				<PopoverContent anchor={anchorRef} finalFocus={false} className="w-64 p-0">
+				<PopoverContent anchor={anchorRef} finalFocus={false} className="w-(--w-menu) p-0">
 					<DatePicker
 						value={date}
 						onChange={(next) => onChange(next != null ? writeDateMention(next) : null)}

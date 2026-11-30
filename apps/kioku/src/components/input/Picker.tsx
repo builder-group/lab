@@ -2,14 +2,21 @@ import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
 import React from 'react';
 import { cn } from '@/lib';
 import { CheckIcon, XIcon } from '../display/icons';
-import { OVERLAY_MOTION, OVERLAY_ROW, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from '../overlay';
+import {
+	OVERLAY_MOTION,
+	OVERLAY_ROW,
+	OVERLAY_SEARCH_BAR,
+	OVERLAY_SEARCH_INPUT,
+	OVERLAY_SEPARATOR,
+	OVERLAY_SURFACE
+} from '../overlay';
 
 /**
  * A searchable list of options opened from any trigger, such as a select or multi-select table cell, like Notion's
  * option picker. Typing filters the options; Enter picks the highlighted one.
  */
 export const Picker: React.FC<TPickerProps> = (props) => {
-	const { trigger, options, placeholder = 'Search options', disabled, className } = props;
+	const { trigger, options, placeholder = 'Search options…', disabled, className } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const hasValue = props.multiple === true ? props.value.length > 0 : props.value != null;
 
@@ -50,14 +57,13 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 						className={cn(
 							OVERLAY_SURFACE,
 							OVERLAY_MOTION,
-							'flex max-h-[min(20rem,var(--available-height))] w-60 flex-col overflow-hidden',
+							'flex max-h-[min(20rem,var(--available-height))] w-(--w-menu) flex-col overflow-hidden',
 							className
 						)}
 					>
-						<ComboboxPrimitive.Input
-							placeholder={placeholder}
-							className="text-foreground placeholder:text-muted-foreground-3 border-border-1 h-8 w-full shrink-0 border-b-[0.5px] bg-transparent px-3 text-sm outline-none"
-						/>
+						<div className={OVERLAY_SEARCH_BAR}>
+							<ComboboxPrimitive.Input placeholder={placeholder} className={OVERLAY_SEARCH_INPUT} />
+						</div>
 						<ComboboxPrimitive.Empty className="text-muted-foreground-2 px-2 py-6 text-center text-sm empty:hidden">
 							No options
 						</ComboboxPrimitive.Empty>

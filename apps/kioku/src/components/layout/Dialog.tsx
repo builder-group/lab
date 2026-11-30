@@ -49,9 +49,9 @@ const dialogVariants = cva(
 		variants: {
 			size: {
 				base: 'max-w-lg overflow-y-auto',
-				palette: 'max-h-full min-h-0 max-w-[720px] origin-top overflow-hidden',
+				palette: 'max-h-full min-h-0 max-w-(--w-dialog) origin-top overflow-hidden',
 				// Notion's settings: a large window of its own, with a list of sections beside the one shown
-				wide: 'h-[min(680px,100%)] max-w-[960px] overflow-hidden'
+				wide: 'h-[min(680px,100%)] max-w-(--w-dialog-wide) overflow-hidden'
 			}
 		},
 		defaultVariants: { size: 'base' }

@@ -49,7 +49,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 			? [
 					{
 						icon: SunIcon,
-						label: 'Today’s page',
+						label: "Today's page",
 						shortcut: '⌘J',
 						run: () => void workspace.openToday()
 					}

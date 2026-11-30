@@ -87,7 +87,7 @@ test.describe('startup', () => {
 		await page.goto(`/?workspace=${encodeURIComponent(blocked)}`);
 
 		const alert = page.getByRole('alert');
-		await expect(alert).toContainText('Couldn’t open “Notes”');
+		await expect(alert).toContainText("Couldn't open “Notes”");
 		await expect(alert.getByRole('button', { name: 'Choose another folder' })).toBeVisible();
 	});
 });

@@ -31,7 +31,7 @@ export const TextDiff: React.FC<{ parts: TPart[]; className?: string }> = (props
 	return (
 		<div
 			className={cn(
-				'font-mono text-[13px] leading-[1.55] break-words whitespace-pre-wrap',
+				'text-code-block font-mono leading-[1.55] break-words whitespace-pre-wrap',
 				className
 			)}
 		>
@@ -117,7 +117,7 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 			onClick={() => setIsOpen(true)}
 			className="group/fold text-2xs text-muted-foreground-2 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset my-1 flex h-6 w-full items-center gap-2 rounded px-2 font-sans transition-colors duration-100 outline-none select-none"
 		>
-			<ChevronsUpDownIcon className="text-muted-foreground-3 group-hover/fold:text-foreground size-3 shrink-0" />
+			<ChevronsUpDownIcon className="text-muted-foreground-3 group-hover/fold:text-foreground size-(--icon-xs) shrink-0" />
 			<span className="bg-border-1 h-px flex-1" />
 			{count} unchanged {count === 1 ? 'line' : 'lines'}
 			<span className="bg-border-1 h-px flex-1" />

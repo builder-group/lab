@@ -201,7 +201,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					{dragging?.drop?.line != null ? (
 						<div
 							aria-hidden
-							className="bg-primary/40 pointer-events-none absolute right-2 z-10 h-[3px] -translate-y-1/2 rounded-full"
+							className="bg-primary/40 pointer-events-none absolute right-2 z-10 h-(--w-indicator) -translate-y-1/2 rounded-full"
 							style={{ top: dragging.drop.line.top, left: dragging.drop.line.left }}
 						/>
 					) : null}
@@ -302,7 +302,7 @@ const SearchField: React.FC<{ mode: TTabMode; onClick: () => void }> = (props) =
 			type="button"
 			aria-label="Search"
 			onClick={onClick}
-			className="bg-card text-muted-foreground-2 hover:text-foreground border-border-2 focus-visible:outline-ring-inset flex h-7 w-full shrink-0 items-center gap-2 rounded-md border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
+			className="bg-card text-muted-foreground-2 hover:text-foreground border-border-2 focus-visible:outline-ring-inset flex h-7 w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
 		>
 			<SearchIcon className="size-(--icon-row) shrink-0" />
 			<span className="flex-1 truncate">{SEARCH_PLACEHOLDERS[mode]}</span>
@@ -466,7 +466,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				</MenuTrigger>
 			</Tooltip>
 			{branch != null ? <BranchChip branch={branch} /> : null}
-			<MenuContent side="top" align="start" className="w-60">
+			<MenuContent side="top" align="start" className="w-(--w-menu)">
 				<div className="text-foreground truncate px-2 py-1.5 text-sm font-medium">{name}</div>
 				<MenuSeparator />
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
@@ -821,7 +821,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 								e.stopPropagation();
 								setIsExpanded(!isExpanded);
 							}}
-							className="hover:bg-secondary-hover absolute inset-0 hidden items-center justify-center rounded-[4px] group-hover/row:flex"
+							className="hover:bg-secondary-hover absolute inset-0 hidden items-center justify-center rounded-(--radius-handle) group-hover/row:flex"
 						>
 							<ChevronRightIcon
 								className={cn(
@@ -913,7 +913,7 @@ const TreeItemMenu: React.FC<{ actions: TTreeAction[] }> = (props) => {
 					</IconButton>
 				}
 			/>
-			<MenuContent className="w-48">
+			<MenuContent className="w-(--w-menu-sm)">
 				{actions.map((action) => (
 					<React.Fragment key={action.label}>
 						{action.isDanger === true ? <MenuSeparator /> : null}

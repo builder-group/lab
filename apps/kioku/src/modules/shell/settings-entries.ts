@@ -48,7 +48,7 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 		isCommon: true
 	},
 	{ id: 'version', label: 'Version', section: 'about', keywords: ['build', 'about kioku'] },
-	{ id: 'licence', label: 'Licence', section: 'about', keywords: ['license', 'agpl'] },
+	{ id: 'license', label: 'License', section: 'about', keywords: ['licence', 'agpl'] },
 	{ id: 'source', label: 'Source code', section: 'about', keywords: ['github', 'open source'] },
 	{ id: 'issues', label: 'Report a problem', section: 'about', keywords: ['bug', 'feedback'] }
 ];

@@ -92,7 +92,9 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 	return (
 		<>
 			<div className="sticky top-0 z-20 h-0">
-				<div className={cn('mx-auto w-full px-12 pt-1.5', !isFullWidth && 'max-w-[804px]')}>
+				<div
+					className={cn('mx-auto w-full px-12 pt-1.5', !isFullWidth && 'max-w-(--w-page-column)')}
+				>
 					<div
 						role="region"
 						aria-label="Version"

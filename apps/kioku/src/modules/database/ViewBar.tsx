@@ -184,7 +184,7 @@ const FullControls: React.FC<{
 				>
 					<Rows3Icon />
 				</PopoverTrigger>
-				<PopoverContent align="end" className="w-64">
+				<PopoverContent align="end" className="w-(--w-menu)">
 					<GroupEditor views={views} properties={properties} />
 				</PopoverContent>
 			</Popover>
@@ -199,7 +199,7 @@ const FullControls: React.FC<{
 				>
 					<Settings2Icon />
 				</PopoverTrigger>
-				<PopoverContent align="end" className="w-64">
+				<PopoverContent align="end" className="w-(--w-menu)">
 					<ColumnsEditor views={views} properties={properties} />
 				</PopoverContent>
 			</Popover>
@@ -287,7 +287,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 			>
 				<SlidersHorizontalIcon />
 			</PopoverTrigger>
-			<PopoverContent align="end" className="flex w-64 flex-col p-0">
+			<PopoverContent align="end" className="flex w-(--w-menu) flex-col p-0">
 				{section === 'menu' ? (
 					<div role="menu" aria-label="View settings" className="flex flex-col p-1">
 						{rows.map((row) => (
@@ -300,7 +300,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 										? pickRules(row.section)
 										: setSection(row.section)
 								}
-								className="hover:bg-popover-hover text-foreground flex h-8 items-center gap-2 rounded-md px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+								className="hover:bg-popover-hover text-foreground flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
 							>
 								<span className="text-icon-muted flex">{row.icon}</span>
 								<span className="flex-1 text-left">{row.label}</span>
@@ -339,7 +339,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 											views.updateView((v) => withLayout(v, choice.type, properties));
 											close();
 										}}
-										className="hover:bg-popover-hover text-foreground flex h-8 items-center gap-2 rounded-md px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+										className="hover:bg-popover-hover text-foreground flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
 									>
 										<choice.icon className="text-icon-muted" />
 										<span className="flex-1 text-left">{choice.label}</span>
@@ -828,7 +828,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 		}
 	}
 
-	const row = 'text-foreground flex h-7 items-center gap-2 rounded-md px-1 text-sm';
+	const row = 'text-foreground flex h-7 items-center gap-2 rounded px-1 text-sm';
 	return (
 		<div className="flex flex-col">
 			{unknown.length > 0 ? (
@@ -836,11 +836,11 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 					role="note"
 					className="text-muted-foreground-1 flex items-start gap-1.5 px-1 pt-0.5 pb-1.5 text-xs leading-snug"
 				>
-					<TriangleAlertIcon className="text-attention mt-px size-3 shrink-0" />
+					<TriangleAlertIcon className="text-attention mt-px size-(--icon-sm) shrink-0" />
 					<span>
 						{unknown.length === 1 ? 'No property is named ' : 'No properties are named '}
 						{unknown.map((name) => `“${name}”`).join(', ')}, so{' '}
-						{unknown.length === 1 ? 'it doesn’t show' : 'they don’t show'}.
+						{unknown.length === 1 ? "it doesn't show" : "they don't show"}.
 					</span>
 				</p>
 			) : null}
@@ -880,7 +880,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 						}}
 						onPointerCancel={() => setDrag(null)}
 					>
-						<GripVerticalIcon className="size-3.5" />
+						<GripVerticalIcon className="size-(--icon-sm)" />
 					</span>
 					<PropertyIcon property={property} />
 					<span className="flex-1 truncate">{property.name}</span>

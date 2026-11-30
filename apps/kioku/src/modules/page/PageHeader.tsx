@@ -176,6 +176,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 		setIsOpen(false);
 	});
 	return (
+		// eslint-disable-next-line design/no-raw-px -- Notion's cover: 30% of the window, between 160 and 280px
 		<div className="group/cover relative h-[30vh] max-h-[280px] min-h-[160px] w-full">
 			{upload.input}
 			<div
@@ -199,7 +200,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 						>
 							Change cover
 						</PopoverTrigger>
-						<PopoverContent align="end" className="w-[340px] p-2">
+						<PopoverContent align="end" className="w-(--w-picker) p-2">
 							<div className="flex items-center justify-between gap-2 pr-0.5">
 								<PopoverLabel className="px-1">Colors and gradients</PopoverLabel>
 								<Button variant="ghost" size="xs" onClick={upload.pick}>
@@ -215,7 +216,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 										aria-label={c.label}
 										onClick={() => onSet('cover', c.name)}
 										className={cn(
-											'h-12 rounded-md shadow-[inset_0_0_0_0.5px_var(--border-2)] transition-transform duration-100 active:scale-97',
+											'h-12 rounded shadow-[inset_0_0_0_0.5px_var(--border-2)] transition-transform duration-100 active:scale-97',
 											c.name === cover && 'ring-ring ring-2 ring-offset-1'
 										)}
 										style={{ background: c.background }}

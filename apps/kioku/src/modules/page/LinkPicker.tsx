@@ -101,7 +101,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 					}
 				}}
 				isFiltered
-				placeholder="Paste link or search pages"
+				placeholder="Paste link or search pages…"
 				emptyText="Type a page's name or a web address"
 				className="min-h-0 flex-1"
 			/>

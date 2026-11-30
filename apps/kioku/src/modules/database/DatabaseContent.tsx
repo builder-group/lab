@@ -115,7 +115,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	if (error != null) {
 		return (
 			<p role="alert" className="text-muted-foreground-1 py-3 text-sm">
-				Couldn’t show these pages: {error}
+				Couldn't show these pages: {error}
 			</p>
 		);
 	}
@@ -295,7 +295,7 @@ const ViewProblems: React.FC<{ messages: string[] }> = (props) => {
 					role="note"
 					className="text-muted-foreground-1 flex items-start gap-1.5 text-xs leading-snug"
 				>
-					<TriangleAlertIcon className="text-attention mt-px size-3 shrink-0" />
+					<TriangleAlertIcon className="text-attention mt-px size-(--icon-sm) shrink-0" />
 					<span>{message}</span>
 				</p>
 			))}
@@ -309,7 +309,7 @@ const NewRow: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props)
 	const [title, setTitle] = React.useState('');
 	return (
 		<div className="text-icon-muted flex h-8 items-center gap-1.5 px-2">
-			<PlusIcon className="size-3.5" />
+			<PlusIcon className="size-(--icon-sm)" />
 			<input
 				value={title}
 				onChange={(e) => setTitle(e.target.value)}

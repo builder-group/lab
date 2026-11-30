@@ -180,7 +180,7 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 						</p>
 					)}
 					{state.kind === 'failed' ? (
-						<p className="bg-destructive-soft text-destructive rounded-md px-2.5 py-2 text-xs break-words">
+						<p className="bg-destructive-soft text-destructive rounded px-2.5 py-2 text-xs break-words">
 							{state.message}
 						</p>
 					) : null}

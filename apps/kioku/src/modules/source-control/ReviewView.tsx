@@ -9,7 +9,7 @@ import {
 	Undo2Icon
 } from '@/components';
 import type { Version, VersionFile } from '@/environment';
-import { relativeTime } from '@/lib';
+import { fullTime, relativeTime } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
 import {
 	authorWords,
@@ -259,7 +259,7 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 				<EmptyState variant="panel" title="Not in the history any more" />
 			) : (
 				<div className="flex flex-col pt-8">
-					<h1 className="text-foreground mb-4 text-[28px] leading-[1.25] font-bold tracking-[-0.01em]">
+					<h1 className="text-foreground mb-4 text-(length:--content-h1) leading-tight font-bold tracking-[-0.01em]">
 						{version.message}
 					</h1>
 					<VersionFileList
@@ -290,10 +290,7 @@ interface TVersionReviewProps {
 
 /** Who made a version, when, and its message, for the authors' hover */
 function versionLines(version: Version, user: string): TAuthorLine[] {
-	const when = new Date(version.time * 1000).toLocaleString('en-GB', {
-		dateStyle: 'medium',
-		timeStyle: 'short'
-	});
+	const when = fullTime(version.time * 1000);
 	return [{ who: versionByline(version, user), when, notes: [version.message] }];
 }
 

@@ -92,7 +92,10 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 						}
 					: { left: place.left, top: place.edge, maxHeight: place.maxHeight }
 			}
-			className={cn(OVERLAY_SURFACE, 'fixed z-[560] w-88 overflow-y-auto overscroll-contain p-1')}
+			className={cn(
+				OVERLAY_SURFACE,
+				'fixed z-[560] w-(--w-menu-xl) overflow-y-auto overscroll-contain p-1'
+			)}
 			onPointerDown={(e) => e.preventDefault()}
 		>
 			{options.map((option, index) => (

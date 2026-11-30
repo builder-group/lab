@@ -46,7 +46,10 @@ export const InlineMath: React.FC<TInlineMathProps> = (props) => {
 					}
 				}}
 			>
-				<PopoverContent anchor={anchorRef} className="flex w-80 items-center gap-2 p-1.5">
+				<PopoverContent
+					anchor={anchorRef}
+					className="flex w-(--w-menu-xl) items-center gap-2 p-1.5"
+				>
 					<Input
 						ref={focusOnMount}
 						size="sm"

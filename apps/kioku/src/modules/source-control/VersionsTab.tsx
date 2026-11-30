@@ -78,7 +78,7 @@ const HistoryMenu: React.FC = () => {
 				<MenuTrigger render={<IconButton label="More actions" size="2xs" />}>
 					<EllipsisIcon />
 				</MenuTrigger>
-				<MenuContent align="end" className="w-48">
+				<MenuContent align="end" className="w-(--w-menu-sm)">
 					<MenuItem onClick={() => setIsSettingsOpen(true)}>Version settings…</MenuItem>
 				</MenuContent>
 			</Menu>
@@ -100,7 +100,7 @@ const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 				<MenuTrigger render={<IconButton label="More actions" size="2xs" />}>
 					<EllipsisIcon />
 				</MenuTrigger>
-				<MenuContent align="end" className="w-48">
+				<MenuContent align="end" className="w-(--w-menu-sm)">
 					<MenuItem
 						intent="danger"
 						onClick={() => {

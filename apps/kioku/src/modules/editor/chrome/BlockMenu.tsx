@@ -333,7 +333,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					className={cn(
 						OVERLAY_SURFACE,
 						OVERLAY_MOTION,
-						'relative flex max-h-(--available-height) w-[260px] flex-col p-1'
+						'relative flex max-h-(--available-height) w-(--w-menu) flex-col p-1'
 					)}
 				>
 					{isMoving ? (
@@ -507,7 +507,7 @@ const Submenu: React.FC<{
 			role="listbox"
 			aria-label={label}
 			style={place}
-			className={cn(OVERLAY_SURFACE, 'absolute left-full ml-2 w-56 overflow-y-auto p-1')}
+			className={cn(OVERLAY_SURFACE, 'absolute left-full ml-2 w-(--w-menu-sm) overflow-y-auto p-1')}
 		>
 			{rows.map((row, index) => (
 				<React.Fragment key={row.id}>

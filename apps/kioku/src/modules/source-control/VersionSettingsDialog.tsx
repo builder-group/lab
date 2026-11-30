@@ -54,7 +54,7 @@ export const VersionSettingsDialog: React.FC<TVersionSettingsDialogProps> = (pro
 							/>
 						</SettingRow>
 					) : null}
-					<SettingRow label="Back up after each version" hint="When the workspace has a remote.">
+					<SettingRow label="Back up after each version" hint="When the workspace is backed up.">
 						<Switch
 							aria-label="Back up after each version"
 							checked={settings.isBackupAfterVersion}

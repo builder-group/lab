@@ -16,6 +16,7 @@ import {
 	OVERLAY_SURFACE,
 	OVERLAY_TRAILING
 } from '../overlay';
+import { SwitchMark } from './Switch';
 
 /**
  * A dropdown menu, like Capy's. Compose it as
@@ -56,7 +57,7 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 export type TMenuContentProps = MenuPrimitive.Popup.Props &
 	Pick<MenuPrimitive.Positioner.Props, 'side' | 'align' | 'sideOffset'>;
 
-const MENU_POPUP = cn(OVERLAY_SURFACE, OVERLAY_MOTION, OVERLAY_FRAME, 'min-w-32 p-1');
+const MENU_POPUP = cn(OVERLAY_SURFACE, OVERLAY_MOTION, OVERLAY_FRAME, 'min-w-(--w-menu-sm) p-1');
 
 /** A row. `intent="danger"` makes it red, with a red highlight. */
 export const MenuItem: React.FC<TMenuItemProps> = (props) => {
@@ -83,7 +84,7 @@ export const MenuCheckboxItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (pro
 					keepMounted
 					className={cn(CHECKBOX_BOX, '[&>*]:hidden data-checked:[&>*]:block')}
 				>
-					<CheckIcon className="size-3" strokeWidth={2.5} />
+					<CheckIcon className="size-(--icon-xs)" strokeWidth={2.5} />
 				</MenuPrimitive.CheckboxItemIndicator>
 			</span>
 			{children}
@@ -101,12 +102,7 @@ export const MenuSwitchItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (props
 		<MenuPrimitive.CheckboxItem className={cn(OVERLAY_ROW, 'group/switch', className)} {...rest}>
 			{children}
 			<MenuTrailing>
-				<span
-					aria-hidden
-					className="border-border-2 bg-muted group-data-checked/switch:bg-primary duration-fast relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border-[0.5px] p-[1.5px] transition-colors group-data-checked/switch:border-transparent"
-				>
-					<span className="bg-primary-foreground shadow-plate duration-fast ease-out-quint block size-3 rounded-full transition-transform group-data-checked/switch:translate-x-3 motion-reduce:transition-none" />
-				</span>
+				<SwitchMark />
 			</MenuTrailing>
 		</MenuPrimitive.CheckboxItem>
 	);

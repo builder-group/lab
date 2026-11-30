@@ -101,7 +101,7 @@ const ToolbarPopup: React.FC<{
 			className={cn(
 				OVERLAY_SURFACE,
 				'animate-popover-in fixed z-(--z-overlay-content)',
-				isLinkOpen ? 'flex max-h-80 w-88 flex-col' : 'flex h-9 items-center gap-0.5 px-1'
+				isLinkOpen ? 'flex max-h-80 w-(--w-menu-xl) flex-col' : 'flex h-9 items-center gap-0.5 px-1'
 			)}
 		>
 			{isLinkOpen ? (
@@ -123,7 +123,7 @@ const ToolbarPopup: React.FC<{
 						className={TEXT_BUTTON}
 					>
 						{state.block?.label ?? 'Text'}
-						<ChevronDownIcon className="text-icon-muted size-3" />
+						<ChevronDownIcon className="text-icon-muted size-(--icon-xs)" />
 					</button>
 					<Divider />
 					{MARK_BUTTONS.map((button) => (
@@ -158,7 +158,7 @@ const ToolbarPopup: React.FC<{
 						className={TEXT_BUTTON}
 					>
 						{colorRow != null ? <ColorSwatch row={colorRow} /> : <ColorSwatch row={DEFAULT_ROW} />}
-						<ChevronDownIcon className="text-icon-muted size-3" />
+						<ChevronDownIcon className="text-icon-muted size-(--icon-xs)" />
 					</button>
 				</>
 			)}
@@ -224,7 +224,7 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 			aria-label={label}
 			className={cn(
 				OVERLAY_SURFACE,
-				'absolute top-full mt-1 max-h-[min(400px,60dvh)] w-56 overflow-y-auto p-1',
+				'absolute top-full mt-1 max-h-[min(400px,60dvh)] w-(--w-menu-sm) overflow-y-auto p-1',
 				isEnd ? 'right-0' : 'left-0'
 			)}
 		>
