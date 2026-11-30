@@ -363,6 +363,24 @@ Notion has no such mode; Kioku's files are the truth, so a page can show its fil
 - Repeating templates make today's or this period's page once, when the workspace opens, at the next due moment and when the window gets focus: [templates › should make today's and this week's pages once when the workspace opens](../e2e/templates.e2e.ts)
 - As in Notion, New from a template titled @Today names the page by its day and dates it, and an imported daily database's @Today template repeats, so ⌘J opens the day's page: [templates › should start the day from an imported @Today template, with ⌘J and New](../e2e/templates.e2e.ts)
 
+## Trash
+
+- Trash is a row at the sidebar's foot, above the sync line, opening a popover beside it like Notion's, also from ⌘K: a search field, the deleted pages newest first, and a note that versions keep every page saved before it was deleted: [trash › should list a deleted page, find it, restore it and delete another forever](../e2e/trash.e2e.ts)
+- A page is listed at once when it is deleted, by the person, an agent or another app, and stays listed after its version: [trash › should list a deleted page, find it, restore it and delete another forever](../e2e/trash.e2e.ts), the agent and the other app by `trash::commands` tests
+- Each row is the page's title over where it was and when, "Trips · 2 days ago", with who deleted it when an agent did and how many pages went with it; a page deleted with its parent is part of the parent's row: [trash › should restore a page whose folder is gone at the top level](../e2e/trash.e2e.ts), the grouping by `trash::list` tests
+- Search narrows the list by title or where it was, keeping the newest first: [trash › should list a deleted page, find it, restore it and delete another forever](../e2e/trash.e2e.ts)
+- Restore brings the page back with what went with it, as it was deleted, and opens it, as in Notion: [trash › should list a deleted page, find it, restore it and delete another forever](../e2e/trash.e2e.ts)
+- A page whose folder is gone comes back at the top level and the toast says so, as Notion adds a page whose parent is deleted to the private pages: [trash › should restore a page whose folder is gone at the top level](../e2e/trash.e2e.ts)
+- Delete forever asks first in the row, then takes the page off Trash on this Mac; history keeps its versions: [trash › should list a deleted page, find it, restore it and delete another forever](../e2e/trash.e2e.ts)
+- A row opens its deletion in the review tab, where the page reads as it was, as a click in Notion's Trash opens the page read-only: **untested**
+
+## Settings
+
+- Settings is one large dialog like Notion's, its sections listed on the left: Appearance, Workspace, Sync and About. ⌘,, the app menu's Settings…, the workspace menu and ⌘K open it, and Escape closes it: [settings › should open with ⌘, and ⌘K, and keep the theme on this device](../e2e/settings.e2e.ts)
+- The theme and wrapping code are kept on this device, never in the workspace: [settings › should open with ⌘, and ⌘K, and keep the theme on this device](../e2e/settings.e2e.ts)
+- The workspace's name is saved in `kioku.yaml` on Return or when the field loses focus, keeping the file's other lines, and the sidebar shows it: [settings › should name the workspace in kioku.yaml](../e2e/settings.e2e.ts)
+- The name versions are saved under is kept in the folder's git settings on this device: **untested**
+
 ## Changes and versions
 
 - The sidebar's Versions tab, or ⇧⌘G, or a changes line in its foot, shows source control like VS Code's; the tab stays until the person switches back, and a page's row in Home has a dot while it has a change not in a version: [pages › should save typing to disk and into a version](../e2e/pages.e2e.ts)

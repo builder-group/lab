@@ -374,7 +374,12 @@ A Notion database often sits on a page that introduces it with text and linked v
 
 `order:` lists the names at the top level in the order the sidebar shows them, like a page's `order:` for its subpages, see Pages.
 
+`name:` names the workspace in the sidebar and Settings, in place of its folder's name. Settings writes it, keeping the file's other lines.
+
+The person's own settings, such as the theme, never go here; they stay on the device, see [the decision](decisions/personal-settings-on-the-device.md).
+
 ```yaml
+name: Garden notes
 favorites:
   - LifeOS.md
   - Projects

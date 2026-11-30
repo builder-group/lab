@@ -56,7 +56,11 @@ pub fn commit_with(
     // Note: signing is off because a passphrase prompt can't show from the app
     let mut args: Vec<&str> = vec!["-c", "commit.gpgsign=false"];
     if configured_user(root).is_none() {
-        args.extend(["-c", "user.name=Kioku", "-c", "user.email=kioku@localhost"]);
+        args.extend(["-c", "user.name=Kioku"]);
+    }
+    // A name set in Settings comes without an email, which git would otherwise guess or refuse
+    if !configured(root, "user.email") {
+        args.extend(["-c", "user.email=kioku@localhost"]);
     }
     args.extend(["commit", "-q", "-m", message]);
     run_ok(root, &args)?;
@@ -108,6 +112,11 @@ const LOG_FORMAT: &str =
 /// The name versions are saved under: git's `user.name`, or "Kioku" when there is none
 pub fn user_name(root: &Path) -> String {
     return configured_user(root).unwrap_or_else(|| "Kioku".to_string());
+}
+
+fn configured(root: &Path, key: &str) -> bool {
+    return run(root, &["config", key])
+        .is_ok_and(|output| output.ok && !output.stdout.trim().is_empty());
 }
 
 fn configured_user(root: &Path) -> Option<String> {

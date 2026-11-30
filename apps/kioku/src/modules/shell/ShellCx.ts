@@ -30,6 +30,9 @@ export class ShellCx {
 	readonly $isConnectOpen = createState(false);
 	readonly $isBackupOpen = createState(false);
 	readonly $isImportOpen = createState(false);
+	readonly $isSettingsOpen = createState(false);
+	/** Trash, the popover at the sidebar's foot */
+	readonly $isTrashOpen = createState(false);
 	/** The page or database "Move to…" is choosing a place for */
 	readonly $movingPath = createState<string | null>(null);
 	/** The component gallery, in development builds only */
@@ -118,6 +121,9 @@ export class ShellCx {
 			case 'new_tab':
 				tabs.openEmpty();
 				break;
+			case 'open_settings':
+				this.$isSettingsOpen.set(true);
+				break;
 			case 'close_tab':
 				tabs.close(tabs.$current.get().id);
 				break;
@@ -146,6 +152,14 @@ export class ShellCx {
 		const next = !this.$isSidebarOpen.get();
 		localStorage.setItem(OPEN_KEY, String(next));
 		this.$isSidebarOpen.set(next);
+	}
+
+	/** Opens Trash from its row at the sidebar's foot, opening the sidebar first when it is closed */
+	openTrash(): void {
+		if (!this.$isSidebarOpen.get()) {
+			this.toggleSidebar();
+		}
+		this.$isTrashOpen.set(true);
 	}
 
 	resizeSidebar(width: number): void {

@@ -13,10 +13,12 @@ import {
 	PanelLeft,
 	PanelRight,
 	Save,
+	Settings,
 	SquarePlus,
 	Sun,
 	SunMedium,
 	TableOfContents,
+	Trash2,
 	type LucideIcon
 } from 'lucide-react';
 import { copyText, type TTheme } from '@/components';
@@ -109,6 +111,20 @@ export const APP_COMMANDS: TAppCommand[] = [
 		label: 'Connect an agent',
 		keywords: ['mcp', 'claude'],
 		run: ({ shell }) => shell.$isConnectOpen.set(true)
+	},
+	{
+		id: 'settings',
+		icon: Settings,
+		label: 'Settings',
+		menu: 'open_settings',
+		keywords: ['preferences', 'theme', 'workspace name', 'about', 'version']
+	},
+	{
+		id: 'trash',
+		icon: Trash2,
+		label: 'Trash',
+		keywords: ['deleted', 'restore', 'bin'],
+		run: ({ shell }) => shell.openTrash()
 	},
 	{
 		id: 'import-notion',

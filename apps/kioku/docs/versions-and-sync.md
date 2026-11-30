@@ -19,6 +19,16 @@ A delete by the person or an agent stores each file's blob and records it as `de
 - **An agent's delete** is credited like its other writes, so Discard brings back the file as it was before the agent's writes.
 - **Hidden files and links.** A folder holding anything Kioku doesn't list, a hidden file or folder such as `.obsidian`, a nested repository's `.git`, or a link, isn't deleted: the refusal (`invalid`) names what is there, since Changes couldn't bring it back. macOS's `.DS_Store` doesn't count.
 
+## Trash
+
+Trash lists the pages and databases that are gone, newest first, from what keeps deleted files already: the trust record and `git status` for deletions not in a version yet, then the versions that deleted them (`modules/trash`). Nothing moves into a trash folder. See [the decision](decisions/trash-from-history.md).
+
+- **What a row is.** A page with its folder of subpages and files, or a database's folder, as one deletion took them. A page deleted with its parent is part of the parent's row. A rename or move isn't a deletion.
+- **How long.** A page is listed while its deletion is the last change history has of its path: once the path is there again, or a later version adds, renames or deletes it again, its newest deletion counts. Trash lists the newest thousand.
+- **When and who.** A version's time; before a version, when the person deleted it, kept in `trash.json`, or the agent's time from its credit. A deletion outside Kioku has no time until its version.
+- **Restore.** Before a version it is the same `Revert` as Changes and the toast's Undo, each file still credited to whoever made it. After it, the files come back from the version before the deletion through `Write` and `Add`. A page whose folder is gone comes back at the top level under a free name, and leaves Trash.
+- **Delete forever** takes the row off Trash on this device, recording its blobs in `trash.json`. History keeps its versions, and a deletion not in a version yet stays in Changes until the next version.
+
 ## Versions
 
 A version is an ordinary git commit on the workspace's current branch of everything not in a version yet, made at the first natural break:
@@ -36,6 +46,7 @@ Its message is generated from the files' titles, up to three and then a count: `
 - **Agents' changes.** Files agents wrote never mix with the person's edits: at a break, the person's edits become one version, then the agents' files another, named by the session's `summary` or its first reason, with a `Kioku-Agent:` and a `Kioku-Session:` trailer for each agent. A file both edited splits by author: the person's version has it without the agents' change, worked out as Discard does, and the agents' version has it as it is. Where their edits change the same or neighbouring lines, the whole file counts as the agents'. History credits the version to the agent, saved by you. See [agents](agents.md).
 - **Outside changes** waiting for review are never committed. Keeping one makes it the person's edit, which goes into the next version.
 - **Settings.** Automatic versions or only when the person saves, the length of a break, and backing up after each version are personal preferences, kept per workspace on this device and not in `kioku.yaml`. Version settings… in the Versions tab's ⋯ menu sets them.
+- **Who saved it.** The person's versions are signed with git's `user.name`, or "Kioku" without one. Settings sets it in the repository's own git settings, which stay on this device; a name without an email gets `kioku@localhost`.
 - **Branches.** Versions go on the current branch. The workspace at the sidebar's foot names it only when it isn't the main one: the remote's HEAD, else `main` or `master`. Switching, in the workspace menu, needs every edit in a version first and offers to save one.
 - **A new workspace.** Opening a folder without versions sets it up as one version, under the lock, so an agent's write waits for it (`modules/workspace/set_up.rs`). Only an empty folder, ignoring hidden files, starts with the example workspace, "Create workspace". A folder that has files, such as an Obsidian vault, keeps every file as it is, gets a `.gitignore` listing its hidden files if it has none, and its visible files are saved as a first version, "Start versions". Hidden files a `.gitignore` already there doesn't ignore stay as outside changes.
 
@@ -82,6 +93,7 @@ Kioku keeps what it knows about a workspace's files, and never commits or syncs,
 | `attribution.json` | the agents whose writes are not in a version yet, see [agents](agents.md#attribution)                                                 |
 | `records.lock`     | the lock the app and every `kioku mcp` process take before changing a file and these records                                          |
 | `repeats.json`     | per repeating template, the day of the last page this device made for it, see [templates](workspace-format.md#templates)              |
+| `trash.json`       | when the person deleted each page, and the deletions Delete forever took off Trash, see [Trash](#trash)                               |
 
 An import's staging folder lives here too while an import runs.
 

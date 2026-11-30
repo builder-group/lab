@@ -29,6 +29,7 @@ pub enum AppMenu {
     ToggleMarkdownMode,
     NextTab,
     PreviousTab,
+    OpenSettings,
 }
 
 /// A menu item's shortcut: ⌘, with ⇧ when `shift` is set, and the key at `code`, named as `KeyboardEvent.code`
@@ -41,7 +42,7 @@ pub struct MenuShortcut {
 }
 
 /// Commands the window runs, with their menu id, label and shortcut
-const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 13] = [
+const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 14] = [
     (AppMenu::NewPage, "new_page", "New Page", "KeyN", false),
     (AppMenu::NewTab, "new_tab", "New Tab", "KeyT", false),
     (
@@ -110,6 +111,13 @@ const WINDOW_COMMANDS: [(AppMenu, &str, &str, &str, bool); 13] = [
         "BracketLeft",
         true,
     ),
+    (
+        AppMenu::OpenSettings,
+        "open_settings",
+        "Settings…",
+        "Comma",
+        false,
+    ),
 ];
 
 /// The shortcuts of the items that act in the window, for the browser build, which reads them from keydown since it
@@ -141,6 +149,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 
     let app_menu = SubmenuBuilder::new(app, "Kioku")
         .about(None)
+        .separator()
+        .item(&item("open_settings")?)
         .separator()
         .services()
         .separator()

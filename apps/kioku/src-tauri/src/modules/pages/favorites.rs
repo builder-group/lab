@@ -1,10 +1,11 @@
 //! `favorites:` in `kioku.yaml`: pages by file path and databases by folder, in the order the sidebar shows them.
 //! `Op::SetFavorite` adds or removes one, and a rename or move points them at the new place (`pages::rename`). Both
 //! change the file through the frontmatter writer, the one writer of YAML lines, so only the list's lines change and
-//! the file's other keys, comments, order and quotes stay as written.
+//! the file's other keys, comments, order and quotes stay as written. `Op::SetSettings` writes the file's other keys,
+//! such as `name:`, the same way.
 
 use crate::modules::pages::frontmatter::{self, Refusal};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 const KEY: &str = "favorites";
 
@@ -34,6 +35,14 @@ pub fn settings_list(text: &str, key: &str) -> Result<Vec<Value>, Refusal> {
 pub fn with_settings_list(text: &str, key: &str, list: &[Value]) -> Result<String, Refusal> {
     let wrapped = Wrapped::new(text);
     let written = frontmatter::set_list(&wrapped.text, key, list)?;
+    return Ok(wrapped.unwrap(&written));
+}
+
+/// The text of a `kioku.yaml` with the keys of `set`, such as `name:`, changing only their lines, and without those
+/// set to `null`
+pub fn with_settings(text: &str, set: &Map<String, Value>) -> Result<String, Refusal> {
+    let wrapped = Wrapped::new(text);
+    let written = frontmatter::set(&wrapped.text, set, &[])?;
     return Ok(wrapped.unwrap(&written));
 }
 
@@ -99,6 +108,17 @@ mod tests {
             with_list("favorites: [A.md] # starred", &list(&["A.md", "B.md"])).unwrap(),
             "favorites: [A.md, B.md] # starred"
         );
+    }
+
+    #[test]
+    fn a_setting_changes_only_its_line() {
+        let text = "kioku: workspace@1\n# pinned\nfavorites: [A.md]\n";
+        let mut set = Map::new();
+        set.insert("name".into(), Value::String("Garden notes".into()));
+        let named = with_settings(text, &set).unwrap();
+        assert_eq!(named, format!("{text}name: Garden notes\n"));
+        set.insert("name".into(), Value::Null);
+        assert_eq!(with_settings(&named, &set).unwrap(), text);
     }
 
     #[test]

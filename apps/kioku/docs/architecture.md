@@ -27,6 +27,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src-tauri/src/modules/index/`: the SQLite index of pages, links and text, and search
 - `src-tauri/src/modules/history/`: versions and their messages, branches, sync, blame and agents' attribution
 - `src-tauri/src/modules/changes/`: changes not in a version yet, their parts and who made each, keep and discard
+- `src-tauri/src/modules/trash/`: Trash, read from history and the trust record, restoring through `pages::apply` and `trash.json`, see [Trash](versions-and-sync.md#trash)
 - `src-tauri/src/modules/agents/`: `kioku mcp`, the MCP server, and connecting an agent
 - `src-tauri/src/modules/import/`: the Notion importers, from an export and through Notion's API in `notion_api/`
 - `src-tauri/src/modules/markdown/`: the editor's calls into `kioku-markdown`, and toggle conversion
@@ -51,7 +52,7 @@ src-tauri/src/
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
 ├── common/        `KiokuError`, the error of every command
 ├── environment/   the workspace registry and its lock, where events go, git, and the store of Kioku's own records
-└── modules/       workspace, files, pages, database, templates, index, history, changes, agents, import, markdown
+└── modules/       workspace, files, pages, database, templates, index, history, changes, trash, agents, import, markdown
 ```
 
 `common/` holds only what every module shares without belonging to one: the error type. Every other helper belongs to the module that uses it; names and paths of files belong to `files`, see "Names".
@@ -153,6 +154,7 @@ Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in 
 - `SetProperties { path, set, remove, base }`: properties of one page, see "Frontmatter".
 - `RenameProperty { database, from, to, schema }` and `RenameOption { database, property, from, to, schema }`: a property's or an option's name in every row of a database and in `database.yaml`, whose new text the window makes in `schema`, in one op.
 - `SetFavorite { path, is_favorite, before }`: a page or database added to `favorites:` in `kioku.yaml` before the favourite `before` or at the end, or taken out, through the frontmatter writer over the file (`pages/favorites.rs`), as a rename points favourites at the new place (`set_favorite`).
+- `SetSettings { set }`: top-level keys of `kioku.yaml` such as `name:`, written like favourites through the frontmatter writer over the file, a `null` taking a key out (`set_workspace_name`).
 - `Place { from, folder, others, index }`: the sidebar's drag (`place_path`). A `Move` into `folder` when the page is elsewhere, then the folder's `order:` written as `others` with the page's new name at `index`, in the folder's page or `kioku.yaml` (`pages/order.rs`). The order's file is checked before the move, so a list that can't be written moves nothing. A folder without an order gets none while the list is in title order. A rename keeps a page's place in its parent's `order:` and a move takes it out of the old one, in `rename::plan` beside the favourites.
 
 The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded.
