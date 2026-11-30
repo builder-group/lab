@@ -3,6 +3,8 @@
 //! workspaces it opened.
 
 pub mod commands;
+#[cfg(test)]
+mod examples;
 pub mod media;
 mod set_up;
 
