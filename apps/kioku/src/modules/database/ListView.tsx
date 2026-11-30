@@ -1,8 +1,7 @@
-import { FileText } from 'lucide-react';
 import React from 'react';
 import type { Row, RowPage } from '@/environment';
 import { cn } from '@/lib';
-import { pageTitle, useWorkspace } from '../workspace';
+import { PageIcon, pageTitle, useWorkspace } from '../workspace';
 import type { TProperty, TPropertyType } from './database';
 import { readList } from './format';
 import { GroupHeader } from './GroupHeader';
@@ -115,7 +114,8 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			}}
 			className="hover:bg-secondary flex h-9 shrink-0 items-center gap-2 rounded-md px-2 text-left transition-colors duration-100"
 		>
-			<FileText className="text-icon-muted size-4 shrink-0" />
+			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
+			<PageIcon path={row.path} className="shrink-0" />
 			<span className="text-foreground min-w-0 flex-1 truncate text-sm font-medium">
 				{pageTitle(row.path)}
 			</span>

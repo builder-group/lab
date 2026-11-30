@@ -358,6 +358,41 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
 	});
 
+	test('should name a view by its tab in a narrow column and show its rows’ icons, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const view = (name: string): string =>
+			`\`\`\`kioku-view\ndatabase: Reading list\nview: ${name}\ntype: list\n\`\`\``;
+		await workspace.write(
+			'Focus.md',
+			`::::columns\n:::column\n${view('Finished')}\n:::\n\n:::column\n${view('All books')}\n:::\n\n:::column\nRight\n:::\n::::\n`
+		);
+		const book = await workspace.read('Reading list/Piranesi.md');
+		await workspace.write('Reading list/Piranesi.md', book.replace('---\n', '---\nicon: 📗\n'));
+		workspace.commit();
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Focus' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · Finished' });
+		// A list's row shows its own icon, as Notion's do
+		await expect(embed.getByRole('link', { name: 'Piranesi' })).toContainText('📗');
+
+		// The view's name shows whole; the database's gives way to its icon, which still opens it
+		const tab = embed.getByRole('button', { name: /^Finished/ });
+		await expect(tab).toBeVisible();
+		await expect
+			.poll(() =>
+				tab
+					.getByText('Finished', { exact: true })
+					.evaluate((text) => text.scrollWidth <= text.clientWidth)
+			)
+			.toBe(true);
+		await expect(embed.getByText('Reading list', { exact: true })).toHaveCount(0);
+		await embed.getByRole('button', { name: 'Reading list', exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+	});
+
 	test('should give a view’s name its room in a narrow column, the count and a lone tab going first', async ({
 		page,
 		workspace
