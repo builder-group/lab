@@ -189,7 +189,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			portals.destroy();
 			link.detach(editor);
 		};
-		// One editor per page: the page view keys this component by path
+		// One editor per page: the page view keys itself by who the page is, which a rename keeps
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, []);
 

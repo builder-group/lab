@@ -1,5 +1,5 @@
 import React from 'react';
-import { pageTitle } from '../workspace';
+import { pageTitle, ShownTitle } from '../workspace';
 import type { TProperty } from './database';
 import { GroupHeader, groupKey } from './GroupHeader';
 import { RowProperties } from './ListView';
@@ -48,7 +48,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 										className="bg-card hover:bg-card-hover shadow-card flex min-h-20 flex-col items-start gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) p-3 text-left transition-colors duration-100"
 									>
 										<span className="text-foreground line-clamp-2 text-sm font-medium">
-											{pageTitle(row.path)}
+											<ShownTitle path={row.path} />
 										</span>
 										<RowProperties
 											row={row}

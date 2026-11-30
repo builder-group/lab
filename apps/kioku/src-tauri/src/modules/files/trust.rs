@@ -291,6 +291,37 @@ pub fn has_outside_change(root: &Path, rel: &str) -> Result<bool, String> {
 /// of files that were never in a version. Safe to run without the app's lock, followed by `recheck_outside` under
 /// it.
 pub fn changes(root: &Path) -> Result<Vec<Change>, String> {
+    // A file `status` lists can be renamed or deleted before it is hashed, such as a page renamed as its title is
+    // left, which fails the hash; the list is then read again from the start
+    let mut tries = 1;
+    loop {
+        match changes_listed(root) {
+            Err(Listing::Moved) if tries < CHANGES_TRIES => tries += 1,
+            Err(Listing::Moved) => {
+                return Err("Files kept moving while the changes were read".into())
+            }
+            Err(Listing::Failed(error)) => return Err(error),
+            Ok(changes) => return Ok(changes),
+        }
+    }
+}
+
+// Reading the changes again a few times at most while files move under it
+const CHANGES_TRIES: usize = 3;
+
+enum Listing {
+    /// A file `status` listed was gone before it was hashed
+    Moved,
+    Failed(String),
+}
+
+impl From<String> for Listing {
+    fn from(error: String) -> Self {
+        return Listing::Failed(error);
+    }
+}
+
+fn changes_listed(root: &Path) -> Result<Vec<Change>, Listing> {
     let map = load(root)?;
     let entries = git::status(root)?;
     let kept = kept_deletions(root, &map, &entries);
@@ -302,7 +333,14 @@ pub fn changes(root: &Path) -> Result<Vec<Change>, String> {
         .filter(|e| e.state != FileState::Deleted)
         .map(|e| e.path.clone())
         .collect();
-    let hashes = git::hash_files(root, &present)?;
+    let hashes = git::hash_files(root, &present).map_err(|error| {
+        let is_moved = present.iter().any(|path| !root.join(path).is_file());
+        return if is_moved {
+            Listing::Moved
+        } else {
+            Listing::Failed(error)
+        };
+    })?;
     let mut hash_of: HashMap<String, String> = present.into_iter().zip(hashes).collect();
     // One `ls-tree` for every file, instead of one `rev-parse` each
     let mut head = git::head_blob_ids(root)?;

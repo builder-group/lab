@@ -525,8 +525,8 @@ export class KernelEditorCx {
 	 * Focuses the editor with the caret at `at`: a text line at the top, the page's first block when that is an empty
 	 * one or a new one above it, as Enter in Notion's title makes; `top`, the start of the first block as it is; the
 	 * end; or `offset` characters into the text block at `pos` reading `text`, else the first reading `text`. `null`
-	 * keeps the selection. `typed` is typed there, with the caret after it, or before it with `isCaretBefore`, as the
-	 * rest of a title split by Enter. A `\n` in it is pressed as Enter.
+	 * keeps the selection. `typed`, keys held meanwhile, is typed there as if pressed, a `\n` as Enter; with
+	 * `isCaretBefore` it is text put there as it reads with the caret before it, as the rest of a title split by Enter.
 	 */
 	focus(at: TFocusAt | null, typed = '', isCaretBefore = false): void {
 		const view = this.view;
@@ -557,24 +557,48 @@ export class KernelEditorCx {
 				view.dispatch(tr.setSelection(TextSelection.create(tr.doc, pos)).scrollIntoView());
 			}
 		}
-		if (typed !== '') {
+		if (typed !== '' && isCaretBefore) {
+			// Text moved here rather than typed, which stays as it reads
 			const from = view.state.selection.from;
-			// A `\n` is an Enter held while the page wasn't ready, so it goes through the keys as one pressed now
-			const [first = '', ...lines] = typed.split('\n');
-			const typing = view.state.tr.insertText(first);
-			if (isCaretBefore) {
-				typing.setSelection(TextSelection.create(typing.doc, from));
-			}
-			view.dispatch(typing.scrollIntoView());
-			for (const line of lines) {
-				const enter = new KeyboardEvent('keydown', { key: 'Enter' });
-				view.someProp('handleKeyDown', (handle) => handle(view, enter));
-				if (line !== '') {
-					view.dispatch(view.state.tr.insertText(line).scrollIntoView());
-				}
-			}
+			const typing = view.state.tr.insertText(typed);
+			view.dispatch(typing.setSelection(TextSelection.create(typing.doc, from)).scrollIntoView());
+		} else if (typed !== '') {
+			view.focus();
+			this.type(view, typed);
 		}
 		view.focus();
+	}
+
+	/*
+	 * Types keys held while the page wasn't ready as if they were pressed now: each character through the text input
+	 * handlers, so Markdown shortcuts such as `## ` and the `/` menu apply, and each `\n` as Enter through the key
+	 * handlers, which also pick a `/` menu entry
+	 */
+	private type(view: EditorView, typed: string): void {
+		for (const char of typed) {
+			if (char === '\n') {
+				const enter = new KeyboardEvent('keydown', {
+					key: 'Enter',
+					bubbles: true,
+					cancelable: true
+				});
+				const isHandled =
+					view.someProp('handleDOMEvents', (handlers) => handlers.keydown?.(view, enter)) ===
+						true || view.someProp('handleKeyDown', (handle) => handle(view, enter)) === true;
+				if (!isHandled) {
+					view.dispatch(view.state.tr.split(view.state.selection.from).scrollIntoView());
+				}
+				continue;
+			}
+			const { from, to } = view.state.selection;
+			const insert = (): Transaction => view.state.tr.insertText(char, from, to);
+			const isHandled = view.someProp('handleTextInput', (handle) =>
+				handle(view, from, to, char, insert)
+			);
+			if (isHandled !== true) {
+				view.dispatch(insert().scrollIntoView());
+			}
+		}
 	}
 
 	/**

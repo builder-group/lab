@@ -180,10 +180,12 @@ const PeekBody: React.FC<{
 		workspace.open(target.path);
 	};
 
-	// The peek takes the keys when it opens, so ↑, ↓ and Escape act on it rather than on the view behind
+	// The peek takes the keys when it opens or shows another page, so ↑, ↓ and Escape act on it rather than on the view
+	// behind; not when its page is renamed, such as as its title is left for the text, which keeps the caret
+	const shownPage = workspace.pageKey(target.path);
 	React.useEffect(() => {
 		boxRef.current?.focus({ preventScroll: true });
-	}, [target.path]);
+	}, [shownPage]);
 
 	const onKeyDown = (event: React.KeyboardEvent): void => {
 		const inside = event.target instanceof Node && boxRef.current?.contains(event.target) === true;
@@ -262,7 +264,7 @@ const PeekBody: React.FC<{
 				) : null}
 			</div>
 			<div className={cn('@container relative min-h-0 flex-1 overflow-y-auto')}>
-				<PageView key={target.path} path={target.path} />
+				<PageView key={workspace.pageKey(target.path)} path={target.path} isPeek />
 			</div>
 		</div>
 	);

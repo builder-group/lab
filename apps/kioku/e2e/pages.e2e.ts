@@ -8,7 +8,8 @@ import {
 	showChanges,
 	sidebar,
 	sidebarTab,
-	test
+	test,
+	windowTabs
 } from './test';
 
 test.describe('pages', () => {
@@ -214,6 +215,85 @@ test.describe('pages', () => {
 		// Longer than the 300 ms save delay, so typing that reached the page left would be on disk
 		await page.waitForTimeout(1000);
 		expect(await workspace.read('Garden plan.md')).toBe(before);
+	});
+
+	test('should apply Markdown shortcuts and the / menu to keys typed right after a new page’s title', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+
+		// No waits, as a person types on through the title's Enter, which renames the page
+		await page.keyboard.press('Meta+n');
+		await page.keyboard.type('Weekend');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('## Plan');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('/todo');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Buy seeds');
+
+		await expect(editor(page).locator('[data-kind="heading"]', { hasText: 'Plan' })).toBeVisible();
+		await expect
+			.poll(() => workspace.read('Weekend.md').catch(() => ''))
+			.toBe('## Plan\n\n- [ ] Buy seeds\n');
+		expect(await workspace.exists('Untitled.md')).toBe(false);
+	});
+
+	test('should show a new page’s title in its tab and the sidebar as it is typed', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'New page' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await page.keyboard.type('Packing list');
+
+		// The title still has the caret, so the file is still Untitled, as Notion names it everywhere at once
+		await expect(windowTabs(page).filter({ hasText: 'Packing list' })).toHaveCount(1);
+		await expect(sidebar(page).getByRole('button', { name: 'Packing list' })).toBeVisible();
+		await expect(windowTabs(page).filter({ hasText: 'Untitled' })).toHaveCount(0);
+		await expect(sidebar(page).getByRole('button', { name: 'Untitled' })).toHaveCount(0);
+		expect(await workspace.exists('Untitled.md')).toBe(true);
+
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.exists('Packing list.md')).toBe(true);
+		await expect(sidebar(page).getByRole('button', { name: 'Packing list' })).toBeVisible();
+		await expect(sidebar(page).getByRole('button', { name: 'Untitled' })).toHaveCount(0);
+	});
+
+	test('should rename a page with its panel open without an error', async ({ page, workspace }) => {
+		const errors: string[] = [];
+		page.on('console', (message) => {
+			if (message.type() === 'error') {
+				errors.push(message.text());
+			}
+		});
+		page.on('response', (response) => {
+			if (response.status() >= 500) {
+				errors.push(`${response.status()} ${response.url()}`);
+			}
+		});
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await page.keyboard.press('Meta+Shift+i');
+		await expect(page.getByRole('complementary', { name: 'Page panel' })).toBeVisible();
+
+		await page.keyboard.press('Meta+n');
+		await page.keyboard.type('Shed repairs');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Fix the door');
+		await expect
+			.poll(() => workspace.read('Shed repairs.md').catch(() => ''))
+			.toBe('Fix the door\n');
+		await page.keyboard.press('Meta+n');
+		await page.keyboard.type('Roof');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.exists('Roof.md')).toBe(true);
+		// The panel's reads and the change list after the renames
+		await page.waitForTimeout(1500);
+		expect(errors).toEqual([]);
 	});
 
 	test('should open today’s page with ⌘J without a caret, so keys typed at once reach no page', async ({

@@ -82,7 +82,7 @@ import { usePageReload } from './use-page-reload';
  * while Markdown mode is on, see `MarkdownMode`.
  */
 export const PageView: React.FC<TPageViewProps> = (props) => {
-	const { path, panel = null, canEditAsMarkdown = false } = props;
+	const { path, panel = null, canEditAsMarkdown = false, isPeek = false } = props;
 	// A version picked in the panel's History, shown in place of the page while the panel is open
 	const [shownVersion, setShownVersion] = React.useState<string | null>(null);
 	const isPanelShown = panel != null;
@@ -120,12 +120,14 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		[database]
 	);
 	// The template choice of an empty row page, put aside once the person goes into its text, as Enter in Notion's
-	// title does: also when a rename as the title is left opens the page again on its new path, caret in the text
-	const [isPickerDismissed, setIsPickerDismissed] = React.useState(() =>
-		workspace.hasBodyFocus(path)
-	);
+	// title does
+	const [isPickerDismissed, setIsPickerDismissed] = React.useState(false);
+	// The page's path now: the view stays as its title renames the file, so saves and reads go by this
+	const pathRef = React.useRef(path);
+	React.useLayoutEffect(() => {
+		pathRef.current = path;
+	}, [path]);
 	const [file, setFile] = React.useState<TPageFile | null>(null);
-	const [loadCount, setLoadCount] = React.useState(0);
 	const fileRef = React.useRef<TPageFile | null>(null);
 	const lastWrittenRef = React.useRef<string | null>(null);
 	// The file's text as the page last read or wrote it, which typing merges from with an agent's write since
@@ -196,10 +198,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		}
 		const saving = (async (): Promise<void> => {
 			try {
-				const wrote = await workspace.savePage(path, pending.text, diskTextRef.current);
+				const wrote = await workspace.savePage(pathRef.current, pending.text, diskTextRef.current);
 				diskTextRef.current = pending.text;
 				if (wrote === 'replaced') {
-					tellReplaced(workspace, path);
+					tellReplaced(workspace, pathRef.current);
 				}
 				// Merged with a write since, such as an agent's: Markdown mode shows the file as it is now
 				if (isMarkdownTyping && wrote !== 'written') {
@@ -209,7 +211,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				// Deleted meanwhile, such as by an agent or a pull: the typing stays in the editor while its tab is open,
 				// and in a toast that writes the page again
 				if (isErrorKind(error, 'deletedSinceRead')) {
-					tellDeleted(workspace, path, pending.text);
+					tellDeleted(workspace, pathRef.current, pending.text);
 					return;
 				}
 				// Such as a page that changed outside Kioku meanwhile: Rust refuses to write over that change
@@ -223,7 +225,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		if (savingRef.current === saving) {
 			savingRef.current = null;
 		}
-	}, [workspace, path]);
+	}, [workspace]);
 
 	// The editor reports once typing pauses, so its text goes to disk at once
 	const save = React.useCallback(
@@ -261,7 +263,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 
 	// The editor takes new text in place, see `usePageReload`
 	const reload = usePageReload({
-		path,
+		pathRef,
 		flush,
 		editorRef,
 		fileRef,
@@ -272,8 +274,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		isMarkdownRef,
 		isEditorBehindRef,
 		setMarkdown,
-		setFile,
-		setLoadCount
+		setFile
 	});
 	React.useEffect(() => {
 		reloadRef.current = reload;
@@ -307,16 +308,6 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			void flush();
 		};
 	}, [workspace, path, flush]);
-
-	// A rename while the editor has the caret, such as leaving the title for the text, keeps it there
-	React.useEffect(
-		() =>
-			workspace.registerCaret(path, {
-				caret: () => editorRef.current?.caret?.() ?? null,
-				type: (text) => editorRef.current?.focus(null, text)
-			}),
-		[workspace, path]
-	);
 
 	// MARK: - Properties
 
@@ -422,38 +413,29 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// A change from outside Kioku keeps the page read-only until it is reviewed, and shows in place
 	const isInPlace = canShowInPlace(review);
 
-	// A page renamed while typing in it, such as as its title is left for the text, keeps the caret where it was
-	React.useEffect(() => {
-		const focusAt = loadCount === 0 || isMarkdownRef.current ? null : workspace.takeBodyFocus(path);
-		if (focusAt == null) {
-			return;
-		}
-		let frame = 0;
-		// As long as the keys typed meanwhile are held, since a busy machine can take a second or more to make the editor
-		const until = performance.now() + 3000;
-		const focus = (): void => {
-			if (editorRef.current != null) {
-				editorRef.current.focus(focusAt.at, focusAt.typed());
-			} else if (performance.now() < until) {
-				frame = requestAnimationFrame(focus);
+	// Enter in the title goes on in a text line at the top, with `rest`, the title after the caret, after the caret,
+	// and `typed`, keys typed after an Enter before the page showed, typed there. The editor can show a moment after
+	// the title; keys typed until then are held for it and typed after.
+	const goOnInText = React.useCallback((rest: string, typed: string): void => {
+		const goOn = (editor: TKernelEditorHandle, held: string): void => {
+			editor.focus('start', rest, true);
+			if (typed + held !== '') {
+				editor.focus(null, typed + held);
 			}
 		};
-		focus();
-		return () => cancelAnimationFrame(frame);
-	}, [workspace, path, loadCount]);
-
-	// Text typed after an Enter before the page showed, which goes on in a text line at the top as Enter in the title
-	// does. The editor can show a moment after the title; keys typed until then are held for it.
-	const typeInText = React.useCallback((text: string): void => {
 		if (editorRef.current != null) {
-			editorRef.current.focus('start', text);
+			goOn(editorRef.current, '');
 			return;
 		}
 		const hold = new KeyHold();
+		// The title's blur renames the page meanwhile
+		if (document.activeElement instanceof HTMLElement) {
+			document.activeElement.blur();
+		}
 		const until = performance.now() + 3000;
 		const focus = (): void => {
 			if (editorRef.current != null) {
-				editorRef.current.focus('start', text + hold.release());
+				goOn(editorRef.current, hold.release());
 			} else if (performance.now() < until) {
 				requestAnimationFrame(focus);
 			} else {
@@ -564,7 +546,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				) : null}
 				<PageFrame
 					width={isFullWidth ? 'full' : 'page'}
-					className={cn('pb-0', cover != null ? 'pt-0' : 'pt-4')}
+					// The peek's title sits close under its bar, as Notion's does, so a new row's text starts on screen
+					className={cn('pb-0', cover != null || isPeek ? 'pt-0' : 'pt-4')}
 				>
 					{templateOf != null ? <TemplateBanner database={templateOf} /> : null}
 					<PageHeader
@@ -572,16 +555,18 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						icon={frontmatterText(file.properties, 'icon')}
 						hasCover={cover != null}
 						readOnly={isHeaderReadOnly}
+						isTight={isPeek}
 						onSet={setFrontmatter}
 					>
 						<PageTitle
 							path={path}
+							isSmall={isPeek}
 							// The title is the file's name, which isn't in the text; renaming stays in the page
 							readOnly={isMarkdownShown || isLocked}
 							focusRef={titleFocusRef}
 							// Like Notion, Enter in the title goes on in the text's first block, taking the title after the caret
-							onEnter={(rest) => editorRef.current?.focus('start', rest, true)}
-							onTyped={typeInText}
+							onEnter={(rest) => goOnInText(rest, '')}
+							onTyped={(typed) => goOnInText('', typed)}
 							onDown={() => editorRef.current?.focus('top')}
 						/>
 					</PageHeader>
@@ -663,9 +648,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							}
 						}}
 					>
-						{/* The editor stays mounted across reloads and takes new text as an outside change */}
+						{/* The editor stays mounted across reloads and renames, and takes new text as an outside change */}
 						<KernelEditor
-							key={path}
 							initial={file.body}
 							path={path}
 							readOnly={isOutside || isLocked}
@@ -755,6 +739,8 @@ interface TPageViewProps {
 	panel?: TPagePanelSlot | null;
 	/** Whether the page follows Markdown mode, as a tab's page does and the side peek's doesn't */
 	canEditAsMarkdown?: boolean;
+	/** Shown in the peek, with a smaller title and less room above it, as Notion's peek has */
+	isPeek?: boolean;
 }
 
 // Markdown mode writes 300 ms after typing stops, as the page's editor does
@@ -976,7 +962,7 @@ const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
  * until the title is edited again.
  */
 const PageTitle: React.FC<TPageTitleProps> = (props) => {
-	const { path, readOnly = false, focusRef, onEnter, onTyped, onDown } = props;
+	const { path, readOnly = false, isSmall = false, focusRef, onEnter, onTyped, onDown } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const name = baseName(path);
@@ -995,6 +981,8 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	const edit = (next: string): void => {
 		draftRef.current = next;
 		setDraft(next);
+		// The tab, the sidebar and a database's rows show the title as it is typed, before the rename writes it
+		workspace.showTitle(path, next.trim() === title ? null : next);
 	};
 	// The title shows a date in it as Today while it is, and as written while it has the caret
 	const [isFocused, setIsFocused] = React.useState(false);
@@ -1105,7 +1093,8 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		}
 	};
 
-	const className = PAGE_TITLE;
+	// Notion's peek titles are 32px against a page's 40px
+	const className = cn(PAGE_TITLE, isSmall && 'text-[32px]');
 	if (isDated || readOnly) {
 		return (
 			<h1 className={cn(className, title === '' && !isDated && 'text-muted-foreground-3')}>
@@ -1151,6 +1140,8 @@ interface TPageTitleProps {
 	path: string;
 	/** Shows the title without renaming, as a journal page's fixed title does */
 	readOnly?: boolean;
+	/** The peek's smaller title */
+	isSmall?: boolean;
 	/** Set to what puts the caret at the title's end while the title can take it */
 	focusRef: React.RefObject<(() => void) | null>;
 	/** Enter in the title, with the title after the caret; the title's blur renames the page */

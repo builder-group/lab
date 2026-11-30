@@ -5,6 +5,7 @@ pub mod names;
 pub mod trust;
 pub mod watcher;
 
+use crate::environment::git;
 use serde::Serialize;
 use std::fs;
 use std::io::Write;
@@ -172,9 +173,11 @@ pub fn write_bytes(root: &Path, rel: &str, content: &[u8]) -> Result<(), String>
     let path = resolve(root, rel)?;
     let folder = path.parent().unwrap_or(root);
     fs::create_dir_all(folder).map_err(|e| format!("Can't create folder for {rel}: {e}"))?;
-    // Short, since the file's own name may be as long as names get. Hidden, so listings and the watcher skip it.
+    // Short, since the file's own name may be as long as names get. Hidden, so listings and the watcher skip it, and
+    // named by `git::WRITING_PREFIX`, so the change list does too.
     let step = folder.join(format!(
-        ".kioku-write-{}-{}",
+        "{}{}-{}",
+        git::WRITING_PREFIX,
         std::process::id(),
         WRITES.fetch_add(1, Ordering::Relaxed)
     ));

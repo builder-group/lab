@@ -4,7 +4,14 @@ import { flushSync } from 'react-dom';
 import { BotIcon, Button } from '@/components';
 import type { Row, RowPage } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
-import { openMode, pageTitle, useWorkspace, type TOpenMode, type TOpenPagesIn } from '../workspace';
+import {
+	openMode,
+	pageTitle,
+	ShownTitle,
+	useWorkspace,
+	type TOpenMode,
+	type TOpenPagesIn
+} from '../workspace';
 import { columnWidth, END_CELL, nameWidth } from './column-widths';
 import { COMPUTED_TYPES, TITLE, type TDatabaseSchema, type TProperty } from './database';
 import { GroupHeader } from './GroupHeader';
@@ -797,7 +804,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 									!wrapped.has(TITLE) && 'whitespace-nowrap'
 								)}
 							>
-								{pageTitle(row.path)}
+								<ShownTitle path={row.path} />
 								{isLocked ? (
 									<BotIcon
 										aria-label="Changed outside Kioku"

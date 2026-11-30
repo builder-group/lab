@@ -1,8 +1,24 @@
+import { useCompute } from 'feature-react/state';
 import React from 'react';
-import { Button, EyeIcon, EyeOffIcon, IconButton, PlusIcon, tryOrTell } from '@/components';
+import {
+	Button,
+	EyeIcon,
+	EyeOffIcon,
+	IconButton,
+	PlusIcon,
+	tellError,
+	tryOrTell
+} from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
-import { baseName, IconGlyph, pageTitle, usePageIcon, useWorkspace } from '../workspace';
+import {
+	baseName,
+	IconGlyph,
+	pageTitle,
+	usePageIcon,
+	useShownTitle,
+	useWorkspace
+} from '../workspace';
 import {
 	newRowProperties,
 	toRowQuery,
@@ -47,6 +63,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	const [moves, setMoves] = React.useState<TMove[]>([]);
 	const [target, setTarget] = React.useState<{ key: string; index: number } | null>(null);
 	const [adding, setAdding] = React.useState<string | null>(null);
+	// Counts the cards added with a column's New, for the keys of those not written yet
+	const newCardsRef = React.useRef(0);
 
 	const hidden = React.useMemo(
 		() => new Set((view.groupBy?.hidden ?? []).map(groupKey)),
@@ -118,14 +136,19 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			const rows = isMulti || group.count > 0 ? (fetched.pages?.[i++]?.rows ?? []) : [];
 			byKey.set(group.key, ordered(rows, isSorted ? null : (view.order ?? null)));
 		}
-		// Cards moved but not read back yet show where they were dropped
+		// Cards moved or added but not read back yet show where they were dropped or typed
 		for (const move of shownMoves) {
+			// A card being added shows once, also when the rows read since its file was written hold it
+			const isUnwritten = move.row.path.startsWith(NEW_CARD);
+			const isShown = (row: Row, key: string): boolean =>
+				row.path !== move.row.path &&
+				!(isUnwritten && key === move.to && row.title === move.row.title);
 			for (const [key, rows] of byKey) {
 				// A multi-select card stays in its other options' columns
-				if (!isMulti || key === move.from) {
+				if (!isMulti || key === move.from || key === move.to) {
 					byKey.set(
 						key,
-						rows.filter((r) => r.path !== move.row.path)
+						rows.filter((r) => isShown(r, key))
 					);
 				}
 			}
@@ -202,16 +225,55 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		views.updateView((v) => ({ ...v, groupBy }));
 	};
 
+	/*
+	 * Like Notion's, a card added with a column's New stays where it was typed, at the column's end, rather than
+	 * moving to its title's place: it shows there at once, and on a board without a sort, whose order is the person's,
+	 * the view's `order` gets it last among the column's cards, as a drag would put it
+	 */
 	const create = async (group: TBoardGroup, title: string): Promise<void> => {
 		const full = { ...schema, properties };
 		const thisTitle = thisPath == null ? null : baseName(thisPath);
 		const { [groupName]: _filtered, ...rest } = newRowProperties(full, view, thisTitle);
 		const value = groupProperty == null ? null : newValue(groupProperty, group.value);
 		const preset = value == null ? rest : { ...rest, [groupName]: value };
-		await tryOrTell("Couldn't add the page", () =>
-			createRow(workspace, folder, full, title, preset)
+		const column = (cards.get(group.key) ?? []).map((row) => row.title);
+		const placeLast = (name: string, before?: string): void => {
+			if (canOrder) {
+				const titles = [...column.filter((t) => t !== name && t !== before), name];
+				views.updateView((v) => ({
+					...v,
+					order: [...(v.order ?? []).filter((t) => !titles.includes(t) && t !== before), ...titles]
+				}));
+			}
+		};
+		const shown: TMove = {
+			row: { path: `${NEW_CARD}${++newCardsRef.current}`, title, properties: preset },
+			from: NEW_CARD,
+			to: group.key,
+			index: column.length,
+			until: Number.POSITIVE_INFINITY
+		};
+		setMoves((list) => [...list, shown]);
+		placeLast(title);
+		const path = await createRow(workspace, folder, full, title, preset).catch((error: unknown) => {
+			tellError("Couldn't add the page", error);
+			return null;
+		});
+		// Rust names the page as it names every page, such as with " 2" beside a card of the same title
+		const name = path == null ? title : baseName(path);
+		if (path != null && name !== title) {
+			placeLast(name, title);
+		}
+		const until = reload();
+		setMoves((list) =>
+			list.flatMap((m) =>
+				m !== shown
+					? [m]
+					: path == null
+						? []
+						: [{ ...m, row: { ...m.row, path, title: name }, until }]
+			)
 		);
-		reload();
 	};
 
 	// MARK: - UI
@@ -397,6 +459,9 @@ interface TBoardViewProps {
 // Cards a column shows before "Load more", like Notion's load limit
 export const BOARD_ROWS = 50;
 
+// Where a card added with a column's New comes from, and how the key of one not written yet starts
+const NEW_CARD = '\u0000new:';
+
 // Group types a card can be dragged between: the value it gets is the column's
 const MOVABLE = new Set(['select', 'status', 'multi_select', 'checkbox']);
 
@@ -530,14 +595,26 @@ const DropLine: React.FC = () => (
 
 const BoardCard: React.FC<TBoardCardProps> = (props) => {
 	const { row, columns, isCarried = false, isLifted = false, onPointerDown, onOpen } = props;
+	const workspace = useWorkspace();
 	const icon = usePageIcon(row.path);
+	// A card not written yet has no file to name it
+	const title = useShownTitle(
+		row.path,
+		row.path.startsWith(NEW_CARD) ? row.title : pageTitle(row.path)
+	);
+	// The card open in the peek is tinted, as the table tints its row
+	const isPeeked = useCompute(workspace.$peek, (peek) => !isLifted && peek?.path === row.path, [
+		row.path,
+		isLifted
+	]);
 	return (
 		<div
 			// Not a button: url properties inside have their own open button
 			role="link"
 			tabIndex={isLifted ? -1 : 0}
-			aria-label={pageTitle(row.path)}
+			aria-label={title}
 			data-board-card=""
+			data-peeked={isPeeked ? '' : undefined}
 			data-carried={isCarried ? '' : undefined}
 			onPointerDown={onPointerDown}
 			onClick={(e) => onOpen?.(e)}
@@ -549,17 +626,22 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			className={cn(
 				'bg-card hover:bg-card-hover shadow-card flex cursor-default flex-col items-start gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none',
 				isCarried && 'opacity-40',
-				isLifted && 'shadow-(--sh-overlay)'
+				isLifted && 'shadow-(--sh-overlay)',
+				isPeeked && PEEKED
 			)}
 		>
 			<span className="text-foreground flex max-w-full items-start gap-1.5 text-sm font-medium">
 				{icon != null ? <IconGlyph icon={icon} owner={row.path} className="mt-0.5" /> : null}
-				<span className="line-clamp-3 min-w-0 break-words">{pageTitle(row.path)}</span>
+				<span className="line-clamp-3 min-w-0 break-words">{title}</span>
 			</span>
 			<RowProperties row={row} columns={columns} isStacked />
 		</div>
 	);
 };
+
+// The card open in the peek, tinted like the table's row
+const PEEKED =
+	'bg-[color-mix(in_oklch,var(--primary)_7%,var(--card))] hover:bg-[color-mix(in_oklch,var(--primary)_10%,var(--card))]';
 
 interface TBoardCardProps {
 	row: Row;

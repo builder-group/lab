@@ -27,7 +27,10 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	]);
 	const changes = useFeatureState(workspace.versions.$changes);
 	const diskRevision = useFeatureState(workspace.$diskRevision);
-	const [loaded, setLoaded] = React.useState<{ key: string; schema: TDatabaseSchema } | null>(null);
+	// The schema read last time the database showed, so a view opened again shows its rows at once
+	const [loaded, setLoaded] = React.useState<{ key: string; schema: TDatabaseSchema } | null>(() =>
+		recall(workspace, `schema:${folder}`)
+	);
 	// Reads land in the order they were asked for, so an older read can't replace a newer one
 	const readRef = React.useRef(0);
 	const lastReadRef = React.useRef<Promise<void>>(Promise.resolve());
@@ -50,7 +53,9 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 			if (schema != null) {
 				// Keeps the same object while nothing changed, so views don't query again
 				const key = JSON.stringify(schema);
-				setLoaded((current) => (current?.key === key ? current : { key, schema }));
+				const next = { key, schema };
+				remember(workspace, `schema:${folder}`, next);
+				setLoaded((current) => (current?.key === key ? current : next));
 			}
 		})();
 		lastReadRef.current = done;
@@ -194,13 +199,17 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 	const diskRevision = useFeatureState(workspace.$diskRevision);
 	const revisionRef = React.useRef(0);
 	const [revision, setRevision] = React.useState(0);
+	const key = query == null ? null : JSON.stringify(query);
+	// The rows a view showed last time, so opening it again shows them at once, read again behind them
 	const [page, setPage] = React.useState<{
 		key: string;
 		page: RowPage;
 		error: string | null;
 		revision: number;
-	} | null>(null);
-	const key = query == null ? null : JSON.stringify(query);
+	} | null>(() => {
+		const known = key == null ? null : recall<RowPage>(workspace, `rows:${key}`);
+		return key == null || known == null ? null : { key, page: known, error: null, revision: -1 };
+	});
 
 	React.useEffect(() => {
 		if (key == null) {
@@ -211,6 +220,7 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 			.queryRows(JSON.parse(key) as RowQuery)
 			.then((result) => {
 				rememberRows(workspace, result.rows);
+				remember(workspace, `rows:${key}`, result);
 				if (isCurrent) {
 					setPage({ key, page: result, error: null, revision });
 				}
@@ -250,6 +260,31 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		isStale: page?.key !== key,
 		reload
 	};
+}
+
+// What databases showed last, their schemas, rows and boards' columns, by what was asked, so a view opened again
+// shows them while it reads them again. Bounded, the oldest forgotten first.
+const lastShown = new WeakMap<WorkspaceCx, Map<string, unknown>>();
+const LAST_SHOWN = 40;
+
+function recall<T>(workspace: WorkspaceCx, key: string): T | null {
+	return (lastShown.get(workspace)?.get(key) as T | undefined) ?? null;
+}
+
+function remember(workspace: WorkspaceCx, key: string, value: unknown): void {
+	let known = lastShown.get(workspace);
+	if (known == null) {
+		known = new Map();
+		lastShown.set(workspace, known);
+	}
+	known.delete(key);
+	known.set(key, value);
+	for (const oldest of known.keys()) {
+		if (known.size <= LAST_SHOWN) {
+			break;
+		}
+		known.delete(oldest);
+	}
 }
 
 // The values of the rows queried last, by path, so a row's page, such as in the peek, shows its computed values at
@@ -446,12 +481,16 @@ export function useRowQueries(
 ): { pages: RowPage[] | null; revision: number; isStale: boolean; error: string | null } {
 	const workspace = useWorkspace();
 	const key = queries == null ? null : JSON.stringify(queries);
+	// A board's columns as they showed last time, so opening it again shows its cards at once
 	const [result, setResult] = React.useState<{
 		key: string;
 		pages: RowPage[];
 		revision: number;
 		error: string | null;
-	} | null>(null);
+	} | null>(() => {
+		const known = key == null ? null : recall<RowPage[]>(workspace, `columns:${key}`);
+		return key == null || known == null ? null : { key, pages: known, revision: -1, error: null };
+	});
 
 	React.useEffect(() => {
 		if (key == null || cause == null) {
@@ -461,6 +500,7 @@ export function useRowQueries(
 		const list = JSON.parse(key) as RowQuery[];
 		Promise.all(list.map((q) => workspace.queryRows(q)))
 			.then((pages) => {
+				remember(workspace, `columns:${key}`, pages);
 				if (isCurrent) {
 					setResult({ key, pages, revision, error: null });
 				}

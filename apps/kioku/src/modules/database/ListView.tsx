@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Row, RowPage } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, pageTitle, useWorkspace } from '../workspace';
+import { PageIcon, pageTitle, ShownTitle, useWorkspace } from '../workspace';
 import type { TProperty, TPropertyType } from './database';
 import { readList } from './format';
 import { GroupHeader } from './GroupHeader';
@@ -117,7 +117,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
 			<PageIcon path={row.path} className="shrink-0" />
 			<span className="text-foreground label-fade flex-1 text-sm font-medium">
-				{pageTitle(row.path)}
+				<ShownTitle path={row.path} />
 			</span>
 			<RowProperties row={row} columns={columns} className="max-w-[60%] justify-end" />
 		</div>

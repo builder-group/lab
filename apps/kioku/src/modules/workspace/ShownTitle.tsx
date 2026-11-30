@@ -1,0 +1,25 @@
+import { useCompute } from 'feature-react/state';
+import type React from 'react';
+import { pageTitle } from './page-file';
+import { useWorkspace } from './WorkspaceProvider';
+
+/**
+ * The title to show for the page at `path`: what its title field holds while the rename to it is on its way, as
+ * Notion shows a title in the sidebar and in rows as it is typed, else `title`, the one its file's name gives
+ */
+export function useShownTitle(path: string | null | undefined, title: string): string {
+	const workspace = useWorkspace();
+	const typed = useCompute(workspace.$titles, (titles) => (path == null ? null : titles[path]), [
+		path
+	]);
+	if (typed == null) {
+		return title;
+	}
+	return typed.trim() === '' ? 'Untitled' : typed;
+}
+
+/** A page's title as text, as `useShownTitle` gives it, for rows and cards that name a page */
+export const ShownTitle: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	return useShownTitle(path, pageTitle(path));
+};
