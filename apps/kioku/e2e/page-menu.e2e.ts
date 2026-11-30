@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
 
 /*
@@ -166,6 +166,36 @@ test.describe('page menu', () => {
 		await expect(search).toBeHidden();
 		await expect(trigger).not.toBeFocused();
 		await expect(editor(page)).toBeFocused();
+	});
+
+	test('should give focus back after Escape with a ring only when the menu was reached by keyboard', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Garden notes', 'Beds by the fence.\n');
+		const row = sidebar(page).getByRole('button', { name: 'Garden notes', exact: true });
+		const trigger = page.getByRole('button', { name: 'Page actions' });
+		const hasRing = (locator: Locator): Promise<boolean> =>
+			locator.evaluate((element) => element.matches(':focus-visible'));
+
+		// By mouse: the row clicked before gets focus back, without a ring, as Notion shows none
+		await expect(row).toBeFocused();
+		await trigger.click();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('combobox', { name: 'Search actions' })).toBeHidden();
+		await expect(row).toBeFocused();
+		expect(await hasRing(row)).toBe(false);
+
+		// By keyboard: Tab to ⋯ and Enter, and Escape gives it back its ring
+		for (let i = 0; i < 40 && !(await trigger.evaluate((e) => e === document.activeElement)); i++) {
+			await page.keyboard.press('Tab');
+		}
+		await expect(trigger).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('combobox', { name: 'Search actions' })).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(trigger).toBeFocused();
+		expect(await hasRing(trigger)).toBe(true);
 	});
 });
 
