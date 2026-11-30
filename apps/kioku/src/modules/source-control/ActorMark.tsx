@@ -168,9 +168,9 @@ const AGENT_TEXT: Record<TActorSize, string> = {
 // Claude's orange on a light tile of it; the monochrome marks in the text colour on the muted tile a person has
 const BRANDS: Record<TAgentBrand, { icon: TIcon; tile: string }> = {
 	claude: { icon: ClaudeIcon, tile: 'bg-[color:color-mix(in_oklch,#D97757_18%,var(--base-300))]' },
-	openai: { icon: OpenAIIcon, tile: 'bg-neutral text-base-content' },
-	cursor: { icon: CursorIcon, tile: 'bg-neutral text-base-content' },
-	github: { icon: GithubIcon, tile: 'bg-neutral text-base-content' }
+	openai: { icon: OpenAIIcon, tile: 'bg-neutral text-neutral-content' },
+	cursor: { icon: CursorIcon, tile: 'bg-neutral text-neutral-content' },
+	github: { icon: GithubIcon, tile: 'bg-neutral text-neutral-content' }
 };
 
 /** "Claude Code" and, when known, "Session 3f2a9c1e" */

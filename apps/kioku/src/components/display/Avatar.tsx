@@ -34,7 +34,7 @@ export type TAvatarProps = VariantProps<typeof avatarVariants> & {
 };
 
 const avatarVariants = cva(
-	'bg-neutral text-base-content relative flex shrink-0 items-center justify-center overflow-hidden rounded font-medium select-none',
+	'bg-neutral text-neutral-content relative flex shrink-0 items-center justify-center overflow-hidden rounded font-medium select-none',
 	{
 		variants: {
 			// Initials sized to their box, as a glyph is, below the type scale
