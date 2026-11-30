@@ -180,7 +180,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 				style={{ paddingLeft: indent(depth) }}
 				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 items-center gap-1.5 rounded text-left outline-none"
 			>
-				<PageIcon path={item.path} className="size-(--icon-sm) text-[12px]" />
+				<PageIcon path={item.path} className="size-(--icon-sm)" />
 				{item.from != null ? (
 					<RenamedTitle from={item.from} to={item.path} />
 				) : (
@@ -238,7 +238,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 };
 
 const ROW =
-	'flex h-6 min-w-0 shrink-0 items-center gap-1.5 rounded text-left text-[13px] transition-colors duration-100';
+	'flex h-(--h-row) min-w-0 shrink-0 items-center gap-1.5 rounded text-left text-sm transition-colors duration-100';
 
 function indent(depth: number): number {
 	return 24 + depth * 12;
@@ -262,7 +262,10 @@ const RenamedTitle: React.FC<{ from: string; to: string }> = (props) => {
 	return (
 		<span className="flex min-w-0 items-center gap-1">
 			<span className="text-muted-foreground-1 min-w-0 shrink truncate">{name(from)}</span>
-			<ArrowRightIcon aria-label="renamed to" className="text-icon-muted size-3 shrink-0" />
+			<ArrowRightIcon
+				aria-label="renamed to"
+				className="text-icon-muted size-(--icon-xs) shrink-0"
+			/>
 			<span className="text-foreground min-w-0 shrink-[0.5] truncate">{name(to)}</span>
 		</span>
 	);

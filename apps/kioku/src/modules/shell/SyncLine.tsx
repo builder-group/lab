@@ -131,7 +131,7 @@ export const BranchChip: React.FC<{ branch: string }> = (props) => {
 		<Tooltip content="Versions are saved on this branch" side="top">
 			<span
 				aria-label={`Branch ${branch}`}
-				className="bg-secondary text-muted-foreground-1 border-border-2 max-w-24 shrink-0 truncate rounded border-[0.5px] px-1.5 text-[11px] leading-4"
+				className="bg-secondary text-muted-foreground-1 border-border-2 text-2xs max-w-24 shrink-0 truncate rounded border-[0.5px] px-1.5 leading-4"
 			>
 				{branch}
 			</span>

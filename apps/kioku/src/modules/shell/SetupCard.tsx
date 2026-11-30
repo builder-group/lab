@@ -141,8 +141,8 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 				</DialogHeader>
 				<DialogBody>
 					<p className="text-muted-foreground-1 text-sm">
-						Star a page with <StarIcon className="inline size-3.5 align-[-2px]" /> at the top right
-						of the page, or drag its row into Favorites.
+						Star a page with <StarIcon className="inline size-(--icon-sm) align-[-2px]" /> at the
+						top right of the page, or drag its row into Favorites.
 					</p>
 				</DialogBody>
 				<DialogFooter>

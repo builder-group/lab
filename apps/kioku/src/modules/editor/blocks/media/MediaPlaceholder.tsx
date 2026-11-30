@@ -139,7 +139,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 									variant="solid"
 									intent="accent"
 									size="sm"
-									className={cn(kind.width > 400 ? 'w-[300px]' : 'w-full')}
+									className={cn(kind.width > 400 ? 'w-(--w-menu-xl)' : 'w-full')}
 									disabled={link.trim() === ''}
 									onClick={embed}
 								>

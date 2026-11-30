@@ -142,7 +142,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				>
 					<ChevronDownIcon />
 				</MenuTrigger>
-				<MenuContent align="end" className="min-w-64">
+				<MenuContent align="end" className="min-w-(--w-menu)">
 					<MenuGroup>
 						<MenuLabel>Templates for {baseName(folder)}</MenuLabel>
 						{templates.map((name) => {
@@ -299,7 +299,7 @@ const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 				>
 					<EllipsisIcon className="mx-auto" />
 				</MenuSubTrigger>
-				<MenuSubContent className="min-w-48">{children}</MenuSubContent>
+				<MenuSubContent className="min-w-(--w-menu-sm)">{children}</MenuSubContent>
 			</MenuSubmenu>
 		</div>
 	);

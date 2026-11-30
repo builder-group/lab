@@ -449,7 +449,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const bar =
 		review != null ? (
 			<div className="sticky top-0 z-20 h-0">
-				<div className={cn('mx-auto w-full px-12 pt-1.5', !isFullWidth && 'max-w-[804px]')}>
+				<div
+					className={cn('mx-auto w-full px-12 pt-1.5', !isFullWidth && 'max-w-(--w-page-column)')}
+				>
 					<PageReviewBar review={review} />
 				</div>
 			</div>
@@ -1094,7 +1096,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	};
 
 	// Notion's peek titles are 32px against a page's 40px
-	const className = cn(PAGE_TITLE, isSmall && 'text-[32px]');
+	const className = cn(PAGE_TITLE, isSmall && 'text-(length:--content-title-peek)');
 	if (isDated || readOnly) {
 		return (
 			<h1 className={cn(className, title === '' && !isDated && 'text-muted-foreground-3')}>

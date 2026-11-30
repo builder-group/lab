@@ -121,6 +121,7 @@ const HistoryRow: React.FC<{ row: THistoryRow; branch: string | null }> = (props
 };
 
 // A version's lines start under the text after its mark: the 16px mark and the 6px gap
+// eslint-disable-next-line design/no-raw-px -- the 16px mark and its 6px gap, above
 const UNDER_MARK = 'pl-[22px]';
 
 /** Versions saved one after another by one person, folded into one row that opens into them */
@@ -214,7 +215,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 						)}
 					</span>
 					{branch != null ? (
-						<span className="bg-secondary text-muted-foreground-1 border-border-2 shrink-0 rounded border-[0.5px] px-1.5 text-[11px] leading-4">
+						<span className="bg-secondary text-muted-foreground-1 border-border-2 text-2xs shrink-0 rounded border-[0.5px] px-1.5 leading-4">
 							{branch}
 						</span>
 					) : null}
@@ -256,7 +257,7 @@ const FileCounts: React.FC<{ version: Version }> = (props) => {
 		return null;
 	}
 	return (
-		<span className="text-muted-foreground-2 ml-auto shrink-0 text-[11px] tabular-nums">
+		<span className="text-muted-foreground-2 text-2xs ml-auto shrink-0 tabular-nums">
 			{`${count.toLocaleString('en-GB')} ${count === 1 ? 'page' : 'pages'}`}
 		</span>
 	);

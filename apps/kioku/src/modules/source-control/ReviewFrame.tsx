@@ -81,7 +81,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 										</Button>
 									}
 								/>
-								<MenuContent align="end" className="min-w-52">
+								<MenuContent align="end" className="min-w-(--w-menu-sm)">
 									{canOpen && owner != null ? (
 										<MenuItem onClick={() => workspace.open(owner)}>Open page</MenuItem>
 									) : null}

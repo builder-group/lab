@@ -259,7 +259,7 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 				<EmptyState variant="panel" title="Not in the history any more" />
 			) : (
 				<div className="flex flex-col pt-8">
-					<h1 className="text-foreground mb-4 text-[28px] leading-[1.25] font-bold tracking-[-0.01em]">
+					<h1 className="text-foreground mb-4 text-(length:--content-h1) leading-tight font-bold tracking-[-0.01em]">
 						{version.message}
 					</h1>
 					<VersionFileList

@@ -15,7 +15,7 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 			aria-expanded={!isCollapsed}
 			onClick={onToggle}
 			className={cn(
-				'hover:bg-secondary flex h-8 max-w-full items-center gap-1.5 rounded-md pr-2 pl-1 text-sm transition-colors duration-100',
+				'hover:bg-secondary flex h-8 max-w-full items-center gap-1.5 rounded pr-2 pl-1 text-sm transition-colors duration-100',
 				className
 			)}
 		>

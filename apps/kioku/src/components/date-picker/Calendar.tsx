@@ -102,10 +102,10 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 					onClick={() => showMonth(-1)}
 					className={NAV}
 				>
-					<ChevronLeftIcon className="size-3.5" />
+					<ChevronLeftIcon className="size-(--icon-sm)" />
 				</button>
 				<button type="button" aria-label="Next month" onClick={() => showMonth(1)} className={NAV}>
-					<ChevronRightIcon className="size-3.5" />
+					<ChevronRightIcon className="size-(--icon-sm)" />
 				</button>
 			</div>
 			<div
@@ -154,12 +154,12 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 											day === band.low && 'rounded-l-md',
 											day === band.high && 'rounded-r-md'
 										)
-									: 'rounded-md'
+									: 'rounded'
 							)}
 						>
 							<span
 								className={cn(
-									'flex size-full items-center justify-center rounded-md transition-colors duration-100',
+									'flex size-full items-center justify-center rounded transition-colors duration-100',
 									isEdge
 										? 'bg-primary text-primary-foreground'
 										: isInBand
@@ -193,7 +193,7 @@ export interface TCalendarProps {
 }
 
 const NAV =
-	'text-icon-muted hover:bg-popover-hover hover:text-foreground flex h-6 min-w-6 items-center justify-center rounded-md transition-colors duration-100';
+	'text-icon-muted hover:bg-popover-hover hover:text-foreground flex h-6 min-w-6 items-center justify-center rounded transition-colors duration-100';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const SUNDAY_FIRST = ['Su', ...WEEKDAYS.slice(0, 6)];

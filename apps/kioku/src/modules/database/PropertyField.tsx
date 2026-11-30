@@ -88,7 +88,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					finalFocus={variant === 'cell' ? false : undefined}
 					sideOffset={variant === 'cell' ? 0 : 4}
 					className={cn(
-						'flex w-64 flex-col overflow-hidden p-0',
+						'flex w-(--w-menu) flex-col overflow-hidden p-0',
 						// The date picker is as tall as Notion's; lists scroll inside their 22rem
 						property.type === 'date'
 							? 'overflow-y-auto'
@@ -320,7 +320,7 @@ const OptionEditor: React.FC<{
 									onClick={() => remove(option)}
 									className="text-icon-muted hover:text-foreground flex size-4 items-center justify-center"
 								>
-									<XIcon className="size-3" />
+									<XIcon className="size-(--icon-xs)" />
 								</button>
 							</span>
 						))
@@ -379,7 +379,7 @@ const RelationEditor: React.FC<{
 		isSelected: linkedPaths.has(link.path),
 		content: (
 			<>
-				<FileTextIcon className="text-icon-muted size-3.5" />
+				<FileTextIcon className="text-icon-muted size-(--icon-sm)" />
 				<span className="truncate">{link.title}</span>
 				{linkedPaths.has(link.path) ? (
 					<button
@@ -390,9 +390,9 @@ const RelationEditor: React.FC<{
 							e.stopPropagation();
 							workspace.open(link.path);
 						}}
-						className="text-icon-muted hover:text-foreground ml-auto flex size-5 shrink-0 items-center justify-center rounded-md"
+						className="text-icon-muted hover:text-foreground ml-auto flex size-5 shrink-0 items-center justify-center rounded"
 					>
-						<ArrowUpRightIcon className="size-3.5" />
+						<ArrowUpRightIcon className="size-(--icon-sm)" />
 					</button>
 				) : null}
 			</>

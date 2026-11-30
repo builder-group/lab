@@ -111,7 +111,7 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 			data-slash-menu=""
 			className={cn(
 				OVERLAY_SURFACE,
-				'animate-popover-in fixed z-[560] flex w-80 flex-col overflow-hidden',
+				'animate-popover-in fixed z-[560] flex w-(--w-menu-xl) flex-col overflow-hidden',
 				place.isAbove ? 'origin-bottom-left' : 'origin-top-left'
 			)}
 			style={position}
@@ -243,9 +243,9 @@ const SlashRow: React.FC<{
 			data-highlighted={isActive ? '' : undefined}
 			onPointerMove={onHover}
 			onClick={onPick}
-			className={cn(OVERLAY_ROW, 'h-8')}
+			className={cn(OVERLAY_ROW, 'h-(--h-row-lg)')}
 		>
-			<Icon className="size-4" strokeWidth={1.75} />
+			<Icon className="size-(--icon-base)" strokeWidth={1.75} />
 			<span className="min-w-0 flex-1 truncate">
 				{item.label}
 				{row.isTurnInto ? <span className="text-muted-foreground-3"> · Turn into</span> : null}

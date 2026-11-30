@@ -23,7 +23,7 @@
 /* Pressing a link opens it, so it never shows as selected; the keyboard still selects it */
 .kioku-kernel .ProseMirror a.kioku-wikilink.ProseMirror-selectednode {
 	outline: none;
-	border-radius: 3px;
+	border-radius: var(--radius-inline);
 	background: var(--selection);
 }
 
@@ -39,7 +39,7 @@
 .kioku-kernel .ProseMirror .kk-line.kioku-link-row {
 	margin: 0 -4px 2px;
 	padding: 3px 4px;
-	border-radius: 6px;
+	border-radius: var(--radius-button);
 	cursor: pointer;
 	transition: background-color 100ms;
 }
@@ -84,7 +84,7 @@
 }
 
 .kioku-kernel .ProseMirror .kioku-wikilink-icon::before {
-	border-radius: 2px;
+	border-radius: var(--radius-inner);
 	background: var(--bg);
 }
 
@@ -99,7 +99,7 @@
 	display: inline-block;
 	margin-left: 0.3em;
 	padding: 0 5px;
-	border-radius: 3px;
+	border-radius: var(--radius-inline);
 	background: var(--muted);
 	color: var(--muted-foreground-1);
 	font-size: 0.8em;
@@ -116,7 +116,7 @@
 /* A date mention reads like Notion's: muted text after a fainter @, a quiet fill on hover */
 .kioku-kernel .ProseMirror .kioku-date-mention-chip {
 	padding: 0 1px;
-	border-radius: 3px;
+	border-radius: var(--radius-inline);
 	color: var(--muted-foreground-1);
 	cursor: pointer;
 	transition: background-color 100ms;
@@ -133,7 +133,7 @@
 
 /* Inline math: KaTeX in the text, its source muted while KaTeX loads */
 .kioku-kernel .ProseMirror .kioku-math-inline {
-	border-radius: 3px;
+	border-radius: var(--radius-inline);
 }
 
 .kioku-kernel .ProseMirror .kioku-math-inline:hover,
@@ -154,7 +154,7 @@
 
 /* An inline node the kernel keeps as written */
 .kioku-kernel .kk-inline-atom {
-	border-radius: 3px;
+	border-radius: var(--radius-inline);
 	color: var(--muted-foreground-1);
 	text-decoration: underline;
 	text-decoration-color: var(--border-3);

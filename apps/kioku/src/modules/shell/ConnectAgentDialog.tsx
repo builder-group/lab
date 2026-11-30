@@ -88,7 +88,7 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 				<DialogBody className="text-sm">
 					{state.kind === 'connected' ? (
 						<p className="text-foreground flex items-center gap-1.5">
-							<CheckIcon className="text-success size-4" />
+							<CheckIcon className="text-success size-(--icon-base)" />
 							Connected. Start a new Claude Code session to use Kioku.
 						</p>
 					) : (

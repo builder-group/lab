@@ -95,7 +95,7 @@ const PickerRow: React.FC<{
 			type="button"
 			onClick={onClick}
 			className={cn(
-				'hover:bg-secondary focus-visible:outline-ring-inset -mx-1.5 flex h-8 w-fit min-w-60 items-center gap-2 rounded-md px-1.5 text-left outline-none [&>svg]:size-(--icon-row)',
+				'hover:bg-secondary focus-visible:outline-ring-inset -mx-1.5 flex h-8 w-fit min-w-60 items-center gap-2 rounded px-1.5 text-left outline-none [&>svg]:size-(--icon-row)',
 				isMuted ? 'text-muted-foreground-2' : 'text-foreground [&>svg]:text-icon-muted'
 			)}
 		>

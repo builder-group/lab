@@ -115,7 +115,7 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 const PlainSource: React.FC<{ text: string }> = (props) => {
 	const { text } = props;
 	return (
-		<pre className="bg-card shadow-card text-foreground overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-4 py-3 font-mono text-[13px] leading-[1.55] break-words whitespace-pre-wrap">
+		<pre className="bg-card shadow-card text-foreground text-code-block overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-4 py-3 font-mono leading-[1.55] break-words whitespace-pre-wrap">
 			{text}
 		</pre>
 	);

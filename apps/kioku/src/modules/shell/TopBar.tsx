@@ -188,7 +188,7 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 					</Button>
 				}
 			/>
-			<MenuContent className="max-w-72 min-w-48">
+			<MenuContent className="max-w-(--w-menu-lg) min-w-(--w-menu-sm)">
 				{crumbs.map((crumb) => (
 					<MenuItem
 						key={crumb.folder}
@@ -316,7 +316,7 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 				onClick={() => page.setLocked(false)}
 				className="text-muted-foreground-2 shrink-0 gap-1 text-sm"
 			>
-				<LockIcon className="size-(--icon-xs)" />
+				<LockIcon className="size-(--icon-crumb)" />
 				Locked
 			</Button>
 		</Tooltip>

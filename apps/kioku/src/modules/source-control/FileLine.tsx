@@ -27,9 +27,9 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 			onClick={onClick}
 			title={path}
 			style={indent > 0 ? { paddingLeft: 8 + indent } : undefined}
-			className="hover:bg-secondary data-active:bg-secondary focus-visible:outline-ring-inset flex h-6 min-w-0 shrink-0 items-center gap-1.5 rounded px-2 text-left text-[13px] transition-colors duration-100 outline-none"
+			className="hover:bg-secondary data-active:bg-secondary focus-visible:outline-ring-inset flex h-(--h-row-sm) min-w-0 shrink-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
 		>
-			<PageIcon path={path} className="size-(--icon-sm) text-[12px]" />
+			<PageIcon path={path} className="size-(--icon-sm)" />
 			<span
 				className={cn(
 					'max-w-[70%] shrink-0 truncate',
@@ -107,7 +107,7 @@ export const StatusBadge: React.FC<{ status: TReviewStatus }> = (props) => {
 			<span
 				aria-label={label}
 				className={cn(
-					'w-3 shrink-0 text-center text-[11px] font-semibold tabular-nums select-none',
+					'text-2xs w-3 shrink-0 text-center font-semibold tabular-nums select-none',
 					className
 				)}
 			>

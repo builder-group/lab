@@ -163,7 +163,9 @@ const PlainPropertyMenu: React.FC<{
 }> = (props) => {
 	const { name, plain, taken, types, readOnly, onChange, onType } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
-	const icon = <PropertyIcon property={{ name, type: iconType(plain) }} className="size-3" />;
+	const icon = (
+		<PropertyIcon property={{ name, type: iconType(plain) }} className="size-(--icon-sm)" />
+	);
 	const label = (
 		<>
 			{icon}
@@ -203,7 +205,7 @@ const PlainPropertyMenu: React.FC<{
 			>
 				{label}
 			</PopoverTrigger>
-			<PopoverContent align="start" className="w-64 p-1">
+			<PopoverContent align="start" className="w-(--w-menu) p-1">
 				<div className="flex items-center gap-1 p-1">
 					<span className="flex size-7 shrink-0 items-center justify-center">{icon}</span>
 					<Input
@@ -334,7 +336,7 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 							}}
 							className="text-foreground hover:bg-secondary inline-flex max-w-full items-center gap-1 rounded px-1 underline decoration-[var(--border-3)] underline-offset-2"
 						>
-							<FileTextIcon className="text-icon-muted size-(--icon-xs) shrink-0" />
+							<FileTextIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
 							<span className="truncate">{linkTitle(link)}</span>
 						</button>
 					))

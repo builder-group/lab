@@ -82,6 +82,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 				{/* The line the dots sit on, from the first dot to the last */}
 				<span
 					aria-hidden
+					// eslint-disable-next-line design/no-raw-px -- the timeline runs through the middle of the 28px marks
 					className="bg-border-2 pointer-events-none absolute top-3.5 bottom-3.5 left-[13.5px] w-px"
 				/>
 				{rows.map((row) => (
