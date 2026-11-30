@@ -75,7 +75,13 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
 	// A block without `view:` shows every row, as the database's first view that filters nothing does. That view
 	// stands for it, so the tabs never show an All beside a Table that shows the same, as Notion's never do.
-	const allRows = React.useMemo(() => views.find(isAllRows) ?? null, [views]);
+	// A block that changes the layout, such as a board of a database whose first view is a table, keeps its All
+	const allRows = React.useMemo(
+		() =>
+			views.find((v) => isAllRows(v) && (spec.type == null || (v.type ?? 'table') === spec.type)) ??
+			null,
+		[views, spec.type]
+	);
 	const shownSpec = React.useMemo(
 		() => (spec.view == null && allRows != null ? { ...spec, view: allRows.name } : spec),
 		[spec, allRows]
