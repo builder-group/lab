@@ -6,6 +6,7 @@
 /*
  * Notion's rhythm: a block pads 6px above and below its line, which pads 2px more, so a line of text is a 40px
  * block; media and cards pad 8px. A block holding blocks ends 1px under its last one, which brings its own padding.
+ * Lists are denser, see "The list family" below.
  */
 .kioku-kernel .kk-block {
 	position: relative;
@@ -17,8 +18,31 @@
 	background: var(--content-background, transparent);
 }
 
-.kioku-kernel .kk-block:has(> .kk-content > .kk-group) {
+.kioku-kernel .kk-block[data-nested] {
 	padding-bottom: 1px;
+}
+
+/*
+ * The list family, `data-list`: bulleted, numbered and to-do items and toggles pad 1px toward a neighbor of the
+ * family instead of 6px, as Notion's do, so consecutive items sit 30px apart, a nested item 30px under its parent's
+ * line, and a run of them keeps 6px against the blocks around it. An item whose nested items show ends with its last
+ * one, whose bottom pads for both: 1px when the item after the holder is of the family, else 6px.
+ */
+.kioku-kernel [data-list]:has(+ [data-list]),
+.kioku-kernel [data-list]:has(+ [data-list]) .kk-group > [data-list]:last-child {
+	padding-bottom: 1px;
+}
+
+.kioku-kernel [data-list] + [data-list] {
+	padding-top: 1px;
+}
+
+.kioku-kernel [data-list] > .kk-content > .kk-group > [data-list]:first-child {
+	padding-top: 2px;
+}
+
+.kioku-kernel [data-list][data-nested]:has(> .kk-content > .kk-group > [data-list]:last-child) {
+	padding-bottom: 0;
 }
 
 .kioku-kernel .kk-content {
