@@ -112,7 +112,7 @@ test.describe('page panel', () => {
 			.poll(() => workspace.read('Garden plan.md'))
 			.toBe(`---\nstatus: draft\ndue: 2026-12-09\nicon: 🍅\nPlanted:\n---\n${body}`);
 		await expect
-			.poll(() => workspace.read('kioku.yaml'))
+			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
 			.toBe('kioku: workspace@1\nproperties:\n  Planted: date\n');
 
 		// It edits with its type's editor

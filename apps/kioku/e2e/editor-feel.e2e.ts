@@ -9,14 +9,6 @@ import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
 
 test.describe('editor feel', () => {
 	test.describe('keys', () => {
-		test('should start a text line after a heading on Enter [K2]', async ({ page, workspace }) => {
-			await openPage(page, workspace, '# Title\n');
-			await caretAtEnd(page, 'Title');
-			await page.keyboard.press('Enter');
-			await page.keyboard.type('Body');
-			await expect.poll(() => read(workspace)).toBe('# Title\n\nBody\n');
-		});
-
 		test('should start a text line below a quote on Enter, and break the line on Shift+Enter [K2]', async ({
 			page,
 			workspace
@@ -30,43 +22,16 @@ test.describe('editor feel', () => {
 			await expect.poll(() => read(workspace)).toBe('> Said\\\n> twice\n\n```\n```\n');
 		});
 
-		test('should break the line inside the block on Shift+Enter [K4]', async ({
+		// Headings, bullets and quotes are rows of the keyboard table (H6, BL6, Q6)
+		test('should turn a to-do into text on Backspace at its start [K5]', async ({
 			page,
 			workspace
 		}) => {
-			await openPage(page, workspace, 'Line\n');
-			await caretAtEnd(page, 'Line');
-			await page.keyboard.press('Shift+Enter');
-			await page.keyboard.type('Next');
-			await expect.poll(() => read(workspace)).toBe('Line\\\nNext\n');
+			await openPage(page, workspace, '- [ ] Task\n');
+			await caretAtStart(page, 'Task');
+			await page.keyboard.press('Backspace');
+			await expect.poll(() => read(workspace)).toBe('Task\n');
 		});
-
-		test('should turn an empty list item into text on Enter [K3]', async ({ page, workspace }) => {
-			await openPage(page, workspace, '- One\n');
-			await caretAtEnd(page, 'One');
-			await page.keyboard.press('Enter');
-			await page.keyboard.press('Enter');
-			await page.keyboard.type('Out');
-			await expect.poll(() => read(workspace)).toBe('- One\n\nOut\n');
-		});
-
-		const turnsIntoText: [string, string, string, string][] = [
-			['a heading', '# Title\n', 'Title', 'Title\n'],
-			['a bulleted item', '- Item\n', 'Item', 'Item\n'],
-			['a to-do', '- [ ] Task\n', 'Task', 'Task\n'],
-			['a quote', '> Said\n', 'Said', 'Said\n']
-		];
-		for (const [name, text, line, expected] of turnsIntoText) {
-			test(`should turn ${name} into text on Backspace at its start [K5]`, async ({
-				page,
-				workspace
-			}) => {
-				await openPage(page, workspace, text);
-				await caretAtStart(page, line);
-				await page.keyboard.press('Backspace');
-				await expect.poll(() => read(workspace)).toBe(expected);
-			});
-		}
 
 		test('should turn a toggle into text on Backspace at its start, keeping its blocks [K5]', async ({
 			page,
@@ -76,38 +41,6 @@ test.describe('editor feel', () => {
 			await caretAtStart(page, 'Tog');
 			await page.keyboard.press('Backspace');
 			await expect.poll(() => read(workspace)).toBe('Tog\n\nChild\n');
-		});
-
-		test('should merge a text line into the one above on Backspace at its start [K6]', async ({
-			page,
-			workspace
-		}) => {
-			await openPage(page, workspace, 'One\n\nTwo\n');
-			await caretAtStart(page, 'Two');
-			await page.keyboard.press('Backspace');
-			await expect.poll(() => read(workspace)).toBe('OneTwo\n');
-		});
-
-		test('should nest a list item with Tab and lift it with Shift+Tab [K8]', async ({
-			page,
-			workspace
-		}) => {
-			await openPage(page, workspace, '- One\n- Two\n');
-			await caretAtEnd(page, 'Two');
-			await page.keyboard.press('Tab');
-			await expect.poll(() => read(workspace)).toBe('- One\n  - Two\n');
-			await page.keyboard.press('Shift+Tab');
-			await expect.poll(() => read(workspace)).toBe('- One\n- Two\n');
-		});
-
-		test('should nest a text line under the list item above with Tab [K8]', async ({
-			page,
-			workspace
-		}) => {
-			await openPage(page, workspace, '- One\n\nPara\n');
-			await caretAtEnd(page, 'Para');
-			await page.keyboard.press('Tab');
-			await expect.poll(() => read(workspace)).toBe('- One\n\n  Para\n');
 		});
 
 		test('should nest a block in the toggle above with Tab [K8]', async ({ page, workspace }) => {
@@ -241,14 +174,16 @@ test.describe('editor feel', () => {
 			await openPage(page, workspace, text);
 			await toggleButton(page, 'Packing').click();
 			await expect(editor(page).getByText('Socks')).toBeVisible();
-			// A link and back, as the judge did
+			// A link and back
 			await editor(page).getByRole('link', { name: 'Welcome' }).click();
 			await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Welcome');
 			await page.keyboard.press('Meta+[');
 			await expect(editor(page).getByText('Socks')).toBeVisible();
 			await expect(editor(page).getByText('Tent')).toBeHidden();
 			// Kept on this device, so a reload opens it again, and nothing goes into the file
-			await page.waitForTimeout(700);
+			await expect
+				.poll(() => page.evaluate(() => localStorage.getItem('kioku.openToggles') ?? ''))
+				.toContain('Packing');
 			await page.reload();
 			await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
 			await expect(editor(page).getByText('Socks')).toBeVisible();
@@ -285,31 +220,6 @@ test.describe('editor feel', () => {
 			await expect.poll(() => read(workspace)).toBe(`${toggle('Empty', 'First')}\n`);
 		});
 
-		test('should start a new toggle below a closed one on Enter at its end [T5]', async ({
-			page,
-			workspace
-		}) => {
-			await openPage(page, workspace, `${toggle('One', 'Inside')}\n`);
-			await caretAtEnd(page, 'One');
-			await page.keyboard.press('Enter');
-			await page.keyboard.type('Two');
-			await expect
-				.poll(() => read(workspace))
-				.toBe(`${toggle('One', 'Inside')}\n\n${toggle('Two')}\n`);
-		});
-
-		test('should add the first block inside an open toggle on Enter at its end [T5]', async ({
-			page,
-			workspace
-		}) => {
-			await openPage(page, workspace, `${toggle('Tog', 'Child')}\n`);
-			await toggleButton(page, 'Tog').click();
-			await caretAtEnd(page, 'Tog');
-			await page.keyboard.press('Enter');
-			await page.keyboard.type('First');
-			await expect.poll(() => read(workspace)).toBe(`${toggle('Tog', 'First', 'Child')}\n`);
-		});
-
 		test('should show an empty toggle’s triangle muted [T6]', async ({ page, workspace }) => {
 			await openPage(page, workspace, `${toggle('Full', 'Inside')}\n\n${toggle('Empty')}\n`);
 			// Faded as Notion's, at half opacity
@@ -329,13 +239,6 @@ test.describe('editor feel', () => {
 			await expect(editor(page).getByText('Inside')).toBeVisible();
 			await page.keyboard.press('Meta+Enter');
 			await expect(editor(page).getByText('Inside')).toBeHidden();
-		});
-
-		test('should check the to-do at the caret with ⌘Enter [T7]', async ({ page, workspace }) => {
-			await openPage(page, workspace, '- [ ] Task\n');
-			await caretAtEnd(page, 'Task');
-			await page.keyboard.press('Meta+Enter');
-			await expect.poll(() => read(workspace)).toBe('- [x] Task\n');
 		});
 	});
 

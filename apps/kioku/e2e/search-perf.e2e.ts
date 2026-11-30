@@ -4,8 +4,8 @@ import type { Page } from '@playwright/test';
 import { expect, invoke, test } from './test';
 
 /*
- * ⌘K on a workspace the size of a real Notion import, run on demand with the other budgets: `KIOKU_PERF=1 pnpm e2e
- * perf`. It prints what it measured. 7,000 pages in 200 folders, three levels deep, each with a heading and a few
+ * ⌘K on a workspace the size of a real Notion import, run on demand with the other budgets: `pnpm e2e:perf
+ * search-perf`. It prints what it measured. 7,000 pages in 200 folders, three levels deep, each with a heading and a few
  * hundred words.
  *
  * - Key: the longest the window can't paint while a key's results are worked out, from the gaps between animation
@@ -14,10 +14,6 @@ import { expect, invoke, test } from './test';
  *   from the debug build behind the dev bridge.
  * - Rank: ranking 7,000 titles for one key, the window's share of each key.
  */
-
-// eslint-disable-next-line turbo/no-undeclared-env-vars
-const isPerf = process.env['KIOKU_PERF'] === '1';
-test.skip(!isPerf, 'Run with KIOKU_PERF=1');
 
 const PAGES = 7000;
 
@@ -106,7 +102,7 @@ async function rankTitles(page: Page): Promise<number> {
 	}, PAGES);
 }
 
-test.describe('performance', () => {
+test.describe('performance', { tag: '@perf' }, () => {
 	test('should show ⌘K results within a frame budget on 7,000 pages', async ({
 		page,
 		workspace

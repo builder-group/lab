@@ -29,13 +29,13 @@ Rust types are exported, and the calls stay hand-written. Not chosen because the
 
 ### tauri-specta
 
-Commands and events are marked in Rust, collected in one table, and exported as typed TypeScript: `commands.*`, `events.*` and every type they use. It is a release candidate, which Abstand, another Tauri app, already ships with.
+Commands and events are marked in Rust, collected in one table, and exported as typed TypeScript: `commands.*`, `events.*` and every type they use. It is a release candidate that Tauri apps already ship with.
 
 This is the current fit.
 
 ## Decision
 
-- `tauri-specta` and `specta` are pinned to `=2.0.0-rc.25`, with `specta-typescript` `=0.0.12`, the versions Abstand uses.
+- `tauri-specta` and `specta` are pinned to `=2.0.0-rc.25`, with `specta-typescript` `=0.0.12`, a pair known to work together; a release candidate can break between versions, so an update is its own change.
 - `src-tauri/src/app/commands.rs` lists every command and event once. The Tauri handler, the bindings in `src/environment/host/bindings.gen.ts`, constants both runtimes read and the dev bridge's routes all come from that table.
 - The bindings are written by a test, `cargo test export_bindings`, which fails when the committed file was stale, so `test:rust` catches a binding that wasn't committed.
 - Every command returns `Result<_, KiokuError>`. `KiokuError` has a `kind`, such as `outsideChanged` or `changedSinceRead`, and a `message` written for whoever made the call. The window throws it as a `CommandError` and branches with `isErrorKind`; `kioku mcp` gives the agent the message.

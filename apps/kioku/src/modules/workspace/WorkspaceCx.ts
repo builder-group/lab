@@ -1067,6 +1067,7 @@ export class WorkspaceCx {
 		if (!isShown && target !== 'background-tab') {
 			blurActive();
 		}
+		const isStill = this.whileOnTab(target);
 		await tryOrTell("Couldn't open today's page", async () => {
 			const page = await this.repeats.todayPage();
 			if (page == null) {
@@ -1086,8 +1087,25 @@ export class WorkspaceCx {
 					this.drafts.set(path, content);
 				}
 			}
-			this.tabs.open(path, target);
+			if (isStill()) {
+				this.tabs.open(path, target);
+			}
 		});
+	}
+
+	/**
+	 * For an open that waits on Rust: whether the person is still where they asked for it. One into the current tab
+	 * that answers after they went elsewhere, such as a click in the sidebar during a slow ⌘J, would take them back.
+	 */
+	private whileOnTab(target: TOpenTarget): () => boolean {
+		if (target !== 'current-tab') {
+			return () => true;
+		}
+		const { id, path } = this.tabs.$current.get();
+		return () => {
+			const now = this.tabs.$current.get();
+			return now.id === id && now.path === path;
+		};
 	}
 
 	/**
@@ -1099,9 +1117,12 @@ export class WorkspaceCx {
 		if (target === '') {
 			return;
 		}
+		const isStill = this.whileOnTab(openIn);
 		const found = await this.resolveLink(from, value);
 		if (found.kind === 'page') {
-			this.tabs.open(found.path, openIn);
+			if (isStill()) {
+				this.tabs.open(found.path, openIn);
+			}
 			return;
 		}
 		if (found.kind === 'ambiguous') {

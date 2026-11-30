@@ -19,7 +19,7 @@ The header needs to:
 
 ### Notion's version history
 
-A takeover of the whole window: versions on the left, "Today at 9:29 AM" on top of the page, "Begin restore" in blue and a close button. A row reads "Benno" with a coloured dot, and "Benno with Claude edited a page" with Claude's mark on the person's avatar. Changes show marked in place ("Deleted content" on red), with "1 / 1 change" to step through them. There is no way to turn the marks off or to compare with the page now; Begin restore starts a mode that shows the difference to now and lets the person pick blocks.
+A takeover of the whole window: versions on the left, "Today at 9:29 AM" on top of the page, "Begin restore" in blue and a close button. A row reads the person's name with a coloured dot, and "<name> with Claude edited a page" with Claude's mark on the person's avatar. Changes show marked in place ("Deleted content" on red), with "1 / 1 change" to step through them. There is no way to turn the marks off or to compare with the page now; Begin restore starts a mode that shows the difference to now and lets the person pick blocks.
 
 Its strengths are the time and person on top and one blue action. A takeover doesn't fit Kioku's tabs, where a version is a tab of its own.
 

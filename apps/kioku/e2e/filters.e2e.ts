@@ -145,8 +145,15 @@ test.describe('filters and sorts', () => {
 
 		await page.getByRole('button', { name: 'Sort', exact: true }).click();
 		await page.getByRole('option', { name: 'Rating' }).click();
-		await page.getByRole('combobox', { name: 'Sort direction' }).click();
-		await page.getByRole('option', { name: 'Sort high → low' }).click();
+		// The view draws the new sort once it is written, which can close a list opened before
+		await expect.poll(yaml).toContain('property: Rating');
+		const direction = page.getByRole('option', { name: 'Sort high → low' });
+		await expect(async () => {
+			if (!(await direction.isVisible())) {
+				await page.getByRole('combobox', { name: 'Sort direction' }).click();
+			}
+			await direction.click({ timeout: 1000 });
+		}).toPass();
 		await expect
 			.poll(() => rowTitles(page))
 			.toEqual(['Piranesi', 'The Dispossessed', 'Four Thousand Weeks']);

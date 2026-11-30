@@ -1,6 +1,6 @@
 # Contributing to Kioku
 
-Thanks for helping. This guide covers setting up, the checks a change must pass, how tests are written, adding a block, commits and how decisions are recorded. The [README](README.md) explains what Kioku is, and [architecture](docs/architecture.md) where the code lives.
+Thanks for helping. This guide covers setting up, the checks a change must pass, how tests are written, commits and how decisions are recorded. The [README](README.md) explains what Kioku is, the [agent guide](AGENTS.md) its principles and a map of its modules, and [architecture](docs/architecture.md) how the code works.
 
 ## Set up
 
@@ -30,27 +30,29 @@ pnpm --filter @repo/kioku lint          # ESLint with --max-warnings 0, module b
 pnpm --filter @repo/kioku test          # unit tests
 pnpm --filter @repo/kioku test:rust     # Rust tests and the bindings check
 pnpm --filter @repo/kioku e2e <suites>  # the e2e suites of what you changed, by file name
-pnpm exec prettier --check <changed files>
+pnpm exec prettier --check <changed files>   # never bindings.gen.ts, which Rust writes
 ```
 
 - **Bindings.** A change to a command, event or a type they use rewrites `src/environment/host/bindings.gen.ts` when `test:rust` runs. The run fails once to say so; run it again and commit the file.
 - **Rust.** Format with `cargo fmt`. Debug builds optimise the dependencies and the Markdown crate, so the first build takes a few minutes longer and a big workspace opens several times faster; Kioku's own crate rebuilds as quickly as before. The Markdown crate has its own checks, see [its README](crates/kioku-markdown/README.md#tests).
 - **e2e.** A full run takes a while. Run the suites for the surfaces you touched, such as `e2e tabs versions`, and the editor's checklist when you change the editor, see [testing](docs/testing.md#the-editor). `KIOKU_E2E_PORT` moves the ports when two checkouts run at once.
-- **Performance.** A change to the editor's rendering, saving or ⌘K runs the budgets in [performance](docs/testing.md#performance).
+- **Screenshots.** A change to the look runs `e2e:visual`, see [screenshots](docs/testing.md#screenshots).
+- **Performance.** A change to the editor's rendering, saving or ⌘K runs `e2e:perf` and the budgets in [performance](docs/testing.md#performance).
 
 ## Tests
 
 Core logic gets unit tests. Behaviour a person sees and does gets e2e tests.
 
 - **Unit tests** (Vitest beside the code, Rust tests beside the command) cover rules that can be worked out without a window: parsing, merging, queries, ranking, the editor's model and saves. Name each by its observable behaviour, `should …`.
-- **e2e tests** drive the real app in WebKit against the real Rust commands. A test plays another app by writing files, and an agent through the real `kioku mcp`.
+- **e2e tests** drive the real app in WebKit against the real Rust commands. A test plays another app by writing files, and an agent through the real `kioku mcp`. They wait on what a person would see, never on a fixed sleep, and hold no timing budget outside `e2e:perf`, so they pass on a loaded machine, see [writing a sturdy e2e test](docs/testing.md#writing-a-sturdy-e2e-test).
+- **Names say what a test checks.** A test of Notion's behaviour says whether Kioku matches Notion or differs from it on purpose, see [behaviour](docs/behaviour.md#where-kioku-differs).
 - **No churn.** A test states a rule in the terms its callers use, so a refactor that keeps the behaviour keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters; don't test every combination. The screenshots in `e2e/visual.e2e.ts` are the exception, since the look is what they hold, see [testing](docs/testing.md#screenshots).
 - When better logic changes an expectation, update it and say why in the commit.
 - Fixtures are made up. Never commit real notes, a recording of a real Notion workspace, or anything with a name, an email or a secret in it. Checks over real pages, such as the dry run, read a folder outside the repository.
 
-## Adding a block
+## Extending
 
-A block is a folder under `src/modules/editor/blocks/` with a spec made with `defineBlock`, its React parts and its CSS. It picks one of the grammar's Markdown forms and needs no change in the Markdown crate. [Blocks](docs/blocks.md#adding-a-block) walks through it step by step; the form's reasons are in [a fixed grammar](docs/decisions/fixed-grammar.md).
+A block, a property type, a command and a setting are the four things made to be added. [Extending](docs/extending.md) describes each by its concept, with a real example to copy from.
 
 ## Code
 

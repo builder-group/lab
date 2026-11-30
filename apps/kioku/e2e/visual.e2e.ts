@@ -27,16 +27,51 @@ function changing(page: Page): Locator[] {
 	return [sidebar(page).getByText(/^\d{1,2}:\d{2}$/)];
 }
 
+/** Waits for the parts of blocks that load after the page: the equation's KaTeX, the code's colours and the image */
+async function blocksDrawn(page: Page): Promise<void> {
+	await expect(page.locator('.katex').first()).toBeVisible();
+	await expect(page.locator('[data-math-pending]')).toHaveCount(0);
+	await expect(page.locator('.kk-code-text span[style]').first()).toBeAttached();
+	await expect
+		.poll(() =>
+			page
+				.locator('img')
+				.evaluateAll((images) => images.every((i) => (i as HTMLImageElement).complete))
+		)
+		.toBe(true);
+}
+
+/** Scrolls the box that scrolls `inside` to its end */
+async function scrollToEnd(inside: Locator): Promise<void> {
+	await inside.evaluate((element) => {
+		let box = element.parentElement;
+		while (
+			box != null &&
+			!(getComputedStyle(box).overflowY === 'auto' && box.scrollHeight > box.clientHeight)
+		) {
+			box = box.parentElement;
+		}
+		box?.scrollTo({ top: box.scrollHeight });
+	});
+}
+
 function popup(page: Page): Locator {
 	return page.locator('[data-slot=popover], [data-slot=menu]').last();
 }
 
-test.describe('visual', () => {
+test.describe('visual', { tag: '@visual' }, () => {
 	for (const scheme of ['light', 'dark'] as const) {
 		test(`should draw a page with each block, ${scheme}`, async ({ page, visual }) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await open(page, visual, 'Field notes');
 			await expect(page).toHaveScreenshot(`page-${scheme}.png`, {
+				...WINDOW,
+				mask: changing(page)
+			});
+			// The rest of the page, from the quote to the image, below the window's fold
+			await blocksDrawn(page);
+			await scrollToEnd(page.getByRole('textbox', { name: 'Page text' }));
+			await expect(page).toHaveScreenshot(`page-end-${scheme}.png`, {
 				...WINDOW,
 				mask: changing(page)
 			});

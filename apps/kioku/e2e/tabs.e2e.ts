@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test } from './test';
+import { clickOnHover, editor, expect, settled, sidebar, test } from './test';
 
 function tabs(page: Page): Locator {
 	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
@@ -93,7 +93,7 @@ test.describe('tabs', () => {
 		// The pages opened last, the latest first, open in this tab
 		const recent = page.getByRole('region', { name: 'Recent pages' }).getByRole('button');
 		await expect(recent.first()).toHaveAccessibleName(/^Garden plan/);
-		await page.waitForTimeout(1000);
+		await settled(page);
 		expect(await files()).toEqual(before);
 
 		await recent.filter({ hasText: 'Welcome' }).click();
@@ -171,9 +171,10 @@ test.describe('tabs', () => {
 		await title.press('Enter');
 		await expect(tab(page, 'Hello')).toHaveAttribute('aria-selected', 'true');
 
+		// The sidebar sorts the renamed page into place, which can move the row from under the pointer
+		await expect(sidebar(page).getByRole('button', { name: 'Hello' })).toBeVisible();
 		const item = sidebar(page).getByRole('button', { name: 'Vegetable plan' });
-		await item.hover();
-		await item.getByRole('button', { name: 'More' }).click();
+		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect(tabs(page)).toHaveCount(1);
 		await expect(tab(page, 'Hello')).toBeVisible();

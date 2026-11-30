@@ -39,6 +39,8 @@ test.describe('table cells', () => {
 		await expect
 			.poll(() => lifeos.read('People/Ada Example.md'))
 			.toContain('Organization: Example Labs');
+		// A cell acts on the value it shows, so the next step waits for the table to show the value back
+		await expect(await cell(page, 'Ada Example', 'Organization')).toHaveText('Example Labs');
 
 		// Shift+→ spans Organization and Tags, and Delete clears both as one step
 		await selectCell(page, 'Ada Example', 'Organization');

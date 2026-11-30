@@ -7,6 +7,7 @@ import {
 	editor,
 	expect,
 	openTrash,
+	settled,
 	showChanges,
 	sidebar,
 	sidebarTab,
@@ -108,7 +109,7 @@ test.describe('data safety', () => {
 			'Tomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(both);
 		await expect(editor(page)).toContainText('Wednesdays');
-		await page.waitForTimeout(1000);
+		await settled(page);
 		expect(await workspace.read('Garden plan.md')).toBe(both);
 		await expect(editor(page)).toContainText('Beans.');
 	});
@@ -292,7 +293,7 @@ test.describe('data safety', () => {
 		await row.locator('[data-property="Author"]').click();
 		await page.keyboard.type('X');
 		await expect(row.getByRole('textbox')).toHaveCount(0);
-		await page.waitForTimeout(500);
+		await settled(page);
 		expect(await workspace.read('Reading list/Piranesi.md')).toBe(changed);
 	});
 });

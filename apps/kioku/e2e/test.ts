@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import readline from 'node:readline';
-import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page, type Request } from '@playwright/test';
 
 /**
  * Playwright's `test` with a fresh workspace per test: a temporary copy of `e2e/fixtures/basic`, made
@@ -12,6 +12,10 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
  * `visual` for `e2e/fixtures/visual`, a page with one of each block and a database with every layout.
  */
 export const test = base.extend<{ workspace: TWorkspace; lifeos: TWorkspace; visual: TWorkspace }>({
+	page: async ({ page }, provide) => {
+		trackCalls(page);
+		await provide(page);
+	},
 	workspace: async ({ page }, provide) => {
 		await withWorkspace('basic', page, provide);
 	},
@@ -31,8 +35,7 @@ async function withWorkspace(
 	const workspace = await createWorkspace(fixture);
 	await provide(workspace);
 	await page.close();
-	// The bridge may still be writing its records in the folder, so the removal tries again
-	await fs.rm(workspace.root, { recursive: true, force: true, maxRetries: 5 });
+	await workspace.remove();
 }
 
 // Matches playwright.config.ts, which starts the bridge one port above Vite
@@ -56,11 +59,58 @@ export async function invoke<T>(command: string, args: Record<string, unknown>):
 
 export { expect };
 
+/**
+ * A timing budget for `expect`, held only in the `perf` project: the default run checks that the thing happens, with
+ * the usual timeout, since a loaded machine misses a budget of half a second. Tag the test `@budget`.
+ */
+export function budget(ms: number): { timeout?: number } {
+	return test.info().project.name === 'perf' ? { timeout: ms } : {};
+}
+
+// The window's calls to Rust through the bridge not answered yet, per page
+const pendingCalls = new WeakMap<Page, Set<Request>>();
+
+function trackCalls(page: Page): void {
+	const pending = new Set<Request>();
+	pendingCalls.set(page, pending);
+	page.on('request', (request) => {
+		if (request.url().includes('/invoke/')) {
+			pending.add(request);
+		}
+	});
+	page.on('requestfinished', (request) => pending.delete(request));
+	page.on('requestfailed', (request) => pending.delete(request));
+}
+
+/**
+ * Waits until what the window was about to do has been done: a timer of `ms` in the window, which fires after its
+ * own shorter timers such as the editor's 300 ms save, however loaded the machine, then every call to Rust answered.
+ * For checks that something was not written, where a fixed wait would pass early on a slow run.
+ */
+export async function settled(page: Page, ms = 500): Promise<void> {
+	await page.evaluate((delay) => new Promise((resolve) => setTimeout(resolve, delay)), ms);
+	await expect.poll(() => pendingCalls.get(page)?.size ?? 0).toBe(0);
+}
+
 /** A toggle's Markdown with its blocks, each one line: `:::toggle Title` … `:::` */
 export function toggle(title: string, ...blocks: string[]): string {
 	return [`:::toggle ${title}`, ...(blocks.length > 0 ? [blocks.join('\n\n')] : []), ':::'].join(
 		'\n'
 	);
+}
+
+/**
+ * Clicks `control`, which shows while `hovered` is hovered, such as a row's More or a link's card. A redraw under
+ * the pointer can hide it again before the click, as a save's answer or a re-sorted list does on a loaded run, so
+ * it hovers again, coming from elsewhere, until the click lands.
+ */
+export async function clickOnHover(hovered: Locator, control: Locator): Promise<void> {
+	await expect(async () => {
+		// From elsewhere, since a pointer already resting there moves nowhere and shows nothing
+		await hovered.page().mouse.move(0, 0);
+		await hovered.hover();
+		await control.click({ timeout: 2000 });
+	}).toPass();
 }
 
 export function sidebar(page: Page): Locator {
@@ -150,6 +200,8 @@ export interface TWorkspace {
 	log: (skip: number) => string;
 	/** An agent connected through `kioku mcp`, one session per name */
 	agent: (name?: string) => TAgent;
+	/** Deletes the folder, once the window on it is closed */
+	remove: () => Promise<void>;
 }
 
 /** An agent's MCP tools, each call a short `kioku mcp` session as that agent */
@@ -161,7 +213,8 @@ export interface TAgent {
 	replace: (file: string, find: string, replace: string, reason: string) => Promise<string>;
 }
 
-async function createWorkspace(fixture: string): Promise<TWorkspace> {
+/** A fresh workspace from `e2e/fixtures/<fixture>`, for a suite that shares one between its tests */
+export async function createWorkspace(fixture: string): Promise<TWorkspace> {
 	// Real path, since macOS links the temp folder and the app shows paths as git reports them
 	const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'kioku-e2e-')));
 	await fs.cp(path.join(import.meta.dirname, 'fixtures', fixture), root, { recursive: true });
@@ -218,7 +271,9 @@ async function createWorkspace(fixture: string): Promise<TWorkspace> {
 					return call('edit_page', { path: file, base_id: page.base_id, edits, reason });
 				}
 			};
-		}
+		},
+		// The bridge may still be writing its records in the folder, so the removal tries again
+		remove: () => fs.rm(root, { recursive: true, force: true, maxRetries: 5 })
 	};
 }
 
@@ -247,11 +302,24 @@ async function callTool(
 			waiting.get(message.id)?.(message);
 		}
 	});
-	const request = (id: number, method: string, params: unknown): Promise<TRpcMessage> =>
-		new Promise((resolve) => {
-			waiting.set(id, resolve);
-			child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+	// A server that fails to start or dies fails the call at once, rather than at the test's timeout
+	const ended = new Promise<never>((_, reject) => {
+		child.once('error', reject);
+		child.once('exit', (code, signal) => {
+			reject(new Error(`kioku mcp ended before answering ${tool} (${signal ?? `exit ${code}`})`));
 		});
+	});
+	ended.catch(() => undefined);
+	// Writing to a server that died is told by `ended`
+	child.stdin.on('error', () => undefined);
+	const request = (id: number, method: string, params: unknown): Promise<TRpcMessage> =>
+		Promise.race([
+			new Promise<TRpcMessage>((resolve) => {
+				waiting.set(id, resolve);
+				child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`);
+			}),
+			ended
+		]);
 	try {
 		await request(1, 'initialize', {
 			protocolVersion: '2025-06-18',

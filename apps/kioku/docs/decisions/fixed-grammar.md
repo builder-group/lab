@@ -46,7 +46,7 @@ The grammar is fixed, see the crate's [grammar](../../crates/kioku-markdown/READ
 - inline: `[[Page#Heading|label]]`, date mentions `@2026-12-02`, `[text]{attrs}` and `==highlight==`
 - Pandoc's attributes, `{key=value .class #id}`, at the end of a block's first line, for Notion's colours and a block's settings
 
-Blocks extend the grammar by name, never by syntax. A block's spec declares which form it is, see [blocks](../blocks.md). Kioku writes no HTML. HTML read from a file is kept as written and shows as its source, and `kioku convert-toggles` turns HTML toggles into `:::toggle`. Keys and classes no block reads are kept. A block nobody declares stays a source block that keeps its bytes.
+Blocks extend the grammar by name, never by syntax. A block's spec declares which form it is, see [blocks](../blocks.md). Kioku writes no HTML. HTML read from a file is kept as written and shows as its source. Keys and classes no block reads are kept. A block nobody declares stays a source block that keeps its bytes.
 
 The inline form `[Done]{.status value=done}` is reserved for inline blocks: a span whose first class names a registered inline kind is that kind.
 

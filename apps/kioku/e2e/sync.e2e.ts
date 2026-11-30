@@ -100,8 +100,12 @@ async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Prom
 	await workspace.open(page);
 	await openBackUp(page);
 	const dialog = page.getByRole('main', { name: 'Settings: Backup' });
-	await dialog.getByRole('textbox', { name: 'Repository address' }).fill(backup.remote);
-	await dialog.getByRole('button', { name: 'Connect' }).click();
+	// Settings can still be drawn again as it opens, which empties the field, so the address goes in until Connect
+	// takes it
+	await expect(async () => {
+		await dialog.getByRole('textbox', { name: 'Repository address' }).fill(backup.remote);
+		await dialog.getByRole('button', { name: 'Connect' }).click({ timeout: 1000 });
+	}).toPass();
 	await expect(dialog.getByText(/Backed up/)).toBeVisible();
 	await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 }

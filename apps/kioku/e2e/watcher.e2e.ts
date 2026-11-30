@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import type { Page } from '@playwright/test';
-import { editor, expect, showHistory, sidebar, test } from './test';
+import { budget, editor, expect, settled, showHistory, sidebar, test } from './test';
 
 /** Counts the window's calls of `command` from now on */
 function countCalls(page: Page, command: string): () => number {
@@ -28,35 +28,43 @@ function recordCalls(page: Page): () => string[] {
 
 // Rust's watcher tells the window of changes on disk, so nothing polls
 test.describe('changes on disk', () => {
-	test('should show a file written outside within 500 ms, and ask nothing while nothing changes', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		await expect(sidebar(page).getByRole('button', { name: 'Welcome' })).toBeVisible();
-		const changesCalls = countCalls(page, 'changes');
-		await page.waitForTimeout(2000);
-		expect(changesCalls()).toBe(0);
+	test(
+		'should show a file written outside within 500 ms, and ask nothing while nothing changes',
+		{
+			tag: '@budget'
+		},
+		async ({ page, workspace }) => {
+			await workspace.open(page);
+			await expect(sidebar(page).getByRole('button', { name: 'Welcome' })).toBeVisible();
+			await settled(page);
+			// Two seconds of the window's own time, in which a poll would ask
+			const changesCalls = countCalls(page, 'changes');
+			await settled(page, 2000);
+			expect(changesCalls()).toBe(0);
 
-		await workspace.write('Compost.md', 'Turn it weekly.\n');
-		await expect(sidebar(page).getByRole('button', { name: 'Compost', exact: true })).toBeVisible({
-			timeout: 500
-		});
-	});
+			await workspace.write('Compost.md', 'Turn it weekly.\n');
+			await expect(sidebar(page).getByRole('button', { name: 'Compost', exact: true })).toBeVisible(
+				budget(500)
+			);
+		}
+	);
 
-	test("should show an agent's write through kioku mcp on the open page within 500 ms", async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await expect(editor(page)).toContainText('Tomatoes along the fence.');
+	test(
+		"should show an agent's write through kioku mcp on the open page within 500 ms",
+		{
+			tag: '@budget'
+		},
+		async ({ page, workspace }) => {
+			await workspace.open(page);
+			await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+			await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
-		await workspace
-			.agent()
-			.edit('Garden plan.md', 'Tomatoes along the fence.\n\nBasil between.\n', 'Add basil');
-		await expect(editor(page)).toContainText('Basil between.', { timeout: 500 });
-	});
+			await workspace
+				.agent()
+				.edit('Garden plan.md', 'Tomatoes along the fence.\n\nBasil between.\n', 'Add basil');
+			await expect(editor(page)).toContainText('Basil between.', budget(500));
+		}
+	);
 
 	test('should show versions and branches made outside the app', async ({ page, workspace }) => {
 		await workspace.open(page);
@@ -90,7 +98,7 @@ test.describe('own writes', () => {
 
 		// The change list follows the save, and the next version's name is read last
 		await expect.poll(() => calls().includes('version_message')).toBe(true);
-		await page.waitForTimeout(500);
+		await settled(page);
 		const reads = calls().filter((call) =>
 			/^(read_text|list_files|page_icons|page_orders)\b/.test(call)
 		);
@@ -112,7 +120,7 @@ test.describe('own writes', () => {
 		const calls = recordCalls(page);
 		await page.getByRole('button', { name: 'Restore' }).click();
 		await expect(item).toBeVisible();
-		await page.waitForTimeout(500);
+		await settled(page);
 		expect(calls()).not.toContain('read_text Garden plan.md');
 	});
 });

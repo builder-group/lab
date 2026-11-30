@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import {
+	budget,
 	changesList,
 	editor,
 	expect,
@@ -300,49 +301,73 @@ test.describe('agent edits', () => {
 test.describe('agent edits while you type', () => {
 	const GARDEN = 'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n';
 
-	test('should show an agent’s edit of another block at once, keeping your caret, typing and undo', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.write('Garden plan.md', GARDEN);
-		workspace.commit();
-		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await editor(page).getByText('Tomatoes along the fence.').click();
-		await page.keyboard.press('End');
+	test(
+		'should show an agent’s edit of another block at once, keeping your caret, typing and undo',
+		{
+			tag: '@budget'
+		},
+		async ({ page, workspace }) => {
+			await workspace.write('Garden plan.md', GARDEN);
+			workspace.commit();
+			await workspace.open(page);
+			await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+			await editor(page).getByText('Tomatoes along the fence.').click();
+			await page.keyboard.press('End');
+			// The tint lasts a moment, which a loaded run can miss, so the window notes each block it lands on
+			await editor(page).evaluate((element) => {
+				const tinted = new Set<string>();
+				Object.assign(window, { tinted });
+				new MutationObserver(() => {
+					for (const block of element.querySelectorAll('.kk-arrived')) {
+						tinted.add(block.textContent ?? '');
+					}
+				}).observe(element, {
+					subtree: true,
+					childList: true,
+					attributes: true,
+					attributeFilter: ['class']
+				});
+			});
 
-		const typing = page.keyboard.type(' Beans and squash.', { delay: 30 });
-		await workspace
-			.agent()
-			.replace(
-				'Garden plan.md',
-				'Water on Sundays.',
-				'Water on Sundays and Wednesdays.',
-				'Dry summer'
-			);
-		await expect(editor(page)).toContainText('Wednesdays', { timeout: 500 });
-		// The agent's block is tinted for a moment where it stands, and only that block
-		await expect(editor(page).locator('.kk-arrived')).toHaveText(
-			'Water on Sundays and Wednesdays.'
-		);
-		await typing;
-		await page.keyboard.type(' Done.');
-		await expect(editor(page).locator('.kk-arrived')).toHaveCount(0);
+			const typing = page.keyboard.type(' Beans and squash.', { delay: 30 });
+			await workspace
+				.agent()
+				.replace(
+					'Garden plan.md',
+					'Water on Sundays.',
+					'Water on Sundays and Wednesdays.',
+					'Dry summer'
+				);
+			await expect(editor(page)).toContainText('Wednesdays', budget(500));
+			// The agent's block is tinted for a moment where it stands, and only that block
+			await expect
+				.poll(() => page.evaluate(() => [...((window as { tinted?: Set<string> }).tinted ?? [])]))
+				.toEqual(['Water on Sundays and Wednesdays.']);
+			await typing;
+			await page.keyboard.type(' Done.');
+			await expect(editor(page).locator('.kk-arrived')).toHaveCount(0);
 
-		const both =
-			'Tomatoes along the fence. Beans and squash. Done.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
-		await expect(editor(page)).toContainText('Tomatoes along the fence. Beans and squash. Done.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(both);
-		// ⌘Z takes back your typing, never the agent's edit
-		for (let i = 0; i < 5 && (await editor(page).textContent())?.includes('Beans') === true; i++) {
-			await page.keyboard.press('Meta+z');
-			await expect(editor(page)).toContainText('Wednesdays');
+			const both =
+				'Tomatoes along the fence. Beans and squash. Done.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
+			await expect(editor(page)).toContainText('Tomatoes along the fence. Beans and squash. Done.');
+			await expect.poll(() => workspace.read('Garden plan.md')).toBe(both);
+			// ⌘Z takes back your typing, never the agent's edit
+			for (
+				let i = 0;
+				i < 5 && (await editor(page).textContent())?.includes('Beans') === true;
+				i++
+			) {
+				await page.keyboard.press('Meta+z');
+				await expect(editor(page)).toContainText('Wednesdays');
+			}
+			await expect(editor(page)).not.toContainText('Beans');
+			await expect
+				.poll(() => workspace.read('Garden plan.md'))
+				.toBe(
+					'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n'
+				);
 		}
-		await expect(editor(page)).not.toContainText('Beans');
-		await expect
-			.poll(() => workspace.read('Garden plan.md'))
-			.toBe('Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n');
-	});
+	);
 
 	test('should keep your typing and say so when an agent edits the block you type in', async ({
 		page,
