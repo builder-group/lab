@@ -1,18 +1,23 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
-import { tellError } from '@/components';
+import { tellError, toasts } from '@/components';
 import { commands, onAppClosing } from '@/environment';
 import { errorMessage } from '@/lib';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import { Opening } from './Opening';
+import {
+	forgetFolder,
+	forgetLastFolder,
+	recentFolders,
+	rememberFolder,
+	startFolder
+} from './start-folders';
 import { Welcome } from './Welcome';
 import { Workbench } from './Workbench';
 
-const LAST_KEY = 'kioku:last-workspace';
-const RECENT_KEY = 'kioku:recent-workspaces';
-
 export const App: React.FC = () => {
 	const [workspace, setWorkspace] = React.useState<WorkspaceCx | null>(null);
+	const [recent, setRecent] = React.useState(recentFolders);
 	// The folder being opened, shown while there is no workspace yet, and why it failed
 	const [opening, setOpening] = React.useState<TOpeningState | null>({ path: null, error: null });
 	const hasStartedRef = React.useRef(false);
@@ -40,9 +45,8 @@ export const App: React.FC = () => {
 			if (previous != null && previous.root !== cx.root) {
 				await previous.versions.close();
 			}
-			localStorage.setItem(LAST_KEY, path);
-			const recent = [path, ...readRecent().filter((p) => p !== path)].slice(0, 5);
-			localStorage.setItem(RECENT_KEY, JSON.stringify(recent));
+			rememberFolder(path);
+			setRecent(recentFolders());
 			setWorkspace(cx);
 			setOpening(null);
 			return cx;
@@ -57,6 +61,23 @@ export const App: React.FC = () => {
 			return null;
 		}
 	}, []);
+
+	// A recent folder may have moved since; it leaves the list instead of being made again where it was
+	const openRecent = React.useCallback(
+		async (path: string) => {
+			if (await commands.folderExists(path)) {
+				await openPath(path);
+				return;
+			}
+			forgetFolder(path);
+			setRecent(recentFolders());
+			toasts.add({
+				title: `${path.split('/').pop() ?? path} isn't there any more`,
+				description: 'It may have been moved or deleted. Open it from where it is now.'
+			});
+		},
+		[openPath]
+	);
 
 	const choose = React.useCallback(async () => {
 		const path = await open({ directory: true, title: 'Choose a folder for your workspace' });
@@ -86,9 +107,14 @@ export const App: React.FC = () => {
 		}
 		hasStartedRef.current = true;
 		const start = async (): Promise<void> => {
-			const path = (await commands.launchWorkspace()) ?? localStorage.getItem(LAST_KEY);
-			if (path != null) {
-				await openPath(path);
+			const launched = await commands.launchWorkspace();
+			if (launched != null) {
+				await openPath(launched);
+				return;
+			}
+			const last = await startFolder();
+			if (last != null) {
+				await openPath(last);
 			} else {
 				setOpening(null);
 			}
@@ -108,7 +134,7 @@ export const App: React.FC = () => {
 					onClose={() => {
 						// Closing is a natural break, so its edits become a version first
 						void workspace.versions.close().then(() => {
-							localStorage.removeItem(LAST_KEY);
+							forgetLastFolder();
 							setOpening(null);
 							setWorkspace(null);
 						});
@@ -133,10 +159,10 @@ export const App: React.FC = () => {
 	}
 	return (
 		<Welcome
-			recent={readRecent()}
+			recent={recent}
 			onChoose={() => void choose()}
 			onImport={() => void importNew()}
-			onOpen={(p) => void openPath(p)}
+			onOpen={(p) => void openRecent(p)}
 		/>
 	);
 };
@@ -144,13 +170,4 @@ export const App: React.FC = () => {
 interface TOpeningState {
 	path: string | null;
 	error: string | null;
-}
-
-function readRecent(): string[] {
-	try {
-		const parsed: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
-		return Array.isArray(parsed) ? parsed.filter((p): p is string => typeof p === 'string') : [];
-	} catch {
-		return [];
-	}
 }

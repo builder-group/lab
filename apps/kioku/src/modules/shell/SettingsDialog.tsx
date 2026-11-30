@@ -1,6 +1,6 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useFeatureState } from 'feature-react/state';
-import { Cloud, Folder, Info, Palette, X, type LucideIcon } from 'lucide-react';
+import { Cloud, Folder, Info, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
@@ -13,13 +13,15 @@ import {
 	Switch,
 	tryOrTell,
 	useTheme,
+	useWeekStart,
 	type TTheme
 } from '@/components';
-import { commands, isNative, openLink } from '@/environment';
+import { commands, openLink } from '@/environment';
 import { BUILD, cn } from '@/lib';
 import { useCodeWrap } from '../editor';
 import { useWorkspace } from '../workspace';
 import type { ShellCx, TSettingsSection } from './ShellCx';
+import { useOpenOnStart, type TOpenOnStart } from './start-folders';
 import { SyncSettings } from './SyncSettings';
 
 /**
@@ -40,7 +42,7 @@ export const SettingsDialog: React.FC<{ shell: ShellCx }> = (props) => {
 };
 
 const SECTIONS: { id: TSettingsSection; label: string; icon: LucideIcon }[] = [
-	{ id: 'appearance', label: 'Appearance', icon: Palette },
+	{ id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
 	{ id: 'workspace', label: 'Workspace', icon: Folder },
 	{ id: 'sync', label: 'Sync', icon: Cloud },
 	{ id: 'about', label: 'About', icon: Info }
@@ -84,7 +86,7 @@ const SettingsBody: React.FC<{ shell: ShellCx }> = (props) => {
 					<X />
 				</DialogPrimitive.Close>
 				<div className="mx-auto flex max-w-[640px] flex-col gap-8 px-10 pt-10 pb-12">
-					{section === 'appearance' ? <AppearanceSection /> : null}
+					{section === 'preferences' ? <PreferencesSection /> : null}
 					{section === 'workspace' ? <WorkspaceSection shell={shell} /> : null}
 					{section === 'sync' ? <SyncSection /> : null}
 					{section === 'about' ? <AboutSection /> : null}
@@ -94,13 +96,16 @@ const SettingsBody: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 };
 
-const AppearanceSection: React.FC = () => {
+/** The person's own settings on this Mac, grouped as Notion's Preferences are */
+const PreferencesSection: React.FC = () => {
 	const { theme, setTheme } = useTheme();
 	const codeWrap = useCodeWrap();
+	const weekStart = useWeekStart();
+	const openOnStart = useOpenOnStart();
 	return (
 		<>
-			<SectionTitle title="Appearance" description="How Kioku looks on this Mac" />
-			<SettingsGroup>
+			<SectionTitle title="Preferences" description="How Kioku looks and behaves on this Mac" />
+			<SettingsGroup title="Appearance">
 				<SettingRow label="Theme" description="Light, dark, or as macOS is set">
 					<SegmentedControl<TTheme>
 						value={theme}
@@ -123,6 +128,30 @@ const AppearanceSection: React.FC = () => {
 					/>
 				</SettingRow>
 			</SettingsGroup>
+			<SettingsGroup title="Dates">
+				<SettingRow
+					label="Start week on Monday"
+					description="Calendars and new weekly repeats start their week on Monday, else on Sunday"
+				>
+					<Switch
+						aria-label="Start week on Monday"
+						checked={weekStart.isMonday}
+						onCheckedChange={(checked) => weekStart.set(checked)}
+					/>
+				</SettingRow>
+			</SettingsGroup>
+			<SettingsGroup title="Starting Kioku">
+				<SettingRow label="Open on start" description="Choose what opens when you start Kioku">
+					<SegmentedControl<TOpenOnStart>
+						value={openOnStart.value}
+						onValueChange={openOnStart.set}
+						options={[
+							{ value: 'last', label: 'Last workspace' },
+							{ value: 'choose', label: 'Choose a workspace' }
+						]}
+					/>
+				</SettingRow>
+			</SettingsGroup>
 		</>
 	);
 };
@@ -136,12 +165,12 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 		<>
 			<SectionTitle
 				title="Workspace"
-				description="This folder of pages, and how your versions are signed"
+				description="This folder of pages, and your name on the versions you save"
 			/>
 			<SettingsGroup>
 				<SettingRow
 					label="Name"
-					description="Shown in the sidebar. Kept in kioku.yaml, so it goes wherever the workspace goes."
+					description="Shown in the sidebar. Saved in the workspace, so it goes wherever the workspace goes."
 					isStacked
 				>
 					<TextSetting
@@ -155,24 +184,26 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					/>
 				</SettingRow>
 				<SettingRow label="Folder" description={workspace.root} isPath>
-					{isNative ? (
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => void commands.revealInFinder(workspace.root, '')}
-						>
-							Reveal in Finder
-						</Button>
-					) : null}
+					<Button
+						variant="outline"
+						size="sm"
+						onClick={() =>
+							void tryOrTell("Couldn't show the folder", () =>
+								commands.revealInFinder(workspace.root, '')
+							)
+						}
+					>
+						Reveal in Finder
+					</Button>
 				</SettingRow>
 				<SettingRow
-					label="Your name in versions"
-					description="Versions you save are signed with it. Kept in this folder's git settings on this Mac."
+					label="Your name on versions"
+					description="History shows it on the versions you save. Kept on this Mac, for this workspace."
 					isStacked
 				>
 					<TextSetting
 						key={user}
-						label="Your name in versions"
+						label="Your name on versions"
 						value={user}
 						onCommit={(next) =>
 							tryOrTell("Couldn't change your name", async () =>
@@ -205,7 +236,10 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 const SyncSection: React.FC = () => {
 	return (
 		<>
-			<SectionTitle title="Sync" description="Back up this workspace and sync it between devices" />
+			<SectionTitle
+				title="Sync"
+				description="Back up this workspace and sync it between your devices"
+			/>
 			<SyncSettings />
 		</>
 	);
@@ -214,7 +248,10 @@ const SyncSection: React.FC = () => {
 const AboutSection: React.FC = () => {
 	return (
 		<>
-			<SectionTitle title="About" description="Notes in plain files, with versions in git" />
+			<SectionTitle
+				title="About"
+				description="Notes in plain files you own, with every version kept"
+			/>
 			<SettingsGroup>
 				<SettingRow label="Version" description={`Kioku ${BUILD}`}>
 					<Button variant="outline" size="sm" onClick={() => copyText(`Kioku ${BUILD}`, 'version')}>
@@ -260,12 +297,22 @@ const SectionTitle: React.FC<{ title: string; description: string }> = (props) =
 	);
 };
 
-/** Rows under a section's title, divided by hairlines like Notion's */
-const SettingsGroup: React.FC<{ children: React.ReactNode }> = (props) => {
-	return (
+/** Rows under a section's title, divided by hairlines like Notion's, with a heading of their own when given */
+const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (props) => {
+	const { title, children } = props;
+	const rows = (
 		<div className="border-border-1 divide-border-1 flex flex-col divide-y-[0.5px] border-t-[0.5px]">
-			{props.children}
+			{children}
 		</div>
+	);
+	if (title == null) {
+		return rows;
+	}
+	return (
+		<section aria-label={title} className="flex flex-col gap-2">
+			<h3 className="text-foreground text-sm font-semibold">{title}</h3>
+			{rows}
+		</section>
 	);
 };
 

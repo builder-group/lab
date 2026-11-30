@@ -1,5 +1,5 @@
 import { parse } from 'yaml';
-import { DATABASE_FILE } from '@/environment';
+import { DATABASE_FILE, SETTINGS_FILE } from '@/environment';
 
 /**
  * A page's text as the window reads it. The window only reads properties; Rust writes them line by line, see
@@ -83,7 +83,8 @@ export function joinPath(...parts: string[]): string {
 	return parts.filter((p) => p !== '').join('/');
 }
 
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+// A dated name, with what follows it in brackets kept, such as the other device's copy that Keep both makes
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})( \(.+\))?$/;
 // One formatter for every dated title, since a table formats one per row as it scrolls
 const DAY_TITLE = new Intl.DateTimeFormat('en-GB', {
 	weekday: 'long',
@@ -91,19 +92,26 @@ const DAY_TITLE = new Intl.DateTimeFormat('en-GB', {
 	month: 'long',
 	year: 'numeric'
 });
-const ISO_WEEK = /^(\d{4})-W(\d{2})$/;
+const ISO_WEEK = /^(\d{4})-W(\d{2})( \(.+\))?$/;
 
-/** Title shown for a page, turning journal file names like `2026-11-27` into readable dates */
+/**
+ * Title shown for a page, turning journal file names like `2026-11-27` into readable dates, and
+ * `2026-11-27 (other device)` into "Friday, 27 November 2026 (other device)". The workspace's `kioku.yaml` is its
+ * settings.
+ */
 export function pageTitle(path: string): string {
+	if (path === SETTINGS_FILE) {
+		return 'Workspace settings';
+	}
 	const name = baseName(path);
 	const date = ISO_DATE.exec(name);
 	if (date != null) {
 		const day = new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3]));
-		return DAY_TITLE.format(day);
+		return `${DAY_TITLE.format(day)}${date[4] ?? ''}`;
 	}
 	const week = ISO_WEEK.exec(name);
 	if (week != null) {
-		return `Week ${Number(week[2])}, ${week[1]}`;
+		return `Week ${Number(week[2])}, ${week[1]}${week[3] ?? ''}`;
 	}
 	return name;
 }

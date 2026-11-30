@@ -290,7 +290,23 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 			tellError("Couldn't restore this version", error);
 			return;
 		}
-		toasts.add({ title: `Restored ${pageTitle(file.path)}`, type: 'success' });
+		// Undo writes back the page as it was before, from the restored text, like Undo after a delete
+		const before = now;
+		toasts.add({
+			title: `Restored ${pageTitle(file.path)}`,
+			type: 'success',
+			...(before != null
+				? {
+						actionProps: {
+							children: 'Undo',
+							onClick: () =>
+								void workspace.restore(file.path, before, after).catch((error: unknown) => {
+									tellError("Couldn't undo the restore", error);
+								})
+						}
+					}
+				: {})
+		});
 		workspace.openReview({ kind: 'change', path: file.path });
 	};
 

@@ -5,8 +5,13 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
-	/**  Folder to open on launch, from `kioku <folder>` or `KIOKU_WORKSPACE` */
+	/**  Folder to open on launch, from `kioku <folder>` or `KIOKU_WORKSPACE`, as a full path */
 	launchWorkspace: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("launch_workspace")),
+	/**
+	 *  Whether `path` is a folder there is, for a workspace remembered from before, which may have been moved or deleted.
+	 *  Only a full path counts, so a word such as `serve` is never taken for a folder.
+	 */
+	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
 	/**  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp` */
 	openWorkspace: (path: string) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path })),
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
@@ -217,6 +222,11 @@ export const commands = {
 	files: VersionFile[],
 	/**  How many files it changed, also those left out of `files` */
 	fileCount: number,
+	/**
+	 *  Of `file_count`, the pages and databases, the one unit History counts in: pages' `.md` files and databases'
+	 *  settings, without the images and other files beside them
+	 */
+	pageCount: number,
 	/**  Of `file_count`, the files it added */
 	added: number,
 	/**  Of `file_count`, the files it edited, renames included */
@@ -227,9 +237,13 @@ export const commands = {
 	syncStatus: (rootPath: string) => typedError<SyncStatus, KiokuError>(__TAURI_INVOKE("sync_status", { rootPath })),
 	/**
 	 *  Connects the repository at `url` as the backup, after checking this Mac can reach it and that it is empty or
-	 *  already this workspace's, then syncs. A problem before connecting is refused with what to do, as `invalid`.
+	 *  already this workspace's, then syncs, sending `BackupProgress` while it uploads. A connect that fails or is
+	 *  stopped with `stop_connecting` keeps no remote and is refused with what happened in words, as `invalid`. One
+	 *  that ends waiting for the person, such as on pages changed on both devices, stays connected.
 	 */
 	connectBackup: (rootPath: string, url: string) => typedError<SyncResult, KiokuError>(__TAURI_INVOKE("connect_backup", { rootPath, url })),
+	/**  Stops a `connect_backup` that is running for the workspace, such as a long first upload */
+	stopConnecting: (rootPath: string) => typedError<null, KiokuError>(__TAURI_INVOKE("stop_connecting", { rootPath })),
 	/**  Stops backing up: versions stay on this Mac, and the repository keeps what it has */
 	stopBackup: (rootPath: string) => typedError<null, KiokuError>(__TAURI_INVOKE("stop_backup", { rootPath })),
 	/**
@@ -251,7 +265,7 @@ export const commands = {
 	 *  to it and pushes. Refused when this Mac saved a version since the person looked, so a choice never applies to
 	 *  pages they didn't see.
 	 */
-	resolveConflicts: (rootPath: string, ours: string, theirs: string, choices: ConflictChoice[]) => typedError<SyncResult, KiokuError>(__TAURI_INVOKE("resolve_conflicts", { rootPath, ours, theirs, choices })),
+	resolveConflicts: (rootPath: string, ours: string, theirs: string, choices: ConflictChoice[]) => typedError<Resolved, KiokuError>(__TAURI_INVOKE("resolve_conflicts", { rootPath, ours, theirs, choices })),
 	/**
 	 *  When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
 	 *  at their files' modification time and named by the agents that wrote them; otherwise
@@ -407,6 +421,7 @@ export const commands = {
 export const events = {
 	appClosing: makeEvent<AppClosing>("app-closing"),
 	appMenu: makeEvent<AppMenu>("app-menu"),
+	backupProgress: makeEvent<BackupProgress>("backup-progress"),
 	filesChanged: makeEvent<FilesChanged>("files-changed"),
 	importProgress: makeEvent<ImportProgress>("import-progress"),
 	indexProgress: makeEvent<IndexProgress>("index-progress"),
@@ -465,6 +480,16 @@ export type Backlink = {
 	path: string,
 	/**  The property its link is in, such as a relation, `None` for a link in the page's text */
 	property: string | null,
+};
+
+/**  How far an upload of versions is, sent as `backup-progress` events while a sync pushes: "Uploading 3.1 GB… 40%" */
+export type BackupProgress = {
+	/**  The workspace's folder, as the window opened it */
+	root: string,
+	/**  The size of the files the upload holds, from those in versions the remote doesn't have yet */
+	bytes: number,
+	/**  How much is sent, 0 to 100, `None` while git is still getting the upload ready */
+	percent: number | null,
 };
 
 export type Change = {
@@ -959,6 +984,13 @@ export type RepeatsRun = {
 	today?: string | null,
 };
 
+/**  How resolving conflicts ended: the sync's result, and where Keep both put the other device's copies */
+export type Resolved = {
+	result: SyncResult,
+	/**  From the workspace's folder, such as `Daily/2026-11-30 (other device).md` */
+	copies: string[],
+};
+
 /**  Where a restore put a page or database */
 export type Restored = {
 	path: string,
@@ -1143,6 +1175,11 @@ export type Version = {
 	files: VersionFile[],
 	/**  How many files it changed, also those left out of `files` */
 	fileCount: number,
+	/**
+	 *  Of `file_count`, the pages and databases, the one unit History counts in: pages' `.md` files and databases'
+	 *  settings, without the images and other files beside them
+	 */
+	pageCount: number,
 	/**  Of `file_count`, the files it added */
 	added: number,
 	/**  Of `file_count`, the files it edited, renames included */

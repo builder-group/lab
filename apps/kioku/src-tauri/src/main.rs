@@ -38,5 +38,10 @@ fn main() {
             return;
         }
     }
+    #[cfg(not(debug_assertions))]
+    if std::env::args().nth(1).as_deref() == Some("serve") {
+        eprintln!("`kioku serve` is part of debug builds only. Run it with `pnpm --filter @repo/kioku dev:web`.");
+        std::process::exit(2);
+    }
     kioku_lib::run();
 }

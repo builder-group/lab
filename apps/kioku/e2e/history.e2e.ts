@@ -162,6 +162,37 @@ test.describe('page history', () => {
 		await page.keyboard.press('Meta+s');
 		await expect.poll(() => workspace.versions()[0]).toBe('Edited Garden plan');
 	});
+
+	test('should undo a restore from its toast', async ({ page, workspace }) => {
+		await openGardenPlan(page, workspace);
+		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
+		await page.getByRole('main').getByRole('button', { name: 'Restore', exact: true }).click();
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
+
+		await page.getByRole('button', { name: 'Undo' }).click();
+
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes by the wall.\n');
+	});
+
+	test('should show a version’s properties as the page shows them, not its frontmatter', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write(
+			'Reading list/Piranesi.md',
+			'---\nStatus: Reading\nAuthor: Susanna Clarke\nRating: 5\nStarted: 2026-11-30\n---\n'
+		);
+		workspace.commit('Start Piranesi');
+		await workspace.open(page);
+
+		await openVersionFile(await showHistory(page), 'Start Piranesi', 'Piranesi');
+
+		const main = page.getByRole('main');
+		await expect(main.getByText('Status:')).toBeVisible();
+		await expect(main.getByText('Reading', { exact: true })).toBeVisible();
+		await expect(main.getByText('30 Nov 2026')).toBeVisible();
+		await expect(main.getByText('2026-11-30')).toHaveCount(0);
+	});
 });
 
 test.describe('history', () => {
@@ -280,7 +311,8 @@ test.describe('history', () => {
 		const history = await showHistory(page);
 
 		const version = versionRow(history, 'Import');
-		await expect(version).toContainText('500 files');
+		// Counted in pages, the one unit History counts in
+		await expect(version).toContainText('500 pages');
 		await version.click();
 		const files = history.getByRole('group', { name: 'Files in Import' });
 		await files.getByRole('button', { name: 'Show 400 more' }).click();

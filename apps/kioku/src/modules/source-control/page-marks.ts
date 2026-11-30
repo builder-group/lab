@@ -124,8 +124,12 @@ function insertedMarks(block: TBlock): TPageMark[] {
 	const { text, pos } = textOf(block.node, block.pos + 1);
 	const first = pos[0];
 	const last = pos.at(-1);
-	if (block.node.isLeaf || first == null || last == null || text.trim() === '') {
+	if (block.node.isLeaf) {
 		return [{ kind: 'insertedBlock', from: block.pos, to: block.pos + block.node.nodeSize }];
+	}
+	// An empty block, such as a template's empty list items, has nothing to mark: outlined, neighbours overlapped
+	if (first == null || last == null || text.trim() === '') {
+		return [];
 	}
 	return [{ kind: 'inserted', from: first, to: last + 1 }];
 }

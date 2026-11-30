@@ -223,6 +223,37 @@ test.describe('versions', () => {
 		await expect(history.getByText(/^(master|main)$/)).toHaveCount(0);
 	});
 
+	test('should say a change to favorites or the sidebar’s order in words, never as kioku.yaml', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('kioku.yaml', 'kioku: workspace@1\norder: [Welcome, Garden plan]\n');
+		workspace.commit('Order the sidebar');
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		await page.getByRole('button', { name: 'Add to Favorites' }).click();
+
+		await showChanges(page);
+		await changesList(page)
+			.getByRole('button', { name: /^Workspace settings/ })
+			.click();
+
+		const main = page.getByRole('main');
+		await expect(main.getByText('Favorites changed')).toBeVisible();
+		await expect(main.getByText('Added Garden plan')).toBeVisible();
+		await expect(page.getByText('kioku.yaml')).toHaveCount(0);
+		await expect(main.getByText(/favorites:/)).toHaveCount(0);
+
+		const history = await showHistory(page);
+		await history.getByRole('button', { name: /^Order the sidebar/ }).click();
+		await history
+			.getByRole('group', { name: 'Files in Order the sidebar' })
+			.getByRole('button', { name: /^Workspace settings/ })
+			.click();
+		await expect(main.getByText('Sidebar order changed')).toBeVisible();
+		await expect(main.getByText(/order:/)).toHaveCount(0);
+	});
+
 	test("should name a database's change by the database, close a saved change's tab and ask before discarding a new page", async ({
 		page,
 		workspace

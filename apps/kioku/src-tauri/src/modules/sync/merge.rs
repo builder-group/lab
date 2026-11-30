@@ -106,17 +106,19 @@ pub fn merge(root: &Path, ours: &str, theirs: &str) -> Result<Merged, String> {
     return Ok(Merged { tree, conflicts });
 }
 
-/// The tree of the merge with each conflict resolved as `choices` say, `Err` when a conflict has no choice, such as
-/// when the files changed since the person looked
+/// The tree of the merge with each conflict resolved as `choices` say, and the paths of the other device's copies
+/// Keep both made, from the top. `Err` when a conflict has no choice, such as when the files changed since the
+/// person looked.
 pub fn resolve(
     root: &Path,
     ours: &str,
     theirs: &str,
     choices: &[(String, Keep)],
-) -> Result<String, String> {
+) -> Result<(String, Vec<String>), String> {
     let top = top_of(root)?;
     let merged = merge(root, ours, theirs)?;
     let mut replaced: Vec<(String, Option<String>)> = Vec::new();
+    let mut copies = Vec::new();
     for conflict in &merged.conflicts {
         let Some((_, keep)) = choices.iter().find(|(path, _)| *path == conflict.path) else {
             return Err(format!(
@@ -137,6 +139,7 @@ pub fn resolve(
                 };
                 replaced.push((conflict.path.clone(), Some(ours_blob.clone())));
                 let copy = copy_path(&top, &merged.tree, &conflict.path, &replaced)?;
+                copies.push(copy.clone());
                 replaced.push((copy, Some(theirs_blob.clone())));
             }
             Keep::Text(text) => {
@@ -145,7 +148,7 @@ pub fn resolve(
             }
         }
     }
-    return tree_with_entries(root, &merged.tree, &replaced);
+    return Ok((tree_with_entries(root, &merged.tree, &replaced)?, copies));
 }
 
 /// A merge commit of `tree` after `ours` and `theirs`, named `message`

@@ -146,6 +146,7 @@ describe('authors', () => {
 			agents: ['Claude Code'],
 			files: [],
 			fileCount: 0,
+			pageCount: 0,
 			added: 0,
 			modified: 0,
 			deleted: 0

@@ -199,6 +199,34 @@ test.describe('sync', () => {
 		});
 	}
 
+	test('should say where Keep both put the other device’s copy of a daily, titled like the daily', async ({
+		page,
+		workspace,
+		backup
+	}) => {
+		await workspace.write('2026-11-30.md', 'Morning pages.\n');
+		workspace.commit('Add the day');
+		await connect(page, workspace, backup);
+		backup.other.join();
+		await backup.other.save('2026-11-30.md', 'Morning pages, on the train.\n');
+		await editAndSave(page, 'Monday, 30 November 2026', 'Morning pages.', ' At home.');
+
+		await footer(page, /Needs you/).click();
+		await page
+			.getByRole('group', { name: 'Choose what to keep' })
+			.getByRole('button', { name: 'Keep both' })
+			.click();
+
+		const toast = page.getByRole('dialog').filter({ hasText: 'Kept both' });
+		await expect(toast).toContainText('Monday, 30 November 2026 (other device)');
+		await toast.getByRole('button', { name: 'Open' }).click();
+		await expect(editor(page)).toContainText('on the train');
+		await expect(
+			page.getByRole('heading', { name: 'Monday, 30 November 2026 (other device)' })
+		).toBeVisible();
+		expect(await workspace.exists('2026-11-30 (other device).md')).toBe(true);
+	});
+
 	test('should resolve a page changed on both devices by editing both into one', async ({
 		page,
 		workspace,

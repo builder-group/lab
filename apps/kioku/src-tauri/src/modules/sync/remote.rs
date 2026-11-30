@@ -2,13 +2,19 @@
 //! the other device's versions in and pushing. Fetching and pushing talk to the network and run without the
 //! workspace's lock; `pull` changes files and runs under it.
 
-use crate::environment::git::{has_commits, run, run_ok, run_with_env, run_with_input, status};
+use crate::environment::events;
+use crate::environment::git::{
+    self, has_commits, run, run_ok, run_streamed, run_with_env, run_with_input, status,
+};
 use crate::modules::files::trust;
 use crate::modules::history::git::identity_args;
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge;
 use serde::Serialize;
-use std::path::Path;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
 
 pub const REMOTE: &str = "origin";
 
@@ -218,13 +224,69 @@ pub fn remove_remote(root: &Path) -> Result<(), String> {
 
 // MARK: - Syncing
 
-/// Fetches the remote's versions, returning the result to report when that fails
+/// Fetches the remote's versions, returning the result to report when that fails. Fails with `git::STOPPED` when
+/// the person stops connecting.
 pub fn fetch(root: &Path) -> Result<Option<SyncResult>, String> {
     let url = remote_url(root).unwrap_or_default();
-    let fetch = run(root, &["fetch", "-q", "--prune", REMOTE])?;
+    let stop = stop_flag(root);
+    let fetch = run_streamed(
+        root,
+        &["fetch", "-q", "--prune", REMOTE],
+        &[],
+        &stop,
+        &mut |_| {},
+    )?;
     return Ok(
         (!fetch.ok).then(|| SyncResult::from_failure(failure::classify(&fetch.stderr, &url)))
     );
+}
+
+// MARK: - Stopping and progress
+
+/// Per workspace, whether the person asked to stop connecting its backup, which the long git calls of a sync check
+static STOPS: Mutex<Option<HashMap<PathBuf, Arc<AtomicBool>>>> = Mutex::new(None);
+
+/// The flag that stops `root`'s fetches and pushes while it is set
+pub fn stop_flag(root: &Path) -> Arc<AtomicBool> {
+    let mut stops = STOPS.lock().unwrap_or_else(|e| e.into_inner());
+    return stops
+        .get_or_insert_with(HashMap::new)
+        .entry(root.to_path_buf())
+        .or_default()
+        .clone();
+}
+
+/// How far an upload of versions is, sent as `backup-progress` events while a sync pushes: "Uploading 3.1 GB… 40%"
+#[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupProgress {
+    /// The workspace's folder, as the window opened it
+    pub root: String,
+    /// The size of the files the upload holds, from those in versions the remote doesn't have yet
+    pub bytes: usize,
+    /// How much is sent, 0 to 100, `None` while git is still getting the upload ready
+    pub percent: Option<u8>,
+}
+
+/// Tells the window how far an upload of `total` bytes is, `sent` before this push and `push_bytes` in it, from
+/// git's progress `line`
+fn report(root: &Path, total: u64, sent: u64, push_bytes: u64, line: Option<&str>) {
+    let percent = line.and_then(writing_percent).map(|p| {
+        let done = sent + push_bytes * u64::from(p) / 100;
+        return (done * 100 / total.max(1)).min(100) as u8;
+    });
+    events::emit(&BackupProgress {
+        root: root.to_string_lossy().to_string(),
+        bytes: total as usize,
+        percent,
+    });
+}
+
+/// The percentage of `Writing objects:  40% (4/10), 1.20 MiB | 2.00 MiB/s`, `None` for any other line
+fn writing_percent(line: &str) -> Option<u8> {
+    let rest = line.strip_prefix("Writing objects:")?;
+    let (number, _) = rest.trim_start().split_once('%')?;
+    return number.trim().parse().ok();
 }
 
 /// What `pull` leaves to do
@@ -330,13 +392,36 @@ pub fn push(root: &Path) -> Result<Option<Failure>, String> {
         }
     }
     let total: u64 = outgoing.iter().map(|o| o.size).sum();
+    report(root, total, 0, 0, None);
+    let mut sent = 0;
     if total > upload_part_bytes() {
-        if let Some(failure) = push_in_parts(root, &url, &outgoing)? {
-            return Ok(Some(failure));
+        match push_in_parts(root, &url, &outgoing, total)? {
+            Parts::Failed(failure) => return Ok(Some(failure)),
+            Parts::Sent(bytes) => sent = bytes,
         }
     }
-    let push = run(root, &["push", "-q", "-u", REMOTE, &branch])?;
+    let push = push_reporting(
+        root,
+        &["push", "--progress", "-u", REMOTE, &branch],
+        (total, sent, total - sent),
+    )?;
     return Ok((!push.ok).then(|| failure::classify(&push.stderr, &url)));
+}
+
+/// A push that reports how far it is, `bytes` being the whole upload's size, what parts before sent and what this
+/// push holds. Stops when the person stops connecting.
+fn push_reporting(
+    root: &Path,
+    args: &[&str],
+    bytes: (u64, u64, u64),
+) -> Result<git::GitOutput, String> {
+    let (total, sent, push_bytes) = bytes;
+    let stop = stop_flag(root);
+    return run_streamed(root, args, &[], &stop, &mut |line| {
+        if writing_percent(line).is_some() {
+            report(root, total, sent, push_bytes, Some(line));
+        }
+    });
 }
 
 /// GitHub refuses a file over 100 MB
@@ -408,7 +493,7 @@ fn outgoing(root: &Path) -> Result<Vec<Outgoing>, String> {
 /// Uploads the outgoing files in parts below the upload limit before the versions themselves, each part a commit of
 /// its files on a branch of its own, `kioku-upload`, built on the part before. The versions' push then sends only
 /// what the parts left out, and the branch is deleted after.
-fn push_in_parts(root: &Path, url: &str, files: &[Outgoing]) -> Result<Option<Failure>, String> {
+fn push_in_parts(root: &Path, url: &str, files: &[Outgoing], total: u64) -> Result<Parts, String> {
     let limit = upload_part_bytes();
     let mut parts: Vec<Vec<&Outgoing>> = vec![Vec::new()];
     let mut size = 0;
@@ -421,7 +506,9 @@ fn push_in_parts(root: &Path, url: &str, files: &[Outgoing]) -> Result<Option<Fa
         parts.last_mut().unwrap().push(file);
     }
     let mut parent: Option<String> = None;
+    let mut sent = 0;
     for (n, part) in parts.iter().enumerate() {
+        let part_bytes: u64 = part.iter().map(|file| file.size).sum();
         let entries: Vec<(String, Option<String>)> = part
             .iter()
             .map(|file| (format!("part/{}", file.blob), Some(file.blob.clone())))
@@ -434,13 +521,25 @@ fn push_in_parts(root: &Path, url: &str, files: &[Outgoing]) -> Result<Option<Fa
         }
         let commit = with_identity(root, &args)?;
         let refspec = format!("{commit}:refs/heads/{UPLOAD_BRANCH}");
-        let push = run(root, &["push", "-q", "--force", REMOTE, &refspec])?;
+        let push = push_reporting(
+            root,
+            &["push", "--progress", "--force", REMOTE, &refspec],
+            (total, sent, part_bytes),
+        )?;
         if !push.ok {
-            return Ok(Some(failure::classify(&push.stderr, url)));
+            return Ok(Parts::Failed(failure::classify(&push.stderr, url)));
         }
+        sent += part_bytes;
         parent = Some(commit);
     }
-    return Ok(None);
+    return Ok(Parts::Sent(sent));
+}
+
+/// How uploading in parts ended
+enum Parts {
+    /// Every part is on the remote, with the bytes they held
+    Sent(u64),
+    Failed(Failure),
 }
 
 const UPLOAD_BRANCH: &str = "kioku-upload";

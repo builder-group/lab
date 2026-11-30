@@ -4,6 +4,7 @@ import {
 	commands,
 	events,
 	type AppMenu,
+	type BackupProgress,
 	type FilesChanged,
 	type ImportProgress,
 	type IndexProgress
@@ -96,6 +97,12 @@ export function onImportProgress(handler: (progress: ImportProgress) => void): (
  */
 export function onIndexProgress(handler: (progress: IndexProgress) => void): () => void {
 	const unlisten = events.indexProgress.listen((event) => handler(event.payload));
+	return () => void unlisten.then((stop) => stop());
+}
+
+/** Calls `handler` as a sync uploads versions. See `BackupProgress` in src-tauri/src/modules/sync/remote.rs */
+export function onBackupProgress(handler: (progress: BackupProgress) => void): () => void {
+	const unlisten = events.backupProgress.listen((event) => handler(event.payload));
 	return () => void unlisten.then((stop) => stop());
 }
 
