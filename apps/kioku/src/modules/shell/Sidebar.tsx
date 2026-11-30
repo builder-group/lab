@@ -189,7 +189,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 							/>
 							<div role="group" aria-label="Pages" className="flex flex-col gap-px">
 								{tree.map((node) => (
-									<TreeItem key={node.path} node={node} depth={0} parent="" />
+									<TreeItem key={workspace.pageKey(node.path)} node={node} depth={0} parent="" />
 								))}
 							</div>
 							{/* The space below the pages takes a page dragged there to the end of the top level */}
@@ -571,7 +571,7 @@ const Favorites: React.FC = () => {
 			</div>
 			<div role="group" aria-label="Favorites" className="flex flex-col gap-px">
 				{nodes.map((node) => (
-					<TreeItem key={node.path} node={node} depth={0} parent="" isFavorite />
+					<TreeItem key={workspace.pageKey(node.path)} node={node} depth={0} parent="" isFavorite />
 				))}
 			</div>
 		</>
@@ -852,7 +852,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 			{isOpen
 				? node.children.map((child) => (
 						<TreeItem
-							key={child.path}
+							key={workspace.pageKey(child.path)}
 							node={child}
 							depth={depth + 1}
 							parent={folderInside}

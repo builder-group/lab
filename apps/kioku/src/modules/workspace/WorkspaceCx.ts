@@ -789,7 +789,9 @@ export class WorkspaceCx {
 	 * tree is read again meanwhile, which takes longest in a big workspace, and the page counts as existing until then.
 	 */
 	private async afterMade(path: string, open: TOpenMade): Promise<void> {
+		// A page made where another was moved from is a page of its own
 		this.movedTo.delete(path);
+		this.pageKeys.delete(path);
 		if (open !== false) {
 			// One the title of an earlier page never took, such as one opened in Markdown mode
 			this.titleFocus?.hold?.release();
@@ -1121,9 +1123,10 @@ export class WorkspaceCx {
 			}
 		}
 		// Before the files refresh, which would close tabs on the old paths
+		const oldKeys: [string, string][] = [];
 		for (const { from, to } of relocated.moves) {
 			this.followMovedTo(from, to);
-			this.followPageKeys(from, to);
+			oldKeys.push(...this.followPageKeys(from, to));
 			this.tabs.followRename(from, to);
 			this.followRenameInPeek(from, to);
 		}
@@ -1133,7 +1136,10 @@ export class WorkspaceCx {
 			relocated.moves.map((move) => move.to),
 			{ isTreeChanged: true }
 		);
-		this.forgetOldPathsSoon(relocated.moves.map((move) => move.from));
+		this.forgetOldPathsSoon(
+			relocated.moves.map((move) => move.from),
+			oldKeys
+		);
 		const open = this.$openPath.get();
 		if (open != null && relocated.rewritten.includes(open)) {
 			this.$diskRevision.set((n) => n + 1);
@@ -1156,14 +1162,19 @@ export class WorkspaceCx {
 		this.movedTo.set(from, to);
 	}
 
-	// The pages below `from` keep who they are at their new paths
-	private followPageKeys(from: string, to: string): void {
+	/*
+	 * The pages below `from` keep who they are at their new paths. The old paths keep it too until every list shows
+	 * the new ones, such as the sidebar before its tree is read again, so their rows stay; answers those old paths.
+	 */
+	private followPageKeys(from: string, to: string): [string, string][] {
+		const old: [string, string][] = [];
 		for (const [path, key] of [...this.pageKeys]) {
 			if (isBelow(path, from)) {
-				this.pageKeys.delete(path);
 				this.pageKeys.set(movedPath(path, [{ from, to }]), key);
+				old.push([path, key]);
 			}
 		}
+		return old;
 	}
 
 	/*
@@ -1171,11 +1182,16 @@ export class WorkspaceCx {
 	 * once the change list follows the rename. A page made at the old path meanwhile shows its own name at once. By
 	 * then every view shows the new path, so the old one no longer leads there either.
 	 */
-	private forgetOldPathsSoon(paths: readonly string[]): void {
+	private forgetOldPathsSoon(paths: readonly string[], keys: readonly [string, string][]): void {
 		window.setTimeout(() => {
 			for (const path of paths) {
 				this.showTitle(path, null);
 				this.movedTo.delete(path);
+			}
+			for (const [path, key] of keys) {
+				if (this.pageKeys.get(path) === key) {
+					this.pageKeys.delete(path);
+				}
 			}
 		}, 3000);
 	}
