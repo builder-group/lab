@@ -29,7 +29,7 @@ import {
 } from '@/components';
 import { OVERLAY_ROW, OVERLAY_SEPARATOR } from '@/components/overlay';
 import { commands, isNative } from '@/environment';
-import { cn, foldText, rankMatch, scrollIntoList } from '@/lib';
+import { cn, foldText, fullTime, rankMatch, scrollIntoList } from '@/lib';
 import { $isMarkdownMode, $openPages, editAuthor, toggleMarkdownMode, useLastEdit } from '../page';
 import { useWorkspace } from '../workspace';
 import { moveToTrash, nodeOf } from './page-actions';
@@ -348,10 +348,7 @@ const LastEditedFooter: React.FC<{ path: string }> = (props) => {
 		return null;
 	}
 	const by = isOutside ? 'Outside Kioku' : capitalize(editAuthor(edit, workspace.info.user));
-	const at = new Date(edit.time * 1000).toLocaleString('en-GB', {
-		dateStyle: 'medium',
-		timeStyle: 'short'
-	});
+	const at = fullTime(edit.time * 1000);
 	return (
 		<>
 			<div role="separator" className={OVERLAY_SEPARATOR} />

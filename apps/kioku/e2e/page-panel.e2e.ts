@@ -164,14 +164,14 @@ test.describe('page panel', () => {
 		await page.keyboard.press('Meta+Shift+i');
 		const info = panel(page).getByRole('region', { name: 'Info' });
 		await expect(info.getByRole('group', { name: 'Created' })).toContainText('you');
-		await expect(info.getByRole('group', { name: 'Modified' })).toContainText('you');
+		await expect(info.getByRole('group', { name: 'Edited' })).toContainText('you');
 		await expect(info.getByRole('group', { name: 'Words' })).toContainText('4');
 
 		await editor(page).click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' And basil.');
 		await expect(info.getByRole('group', { name: 'Words' })).toContainText('6');
-		await expect(info.getByRole('group', { name: 'Modified' })).toContainText(
+		await expect(info.getByRole('group', { name: 'Edited' })).toContainText(
 			'Not in a version yet'
 		);
 

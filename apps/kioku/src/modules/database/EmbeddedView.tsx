@@ -315,7 +315,7 @@ class EmbedErrorBoundary extends React.Component<
 			return (
 				<p role="alert" className="text-muted-foreground-1 flex h-9 items-center gap-1.5 text-sm">
 					<DatabaseIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
-					Couldn’t show this view: {this.state.error}
+					Couldn't show this view: {this.state.error}
 				</p>
 			);
 		}
@@ -371,7 +371,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 					query={query}
 					onQueryChange={setQuery}
 					onSelect={onPick}
-					placeholder="Search databases"
+					placeholder="Search databases…"
 					emptyText="No databases"
 				/>
 			)}

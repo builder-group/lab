@@ -49,7 +49,7 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 				<Picker
 					options={options}
 					value={languageLabel(language) ?? language}
-					placeholder="Search languages"
+					placeholder="Search languages…"
 					disabled={readOnly}
 					onValueChange={(label) => {
 						if (label != null) {

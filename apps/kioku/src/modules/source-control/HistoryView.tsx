@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { ChevronRightIcon, EmptyState } from '@/components';
 import type { Version } from '@/environment';
-import { cn, useNow } from '@/lib';
+import { cn, fullTime, useNow } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
 import { ActorMark } from './ActorMark';
 import { versionActivity, versionAuthors, versionByline, type TAuthor } from './authors';
@@ -184,10 +184,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 	const workspace = useWorkspace();
 	const [isOpen, setIsOpen] = React.useState(false);
 	const user = workspace.info.user;
-	const when = new Date(version.time * 1000).toLocaleString('en-GB', {
-		dateStyle: 'medium',
-		timeStyle: 'short'
-	});
+	const when = fullTime(version.time * 1000);
 	const lead = versionAuthors(version, user)[0];
 	const { who, did } = versionActivity(version, user);
 	return (

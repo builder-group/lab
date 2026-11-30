@@ -67,7 +67,7 @@ test.describe('templates', () => {
 		await page.getByRole('menuitem', { name: 'Edit' }).click();
 
 		const banner = page.getByRole('status').filter({ hasText: 'editing a template' });
-		await expect(banner).toHaveText(/You’re editing a template in Daily/);
+		await expect(banner).toHaveText(/You're editing a template in Daily/);
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Today');
 		// Stored properties are presets; the date-matched Week is each row's own
 		const presets = page.locator('.kioku-properties');
@@ -103,7 +103,7 @@ test.describe('templates', () => {
 		await sidebar(page).getByRole('button', { name: 'Template links' }).click();
 		await editor(page).getByRole('link', { name: 'the daily template' }).click();
 		const banner = page.getByRole('status').filter({ hasText: 'editing a template' });
-		await expect(banner).toHaveText(/You’re editing a template in Daily/);
+		await expect(banner).toHaveText(/You're editing a template in Daily/);
 	});
 
 	test('should open a new row with its title empty and focused, and Enter going on in its text', async ({
@@ -238,7 +238,7 @@ test.describe('templates', () => {
 		await expect(
 			page
 				.getByRole('dialog', { name: 'Search' })
-				.getByRole('button', { name: /Open today’s page/ })
+				.getByRole('button', { name: /Open today's page/ })
 		).toBeVisible();
 	});
 

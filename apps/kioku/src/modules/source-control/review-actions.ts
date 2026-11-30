@@ -51,8 +51,8 @@ export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): 
 	if (discarded.kind === 'tangled') {
 		const agents = [...new Set(item.agents.map((edit) => edit.agent))].join(' and ');
 		const id = toasts.add({
-			title: `Your edits and ${agents}’s change overlap`,
-			description: `They change the same lines of ${pageTitle(item.path)}, so ${agents}’s change can’t be discarded alone.`,
+			title: `Your edits and ${agents}'s change overlap`,
+			description: `They change the same lines of ${pageTitle(item.path)}, so ${agents}'s change can't be discarded alone.`,
 			type: 'warning',
 			actionProps: {
 				children: 'Discard all',

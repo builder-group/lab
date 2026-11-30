@@ -82,7 +82,7 @@ async function syncLine(page: Page, name: RegExp): Promise<ReturnType<Page['getB
 async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Promise<void> {
 	await workspace.open(page);
 	await (await syncLine(page, /Only on this Mac/)).click();
-	const dialog = page.getByRole('main', { name: 'Settings: Sync' });
+	const dialog = page.getByRole('main', { name: 'Settings: Backup' });
 	await dialog.getByRole('textbox', { name: 'Repository address' }).fill(backup.remote);
 	await dialog.getByRole('button', { name: 'Connect' }).click();
 	await expect(dialog.getByText(/Backed up/)).toBeVisible();
@@ -107,7 +107,7 @@ test.describe('sync', () => {
 	}) => {
 		await workspace.open(page);
 		await (await syncLine(page, /Only on this Mac/)).click();
-		const dialog = page.getByRole('main', { name: 'Settings: Sync' });
+		const dialog = page.getByRole('main', { name: 'Settings: Backup' });
 		const address = dialog.getByRole('textbox', { name: 'Repository address' });
 		await address.fill(path.join(path.dirname(backup.remote), 'missing.git'));
 		await dialog.getByRole('button', { name: 'Connect' }).click();

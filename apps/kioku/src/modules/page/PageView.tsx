@@ -871,7 +871,7 @@ function tellReplaced(workspace: WorkspaceCx, path: string): void {
 	const agents = [...new Set((change?.agents ?? []).map((edit) => edit.agent))];
 	const who = agents.length > 0 ? agents.join(' and ') : 'Another edit';
 	toasts.add({
-		title: `Your typing replaced part of ${agents.length > 0 ? `${who}’s edit` : 'another edit'}`,
+		title: `Your typing replaced part of ${agents.length > 0 ? `${who}'s edit` : 'another edit'}`,
 		description: `${who} changed the same lines of ${pageTitle(path)} while you typed. Your text is there now.`,
 		type: 'warning'
 	});

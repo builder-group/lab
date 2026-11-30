@@ -16,7 +16,7 @@ import {
  * option picker. Typing filters the options; Enter picks the highlighted one.
  */
 export const Picker: React.FC<TPickerProps> = (props) => {
-	const { trigger, options, placeholder = 'Search options', disabled, className } = props;
+	const { trigger, options, placeholder = 'Search options…', disabled, className } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
 	const hasValue = props.multiple === true ? props.value.length > 0 : props.value != null;
 

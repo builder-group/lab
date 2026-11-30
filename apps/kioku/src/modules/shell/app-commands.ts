@@ -35,7 +35,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 	{
 		id: 'today',
 		icon: SunIcon,
-		label: 'Open today’s page',
+		label: "Open today's page",
 		menu: 'open_today',
 		keywords: ['daily', 'journal'],
 		isAvailable: ({ hasDaily }) => hasDaily

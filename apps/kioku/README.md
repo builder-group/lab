@@ -78,6 +78,7 @@ The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md
 - [Versions and sync](docs/versions-and-sync.md): your edits and outside changes, versions, sync, media and Kioku's local records
 - [Behaviour](docs/behaviour.md): the Notion behaviours the app keeps, with the e2e test holding each
 - [Testing](docs/testing.md): unit, Rust and e2e tests, the editor's suites, performance budgets and fixtures
+- [Writing the UI](docs/writing-ui.md): the words the app shows, so every surface names a thing the same way
 - [Moving from Notion](docs/moving-from-notion.md): importing through Notion's API or an export, and bringing the rest over with an agent
 - [Known limits](docs/known-limits.md): what Kioku doesn't do, or does differently
 - [Contributing](CONTRIBUTING.md): setting up, the checks, tests, adding a block, commits and decisions

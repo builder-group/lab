@@ -148,7 +148,7 @@ interface TPagePanelFrameProps {
 
 const VIEWS: { view: TPagePanelView; label: string; hint: string; icon: React.FC }[] = [
 	{ view: 'info', label: 'Info', hint: 'Properties, links and history', icon: InfoIcon },
-	{ view: 'contents', label: 'Contents', hint: 'The page’s headings', icon: TableOfContentsIcon }
+	{ view: 'contents', label: 'Contents', hint: "The page's headings", icon: TableOfContentsIcon }
 ];
 
 /** The page column's smallest width beside the panel, the same as beside the side peek */

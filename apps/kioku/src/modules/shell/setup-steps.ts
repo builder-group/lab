@@ -28,7 +28,7 @@ export const SETUP_LABELS: Record<TSetupStep, string> = {
 	import: 'Import from Notion',
 	backup: 'Back up',
 	agent: 'Connect an agent',
-	favorites: 'Star your favourites'
+	favorites: 'Star your favorites'
 };
 
 /**

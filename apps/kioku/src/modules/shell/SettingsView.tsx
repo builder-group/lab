@@ -36,7 +36,7 @@ export const SETTINGS_SECTIONS: {
 }[] = [
 	{ id: 'preferences', label: 'Preferences', icon: SlidersHorizontalIcon, group: 'On this Mac' },
 	{ id: 'workspace', label: 'Workspace', icon: FolderIcon, group: 'This workspace' },
-	{ id: 'sync', label: 'Sync', icon: CloudIcon, group: 'This workspace' },
+	{ id: 'sync', label: 'Backup', icon: CloudIcon, group: 'This workspace' },
 	{ id: 'about', label: 'About', icon: InfoIcon, group: 'Kioku' }
 ];
 
@@ -255,7 +255,7 @@ const SyncSection: React.FC = () => {
 	return (
 		<>
 			<SectionTitle
-				title="Sync"
+				title="Backup"
 				description="Back up this workspace and sync it between your devices"
 			/>
 			<SettingTarget id="backup">
@@ -279,8 +279,8 @@ const AboutSection: React.FC = () => {
 					</Button>
 				</SettingRow>
 				<SettingRow
-					id="licence"
-					label="Licence"
+					id="license"
+					label="License"
 					description="GNU Affero General Public License v3.0"
 				>
 					<LinkButton url={LINKS.license}>Read</LinkButton>

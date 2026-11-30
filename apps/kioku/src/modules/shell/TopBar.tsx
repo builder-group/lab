@@ -14,7 +14,7 @@ import {
 	Tooltip,
 	tryOrTell
 } from '@/components';
-import { cn, relativeTime, useNow } from '@/lib';
+import { cn, fullTime, relativeTime, useNow } from '@/lib';
 import { $openPages, editAuthor, useLastEdit } from '../page';
 import {
 	findNode,
@@ -255,14 +255,11 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	}
 	// Agents first, then whoever saved the version: you, or someone whose versions came with a sync
 	const by = isOutside ? 'outside Kioku' : `by ${editAuthor(edit, workspace.info.user)}`;
-	const at = new Date(edit.time * 1000);
 	const edited = `Edited ${relativeTime(edit.time * 1000, now)} ${by}`;
 	const notInVersion = edit.isUnsaved ? 'not in a version yet' : null;
 	return (
 		<Tooltip
-			content={`${at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}${
-				notInVersion != null ? `, ${notInVersion}` : ''
-			}`}
+			content={`${fullTime(edit.time * 1000)}${notInVersion != null ? `, ${notInVersion}` : ''}`}
 		>
 			<button
 				type="button"

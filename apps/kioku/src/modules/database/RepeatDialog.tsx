@@ -175,7 +175,7 @@ const RepeatForm: React.FC<
 				</Field>
 				<p className="text-muted-foreground-2 pt-3 text-xs">
 					Kioku makes the page while this workspace is open, or the next time it opens. Missed days
-					aren’t made up for.
+					aren't made up for.
 				</p>
 			</DialogBody>
 			<DialogFooter>

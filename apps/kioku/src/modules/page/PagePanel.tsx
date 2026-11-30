@@ -7,7 +7,7 @@ import {
 	type LastEdit,
 	type PropertyChanges
 } from '@/environment';
-import { cn } from '@/lib';
+import { cn, fullDay, fullTime } from '@/lib';
 import { plainNames, PlainPropertyList } from '../database';
 import type { TKernelEditorHandle } from '../editor';
 import { PageHistory } from '../source-control';
@@ -146,7 +146,7 @@ const InfoSection: React.FC<{
 	const name = path.slice(folder === '' ? 0 : folder.length + 1);
 	return (
 		<Section label="Info" isFirst={isFirst}>
-			<InfoRow label="Modified">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
+			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
 			<InfoRow label="Words">{words != null ? words.toLocaleString('en-GB') : null}</InfoRow>
 			<div className="flex h-7 items-center gap-2 pr-0.5 pl-2">
@@ -204,13 +204,11 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 
 /** "29 Nov 2026, 14:02 · Claude", with "Not in a version yet" under it while it isn't */
 function editLine(edit: LastEdit, user: string, hasTime: boolean): React.ReactNode {
-	const date = new Date(edit.time * 1000);
-	const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-	const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 	return (
 		<>
 			<span className="max-w-full truncate">
-				{hasTime ? `${day}, ${time}` : day} · {editAuthor(edit, user)}
+				{hasTime ? fullTime(edit.time * 1000) : fullDay(edit.time * 1000)} ·{' '}
+				{editAuthor(edit, user)}
 			</span>
 			{edit.isUnsaved ? (
 				<span className="text-muted-foreground-3">Not in a version yet</span>

@@ -840,7 +840,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 					<span>
 						{unknown.length === 1 ? 'No property is named ' : 'No properties are named '}
 						{unknown.map((name) => `“${name}”`).join(', ')}, so{' '}
-						{unknown.length === 1 ? 'it doesn’t show' : 'they don’t show'}.
+						{unknown.length === 1 ? "it doesn't show" : "they don't show"}.
 					</span>
 				</p>
 			) : null}

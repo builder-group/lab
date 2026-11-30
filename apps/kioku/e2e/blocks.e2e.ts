@@ -96,7 +96,7 @@ test.describe('blocks', () => {
 		await expect(last).toBeInViewport();
 		// The view in the list item says why in its place
 		await expect(views.nth(1).getByRole('alert')).toContainText(
-			'Couldn’t show these pages: no such column'
+			"Couldn't show these pages: no such column"
 		);
 	});
 

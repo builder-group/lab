@@ -62,8 +62,8 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 								{error == null
 									? `Opening “${name}” is taking long`
 									: name == null
-										? 'Couldn’t open the workspace'
-										: `Couldn’t open “${name}”`}
+										? "Couldn't open the workspace"
+										: `Couldn't open “${name}”`}
 							</p>
 							<p className="text-muted-foreground-1 text-sm">
 								{error ??

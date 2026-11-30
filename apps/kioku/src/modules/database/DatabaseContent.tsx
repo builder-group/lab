@@ -115,7 +115,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	if (error != null) {
 		return (
 			<p role="alert" className="text-muted-foreground-1 py-3 text-sm">
-				Couldn’t show these pages: {error}
+				Couldn't show these pages: {error}
 			</p>
 		);
 	}

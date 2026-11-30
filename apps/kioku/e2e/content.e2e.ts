@@ -63,7 +63,7 @@ test.describe('content blocks', () => {
 			.toBe(original.replace('"two";', '"two"; // typed'));
 
 		await block.getByRole('combobox', { name: 'Language' }).click();
-		await page.getByPlaceholder('Search languages').fill('Pyth');
+		await page.getByPlaceholder('Search languages…').fill('Pyth');
 		await page.getByRole('option', { name: 'Python' }).click();
 		await expect.poll(() => workspace.read('Content.md')).toContain('```python\nconst a = 1;');
 	});
@@ -156,7 +156,7 @@ test.describe('content blocks', () => {
 	}) => {
 		await openPage(page, workspace, '```\ngraph LR\n  A --> B\n```\n');
 		await editor(page).getByRole('combobox', { name: 'Language' }).click();
-		await page.getByPlaceholder('Search languages').fill('Merm');
+		await page.getByPlaceholder('Search languages…').fill('Merm');
 		await page.getByRole('option', { name: 'Mermaid' }).click();
 		await expect(editor(page).locator('.kioku-mermaid-diagram svg')).toBeVisible({
 			timeout: 15_000

@@ -297,7 +297,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		>
 			{fetched.error != null ? (
 				<p role="alert" className="text-muted-foreground-1 text-sm">
-					Couldn’t show these pages: {fetched.error}
+					Couldn't show these pages: {fetched.error}
 				</p>
 			) : null}
 			{shownGroups.map((group) => {
