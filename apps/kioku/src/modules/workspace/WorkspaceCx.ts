@@ -91,6 +91,18 @@ export class WorkspaceCx {
 	readonly $pageTree = createComputed(this.$tree, (tree) =>
 		tree.filter((node) => node.path !== TEMPLATE_FOLDER)
 	);
+	/** The folders of the workspace's databases, those holding a database.yaml */
+	readonly $databases = createComputed(
+		this.$files,
+		(files) =>
+			new Set(
+				files
+					.filter(
+						(f) => !f.isDir && (f.path === DATABASE_FILE || f.path.endsWith(`/${DATABASE_FILE}`))
+					)
+					.map((f) => parentPath(f.path))
+			)
+	);
 	/** Page and database icons by path, see `commands.pageIcons` */
 	readonly $icons = createState<Record<string, string>>({});
 	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
@@ -1008,8 +1020,11 @@ export class WorkspaceCx {
 		}
 	}
 
-	// No page opens, so the keys held for its title are dropped rather than sent to the page left
-	private async dropHoldOnError<T>(pending: Promise<T>): Promise<T> {
+	/**
+	 * `pending`, a step towards a page `holdTyping` holds keys for. When it fails no page opens, so the keys held for
+	 * its title are dropped rather than sent to the page left.
+	 */
+	async dropHoldOnError<T>(pending: Promise<T>): Promise<T> {
 		try {
 			return await pending;
 		} catch (error) {
@@ -1180,8 +1195,7 @@ export class WorkspaceCx {
 	/** The database a link's target is, by its folder or the page beside it of its name, else `null` */
 	private databaseOf(path: string): string | null {
 		const folder = path.replace(/\.md$/i, '');
-		const file = `${folder}/${DATABASE_FILE}`;
-		return this.$files.get().some((f) => f.path === file) ? folder : null;
+		return this.$databases.get().has(folder) ? folder : null;
 	}
 
 	/**
