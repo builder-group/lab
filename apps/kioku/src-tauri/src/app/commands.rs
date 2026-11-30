@@ -91,6 +91,7 @@ commands![
     templates::commands::repeat_title,
     index::commands::search,
     index::commands::page_icons,
+    index::commands::retired_pages,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,
     agents::commands::connect_agent,

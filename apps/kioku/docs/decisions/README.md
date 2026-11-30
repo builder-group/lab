@@ -28,6 +28,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [One write pipeline for the app and agents](one-write-pipeline.md): `pages::apply` under one file lock
 - [Agents edit directly](agents-edit-directly.md): writes apply at once, credited per session, taken back with Discard
 - [Typed commands and errors](typed-commands.md): tauri-specta, one command table and `KiokuError`
+- [Commands mix into ⌘K's results](commands-in-search.md): no `>` prefix, one list of commands with the app menu's shortcuts
 
 ## Recording a decision
 

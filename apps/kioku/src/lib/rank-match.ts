@@ -14,9 +14,11 @@ export function foldText(text: string): string {
 
 /**
  * How well `query` matches `text`, without case or accents: text that starts with the query first, then text
- * with a word that does, then the query anywhere, the shorter text or the earlier place winning within a kind.
- * With `scattered`, as ⌘K asks, the query's letters spread through the text in order also match a query of 4 or
- * more characters, after every other kind, so "pil" never finds Progressive overload but "prol" does. `null`
+ * with a word that does, then text whose words start with each of the query's words in any order, as "review
+ * weekly" finds Weekly review, then the query anywhere, the shorter text or the earlier place winning within a kind.
+ * With `wordStarts`, as ⌘K asks, the query in parts that each start a word, in order, also matches, after every
+ * other kind, so "wrr" finds Weekly Review & Retro but "lifeos" never finds The Life Podcast. Every kind marks
+ * runs of the query's letters at the start of a word or the text, never single letters scattered through it. `null`
  * when it doesn't match, or the query is empty.
  */
 export function rankMatch(text: string, query: string, options: TRankOptions = {}): TMatch | null {
@@ -25,7 +27,7 @@ export function rankMatch(text: string, query: string, options: TRankOptions = {
 		return null;
 	}
 	const haystack = folded(text);
-	const found = matchFolded(haystack.text, needle, options.scattered === true);
+	const found = matchFolded(haystack.text, needle, options.wordStarts === true);
 	if (found == null || haystack.origins == null) {
 		return found;
 	}
@@ -33,8 +35,8 @@ export function rankMatch(text: string, query: string, options: TRankOptions = {
 }
 
 export interface TRankOptions {
-	/** Whether letters scattered through the text in order match too */
-	scattered?: boolean;
+	/** Whether the query in parts that each start a word of the text, in order, matches too */
+	wordStarts?: boolean;
 }
 
 export interface TMatch {
@@ -46,14 +48,15 @@ export interface TMatch {
 }
 
 /** The kinds of match, best first */
-export type TMatchKind = 'prefix' | 'word' | 'substring' | 'scattered';
+export const MATCH_KINDS = ['prefix', 'word', 'words', 'substring', 'wordStarts'] as const;
+export type TMatchKind = (typeof MATCH_KINDS)[number];
 
-// Each kind of match outranks every score of the kinds below it; scattered letters score below 1000
-const TIER = { prefix: 4000, word: 3000, substring: 2000 } as const;
-const SCATTERED_MIN = 4;
+// Each kind of match outranks every score of the kinds below it; word starts score below 1000
+const TIER = { prefix: 5000, word: 4000, words: 3000, substring: 2000 } as const;
 
-function matchFolded(haystack: string, needle: string, isScattered: boolean): TMatch | null {
-	const run = (at: number): number[] => Array.from({ length: needle.length }, (_, i) => at + i);
+function matchFolded(haystack: string, needle: string, isWordStarts: boolean): TMatch | null {
+	const run = (at: number, length = needle.length): number[] =>
+		Array.from({ length }, (_, i) => at + i);
 	if (haystack.startsWith(needle)) {
 		return { kind: 'prefix', score: TIER.prefix - haystack.length, positions: run(0) };
 	}
@@ -61,18 +64,29 @@ function matchFolded(haystack: string, needle: string, isScattered: boolean): TM
 	if (wordStart >= 0) {
 		return { kind: 'word', score: TIER.word - wordStart, positions: run(wordStart) };
 	}
+	const byWords = everyWord(haystack, needle);
+	if (byWords != null) {
+		return { kind: 'words', score: TIER.words - haystack.length, positions: byWords };
+	}
 	const at = haystack.indexOf(needle);
 	if (at >= 0) {
 		return { kind: 'substring', score: TIER.substring - at, positions: run(at) };
 	}
-	return isScattered && needle.length >= SCATTERED_MIN ? scattered(haystack, needle) : null;
+	return isWordStarts ? wordStarts(haystack, needle) : null;
+}
+
+// What comes before a word: the start of the text, or a space, dash, underscore, slash, bracket or dot
+const WORD_BREAK = /[\s\-_/([.]/;
+
+function isWordStart(haystack: string, at: number): boolean {
+	return at === 0 || WORD_BREAK.test(haystack[at - 1] ?? '');
 }
 
 /** Where a word of `haystack` starts with `needle`, `-1` when none does */
 function wordStartIndex(haystack: string, needle: string): number {
 	let at = haystack.indexOf(needle, 1);
 	while (at >= 0) {
-		if (/[\s\-_/([.]/.test(haystack[at - 1] ?? '')) {
+		if (isWordStart(haystack, at)) {
 			return at;
 		}
 		at = haystack.indexOf(needle, at + 1);
@@ -80,23 +94,79 @@ function wordStartIndex(haystack: string, needle: string): number {
 	return -1;
 }
 
-/** The query's letters in order, earlier and consecutive ones scoring more */
-function scattered(haystack: string, needle: string): TMatch | null {
+/** The positions of a query of two or more words that each start a different word of `haystack`, in any order */
+function everyWord(haystack: string, needle: string): number[] | null {
+	const words = needle.split(/\s+/).filter(Boolean);
+	if (words.length < 2) {
+		return null;
+	}
+	const starts = wordStarts(haystack, '')?.positions ?? [];
+	const used = new Set<number>();
 	const positions: number[] = [];
-	let total = 0;
-	let position = 0;
-	let streak = 0;
-	for (const char of needle.replace(/\s+/g, '')) {
-		const found = haystack.indexOf(char, position);
-		if (found < 0) {
+	// Longer words first, so "re review" gives "review" its own word before "re" takes it
+	for (const word of [...words].sort((a, b) => b.length - a.length)) {
+		const start = starts.find((at) => !used.has(at) && haystack.startsWith(word, at));
+		if (start == null) {
 			return null;
 		}
-		streak = found === position ? streak + 1 : 0;
-		total += 1 + streak * 2 + (found === 0 ? 3 : 0);
-		positions.push(found);
-		position = found + 1;
+		used.add(start);
+		positions.push(...Array.from({ length: word.length }, (_, i) => start + i));
 	}
-	return { kind: 'scattered', score: Math.min(total, 999), positions };
+	return positions.sort((a, b) => a - b);
+}
+
+/**
+ * The query, spaces left out, as parts that each start a word of `haystack`, in order and each in a later word,
+ * fewer and earlier parts scoring more. With an empty query, every word's start, as positions.
+ */
+function wordStarts(haystack: string, needle: string): TMatch | null {
+	const starts: number[] = [];
+	for (let at = 0; at < haystack.length; at++) {
+		if (isWordStart(haystack, at) && !WORD_BREAK.test(haystack[at] ?? '')) {
+			starts.push(at);
+		}
+	}
+	const query = needle.replace(/\s+/g, '');
+	if (query === '') {
+		return { kind: 'wordStarts', score: 0, positions: starts };
+	}
+	// The longest part first at each word, so "weekrev" takes "week" before trying "w". Places known to fail are
+	// skipped, so a long title stays quick.
+	const failed = new Set<number>();
+	const search = (from: number, word: number): number[][] | null => {
+		if (from === query.length) {
+			return [];
+		}
+		const key = from * (starts.length + 1) + word;
+		if (failed.has(key)) {
+			return null;
+		}
+		for (let w = word; w < starts.length; w++) {
+			const at = starts[w] ?? 0;
+			let length = 0;
+			while (from + length < query.length && haystack[at + length] === query[from + length]) {
+				length++;
+			}
+			for (let part = length; part > 0; part--) {
+				const rest = search(from + part, w + 1);
+				if (rest != null) {
+					return [Array.from({ length: part }, (_, i) => at + i), ...rest];
+				}
+			}
+		}
+		failed.add(key);
+		return null;
+	};
+	const parts = search(0, 0);
+	if (parts == null) {
+		return null;
+	}
+	const first = parts[0]?.[0] ?? 0;
+	return {
+		kind: 'wordStarts',
+		score: Math.max(0, 999 - parts.length * 50 - first),
+		positions: parts.flat()
+	};
 }
 
 /**

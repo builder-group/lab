@@ -1,5 +1,5 @@
 import { DATABASE_FILE, type FileEntry } from '@/environment';
-import { rankMatch } from '@/lib';
+import { foldText, MATCH_KINDS, rankMatch } from '@/lib';
 import { isTemplatePath, pageTitle, parentPath } from '../workspace';
 
 /** The report a Notion import writes, which is about the import rather than the person's notes */
@@ -38,21 +38,61 @@ export function palettePages(files: FileEntry[]): TPalettePage[] {
 	return pages;
 }
 
-/** The `limit` pages whose titles match `query` best, with the characters it matched */
+/**
+ * The `limit` pages whose titles match `query` best, with the characters it matched. Pages put away (`isRetired`)
+ * come after all others. Then the kind of match decides, see `rankMatch`: a title that is the query first, then
+ * the pages opened lately among the same kind of match, the latest first, then the shorter title or earlier place.
+ */
 export function rankPages(
 	pages: TPalettePage[],
 	query: string,
-	limit: number
+	limit: number,
+	context: TRankContext = {}
 ): { path: string; positions: number[] }[] {
-	const found: { path: string; positions: number[]; score: number }[] = [];
+	const { recent = [], isRetired = () => false } = context;
+	const recentRank = new Map(recent.map((path, i) => [path, i]));
+	const folded = foldText(query.trim());
+	const found: TRanked[] = [];
 	for (const page of pages) {
-		const match = rankMatch(page.title, query, { scattered: true });
+		const match = rankMatch(page.title, query, { wordStarts: true });
 		if (match != null) {
-			found.push({ path: page.path, score: match.score, positions: match.positions });
+			found.push({
+				path: page.path,
+				positions: match.positions,
+				isRetired: isRetired(page.path),
+				kind: MATCH_KINDS.indexOf(match.kind),
+				isExact: foldText(page.title) === folded,
+				recent: recentRank.get(page.path) ?? Infinity,
+				score: match.score
+			});
 		}
 	}
 	return found
-		.sort((a, b) => b.score - a.score)
+		.sort(
+			(a, b) =>
+				Number(a.isRetired) - Number(b.isRetired) ||
+				a.kind - b.kind ||
+				Number(b.isExact) - Number(a.isExact) ||
+				a.recent - b.recent ||
+				b.score - a.score
+		)
 		.slice(0, limit)
 		.map(({ path, positions }) => ({ path, positions }));
+}
+
+export interface TRankContext {
+	/** Pages and databases opened lately, the latest first */
+	recent?: string[];
+	/** Whether a page is put away as archived or deprecated, see `retired_pages` in Rust */
+	isRetired?: (path: string) => boolean;
+}
+
+interface TRanked {
+	path: string;
+	positions: number[];
+	isRetired: boolean;
+	kind: number;
+	isExact: boolean;
+	recent: number;
+	score: number;
 }

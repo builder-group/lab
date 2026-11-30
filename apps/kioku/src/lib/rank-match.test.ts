@@ -4,7 +4,7 @@ import { rankMatch } from './rank-match';
 function rank(titles: string[], query: string): string[] {
 	return titles
 		.flatMap((title) => {
-			const found = rankMatch(title, query, { scattered: true });
+			const found = rankMatch(title, query, { wordStarts: true });
 			return found == null ? [] : [{ title, score: found.score }];
 		})
 		.sort((a, b) => b.score - a.score)
@@ -12,7 +12,7 @@ function rank(titles: string[], query: string): string[] {
 }
 
 describe('rankMatch function', () => {
-	it('should rank a prefix, then a word prefix, then a substring, then scattered letters', () => {
+	it('should rank a prefix, then a word prefix, then every word, then a substring, then word starts', () => {
 		const titles = [
 			'Progressive overload',
 			'Rapid pilot',
@@ -22,15 +22,33 @@ describe('rankMatch function', () => {
 		];
 
 		expect(rank(titles, 'pil')).toEqual(['Pillars', 'Pilates class', 'Rapid pilot', 'Spill notes']);
-		expect(rank([...titles, 'Prologue'], 'prol')).toEqual(['Prologue', 'Progressive overload']);
+		expect(rank([...titles, 'Prologue', 'Overload in a progress plan'], 'pro ov')).toEqual([
+			'Progressive overload',
+			'Overload in a progress plan'
+		]);
+		expect(rank([...titles, 'Proverbs'], 'prov')).toEqual(['Proverbs', 'Progressive overload']);
 	});
 
-	it('should match scattered letters only when asked, for queries of 4 or more characters', () => {
-		expect(rankMatch('Progressive overload', 'pil', { scattered: true })).toBeNull();
-		expect(rankMatch('Progressive overload', 'prol', { scattered: true })?.positions).toEqual([
-			0, 1, 2, 16
+	it('should match parts that start words in order only when asked, never letters scattered in a word', () => {
+		expect(rankMatch('Progressive overload', 'prov', { wordStarts: true })?.positions).toEqual([
+			0, 1, 12, 13
 		]);
-		expect(rankMatch('Progressive overload', 'prol')).toBeNull();
+		expect(rankMatch('Weekly Review & Retro', 'wrr', { wordStarts: true })?.kind).toBe(
+			'wordStarts'
+		);
+		expect(rankMatch('Progressive overload', 'prov')).toBeNull();
+		// The letters of "lifeos" are all in the title, but "os" starts no word
+		expect(rankMatch('Rotating Acres The Life Podcast', 'lifeos', { wordStarts: true })).toBeNull();
+		expect(rankMatch('Progressive overload', 'prol', { wordStarts: true })).toBeNull();
+	});
+
+	it('should match every word of the query at the start of a word, in any order', () => {
+		expect(rankMatch('Weekly Review & Retro', 'review week')).toMatchObject({
+			kind: 'words',
+			positions: [0, 1, 2, 3, 7, 8, 9, 10, 11, 12]
+		});
+		// One word of the title can't stand for two of the query
+		expect(rankMatch('Weekly notes', 'we week')).toBeNull();
 	});
 
 	it('should start words after spaces, dashes, slashes and brackets', () => {
