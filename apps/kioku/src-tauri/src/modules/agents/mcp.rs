@@ -80,7 +80,7 @@ Kioku makes each repeat's page for today or the current period when it is due, n
 
 # Toggles
 
-A toggle is `:::toggle Title` on a line, its blocks, then `:::`; `{level=2}` after the title makes a toggle heading (1 to 3). The outer of nested toggles takes the longer fence: `::::toggle Outer` around `:::toggle Inner`. Write toggles this way, never as HTML `<details>`, which pages show as raw HTML until `kioku convert-toggles` turns them into `:::toggle`.
+A toggle is `:::toggle Title` on a line, its blocks, then `:::`; `{level=2}` after the title makes a toggle heading (1 to 3). The outer of nested toggles takes the longer fence: `::::toggle Outer` around `:::toggle Inner`. Write toggles this way, never as HTML `<details>`, which pages show as raw HTML.
 
 # Colours and attributes
 
@@ -129,8 +129,8 @@ Filter operators: is, is_not, contains, does_not_contain, starts_with, ends_with
 
 /// The app's bundle identifier, as `tauri.conf.json` gives it
 pub const APP_ID: &str = "com.buildergroup.kioku";
-/// What debug builds go by instead, and what the app went by before it had its own: `kioku serve`, `tauri dev` and
-/// the tests keep their state apart from the app people use
+/// What debug builds go by instead: `kioku serve`, `tauri dev` and the tests keep their state apart from the app
+/// people use
 pub const DEV_APP_ID: &str = "com.buildergroup.kioku.dev";
 
 /// Where the app remembers the last workspace, so `kioku mcp` finds it with the app closed: `KIOKU_STATE_DIR`, or

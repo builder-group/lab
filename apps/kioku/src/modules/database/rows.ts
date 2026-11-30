@@ -35,7 +35,9 @@ export async function createRow(
 		};
 		return workspace.createFromTemplate(args, open ?? false);
 	}
-	const content = await workspace.withProperties('', { set: properties, remove: [] });
+	const content = await workspace.dropHoldOnError(
+		workspace.withProperties('', { set: properties, remove: [] })
+	);
 	return workspace.createPage(folder, title ?? 'Untitled', content, open ?? false);
 }
 

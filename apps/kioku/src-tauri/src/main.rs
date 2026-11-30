@@ -21,11 +21,6 @@ fn main() {
         let args: Vec<String> = std::env::args().skip(2).collect();
         std::process::exit(kioku_lib::run_notion_api_import(&args));
     }
-    // `kioku convert-toggles <workspace> [--dry-run]` turns `<details>` into `:::toggle`, see modules/markdown/convert.rs
-    if std::env::args().nth(1).as_deref() == Some("convert-toggles") {
-        let args: Vec<String> = std::env::args().skip(2).collect();
-        std::process::exit(kioku_lib::run_convert_toggles(&args));
-    }
     // `kioku serve` runs the commands over HTTP instead of opening a window, see app/bridge.rs
     #[cfg(debug_assertions)]
     {

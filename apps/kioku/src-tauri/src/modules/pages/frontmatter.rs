@@ -172,6 +172,39 @@ pub fn set_list(text: &str, key: &str, items: &[Value]) -> Result<String, Refusa
     return checked(text, doc.finish(), &expected);
 }
 
+/// Sets the entry `name` of the mapping under the property `key` to `value`, `None` taking it out, such as one type in
+/// `properties:` of `kioku.yaml`. In a mapping of one entry per line only the entry's lines change, and it is written
+/// on one line, a mapping as `{ type: select, options: [A] }`; a key whose value is another form, such as a flow
+/// mapping, is written again as a whole. A key without a mapping yet gets one, and goes when its last entry does.
+pub fn set_entry(
+    text: &str,
+    key: &str,
+    name: &str,
+    value: Option<&Value>,
+) -> Result<String, Refusal> {
+    let mut expected = read(text)?;
+    let mut entries = match expected.get(key) {
+        Some(Value::Object(entries)) => entries.clone(),
+        None | Some(Value::Null) => Map::new(),
+        Some(_) => return Err(Refusal::Unsafe),
+    };
+    match value {
+        Some(value) => entries.insert(name.to_string(), value.clone()),
+        None => entries.remove(name),
+    };
+    let mut doc = Doc::new(text);
+    if entries.is_empty() {
+        expected.remove(key);
+        doc.remove(key);
+    } else {
+        expected.insert(key.to_string(), Value::Object(entries.clone()));
+        if !doc.set_entry(key, name, value) {
+            doc.set(key, &Value::Object(entries));
+        }
+    }
+    return checked(text, doc.finish(), &expected);
+}
+
 /// Renames the property `from` to `to`, keeping its value's lines and how its key is quoted. A value already under
 /// `to` gives way to the renamed one. The text as it is when it has no `from`.
 pub fn rename_key(text: &str, from: &str, to: &str) -> Result<String, Refusal> {
@@ -377,6 +410,86 @@ impl<'a> Doc<'a> {
         if let Some(entry) = self.find(name) {
             self.lines.drain(entry.start..entry.end);
         }
+    }
+
+    /// `set_entry` in a mapping of one entry per line below `key`'s line, made when there is no `key`. `false` when
+    /// `key` holds anything else, such as a flow mapping, so the caller writes it as a whole.
+    fn set_entry(&mut self, key: &str, name: &str, value: Option<&Value>) -> bool {
+        let line_of = |indent: &str, eol: &str, value: &Value| {
+            let key = key_text(name, Quote::Plain);
+            return format!("{indent}{key}: {}{eol}", scalar(value, Quote::Plain, false));
+        };
+        let Some(entry) = self.find(key) else {
+            if let Some(value) = value {
+                let eol = self.newline;
+                let head = format!("{}:{eol}", key_text(key, Quote::Plain));
+                self.lines.extend([head, line_of("  ", eol, value)]);
+            }
+            return true;
+        };
+        let head = without_eol(&self.lines[entry.start]);
+        let rest = head[entry.key.after_colon..].trim_start_matches(is_blank);
+        if !rest.is_empty() && !rest.starts_with('#') {
+            return false;
+        }
+        let eol = eol_of(&self.lines[entry.start], self.newline).to_string();
+        let is_entry_line = |line: &str| {
+            let content = without_eol(line);
+            return !content.trim().is_empty() && !content.trim_start().starts_with('#');
+        };
+        let children = entry.start + 1..entry.end;
+        let indent = self.lines[children.clone()]
+            .iter()
+            .find(|line| is_entry_line(line))
+            .map_or("  ".to_string(), |line| {
+                let content = without_eol(line);
+                return content[..content.len() - content.trim_start_matches(is_blank).len()]
+                    .to_string();
+            });
+        // Each entry's first line, at the mapping's indent; anything else there, such as a list, is written whole
+        let mut found = None;
+        let mut next_entry = Vec::new();
+        for i in children.clone() {
+            let line = &self.lines[i];
+            if !is_entry_line(line) {
+                continue;
+            }
+            let at_indent =
+                line.starts_with(&indent) && !line[indent.len()..].starts_with(is_blank);
+            if !at_indent {
+                continue;
+            }
+            let Some(child) = key_of(&line[indent.len()..]) else {
+                return false;
+            };
+            next_entry.push(i);
+            if child.name == name && found.is_none() {
+                found = Some(i);
+            }
+        }
+        match found {
+            Some(start) => {
+                // The entry's lines run to the next entry, without the blank lines and comments before it
+                let next = next_entry
+                    .iter()
+                    .copied()
+                    .find(|&i| i > start)
+                    .unwrap_or(entry.end);
+                let end = (start + 1..next)
+                    .rev()
+                    .find(|&i| is_entry_line(&self.lines[i]))
+                    .map_or(start + 1, |i| i + 1);
+                let eol = eol_of(&self.lines[start], &eol).to_string();
+                let lines = value.map(|value| line_of(&indent, &eol, value));
+                self.lines.splice(start..end, lines);
+            }
+            None => {
+                if let Some(value) = value {
+                    self.lines.insert(entry.end, line_of(&indent, &eol, value));
+                }
+            }
+        }
+        return true;
     }
 
     fn rename(&mut self, from: &str, to: &str) {
@@ -653,9 +766,16 @@ fn scalar(value: &Value, quote: Quote, in_flow: bool) -> String {
         ),
         Value::Object(map) if map.is_empty() => "{}".to_string(),
         Value::Object(map) => {
-            // A date range reads `{ start, end }`, as the importer and people write it
+            // A date range reads `{ start, end }`, as the importer and people write it, and a property's type in
+            // kioku.yaml `{ type, options }`
             let mut entries: Vec<(&String, &Value)> = map.iter().collect();
-            entries.sort_by_key(|(k, _)| return (k.as_str() != "start", k.as_str() != "end"));
+            entries.sort_by_key(|(k, _)| {
+                return (
+                    k.as_str() != "start",
+                    k.as_str() != "end",
+                    k.as_str() != "type",
+                );
+            });
             let entries: Vec<String> = entries
                 .into_iter()
                 .map(|(k, v)| format!("{}: {}", scalar_key(k), scalar(v, Quote::Plain, true)))

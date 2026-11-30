@@ -10,7 +10,9 @@ function page(offset: number, titles: string[]): RowPage {
 		total: 1000,
 		rows: titles.map((title) => ({ path: `Books/${title}.md`, title, properties: { Rating: 1 } })),
 		groups: null,
-		reverse: []
+		reverse: [],
+		reads: ['Books'],
+		readsVersions: false
 	};
 }
 

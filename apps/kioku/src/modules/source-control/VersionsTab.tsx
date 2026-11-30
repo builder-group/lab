@@ -22,7 +22,6 @@ import { discardAll } from './review-actions';
 import type { TReviewItem } from './review-items';
 import { useHistory } from './use-history';
 import { useReviewItems } from './use-review-data';
-import { VersionSettingsDialog } from './VersionSettingsDialog';
 
 /**
  * The Versions sidebar, always of the whole workspace, its sections stacked as VS Code stacks Source Control above
@@ -69,21 +68,18 @@ interface TVersionsTabProps {
 	onChangesOpenChange: (isOpen: boolean) => void;
 }
 
-/** History's ⋯: Version settings, which are rarely changed and so stay in a dialog of their own */
+/** History's ⋯: Version settings, which open in Settings › Workspace */
 const HistoryMenu: React.FC = () => {
-	const [isSettingsOpen, setIsSettingsOpen] = React.useState(false);
+	const { tabs } = useWorkspace();
 	return (
-		<>
-			<Menu>
-				<MenuTrigger render={<IconButton label="More actions" size="2xs" />}>
-					<EllipsisIcon />
-				</MenuTrigger>
-				<MenuContent align="end" className="w-(--w-menu-sm)">
-					<MenuItem onClick={() => setIsSettingsOpen(true)}>Version settings…</MenuItem>
-				</MenuContent>
-			</Menu>
-			<VersionSettingsDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
-		</>
+		<Menu>
+			<MenuTrigger render={<IconButton label="More actions" size="2xs" />}>
+				<EllipsisIcon />
+			</MenuTrigger>
+			<MenuContent align="end" className="w-(--w-menu-sm)">
+				<MenuItem onClick={() => tabs.openSettings('workspace')}>Version settings…</MenuItem>
+			</MenuContent>
+		</Menu>
 	);
 };
 

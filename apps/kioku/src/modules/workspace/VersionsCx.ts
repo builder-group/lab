@@ -85,6 +85,8 @@ export class VersionsCx {
 	private refreshing: Promise<void> | null = null;
 	private isRefreshQueued = false;
 	private isVersioning = false;
+	// What the next version's name was last read for, see `followYours`
+	private messageKey = '';
 	/** Called after each version saved, by `SyncCx` to back it up */
 	onVersion: (() => void) | null = null;
 
@@ -186,19 +188,36 @@ export class VersionsCx {
 		}
 	}
 
-	// Any change to your edits counts as an edit, also an agent's write and a kept outside change
+	/*
+	 * Any change to your edits counts as an edit, also an agent's write and a kept outside change. The next version's
+	 * name is read again only when the files it names could change it, not on each save of a file already in it.
+	 */
 	private async followYours(): Promise<void> {
-		if (!this.$yours.get().length) {
+		const yours = this.$yours.get();
+		if (!yours.length) {
 			this.$unversionedSince.set(null);
 			window.clearTimeout(this.breakTimer);
 			this.$message.set(null);
+			this.messageKey = '';
 			return;
 		}
 		if (this.$unversionedSince.get() == null) {
 			this.$unversionedSince.set(Date.now());
 		}
 		this.noteEdit();
-		this.$message.set(await commands.versionMessage(this.root).catch(() => null));
+		const key = JSON.stringify(
+			yours.map((c) => [c.path, c.state, c.renamedFrom, c.renamedTo, c.agents.length > 0])
+		);
+		if (key === this.messageKey) {
+			return;
+		}
+		this.messageKey = key;
+		const message = await commands.versionMessage(this.root).catch(() => null);
+		if (message == null) {
+			// Read again on the next change
+			this.messageKey = '';
+		}
+		this.$message.set(message);
 	}
 
 	// MARK: - Versions

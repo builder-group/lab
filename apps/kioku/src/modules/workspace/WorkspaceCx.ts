@@ -25,6 +25,7 @@ import {
 	type SchemaEdit,
 	type SearchHit,
 	type TrashItem,
+	type TypeChange,
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
@@ -90,6 +91,18 @@ export class WorkspaceCx {
 	readonly $pageTree = createComputed(this.$tree, (tree) =>
 		tree.filter((node) => node.path !== TEMPLATE_FOLDER)
 	);
+	/** The folders of the workspace's databases, those holding a database.yaml */
+	readonly $databases = createComputed(
+		this.$files,
+		(files) =>
+			new Set(
+				files
+					.filter(
+						(f) => !f.isDir && (f.path === DATABASE_FILE || f.path.endsWith(`/${DATABASE_FILE}`))
+					)
+					.map((f) => parentPath(f.path))
+			)
+	);
 	/** Page and database icons by path, see `commands.pageIcons` */
 	readonly $icons = createState<Record<string, string>>({});
 	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
@@ -100,11 +113,6 @@ export class WorkspaceCx {
 	readonly $name: ReturnType<typeof createState<string>>;
 	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
 	readonly $recent: ReturnType<typeof createState<string[]>>;
-	/**
-	 * Bumped when the app itself changes files other than by typing, such as an undo, so database views read again.
-	 * Open pages follow the files each write names instead, see `afterWrite`.
-	 */
-	readonly $diskRevision = createState(0);
 	/** Bumped when pages or databases came, went or moved, so links resolve again, see `resolveLink` */
 	readonly $linkRevision = createState(0);
 	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
@@ -188,22 +196,9 @@ export class WorkspaceCx {
 	mount(): () => void {
 		const unmountVersions = this.versions.mount();
 		const unmountSync = this.sync.mount();
-		// Rust's watcher tells of changes made outside the app, a pull's included, which can add or remove files and
-		// change open pages. The app's own writes are followed where they are made, see `afterWrite`.
-		const stopFiles = onFilesChanged(this.root, (change) => {
-			if (change.external) {
-				this.refreshFilesSoon();
-				this.reloadPages(change.paths, null);
-			}
-			for (const listener of this.fileListeners) {
-				listener(change);
-			}
-		});
+		const stopFiles = onFilesChanged(this.root, (change) => this.filesChanged(change));
 		const unlisten = this.info.isWatched ? () => {} : this.followPolledChanges();
-		const unlistenPulls = this.versions.$pulls.listen(() => {
-			void this.refreshFiles();
-			this.$diskRevision.set((n) => n + 1);
-		});
+		const unlistenPulls = this.versions.$pulls.listen(() => void this.refreshFiles());
 		const unmountTabs = this.tabs.mount();
 		const unmountRepeats = this.repeats.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
@@ -237,28 +232,46 @@ export class WorkspaceCx {
 		return this.info.path;
 	}
 
-	// Without a watcher the tree and the open pages follow the polled change list: a page reads again when its entry moves
+	/*
+	 * Rust's watcher tells of changes made outside the app, a pull's included, which can add or remove files and change
+	 * open pages. The app's own writes come from `pages::apply` too, but the tree and the open pages follow them where
+	 * they are made, see `afterWrite`.
+	 */
+	private filesChanged(change: FilesChanged): void {
+		if (change.external) {
+			this.refreshFilesSoon();
+			this.reloadPages(change.paths, null);
+		}
+		for (const listener of this.fileListeners) {
+			listener(change);
+		}
+	}
+
+	/*
+	 * Without a watcher, changes made outside the app are those of the polled change list: the files whose entry moved
+	 * count as changed outside, which also reads again what the app wrote itself
+	 */
 	private followPolledChanges(): () => void {
 		let entries = new Map<string, string>();
 		return this.versions.$changes.listen(({ value }) => {
-			this.refreshFilesSoon();
 			const next = new Map(
 				value.map((change) => [change.path, `${change.origin}:${change.id ?? ''}`])
 			);
-			for (const page of this.$pages.get()) {
-				if (entries.get(page.path) !== next.get(page.path)) {
-					page.reload();
-				}
-			}
+			const paths = [...new Set([...entries.keys(), ...next.keys()])].filter(
+				(path) => entries.get(path) !== next.get(path)
+			);
 			entries = next;
+			if (paths.length > 0) {
+				this.filesChanged({ root: this.root, paths, agent: null, external: true });
+			}
 		});
 	}
 
 	/**
-	 * Calls `listener` when files of this workspace changed on disk: written by the app, or seen by Rust's watcher with
-	 * `external` set, such as an agent's write through `kioku mcp`, another editor or git. Paths are
-	 * workspace-relative files and folders; a folder can mean anything below it, and `''` the whole workspace. See
-	 * src-tauri/src/modules/files/watcher.rs.
+	 * Calls `listener` when files of this workspace changed on disk: written by the app, or changed outside it with
+	 * `external` set, such as an agent's write through `kioku mcp`, another editor or git, as Rust's watcher sees them,
+	 * or the polled change list in a workspace without one. Paths are workspace-relative files and folders; a folder can
+	 * mean anything below it, and `''` the whole workspace. See src-tauri/src/modules/files/watcher.rs.
 	 */
 	onFilesChanged(listener: (change: FilesChanged) => void): () => void {
 		this.fileListeners.add(listener);
@@ -380,7 +393,6 @@ export class WorkspaceCx {
 	async restoreFromTrash(item: TrashItem): Promise<{ path: string; isMoved: boolean }> {
 		const restored = await commands.restoreFromTrash(this.root, item.path, item.version);
 		await this.afterWrite([restored.path], { isTreeChanged: true });
-		this.$diskRevision.set((n) => n + 1);
 		this.tabs.open(restored.path, this.tabs.$path.get() == null ? 'current-tab' : 'new-tab');
 		return restored;
 	}
@@ -398,6 +410,24 @@ export class WorkspaceCx {
 		const favorites = await commands.setFavorite(this.root, path, isFavorite, before ?? null);
 		await this.afterWrite([SETTINGS_FILE]);
 		this.$favorites.set(favorites);
+	}
+
+	/**
+	 * Changes the workspace's type of a property of pages outside a database, its entry in kioku.yaml's `properties:`,
+	 * from the file as it is, so a change made since by another device or an agent stays (`commands.setPropertyType`).
+	 * ⌘Z puts the entry back as it was.
+	 */
+	async setPropertyType(name: string, change: TypeChange): Promise<void> {
+		const run = (async () => {
+			const before = await commands.setPropertyType(this.root, name, change);
+			await this.afterWrite([SETTINGS_FILE]);
+			return before;
+		})();
+		this.recordWrite(run, {
+			undo: async () => this.setPropertyType(name, { kind: 'entry', entry: await run }),
+			redo: () => this.setPropertyType(name, change)
+		});
+		await run;
 	}
 
 	/** When a page or database last changed and by whom, see `commands.lastEdit` */
@@ -616,7 +646,6 @@ export class WorkspaceCx {
 			await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
 			await commands.renameProperty(this.root, database, from, to, schema);
 			await this.afterWrite([database]);
-			this.$diskRevision.set((n) => n + 1);
 		})();
 		this.recordWrite(run, {
 			undo: () => this.renameProperty(database, to, from, { text: schema.base, base: schema.text }),
@@ -640,7 +669,6 @@ export class WorkspaceCx {
 			await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
 			await commands.renameOption(this.root, database, property, from, to, schema);
 			await this.afterWrite([database]);
-			this.$diskRevision.set((n) => n + 1);
 		})();
 		// A deleted option's values are gone from the rows, so only a rename is taken back
 		if (to != null) {
@@ -792,14 +820,12 @@ export class WorkspaceCx {
 		const before = await this.read(path);
 		const after = appendBlocks(before, markdown);
 		await this.write(path, after, before);
-		this.$diskRevision.set((n) => n + 1);
 		return async () => {
 			await this.flushBelow(path);
 			if ((await this.read(path)) !== after) {
 				throw new Error(`${pageTitle(path)} changed since, so the blocks stay there too.`);
 			}
 			await this.write(path, before, after);
-			this.$diskRevision.set((n) => n + 1);
 		};
 	}
 
@@ -908,9 +934,6 @@ export class WorkspaceCx {
 			await this.flushBelow(holder);
 		}
 		const path = await this.dropHoldOnError(make(shown));
-		if (holder != null) {
-			this.$diskRevision.set((n) => n + 1);
-		}
 		await this.afterMade(path, open, holder);
 		return path;
 	}
@@ -997,8 +1020,11 @@ export class WorkspaceCx {
 		}
 	}
 
-	// No page opens, so the keys held for its title are dropped rather than sent to the page left
-	private async dropHoldOnError<T>(pending: Promise<T>): Promise<T> {
+	/**
+	 * `pending`, a step towards a page `holdTyping` holds keys for. When it fails no page opens, so the keys held for
+	 * its title are dropped rather than sent to the page left.
+	 */
+	async dropHoldOnError<T>(pending: Promise<T>): Promise<T> {
 		try {
 			return await pending;
 		} catch (error) {
@@ -1027,7 +1053,6 @@ export class WorkspaceCx {
 		await this.flushBelow(target);
 		await commands.linkRow(this.root, { database: folder, path, property, target, linked });
 		await this.afterWrite([path, target]);
-		this.$diskRevision.set((n) => n + 1);
 	}
 
 	/**
@@ -1191,8 +1216,7 @@ export class WorkspaceCx {
 	/** The database a link's target is, by its folder or the page beside it of its name, else `null` */
 	private databaseOf(path: string): string | null {
 		const folder = path.replace(/\.md$/i, '');
-		const file = `${folder}/${DATABASE_FILE}`;
-		return this.$files.get().some((f) => f.path === file) ? folder : null;
+		return this.$databases.get().has(folder) ? folder : null;
 	}
 
 	/**
@@ -1205,7 +1229,6 @@ export class WorkspaceCx {
 		const next = await commands.withLinkPointed(text, value, target);
 		if (next !== text) {
 			await this.write(path, next, text);
-			this.$diskRevision.set((n) => n + 1);
 		}
 	}
 
@@ -1467,16 +1490,17 @@ export class WorkspaceCx {
 
 	private async removeNow(path: string): Promise<() => Promise<void>> {
 		await this.flushBelow(path);
-		// The files Undo brings back, listed as Rust has them now, so one an agent added since the tree was read comes
-		// back too
-		const below = (await commands.listFiles(this.root))
-			.filter((f) => !f.isDir && (f.path === path || f.path.startsWith(`${path}/`)))
-			.map((f) => f.path);
 		const open = this.tabs.$path.get();
 		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
-		await commands.removePath(this.root, path);
-		// Closes the tabs on it, whose pages have nothing to read
-		await this.afterWrite([path], { isTreeChanged: true, reload: [] });
+		// The files Undo brings back are those Rust deleted, also one an agent added since the tree was read
+		let below: string[];
+		try {
+			below = await commands.removePath(this.root, path);
+		} finally {
+			// Closes the tabs on what is gone, whose pages have nothing to read, also after a delete that stopped
+			// halfway, whose files gone are in Changes
+			await this.afterWrite([path], { isTreeChanged: true, reload: [] });
+		}
 
 		const restore = async (): Promise<void> => {
 			// Each file comes back byte for byte as it was deleted, from the trust record, with who made what. A file
@@ -1494,7 +1518,6 @@ export class WorkspaceCx {
 					`${names} didn't come back, since a version was saved after the delete.`
 				);
 			}
-			this.$diskRevision.set((n) => n + 1);
 			// Back in the tab left empty, or in a new one
 			if (wasOpen && open != null) {
 				this.tabs.open(open, this.tabs.$path.get() == null ? 'current-tab' : 'new-tab');
@@ -1524,7 +1547,6 @@ export class WorkspaceCx {
 	async undoOutsideChange(path: string): Promise<void> {
 		await commands.undoChange(this.root, path);
 		await this.afterWrite([path], { isTreeChanged: true });
-		this.$diskRevision.set((n) => n + 1);
 	}
 
 	/** Puts a changed file back to its last version, the person's edits and agents' alike */
@@ -1534,7 +1556,6 @@ export class WorkspaceCx {
 		// Byte for byte, so images and PDFs come back intact too
 		await commands.revertChange(this.root, path);
 		await this.afterWrite([path], { isTreeChanged: true });
-		this.$diskRevision.set((n) => n + 1);
 	}
 
 	/**
@@ -1545,7 +1566,6 @@ export class WorkspaceCx {
 		await this.flushBelow(path);
 		const discarded = await commands.discardChange(this.root, path);
 		await this.afterWrite([path], { isTreeChanged: true });
-		this.$diskRevision.set((n) => n + 1);
 		return discarded;
 	}
 
@@ -1560,7 +1580,6 @@ export class WorkspaceCx {
 		} finally {
 			// Also when refused, so the review shows the file as it is now
 			await this.afterWrite([path], { isTreeChanged: true });
-			this.$diskRevision.set((n) => n + 1);
 		}
 	}
 
@@ -1568,7 +1587,6 @@ export class WorkspaceCx {
 	async restore(path: string, content: string, base: string | null): Promise<void> {
 		await this.flushBelow(path);
 		await this.write(path, content, base);
-		this.$diskRevision.set((n) => n + 1);
 	}
 
 	/** Writes every open page's typing, such as before the window closes */

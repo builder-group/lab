@@ -132,6 +132,11 @@ pub struct RowPage {
     pub groups: Option<Vec<RowGroup>>,
     /// Properties other databases add to this one with `reverse:`
     pub reverse: Vec<String>,
+    /// The databases the answer read, by folder: this one, and those its relations, reverse sides and rollups read.
+    /// A change below none of them leaves the answer as it is, so the window queries again only on one that is.
+    pub reads: Vec<String>,
+    /// Whether the answer holds created or edited times, which a version changes without a file changing
+    pub reads_versions: bool,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -156,9 +161,18 @@ pub struct RowGroup {
 /// Rows of a database, filtered, sorted and grouped in SQL so only the rows shown leave the index
 pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Result<RowPage, String> {
     let schemas = Schemas::load(root)?;
-    for folder in related_folders(&schemas, &query.folder) {
-        refresh(conn, root, Some(&folder))?;
+    let reads = related_folders(&schemas, &query.folder);
+    for folder in &reads {
+        refresh(conn, root, Some(folder))?;
     }
+    let reads_versions = reads.iter().any(|folder| {
+        return schemas.get(folder).is_some_and(|schema| {
+            return schema
+                .properties
+                .iter()
+                .any(|p| matches!(p.kind, Kind::Created | Kind::Edited));
+        });
+    });
     let conn: &Connection = conn;
     let schema = schemas.get(&query.folder).cloned().unwrap_or_default();
     let now = Local::now().naive_local();
@@ -309,6 +323,8 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         rows,
         groups,
         reverse,
+        reads,
+        reads_versions,
     });
 }
 

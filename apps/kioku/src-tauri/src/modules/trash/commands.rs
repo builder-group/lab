@@ -5,10 +5,10 @@ use super::record::{self, Record};
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
-use crate::modules::files::names::{self, is_page, name_of, parent, strip_md, title_of};
+use crate::modules::files::names::{self, name_of, parent, strip_md, title_of};
 use crate::modules::files::trust::Origin;
 use crate::modules::history::agent_edits;
-use crate::modules::pages::apply::{self, Author, Base, Merge, Op, Revert};
+use crate::modules::pages::apply::{self, Author, Op, Revert};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
@@ -117,8 +117,7 @@ pub fn list_trash(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
 /// it, or, before a version, from the trust record, still credited to who made each change. Where the folder it was
 /// in is gone, it comes back at the top level under a free name, as Notion puts a page whose parent is gone among
 /// the private pages. Every file comes back byte for byte under its own name, or none does: a file made at one of
-/// the paths meanwhile refuses the restore with `createdMeanwhile`, and a file Kioku can't write back unchanged
-/// refuses it as `invalid`.
+/// the paths meanwhile refuses the restore with `createdMeanwhile`.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn restore_from_trash(
@@ -154,7 +153,7 @@ pub fn restore_from_trash(
             })
             .collect()
     } else {
-        let mut ops = Vec::new();
+        let mut files = Vec::new();
         for (file, target) in group.files.iter().zip(&targets) {
             let bytes = git::read_blob_bytes(&root, &file.blob)?.ok_or_else(|| {
                 KiokuError::from(format!(
@@ -162,11 +161,12 @@ pub fn restore_from_trash(
                     file.path
                 ))
             })?;
-            ops.push(written_back(target.clone(), bytes)?);
+            files.push((target.clone(), bytes));
         }
-        ops
+        vec![Op::Restore { files }]
     };
-    // The ops run one after another, so a path taken meanwhile is refused before the first file comes back
+    // The reverts run one after another, so a path taken meanwhile is refused before the first file comes back, and
+    // named for the person
     if let Some(taken) = targets.iter().find(|path| root.join(path).exists()) {
         return Err(KiokuError::new(
             ErrorKind::CreatedMeanwhile,
@@ -267,37 +267,6 @@ fn moved(path: &str, group: &Group, to: &str) -> String {
         Some(rest) => format!("{into}{rest}"),
         None => path.to_string(),
     };
-}
-
-/// The op that writes a deleted file back at `path` as it was: a page or YAML file as text, which `Add` never makes,
-/// anything else as a file under its own name. Refused for a file these ops would change: text that isn't UTF-8,
-/// and a name `Add` gives another form, such as `Plan #1.PNG`.
-// TODO: Restore every file through an op that writes bytes at an exact path, once `pages::apply` has one, so these
-// files come back too
-fn written_back(path: String, bytes: Vec<u8>) -> Result<Op, KiokuError> {
-    let unchanged = |name: &str| {
-        return KiokuError::invalid(format!(
-            "Kioku can't bring {name} back unchanged, so nothing was restored. The version that deleted it still has it."
-        ));
-    };
-    if is_page(&path) || names::is_yaml(&path) {
-        let text = String::from_utf8(bytes).map_err(|_| unchanged(name_of(&path)))?;
-        return Ok(Op::Write {
-            path,
-            text,
-            base: Base::New,
-            merge: Merge::Refuse,
-        });
-    }
-    let name = name_of(&path);
-    if names::asset_name(name) != name {
-        return Err(unchanged(name));
-    }
-    return Ok(Op::Add {
-        folder: parent(&path).to_string(),
-        name: name.to_string(),
-        bytes,
-    });
 }
 
 #[cfg(test)]
@@ -455,19 +424,56 @@ mod tests {
             std::fs::read(dir.path().join("Trips/photo.png")).unwrap(),
             photo
         );
+    }
 
-        // Text that isn't UTF-8, and a name an added file gets in another form, would come back changed
-        for (path, bytes) in [
-            ("Trips/Café.md", b"Caf\xe9\n".as_slice()),
-            ("Trips/Plan #1.PNG", photo),
-        ] {
-            let (dir, root, trips) = deleted_trip(&[(path, bytes)]);
+    #[test]
+    fn a_restore_brings_back_text_that_isnt_utf8_and_files_under_their_exact_names() {
+        let photo: &[u8] = &[0x89, 0x50, 0x00, 0xff];
+        let cafe: &[u8] = b"Caf\xe9\n";
+        let (dir, root, trips) =
+            deleted_trip(&[("Trips/Café.md", cafe), ("Trips/Plan #1.PNG", photo)]);
 
-            let refused = restore_from_trash(root.clone(), trips.path, trips.version).unwrap_err();
+        restore_from_trash(root.clone(), trips.path, trips.version).unwrap();
 
-            assert_eq!(refused.kind, ErrorKind::Invalid, "{path}");
-            assert!(!dir.path().join("Trips.md").exists(), "{path}");
-        }
+        assert_eq!(
+            std::fs::read(dir.path().join("Trips/Café.md")).unwrap(),
+            cafe
+        );
+        assert_eq!(
+            std::fs::read(dir.path().join("Trips/Plan #1.PNG")).unwrap(),
+            photo
+        );
+        // Restored as the person's, so nothing waits for review
+        assert_eq!(
+            crate::modules::testing::origin_of(&root, "Trips/Plan #1.PNG"),
+            Some(Origin::You)
+        );
+    }
+
+    #[test]
+    fn a_restore_that_fails_partway_takes_back_what_it_wrote() {
+        let photo: &[u8] = &[0x89, 0x50];
+        let (dir, root, trips) = deleted_trip(&[
+            ("Trips/Days/photo.png", photo),
+            ("Trips/Plan.md", b"Plan\n"),
+        ]);
+        // A folder made meanwhile that can't be written in, so the files below it fail after `Trips.md` came back
+        let blocked = dir.path().join("Trips");
+        std::fs::create_dir(&blocked).unwrap();
+        let mut permissions = std::fs::metadata(&blocked).unwrap().permissions();
+        std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o555);
+        std::fs::set_permissions(&blocked, permissions.clone()).unwrap();
+
+        let failed = restore_from_trash(root.clone(), trips.path.clone(), trips.version.clone());
+
+        std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o755);
+        std::fs::set_permissions(&blocked, permissions).unwrap();
+        assert!(failed.is_err());
+        assert!(!dir.path().join("Trips.md").exists());
+        assert!(std::fs::read_dir(&blocked).unwrap().next().is_none());
+        std::fs::remove_dir(&blocked).unwrap();
+        restore_from_trash(root.clone(), trips.path, trips.version).unwrap();
+        assert_eq!(read(&dir, "Trips/Plan.md"), "Plan\n");
     }
 
     #[test]
