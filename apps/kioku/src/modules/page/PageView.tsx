@@ -102,8 +102,11 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		(files) => !files.some((f) => f.path === joinPath(database, DATABASE_FILE)),
 		[database]
 	);
-	// The template choice of an empty row page, put aside once the person continues with an empty page
-	const [isPickerDismissed, setIsPickerDismissed] = React.useState(false);
+	// The template choice of an empty row page, put aside once the person goes into its text, as Enter in Notion's
+	// title does: also when a rename as the title is left opens the page again on its new path, caret in the text
+	const [isPickerDismissed, setIsPickerDismissed] = React.useState(() =>
+		workspace.hasBodyFocus(path)
+	);
 	const [file, setFile] = React.useState<TPageFile | null>(null);
 	const [loadCount, setLoadCount] = React.useState(0);
 	const fileRef = React.useRef<TPageFile | null>(null);
@@ -407,8 +410,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// A change from outside Kioku keeps the page read-only until it is reviewed, and shows in place
 	const isInPlace = canShowInPlace(review);
 
-	// A journal page just opened takes the caret in its text as soon as its editor is ready, and a page renamed
-	// while typing in it keeps the caret where it was
+	// A page renamed while typing in it, such as as its title is left for the text, keeps the caret where it was
 	React.useEffect(() => {
 		const focusAt = loadCount === 0 || isMarkdownRef.current ? null : workspace.takeBodyFocus(path);
 		if (focusAt == null) {
@@ -619,6 +621,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 					// The editor stays while the changes or Markdown mode show, so it keeps its state once they go
 					hidden={isInPlace || isMarkdownShown}
 					className={cn(schema == null && 'mt-3')}
+					// Going into the text continues with an empty page, so the template choice above it goes
+					onFocus={() => setIsPickerDismissed(true)}
 					onClickCapture={(e) => {
 						// A link more than one page fits asks which one it means, before the editor opens anything
 						const link = clickedLink(e);

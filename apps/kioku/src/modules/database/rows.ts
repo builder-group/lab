@@ -19,8 +19,8 @@ export async function createRow(
 	properties: Record<string, unknown>,
 	options: TCreateRowOptions = {}
 ): Promise<string> {
-	const { shouldOpen = false, date = new Date() } = options;
-	if (shouldOpen) {
+	const { open, date = new Date() } = options;
+	if (open != null) {
 		// From the click on, before the properties' round trip, so the keys typed next go into the new row's title
 		workspace.holdTyping();
 	}
@@ -33,14 +33,15 @@ export async function createRow(
 			properties,
 			at: isoDay(date)
 		};
-		return workspace.createFromTemplate(args, shouldOpen);
+		return workspace.createFromTemplate(args, open ?? false);
 	}
 	const content = await workspace.withProperties('', { set: properties, remove: [] });
-	return workspace.createPage(folder, title ?? 'Untitled', content, shouldOpen);
+	return workspace.createPage(folder, title ?? 'Untitled', content, open ?? false);
 }
 
 export interface TCreateRowOptions {
-	shouldOpen?: boolean;
+	/** Opens the new row with the caret in its title, such as in its view's peek; left out, it doesn't open */
+	open?: (path: string) => void;
 	/** A template's name, `null` for an empty page; the database's default when left out */
 	template?: string | null;
 	/** The day `{{date}}` and the other variables mean */
