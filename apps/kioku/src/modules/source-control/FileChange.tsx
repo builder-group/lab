@@ -14,7 +14,7 @@ import { SchemaChanges, SettingsChanges } from './ViewChanges';
 /**
  * A file's change, as the page or as Markdown. As the page, a page shows whole as it reads, with its changes
  * highlighted in place, `database.yaml` and `kioku.yaml` read in words and other text as plain lines. A deleted file's
- * Markdown starts folded, as Capy's diff folds one, since its whole text struck through tells little. The same text on both
+ * Markdown starts folded, since its whole text struck through tells little. The same text on both
  * sides, a version with Show changes off, shows as Markdown without a diff.
  */
 export const FileChange: React.FC<TFileChangeProps> = (props) => {
@@ -92,19 +92,19 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 				type="button"
 				aria-expanded={isOpen}
 				onClick={() => setIsOpen(!isOpen)}
-				className="group/deleted bg-card shadow-card hover:bg-card-hover focus-visible:outline-ring-inset flex h-9 w-full items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-3 text-left text-sm transition-colors duration-100 outline-none select-none"
+				className="group/deleted bg-base-100 shadow-card focus-visible:outline-ring-inset flex h-9 w-full items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-3 text-left text-sm transition-colors duration-100 outline-none select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
 			>
 				<ChevronRightIcon
 					className={cn(
-						'text-icon-muted size-(--icon-sm) shrink-0 transition-transform duration-100',
+						'text-faint size-(--icon-sm) shrink-0 transition-transform duration-100',
 						isOpen && 'rotate-90'
 					)}
 				/>
-				<span className="text-foreground font-medium">Deleted</span>
-				<span className="text-muted-foreground-2 flex-1">
+				<span className="text-base-content font-medium">Deleted</span>
+				<span className="text-subtle flex-1">
 					{lines} {lines === 1 ? 'line' : 'lines'}
 				</span>
-				<span className="text-diff-del text-xs font-medium tabular-nums">−{lines}</span>
+				<span className="text-error-ink text-xs font-medium tabular-nums">−{lines}</span>
 			</button>
 			{isOpen ? children : null}
 		</div>
@@ -115,7 +115,7 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 const PlainSource: React.FC<{ text: string }> = (props) => {
 	const { text } = props;
 	return (
-		<pre className="bg-card shadow-card text-foreground text-code-block overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-4 py-3 font-mono leading-[1.55] break-words whitespace-pre-wrap">
+		<pre className="bg-base-100 shadow-card text-base-content text-code-block overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-4 py-3 font-mono leading-[1.55] break-words whitespace-pre-wrap">
 			{text}
 		</pre>
 	);

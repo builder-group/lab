@@ -279,7 +279,7 @@ const ActionList: React.FC<{
 									aria-disabled={action.isDisabled === true ? true : undefined}
 									data-disabled={action.isDisabled === true ? '' : undefined}
 									data-highlighted={i === active ? '' : undefined}
-									data-intent={action.isDanger === true ? 'danger' : undefined}
+									data-intent={action.isDanger === true ? 'error' : undefined}
 									onPointerMove={() => setHighlight(i)}
 									onPointerLeave={() => setHighlight(-1)}
 									// The field keeps focus, so typing goes on there
@@ -296,9 +296,7 @@ const ActionList: React.FC<{
 						})}
 					</React.Fragment>
 				))}
-				{!shown.length ? (
-					<div className="text-muted-foreground-2 px-2 py-1.5 text-sm">No actions</div>
-				) : null}
+				{!shown.length ? <div className="text-subtle px-2 py-1.5 text-sm">No actions</div> : null}
 			</div>
 			{needle === '' ? children : null}
 		</>
@@ -331,9 +329,9 @@ const LastEditedFooter: React.FC<{ path: string }> = (props) => {
 			<div
 				role="note"
 				aria-label="Last edited"
-				className="text-muted-foreground-2 flex shrink-0 flex-col gap-0.5 px-2 pt-1 pb-1.5 text-xs"
+				className="text-subtle flex shrink-0 flex-col gap-0.5 px-2 pt-1 pb-1.5 text-xs"
 			>
-				<span aria-hidden className="text-muted-foreground-3">
+				<span aria-hidden className="text-faint">
 					Last edited
 				</span>
 				<span>

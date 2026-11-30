@@ -25,7 +25,7 @@ export const PopoverTrigger: React.FC<TPopoverTriggerProps> = (props) => {
 export type TPopoverTriggerProps = PopoverPrimitive.Trigger.Props;
 
 /**
- * Capy's popover: the menu surface with 8px padding, at most 60% of the window high. A popover of rows, like a
+ * A popover: the menu surface with 8px padding, at most 60% of the window high. A popover of rows, like a
  * menu, passes `p-1`. Closing gives focus back to what had it, see `useFocusReturn`.
  */
 export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
@@ -66,7 +66,7 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 					<RememberFocus onOpen={focusReturn.remember} />
 					{hasArrow ? (
 						// eslint-disable-next-line design/no-raw-px -- the arrow sits half its 10px square outside the edge
-						<PopoverPrimitive.Arrow className="border-border-2 bg-popover size-2.5 rotate-45 data-[side=bottom]:-top-[5px] data-[side=bottom]:border-t-[0.5px] data-[side=bottom]:border-l-[0.5px] data-[side=left]:-right-[5px] data-[side=left]:border-t-[0.5px] data-[side=left]:border-r-[0.5px] data-[side=right]:-left-[5px] data-[side=right]:border-b-[0.5px] data-[side=right]:border-l-[0.5px] data-[side=top]:-bottom-[5px] data-[side=top]:border-r-[0.5px] data-[side=top]:border-b-[0.5px]" />
+						<PopoverPrimitive.Arrow className="border-base-content/13 bg-overlay size-2.5 rotate-45 data-[side=bottom]:-top-[5px] data-[side=bottom]:border-t-[0.5px] data-[side=bottom]:border-l-[0.5px] data-[side=left]:-right-[5px] data-[side=left]:border-t-[0.5px] data-[side=left]:border-r-[0.5px] data-[side=right]:-left-[5px] data-[side=right]:border-b-[0.5px] data-[side=right]:border-l-[0.5px] data-[side=top]:-bottom-[5px] data-[side=top]:border-r-[0.5px] data-[side=top]:border-b-[0.5px]" />
 					) : null}
 					{children}
 				</PopoverPrimitive.Popup>
@@ -96,7 +96,7 @@ export const PopoverItem: React.FC<TPopoverItemProps> = (props) => {
 };
 
 export interface TPopoverItemProps extends React.ComponentProps<'button'> {
-	intent?: 'neutral' | 'danger';
+	intent?: 'neutral' | 'error';
 }
 
 export const PopoverSeparator: React.FC<{ className?: string }> = (props) => {

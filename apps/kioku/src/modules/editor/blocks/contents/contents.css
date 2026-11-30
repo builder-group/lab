@@ -19,7 +19,7 @@
 	width: 100%;
 	padding: 6px 2px;
 	border-radius: var(--radius-handle);
-	color: var(--muted-foreground-1);
+	color: var(--muted);
 	font-size: 14px;
 	line-height: 1.3;
 	text-align: left;
@@ -28,11 +28,11 @@
 }
 
 .kioku-kernel .kioku-contents-row:hover {
-	background: var(--secondary);
+	background: color-mix(in oklab, var(--base-content) 7%, transparent);
 }
 
 .kioku-kernel .kioku-contents-row:focus-visible {
-	outline: 2px solid var(--ring);
+	outline: 2px solid var(--primary);
 	outline-offset: -2px;
 }
 
@@ -46,6 +46,6 @@
 
 .kioku-kernel .kioku-contents-empty {
 	padding: 6px 2px;
-	color: var(--muted-foreground-2);
+	color: var(--subtle);
 	font-size: 14px;
 }

@@ -1,6 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { appConfig } from '@/app.config';
 import {
 	Avatar,
 	Button,
@@ -150,7 +151,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				isOpen ? 'duration-base' : 'duration-fast'
 			)}
 		>
-			{/* Like Capy's, the content fades and slides as the sidebar closes, and back in a moment after it opens */}
+			{/* The content fades and slides as the sidebar closes, and back in a moment after it opens */}
 			<div
 				style={{ width }}
 				className={cn(
@@ -160,7 +161,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
 				)}
 			>
-				{/* One layout in every mode: Notion's search on top, the mode's content, and Capy's bar at the bottom */}
+				{/* One layout in every mode: Notion's search on top, the mode's content, and the bar at the bottom */}
 				<div className="flex shrink-0 flex-col px-2 pb-2">
 					<SearchField mode={mode} onClick={() => shell.$isPaletteOpen.set(true)} />
 				</div>
@@ -215,7 +216,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 								aria-hidden
 								// Below and right of the pointer, so it never covers the line where the page goes; the row as it
 								// shows, its icon and title, faded like Notion's
-								className="bg-card shadow-card text-foreground pointer-events-none fixed z-[600] flex h-7 items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
+								className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-[600] flex h-7 items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
 								style={{
 									left: dragging.x + 12,
 									top: dragging.y + 10,
@@ -263,11 +264,11 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					</div>
 				) : null}
 
-				{/* Capy's setup card, in Home only, above the background work and the bottom bar */}
+				{/* The setup card, in Home only, above the background work and the bottom bar */}
 				{mode === 'home' ? <SetupCard shell={shell} /> : null}
 				<BackgroundWork shell={shell} />
-				{/* Capy's bottom bar: the workspace as its icon, then the modes, the current one filled and named */}
-				<footer className="border-border-1 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2">
+				{/* The bottom bar: the workspace as its icon, then the modes, the current one filled and named */}
+				<footer className="border-base-content/9 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2">
 					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onClose={onClose} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
 				</footer>
@@ -305,7 +306,7 @@ const SearchField: React.FC<{ mode: TTabMode; onClick: () => void }> = (props) =
 			type="button"
 			aria-label="Search"
 			onClick={onClick}
-			className="bg-card text-muted-foreground-2 hover:text-foreground border-border-2 focus-visible:outline-ring-inset flex h-7 w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
+			className="bg-base-100 text-subtle hover:text-base-content border-base-content/13 focus-visible:outline-ring-inset flex h-7 w-full shrink-0 items-center gap-2 rounded border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
 		>
 			<SearchIcon className="size-(--icon-row) shrink-0" />
 			<span className="flex-1 truncate">{SEARCH_PLACEHOLDERS[mode]}</span>
@@ -327,7 +328,7 @@ const MODES: {
 ];
 
 /**
- * The modes in Capy's bottom bar, after the workspace: the current one filled with its icon and name, as Notion's
+ * The modes in the bottom bar, after the workspace: the current one filled with its icon and name, as Notion's
  * tabs show it, the others their icon alone, named with their shortcut on hover. The name slides open and closed as
  * the mode changes. The three always show, so the bar never shifts. Versions carries a dot in the colour of the page rows' dots while something there needs the person, as VS
  * Code's activity bar badges Source Control. ← and → move between them, as between tabs.
@@ -385,7 +386,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 										data-state={dot.state}
 										className={cn(
 											'absolute -top-0.5 -right-0.5 size-1.5 rounded-full ring-2',
-											isSelected ? 'ring-secondary' : 'ring-chrome',
+											isSelected ? 'ring-base-content/7' : 'ring-base-300',
 											STATE_DOT[dot.state]
 										)}
 									/>
@@ -417,7 +418,7 @@ interface TSidebarTabsProps {
 
 /**
  * What waits in Versions, in the page rows' dot colours: outside changes to review, a sync that needs the person, or
- * edits not in a version yet, Capy's quiet unsaved dot. `null` while nothing waits.
+ * edits not in a version yet, a quiet unsaved dot. `null` while nothing waits.
  */
 function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string } | null {
 	const items = useReviewItems();
@@ -449,7 +450,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const branch = sync.isDefaultBranch ? null : sync.branch;
 	const name = useFeatureState(workspace.$name);
 	const [branches, setBranches] = React.useState<string[]>([]);
-	// Brings the setup card back while it is put away with steps left, as Capy's account menu does
+	// The workspace menu brings the setup card back while it is put away with steps left
 	const hasSetupLeft = useCompute(shell.setup.$state, (state) => state.open.length > 0);
 	const isSetupRestorable = useFeatureState(shell.setup.$isDismissed) && hasSetupLeft;
 	return (
@@ -463,14 +464,14 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 			<Tooltip content={name} side="top">
 				<MenuTrigger
 					aria-label={name}
-					className="hover:bg-secondary data-popup-open:bg-secondary focus-visible:outline-ring-inset relative flex shrink-0 cursor-pointer items-center gap-2 rounded p-1 transition-colors duration-100 outline-none select-none"
+					className="hover:bg-base-content/7 data-popup-open:bg-base-content/7 focus-visible:outline-ring-inset relative flex shrink-0 cursor-pointer items-center gap-2 rounded p-1 transition-colors duration-100 outline-none select-none"
 				>
 					<Avatar name={name} size="sm" />
 				</MenuTrigger>
 			</Tooltip>
 			{branch != null ? <BranchChip branch={branch} /> : null}
 			<MenuContent side="top" align="start" className="w-(--w-menu)">
-				<div className="text-foreground truncate px-2 py-1.5 text-sm font-medium">{name}</div>
+				<div className="text-base-content truncate px-2 py-1.5 text-sm font-medium">{name}</div>
 				<MenuSeparator />
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
 				{isNative ? (
@@ -490,7 +491,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 							title={syncView.detail}
 							className={cn(
 								'ml-auto truncate pl-3 text-xs',
-								syncView.tone === 'needs' ? 'text-destructive' : 'text-muted-foreground-2'
+								syncView.tone === 'needs' ? 'text-error-ink' : 'text-subtle'
 							)}
 						>
 							{syncLabel(syncView)}
@@ -512,10 +513,10 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 				<MenuSeparator />
 				<MenuItem
-					className="text-muted-foreground-2 text-xs tabular-nums"
-					onClick={() => void copyText(`Kioku ${BUILD}`, 'version')}
+					className="text-subtle text-xs tabular-nums"
+					onClick={() => void copyText(`${appConfig.name} ${BUILD}`, 'version')}
 				>
-					Kioku {BUILD}
+					{appConfig.name} {BUILD}
 				</MenuItem>
 			</MenuContent>
 		</Menu>
@@ -832,11 +833,11 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 								e.stopPropagation();
 								setIsExpanded(!isExpanded);
 							}}
-							className="hover:bg-secondary-hover absolute inset-0 hidden items-center justify-center rounded-(--radius-handle) group-hover/row:flex"
+							className="hover:bg-base-content/10 absolute inset-0 hidden items-center justify-center rounded-(--radius-handle) group-hover/row:flex"
 						>
 							<ChevronRightIcon
 								className={cn(
-									'text-muted-foreground-3 ease-out-quint size-(--icon-sm) transition-transform duration-150',
+									'text-faint ease-out-quint size-(--icon-sm) transition-transform duration-150',
 									isExpanded && 'rotate-90'
 								)}
 							/>
@@ -938,7 +939,7 @@ const TreeActionRows: React.FC<{ actions: TTreeAction[] }> = (props) =>
 	props.actions.map((action) => (
 		<React.Fragment key={action.label}>
 			{action.isDanger === true ? <MenuSeparator /> : null}
-			<MenuItem intent={action.isDanger === true ? 'danger' : 'neutral'} onClick={action.run}>
+			<MenuItem intent={action.isDanger === true ? 'error' : 'neutral'} onClick={action.run}>
 				<action.icon />
 				{action.label}
 			</MenuItem>
@@ -969,7 +970,7 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 					e.currentTarget.blur();
 				}
 			}}
-			className="text-foreground bg-card shadow-card -ml-1 h-6 min-w-0 flex-1 rounded px-1 text-sm outline-none"
+			className="text-base-content bg-base-100 shadow-card -ml-1 h-6 min-w-0 flex-1 rounded px-1 text-sm outline-none"
 		/>
 	);
 };

@@ -3,6 +3,7 @@
 //!
 //! Paths in and out are relative to the workspace, as in `environment::git`.
 
+use crate::common::config;
 use crate::environment::git::{
     self, run, run_ok, run_with_env, run_with_input, try_has_commits, FileState, IndexFile,
 };
@@ -176,23 +177,23 @@ const LISTED_FILES: usize = 100;
 const LOG_FORMAT: &str =
     "--format=%x1e%H%x1f%an%x1f%at%x1f%s%x1f%(trailers:key=Kioku-Agent,valueonly,separator=%x1d)%x1f";
 
-/// Options that name versions "Kioku" where git has no `user.name`, and give an email where it has none, for
+/// Options that name versions after the app, `GIT_NAME`, where git has no `user.name`, and give an email where it has none, for
 /// git commands that make a commit
 pub fn identity_args(root: &Path) -> Vec<&'static str> {
     let mut args = Vec::new();
     if configured_user(root).is_none() {
-        args.extend(["-c", "user.name=Kioku"]);
+        args.extend(["-c", config::GIT_NAME_ARG]);
     }
     // A name set in Settings comes without an email, which git would otherwise guess or refuse
     if !configured(root, "user.email") {
-        args.extend(["-c", "user.email=kioku@localhost"]);
+        args.extend(["-c", config::GIT_EMAIL_ARG]);
     }
     return args;
 }
 
-/// The name versions are saved under: git's `user.name`, or "Kioku" when there is none
+/// The name versions are saved under: git's `user.name`, or the app's `GIT_NAME` when there is none
 pub fn user_name(root: &Path) -> String {
-    return configured_user(root).unwrap_or_else(|| "Kioku".to_string());
+    return configured_user(root).unwrap_or_else(|| config::GIT_NAME.to_string());
 }
 
 fn configured(root: &Path, key: &str) -> bool {

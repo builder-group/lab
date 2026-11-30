@@ -126,7 +126,7 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 				{groups.length > 0
 					? groups.map((group, groupIndex) => (
 							<div key={group.label} role="group" aria-label={group.label}>
-								{groupIndex > 0 ? <div className="bg-border-1 -mx-1 my-1 h-px" /> : null}
+								{groupIndex > 0 ? <div className="bg-base-content/9 -mx-1 my-1 h-px" /> : null}
 								<div className={cn(OVERLAY_LABEL, 'h-6')}>{group.label}</div>
 								{group.items.map((row, offset) => (
 									<SlashRow
@@ -141,10 +141,10 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 						))
 					: null}
 			</div>
-			<div className="border-border-1 border-t p-1">
+			<div className="border-base-content/9 border-t p-1">
 				<button
 					type="button"
-					className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'text-muted-foreground-1')}
+					className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'text-muted')}
 					onClick={() => slash.close()}
 				>
 					<span className="flex-1">Close menu</span>
@@ -248,12 +248,10 @@ const SlashRow: React.FC<{
 			<Icon className="size-(--icon-base)" strokeWidth={1.75} />
 			<span className="min-w-0 flex-1 truncate">
 				{item.label}
-				{row.isTurnInto ? <span className="text-muted-foreground-3"> · Turn into</span> : null}
+				{row.isTurnInto ? <span className="text-faint"> · Turn into</span> : null}
 			</span>
 			{item.hint != null && !row.isTurnInto ? (
-				<span className={cn(OVERLAY_TRAILING, 'text-muted-foreground-3 font-mono text-xs')}>
-					{item.hint}
-				</span>
+				<span className={cn(OVERLAY_TRAILING, 'text-faint font-mono text-xs')}>{item.hint}</span>
 			) : null}
 		</div>
 	);

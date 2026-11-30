@@ -9,7 +9,7 @@ import type { TAgentBurst } from './AgentActivityCx';
 import type { ShellCx } from './ShellCx';
 
 /**
- * A small status card just above the sidebar's bottom bar, in the slot where Capy puts its setup card, only while
+ * A small status card just above the sidebar's bottom bar, in the slot of the setup card, only while
  * something runs in the background: an import from Notion with its phase and count, a backup, the index reading many
  * pages, or an agent editing pages. Kioku's dot-grid loader leads it, or the agent's mark, and work that knows how far it is shows the
  * setup card's progress bar. With several at once, the one that started last shows and the others are counted, "+1".
@@ -46,33 +46,31 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 					aria-label="Show background work"
 					onClick={shown.run}
 					data-state={shown.isDone ? 'done' : 'running'}
-					className="animate-delayed-in bg-card shadow-card hover:bg-card-hover focus-visible:outline-ring-inset flex w-full flex-col gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-2.5 py-2 text-left transition-colors duration-100 outline-none select-none"
+					className="animate-delayed-in bg-base-100 shadow-card focus-visible:outline-ring-inset flex w-full flex-col gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-colors duration-100 outline-none select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
 				>
 					<span className="flex min-w-0 items-center gap-2">
 						{shown.mark ??
 							(shown.isDone ? (
-								<CheckIcon className="text-muted-foreground-2 size-(--icon-sm) shrink-0" />
+								<CheckIcon className="text-subtle size-(--icon-sm) shrink-0" />
 							) : (
 								<DotGrid />
 							))}
 						<span
 							className={cn(
 								'min-w-0 flex-1 truncate text-sm font-medium',
-								shown.isDone ? 'text-muted-foreground-1' : 'text-foreground'
+								shown.isDone ? 'text-muted' : 'text-base-content'
 							)}
 						>
 							{shown.label}
 						</span>
 						{others > 0 ? (
-							<span className="text-muted-foreground-2 text-2xs shrink-0 tabular-nums">
-								+{others}
-							</span>
+							<span className="text-subtle text-2xs shrink-0 tabular-nums">+{others}</span>
 						) : null}
 					</span>
 					{shown.share != null || shown.detail != null ? (
 						<span className="flex min-w-0 items-center gap-2">
 							{shown.share != null ? (
-								<span className="bg-border-2 flex h-1 flex-1 overflow-hidden rounded-full">
+								<span className="bg-base-content/13 flex h-1 flex-1 overflow-hidden rounded-full">
 									<span
 										className="bg-primary duration-base h-full rounded-full transition-[width]"
 										style={{ width: `${Math.round(Math.min(1, shown.share) * 100)}%` }}
@@ -82,9 +80,7 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 								<span className="flex-1" />
 							)}
 							{shown.detail != null ? (
-								<span className="text-muted-foreground-2 text-2xs shrink-0 tabular-nums">
-									{shown.detail}
-								</span>
+								<span className="text-subtle text-2xs shrink-0 tabular-nums">{shown.detail}</span>
 							) : null}
 						</span>
 					) : null}
@@ -238,8 +234,7 @@ function useStartOrder(keys: string[]): Record<string, number> {
 
 /**
  * Kioku's loader: a 3×3 grid of dots whose light runs from the centre to the edges and the corners in turn, calm
- * enough to sit beside text for minutes, after the dot grid Capy uses for its working states. Still for reduced
- * motion.
+ * enough to sit beside text for minutes. Still for reduced motion.
  */
 export const DotGrid: React.FC<{ className?: string }> = (props) => {
 	const { className } = props;
@@ -247,7 +242,7 @@ export const DotGrid: React.FC<{ className?: string }> = (props) => {
 		<svg
 			aria-hidden
 			viewBox="0 0 12 12"
-			className={cn('text-muted-foreground-1 size-(--icon-sm) shrink-0', className)}
+			className={cn('text-muted size-(--icon-sm) shrink-0', className)}
 		>
 			{DOTS.map((dot) => (
 				<circle

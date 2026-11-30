@@ -93,7 +93,7 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 			<PopoverTrigger
 				aria-label={`${property.name} property`}
 				className={cn(
-					'hover:bg-secondary data-popup-open:bg-secondary rounded text-left transition-colors duration-100',
+					'hover:bg-base-content/7 data-popup-open:bg-base-content/7 rounded text-left transition-colors duration-100',
 					className
 				)}
 			>
@@ -168,7 +168,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 			) : (
 				<Popover open={isOpen} onOpenChange={setIsOpen}>
 					<PopoverTrigger
-						className={cn(trigger, 'hover:bg-secondary data-popup-open:bg-secondary')}
+						className={cn(trigger, 'hover:bg-base-content/7 data-popup-open:bg-base-content/7')}
 					>
 						{label}
 					</PopoverTrigger>
@@ -328,7 +328,7 @@ const PropertyMenu: React.FC<
 					<PopoverItem key={t.type} onClick={() => changeType(t.type)}>
 						<PropertyIcon property={{ name: t.label, type: t.type }} />
 						{t.label}
-						{t.type === property.type ? <CheckIcon className="text-foreground! ml-auto" /> : null}
+						{t.type === property.type ? <CheckIcon className="text-base-content! ml-auto" /> : null}
 					</PopoverItem>
 				))}
 			</div>
@@ -354,7 +354,7 @@ const PropertyMenu: React.FC<
 						}}
 					/>
 				) : (
-					<span className="text-foreground truncate text-sm">{name}</span>
+					<span className="text-base-content truncate text-sm">{name}</span>
 				)}
 			</div>
 			{isOwn ? (
@@ -362,14 +362,14 @@ const PropertyMenu: React.FC<
 					<PopoverItem onClick={() => setPanel('edit')}>
 						<Settings2Icon />
 						Edit property
-						<ChevronRightIcon className="text-muted-foreground-3 ml-auto" />
+						<ChevronRightIcon className="text-faint ml-auto" />
 					</PopoverItem>
 					<PopoverItem onClick={() => setPanel('type')}>
 						<RefreshCwIcon />
 						Change type
-						<span className="text-muted-foreground-1 ml-auto flex items-center gap-1.5">
+						<span className="text-muted ml-auto flex items-center gap-1.5">
 							{PROPERTY_TYPES.find((t) => t.type === property.type)?.label}
-							<ChevronRightIcon className="text-muted-foreground-3" />
+							<ChevronRightIcon className="text-faint" />
 						</span>
 					</PopoverItem>
 					<PopoverSeparator />
@@ -456,7 +456,7 @@ const PropertyMenu: React.FC<
 						Duplicate property
 					</PopoverItem>
 					<PopoverItem
-						intent="danger"
+						intent="error"
 						onClick={() => {
 							onDone();
 							void editSchema((text) => withPropertyRemoved(text, name));
@@ -530,7 +530,7 @@ const PropertySettings: React.FC<{
 		void editSchema((text) => withPropertyConfig(text, property.name, config));
 	const folders = [...schemas.keys()];
 	const row = 'flex items-center gap-2';
-	const fieldLabel = 'text-muted-foreground-2 w-16 shrink-0 text-xs';
+	const fieldLabel = 'text-subtle w-16 shrink-0 text-xs';
 
 	if (property.type === 'relation') {
 		const target = property.databaseFolder ?? null;
@@ -641,7 +641,7 @@ const NumberFormat: React.FC<{ property: TProperty; set: (config: TPropertyConfi
 	const row = 'flex items-center gap-2';
 	return (
 		<div className={row}>
-			<span className="text-muted-foreground-2 w-16 shrink-0 text-xs">Format</span>
+			<span className="text-subtle w-16 shrink-0 text-xs">Format</span>
 			<Select
 				value={property.format ?? 'number'}
 				options={FORMATS}
@@ -725,7 +725,7 @@ const OptionsEditor: React.FC<{
 					const subset = options.filter((o) => o.group === g.group);
 					return (
 						<React.Fragment key={g.group}>
-							<div className="text-muted-foreground-2 px-2 pt-1 text-xs">{g.label}</div>
+							<div className="text-subtle px-2 pt-1 text-xs">{g.label}</div>
 							<OptionRows
 								property={property}
 								options={subset}
@@ -781,13 +781,13 @@ const OptionRows: React.FC<{
 						key={option.name}
 						style={{ height: OPTION_ROW }}
 						className={cn(
-							'hover:bg-popover-hover flex items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-popover-hover'
+							'hover:bg-base-content/6 flex items-center gap-1 rounded px-1',
+							reorder.target === at && 'bg-base-content/6'
 						)}
 					>
 						<span
 							aria-label={`Move ${option.name}`}
-							className="text-icon-muted flex cursor-grab touch-none items-center active:cursor-grabbing"
+							className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
 							{...reorder.handle(i)}
 						>
 							<GripVerticalIcon className="size-(--icon-sm)" />
@@ -799,7 +799,7 @@ const OptionRows: React.FC<{
 							className="flex h-full min-w-0 flex-1 items-center gap-1 text-left"
 						>
 							<OptionBadge property={property} option={option.name} className="min-w-0" />
-							<ChevronRightIcon className="text-muted-foreground-3 ml-auto size-(--icon-sm) shrink-0" />
+							<ChevronRightIcon className="text-faint ml-auto size-(--icon-sm) shrink-0" />
 						</button>
 					</div>
 				);
@@ -867,7 +867,7 @@ const OptionMenu: React.FC<{
 			</div>
 			{property.type === 'status' ? (
 				<div className="flex items-center gap-2 px-2 py-1">
-					<span className="text-muted-foreground-2 flex-1 text-xs">Group</span>
+					<span className="text-subtle flex-1 text-xs">Group</span>
 					<Select
 						variant="ghost"
 						value={current?.group ?? 'todo'}
@@ -881,7 +881,7 @@ const OptionMenu: React.FC<{
 				</div>
 			) : null}
 			<PopoverItem
-				intent="danger"
+				intent="error"
 				onClick={async () => {
 					if (
 						await renameOption(
@@ -908,11 +908,11 @@ const OptionMenu: React.FC<{
 				>
 					<span
 						style={optionStyle(c)}
-						className="border-border-2 size-4 shrink-0 rounded-sm border-[0.5px] bg-(--option-bg)"
+						className="border-base-content/13 size-4 shrink-0 rounded-sm border-[0.5px] bg-(--option-bg)"
 					/>
 					{c[0]?.toUpperCase()}
 					{c.slice(1)}
-					{c === color ? <CheckIcon className="text-foreground! ml-auto" /> : null}
+					{c === color ? <CheckIcon className="text-base-content! ml-auto" /> : null}
 				</PopoverItem>
 			))}
 		</div>

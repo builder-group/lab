@@ -115,7 +115,9 @@ export const commands = {
 	setPropertyType: (rootPath: string, name: string, change: TypeChange) => typedError<TypeEntry, KiokuError>(__TAURI_INVOKE("set_property_type", { rootPath, name, change })),
 	/**
 	 *  Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
-	 *  changes are checked again under it, since an app or agent write landing meanwhile could look like one.
+	 *  changes are checked again under it, since an app or agent write landing meanwhile could look like one, and the
+	 *  agents' credits are read under it, since an agent's write through `kioku mcp` is credited after its file is
+	 *  recorded and would otherwise show as the person's.
 	 */
 	changes: (rootPath: string) => typedError<FileChange[], KiokuError>(__TAURI_INVOKE("changes", { rootPath })),
 	/**

@@ -27,7 +27,7 @@ const MathPreview: React.FC<TBlockPartProps> = (props) => {
 			{!readOnly ? (
 				<Button
 					variant="solid"
-					intent="accent"
+					intent="primary"
 					size="xs"
 					className="kioku-source-done"
 					onMouseDown={(event) => event.preventDefault()}

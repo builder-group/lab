@@ -63,10 +63,10 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 		<div className="kioku-properties mt-4 flex flex-col">
 			{isUnreadable ? (
 				<p
-					className="text-muted-foreground-2 flex h-(--content-property-row) items-center gap-1.5"
+					className="text-subtle flex h-(--content-property-row) items-center gap-1.5"
 					title="Its YAML doesn't parse, so properties can't be edited here. Fix it in the file to edit them again."
 				>
-					<TriangleAlertIcon className="text-attention size-(--icon-sm) shrink-0" />
+					<TriangleAlertIcon className="text-accent size-(--icon-sm) shrink-0" />
 					Frontmatter can't be read
 				</p>
 			) : null}
@@ -89,7 +89,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							properties={schema.properties}
 							schemas={schemas}
 							controls={canEditSchema ? controls : null}
-							className="text-muted-foreground-2 mr-2 -ml-1.5 flex h-(--content-property-row) w-(--content-property-name) shrink-0 items-center gap-1.5 px-1.5"
+							className="text-subtle mr-2 -ml-1.5 flex h-(--content-property-row) w-(--content-property-name) shrink-0 items-center gap-1.5 px-1.5"
 						>
 							<PropertyIcon property={property} />
 							<span className="truncate">{property.name}</span>
@@ -103,7 +103,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							isEditing={editing === property.name}
 							onEditingChange={(isEditing) => setEditing(isEditing ? property.name : null)}
 							onChange={(next) => onChange(property.name, next)}
-							className="hover:bg-secondary mt-px min-h-8 min-w-0 flex-1 flex-wrap gap-y-1 rounded px-2 py-1"
+							className="hover:bg-base-content/7 mt-px min-h-8 min-w-0 flex-1 flex-wrap gap-y-1 rounded px-2 py-1"
 						/>
 					</div>
 				);
@@ -117,7 +117,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 					trigger={
 						<button
 							type="button"
-							className="text-muted-foreground-2 hover:bg-secondary data-popup-open:bg-secondary -mx-1.5 flex h-(--content-property-row) w-fit items-center gap-1.5 rounded px-1.5"
+							className="text-subtle hover:bg-base-content/7 data-popup-open:bg-base-content/7 -mx-1.5 flex h-(--content-property-row) w-fit items-center gap-1.5 rounded px-1.5"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
@@ -126,7 +126,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 				/>
 			) : null}
 			{/* Notion's rule between the properties and the page's text, with 16px either side */}
-			<div role="separator" className="border-border-2 my-4 border-t-[0.5px]" />
+			<div role="separator" className="border-base-content/13 my-4 border-t-[0.5px]" />
 		</div>
 	);
 };

@@ -11,7 +11,7 @@ const MermaidPreview: React.FC<TBlockPartProps> = (props) => (
 	<MermaidDiagram source={props.source} isDeferred />
 );
 
-/** A diagram from a ```` ```mermaid ```` fence, in Capy's card with Expand and Copy */
+/** A diagram from a ```` ```mermaid ```` fence, in a card with Expand and Copy */
 export const mermaid = defineBlock({
 	id: 'mermaid',
 	label: 'Mermaid diagram',

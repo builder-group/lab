@@ -87,7 +87,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 	return (
 		<div className={cn('select-none', className)}>
 			<div className="flex h-8 items-center gap-0.5 pl-2">
-				<span className="text-foreground flex-1 text-sm font-medium">{formatMonth(first)}</span>
+				<span className="text-base-content flex-1 text-sm font-medium">{formatMonth(first)}</span>
 				{/* Plain buttons: the picker focuses the first one on open, which would show a tooltip */}
 				<button
 					type="button"
@@ -120,7 +120,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 					<span
 						key={day}
 						role="columnheader"
-						className="text-muted-foreground-3 flex h-7 items-center justify-center text-xs"
+						className="text-faint flex h-7 items-center justify-center text-xs"
 					>
 						{day}
 					</span>
@@ -140,6 +140,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 							data-day={day}
 							aria-label={formatDay(day)}
 							aria-selected={isEdge}
+							data-in-band={isInBand ? '' : undefined}
 							tabIndex={day === focusInMonth ? 0 : -1}
 							onPointerEnter={() => setHovered(day)}
 							onClick={() => {
@@ -147,10 +148,10 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 								onPick(day);
 							}}
 							className={cn(
-								'group/day focus-visible:outline-ring flex h-7 items-center justify-center text-sm tabular-nums outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
+								'group/day focus-visible:outline-primary flex h-7 items-center justify-center text-sm tabular-nums outline-none focus-visible:outline-2 focus-visible:-outline-offset-2',
 								isInBand
 									? cn(
-											'bg-primary-soft',
+											'bg-primary/8 dark:bg-primary/20',
 											day === band.low && 'rounded-l-md',
 											day === band.high && 'rounded-r-md'
 										)
@@ -161,12 +162,12 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 								className={cn(
 									'flex size-full items-center justify-center rounded transition-colors duration-100',
 									isEdge
-										? 'bg-primary text-primary-foreground'
+										? 'bg-primary text-primary-content'
 										: isInBand
-											? 'text-foreground'
+											? 'text-base-content'
 											: cn(
-													'group-hover/day:bg-popover-hover',
-													isOutside ? 'text-muted-foreground-3' : 'text-foreground'
+													'group-hover/day:bg-base-content/6',
+													isOutside ? 'text-faint' : 'text-base-content'
 												),
 									day === today && !isEdge && 'text-primary-ink font-semibold'
 								)}
@@ -193,7 +194,7 @@ export interface TCalendarProps {
 }
 
 const NAV =
-	'text-icon-muted hover:bg-popover-hover hover:text-foreground flex h-6 min-w-6 items-center justify-center rounded transition-colors duration-100';
+	'text-faint hover:bg-base-content/6 hover:text-base-content flex h-6 min-w-6 items-center justify-center rounded transition-colors duration-100';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const SUNDAY_FIRST = ['Su', ...WEEKDAYS.slice(0, 6)];

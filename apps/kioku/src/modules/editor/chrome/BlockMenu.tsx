@@ -390,14 +390,14 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 												}
 											}}
 											onClick={row.run}
-											data-intent={row.isDanger === true ? 'danger' : undefined}
+											data-intent={row.isDanger === true ? 'error' : undefined}
 											className={OVERLAY_ROW}
 										>
 											<row.icon />
 											<span className="min-w-0 flex-1 truncate">
 												{row.label}
 												{row.detail != null ? (
-													<span className="text-muted-foreground-3"> · {row.detail}</span>
+													<span className="text-faint"> · {row.detail}</span>
 												) : null}
 											</span>
 											{row.submenu != null || row.shortcut != null ? (
@@ -410,7 +410,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 									</React.Fragment>
 								))}
 								{!rows.length ? (
-									<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">No actions</p>
+									<p className="text-subtle px-2 py-1.5 text-sm">No actions</p>
 								) : null}
 							</div>
 							{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
@@ -456,11 +456,11 @@ const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (pr
 		<div
 			role="note"
 			aria-label="Last edited"
-			className="border-border-1 text-muted-foreground-2 -mx-1 mt-1 border-t px-3 pt-2 pb-1.5 text-xs leading-[1.6]"
+			className="border-base-content/9 text-subtle -mx-1 mt-1 border-t px-3 pt-2 pb-1.5 text-xs leading-[1.6]"
 		>
 			<div>Last edited</div>
 			{/* Kept one line high while git answers, so the menu doesn't grow */}
-			<div className="text-muted-foreground-1 min-h-[1.6em] truncate">
+			<div className="text-muted min-h-[1.6em] truncate">
 				{edit != null
 					? // The edit is on disk already; "unsaved" read as if it could be lost
 						`${edit.who} · ${edit.isUnsaved ? 'not in a version yet' : relativeTime(edit.time * 1000)}`
@@ -523,7 +523,7 @@ const Submenu: React.FC<{
 					>
 						{row.icon}
 						<span className="min-w-0 flex-1 truncate">{row.label}</span>
-						{row.isCurrent ? <CheckIcon className="text-foreground absolute right-2" /> : null}
+						{row.isCurrent ? <CheckIcon className="text-base-content absolute right-2" /> : null}
 					</div>
 				</React.Fragment>
 			))}

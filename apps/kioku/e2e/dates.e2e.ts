@@ -65,18 +65,18 @@ test.describe('dates', () => {
 		// With End date on, the first pick is the start and the next the end, the range to the hovered day tinted
 		await page.getByRole('gridcell', { name: '9 Nov 2026', exact: true }).click();
 		await page.getByRole('gridcell', { name: '13 Nov 2026', exact: true }).hover();
-		await expect(page.getByRole('gridcell', { name: '11 Nov 2026', exact: true })).toHaveClass(
-			/bg-primary-soft/
+		await expect(page.getByRole('gridcell', { name: '11 Nov 2026', exact: true })).toHaveAttribute(
+			'data-in-band'
 		);
-		await expect(page.getByRole('gridcell', { name: '14 Nov 2026', exact: true })).not.toHaveClass(
-			/bg-primary-soft/
-		);
+		await expect(
+			page.getByRole('gridcell', { name: '14 Nov 2026', exact: true })
+		).not.toHaveAttribute('data-in-band');
 		await page.getByRole('gridcell', { name: '15 Nov 2026', exact: true }).click();
 		await expect
 			.poll(() => lifeos.read('Weekly reviews/2026-W45.md'))
 			.toMatch(/^---\nDate: \{ start: 2026-11-09, end: 2026-11-15 \}\nFocus: Sleep earlier\n/);
-		await expect(page.getByRole('gridcell', { name: '12 Nov 2026', exact: true })).toHaveClass(
-			/bg-primary-soft/
+		await expect(page.getByRole('gridcell', { name: '12 Nov 2026', exact: true })).toHaveAttribute(
+			'data-in-band'
 		);
 		await page.keyboard.press('Escape');
 		await expect(row).toContainText('9 Nov → 15 Nov 2026');

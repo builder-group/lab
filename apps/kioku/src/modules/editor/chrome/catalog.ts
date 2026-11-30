@@ -1,6 +1,6 @@
 import type { TIcon } from '@/components';
 import { foldText, rankMatch } from '@/lib';
-import type { TBlockGroup } from '../spec/host';
+import { APP_BLOCK_GROUP, type TBlockGroup } from '../spec/host';
 import type { BlockRegistry } from '../spec/registry';
 import {
 	hasLine,
@@ -66,7 +66,7 @@ export interface TMenuEntry {
 	canTurnInto: boolean;
 }
 
-export const BLOCK_GROUPS: readonly TBlockGroup[] = ['Basic blocks', 'Media', 'Kioku'];
+export const BLOCK_GROUPS: readonly TBlockGroup[] = ['Basic blocks', 'Media', APP_BLOCK_GROUP];
 
 /**
  * The entries the / menu offers for what was typed after the slash, best match first: names that start with it,

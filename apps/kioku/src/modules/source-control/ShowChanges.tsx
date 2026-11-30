@@ -25,7 +25,7 @@ export const ShowChanges: React.FC<TShowChangesProps> = (props) => {
 		<div className="flex shrink-0 items-center gap-1">
 			<label
 				htmlFor={id}
-				className="text-muted-foreground-1 hover:text-foreground flex h-7 cursor-default items-center gap-1.5 rounded px-1.5 text-xs font-medium select-none"
+				className="text-muted hover:text-base-content flex h-7 cursor-default items-center gap-1.5 rounded px-1.5 text-xs font-medium select-none"
 			>
 				<Switch id={id} aria-label="Show changes" checked={isOn} onCheckedChange={onChange} />
 				Show changes
@@ -35,9 +35,9 @@ export const ShowChanges: React.FC<TShowChangesProps> = (props) => {
 					<MenuTrigger
 						render={
 							<Button variant="ghost" size="sm" className="gap-1 font-normal">
-								<span className="text-muted-foreground-2">Compared with</span>
-								<span className="text-foreground font-medium">{COMPARE[compareWith]}</span>
-								<ChevronDownIcon className="text-icon-muted" />
+								<span className="text-subtle">Compared with</span>
+								<span className="text-base-content font-medium">{COMPARE[compareWith]}</span>
+								<ChevronDownIcon className="text-faint" />
 							</Button>
 						}
 					/>

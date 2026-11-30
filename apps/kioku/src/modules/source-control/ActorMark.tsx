@@ -21,7 +21,7 @@ import {
 } from './authors';
 
 /**
- * Who made a change, in one square slot, in Capy's three kinds of actor:
+ * Who made a change, in one square slot, in three kinds of actor:
  * - a person, you included, is a rounded-square avatar with the initials of their name
  * - an agent is its product's mark on a tile, Claude's orange on a light orange one, or its two letters on its own
  *   hue for an agent Kioku has no mark for; Notion, for an import, is its logo
@@ -81,7 +81,7 @@ const Mark: React.FC<{ author: TAuthor; size: TActorSize; className?: string }> 
 					aria-label="Changed outside Kioku"
 					className={cn(
 						SLOT[size],
-						'text-icon-muted flex shrink-0 items-center justify-center',
+						'text-faint flex shrink-0 items-center justify-center',
 						className
 					)}
 				>
@@ -167,10 +167,10 @@ const AGENT_TEXT: Record<TActorSize, string> = {
 
 // Claude's orange on a light tile of it; the monochrome marks in the text colour on the muted tile a person has
 const BRANDS: Record<TAgentBrand, { icon: TIcon; tile: string }> = {
-	claude: { icon: ClaudeIcon, tile: 'bg-[color-mix(in_oklch,#D97757_18%,var(--bg))]' },
-	openai: { icon: OpenAIIcon, tile: 'bg-muted text-foreground' },
-	cursor: { icon: CursorIcon, tile: 'bg-muted text-foreground' },
-	github: { icon: GithubIcon, tile: 'bg-muted text-foreground' }
+	claude: { icon: ClaudeIcon, tile: 'bg-[color:color-mix(in_oklch,#D97757_18%,var(--base-300))]' },
+	openai: { icon: OpenAIIcon, tile: 'bg-neutral text-neutral-content' },
+	cursor: { icon: CursorIcon, tile: 'bg-neutral text-neutral-content' },
+	github: { icon: GithubIcon, tile: 'bg-neutral text-neutral-content' }
 };
 
 /** "Claude Code" and, when known, "Session 3f2a9c1e" */
@@ -180,7 +180,7 @@ const AgentTooltip: React.FC<{ name: string; session: string | undefined }> = (p
 		<span className="flex flex-col">
 			<span>{name}</span>
 			{session != null && session !== '' ? (
-				<span className="text-muted-foreground-2 font-normal">Session {session.slice(0, 8)}</span>
+				<span className="text-subtle font-normal">Session {session.slice(0, 8)}</span>
 			) : null}
 		</span>
 	);
@@ -195,7 +195,7 @@ export const ActorStack: React.FC<TActorStackProps> = (props) => {
 				<span
 					key={`${author.kind}:${authorName(author)}`}
 					style={{ zIndex: authors.length - i }}
-					className={cn('relative rounded', i > 0 && '-ml-1 outline-2 outline-(--bg)')}
+					className={cn('relative rounded', i > 0 && '-ml-1 outline-2 outline-(--base-300)')}
 				>
 					<ActorMark author={author} size={size} hasTooltip={hasTooltips} />
 				</span>

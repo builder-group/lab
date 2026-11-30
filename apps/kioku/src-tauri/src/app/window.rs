@@ -1,16 +1,17 @@
+use crate::common::config;
 use tauri::window::Color;
 use tauri::{AppHandle, Theme, WebviewUrl, WebviewWindowBuilder};
 
 #[cfg(target_os = "macos")]
 use tauri::{LogicalPosition, TitleBarStyle};
 
-// The page's window background, `--bg` in src/styles.css, so the window never flashes white before it paints
+// The page's window background, `--base-300` in src/styles.css, so the window never flashes white before it paints
 const BACKGROUND_LIGHT: Color = Color(0xF2, 0xF2, 0xF4, 0xFF);
 const BACKGROUND_DARK: Color = Color(0x09, 0x09, 0x0A, 0xFF);
 
 pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("/".into()))
-        .title("Kioku")
+        .title(config::APP_NAME)
         .inner_size(1280.0, 820.0)
         .min_inner_size(820.0, 560.0)
         .resizable(true)

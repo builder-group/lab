@@ -52,7 +52,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 				disabled={readOnly}
 				aria-label="Change icon"
 				className={cn(
-					'hover:bg-secondary flex shrink-0 items-center justify-center rounded-lg transition-colors duration-100 disabled:hover:bg-transparent',
+					'hover:bg-base-content/7 flex shrink-0 items-center justify-center rounded-lg transition-colors duration-100 disabled:hover:bg-transparent',
 					isInline ? '-ml-1 size-10' : '-ml-1 size-16'
 				)}
 			>
@@ -74,7 +74,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 								<UploadIcon />
 								Upload an image
 							</Button>
-							<p className="text-muted-foreground-2 max-w-60 text-xs">
+							<p className="text-subtle max-w-60 text-xs">
 								PNG, JPG, GIF, SVG or WebP. Square images of 280 by 280 pixels look best.
 							</p>
 						</div>
@@ -88,12 +88,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 		readOnly || (hasIcon && hasCover) ? null : (
 			<div className="flex h-7 items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
 				{!hasIcon ? (
-					<Button
-						variant="ghost"
-						size="sm"
-						className="text-muted-foreground-2 text-sm"
-						onClick={addIcon}
-					>
+					<Button variant="ghost" size="sm" className="text-subtle text-sm" onClick={addIcon}>
 						<SmileIcon />
 						Add icon
 					</Button>
@@ -102,7 +97,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					<Button
 						variant="ghost"
 						size="sm"
-						className="text-muted-foreground-2 text-sm"
+						className="text-subtle text-sm"
 						onClick={() =>
 							onSet('cover', COVERS[Math.floor(Math.random() * COVERS.length)]?.name ?? null)
 						}
@@ -215,8 +210,8 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 										aria-label={c.label}
 										onClick={() => onSet('cover', c.name)}
 										className={cn(
-											'h-12 rounded shadow-[inset_0_0_0_0.5px_var(--border-2)] transition-transform duration-100 active:scale-97',
-											c.name === cover && 'ring-ring ring-2 ring-offset-1'
+											'h-12 rounded shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--base-content)_13%,transparent)] transition-transform duration-100 active:scale-97',
+											c.name === cover && 'ring-primary ring-2 ring-offset-1'
 										)}
 										style={{ background: c.background }}
 									/>

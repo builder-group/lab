@@ -16,138 +16,142 @@
 @custom-variant inactive (&:where([data-window-inactive], [data-window-inactive] *));
 
 /*
- * Capy's tokens and names, so Capy's class strings work as they are. Surfaces step up from the window background
- * to the panel, cards and popovers. Borders and fills on top of surfaces are alpha, so they work on any of them.
+ * Colour comes in two layers. The palette holds raw colours and is never used by components. Each theme gives the
+ * roles below their colours from the palette, so a fork rethemes by editing the two theme blocks. Components use
+ * roles only, and hovers, washes, selection and diff tints are a role with an opacity modifier, such as
+ * `hover:bg-base-content/7` or `bg-primary/20`, rather than tokens of their own. See docs/writing-ui.md.
  */
+
+/* MARK: - Palette */
+
+:root {
+	/* Neutrals, from white to the darkest window background, with a trace of violet */
+	--gray-0: oklch(100% 0 0);
+	--gray-50: oklch(98.5% 0.0015 290);
+	--gray-100: oklch(96.2% 0.0025 290);
+	--gray-150: oklch(94.04% 0.0013 286.4);
+	--gray-200: oklch(93.2% 0.0028 290);
+	--gray-700: oklch(32.93% 0.0017 286.3);
+	--gray-750: oklch(28.5% 0.0019 286.3);
+	--gray-800: oklch(25% 0.0019 286.2);
+	--gray-850: oklch(23.5% 0.0038 290);
+	--gray-900: oklch(21.5% 0.002 286.2);
+	--gray-950: oklch(18.5% 0.0022 286.1);
+	--blue-300: oklch(70% 0.15 267.8);
+	--blue-450: oklch(58% 0.213 267.8);
+	--blue-500: oklch(54% 0.213 267.8);
+	--blue-600: oklch(43.74% 0.1725 267.8);
+	--sky-500: oklch(60% 0.2 250);
+	--purple-500: oklch(60% 0.21 292);
+	--purple-400: oklch(68% 0.17 292);
+	--orange-450: oklch(72% 0.19 41);
+	--green-500: oklch(56% 0.15 142.85);
+	--green-400: oklch(68% 0.14 142.85);
+	--yellow-200: oklch(87% 0.145 96);
+	--yellow-300: oklch(85% 0.155 96);
+	--amber-600: oklch(62% 0.125 85);
+	--red-500: oklch(55% 0.185 27);
+	--coral-400: oklch(66% 0.14 25);
+	--coral-500: oklch(55% 0.15 27);
+}
+
+/* MARK: - Light theme */
+
 :root {
 	color-scheme: light;
-	--bg: oklch(96.2% 0.0025 290);
-	--chrome: var(--bg);
-	--panel: oklch(98.5% 0.0015 290);
-	--card: oklch(100% 0 0);
-	--card-hover: oklch(97.8% 0.0015 290);
-	--popover: oklch(100% 0 0);
-	--popover-hover: oklch(0% 0 0 / 0.04);
-	--input: oklch(100% 0 0);
-	--button: oklch(100% 0 0);
-	--button-hover: oklch(97.8% 0.0015 290);
-	--secondary: oklch(0% 0 0 / 0.05);
-	--secondary-hover: oklch(0% 0 0 / 0.08);
-	--section: oklch(0% 0 0 / 0.04);
-	--muted: oklch(93.2% 0.0028 290);
-	--overlay: oklch(0% 0 0 / 0.4);
-	--fg: oklch(23.5% 0.0038 290);
-	--text: var(--fg);
-	--muted-foreground-1: color-mix(in oklch, var(--fg) 62%, var(--bg));
-	--muted-foreground-2: color-mix(in oklch, var(--fg) 48%, var(--bg));
-	--muted-foreground-3: color-mix(in oklch, var(--fg) 36%, var(--bg));
-	--icon-muted: color-mix(in oklch, var(--fg) 42%, var(--bg));
-	--inverse: var(--fg);
-	--inverse-hover: color-mix(in oklch, var(--fg) 88%, var(--bg));
-	--inverse-text: var(--bg);
-	--segmented-foreground: var(--muted-foreground-1);
-	--tab-inactive-foreground: color-mix(in oklch, var(--fg) 68%, var(--bg));
-	--tab-hover-foreground: color-mix(in oklch, var(--fg) 80%, var(--bg));
-	--border-1: oklch(0% 0 0 / 0.08);
-	--border-2: oklch(0% 0 0 / 0.11);
-	--border-3: oklch(0% 0 0 / 0.15);
-	--card-hairline: transparent;
-	/* A step below the page, for code and table headers on it, as Capy's panel sits below its cards */
-	--inset: color-mix(in oklch, var(--panel) 35%, var(--bg));
-	--primary: oklch(54% 0.213 267.8);
-	--primary-ink: var(--primary);
-	--primary-soft: color-mix(in oklch, var(--primary) 8%, transparent);
-	--primary-soft-hover: color-mix(in oklch, var(--primary) 12%, transparent);
-	--primary-text: oklch(100% 0 0);
-	--text-link: color-mix(in oklch, var(--primary) 81%, black);
-	--ring: color-mix(in oklch, var(--primary) 92%, black);
-	--destructive: oklch(55% 0.185 27);
-	--destructive-soft: color-mix(in oklch, var(--destructive) 18%, transparent);
-	--destructive-soft-hover: color-mix(in oklch, var(--destructive) 24%, transparent);
-	--destructive-text: oklch(100% 0 0);
-	--success: oklch(61.7% 0.208 142.85);
-	--warning: oklch(85% 0.155 96);
-	--warning-fg: oklch(62% 0.125 85);
-	--warning-subtle: color-mix(in oklch, var(--warning) 10%, transparent);
-	--info: oklch(60% 0.2 250);
-	--complete: oklch(60% 0.19 300);
-	--progress: oklch(82.4% 0.179 91.3);
-	--purple: oklch(60% 0.21 292);
-	--pink: oklch(63% 0.2 355);
-	--orange: oklch(65% 0.17 55);
-	--lime: oklch(63% 0.18 128);
-	/* Kioku's own: things that wait for the person, such as changes made outside the app */
-	--attention: oklch(72% 0.19 41);
+
 	/*
-	 * The colour of who made a change: its margin bar and the graph's dots. An agent's hue replaces it, see
-	 * `agent-tint`; Capy's purple stands in, apart from the selection blue and the diff green and red.
+	 * Surfaces, lightest to darkest in both themes: cards, inputs and buttons on the page (base-100), the page's
+	 * panel (base-200), and the window behind it with the sidebar and tabs (base-300). Text on all of them is
+	 * base-content, which also tints hovers, borders and washes through opacity modifiers.
 	 */
-	--suggestion: var(--purple);
-	/* Lightness and chroma of an agent avatar's muted fill and its ink, see `agent-avatar` */
+	--base-100: var(--gray-0);
+	--base-200: var(--gray-50);
+	--base-300: var(--gray-100);
+	--base-content: var(--gray-850);
+	/* Menus, popovers and dialogs. In dark they are lighter than base-100, so they lift off the page. */
+	--overlay: var(--gray-0);
+	/* A quiet solid fill that isn't a surface: avatars, an off switch, a chip in running text */
+	--neutral: var(--gray-200);
+	--neutral-content: var(--gray-850);
+	/* Actions, selection and focus */
+	--primary: var(--blue-500);
+	--primary-content: var(--gray-0);
+	/*
+	 * Colour as text on a surface, where the fill's colour doesn't read: primary's, such as an active filter's icon,
+	 * a link in a page, warning's, such as a warning's icon, and error's, such as deleted text in a diff and an error
+	 * message. Dark needs them lighter than the fill.
+	 */
+	--primary-ink: var(--blue-500);
+	--link: var(--blue-600);
+	--warning-ink: var(--amber-600);
+	--error-ink: var(--coral-500);
+	/* Who made a change: its margin bar and the graph's dots, until an agent's own hue replaces it */
+	--secondary: var(--purple-500);
+	--secondary-content: var(--gray-0);
+	/* What waits for the person, such as a change made outside Kioku */
+	--accent: var(--orange-450);
+	--accent-content: var(--gray-850);
+	--info: var(--sky-500);
+	--info-content: var(--gray-0);
+	/* Also added text in a diff */
+	--success: var(--green-500);
+	--success-content: var(--gray-0);
+	/* Also favorites and matches of a search */
+	--warning: var(--yellow-300);
+	--warning-content: var(--gray-850);
+	/* Also deleted text in a diff */
+	--error: var(--red-500);
+	--error-content: var(--gray-0);
+
+	/*
+	 * Depth: the shadows of a card's edge, a raised plate such as a button, floating surfaces, a sheet, an open
+	 * row and the composer, then a button's top highlight and a card's hairline, which only dark shows
+	 */
+	--sh-card: 0 0 0 0.5px oklch(0% 0 0 / 0.11);
+	--sh-plate: 0 1px 2px oklch(0% 0 0 / 0.05);
+	--sh-overlay:
+		0 6px 18px oklch(0% 0 0 / 0.03), 0 3px 9px oklch(0% 0 0 / 0.04), 0 1px 1px oklch(0% 0 0 / 0.05);
+	--sh-sheet:
+		0 9px 48px oklch(0% 0 0 / 0.08), 0 6px 24px oklch(0% 0 0 / 0.1), 0 1px 1px oklch(0% 0 0 / 0.04);
+	--sh-row-open: inset 0 0 0 1px oklch(0% 0 0 / 0.08);
+	--sh-composer:
+		0 4px 12px oklch(0% 0 0 / 0.025), 0 2px 6px oklch(0% 0 0 / 0.03), 0 1px 1px oklch(0% 0 0 / 0.04);
+	--sh-highlight: transparent;
+	--card-edge: transparent;
+
+	/*
+	 * An agent's hue as an avatar's muted fill and its ink, and as the marks of its changes, see `agent-avatar` and
+	 * `agent-tint`: each a lightness and chroma, with the hue from the agent
+	 */
 	--agent-fill-lc: 93% 0.035;
 	--agent-ink-lc: 44% 0.09;
-	/* An agent's marks in its avatar's hue: the margin bar of its changes and its accents, see `agent-tint` */
 	--agent-mark-lc: 62% 0.13;
-	--diff-add: oklch(56% 0.15 142.85);
-	--diff-del: oklch(55% 0.15 27);
-	--diff-add-wash: color-mix(in lab, var(--card) 94%, var(--diff-add));
-	--diff-del-wash: color-mix(in lab, var(--card) 94%, var(--diff-del));
-	--diff-add-emphasis: color-mix(in oklch, var(--diff-add) 20%, transparent);
-	--diff-del-emphasis: color-mix(in oklch, var(--diff-del) 20%, transparent);
-	--diff-add-block: color-mix(in oklch, var(--diff-add) 12%, transparent);
-	--diff-del-block: color-mix(in oklch, var(--diff-del) 12%, transparent);
-	--highlight-top: transparent;
-	/* Text selection and Notion's blue block selection, stronger in dark where a light tint disappears */
-	--selection: color-mix(in oklch, var(--primary) 20%, transparent);
-	--block-selection: color-mix(in oklch, var(--primary) 14%, transparent);
+
 	/*
-	 * Notion's text and background colours for content, `{color=red}` and `{background=red}` in Markdown, with their
-	 * own values in dark. See docs/workspace-format.md.
+	 * Colours people pick for page content, `{color=red}` and `{background=red}` in Markdown, as Notion has them,
+	 * see docs/workspace-format.md. A callout's fill without a colour is `--content-gray-callout`.
 	 */
-	--notion-gray: #787774;
-	--notion-gray-bg: #f1f1ef;
-	/*
-	 * A callout's fill without a colour, and a gray one's: Notion's #f9f8f7 on white, and in dark as far above the
-	 * page as Notion's #202020 is above its #191919
-	 */
-	--notion-gray-callout: #f9f8f7;
-	--notion-brown: #9f6b53;
-	--notion-brown-bg: #f4eeee;
-	--notion-orange: #d9730d;
-	--notion-orange-bg: #fbecdd;
-	--notion-yellow: #cb912f;
-	--notion-yellow-bg: #fbf3db;
-	--notion-green: #448361;
-	--notion-green-bg: #edf3ec;
-	--notion-blue: #337ea9;
-	--notion-blue-bg: #e7f3f8;
-	--notion-purple: #9065b0;
-	--notion-purple-bg: #f6f3f9;
-	--notion-pink: #c14c8a;
-	--notion-pink-bg: #faf1f5;
-	--notion-red: #d44c47;
-	--notion-red-bg: #fdebec;
-	/*
-	 * Page content's type scale, Notion's sizes: a page's title, also in a peek, body, headings, code (blocks, and
-	 * inline code at 0.9em), tables, property rows, and captions and muted meta. The editor, read-only parts of review
-	 * and history, and properties all read these.
-	 */
-	--content-body: 16px;
-	--content-line: 1.5;
-	--content-title: 40px;
-	--content-title-peek: 32px;
-	--content-h1: 30px;
-	--content-h2: 24px;
-	--content-h3: 20px;
-	--content-code: 14px;
-	--content-table: 14px;
-	--content-property: 14px;
-	--content-meta: 12px;
-	/* A property row under a page's title, and its name column, Notion's */
-	--content-property-row: 34px;
-	--content-property-name: 154px;
-	/* Notion's option colours, see src/modules/database/option-colors.ts: Notion's tag fills and text, with their
-	 * own values in dark, where mixing one hue with the page collapsed brown, orange and yellow into one */
+	--content-gray: #787774;
+	--content-gray-bg: #f1f1ef;
+	--content-gray-callout: #f9f8f7;
+	--content-brown: #9f6b53;
+	--content-brown-bg: #f4eeee;
+	--content-orange: #d9730d;
+	--content-orange-bg: #fbecdd;
+	--content-yellow: #cb912f;
+	--content-yellow-bg: #fbf3db;
+	--content-green: #448361;
+	--content-green-bg: #edf3ec;
+	--content-blue: #337ea9;
+	--content-blue-bg: #e7f3f8;
+	--content-purple: #9065b0;
+	--content-purple-bg: #f6f3f9;
+	--content-pink: #c14c8a;
+	--content-pink-bg: #faf1f5;
+	--content-red: #d44c47;
+	--content-red-bg: #fdebec;
+	/* A database option's tag fill and text, see src/modules/database/option-colors.ts */
 	--option-default-bg: oklch(0% 0 0 / 0.06);
 	--option-default-fg: #32302c;
 	--option-gray-bg: #e3e2e0;
@@ -168,15 +172,172 @@
 	--option-pink-fg: #4c2337;
 	--option-red-bg: #ffe2dd;
 	--option-red-fg: #5d1715;
-	--sh-card: 0 0 0 0.5px oklch(0% 0 0 / 0.11);
-	--sh-plate: 0 1px 2px oklch(0% 0 0 / 0.05);
+}
+
+/* MARK: - Dark theme */
+
+/* The surfaces sit a few steps above black, so the window reads as a dark grey layer under the page */
+:root.dark {
+	color-scheme: dark;
+
+	--base-100: var(--gray-800);
+	--base-200: var(--gray-900);
+	--base-300: var(--gray-950);
+	--base-content: var(--gray-150);
+	--overlay: var(--gray-750);
+	--neutral: var(--gray-700);
+	--neutral-content: var(--gray-150);
+	--primary: var(--blue-450);
+	--primary-content: var(--gray-0);
+	--primary-ink: var(--blue-300);
+	--link: var(--blue-300);
+	--warning-ink: var(--yellow-200);
+	--error-ink: var(--coral-400);
+	--secondary: var(--purple-400);
+	--secondary-content: var(--gray-0);
+	--accent: var(--orange-450);
+	--accent-content: var(--gray-850);
+	--info: var(--sky-500);
+	--info-content: var(--gray-0);
+	--success: var(--green-400);
+	--success-content: var(--gray-0);
+	--warning: var(--yellow-300);
+	--warning-content: var(--gray-950);
+	--error: var(--red-500);
+	--error-content: var(--gray-0);
+
+	--sh-card: 0 0 0 1px oklch(0% 0 0 / 0.3);
+	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
+	/* Deeper than light's, so menus and popovers lift off a dark page */
 	--sh-overlay:
-		0 6px 18px oklch(0% 0 0 / 0.03), 0 3px 9px oklch(0% 0 0 / 0.04), 0 1px 1px oklch(0% 0 0 / 0.05);
-	--sh-sheet:
-		0 9px 48px oklch(0% 0 0 / 0.08), 0 6px 24px oklch(0% 0 0 / 0.1), 0 1px 1px oklch(0% 0 0 / 0.04);
-	--sh-row-open: inset 0 0 0 1px oklch(0% 0 0 / 0.08);
+		0 8px 24px oklch(0% 0 0 / 0.4), 0 2px 6px oklch(0% 0 0 / 0.25), 0 1px 1px oklch(0% 0 0 / 0.2);
+	--sh-sheet: var(--sh-overlay);
+	--sh-row-open: none;
 	--sh-composer:
-		0 4px 12px oklch(0% 0 0 / 0.025), 0 2px 6px oklch(0% 0 0 / 0.03), 0 1px 1px oklch(0% 0 0 / 0.04);
+		0 3px 8px oklch(0% 0 0 / 0.09), 0 2px 5px oklch(0% 0 0 / 0.09), 0 1px 1px oklch(0% 0 0 / 0.1);
+	--sh-highlight: oklch(100% 0 0 / 0.04);
+	--card-edge: color-mix(in oklab, var(--base-content) 9%, transparent);
+
+	--agent-fill-lc: 34% 0.04;
+	--agent-ink-lc: 86% 0.07;
+	--agent-mark-lc: 70% 0.12;
+
+	/* Notion's dark colours; a callout's fill sits as far above the page as Notion's #202020 above its #191919 */
+	--content-gray: #9b9b9b;
+	--content-gray-bg: #2f2f2f;
+	--content-gray-callout: #282829;
+	--content-brown: #ba856f;
+	--content-brown-bg: #4a3228;
+	--content-orange: #c77d48;
+	--content-orange-bg: #5c3b23;
+	--content-yellow: #ca9849;
+	--content-yellow-bg: #564328;
+	--content-green: #529e72;
+	--content-green-bg: #243d30;
+	--content-blue: #379ad3;
+	--content-blue-bg: #143a4e;
+	--content-purple: #9d68d3;
+	--content-purple-bg: #3c2d49;
+	--content-pink: #d15796;
+	--content-pink-bg: #4e2c3c;
+	--content-red: #df5452;
+	--content-red-bg: #522e2a;
+	/* Options keep their own fills in dark, where mixing one hue with the page collapsed brown, orange and yellow */
+	--option-default-bg: #373737;
+	--option-gray-bg: #5a5a5a;
+	--option-brown-bg: #603b2c;
+	--option-orange-bg: #854c1d;
+	--option-yellow-bg: #89632a;
+	--option-green-bg: #2b593f;
+	--option-blue-bg: #28456c;
+	--option-purple-bg: #492f64;
+	--option-pink-bg: #69314c;
+	--option-red-bg: #6e3630;
+	--option-default-fg: oklch(100% 0 0 / 0.81);
+	--option-gray-fg: var(--option-default-fg);
+	--option-brown-fg: var(--option-default-fg);
+	--option-orange-fg: var(--option-default-fg);
+	--option-yellow-fg: var(--option-default-fg);
+	--option-green-fg: var(--option-default-fg);
+	--option-blue-fg: var(--option-default-fg);
+	--option-purple-fg: var(--option-default-fg);
+	--option-pink-fg: var(--option-default-fg);
+	--option-red-fg: var(--option-default-fg);
+}
+
+/* MARK: - Derived roles */
+
+/*
+ * Quieter text, worked out from the roles the same way in every theme, so a theme never sets it: base-content mixed
+ * toward the window for secondary text, then hints and meta, then icons, placeholders and the faintest marks. Unlike
+ * `text-base-content/60`, each stays one colour on any surface.
+ */
+:root {
+	--muted: color-mix(in oklab, var(--base-content) 65%, var(--base-300));
+	--subtle: color-mix(in oklab, var(--base-content) 50%, var(--base-300));
+	--faint: color-mix(in oklab, var(--base-content) 39%, var(--base-300));
+}
+
+@theme inline {
+	--color-base-100: var(--base-100);
+	--color-base-200: var(--base-200);
+	--color-base-300: var(--base-300);
+	--color-base-content: var(--base-content);
+	--color-overlay: var(--overlay);
+	--color-neutral: var(--neutral);
+	--color-neutral-content: var(--neutral-content);
+	--color-primary: var(--primary);
+	--color-primary-content: var(--primary-content);
+	--color-primary-ink: var(--primary-ink);
+	--color-link: var(--link);
+	--color-secondary: var(--secondary);
+	--color-secondary-content: var(--secondary-content);
+	--color-accent: var(--accent);
+	--color-accent-content: var(--accent-content);
+	--color-info: var(--info);
+	--color-info-content: var(--info-content);
+	--color-success: var(--success);
+	--color-success-content: var(--success-content);
+	--color-warning: var(--warning);
+	--color-warning-content: var(--warning-content);
+	--color-warning-ink: var(--warning-ink);
+	--color-error: var(--error);
+	--color-error-content: var(--error-content);
+	--color-error-ink: var(--error-ink);
+	--color-muted: var(--muted);
+	--color-subtle: var(--subtle);
+	--color-faint: var(--faint);
+	--shadow-card: var(--sh-card);
+	--shadow-plate: var(--sh-plate);
+	--shadow-overlay: var(--sh-overlay);
+	--shadow-sheet: var(--sh-sheet);
+	--shadow-row-open: var(--sh-row-open);
+	--shadow-composer: var(--sh-composer);
+}
+
+/* MARK: - Sizes */
+
+/* The same in every theme */
+:root {
+	/*
+	 * Page content's type scale, Notion's sizes: a page's title, also in a peek, body, headings, code (blocks, and
+	 * inline code at 0.9em), tables, property rows, and captions and muted meta. The editor, read-only parts of review
+	 * and history, and properties all read these.
+	 */
+	--content-body: 16px;
+	--content-line: 1.5;
+	--content-title: 40px;
+	--content-title-peek: 32px;
+	--content-h1: 30px;
+	--content-h2: 24px;
+	--content-h3: 20px;
+	--content-code: 14px;
+	--content-table: 14px;
+	--content-property: 14px;
+	--content-meta: 12px;
+	/* A property row under a page's title, and its name column, Notion's */
+	--content-property-row: 34px;
+	--content-property-name: 154px;
 
 	/*
 	 * Radii, density and layers, as plain variables for `rounded-(--radius-card)`, `h-(--h-control-sm)` and the like.
@@ -279,178 +440,6 @@
 	--z-tooltip: 700;
 }
 
-/*
- * Capy's dark steps, lifted 3 to 4.5% so the window background with the sidebar reads as a dark grey layer under the
- * panel rather than black, and popovers stand further off the page
- */
-:root.dark {
-	color-scheme: dark;
-	--bg: oklch(18.5% 0.0022 286.1);
-	--panel: oklch(21.5% 0.002 286.2);
-	--card: oklch(25% 0.0019 286.2);
-	--card-hover: oklch(27% 0.0019 286.3);
-	--popover: oklch(28.5% 0.0019 286.3);
-	--popover-hover: oklch(100% 0 0 / 0.065);
-	--input: oklch(25% 0.0019 286.2);
-	--button: color-mix(in srgb, white 7%, var(--bg));
-	--button-hover: color-mix(in srgb, white 10%, var(--bg));
-	--secondary: oklch(100% 0 0 / 0.08);
-	--secondary-hover: oklch(100% 0 0 / 0.11);
-	--section: oklch(100% 0 0 / 0.035);
-	--muted: oklch(32.93% 0.0017 286.3);
-	--overlay: oklch(0% 0 0 / 0.35);
-	--fg: oklch(94.04% 0.0013 286.4);
-	--muted-foreground-1: color-mix(in oklch, var(--fg) 68%, var(--bg));
-	--muted-foreground-2: color-mix(in oklch, var(--fg) 52%, var(--bg));
-	--muted-foreground-3: color-mix(in oklch, var(--fg) 38%, var(--bg));
-	--icon-muted: color-mix(in oklch, var(--fg) 40%, var(--bg));
-	--segmented-foreground: color-mix(in oklab, var(--text) 60%, transparent);
-	--tab-inactive-foreground: color-mix(in oklch, var(--fg) 66%, var(--bg));
-	--tab-hover-foreground: color-mix(in oklch, var(--fg) 82%, var(--bg));
-	--border-1: oklch(100% 0 0 / 0.08);
-	--border-2: oklch(100% 0 0 / 0.12);
-	--border-3: oklch(100% 0 0 / 0.16);
-	/* The panel and cards get a visible edge in dark */
-	--card-hairline: var(--border-1);
-	--primary: oklch(58% 0.213 267.8);
-	--primary-ink: oklch(70% 0.15 267.8);
-	--primary-soft: color-mix(in oklch, var(--primary) 20%, transparent);
-	--primary-soft-hover: color-mix(in oklch, var(--primary) 24%, transparent);
-	--text-link: var(--primary-ink);
-	--ring: var(--primary);
-	--destructive-soft: color-mix(in oklch, var(--destructive) 22%, transparent);
-	--destructive-soft-hover: color-mix(in oklch, var(--destructive) 28%, transparent);
-	--warning-fg: oklch(87% 0.145 96);
-	--warning-subtle: color-mix(in oklch, var(--warning) 11%, transparent);
-	--progress: oklch(85% 0.14 95);
-	--suggestion: oklch(68% 0.17 292);
-	--agent-fill-lc: 34% 0.04;
-	--agent-ink-lc: 86% 0.07;
-	--agent-mark-lc: 70% 0.12;
-	--diff-add: oklch(68% 0.14 142.85);
-	--diff-del: oklch(66% 0.14 25);
-	--diff-add-wash: color-mix(in lab, var(--card) 90%, var(--diff-add));
-	--diff-del-wash: color-mix(in lab, var(--card) 90%, var(--diff-del));
-	--diff-add-emphasis: color-mix(in oklch, var(--diff-add) 32%, transparent);
-	--diff-del-emphasis: color-mix(in oklch, var(--diff-del) 32%, transparent);
-	--diff-add-block: color-mix(in oklch, var(--diff-add) 16%, transparent);
-	--diff-del-block: color-mix(in oklch, var(--diff-del) 16%, transparent);
-	--highlight-top: oklch(100% 0 0 / 0.04);
-	--selection: color-mix(in oklch, var(--primary) 42%, transparent);
-	--block-selection: color-mix(in oklch, var(--primary) 20%, transparent);
-	/* Notion's dark colours */
-	--notion-gray: #9b9b9b;
-	--notion-gray-bg: #2f2f2f;
-	--notion-gray-callout: #282829;
-	--notion-brown: #ba856f;
-	--notion-brown-bg: #4a3228;
-	--notion-orange: #c77d48;
-	--notion-orange-bg: #5c3b23;
-	--notion-yellow: #ca9849;
-	--notion-yellow-bg: #564328;
-	--notion-green: #529e72;
-	--notion-green-bg: #243d30;
-	--notion-blue: #379ad3;
-	--notion-blue-bg: #143a4e;
-	--notion-purple: #9d68d3;
-	--notion-purple-bg: #3c2d49;
-	--notion-pink: #d15796;
-	--notion-pink-bg: #4e2c3c;
-	--notion-red: #df5452;
-	--notion-red-bg: #522e2a;
-	--option-default-bg: #373737;
-	--option-gray-bg: #5a5a5a;
-	--option-brown-bg: #603b2c;
-	--option-orange-bg: #854c1d;
-	--option-yellow-bg: #89632a;
-	--option-green-bg: #2b593f;
-	--option-blue-bg: #28456c;
-	--option-purple-bg: #492f64;
-	--option-pink-bg: #69314c;
-	--option-red-bg: #6e3630;
-	--option-default-fg: oklch(100% 0 0 / 0.81);
-	--option-gray-fg: var(--option-default-fg);
-	--option-brown-fg: var(--option-default-fg);
-	--option-orange-fg: var(--option-default-fg);
-	--option-yellow-fg: var(--option-default-fg);
-	--option-green-fg: var(--option-default-fg);
-	--option-blue-fg: var(--option-default-fg);
-	--option-purple-fg: var(--option-default-fg);
-	--option-pink-fg: var(--option-default-fg);
-	--option-red-fg: var(--option-default-fg);
-	--sh-card: 0 0 0 1px oklch(0% 0 0 / 0.3);
-	--sh-plate: 0 0.5px 1px 1px oklch(0% 0 0 / 0.3);
-	/* Deeper than Capy's, so menus and popovers lift off a dark page */
-	--sh-overlay:
-		0 8px 24px oklch(0% 0 0 / 0.4), 0 2px 6px oklch(0% 0 0 / 0.25), 0 1px 1px oklch(0% 0 0 / 0.2);
-	--sh-sheet: var(--sh-overlay);
-	--sh-row-open: none;
-	--sh-composer:
-		0 3px 8px oklch(0% 0 0 / 0.09), 0 2px 5px oklch(0% 0 0 / 0.09), 0 1px 1px oklch(0% 0 0 / 0.1);
-}
-
-@theme inline {
-	--color-background: var(--bg);
-	--color-chrome: var(--chrome);
-	--color-foreground: var(--fg);
-	--color-panel: var(--panel);
-	--color-card: var(--card);
-	--color-card-hover: var(--card-hover);
-	--color-popover: var(--popover);
-	--color-popover-hover: var(--popover-hover);
-	--color-input: var(--input);
-	--color-button: var(--button);
-	--color-button-hover: var(--button-hover);
-	--color-secondary: var(--secondary);
-	--color-secondary-hover: var(--secondary-hover);
-	--color-section: var(--section);
-	--color-muted: var(--muted);
-	--color-overlay: var(--overlay);
-	--color-muted-foreground-1: var(--muted-foreground-1);
-	--color-muted-foreground-2: var(--muted-foreground-2);
-	--color-muted-foreground-3: var(--muted-foreground-3);
-	--color-icon-muted: var(--icon-muted);
-	--color-tab-inactive-foreground: var(--tab-inactive-foreground);
-	--color-tab-hover-foreground: var(--tab-hover-foreground);
-	--color-border-1: var(--border-1);
-	--color-border-2: var(--border-2);
-	--color-border-3: var(--border-3);
-	--color-primary: var(--primary);
-	--color-primary-ink: var(--primary-ink);
-	--color-primary-soft: var(--primary-soft);
-	--color-primary-foreground: var(--primary-text);
-	--color-primary-20: color-mix(in oklch, var(--primary) 20%, transparent);
-	--color-ring: var(--ring);
-	--color-destructive: var(--destructive);
-	--color-destructive-soft: var(--destructive-soft);
-	--color-warning: var(--warning);
-	--color-warning-fg: var(--warning-fg);
-	--color-attention: var(--attention);
-	--color-progress: var(--progress);
-	--color-success: var(--success);
-	--color-info: var(--info);
-	--color-complete: var(--complete);
-	--color-purple: var(--purple);
-	--color-pink: var(--pink);
-	--color-orange: var(--orange);
-	--color-lime: var(--lime);
-	--color-suggestion: var(--suggestion);
-	--color-diff-add: var(--diff-add);
-	--color-diff-del: var(--diff-del);
-	--color-diff-add-wash: var(--diff-add-wash);
-	--color-diff-del-wash: var(--diff-del-wash);
-	--color-diff-add-emphasis: var(--diff-add-emphasis);
-	--color-diff-del-emphasis: var(--diff-del-emphasis);
-	--color-diff-add-block: var(--diff-add-block);
-	--color-diff-del-block: var(--diff-del-block);
-	--shadow-card: var(--sh-card);
-	--shadow-plate: var(--sh-plate);
-	--shadow-overlay: var(--sh-overlay);
-	--shadow-sheet: var(--sh-sheet);
-	--shadow-row-open: var(--sh-row-open);
-	--shadow-composer: var(--sh-composer);
-}
-
 @theme {
 	--font-sans: 'Inter Variable', -apple-system, BlinkMacSystemFont, sans-serif;
 	--font-mono: 'Geist Mono Variable', ui-monospace, monospace;
@@ -484,7 +473,7 @@
 	--text-code-block: 0.8125rem;
 	--text-code-block--letter-spacing: -0.01em;
 	--text-count-chip: 11px;
-	/* Capy's `rounded` is 6px, not Tailwind's 4px */
+	/* `rounded` is 6px, not Tailwind's 4px */
 	--radius: 0.375rem;
 	--radius-xs: 0.125rem;
 	--radius-sm: 0.1875rem;
@@ -498,7 +487,7 @@
 	--animate-delayed-in: fade-in 0.2s var(--ease-out) 0.15s both;
 	/* Popups placed by hand, such as the `/` menu, come in like Base UI's from their anchor, see OVERLAY_MOTION */
 	--animate-popover-in: popover-in 0.15s var(--ease-out-quint);
-	/* Each dot of the background-work loader, after Capy's dot grid: a slow wave of light across a 3×3 grid */
+	/* Each dot of the background-work loader: a slow wave of light across a 3×3 grid */
 	--animate-dot-wave: dot-wave 1.6s ease-in-out infinite;
 
 	@keyframes dot-wave {
@@ -547,9 +536,9 @@
 	transition-duration: var(--duration-slow);
 }
 
-/* Capy's focus ring: 1px inside the edge. Filled controls set `--focus-ring` so it shows on their fill. */
+/* The focus ring: 1px inside the edge. Filled controls set `--focus-ring` so it shows on their fill. */
 @utility outline-ring-inset {
-	outline: 1px solid var(--focus-ring, var(--ring));
+	outline: 1px solid var(--focus-ring, var(--primary));
 	outline-offset: -1px;
 }
 
@@ -581,11 +570,11 @@
 	}
 
 	&:hover::-webkit-scrollbar-thumb {
-		background: color-mix(in oklch, var(--muted-foreground-2) 35%, transparent);
+		background: color-mix(in oklch, var(--subtle) 35%, transparent);
 	}
 
 	&::-webkit-scrollbar-thumb:hover {
-		background: color-mix(in oklch, var(--muted-foreground-2) 55%, transparent);
+		background: color-mix(in oklch, var(--subtle) 55%, transparent);
 	}
 }
 
@@ -698,19 +687,24 @@
 }
 
 /*
- * Marks of a change in the colour of who made it: `--suggestion` becomes an agent's hue, set as `--agent-hue` on
- * the element like its avatar's, neutral for you or another person, and the attention colour outside Kioku
+ * Marks of a change in the colour of who made it, `--author-color`: secondary until one of these sets it, an agent's
+ * hue, set as `--agent-hue` on the element like its avatar's, faint for you or another person, and accent for a
+ * change made outside Kioku
  */
+:root {
+	--author-color: var(--secondary);
+}
+
 @utility agent-tint {
-	--suggestion: oklch(var(--agent-mark-lc) var(--agent-hue, 292));
+	--author-color: oklch(var(--agent-mark-lc) var(--agent-hue, 292));
 }
 
 @utility person-tint {
-	--suggestion: var(--muted-foreground-3);
+	--author-color: var(--faint);
 }
 
 @utility outside-tint {
-	--suggestion: var(--attention);
+	--author-color: var(--accent);
 }
 
 @utility scroll-fade-y {
@@ -754,8 +748,8 @@
 
 	body {
 		margin: 0;
-		background: var(--bg);
-		color: var(--fg);
+		background: var(--base-300);
+		color: var(--base-content);
 		font-family: var(--font-sans);
 		font-size: 14px;
 		font-weight: 450;
@@ -766,9 +760,15 @@
 		overscroll-behavior-y: none;
 	}
 
-	/* Notion's selection: a blue background behind the text, which keeps its own colour */
+	/*
+	 * Notion's selection: a blue background behind the text, which keeps its own colour, stronger in dark where a
+	 * light tint disappears
+	 */
 	::selection {
-		background: var(--selection);
+		background: light-dark(
+			color-mix(in oklab, var(--primary) 20%, transparent),
+			color-mix(in oklab, var(--primary) 42%, transparent)
+		);
 	}
 
 	input,
@@ -784,7 +784,7 @@
 
 	/* A 1px inset ring, only when focus came from the keyboard. Text fields draw their own focus. */
 	:focus-visible {
-		outline: 1px solid var(--focus-ring, var(--ring));
+		outline: 1px solid var(--focus-ring, var(--primary));
 		outline-offset: -1px;
 	}
 
@@ -798,11 +798,11 @@
 	/* Scrollbars that stay out of the way */
 	* {
 		scrollbar-width: thin;
-		scrollbar-color: color-mix(in oklch, var(--muted) 50%, transparent) transparent;
+		scrollbar-color: color-mix(in oklch, var(--neutral) 50%, transparent) transparent;
 	}
 
 	.dark * {
-		scrollbar-color: color-mix(in oklch, var(--muted-foreground-2) 30%, transparent) transparent;
+		scrollbar-color: color-mix(in oklch, var(--subtle) 30%, transparent) transparent;
 	}
 }
 
@@ -820,19 +820,25 @@
 	--diffs-header-font-family: var(--font-sans);
 	--diffs-font-size: var(--text-code-block);
 	--diffs-line-height: 1.5;
-	--diffs-bg-context-override: var(--card);
-	--diffs-bg-context-gutter-override: var(--card);
-	--diffs-bg-separator-override: var(--card);
-	--diffs-addition-color-override: var(--diff-add);
-	--diffs-deletion-color-override: var(--diff-del);
-	--diffs-bg-addition-override: var(--diff-add);
-	--diffs-bg-deletion-override: var(--diff-del);
-	--diffs-bg-addition-emphasis-override: var(--diff-add-emphasis);
-	--diffs-bg-deletion-emphasis-override: var(--diff-del-emphasis);
+	--diffs-bg-context-override: var(--base-100);
+	--diffs-bg-context-gutter-override: var(--base-100);
+	--diffs-bg-separator-override: var(--base-100);
+	--diffs-addition-color-override: var(--success);
+	--diffs-deletion-color-override: var(--error-ink);
+	--diffs-bg-addition-override: var(--success);
+	--diffs-bg-deletion-override: var(--error);
+	--diffs-bg-addition-emphasis-override: light-dark(
+		color-mix(in oklab, var(--success) 20%, transparent),
+		color-mix(in oklab, var(--success) 32%, transparent)
+	);
+	--diffs-bg-deletion-emphasis-override: light-dark(
+		color-mix(in oklab, var(--error) 20%, transparent),
+		color-mix(in oklab, var(--error) 32%, transparent)
+	);
 }
 
 .diff-surface diffs-container {
-	background-color: var(--card);
+	background-color: var(--base-100);
 }
 
 /* Find in page's matches, see page/FindInPage.tsx: every match in a soft yellow, the current one stronger */

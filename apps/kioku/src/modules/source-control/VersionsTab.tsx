@@ -98,7 +98,7 @@ const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 				</MenuTrigger>
 				<MenuContent align="end" className="w-(--w-menu-sm)">
 					<MenuItem
-						intent="danger"
+						intent="error"
 						onClick={() => {
 							setToDiscard(items);
 							setIsConfirming(true);
@@ -123,7 +123,7 @@ const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 						</Button>
 						<Button
 							variant="solid"
-							intent="danger"
+							intent="error"
 							onClick={() => {
 								setIsConfirming(false);
 								void discardAll(workspace, toDiscard);

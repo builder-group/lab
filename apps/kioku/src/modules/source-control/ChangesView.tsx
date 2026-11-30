@@ -121,10 +121,7 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 				onClick={() => setIsOpen(!isOpen)}
 				title={node.path}
 				style={{ paddingLeft: indent(depth) - 16 }}
-				className={cn(
-					ROW,
-					'text-muted-foreground-1 focus-visible:outline-ring-inset w-full outline-none'
-				)}
+				className={cn(ROW, 'text-muted focus-visible:outline-ring-inset w-full outline-none')}
 			>
 				{isOpen ? (
 					<ChevronDownIcon className="size-(--icon-sm) shrink-0" />
@@ -169,7 +166,10 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			role="treeitem"
 			aria-selected={isActive}
 			data-active={isActive ? '' : undefined}
-			className={cn(ROW, 'group/file hover:bg-secondary data-active:bg-secondary relative pr-1.5')}
+			className={cn(
+				ROW,
+				'group/file hover:bg-base-content/7 data-active:bg-base-content/7 relative pr-1.5'
+			)}
 		>
 			<button
 				type="button"
@@ -187,7 +187,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 					<span
 						className={cn(
 							'label-fade',
-							item.status === 'deleted' ? 'text-muted-foreground-1 line-through' : 'text-foreground'
+							item.status === 'deleted' ? 'text-muted line-through' : 'text-base-content'
 						)}
 					>
 						{fileTitle(item.path)}
@@ -222,7 +222,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 						</Button>
 						<Button
 							variant="solid"
-							intent="danger"
+							intent="error"
 							onClick={() => {
 								setIsConfirming(false);
 								void discardChange(workspace, item);
@@ -261,12 +261,9 @@ const RenamedTitle: React.FC<{ from: string; to: string }> = (props) => {
 			: fileTitle(path);
 	return (
 		<span className="flex min-w-0 items-center gap-1">
-			<span className="text-muted-foreground-1 min-w-0 shrink truncate">{name(from)}</span>
-			<ArrowRightIcon
-				aria-label="renamed to"
-				className="text-icon-muted size-(--icon-xs) shrink-0"
-			/>
-			<span className="text-foreground min-w-0 shrink-[0.5] truncate">{name(to)}</span>
+			<span className="text-muted min-w-0 shrink truncate">{name(from)}</span>
+			<ArrowRightIcon aria-label="renamed to" className="text-faint size-(--icon-xs) shrink-0" />
+			<span className="text-base-content min-w-0 shrink-[0.5] truncate">{name(to)}</span>
 		</span>
 	);
 };

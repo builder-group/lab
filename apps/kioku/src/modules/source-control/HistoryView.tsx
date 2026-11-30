@@ -56,8 +56,8 @@ export const HistoryView: React.FC<{ history: THistory }> = (props) => {
 };
 
 /**
- * A day: its header, which sticks while the day scrolls, then its versions, the first `DAY_ROWS` until asked. As
- * Capy groups a list, the header is a light band and a gap ends the day before the next, with no rules between.
+ * A day: its header, which sticks while the day scrolls, then its versions, the first `DAY_ROWS` until asked. The
+ * header is a light band and a gap ends the day before the next, with no rules between.
  */
 const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 	const { day, branch } = props;
@@ -74,10 +74,10 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 			className="flex flex-col not-first:mt-3"
 		>
 			{/* The sidebar's colour behind the band, so rows scrolling under it don't show through */}
-			<div aria-hidden className="bg-chrome sticky top-0 z-10 pb-0.5 select-none">
-				<div className="bg-section text-muted-foreground-1 flex h-7 items-center rounded px-2 text-xs font-medium">
+			<div aria-hidden className="bg-base-300 sticky top-0 z-10 pb-0.5 select-none">
+				<div className="bg-base-content/4 text-muted flex h-7 items-center rounded px-2 text-xs font-medium">
 					{day.label}
-					<span className="text-muted-foreground-3 font-normal">&nbsp;· {count}</span>
+					<span className="text-faint font-normal">&nbsp;· {count}</span>
 				</div>
 			</div>
 			<div role="list" aria-label={day.label} className="flex flex-col">
@@ -95,7 +95,7 @@ const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 					data-tree-row
 					data-level={0}
 					onClick={() => setIsShowingAll(true)}
-					className={cn(ROW, 'text-muted-foreground-2 hover:text-foreground h-7 text-xs')}
+					className={cn(ROW, 'text-subtle hover:text-base-content h-7 text-xs')}
 				>
 					Show {hidden} more
 				</button>
@@ -146,17 +146,12 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 			>
 				<span className="flex min-w-0 items-center gap-1.5">
 					<ActorMark author={author} />
-					<span className="text-muted-foreground-1 label-fade flex-1 text-sm">{label}</span>
+					<span className="text-muted label-fade flex-1 text-sm">{label}</span>
 					<Chevron isOpen={isOpen} />
 				</span>
-				<span
-					className={cn(
-						'text-muted-foreground-2 flex min-w-0 items-center gap-1.5 text-xs',
-						UNDER_MARK
-					)}
-				>
+				<span className={cn('text-subtle flex min-w-0 items-center gap-1.5 text-xs', UNDER_MARK)}>
 					{times != null ? (
-						<span className="text-muted-foreground-3 tabular-nums">
+						<span className="text-faint tabular-nums">
 							{clock(times.from)} – {clock(times.to)}
 						</span>
 					) : null}
@@ -174,7 +169,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 };
 
 /**
- * A version as two lines, as Capy's activity rows read: who made it, with their mark, and what they did, "Claude Code
+ * A version as two lines, as activity rows read: who made it, with their mark, and what they did, "Claude Code
  * edited LifeOS", the branch on the newest off the main one and a chevron on hover; then the time and how many pages
  * it holds. A version named by hand or by an agent's summary keeps its name on the first line, and the second says
  * who. It opens in place into its files.
@@ -202,7 +197,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 			>
 				<span className="flex min-w-0 items-center gap-1.5">
 					{lead != null ? <ActorMark author={lead} hasTooltip={false} /> : null}
-					<span className="text-foreground label-fade flex-1 text-sm">
+					<span className="text-base-content label-fade flex-1 text-sm">
 						{did != null ? (
 							<>
 								<span className="font-medium">{who}</span> {did}
@@ -212,22 +207,15 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 						)}
 					</span>
 					{branch != null ? (
-						<span className="bg-secondary text-muted-foreground-1 border-border-2 text-2xs shrink-0 rounded border-[0.5px] px-1.5 leading-4">
+						<span className="bg-base-content/7 text-muted border-base-content/13 text-2xs shrink-0 rounded border-[0.5px] px-1.5 leading-4">
 							{branch}
 						</span>
 					) : null}
 					<Chevron isOpen={isOpen} />
 				</span>
-				<span
-					className={cn(
-						'text-muted-foreground-2 flex min-w-0 items-center gap-1.5 text-xs',
-						UNDER_MARK
-					)}
-				>
+				<span className={cn('text-subtle flex min-w-0 items-center gap-1.5 text-xs', UNDER_MARK)}>
 					{did == null ? <span className="min-w-0 truncate">{who}</span> : null}
-					<span className="text-muted-foreground-3 shrink-0 tabular-nums">
-						{clock(version.time)}
-					</span>
+					<span className="text-faint shrink-0 tabular-nums">{clock(version.time)}</span>
 					<FileCounts version={version} />
 				</span>
 			</button>
@@ -254,7 +242,7 @@ const FileCounts: React.FC<{ version: Version }> = (props) => {
 		return null;
 	}
 	return (
-		<span className="text-muted-foreground-2 text-2xs ml-auto shrink-0 tabular-nums">
+		<span className="text-subtle text-2xs ml-auto shrink-0 tabular-nums">
 			{`${count.toLocaleString('en-GB')} ${count === 1 ? 'page' : 'pages'}`}
 		</span>
 	);
@@ -266,7 +254,7 @@ const Chevron: React.FC<{ isOpen: boolean }> = (props) => {
 		<ChevronRightIcon
 			aria-hidden
 			className={cn(
-				'text-icon-muted size-(--icon-sm) shrink-0 transition-[rotate,opacity] duration-100',
+				'text-faint size-(--icon-sm) shrink-0 transition-[rotate,opacity] duration-100',
 				isOpen
 					? 'rotate-90 opacity-100'
 					: 'opacity-0 group-hover/version:opacity-100 group-focus-visible/version:opacity-100'
@@ -321,7 +309,7 @@ const NEST = 12;
 const Skeleton: React.FC = () => (
 	<div aria-hidden className="flex flex-col gap-3 px-4 py-3">
 		{[62, 44, 78].map((width) => (
-			<span key={width} style={{ width: `${width}%` }} className="bg-secondary h-2 rounded" />
+			<span key={width} style={{ width: `${width}%` }} className="bg-base-content/7 h-2 rounded" />
 		))}
 	</div>
 );
@@ -349,7 +337,11 @@ const LoadMore: React.FC<TLoadMoreProps> = (props) => {
 	return (
 		<div ref={ref} aria-hidden className="flex flex-col gap-3 px-2 py-3">
 			{[54, 38].map((width) => (
-				<span key={width} style={{ width: `${width}%` }} className="bg-secondary h-2 rounded" />
+				<span
+					key={width}
+					style={{ width: `${width}%` }}
+					className="bg-base-content/7 h-2 rounded"
+				/>
 			))}
 		</div>
 	);
@@ -361,7 +353,7 @@ interface TLoadMoreProps {
 }
 
 const ROW =
-	'hover:bg-secondary focus-visible:outline-ring-inset flex w-full min-w-0 shrink-0 items-center rounded px-2 text-left transition-colors duration-100 outline-none';
+	'hover:bg-base-content/7 focus-visible:outline-ring-inset flex w-full min-w-0 shrink-0 items-center rounded px-2 text-left transition-colors duration-100 outline-none';
 
 const VERSION_ROW = 'min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';
 

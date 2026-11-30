@@ -68,6 +68,12 @@ The app bundle lands in `target/release/bundle/`. The built app opens a folder g
 
 The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md)), `kioku import-notion <workspace> <zip or folder>` imports a Notion export and `kioku import-notion-api <workspace>` a workspace through Notion's API, `kioku notion-record --out <folder>` records the API's answers ([moving from Notion](docs/moving-from-notion.md)), and `kioku convert-toggles <workspace> [--dry-run]` turns HTML toggles into `:::toggle` ([workspace format](docs/workspace-format.md#blocks-beyond-commonmark)).
 
+## Make it your own
+
+A fork renames or rehomes Kioku in three places: `src/app.config.ts` for the window's side, the name and the links in About; `src-tauri/src/common/config.rs` for Rust's, the name, the bundle identifiers, the Application Support folder, the author of versions saved without a git name, and the Notion import's user agent and Keychain entry; and `src-tauri/tauri.conf.json` for the bundle. The name also appears as written in UI text, error messages and the agents' guide, which a fork searches for. The file format keeps its names, such as `kioku.yaml` and `kioku: database@1`, so a fork reads the same workspaces.
+
+A fork rethemes Kioku in the light and dark blocks of `src/styles.css`, which give the colour roles their colours, see [writing the UI](docs/writing-ui.md#colour).
+
 ## Docs
 
 - [Workspace format](docs/workspace-format.md): the file contract for pages, blocks, databases, views, templates and settings
@@ -78,7 +84,7 @@ The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md
 - [Versions and sync](docs/versions-and-sync.md): your edits and outside changes, versions, sync, media and Kioku's local records
 - [Behaviour](docs/behaviour.md): the Notion behaviours the app keeps, with the e2e test holding each
 - [Testing](docs/testing.md): unit, Rust and e2e tests, the editor's suites, performance budgets and fixtures
-- [Writing the UI](docs/writing-ui.md): the words the app shows, so every surface names a thing the same way
+- [Writing the UI](docs/writing-ui.md): the words the app shows, so every surface names a thing the same way, and the colour roles it draws with
 - [Moving from Notion](docs/moving-from-notion.md): importing through Notion's API or an export, and bringing the rest over with an agent
 - [Known limits](docs/known-limits.md): what Kioku doesn't do, or does differently
 - [Contributing](CONTRIBUTING.md): setting up, the checks, tests, adding a block, commits and decisions

@@ -12,7 +12,7 @@ export const KeepDiscard: React.FC<TKeepDiscardProps> = (props) => {
 				</Button>
 			</Tooltip>
 			<Tooltip content="Keep" shortcut="⌘↵">
-				<Button variant="solid" intent="accent" size={size} onClick={onKeep}>
+				<Button variant="solid" intent="primary" size={size} onClick={onKeep}>
 					Keep
 				</Button>
 			</Tooltip>

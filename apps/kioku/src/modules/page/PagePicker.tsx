@@ -24,12 +24,10 @@ export const PagePicker: React.FC<TPagePickerProps> = (props) => {
 				label: pageTitle(page),
 				content: (
 					<>
-						<FileTextIcon className="text-icon-muted" />
+						<FileTextIcon className="text-faint" />
 						<span className="min-w-0 flex-1 truncate">{pageTitle(page)}</span>
 						{parentPath(page) !== '' ? (
-							<span className="text-muted-foreground-3 max-w-24 truncate text-xs">
-								{parentPath(page)}
-							</span>
+							<span className="text-faint max-w-24 truncate text-xs">{parentPath(page)}</span>
 						) : null}
 					</>
 				)

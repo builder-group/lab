@@ -27,14 +27,14 @@
 	min-width: 120px;
 	padding: 7px 9px;
 	line-height: 20px;
-	border: 0.5px solid var(--border-2, var(--border-1));
+	border: 0.5px solid color-mix(in oklab, var(--base-content) 13%, transparent);
 	text-align: left;
 	vertical-align: top;
 }
 
 .kioku-kernel .kioku-table th,
 .kioku-kernel .kk-table-frame tr:first-child > td {
-	background: var(--inset);
+	background: var(--base-300);
 	font-weight: 500;
 }
 
@@ -51,7 +51,7 @@
 
 .kioku-kernel .kioku-table-note {
 	margin: 4px 0 0;
-	color: var(--muted-foreground-2);
+	color: var(--subtle);
 	font-size: 12px;
 }
 
@@ -72,7 +72,7 @@
 	align-items: center;
 	justify-content: center;
 	border-radius: var(--radius-handle);
-	color: var(--muted-foreground-2);
+	color: var(--subtle);
 	opacity: 0;
 	transition: opacity 120ms;
 }
@@ -84,15 +84,15 @@
 }
 
 .kioku-kernel :is(.kk-table-grip, .kk-table-add):hover {
-	background: var(--secondary);
-	color: var(--fg);
+	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+	color: var(--base-content);
 }
 
 .kioku-kernel .kk-table-grip {
 	width: 20px;
 	height: 14px;
-	background: var(--bg);
-	border: 0.5px solid var(--border-1);
+	background: var(--base-300);
+	border: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
 }
 
 .kioku-kernel .kk-table-grip[data-axis='column'] {

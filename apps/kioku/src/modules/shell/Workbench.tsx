@@ -21,7 +21,7 @@ import { TabStrip } from './TabStrip';
 import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
 
 /**
- * The open workspace, framed like Capy: the tab strip and the sidebar on the window background, the current tab's
+ * The open workspace, framed as a desktop app: the tab strip and the sidebar on the window background, the current tab's
  * page, database or review in an inset panel, and a page in the side peek in a panel of its own beside it
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
@@ -89,7 +89,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const hasPanel = isPage && !isDesignOpen && review == null;
 	const isPanelShown = hasPanel && pagePanel.isOpen && (peek?.mode !== 'side_peek' || hasRoom);
 	return (
-		<div className="bg-chrome flex h-full flex-col">
+		<div className="bg-base-300 flex h-full flex-col">
 			<TabStrip shell={shell} />
 			<div className="flex min-h-0 flex-1">
 				<Sidebar shell={shell} onSwitch={onSwitch} onClose={onClose} />
@@ -224,7 +224,7 @@ const VersionsHome: React.FC = () => {
 	return (
 		<div className="flex min-w-0 flex-1 flex-col">
 			<WindowHeader className="pr-1.5 pl-4">
-				<span className="text-foreground truncate px-1 text-sm">Versions</span>
+				<span className="text-base-content truncate px-1 text-sm">Versions</span>
 			</WindowHeader>
 			<EmptyState
 				title="Choose a change or a version in the sidebar to see it here."

@@ -86,14 +86,15 @@ const Section: React.FC<{
 	return (
 		<section
 			aria-label={label ?? undefined}
-			className={cn('flex flex-col', !isFirst && 'border-border-1 mt-3 border-t-[0.5px] pt-1')}
+			className={cn(
+				'flex flex-col',
+				!isFirst && 'border-base-content/9 mt-3 border-t-[0.5px] pt-1'
+			)}
 		>
 			{label != null ? (
-				<h2 className="text-muted-foreground-2 flex h-7 shrink-0 items-center px-2 text-xs font-medium select-none">
+				<h2 className="text-subtle flex h-7 shrink-0 items-center px-2 text-xs font-medium select-none">
 					{label}
-					{count != null && count > 0 ? (
-						<span className="text-muted-foreground-3">&nbsp;· {count}</span>
-					) : null}
+					{count != null && count > 0 ? <span className="text-faint">&nbsp;· {count}</span> : null}
 				</h2>
 			) : null}
 			{children}
@@ -150,12 +151,12 @@ const InfoSection: React.FC<{
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
 			<InfoRow label="Words">{words != null ? words.toLocaleString('en-GB') : null}</InfoRow>
 			<div className="flex h-7 items-center gap-2 pr-0.5 pl-2">
-				<span className="text-muted-foreground-2 w-16 shrink-0 text-xs">Path</span>
+				<span className="text-subtle w-16 shrink-0 text-xs">Path</span>
 				<Tooltip content={path}>
 					{/* The folder gives way first, so the file's name stays readable */}
 					<span
 						aria-label={`Path ${path}`}
-						className="text-foreground flex min-w-0 flex-1 font-mono text-xs"
+						className="text-base-content flex min-w-0 flex-1 font-mono text-xs"
 					>
 						{folder !== '' ? <span className="min-w-0 truncate">{folder}/</span> : null}
 						<span className="min-w-0 shrink-0 truncate">{name}</span>
@@ -186,16 +187,16 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 	const { label, children } = props;
 	return (
 		<div role="group" aria-label={label} className="flex min-h-7 items-start gap-2 px-2 py-1.5">
-			<span className="text-muted-foreground-2 w-16 shrink-0 text-xs">{label}</span>
+			<span className="text-subtle w-16 shrink-0 text-xs">{label}</span>
 			{children != null ? (
-				<span className="text-foreground flex min-w-0 flex-1 flex-col items-end text-right text-xs tabular-nums">
+				<span className="text-base-content flex min-w-0 flex-1 flex-col items-end text-right text-xs tabular-nums">
 					{children}
 				</span>
 			) : (
 				// Loading: a bar where the value comes, so nothing jumps when it does, shown only after 150 ms
 				<span
 					aria-hidden
-					className="bg-secondary animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
+					className="bg-base-content/7 animate-delayed-in mt-0.5 ml-auto h-2 w-20 rounded"
 				/>
 			)}
 		</div>
@@ -210,9 +211,7 @@ function editLine(edit: LastEdit, user: string, hasTime: boolean): React.ReactNo
 				{hasTime ? fullTime(edit.time * 1000) : fullDay(edit.time * 1000)} ·{' '}
 				{editAuthor(edit, user)}
 			</span>
-			{edit.isUnsaved ? (
-				<span className="text-muted-foreground-3">Not in a version yet</span>
-			) : null}
+			{edit.isUnsaved ? <span className="text-faint">Not in a version yet</span> : null}
 		</>
 	);
 }
@@ -231,10 +230,10 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 			{backlinks == null ? (
 				<span
 					aria-hidden
-					className="bg-secondary animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
+					className="bg-base-content/7 animate-delayed-in mx-2 my-2.5 h-2 w-1/2 rounded"
 				/>
 			) : !backlinks.length ? (
-				<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">No pages link here</p>
+				<p className="text-subtle px-2 py-1.5 text-sm">No pages link here</p>
 			) : (
 				<div role="list" aria-label="Linked from" className="flex flex-col">
 					{shown?.map((link) => (
@@ -254,7 +253,7 @@ const LinkedFromSection: React.FC<{ path: string }> = (props) => {
 						<button
 							type="button"
 							onClick={() => setIsShowingAll(true)}
-							className="text-muted-foreground-2 hover:text-foreground text-2xs flex h-7 w-fit items-center px-2 font-medium transition-colors duration-100"
+							className="text-subtle hover:text-base-content text-2xs flex h-7 w-fit items-center px-2 font-medium transition-colors duration-100"
 						>
 							Show all {backlinks.length}
 						</button>
@@ -274,14 +273,14 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 				type="button"
 				onClick={onOpen}
 				title={link.path}
-				className="text-foreground hover:bg-secondary focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
+				className="text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
 			>
 				<PageIcon path={link.path} size="row" />
 				<span className="min-w-0 truncate">{pageTitle(link.path)}</span>
 				{link.property != null ? (
-					<span className="text-muted-foreground-2 shrink-0 text-xs">via {link.property}</span>
+					<span className="text-subtle shrink-0 text-xs">via {link.property}</span>
 				) : null}
-				<span className="text-muted-foreground-3 ml-auto min-w-0 shrink truncate pl-2 text-xs">
+				<span className="text-faint ml-auto min-w-0 shrink truncate pl-2 text-xs">
 					{folder.split('/').pop()}
 				</span>
 			</button>

@@ -123,15 +123,13 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 							{option.kind === 'new' ? `New page “${option.value}”` : option.label}
 						</span>
 						{option.detail !== '' ? (
-							<span className="text-muted-foreground-3 max-w-36 shrink-0 truncate text-xs">
-								{option.detail}
-							</span>
+							<span className="text-faint max-w-36 shrink-0 truncate text-xs">{option.detail}</span>
 						) : null}
 					</div>
 				</React.Fragment>
 			))}
 			{!options.length ? (
-				<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">
+				<p className="text-subtle px-2 py-1.5 text-sm">
 					{query.trigger === '@' ? 'No results' : 'Type a page name'}
 				</p>
 			) : null}

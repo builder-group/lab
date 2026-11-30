@@ -11,22 +11,22 @@
 	min-height: 28px;
 	padding: 2px 4px;
 	border-radius: var(--radius-handle);
-	color: var(--fg);
+	color: var(--base-content);
 	text-align: left;
 	transition: background-color 100ms;
 }
 
 .kioku-kernel .ProseMirror .kioku-file-row:hover {
-	background: var(--secondary);
+	background: color-mix(in oklab, var(--base-content) 7%, transparent);
 }
 
 .kioku-kernel .kioku-file-icon {
 	width: 20px;
 	height: 20px;
 	flex-shrink: 0;
-	color: var(--icon-muted);
+	color: var(--faint);
 }
 
 .kioku-kernel .kioku-file-row[data-type='pdf'] .kioku-file-icon {
-	color: var(--notion-red);
+	color: var(--content-red);
 }

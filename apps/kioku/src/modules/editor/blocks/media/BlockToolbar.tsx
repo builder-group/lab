@@ -3,7 +3,7 @@ import { EllipsisIcon, IconButton, type TIconButtonProps } from '@/components';
 import { cn } from '@/lib';
 
 /**
- * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it, in Capy's popover surface:
+ * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it, on the overlay surface:
  * 24px icon buttons, groups split by hairlines, and ⋯ for the block menu last. It shows while the block is hovered,
  * and stays while a popover it opened is open, see `media.css`.
  */
@@ -43,5 +43,5 @@ export const ToolbarButton: React.FC<TIconButtonProps> = (props) => {
 };
 
 export const ToolbarSeparator: React.FC = () => (
-	<span aria-hidden className="bg-border-2 mx-1 h-4 w-px shrink-0" />
+	<span aria-hidden className="bg-base-content/13 mx-1 h-4 w-px shrink-0" />
 );

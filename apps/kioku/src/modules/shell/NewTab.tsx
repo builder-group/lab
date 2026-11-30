@@ -65,16 +65,14 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 					<Button key={action.label} variant="solid" size="base" onClick={action.run}>
 						<action.icon />
 						{action.label}
-						<Kbd className="text-muted-foreground-2 ml-1">{action.shortcut}</Kbd>
+						<Kbd className="text-subtle ml-1">{action.shortcut}</Kbd>
 					</Button>
 				))}
 			</div>
 			<section aria-label="Recent pages" className="mt-10">
-				<h2 className="text-muted-foreground-2 flex h-7 items-center px-2 text-xs font-medium">
-					Recent
-				</h2>
+				<h2 className="text-subtle flex h-7 items-center px-2 text-xs font-medium">Recent</h2>
 				{!pages.length ? (
-					<p className="text-muted-foreground-2 px-2 py-2 text-sm">Pages you open show here.</p>
+					<p className="text-subtle px-2 py-2 text-sm">Pages you open show here.</p>
 				) : (
 					<div className="flex flex-col gap-px">
 						{pages.map((path) => {
@@ -84,18 +82,18 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 									key={path}
 									type="button"
 									onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
-									className="hover:bg-section focus-visible:outline-ring-inset flex h-9 min-w-0 items-center gap-2.5 rounded-(--radius-card) px-2 text-left outline-none"
+									className="hover:bg-base-content/4 focus-visible:outline-ring-inset flex h-9 min-w-0 items-center gap-2.5 rounded-(--radius-card) px-2 text-left outline-none"
 								>
 									<PageIcon
 										path={path}
 										kind={path.endsWith('.md') ? 'page' : 'database'}
 										size="row"
 									/>
-									<span className="text-foreground shrink-0 truncate text-sm font-medium">
+									<span className="text-base-content shrink-0 truncate text-sm font-medium">
 										{pageTitle(path)}
 									</span>
 									{ancestors.length > 0 ? (
-										<span className="text-muted-foreground-2 min-w-0 truncate text-xs">
+										<span className="text-subtle min-w-0 truncate text-xs">
 											{ancestors.map((a) => a.title).join(' / ')}
 										</span>
 									) : null}

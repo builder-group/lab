@@ -765,7 +765,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	const className = cn(PAGE_TITLE, isSmall && 'text-(length:--content-title-peek)');
 	if (isDated || readOnly) {
 		return (
-			<h1 className={cn(className, title === '' && !isDated && 'text-muted-foreground-3')}>
+			<h1 className={cn(className, title === '' && !isDated && 'text-faint')}>
 				{isDated ? pageTitle(path) : titleLabel(title) || 'Untitled'}
 			</h1>
 		);
@@ -796,7 +796,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 			/>
 			<LinkSearchPopup search={mentions} isTemplate={false} />
 			{refusal != null ? (
-				<p id="page-title-refusal" role="alert" className="text-destructive mt-1 text-sm">
+				<p id="page-title-refusal" role="alert" className="text-error-ink mt-1 text-sm">
 					{refusal}
 				</p>
 			) : null}

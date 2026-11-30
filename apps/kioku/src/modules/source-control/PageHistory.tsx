@@ -66,7 +66,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 		return isSlow ? <Skeleton /> : null;
 	}
 	if (!rows.length) {
-		return <p className="text-muted-foreground-2 px-2 py-3 text-sm">No versions yet</p>;
+		return <p className="text-subtle px-2 py-3 text-sm">No versions yet</p>;
 	}
 	const isOpen = (target: TReviewTarget): boolean =>
 		openPlaces.split('\n').includes(reviewPlace(target));
@@ -83,7 +83,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 				<span
 					aria-hidden
 					// eslint-disable-next-line design/no-raw-px -- the timeline runs through the middle of the 28px marks
-					className="bg-border-2 pointer-events-none absolute top-3.5 bottom-3.5 left-[13.5px] w-px"
+					className="bg-base-content/13 pointer-events-none absolute top-3.5 bottom-3.5 left-[13.5px] w-px"
 				/>
 				{rows.map((row) => (
 					<HistoryRow
@@ -113,7 +113,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 				<button
 					type="button"
 					onClick={showAll}
-					className="text-muted-foreground-2 hover:text-foreground text-2xs flex h-7 w-fit items-center px-2 font-medium transition-colors duration-100"
+					className="text-subtle hover:text-base-content text-2xs flex h-7 w-fit items-center px-2 font-medium transition-colors duration-100"
 				>
 					Show all
 				</button>
@@ -174,21 +174,21 @@ const HistoryRow: React.FC<{
 				className={cn(
 					'focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center gap-2 rounded pr-2 pl-1 text-left text-sm transition-colors duration-100 outline-none',
 					isSelected
-						? 'bg-secondary text-foreground'
-						: 'text-muted-foreground-1 hover:bg-secondary hover:text-foreground'
+						? 'bg-base-content/7 text-base-content'
+						: 'text-muted hover:bg-base-content/7 hover:text-base-content'
 				)}
 			>
 				<span className="flex w-5 shrink-0 items-center justify-center">
 					{row.author != null ? (
 						// The line runs behind the marks, so each covers it
-						<span className={cn('bg-panel relative rounded', version == null && 'opacity-60')}>
+						<span className={cn('bg-base-200 relative rounded', version == null && 'opacity-60')}>
 							<ActorMark author={row.author} size="panel" hasTooltip={false} />
 						</span>
 					) : null}
 				</span>
 				<span className="min-w-0 flex-1 truncate">{label}</span>
 				{version != null ? (
-					<span className="text-muted-foreground-3 shrink-0 text-xs tabular-nums">
+					<span className="text-faint shrink-0 text-xs tabular-nums">
 						{shortAge(version.time * 1000, now)}
 					</span>
 				) : null}
@@ -200,7 +200,7 @@ const HistoryRow: React.FC<{
 const Skeleton: React.FC = () => (
 	<div aria-hidden className="flex flex-col gap-3 px-2 py-2">
 		{[62, 44].map((width) => (
-			<span key={width} style={{ width: `${width}%` }} className="bg-secondary h-2 rounded" />
+			<span key={width} style={{ width: `${width}%` }} className="bg-base-content/7 h-2 rounded" />
 		))}
 	</div>
 );

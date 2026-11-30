@@ -5,7 +5,7 @@ import { cn } from '@/lib';
 import { ChevronRightIcon } from '../display/icons';
 
 /**
- * Capy's 28px sidebar row: a 14px icon in the row's own colour, 13px medium label in the first muted tone. Hover
+ * A 28px sidebar row: a 14px icon in the row's own colour, 13px medium label in the first muted tone. Hover
  * is a light section fill and the active row a stronger secondary fill in the text colour, so the open page stays
  * clear while the pointer rests on another row. While the window is in the background, the active fill fades like
  * macOS source lists. Renders a button unless `render` says otherwise, such as a div for rows that hold buttons
@@ -20,9 +20,9 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 			{
 				'data-active': isActive ? '' : undefined,
 				'className': cn(
-					'group/row text-muted-foreground-1 not-data-active:hover:bg-section hover:text-foreground focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 shrink-0 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
+					'group/row text-muted not-data-active:hover:bg-base-content/4 hover:text-base-content focus-visible:outline-ring-inset flex h-(--h-row) w-full min-w-0 shrink-0 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
 					"[&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-row)",
-					'data-active:bg-secondary-hover data-active:text-foreground inactive:data-active:bg-secondary/50 inactive:data-active:text-muted-foreground-1',
+					'data-active:bg-base-content/10 data-active:text-base-content inactive:data-active:bg-base-content/3.5 inactive:data-active:text-muted',
 					className
 				)
 			} as React.ComponentProps<'button'>,
@@ -44,7 +44,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 		<>
 			<span className="truncate">{label}</span>
 			{count != null && count > 0 ? (
-				<span className="text-muted-foreground-3 font-normal tabular-nums">{count}</span>
+				<span className="text-faint font-normal tabular-nums">{count}</span>
 			) : null}
 		</>
 	);
@@ -60,7 +60,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					type="button"
 					aria-expanded={isOpen}
 					onClick={() => onToggle(!isOpen)}
-					className="text-muted-foreground-2 hover:text-foreground focus-visible:outline-ring-inset -ml-1 flex h-6 min-w-0 items-center gap-1.5 rounded px-1 text-xs font-medium transition-colors duration-100 outline-none select-none"
+					className="text-subtle hover:text-base-content focus-visible:outline-ring-inset -ml-1 flex h-6 min-w-0 items-center gap-1.5 rounded px-1 text-xs font-medium transition-colors duration-100 outline-none select-none"
 				>
 					{heading}
 					<ChevronRightIcon
@@ -72,7 +72,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					/>
 				</button>
 			) : (
-				<span className="text-muted-foreground-2 flex min-w-0 items-center gap-1.5 text-xs font-medium">
+				<span className="text-subtle flex min-w-0 items-center gap-1.5 text-xs font-medium">
 					{heading}
 				</span>
 			)}
@@ -97,7 +97,7 @@ export interface TSidebarSectionProps {
 }
 
 /**
- * A pane's edge, dragged or moved with the arrow keys to resize it between `min` and `max`, like Capy's rails. It is
+ * A pane's edge, dragged or moved with the arrow keys to resize it between `min` and `max`. It is
  * unseen until the pointer rests on it, as in Notion and VS Code: then, and while it is dragged or has keyboard
  * focus, a thin line shows where it is, while its band stays wider than the line to grab. `edge` is the side of the
  * pane it sits on: the sidebar's right edge, the left edge of a panel on the right, or the bottom or top edge of a
@@ -159,7 +159,7 @@ export const ResizeRail: React.FC<TResizeRailProps> = (props) => {
 			className={cn(
 				"absolute z-10 touch-none outline-none after:absolute after:rounded-full after:transition-colors after:duration-150 after:content-['']",
 				// A short delay keeps the line from flickering as the pointer crosses the edge on its way elsewhere
-				'hover:after:bg-muted-foreground-3 active:after:bg-muted-foreground-2 hover:after:delay-150 focus-visible:after:bg-(--ring) active:after:delay-0',
+				'hover:after:bg-faint active:after:bg-subtle hover:after:delay-150 focus-visible:after:bg-(--primary) active:after:delay-0',
 				isVertical
 					? 'inset-x-0 h-3 cursor-row-resize after:inset-x-0 after:top-1/2 after:h-0.5 after:-translate-y-1/2'
 					: 'inset-y-0 cursor-col-resize after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2',

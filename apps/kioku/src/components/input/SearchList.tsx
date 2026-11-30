@@ -106,7 +106,7 @@ export const SearchList = <GValue extends string>(
 									{item.content ?? item.label}
 								</span>
 								{item.isSelected === true ? (
-									<CheckIcon className="text-foreground absolute right-2" />
+									<CheckIcon className="text-base-content absolute right-2" />
 								) : null}
 							</div>
 						</React.Fragment>
@@ -123,13 +123,11 @@ export const SearchList = <GValue extends string>(
 						className={OVERLAY_ROW}
 					>
 						<PlusIcon />
-						<span className="text-muted-foreground-1 shrink-0">{createLabel}</span>
+						<span className="text-muted shrink-0">{createLabel}</span>
 						<span className="truncate">{query.trim()}</span>
 					</div>
 				) : null}
-				{count === 0 ? (
-					<div className="text-muted-foreground-2 px-2 py-1.5 text-sm">{emptyText}</div>
-				) : null}
+				{count === 0 ? <div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div> : null}
 			</div>
 		</div>
 	);
