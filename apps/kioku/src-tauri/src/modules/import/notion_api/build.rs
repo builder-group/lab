@@ -434,8 +434,10 @@ impl<'a> Build<'a> {
             return;
         };
         let object = &self.model.pages[page];
-        let is_by_title = order.windows(2).all(|w| fold(&w[0]) <= fold(&w[1]));
-        if !is_by_title && !self.is_row(object) && !self.model.templates.contains_key(page) {
+        if !order::is_by_title(&order)
+            && !self.is_row(object)
+            && !self.model.templates.contains_key(page)
+        {
             self.orders.insert(page.clone(), order);
         }
     }

@@ -127,7 +127,8 @@ pub enum Op {
     /// Puts a page, folder or database in `folder`, `""` for the top level, at `index` among `others`, the names of
     /// the rest of what is in `folder` as the sidebar shows them. Moves it there first like `Move` when it is
     /// elsewhere, and writes the list as the folder's `order:` (`pages::order`), naming it as the move named it. A
-    /// folder without a page of its name keeps no order, so there the op only moves.
+    /// folder without a page of its name keeps no order, so there the op only moves, and a folder without an
+    /// `order:` gets none while the list is in title order.
     Place {
         from: String,
         folder: String,
@@ -940,6 +941,12 @@ fn place(
     let text = current
         .clone()
         .unwrap_or_else(|| Format::Workspace.tag_line());
+    // A folder nobody ordered stays without `order:` while the page lands where its title puts it, such as one
+    // dropped into a page that held none
+    let is_unordered = order::read(&holder, &text).is_ok_and(|kept| kept.is_empty());
+    if is_unordered && order::is_by_title(&list) {
+        return Ok(moved);
+    }
     let next = order::with_list(&holder, &text, &list).map_err(|r| unwritable(r, &holder))?;
     let base = current.map_or(Base::New, Base::Text);
     let wrote = write(root, author, holder.clone(), next, base, Merge::Never)?;

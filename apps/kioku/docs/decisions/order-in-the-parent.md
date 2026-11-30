@@ -41,7 +41,7 @@ This is the current fit.
 - A page's `order:` lists the titles of its subpages in the order the sidebar shows them; `kioku.yaml`'s `order:` lists the top level. Listed pages, folders and databases come first, in that order, and the rest after them by title, as before anything was dragged. A name that names nothing there is skipped. See [workspace format](../workspace-format.md#pages).
 - Only the parent's file holds the order. A plain folder without a page of its name has nowhere to keep one, so it lists by title. A database's rows have their order in its views, and a row's subpages aren't in the sidebar, so rows get no `order:`.
 - `order:` is the page's own, like `icon:` and `cover:`, not a property.
-- The sidebar's drag writes it with `Op::Place`, which moves the page into the parent when it is elsewhere and writes the parent's list in the same op. A rename in Kioku renames the entry, and a move out of a parent takes it out of the old list, like `favorites:` follows a rename.
+- The sidebar's drag writes it with `Op::Place`, which moves the page into the parent when it is elsewhere and writes the parent's list in the same op. A parent without an order gets none while the drop leaves its pages in title order, such as a page dropped into one that held none. A rename in Kioku renames the entry, and a move out of a parent takes it out of the old list, like `favorites:` follows a rename.
 - The Notion import writes `order:` where Notion's order differs from the titles', from the order of each page's child blocks.
 
 ## Consequences

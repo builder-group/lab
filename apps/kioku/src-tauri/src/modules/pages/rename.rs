@@ -731,12 +731,21 @@ mod tests {
             "---\nicon: \"🌍\"\norder:\n  - Porto\n  - Porto 2\n  - Lagos\n---\nAll trips\n"
         );
 
-        // The top level keeps its order in kioku.yaml
+        // The top level keeps its order in kioku.yaml, once it isn't the order by title
         let others = vec!["Trips".to_string()];
-        place_path(root.clone(), "Lisbon.md".into(), String::new(), others, 0).unwrap();
+        place_path(
+            root.clone(),
+            "Lisbon.md".into(),
+            String::new(),
+            others.clone(),
+            0,
+        )
+        .unwrap();
+        assert!(!exists(&dir, "kioku.yaml"));
+        place_path(root.clone(), "Lisbon.md".into(), String::new(), others, 1).unwrap();
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "kioku: workspace@1\norder:\n  - Lisbon\n  - Trips\n"
+            "kioku: workspace@1\norder:\n  - Trips\n  - Lisbon\n"
         );
         assert_eq!(
             crate::modules::pages::order::all(dir.path())

@@ -101,6 +101,13 @@ pub fn kept(order: &[String], children: &[String]) -> Vec<String> {
         .collect();
 }
 
+/// Whether the names are in the order the sidebar gives them without an `order:`, by title without case or accents
+pub fn is_by_title(names: &[String]) -> bool {
+    return names
+        .windows(2)
+        .all(|pair| fold(&pair[0]) <= fold(&pair[1]));
+}
+
 /// `order` with `from` named `to`, `None` when it doesn't list `from`
 pub fn renamed(order: &[String], from: &str, to: &str) -> Option<Vec<String>> {
     let from = fold(from);
