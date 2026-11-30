@@ -412,7 +412,7 @@ export const commands = {
 	notionApiImport: (rootPath: string) => typedError<NotionApiOutcome, KiokuError>(__TAURI_INVOKE("notion_api_import", { rootPath })),
 	/**  Stops a running import after the requests on their way; what was read is kept for the next one */
 	notionApiStop: (rootPath: string) => typedError<null, KiokuError>(__TAURI_INVOKE("notion_api_stop", { rootPath })),
-	/**  Forgets a stopped import, so the next one starts over */
+	/**  Forgets a stopped import, so the next one starts over. Async, as removing a big checkpoint takes a while. */
 	notionApiStartOver: (rootPath: string) => typedError<null, KiokuError>(__TAURI_INVOKE("notion_api_start_over", { rootPath })),
 	/**  The window has written its typing for request `id` */
 	closingFlushed: (id: number) => typedError<null, KiokuError>(__TAURI_INVOKE("closing_flushed", { id })),
