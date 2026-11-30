@@ -1,6 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Card, EmptyState, WindowHeader } from '@/components';
+import { Card, EmptyState, FloatingBarHost, WindowHeader } from '@/components';
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { DatabasePage, PAGE_RENDER, PageView } from '../page';
@@ -111,7 +111,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							modeView
 						) : (
 							<>
-								<div className="flex min-w-0 flex-1 flex-col">
+								{/* Floating bars, such as a version's or selected rows', show at the column's foot */}
+								<FloatingBarHost className="flex min-w-0 flex-1 flex-col">
 									<WindowHeader
 										className="pr-1.5 pl-4"
 										trailing={
@@ -166,7 +167,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 											<NewTab shell={shell} />
 										)}
 									</div>
-								</div>
+								</FloatingBarHost>
 								{hasPanel ? (
 									<PagePanelFrame
 										shell={shell}

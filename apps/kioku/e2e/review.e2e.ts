@@ -9,7 +9,7 @@ test.describe('outside changes', () => {
 
 		const otherText = 'Tomatoes along the fence.\n\nAnother app added peppers.\n';
 		await workspace.write('Garden plan.md', otherText);
-		const bar = page.getByRole('status').filter({ hasText: 'Changed outside Kioku' });
+		const bar = page.getByRole('toolbar', { name: 'Changed outside Kioku' });
 		await expect(bar).toBeVisible();
 		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
 		// The page shows the change in place and can't be edited until it is kept or discarded

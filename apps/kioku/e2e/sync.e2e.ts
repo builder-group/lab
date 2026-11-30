@@ -269,8 +269,13 @@ test.describe('sync', () => {
 		backup.other.join();
 		await backup.other.save('Garden plan.md', 'Tomatoes along the fence, and peas.\n');
 		await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		await actOnBackup(page, /Needs you/, 'Choose');
+		await expect(await backupBadge(page, /Needs you/)).toBeVisible();
 
+		// The page says so in its floating bar, whose Choose opens both sides
+		await sidebarTab(page, 'Home').click();
+		await sidebar(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		const bar = page.getByRole('toolbar', { name: 'Changed on both devices' });
+		await bar.getByRole('button', { name: 'Choose' }).click();
 		await page
 			.getByRole('group', { name: 'Choose what to keep' })
 			.getByRole('button', { name: 'Edit' })

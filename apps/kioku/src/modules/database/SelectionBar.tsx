@@ -1,14 +1,15 @@
 import React from 'react';
 import {
+	BAR_PRIORITY,
 	Button,
-	IconButton,
+	FloatingBar,
+	FloatingBarLead,
 	ListIcon,
 	Menu,
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
-	Trash2Icon,
-	XIcon
+	Trash2Icon
 } from '@/components';
 import type { Row } from '@/environment';
 import type { TProperty } from './database';
@@ -16,8 +17,9 @@ import { isEditable, PropertyField } from './PropertyField';
 import { PropertyIcon } from './PropertyValue';
 
 /**
- * Notion's bar over the table while rows are selected: how many, Set property to give them all one value, Move to
- * Trash, and clearing the selection. A value set here is written to every row as one step for ⌘Z.
+ * The floating bar while rows are selected, Kioku's bar for a selection, as Linear's bulk actions: how many, Set
+ * property to give them all one value, Move to Trash, and × or Escape to clear the selection. A value set here is
+ * written to every row as one step for ⌘Z.
  */
 export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 	const { folder, rows, count, properties, onSet, onTrash, onClear } = props;
@@ -27,12 +29,17 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 	const [first] = rows;
 	const shared = setting == null || first == null ? null : sharedValue(rows, setting.name);
 	return (
-		<div
-			role="toolbar"
-			aria-label="Selected pages"
-			className="bg-base-100 shadow-card absolute bottom-full left-0 z-[3] mb-1 flex h-8 items-center gap-0.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-1 text-sm"
+		<FloatingBar
+			label="Selected pages"
+			priority={BAR_PRIORITY.selection}
+			onClose={onClear}
+			closeLabel="Clear selection"
 		>
-			<span className="text-primary px-1.5 font-medium whitespace-nowrap">{count} selected</span>
+			<FloatingBarLead>
+				<span className="text-base-content font-medium whitespace-nowrap tabular-nums">
+					{count} selected
+				</span>
+			</FloatingBarLead>
 			{setting != null && first != null ? (
 				<div className="flex min-w-(--w-menu-sm) items-center gap-1 px-1">
 					<span className="text-muted whitespace-nowrap">{setting.name}</span>
@@ -51,13 +58,13 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 				<Menu>
 					<MenuTrigger
 						render={
-							<Button variant="ghost" size="xs">
+							<Button variant="ghost" size="xs" className="shrink-0">
 								<ListIcon />
 								Set property
 							</Button>
 						}
 					/>
-					<MenuContent className="w-(--w-menu-sm)">
+					<MenuContent side="top" className="w-(--w-menu-sm)">
 						{settable.map((property) => (
 							<MenuItem key={property.name} onClick={() => setSetting(property)}>
 								<PropertyIcon property={property} />
@@ -67,13 +74,11 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 					</MenuContent>
 				</Menu>
 			)}
-			<IconButton label="Move to Trash" size="xs" onClick={onTrash}>
+			<Button variant="ghost" size="xs" className="shrink-0" onClick={onTrash}>
 				<Trash2Icon />
-			</IconButton>
-			<IconButton label="Clear selection" size="xs" onClick={onClear}>
-				<XIcon />
-			</IconButton>
-		</div>
+				Move to Trash
+			</Button>
+		</FloatingBar>
 	);
 };
 

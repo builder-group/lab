@@ -226,7 +226,7 @@ test.describe('page panel', () => {
 		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
 
 		await history.getByRole('button', { name: /^Create workspace/ }).click();
-		await expect(page.getByRole('main').getByRole('region', { name: 'Version' })).toBeVisible();
+		await expect(page.getByRole('main').getByRole('toolbar', { name: 'Version' })).toBeVisible();
 	});
 
 	test('should show a version in place of the page, go back, and restore it', async ({
@@ -239,12 +239,18 @@ test.describe('page panel', () => {
 		await page.keyboard.press('Meta+Shift+i');
 		const history = panel(page).getByRole('list', { name: 'Page history' });
 		const older = history.getByRole('button', { name: /^Create workspace/ });
-		const version = page.getByRole('main').getByRole('region', { name: 'Version' });
+		const version = page.getByRole('main').getByRole('toolbar', { name: 'Version' });
 
-		// The version shows in place of the page, with its changes, the panel open and no new tab
+		// The version shows in place of the page, with its changes, the panel open and no new tab, under the
+		// floating bar at the page's foot
 		await older.click();
 		await expect(version).toContainText('You created');
-		await expect(version.getByRole('switch', { name: 'Show changes' })).toBeChecked();
+		await expect(version.getByRole('button', { name: /Compared with/ })).toContainText(
+			'Previous version'
+		);
+		const bar = await version.boundingBox();
+		const viewport = page.viewportSize();
+		expect((bar?.y ?? 0) + (bar?.height ?? 0)).toBeGreaterThan((viewport?.height ?? 0) - 80);
 		await expect(page.getByRole('main').getByText('Tomatoes along the fence.')).toBeVisible();
 		await expect(editor(page)).toBeHidden();
 		await expect(older).toHaveAttribute('aria-current', 'true');
@@ -264,7 +270,7 @@ test.describe('page panel', () => {
 
 		// Restore writes it as your edit and shows the page again
 		await older.click();
-		await version.getByRole('button', { name: 'Restore this version' }).click();
+		await version.getByRole('button', { name: 'Restore version' }).click();
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
 		await expect(version).toBeHidden();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');

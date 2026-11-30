@@ -2,20 +2,19 @@ import { useFeatureState } from 'feature-react/state';
 import { tellError, toasts, toastWithUndo } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { pageTitle, useWorkspace } from '../workspace';
+import type { TCompareWith } from './CompareWith';
 import type { TPart } from './parts';
-import type { TCompareWith } from './ShowChanges';
 import { useSplitTexts, useTexts } from './use-review-data';
 import { useText } from './use-text';
 
 /**
  * A page at a version, as the Versions tab and the page's history in place show it: its text at the version, the
- * text its changes are marked against, the version before or the page now, or itself without Show changes, and
+ * text its changes are marked against, the version before or the page now, or itself when compared with nothing, and
  * Restore, which writes it as an edit of yours, not in a version yet, with Undo in its toast.
  */
 export function usePageVersion(
 	version: Version,
 	file: VersionFile,
-	isShowingChanges: boolean,
 	compareWith: TCompareWith
 ): TPageVersion {
 	const workspace = useWorkspace();
@@ -24,9 +23,9 @@ export function usePageVersion(
 	const change = changes.find((c) => c.path === file.path);
 	const now = useText(workspace.root, `disk:${file.path}`, `${change?.origin}:${change?.id}`);
 	const [previous, after] = useVersionTexts(version, file);
-	// Without Show changes the page shows as it was, the same text on both sides
+	// Compared with nothing, the page shows as it was, the same text on both sides
 	const before =
-		!isShowingChanges && after != null ? after : compareWith === 'now' ? now : previous;
+		compareWith === 'nothing' && after != null ? after : compareWith === 'now' ? now : previous;
 	// Nothing acts on a version's parts, so Rust splits them without crediting anyone
 	const parts = useSplitTexts(before, after);
 	const isSameAsNow = now !== undefined && after !== undefined && now === after;

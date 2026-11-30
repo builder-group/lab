@@ -6,6 +6,7 @@ import {
 	ChevronDownIcon,
 	ChevronsRightIcon,
 	ChevronUpIcon,
+	FloatingBarHost,
 	IconButton,
 	Maximize2Icon,
 	Menu,
@@ -292,22 +293,24 @@ const PeekBody: React.FC<{
 				</div>
 			</div>
 			<div className="relative flex min-h-0 flex-1">
-				<div data-page-scroll className="@container relative min-h-0 flex-1 overflow-y-auto">
-					<PageView
-						key={workspace.pageKey(target.path)}
-						path={target.path}
-						isPeek
-						panel={
-							panel.isOpen && panelSlot != null
-								? {
-										element: panelSlot,
-										view: panel.view,
-										historyFocus: historyFocus.target === 'peek' ? historyFocus.count : 0
-									}
-								: null
-						}
-					/>
-				</div>
+				<FloatingBarHost className="flex min-w-0 flex-1 flex-col">
+					<div data-page-scroll className="@container relative min-h-0 flex-1 overflow-y-auto">
+						<PageView
+							key={workspace.pageKey(target.path)}
+							path={target.path}
+							isPeek
+							panel={
+								panel.isOpen && panelSlot != null
+									? {
+											element: panelSlot,
+											view: panel.view,
+											historyFocus: historyFocus.target === 'peek' ? historyFocus.count : 0
+										}
+									: null
+							}
+						/>
+					</div>
+				</FloatingBarHost>
 				<PagePanelFrame
 					shell={shell}
 					target="peek"

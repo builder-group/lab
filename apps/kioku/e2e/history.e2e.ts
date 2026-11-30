@@ -115,27 +115,34 @@ test.describe('page history', () => {
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Move the tomatoes', 'Garden plan');
 
-		// One row says who did what and when, with Show changes on and Restore version as the action
+		// One row says who did what and when, compared with the version before, and Restore version as the action
 		const main = page.getByRole('main');
 		const header = main.locator('header');
 		await expect(header).toContainText('You edited Garden plan');
 		await expect(header).toContainText(/Today at \d\d:\d\d/);
-		const showChanges = header.getByRole('switch', { name: 'Show changes' });
-		await expect(showChanges).toBeChecked();
+		const compared = header.getByRole('button', { name: /Compared with/ });
+		await expect(compared).toContainText('Previous version');
 		await expect(main.getByRole('group', { name: 'Change' }).locator('ins').first()).toHaveText(
 			'by'
 		);
+		// The header's controls share one compact height; Restore stands out by its fill alone
+		const heights = await Promise.all(
+			[compared, header.getByRole('button', { name: 'Restore version' })].map(
+				async (control) => (await control.boundingBox())?.height
+			)
+		);
+		expect(heights[0]).toBe(heights[1]);
 
-		// Without changes the page shows as it was, with no marks
-		await showChanges.click();
+		// Compared with nothing, the page shows as it was, with no marks
+		await compared.click();
+		await page.getByRole('menuitemradio', { name: /^Nothing/ }).click();
 		await expect(main.getByText('Tomatoes by the wall.')).toBeVisible();
 		await expect(main.getByRole('group', { name: 'Change' })).toHaveCount(0);
-		await showChanges.click();
 
 		// Compared with now, the line diff reads from the page today to the version
 		await openVersionFile(historyList(page), 'Create workspace', 'Garden plan');
-		await header.getByRole('button', { name: /Compared with/ }).click();
-		await page.getByRole('menuitemradio', { name: 'Now' }).click();
+		await compared.click();
+		await page.getByRole('menuitemradio', { name: /^Now/ }).click();
 		await expect(header.getByRole('button', { name: /Compared with/ })).toContainText('Now');
 		await header.getByRole('button', { name: 'Markdown', exact: true }).click();
 		const line = (type: string) =>
