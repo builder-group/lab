@@ -1,21 +1,16 @@
 import { createState } from 'feature-state';
 import { isNative, MENU_SHORTCUTS, onAppMenu, type AppMenu } from '@/environment';
 import { toggleMarkdownMode, type TPagePanelView } from '../page';
-import { openLatestEdit, type TVersionsPart } from '../source-control';
-import type { WorkspaceCx } from '../workspace';
+import { openLatestEdit } from '../source-control';
+import type { TSettingsSection, TTabMode, WorkspaceCx } from '../workspace';
+import { AgentActivityCx } from './AgentActivityCx';
 import { NotionApiImportCx } from './NotionApiImportCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
-/** The sections of Settings */
-export type TSettingsSection = 'preferences' | 'workspace' | 'sync' | 'about';
-
-/** The sidebar's tabs, like Notion's: Home with the pages, and Versions with source control */
-export type TSidebarTab = 'home' | 'versions';
-
 const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
-const VERSIONS_PART_KEY = 'kioku:versions-part';
+const CHANGES_OPEN_KEY = 'kioku:changes-open';
 
 /**
  * The window frame around a workspace: sidebar, tabs, command palette, and the shortcuts and menu items that
@@ -26,16 +21,14 @@ export class ShellCx {
 	readonly $sidebarWidth = createState(readWidth());
 	/** While the sidebar's edge is dragged, so the frame follows it without easing */
 	readonly $isSidebarResizing = createState(false);
-	readonly $sidebarTab = createState<TSidebarTab>('home');
-	/** The part the Versions tab shows, Changes or History */
-	readonly $versionsPart = createState<TVersionsPart>(readVersionsPart());
+	/** Whether the Versions sidebar's Changes section is expanded, kept per device */
+	readonly $isChangesOpen = createState(readStored(CHANGES_OPEN_KEY) !== 'false');
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
 	readonly $isImportOpen = createState(false);
-	readonly $isSettingsOpen = createState(false);
-	/** The section Settings shows, kept while the window is open */
-	readonly $settingsSection = createState<TSettingsSection>('preferences');
-	/** Trash, the popover at the sidebar's foot */
+	/** The setting ⌘K landed on, which Settings brings into view and highlights */
+	readonly $settingsFocus = createState<{ id: string; at: number } | null>(null);
+	/** Trash, the popover beside its row at the end of Home's sidebar */
 	readonly $isTrashOpen = createState(false);
 	/** The page or database "Move to…" is choosing a place for */
 	readonly $movingPath = createState<string | null>(null);
@@ -55,6 +48,8 @@ export class ShellCx {
 
 	/** An import through Notion's API, which runs on while its dialog is closed */
 	readonly notionApi: NotionApiImportCx;
+	/** Agents' bursts of writes, for the sidebar's background-work line */
+	readonly agentActivity: AgentActivityCx;
 
 	private readonly workspace: WorkspaceCx;
 
@@ -62,6 +57,7 @@ export class ShellCx {
 		this.workspace = workspace;
 		this.$expanded = createState(readExpanded(expandedKey(workspace)));
 		this.notionApi = new NotionApiImportCx(workspace);
+		this.agentActivity = new AgentActivityCx(workspace.versions);
 	}
 
 	mount(): () => void {
@@ -86,18 +82,49 @@ export class ShellCx {
 		const forgetHistoryFocus = (): void => this.$historyFocus.set(0);
 		const unlistenPath = this.workspace.$openPath.listen(forgetHistoryFocus);
 		const unlistenPeek = this.workspace.$peek.listen(forgetHistoryFocus);
+		const unmountActivity = this.agentActivity.mount();
+		const unmountImport = this.notionApi.mount();
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
 			unlistenMenu();
 			unlistenPath();
 			unlistenPeek();
+			unmountActivity();
+			unmountImport();
 		};
 	}
 
-	/** Opens Settings at `section`, such as Sync from the footer's Back up */
-	openSettings(section: TSettingsSection): void {
-		this.$settingsSection.set(section);
-		this.$isSettingsOpen.set(true);
+	/**
+	 * Shows a mode in the sidebar and its tab, opening the sidebar when it is closed: Home goes back to the pages and
+	 * closes the mode's tab, Versions and Settings open theirs on what they showed last, see `TabsCx.openMode`
+	 */
+	showMode(mode: TTabMode): void {
+		this.openSidebar();
+		this.workspace.tabs.openMode(mode);
+	}
+
+	/** Shows Versions with its Changes expanded, as ⇧⌘G and a line about changes do */
+	showChanges(): void {
+		this.showMode('versions');
+		this.setChangesOpen(true);
+	}
+
+	/** Expands or collapses the Versions sidebar's Changes, kept on this device */
+	setChangesOpen(isOpen: boolean): void {
+		writeStored(CHANGES_OPEN_KEY, String(isOpen));
+		this.$isChangesOpen.set(isOpen);
+	}
+
+	/**
+	 * Opens Settings at `section`, such as Sync from the workspace menu's Back up, with the row of setting `focus` in view
+	 * and highlighted for a moment, as ⌘K does for a setting it found
+	 */
+	openSettings(section: TSettingsSection, focus?: string): void {
+		this.openSidebar();
+		this.workspace.tabs.openSettings(section);
+		if (focus != null) {
+			this.$settingsFocus.set({ id: focus, at: Date.now() });
+		}
 	}
 
 	run(command: TShellCommand): void {
@@ -107,8 +134,7 @@ export class ShellCx {
 				this.toggleSidebar();
 				break;
 			case 'show_changes':
-				// ⇧⌘G always lands on Changes, also when it has nothing to save
-				this.showTab('versions', 'changes');
+				this.showChanges();
 				break;
 			case 'toggle_page_panel':
 				this.togglePagePanel();
@@ -134,7 +160,7 @@ export class ShellCx {
 				tabs.openEmpty();
 				break;
 			case 'open_settings':
-				this.$isSettingsOpen.set(true);
+				this.showMode('settings');
 				break;
 			case 'close_tab':
 				tabs.close(tabs.$current.get().id);
@@ -160,17 +186,21 @@ export class ShellCx {
 		}
 	}
 
+	openSidebar(): void {
+		if (!this.$isSidebarOpen.get()) {
+			this.toggleSidebar();
+		}
+	}
+
 	toggleSidebar(): void {
 		const next = !this.$isSidebarOpen.get();
 		localStorage.setItem(OPEN_KEY, String(next));
 		this.$isSidebarOpen.set(next);
 	}
 
-	/** Opens Trash from its row at the sidebar's foot, opening the sidebar first when it is closed */
+	/** Opens Trash from its row at the end of Home's sidebar, showing Home first */
 	openTrash(): void {
-		if (!this.$isSidebarOpen.get()) {
-			this.toggleSidebar();
-		}
+		this.showMode('home');
 		this.$isTrashOpen.set(true);
 	}
 
@@ -199,33 +229,6 @@ export class ShellCx {
 	saveSidebarWidth(): void {
 		this.$isSidebarResizing.set(false);
 		localStorage.setItem(WIDTH_KEY, String(this.$sidebarWidth.get()));
-	}
-
-	/**
-	 * Shows Home or Versions in the sidebar, opening it when it is closed. Not kept across restarts, so the app opens
-	 * on the pages. Versions opens on `part`, else on Changes while there are changes and otherwise on the part last
-	 * chosen; showing it again while it shows leaves the part as it is.
-	 */
-	showTab(tab: TSidebarTab, part?: TVersionsPart): void {
-		if (!this.$isSidebarOpen.get()) {
-			this.toggleSidebar();
-		}
-		const isOpening = tab === 'versions' && this.$sidebarTab.get() !== 'versions';
-		if (part != null || isOpening) {
-			const hasChanges = this.workspace.versions.$changes.get().length > 0;
-			this.$versionsPart.set(part ?? (hasChanges ? 'changes' : readVersionsPart()));
-		}
-		this.$sidebarTab.set(tab);
-	}
-
-	/** Shows Changes or History in the Versions tab, kept per device as the part to open on without changes */
-	chooseVersionsPart(part: TVersionsPart): void {
-		try {
-			localStorage.setItem(VERSIONS_PART_KEY, part);
-		} catch {
-			// Storage can be full or blocked; the choice then lasts until the window closes
-		}
-		this.$versionsPart.set(part);
 	}
 
 	/**
@@ -274,7 +277,7 @@ export class ShellCx {
 	/**
 	 * A page's history, from "Edited …" in the top bar and Version history in the page's menu: the page panel on Info
 	 * with its History in view and the newest row selected. A database has no panel, so its newest edit opens in the
-	 * review tab. The sidebar stays as it is, since its Versions tab is always the whole workspace.
+	 * Versions tab.
 	 */
 	openPageHistory(path: string): void {
 		if (!path.endsWith('.md')) {
@@ -383,11 +386,19 @@ function readExpanded(key: string): string[] {
 // Rows kept expanded per workspace; the oldest are forgotten first
 const EXPANDED_LIMIT = 500;
 
-function readVersionsPart(): TVersionsPart {
+function readStored(key: string): string | null {
 	try {
-		return localStorage.getItem(VERSIONS_PART_KEY) === 'history' ? 'history' : 'changes';
+		return localStorage.getItem(key);
 	} catch {
-		return 'changes';
+		return null;
+	}
+}
+
+function writeStored(key: string, value: string): void {
+	try {
+		localStorage.setItem(key, value);
+	} catch {
+		// Storage can be full or blocked; the value then lasts until the window closes
 	}
 }
 

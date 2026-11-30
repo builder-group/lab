@@ -5,6 +5,7 @@ import {
 	expect,
 	showChanges,
 	sidebar,
+	sidebarTab,
 	test,
 	toggle,
 	windowTabs
@@ -46,6 +47,8 @@ test.describe('agent edits', () => {
 
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
 		await expect(row).toBeHidden();
+		// Versions is a tab of its own, so the page shows again from Home
+		await sidebarTab(page, 'Home').click();
 		await expect(editor(page)).not.toContainText('Peppers');
 		// Undo in the toast brings it back
 		await page.getByRole('button', { name: 'Undo' }).click();
@@ -83,11 +86,12 @@ test.describe('agent edits', () => {
 
 		const yours = 'Tomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays.\n';
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yours);
-		await expect(editor(page)).not.toContainText('Wednesdays');
-		await expect(editor(page)).toContainText('Beans.');
 		// Still your change, no longer the agent's
 		await expect(row.getByRole('img', { name: 'Claude Code' })).toBeHidden();
 		await expect(row.getByLabel('Edited')).toBeVisible();
+		await sidebarTab(page, 'Home').click();
+		await expect(editor(page)).not.toContainText('Wednesdays');
+		await expect(editor(page)).toContainText('Beans.');
 	});
 
 	test('should open an agent edit as the page, with who made it in the header', async ({
@@ -114,8 +118,10 @@ test.describe('agent edits', () => {
 
 		await main.getByRole('button', { name: 'Discard changes' }).click();
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
-		// Discarding closes the review, back to the page it came from
+		// Discarding leaves Versions on its empty state for the next change, and ⌘W goes back to the page it came from
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeHidden();
+		await expect(page.getByRole('tab', { name: 'Versions', exact: true }).first()).toBeVisible();
+		await page.keyboard.press('Meta+w');
 		await expect(editor(page)).toContainText('one jar of marmalade');
 	});
 

@@ -59,18 +59,15 @@ export function sidebar(page: Page): Locator {
 	return page.getByRole('navigation', { name: 'Sidebar' });
 }
 
-/**
- * Shows the sidebar's Versions tab with ⇧⌘G and returns the sidebar. The footer only mentions edits that have waited
- * long for a version, so tests look there for what isn't in one.
- */
+/** Shows Versions with ⇧⌘G, its Changes expanded, and returns the sidebar */
 export async function showChanges(page: Page): Promise<Locator> {
 	await page.keyboard.press('Meta+Shift+g');
 	await expect(sidebarTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
 	return sidebar(page);
 }
 
-/** One of the sidebar's tabs, Home or Versions */
-export function sidebarTab(page: Page, name: 'Home' | 'Versions'): Locator {
+/** One of the sidebar's tabs, one per mode: Home, Versions or Settings */
+export function sidebarTab(page: Page, name: 'Home' | 'Versions' | 'Settings'): Locator {
 	return sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' }).getByRole('tab', { name });
 }
 
@@ -79,27 +76,19 @@ export function windowTabs(page: Page): Locator {
 	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
 }
 
-/** The part the Versions tab shows, Changes or History, while it shows it */
+/** A section of the Versions sidebar, Changes or History */
 export function versionsPart(page: Page, name: 'Changes' | 'History'): Locator {
 	return sidebar(page).getByRole('region', { name, exact: true });
 }
 
-/** The link at the end of the Versions tab's title to the other part, "History" or "Changes 3" */
-export function versionsSwitch(page: Page, to: 'Changes' | 'History'): Locator {
-	return sidebar(page).getByRole('button', {
-		name: to === 'Changes' ? /^Changes(\s*\d+)?$/ : /^History$/
-	});
-}
-
-/** Changes in the Versions tab: every file not in a version yet */
+/** Changes in the Versions sidebar: every file not in a version yet */
 export function changesList(page: Page): Locator {
 	return versionsPart(page, 'Changes');
 }
 
-/** Shows History in the Versions tab and returns its list of versions by day */
+/** Shows Versions and returns History's list of versions by day */
 export async function showHistory(page: Page): Promise<Locator> {
 	await showChanges(page);
-	await versionsSwitch(page, 'History').click();
 	return historyList(page);
 }
 

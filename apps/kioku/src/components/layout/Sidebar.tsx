@@ -1,5 +1,6 @@
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
+import { ChevronRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
 
@@ -32,12 +33,45 @@ export const SidebarRow: React.FC<TSidebarRowProps> = (props) => {
 
 export type TSidebarRowProps = useRender.ComponentProps<'button'> & { isActive?: boolean };
 
-/** A section heading in the sidebar, with an action such as New page that shows on hover */
+/**
+ * A section heading in the sidebar, with an action such as New page that shows on hover. With `onToggle`, a click on
+ * the heading folds the section, as Notion's Private does, a chevron after the label showing on hover and while
+ * folded. `count` follows the label in a lighter tone, such as how many files Changes holds.
+ */
 export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
-	const { label, action, className } = props;
+	const { label, count, action, isOpen = true, onToggle, className } = props;
+	const heading = (
+		<>
+			<span className="truncate">{label}</span>
+			{count != null && count > 0 ? (
+				<span className="text-muted-foreground-3 font-normal tabular-nums">{count}</span>
+			) : null}
+		</>
+	);
 	return (
 		<div className={cn('group/section flex h-7 shrink-0 items-center pr-1 pl-2', className)}>
-			<span className="text-muted-foreground-2 flex-1 truncate text-xs font-medium">{label}</span>
+			{onToggle != null ? (
+				<button
+					type="button"
+					aria-expanded={isOpen}
+					onClick={() => onToggle(!isOpen)}
+					className="text-muted-foreground-2 hover:text-foreground focus-visible:outline-ring-inset -ml-1 flex h-6 min-w-0 items-center gap-1.5 rounded px-1 text-xs font-medium transition-colors duration-100 outline-none select-none"
+				>
+					{heading}
+					<ChevronRight
+						aria-hidden
+						className={cn(
+							'ease-out-quint size-(--icon-xs) shrink-0 transition-[transform,opacity] duration-150',
+							isOpen ? 'rotate-90 opacity-0 group-hover/section:opacity-100' : 'opacity-100'
+						)}
+					/>
+				</button>
+			) : (
+				<span className="text-muted-foreground-2 flex min-w-0 items-center gap-1.5 text-xs font-medium">
+					{heading}
+				</span>
+			)}
+			<span className="flex-1" />
 			{action != null ? (
 				<div className="opacity-0 transition-opacity group-hover/section:opacity-100 has-focus-visible:opacity-100">
 					{action}
@@ -49,7 +83,11 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 
 export interface TSidebarSectionProps {
 	label: string;
+	count?: number;
 	action?: React.ReactNode;
+	/** Whether the section shows its rows, with `onToggle` */
+	isOpen?: boolean;
+	onToggle?: (isOpen: boolean) => void;
 	className?: string;
 }
 

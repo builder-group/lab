@@ -1,6 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { Card, WindowHeader } from '@/components';
+import { Card, EmptyState, WindowHeader } from '@/components';
 import { cn } from '@/lib';
 import { DatabasePage, PageHeader, PagePart, PageView } from '../page';
 import {
@@ -18,7 +18,7 @@ import { MoveDialog } from './MoveDialog';
 import { NewTab } from './NewTab';
 import { PagePanelFrame } from './PagePanelFrame';
 import { hasRoomBesidePeek, RowPeek } from './RowPeek';
-import { SettingsDialog } from './SettingsDialog';
+import { SettingsView } from './SettingsView';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './Sidebar';
 import { TabStrip } from './TabStrip';
@@ -34,6 +34,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const shell = React.useMemo(() => new ShellCx(workspace), [workspace]);
 	const openPath = useFeatureState(workspace.$openPath);
 	const review = useFeatureState(workspace.$openReview);
+	const mode = useFeatureState(workspace.tabs.$mode);
+	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isSidebarOpen = useFeatureState(shell.$isSidebarOpen);
 	const isDesignOpen = useFeatureState(shell.$isDesignOpen);
 	const pagePanel = useFeatureState(shell.$pagePanel);
@@ -61,6 +63,13 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	);
 
 	const isReview = review != null && !isDesignOpen;
+	// Versions and Settings fill the card with their own header, as a review does
+	const modeView =
+		isDesignOpen || isReview ? null : mode === 'settings' && settingsSection != null ? (
+			<SettingsView shell={shell} section={settingsSection} />
+		) : mode === 'versions' ? (
+			<VersionsHome />
+		) : null;
 	const isDatabase = openKind === 'database';
 	const isPage = openPath?.endsWith('.md') === true;
 	const isFolder = openKind === 'folder';
@@ -92,6 +101,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 									<ReviewView key={reviewPlace(review)} target={review} />
 								</PageRenderContext>
 							</ReviewCrumbContext>
+						) : modeView != null ? (
+							modeView
 						) : (
 							<>
 								<div className="flex min-w-0 flex-1 flex-col">
@@ -150,14 +161,15 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							</>
 						)}
 					</Card>
-					{isReview ? null : <RowPeek reserved={isPanelShown ? pagePanel.width : 0} />}
+					{isReview || modeView != null ? null : (
+						<RowPeek reserved={isPanelShown ? pagePanel.width : 0} />
+					)}
 				</main>
 			</div>
 			<CommandPalette shell={shell} />
 			<ConnectAgentDialog shell={shell} />
 			<ImportDialog shell={shell} />
 			<MoveDialog shell={shell} />
-			<SettingsDialog shell={shell} />
 		</div>
 	);
 };
@@ -216,6 +228,21 @@ const PAGE_RENDER: TPageRender = {
 	markdown: (path, markdown, before) => (
 		<PagePart key={`${before}\u0000${markdown}`} path={path} markdown={markdown} before={before} />
 	)
+};
+
+/** The Versions tab while nothing is chosen in its sidebar */
+const VersionsHome: React.FC = () => {
+	return (
+		<div className="flex min-w-0 flex-1 flex-col">
+			<WindowHeader className="pr-1.5 pl-4">
+				<span className="text-foreground truncate px-1 text-sm">Versions</span>
+			</WindowHeader>
+			<EmptyState
+				title="Choose a change or a version in the sidebar to see it here."
+				className="mx-auto max-w-xs pt-24"
+			/>
+		</div>
+	);
 };
 
 // Loaded on demand and left out of release builds

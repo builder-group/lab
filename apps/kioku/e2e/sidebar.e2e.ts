@@ -25,7 +25,7 @@ async function frame(page: Page) {
 	return {
 		search: await box(bar.getByRole('button', { name: 'Search' })),
 		tabs: await box(bar.getByRole('tablist', { name: 'Sidebar tabs' })),
-		workspace: await box(bar.locator('footer').getByRole('button').last()),
+		workspace: await box(bar.locator('footer').getByRole('button').first()),
 		sidebar: await box(bar)
 	};
 }
@@ -38,15 +38,19 @@ test.describe('sidebar', () => {
 		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
 		await workspace.open(page);
 		const home = await frame(page);
-		// Search on top, the tabs under it, the workspace at the bottom
+		// Search on top, and Capy's bar at the bottom: the workspace, then the modes beside it
 		expect(home.search.y).toBeLessThan(home.tabs.y);
+		expect(home.tabs.y).toBeGreaterThan(home.sidebar.y + home.sidebar.height - 48);
+		expect(home.workspace.x).toBeLessThan(home.tabs.x);
 		expect(home.workspace.y + home.workspace.height).toBeGreaterThan(
 			home.sidebar.y + home.sidebar.height - 48
 		);
 		await expect(sidebar(page).getByRole('group', { name: 'Pages' })).toBeVisible();
-		// The other tab is its icon alone, named with its shortcut on hover
+		// The modes are icons, named with their shortcut on hover, Versions with what waits there
 		await sidebarTab(page, 'Versions').hover();
-		await expect(page.locator('[data-slot="tooltip"]')).toHaveText(/^Versions\s*⇧⌘G$/);
+		await expect(page.locator('[data-slot="tooltip"]')).toHaveText(
+			/^Versions · 1 to review\s*⇧⌘G$/
+		);
 
 		await sidebarTab(page, 'Versions').click();
 		await expect(changesList(page)).toBeVisible();

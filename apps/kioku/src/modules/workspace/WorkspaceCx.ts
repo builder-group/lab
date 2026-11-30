@@ -409,18 +409,14 @@ export class WorkspaceCx {
 		this.tabs.open(path, target);
 	}
 
-	/** Shows a review in the review tab, or with ⌘ in a tab of its own, see `TabsCx.openReview` */
-	openReview(review: TReviewTarget, target: TOpenTarget = 'current-tab'): void {
-		if (target === 'current-tab') {
-			this.tabs.openReview(reviewPlace(review));
-		} else {
-			this.tabs.open(reviewPlace(review), target);
-		}
+	/** Shows a review in the Versions tab, which Versions keeps to one, see `TabsCx.openReview` */
+	openReview(review: TReviewTarget): void {
+		this.tabs.openReview(reviewPlace(review));
 	}
 
-	/** Closes the review tab and goes back to the tab that opened it */
-	closeReview(): void {
-		this.tabs.closeReview();
+	/** Shows Versions without the review once its change is gone, see `TabsCx.clearReview` */
+	clearReview(): void {
+		this.tabs.clearReview();
 	}
 
 	/** Shows a page in the peek, such as a row a view opened or the row after it; `null` closes the peek */

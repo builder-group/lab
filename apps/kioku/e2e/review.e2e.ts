@@ -1,4 +1,4 @@
-import { changesList, editor, expect, showChanges, sidebar, test } from './test';
+import { changesList, editor, expect, showChanges, sidebar, sidebarTab, test } from './test';
 
 // The test plays another app by writing the page's file itself, outside Kioku
 test.describe('outside changes', () => {
@@ -11,7 +11,7 @@ test.describe('outside changes', () => {
 		await workspace.write('Garden plan.md', otherText);
 		const bar = page.getByRole('status').filter({ hasText: 'Changed outside Kioku' });
 		await expect(bar).toBeVisible();
-		await expect(sidebar(page).getByRole('button', { name: '1 to review' })).toBeVisible();
+		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
 		// The page shows the change in place and can't be edited until it is kept or discarded
 		const change = page.getByRole('main').getByRole('group', { name: 'Outside change' });
 		await expect(change).toContainText('Another app added peppers.');
@@ -26,8 +26,9 @@ test.describe('outside changes', () => {
 		await main.getByRole('button', { name: 'Keep', exact: true }).click();
 		expect(await workspace.read('Garden plan.md')).toBe(otherText);
 
-		// Keeping closes the review, back to the page, which can be edited again
+		// Keeping leaves the review, and ⌘W goes back to the page, which can be edited again
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeHidden();
+		await page.keyboard.press('Meta+w');
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 		await expect(editor(page)).toContainText('Another app added peppers.');
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
@@ -54,11 +55,12 @@ test.describe('outside changes', () => {
 		await page.getByRole('status').getByRole('button', { name: 'Open diff' }).click();
 		await page.getByRole('main').getByRole('button', { name: 'Discard', exact: true }).click();
 
-		// Discard brings back the unsaved typing, not the last version, and closes the review
+		// Discard brings back the unsaved typing, not the last version, and leaves the review; ⌘W goes back to the page
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yourText);
+		await page.keyboard.press('Meta+w');
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 		await expect(editor(page)).toContainText('Beans by the shed.');
-		await expect(sidebar(page).getByRole('button', { name: '1 to review' })).toBeHidden();
+		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toHaveCount(0);
 	});
 
 	test('should keep an outside edit out of a saved version', async ({ page, workspace }) => {
@@ -70,7 +72,8 @@ test.describe('outside changes', () => {
 		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
 		await workspace.write('Welcome.md', 'Rewritten by another app.\n');
 
-		await sidebar(page).getByRole('button', { name: '1 to review' }).click();
+		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
+		await sidebarTab(page, 'Versions').click();
 		const outside = changesList(page)
 			.getByRole('treeitem')
 			.filter({ has: page.getByRole('button', { name: 'Welcome', exact: true }) });

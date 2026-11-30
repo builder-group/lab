@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseReviewPlace, reviewPlace } from './review-place';
+import { modeOf, settingsPlace, VERSIONS_PLACE } from './tab-mode';
 import { parseTabs, TabsCx } from './TabsCx';
 
 /** Tabs on `paths`, the first current */
@@ -135,43 +136,129 @@ describe('TabsCx class', () => {
 		expect(paths(tabs)).toEqual(['B.md']);
 	});
 
-	it('should show a review in a tab with its own history, kept while its file is missing', () => {
-		// Prepare
-		const review = reviewPlace({ kind: 'change', path: 'Notes/New.md' });
-		const tabs = tabsOn('A.md');
-
-		// Act
-		tabs.open(review);
-		tabs.keepExisting((path) => path === 'A.md');
-		tabs.followRename('Notes', 'Ideas');
-
-		// Assert
-		expect(tabs.$path.get()).toBeNull();
-		expect(tabs.$review.get()).toEqual({ kind: 'change', path: 'Ideas/New.md' });
-		tabs.back();
-		expect(tabs.$path.get()).toBe('A.md');
-		expect(tabs.$review.get()).toBeNull();
-	});
-
-	it('should open reviews in one review tab after the page and go back to the page when it closes', () => {
+	it('should show reviews in one Versions tab after the current one, with its own history', () => {
 		// Prepare
 		const tabs = tabsOn('A.md', 'B.md', 'C.md');
-		const first = reviewPlace({ kind: 'change', path: 'A.md' });
+		const first = reviewPlace({ kind: 'change', path: 'Notes/New.md' });
 		const second = reviewPlace({ kind: 'change', path: 'C.md' });
 
 		// Act
 		tabs.openReview(first);
 		tabs.selectAt(2);
 		tabs.openReview(second);
+		tabs.keepExisting((path) => path !== 'Notes/New.md');
+		tabs.followRename('Notes', 'Ideas');
 
 		// Assert
 		expect(paths(tabs)).toEqual(['A.md', second, 'B.md', 'C.md']);
-		expect(tabs.$current.get().back).toEqual([first]);
-		tabs.closeReview();
+		expect(tabs.$mode.get()).toBe('versions');
+		expect(tabs.$path.get()).toBeNull();
+		tabs.back();
+		expect(tabs.$review.get()).toEqual({ kind: 'change', path: 'Ideas/New.md' });
+	});
+
+	it('should switch the mode with the current tab and keep one tab per mode', () => {
+		// Prepare
+		const tabs = tabsOn('A.md', 'B.md');
+
+		// Act
+		tabs.openMode('versions');
+		tabs.selectAt(0);
+		tabs.openSettings('sync');
+		// Selecting a tab switches the mode without closing the one left
+		tabs.selectAt(2);
+		tabs.openMode('versions');
+
+		// Assert
+		expect(tabs.$tabs.get().list.map((tab) => modeOf(tab.path))).toEqual([
+			'home',
+			'settings',
+			'versions',
+			'home'
+		]);
+		expect(tabs.$mode.get()).toBe('versions');
+		tabs.selectAt(1);
+		expect(tabs.$settingsSection.get()).toBe('sync');
+		tabs.duplicate(tabs.$current.get().id);
+		expect(paths(tabs)).toHaveLength(4);
+	});
+
+	it('should go back to the Home tab current last and close the mode’s tab', () => {
+		// Prepare
+		const tabs = tabsOn('A.md', 'B.md', 'C.md');
+		tabs.selectAt(1);
+		tabs.openMode('settings');
+		tabs.selectAt(-1);
+		tabs.openMode('versions');
+
+		// Act
+		tabs.goHome();
+
+		// Assert
+		expect(paths(tabs)).toEqual(['A.md', 'B.md', settingsPlace('preferences'), 'C.md']);
+		expect(tabs.$path.get()).toBe('C.md');
+		tabs.selectAt(2);
+		tabs.goHome();
 		expect(paths(tabs)).toEqual(['A.md', 'B.md', 'C.md']);
+		expect(tabs.$path.get()).toBe('C.md');
+	});
+
+	it('should close the mode left for another, as going Home does', () => {
+		const tabs = tabsOn('A.md');
+		tabs.openSettings('sync');
+
+		tabs.openMode('versions');
+
+		expect(paths(tabs)).toEqual(['A.md', VERSIONS_PLACE]);
+		expect(tabs.$mode.get()).toBe('versions');
+	});
+
+	it('should leave an empty tab going Home when no page tab is left', () => {
+		const tabs = tabsOn('A.md');
+		tabs.openMode('versions');
+		tabs.close(tabs.$tabs.get().list[0]?.id ?? '');
+
+		tabs.goHome();
+
+		expect(paths(tabs)).toEqual([null]);
+		expect(tabs.$mode.get()).toBe('home');
+	});
+
+	it('should open a mode on what it showed last, and its tab again where it was closed', () => {
+		// Prepare
+		const tabs = tabsOn('A.md');
+		tabs.openSettings('sync');
+		tabs.close(tabs.$current.get().id);
+
+		// Act
+		tabs.openMode('settings');
+
+		// Assert
+		expect(tabs.$settingsSection.get()).toBe('sync');
+		tabs.close(tabs.$current.get().id);
 		expect(tabs.$path.get()).toBe('A.md');
-		tabs.closeReview();
-		expect(paths(tabs)).toEqual(['A.md', 'B.md', 'C.md']);
+		tabs.reopenClosed();
+		expect(tabs.$settingsSection.get()).toBe('sync');
+	});
+
+	it('should open a page from a mode in the Home tab current last', () => {
+		const tabs = tabsOn('A.md', 'B.md');
+		tabs.openReview(reviewPlace({ kind: 'change', path: 'A.md' }));
+
+		tabs.open('C.md');
+
+		expect(paths(tabs)).toEqual(['C.md', reviewPlace({ kind: 'change', path: 'A.md' }), 'B.md']);
+		expect(tabs.$mode.get()).toBe('home');
+	});
+
+	it('should show Versions without a review once its change is gone', () => {
+		const tabs = tabsOn('A.md');
+		tabs.openReview(reviewPlace({ kind: 'change', path: 'A.md' }));
+
+		tabs.clearReview();
+
+		expect(tabs.$review.get()).toBeNull();
+		expect(tabs.$mode.get()).toBe('versions');
 	});
 });
 

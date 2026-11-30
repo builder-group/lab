@@ -21,9 +21,8 @@ test.describe('pages', () => {
 		// Longer than the 300 ms save delay and the watcher's report of a write
 		await page.waitForTimeout(1000);
 		expect(await workspace.read('Welcome.md')).toBe(before);
-		// The footer asks nothing of the person but a backup, since there is no remote
-		await expect(sidebar(page).getByRole('button', { name: /^Only on this Mac/ })).toBeVisible();
-		await expect(sidebar(page).getByRole('button', { name: /to review/ })).toBeHidden();
+		// Nothing waits for the person: Versions carries no dot
+		await expect(sidebarTab(page, 'Versions').locator('[data-state]')).toHaveCount(0);
 		await showChanges(page);
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 	});

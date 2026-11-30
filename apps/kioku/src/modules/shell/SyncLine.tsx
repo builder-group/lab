@@ -1,43 +1,26 @@
 import { useFeatureState } from 'feature-react/state';
 import { Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import React from 'react';
-import { Kbd, SidebarRow, Tooltip } from '@/components';
-import { cn, useNow } from '@/lib';
-import { outsideCount, useReviewItems } from '../source-control';
+import { SidebarRow, Tooltip } from '@/components';
+import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 import type { TSyncView } from './sync-view';
 import { useSyncView } from './use-sync-view';
 
 /**
- * The line above the workspace at the sidebar's foot: one line in the words the top bar and the rows' dots use. In
- * order: outside changes to review, a sync that needs the person, edits that have waited long for a version, a
- * workspace only on this Mac, then how syncing stands: "Backed up" with "2 min ago" at its end, "Syncing…" or "Offline,
- * will retry". A quiet action, such as Sync now, shows on hover in place of the time, so the line never cuts its words.
- * A line about changes opens Changes, and one that needs the person goes where they act. Each state that needs the
- * person has one colour, the same as its dot on a page's row.
+ * How backing up stands, at the top of the Versions sidebar: a sync that needs the person, a workspace only on this
+ * Mac with Back up, or "Backed up" with "2 min ago" at its end, "Syncing…" or "Offline, will retry". A quiet action,
+ * such as Sync now, shows on hover in place of the time, so the line never cuts its words, and one that needs the
+ * person goes where they act. What waits for a version shows in Changes below it, so this line leaves it out.
  */
-export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
+export const SyncLine: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const workspace = useWorkspace();
-	const items = useReviewItems();
 	const sync = useFeatureState(workspace.versions.$sync);
 	const syncView = useSyncView();
-	useFeatureState(workspace.versions.$unversionedSince);
-	const now = useNow(30_000);
-	const toReview = outsideCount(items);
-	const yours = items.length - toReview;
-	const showChanges = (): void => shell.showTab('versions', 'changes');
 
-	const line = ((): TFooterLine | null => {
-		if (toReview > 0) {
-			return {
-				state: 'review',
-				label: `${toReview} to review`,
-				shortcut: '⇧⌘G',
-				run: showChanges
-			};
-		}
+	const line = ((): TSyncLine | null => {
 		if (syncView?.tone === 'needs') {
 			return {
 				state: 'trouble',
@@ -47,20 +30,11 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				run: () => act(syncView)
 			};
 		}
-		if (yours > 0 && workspace.versions.isOverdue(now)) {
-			return {
-				state: 'yours',
-				label: 'Not in a version yet',
-				tooltip: `${yours} ${yours === 1 ? 'page has' : 'pages have'} edits to save as a version`,
-				shortcut: '⇧⌘G',
-				run: showChanges
-			};
-		}
-		if (sync.remote == null && sync.ahead > 0) {
+		if (sync.remote == null) {
 			return {
 				state: 'local',
 				label: 'Only on this Mac',
-				action: 'Back up',
+				action: 'Back up…',
 				run: () => shell.openSettings('sync')
 			};
 		}
@@ -92,7 +66,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				if (state.kind === 'review' && state.paths[0] != null) {
 					workspace.openReview({ kind: 'outside', path: state.paths[0] });
 				} else {
-					showChanges();
+					shell.showChanges();
 				}
 				break;
 			default:
@@ -104,10 +78,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 		return null;
 	}
 	const row = (
-		<SidebarRow
-			onClick={line.run}
-			className={cn((line.state === 'review' || line.state === 'trouble') && 'text-foreground')}
-		>
+		<SidebarRow onClick={line.run} className={cn(line.state === 'trouble' && 'text-foreground')}>
 			<span className="flex size-3.5 shrink-0 items-center justify-center">
 				{line.state === 'local' || line.state === 'offline' ? (
 					<CloudOff />
@@ -116,7 +87,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				) : line.state === 'syncing' ? (
 					<RefreshCw className="animate-spin [animation-duration:2s]" />
 				) : (
-					<span className={cn('size-1.5 rounded-full', STATE_DOT[line.state])} />
+					<span className={cn('size-1.5 rounded-full', STATE_DOT.trouble)} />
 				)}
 			</span>
 			<span className="flex-1 truncate">{line.label}</span>
@@ -143,18 +114,10 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 					{line.action}
 				</span>
 			) : null}
-			{line.shortcut != null ? (
-				<Kbd
-					variant="chip"
-					className="opacity-0 transition-opacity duration-100 group-hover/row:opacity-100"
-				>
-					{line.shortcut}
-				</Kbd>
-			) : null}
 		</SidebarRow>
 	);
 	return line.tooltip != null ? (
-		<Tooltip content={line.tooltip} side="top" className="max-w-80">
+		<Tooltip content={line.tooltip} side="right" className="max-w-80">
 			{row}
 		</Tooltip>
 	) : (
@@ -177,25 +140,24 @@ export const BranchChip: React.FC<{ branch: string }> = (props) => {
 	);
 };
 
-type TFooterState = 'review' | 'trouble' | 'yours' | 'local' | 'synced' | 'syncing' | 'offline';
+type TSyncState = 'trouble' | 'local' | 'synced' | 'syncing' | 'offline';
 
-interface TFooterLine {
-	state: TFooterState;
+interface TSyncLine {
+	state: TSyncState;
 	label: string;
 	/** When it last happened, "2 min ago", at the end of the line in place of the action until hovered */
 	when?: string;
 	/** A word at the end saying what a click does */
 	action?: string;
-	shortcut?: string;
 	tooltip?: string;
 	run: () => void;
 }
 
-/** The colour of each state, shared with the dots on the sidebar's page rows */
-export const STATE_DOT: Record<
-	Exclude<TFooterState, 'local' | 'synced' | 'syncing' | 'offline'>,
-	string
-> = {
+/**
+ * The colour of each state that needs the person, shared by the dots on the sidebar's page rows, the Versions tab's
+ * dot and the sync line
+ */
+export const STATE_DOT: Record<'review' | 'trouble' | 'yours', string> = {
 	// One calm neutral for anything waiting for review, darker than the grey of your own edits
 	review: 'bg-muted-foreground-1',
 	trouble: 'bg-destructive',

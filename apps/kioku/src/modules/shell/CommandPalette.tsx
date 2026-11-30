@@ -1,39 +1,93 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { FileText, Search, Table2, type LucideIcon } from 'lucide-react';
+import {
+	FileText,
+	GitCompareArrows,
+	History,
+	Search,
+	Settings,
+	Table2,
+	type LucideIcon
+} from 'lucide-react';
 import React from 'react';
 import { Dialog, DialogContent, Kbd, Spinner, useTheme } from '@/components';
-import { commands as host, type SearchHit } from '@/environment';
-import { cn, foldText, rankMatch } from '@/lib';
+import { commands as host, type SearchHit, type Version } from '@/environment';
+import { cn, foldText, rankMatch, relativeTime, useNow } from '@/lib';
+import { useHistory, useReviewItems } from '../source-control';
 import {
 	IconGlyph,
 	isPeekClick,
 	isTemplatePath,
+	ownerPath,
 	pageAncestors,
 	pageTitle,
 	useWorkspace,
-	type TAncestor
+	type TAncestor,
+	type TTabMode
 } from '../workspace';
 import { APP_COMMANDS, menuShortcut, runAppCommand, type TCommandContext } from './app-commands';
 import { IMPORT_REPORT, palettePages, rankPages } from './palette-pages';
+import { SETTINGS_ENTRIES } from './settings-entries';
+import { SETTINGS_SECTIONS } from './SettingsView';
 import type { ShellCx } from './ShellCx';
 import { snippetText } from './snippet-text';
+import { useFocusReturn } from './use-focus-return';
 
 /** ⌘K: jump to any page, search page text or run a command by typing a few letters */
 export const CommandPalette: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const isOpen = useFeatureState(shell.$isPaletteOpen);
+	const workspace = useWorkspace();
+	const mode = useFeatureState(workspace.tabs.$mode);
+	// ⌘K opens without a trigger, so what had focus is remembered as it opens: closing gives focus back with a ring
+	// only when it had one, and opening a page leaves focus with nothing, never on an old sidebar row
+	const focusReturn = useFocusReturn();
+	React.useEffect(
+		() =>
+			shell.$isPaletteOpen.listen(({ value }) => {
+				if (value) {
+					focusReturn.remember();
+				}
+			}),
+		[shell, focusReturn]
+	);
 	return (
 		<Dialog open={isOpen} onOpenChange={(open) => shell.$isPaletteOpen.set(open)}>
-			<DialogContent size="palette" aria-label="Search">
+			<DialogContent size="palette" aria-label="Search" finalFocus={focusReturn.finalFocus}>
 				{/* Mounted while open, so every opening starts with an empty query */}
-				<PaletteBody shell={shell} />
+				{mode === 'versions' ? (
+					<VersionsFeed>
+						{(versions) => (
+							<PaletteBody
+								shell={shell}
+								mode={mode}
+								versions={versions}
+								onOpenPage={focusReturn.forget}
+							/>
+						)}
+					</VersionsFeed>
+				) : (
+					<PaletteBody shell={shell} mode={mode} versions={null} onOpenPage={focusReturn.forget} />
+				)}
 			</DialogContent>
 		</Dialog>
 	);
 };
 
-const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
+/** The workspace's newest versions, loaded only while ⌘K opens in Versions */
+const VersionsFeed: React.FC<{ children: (versions: Version[]) => React.ReactNode }> = (props) => {
+	const { children } = props;
+	const { versions } = useHistory();
+	return children(versions ?? []);
+};
+
+/**
+ * One palette for every mode. Results are always the whole workspace's; the mode only changes what shows before
+ * typing and which kind ranks first: pages in Home, changed pages and versions in Versions, settings in Settings.
+ */
+const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
+	const { shell, mode, versions, onOpenPage } = props;
+	const reviewItems = useReviewItems();
+	const now = useNow(60_000);
 	const workspace = useWorkspace();
 	const { setTheme } = useTheme();
 	const files = useFeatureState(workspace.$files);
@@ -91,15 +145,83 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 		[context]
 	);
 
+	const settings = React.useMemo(
+		(): TItem[] =>
+			SETTINGS_ENTRIES.map((entry) => {
+				const section = SETTINGS_SECTIONS.find((s) => s.id === entry.section);
+				return {
+					id: `setting:${entry.id}`,
+					icon: section?.icon ?? Settings,
+					label: entry.label,
+					trail: `Settings / ${section?.label ?? ''}`,
+					keywords: entry.keywords,
+					isCommon: entry.isCommon,
+					run: () => shell.openSettings(entry.section, entry.id)
+				};
+			}),
+		[shell]
+	);
+	const changes = React.useMemo(
+		(): TItem[] =>
+			reviewItems.map((item) => ({
+				id: `change:${item.path}`,
+				icon: GitCompareArrows,
+				label: pageTitle(ownerPath(item.path)),
+				trail: 'Changes',
+				run: () => workspace.openReview(item.target)
+			})),
+		[reviewItems, workspace]
+	);
+	const versionItems = React.useMemo(
+		(): TItem[] =>
+			(versions ?? []).map((version) => ({
+				id: `version:${version.id}`,
+				icon: History,
+				label: version.message,
+				trail: relativeTime(version.time * 1000, now),
+				run: () =>
+					workspace.openReview({
+						kind: 'version',
+						id: version.id,
+						path: null,
+						message: version.message
+					})
+			})),
+		[versions, workspace, now]
+	);
+
 	const groups = React.useMemo((): TGroup[] => {
 		const isRetired = (path: string): boolean => retired.has(path);
 		if (shownQuery.trim() === '') {
+			// The mode's own kind first: settings' sections and the ones changed most, or what waits and what was saved
+			const own: TGroup[] =
+				mode === 'settings'
+					? [
+							{
+								label: 'Settings',
+								items: SETTINGS_SECTIONS.map((section): TItem => ({
+									id: `section:${section.id}`,
+									icon: section.icon,
+									label: section.label,
+									trail: 'Settings',
+									run: () => shell.openSettings(section.id)
+								}))
+							},
+							{ label: 'Common settings', items: settings.filter((item) => item.isCommon === true) }
+						]
+					: mode === 'versions'
+						? [
+								{ label: 'Changes', items: changes.slice(0, RECENT_COUNT) },
+								{ label: 'Versions', items: versionItems.slice(0, RECENT_COUNT) }
+							]
+						: [];
 			const listed = new Set(pages.map((page) => page.path));
 			const recentItems = recent
 				.filter((path) => listed.has(path))
 				.slice(0, RECENT_COUNT)
 				.map((path) => pageItem(path, `recent:${path}`));
 			const all: TGroup[] = [
+				...own,
 				{ label: 'Recent', items: toldApart(recentItems) },
 				{ label: 'Commands', items: commands.filter((c) => c.isSearchOnly !== true) },
 				{ label: 'Pages', items: pages.slice(0, LIST_LIMIT).map((page) => pageItem(page.path)) }
@@ -121,14 +243,45 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			.map((hit): TItem => ({ ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }));
 		const matchingCommands = rankCommands(commands, shownQuery);
 		const commandGroup: TGroup = { label: 'Commands', items: matchingCommands.items };
-		const all: TGroup[] = [
+		const settingsGroup: TGroup = {
+			label: 'Settings',
+			items: rankCommands(settings, shownQuery).items
+		};
+		const versionGroups: TGroup[] = [
+			{ label: 'Changes', items: rankCommands(changes, shownQuery).items },
+			{ label: 'Versions', items: rankCommands(versionItems, shownQuery).items }
+		];
+		const home: TGroup[] = [
 			...(matchingCommands.isNamed ? [commandGroup] : []),
 			{ label: 'Pages', items: toldApart(matchingPages) },
 			...(matchingCommands.isNamed ? [] : [commandGroup]),
+			...(mode === 'settings' ? [] : [settingsGroup]),
+			...(mode === 'versions' ? [] : versionGroups),
 			{ label: 'In page text', items: toldApart(byText) }
 		];
+		// The current mode's kind ranks first, then everything else in Home's order
+		const all: TGroup[] =
+			mode === 'settings'
+				? [settingsGroup, ...home]
+				: mode === 'versions'
+					? [...versionGroups, ...home]
+					: home;
 		return all.filter((group) => group.items.length > 0);
-	}, [pages, pageItem, commands, recent, edited, retired, shownQuery, hits]);
+	}, [
+		pages,
+		pageItem,
+		commands,
+		settings,
+		changes,
+		versionItems,
+		mode,
+		shell,
+		recent,
+		edited,
+		retired,
+		shownQuery,
+		hits
+	]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -138,6 +291,9 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const run = (item: TItem | undefined, isPeek = false): void => {
 		if (item == null) {
 			return;
+		}
+		if (item.path != null) {
+			onOpenPage();
 		}
 		shell.$isPaletteOpen.set(false);
 		if (isPeek && item.path?.endsWith('.md') === true) {
@@ -179,7 +335,7 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 							run(items[index], e.altKey);
 						}
 					}}
-					placeholder="Search pages or type a command"
+					placeholder={PLACEHOLDERS[mode]}
 					aria-label="Search pages or type a command"
 					className="text-foreground placeholder:text-muted-foreground-3 h-full w-full min-w-0 flex-1 bg-transparent text-sm font-normal outline-none"
 				/>
@@ -285,6 +441,10 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 					/>
 					{item.ancestors != null && item.ancestors.length > 0 ? (
 						<PathTrail ancestors={item.ancestors} depth={item.trailDepth} />
+					) : item.trail != null ? (
+						<span className="text-muted-foreground-2 mask-fade-r min-w-0 overflow-hidden text-xs whitespace-nowrap">
+							{item.trail}
+						</span>
 					) : null}
 				</span>
 				{item.snippet != null ? <Snippet text={item.snippet} /> : null}
@@ -383,8 +543,27 @@ interface TItem {
 	keywords?: string[];
 	/** Shown only for a matching query, not in the full list */
 	isSearchOnly?: boolean;
+	/** Where it is, muted after the label, for what isn't a page, such as "Settings / Preferences" */
+	trail?: string;
+	/** A setting listed before typing while Settings shows */
+	isCommon?: boolean;
 	run: () => void;
 }
+
+interface TPaletteBodyProps {
+	shell: ShellCx;
+	mode: TTabMode;
+	/** The newest versions in Versions, `null` in the other modes */
+	versions: Version[] | null;
+	onOpenPage: () => void;
+}
+
+/** The field's words in each mode, naming the mode's own kind first */
+const PLACEHOLDERS: Record<TTabMode, string> = {
+	home: 'Search pages or type a command',
+	versions: 'Search versions, pages or commands',
+	settings: 'Search settings, pages or commands'
+};
 
 // Recent pages shown before typing, and pages listed at most, so a big workspace still opens the palette at once
 const RECENT_COUNT = 5;

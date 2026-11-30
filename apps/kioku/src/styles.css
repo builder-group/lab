@@ -444,6 +444,18 @@
 	--animate-delayed-in: fade-in 0.2s var(--ease-out) 0.15s both;
 	/* Popups placed by hand, such as the `/` menu, come in like Base UI's from their anchor, see OVERLAY_MOTION */
 	--animate-popover-in: popover-in 0.15s var(--ease-out-quint);
+	/* Each dot of the background-work loader, after Capy's dot grid: a slow wave of light across a 3×3 grid */
+	--animate-dot-wave: dot-wave 1.6s ease-in-out infinite;
+
+	@keyframes dot-wave {
+		0%,
+		100% {
+			opacity: 0.25;
+		}
+		40% {
+			opacity: 1;
+		}
+	}
 
 	@keyframes popover-in {
 		from {

@@ -909,6 +909,8 @@ export type NotionApiStatus = {
 	/**  Whether a secret is in the Keychain or the environment; the secret itself never leaves Rust */
 	hasSecret: boolean,
 	isRunning: boolean,
+	/**  How far the running import is, `None` while none runs or before its first step */
+	progress: ImportProgress | null,
 	/**  Pages read by an import that was stopped, `None` without one */
 	stoppedAt: number | null,
 };

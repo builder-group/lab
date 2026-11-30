@@ -5,5 +5,6 @@ export * from './PageReviewBar';
 export * from './review-items';
 export * from './ReviewFrame';
 export * from './ReviewView';
+export * from './use-history';
 export * from './use-review-data';
 export * from './VersionsTab';

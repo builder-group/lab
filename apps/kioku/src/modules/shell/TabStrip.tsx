@@ -1,5 +1,14 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { ArrowLeft, ArrowRight, GitCompareArrows, PanelLeft, Plus, X } from 'lucide-react';
+import {
+	ArrowLeft,
+	ArrowRight,
+	GitCompareArrows,
+	History,
+	PanelLeft,
+	Plus,
+	Settings,
+	X
+} from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import {
@@ -18,6 +27,7 @@ import { hasTrafficLights } from '@/environment';
 import { cn } from '@/lib';
 import {
 	findNode,
+	modeOf,
 	PageIcon,
 	pageTitle,
 	parseReviewPlace,
@@ -187,11 +197,18 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		[tab.path]
 	);
 	const review = parseReviewPlace(tab.path);
+	const mode = modeOf(tab.path);
 	const title =
-		tab.path == null ? 'New tab' : review != null ? reviewTitle(review) : pageTitle(tab.path);
+		tab.path == null
+			? 'New tab'
+			: review != null
+				? reviewTitle(review)
+				: mode === 'home'
+					? pageTitle(tab.path)
+					: MODE_TITLES[mode];
 
 	const copyPath = (): void => {
-		if (tab.path == null || review != null) {
+		if (tab.path == null || mode !== 'home') {
 			return;
 		}
 		navigator.clipboard.writeText(tab.path).then(
@@ -204,6 +221,10 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		<span className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-[inherit] border-[0.5px] border-inherit px-2.5">
 			{review != null ? (
 				<GitCompareArrows className="size-(--icon-row) shrink-0 text-current" />
+			) : mode === 'versions' ? (
+				<History className="size-(--icon-row) shrink-0 text-current" />
+			) : mode === 'settings' ? (
+				<Settings className="size-(--icon-row) shrink-0 text-current" />
 			) : tab.path != null ? (
 				<PageIcon path={tab.path} kind={kind} className="text-current" />
 			) : null}
@@ -295,8 +316,11 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 					Close to the right
 				</MenuItem>
 				<MenuSeparator />
-				<MenuItem onClick={() => tabs.duplicate(tab.id)}>Duplicate</MenuItem>
-				<MenuItem disabled={tab.path == null || review != null} onClick={copyPath}>
+				{/* Versions and Settings have one tab each */}
+				<MenuItem disabled={mode !== 'home'} onClick={() => tabs.duplicate(tab.id)}>
+					Duplicate
+				</MenuItem>
+				<MenuItem disabled={tab.path == null || mode !== 'home'} onClick={copyPath}>
 					Copy page path
 				</MenuItem>
 			</ContextMenuContent>
@@ -316,6 +340,8 @@ interface TStripTabProps {
 	digit: number | null;
 	onPointerDown: (e: React.PointerEvent<HTMLElement>) => void;
 }
+
+const MODE_TITLES = { versions: 'Versions', settings: 'Settings' } as const;
 
 function jumpDigit(index: number, count: number): number | null {
 	if (index === count - 1 && count >= 9) {
