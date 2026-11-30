@@ -6,12 +6,14 @@ import { DateMention } from '../inline/DateMention';
 import { InlineMath } from '../inline/InlineMath';
 import { hasWrittenIcon, paintLinkIcon, wikiLinkLabel } from '../inline/link-icon';
 import { nodeType, wikiValue } from '../model/schema';
+import { isOpenable } from '../ops/links';
 import { type TBlockHost } from '../spec/host';
 import { type BlockPortals } from './BlockPortals';
 
 /*
  * The views of the editor's inline nodes: a page link with its page's icon, a date mention's chip that opens the date
- * picker, and an equation that opens its source. Clicking a link, or anywhere on a link row, opens the page.
+ * picker, and an equation that opens its source. Clicking a link, or anywhere on a link row, opens the page, and
+ * clicking a web link opens it in the browser.
  */
 
 /** What inline views need: the app's links and icons, and where React parts render (`null` in unit tests) */
@@ -181,10 +183,14 @@ function mathView(
 }
 
 /**
- * Opens the page a clicked link points at, or the link of a clicked link row. Pressing one never selects it or
- * places the caret, so nothing flashes before the page opens.
+ * Opens the page a clicked link points at, or the link of a clicked link row, and a clicked web link in the browser,
+ * as Notion does. Pressing one never selects it or places the caret, so nothing flashes before it opens; Shift-click
+ * places the caret in a web link's text, and arrow keys reach it too.
  */
-export function linkClicks(openLink: (value: string) => void): Plugin {
+export function linkClicks(
+	openLink: (value: string) => void,
+	openUrl: (url: string) => void
+): Plugin {
 	return new Plugin({
 		key: new PluginKey('kioku-kernel-link-clicks'),
 		props: {
@@ -203,7 +209,11 @@ export function linkClicks(openLink: (value: string) => void): Plugin {
 						return false;
 					}
 					event.preventDefault();
-					openLink(link.dataset['value'] ?? '');
+					if (link.dataset['type'] === 'wikilink') {
+						openLink(link.dataset['value'] ?? '');
+					} else {
+						openUrl(link.getAttribute('href') ?? '');
+					}
 					return true;
 				}
 			}
@@ -211,9 +221,14 @@ export function linkClicks(openLink: (value: string) => void): Plugin {
 	});
 }
 
+// A page link, a link row's link, or a web link that may open outside the app
 function clickedLink(target: EventTarget | null): HTMLElement | null {
 	if (!(target instanceof Element)) {
 		return null;
+	}
+	const web = target.closest<HTMLElement>('a.kk-link');
+	if (web != null) {
+		return isOpenable(web.getAttribute('href') ?? '') ? web : null;
 	}
 	const link = target.closest<HTMLElement>('a[data-type="wikilink"]');
 	return (

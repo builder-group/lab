@@ -10,8 +10,16 @@ import { BlockChromeCx } from './chrome/BlockChromeCx';
 import { BlockGutter } from './chrome/BlockGutter';
 import { BlockMenu } from './chrome/BlockMenu';
 import { MenuCatalog } from './chrome/catalog';
-import { type TBlockEdit, type TMoved, type TPagePickerProps } from './chrome/chrome-host';
+import {
+	type TBlockChromeHost,
+	type TBlockEdit,
+	type TLinkPickerProps,
+	type TMoved,
+	type TPagePickerProps
+} from './chrome/chrome-host';
 import { type TLinkSearch } from './chrome/link-query';
+import { LinkCard } from './chrome/LinkCard';
+import { LinkCardCx } from './chrome/LinkCardCx';
 import { LinkSearch } from './chrome/LinkSearch';
 import { SelectionToolbar } from './chrome/SelectionToolbar';
 import { SelectionToolbarCx } from './chrome/SelectionToolbarCx';
@@ -55,7 +63,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		viewStateKey,
 		DatabaseView = NoDatabaseView,
 		LinkSearchPopup = NoLinkSearchPopup,
-		PagePicker = NoPagePicker
+		PagePicker = NoPagePicker,
+		LinkPicker = NoLinkPicker,
+		createSubPage
 	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const frameRef = React.useRef<HTMLDivElement>(null);
@@ -69,6 +79,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleRevealFile = useEventCallback((src: string) => revealFile?.(src));
 	const handleReady = useEventCallback((handle: TKernelEditorHandle | null) => onReady?.(handle));
 	const handleLinkForUrl = useEventCallback((url: string) => linkForUrl?.(url) ?? null);
+	const handleCreateSubPage = useEventCallback((place: (link: string) => void) =>
+		createSubPage?.(place)
+	);
 	const handleAddFile = useEventCallback(
 		(file: File): Promise<string> => addFile?.(file) ?? Promise.reject(new Error('No files here'))
 	);
@@ -91,7 +104,14 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
 	const [portals] = React.useState(() => new BlockPortals({ isLazy: true }));
 	const [linkSearch] = React.useState(() => new LinkSearch());
-	const [slash] = React.useState(() => new SlashMenuCx(REGISTRY, MENUS));
+	const [slash] = React.useState(
+		() =>
+			new SlashMenuCx(
+				REGISTRY,
+				MENUS,
+				createSubPage != null ? (place) => handleCreateSubPage(place) : undefined
+			)
+	);
 	// The page's editor once made, and whether it is read-only, for the chrome's and the editor's callbacks
 	const [link] = React.useState(() => new EditorLink(readOnly));
 	const [chrome] = React.useState(
@@ -101,7 +121,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 				{
 					openLink: (value) => handleOpenLink(value),
 					moveTo: (target, markdown) => handleMoveTo(target, markdown),
-					PagePicker
+					PagePicker,
+					LinkPicker,
+					createSubPage: createSubPage != null ? (place) => handleCreateSubPage(place) : undefined
 				},
 				REGISTRY,
 				MENUS,
@@ -118,6 +140,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	);
 
 	const [toolbar] = React.useState(() => new SelectionToolbarCx(chrome, MENUS));
+	const [linkCard] = React.useState(() => new LinkCardCx(toolbar));
 
 	React.useEffect(() => {
 		const frame = frameRef.current;
@@ -140,7 +163,13 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
 			linkForUrl: (url) => handleLinkForUrl(url),
 			// Key handlers run in this order: the page search, the / menu, then block selection's keys
-			plugins: [linkSearch.plugin(), slash.plugin(), chrome.plugin(), toolbar.plugin()],
+			plugins: [
+				linkSearch.plugin(),
+				slash.plugin(),
+				chrome.plugin(),
+				toolbar.plugin(),
+				linkCard.plugin()
+			],
 			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
 			isReadOnly: () => link.isReadOnly,
 			onLeaveTop: () => handleLeaveTop(),
@@ -215,7 +244,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			</div>
 			<BlockMenu chrome={chrome} />
 			<SlashMenu slash={slash} />
-			<SelectionToolbar toolbar={toolbar} />
+			<SelectionToolbar toolbar={toolbar} LinkPicker={LinkPicker} />
+			<LinkCard card={linkCard} onOpenUrl={(url) => openLink('url', url)} />
 			<BlockPortalOutlet portals={portals} host={host} pagePath={path} readOnly={readOnly} />
 			<LinkSearchPopup search={linkSearch} isTemplate={isTemplate} />
 		</>
@@ -274,6 +304,10 @@ export interface TKernelEditorProps {
 	/** The page search `[[` and `@` open */
 	LinkSearchPopup?: React.FC<{ search: TLinkSearch; isTemplate: boolean }>;
 	PagePicker?: React.FC<TPagePickerProps>;
+	/** The link field of selected text, which searches pages and takes a web address */
+	LinkPicker?: React.FC<TLinkPickerProps>;
+	/** See `TBlockChromeHost.createSubPage`; left out, `/page` can't make a page */
+	createSubPage?: TBlockChromeHost['createSubPage'];
 }
 
 export interface TKernelEditorHandle {
@@ -327,5 +361,6 @@ class EditorLink {
 }
 
 const NoPagePicker: React.FC<TPagePickerProps> = () => null;
+const NoLinkPicker: React.FC<TLinkPickerProps> = () => null;
 const NoDatabaseView: TBlockHost['DatabaseView'] = () => null;
 const NoLinkSearchPopup: React.FC<{ search: TLinkSearch; isTemplate: boolean }> = () => null;

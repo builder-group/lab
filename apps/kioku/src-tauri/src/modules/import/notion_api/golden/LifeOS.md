@@ -88,7 +88,7 @@ $$
 
 [Article](https://example.com/article)
 
-<https://www.youtube.com/watch?v=abc>
+https://www.youtube.com/watch?v=abc
 
 Synced text
 

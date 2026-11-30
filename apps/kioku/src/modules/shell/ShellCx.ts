@@ -1,5 +1,6 @@
 import { createState } from 'feature-state';
 import { isNative, MENU_SHORTCUTS, onAppMenu, type AppMenu } from '@/environment';
+import { LINK_KEY_EVENT } from '../editor';
 import { toggleMarkdownMode, type TPagePanelView } from '../page';
 import { openLatestEdit } from '../source-control';
 import type { TSettingsSection, TTabMode, WorkspaceCx } from '../workspace';
@@ -151,7 +152,10 @@ export class ShellCx {
 				}
 				break;
 			case 'search':
-				this.$isPaletteOpen.set((isOpen) => !isOpen);
+				// ⌘K with text selected in a page links it instead, as in Notion
+				if (this.$isPaletteOpen.get() || !isClaimedByFocus(LINK_KEY_EVENT)) {
+					this.$isPaletteOpen.set((isOpen) => !isOpen);
+				}
 				break;
 			case 'open_today':
 				void this.workspace.openToday();
@@ -344,6 +348,13 @@ function readPagePanel(): TPagePanel {
 
 function clampPanelWidth(width: number): number {
 	return Math.round(Math.min(PAGE_PANEL_WIDTH.max, Math.max(PAGE_PANEL_WIDTH.min, width)));
+}
+
+/** Whether the focused element takes a shortcut's command itself, cancelling the event `type` sent to it */
+function isClaimedByFocus(type: string): boolean {
+	const event = new CustomEvent(type, { cancelable: true });
+	document.activeElement?.dispatchEvent(event);
+	return event.defaultPrevented;
 }
 
 /** A menu command, or a shortcut that has no menu item */

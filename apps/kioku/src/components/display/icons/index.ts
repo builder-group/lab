@@ -57,6 +57,7 @@ export {
 	FolderIcon,
 	FolderOpenIcon,
 	GitCompareArrowsIcon,
+	GlobeIcon,
 	GripHorizontalIcon,
 	GripVerticalIcon,
 	GroupIcon,
