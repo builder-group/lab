@@ -139,9 +139,12 @@ fn run_bytes_within(
 /// `git` with `args` in `root`, set up as every call runs it
 fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
     let mut command = Command::new("git");
+    // Set by a git that started Kioku, such as `kioku mcp` run from a hook, and would point every call at another
+    // repository, index or configuration
+    for name in INHERITED_REPOSITORY_ENV {
+        command.env_remove(name);
+    }
     command
-        // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
-        .arg("--literal-pathspecs")
         // Paths in output as written, so `Bücher.md` isn't printed quoted as `"B\303\274cher.md"`
         .args(["-c", "core.quotePath=false"])
         // No hook runs: a commit hook would rewrite pages as they are saved, and one that hangs would hold every
@@ -162,9 +165,31 @@ fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
         )
         .env("GIT_HTTP_LOW_SPEED_LIMIT", "1000")
         .env("GIT_HTTP_LOW_SPEED_TIME", "60")
+        // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
+        .env("GIT_LITERAL_PATHSPECS", "1")
         .envs(env.iter().copied());
     return command;
 }
+
+/// What git sets for the repository a command of its runs in, the variables git itself clears before it runs a
+/// command in another repository
+const INHERITED_REPOSITORY_ENV: [&str; 15] = [
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_CONFIG",
+    "GIT_CONFIG_COUNT",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_DIR",
+    "GIT_GRAFT_FILE",
+    "GIT_IMPLICIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_NO_REPLACE_OBJECTS",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_PREFIX",
+    "GIT_REPLACE_REF_BASE",
+    "GIT_SHALLOW_FILE",
+    "GIT_WORK_TREE",
+];
 
 /// What `run_streamed` fails with when it was stopped
 pub const STOPPED: &str = "Stopped";
@@ -421,27 +446,20 @@ pub fn init_if_needed(root: &Path) -> Result<bool, String> {
 /// Whether the repository around `root` ignores it, `prefix` being its path in the checkout
 fn is_ignored(root: &Path, prefix: &str) -> Result<bool, String> {
     let top = run_ok(root, &["rev-parse", "--show-toplevel"])?;
-    // Without `run`'s `--literal-pathspecs`, which `check-ignore` refuses. From the checkout's top, with the
-    // folder's trailing `/`, so patterns for folders match it.
-    let child = Command::new("git")
-        .arg("-C")
-        .arg(top.trim())
-        .args(["check-ignore", "-q", "--", prefix])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
-    let output = wait_within(child, STARTUP_TIMEOUT).map_err(|e| match e {
-        WaitError::TimedOut => "Git didn't answer whether the folder is ignored".to_string(),
-        WaitError::Io(message) => message,
-    })?;
-    // 0 when ignored, 1 when not, anything else an error
-    return match output.status.code() {
-        Some(0) => Ok(true),
-        Some(1) => Ok(false),
-        _ => Err(String::from_utf8_lossy(&output.stderr).trim().to_string()),
-    };
+    // Without literal pathspecs, which `check-ignore` refuses. From the checkout's top, with the folder's trailing
+    // `/`, so patterns for folders match it.
+    let output = run_bytes_within(
+        Path::new(top.trim()),
+        &["check-ignore", "-q", "--", prefix],
+        None,
+        Some(STARTUP_TIMEOUT),
+        &[("GIT_LITERAL_PATHSPECS", "0")],
+    )?;
+    // 0 when ignored, 1 without a word when not, anything else an error
+    if !output.ok && !output.stderr.is_empty() {
+        return Err(output.stderr);
+    }
+    return Ok(output.ok);
 }
 
 #[cfg(test)]
@@ -791,6 +809,30 @@ mod tests {
             head_blob_id(root, "Bücher/Dune.md").unwrap().as_ref()
         );
         assert_eq!(ids.len(), 1);
+    }
+
+    #[test]
+    fn a_git_that_started_kioku_points_no_call_at_its_repository() {
+        let other = tempfile::tempdir().unwrap();
+        init_if_needed(other.path()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        fs::write(root.join("Plan.md"), "a\n").unwrap();
+        // As a hook that runs `kioku mcp` passes them on
+        let git_dir = other.path().join(".git");
+        std::env::set_var("GIT_DIR", &git_dir);
+        std::env::set_var("GIT_INDEX_FILE", git_dir.join("index"));
+
+        let saved = commit(root, &["Plan.md".to_string()], "Plan");
+        let is_ignored = is_ignored(root, "Plan.md");
+
+        std::env::remove_var("GIT_DIR");
+        std::env::remove_var("GIT_INDEX_FILE");
+        saved.unwrap();
+        assert_eq!(is_ignored, Ok(false));
+        assert!(head_blob_id(root, "Plan.md").unwrap().is_some());
+        assert_eq!(try_has_commits(other.path()), Ok(false));
     }
 
     #[test]
