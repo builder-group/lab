@@ -1,6 +1,7 @@
 ---
 icon: ☀️
-Tracking: "[[{{date:iso}}]]"
+Tracking: "[[{{day:title}}]]"
+Week: "[[{{week:title}}]]"
 ---
 
 - [ ] Plan the day

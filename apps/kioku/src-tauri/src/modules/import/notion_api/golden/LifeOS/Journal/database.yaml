@@ -5,6 +5,9 @@ properties:
   - name: Tracking
     type: relation
     database: LifeOS/Daily tracking
+  - name: Week
+    type: relation
+    database: LifeOS/Weekly reviews
 
 templates:
   default: "@Today"
