@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, type TWorkspace } from './test';
+import { clickOnHover, editor, expect, sidebar, test, type TWorkspace } from './test';
 
 test.describe('web links', () => {
 	test('should link an address as it is typed, open it on a click and show its card', async ({
@@ -49,8 +49,10 @@ test.describe('web links', () => {
 			.toBe('Read the [docs](https://example.com/docs) today\n');
 
 		const card = page.getByRole('dialog', { name: 'Link' });
-		await editor(page).getByRole('link', { name: 'docs' }).hover();
-		await card.getByRole('button', { name: 'Edit' }).click();
+		await clickOnHover(
+			editor(page).getByRole('link', { name: 'docs' }),
+			card.getByRole('button', { name: 'Edit' })
+		);
 		const field = page.getByRole('textbox', { name: 'Paste link or search pages…' });
 		await expect(field).toHaveValue('https://example.com/docs');
 		await field.fill('example.org/guide');
@@ -59,8 +61,10 @@ test.describe('web links', () => {
 			.poll(() => workspace.read('Links.md'))
 			.toBe('Read the [docs](https://example.org/guide) today\n');
 
-		await editor(page).getByRole('link', { name: 'docs' }).hover();
-		await card.getByRole('button', { name: 'Edit' }).click();
+		await clickOnHover(
+			editor(page).getByRole('link', { name: 'docs' }),
+			card.getByRole('button', { name: 'Edit' })
+		);
 		await page.getByRole('option', { name: 'Remove link' }).click();
 		await expect.poll(() => workspace.read('Links.md')).toBe('Read the docs today\n');
 	});

@@ -99,6 +99,20 @@ export function toggle(title: string, ...blocks: string[]): string {
 	);
 }
 
+/**
+ * Clicks `control`, which shows while `hovered` is hovered, such as a row's More or a link's card. A redraw under
+ * the pointer can hide it again before the click, as a save's answer or a re-sorted list does on a loaded run, so
+ * it hovers again, coming from elsewhere, until the click lands.
+ */
+export async function clickOnHover(hovered: Locator, control: Locator): Promise<void> {
+	await expect(async () => {
+		// From elsewhere, since a pointer already resting there moves nowhere and shows nothing
+		await hovered.page().mouse.move(0, 0);
+		await hovered.hover();
+		await control.click({ timeout: 2000 });
+	}).toPass();
+}
+
 export function sidebar(page: Page): Locator {
 	return page.getByRole('navigation', { name: 'Sidebar' });
 }

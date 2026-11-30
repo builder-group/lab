@@ -71,6 +71,7 @@ The suites share one debug build of the Rust side and Vite's unbundled dev build
 - **Wait on what the person would see**, with Playwright's auto-waiting `expect` and `expect.poll` for files. The timeouts are generous in the config; a test that writes hundreds of files says so with `test.slow()`.
 - **No fixed sleeps.** To check that something was _not_ written, call `settled(page)` from `e2e/test.ts` first: a timer in the window longer than the editor's save delay, which fires after the window's own shorter timers however loaded the machine, then every call to Rust answered. A sleep passes early on a slow run.
 - **No timing budgets in `app`.** A check of how fast belongs in `perf`, through `budget()` or a `@perf` suite.
+- **Act after the redraw.** A control shown on hover is clicked through `clickOnHover`, which hovers again until the click lands, and a step that a write redraws waits for that write first, since a save's answer or a re-sorted list can hide a menu or a card under the pointer.
 - **Something brief**, such as the tint an agent's edit leaves for a moment, is recorded by the window as it happens (a `MutationObserver`) and read afterwards, rather than caught in passing.
 - **Share setup only where cases can't touch each other.** The keyboard cases share one workspace and window per worker, each on a page of its own; the cases that rename the page get their own.
 

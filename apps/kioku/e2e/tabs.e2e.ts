@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, settled, sidebar, test } from './test';
+import { clickOnHover, editor, expect, settled, sidebar, test } from './test';
 
 function tabs(page: Page): Locator {
 	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
@@ -171,14 +171,10 @@ test.describe('tabs', () => {
 		await title.press('Enter');
 		await expect(tab(page, 'Hello')).toHaveAttribute('aria-selected', 'true');
 
-		// The sidebar sorts the renamed page into place, which can move the row from under the pointer, so More, shown
-		// on hover, is hovered again until the click lands
+		// The sidebar sorts the renamed page into place, which can move the row from under the pointer
 		await expect(sidebar(page).getByRole('button', { name: 'Hello' })).toBeVisible();
 		const item = sidebar(page).getByRole('button', { name: 'Vegetable plan' });
-		await expect(async () => {
-			await item.hover();
-			await item.getByRole('button', { name: 'More' }).click({ timeout: 1000 });
-		}).toPass();
+		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect(tabs(page)).toHaveCount(1);
 		await expect(tab(page, 'Hello')).toBeVisible();
