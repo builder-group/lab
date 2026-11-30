@@ -117,8 +117,6 @@ export function useTreeDrag(options: TTreeDragOptions): TTreeDrag {
 					drop,
 					x: e.clientX,
 					y: e.clientY,
-					grabX: from.x - rect.left,
-					grabY: from.y - rect.top,
 					width: rect.width
 				});
 			};
@@ -191,8 +189,6 @@ export interface TDragState {
 	drop: TTreeDrop | null;
 	x: number;
 	y: number;
-	grabX: number;
-	grabY: number;
 	width: number;
 }
 

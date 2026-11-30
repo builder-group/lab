@@ -201,11 +201,12 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					? createPortal(
 							<div
 								aria-hidden
-								className="bg-card shadow-card text-foreground pointer-events-none fixed z-[600] flex h-7 items-center gap-2 truncate rounded px-2 text-sm font-medium opacity-80"
+								// Below and right of the pointer, so it never covers the line where the page goes
+								className="bg-card shadow-card text-foreground pointer-events-none fixed z-[600] flex h-6 items-center truncate rounded px-2 text-sm font-medium opacity-90"
 								style={{
-									left: dragging.x - dragging.grabX,
-									top: dragging.y - dragging.grabY,
-									width: dragging.width
+									left: dragging.x + 12,
+									top: dragging.y + 10,
+									maxWidth: dragging.width
 								}}
 							>
 								<span className="truncate">{dragging.item.node.title}</span>
@@ -677,7 +678,8 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				className={cn(
 					'pr-1',
 					isDragged && 'opacity-40',
-					isDropInside && 'bg-primary/15 not-data-active:hover:bg-primary/15'
+					isDropInside &&
+						'bg-primary/15 data-active:bg-primary/15 not-data-active:hover:bg-primary/15'
 				)}
 			>
 				{/* Notion's leading slot: the row's icon, which turns into the chevron on hover when it holds pages */}
