@@ -676,6 +676,37 @@ test.describe('block chrome', () => {
 		return page.getByRole('button', { name: 'Drag to move, click for block actions' });
 	}
 
+	test('should line the handle up with a box block’s top and centre it on a table’s header row, as Notion does [H1]', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(
+			page,
+			workspace,
+			'Intro\n\n```js\nconst answer = 42;\n```\n\n> [!tip]\n> A callout\n\n| A | B |\n| - | - |\n| a | b |\n'
+		);
+		const code = editor(page).locator('.kioku-code');
+		await code.getByText('answer').hover();
+		await expect(handle(page)).toBeVisible();
+		expect(Math.abs((await box(handle(page))).y - (await box(code)).y)).toBeLessThanOrEqual(2);
+
+		const callout = editor(page).locator('.kioku-callout');
+		await callout.getByText('A callout').hover();
+		await expect
+			.poll(async () => Math.abs((await box(handle(page))).y - (await box(callout)).y))
+			.toBeLessThanOrEqual(2);
+
+		const header = editor(page).locator('.kioku-table tr').first();
+		await header.getByText('A', { exact: true }).hover();
+		await expect
+			.poll(async () => {
+				const grip = await box(handle(page));
+				const row = await box(header);
+				return Math.abs(grip.y + grip.height / 2 - (row.y + row.height / 2));
+			})
+			.toBeLessThanOrEqual(1);
+	});
+
 	test('should close the + menu and the block menu on a click elsewhere or Escape', async ({
 		page,
 		workspace

@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
+import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from './test';
 
 /*
  * Notion's editor behaviour as acceptance tests, one per item of the editor behaviour checklist, whose ids are in
@@ -70,7 +70,8 @@ test.describe('editor feel', () => {
 			['a heading from "# "', '# ', '# X'],
 			['a to-do from "[] "', '[] ', '- [ ] X'],
 			['a toggle from "> "', '> ', toggle('X')],
-			["a quote from '\" '", '" ', '> X']
+			["a quote from '\" '", '" ', '> X'],
+			['a quote from "| "', '| ', '> X']
 		];
 		for (const [name, keys, expected] of shortcuts) {
 			test(`should make ${name} [M]`, async ({ page, workspace }) => {
@@ -446,6 +447,64 @@ test.describe('editor feel', () => {
 			await dragBlock(page, 'One', { x: two.x + 20, y: two.y + two.height - 2 });
 			await page.keyboard.up('Alt');
 			await expect.poll(() => read(workspace)).toBe('One\n\nTwo\n\nOne\n');
+		});
+	});
+
+	test.describe('clicks around the text', () => {
+		test('should start an empty line on a click below the last block, as Notion does [C1]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Last paragraph.\n');
+			const last = await box(editor(page).getByText('Last paragraph.'));
+			await page.mouse.click(last.x + 40, last.y + last.height + 120);
+			await page.keyboard.type('typed below');
+			await expect.poll(() => read(workspace)).toBe('Last paragraph.\n\ntyped below\n');
+		});
+
+		test('should reuse an empty last line on a second click below, writing nothing until typing [C1]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Last paragraph.\n');
+			const last = await box(editor(page).getByText('Last paragraph.'));
+			await page.mouse.click(last.x + 40, last.y + last.height + 120);
+			await page.mouse.click(last.x + 300, last.y + last.height + 200);
+			await expect(editor(page).locator('.kk-block')).toHaveCount(2);
+			await settled(page);
+			expect(await read(workspace)).toBe('Last paragraph.\n');
+			await page.keyboard.type('once');
+			await expect.poll(() => read(workspace)).toBe('Last paragraph.\n\nonce\n');
+		});
+
+		test('should start a line below a database view at the page’s end on a click below it [C1]', async ({
+			page,
+			workspace
+		}) => {
+			const view = '```kioku-view\ndatabase: Reading list\n```\n';
+			await openPage(page, workspace, `Intro\n\n${view}`);
+			const embed = editor(page).locator('.kioku-embed');
+			await expect(embed.getByRole('grid')).toBeVisible();
+			const shown = await box(embed);
+			await page.mouse.click(shown.x + 40, shown.y + shown.height + 60);
+			await page.keyboard.type('After the view');
+			await expect.poll(() => read(workspace)).toBe(`Intro\n\n${view}\nAfter the view\n`);
+		});
+
+		test('should put the caret at a line’s end on a click right of it, and at its start left of it [C2]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Short line\n\nSecond\n');
+			const text = await box(editor(page));
+			const line = await box(editor(page).getByText('Short line'));
+			await page.mouse.click(text.x + text.width + 80, line.y + line.height / 2);
+			await page.keyboard.type('!');
+			await expect.poll(() => read(workspace)).toBe('Short line!\n\nSecond\n');
+			const second = await box(editor(page).getByText('Second'));
+			await page.mouse.click(text.x - 70, second.y + second.height / 2);
+			await page.keyboard.type('The ');
+			await expect.poll(() => read(workspace)).toBe('Short line!\n\nThe Second\n');
 		});
 	});
 
