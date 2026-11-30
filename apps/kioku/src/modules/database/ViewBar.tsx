@@ -112,15 +112,10 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				) : (
 					<span className="flex-1" />
 				)}
-				{isFolded ? null : (
-					<span
-						aria-label={countLabel}
-						className="text-subtle mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
-					>
-						{count}
-					</span>
-				)}
-				{/* Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm */}
+				{/*
+				 * Inside a page, a view's controls show on hover like Notion's, so a dashboard of views stays calm. The count
+				 * leads them, so it never floats alone in the middle of the bar while they're hidden.
+				 */}
 				<div
 					className={cn(
 						'flex shrink-0 items-center gap-1',
@@ -128,6 +123,14 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 							'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
 					)}
 				>
+					{isFolded ? null : (
+						<span
+							aria-label={countLabel}
+							className="text-subtle mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
+						>
+							{count}
+						</span>
+					)}
 					<ViewSearch search={search} onSearch={onSearch} />
 					{isFolded ? (
 						<ViewSettings views={views} properties={properties} chips={chips} />

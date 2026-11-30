@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_VIEW } from './database';
+import { DEFAULT_VIEW, type TView } from './database';
 import { embedChange, embedView, parseEmbed, parseEmbedTabs, withEmbed } from './embed';
 import { testSchema } from './test-schema';
 
@@ -126,6 +126,21 @@ describe('withEmbed function', () => {
 		expect(parseEmbed(next).limit).toBe(25);
 		expect(withEmbed(next, { limit: null }, [])).toBe('database: Actions');
 		expect(parseEmbed('database: Actions\nlimit: lots').limit).toBeUndefined();
+	});
+
+	it('should keep column widths dragged in the block over the saved view’s, in whole px', () => {
+		const saved: TView = { ...DEFAULT_VIEW, name: 'Table', widths: { Name: 240, Status: 120 } };
+		const current = embedView(parseEmbed('database: Actions\nview: Table'), [saved]);
+		const change = embedChange(
+			current,
+			{ ...current, widths: { ...current.widths, Status: 180 } },
+			saved
+		);
+		expect(change).toEqual({ widths: { Status: 180 } });
+		const next = withEmbed('database: Actions\nview: Table', change, []);
+		expect(next).toBe('database: Actions\nview: Table\nwidths:\n  Status: 180');
+		expect(embedView(parseEmbed(next), [saved]).widths).toEqual({ Name: 240, Status: 180 });
+		expect(parseEmbed('widths:\n  Name: wide\n  Status: 99.5').widths).toBeUndefined();
 	});
 });
 

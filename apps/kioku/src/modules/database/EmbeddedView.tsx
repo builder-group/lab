@@ -1,7 +1,6 @@
 import React from 'react';
 import {
 	ArrowUpRightIcon,
-	Button,
 	DatabaseIcon,
 	IconButton,
 	PlusIcon,
@@ -11,7 +10,7 @@ import {
 	type TSearchListItem
 } from '@/components';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
-import { PageIcon, pageTitle, useWorkspace } from '../workspace';
+import { baseName, isUntitledName, PageIcon, pageTitle, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, resolveDatabase, type TDatabaseSchema, type TView } from './database';
 import { DatabaseContent } from './DatabaseContent';
 import {
@@ -23,17 +22,17 @@ import {
 	type TEmbedChange,
 	type TEmbedTab
 } from './embed';
-import { useChipBar } from './FilterBar';
+import { openFilterChip, useChipBar } from './FilterBar';
 import { NewRowButton } from './NewRowButton';
-import type { TViews } from './PropertyMenu';
-import { EMBED_ROWS, useDatabaseSchemas, useViewRows } from './use-database';
+import type { TDatabaseControls, TViews } from './PropertyMenu';
+import { EMBED_ROWS, useDatabaseSchema, useDatabaseSchemas, useViewRows } from './use-database';
 import { ViewBar } from './ViewBar';
 
 /**
- * A database view inside a page, from a ` ```kioku-view ` block, like Notion's linked view: the database's name,
- * then the same toolbar as the database's page, the rows and a new row at the end. Its view, filters, sorts,
- * grouping and columns are written back into the block. A view that fails to show says why in its place, and the
- * rest of the page stays.
+ * A database view inside a page, from a ` ```kioku-view ` block, like Notion's linked view: the database's name as a
+ * heading, which renames it, then the same toolbar and header menus as the database's page, the rows and a new row
+ * at the end. Its view, filters, sorts, grouping, columns and their widths are written back into the block. A view
+ * that fails to show says why in its place, and the rest of the page stays.
  */
 export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => (
 	<EmbedErrorBoundary source={props.source}>
@@ -41,8 +40,13 @@ export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => (
 	</EmbedErrorBoundary>
 );
 
-// The first tab, the database's rows without a saved view's settings
+// The tab of every row without a saved view's settings, shown when no saved view shows every row
 const ALL_LABEL = 'All';
+
+/** Whether a saved view shows every row, filtering none out */
+function isAllRows(view: TView): boolean {
+	return !view.filters.length && !view.groups?.length;
+}
 
 interface TEmbeddedViewProps {
 	/** The block's YAML */
@@ -67,13 +71,24 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const folders = React.useMemo(() => [...schemas.keys()].sort(), [schemas]);
 	const folder = spec.database == null ? null : resolveDatabase(spec.database, folders);
 	const schema = folder == null ? null : (schemas.get(folder) ?? null);
+	const { editSchema, reload: reloadSchema } = useDatabaseSchema(folder ?? '');
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
-	const view = React.useMemo(() => embedView(spec, views), [spec, views]);
+	// A block without `view:` shows every row, as the database's first view that filters nothing does. That view
+	// stands for it, so the tabs never show an All beside a Table that shows the same, as Notion's never do.
+	const allRows = React.useMemo(() => views.find(isAllRows) ?? null, [views]);
+	const shownSpec = React.useMemo(
+		() => (spec.view == null && allRows != null ? { ...spec, view: allRows.name } : spec),
+		[spec, allRows]
+	);
+	const view = React.useMemo(() => embedView(shownSpec, views), [shownSpec, views]);
 	const limit = spec.limit ?? EMBED_ROWS;
 	// Not saved in the block, as in Notion
 	const [search, setSearch] = React.useState('');
 	const rows = useViewRows(folder ?? '', schema, view, thisPath, limit, search);
 	const chips = useChipBar(true);
+	// A database made here takes the caret in its name, to be named as Notion's new one is
+	const [isNaming, setIsNaming] = React.useState(false);
+	const stopNaming = React.useCallback(() => setIsNaming(false), []);
 
 	const change = (next: TEmbedChange): void =>
 		onSourceChange(withEmbed(source, next, rows.properties, tabs == null ? undefined : tabIndex));
@@ -83,6 +98,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		const inside = thisPath.replace(/\.md$/i, '');
 		void tryOrTell("Couldn't make the database", async () => {
 			change({ database: await workspace.createDatabase(inside, title, false) });
+			setIsNaming(true);
 		});
 	};
 
@@ -101,8 +117,9 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		);
 	}
 
-	const saved = spec.view == null ? null : (views.find((v) => v.name === spec.view) ?? null);
-	const viewLabel = tab?.name ?? saved?.name ?? 'All';
+	const saved =
+		shownSpec.view == null ? null : (views.find((v) => v.name === shownSpec.view) ?? null);
+	const viewLabel = tab?.name ?? saved?.name ?? ALL_LABEL;
 	const title = pageTitle(folder);
 	// The editors change this block only: its own filters, and a sort, grouping and columns replacing the view's
 	const { groups: _viewGroups, ...shown } = view;
@@ -112,7 +129,12 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		filters: spec.filters.filters,
 		...(spec.filters.groups != null ? { groups: spec.filters.groups } : {})
 	};
-	// A block with tabs shows its own tabs. A block of one view shows All, then the database's saved views.
+	// A block with tabs shows its own tabs. A block of one view shows the database's saved views, after All when
+	// none of them shows every row.
+	const oneViewTabs =
+		allRows != null
+			? views
+			: [{ ...DEFAULT_VIEW, name: ALL_LABEL }, ...views.filter((v) => v.name !== ALL_LABEL)];
 	const tabViews =
 		tabs != null
 			? tabs.map((t, i) =>
@@ -120,7 +142,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 						? local
 						: { ...embedView(t.spec, viewsOf(t.spec.database, folders, schemas)), name: t.name }
 				)
-			: savedViewTabs(views, saved, local);
+			: oneViewTabs.map((v) => (v.name === local.name ? local : v));
 	const activeIndex = tabs != null ? tabIndex : tabViews.findIndex((v) => v === local);
 	const localViews: TViews = {
 		views: tabViews,
@@ -136,7 +158,9 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				);
 				return;
 			}
-			change({ view: name === ALL_LABEL && !views.some((v) => v.name === name) ? null : name });
+			// All, or the view that stands for it, is the block without `view:`
+			const isAll = allRows != null ? name === allRows.name : name === ALL_LABEL;
+			change({ view: isAll ? null : name });
 		},
 		change: () => undefined,
 		updateView: (update) => change(embedChange(local, update(local), saved ?? DEFAULT_VIEW)),
@@ -149,22 +173,15 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const matching = page?.matching ?? 0;
 	const count = page == null ? '' : matching === total ? String(total) : `${matching} of ${total}`;
 	const countLabel = `${matching} ${matching === 1 ? 'page' : 'pages'}`;
-	// Long enough never to fold to a letter; in a narrow column only its icon stays, which opens it as the name does
-	const name = (isNarrow: boolean): React.ReactNode => (
-		<Button
-			variant="ghost"
-			aria-label={title}
-			title={isNarrow ? title : undefined}
-			onClick={() => workspace.tabs.open(folder)}
-			className={cn(
-				'-ml-2 text-sm font-semibold [--intent-text:var(--base-content)]',
-				isNarrow ? 'shrink-0' : 'max-w-48 min-w-24 shrink'
-			)}
-		>
-			<PageIcon path={folder} kind="database" />
-			{isNarrow ? null : <span className="truncate">{title}</span>}
-		</Button>
-	);
+	// The header's menus and widths change this block's view, and its properties change the database
+	const controls: TDatabaseControls | null = readOnly
+		? null
+		: {
+				views: localViews,
+				editSchema,
+				reload: reloadSchema,
+				openFilter: (property) => openFilterChip(localViews, chips, property, rows.properties)
+			};
 
 	return (
 		<section
@@ -174,10 +191,10 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				isSelected && 'ring-primary/40 ring-2'
 			)}
 		>
+			<EmbedTitle folder={folder} readOnly={readOnly} isNaming={isNaming} onNamed={stopNaming} />
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (
 				<header className="border-base-content/13 flex h-9 items-center gap-1 border-b-[0.5px]">
-					{name(false)}
 					<span className="text-muted truncate text-xs">{viewLabel}</span>
 					<span className="flex-1" />
 					<span
@@ -194,19 +211,16 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 					count={count}
 					countLabel={countLabel}
 					chips={chips}
-					leading={name}
 					search={search}
 					onSearch={setSearch}
 					canEditViews={false}
 					isCompact
 					trailing={(isNarrow) => (
 						<>
-							{/* In a narrow column the database's name opens it, and New is its "+" */}
-							{isNarrow ? null : (
-								<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
-									<ArrowUpRightIcon />
-								</IconButton>
-							)}
+							{/* In a narrow column New is its "+" */}
+							<IconButton label={`Open ${title}`} onClick={() => workspace.tabs.open(folder)}>
+								<ArrowUpRightIcon />
+							</IconButton>
 							<NewRowButton
 								folder={folder}
 								schema={schema}
@@ -228,6 +242,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				rows={rows}
 				thisPath={thisPath}
 				search={search}
+				controls={controls}
 				views={readOnly ? null : localViews}
 				loadLimit={
 					readOnly
@@ -242,18 +257,87 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	);
 };
 
-/** A one-view block's tabs: All, then the database's saved views, the shown one carrying the block's settings */
-function savedViewTabs(views: TView[], saved: TView | null, local: TView): TView[] {
-	const tabs = [{ ...DEFAULT_VIEW, name: ALL_LABEL }, ...views.filter((v) => v.name !== ALL_LABEL)];
-	const activeIndex =
-		saved == null
-			? 0
-			: Math.max(
-					0,
-					tabs.findIndex((v) => v.name === saved.name)
-				);
-	return tabs.map((v, i) => (i === activeIndex ? local : v));
+/**
+ * The database's name over its view, a heading as Notion's linked view has, which renames the database's folder as
+ * the title of its page does. One just made here takes the caret. Enter and Esc leave it, keeping what was typed; a
+ * refused rename keeps the old name and says why.
+ */
+const EmbedTitle: React.FC<TEmbedTitleProps> = (props) => {
+	const { folder, readOnly, isNaming, onNamed } = props;
+	const workspace = useWorkspace();
+	const inputRef = React.useRef<HTMLInputElement>(null);
+	const name = baseName(folder);
+	const title = isUntitledName(name) ? '' : name;
+	const [draft, setDraft] = React.useState(title);
+	const [draftFor, setDraftFor] = React.useState(title);
+	if (draftFor !== title) {
+		setDraftFor(title);
+		setDraft(title);
+	}
+
+	React.useEffect(() => {
+		const input = inputRef.current;
+		if (isNaming && input != null) {
+			input.focus();
+			input.setSelectionRange(input.value.length, input.value.length);
+			onNamed();
+		}
+	}, [isNaming, onNamed]);
+
+	const commit = (next: string): void => {
+		if (next.trim() === title || next.trim() === '') {
+			setDraft(title);
+			return;
+		}
+		void tryOrTell("Couldn't rename the database", () => workspace.rename(folder, next)).then(
+			(isRenamed) => {
+				if (!isRenamed) {
+					setDraft(title);
+				}
+			}
+		);
+	};
+
+	const shown = title === '' ? 'New database' : title;
+	return (
+		<div className="flex h-10 min-w-0 items-center gap-1.5">
+			<PageIcon path={folder} kind="database" size="title" className="shrink-0" />
+			{readOnly ? (
+				<h3 className={cn(EMBED_TITLE, 'truncate')}>{shown}</h3>
+			) : (
+				<h3 aria-label={shown} className="min-w-0 flex-1">
+					<input
+						ref={inputRef}
+						value={draft}
+						onChange={(e) => setDraft(e.target.value)}
+						onBlur={(e) => commit(e.currentTarget.value)}
+						onKeyDown={(e) => {
+							if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') {
+								e.preventDefault();
+								e.currentTarget.blur();
+							}
+						}}
+						placeholder="New database"
+						aria-label="Database title"
+						className={cn(EMBED_TITLE, 'w-full')}
+					/>
+				</h3>
+			)}
+		</div>
+	);
+};
+
+interface TEmbedTitleProps {
+	folder: string;
+	readOnly: boolean;
+	/** Focuses the name, for a database just made */
+	isNaming: boolean;
+	onNamed: () => void;
 }
+
+// Notion's linked view's title: the page's third heading size, bold
+const EMBED_TITLE =
+	'text-base-content placeholder:text-faint bg-transparent text-(length:--content-h3) leading-tight font-bold outline-none';
 
 function viewsOf(
 	database: string | null,
