@@ -1,3 +1,4 @@
+export * from './ActorMark';
 export * from './page-history';
 export * from './PageHistory';
 export * from './page-marks';

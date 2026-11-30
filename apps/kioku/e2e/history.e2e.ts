@@ -120,33 +120,115 @@ test.describe('page history', () => {
 		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
 	});
 
-	test('should show the page at a version, against the one before or against now', async ({
+	test('should show the page at a version with its changes, as it was, or against now', async ({
 		page,
 		workspace
 	}) => {
 		await openGardenPlan(page, workspace);
-		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
+		await openVersionFile(await showHistory(page), 'Move the tomatoes', 'Garden plan');
 
+		// One row says who did what and when, with Show changes on and Restore version as the action
 		const main = page.getByRole('main');
-		await expect(main.getByText('Tomatoes along the fence.')).toBeVisible();
-		const compare = main.getByRole('button', { name: 'Compare with now' });
-		await compare.click();
-		await expect(
-			main.getByRole('button', { name: 'Show changes in this version' })
-		).toHaveAttribute('aria-pressed', 'true');
-		// Against now, the line diff reads from the page today to the version
-		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
+		const header = main.locator('header');
+		await expect(header).toContainText('You edited Garden plan');
+		await expect(header).toContainText(/Today at \d\d:\d\d/);
+		const showChanges = header.getByRole('switch', { name: 'Show changes' });
+		await expect(showChanges).toBeChecked();
+		await expect(main.getByRole('group', { name: 'Change' }).locator('ins').first()).toHaveText(
+			'by'
+		);
+
+		// Without changes the page shows as it was, with no marks
+		await showChanges.click();
+		await expect(main.getByText('Tomatoes by the wall.')).toBeVisible();
+		await expect(main.getByRole('group', { name: 'Change' })).toHaveCount(0);
+		await showChanges.click();
+
+		// Compared with now, the line diff reads from the page today to the version
+		await openVersionFile(historyList(page), 'Create workspace', 'Garden plan');
+		await header.getByRole('button', { name: /Compared with/ }).click();
+		await page.getByRole('menuitemradio', { name: 'Now' }).click();
+		await expect(header.getByRole('button', { name: /Compared with/ })).toContainText('Now');
+		await header.getByRole('button', { name: 'Markdown', exact: true }).click();
 		const line = (type: string) =>
 			main.locator(`diffs-container [data-line][data-line-type="${type}"]`).first();
 		await expect(line('change-deletion')).toContainText('Tomatoes by the wall.');
 		await expect(line('change-addition')).toContainText('Tomatoes along the fence.');
+		// The tab closes a review; it has no close button of its own
+		await expect(header.getByRole('button', { name: /^Close/ })).toHaveCount(0);
+	});
+
+	test('should fold unchanged lines into one row that opens wherever it is clicked', async ({
+		page,
+		workspace
+	}) => {
+		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`);
+		await workspace.write('Plans.md', `${lines.join('\n\n')}\n`);
+		workspace.commit('Plan');
+		lines[14] = 'Line fifteen';
+		await workspace.write('Plans.md', `${lines.join('\n\n')}\n`);
+		workspace.commit('Plan fifteen');
+		await workspace.open(page);
+		await openVersionFile(await showHistory(page), 'Plan fifteen', 'Plans');
+		const main = page.getByRole('main');
+		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
+
+		const fold = main.locator('diffs-container [data-separator-wrapper]').first();
+		await expect(fold).toContainText('unchanged lines');
+		const box = await fold.boundingBox();
+		expect(box).not.toBeNull();
+		if (box != null) {
+			// Far from the label and the chevron, the row still opens
+			await page.mouse.click(box.x + box.width - 12, box.y + box.height / 2);
+		}
+		await expect(
+			main.locator('diffs-container [data-line]').filter({ hasText: /^Line 1$/ })
+		).toBeVisible();
+	});
+
+	test('should show a full-width page at full width in its version', async ({
+		page,
+		workspace
+	}) => {
+		const long = 'A long line about the garden that runs on and on. '.repeat(12).trim();
+		await workspace.write('Wide.md', `---\nwidth: full\n---\n${long}\n`);
+		workspace.commit('Widen');
+		await workspace.open(page);
+		await openVersionFile(await showHistory(page), 'Widen', 'Wide');
+
+		const main = page.getByRole('main');
+		const text = main.getByText(/^A long line about the garden/).first();
+		await expect(text).toBeVisible();
+		const box = await text.boundingBox();
+		// A page-width column holds about 700px of text; full width runs past it
+		expect(box?.width ?? 0).toBeGreaterThan(800);
+	});
+
+	test('should start a deleted page folded, opening on a click', async ({ page, workspace }) => {
+		await workspace.write('Old notes.md', 'Nothing to keep.\n');
+		workspace.commit('Keep notes');
+		await fs.rm(path.join(workspace.root, 'Old notes.md'));
+		workspace.commit('Drop notes');
+		await workspace.open(page);
+		await openVersionFile(await showHistory(page), 'Drop notes', 'Old notes');
+
+		const main = page.getByRole('main');
+		await main.getByRole('button', { name: 'Markdown', exact: true }).click();
+		const deleted = main.getByRole('button', { name: /^Deleted/ });
+		await expect(deleted).toHaveAttribute('aria-expanded', 'false');
+		const line = main
+			.locator('diffs-container [data-line]')
+			.filter({ hasText: 'Nothing to keep.' });
+		await expect(line).toHaveCount(0);
+		await deleted.click();
+		await expect(line).toBeVisible();
 	});
 
 	test('should restore a version as an edit of yours to save', async ({ page, workspace }) => {
 		const original = await workspace.read('Garden plan.md');
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
-		await page.getByRole('main').getByRole('button', { name: 'Restore', exact: true }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Restore version' }).click();
 
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe(original);
 		// Not a version yet: it shows as your change
@@ -163,7 +245,7 @@ test.describe('page history', () => {
 	test('should undo a restore from its toast', async ({ page, workspace }) => {
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
-		await page.getByRole('main').getByRole('button', { name: 'Restore', exact: true }).click();
+		await page.getByRole('main').getByRole('button', { name: 'Restore version' }).click();
 		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
 
 		await page.getByRole('button', { name: 'Undo' }).click();
@@ -214,6 +296,13 @@ test.describe('history', () => {
 		const agentVersion = versionRow(history, 'Finish the marmalade');
 		await expect(agentVersion).toContainText('Claude Code');
 		await expect(agentVersion).toContainText('1 page');
+		// Each version leads with its author's mark: the agent's logo, your initials
+		await expect(agentVersion.getByRole('img', { name: 'Claude Code' })).toHaveAttribute(
+			'data-brand',
+			'claude'
+		);
+		const yours = versionRow(history, 'Create workspace');
+		await expect(yours.getByRole('img', { name: 'Kioku Test' })).toHaveText('KT');
 
 		// A version opens in place into its pages with their status, each opening its change in it
 		await agentVersion.press('ArrowRight');
@@ -225,7 +314,11 @@ test.describe('history', () => {
 		await expect(welcome).toBeFocused();
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('tab', { name: 'History: Welcome' })).toBeVisible();
-		await expect(page.getByRole('main').getByRole('button', { name: 'Restore' })).toBeVisible();
+		// The header names the agent by its mark and says what it did
+		const header = page.getByRole('main').locator('header');
+		await expect(header.getByRole('img', { name: 'Claude Code' })).toBeVisible();
+		await expect(header).toContainText('Claude Code edited Welcome');
+		await expect(header.getByRole('button', { name: 'Restore version' })).toBeVisible();
 		await welcome.press('ArrowLeft');
 		await expect(agentVersion).toBeFocused();
 		await page.keyboard.press('ArrowLeft');

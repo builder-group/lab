@@ -21,7 +21,7 @@ test.describe('outside changes', () => {
 		const main = page.getByRole('main');
 		await expect(main.getByText('Another app added peppers.')).toBeVisible();
 		await expect(
-			main.getByRole('img', { name: 'Changed by something outside Kioku' })
+			main.locator('header').getByRole('img', { name: 'Changed outside Kioku' })
 		).toBeVisible();
 		await main.getByRole('button', { name: 'Keep', exact: true }).click();
 		expect(await workspace.read('Garden plan.md')).toBe(otherText);

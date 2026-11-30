@@ -11,7 +11,7 @@ To try it by hand:
 1. `cargo build --manifest-path src-tauri/Cargo.toml`, then start the debug app once on a workspace (`KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku start:dev`) so the debug `kioku mcp` remembers it.
 2. Use "Connect an agent" → Connect Claude Code, or run `claude mcp add --scope user kioku -- "$PWD/target/debug/kioku" mcp`. `claude mcp list` shows it.
 3. In a new Claude Code session, ask: "Read the Welcome page in Kioku and write a clearer first paragraph, then mark Piranesi as Reading."
-4. The open page shows the edit at once. ⇧⌘G shows Changes in the sidebar with both files under Claude Code's avatar. A file opens its change as the page with the new text marked, and Discard takes it back. ⌘S saves the person's edits and the agent's as two versions; `git log -1` shows the agent's with the `Kioku-Agent:` trailer.
+4. The open page shows the edit at once. ⇧⌘G shows Changes in the sidebar with both files under Claude Code's mark. A file opens its change as the page with the new text marked, and Discard takes it back. ⌘S saves the person's edits and the agent's as two versions; `git log -1` shows the agent's with the `Kioku-Agent:` trailer.
 5. Type on a page while the agent edits it: the typing and the agent's lines merge, and an agent edit made from an older text that overlaps the typing is refused with a message.
 
 ## Tools
@@ -29,7 +29,7 @@ Every write takes a `reason`, and can name the session's whole work with `summar
 
 Agents' writes and the app's go through one pipeline, `pages::apply`, under `records.lock`, see [writing files](architecture.md#writing-files). So an agent gets the app's checks and merges, and its rename or move is the app's: the page's folder of subpages and images, a database's templates and favourites go with it, and links, image paths and database names follow, credited to the agent.
 
-- **Writes apply at once.** Each write is recorded as trusted, so it is no outside change, and credited to the agent's session in `attribution.json`. The app sees it within half a second through its watcher and shows it on the page and in Changes under the agent's avatar.
+- **Writes apply at once.** Each write is recorded as trusted, so it is no outside change, and credited to the agent's session in `attribution.json`. The app sees it within half a second through its watcher and shows it on the page and in Changes under the agent's mark.
 - **Writing from an older text.** `edit_page` takes the `base_id` the agent read. When the file changed since, the edit is merged three ways with the file as it is, and refused with `changedSinceRead` where both change the same or neighbouring lines; the agent reads the page again. An edit that leaves the page as it was, also one that only quotes or reorders the same properties, writes nothing.
 - **The person's typing.** The app's writes merge with an agent's the same way, since each carries the text it was made from. Typing saved after an agent's write to the same page keeps the agent's lines, and where both changed the same lines the typing wins and the page says so. Any other app write, such as a cell's value, a view or a favourite, is refused where it overlaps, so it never overwrites an agent's write it didn't see.
 - **Outside changes come first.** A file with a change made outside Kioku waiting for review can't be written by an agent until the person keeps or discards it, since the write would make that change the agent's.
@@ -71,7 +71,7 @@ The review splits a file's change into parts and credits each to the person or t
 
 The session that wrote last comes last. `before` is the file when an agent first wrote it; when the person edits the file between agents' writes, the next write takes the agents' change so far out of the file to keep those edits in `before`. Where that overlaps, `before` is left out, and the file's change can only be discarded as a whole until it is in a version.
 
-Changes shows the agents' avatars on a file, and yours too once the file differs from what every agent last wrote. Lines of a page found in an agent's last write are credited to it in a block's "last edited" and in the top bar's "Edited … by". Discarding a file's change, saving a version or a pull drops its entries.
+Changes shows the agents' marks on a file, and yours too once the file differs from what every agent last wrote. Lines of a page found in an agent's last write are credited to it in a block's "last edited" and in the top bar's "Edited … by". Discarding a file's change, saving a version or a pull drops its entries.
 
 ## Direct edits
 

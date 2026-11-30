@@ -5,16 +5,10 @@ import { EmptyState } from '@/components';
 import type { Version } from '@/environment';
 import { cn, useNow } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
-import { AuthorAvatar } from './AuthorAvatar';
-import { authorTint, versionByline } from './authors';
+import { ActorMark } from './ActorMark';
+import { versionActivity, versionAuthors, versionByline, type TAuthor } from './authors';
 import { FileLine, VersionFileList } from './FileLine';
-import {
-	historyDays,
-	runTimes,
-	versionWho,
-	type THistoryDay,
-	type THistoryRow
-} from './history-days';
+import { historyDays, runTimes, type THistoryDay, type THistoryRow } from './history-days';
 import { onTreeKeyDown } from './tree-keys';
 import { useIsSlow, type THistory } from './use-history';
 import { useVersion } from './use-review-data';
@@ -127,12 +121,19 @@ const HistoryRow: React.FC<{ row: THistoryRow; branch: string | null }> = (props
 	return <RunRow versions={row.versions} by={row.by} />;
 };
 
+// A version's lines start under the text after its mark: the 16px mark and the 6px gap
+const UNDER_MARK = 'pl-[22px]';
+
 /** Versions saved one after another by one person, folded into one row that opens into them */
 const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 	const { versions, by } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
+	const workspace = useWorkspace();
 	const times = runTimes(versions);
 	const label = `${versions.length} versions by ${by}`;
+	const saver = versions[0]?.author ?? by;
+	const author: TAuthor =
+		saver === workspace.info.user ? { kind: 'you', name: saver } : { kind: 'person', name: saver };
 	return (
 		<div role="listitem" aria-label={label}>
 			<button
@@ -144,14 +145,16 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 				className={cn(ROW, VERSION_ROW, 'group/version')}
 			>
 				<span className="flex min-w-0 items-center gap-1.5">
+					<ActorMark author={author} />
 					<span className="text-muted-foreground-1 min-w-0 flex-1 truncate text-sm">{label}</span>
 					<Chevron isOpen={isOpen} />
 				</span>
-				<span className="text-muted-foreground-2 flex min-w-0 items-center gap-1.5 text-xs">
-					<span
-						aria-hidden
-						className="person-tint size-1.5 shrink-0 rounded-full bg-(--suggestion)"
-					/>
+				<span
+					className={cn(
+						'text-muted-foreground-2 flex min-w-0 items-center gap-1.5 text-xs',
+						UNDER_MARK
+					)}
+				>
 					{times != null ? (
 						<span className="text-muted-foreground-3 tabular-nums">
 							{clock(times.from)} – {clock(times.to)}
@@ -171,9 +174,10 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 };
 
 /**
- * A version as two lines: its message, the branch on the newest off the main one and a chevron on hover; then
- * who made it with their dot or the agent's avatar, the time and how many pages it holds. It opens in place into
- * its files.
+ * A version as two lines, as Capy's activity rows read: who made it, with their mark, and what they did, "Claude Code
+ * edited LifeOS", the branch on the newest off the main one and a chevron on hover; then the time and how many pages
+ * it holds. A version named by hand or by an agent's summary keeps its name on the first line, and the second says
+ * who. It opens in place into its files.
  */
 const VersionRow: React.FC<TVersionRowProps> = (props) => {
 	const { version, branch, level } = props;
@@ -184,6 +188,8 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 		dateStyle: 'medium',
 		timeStyle: 'short'
 	});
+	const lead = versionAuthors(version, user)[0];
+	const { who, did } = versionActivity(version, user);
 	return (
 		<div role="listitem" aria-label={version.message}>
 			<button
@@ -191,13 +197,23 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 				data-tree-row
 				data-level={level}
 				aria-expanded={isOpen}
+				aria-label={`${version.message}, ${who}, ${clock(version.time)}`}
 				title={`${version.message}\n${versionByline(version, user)} · ${when}`}
 				onClick={() => setIsOpen(!isOpen)}
 				style={{ paddingLeft: 8 + level * NEST }}
 				className={cn(ROW, VERSION_ROW, 'group/version')}
 			>
 				<span className="flex min-w-0 items-center gap-1.5">
-					<span className="text-foreground min-w-0 flex-1 truncate text-sm">{version.message}</span>
+					{lead != null ? <ActorMark author={lead} hasTooltip={false} /> : null}
+					<span className="text-foreground min-w-0 flex-1 truncate text-sm">
+						{did != null ? (
+							<>
+								<span className="font-medium">{who}</span> {did}
+							</>
+						) : (
+							version.message
+						)}
+					</span>
 					{branch != null ? (
 						<span className="bg-secondary text-muted-foreground-1 border-border-2 shrink-0 rounded border-[0.5px] px-1.5 text-[11px] leading-4">
 							{branch}
@@ -205,9 +221,13 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 					) : null}
 					<Chevron isOpen={isOpen} />
 				</span>
-				<span className="text-muted-foreground-2 flex min-w-0 items-center gap-1.5 text-xs">
-					<WhoMark version={version} />
-					<span className="min-w-0 truncate">{versionWho(version, user)}</span>
+				<span
+					className={cn(
+						'text-muted-foreground-2 flex min-w-0 items-center gap-1.5 text-xs',
+						UNDER_MARK
+					)}
+				>
+					{did == null ? <span className="min-w-0 truncate">{who}</span> : null}
 					<span className="text-muted-foreground-3 shrink-0 tabular-nums">
 						{clock(version.time)}
 					</span>
@@ -225,23 +245,6 @@ interface TVersionRowProps {
 	branch: string | null;
 	level: number;
 }
-
-/** The agent's avatar for a version of its writes, else a dot in the colour of who saved it */
-const WhoMark: React.FC<{ version: Version }> = (props) => {
-	const { version } = props;
-	const agent = version.agents[0];
-	if (agent != null) {
-		return <AuthorAvatar author={{ kind: 'agent', name: agent }} hasTooltip={false} />;
-	}
-	const tint = authorTint({ kind: 'person', name: version.author });
-	return (
-		<span
-			aria-hidden
-			style={tint.style}
-			className={cn('size-1.5 shrink-0 rounded-full bg-(--suggestion)', tint.className)}
-		/>
-	);
-};
 
 /**
  * How many pages a version holds, "1 page" or "7,539 pages", counting pages and databases and not the images

@@ -1,7 +1,12 @@
-import { Columns2 } from 'lucide-react';
 import React from 'react';
 import {
-	IconButton,
+	Button,
+	EllipsisIcon,
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuSwitchItem,
+	MenuTrigger,
 	PAGE_TITLE,
 	PageFrame,
 	SegmentedControl,
@@ -13,86 +18,98 @@ import {
 	ownerPath,
 	pageTitle,
 	parsePageFile,
+	useWorkspace,
 	type TReviewTarget
 } from '../workspace';
-import { AuthorStack } from './AuthorAvatar';
-import { authorTint, type TAuthor } from './authors';
+import { ActorMark } from './ActorMark';
+import { authorTint, authorWords, type TAuthor } from './authors';
 import type { TReviewSettings } from './use-review-settings';
 
 /**
- * A review reads as the page with its changes marked. The header says where it is, Folder › Page › Changes, and
- * holds everything else on the right: `controls`, Page or Markdown when there is a page, who made the change with `details` on hover,
- * `actions`; the tab closes it, as any tab. The marks take the colour of `authors[0]`, an agent's own hue for an agent.
+ * A review reads as the page with its changes marked, under one header row as Notion's and Google Docs' version
+ * history have it: on the left who did what and when, "[mark] Claude Code edited LifeOS · Today at 09:24", the page's
+ * name opening it, and the who, when and why in full on hovering the author; on the right `controls`, Page or
+ * Markdown, the one `action`, such as Restore version, and a ⋯ menu for the rest. There is no close button: the tab
+ * closes it, as any tab. The marks take the colour of `authors[0]`, an agent's own hue for an agent.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const {
 		target,
 		authors,
+		activity,
 		details,
 		settings,
 		controls,
-		actions,
+		action,
+		menu,
 		hasModes = true,
+		isFullWidth = false,
 		children
 	} = props;
-	const renderCrumb = React.use(ReviewCrumbContext);
+	const workspace = useWorkspace();
 	const isWide =
 		props.isWide ?? (hasModes && settings.mode === 'markdown' && settings.diffStyle === 'split');
 	const tint = authorTint(authors[0]);
-	const label =
-		target.kind === 'version'
-			? target.message
-			: target.kind === 'conflict'
-				? 'Changed on both devices'
-				: 'Changes';
+	const line = activity ?? defaultActivity(target);
+	// A database's `database.yaml` names and opens its database
+	const owner = line.page == null ? null : ownerPath(line.page);
+	const canOpen = owner != null && workspace.exists(owner);
+	const isSplit = settings.diffStyle === 'split';
+	const hasMenu = canOpen || (hasModes && settings.mode === 'markdown') || menu != null;
 	return (
 		<>
 			<WindowHeader
-				className="pr-1.5 pl-4"
+				className="pr-1.5 pl-3"
 				trailing={
-					<div className="flex shrink-0 items-center gap-1">
+					<div className="flex shrink-0 items-center gap-2">
 						{controls}
-						{hasModes && settings.mode === 'markdown' ? (
-							<IconButton
-								label={settings.diffStyle === 'split' ? 'Show in one column' : 'Show side by side'}
-								data-selected={settings.diffStyle === 'split' ? '' : undefined}
-								onClick={() =>
-									settings.setDiffStyle(settings.diffStyle === 'split' ? 'unified' : 'split')
-								}
-							>
-								<Columns2 />
-							</IconButton>
-						) : null}
 						{hasModes ? (
 							<SegmentedControl
+								size="xs"
 								value={settings.mode}
 								onValueChange={settings.setMode}
 								options={MODES}
 							/>
 						) : null}
-						{/* Your own change needs no avatar, as in Changes */}
-						{authors.some((author) => author.kind !== 'you') ? (
-							<Tooltip content={details} className="max-w-sm text-left">
-								<span
-									role="img"
-									tabIndex={0}
-									aria-label={`Changed by ${authors.map(authorLabel).join(', ')}`}
-									className="focus-visible:outline-ring mx-1 flex rounded outline-none"
-								>
-									<AuthorStack authors={authors} size="sm" hasTooltips={false} />
-								</span>
-							</Tooltip>
+						{action != null ? <div className="flex items-center gap-1">{action}</div> : null}
+						{hasMenu ? (
+							<Menu>
+								<MenuTrigger
+									render={
+										<Button variant="ghost" size="icon-sm" aria-label="Review actions">
+											<EllipsisIcon />
+										</Button>
+									}
+								/>
+								<MenuContent align="end" className="min-w-52">
+									{canOpen && owner != null ? (
+										<MenuItem onClick={() => workspace.open(owner)}>Open page</MenuItem>
+									) : null}
+									{menu}
+									{hasModes && settings.mode === 'markdown' ? (
+										<MenuSwitchItem
+											checked={isSplit}
+											onCheckedChange={(isOn) => settings.setDiffStyle(isOn ? 'split' : 'unified')}
+										>
+											Side by side
+										</MenuSwitchItem>
+									) : null}
+								</MenuContent>
+							</Menu>
 						) : null}
-						{actions}
 					</div>
 				}
 			>
-				{renderCrumb?.(target.path == null ? null : ownerPath(target.path), label) ?? (
-					<span className="text-foreground truncate px-2 text-sm">{label}</span>
-				)}
+				<ActivityLine
+					authors={authors}
+					activity={line}
+					details={details}
+					canOpen={canOpen}
+					onOpen={() => owner != null && workspace.open(owner)}
+				/>
 			</WindowHeader>
 			<div className="@container relative min-h-0 flex-1 overflow-y-auto">
-				<PageFrame width={isWide ? 'wide' : 'page'} className="pt-4">
+				<PageFrame width={isWide ? 'wide' : isFullWidth ? 'full' : 'page'} className="pt-4">
 					<div style={tint.style} className={tint.className}>
 						{children}
 					</div>
@@ -106,17 +123,36 @@ interface TReviewFrameProps {
 	target: TReviewTarget;
 	/** Who made the change, the first leading */
 	authors: TAuthor[];
-	/** Who, when and why, shown on hovering the authors */
+	/** What the header says happened; by default the target's own words, such as "Changed on both devices" */
+	activity?: TActivity;
+	/** Who, when and why, shown on hovering the author */
 	details: React.ReactNode;
 	settings: TReviewSettings;
-	/** Controls before Page or Markdown, such as what a version is compared with */
+	/** Controls before Page or Markdown, such as Show changes */
 	controls?: React.ReactNode;
-	actions?: React.ReactNode;
+	/** The one action, such as Restore version or Keep and Discard */
+	action?: React.ReactNode;
+	/** More items for the ⋯ menu, after Open page */
+	menu?: React.ReactNode;
 	/** The wide frame, for two columns side by side; Markdown side by side gets it without asking */
 	isWide?: boolean;
+	/** The page's own Full width, so a version shows as wide as the page does */
+	isFullWidth?: boolean;
 	/** Whether Page or Markdown shows; `false` for a screen without a page to show either way */
 	hasModes?: boolean;
 	children: React.ReactNode;
+}
+
+/** A line of activity: who, what they did, the page it was done to, and when */
+export interface TActivity {
+	/** "You", "Claude Code", or a whole phrase such as "Changed on both devices" */
+	who: string;
+	/** "edited", "created", "saved a version" */
+	did?: string | null;
+	/** The page it was done to, named after `did` and opening it */
+	page?: string | null;
+	/** "Today at 09:24", "5 min ago" or "Not in a version yet" */
+	when?: string | null;
 }
 
 const MODES = [
@@ -124,14 +160,91 @@ const MODES = [
 	{ value: 'markdown', label: 'Markdown' }
 ] as const;
 
-function authorLabel(author: TAuthor): string {
-	return author.kind === 'outside' ? 'something outside Kioku' : author.name;
+function defaultActivity(target: TReviewTarget): TActivity {
+	switch (target.kind) {
+		case 'conflict':
+			return { who: 'Changed on both devices', page: target.path };
+		case 'version':
+			return { who: target.message, page: null };
+		default:
+			return { who: 'Changes', page: target.path };
+	}
 }
 
-/** The header's crumbs for a review: the page's parents and the page, each opening its page, then `label` */
-export const ReviewCrumbContext = React.createContext<
-	((path: string | null, label: string) => React.ReactNode) | null
->(null);
+/**
+ * The header's left side: the author's mark and name, which name everyone and their reasons on hover, then what they
+ * did, the page as a link to open it, and when
+ */
+const ActivityLine: React.FC<TActivityLineProps> = (props) => {
+	const { authors, activity, details, canOpen, onOpen } = props;
+	const lead = authors[0];
+	const who = (
+		<span className="flex min-w-0 shrink-0 items-center gap-2">
+			{lead != null ? <ActorMark author={lead} size="header" hasTooltip={false} /> : null}
+			<span className="text-foreground font-medium">{activity.who}</span>
+		</span>
+	);
+	return (
+		<div className="flex min-w-0 items-center gap-1 text-sm">
+			{details != null ? (
+				<Tooltip content={details} className="max-w-sm text-left">
+					<span
+						tabIndex={0}
+						aria-label={`Changed by ${authors.map((a) => authorWords(a)).join(', ')}`}
+						className="focus-visible:outline-ring flex min-w-0 rounded outline-none"
+					>
+						{who}
+					</span>
+				</Tooltip>
+			) : (
+				who
+			)}
+			{activity.did != null ? (
+				<>
+					{' '}
+					<span className="text-foreground shrink-0">{activity.did}</span>
+				</>
+			) : null}{' '}
+			{activity.page != null ? (
+				canOpen ? (
+					<button
+						type="button"
+						onClick={onOpen}
+						title="Open page"
+						className="text-foreground focus-visible:outline-ring min-w-0 truncate rounded font-medium underline-offset-2 outline-none hover:underline"
+					>
+						{pageTitle(ownerPath(activity.page))}
+					</button>
+				) : (
+					<span className="text-foreground min-w-0 truncate font-medium">
+						{pageTitle(ownerPath(activity.page))}
+					</span>
+				)
+			) : null}{' '}
+			{activity.when != null ? (
+				<span className="text-muted-foreground-2 ml-1 shrink-0 tabular-nums">{activity.when}</span>
+			) : null}
+		</div>
+	);
+};
+
+interface TActivityLineProps {
+	authors: TAuthor[];
+	activity: TActivity;
+	details: React.ReactNode;
+	canOpen: boolean;
+	onOpen: () => void;
+}
+
+/** Whether a page's text says Full width, as the page reads its `width` */
+export function isFullWidthText(text: string | null | undefined): boolean {
+	if (text == null) {
+		return false;
+	}
+	// Note: the page module's `pageSettings` reads it the same way, which this module can't import
+	const width = parsePageFile(text).properties['width'];
+	return typeof width === 'string' && width.trim().toLowerCase() === 'full';
+}
 
 /** Who made a change and why, for the authors' hover: a line per author, each agent's reasons below its name */
 export const AuthorDetails: React.FC<{ lines: TAuthorLine[] }> = (props) => {

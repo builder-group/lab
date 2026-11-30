@@ -71,7 +71,7 @@ test.describe('versions', () => {
 		// What happened shows as VS Code's letters, named in words for the hover and assistive tech
 		await expect(row('Compost').getByLabel('New')).toHaveText('N');
 		await expect(row('Garden plan').getByLabel('Edited')).toHaveText('E');
-		await expect(row('Garden plan').getByRole('img')).toHaveCount(0);
+		await expect(row('Garden plan').getByRole('img', { name: 'Kioku Test' })).toBeVisible();
 		await expect(changesList(page).getByRole('textbox', { name: 'Version name' })).toBeVisible();
 		// No captions: the sections say what they hold by their names
 		await expect(sidebar(page).getByText(/until you keep|saved on disk/)).toHaveCount(0);
@@ -123,12 +123,14 @@ test.describe('versions', () => {
 			.toEqual(['Finish the marmalade', 'Edited Garden plan', 'Create workspace']);
 		expect(workspace.lastVersion()).toContain('Kioku-Agent: Claude Code');
 		expect(workspace.log(1)).not.toContain('Kioku-Agent');
-		// History credits each to who made it, an agent with its avatar
+		// History credits each to who made it, an agent with its mark
 		const history = await showHistory(page);
 		const agentVersion = history.getByRole('button', { name: /Finish the marmalade/ });
 		await expect(agentVersion).toContainText('Claude Code');
-		await expect(agentVersion.locator('.agent-avatar')).toHaveText('CC');
-		await expect(history.getByRole('button', { name: /Edited Garden plan/ })).toContainText('you');
+		await expect(agentVersion.getByRole('img', { name: 'Claude Code' })).toBeVisible();
+		await expect(history.getByRole('button', { name: /Edited Garden plan/ })).toContainText(
+			'You edited Garden plan'
+		);
 	});
 
 	test('should make a named version with ⌘S', async ({ page, workspace }) => {
@@ -204,7 +206,7 @@ test.describe('versions', () => {
 		expect(await workspace.read('Garden plan.md')).toContain('Beans by the shed.');
 	});
 
-	test('should show status as a letter, no avatar for your own change, and Save version without hovering', async ({
+	test('should show status as a letter, your avatar on your own change, and Save version without hovering', async ({
 		page,
 		workspace
 	}) => {
@@ -215,7 +217,7 @@ test.describe('versions', () => {
 		const row = changesList(page)
 			.getByRole('treeitem')
 			.filter({ has: page.getByRole('button', { name: 'Garden plan', exact: true }) });
-		await expect(row.locator('[data-slot="avatar"]')).toHaveCount(0);
+		await expect(row.locator('[data-slot="avatar"]')).toHaveText('KT');
 		await expect(row.getByLabel('Edited')).toHaveText('E');
 
 		// Shown before any hover: no ancestor fades it out

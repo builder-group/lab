@@ -1,19 +1,42 @@
 import { useFeatureState } from 'feature-react/state';
-import { GitCompareArrows, RotateCcw, Undo2 } from 'lucide-react';
 import React from 'react';
-import { Button, EmptyState, IconButton, tellError, toasts } from '@/components';
+import {
+	Button,
+	EmptyState,
+	IconButton,
+	MenuItem,
+	RotateCcwIcon,
+	tellError,
+	toasts,
+	Undo2Icon
+} from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { relativeTime } from '@/lib';
 import { isSameReview, pageTitle, useWorkspace, type TReviewTarget } from '../workspace';
-import { versionAuthors, versionByline, type TAuthor } from './authors';
+import {
+	authorWords,
+	changeVerb,
+	versionActivity,
+	versionAuthors,
+	versionByline,
+	type TAuthor
+} from './authors';
 import { KeepDiscard } from './ChangeActions';
 import { ConflictReview } from './ConflictReview';
 import { FileChange } from './FileChange';
 import { FileLine, VersionFileList } from './FileLine';
+import { versionWhen } from './history-days';
 import { changeCount, partIds, partsText, type TPart } from './parts';
 import { discardChange, isText, keepOutside, useReviewKeys } from './review-actions';
 import { findItem, type TReviewItem } from './review-items';
-import { AuthorDetails, ReviewFrame, type TAuthorLine } from './ReviewFrame';
+import {
+	AuthorDetails,
+	isFullWidthText,
+	ReviewFrame,
+	type TActivity,
+	type TAuthorLine
+} from './ReviewFrame';
+import { ShowChanges, type TCompareWith } from './ShowChanges';
 import {
 	useChangeParts,
 	useReviewItems,
@@ -112,14 +135,16 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 		<ReviewFrame
 			target={item.target}
 			authors={item.authors}
+			activity={changeActivity(item)}
 			details={<AuthorDetails lines={changeLines(item)} />}
 			settings={settings}
-			actions={
+			isFullWidth={isFullWidthText(after ?? before)}
+			action={
 				item.isOutside ? (
 					<KeepDiscard onKeep={keep} onDiscard={discard} />
 				) : (
 					<IconButton label="Discard changes" shortcut="⌘⌫" onClick={discard}>
-						<Undo2 />
+						<Undo2Icon />
 					</IconButton>
 				)
 			}
@@ -137,7 +162,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 						canDiscardParts
 							? (changes) => (
 									<Button variant="ghost" size="xs" onClick={() => discardParts(changes)}>
-										<Undo2 />
+										<Undo2Icon />
 										Discard
 									</Button>
 								)
@@ -155,6 +180,25 @@ interface TChangeReviewProps {
 }
 
 const NO_PARTS: TPart[] = [];
+
+/**
+ * "You edited LifeOS · Not in a version yet", "Claude Code edited LifeOS · 5 min ago" or "Something outside Kioku
+ * edited LifeOS"
+ */
+function changeActivity(item: TReviewItem): TActivity {
+	const lead = item.authors[0];
+	const agentTime = item.agents[0]?.time ?? 0;
+	return {
+		who: lead == null ? 'You' : authorWords(lead),
+		did: changeVerb(item.status),
+		page: item.path,
+		when: item.isOutside
+			? null
+			: agentTime > 0 && lead?.kind === 'agent'
+				? relativeTime(agentTime * 1000)
+				: 'Not in a version yet'
+	};
+}
 
 /** Who changed a file, for the authors' hover: each agent with its reasons, then you, or the outside change */
 function changeLines(item: TReviewItem): TAuthorLine[] {
@@ -202,12 +246,22 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 		<ReviewFrame
 			target={target}
 			authors={authors}
+			activity={
+				version == null
+					? undefined
+					: {
+							who: versionActivity(version, workspace.info.user).who,
+							did: 'saved a version',
+							when: versionWhen(version.time)
+						}
+			}
 			details={
 				version == null ? null : (
 					<AuthorDetails lines={versionLines(version, workspace.info.user)} />
 				)
 			}
 			settings={settings}
+			hasModes={false}
 		>
 			{version === undefined ? null : version == null ? (
 				<EmptyState variant="panel" title="Not in the history any more" />
@@ -258,7 +312,9 @@ function versionLines(version: Version, user: string): TAuthorLine[] {
 const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	const { target, version, file, settings } = props;
 	const workspace = useWorkspace();
-	const [isAgainstNow, setIsAgainstNow] = React.useState(false);
+	const [compareWith, setCompareWith] = React.useState<TCompareWith>('previous');
+	const isShowingChanges = settings.isShowingChanges;
+	const isAgainstNow = compareWith === 'now';
 	const changes = useFeatureState(workspace.versions.$changes);
 	const diskRevision = useFeatureState(workspace.$diskRevision);
 	// Read again when the page changes on disk
@@ -269,8 +325,9 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 		`${diskRevision}:${change?.origin}:${change?.id}`
 	);
 	const [previous, atVersion] = useVersionTexts(version, file);
-	const before = isAgainstNow ? now : previous;
 	const after = atVersion;
+	// Without Show changes the page shows as it was, the same text on both sides
+	const before = !isShowingChanges && after != null ? after : isAgainstNow ? now : previous;
 	// Nothing acts on a version's parts, so Rust splits them without crediting anyone
 	const parts = useSplitTexts(before, after);
 	const isLoaded = before !== undefined && after !== undefined && parts !== undefined;
@@ -314,28 +371,44 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 		<ReviewFrame
 			target={target}
 			authors={authors}
+			activity={{
+				who: versionActivity(version, workspace.info.user).who,
+				did: changeVerb(file.from != null ? 'renamed' : file.state),
+				page: file.path,
+				when: versionWhen(version.time)
+			}}
 			details={<AuthorDetails lines={versionLines(version, workspace.info.user)} />}
 			settings={settings}
+			isFullWidth={isFullWidthText(after)}
 			controls={
-				<IconButton
-					label={isAgainstNow ? 'Show changes in this version' : 'Compare with now'}
-					aria-pressed={isAgainstNow}
-					data-selected={isAgainstNow ? '' : undefined}
-					onClick={() => setIsAgainstNow(!isAgainstNow)}
-				>
-					<GitCompareArrows />
-				</IconButton>
+				// A deleted page has nothing to show as it was
+				file.state === 'deleted' ? null : (
+					<ShowChanges
+						isOn={isShowingChanges}
+						onChange={settings.setShowingChanges}
+						compareWith={compareWith}
+						onCompareWith={setCompareWith}
+					/>
+				)
 			}
-			actions={
+			action={
 				<Button
-					variant="ghost"
+					variant="solid"
+					intent="accent"
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
 					onClick={() => void restore()}
 				>
-					<RotateCcw />
-					Restore
+					<RotateCcwIcon />
+					Restore version
 				</Button>
+			}
+			menu={
+				version.fileCount > 1 ? (
+					<MenuItem onClick={() => workspace.openReview({ ...target, path: null })}>
+						Show the whole version
+					</MenuItem>
+				) : null
 			}
 		>
 			{isLoaded ? (

@@ -108,12 +108,10 @@ test.describe('agent edits', () => {
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeVisible();
 		await expect(windowTabs(page)).toHaveCount(2);
 		const main = page.getByRole('main');
-		await expect(main.getByRole('navigation', { name: 'Breadcrumb' })).toContainText(
-			/Garden plan.*Changes/
-		);
+		await expect(main.locator('header')).toContainText('Claude Code edited Garden plan');
 		await expect(main.getByRole('heading', { name: 'Garden plan', level: 1 })).toBeVisible();
 		await expect(main.getByRole('group', { name: 'Change' })).toContainText('Peppers by the shed.');
-		await main.getByRole('img', { name: 'Changed by Claude Code' }).hover();
+		await main.getByLabel('Changed by Claude Code').hover();
 		await expect(page.getByText('Add the peppers you mentioned')).toBeVisible();
 
 		await main.getByRole('button', { name: 'Discard changes' }).click();

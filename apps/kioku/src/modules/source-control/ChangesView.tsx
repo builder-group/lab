@@ -16,7 +16,7 @@ import {
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { isSameReview, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
-import { AuthorStack } from './AuthorAvatar';
+import { ActorStack } from './ActorMark';
 import { changeTree, type TChangeNode } from './change-tree';
 import { StatusBadge } from './FileLine';
 import { discardChange } from './review-actions';
@@ -189,12 +189,9 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 					</span>
 				)}
 			</button>
-			{/* Your own changes need no avatar */}
-			{item.authors.some((author) => author.kind !== 'you') ? (
-				<span className="flex shrink-0 items-center group-focus-within/file:hidden group-hover/file:hidden">
-					<AuthorStack authors={item.authors} />
-				</span>
-			) : null}
+			<span className="flex shrink-0 items-center group-focus-within/file:hidden group-hover/file:hidden">
+				<ActorStack authors={item.authors} />
+			</span>
 			<span className="hidden shrink-0 items-center gap-0.5 group-focus-within/file:flex group-hover/file:flex">
 				{canOpenPage ? (
 					<IconButton label="Open page" size="2xs" onClick={() => workspace.open(item.path)}>

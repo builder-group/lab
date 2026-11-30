@@ -177,7 +177,7 @@ test.describe('page panel', () => {
 		await history.getByRole('button', { name: /^Create workspace/ }).click();
 		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
 		await expect(
-			page.getByRole('main').getByRole('button', { name: 'Restore', exact: true })
+			page.getByRole('main').getByRole('button', { name: 'Restore version' })
 		).toBeVisible();
 	});
 

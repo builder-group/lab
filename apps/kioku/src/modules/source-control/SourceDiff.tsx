@@ -125,11 +125,15 @@ function useIsDark(): boolean {
 }
 
 // Capy's rules inside the diff's shadow root: the card behind code and gutter, washes on changed lines only, and
-// "N unchanged lines" centred on a hairline with quiet expand buttons. The tokens come in through `.diff-surface`.
+// "N unchanged lines" centred on a hairline. A fold is one target the width of the row: the label's ::after covers
+// the row, so a click anywhere on it is a click on the label, which the library expands, and the chevron only shows
+// it. The library draws its separators' wrappers, in the gutter and the second column of a split diff included, on
+// `--diffs-bg-separator`, a grey of its own that showed as a stray grey block; they take the card's colour. The
+// tokens come in through `.diff-surface`.
 // The unified gutter shows a row's old number from `numberOldLines` before its new one, after the bars, which use
 // ::before; a removed line shows only its old number.
 const UNSAFE_CSS = `
-:host { --diffs-bg: var(--card); --diffs-selection-base: var(--primary); }
+:host { --diffs-bg: var(--card); --diffs-bg-separator: var(--card); --diffs-selection-base: var(--primary); }
 [data-line], [data-line] span { color: var(--fg) !important; }
 [data-diff-type="single"] { --diffs-min-number-column-width: 7ch; }
 [data-diff-type="single"] [data-column-number] { display: flex; justify-content: flex-end; gap: 1ch; }
@@ -148,11 +152,15 @@ const UNSAFE_CSS = `
 [data-separator="line-info"], [data-separator="line-info-basic"] { background-color: var(--diffs-bg); height: 24px; }
 [data-separator-wrapper] { background-color: var(--diffs-bg); }
 [data-expand-button], [data-separator-content] { background-color: transparent; }
-[data-expand-button] { border-right: 0; min-width: 24px; margin: 2px 2px 2px 4px; border-radius: var(--radius-button, 6px); color: var(--muted-foreground-1); transition: color 100ms, background-color 100ms; }
-[data-expand-button]:hover { color: var(--fg); background-color: var(--secondary); }
+[data-expand-button] { border-right: 0; min-width: 24px; margin: 2px 2px 2px 4px; color: var(--muted-foreground-3); pointer-events: none; transition: color 100ms; }
 [data-separator-content] { color: var(--muted-foreground-2); justify-content: center; background: linear-gradient(var(--border-1), var(--border-1)) center / 100% 1px no-repeat; }
-[data-expand-index] [data-separator-content]:hover { color: var(--fg); text-decoration: none; }
-[data-unmodified-lines] { background-color: var(--diffs-bg); padding-inline: 8px; }
+[data-expand-index] [data-separator-content]:hover { text-decoration: none; }
+[data-unmodified-lines] { background-color: var(--diffs-bg); padding-inline: 8px; transition: color 100ms, background-color 100ms; }
+[data-expand-index] [data-separator-wrapper] { cursor: pointer; border-radius: var(--radius-button, 6px); transition: background-color 100ms; }
+[data-expand-index] [data-unmodified-lines]::after { content: ""; position: absolute; inset: 0; }
+[data-expand-index] [data-separator-wrapper]:hover { background-color: var(--secondary); }
+[data-expand-index] [data-separator-wrapper]:hover [data-unmodified-lines] { background-color: var(--secondary); color: var(--fg); }
+[data-expand-index] [data-separator-wrapper]:hover [data-expand-button] { color: var(--fg); }
 [data-overflow="wrap"] [data-code] { scrollbar-gutter: auto; }
 [data-diff-type="split"][data-overflow="wrap"] { --diffs-code-grid: var(--diffs-grid-number-column-width) minmax(0, 1fr); }
 `;

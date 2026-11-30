@@ -4,6 +4,7 @@ import React from 'react';
 import { Tooltip } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
 import { cn } from '@/lib';
+import { ActorMark } from '../source-control';
 import { ownerPath, pageTitle, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TAgentBurst } from './AgentActivityCx';
 import type { ShellCx } from './ShellCx';
@@ -11,7 +12,7 @@ import type { ShellCx } from './ShellCx';
 /**
  * A small status card just above the sidebar's bottom bar, in the slot where Capy puts its setup card, only while
  * something runs in the background: an import from Notion with its phase and count, a backup, the index reading many
- * pages, or an agent editing pages. Kioku's dot-grid loader leads it, and work that knows how far it is shows the
+ * pages, or an agent editing pages. Kioku's dot-grid loader leads it, or the agent's mark, and work that knows how far it is shows the
  * setup card's progress bar. With several at once, the one that started last shows and the others are counted, "+1".
  * A click opens where the work can be followed or acted on.
  */
@@ -49,11 +50,12 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 					className="animate-delayed-in bg-card shadow-card hover:bg-card-hover focus-visible:outline-ring-inset flex w-full flex-col gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-2.5 py-2 text-left transition-colors duration-100 outline-none select-none"
 				>
 					<span className="flex min-w-0 items-center gap-2">
-						{shown.isDone ? (
-							<Check className="text-muted-foreground-2 size-(--icon-sm) shrink-0" />
-						) : (
-							<DotGrid />
-						)}
+						{shown.mark ??
+							(shown.isDone ? (
+								<Check className="text-muted-foreground-2 size-(--icon-sm) shrink-0" />
+							) : (
+								<DotGrid />
+							))}
 						<span
 							className={cn(
 								'min-w-0 flex-1 truncate text-sm font-medium',
@@ -103,6 +105,8 @@ interface TActivity {
 	tooltip?: string;
 	/** A finished burst, shown for a moment after it ends */
 	isDone?: boolean;
+	/** Who does the work, in place of the loader, such as an agent's mark */
+	mark?: React.ReactNode;
 	run: () => void;
 }
 
@@ -171,6 +175,7 @@ function agentActivity(burst: TAgentBurst, shell: ShellCx, workspace: WorkspaceC
 				: `${burst.agent} edited ${count} pages`,
 		detail: null,
 		isDone: !burst.isActive,
+		mark: <ActorMark author={{ kind: 'agent', name: burst.agent }} hasTooltip={false} />,
 		// Its changes, the latest open in the Versions tab
 		run: () => {
 			shell.showChanges();
