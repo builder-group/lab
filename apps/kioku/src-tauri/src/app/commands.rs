@@ -47,6 +47,7 @@ commands![
     // The browser build's way to add an image: it can't hand over a path, so it sends the file's bytes
     pages::commands::add_file,
     pages::commands::create_page,
+    pages::commands::create_database,
     pages::commands::remove_path,
     pages::commands::retitle_page,
     pages::commands::rename_path,

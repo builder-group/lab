@@ -742,6 +742,32 @@ export class WorkspaceCx {
 		content = '',
 		open: TOpenMade = true
 	): Promise<string> {
+		return this.makeIn(folder, open, (shown) =>
+			commands.createPage(this.root, folder, title, content, shown)
+		);
+	}
+
+	/**
+	 * Makes a database in `folder` and resolves to its folder's path, named for `title` as a page is, holding a
+	 * `database.yaml` with the title alone and one table view, as Notion starts one (`commands.createDatabase`). It
+	 * goes last in the sidebar like `createPage`'s page, and `open` opens it with the caret in its title.
+	 */
+	async createDatabase(folder: string, title = '', open: TOpenMade = true): Promise<string> {
+		return this.makeIn(folder, open, (shown) =>
+			commands.createDatabase(this.root, folder, title, shown)
+		);
+	}
+
+	/**
+	 * Runs `make` for a new page or database in `folder`, given what the sidebar shows there for it to go last
+	 * among, then opens it as `open` says. The parent page keeps the order, so its typing is written first and it
+	 * reloads after.
+	 */
+	private async makeIn(
+		folder: string,
+		open: TOpenMade,
+		make: (shown: string[]) => Promise<string>
+	): Promise<string> {
 		if (open !== false) {
 			this.holdTyping();
 		}
@@ -751,14 +777,11 @@ export class WorkspaceCx {
 		const shown = (folder === '' ? tree : (parent?.children ?? [])).map((node) =>
 			orderName(node.path)
 		);
-		// The parent page keeps the order, so its typing is written first and it reloads after
 		const holder = parent?.kind === 'page' ? parent.path : null;
 		if (holder != null) {
 			await this.flushBelow(holder);
 		}
-		const path = await this.dropHoldOnError(
-			commands.createPage(this.root, folder, title, content, shown)
-		);
+		const path = await this.dropHoldOnError(make(shown));
 		if (holder != null) {
 			this.$diskRevision.set((n) => n + 1);
 		}
@@ -1050,7 +1073,7 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Renames a page from a new title and returns its new path, which Rust names as it names every page
+	 * Renames a page or database from a new title and returns its new path, which Rust names as it names every page
 	 * (`commands.retitlePage`). A name a file has there, or a title its database has, is refused with a message for
 	 * the title field. An empty title names it `Untitled`, or `Untitled 2` beside another, see `isUntitledName`.
 	 */

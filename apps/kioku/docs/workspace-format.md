@@ -126,6 +126,15 @@ A row's properties are its database's: keys in its frontmatter that `database.ya
 
 Titles are unique within a database, compared without case or accents, since links and relations name rows by title. Making a row, or renaming or moving a page into a database, under a title one of its rows has is refused with `invalid`, for the app and agents alike; moving a page in without a new name gives it ` 2`. Rows that clash anyway, such as from a pull, stay as they are, and links to them show as ambiguous.
 
+A new database made in the app is a folder named for its title, `Untitled` until it has one, beside the page it was made from or inside it: `/database` in a page and a page's "New database inside" put it in the page's folder of subpages, and ⌘K's New database at the top level. It starts as Notion's does, with the title as its only property and one table view, and its title renames the folder:
+
+```yaml
+kioku: database@1
+views:
+  - name: Table
+    type: table
+```
+
 A database's own `icon:` and `cover:` are top-level keys of its `database.yaml`, with image paths relative to the database folder. `kioku: database@1` names the file's format, see Format versions.
 
 Changing a property, an option, a view or a template in the app rewrites only the lines of what changed: a new filter is its own few lines, and every other line, comments, key order, quotes and `[a, b]` or one-per-line lists included, stays as written. A new list is written one item per line.

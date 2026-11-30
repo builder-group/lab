@@ -45,8 +45,14 @@ export const commands = {
 	 *  `Op::Create`.
 	 */
 	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
+	/**
+	 *  Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with ` 2` added when
+	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
+	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
+	 */
+	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
 	removePath: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
-	/**  Renames a page for a new title, see `Op::Retitle`, refused like `rename_path` */
+	/**  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path` */
 	retitlePage: (rootPath: string, path: string, title: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
 	/**
 	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its

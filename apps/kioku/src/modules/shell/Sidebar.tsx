@@ -690,6 +690,11 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		void workspace.createPage(folderInside);
 	};
 
+	const newDatabaseInside = (): void => {
+		setIsExpanded(true);
+		void tryOrTell("Couldn't make the database", () => workspace.createDatabase(folderInside));
+	};
+
 	const actions: TTreeAction[] = [
 		...(canPeek
 			? [
@@ -700,7 +705,12 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					}
 				]
 			: []),
-		...(canHoldPages ? [{ label: 'New page inside', icon: PlusIcon, run: newPageInside }] : []),
+		...(canHoldPages
+			? [
+					{ label: 'New page inside', icon: PlusIcon, run: newPageInside },
+					{ label: 'New database inside', icon: Table2Icon, run: newDatabaseInside }
+				]
+			: []),
 		...(canRename ? [{ label: 'Rename', icon: PencilIcon, run: () => setIsRenaming(true) }] : []),
 		...(isFolder
 			? []

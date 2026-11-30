@@ -147,9 +147,10 @@ Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in 
 
 - `Write { path, text, base, merge }`: new text for a file. `base` is what the caller read: `New` for a file it creates, the text as the app sends it, or a blob id as `read_page` gives agents. A new page in a database under a title one of its rows has, without case or accents, is refused with `invalid` (`rename::title_taken`).
 - `Create { folder, title, text }`: a new page named for its title under a free name, see "Names". The window's New, Duplicate and a link to no page make pages this way (`create_page`).
+- `CreateDatabase { folder, title }`: a new database, a folder named for its title under a free name with its `database.yaml`, as [workspace format](workspace-format.md#databases) says (`create_database`).
 - `Add { folder, name, bytes }`: a file under a free name, such as an image, never a page or YAML.
 - `Rename { from, to }` and `Move { from, folder }`: a page or folder with what belongs to it, see "Renames and moves". `Move` keeps the name under a free name. A page renamed to a name without `.md` is refused with `invalid`, since it would drop out of every list.
-- `Retitle { from, title }`: a `Rename` of a page to the name its new title gets, for the window's title fields (`retitle_page`). An empty title names it `Untitled` under a free name, and leaves a page named `Untitled` or `Untitled 2` as it is.
+- `Retitle { from, title }`: a `Rename` of a page, or a database's folder, to the name its new title gets, for the window's title fields (`retitle_page`). An empty title names it `Untitled` under a free name, and leaves a page named `Untitled` or `Untitled 2` as it is.
 - `Delete { path }`: a page or folder. A folder holding a hidden file or folder, such as a nested repository's `.git`, or a link is refused with `invalid`, since Changes couldn't bring it back.
 - `Revert { path, scope }`: everything since the last version, only the agents' change, an outside change back to the person's text, or only a deleted file brought back as it was deleted (`Revert::Deleted`, for the Undo of a delete). Only the person reverts.
 - `SetProperties { path, set, remove, base }`: properties of one page, see "Frontmatter".

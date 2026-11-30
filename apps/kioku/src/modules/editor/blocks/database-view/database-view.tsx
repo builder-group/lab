@@ -31,8 +31,9 @@ export const databaseView = defineBlock({
 	slash: [
 		{
 			id: 'view',
-			label: 'Database view',
-			keywords: ['database', 'linked view', 'table', 'embed']
+			label: 'Database',
+			// One entry, as the block's panel offers a new database in the page or as a page, or links one
+			keywords: ['database view', 'linked view', 'inline', 'full page', 'table', 'board', 'embed']
 		}
 	],
 	view: { className: 'kioku-embed', preview: DatabaseViewPart }

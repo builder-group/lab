@@ -73,6 +73,14 @@ pub enum Op {
         text: String,
         last_among: Option<Vec<String>>,
     },
+    /// A new database in `folder`: a folder named for `title` as a page is (`Untitled` for none), with ` 2` added
+    /// when that name or the page of its name is taken there, holding a `database.yaml` with no property but the
+    /// title and one table view, as Notion starts a new database. `last_among` puts it last like `Create`'s.
+    CreateDatabase {
+        folder: String,
+        title: String,
+        last_among: Option<Vec<String>>,
+    },
     /// Adds a file under its own name in `folder`, with ` 2` added when that is taken; never a page or YAML
     Add {
         folder: String,
@@ -85,9 +93,9 @@ pub enum Op {
     /// Moves a page or a folder into `folder`, `""` for the top level, like `Rename` under its own name, or with ` 2`
     /// added when that is taken there
     Move { from: String, folder: String },
-    /// Renames a page for a new title, like `Rename` to the name the title gets in its folder. An empty title, or
-    /// `Untitled 2` and the like, names it `Untitled` with ` 2` added when that is taken, and leaves a page named so
-    /// as it is.
+    /// Renames a page or a database for a new title, like `Rename` to the name the title gets in its folder. An empty
+    /// title, or `Untitled 2` and the like, names it `Untitled` with ` 2` added when that is taken, and leaves one
+    /// named so as it is.
     Retitle { from: String, title: String },
     /// Deletes a page or a folder with everything in it
     Delete { path: String },
@@ -348,6 +356,30 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
                 touched,
             })
         }
+        Op::CreateDatabase {
+            folder,
+            title,
+            last_among,
+        } => {
+            let folder = folder.trim_matches('/');
+            let path = names::free_path(root, folder, &names::file_name(&title), true);
+            let file = names::join(&path, DATABASE_FILE);
+            let mut touched =
+                write(root, author, file, new_database(), Base::New, Merge::Refuse)?.touched;
+            if let Some(others) = last_among {
+                touched.extend(put_last(
+                    root,
+                    author,
+                    folder,
+                    others,
+                    names::name_of(&path),
+                ));
+            }
+            Ok(Step {
+                done: Done::Added(path),
+                touched,
+            })
+        }
         Op::Add {
             folder,
             name,
@@ -362,16 +394,21 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             index,
         } => place(root, author, from, folder, others, index),
         Op::Retitle { from, title } => {
-            if !is_page(&from) {
-                return Err(KiokuError::invalid(format!("{from} isn't a page")));
+            let is_database = root.join(&from).join(DATABASE_FILE).is_file();
+            if !is_page(&from) && !is_database {
+                return Err(KiokuError::invalid(format!(
+                    "{from} isn't a page or a database"
+                )));
             }
+            let extension = if is_database { "" } else { ".md" };
             let name = names::file_name(&title);
             let to = if !names::is_untitled(&name) {
-                names::join(parent(&from), &format!("{name}.md"))
+                names::join(parent(&from), &format!("{name}{extension}"))
             } else if names::is_untitled(title_of(&from)) {
                 from.clone()
             } else {
-                names::free_path(root, parent(&from), "Untitled.md", false)
+                let untitled = format!("Untitled{extension}");
+                names::free_path(root, parent(&from), &untitled, is_database)
             };
             rename(root, author, from, to)
         }
@@ -434,7 +471,9 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         | Op::SetProperties { path, .. }
         | Op::SetFavorite { path, .. } => vec![path],
         // `add` refuses a hidden name itself
-        Op::Add { folder, .. } | Op::Create { folder, .. } => vec![folder],
+        Op::Add { folder, .. } | Op::Create { folder, .. } | Op::CreateDatabase { folder, .. } => {
+            vec![folder]
+        }
         Op::Rename { from, to } => vec![from, to],
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } => vec![from],
@@ -1029,6 +1068,14 @@ fn put_last(
     return write(root, author, holder, next, base, Merge::Never)
         .map(|wrote| wrote.touched)
         .unwrap_or_default();
+}
+
+/// A new database's `database.yaml`: its format's tag and one table view, with the title as its only property
+fn new_database() -> String {
+    return format!(
+        "{}views:\n  - name: Table\n    type: table\n",
+        Format::Database.tag_line()
+    );
 }
 
 /// A rename or move that left the page where it is
@@ -2035,5 +2082,40 @@ mod tests {
         // The app's rename command is the same op
         rename_path(root.clone(), "B.md".into(), "D.md".into()).unwrap();
         assert_eq!(read(&dir, "D.md"), "a\n");
+    }
+
+    #[test]
+    fn a_new_database_reads_as_one_with_a_table_view_and_takes_a_title() {
+        use crate::modules::database::commands::read_database;
+        use crate::modules::pages::commands::{create_database, retitle_page};
+        let (dir, root) = workspace();
+        // Inside a page, in its folder of subpages, and under a free name
+        let first = create_database(root.clone(), "Journal".into(), "".into(), None).unwrap();
+        let second = create_database(root.clone(), "Journal".into(), "".into(), None).unwrap();
+        assert_eq!(first, "Journal/Untitled");
+        assert_eq!(second, "Journal/Untitled 2");
+        let database = read_database(root.clone(), first.clone()).unwrap();
+        assert!(database.properties.is_empty());
+        assert_eq!(database.views.len(), 1);
+        assert_eq!(database.views[0].name, "Table");
+        assert!(database.diagnostics.is_empty());
+        assert_eq!(
+            origin_of(&root, "Journal/Untitled/database.yaml"),
+            Some(trust::Origin::You)
+        );
+        // Its title renames the folder, and an empty one leaves an untitled database as it is
+        let renamed = retitle_page(root.clone(), first, "Reading list".into()).unwrap();
+        assert_eq!(renamed.path, "Journal/Reading list");
+        assert!(dir
+            .path()
+            .join("Journal/Reading list/database.yaml")
+            .is_file());
+        let moved = read_database(root.clone(), renamed.path).unwrap();
+        assert_eq!(moved.views[0].name, "Table");
+        let kept = retitle_page(root.clone(), second.clone(), "".into()).unwrap();
+        assert_eq!(kept.path, second);
+        // A plain folder isn't retitled
+        std::fs::create_dir(dir.path().join("Plain")).unwrap();
+        assert!(retitle_page(root, "Plain".into(), "Other".into()).is_err());
     }
 }
