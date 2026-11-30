@@ -41,7 +41,8 @@ export function palettePages(files: FileEntry[]): TPalettePage[] {
 /**
  * The `limit` pages whose titles match `query` best, with the characters it matched. Pages put away (`isRetired`)
  * come after all others. Then the kind of match decides, see `rankMatch`: a title that is the query first, then
- * the pages opened lately among the same kind of match, the latest first, then the shorter title or earlier place.
+ * the pages opened lately among the same kind of match, the latest first, then the pages edited last, then the
+ * shorter title or earlier place.
  */
 export function rankPages(
 	pages: TPalettePage[],
@@ -49,7 +50,7 @@ export function rankPages(
 	limit: number,
 	context: TRankContext = {}
 ): { path: string; positions: number[] }[] {
-	const { recent = [], isRetired = () => false } = context;
+	const { recent = [], edited = new Map<string, number>(), isRetired = () => false } = context;
 	const recentRank = new Map(recent.map((path, i) => [path, i]));
 	const folded = foldText(query.trim());
 	const found: TRanked[] = [];
@@ -63,6 +64,7 @@ export function rankPages(
 				kind: MATCH_KINDS.indexOf(match.kind),
 				isExact: foldText(page.title) === folded,
 				recent: recentRank.get(page.path) ?? Infinity,
+				edited: edited.get(page.path) ?? Infinity,
 				score: match.score
 			});
 		}
@@ -74,6 +76,7 @@ export function rankPages(
 				a.kind - b.kind ||
 				Number(b.isExact) - Number(a.isExact) ||
 				a.recent - b.recent ||
+				a.edited - b.edited ||
 				b.score - a.score
 		)
 		.slice(0, limit)
@@ -83,6 +86,8 @@ export function rankPages(
 export interface TRankContext {
 	/** Pages and databases opened lately, the latest first */
 	recent?: string[];
+	/** Each page's and database's place by its last edit, the latest 0, see `pages_by_edit` in Rust */
+	edited?: ReadonlyMap<string, number>;
 	/** Whether a page is put away as archived or deprecated, see `retired_pages` in Rust */
 	isRetired?: (path: string) => boolean;
 }
@@ -94,5 +99,6 @@ interface TRanked {
 	kind: number;
 	isExact: boolean;
 	recent: number;
+	edited: number;
 	score: number;
 }

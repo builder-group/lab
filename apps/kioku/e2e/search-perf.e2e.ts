@@ -83,17 +83,20 @@ async function rankTitles(page: Page): Promise<number> {
 			rankPages: (
 				pages: { path: string; title: string }[],
 				query: string,
-				limit: number
+				limit: number,
+				context: { edited: ReadonlyMap<string, number> }
 			) => unknown[];
 		};
 		const pages = Array.from({ length: count }, (_, i) => ({
 			path: `Area/Page ${String(i)}.md`,
 			title: `Weekly review ${String(i)}`
 		}));
+		// Every page edited at another time, so the last edit decides between titles that match alike
+		const edited = new Map(pages.map((page, i) => [page.path, count - i]));
 		const took: number[] = [];
 		for (let run = 0; run < 3; run++) {
 			const start = performance.now();
-			const hits = rankPages(pages, 'week', 60);
+			const hits = rankPages(pages, 'week', 60, { edited });
 			took.push(performance.now() - start);
 			if (hits.length !== 60) {
 				throw new Error(`Ranked ${String(hits.length)} titles, not 60`);

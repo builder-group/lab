@@ -771,6 +771,30 @@ pub fn icons(conn: &mut Connection, root: &Path) -> Result<HashMap<String, Strin
     return Ok(icons);
 }
 
+/// Pages and databases by when they were last edited, the latest first, which ⌘K ranks by after the pages opened
+/// lately. A page was edited when its file last changed, which a Notion import sets to Notion's last edit; a
+/// database when its latest row was.
+pub fn by_edit(conn: &mut Connection, root: &Path) -> Result<Vec<String>, String> {
+    refresh(conn, root, None)?;
+    let databases: HashSet<String> = Schemas::load(root)?.databases.into_keys().collect();
+    let mut statement = conn
+        .prepare("SELECT path, folder FROM pages ORDER BY modified DESC, path")
+        .map_err(sql)?;
+    let rows = statement
+        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
+        .map_err(sql)?;
+    let mut out = Vec::new();
+    let mut seen = HashSet::new();
+    for row in rows {
+        let (path, folder) = row.map_err(sql)?;
+        out.push(path);
+        if databases.contains(&folder) && seen.insert(folder.clone()) {
+            out.push(folder);
+        }
+    }
+    return Ok(out);
+}
+
 /// Pages and databases put away, which ⌘K lists after all others: below a folder whose name says archived or
 /// deprecated, such as "Archive", "_deprecated" or "Archiviert", or a page whose property says so, a checkbox such
 /// as `Archived: true` or a short value such as `Status: Deprecated`. A page's or database's own name doesn't count,

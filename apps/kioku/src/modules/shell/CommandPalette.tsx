@@ -3,7 +3,7 @@ import { FileText, Search, Table2, type LucideIcon } from 'lucide-react';
 import React from 'react';
 import { Dialog, DialogContent, Kbd, Spinner, useTheme } from '@/components';
 import { commands as host, type SearchHit } from '@/environment';
-import { cn, rankMatch } from '@/lib';
+import { cn, foldText, rankMatch } from '@/lib';
 import {
 	IconGlyph,
 	isPeekClick,
@@ -68,8 +68,10 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 		});
 	}, [files, tree, icons, workspace]);
 
-	// Pages put away as archived or deprecated, read once per opening, which rank after all others
+	// Pages put away as archived or deprecated, read once per opening, which rank after all others, and pages by
+	// their last edit, which rank next after the ones opened lately
 	const retired = useRetiredPages();
+	const edited = useEditOrder();
 
 	const context = React.useMemo(
 		(): TCommandContext => ({ shell, workspace, setTheme, openPage, isPanelOpen, hasDaily }),
@@ -104,9 +106,11 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			];
 			return all.filter((group) => group.items.length > 0);
 		}
-		const matchingPages = rankPages(pages, shownQuery, LIST_LIMIT, { recent, isRetired }).map(
-			({ path, positions }): TItem => ({ ...pageItem(path), matches: positions })
-		);
+		const matchingPages = rankPages(pages, shownQuery, LIST_LIMIT, {
+			recent,
+			edited,
+			isRetired
+		}).map(({ path, positions }): TItem => ({ ...pageItem(path), matches: positions }));
 		const shown = new Set(matchingPages.map((item) => item.id));
 		// Pages whose text matches come last, unless their name already matched, those put away after the rest
 		const byText = hits
@@ -115,13 +119,16 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 			)
 			.sort((a, b) => Number(isRetired(a.path)) - Number(isRetired(b.path)))
 			.map((hit): TItem => ({ ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }));
+		const matchingCommands = rankCommands(commands, shownQuery);
+		const commandGroup: TGroup = { label: 'Commands', items: matchingCommands.items };
 		const all: TGroup[] = [
+			...(matchingCommands.isNamed ? [commandGroup] : []),
 			{ label: 'Pages', items: toldApart(matchingPages) },
-			{ label: 'Commands', items: rankCommands(commands, shownQuery) },
+			...(matchingCommands.isNamed ? [] : [commandGroup]),
 			{ label: 'In page text', items: toldApart(byText) }
 		];
 		return all.filter((group) => group.items.length > 0);
-	}, [pages, pageItem, commands, recent, retired, shownQuery, hits]);
+	}, [pages, pageItem, commands, recent, edited, retired, shownQuery, hits]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -382,14 +389,18 @@ const RECENT_COUNT = 5;
 const LIST_LIMIT = 60;
 
 /**
- * Commands whose name matches, best first, then those found by one of their other words, so "chang" finds Source
- * control as Notion finds settings by what they do
+ * Commands whose name matches, best first, then those found by one of their other words, so "chang" finds Versions.
+ * `isNamed` when a query of three letters or more starts the name or a word of it, as "dark" does Dark appearance:
+ * the person asked for the command by name, so the commands list above the pages, like Capy's Actions.
  */
-function rankCommands(commands: TItem[], query: string): TItem[] {
-	return commands
+function rankCommands(commands: TItem[], query: string): { items: TItem[]; isNamed: boolean } {
+	const isLongEnough = foldText(query.trim()).length >= 3;
+	let isNamed = false;
+	const items = commands
 		.flatMap((item) => {
 			const found = rankMatch(item.label, query, { wordStarts: true });
 			if (found != null) {
+				isNamed = isNamed || (isLongEnough && (found.kind === 'prefix' || found.kind === 'word'));
 				return [{ item: { ...item, matches: found.positions }, score: found.score }];
 			}
 			const byKeyword = (item.keywords ?? []).some((word) => rankMatch(word, query) != null);
@@ -398,6 +409,7 @@ function rankCommands(commands: TItem[], query: string): TItem[] {
 		})
 		.sort((a, b) => b.score - a.score)
 		.map((s) => s.item);
+	return { items, isNamed };
 }
 
 /**
@@ -430,6 +442,27 @@ function toldApart(items: TItem[]): TItem[] {
 		}
 		return { ...item, trailDepth: Math.max(2, depth) };
 	});
+}
+
+/** Each page's and database's place by its last edit, the latest 0, read when the palette opens */
+function useEditOrder(): ReadonlyMap<string, number> {
+	const workspace = useWorkspace();
+	const [edited, setEdited] = React.useState<ReadonlyMap<string, number>>(() => new Map());
+	React.useEffect(() => {
+		let isCurrent = true;
+		host
+			.pagesByEdit(workspace.root)
+			.then((paths) => {
+				if (isCurrent) {
+					setEdited(new Map(paths.map((path, i) => [path, i])));
+				}
+			})
+			.catch((error: unknown) => console.error(error));
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace]);
+	return edited;
 }
 
 /** The pages and databases put away as archived or deprecated, read when the palette opens */

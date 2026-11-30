@@ -1,4 +1,4 @@
-//! The app's commands that read the index: search, the pages put away and page icons.
+//! The app's commands that read the index: search, the pages put away, pages by their last edit and page icons.
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
@@ -21,6 +21,16 @@ pub fn retired_pages(root_path: String) -> Result<Vec<String>, KiokuError> {
     let root = root(&root_path)?;
     return Ok(index::with_index(&root, |conn| {
         index::retired(conn, &root)
+    })?);
+}
+
+/// Pages and databases by when they were last edited, the latest first, see `index::by_edit`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn pages_by_edit(root_path: String) -> Result<Vec<String>, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(index::with_index(&root, |conn| {
+        index::by_edit(conn, &root)
     })?);
 }
 

@@ -1,3 +1,5 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { changesList, expect, sidebar, test, windowTabs } from './test';
 
 test.describe('command palette', () => {
@@ -79,34 +81,65 @@ test.describe('command palette', () => {
 		await expect(palette.getByRole('button', { name: /^Progressive overload/ })).toBeHidden();
 	});
 
-	test('should list pages opened lately first, before typing and among titles that match alike', async ({
+	test('should list pages opened lately first, then the ones edited last, among titles that match alike', async ({
 		page,
 		workspace
 	}) => {
+		// Two old copies of a template, last edited a year ago, and the one in use, edited this week
 		await workspace.write('Templates kit/Weekly review DB.md', 'An old copy.\n');
+		await workspace.write('Templates kit 2/Weekly review DB.md', 'Another old copy.\n');
 		await workspace.write('Cycles/Weekly review and retro.md', 'The one in use.\n');
+		const yearAgo = new Date('2025-11-20T10:00:00');
+		for (const copy of [
+			'Templates kit/Weekly review DB.md',
+			'Templates kit 2/Weekly review DB.md'
+		]) {
+			await fs.utimes(path.join(workspace.root, copy), yearAgo, yearAgo);
+		}
 		workspace.commit();
 		await workspace.open(page);
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
 
-		// A shorter title matching alike comes first while neither was opened
+		// While none was opened, the one edited last comes first, though a shorter title matches alike
 		await page.keyboard.press('Meta+k');
 		await search.fill('weekly review');
 		const pages = palette.getByRole('group', { name: 'Pages' }).getByRole('button');
-		await expect(pages.first()).toHaveAccessibleName(/^Weekly review DB/);
+		await expect(pages.first()).toHaveAccessibleName(/^Weekly review and retro/);
 		await pages.nth(1).click();
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(
-			'Weekly review and retro'
-		);
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Weekly review DB');
 		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
 
+		// Then the copy opened lately comes first
 		await page.keyboard.press('Meta+k');
 		const recent = palette.getByRole('group', { name: 'Recent' }).getByRole('button');
 		await expect(recent.first()).toHaveAccessibleName(/^Welcome/);
-		await expect(recent.nth(1)).toHaveAccessibleName(/^Weekly review and retro/);
+		await expect(recent.nth(1)).toHaveAccessibleName(/^Weekly review DB/);
 		await search.fill('weekly review');
-		await expect(pages.first()).toHaveAccessibleName(/^Weekly review and retro/);
+		await expect(pages.first()).toHaveAccessibleName(/^Weekly review DB/);
+		await expect(pages.nth(1)).toHaveAccessibleName(/^Weekly review and retro/);
+	});
+
+	test('should list commands above pages when the query names one', async ({ page, workspace }) => {
+		await workspace.write('Darkroom notes.md', 'Film and paper.\n');
+		await workspace.write('Markdown tips.md', 'Headings and lists.\n');
+		await workspace.write('Changelog.md', 'What changed.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+		const groups = palette.getByRole('group');
+
+		await page.keyboard.press('Meta+k');
+		for (const query of ['dark', 'markdown', 'versions']) {
+			await search.fill(query);
+			await expect(groups.first()).toHaveAccessibleName('Commands');
+		}
+		// Found only by what it does, a command stays below the pages
+		await search.fill('chang');
+		await expect(groups.first()).toHaveAccessibleName('Pages');
+		await expect(groups.nth(1)).toHaveAccessibleName('Commands');
 	});
 
 	test('should rank pages put away as archived or deprecated after all others', async ({
