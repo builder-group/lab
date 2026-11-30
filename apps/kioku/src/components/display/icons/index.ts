@@ -42,6 +42,7 @@ export {
 	CloudUploadIcon,
 	CodeIcon,
 	Columns2Icon,
+	CompassIcon,
 	CopyIcon,
 	CornerUpRightIcon,
 	DatabaseIcon,
