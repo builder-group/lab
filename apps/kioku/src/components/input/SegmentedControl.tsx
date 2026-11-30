@@ -11,7 +11,7 @@ import { buttonVariants } from './Button';
 export const SegmentedControl = <GValue extends string>(
 	props: TSegmentedControlProps<GValue>
 ): React.ReactElement => {
-	const { value, onValueChange, options, className } = props;
+	const { value, onValueChange, options, size = 'sm', className } = props;
 	const groupRef = React.useRef<HTMLDivElement>(null);
 	const [indicator, setIndicator] = React.useState<{ left: number; width: number } | null>(null);
 
@@ -37,6 +37,7 @@ export const SegmentedControl = <GValue extends string>(
 			}}
 			className={cn(
 				'border-border-2 bg-secondary relative flex w-fit items-center gap-0.5 rounded-lg border-[0.5px] p-0.5',
+				size === 'xs' && 'rounded-md p-[1.5px]',
 				className
 			)}
 		>
@@ -44,7 +45,10 @@ export const SegmentedControl = <GValue extends string>(
 				<span
 					aria-hidden
 					style={{ left: indicator.left, width: indicator.width }}
-					className="bg-card shadow-card duration-base ease-out-quint pointer-events-none absolute inset-y-0.5 rounded transition-[left,width]"
+					className={cn(
+						'bg-card shadow-card duration-base ease-out-quint pointer-events-none absolute inset-y-0.5 rounded transition-[left,width]',
+						size === 'xs' && 'inset-y-[1.5px]'
+					)}
 				/>
 			) : null}
 			{options.map((option) => (
@@ -54,6 +58,8 @@ export const SegmentedControl = <GValue extends string>(
 					data-selected={option.value === value ? '' : undefined}
 					className={cn(
 						buttonVariants({ variant: 'segmented', size: 'xs' }),
+						// 24px in all, as a header's other xs controls, rather than 28px
+						size === 'xs' && 'h-5 px-1.5',
 						// The sliding card draws the chosen one
 						'relative data-selected:bg-transparent data-selected:shadow-none',
 						indicator == null && 'data-selected:bg-card data-selected:shadow-card'
@@ -70,5 +76,7 @@ export interface TSegmentedControlProps<GValue extends string> {
 	value: GValue;
 	onValueChange: (value: GValue) => void;
 	options: readonly { value: GValue; label: string }[];
+	/** `sm` is 28px tall, beside buttons; `xs` 24px, for a header's row of controls */
+	size?: 'xs' | 'sm';
 	className?: string;
 }

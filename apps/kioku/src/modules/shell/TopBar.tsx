@@ -1,14 +1,16 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { ChevronRight, Lock, Star } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
+	ChevronRightIcon,
 	IconButton,
+	LockIcon,
 	Menu,
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
 	PagePanelIcon,
+	StarIcon,
 	Tooltip,
 	tryOrTell
 } from '@/components';
@@ -168,7 +170,7 @@ interface TCrumb {
 }
 
 const Separator: React.FC = () => (
-	<ChevronRight className="text-muted-foreground-3 size-(--icon-xs) shrink-0" />
+	<ChevronRightIcon className="text-muted-foreground-3 size-(--icon-xs) shrink-0" />
 );
 
 /** Notion's "…" for the folded parents, its menu listing them from the top down */
@@ -289,7 +291,7 @@ const FavoriteButton: React.FC<{ path: string }> = (props) => {
 				void tryOrTell("Couldn't change Favorites", () => workspace.setFavorite(path, !isFavorite))
 			}
 		>
-			<Star className={cn(isFavorite && 'fill-(--warning) text-(--warning)')} />
+			<StarIcon className={cn(isFavorite && 'fill-(--warning) text-(--warning)')} />
 		</IconButton>
 	);
 };
@@ -312,7 +314,7 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 				onClick={() => page.setLocked(false)}
 				className="text-muted-foreground-2 shrink-0 gap-1 text-sm"
 			>
-				<Lock className="size-(--icon-xs)" />
+				<LockIcon className="size-(--icon-xs)" />
 				Locked
 			</Button>
 		</Tooltip>

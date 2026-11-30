@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { expect, sidebar, sidebarTab, test, windowTabs } from './test';
+import { expect, showHistory, sidebar, sidebarTab, test, windowTabs } from './test';
 
 test.describe('command palette', () => {
 	test('should find a page by its title and by text inside it', async ({ page, workspace }) => {
@@ -252,10 +252,11 @@ test.describe('command palette', () => {
 		workspace.commit('Move the tomatoes');
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await page.getByRole('button', { name: /^Edited / }).click();
-		await page
-			.getByRole('list', { name: 'Page history' })
-			.getByRole('button', { name: /^Create workspace/ })
+		const history = await showHistory(page);
+		await history.getByRole('button', { name: /^Create workspace/ }).click();
+		await history
+			.getByRole('group', { name: 'Files in Create workspace' })
+			.getByRole('button', { name: /^Garden plan/ })
 			.click();
 		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
 		await expect(windowTabs(page)).toHaveCount(2);

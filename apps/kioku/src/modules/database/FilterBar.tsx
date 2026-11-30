@@ -1,29 +1,27 @@
-import {
-	ArrowDown,
-	ArrowDownUp,
-	ArrowUp,
-	ChevronDown,
-	GripVertical,
-	ListFilter,
-	ListTree,
-	MoreHorizontal,
-	Plus,
-	Trash2,
-	X
-} from 'lucide-react';
 import React from 'react';
 import {
+	ArrowDownIcon,
+	ArrowDownUpIcon,
+	ArrowUpIcon,
 	Button,
+	ChevronDownIcon,
+	GripVerticalIcon,
 	IconButton,
+	ListFilterIcon,
+	ListTreeIcon,
 	Menu,
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
+	MoreHorizontalIcon,
+	PlusIcon,
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 	SearchList,
-	Select
+	Select,
+	Trash2Icon,
+	XIcon
 } from '@/components';
 import { cn } from '@/lib';
 import {
@@ -135,7 +133,7 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 				aria-expanded={picking === 'filter'}
 				onClick={() => onClick('filter')}
 			>
-				<ListFilter />
+				<ListFilterIcon />
 			</IconButton>
 			<IconButton
 				ref={sortRef}
@@ -144,7 +142,7 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 				aria-expanded={picking === 'sort'}
 				onClick={() => onClick('sort')}
 			>
-				<ArrowDownUp />
+				<ArrowDownUpIcon />
 			</IconButton>
 			<Popover open={picking != null} onOpenChange={(isOpen) => !isOpen && setPicking(null)}>
 				<PopoverContent
@@ -238,7 +236,7 @@ export function hasRules(view: TView, kind: 'filter' | 'sort'): boolean {
 const AdvancedFooter: React.FC<{ onClick: () => void }> = (props) => (
 	<div className="border-border-1 border-t-[0.5px] p-1">
 		<Button variant="ghost" size="xs" className="w-full justify-start" onClick={props.onClick}>
-			<Plus />
+			<PlusIcon />
 			Add advanced filter
 		</Button>
 	</div>
@@ -323,7 +321,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 						<span className="truncate">
 							{view.sorts.length === 1 ? view.sorts[0]?.property : `${view.sorts.length} sorts`}
 						</span>
-						<ChevronDown className="size-3 shrink-0" />
+						<ChevronDownIcon className="size-3 shrink-0" />
 					</PopoverTrigger>
 					<PopoverContent className="w-[380px] p-1">
 						<SortEditor views={views} properties={properties} />
@@ -336,9 +334,9 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 			{rules > 0 ? (
 				<Popover open={chips.open === 'advanced'} onOpenChange={openChange('advanced')}>
 					<PopoverTrigger className={cn(CHIP, CHIP_ACTIVE)}>
-						<ListFilter className="size-3.5 shrink-0" />
+						<ListFilterIcon className="size-3.5 shrink-0" />
 						{rules === 1 ? '1 rule' : `${rules} rules`}
-						<ChevronDown className="size-3 shrink-0" />
+						<ChevronDownIcon className="size-3 shrink-0" />
 					</PopoverTrigger>
 					<PopoverContent className="p-2">
 						<AdvancedFilterEditor
@@ -385,7 +383,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 					aria-label="Add a filter"
 					className={cn(CHIP, 'text-muted-foreground-2 hover:bg-secondary hover:text-foreground')}
 				>
-					<Plus className="size-3.5 shrink-0" />
+					<PlusIcon className="size-3.5 shrink-0" />
 					Filter
 				</PopoverTrigger>
 				<PopoverContent className="flex w-64 flex-col p-0">
@@ -420,7 +418,7 @@ interface TChipRowProps {
 
 const SortIcon: React.FC<{ sorts: TSort[] }> = (props) => {
 	const only = props.sorts.length === 1 ? props.sorts[0] : null;
-	const Icon = only == null ? ArrowDownUp : only.descending ? ArrowDown : ArrowUp;
+	const Icon = only == null ? ArrowDownUpIcon : only.descending ? ArrowDownIcon : ArrowUpIcon;
 	return <Icon className="size-3.5 shrink-0" />;
 };
 
@@ -451,7 +449,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 					{filter.property}
 					{words}
 				</span>
-				<ChevronDown className="size-3 shrink-0" />
+				<ChevronDownIcon className="size-3 shrink-0" />
 			</PopoverTrigger>
 			<PopoverContent className="flex w-72 flex-col p-1">
 				<div className="flex h-7 items-center gap-1 pl-2">
@@ -471,15 +469,15 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 					<span className="flex-1" />
 					<Menu>
 						<MenuTrigger render={<IconButton label="Filter options" size="xs" />}>
-							<MoreHorizontal />
+							<MoreHorizontalIcon />
 						</MenuTrigger>
 						<MenuContent align="end">
 							<MenuItem intent="danger" onClick={onRemove}>
-								<Trash2 />
+								<Trash2Icon />
 								Delete filter
 							</MenuItem>
 							<MenuItem onClick={onToAdvanced}>
-								<ListTree />
+								<ListTreeIcon />
 								Add to advanced filter
 							</MenuItem>
 						</MenuContent>
@@ -542,7 +540,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 							className="text-icon-muted flex cursor-grab touch-none items-center active:cursor-grabbing"
 							{...reorder.handle(i)}
 						>
-							<GripVertical className="size-3.5" />
+							<GripVerticalIcon className="size-3.5" />
 						</span>
 						<Select
 							value={sort.property}
@@ -579,7 +577,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 							size="xs"
 							onClick={() => setSorts(sorts.filter((_s, j) => j !== i))}
 						>
-							<X />
+							<XIcon />
 						</IconButton>
 					</div>
 				);
@@ -587,7 +585,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 			<div className="mt-1 flex items-center">
 				<Popover open={isAdding} onOpenChange={setIsAdding}>
 					<PopoverTrigger render={<Button variant="ghost" size="xs" />}>
-						<Plus />
+						<PlusIcon />
 						Add sort
 					</PopoverTrigger>
 					<PopoverContent className="flex w-64 flex-col p-0">
@@ -604,7 +602,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 				</Popover>
 				<span className="flex-1" />
 				<Button variant="ghost" size="xs" intent="danger" onClick={() => setSorts([])}>
-					<Trash2 />
+					<Trash2Icon />
 					Delete sort
 				</Button>
 			</div>

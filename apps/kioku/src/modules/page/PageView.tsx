@@ -30,8 +30,11 @@ import {
 	canShowInPlace,
 	PageChanges,
 	pageMarkDecorations,
+	PageRenderContext,
 	PageReviewBar,
-	usePageReview
+	PageVersionInPlace,
+	usePageReview,
+	type TPageRender
 } from '../source-control';
 import {
 	baseName,
@@ -80,6 +83,13 @@ import { usePageReload } from './use-page-reload';
  */
 export const PageView: React.FC<TPageViewProps> = (props) => {
 	const { path, panel = null, canEditAsMarkdown = false } = props;
+	// A version picked in the panel's History, shown in place of the page while the panel is open
+	const [shownVersion, setShownVersion] = React.useState<string | null>(null);
+	const isPanelShown = panel != null;
+	if (!isPanelShown && shownVersion != null) {
+		setShownVersion(null);
+	}
+	const closeVersion = React.useCallback(() => setShownVersion(null), []);
 	const workspace = useWorkspace();
 	const diskRevision = useFeatureState(workspace.$diskRevision);
 	const isMarkdownMode = useFeatureState($isMarkdownMode) && canEditAsMarkdown;
@@ -540,177 +550,186 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	};
 	return (
 		<>
-			{bar}
-			{findBar}
-			{cover != null ? (
-				<PageCover path={path} cover={cover} readOnly={isHeaderReadOnly} onSet={setFrontmatter} />
+			{shownVersion != null ? (
+				<PageRenderContext value={PAGE_RENDER}>
+					<PageVersionInPlace path={path} versionId={shownVersion} onClose={closeVersion} />
+				</PageRenderContext>
 			) : null}
-			<PageFrame
-				width={isFullWidth ? 'full' : 'page'}
-				className={cn('pb-0', cover != null ? 'pt-0' : 'pt-4')}
-			>
-				{templateOf != null ? <TemplateBanner database={templateOf} /> : null}
-				<PageHeader
-					owner={path}
-					icon={frontmatterText(file.properties, 'icon')}
-					hasCover={cover != null}
-					readOnly={isHeaderReadOnly}
-					onSet={setFrontmatter}
+			{/* The page stays open under a version, with its editor, typing and scroll, and shows again as it was */}
+			<div className={shownVersion != null ? 'hidden' : 'contents'}>
+				{bar}
+				{findBar}
+				{cover != null ? (
+					<PageCover path={path} cover={cover} readOnly={isHeaderReadOnly} onSet={setFrontmatter} />
+				) : null}
+				<PageFrame
+					width={isFullWidth ? 'full' : 'page'}
+					className={cn('pb-0', cover != null ? 'pt-0' : 'pt-4')}
 				>
-					<PageTitle
-						path={path}
-						// The title is the file's name, which isn't in the text; renaming stays in the page
-						readOnly={isMarkdownShown || isLocked}
-						focusRef={titleFocusRef}
-						// Like Notion, Enter in the title goes on in the text's first block, taking the title after the caret
-						onEnter={(rest) => editorRef.current?.focus('start', rest, true)}
-						onTyped={typeInText}
-						onDown={() => editorRef.current?.focus('top')}
-					/>
-				</PageHeader>
-				{schema != null && !isMarkdownShown ? (
-					<PropertyList
-						path={path}
-						schema={schema}
-						values={file.properties}
-						readOnly={isOutside || isInPlace || isLocked}
-						isUnreadable={file.isUnreadable}
-						controls={{ editSchema, reload: reloadSchema }}
-						templateOf={templateOf}
-						onChange={(name, value) => changeProperties(propertyChange(name, value))}
-					/>
-				) : null}
-				{isPickerShown ? (
-					<TemplatePicker
-						folder={database}
-						onPick={startFromTemplate}
-						onEmpty={() => {
-							setIsPickerDismissed(true);
-							editorRef.current?.focus('end');
-						}}
-					/>
-				) : null}
+					{templateOf != null ? <TemplateBanner database={templateOf} /> : null}
+					<PageHeader
+						owner={path}
+						icon={frontmatterText(file.properties, 'icon')}
+						hasCover={cover != null}
+						readOnly={isHeaderReadOnly}
+						onSet={setFrontmatter}
+					>
+						<PageTitle
+							path={path}
+							// The title is the file's name, which isn't in the text; renaming stays in the page
+							readOnly={isMarkdownShown || isLocked}
+							focusRef={titleFocusRef}
+							// Like Notion, Enter in the title goes on in the text's first block, taking the title after the caret
+							onEnter={(rest) => editorRef.current?.focus('start', rest, true)}
+							onTyped={typeInText}
+							onDown={() => editorRef.current?.focus('top')}
+						/>
+					</PageHeader>
+					{schema != null && !isMarkdownShown ? (
+						<PropertyList
+							path={path}
+							schema={schema}
+							values={file.properties}
+							readOnly={isOutside || isInPlace || isLocked}
+							isUnreadable={file.isUnreadable}
+							controls={{ editSchema, reload: reloadSchema }}
+							templateOf={templateOf}
+							onChange={(name, value) => changeProperties(propertyChange(name, value))}
+						/>
+					) : null}
+					{isPickerShown ? (
+						<TemplatePicker
+							folder={database}
+							onPick={startFromTemplate}
+							onEmpty={() => {
+								setIsPickerDismissed(true);
+								editorRef.current?.focus('end');
+							}}
+						/>
+					) : null}
 
-				{markdown != null ? (
-					<MarkdownMode
-						initial={markdown}
-						// An outside change waiting for review keeps it read-only, as it does the page
-						readOnly={isOutside || isInPlace || !isMarkdownMode}
-						autoFocus={isModeSwitched}
-						caret={markdownCaret(markdown, caretAtSwitch)}
-						handleRef={markdownRef}
-						onChange={saveMarkdown}
-						onDone={() => setMarkdownMode(false)}
-					/>
-				) : null}
-				{isInPlace && review != null && !isMarkdownShown ? (
-					<div className={cn(schema == null && 'mt-4')}>
-						<PageChanges
-							review={review}
-							renderPart={(markdown, before) => (
-								<PagePart
-									key={`${before}\u0000${markdown}`}
-									path={path}
-									markdown={markdown}
-									before={before}
-								/>
-							)}
+					{markdown != null ? (
+						<MarkdownMode
+							initial={markdown}
+							// An outside change waiting for review keeps it read-only, as it does the page
+							readOnly={isOutside || isInPlace || !isMarkdownMode}
+							autoFocus={isModeSwitched}
+							caret={markdownCaret(markdown, caretAtSwitch)}
+							handleRef={markdownRef}
+							onChange={saveMarkdown}
+							onDone={() => setMarkdownMode(false)}
+						/>
+					) : null}
+					{isInPlace && review != null && !isMarkdownShown ? (
+						<div className={cn(schema == null && 'mt-4')}>
+							<PageChanges
+								review={review}
+								renderPart={(markdown, before) => (
+									<PagePart
+										key={`${before}\u0000${markdown}`}
+										path={path}
+										markdown={markdown}
+										before={before}
+									/>
+								)}
+							/>
+						</div>
+					) : null}
+					<div
+						ref={setContent}
+						// The editor stays while the changes or Markdown mode show, so it keeps its state once they go
+						hidden={isInPlace || isMarkdownShown}
+						className={cn(schema == null && 'mt-3')}
+						// Going into the text continues with an empty page, so the template choice above it goes
+						onFocus={() => setIsPickerDismissed(true)}
+						onClickCapture={(e) => {
+							// A link more than one page fits asks which one it means, before the editor opens anything
+							const link = clickedLink(e);
+							if (link?.dataset['ambiguous'] != null) {
+								e.preventDefault();
+								e.stopPropagation();
+								pickLinkTarget(link);
+								return;
+							}
+							if (isPeekClick(e)) {
+								peekLink(workspace, path, e);
+							} else if (e.metaKey) {
+								openLinkInTab(workspace, path, e, openTargetOf(e));
+							}
+						}}
+						onMouseUpCapture={(e) => {
+							if (e.button === 1) {
+								openLinkInTab(workspace, path, e, 'background-tab');
+							}
+						}}
+					>
+						{/* The editor stays mounted across reloads and takes new text as an outside change */}
+						<KernelEditor
+							key={path}
+							initial={file.body}
+							path={path}
+							readOnly={isOutside || isLocked}
+							handleRef={editorRef}
+							onReady={setEditor}
+							onChange={(body) => save({ ...(fileRef.current ?? file), body })}
+							onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
+							onLeaveTop={() => {
+								const focusTitle = titleFocusRef.current;
+								focusTitle?.();
+								return focusTitle != null;
+							}}
+							watchLinkIcon={(value, onIcon) =>
+								workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link)))
+							}
+							lastEdit={lastEdit}
+							moveTo={async (target, markdown) => ({
+								title: pageTitle(target),
+								undo: await workspace.appendBlocks(target, markdown)
+							})}
+							imageUrl={(src) => {
+								const media = imagePath(path, src);
+								return media == null ? src : workspace.mediaUrl(media);
+							}}
+							linkForUrl={(url) => pageLinkForUrl(workspace, url)}
+							addFile={async (file) => {
+								const bytes = new Uint8Array(await file.arrayBuffer());
+								const added = await workspace.addImage(path, { name: file.name, bytes });
+								return markdownPath(added);
+							}}
+							revealFile={
+								isNative
+									? (src) => {
+											const media = imagePath(path, src);
+											if (media != null) {
+												void commands.revealInFinder(workspace.root, media);
+											}
+										}
+									: undefined
+							}
+							isTemplate={isTemplatePath(path)}
+							viewStateKey={`${workspace.root}/${path}`}
+							DatabaseView={PageDatabaseView}
+							LinkSearchPopup={LinkSearchPopup}
+							PagePicker={PagePicker}
 						/>
 					</div>
-				) : null}
-				<div
-					ref={setContent}
-					// The editor stays while the changes or Markdown mode show, so it keeps its state once they go
-					hidden={isInPlace || isMarkdownShown}
-					className={cn(schema == null && 'mt-3')}
-					// Going into the text continues with an empty page, so the template choice above it goes
-					onFocus={() => setIsPickerDismissed(true)}
-					onClickCapture={(e) => {
-						// A link more than one page fits asks which one it means, before the editor opens anything
-						const link = clickedLink(e);
-						if (link?.dataset['ambiguous'] != null) {
-							e.preventDefault();
-							e.stopPropagation();
-							pickLinkTarget(link);
-							return;
-						}
-						if (isPeekClick(e)) {
-							peekLink(workspace, path, e);
-						} else if (e.metaKey) {
-							openLinkInTab(workspace, path, e, openTargetOf(e));
-						}
-					}}
-					onMouseUpCapture={(e) => {
-						if (e.button === 1) {
-							openLinkInTab(workspace, path, e, 'background-tab');
-						}
-					}}
-				>
-					{/* The editor stays mounted across reloads and takes new text as an outside change */}
-					<KernelEditor
-						key={path}
-						initial={file.body}
-						path={path}
-						readOnly={isOutside || isLocked}
-						handleRef={editorRef}
-						onReady={setEditor}
-						onChange={(body) => save({ ...(fileRef.current ?? file), body })}
-						onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
-						onLeaveTop={() => {
-							const focusTitle = titleFocusRef.current;
-							focusTitle?.();
-							return focusTitle != null;
-						}}
-						watchLinkIcon={(value, onIcon) =>
-							workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link)))
-						}
-						lastEdit={lastEdit}
-						moveTo={async (target, markdown) => ({
-							title: pageTitle(target),
-							undo: await workspace.appendBlocks(target, markdown)
-						})}
-						imageUrl={(src) => {
-							const media = imagePath(path, src);
-							return media == null ? src : workspace.mediaUrl(media);
-						}}
-						linkForUrl={(url) => pageLinkForUrl(workspace, url)}
-						addFile={async (file) => {
-							const bytes = new Uint8Array(await file.arrayBuffer());
-							const added = await workspace.addImage(path, { name: file.name, bytes });
-							return markdownPath(added);
-						}}
-						revealFile={
-							isNative
-								? (src) => {
-										const media = imagePath(path, src);
-										if (media != null) {
-											void commands.revealInFinder(workspace.root, media);
-										}
-									}
-								: undefined
-						}
-						isTemplate={isTemplatePath(path)}
-						viewStateKey={`${workspace.root}/${path}`}
-						DatabaseView={PageDatabaseView}
-						LinkSearchPopup={LinkSearchPopup}
-						PagePicker={PagePicker}
-					/>
-				</div>
-				{linkPick != null && !isOutside ? (
-					<AmbiguousLinkPicker
-						anchor={linkPick.anchor}
-						paths={linkPick.paths}
-						onPick={(target) => pointLink(linkPick, target)}
-						onClose={() => setLinkPick(null)}
-					/>
-				) : null}
-			</PageFrame>
+					{linkPick != null && !isOutside ? (
+						<AmbiguousLinkPicker
+							anchor={linkPick.anchor}
+							paths={linkPick.paths}
+							onPick={(target) => pointLink(linkPick, target)}
+							onClose={() => setLinkPick(null)}
+						/>
+					) : null}
+				</PageFrame>
+			</div>
 			{panel != null
 				? createPortal(
 						<PagePanel
 							path={path}
 							slot={panel}
 							editor={editor}
+							history={{ shown: shownVersion, onShow: setShownVersion }}
 							// A row's and a template's properties stay under the title, as their database's
 							properties={
 								isPlain
@@ -786,6 +805,21 @@ interface TPagePartProps {
 	markdown: string;
 	before?: string;
 }
+
+/**
+ * How a review and a version in place show a page as the page does: its header read-only, and its blocks through
+ * the page's own renderer
+ */
+export const PAGE_RENDER: TPageRender = {
+	header: (path, icon, title) => (
+		<PageHeader owner={path} icon={icon} hasCover={false} readOnly onSet={() => {}}>
+			{title}
+		</PageHeader>
+	),
+	markdown: (path, markdown, before) => (
+		<PagePart key={`${before}\u0000${markdown}`} path={path} markdown={markdown} before={before} />
+	)
+};
 
 /**
  * Opens a `[[link]]` in the page at `from` that was ⌘-clicked or middle-clicked in a tab, before the editor opens

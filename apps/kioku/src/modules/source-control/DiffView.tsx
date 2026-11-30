@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronsUpDownIcon } from '@/components';
 import { cn } from '@/lib';
 import { rowsOf, type TDiffRow } from './diff-rows';
 import { changeCount, type TPart } from './parts';
@@ -93,7 +94,10 @@ const ADDED = 'bg-diff-add-block rounded-sm no-underline box-decoration-clone';
 const ADDED_WORDS = 'bg-diff-add-emphasis rounded-sm no-underline box-decoration-clone';
 const REMOVED = 'text-diff-del decoration-diff-del/70 line-through';
 
-/** "N unchanged lines" on a hairline, like Capy's and the line diff's, showing the lines when clicked */
+/**
+ * "N unchanged lines" on a hairline, like Capy's and the line diff's: one button the width of the row, which
+ * highlights whole on hover and shows the lines when clicked
+ */
 const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 	const { lines } = props;
 	const [isOpen, setIsOpen] = React.useState(false);
@@ -111,8 +115,9 @@ const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {
 		<button
 			type="button"
 			onClick={() => setIsOpen(true)}
-			className="text-2xs text-muted-foreground-2 hover:text-foreground my-2 flex h-6 w-full items-center gap-2 font-sans transition-colors duration-100 select-none"
+			className="group/fold text-2xs text-muted-foreground-2 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset my-1 flex h-6 w-full items-center gap-2 rounded px-2 font-sans transition-colors duration-100 outline-none select-none"
 		>
+			<ChevronsUpDownIcon className="text-muted-foreground-3 group-hover/fold:text-foreground size-3 shrink-0" />
 			<span className="bg-border-1 h-px flex-1" />
 			{count} unchanged {count === 1 ? 'line' : 'lines'}
 			<span className="bg-border-1 h-px flex-1" />

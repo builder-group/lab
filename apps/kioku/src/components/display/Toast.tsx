@@ -1,8 +1,15 @@
 import { Toast as ToastPrimitive } from '@base-ui/react/toast';
-import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert, X } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
 import { buttonVariants } from '../input/Button';
+import {
+	CircleAlertIcon,
+	CircleCheckIcon,
+	InfoIcon,
+	LoaderCircleIcon,
+	TriangleAlertIcon,
+	XIcon
+} from './icons';
 
 /**
  * Shows toasts from anywhere, also outside React: `toasts.add({ title, type: 'success', actionProps: { children:
@@ -72,7 +79,7 @@ const ToastList: React.FC = () => {
 					aria-label="Dismiss"
 					className="text-muted-foreground-3 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded-(--radius-sm) transition-colors duration-100 outline-none"
 				>
-					<X className="size-(--icon-sm)" />
+					<XIcon className="size-(--icon-sm)" />
 				</ToastPrimitive.Close>
 			</ToastPrimitive.Content>
 		</ToastPrimitive.Root>
@@ -83,15 +90,15 @@ const ToastIcon: React.FC<{ type: string | undefined }> = (props) => {
 	const { type } = props;
 	switch (type as TToastType | undefined) {
 		case 'success':
-			return <CircleCheck className="text-success" />;
+			return <CircleCheckIcon className="text-success" />;
 		case 'error':
-			return <CircleAlert className="text-destructive" />;
+			return <CircleAlertIcon className="text-destructive" />;
 		case 'warning':
-			return <TriangleAlert className="text-warning-fg" />;
+			return <TriangleAlertIcon className="text-warning-fg" />;
 		case 'loading':
-			return <LoaderCircle className="text-muted-foreground-2 animate-spin" />;
+			return <LoaderCircleIcon className="text-muted-foreground-2 animate-spin" />;
 		default:
-			return <Info className="text-muted-foreground-2" />;
+			return <InfoIcon className="text-muted-foreground-2" />;
 	}
 };
 

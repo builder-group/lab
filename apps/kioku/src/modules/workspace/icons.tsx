@@ -1,6 +1,6 @@
 import { useCompute } from 'feature-react/state';
-import { FileText, Folder, Settings, Table2 } from 'lucide-react';
 import React from 'react';
+import { FileTextIcon, FolderIcon, SettingsIcon, Table2Icon } from '@/components';
 import { SETTINGS_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { imagePath } from './media-path';
@@ -23,7 +23,7 @@ export const PageIcon: React.FC<TPageIconProps> = (props) => {
 	if (other != null && companion != null) {
 		return <IconGlyph icon={other} owner={companion} size={size} className={className} />;
 	}
-	const Fallback = path === SETTINGS_FILE ? Settings : FALLBACKS[kind];
+	const Fallback = path === SETTINGS_FILE ? SettingsIcon : FALLBACKS[kind];
 	return (
 		<span aria-hidden className={cn('icon-glyph text-icon-muted', ICON_SIZES[size], className)}>
 			<Fallback />
@@ -68,7 +68,7 @@ export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
 	if (isImage && (file == null || file === brokenFile)) {
 		return (
 			<span aria-hidden className={cn('icon-glyph text-icon-muted', ICON_SIZES[size], className)}>
-				<FileText />
+				<FileTextIcon />
 			</span>
 		);
 	}
@@ -116,9 +116,9 @@ export function usePageIcon(path: string | null | undefined): string | null {
 }
 
 const FALLBACKS: Record<TTreeKind, React.FC<{ className?: string }>> = {
-	page: FileText,
-	database: Table2,
-	folder: Folder
+	page: FileTextIcon,
+	database: Table2Icon,
+	folder: FolderIcon
 };
 
 /** The `icon:` or `cover:` of a page's frontmatter, ignoring values that aren't text */

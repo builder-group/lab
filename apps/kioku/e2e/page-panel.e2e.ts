@@ -1,7 +1,17 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, sidebarTab, test, toggle, type TWorkspace } from './test';
+import {
+	editor,
+	expect,
+	showHistory,
+	sidebar,
+	sidebarTab,
+	test,
+	toggle,
+	windowTabs,
+	type TWorkspace
+} from './test';
 
 /** The page panel on the right of a page tab */
 function panel(page: Page): Locator {
@@ -39,8 +49,11 @@ test.describe('page panel', () => {
 		await expect(panel(page).getByLabel('Path Welcome.md')).toBeVisible();
 
 		// A review has none; its page tab still does
-		await panel(page)
-			.getByRole('button', { name: /^Create workspace/ })
+		const history = await showHistory(page);
+		await history.getByRole('button', { name: /^Create workspace/ }).click();
+		await history
+			.getByRole('group', { name: 'Files in Create workspace' })
+			.getByRole('button', { name: /^Welcome/ })
 			.click();
 		await expect(page.getByRole('tab', { name: 'History: Welcome' })).toBeVisible();
 		await expect(panel(page)).toBeHidden();
@@ -209,10 +222,48 @@ test.describe('page panel', () => {
 		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
 
 		await history.getByRole('button', { name: /^Create workspace/ }).click();
-		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
-		await expect(
-			page.getByRole('main').getByRole('button', { name: 'Restore', exact: true })
-		).toBeVisible();
+		await expect(page.getByRole('main').getByRole('region', { name: 'Version' })).toBeVisible();
+	});
+
+	test('should show a version in place of the page, go back, and restore it', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
+		workspace.commit('Move the tomatoes');
+		await openPage(page, workspace, 'Garden plan');
+		await page.keyboard.press('Meta+Shift+i');
+		const history = panel(page).getByRole('list', { name: 'Page history' });
+		const older = history.getByRole('button', { name: /^Create workspace/ });
+		const version = page.getByRole('main').getByRole('region', { name: 'Version' });
+
+		// The version shows in place of the page, with its changes, the panel open and no new tab
+		await older.click();
+		await expect(version).toContainText('You created');
+		await expect(version.getByRole('switch', { name: 'Show changes' })).toBeChecked();
+		await expect(page.getByRole('main').getByText('Tomatoes along the fence.')).toBeVisible();
+		await expect(editor(page)).toBeHidden();
+		await expect(older).toHaveAttribute('aria-current', 'true');
+		await expect(windowTabs(page)).toHaveCount(1);
+		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
+
+		// Escape, the current version or the bar's close goes back to the page
+		await page.keyboard.press('Escape');
+		await expect(version).toBeHidden();
+		await expect(editor(page)).toContainText('Tomatoes by the wall.');
+		await older.click();
+		await history.getByRole('button', { name: /^Move the tomatoes/ }).click();
+		await expect(version).toBeHidden();
+		await older.click();
+		await version.getByRole('button', { name: 'Back to the page' }).click();
+		await expect(version).toBeHidden();
+
+		// Restore writes it as your edit and shows the page again
+		await older.click();
+		await version.getByRole('button', { name: 'Restore this version' }).click();
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
+		await expect(version).toBeHidden();
+		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 	});
 
 	test("should start a page's history where it was made from a template, and date an import by Notion's time", async ({

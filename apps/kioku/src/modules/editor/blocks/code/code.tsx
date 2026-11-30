@@ -1,5 +1,5 @@
-import { Code, Copy, WrapText } from 'lucide-react';
 import type React from 'react';
+import { CodeIcon, CopyIcon, WrapTextIcon } from '@/components';
 import { defineBlock, type TBlockPartProps } from '../../spec';
 import { CodeToolbar } from './CodeToolbar';
 
@@ -27,15 +27,15 @@ const CodeToolbarPart: React.FC<TBlockPartProps> = (props) => {
 export const code = defineBlock({
 	id: 'code',
 	label: 'Code',
-	icon: Code,
+	icon: CodeIcon,
 	markdown: { code: '*' },
 	content: { code: true },
 	attrs: { info: { type: 'string', default: '' } },
 	slash: [{ id: 'code', label: 'Code', hint: '```', keywords: ['snippet', 'pre', 'fence'] }],
 	shortcuts: [{ typed: ['```'], keys: 'Mod-Alt-8' }],
 	actions: [
-		{ id: 'copy-code', label: 'Copy code', icon: Copy },
-		{ id: 'wrap', label: 'Wrap code', icon: WrapText }
+		{ id: 'copy-code', label: 'Copy code', icon: CopyIcon },
+		{ id: 'wrap', label: 'Wrap code', icon: WrapTextIcon }
 	],
 	view: { className: 'kioku-code', header: CodeToolbarPart }
 });

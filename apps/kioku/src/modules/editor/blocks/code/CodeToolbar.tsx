@@ -1,6 +1,5 @@
-import { Check, ChevronDown, Copy, WrapText } from 'lucide-react';
 import React from 'react';
-import { Picker } from '@/components';
+import { CheckIcon, ChevronDownIcon, CopyIcon, Picker, WrapTextIcon } from '@/components';
 import { useBlockAction, useCodeWrap, type TPortalContext } from '../../spec';
 import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
 import { CODE_LANGUAGES } from './languages';
@@ -60,7 +59,7 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 					trigger={
 						<button type="button" className="kioku-code-language" aria-label="Language">
 							{languageLabel(language) ?? (language === '' ? 'Plain text' : language)}
-							{!readOnly ? <ChevronDown aria-hidden /> : null}
+							{!readOnly ? <ChevronDownIcon aria-hidden /> : null}
 						</button>
 					}
 				/>
@@ -70,10 +69,10 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 					data-selected={isWrapped ? '' : undefined}
 					onClick={toggleCodeWrap}
 				>
-					<WrapText />
+					<WrapTextIcon />
 				</ToolbarButton>
 				<ToolbarButton label={isCopied ? 'Copied' : 'Copy code'} onClick={copy}>
-					{isCopied ? <Check /> : <Copy />}
+					{isCopied ? <CheckIcon /> : <CopyIcon />}
 				</ToolbarButton>
 			</BlockToolbar>
 		</div>

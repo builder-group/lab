@@ -1,6 +1,12 @@
-import { ArrowUpRight, Database, Trash2 } from 'lucide-react';
 import React from 'react';
-import { Button, IconButton, SearchList } from '@/components';
+import {
+	ArrowUpRightIcon,
+	Button,
+	DatabaseIcon,
+	IconButton,
+	SearchList,
+	Trash2Icon
+} from '@/components';
 import { cn, errorMessage } from '@/lib';
 import { PageIcon, pageTitle, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, resolveDatabase, type TDatabaseSchema, type TView } from './database';
@@ -182,7 +188,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 							{/* In a narrow column the database's name opens it, and New is its "+" */}
 							{isNarrow ? null : (
 								<IconButton label={`Open ${title}`} onClick={() => workspace.open(folder)}>
-									<ArrowUpRight />
+									<ArrowUpRightIcon />
 								</IconButton>
 							)}
 							<NewRowButton
@@ -308,7 +314,7 @@ class EmbedErrorBoundary extends React.Component<
 		if (this.state.error != null) {
 			return (
 				<p role="alert" className="text-muted-foreground-1 flex h-9 items-center gap-1.5 text-sm">
-					<Database className="text-icon-muted size-3.5 shrink-0" />
+					<DatabaseIcon className="text-icon-muted size-3.5 shrink-0" />
 					Couldn’t show this view: {this.state.error}
 				</p>
 			);
@@ -334,7 +340,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	if (isLoading && missing != null) {
 		return (
 			<p className="text-muted-foreground-2 flex h-9 animate-pulse items-center gap-1.5 text-sm">
-				<Database className="text-icon-muted size-3.5 shrink-0" />
+				<DatabaseIcon className="text-icon-muted size-3.5 shrink-0" />
 				{missing}
 			</p>
 		);
@@ -348,13 +354,13 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 			)}
 		>
 			<div className="flex h-8 items-center gap-1.5 px-2">
-				<Database className="text-icon-muted size-3.5" />
+				<DatabaseIcon className="text-icon-muted size-3.5" />
 				<p className="text-muted-foreground-1 flex-1 text-sm">
 					{missing == null ? 'Select a database' : `No database named “${missing}”`}
 				</p>
 				{readOnly ? null : (
 					<IconButton label="Remove view" size="xs" onClick={onRemove}>
-						<Trash2 />
+						<Trash2Icon />
 					</IconButton>
 				)}
 			</div>

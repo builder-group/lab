@@ -1,4 +1,4 @@
-import { ListCollapse } from 'lucide-react';
+import { ListCollapseIcon } from '@/components';
 import { defineBlock } from '../../spec';
 import { ToggleHeading1, ToggleHeading2, ToggleHeading3 } from './icons';
 
@@ -6,7 +6,7 @@ import { ToggleHeading1, ToggleHeading2, ToggleHeading3 } from './icons';
 export const toggle = defineBlock({
 	id: 'toggle',
 	label: 'Toggle list',
-	icon: ListCollapse,
+	icon: ListCollapseIcon,
 	markdown: { directive: 'toggle' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { level: { type: 'number' } },

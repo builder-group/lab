@@ -1,31 +1,20 @@
-import {
-	ArrowDownUp,
-	Check,
-	ChevronDown,
-	ChevronLeft,
-	ChevronRight,
-	Copy,
-	Eye,
-	EyeOff,
-	GripVertical,
-	LayoutGrid,
-	List,
-	ListFilter,
-	Pencil,
-	Plus,
-	Rows3,
-	Settings2,
-	SlidersHorizontal,
-	SquareKanban,
-	Table2,
-	Trash2,
-	TriangleAlert
-} from 'lucide-react';
 import React from 'react';
 import {
+	ArrowDownUpIcon,
 	Button,
 	buttonVariants,
+	CheckIcon,
+	ChevronDownIcon,
+	ChevronLeftIcon,
+	ChevronRightIcon,
+	CopyIcon,
+	EyeIcon,
+	EyeOffIcon,
+	GripVerticalIcon,
 	IconButton,
+	LayoutGridIcon,
+	ListFilterIcon,
+	ListIcon,
 	Menu,
 	MenuContent,
 	MenuGroup,
@@ -35,12 +24,21 @@ import {
 	MenuRadioItem,
 	MenuSeparator,
 	MenuTrigger,
+	PencilIcon,
+	PlusIcon,
 	Popover,
 	PopoverContent,
 	PopoverLabel,
 	PopoverTrigger,
+	Rows3Icon,
 	Select,
-	Switch
+	Settings2Icon,
+	SlidersHorizontalIcon,
+	SquareKanbanIcon,
+	Switch,
+	Table2Icon,
+	Trash2Icon,
+	TriangleAlertIcon
 } from '@/components';
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
@@ -184,7 +182,7 @@ const FullControls: React.FC<{
 						/>
 					}
 				>
-					<Rows3 />
+					<Rows3Icon />
 				</PopoverTrigger>
 				<PopoverContent align="end" className="w-64">
 					<GroupEditor views={views} properties={properties} />
@@ -199,7 +197,7 @@ const FullControls: React.FC<{
 						/>
 					}
 				>
-					<Settings2 />
+					<Settings2Icon />
 				</PopoverTrigger>
 				<PopoverContent align="end" className="w-64">
 					<ColumnsEditor views={views} properties={properties} />
@@ -247,23 +245,28 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 			},
 			{
 				section: 'filter',
-				icon: <ListFilter />,
+				icon: <ListFilterIcon />,
 				label: 'Filter',
 				value: filterCount > 0 ? `${filterCount} ${filterCount === 1 ? 'filter' : 'filters'}` : ''
 			},
 			{
 				section: 'sort',
-				icon: <ArrowDownUp />,
+				icon: <ArrowDownUpIcon />,
 				label: 'Sort',
 				value:
 					view.sorts.length > 0
 						? `${view.sorts.length} ${view.sorts.length === 1 ? 'sort' : 'sorts'}`
 						: ''
 			},
-			{ section: 'group', icon: <Rows3 />, label: 'Group', value: view.groupBy?.property ?? '' },
+			{
+				section: 'group',
+				icon: <Rows3Icon />,
+				label: 'Group',
+				value: view.groupBy?.property ?? ''
+			},
 			{
 				section: 'properties',
-				icon: <Settings2 />,
+				icon: <Settings2Icon />,
 				label: 'Properties',
 				value: `${shownCount} shown`
 			}
@@ -282,7 +285,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 			<PopoverTrigger
 				render={<IconButton label="View settings" intent={isSet ? 'accent' : 'neutral'} />}
 			>
-				<SlidersHorizontal />
+				<SlidersHorizontalIcon />
 			</PopoverTrigger>
 			<PopoverContent align="end" className="flex w-64 flex-col p-0">
 				{section === 'menu' ? (
@@ -302,7 +305,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 								<span className="text-icon-muted flex">{row.icon}</span>
 								<span className="flex-1 text-left">{row.label}</span>
 								<span className="text-muted-foreground-2 truncate text-xs">{row.value}</span>
-								<ChevronRight className="text-icon-muted" />
+								<ChevronRightIcon className="text-icon-muted" />
 							</button>
 						))}
 					</div>
@@ -313,7 +316,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 							onClick={() => setSection('menu')}
 							className="text-muted-foreground-1 hover:text-foreground flex h-8 shrink-0 items-center gap-1 px-2 text-xs"
 						>
-							<ChevronLeft className="size-(--icon-xs)" />
+							<ChevronLeftIcon className="size-(--icon-xs)" />
 							View settings
 						</button>
 						{section === 'filter' || section === 'sort' ? (
@@ -340,7 +343,9 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 									>
 										<choice.icon className="text-icon-muted" />
 										<span className="flex-1 text-left">{choice.label}</span>
-										{choice.type === layout?.type ? <Check className="text-icon-muted" /> : null}
+										{choice.type === layout?.type ? (
+											<CheckIcon className="text-icon-muted" />
+										) : null}
 									</button>
 								))}
 							</div>
@@ -385,10 +390,10 @@ const TAB = buttonVariants({ variant: 'ghost', size: 'sm' });
 
 // In the order Notion offers them
 const LAYOUTS: { type: TViewType; label: string; icon: React.FC<{ className?: string }> }[] = [
-	{ type: 'table', label: 'Table', icon: Table2 },
-	{ type: 'board', label: 'Board', icon: SquareKanban },
-	{ type: 'list', label: 'List', icon: List },
-	{ type: 'gallery', label: 'Gallery', icon: LayoutGrid }
+	{ type: 'table', label: 'Table', icon: Table2Icon },
+	{ type: 'board', label: 'Board', icon: SquareKanbanIcon },
+	{ type: 'list', label: 'List', icon: ListIcon },
+	{ type: 'gallery', label: 'Gallery', icon: LayoutGridIcon }
 ];
 
 /**
@@ -424,7 +429,7 @@ const LayoutChoice: React.FC<{ views: TViews; properties: TProperty[] }> = (prop
 };
 
 const LayoutIcon: React.FC<{ view: TView }> = (props) => {
-	const Icon = LAYOUTS.find((l) => l.type === (props.view.type ?? 'table'))?.icon ?? Table2;
+	const Icon = LAYOUTS.find((l) => l.type === (props.view.type ?? 'table'))?.icon ?? Table2Icon;
 	return <Icon />;
 };
 
@@ -497,7 +502,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 						<span key={view.name} className={TAB}>
 							<LayoutIcon view={view} />
 							{view.name}
-							{i === views.activeIndex ? <ChevronDown className="size-(--icon-xs)" /> : null}
+							{i === views.activeIndex ? <ChevronDownIcon className="size-(--icon-xs)" /> : null}
 						</span>
 					);
 				})}
@@ -541,7 +546,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 								<LayoutIcon view={view} />
 								{/* Clipped like Notion's in a narrow column, never folded to a letter and dots */}
 								<span className="min-w-0 overflow-hidden whitespace-nowrap">{view.name}</span>
-								<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
+								<ChevronDownIcon className="text-muted-foreground-3 size-(--icon-xs)" />
 							</MenuTrigger>
 							<MenuContent>
 								{otherViews}
@@ -571,7 +576,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 						<MenuTrigger data-selected="" className={cn(TAB, 'min-w-0')}>
 							<LayoutIcon view={view} />
 							<span className="truncate">{view.name}</span>
-							<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
+							<ChevronDownIcon className="text-muted-foreground-3 size-(--icon-xs)" />
 						</MenuTrigger>
 						<MenuContent>
 							{otherViews}
@@ -593,13 +598,13 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 							</MenuGroup>
 							<MenuSeparator />
 							<MenuItem onClick={() => setRenaming(views.activeIndex)}>
-								<Pencil />
+								<PencilIcon />
 								Rename
 							</MenuItem>
 							<MenuItem
 								onClick={() => views.addView({ ...views.view, name: `${views.view.name} copy` })}
 							>
-								<Copy />
+								<CopyIcon />
 								Duplicate
 							</MenuItem>
 							<MenuSeparator />
@@ -608,7 +613,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 								disabled={views.views.length <= 1}
 								onClick={() => views.removeView(views.activeIndex)}
 							>
-								<Trash2 />
+								<Trash2Icon />
 								Delete view
 							</MenuItem>
 						</MenuContent>
@@ -622,7 +627,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 						className={cn(TAB, 'text-muted-foreground-2 shrink-0')}
 					>
 						+{hidden.length}
-						<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
+						<ChevronDownIcon className="text-muted-foreground-3 size-(--icon-xs)" />
 					</MenuTrigger>
 					<MenuContent>
 						{hidden.map((i) => {
@@ -644,7 +649,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 				// Like Notion's "+", which asks for the layout first and names the view after it
 				<Menu>
 					<MenuTrigger render={<IconButton label="Add a view" size="xs" className="shrink-0" />}>
-						<Plus />
+						<PlusIcon />
 					</MenuTrigger>
 					<MenuContent>
 						<MenuGroup>
@@ -831,7 +836,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 					role="note"
 					className="text-muted-foreground-1 flex items-start gap-1.5 px-1 pt-0.5 pb-1.5 text-xs leading-snug"
 				>
-					<TriangleAlert className="text-attention mt-px size-3 shrink-0" />
+					<TriangleAlertIcon className="text-attention mt-px size-3 shrink-0" />
 					<span>
 						{unknown.length === 1 ? 'No property is named ' : 'No properties are named '}
 						{unknown.map((name) => `“${name}”`).join(', ')}, so{' '}
@@ -875,7 +880,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 						}}
 						onPointerCancel={() => setDrag(null)}
 					>
-						<GripVertical className="size-3.5" />
+						<GripVerticalIcon className="size-3.5" />
 					</span>
 					<PropertyIcon property={property} />
 					<span className="flex-1 truncate">{property.name}</span>
@@ -884,7 +889,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 						size="2xs"
 						onClick={() => setColumns(names.filter((n) => n !== property.name))}
 					>
-						<Eye />
+						<EyeIcon />
 					</IconButton>
 				</div>
 			))}
@@ -910,7 +915,7 @@ export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }>
 								size="2xs"
 								onClick={() => setColumns([...names, property.name])}
 							>
-								<EyeOff />
+								<EyeOffIcon />
 							</IconButton>
 						</div>
 					))}

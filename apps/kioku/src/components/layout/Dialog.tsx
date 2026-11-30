@@ -1,8 +1,8 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { X } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
+import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
 
 /** A modal window. Compose it as `<Dialog open onOpenChange><DialogContent>…</DialogContent></Dialog>`. */
@@ -76,7 +76,7 @@ export const DialogHeader: React.FC<TDialogHeaderProps> = (props) => {
 						/>
 					}
 				>
-					<X />
+					<XIcon />
 				</DialogPrimitive.Close>
 			) : null}
 		</div>

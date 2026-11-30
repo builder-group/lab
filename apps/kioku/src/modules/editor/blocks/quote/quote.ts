@@ -1,10 +1,10 @@
-import { Quote } from 'lucide-react';
+import { QuoteIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 export const quote = defineBlock({
 	id: 'quote',
 	label: 'Quote',
-	icon: Quote,
+	icon: QuoteIcon,
 	markdown: { native: 'quote' },
 	content: { line: 'richText', holds: 'blocks' },
 	colors: true,

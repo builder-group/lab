@@ -1,27 +1,25 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import {
-	ArrowLeft,
-	ArrowRight,
-	GitCompareArrows,
-	History,
-	PanelLeft,
-	Plus,
-	Settings,
-	X
-} from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import {
+	ArrowLeftIcon,
+	ArrowRightIcon,
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
+	GitCompareArrowsIcon,
+	HistoryIcon,
 	IconButton,
 	Kbd,
 	MenuItem,
 	MenuSeparator,
 	MenuShortcut,
+	PanelLeftIcon,
+	PlusIcon,
+	SettingsIcon,
 	toasts,
-	Tooltip
+	Tooltip,
+	XIcon
 } from '@/components';
 import { hasTrafficLights } from '@/environment';
 import { cn } from '@/lib';
@@ -95,7 +93,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 				className="mx-1 shrink-0"
 				onClick={() => shell.run('new_tab')}
 			>
-				<Plus />
+				<PlusIcon />
 			</IconButton>
 			<div data-tauri-drag-region className="h-full min-w-2 flex-1" />
 		</div>
@@ -170,10 +168,10 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 					shortcut="⌘\"
 					onClick={() => shell.toggleSidebar()}
 				>
-					<PanelLeft />
+					<PanelLeftIcon />
 				</IconButton>
 				<IconButton label="Back" shortcut="⌘[" disabled={!canGoBack} onClick={() => tabs.back()}>
-					<ArrowLeft />
+					<ArrowLeftIcon />
 				</IconButton>
 				<IconButton
 					label="Forward"
@@ -181,7 +179,7 @@ const TabControls: React.FC<{ shell: ShellCx; tabs: TabsCx }> = (props) => {
 					disabled={!canGoForward}
 					onClick={() => tabs.forward()}
 				>
-					<ArrowRight />
+					<ArrowRightIcon />
 				</IconButton>
 			</span>
 		</div>
@@ -220,11 +218,11 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	const face = (
 		<span className="flex h-full min-w-0 flex-1 items-center gap-1.5 rounded-[inherit] border-[0.5px] border-inherit px-2.5">
 			{review != null ? (
-				<GitCompareArrows className="size-(--icon-row) shrink-0 text-current" />
+				<GitCompareArrowsIcon className="size-(--icon-row) shrink-0 text-current" />
 			) : mode === 'versions' ? (
-				<History className="size-(--icon-row) shrink-0 text-current" />
+				<HistoryIcon className="size-(--icon-row) shrink-0 text-current" />
 			) : mode === 'settings' ? (
-				<Settings className="size-(--icon-row) shrink-0 text-current" />
+				<SettingsIcon className="size-(--icon-row) shrink-0 text-current" />
 			) : tab.path != null ? (
 				<PageIcon path={tab.path} kind={kind} className="text-current" />
 			) : null}
@@ -298,7 +296,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 								onClick={() => tabs.close(tab.id)}
 								className="text-muted-foreground-2 hover:text-foreground focus-visible:outline-ring-inset flex size-5 cursor-pointer items-center justify-center rounded outline-none"
 							>
-								<X className="size-3.5" />
+								<XIcon className="size-3.5" />
 							</button>
 						</Tooltip>
 					</span>

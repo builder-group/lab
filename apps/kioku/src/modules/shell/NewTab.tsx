@@ -1,7 +1,14 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { FilePlus, Search, Sun, type LucideIcon } from 'lucide-react';
 import React from 'react';
-import { Button, Kbd, PageFrame } from '@/components';
+import {
+	Button,
+	FilePlusIcon,
+	Kbd,
+	PageFrame,
+	SearchIcon,
+	SunIcon,
+	type TIcon
+} from '@/components';
 import { DATABASE_FILE } from '@/environment';
 import {
 	openTargetOf,
@@ -33,7 +40,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 
 	const actions: TAction[] = [
 		{
-			icon: FilePlus,
+			icon: FilePlusIcon,
 			label: 'New page',
 			shortcut: '⌘N',
 			run: () => void workspace.createPage('')
@@ -41,14 +48,14 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 		...(hasDaily
 			? [
 					{
-						icon: Sun,
+						icon: SunIcon,
 						label: 'Today’s page',
 						shortcut: '⌘J',
 						run: () => void workspace.openToday()
 					}
 				]
 			: []),
-		{ icon: Search, label: 'Search', shortcut: '⌘K', run: () => shell.$isPaletteOpen.set(true) }
+		{ icon: SearchIcon, label: 'Search', shortcut: '⌘K', run: () => shell.$isPaletteOpen.set(true) }
 	];
 
 	return (
@@ -103,7 +110,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 };
 
 interface TAction {
-	icon: LucideIcon;
+	icon: TIcon;
 	label: string;
 	shortcut: string;
 	run: () => void;

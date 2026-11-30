@@ -1,5 +1,5 @@
-import { Table2 } from 'lucide-react';
 import type React from 'react';
+import { Table2Icon } from '@/components';
 import { defineBlock, type TBlockPartProps } from '../../spec';
 
 /** The database module's view, through the host; changing its view, filter or sort rewrites the fence's YAML */
@@ -24,7 +24,7 @@ const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {
 export const databaseView = defineBlock({
 	id: 'view',
 	label: 'Database view',
-	icon: Table2,
+	icon: Table2Icon,
 	markdown: { fence: 'view' },
 	content: 'none',
 	group: 'Kioku',

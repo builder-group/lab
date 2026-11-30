@@ -1,28 +1,26 @@
-import {
-	Captions,
-	Download,
-	ExternalLink,
-	Image,
-	ImageDown,
-	Link2,
-	Maximize2,
-	Replace,
-	SquarePlay,
-	TextAlignCenter,
-	TextAlignEnd,
-	TextAlignStart
-} from 'lucide-react';
 import React from 'react';
 import {
+	CaptionsIcon,
 	Dialog,
 	DialogBody,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
+	DownloadIcon,
+	ExternalLinkIcon,
+	ImageDownIcon,
+	ImageIcon,
+	Link2Icon,
+	Maximize2Icon,
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
+	ReplaceIcon,
+	SquarePlayIcon,
 	tellError,
+	TextAlignCenterIcon,
+	TextAlignEndIcon,
+	TextAlignStartIcon,
 	toasts
 } from '@/components';
 import { defineBlock, useBlockAction, type TBlockAction, type TBlockPartProps } from '../../spec';
@@ -135,7 +133,11 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 	};
 
 	const AlignIcon =
-		align === 'left' ? TextAlignStart : align === 'right' ? TextAlignEnd : TextAlignCenter;
+		align === 'left'
+			? TextAlignStartIcon
+			: align === 'right'
+				? TextAlignEndIcon
+				: TextAlignCenterIcon;
 
 	return (
 		<figure ref={rootRef} className="kioku-media" data-align={align}>
@@ -216,21 +218,21 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 						) : null}
 						{!readOnly ? (
 							<ToolbarButton label="Caption" shortcut="⌘⌥M" onClick={() => setIsCaptioning(true)}>
-								<Captions />
+								<CaptionsIcon />
 							</ToolbarButton>
 						) : null}
 						{!isVideo ? (
 							<ToolbarButton label="Full screen" onClick={() => setIsExpanded(true)}>
-								<Maximize2 />
+								<Maximize2Icon />
 							</ToolbarButton>
 						) : null}
 						{isRemote ? (
 							<ToolbarButton label="View original" onClick={reveal}>
-								<ExternalLink />
+								<ExternalLinkIcon />
 							</ToolbarButton>
 						) : host.revealFile != null ? (
 							<ToolbarButton label="Reveal in Finder" onClick={reveal}>
-								<Download />
+								<DownloadIcon />
 							</ToolbarButton>
 						) : null}
 					</BlockToolbar>
@@ -282,13 +284,13 @@ async function copyImage(url: string): Promise<void> {
 const MIN_WIDTH = 80;
 
 const ALIGNS = [
-	{ value: 'left', label: 'Align left', icon: TextAlignStart },
-	{ value: 'center', label: 'Align centre', icon: TextAlignCenter },
-	{ value: 'right', label: 'Align right', icon: TextAlignEnd }
+	{ value: 'left', label: 'Align left', icon: TextAlignStartIcon },
+	{ value: 'center', label: 'Align centre', icon: TextAlignCenterIcon },
+	{ value: 'right', label: 'Align right', icon: TextAlignEndIcon }
 ] as const;
 
 const IMAGE_KIND: TMediaKind = {
-	icon: Image,
+	icon: ImageIcon,
 	label: 'Add an image',
 	width: 540,
 	upload: { button: 'Upload file', accept: 'image/*' },
@@ -300,7 +302,7 @@ const IMAGE_KIND: TMediaKind = {
 };
 
 const VIDEO_KIND: TMediaKind = {
-	icon: SquarePlay,
+	icon: SquarePlayIcon,
 	label: 'Embed or upload a video',
 	width: 300,
 	upload: { button: 'Choose a video', accept: 'video/*' },
@@ -314,14 +316,22 @@ const VIDEO_KIND: TMediaKind = {
 /** The rows of an image's or a video's block menu, Notion's with Reveal in Finder for its Download */
 function mediaActions(isVideo: boolean): TBlockAction[] {
 	return [
-		{ id: 'replace', label: 'Replace', icon: Replace },
-		...(!isVideo ? [{ id: 'copy-image', label: 'Copy image', icon: ImageDown }] : []),
-		{ id: 'reveal', label: 'Reveal in Finder', icon: Download },
-		{ id: 'caption', label: 'Caption', icon: Captions, hint: '⌘⌥M', keys: 'Mod-Alt-m' },
+		{ id: 'replace', label: 'Replace', icon: ReplaceIcon },
+		...(!isVideo ? [{ id: 'copy-image', label: 'Copy image', icon: ImageDownIcon }] : []),
+		{ id: 'reveal', label: 'Reveal in Finder', icon: DownloadIcon },
+		{ id: 'caption', label: 'Caption', icon: CaptionsIcon, hint: '⌘⌥M', keys: 'Mod-Alt-m' },
 		...(!isVideo
-			? [{ id: 'fullscreen', label: 'Full screen', icon: Maximize2, hint: 'Space', primary: true }]
+			? [
+					{
+						id: 'fullscreen',
+						label: 'Full screen',
+						icon: Maximize2Icon,
+						hint: 'Space',
+						primary: true
+					}
+				]
 			: []),
-		{ id: 'copy-path', label: 'Copy path', icon: Link2 }
+		{ id: 'copy-path', label: 'Copy path', icon: Link2Icon }
 	];
 }
 
@@ -336,7 +346,7 @@ export const VIDEO_EXTENSIONS = ['mp4', 'm4v', 'mov', 'webm', 'ogv'];
 export const image = defineBlock({
 	id: 'image',
 	label: 'Image',
-	icon: Image,
+	icon: ImageIcon,
 	markdown: { native: 'image' },
 	content: 'none',
 	attrs: {
@@ -357,7 +367,7 @@ export const image = defineBlock({
 export const video = defineBlock({
 	id: 'video',
 	label: 'Video',
-	icon: SquarePlay,
+	icon: SquarePlayIcon,
 	markdown: { native: 'image', extensions: VIDEO_EXTENSIONS },
 	content: 'none',
 	attrs: {

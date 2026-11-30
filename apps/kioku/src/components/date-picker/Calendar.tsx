@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
+import { ChevronLeftIcon, ChevronRightIcon } from '../display/icons';
 import { addDays, addMonths, formatDay, formatMonth, weekdayIndex } from './dates';
 import { $weekStartsOnMonday } from './week-start';
 
@@ -102,10 +102,10 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 					onClick={() => showMonth(-1)}
 					className={NAV}
 				>
-					<ChevronLeft className="size-3.5" />
+					<ChevronLeftIcon className="size-3.5" />
 				</button>
 				<button type="button" aria-label="Next month" onClick={() => showMonth(1)} className={NAV}>
-					<ChevronRight className="size-3.5" />
+					<ChevronRightIcon className="size-3.5" />
 				</button>
 			</div>
 			<div

@@ -1,6 +1,5 @@
-import { ChevronDown, ChevronUp, Search, X } from 'lucide-react';
 import React from 'react';
-import { IconButton, Input } from '@/components';
+import { ChevronDownIcon, ChevronUpIcon, IconButton, Input, SearchIcon, XIcon } from '@/components';
 import { findRanges } from './find-ranges';
 
 /**
@@ -88,7 +87,7 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 			aria-label="Find in page"
 			className="bg-card shadow-overlay border-border-2 flex w-80 items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-1"
 		>
-			<Search className="text-icon-muted ml-1.5 size-(--icon-sm) shrink-0" />
+			<SearchIcon className="text-icon-muted ml-1.5 size-(--icon-sm) shrink-0" />
 			<Input
 				ref={inputRef}
 				autoFocus
@@ -132,7 +131,7 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 				disabled={!ranges.length}
 				onClick={() => step(-1)}
 			>
-				<ChevronUp />
+				<ChevronUpIcon />
 			</IconButton>
 			<IconButton
 				label="Next match"
@@ -141,10 +140,10 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 				disabled={!ranges.length}
 				onClick={() => step(1)}
 			>
-				<ChevronDown />
+				<ChevronDownIcon />
 			</IconButton>
 			<IconButton label="Close" shortcut="Esc" size="xs" onClick={close}>
-				<X />
+				<XIcon />
 			</IconButton>
 		</div>
 	);

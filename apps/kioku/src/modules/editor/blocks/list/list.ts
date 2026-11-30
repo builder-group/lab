@@ -1,4 +1,4 @@
-import { List, ListOrdered, ListTodo } from 'lucide-react';
+import { ListIcon, ListOrderedIcon, ListTodoIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 /*
@@ -9,7 +9,7 @@ import { defineBlock } from '../../spec';
 export const bulleted = defineBlock({
 	id: 'bullet',
 	label: 'Bulleted list',
-	icon: List,
+	icon: ListIcon,
 	markdown: { native: 'item', list: 'bullet' },
 	content: { line: 'richText', holds: 'blocks' },
 	colors: true,
@@ -23,7 +23,7 @@ export const bulleted = defineBlock({
 export const numbered = defineBlock({
 	id: 'numbered',
 	label: 'Numbered list',
-	icon: ListOrdered,
+	icon: ListOrderedIcon,
 	markdown: { native: 'item', list: 'ordered' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { number: { type: 'number' } },
@@ -38,7 +38,7 @@ export const numbered = defineBlock({
 export const todo = defineBlock({
 	id: 'todo',
 	label: 'To-do list',
-	icon: ListTodo,
+	icon: ListTodoIcon,
 	markdown: { native: 'item', list: 'todo' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { checked: { type: 'boolean', default: false } },

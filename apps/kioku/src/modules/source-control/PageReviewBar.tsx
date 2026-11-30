@@ -3,7 +3,7 @@ import React from 'react';
 import { Button } from '@/components';
 import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
-import { AuthorAvatar } from './AuthorAvatar';
+import { ActorMark } from './ActorMark';
 import { authorTint } from './authors';
 import { KeepDiscard } from './ChangeActions';
 import { changeCount, type TPart } from './parts';
@@ -57,7 +57,7 @@ export const PageReviewBar: React.FC<{ review: TPageReview }> = (props) => {
 			)}
 		>
 			<span className="flex min-w-0 flex-1 items-center gap-1.5">
-				<AuthorAvatar author={{ kind: 'outside' }} />
+				<ActorMark author={{ kind: 'outside' }} />
 				<span className="text-foreground truncate font-medium">Changed outside Kioku</span>
 			</span>
 			<span className="flex shrink-0 items-center gap-1">

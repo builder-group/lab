@@ -1,4 +1,4 @@
-import { Table } from 'lucide-react';
+import { TableIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 /**
@@ -12,7 +12,7 @@ import { defineBlock } from '../../spec';
 export const table = defineBlock({
 	id: 'table',
 	label: 'Table',
-	icon: Table,
+	icon: TableIcon,
 	markdown: { native: 'table' },
 	content: { table: { columns: 3, rows: 3 } },
 	slash: [{ id: 'table', label: 'Table', hint: '|', keywords: ['grid', 'simple table'] }]

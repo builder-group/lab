@@ -1,32 +1,30 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import {
-	Copy,
-	CornerUpRight,
-	Ellipsis,
-	FileCode,
-	FileText,
-	FolderOpen,
-	History,
-	Link,
-	Link2,
-	Lock,
-	MoveHorizontal,
-	PanelTopOpen,
-	Search,
-	Trash2,
-	type LucideIcon
-} from 'lucide-react';
 import React from 'react';
 import {
+	CopyIcon,
 	copyText,
+	CornerUpRightIcon,
+	EllipsisIcon,
+	FileCodeIcon,
+	FileTextIcon,
+	FolderOpenIcon,
+	HistoryIcon,
 	IconButton,
 	Input,
+	Link2Icon,
+	LinkIcon,
+	LockIcon,
 	MenuShortcut,
 	MenuTrailing,
+	MoveHorizontalIcon,
+	PanelTopOpenIcon,
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
-	tryOrTell
+	SearchIcon,
+	Trash2Icon,
+	tryOrTell,
+	type TIcon
 } from '@/components';
 import { OVERLAY_ROW, OVERLAY_SEPARATOR } from '@/components/overlay';
 import { commands, isNative } from '@/environment';
@@ -66,19 +64,19 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 			isPage
 				? {
 						label: 'Copy link',
-						icon: Link,
+						icon: LinkIcon,
 						run: () => copyText(fileUrl(`${workspace.root}/${path}`), 'link')
 					}
 				: {
 						label: 'Copy path',
-						icon: Link2,
+						icon: Link2Icon,
 						run: () => copyText(`${workspace.root}/${path}`, 'path')
 					},
 			...(isNative && !isPage
 				? [
 						{
 							label: 'Reveal in Finder',
-							icon: FolderOpen,
+							icon: FolderOpenIcon,
 							run: () => void commands.revealInFinder(workspace.root, path)
 						}
 					]
@@ -87,28 +85,32 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				? [
 						{
 							label: 'Duplicate',
-							icon: Copy,
+							icon: CopyIcon,
 							run: () =>
 								void tryOrTell("Couldn't duplicate the page", () => workspace.duplicate(path))
 						}
 					]
 				: []),
-			{ label: 'Move to…', icon: CornerUpRight, run: () => shell.$movingPath.set(path) },
-			{ label: 'Version history', icon: History, run: () => shell.openPageHistory(path) },
-			{ label: 'Open in new tab', icon: PanelTopOpen, run: () => workspace.open(path, 'new-tab') }
+			{ label: 'Move to…', icon: CornerUpRightIcon, run: () => shell.$movingPath.set(path) },
+			{ label: 'Version history', icon: HistoryIcon, run: () => shell.openPageHistory(path) },
+			{
+				label: 'Open in new tab',
+				icon: PanelTopOpenIcon,
+				run: () => workspace.open(path, 'new-tab')
+			}
 		],
 		page != null
 			? [
 					{
 						label: 'Full width',
-						icon: MoveHorizontal,
+						icon: MoveHorizontalIcon,
 						checked: page.isFullWidth,
 						isDisabled: isLocked,
 						run: () => page.setFullWidth(!page.isFullWidth)
 					},
 					{
 						label: 'Lock page',
-						icon: Lock,
+						icon: LockIcon,
 						checked: isLocked,
 						run: () => page.setLocked(!isLocked)
 					}
@@ -117,11 +119,11 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 		isPage
 			? [
 					...(page != null && !isMarkdownMode
-						? [{ label: 'Find in page', icon: Search, shortcut: '⌘F', run: () => page.find() }]
+						? [{ label: 'Find in page', icon: SearchIcon, shortcut: '⌘F', run: () => page.find() }]
 						: []),
 					{
 						label: isMarkdownMode ? 'Edit as page' : 'Edit as Markdown',
-						icon: isMarkdownMode ? FileText : FileCode,
+						icon: isMarkdownMode ? FileTextIcon : FileCodeIcon,
 						shortcut: '⇧⌘\\',
 						run: () => toggleMarkdownMode()
 					}
@@ -130,7 +132,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 		[
 			{
 				label: 'Move to Trash',
-				icon: Trash2,
+				icon: Trash2Icon,
 				isDanger: true,
 				isDisabled: isLocked,
 				run: () => void moveToTrash(workspace, nodeOf(workspace, path))
@@ -158,7 +160,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 							isPressedRef.current = true;
 						}}
 					>
-						<Ellipsis />
+						<EllipsisIcon />
 					</IconButton>
 				}
 			/>
@@ -190,7 +192,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 
 interface TPageAction {
 	label: string;
-	icon: LucideIcon;
+	icon: TIcon;
 	run: () => void;
 	shortcut?: string;
 	/** A switch's state; flipping it keeps the menu open, as Notion's Full width and Lock page do */

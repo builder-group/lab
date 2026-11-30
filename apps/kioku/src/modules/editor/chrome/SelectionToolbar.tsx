@@ -1,8 +1,17 @@
 import { useFeatureState } from 'feature-react/state';
-import { Bold, Check, ChevronDown, Code, Italic, Link, Strikethrough } from 'lucide-react';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { IconButton, Input } from '@/components';
+import {
+	BoldIcon,
+	CheckIcon,
+	ChevronDownIcon,
+	CodeIcon,
+	IconButton,
+	Input,
+	ItalicIcon,
+	LinkIcon,
+	StrikethroughIcon
+} from '@/components';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
 import { cn, focusOnMount } from '@/lib';
 import { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch, isCurrentColor } from './ColorSwatch';
@@ -98,7 +107,7 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 						className={TEXT_BUTTON}
 					>
 						{state.block?.label ?? 'Text'}
-						<ChevronDown className="text-icon-muted size-3" />
+						<ChevronDownIcon className="text-icon-muted size-3" />
 					</button>
 					<Divider />
 					{MARK_BUTTONS.map((button) => (
@@ -120,7 +129,7 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 						onClick={() => toggle('link')}
 						className="text-foreground"
 					>
-						<Link />
+						<LinkIcon />
 					</IconButton>
 					<Divider />
 					<button
@@ -132,7 +141,7 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 						className={TEXT_BUTTON}
 					>
 						{colorRow != null ? <ColorSwatch row={colorRow} /> : <ColorSwatch row={DEFAULT_ROW} />}
-						<ChevronDown className="text-icon-muted size-3" />
+						<ChevronDownIcon className="text-icon-muted size-3" />
 					</button>
 				</>
 			)}
@@ -150,7 +159,7 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 						>
 							<spec.icon />
 							<span className="min-w-0 flex-1 truncate">{spec.label}</span>
-							{spec.id === state.block?.id ? <Check className="absolute right-2" /> : null}
+							{spec.id === state.block?.id ? <CheckIcon className="absolute right-2" /> : null}
 						</button>
 					))}
 				</Dropdown>
@@ -175,7 +184,9 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 							>
 								<ColorSwatch row={row} />
 								<span className="min-w-0 flex-1 truncate">{row.label}</span>
-								{isCurrentColor(row, state.color) ? <Check className="absolute right-2" /> : null}
+								{isCurrentColor(row, state.color) ? (
+									<CheckIcon className="absolute right-2" />
+								) : null}
 							</button>
 						</React.Fragment>
 					))}
@@ -240,9 +251,14 @@ const TEXT_BUTTON =
 	'text-foreground hover:bg-secondary data-popup-open:bg-secondary flex h-7 items-center gap-1 rounded px-2 text-sm font-medium whitespace-nowrap';
 const ROW_HOVER = 'hover:bg-popover-hover';
 
-const MARK_BUTTONS: { mark: TToolbarMark; label: string; shortcut: string; icon: typeof Bold }[] = [
-	{ mark: 'strong', label: 'Bold', shortcut: '⌘B', icon: Bold },
-	{ mark: 'em', label: 'Italic', shortcut: '⌘I', icon: Italic },
-	{ mark: 'strike', label: 'Strikethrough', shortcut: '⌘⌥X', icon: Strikethrough },
-	{ mark: 'code', label: 'Code', shortcut: '⌘E', icon: Code }
+const MARK_BUTTONS: {
+	mark: TToolbarMark;
+	label: string;
+	shortcut: string;
+	icon: typeof BoldIcon;
+}[] = [
+	{ mark: 'strong', label: 'Bold', shortcut: '⌘B', icon: BoldIcon },
+	{ mark: 'em', label: 'Italic', shortcut: '⌘I', icon: ItalicIcon },
+	{ mark: 'strike', label: 'Strikethrough', shortcut: '⌘⌥X', icon: StrikethroughIcon },
+	{ mark: 'code', label: 'Code', shortcut: '⌘E', icon: CodeIcon }
 ];

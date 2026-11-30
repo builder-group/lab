@@ -1,7 +1,6 @@
 import { useCompute } from 'feature-react/state';
-import { ArrowLeft, File, FileText, Plus } from 'lucide-react';
 import React from 'react';
-import { Button } from '@/components';
+import { ArrowLeftIcon, Button, FileIcon, FileTextIcon, PlusIcon } from '@/components';
 import { cn } from '@/lib';
 import { baseName, useWorkspace } from '../workspace';
 import { newTemplate, rowTemplates } from './template-actions';
@@ -22,7 +21,7 @@ export const TemplateBanner: React.FC<{ database: string }> = (props) => {
 				You’re editing a template in <span className="font-medium">{baseName(database)}</span>
 			</p>
 			<Button variant="ghost" size="sm" onClick={() => workspace.open(database)}>
-				<ArrowLeft />
+				<ArrowLeftIcon />
 				Back
 			</Button>
 		</div>
@@ -63,12 +62,12 @@ export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 			<p className="text-muted-foreground-2 mb-1 text-sm">
 				Press Enter to continue with an empty page, or pick a template
 			</p>
-			<PickerRow icon={<File />} label="Empty page" onClick={onEmpty} />
+			<PickerRow icon={<FileIcon />} label="Empty page" onClick={onEmpty} />
 			{templates.map((name) => (
-				<PickerRow key={name} icon={<FileText />} label={name} onClick={() => onPick(name)} />
+				<PickerRow key={name} icon={<FileTextIcon />} label={name} onClick={() => onPick(name)} />
 			))}
 			<PickerRow
-				icon={<Plus />}
+				icon={<PlusIcon />}
 				label="New template"
 				isMuted
 				onClick={() => void newTemplate(workspace, folder)}
