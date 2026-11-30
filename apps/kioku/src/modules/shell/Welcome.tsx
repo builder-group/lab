@@ -1,4 +1,5 @@
 import React from 'react';
+import { appConfig } from '@/app.config';
 import {
 	Button,
 	FileInputIcon,
@@ -14,7 +15,7 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 	return (
 		<div data-tauri-drag-region className="relative flex h-full items-center justify-center p-8">
 			<div className="w-full max-w-xs">
-				<h1 className="text-base-content text-2xl font-semibold">Kioku</h1>
+				<h1 className="text-base-content text-2xl font-semibold">{appConfig.name}</h1>
 				<Button
 					variant="solid"
 					intent="primary"
@@ -43,7 +44,9 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 					</div>
 				) : null}
 			</div>
-			<p className="text-faint absolute bottom-3 text-xs tabular-nums select-text">Kioku {BUILD}</p>
+			<p className="text-faint absolute bottom-3 text-xs tabular-nums select-text">
+				{appConfig.name} {BUILD}
+			</p>
 		</div>
 	);
 };

@@ -7,6 +7,7 @@
 export type { TPortalContext } from '../view/BlockPortals';
 export { useCodeWrap } from '../state/code-wrap';
 export { useBlockAction } from './actions';
+export { APP_BLOCK_GROUP } from './host';
 export type { TBlockGroup, TBlockHost, TDatabaseViewProps, TLinkIcon } from './host';
 export {
 	defineBlock,

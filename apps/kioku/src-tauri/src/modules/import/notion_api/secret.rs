@@ -3,9 +3,10 @@
 //! read it back.
 
 use super::client::Secret;
+use crate::common::config;
 use std::sync::Mutex;
 
-const SERVICE: &str = "Kioku Notion import";
+const SERVICE: &str = config::KEYCHAIN_SERVICE;
 const ACCOUNT: &str = "integration secret";
 pub const ENV: &str = "NOTION_INTEGRATION_TOKEN";
 

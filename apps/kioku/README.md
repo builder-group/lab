@@ -68,6 +68,12 @@ The app bundle lands in `target/release/bundle/`. The built app opens a folder g
 
 The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md)), `kioku import-notion <workspace> <zip or folder>` imports a Notion export and `kioku import-notion-api <workspace>` a workspace through Notion's API, `kioku notion-record --out <folder>` records the API's answers ([moving from Notion](docs/moving-from-notion.md)), and `kioku convert-toggles <workspace> [--dry-run]` turns HTML toggles into `:::toggle` ([workspace format](docs/workspace-format.md#blocks-beyond-commonmark)).
 
+## Make it your own
+
+A fork renames or rehomes Kioku in three places: `src/app.config.ts` for the window's side, the name and the links in About; `src-tauri/src/common/config.rs` for Rust's, the name, the bundle identifiers, the Application Support folder, the author of versions saved without a git name, and the Notion import's user agent and Keychain entry; and `src-tauri/tauri.conf.json` for the bundle. Sentences that mention Kioku, in the window, error messages and the agents' guide, name it as written. The file format keeps its names, such as `kioku.yaml` and `kioku: database@1`, so a fork reads the same workspaces.
+
+A fork rethemes Kioku in the light and dark blocks of `src/styles.css`, which give the colour roles their colours, see [writing the UI](docs/writing-ui.md#colour).
+
 ## Docs
 
 - [Workspace format](docs/workspace-format.md): the file contract for pages, blocks, databases, views, templates and settings

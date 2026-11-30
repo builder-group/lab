@@ -1,6 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { appConfig } from '@/app.config';
 import {
 	Avatar,
 	Button,
@@ -513,9 +514,9 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuSeparator />
 				<MenuItem
 					className="text-subtle text-xs tabular-nums"
-					onClick={() => void copyText(`Kioku ${BUILD}`, 'version')}
+					onClick={() => void copyText(`${appConfig.name} ${BUILD}`, 'version')}
 				>
-					Kioku {BUILD}
+					{appConfig.name} {BUILD}
 				</MenuItem>
 			</MenuContent>
 		</Menu>

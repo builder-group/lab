@@ -1,5 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
+import { appConfig } from '@/app.config';
 import {
 	Button,
 	CloudIcon,
@@ -38,7 +39,7 @@ export const SETTINGS_SECTIONS: {
 	{ id: 'preferences', label: 'Preferences', icon: SlidersHorizontalIcon, group: 'On this Mac' },
 	{ id: 'workspace', label: 'Workspace', icon: FolderIcon, group: 'This workspace' },
 	{ id: 'sync', label: 'Backup', icon: CloudIcon, group: 'This workspace' },
-	{ id: 'about', label: 'About', icon: InfoIcon, group: 'Kioku' }
+	{ id: 'about', label: 'About', icon: InfoIcon, group: appConfig.name }
 ];
 
 /**
@@ -330,11 +331,11 @@ const AboutSection: React.FC = () => {
 				description="Notes in plain files you own, with every version kept"
 			/>
 			<SettingsGroup>
-				<SettingRow id="version" label="Version" description={`Kioku ${BUILD}`}>
+				<SettingRow id="version" label="Version" description={`${appConfig.name} ${BUILD}`}>
 					<Button
 						variant="outline"
 						size="sm"
-						onClick={() => void copyText(`Kioku ${BUILD}`, 'version')}
+						onClick={() => void copyText(`${appConfig.name} ${BUILD}`, 'version')}
 					>
 						Copy
 					</Button>
@@ -344,28 +345,22 @@ const AboutSection: React.FC = () => {
 					label="License"
 					description="GNU Affero General Public License v3.0"
 				>
-					<LinkButton url={LINKS.license}>Read</LinkButton>
+					<LinkButton url={appConfig.links.license}>Read</LinkButton>
 				</SettingRow>
 				<SettingRow
 					id="source"
 					label="Source code"
 					description="Kioku is open source, built in the open"
 				>
-					<LinkButton url={LINKS.source}>Open</LinkButton>
+					<LinkButton url={appConfig.links.source}>Open</LinkButton>
 				</SettingRow>
 				<SettingRow id="issues" label="Report a problem" description="Issues and ideas are welcome">
-					<LinkButton url={LINKS.issues}>Open</LinkButton>
+					<LinkButton url={appConfig.links.issues}>Open</LinkButton>
 				</SettingRow>
 			</SettingsGroup>
 		</>
 	);
 };
-
-const LINKS = {
-	source: 'https://github.com/builder-group/lab/tree/develop/apps/kioku',
-	license: 'https://github.com/builder-group/lab/blob/develop/apps/kioku/LICENSE',
-	issues: 'https://github.com/builder-group/lab/issues'
-} as const;
 
 const LinkButton: React.FC<{ url: string; children: string }> = (props) => {
 	const { url, children } = props;

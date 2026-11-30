@@ -1,6 +1,6 @@
 import type React from 'react';
 import { Table2Icon } from '@/components';
-import { defineBlock, type TBlockPartProps } from '../../spec';
+import { APP_BLOCK_GROUP, defineBlock, type TBlockPartProps } from '../../spec';
 
 /** The database module's view, through the host; changing its view, filter or sort rewrites the fence's YAML */
 const DatabaseViewPart: React.FC<TBlockPartProps> = (props) => {
@@ -27,7 +27,7 @@ export const databaseView = defineBlock({
 	icon: Table2Icon,
 	markdown: { fence: 'view' },
 	content: 'none',
-	group: 'Kioku',
+	group: APP_BLOCK_GROUP,
 	slash: [
 		{
 			id: 'view',

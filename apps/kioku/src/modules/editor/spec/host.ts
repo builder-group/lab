@@ -1,4 +1,5 @@
 import type React from 'react';
+import { appConfig } from '@/app.config';
 
 /**
  * Everything blocks get from the rest of the app, the one way they reach pages, databases and media.
@@ -47,4 +48,8 @@ export interface TDatabaseViewProps {
 }
 
 /** The `/` menu's groups, in its order */
-export type TBlockGroup = 'Basic blocks' | 'Media' | 'Kioku';
+/** The `/` menu's group of the app's own blocks, named after the app */
+export const APP_BLOCK_GROUP = appConfig.name;
+
+/** The `/` menu's groups */
+export type TBlockGroup = 'Basic blocks' | 'Media' | typeof APP_BLOCK_GROUP;
