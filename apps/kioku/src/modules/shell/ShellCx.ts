@@ -1,10 +1,18 @@
 import { createState } from 'feature-state';
-import { isNative, MENU_SHORTCUTS, onAppMenu, type AppMenu } from '@/environment';
+import { toasts } from '@/components';
+import {
+	isNative,
+	MENU_SHORTCUTS,
+	onAppMenu,
+	type AppMenu,
+	type ImportSummary
+} from '@/environment';
 import { LINK_KEY_EVENT } from '../editor';
 import { toggleMarkdownMode, type TPagePanelView } from '../page';
 import { openLatestEdit } from '../source-control';
 import type { TSettingsSection, TTabMode, WorkspaceCx } from '../workspace';
 import { AgentActivityCx } from './AgentActivityCx';
+import { importedCounts } from './import-notion';
 import { NotionApiImportCx } from './NotionApiImportCx';
 import { SetupCx } from './SetupCx';
 
@@ -74,9 +82,31 @@ export class ShellCx {
 	constructor(workspace: WorkspaceCx) {
 		this.workspace = workspace;
 		this.$expanded = createState(readExpanded(expandedKey(workspace)));
-		this.notionApi = new NotionApiImportCx(workspace);
+		this.notionApi = new NotionApiImportCx(workspace, (summary) => this.tellImported(summary));
 		this.agentActivity = new AgentActivityCx(workspace.versions);
 		this.setup = new SetupCx(workspace);
+	}
+
+	/**
+	 * Says an import from Notion finished when its dialog, which says so itself, is closed, as it is once the import
+	 * goes on in the background, with its report a click away
+	 */
+	private tellImported(summary: ImportSummary): void {
+		if (this.$isImportOpen.get()) {
+			return;
+		}
+		const id = toasts.add({
+			title: 'Imported from Notion',
+			description: importedCounts(summary),
+			type: 'success',
+			actionProps: {
+				children: 'Open report',
+				onClick: () => {
+					toasts.close(id);
+					this.workspace.tabs.open(summary.report);
+				}
+			}
+		});
 	}
 
 	mount(): () => void {
