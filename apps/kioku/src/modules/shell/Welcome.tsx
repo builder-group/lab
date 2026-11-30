@@ -1,5 +1,4 @@
 import React from 'react';
-import { appConfig } from '@/app.config';
 import {
 	Button,
 	FileInputIcon,
@@ -8,6 +7,7 @@ import {
 	SidebarRow,
 	Tooltip
 } from '@/components';
+import { appConfig } from '@/environment';
 import { BUILD } from '@/lib';
 
 export const Welcome: React.FC<TWelcomeProps> = (props) => {

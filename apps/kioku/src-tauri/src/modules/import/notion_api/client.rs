@@ -9,7 +9,6 @@
 //!   `Debug` output. See <https://developers.notion.com/reference/request-limits>.
 
 use super::store::Request;
-use crate::common::config;
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -18,6 +17,8 @@ use std::time::{Duration, Instant};
 /// The newest stable version, with data sources and views
 pub const API_VERSION: &str = "2026-03-11";
 pub const API_URL: &str = "https://api.notion.com";
+/// How the import introduces itself to Notion's API. Note: the app's name, `APP_NAME`, which a fork changes here too
+const USER_AGENT: &str = "Kioku";
 const MAX_ATTEMPTS: u32 = 8;
 const MAX_BACKOFF: Duration = Duration::from_secs(30);
 /// A file bigger than this is left out, so a stray video can't fill the disk
@@ -162,7 +163,7 @@ impl Http {
                 .http_status_as_error(false)
                 .max_redirects(redirects)
                 .timeout_global(Some(Duration::from_secs(120)))
-                .user_agent(config::USER_AGENT)
+                .user_agent(USER_AGENT)
                 .build()
         };
         return Http {

@@ -5,7 +5,7 @@
 //! person sees them in the app's Changes under the agent's avatar, and discards them or lets them become a version.
 //! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
 
-use crate::common::config;
+use crate::environment::configs::app;
 use crate::modules::agents::seen;
 use crate::modules::database::definition;
 use crate::modules::database::filter_input;
@@ -150,7 +150,7 @@ pub fn support_dir(is_debug: bool) -> PathBuf {
     return home
         .join("Library")
         .join("Application Support")
-        .join(config::app_id(is_debug));
+        .join(app::app_id(is_debug));
 }
 
 /// Remembers the workspace the app opened
@@ -1123,7 +1123,7 @@ mod tests {
     fn debug_builds_keep_their_state_apart_from_the_release_apps() {
         // Tests run as a debug build, like `kioku serve`
         let debug = state_dir_from(None, cfg!(debug_assertions));
-        assert!(debug.ends_with(config::DEV_APP_ID));
+        assert!(debug.ends_with(app::DEV_APP_ID));
         assert_ne!(debug, state_dir_from(None, false));
         let set = state_dir_from(Some("/tmp/kioku-state".to_string()), false);
         assert_eq!(set, PathBuf::from("/tmp/kioku-state"));

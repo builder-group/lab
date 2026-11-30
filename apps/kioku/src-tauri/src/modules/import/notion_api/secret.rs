@@ -3,10 +3,10 @@
 //! read it back.
 
 use super::client::Secret;
-use crate::common::config;
 use std::sync::Mutex;
 
-const SERVICE: &str = config::KEYCHAIN_SERVICE;
+/// The login Keychain's entry. Note: named after the app, `APP_NAME`; renaming it loses a secret saved under the old name
+const SERVICE: &str = "Kioku Notion import";
 const ACCOUNT: &str = "integration secret";
 pub const ENV: &str = "NOTION_INTEGRATION_TOKEN";
 

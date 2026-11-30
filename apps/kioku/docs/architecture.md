@@ -6,7 +6,7 @@ How Kioku's code is split between Rust and the window, how they talk, and how fi
 
 The window is React 19 under `src/`, the Rust side a Cargo workspace at the app's root with `target/` beside `package.json`.
 
-- `src/environment/`: the Rust commands, events and types as `bindings.gen.ts` generates them, typed command errors, the browser's route to the dev bridge, and the native window's helpers
+- `src/environment/`: the app's identity in `configs/`, the Rust commands, events and types as `bindings.gen.ts` generates them, typed command errors, the browser's route to the dev bridge, and the native window's helpers
 - `src/components/`: the UI library on Base UI with the colour roles and scales of `src/styles.css`, and the shared date picker
 - `src/lib/`: helpers without UI, such as relative times, error text (`errorMessage`) and how every search field matches (`rankMatch`)
 - `src/modules/workspace/`: `WorkspaceCx`, one open folder: its files, icons, favourites, links, templates and repeats, the page ops it asks Rust for, its tabs (`TabsCx`) and peek, its versions (`VersionsCx`) and its backup (`SyncCx`)
@@ -17,8 +17,8 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src/modules/shell/`: the app frame: the tab strip, sidebar, top bar, peek, ⌘K and dialogs
 - `src/modules/design/`: in a development build, "Design system" in ⌘K shows every shared component in its states
 - `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
-- `src-tauri/src/common/`: `KiokuError`, the error every command answers with
-- `src-tauri/src/environment/`: the registry of open workspaces, the lock every change of files runs under, where events go, running git, and Kioku's own records of a workspace
+- `src-tauri/src/common/`: thin helpers: `KiokuError`, the error every command answers with, and waiting for a program Kioku starts
+- `src-tauri/src/environment/`: the app's identity in `configs/`, the registry of open workspaces, the lock every change of files runs under, where events go, running git, and Kioku's own records of a workspace
 - `src-tauri/src/modules/workspace/`: opening a folder as a workspace and setting a new one up from `seed/`, and the images the window shows
 - `src-tauri/src/modules/files/`: reading files inside a workspace, their names, the trust record and the watcher
 - `src-tauri/src/modules/pages/`: `apply`, the one pipeline that changes files, and the commands that write, the frontmatter writer, links, renames and moves
@@ -51,12 +51,12 @@ src-tauri/src/
 ├── main.rs        `kioku`, `kioku mcp`, `kioku import-notion`, `kioku import-notion-api`, `kioku notion-record` and, in debug builds, `kioku serve`
 ├── lib.rs         declares the four folders and exports what main.rs runs
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
-├── common/        `KiokuError`, the error of every command
-├── environment/   the workspace registry and its lock, where events go, git, and the store of Kioku's own records
+├── common/        thin helpers: `KiokuError`, the error of every command, and waiting for a program
+├── environment/   the app's identity in configs/, the workspace registry and its lock, where events go, git, and the store of Kioku's own records
 └── modules/       workspace, files, pages, database, templates, index, history, changes, sync, trash, agents, import, markdown
 ```
 
-`common/` holds only what every module shares without belonging to one: the error type. Every other helper belongs to the module that uses it; names and paths of files belong to `files`, see "Names".
+`common/` holds only thin helpers every layer shares without belonging to one: the error type and waiting for a program with a deadline. The app's identity is configuration, in `environment/configs/`. Every other helper belongs to the module that uses it; names and paths of files belong to `files`, see "Names".
 
 ### Layers
 

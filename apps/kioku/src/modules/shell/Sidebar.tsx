@@ -1,7 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { appConfig } from '@/app.config';
 import {
 	Avatar,
 	Button,
@@ -42,7 +41,7 @@ import {
 	Trash2Icon,
 	tryOrTell
 } from '@/components';
-import { commands, isNative } from '@/environment';
+import { appConfig, commands, isNative } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
 import { outsideCount, useReviewItems, VersionsTab } from '../source-control';
 import {

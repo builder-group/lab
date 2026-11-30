@@ -1,6 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { appConfig } from '@/app.config';
 import {
 	Button,
 	CloudIcon,
@@ -21,7 +20,7 @@ import {
 	type TIcon,
 	type TTheme
 } from '@/components';
-import { commands, openLink } from '@/environment';
+import { appConfig, commands, openLink } from '@/environment';
 import { BUILD, cn } from '@/lib';
 import { useCodeWrap } from '../editor';
 import { IDLE_MINUTES, useWorkspace, type TIdleMinutes, type TSettingsSection } from '../workspace';

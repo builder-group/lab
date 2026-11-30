@@ -16,13 +16,13 @@ Kioku is a local-first notes app in the spirit of Notion, on plain Markdown and 
 Rust, a Cargo workspace at the app's root:
 
 - `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
-- `src-tauri/src/environment/`: what every module runs on: the workspace registry and its lock, events, git, and Kioku's local records
+- `src-tauri/src/environment/`: what every module runs on: the app's identity in `configs/`, the workspace registry and its lock, events, git, and Kioku's local records
 - `src-tauri/src/modules/`: one folder per feature: `workspace`, `files`, `pages` (with `apply`), `database`, `templates`, `index`, `history`, `changes`, `sync`, `trash`, `agents` (`kioku mcp`), `import` (Notion) and `markdown`
 - `crates/kioku-markdown/`: the Markdown engine, which parses a page into blocks with byte spans and writes edits back byte for byte
 
 The window, React under `src/`:
 
-- `src/environment/`: the generated bindings to Rust's commands and events, and the host they run through
+- `src/environment/`: the app's identity in `configs/`, the generated bindings to Rust's commands and events, and the host they run through
 - `src/components/` and `src/lib/`: the UI library and helpers without UI
 - `src/modules/`: `workspace` (one open folder, its tabs, open pages, versions and backup), `editor` (the block editor on ProseMirror), `database` (views and properties), `source-control` (Changes, History and review), `page` (what a tab shows), `shell` (the frame) and `design` (the component gallery in development builds)
 
