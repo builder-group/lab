@@ -139,7 +139,8 @@ test.describe('pages', () => {
 		await workspace.open(page);
 		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
 		await page.keyboard.press('Meta+j');
-		await expect(editor(page)).toBeFocused();
+		await editor(page).getByText('What happened').click();
+		await page.keyboard.press('End');
 		expect(await workspace.exists(today)).toBe(false);
 
 		// The repeat comes due while the page waits in memory, as at its time, through `kioku mcp` or a pull
@@ -212,6 +213,44 @@ test.describe('pages', () => {
 		// Longer than the 300 ms save delay, so typing that reached the page left would be on disk
 		await page.waitForTimeout(1000);
 		expect(await workspace.read('Garden plan.md')).toBe(before);
+	});
+
+	test('should open today’s page with ⌘J without a caret, so keys typed at once reach no page', async ({
+		page,
+		workspace
+	}) => {
+		const now = new Date();
+		const pad = (n: number): string => String(n).padStart(2, '0');
+		const today = `Journal/${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.md`;
+		await fs.mkdir(path.join(workspace.root, 'Journal'));
+		await workspace.write(
+			'Journal/database.yaml',
+			'properties:\n  - name: Date\n    type: date\ntemplates:\n  repeat:\n    - template: Daily\n      every: day\n'
+		);
+		// Longer than the window and ending in code, where a caret at the page's end once took the keys out of sight
+		const lines = Array.from({ length: 60 }, (_, i) => `Line ${i + 1}`).join('\n\n');
+		await fs.mkdir(path.join(workspace.root, 'Templates', 'Journal'));
+		await workspace.write(
+			'Templates/Journal/Daily.md',
+			`${lines}\n\n- [ ] Check the \`Quick Notes\`\n`
+		);
+		workspace.commit();
+		const garden = await workspace.read('Garden plan.md');
+		await workspace.open(page);
+		await expect.poll(() => workspace.exists(today)).toBe(true);
+		const before = await workspace.read(today);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await editor(page).getByText('Tomatoes along the fence.').click();
+
+		// No waits, as a person types right after ⌘J
+		await page.keyboard.press('Meta+j');
+		await page.keyboard.type('zz');
+		await expect(page.getByRole('heading', { level: 1 })).toContainText(String(now.getFullYear()));
+		await expect(editor(page)).not.toBeFocused();
+		// Longer than the 300 ms save delay, so keys that reached either page would be on disk
+		await page.waitForTimeout(1000);
+		expect(await workspace.read(today)).toBe(before);
+		expect(await workspace.read('Garden plan.md')).toBe(garden);
 	});
 
 	test('should mention a date in the title, naming the file by it and showing Today', async ({

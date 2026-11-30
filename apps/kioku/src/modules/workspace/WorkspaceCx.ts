@@ -47,10 +47,15 @@ export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array 
 
 /**
  * Where a page's editor takes the caret: a text line at the top, the first block when that is an empty one or a new
- * one above it, its end, or `offset` characters into the text block at `pos` that reads `text`, or else the first
- * that does
+ * one above it, or `offset` characters into the text block at `pos` that reads `text`, or else the first that does
  */
-export type TBodyFocus = 'start' | 'end' | { text: string; offset: number; pos?: number };
+export type TBodyFocus = 'start' | { text: string; offset: number; pos?: number };
+
+/**
+ * How a page just made opens, with the caret in its title: `true` in the current tab, a function opening it
+ * elsewhere, such as in its view's peek, or `false` not at all
+ */
+export type TOpenMade = boolean | ((path: string) => void);
 
 /** An open page's editor, for a rename to keep its caret */
 export interface TPageCaret {
@@ -418,6 +423,21 @@ export class WorkspaceCx {
 		this.$peek.set(target);
 	}
 
+	// The peek keeps showing a page renamed or moved, such as a new row named in it, and its rows follow
+	private followRenameInPeek(from: string, to: string): void {
+		const peek = this.$peek.get();
+		if (peek == null) {
+			return;
+		}
+		const rename = (path: string): string =>
+			path === from ? to : path.startsWith(`${from}/`) ? to + path.slice(from.length) : path;
+		const path = rename(peek.path);
+		const rows = peek.rows.map(rename);
+		if (path !== peek.path || rows.some((row, i) => row !== peek.rows[i])) {
+			this.$peek.set({ ...peek, path, rows });
+		}
+	}
+
 	/** Opens any page in the side peek, as ⌥-click on a link does in Notion. It has no rows to move between. */
 	peekPage(path: string): void {
 		this.peek({ path, rows: [path], mode: 'side_peek' });
@@ -669,14 +689,14 @@ export class WorkspaceCx {
 
 	/**
 	 * Makes a row from one of a database's templates in Rust, the same as an agent's `create_from_template`, and
-	 * resolves to its path. See `templates::create_from_template` in src-tauri.
+	 * resolves to its path. See `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`.
 	 */
-	async createFromTemplate(args: FromTemplate, shouldOpen = false): Promise<string> {
-		if (shouldOpen) {
+	async createFromTemplate(args: FromTemplate, open: TOpenMade = false): Promise<string> {
+		if (open !== false) {
 			this.holdTyping();
 		}
 		const { path } = await this.dropHoldOnError(commands.createFromTemplate(this.root, args));
-		await this.afterMade(path, shouldOpen);
+		await this.afterMade(path, open);
 		return path;
 	}
 
@@ -702,19 +722,19 @@ export class WorkspaceCx {
 
 	/**
 	 * Makes a page in `folder` and resolves to its path, which Rust names for `title` as it names every page, with
-	 * ` 2` added when that is taken there (`commands.createPage`)
+	 * ` 2` added when that is taken there (`commands.createPage`). `open` opens it, see `TOpenMade`.
 	 */
 	async createPage(
 		folder: string,
 		title = 'Untitled',
 		content = '',
-		shouldOpen = true
+		open: TOpenMade = true
 	): Promise<string> {
-		if (shouldOpen) {
+		if (open !== false) {
 			this.holdTyping();
 		}
 		const path = await this.dropHoldOnError(commands.createPage(this.root, folder, title, content));
-		await this.afterMade(path, shouldOpen);
+		await this.afterMade(path, open);
 		return path;
 	}
 
@@ -731,10 +751,7 @@ export class WorkspaceCx {
 
 	// Takes the caret from the page left for another and holds the keys typed until the other takes it
 	private leavePage(): KeyHold {
-		const active = document.activeElement;
-		if (active instanceof HTMLElement) {
-			active.blur();
-		}
+		blurActive();
 		// A busy machine can take a few seconds to write a page and read the tree again
 		return new KeyHold(6000);
 	}
@@ -743,14 +760,18 @@ export class WorkspaceCx {
 	 * A page just written opens at once, with the caret in its title taking the keys held since it was asked for. The
 	 * tree is read again meanwhile, which takes longest in a big workspace, and the page counts as existing until then.
 	 */
-	private async afterMade(path: string, shouldOpen: boolean): Promise<void> {
-		if (shouldOpen) {
+	private async afterMade(path: string, open: TOpenMade): Promise<void> {
+		if (open !== false) {
 			// One the title of an earlier page never took, such as one opened in Markdown mode
 			this.titleFocus?.hold?.release();
 			this.titleFocus = { path, hold: this.newPageHold };
 			this.newPageHold = null;
 			this.made.add(path);
-			this.open(path);
+			if (open === true) {
+				this.open(path);
+			} else {
+				open(path);
+			}
 		}
 		try {
 			await this.afterWrite([path]);
@@ -791,18 +812,20 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Opens today's page of the template that repeats daily, with the caret in its text. One its repeat hasn't made
-	 * yet starts from the template and waits in memory until its first edit. A template whose frontmatter can't be
-	 * read is told rather than starting the page without its properties.
+	 * Opens today's page of the template that repeats daily. Like a page opened from search or the sidebar, and like
+	 * Notion's, it opens without a caret, so keys typed before a click go nowhere rather than to a place out of sight.
+	 * One its repeat hasn't made yet starts from the template and waits in memory until its first edit. A template
+	 * whose frontmatter can't be read is told rather than starting the page without its properties.
 	 */
 	async openToday(target: TOpenTarget = 'current-tab'): Promise<void> {
-		// Keys typed until today's page takes the caret go there, not into the page left
+		// The page left gives up the caret at once, so keys typed while today's page is read don't reach it
 		const isShown = target === 'current-tab' && this.$openPath.get() === this.repeats.$today.get();
-		const hold = isShown ? null : this.leavePage();
-		const isOpened = await tryOrTell("Couldn't open today's page", async () => {
+		if (!isShown && target !== 'background-tab') {
+			blurActive();
+		}
+		await tryOrTell("Couldn't open today's page", async () => {
 			const page = await this.repeats.todayPage();
 			if (page == null) {
-				hold?.release();
 				toasts.add({
 					title: 'No template repeats daily',
 					description:
@@ -819,19 +842,8 @@ export class WorkspaceCx {
 					this.drafts.set(path, content);
 				}
 			}
-			if (target === 'current-tab' && this.$openPath.get() === path) {
-				// Already shown, so its editor takes the caret back with what was held, where its caret was
-				if (hold != null) {
-					this.carets.get(path)?.type(hold.release());
-				}
-				return;
-			}
-			this.bodyFocus = { path, at: 'end', hold: hold ?? undefined };
 			this.open(path, target);
 		});
-		if (!isOpened) {
-			hold?.release();
-		}
 	}
 
 	/**
@@ -955,6 +967,11 @@ export class WorkspaceCx {
 			await this.write(path, next, text);
 			this.$diskRevision.set((n) => n + 1);
 		}
+	}
+
+	/** Whether `path`'s editor takes the caret once it shows, as after a rename while typing in it */
+	hasBodyFocus(path: string): boolean {
+		return this.bodyFocus?.path === path;
 	}
 
 	/**
@@ -1096,6 +1113,7 @@ export class WorkspaceCx {
 				this.bodyFocus = { path: to, at: caret, hold };
 			}
 			this.tabs.followRename(from, to);
+			this.followRenameInPeek(from, to);
 		}
 		this.moving.delete(path);
 		this.moving.delete(companion);
@@ -1238,6 +1256,14 @@ export class WorkspaceCx {
 			([p]) => path === '' || p === path || p.startsWith(`${path}/`)
 		);
 		await Promise.all(matching.map(([, flush]) => flush()));
+	}
+}
+
+// Takes the caret and focus from whatever has it, so keys typed next reach no field
+function blurActive(): void {
+	const active = document.activeElement;
+	if (active instanceof HTMLElement) {
+		active.blur();
 	}
 }
 

@@ -326,11 +326,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 						) : null}
 						{adding === group.key ? (
 							<NewCard
-								onCreate={(title) => {
-									setAdding(null);
-									void create(group, title);
-								}}
-								onCancel={() => setAdding(null)}
+								onCreate={(title) => void create(group, title)}
+								onDone={() => setAdding(null)}
 							/>
 						) : (
 							<Button
@@ -576,22 +573,29 @@ interface TBoardCardProps {
 	onOpen?: (event?: React.MouseEvent) => void;
 }
 
-/** Notion's new card at a column's foot: type a name, Enter adds it, Escape or leaving it empty doesn't */
-const NewCard: React.FC<{ onCreate: (title: string) => void; onCancel: () => void }> = (props) => {
-	const { onCreate, onCancel } = props;
+/**
+ * Notion's new card at a column's foot: type a name and Enter adds it and starts the next one, so keys typed on are
+ * never lost. Escape or leaving it adds what is typed and ends it; an empty name adds nothing.
+ */
+const NewCard: React.FC<{ onCreate: (title: string) => void; onDone: () => void }> = (props) => {
+	const { onCreate, onDone } = props;
 	const [title, setTitle] = React.useState('');
-	// Enter ends it once; the blur that follows as it goes away doesn't add a second page
+	// Escape ends it once; the blur that follows as it goes away doesn't add the name again
 	const isDoneRef = React.useRef(false);
-	const finish = (next: string | null): void => {
+	const add = (): void => {
+		const name = title.trim();
+		setTitle('');
+		if (name !== '') {
+			onCreate(name);
+		}
+	};
+	const finish = (): void => {
 		if (isDoneRef.current) {
 			return;
 		}
 		isDoneRef.current = true;
-		if (next == null || next === '') {
-			onCancel();
-		} else {
-			onCreate(next);
-		}
+		add();
+		onDone();
 	};
 	return (
 		<div className="bg-card shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-2.5 py-2">
@@ -600,15 +604,16 @@ const NewCard: React.FC<{ onCreate: (title: string) => void; onCancel: () => voi
 				value={title}
 				onChange={(e) => setTitle(e.target.value)}
 				onKeyDown={(e) => {
-					if (e.key === 'Enter' && title.trim() !== '') {
-						finish(title.trim());
+					if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+						e.preventDefault();
+						add();
 					}
 					if (e.key === 'Escape') {
 						e.stopPropagation();
-						finish(null);
+						finish();
 					}
 				}}
-				onBlur={() => finish(title.trim())}
+				onBlur={finish}
 				placeholder="Type a name…"
 				aria-label="New page name"
 				className="text-foreground placeholder:text-muted-foreground-3 w-full bg-transparent text-sm font-medium outline-none"

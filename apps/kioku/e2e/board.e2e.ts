@@ -121,6 +121,45 @@ test.describe('board', () => {
 		await expect(column(page, 'Researching')).toContainText('Chapter outline');
 	});
 
+	test('should keep every key typed after a board’s New: the toolbar’s in the side peek, a column’s in the next card', async ({
+		page,
+		lifeos
+	}) => {
+		await withBoard(lifeos);
+		await lifeos.open(page);
+		await openDatabase(page, 'Projects');
+		await page.getByRole('button', { name: 'Pipeline' }).click();
+
+		// Like Notion's, the toolbar's New opens the card in the side peek, its title taking the keys and Enter going
+		// on in its text. No waits, as a person types right after the click.
+		await page.getByRole('button', { name: 'New page in Projects' }).click();
+		await page.keyboard.type('Garage shelves');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Pine boards');
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garage shelves');
+		await expect
+			.poll(() => lifeos.read('Projects/Garage shelves.md').catch(() => ''))
+			.toContain('Pine boards');
+		await expect(page.getByRole('list', { name: 'Board' })).toBeVisible();
+		expect(await lifeos.exists('Projects/Untitled.md')).toBe(false);
+		await peek.getByRole('button', { name: 'Close' }).click();
+		await expect(peek).toBeHidden();
+
+		// A column's New adds the card on Enter and starts the next, and Escape adds what is typed there
+		await column(page, 'Planned').getByRole('button', { name: 'New', exact: true }).click();
+		await page.keyboard.type('Bike rack');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Wall hooks');
+		await page.keyboard.press('Escape');
+		for (const name of ['Bike rack', 'Wall hooks']) {
+			await expect
+				.poll(() => lifeos.read(`Projects/${name}.md`).catch(() => ''))
+				.toContain('Stage: Planned');
+			await expect(column(page, 'Planned').getByRole('link', { name })).toBeVisible();
+		}
+	});
+
 	test('should move cards in a board embedded in a page', async ({ page, lifeos }) => {
 		await lifeos.write(
 			'Project board.md',

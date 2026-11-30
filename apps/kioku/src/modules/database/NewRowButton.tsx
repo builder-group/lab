@@ -39,10 +39,12 @@ import { createRow } from './rows';
 import { deleteTemplate, duplicateTemplate, newTemplate, rowTemplates } from './template-actions';
 import { withDefaultTemplate, withRepeat, type TRepeat } from './template-settings';
 import { useDatabaseSchema } from './use-database';
+import { useOpenRow } from './use-open-row';
 
 /**
- * Notion's New button: a page from the database's default template that opens at once, and beside it the menu of
- * the database's templates. Each has a ⋯ menu to set it as the default, edit, duplicate, delete or repeat it, and
+ * Notion's New button: a page from the database's default template that opens at once the way the view opens its
+ * rows, in the side peek unless the view says otherwise, with the caret in its title. Beside it is the menu of the
+ * database's templates. Each has a ⋯ menu to set it as the default, edit, duplicate, delete or repeat it, and
  * "New template" adds one.
  */
 export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
@@ -59,6 +61,8 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	// The repeat whose dialog shows, which takes the place of the menus it was opened from
 	const [shownRepeat, setShownRepeat] = React.useState<TRepeat | null>(null);
 	const [isMenuOpen, setIsMenuOpen] = React.useState(false);
+	// A new row isn't among the view's rows yet, so its peek has none to move between
+	const openRow = useOpenRow(view, () => []);
 	const showRepeat = (next: TRepeat | null): void => {
 		if (next != null) {
 			setIsMenuOpen(false);
@@ -79,7 +83,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(workspace, folder, full, title, newRowProperties(full, view, thisTitle), {
 				template: picked,
-				shouldOpen: true
+				open: (path) => openRow(path)
 			})
 		);
 		if (isCreated) {

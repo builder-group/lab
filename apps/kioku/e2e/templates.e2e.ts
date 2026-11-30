@@ -148,6 +148,29 @@ test.describe('templates', () => {
 			.toMatch(/^---\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
 	});
 
+	test('should put the template choice aside once Enter goes into a new row’s text, as Notion does', async ({
+		page,
+		lifeos
+	}) => {
+		await page.clock.setFixedTime(NOW);
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
+		await page.getByRole('button', { name: 'Choose a template' }).click();
+		await page.getByRole('menuitem', { name: /^Empty page/ }).click();
+		const picker = page.getByRole('region', { name: 'Start from a template' });
+		await expect(picker).toBeVisible();
+
+		// No waits, as a person types right after New
+		await page.keyboard.type('Rest day');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Slept in.');
+		await expect
+			.poll(() => lifeos.read('Daily/Rest day.md').catch(() => ''))
+			.toContain('Slept in.');
+		await expect(picker).toBeHidden();
+		await expect(editor(page)).toBeFocused();
+	});
+
 	test('should make today’s and this week’s pages once when the workspace opens', async ({
 		page,
 		lifeos
@@ -209,7 +232,6 @@ test.describe('templates', () => {
 		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
 		await page.keyboard.press('Meta+j');
 		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
-		await expect(editor(page)).toBeFocused();
 
 		await page.keyboard.press('Meta+k');
 		await page.getByRole('textbox', { name: 'Search pages or type a command' }).fill('today');
