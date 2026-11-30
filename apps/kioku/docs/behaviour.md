@@ -188,7 +188,7 @@ At the start of a line, then a space.
 - The `[[` and `@` menus show each page with its icon and where it is, "in Daily", in a menu wide enough for long titles: **untested**
 - A page link takes the colour of coloured text or a coloured block around it, such as a toggle's title, and a checked to-do greys and strikes its whole line, links too: **untested**, checked by screenshot
 - An image icon that doesn't load, such as a `.ico` the window can't decode or a file that is gone, shows the page glyph, never its path: **untested**
-- A link to a database, by its folder or the page that introduces it, shows the database's icon, and none when it has no icon, as Notion's do, never the page glyph; a link whose text starts with the page's emoji shows it once: [blocks › should show a link to a database with its icon, or with none, never the page glyph](../e2e/blocks.e2e.ts)
+- A link to a database, by its folder or the page that introduces it, shows the database's icon, and none when it has no icon, as Notion's do, never the page glyph. A link whose text brings its own emoji, at the start of its label or right before it as in a Notion dashboard's "⭕ Today", shows no icon of its own, since a link to a page in Notion's text shows none; Kioku's links don't say whether they were Notion's links or its mentions, which show their icon: [blocks › should show a link to a database with its icon, or with none, never the page glyph, and no second emoji](../e2e/blocks.e2e.ts)
 - A page's Copy link, a `file://` URL, pasted on its own into a page becomes a link to that page: [page menu › should copy a page's link, which pastes into another page as a link to it](../e2e/page-menu.e2e.ts)
 
 ## Placeholders

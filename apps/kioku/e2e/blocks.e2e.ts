@@ -552,7 +552,7 @@ test.describe('blocks', () => {
 			.toBe('See [[Garden plan]] for beds. Also [[Welcome]] \n');
 	});
 
-	test('should show a link to a database with its icon, or with none, never the page glyph', async ({
+	test('should show a link to a database with its icon, or with none, never the page glyph, and no second emoji', async ({
 		page,
 		workspace
 	}) => {
@@ -563,7 +563,7 @@ test.describe('blocks', () => {
 		await workspace.write('Notes/database.yaml', 'kioku: database@1\nproperties: []\n');
 		await workspace.write(
 			'Links.md',
-			'[[Notes|Jottings]]\n\n[[Books|Library]]\n\n[[Garden plan]]\n\n[[Welcome|👋 Welcome]]\n'
+			'[[Notes|Jottings]]\n\n[[Books|Library]]\n\n[[Garden plan]]\n\n[[Welcome|👋 Welcome]]\n\n[[Welcome|🌱 Start here]]\n\n⭕ [[Welcome|Today]]\n\nSee [[Welcome|the welcome]]\n'
 		);
 		await workspace.write(
 			'Welcome.md',
@@ -579,8 +579,12 @@ test.describe('blocks', () => {
 		await expect(icon('Jottings')).toBeHidden();
 		// A page without an icon keeps Notion's page glyph
 		await expect(icon('Garden plan').locator('svg')).toBeVisible();
-		// A label that starts with the page's emoji shows it once
+		// A link whose text brings an emoji, in its label or right before it, shows no second one, as Notion's
+		// "⭕ Today" doesn't
 		await expect(icon('👋 Welcome')).toBeHidden();
+		await expect(icon('🌱 Start here')).toBeHidden();
+		await expect(icon('Today')).toBeHidden();
+		await expect(icon('the welcome')).toHaveText('👋');
 	});
 
 	test('should keep every other block byte-identical when one paragraph changes', async ({

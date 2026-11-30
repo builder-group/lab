@@ -4,7 +4,7 @@ import { Plugin, PluginKey, TextSelection } from 'prosemirror-state';
 import type { EditorView, NodeView } from 'prosemirror-view';
 import { DateMention } from '../inline/DateMention';
 import { InlineMath } from '../inline/InlineMath';
-import { paintLinkIcon, wikiLinkLabel } from '../inline/link-icon';
+import { hasWrittenIcon, paintLinkIcon, wikiLinkLabel } from '../inline/link-icon';
 import { nodeType, wikiValue } from '../model/schema';
 import { type TBlockHost } from '../spec/host';
 import { type BlockPortals } from './BlockPortals';
@@ -24,13 +24,18 @@ export function inlineViews(
 	env: TInlineViewEnv
 ): Record<string, (node: Node, view: EditorView, getPos: () => number | undefined) => NodeView> {
 	return {
-		wiki_link: (node) => wikiLinkView(node, env.host),
+		wiki_link: (node, view, getPos) => wikiLinkView(node, view, getPos, env.host),
 		date: (node, view, getPos) => dateView(node, view, getPos, env.portals),
 		math_inline: (node, view, getPos) => mathView(node, view, getPos, env.portals)
 	};
 }
 
-function wikiLinkView(initial: Node, host: TBlockHost): NodeView {
+function wikiLinkView(
+	initial: Node,
+	view: EditorView,
+	getPos: () => number | undefined,
+	host: TBlockHost
+): NodeView {
 	const value = wikiValue(initial);
 	const dom = document.createElement('a');
 	dom.className = 'kioku-wikilink';
@@ -46,7 +51,9 @@ function wikiLinkView(initial: Node, host: TBlockHost): NodeView {
 	label.className = 'kioku-wikilink-label';
 	label.textContent = wikiLinkLabel(value);
 	dom.append(icon, label);
-	const unwatch = host.watchLinkIcon(value, (next) => paintLinkIcon(icon, next));
+	// Read as the link is drawn: an emoji typed before a link already there shows once the line is drawn again
+	const isWritten = hasWrittenIcon(label.textContent, textBefore(view, getPos()));
+	const unwatch = host.watchLinkIcon(value, (next) => paintLinkIcon(icon, next, isWritten));
 	return {
 		dom,
 		// The value is the node's identity here, so another value gets a new view
@@ -54,6 +61,20 @@ function wikiLinkView(initial: Node, host: TBlockHost): NodeView {
 		ignoreMutation: () => true,
 		destroy: unwatch
 	};
+}
+
+// The few characters of its line before an inline node at `pos`
+function textBefore(view: EditorView, pos: number | undefined): string {
+	if (pos == null || pos > view.state.doc.content.size) {
+		return '';
+	}
+	const $pos = view.state.doc.resolve(pos);
+	return $pos.parent.textBetween(
+		Math.max(0, $pos.parentOffset - 8),
+		$pos.parentOffset,
+		undefined,
+		' '
+	);
 }
 
 function dateView(

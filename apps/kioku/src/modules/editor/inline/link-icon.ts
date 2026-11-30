@@ -15,12 +15,23 @@ export function wikiLinkLabel(value: string): string {
 }
 
 /**
- * Shows a page's icon in a link's icon element: its emoji or image, or the page glyph when it has none or its image
- * doesn't load, or nothing for `{ none }`, such as a database without an icon. A link that
- * more than one page fits gets a muted chip after its label, `2 pages`, and `data-ambiguous` on the link, which the
- * page reads to ask which one is meant.
+ * Whether a link's text brings its own icon: its label starts with an emoji, or an emoji stands right before it, as in
+ * a Notion dashboard's "⭕ Today", where the page's icon would make two. Such a link shows no icon of its own.
  */
-export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null): void {
+export function hasWrittenIcon(label: string, textBefore: string): boolean {
+	return LEADING_EMOJI.test(label) || TRAILING_EMOJI.test(textBefore);
+}
+
+const LEADING_EMOJI = /^\s*\p{Extended_Pictographic}/u;
+const TRAILING_EMOJI = /\p{Extended_Pictographic}\uFE0F?\s*$/u;
+
+/**
+ * Shows a page's icon in a link's icon element: its emoji or image, or the page glyph when it has none or its image
+ * doesn't load, or nothing for `{ none }`, such as a database without an icon, or when the link's text brings its
+ * own, see `hasWrittenIcon`. A link that more than one page fits gets a muted chip after its label, `2 pages`, and
+ * `data-ambiguous` on the link, which the page reads to ask which one is meant.
+ */
+export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null, isWritten = false): void {
 	const link = icon.parentElement;
 	const ambiguous = next != null && 'ambiguous' in next ? next.ambiguous : null;
 	link?.querySelector(':scope > .kioku-wikilink-chip')?.remove();
@@ -34,7 +45,7 @@ export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null): void {
 	} else if (link != null) {
 		delete link.dataset['ambiguous'];
 	}
-	if (next != null && 'none' in next) {
+	if ((next != null && 'none' in next) || isWritten) {
 		icon.replaceChildren();
 		icon.hidden = true;
 		return;
@@ -60,9 +71,6 @@ export function paintLinkIcon(icon: HTMLElement, next: TLinkIcon | null): void {
 		emoji.textContent = next.emoji;
 		icon.replaceChildren(emoji);
 		delete icon.dataset['glyph'];
-		// A label that starts with the page's emoji, as Notion's links often do, shows it once
-		const label = link?.querySelector(':scope > .kioku-wikilink-label')?.textContent ?? '';
-		icon.hidden = label.trimStart().startsWith(next.emoji);
 	}
 }
 
