@@ -216,8 +216,9 @@ export class PageCx {
 			if (wrote === 'replaced') {
 				tellReplaced(this.workspace, this.path);
 			}
-			// Merged with a write since, such as an agent's: Markdown mode shows the file as it is now
-			if (isMarkdownTyping && wrote !== 'written') {
+			// Merged with a write since, such as an agent's: the page shows the file as it is now. The watcher may never
+			// report that write, since the file it finds is the merged one this save wrote.
+			if (wrote === 'merged' || wrote === 'replaced' || (isMarkdownTyping && wrote !== 'written')) {
 				this.reload();
 			}
 		} catch (error) {
