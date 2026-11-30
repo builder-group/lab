@@ -720,8 +720,8 @@ export class WorkspaceCx {
 
 	/**
 	 * Holds the keys typed from now until the new page about to open takes the caret in its title, which shows only
-	 * once its file is written and the tree read again. The page left gives up the caret at once, so neither keys nor
-	 * a paste reach it. Asked for by whatever makes a page to open, as early as it can.
+	 * once its file is written. The page left gives up the caret at once, so neither keys nor a paste reach it. Asked
+	 * for by whatever makes a page to open, as early as it can.
 	 */
 	holdTyping(): void {
 		if (this.newPageHold?.isActive !== true) {
@@ -820,10 +820,9 @@ export class WorkspaceCx {
 				}
 			}
 			if (target === 'current-tab' && this.$openPath.get() === path) {
-				// Already shown, so its editor takes what was held where its caret was
-				const typed = hold?.release() ?? '';
-				if (typed !== '') {
-					this.carets.get(path)?.type(typed);
+				// Already shown, so its editor takes the caret back with what was held, where its caret was
+				if (hold != null) {
+					this.carets.get(path)?.type(hold.release());
 				}
 				return;
 			}
