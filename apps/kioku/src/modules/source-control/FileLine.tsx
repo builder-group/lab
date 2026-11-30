@@ -1,4 +1,5 @@
 import React from 'react';
+import { Tooltip } from '@/components';
 import { DATABASE_FILE, SETTINGS_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, pageTitle, parentPath } from '../workspace';
@@ -38,7 +39,7 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 				{title}
 			</span>
 			<span className="text-muted-foreground-2 min-w-0 flex-1 truncate text-xs">{folder}</span>
-			<StatusWord status={status} />
+			<StatusBadge status={status} />
 		</button>
 	);
 };
@@ -94,20 +95,31 @@ interface TVersionFileListProps {
 const FILES_SHOWN = 100;
 const FILES_MORE = 500;
 
-/** What happened to a file in words, as Notion's page history says it: New, Edited, Deleted or Renamed, in its colour */
-export const StatusWord: React.FC<{ status: TReviewStatus }> = (props) => {
+/**
+ * What happened to a file as a coloured letter, like VS Code's: N new, E edited, D deleted, R renamed. The word, as
+ * Notion's page history says it, names it on hover and for assistive tech.
+ */
+export const StatusBadge: React.FC<{ status: TReviewStatus }> = (props) => {
 	const { status } = props;
-	const { label, className } = STATUSES[status];
+	const { letter, label, className } = STATUSES[status];
 	return (
-		<span aria-label={label} className={cn('shrink-0 text-[11px] font-medium', className)}>
-			{label}
-		</span>
+		<Tooltip content={label} side="right">
+			<span
+				aria-label={label}
+				className={cn(
+					'w-3 shrink-0 text-center text-[11px] font-semibold tabular-nums select-none',
+					className
+				)}
+			>
+				{letter}
+			</span>
+		</Tooltip>
 	);
 };
 
-const STATUSES: Record<TReviewStatus, { label: string; className: string }> = {
-	modified: { label: 'Edited', className: 'text-attention' },
-	added: { label: 'New', className: 'text-diff-add' },
-	deleted: { label: 'Deleted', className: 'text-diff-del' },
-	renamed: { label: 'Renamed', className: 'text-primary' }
+const STATUSES: Record<TReviewStatus, { letter: string; label: string; className: string }> = {
+	modified: { letter: 'E', label: 'Edited', className: 'text-attention' },
+	added: { letter: 'N', label: 'New', className: 'text-diff-add' },
+	deleted: { letter: 'D', label: 'Deleted', className: 'text-diff-del' },
+	renamed: { letter: 'R', label: 'Renamed', className: 'text-primary' }
 };

@@ -43,7 +43,7 @@ export const ReviewView: React.FC<{ target: TReviewTarget }> = (props) => {
 	React.useEffect(() => {
 		// Only while this review is the tab shown, so a discard that closed it already closes nothing else
 		if (isGone && isSameReview(workspace.$openReview.get(), target)) {
-			workspace.closeReview();
+			workspace.clearReview();
 		}
 	}, [isGone, target, workspace]);
 	if (target.kind === 'version') {
@@ -79,7 +79,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const discard = (): void => {
 		void discardChange(workspace, item).then((isDiscarded) => {
 			if (isDiscarded) {
-				workspace.closeReview();
+				workspace.clearReview();
 			}
 		});
 	};
@@ -96,7 +96,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const keep = (): void => {
 		void keepOutside(workspace, item.path).then((isKept) => {
 			if (isKept) {
-				workspace.closeReview();
+				workspace.clearReview();
 			}
 		});
 	};

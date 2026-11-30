@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Where focus goes when a popover opened from the sidebar closes: back to what had it before, such as the page's
+ * Where focus goes when a popover or dialog closes, such as Trash or ⌘K: back to what had it before, such as the page's
  * text, like Notion's. Without it focus lands on the popover's trigger, which keeps its focus ring after Escape and
  * holds it across pages. `remember` runs as the popover opens, before it takes focus; `finalFocus` is the popup's.
  *
@@ -11,6 +11,8 @@ import React from 'react';
  */
 export function useFocusReturn(): {
 	remember: () => void;
+	/** Leaves focus with nothing on close, such as once the popup opened a page */
+	forget: () => void;
 	finalFocus: () => HTMLElement | boolean;
 } {
 	const beforeRef = React.useRef<{ element: HTMLElement; hasRing: boolean } | null>(null);
@@ -32,7 +34,10 @@ export function useFocusReturn(): {
 		before.element.focus({ preventScroll: true, focusVisible: before.hasRing });
 		return false;
 	}, []);
-	return { remember, finalFocus };
+	const forget = React.useCallback(() => {
+		beforeRef.current = null;
+	}, []);
+	return { remember, forget, finalFocus };
 }
 
 function blurActive(): void {

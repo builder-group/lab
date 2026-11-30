@@ -15,7 +15,6 @@ import {
 	type THistoryDay,
 	type THistoryRow
 } from './history-days';
-import { openReviewFrom } from './review-actions';
 import { onTreeKeyDown } from './tree-keys';
 import { useIsSlow, type THistory } from './use-history';
 import { useVersion } from './use-review-data';
@@ -305,7 +304,7 @@ const VersionFiles: React.FC<{ version: Version; level: number }> = (props) => {
 							isActive={isSameReview(openReview, target)}
 							indent={indent}
 							level={level}
-							onClick={(e) => openReviewFrom(workspace, target, e)}
+							onClick={() => workspace.openReview(target)}
 						/>
 					);
 				}}

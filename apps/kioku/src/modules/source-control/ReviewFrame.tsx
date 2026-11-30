@@ -1,4 +1,4 @@
-import { Columns2, X } from 'lucide-react';
+import { Columns2 } from 'lucide-react';
 import React from 'react';
 import {
 	IconButton,
@@ -13,7 +13,6 @@ import {
 	ownerPath,
 	pageTitle,
 	parsePageFile,
-	useWorkspace,
 	type TReviewTarget
 } from '../workspace';
 import { AuthorStack } from './AuthorAvatar';
@@ -23,7 +22,7 @@ import type { TReviewSettings } from './use-review-settings';
 /**
  * A review reads as the page with its changes marked. The header says where it is, Folder › Page › Changes, and
  * holds everything else on the right: `controls`, Page or Markdown when there is a page, who made the change with `details` on hover,
- * `actions` and Close. The marks take the colour of `authors[0]`, an agent's own hue for an agent.
+ * `actions`; the tab closes it, as any tab. The marks take the colour of `authors[0]`, an agent's own hue for an agent.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const {
@@ -36,7 +35,6 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 		hasModes = true,
 		children
 	} = props;
-	const workspace = useWorkspace();
 	const renderCrumb = React.use(ReviewCrumbContext);
 	const isWide =
 		props.isWide ?? (hasModes && settings.mode === 'markdown' && settings.diffStyle === 'split');
@@ -86,9 +84,6 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 							</Tooltip>
 						) : null}
 						{actions}
-						<IconButton label="Close" shortcut="⌘W" onClick={() => workspace.closeReview()}>
-							<X />
-						</IconButton>
 					</div>
 				}
 			>

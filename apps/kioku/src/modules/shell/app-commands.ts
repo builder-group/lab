@@ -48,8 +48,8 @@ export const APP_COMMANDS: TAppCommand[] = [
 		label: 'Versions',
 		menu: 'show_changes',
 		keywords: ['source control', 'changes', 'history', 'review'],
-		// Versions opens on Changes from ⌘K too, as ⇧⌘G does
-		run: ({ shell }) => shell.showTab('versions', 'changes')
+		// Versions opens with Changes expanded from ⌘K too, as ⇧⌘G does
+		run: ({ shell }) => shell.showChanges()
 	},
 	{ id: 'sidebar', icon: PanelLeft, label: 'Toggle sidebar', menu: 'toggle_sidebar' },
 	{

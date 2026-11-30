@@ -2,7 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { commands, type Version } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
-import { openTargetOf, reviewPlace, useWorkspace, type TReviewTarget } from '../workspace';
+import { reviewPlace, useWorkspace, type TReviewTarget } from '../workspace';
 import { AuthorAvatar } from './AuthorAvatar';
 import { authorTint, versionByline } from './authors';
 import { reviewItems } from './review-items';
@@ -89,9 +89,9 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 						now={now}
 						waitingSince={waitingSince}
 						isSelected={selected === row.key || isOpen(row.target)}
-						onOpen={(e) => {
+						onOpen={() => {
 							setClicked({ key: row.key, focus });
-							workspace.openReview(row.target, openTargetOf(e));
+							workspace.openReview(row.target);
 						}}
 					/>
 				))}

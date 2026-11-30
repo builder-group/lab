@@ -4,41 +4,58 @@ import { errorMessage } from '@/lib';
 import type { WorkspaceCx } from '../workspace';
 
 /**
- * An import through Notion's API, which keeps running while its dialog is closed. A stopped import resumes from what
- * it read. See src-tauri/src/modules/import/notion_api/mod.rs
+ * An import through Notion's API, which keeps running while its dialog is closed, its phase and count shown by the
+ * sidebar's background-work line. A stopped import resumes from what it read. See
+ * src-tauri/src/modules/import/notion_api/mod.rs
  */
 export class NotionApiImportCx {
 	readonly $state = createState<TNotionApiState>({ kind: 'loading' });
 
 	private readonly workspace: WorkspaceCx;
+	private pollTimer: number | undefined;
 
 	constructor(workspace: WorkspaceCx) {
 		this.workspace = workspace;
 	}
 
-	/** Reads whether a secret is kept and an import was stopped, unless one runs from this window */
-	async refresh(): Promise<void> {
-		if (this.$state.get().kind === 'running') {
+	/** Follows the import's progress, and finds one that runs already, such as after a reload */
+	mount(): () => void {
+		const stop = onImportProgress((progress) => {
+			const state = this.$state.get();
+			if (state.kind === 'running') {
+				this.$state.set({ ...state, ...progress });
+			}
+		});
+		void this.refresh();
+		return () => {
+			stop();
+			window.clearTimeout(this.pollTimer);
+		};
+	}
+
+	/**
+	 * Reads whether a secret is kept and an import runs or was stopped, unless one runs from this window. `isPolling`
+	 * reads an import started elsewhere again while it runs.
+	 */
+	async refresh(isPolling = false): Promise<void> {
+		if (this.$state.get().kind === 'running' && !isPolling) {
 			return;
 		}
 		try {
 			const status = await commands.notionApiStatus(this.workspace.root);
 			if (status.isRunning) {
-				// Started before the window reloaded, so its end only shows in its status
+				// Started before the window reloaded, so its end only shows in its status, read again until it ends
+				const state = this.$state.get();
 				this.$state.set({
 					kind: 'running',
-					phase: 'Importing',
-					done: 0,
-					total: 0,
-					requests: 0,
-					isStopping: false
+					phase: status.progress?.phase ?? 'Importing',
+					done: status.progress?.done ?? 0,
+					total: status.progress?.total ?? 0,
+					requests: status.progress?.requests ?? 0,
+					isStopping: state.kind === 'running' && state.isStopping
 				});
-				const shown = this.$state.get();
-				setTimeout(() => {
-					if (this.$state.get() === shown) {
-						void this.ready();
-					}
-				}, 2000);
+				window.clearTimeout(this.pollTimer);
+				this.pollTimer = window.setTimeout(() => void this.refresh(true), 2000);
 				return;
 			}
 			this.$state.set({ kind: 'ready', hasSecret: status.hasSecret, stoppedAt: status.stoppedAt });
@@ -70,6 +87,7 @@ export class NotionApiImportCx {
 
 	/** Imports everything shared with the integration, or resumes a stopped import */
 	async import(): Promise<void> {
+		window.clearTimeout(this.pollTimer);
 		this.$state.set({
 			kind: 'running',
 			phase: 'Reading pages',
@@ -77,12 +95,6 @@ export class NotionApiImportCx {
 			total: 0,
 			requests: 0,
 			isStopping: false
-		});
-		const stop = onImportProgress((progress) => {
-			const state = this.$state.get();
-			if (state.kind === 'running') {
-				this.$state.set({ ...state, ...progress });
-			}
 		});
 		try {
 			const outcome = await this.workspace.importNotionApi();
@@ -99,8 +111,6 @@ export class NotionApiImportCx {
 				hasSecret: status?.hasSecret ?? false,
 				stoppedAt: status?.stoppedAt ?? null
 			});
-		} finally {
-			stop();
 		}
 	}
 

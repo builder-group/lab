@@ -1,6 +1,5 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import {
-	ChevronDown,
 	ChevronRight,
 	Ellipsis,
 	FileText,
@@ -12,6 +11,7 @@ import {
 	Pencil,
 	Plus,
 	Search,
+	Settings,
 	Star,
 	StarOff,
 	Table2,
@@ -21,6 +21,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import {
 	Avatar,
+	Button,
 	IconButton,
 	Kbd,
 	Menu,
@@ -29,7 +30,6 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuSeparator,
-	MenuShortcut,
 	MenuSubContent,
 	MenuSubmenu,
 	MenuSubTrigger,
@@ -43,7 +43,7 @@ import {
 } from '@/components';
 import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
-import { VersionsTab } from '../source-control';
+import { outsideCount, useReviewItems, VersionsTab } from '../source-control';
 import {
 	baseName,
 	childFolder,
@@ -57,12 +57,16 @@ import {
 	usePageIcon,
 	useWorkspace,
 	type TOpenTarget,
+	type TTabMode,
 	type TTreeNode
 } from '../workspace';
+import { BackgroundWork } from './BackgroundWork';
 import { moveToTrash, nodeOf } from './page-actions';
-import { SIDEBAR_WIDTH, type ShellCx, type TSidebarTab } from './ShellCx';
-import { BranchChip, STATE_DOT, StatusFooter } from './StatusFooter';
+import { SEARCH_PLACEHOLDERS } from './search-modes';
+import { SettingsNav } from './SettingsView';
+import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
 import { syncLabel } from './sync-view';
+import { BranchChip, STATE_DOT, SyncLine } from './SyncLine';
 import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
 import { useSyncView } from './use-sync-view';
@@ -76,8 +80,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const isResizing = useFeatureState(shell.$isSidebarResizing);
 	const treeRef = React.useRef<HTMLDivElement>(null);
 	const treeEdges = useScrollEdges(treeRef, 'y');
-	const tab = useFeatureState(shell.$sidebarTab);
-	const versionsPart = useFeatureState(shell.$versionsPart);
+	const mode = useFeatureState(workspace.tabs.$mode);
+	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
+	const isChangesOpen = useFeatureState(shell.$isChangesOpen);
 	const openPath = useFeatureState(workspace.$openPath);
 	const tabsId = React.useId();
 
@@ -151,20 +156,19 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
 				)}
 			>
-				{/* Notion's layout in both tabs: search on top, the tabs, their content, and the workspace at the bottom */}
-				<div className="flex shrink-0 flex-col gap-2 px-2 pb-2">
-					<SearchField onClick={() => shell.$isPaletteOpen.set(true)} />
-					<SidebarTabs id={tabsId} tab={tab} onSelect={(next) => shell.showTab(next)} />
+				{/* One layout in every mode: Notion's search on top, the mode's content, and Capy's bar at the bottom */}
+				<div className="flex shrink-0 flex-col px-2 pb-2">
+					<SearchField mode={mode} onClick={() => shell.$isPaletteOpen.set(true)} />
 				</div>
 
-				{/* The pages stay mounted while Versions shows, so folders keep their expanded state */}
+				{/* The pages stay mounted in the other modes, so folders keep their expanded state */}
 				<div
 					ref={treeRef}
 					{...treeEdges}
 					role="tabpanel"
 					id={`${tabsId}-home`}
 					aria-labelledby={`${tabsId}-home-tab`}
-					hidden={tab !== 'home'}
+					hidden={mode !== 'home'}
 					className="scroll-fade-y relative flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2"
 				>
 					<OverdueContext value={isVersionOverdue}>
@@ -224,24 +228,44 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 							document.body
 						)
 					: null}
-				{tab === 'versions' ? (
+				{/* Notion's utility rows sit at the end of the list, above the workspace */}
+				<div hidden={mode !== 'home'} className="shrink-0 px-2 pb-1">
+					<Trash shell={shell} />
+				</div>
+				{mode === 'versions' ? (
 					<div
 						role="tabpanel"
 						id={`${tabsId}-versions`}
 						aria-labelledby={`${tabsId}-versions-tab`}
 						className="flex min-h-0 flex-1 flex-col"
 					>
+						<div className="shrink-0 px-2 pb-1">
+							<SyncLine shell={shell} />
+						</div>
 						<VersionsTab
-							part={versionsPart}
-							onPartChange={(part) => shell.chooseVersionsPart(part)}
+							isChangesOpen={isChangesOpen}
+							onChangesOpenChange={(next) => shell.setChangesOpen(next)}
 						/>
 					</div>
 				) : null}
+				{mode === 'settings' ? (
+					<div
+						role="tabpanel"
+						id={`${tabsId}-settings`}
+						aria-label="Settings"
+						className="flex min-h-0 flex-1 flex-col"
+					>
+						<SettingsNav shell={shell} section={settingsSection} />
+					</div>
+				) : null}
 
-				<footer className="border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2">
-					<Trash shell={shell} />
-					<StatusFooter shell={shell} />
+				<div className="shrink-0 px-2 empty:hidden">
+					<BackgroundWork shell={shell} />
+				</div>
+				{/* Capy's bottom bar: the workspace as its icon, then the modes as icons, the current one filled */}
+				<footer className="border-border-1 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2">
 					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onClose={onClose} />
+					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
 				</footer>
 			</div>
 			{isOpen ? (
@@ -264,9 +288,12 @@ interface TSidebarProps {
 	onClose: () => void;
 }
 
-/** Notion's search at the top of the sidebar: a field-like row with its shortcut, opening ⌘K */
-const SearchField: React.FC<{ onClick: () => void }> = (props) => {
-	const { onClick } = props;
+/**
+ * Notion's search at the top of the sidebar: a field-like row with its shortcut, opening ⌘K. It stays in place in every
+ * mode and names what the mode searches first, "Search versions" or "Search settings".
+ */
+const SearchField: React.FC<{ mode: TTabMode; onClick: () => void }> = (props) => {
+	const { mode, onClick } = props;
 	return (
 		<button
 			type="button"
@@ -275,35 +302,42 @@ const SearchField: React.FC<{ onClick: () => void }> = (props) => {
 			className="bg-card text-muted-foreground-2 hover:text-foreground border-border-2 focus-visible:outline-ring-inset flex h-7 w-full shrink-0 items-center gap-2 rounded-md border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
 		>
 			<Search className="size-(--icon-row) shrink-0" />
-			<span className="flex-1 truncate">Search</span>
+			<span className="flex-1 truncate">{SEARCH_PLACEHOLDERS[mode]}</span>
 			<Kbd variant="chip">⌘K</Kbd>
 		</button>
 	);
 };
 
-const TABS: {
-	tab: TSidebarTab;
+const MODES: {
+	mode: TTabMode;
 	label: string;
 	icon: React.FC<{ className?: string }>;
 	shortcut?: string;
 }[] = [
-	{ tab: 'home', label: 'Home', icon: House },
+	{ mode: 'home', label: 'Home', icon: House },
 	// Notion's version history reads as a clock turning back, clearer than a git branch when shown as an icon alone
-	{ tab: 'versions', label: 'Versions', icon: History, shortcut: '⇧⌘G' }
+	{ mode: 'versions', label: 'Versions', icon: History, shortcut: '⇧⌘G' },
+	{ mode: 'settings', label: 'Settings', icon: Settings, shortcut: '⌘,' }
 ];
 
 /**
- * Notion's tabs under search: the current one a filled pill with its icon and name, the others their icon alone,
- * named with their shortcut on hover. The name slides open and closed as the tab changes.
+ * The modes in Capy's bottom bar, after the workspace: the current one filled with its icon and name, as Notion's
+ * tabs show it, the others their icon alone, named with their shortcut on hover. The name slides open and closed as
+ * the mode changes. The three always show, so the bar never shifts. Versions carries a dot in the colour of the page rows' dots while something there needs the person, as VS
+ * Code's activity bar badges Source Control. ← and → move between them, as between tabs.
  */
 const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
-	const { id, tab, onSelect } = props;
+	const { id, mode, onSelect } = props;
+	const attention = useVersionsAttention();
+	const shown = MODES;
 	const onKeyDown = (e: React.KeyboardEvent): void => {
 		if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
 			return;
 		}
 		e.preventDefault();
-		const next = tab === 'home' ? 'versions' : 'home';
+		const index = shown.findIndex((item) => item.mode === mode);
+		const step = e.key === 'ArrowRight' ? 1 : -1;
+		const next = shown[(index + step + shown.length) % shown.length]?.mode ?? 'home';
 		onSelect(next);
 		document.getElementById(`${id}-${next}-tab`)?.focus();
 	};
@@ -311,30 +345,46 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 		<div
 			role="tablist"
 			aria-label="Sidebar tabs"
-			className="flex items-center gap-0.5"
+			className="ml-auto flex h-7 min-w-0 flex-1 items-center justify-end gap-0.5 overflow-hidden"
 			onKeyDown={onKeyDown}
 		>
-			{TABS.map((item) => {
-				const isSelected = item.tab === tab;
+			{shown.map((item) => {
+				const isSelected = item.mode === mode;
+				const dot = item.mode === 'versions' ? attention : null;
 				return (
-					<Tooltip key={item.tab} content={item.label} shortcut={item.shortcut}>
-						<button
-							type="button"
+					<Tooltip
+						key={item.mode}
+						content={dot != null ? `${item.label} · ${dot.label}` : item.label}
+						shortcut={item.shortcut}
+						side="top"
+					>
+						<Button
+							variant="ghost"
+							size="sm"
 							role="tab"
-							id={`${id}-${item.tab}-tab`}
+							id={`${id}-${item.mode}-tab`}
+							aria-label={item.label}
 							aria-selected={isSelected}
-							aria-controls={`${id}-${item.tab}`}
+							aria-controls={`${id}-${item.mode}`}
+							aria-description={dot?.label}
+							data-selected={isSelected ? '' : undefined}
 							tabIndex={isSelected ? 0 : -1}
-							onClick={() => onSelect(item.tab)}
-							className={cn(
-								'focus-visible:outline-ring-inset flex h-7 items-center rounded-md px-1.5 text-sm font-medium transition-colors duration-100 outline-none select-none',
-								isSelected
-									? 'bg-secondary-hover text-foreground'
-									: 'text-muted-foreground-2 hover:bg-section hover:text-foreground'
-							)}
+							onClick={() => onSelect(item.mode)}
+							className="gap-0 px-1.5"
 						>
-							<item.icon className="size-(--icon-row) shrink-0" />
-							{/* Kept in the tab while folded, so it still names the tab for assistive tech */}
+							<span className="relative flex">
+								<item.icon />
+								{dot != null ? (
+									<span
+										data-state={dot.state}
+										className={cn(
+											'absolute -top-0.5 -right-0.5 size-1.5 rounded-full ring-2',
+											isSelected ? 'ring-secondary' : 'ring-chrome',
+											STATE_DOT[dot.state]
+										)}
+									/>
+								) : null}
+							</span>
 							<span
 								className={cn(
 									'ease-out-quint duration-base grid transition-[grid-template-columns]',
@@ -345,7 +395,7 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 									<span className="pr-0.5 pl-1.5">{item.label}</span>
 								</span>
 							</span>
-						</button>
+						</Button>
 					</Tooltip>
 				);
 			})}
@@ -355,8 +405,32 @@ const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
 
 interface TSidebarTabsProps {
 	id: string;
-	tab: TSidebarTab;
-	onSelect: (tab: TSidebarTab) => void;
+	mode: TTabMode;
+	onSelect: (mode: TTabMode) => void;
+}
+
+/**
+ * What in Versions needs the person, in the words the page rows' dots use: outside changes to review, a sync that
+ * needs them, or edits that have waited long for a version while versions are made only by hand. `null` while
+ * nothing does.
+ */
+function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string } | null {
+	const workspace = useWorkspace();
+	const items = useReviewItems();
+	const syncView = useSyncView();
+	useFeatureState(workspace.versions.$unversionedSince);
+	const now = useNow(30_000);
+	const toReview = outsideCount(items);
+	if (toReview > 0) {
+		return { state: 'review', label: `${toReview} to review` };
+	}
+	if (syncView?.tone === 'needs') {
+		return { state: 'trouble', label: `Backup: ${syncView.label}` };
+	}
+	if (items.length > toReview && workspace.versions.isOverdue(now)) {
+		return { state: 'yours', label: 'Not in a version yet' };
+	}
+	return null;
 }
 
 /**
@@ -380,17 +454,17 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				}
 			}}
 		>
-			<MenuTrigger render={<SidebarRow className="text-foreground" />}>
-				<Avatar name={name} size="xs" className="-ml-px" />
-				<span className="flex-1 truncate">{name}</span>
-				{branch != null ? <BranchChip branch={branch} /> : null}
-				<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
-			</MenuTrigger>
-			<MenuContent side="top" className="w-60">
-				<MenuItem onClick={() => shell.$isSettingsOpen.set(true)}>
-					Settings…
-					<MenuShortcut>⌘,</MenuShortcut>
-				</MenuItem>
+			<Tooltip content={name} side="top">
+				<MenuTrigger
+					aria-label={name}
+					className="hover:bg-secondary data-popup-open:bg-secondary focus-visible:outline-ring-inset relative flex shrink-0 cursor-pointer items-center gap-2 rounded p-1 transition-colors duration-100 outline-none select-none"
+				>
+					<Avatar name={name} size="sm" />
+				</MenuTrigger>
+			</Tooltip>
+			{branch != null ? <BranchChip branch={branch} /> : null}
+			<MenuContent side="top" align="start" className="w-60">
+				<div className="text-foreground truncate px-2 py-1.5 text-sm font-medium">{name}</div>
 				<MenuSeparator />
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
 				{isNative ? (

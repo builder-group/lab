@@ -8,8 +8,7 @@ import {
 	sidebar,
 	sidebarTab,
 	test,
-	versionsPart,
-	versionsSwitch
+	versionsPart
 } from './test';
 
 /** Types at the end of a page's first paragraph, and waits until it is on disk */
@@ -69,20 +68,41 @@ test.describe('versions', () => {
 				.filter({ has: page.getByRole('button', { name: title, exact: true }) });
 		await expect(row('Welcome').getByRole('img', { name: 'Claude Code' })).toBeVisible();
 		await expect(row('Compost').getByRole('img', { name: 'Changed outside Kioku' })).toBeVisible();
-		await expect(row('Compost').getByLabel('New')).toBeVisible();
-		await expect(row('Garden plan').getByLabel('Edited')).toBeVisible();
+		// What happened shows as VS Code's letters, named in words for the hover and assistive tech
+		await expect(row('Compost').getByLabel('New')).toHaveText('N');
+		await expect(row('Garden plan').getByLabel('Edited')).toHaveText('E');
 		await expect(row('Garden plan').getByRole('img')).toHaveCount(0);
 		await expect(changesList(page).getByRole('textbox', { name: 'Version name' })).toBeVisible();
 		// No captions: the sections say what they hold by their names
 		await expect(sidebar(page).getByText(/until you keep|saved on disk/)).toHaveCount(0);
+	});
 
-		// Changes' title counts them, and so does the way back from History, so they show from there too
-		await expect(sidebar(page).getByRole('heading', { name: /^Changes/ })).toHaveText(
-			/^Changes\s*3$/
-		);
-		await versionsSwitch(page, 'History').click();
+	test('should stack Changes above History, Changes counting its files and folding', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await workspace.agent().edit('Welcome.md', 'No marmalade left.\n', 'You ate it');
+		await workspace.write('Compost.md', 'Turn it weekly.\n');
+		await showChanges(page);
+
+		const title = changesList(page).getByRole('button', { name: /^Changes/ });
+		await expect(title).toHaveText(/^Changes\s*2$/);
 		await expect(versionsPart(page, 'History')).toBeVisible();
-		await expect(versionsSwitch(page, 'Changes')).toHaveText(/^Changes\s*3$/);
+		await expect(
+			versionsPart(page, 'History').getByRole('listitem', { name: /^Today · 1 version$/ })
+		).toBeVisible();
+
+		await title.click();
+		await expect(title).toHaveAttribute('aria-expanded', 'false');
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
+		// Kept folded on this device, and ⇧⌘G opens it again
+		await workspace.open(page);
+		await sidebarTab(page, 'Versions').click();
+		await expect(title).toHaveAttribute('aria-expanded', 'false');
+		await page.keyboard.press('Meta+Shift+g');
+		await expect(title).toHaveAttribute('aria-expanded', 'true');
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(2);
 	});
 
 	test("should version your edits, then an agent's as its own", async ({ page, workspace }) => {
@@ -160,14 +180,14 @@ test.describe('versions', () => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await workspace.write('Welcome.md', 'Rewritten by another app.\n');
-		await expect(sidebar(page).getByRole('button', { name: '1 to review' })).toBeVisible();
+		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
 
 		await setIdle(page, 500);
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
 		expect(await workspace.read('Welcome.md')).toBe('Rewritten by another app.\n');
-		await expect(sidebar(page).getByRole('button', { name: '1 to review' })).toBeVisible();
+		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
 	});
 
 	test('should make a version when the workspace closes', async ({ page, workspace }) => {
@@ -184,7 +204,7 @@ test.describe('versions', () => {
 		expect(await workspace.read('Garden plan.md')).toContain('Beans by the shed.');
 	});
 
-	test('should show status in words, no avatar for your own change, and Save version without hovering', async ({
+	test('should show status as a letter, no avatar for your own change, and Save version without hovering', async ({
 		page,
 		workspace
 	}) => {
@@ -196,7 +216,7 @@ test.describe('versions', () => {
 			.getByRole('treeitem')
 			.filter({ has: page.getByRole('button', { name: 'Garden plan', exact: true }) });
 		await expect(row.locator('[data-slot="avatar"]')).toHaveCount(0);
-		await expect(row.getByText('Edited', { exact: true })).toBeVisible();
+		await expect(row.getByLabel('Edited')).toHaveText('E');
 
 		// Shown before any hover: no ancestor fades it out
 		await page.mouse.move(800, 600);
@@ -312,7 +332,7 @@ test.describe('versions', () => {
 		await confirm.getByRole('button', { name: 'Cancel' }).click();
 		expect(await workspace.exists('Errands.md')).toBe(true);
 
-		// Saved in a version, the change's tab closes rather than staying empty
+		// Saved in a version, the change's review leaves rather than staying empty
 		await changesList(page).getByRole('button', { name: 'Save version' }).click();
 		await expect(page.getByRole('tab', { name: 'Changes: Reading list' })).toHaveCount(0);
 		await expect(page.getByText('No changes', { exact: true })).toHaveCount(0);
