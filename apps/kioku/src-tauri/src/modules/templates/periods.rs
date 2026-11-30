@@ -77,9 +77,13 @@ pub fn occurrence(repeat: &Repeat, day: NaiveDate) -> Occurrence {
             json!({ "start": iso(start), "end": iso(end) })
         }
     };
+    let vars = render::Vars {
+        span: range(repeat.every, day),
+        ..render::Vars::new(day, "")
+    };
     return Occurrence {
         day,
-        title: render::render(title, day, ""),
+        title: render::render(title, &vars),
         value,
     };
 }
@@ -273,5 +277,29 @@ mod tests {
             ..repeat(Period::Day)
         };
         assert_eq!(occurrence(&daily, day("2026-11-28")).title, "2026-11-28");
+    }
+
+    #[test]
+    fn a_title_with_date_formats_names_the_period_from_its_first_to_its_last_day() {
+        // Due on Thursdays, the page is still named by the whole week
+        let weekly = Repeat {
+            weekdays: Some(vec![Weekday::Thursday]),
+            title: Some("{{start:DD.MM}} - {{end:DD.MM}}".to_string()),
+            ..repeat(Period::Week)
+        };
+        let week = due(&weekly, at("2026-12-03T09:00")).unwrap();
+        assert_eq!(week.title, "30.11 - 06.12");
+        assert_eq!(
+            week.value,
+            json!({ "start": "2026-11-30", "end": "2026-12-06" })
+        );
+        let monthly = Repeat {
+            title: Some("{{start:MMMM YYYY}}".to_string()),
+            ..repeat(Period::Month)
+        };
+        assert_eq!(
+            occurrence(&monthly, day("2026-12-17")).title,
+            "December 2026"
+        );
     }
 }

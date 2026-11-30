@@ -9,6 +9,7 @@ order:
   - Tasks
   - Daily tracking
   - Journal
+  - Weekly reviews
 ---
 
 # Dashboard {color=blue}

@@ -358,7 +358,8 @@ export const commands = {
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
 	 *  The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
-	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save.
+	 *  template's body, and its presets where the page has no value. The window writes it through the page's own save;
+	 *  the period pages its links name that aren't there yet are made here.
 	 */
 	startFromTemplate: (rootPath: string, args: StartFromTemplate) => typedError<string, KiokuError>(__TAURI_INVOKE("start_from_template", { rootPath, args })),
 	/**  Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats` */
@@ -373,6 +374,8 @@ export const commands = {
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `index::icons` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
+	/**  Pages and databases by when they were last edited, the latest first, see `index::by_edit` */
+	pagesByEdit: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("pages_by_edit", { rootPath })),
 	/**  Pages and databases put away as archived or deprecated, see `index::retired` */
 	retiredPages: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("retired_pages", { rootPath })),
 	/**  The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans */

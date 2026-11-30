@@ -240,6 +240,52 @@ test.describe('templates', () => {
 		expect(await lifeos.read('Weekly reviews/database.yaml')).toContain('- name: Theme');
 	});
 
+	test('should link the day to its week, making the week’s page named like the others', async ({
+		page,
+		workspace
+	}) => {
+		// As the Notion import writes the owner's setup: days linking to weeks named "23.11 - 29.11"
+		for (const folder of ['Daily', 'Weekly', 'Templates/Daily', 'Templates/Weekly']) {
+			await fs.mkdir(path.join(workspace.root, folder), { recursive: true });
+		}
+		await workspace.write(
+			'Daily/database.yaml',
+			'kioku: database@1\nproperties:\n  - name: Date\n    type: date\n  - name: Week\n    type: relation\n    database: Weekly\n\ntemplates:\n  repeat:\n    - template: "@Today"\n      every: day\n'
+		);
+		await workspace.write(
+			'Templates/Daily/@Today.md',
+			'---\nWeek: "[[{{week:title}}]]"\n---\nNotes\n'
+		);
+		await workspace.write(
+			'Weekly/database.yaml',
+			'kioku: database@1\nproperties:\n  - name: Span\n    type: date\n\ntemplates:\n  repeat:\n    - template: New week\n      every: week\n      on: [sunday]\n      title: "{{start:DD.MM}} - {{end:DD.MM}}"\n'
+		);
+		await workspace.write('Templates/Weekly/New week.md', '## Wins\n');
+		await workspace.write(
+			'Weekly/16.11 - 22.11.md',
+			'---\nSpan: { start: 2026-11-16, end: 2026-11-22 }\n---\n'
+		);
+		workspace.commit();
+		await page.clock.setFixedTime(NOW);
+		await workspace.open(page);
+
+		// Saturday's page links to its week, whose page is made before the weekly repeat is due on Sunday
+		await page.keyboard.press('Meta+j');
+		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
+		await expect(
+			page.locator('.kioku-properties').getByText('23.11 - 29.11', { exact: true })
+		).toBeVisible();
+		expect(await workspace.read('Daily/2026-11-28.md')).toBe(
+			'---\nWeek: "[[23.11 - 29.11]]"\nDate: 2026-11-28\n---\nNotes\n'
+		);
+		expect(await workspace.read('Weekly/23.11 - 29.11.md')).toBe(
+			'---\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n## Wins\n'
+		);
+		await sidebar(page).getByRole('button', { name: 'Weekly', exact: true }).click();
+		await expect(page.getByRole('button', { name: '23.11 - 29.11', exact: true })).toBeVisible();
+		await expect(page.getByRole('button', { name: '16.11 - 22.11', exact: true })).toBeVisible();
+	});
+
 	test('should start the day from an imported @Today template, with ⌘J and New', async ({
 		page,
 		workspace

@@ -16,13 +16,16 @@ use super::super::{join, parent, relative_url, ImportProgress, ImportSummary, RE
 use super::blocks::{self, Cx};
 use super::client::ApiError;
 use super::fetch::{file_key, file_url, id, Missing, Model, ORIGINAL};
+use super::period_titles;
 use super::schema::{self, Kind, Schema, Stored};
 use super::store::{Api, Request};
 use super::views::{self, Scope};
+use crate::modules::database::definition::Period;
 use crate::modules::files::format::Format;
 use crate::modules::files::names::{self, fold};
 use crate::modules::pages::frontmatter::{self, CREATED_KEY, LOCKED_KEY};
 use crate::modules::pages::order;
+use crate::modules::templates::{periods, render};
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
 use std::cell::RefCell;
@@ -559,6 +562,14 @@ impl<'a> Build<'a> {
                 self.repeat_of.insert(source.clone(), repeat);
             }
         }
+        // Only from @Today repeats, so what repeats doesn't depend on the order databases are read in
+        let todays: Vec<String> = self.repeat_of.keys().cloned().collect();
+        for source in sources.iter().filter(|s| todays.contains(s)) {
+            self.linked_repeats(source);
+        }
+        for source in &sources {
+            self.name_like_rows(source);
+        }
         for source in sources {
             let text = self.database_yaml(&source)?;
             let folder = self.source_folder[&source].clone();
@@ -703,8 +714,135 @@ impl<'a> Build<'a> {
                 frontmatter::string(&repeat.name, false),
                 repeat.every
             ));
+            if let Some(title) = &repeat.title {
+                out.push_str(&format!(
+                    "      title: {}\n",
+                    frontmatter::string(title, false)
+                ));
+            }
         }
         return Ok(out);
+    }
+
+    /// Repeats for the databases a repeating one relates to whose name says a longer period, such as the weekly
+    /// reviews a daily links to, so each day's page can link to its week's. Their template is the default one, or
+    /// the only one, whatever its title. In Notion an automation or the person makes these pages.
+    fn linked_repeats(&mut self, source: &str) {
+        let Some(repeat) = self.repeat_of.get(source).cloned() else {
+            return;
+        };
+        for prop in self.schemas[source].props.clone() {
+            let Kind::Relation { target, .. } = &prop.kind else {
+                continue;
+            };
+            if target == source || self.repeat_of.contains_key(target) {
+                continue;
+            }
+            let Some(folder) = self.source_folder.get(target).cloned() else {
+                continue;
+            };
+            let database = folder.rsplit('/').next().unwrap_or(&folder);
+            let every = period_named(database).filter(|every| length(every) > length(repeat.every));
+            let has_date = self.schemas.get(target).is_some_and(|schema| {
+                return schema.props.iter().any(|p| p.kind == Kind::Value("date"));
+            });
+            let listed = self
+                .model
+                .templates_of
+                .get(target)
+                .cloned()
+                .unwrap_or_default();
+            let template = match listed.as_slice() {
+                [(only, _)] => Some(only.clone()),
+                many => many.iter().find(|(_, d)| *d).map(|(t, _)| t.clone()),
+            };
+            let (Some(every), Some(template), true) = (every, template, has_date) else {
+                continue;
+            };
+            let Some(path) = self.path.get(&template) else {
+                continue;
+            };
+            let name = path.rsplit('/').next().unwrap_or(path).to_string();
+            let from = &self.source_folder[source];
+            self.repeats.push(format!(
+                "`{folder}`: {name} every {every}, for the pages of `{from}` to link to"
+            ));
+            let linked = TodayRepeat {
+                template,
+                name,
+                every,
+                title: None,
+            };
+            self.repeat_of.insert(target.clone(), linked);
+        }
+    }
+
+    /// The repeat's `title:` that names new pages like the database's rows, when most of the latest share a shape
+    /// other than Kioku's own names, see `period_titles`
+    fn name_like_rows(&mut self, source: &str) {
+        let Some(repeat) = self.repeat_of.get(source) else {
+            return;
+        };
+        let every = match repeat.every {
+            "week" => Period::Week,
+            "month" => Period::Month,
+            "quarter" => Period::Quarter,
+            "year" => Period::Year,
+            _ => Period::Day,
+        };
+        let Some(date) = self.schemas[source]
+            .props
+            .iter()
+            .find(|p| p.kind == Kind::Value("date"))
+            .map(|p| p.source.clone())
+        else {
+            return;
+        };
+        let day = |value: &Value| {
+            let text = value.as_str()?.get(..10)?;
+            return chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d").ok();
+        };
+        let rows: Vec<period_titles::Row> = self
+            .model
+            .rows
+            .get(source)
+            .into_iter()
+            .flatten()
+            .filter_map(|row| {
+                let value = &self.model.pages.get(row)?["properties"][&date]["date"];
+                let start = day(&value["start"])?;
+                return Some(period_titles::Row {
+                    title: self.row_title(row)?,
+                    start,
+                    end: day(&value["end"]).unwrap_or(start),
+                });
+            })
+            .collect();
+        if rows.is_empty() {
+            return;
+        }
+        let folder = self.source_folder[source].clone();
+        match period_titles::pattern(&rows, every) {
+            Some(title) => {
+                self.repeats.push(format!(
+                    "`{folder}`: new pages are named like its rows, `{title}`"
+                ));
+                if let Some(repeat) = self.repeat_of.get_mut(source) {
+                    repeat.title = Some(title);
+                }
+            }
+            None if every != Period::Day => {
+                let latest = rows.iter().map(|row| row.start).max().unwrap_or_default();
+                let example = render::render(
+                    periods::default_title(every),
+                    &render::Vars::new(latest, ""),
+                );
+                self.repeats.push(format!(
+                    "`{folder}`: its rows' titles share no one shape, so new pages are named by the period, such as {example}"
+                ));
+            }
+            None => {}
+        }
     }
 
     /// The template that makes the database's daily, weekly or other period's page, and its period. Notion's API
@@ -740,13 +878,14 @@ impl<'a> Build<'a> {
             template: today,
             name,
             every,
+            title: None,
         });
     }
 
-    /// Presets of a repeating @Today template that link its page to the page of the same day or period in each
-    /// database a relation names whose @Today template repeats by the same period, such as a daily's tracking row,
-    /// both named by their day. Notion links them by an automation, which its API doesn't give. A relation the
-    /// template presets itself is left as it is.
+    /// Presets of a repeating @Today template that link its page to the page of the same or a longer period in
+    /// each database a relation names that repeats, such as a daily's tracking row or its week, found by its date,
+    /// `"[[{{week:title}}]]"`. Notion links them by an automation or by hand, which its API doesn't give. A
+    /// relation the template presets itself is left as it is.
     fn period_links(&mut self, template: &str, source: &str, presets: &str) -> String {
         let Some(repeat) = self.repeat_of.get(source).cloned() else {
             return String::new();
@@ -759,29 +898,23 @@ impl<'a> Build<'a> {
             let Kind::Relation { target, .. } = &prop.kind else {
                 continue;
             };
-            let is_same_period = self
+            let every = self
                 .repeat_of
                 .get(target)
-                .is_some_and(|other| other.every == repeat.every && target != source);
+                .filter(|other| length(other.every) >= length(repeat.every) && target != source)
+                .map(|other| other.every);
             let key = frontmatter::string(&prop.name, false);
             let is_preset = presets
                 .lines()
                 .any(|line| line.starts_with(&format!("{key}:")));
-            if !is_same_period || is_preset {
+            let Some(every) = every.filter(|_| !is_preset) else {
                 continue;
-            }
-            let title = match repeat.every {
-                "week" => "{{week}}",
-                "month" => "{{month}}",
-                "quarter" => "{{quarter}}",
-                "year" => "{{year}}",
-                _ => "{{date:iso}}",
             };
-            out.push_str(&format!("{key}: \"[[{title}]]\"\n"));
+            out.push_str(&format!("{key}: \"[[{{{{{every}:title}}}}]]\"\n"));
             let folder = self.source_folder[source].clone();
             self.repeats.push(format!(
-                "`{folder}`: {} links each page to the {}'s page in `{}` through {}",
-                repeat.name, repeat.every, self.source_folder[target], prop.name
+                "`{folder}`: {} links each page to the {every}'s page in `{}` through {}",
+                repeat.name, self.source_folder[target], prop.name
             ));
         }
         return out;
@@ -870,6 +1003,17 @@ impl<'a> Build<'a> {
         self.write_file(&format!("{path}.md"), &text)?;
         if is_template {
             return Ok(());
+        }
+        // The file keeps when the page was last edited in Notion as its modification time, which ⌘K ranks by,
+        // until it is edited here; a move into the workspace keeps it
+        let edited = object["last_edited_time"]
+            .as_str()
+            .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok());
+        if let Some(edited) = edited {
+            let file = fs::File::options()
+                .write(true)
+                .open(self.staging.join(format!("{path}.md")));
+            let _ = file.and_then(|f| f.set_modified(edited.into()));
         }
         if row_source.is_some() {
             self.summary.rows += 1;
@@ -1257,7 +1401,7 @@ impl<'a> Build<'a> {
             }
         }
         if !self.repeats.is_empty() {
-            out.push_str("\n## Repeating templates\n\nNotion's API doesn't say when templates repeat. These are templates titled @Today, the default or only one of a database with a date property, whose name says the period, so Kioku makes their page each day or period. Where such a database relates to another, its template links each page to the other's page of the same day or period, as an automation in Notion would. Change or remove `repeat:` in the database's `database.yaml`, or use the template's ⋯ › Repeat next to New.\n\n");
+            out.push_str("\n## Repeating templates\n\nNotion's API doesn't say when templates repeat. These are templates titled @Today, the default or only one of a database with a date property, whose name says the period, so Kioku makes their page each day or period. A database such a one relates to whose name says a longer period, such as the weekly reviews a daily links to, repeats too, from its default or only template. Each page then links to the other's page of the same or the longer period, as an automation in Notion would, and new pages are named like most of the database's latest rows where they share a shape, such as 23.11 - 29.11. Change or remove `repeat:` in the database's `database.yaml`, or use the template's ⋯ › Repeat next to New.\n\n");
             for repeat in &self.repeats {
                 out.push_str(&format!("- {repeat}\n"));
             }
@@ -1394,6 +1538,16 @@ struct TodayRepeat {
     /// Its name in `Templates/<database>/`
     name: String,
     every: &'static str,
+    /// `title:`, when new pages are named like the database's rows
+    title: Option<String>,
+}
+
+/// How a period word ranks by length, a day shortest
+fn length(every: &str) -> usize {
+    return ["day", "week", "month", "quarter", "year"]
+        .iter()
+        .position(|p| *p == every)
+        .unwrap_or(0);
 }
 
 /// The period a name says, by its first word that names one: "Daily Tracking" is `day`, "Weekly Review" `week`

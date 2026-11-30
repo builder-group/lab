@@ -4,6 +4,7 @@
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::database::definition::Repeat;
+use crate::modules::database::schema::Schemas;
 use crate::modules::pages::apply::Author;
 use crate::modules::templates::repeats::{self, RepeatsRun};
 use crate::modules::templates::{self, periods, render, FromTemplate, Made, NewPage};
@@ -35,7 +36,8 @@ pub struct StartFromTemplate {
 }
 
 /// The page's text started from a template of its database, as Notion does when one is picked on an empty page: the
-/// template's body, and its presets where the page has no value. The window writes it through the page's own save.
+/// template's body, and its presets where the page has no value. The window writes it through the page's own save;
+/// the period pages its links name that aren't there yet are made here.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn start_from_template(
@@ -43,10 +45,26 @@ pub fn start_from_template(
     args: StartFromTemplate,
 ) -> Result<String, KiokuError> {
     let root = root(&root_path)?;
-    let template = templates::template_path(&args.database, &args.template);
+    let schemas = Schemas::load(&root)?;
+    let folder = schemas
+        .find_folder(&args.database)
+        .ok_or_else(|| KiokuError::not_found(format!("{} is not a database", args.database)))?;
+    let template = templates::template_path(&folder, &args.template);
     let source = crate::modules::files::read(&root, &template)?;
     let title = crate::modules::files::names::title_of(&args.path);
-    return render::start(&args.text, &source, day(&args.at)?, title).map_err(KiokuError::invalid);
+    let (vars, linked) = templates::template_vars(
+        &root,
+        &schemas,
+        &folder,
+        &args.template,
+        &source,
+        day(&args.at)?,
+        title,
+        true,
+    )?;
+    let text = render::start(&args.text, &source, &vars).map_err(KiokuError::invalid)?;
+    templates::write_linked(&root, &Author::You, linked)?;
+    return Ok(text);
 }
 
 /// Makes the repeats' pages due at `now`, the window's local `YYYY-MM-DDTHH:MM`, see `repeats::run_repeats`

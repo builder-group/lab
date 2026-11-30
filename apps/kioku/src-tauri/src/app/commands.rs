@@ -106,6 +106,7 @@ commands![
     templates::commands::repeat_title,
     index::commands::search,
     index::commands::page_icons,
+    index::commands::pages_by_edit,
     index::commands::retired_pages,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,

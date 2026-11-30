@@ -19,6 +19,7 @@ mod build;
 mod client;
 pub mod commands;
 mod fetch;
+mod period_titles;
 mod schema;
 mod secret;
 mod store;

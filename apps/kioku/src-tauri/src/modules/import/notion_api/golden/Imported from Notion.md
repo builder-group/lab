@@ -3,8 +3,8 @@ Imported from Notion's API on DATE.
 | | |
 | --- | --- |
 | Pages | 4 |
-| Databases | 5 |
-| Rows | 6 |
+| Databases | 6 |
+| Rows | 10 |
 | Relation links | 3 resolved, 0 to pages not imported |
 | Links between pages | 7 resolved, 2 to pages not imported |
 | Embedded views | 4 |
@@ -25,11 +25,14 @@ Imported from Notion's API on DATE.
 
 ## Repeating templates
 
-Notion's API doesn't say when templates repeat. These are templates titled @Today, the default or only one of a database with a date property, whose name says the period, so Kioku makes their page each day or period. Where such a database relates to another, its template links each page to the other's page of the same day or period, as an automation in Notion would. Change or remove `repeat:` in the database's `database.yaml`, or use the template's ⋯ › Repeat next to New.
+Notion's API doesn't say when templates repeat. These are templates titled @Today, the default or only one of a database with a date property, whose name says the period, so Kioku makes their page each day or period. A database such a one relates to whose name says a longer period, such as the weekly reviews a daily links to, repeats too, from its default or only template. Each page then links to the other's page of the same or the longer period, as an automation in Notion would, and new pages are named like most of the database's latest rows where they share a shape, such as 23.11 - 29.11. Change or remove `repeat:` in the database's `database.yaml`, or use the template's ⋯ › Repeat next to New.
 
 - `LifeOS/Daily tracking`: @Today every day
 - `LifeOS/Journal`: @Today every day
+- `LifeOS/Weekly reviews`: New week every week, for the pages of `LifeOS/Journal` to link to
+- `LifeOS/Weekly reviews`: new pages are named like its rows, `{{start:DD.MM}} - {{end:DD.MM}}`
 - `LifeOS/Journal`: @Today links each page to the day's page in `LifeOS/Daily tracking` through Tracking
+- `LifeOS/Journal`: @Today links each page to the week's page in `LifeOS/Weekly reviews` through Week
 
 ## Properties
 
