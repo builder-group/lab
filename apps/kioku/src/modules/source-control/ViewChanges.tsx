@@ -63,7 +63,7 @@ function useViewWords(): (block: string) => string | null {
 	};
 }
 
-/** A database.yaml change in words, "Adds views: Inbox, Active", with its YAML behind Show YAML */
+/** A database.yaml change in words, "View “Inbox” added" or "Filter added: Status is Done", with its YAML behind Show YAML */
 export const SchemaChanges: React.FC<TSchemaChangesProps> = (props) => {
 	const { path, before, after } = props;
 	const workspace = useWorkspace();
@@ -117,21 +117,47 @@ interface TSchemaChangesProps {
 	after: string;
 }
 
+/** "View “This Week”" with a line for each part of it that changed, "Filter added: Status is Done" */
 const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 	const { change } = props;
 	return (
 		<div className="flex flex-col gap-0.5">
 			<p className="text-foreground text-sm font-medium">{change.label}</p>
-			{change.items?.map((item) => (
-				<p key={item.name} className="text-foreground pl-3 text-sm">
-					<span className="bg-diff-add-emphasis rounded-sm">{item.words}</span>
+			{change.details.map((detail) => (
+				<p
+					key={`${detail.label}:${detail.before ?? ''}:${detail.after ?? ''}`}
+					className="text-foreground flex flex-wrap items-baseline gap-x-1.5 pl-3 text-sm"
+				>
+					{detail.label !== '' ? (
+						<span className="text-muted-foreground-1">
+							{detail.label}
+							{/* The space keeps "Filter added: Status is Done" one sentence when read or copied */}
+							{detail.before != null || detail.after != null ? ': ' : ''}
+						</span>
+					) : null}
+					{detail.before != null ? (
+						<del
+							className={cn(
+								'line-through',
+								detail.after == null
+									? 'text-diff-del decoration-diff-del/70'
+									: 'text-muted-foreground-1'
+							)}
+						>
+							{detail.before}
+						</del>
+					) : null}
+					{detail.before != null && detail.after != null ? (
+						<ArrowRight
+							aria-label="becomes"
+							className="text-muted-foreground-2 size-3 self-center"
+						/>
+					) : null}
+					{detail.after != null ? (
+						<span className="bg-diff-add-emphasis rounded-sm">{detail.after}</span>
+					) : null}
 				</p>
 			))}
-			{change.before != null || change.after != null ? (
-				<div className="pl-3">
-					<BeforeAfter before={change.before ?? null} after={change.after ?? null} />
-				</div>
-			) : null}
 		</div>
 	);
 };

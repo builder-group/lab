@@ -213,7 +213,7 @@ test.describe('data safety', () => {
 		expect(await fs.readFile(path.join(workspace.root, 'Trip/photo.png'))).toEqual(photo);
 	});
 
-	test('should bring deleted pages back from Changes as they were deleted, once the toast is gone', async ({
+	test('should bring deleted pages back as they were deleted, once the toast is gone', async ({
 		page,
 		workspace
 	}) => {
@@ -251,16 +251,25 @@ test.describe('data safety', () => {
 		await page.mouse.move(0, 0);
 		await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0, { timeout: 15_000 });
 
+		// A page in the last version comes back from Changes
 		await showChanges(page);
-		for (const name of ['Shopping list', 'Garden plan']) {
-			const row = changesList(page)
-				.getByRole('treeitem')
-				.filter({ has: page.getByRole('button', { name, exact: true }) });
-			await row.hover();
-			await row.getByRole('button', { name: 'Discard changes' }).click();
-		}
-		await expect.poll(() => workspace.read('Shopping list.md').catch(() => '')).toBe(made);
+		const row = changesList(page)
+			.getByRole('treeitem')
+			.filter({ has: page.getByRole('button', { name: 'Garden plan', exact: true }) });
+		await row.hover();
+		await row.getByRole('button', { name: 'Discard changes' }).click();
 		await expect.poll(() => workspace.read('Garden plan.md').catch(() => '')).toBe(edited);
+		// One never in a version is no change to it, so only Trash lists it
+		await expect(
+			changesList(page).getByRole('button', { name: 'Shopping list', exact: true })
+		).toHaveCount(0);
+		await sidebar(page).getByRole('button', { name: 'Trash', exact: true }).click();
+		const trash = page.getByRole('dialog', { name: 'Trash' });
+		await trash
+			.getByRole('listitem', { name: 'Shopping list', exact: true })
+			.getByRole('button', { name: 'Restore' })
+			.click();
+		await expect.poll(() => workspace.read('Shopping list.md').catch(() => '')).toBe(made);
 	});
 
 	test('should lock the cells of a row that changed outside Kioku', async ({ page, workspace }) => {

@@ -297,6 +297,61 @@ test.describe('versions', () => {
 		await expect(page.getByText('No changes', { exact: true })).toHaveCount(0);
 	});
 
+	test('should say a database’s change in words, a filter or a property at a time', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const schema = await workspace.read('Reading list/database.yaml');
+		const next = schema
+			.replace(
+				'    type: number\n',
+				'    type: number\n  - name: Mood\n    type: select\n    options: [Calm, Tense]\n'
+			)
+			.replace(
+				'  - name: All books\n',
+				'  - name: All books\n    filter:\n      - property: Status\n        is: Reading\n'
+			);
+		await workspace.agent().edit('Reading list/database.yaml', next, 'Filter the books');
+
+		await showChanges(page);
+		await changesList(page)
+			.getByRole('button', { name: 'Reading list properties and views', exact: true })
+			.click();
+		const main = page.getByRole('main');
+		await expect(main.getByText('Property “Mood” added')).toBeVisible();
+		await expect(main.getByText('View “All books”')).toBeVisible();
+		await expect(main.getByText('Filter added: Status is Reading')).toBeVisible();
+		// Only the view's new filter, not the view struck through and written again
+		await expect(main.locator('del')).toHaveCount(0);
+	});
+
+	test('should name a version with the words Changes uses for its pages', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'New page' }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('');
+		await title.fill('Shopping list');
+		await title.press('Enter');
+		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
+		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
+		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
+
+		await showChanges(page);
+		const row = changesList(page)
+			.getByRole('treeitem')
+			.filter({ has: page.getByRole('button', { name: 'Shopping list', exact: true }) });
+		await expect(row.getByLabel('New', { exact: true })).toBeVisible();
+		await expect(
+			changesList(page).getByPlaceholder('New Shopping list, edited Garden plan')
+		).toBeVisible();
+		await changesList(page).getByRole('button', { name: 'Save version' }).click();
+		await expect.poll(() => workspace.versions()[0]).toBe('New Shopping list, edited Garden plan');
+	});
+
 	test('should show a rename as one change from the old name to the new, and discard it back', async ({
 		page,
 		workspace

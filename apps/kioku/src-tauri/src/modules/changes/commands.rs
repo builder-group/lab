@@ -312,6 +312,9 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
                 renamed_to,
             };
         })
+        // A page the person made and deleted since the last version is no change to it, so only Trash lists it.
+        // An agent's such delete stays, for the person to review.
+        .filter(|c| c.change.is_in_git() || !c.agents.is_empty())
         .collect());
 }
 
@@ -428,10 +431,9 @@ mod tests {
         write_text(root.clone(), "Today.md".into(), page.into()).unwrap();
         remove_path(root.clone(), "Today.md".into()).unwrap();
 
+        // Changes leaves it out, since it is no change to the last version; Trash lists it
         let list = changes(root.clone()).unwrap();
-        let deleted = &change_of(&list, "Today.md").change;
-        assert_eq!(deleted.state, git::FileState::Deleted);
-        assert_eq!(deleted.origin, trust::Origin::You);
+        assert!(list.iter().all(|c| c.change.path != "Today.md"));
         revert_change(root.clone(), "Today.md".into()).unwrap();
         assert_eq!(
             std::fs::read(dir.path().join("Today.md")).unwrap(),

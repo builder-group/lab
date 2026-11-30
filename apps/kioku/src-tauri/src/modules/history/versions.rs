@@ -8,35 +8,82 @@
 use crate::environment::git::FileState;
 use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
 
-/// A version message in plain words, naming up to 3 pages: "Edited Daily 28 Nov, Garden plan and Projects",
-/// or "Edited A, B, C and 4 more"
-pub fn message(files: &[(&str, FileState)]) -> String {
-    let verb = if files.iter().all(|(_, state)| *state == FileState::Added) {
-        "Added"
-    } else if files.iter().all(|(_, state)| *state == FileState::Deleted) {
-        "Removed"
-    } else {
-        "Edited"
-    };
-    let mut titles: Vec<String> = Vec::new();
-    for (path, _) in files {
-        let title = title(path);
-        if !titles.contains(&title) {
-            titles.push(title);
+/// What a version did to a file, in the words Changes and History show beside it
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Kind {
+    New,
+    Edited,
+    Renamed,
+    Deleted,
+}
+
+impl From<FileState> for Kind {
+    fn from(state: FileState) -> Self {
+        return match state {
+            FileState::Added => Kind::New,
+            FileState::Modified => Kind::Edited,
+            FileState::Deleted => Kind::Deleted,
+        };
+    }
+}
+
+impl Kind {
+    fn word(self) -> &'static str {
+        return match self {
+            Kind::New => "New",
+            Kind::Edited => "Edited",
+            Kind::Renamed => "Renamed",
+            Kind::Deleted => "Deleted",
+        };
+    }
+}
+
+/// A version message in plain words, with the words Changes uses, naming up to 3 pages: "Edited Daily 28 Nov,
+/// Garden plan and Projects", "New Daily 30 Nov, edited LifeOS" or "Edited A, B, C and 4 more"
+pub fn message(files: &[(&str, Kind)]) -> String {
+    // Each title once, new pages first, then edited, renamed and deleted ones
+    let mut titles: Vec<(Kind, String)> = Vec::new();
+    for kind in [Kind::New, Kind::Edited, Kind::Renamed, Kind::Deleted] {
+        for (path, _) in files.iter().filter(|(_, k)| *k == kind) {
+            let title = title(path);
+            if !titles.iter().any(|(_, t)| *t == title) {
+                titles.push((kind, title));
+            }
         }
     }
-    let shown = if titles.len() > 3 {
-        &titles[..3]
-    } else {
-        &titles[..]
-    };
+    let shown = &titles[..titles.len().min(3)];
     let rest = titles.len() - shown.len();
-    let list = if rest > 0 {
-        format!("{} and {rest} more", shown.join(", "))
-    } else {
-        join_with_and(shown)
-    };
-    return format!("{verb} {list}");
+    let mut groups: Vec<(Kind, Vec<String>)> = Vec::new();
+    for (kind, title) in shown {
+        match groups.last_mut() {
+            Some((last, list)) if last == kind => list.push(title.clone()),
+            _ => groups.push((*kind, vec![title.clone()])),
+        }
+    }
+    let count = groups.len();
+    let parts: Vec<String> = groups
+        .iter()
+        .enumerate()
+        .map(|(i, (kind, list))| {
+            let word = if i == 0 {
+                kind.word().to_string()
+            } else {
+                kind.word().to_lowercase()
+            };
+            // "A, B, C and 4 more" rather than "A, B and C and 4 more"
+            let names = if rest > 0 && i == count - 1 {
+                list.join(", ")
+            } else {
+                join_with_and(list)
+            };
+            return format!("{word} {names}");
+        })
+        .collect();
+    let text = parts.join(", ");
+    if rest > 0 {
+        return format!("{text} and {rest} more");
+    }
+    return text;
 }
 
 /// The message of a version that only renames or moves one page: "Renamed Garden plan to Garden notes"
@@ -100,11 +147,11 @@ fn join_with_and(items: &[String]) -> String {
 mod tests {
     use super::*;
 
-    fn change(path: &str, state: FileState) -> (&str, FileState) {
-        return (path, state);
+    fn change(path: &str, state: FileState) -> (&str, Kind) {
+        return (path, Kind::from(state));
     }
 
-    fn edited<'a>(paths: &[&'a str]) -> Vec<(&'a str, FileState)> {
+    fn edited<'a>(paths: &[&'a str]) -> Vec<(&'a str, Kind)> {
         return paths
             .iter()
             .map(|p| change(p, FileState::Modified))
@@ -144,20 +191,31 @@ mod tests {
         assert_eq!(message(&changes), "Edited A, B, C and 4 more");
     }
 
+    // Changes calls a page New, Edited, Renamed or Deleted, and a version's name says the same
     #[test]
-    fn names_a_page_once_and_says_added_or_removed() {
+    fn names_a_page_once_in_the_words_changes_uses() {
         let changes = vec![
             change("Reading list/Dune.md", FileState::Added),
             change("Reading list/Dune.md", FileState::Added),
         ];
-        assert_eq!(message(&changes), "Added Dune");
+        assert_eq!(message(&changes), "New Dune");
         let removed = vec![change("Old.md", FileState::Deleted)];
-        assert_eq!(message(&removed), "Removed Old");
+        assert_eq!(message(&removed), "Deleted Old");
         let mixed = vec![
-            change("New.md", FileState::Added),
-            change("Old.md", FileState::Modified),
+            change("LifeOS.md", FileState::Modified),
+            change("Daily/2026-11-30.md", FileState::Added),
+            change("Daily Tracking/2026-11-30.md", FileState::Added),
+            ("Garden notes.md", Kind::Renamed),
+            change("Old.md", FileState::Deleted),
         ];
-        assert_eq!(message(&mixed), "Edited New and Old");
+        assert_eq!(
+            message(&mixed),
+            "New Daily 30 Nov and Daily Tracking 30 Nov, edited LifeOS and 2 more"
+        );
+        assert_eq!(
+            message(&mixed[..3]),
+            "New Daily 30 Nov and Daily Tracking 30 Nov, edited LifeOS"
+        );
     }
 
     #[test]

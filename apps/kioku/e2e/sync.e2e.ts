@@ -217,9 +217,12 @@ test.describe('sync', () => {
 			.getByRole('button', { name: 'Keep both' })
 			.click();
 
-		const toast = page.getByRole('dialog').filter({ hasText: 'Kept both' });
-		await expect(toast).toContainText('Monday, 30 November 2026 (other device)');
-		await toast.getByRole('button', { name: 'Open' }).click();
+		// The screen says the choices are saved, and where the copy went
+		const done = page.getByRole('region', { name: 'All chosen' });
+		await expect(done).toContainText('All chosen · Saved');
+		await expect(done).toContainText('Monday, 30 November 2026 (other device)');
+		await expect(page.getByText('Nothing to choose')).toHaveCount(0);
+		await done.getByRole('button', { name: 'Open' }).click();
 		await expect(editor(page)).toContainText('on the train');
 		await expect(
 			page.getByRole('heading', { name: 'Monday, 30 November 2026 (other device)' })

@@ -71,34 +71,54 @@ describe('describeEmbed function', () => {
 });
 
 describe('describeSchemaChange function', () => {
-	it('should list added views and changed properties in words', () => {
-		const before = testSchema(PROPERTIES, [ALL_ROWS]);
-		const after = testSchema(
-			PROPERTIES.map((p) =>
-				p.name === 'Date'
-					? { name: 'Date', type: 'text' }
-					: p.name === 'Rating'
-						? { ...p, format: 'percent' }
-						: p
-			),
-			[
-				{
-					name: 'Inbox',
-					filters: [{ property: 'Status', op: 'is_empty', value: null }],
-					sorts: []
-				},
-				{ name: 'Active', type: 'list', filters: [], sorts: [] }
-			]
-		);
-		const changes = describeSchemaChange(before, after);
-		expect(changes.map((c) => c.label)).toEqual([
-			'Changes property Date',
-			'Adds views: Inbox, Active'
+	it('should say each change of a view on its own line, such as a filter added', () => {
+		const before = testSchema(PROPERTIES, [UPCOMING]);
+		const after = testSchema(PROPERTIES, [
+			{
+				...UPCOMING,
+				filters: [...UPCOMING.filters, { property: 'Status', op: 'is', value: 'Done' }],
+				sorts: [{ property: 'Date', descending: false }]
+			}
 		]);
-		expect(changes[0]).toMatchObject({ before: 'Date (date)', after: 'Date (text)' });
-		expect(changes[1]?.items).toEqual([
-			{ name: 'Inbox', words: 'Table · Status is empty' },
-			{ name: 'Active', words: 'List' }
+
+		const changes = describeSchemaChange(before, after);
+
+		expect(changes).toEqual([
+			{
+				label: 'View “Upcoming”',
+				details: [
+					{ label: 'Filter added', before: null, after: 'Status is Done' },
+					{ label: 'Sort changed', before: 'Date, newest first', after: 'Date, oldest first' }
+				]
+			}
+		]);
+	});
+
+	it('should name added, renamed and removed properties, views and options', () => {
+		const before = testSchema(PROPERTIES, [UPCOMING, { name: 'Old', filters: [], sorts: [] }]);
+		const after = testSchema(
+			[
+				...PROPERTIES.map((p) =>
+					p.name === 'Status' ? { ...p, options: ['Not started', 'Done', 'Dropped'] } : p
+				),
+				{ name: 'Mood', type: 'select', options: ['Calm', 'Tense'] }
+			],
+			[{ ...UPCOMING, name: 'This Week' }]
+		);
+
+		const changes = describeSchemaChange(before, after);
+
+		expect(changes.map((c) => c.label)).toEqual([
+			'Property “Mood” added',
+			'Property “Status”',
+			'View “Upcoming” renamed to “This Week”',
+			'View “Old” removed'
+		]);
+		expect(changes[0]?.details).toEqual([
+			{ label: '', before: null, after: 'select: Calm, Tense' }
+		]);
+		expect(changes[1]?.details).toEqual([
+			{ label: 'Option added', before: null, after: 'Dropped' }
 		]);
 	});
 
