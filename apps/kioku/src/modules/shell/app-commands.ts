@@ -1,26 +1,28 @@
 import {
-	Bot,
-	FileCode,
-	FileInput,
-	FilePlus,
-	FolderOpen,
-	History,
-	Info,
-	Link2,
-	Monitor,
-	Moon,
-	Palette,
-	PanelLeft,
-	Save,
-	Settings,
-	SquarePlus,
-	Sun,
-	SunMedium,
-	TableOfContents,
-	Trash2,
-	type LucideIcon
-} from 'lucide-react';
-import { copyText, PagePanelIcon, type TTheme } from '@/components';
+	BotIcon,
+	copyText,
+	FileCodeIcon,
+	FileInputIcon,
+	FilePlusIcon,
+	FolderOpenIcon,
+	HistoryIcon,
+	InfoIcon,
+	Link2Icon,
+	MonitorIcon,
+	MoonIcon,
+	PagePanelIcon,
+	PaletteIcon,
+	PanelLeftIcon,
+	SaveIcon,
+	SettingsIcon,
+	SquarePlusIcon,
+	SunIcon,
+	SunMediumIcon,
+	TableOfContentsIcon,
+	Trash2Icon,
+	type TIcon,
+	type TTheme
+} from '@/components';
 import { commands as host, isNative, MENU_SHORTCUTS, type AppMenu } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
 import type { ShellCx } from './ShellCx';
@@ -32,28 +34,28 @@ import type { ShellCx } from './ShellCx';
 export const APP_COMMANDS: TAppCommand[] = [
 	{
 		id: 'today',
-		icon: Sun,
+		icon: SunIcon,
 		label: 'Open today’s page',
 		menu: 'open_today',
 		keywords: ['daily', 'journal'],
 		isAvailable: ({ hasDaily }) => hasDaily
 	},
-	{ id: 'new', icon: FilePlus, label: 'New page', menu: 'new_page' },
-	{ id: 'new-tab', icon: SquarePlus, label: 'New tab', menu: 'new_tab', isSearchOnly: true },
-	{ id: 'save', icon: Save, label: 'Save version', menu: 'save_version', keywords: ['commit'] },
+	{ id: 'new', icon: FilePlusIcon, label: 'New page', menu: 'new_page' },
+	{ id: 'new-tab', icon: SquarePlusIcon, label: 'New tab', menu: 'new_tab', isSearchOnly: true },
+	{ id: 'save', icon: SaveIcon, label: 'Save version', menu: 'save_version', keywords: ['commit'] },
 	{
 		id: 'versions',
-		icon: History,
+		icon: HistoryIcon,
 		label: 'Versions',
 		menu: 'show_changes',
 		keywords: ['source control', 'changes', 'history', 'review'],
 		// Versions opens with Changes expanded from ⌘K too, as ⇧⌘G does
 		run: ({ shell }) => shell.showChanges()
 	},
-	{ id: 'sidebar', icon: PanelLeft, label: 'Toggle sidebar', menu: 'toggle_sidebar' },
+	{ id: 'sidebar', icon: PanelLeftIcon, label: 'Toggle sidebar', menu: 'toggle_sidebar' },
 	{
 		id: 'page-info',
-		icon: Info,
+		icon: InfoIcon,
 		label: 'Show page info',
 		menu: 'toggle_page_panel',
 		keywords: ['page panel', 'properties', 'backlinks', 'linked from', 'history', 'words'],
@@ -63,7 +65,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 	},
 	{
 		id: 'page-contents',
-		icon: TableOfContents,
+		icon: TableOfContentsIcon,
 		label: 'Show contents',
 		keywords: ['page panel', 'outline', 'headings', 'table of contents'],
 		isSearchOnly: true,
@@ -81,7 +83,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 	},
 	{
 		id: 'markdown',
-		icon: FileCode,
+		icon: FileCodeIcon,
 		label: 'Edit as Markdown',
 		menu: 'toggle_markdown_mode',
 		keywords: ['markdown mode', 'source', 'raw', 'text'],
@@ -90,7 +92,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 	},
 	{
 		id: 'copy-path',
-		icon: Link2,
+		icon: Link2Icon,
 		label: 'Copy path',
 		isSearchOnly: true,
 		isAvailable: ({ openPage }) => openPage != null,
@@ -98,7 +100,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 	},
 	{
 		id: 'reveal',
-		icon: FolderOpen,
+		icon: FolderOpenIcon,
 		label: 'Reveal in Finder',
 		isSearchOnly: true,
 		isAvailable: ({ openPage }) => openPage != null && isNative,
@@ -106,36 +108,36 @@ export const APP_COMMANDS: TAppCommand[] = [
 	},
 	{
 		id: 'connect',
-		icon: Bot,
+		icon: BotIcon,
 		label: 'Connect an agent',
 		keywords: ['mcp', 'claude'],
 		run: ({ shell }) => shell.$isConnectOpen.set(true)
 	},
 	{
 		id: 'settings',
-		icon: Settings,
+		icon: SettingsIcon,
 		label: 'Settings',
 		menu: 'open_settings',
 		keywords: ['preferences', 'theme', 'workspace name', 'about', 'version']
 	},
 	{
 		id: 'trash',
-		icon: Trash2,
+		icon: Trash2Icon,
 		label: 'Trash',
 		keywords: ['deleted', 'restore', 'bin'],
 		run: ({ shell }) => shell.openTrash()
 	},
 	{
 		id: 'import-notion',
-		icon: FileInput,
+		icon: FileInputIcon,
 		label: 'Import from Notion…',
 		run: ({ shell }) => shell.$isImportOpen.set(true)
 	},
 	...(
 		[
-			{ theme: 'light', label: 'Light appearance', icon: SunMedium },
-			{ theme: 'dark', label: 'Dark appearance', icon: Moon },
-			{ theme: 'system', label: 'System appearance', icon: Monitor }
+			{ theme: 'light', label: 'Light appearance', icon: SunMediumIcon },
+			{ theme: 'dark', label: 'Dark appearance', icon: MoonIcon },
+			{ theme: 'system', label: 'System appearance', icon: MonitorIcon }
 		] as const
 	).map(({ theme, label, icon }): TAppCommand => ({
 		id: `theme-${theme}`,
@@ -148,7 +150,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 	// The component gallery, for comparing with Capy's /design page in a development build
 	{
 		id: 'design',
-		icon: Palette,
+		icon: PaletteIcon,
 		label: 'Design system',
 		isSearchOnly: true,
 		isAvailable: () => import.meta.env.DEV,
@@ -159,7 +161,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 /** A command ⌘K runs */
 export interface TAppCommand {
 	id: string;
-	icon: LucideIcon;
+	icon: TIcon;
 	label: string;
 	/** The app menu item it is, which gives it its shortcut and runs it unless `run` is given */
 	menu?: AppMenu;

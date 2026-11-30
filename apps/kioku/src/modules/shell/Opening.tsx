@@ -1,6 +1,5 @@
-import { FolderOpen, LoaderCircle } from 'lucide-react';
 import React from 'react';
-import { Button, cardVariants } from '@/components';
+import { Button, cardVariants, FolderOpenIcon, LoaderCircleIcon } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
 import { cn } from '@/lib';
 import { SIDEBAR_WIDTH } from './ShellCx';
@@ -47,7 +46,7 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 							role="status"
 							className="text-muted-foreground-2 animate-delayed-in flex items-center gap-2 text-sm"
 						>
-							<LoaderCircle
+							<LoaderCircleIcon
 								aria-hidden
 								className="text-icon-muted size-3.5 shrink-0 animate-spin"
 							/>
@@ -72,7 +71,7 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 							</p>
 							<div className="mt-3 flex gap-1">
 								<Button variant="solid" intent="accent" size="base" onClick={onChoose}>
-									<FolderOpen />
+									<FolderOpenIcon />
 									Choose another folder
 								</Button>
 								<Button variant="ghost" size="base" onClick={onBack}>

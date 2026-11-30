@@ -1,4 +1,3 @@
-import { Ellipsis } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
@@ -7,6 +6,7 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+	EllipsisIcon,
 	IconButton,
 	Menu,
 	MenuContent,
@@ -76,7 +76,7 @@ const HistoryMenu: React.FC = () => {
 		<>
 			<Menu>
 				<MenuTrigger render={<IconButton label="More actions" size="2xs" />}>
-					<Ellipsis />
+					<EllipsisIcon />
 				</MenuTrigger>
 				<MenuContent align="end" className="w-48">
 					<MenuItem onClick={() => setIsSettingsOpen(true)}>Version settings…</MenuItem>
@@ -98,7 +98,7 @@ const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 		<>
 			<Menu>
 				<MenuTrigger render={<IconButton label="More actions" size="2xs" />}>
-					<Ellipsis />
+					<EllipsisIcon />
 				</MenuTrigger>
 				<MenuContent align="end" className="w-48">
 					<MenuItem

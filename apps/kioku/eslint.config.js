@@ -19,6 +19,25 @@ export default [
 		rules: { 'kioku/module-boundaries': 'error' }
 	},
 	{
+		// Icons come from the icon module, see docs/decisions/icons.md; Lucide's helpers for drawing one stay open
+		files: ['src/**/*.{ts,tsx}'],
+		ignores: ['src/components/display/icons/**'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: 'lucide-react',
+							allowImportNames: ['createLucideIcon', 'LucideIconNode'],
+							message: 'Import icons from @/components, as `…Icon`.'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
 		// The block tests drive the kernel, which blocks themselves never reach
 		files: ['src/modules/editor/blocks/**/*.{ts,tsx}'],
 		ignores: ['**/*.test.ts'],

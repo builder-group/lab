@@ -1,8 +1,9 @@
 import { useEventCallback } from 'feature-react/state';
-import { ArrowDown, Ellipsis, Plus, TriangleAlert } from 'lucide-react';
 import React from 'react';
 import {
+	ArrowDownIcon,
 	Button,
+	EllipsisIcon,
 	EmptyState,
 	IconButton,
 	Menu,
@@ -12,6 +13,8 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuTrigger,
+	PlusIcon,
+	TriangleAlertIcon,
 	tryOrTell
 } from '@/components';
 import type { Row } from '@/environment';
@@ -194,7 +197,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			{page.matching > count ? (
 				<div className="flex h-8 items-center gap-0.5 px-1">
 					<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted-foreground-1">
-						<ArrowDown />
+						<ArrowDownIcon />
 						Load more
 					</Button>
 					{loadLimit != null ? <LoadLimitMenu {...loadLimit} /> : null}
@@ -241,7 +244,7 @@ const LoadLimitMenu: React.FC<TLoadLimit> = (props) => {
 	return (
 		<Menu>
 			<MenuTrigger render={<IconButton label="Load limit" size="xs" />}>
-				<Ellipsis />
+				<EllipsisIcon />
 			</MenuTrigger>
 			<MenuContent>
 				<MenuGroup>
@@ -284,7 +287,7 @@ const ViewProblems: React.FC<{ messages: string[] }> = (props) => {
 					role="note"
 					className="text-muted-foreground-1 flex items-start gap-1.5 text-xs leading-snug"
 				>
-					<TriangleAlert className="text-attention mt-px size-3 shrink-0" />
+					<TriangleAlertIcon className="text-attention mt-px size-3 shrink-0" />
 					<span>{message}</span>
 				</p>
 			))}
@@ -298,7 +301,7 @@ const NewRow: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props)
 	const [title, setTitle] = React.useState('');
 	return (
 		<div className="text-icon-muted flex h-8 items-center gap-1.5 px-2">
-			<Plus className="size-3.5" />
+			<PlusIcon className="size-3.5" />
 			<input
 				value={title}
 				onChange={(e) => setTitle(e.target.value)}

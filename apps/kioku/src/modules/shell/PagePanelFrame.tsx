@@ -1,7 +1,14 @@
 import { useFeatureState } from 'feature-react/state';
-import { Info, TableOfContents, X } from 'lucide-react';
 import React from 'react';
-import { Button, IconButton, ResizeRail, Tooltip } from '@/components';
+import {
+	Button,
+	IconButton,
+	InfoIcon,
+	ResizeRail,
+	TableOfContentsIcon,
+	Tooltip,
+	XIcon
+} from '@/components';
 import { cn } from '@/lib';
 import type { TPagePanelView } from '../page';
 import { PAGE_PANEL_WIDTH, type ShellCx } from './ShellCx';
@@ -122,7 +129,7 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 						</Tooltip>
 					))}
 					<IconButton label="Close" onClick={() => shell.hidePagePanel()} className="ml-auto">
-						<X />
+						<XIcon />
 					</IconButton>
 				</header>
 				<div ref={onSlot} data-page-panel-body className="min-h-0 flex-1 overflow-y-auto px-2" />
@@ -139,8 +146,8 @@ interface TPagePanelFrameProps {
 }
 
 const VIEWS: { view: TPagePanelView; label: string; hint: string; icon: React.FC }[] = [
-	{ view: 'info', label: 'Info', hint: 'Properties, links and history', icon: Info },
-	{ view: 'contents', label: 'Contents', hint: 'The page’s headings', icon: TableOfContents }
+	{ view: 'info', label: 'Info', hint: 'Properties, links and history', icon: InfoIcon },
+	{ view: 'contents', label: 'Contents', hint: 'The page’s headings', icon: TableOfContentsIcon }
 ];
 
 /** The page column's smallest width beside the panel, the same as beside the side peek */

@@ -1,7 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
-import { ChevronRight } from 'lucide-react';
 import React from 'react';
-import { EmptyState } from '@/components';
+import { ChevronRightIcon, EmptyState } from '@/components';
 import type { Version } from '@/environment';
 import { cn, useNow } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
@@ -266,7 +265,7 @@ const FileCounts: React.FC<{ version: Version }> = (props) => {
 const Chevron: React.FC<{ isOpen: boolean }> = (props) => {
 	const { isOpen } = props;
 	return (
-		<ChevronRight
+		<ChevronRightIcon
 			aria-hidden
 			className={cn(
 				'text-icon-muted size-(--icon-sm) shrink-0 transition-[rotate,opacity] duration-100',

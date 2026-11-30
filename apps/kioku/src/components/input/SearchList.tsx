@@ -1,6 +1,6 @@
-import { Check, Plus } from 'lucide-react';
 import React from 'react';
 import { cn, focusOnMount, foldText, rankMatch, scrollIntoList } from '@/lib';
+import { CheckIcon, PlusIcon } from '../display/icons';
 import { OVERLAY_LABEL, OVERLAY_ROW } from '../overlay';
 
 /**
@@ -106,7 +106,7 @@ export const SearchList = <GValue extends string>(
 									{item.content ?? item.label}
 								</span>
 								{item.isSelected === true ? (
-									<Check className="text-foreground absolute right-2" />
+									<CheckIcon className="text-foreground absolute right-2" />
 								) : null}
 							</div>
 						</React.Fragment>
@@ -122,7 +122,7 @@ export const SearchList = <GValue extends string>(
 						onClick={() => pick(shown.length)}
 						className={OVERLAY_ROW}
 					>
-						<Plus />
+						<PlusIcon />
 						<span className="text-muted-foreground-1 shrink-0">{createLabel}</span>
 						<span className="truncate">{query.trim()}</span>
 					</div>

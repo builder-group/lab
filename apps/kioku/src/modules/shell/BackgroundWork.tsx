@@ -1,7 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
-import { Check } from 'lucide-react';
 import React from 'react';
-import { Tooltip } from '@/components';
+import { CheckIcon, Tooltip } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
 import { cn } from '@/lib';
 import { ActorMark } from '../source-control';
@@ -52,7 +51,7 @@ export const BackgroundWork: React.FC<{ shell: ShellCx }> = (props) => {
 					<span className="flex min-w-0 items-center gap-2">
 						{shown.mark ??
 							(shown.isDone ? (
-								<Check className="text-muted-foreground-2 size-(--icon-sm) shrink-0" />
+								<CheckIcon className="text-muted-foreground-2 size-(--icon-sm) shrink-0" />
 							) : (
 								<DotGrid />
 							))}

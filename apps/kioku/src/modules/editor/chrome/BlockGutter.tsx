@@ -1,8 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
-import { GripVertical, Plus } from 'lucide-react';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Tooltip } from '@/components';
+import { GripVerticalIcon, PlusIcon, Tooltip } from '@/components';
 import { cn } from '@/lib';
 import { GUTTER_HEIGHT, type BlockChromeCx } from './BlockChromeCx';
 
@@ -41,7 +40,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 							onMouseDown={(e) => e.preventDefault()}
 							onClick={(e) => chrome.addBlock(e.altKey)}
 						>
-							<Plus className="size-4" strokeWidth={1.75} />
+							<PlusIcon className="size-4" strokeWidth={1.75} />
 						</button>
 					</Tooltip>
 					<Tooltip
@@ -65,7 +64,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 								chrome.openMenuFromHandle(e.currentTarget);
 							}}
 						>
-							<GripVertical className="size-4" strokeWidth={1.75} />
+							<GripVerticalIcon className="size-4" strokeWidth={1.75} />
 						</button>
 					</Tooltip>
 				</div>

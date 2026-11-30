@@ -1,16 +1,20 @@
 import { useFeatureState } from 'feature-react/state';
-import { Cloud, Folder, Info, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
+	CloudIcon,
 	copyText,
+	FolderIcon,
+	InfoIcon,
 	Input,
 	SegmentedControl,
+	SlidersHorizontalIcon,
 	Switch,
 	tryOrTell,
 	useTheme,
 	useWeekStart,
 	WindowHeader,
+	type TIcon,
 	type TTheme
 } from '@/components';
 import { commands, openLink } from '@/environment';
@@ -25,13 +29,13 @@ import { SyncSettings } from './SyncSettings';
 export const SETTINGS_SECTIONS: {
 	id: TSettingsSection;
 	label: string;
-	icon: LucideIcon;
+	icon: TIcon;
 	group: string;
 }[] = [
-	{ id: 'preferences', label: 'Preferences', icon: SlidersHorizontal, group: 'On this Mac' },
-	{ id: 'workspace', label: 'Workspace', icon: Folder, group: 'This workspace' },
-	{ id: 'sync', label: 'Sync', icon: Cloud, group: 'This workspace' },
-	{ id: 'about', label: 'About', icon: Info, group: 'Kioku' }
+	{ id: 'preferences', label: 'Preferences', icon: SlidersHorizontalIcon, group: 'On this Mac' },
+	{ id: 'workspace', label: 'Workspace', icon: FolderIcon, group: 'This workspace' },
+	{ id: 'sync', label: 'Sync', icon: CloudIcon, group: 'This workspace' },
+	{ id: 'about', label: 'About', icon: InfoIcon, group: 'Kioku' }
 ];
 
 /**

@@ -1,20 +1,20 @@
 import { Popover as PopoverPrimitive } from '@base-ui/react/popover';
 import { useFeatureState } from 'feature-react/state';
-import {
-	ArrowDown,
-	ArrowUp,
-	Check,
-	ChevronRight,
-	Copy,
-	CornerUpRight,
-	FileCode,
-	Palette,
-	Repeat2,
-	Trash,
-	type LucideIcon
-} from 'lucide-react';
 import React from 'react';
-import { Input } from '@/components';
+import {
+	ArrowDownIcon,
+	ArrowUpIcon,
+	CheckIcon,
+	ChevronRightIcon,
+	CopyIcon,
+	CornerUpRightIcon,
+	FileCodeIcon,
+	Input,
+	PaletteIcon,
+	Repeat2Icon,
+	TrashIcon,
+	type TIcon
+} from '@/components';
 import {
 	OVERLAY_LABEL,
 	OVERLAY_MOTION,
@@ -169,7 +169,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					{
 						id: 'turn',
 						label: 'Turn into',
-						icon: Repeat2,
+						icon: Repeat2Icon,
 						submenu: 'turn' as const,
 						run: () => openSubmenu('turn')
 					}
@@ -180,7 +180,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					{
 						id: 'color',
 						label: 'Color',
-						icon: Palette,
+						icon: PaletteIcon,
 						submenu: 'color' as const,
 						run: () => openSubmenu('color')
 					}
@@ -189,40 +189,40 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 		{
 			id: 'copy',
 			label: 'Copy as Markdown',
-			icon: FileCode,
+			icon: FileCodeIcon,
 			run: () => run(() => chrome.copyAsMarkdown(range))
 		},
 		{
 			id: 'duplicate',
 			label: 'Duplicate',
-			icon: Copy,
+			icon: CopyIcon,
 			shortcut: '⌘D',
 			run: () => run(() => chrome.duplicate(range))
 		},
 		{
 			id: 'move',
 			label: 'Move to…',
-			icon: CornerUpRight,
+			icon: CornerUpRightIcon,
 			run: () => setIsMoving(true)
 		},
 		{
 			id: 'up',
 			label: 'Move up',
-			icon: ArrowUp,
+			icon: ArrowUpIcon,
 			shortcut: '⌘⇧↑',
 			run: () => run(() => chrome.shift(range, -1))
 		},
 		{
 			id: 'down',
 			label: 'Move down',
-			icon: ArrowDown,
+			icon: ArrowDownIcon,
 			shortcut: '⌘⇧↓',
 			run: () => run(() => chrome.shift(range, 1))
 		},
 		{
 			id: 'delete',
 			label: 'Delete',
-			icon: Trash,
+			icon: TrashIcon,
 			shortcut: 'Del',
 			isDanger: true,
 			run: () => run(() => chrome.remove(range))
@@ -403,7 +403,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 											{row.submenu != null || row.shortcut != null ? (
 												<span className={OVERLAY_TRAILING}>
 													{row.shortcut}
-													{row.submenu != null ? <ChevronRight /> : null}
+													{row.submenu != null ? <ChevronRightIcon /> : null}
 												</span>
 											) : null}
 										</div>
@@ -523,7 +523,7 @@ const Submenu: React.FC<{
 					>
 						{row.icon}
 						<span className="min-w-0 flex-1 truncate">{row.label}</span>
-						{row.isCurrent ? <Check className="text-foreground absolute right-2" /> : null}
+						{row.isCurrent ? <CheckIcon className="text-foreground absolute right-2" /> : null}
 					</div>
 				</React.Fragment>
 			))}
@@ -546,7 +546,7 @@ interface TSubRow {
 interface TAction {
 	id: string;
 	label: string;
-	icon: LucideIcon | React.FC;
+	icon: TIcon | React.FC;
 	run: () => void;
 	shortcut?: string;
 	detail?: string;

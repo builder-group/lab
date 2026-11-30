@@ -1,8 +1,7 @@
 import { useCompute, useEventCallback } from 'feature-react/state';
-import { Bot } from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { Button } from '@/components';
+import { BotIcon, Button } from '@/components';
 import type { Row, RowPage } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { openMode, pageTitle, useWorkspace, type TOpenMode, type TOpenPagesIn } from '../workspace';
@@ -683,12 +682,12 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							>
 								{pageTitle(row.path)}
 								{isLocked ? (
-									<Bot
+									<BotIcon
 										aria-label="Changed outside Kioku"
 										className="text-attention size-3.5 shrink-0"
 									>
 										<title>Changed outside Kioku. Review the change to edit this row again.</title>
-									</Bot>
+									</BotIcon>
 								) : null}
 							</button>
 						</div>

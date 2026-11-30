@@ -1,6 +1,5 @@
-import { Eye, EyeOff, Plus } from 'lucide-react';
 import React from 'react';
-import { Button, IconButton, tryOrTell } from '@/components';
+import { Button, EyeIcon, EyeOffIcon, IconButton, PlusIcon, tryOrTell } from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { baseName, IconGlyph, pageTitle, usePageIcon, useWorkspace } from '../workspace';
@@ -281,7 +280,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 									className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
 									onClick={() => setHidden(group.key, true)}
 								>
-									<EyeOff />
+									<EyeOffIcon />
 								</IconButton>
 							) : null}
 							<IconButton
@@ -290,7 +289,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
 								onClick={() => setAdding(group.key)}
 							>
-								<Plus />
+								<PlusIcon />
 							</IconButton>
 						</header>
 						<div role="list" aria-label="Pages" className="flex flex-col gap-1.5">
@@ -336,7 +335,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								className="text-muted-foreground-2 justify-start"
 								onClick={() => setAdding(group.key)}
 							>
-								<Plus />
+								<PlusIcon />
 								New
 							</Button>
 						)}
@@ -362,7 +361,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								className="opacity-0 transition-opacity group-hover/hidden:opacity-100 focus-visible:opacity-100"
 								onClick={() => setHidden(group.key, false)}
 							>
-								<Eye />
+								<EyeIcon />
 							</IconButton>
 						</div>
 					))}

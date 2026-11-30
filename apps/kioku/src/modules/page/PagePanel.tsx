@@ -1,6 +1,5 @@
-import { Copy, FolderOpen } from 'lucide-react';
 import React from 'react';
-import { copyText, IconButton, Tooltip } from '@/components';
+import { CopyIcon, copyText, FolderOpenIcon, IconButton, Tooltip } from '@/components';
 import {
 	commands,
 	isNative,
@@ -166,7 +165,7 @@ const InfoSection: React.FC<{
 						size="xs"
 						onClick={() => void commands.revealInFinder(workspace.root, path)}
 					>
-						<FolderOpen />
+						<FolderOpenIcon />
 					</IconButton>
 				) : null}
 				<IconButton
@@ -174,7 +173,7 @@ const InfoSection: React.FC<{
 					size="xs"
 					onClick={() => copyText(`${workspace.root}/${path}`, 'path')}
 				>
-					<Copy />
+					<CopyIcon />
 				</IconButton>
 			</div>
 		</Section>

@@ -1,4 +1,4 @@
-import { CalendarDays, FileSymlink, Radical } from 'lucide-react';
+import { CalendarDaysIcon, FileSymlinkIcon, RadicalIcon } from '@/components';
 import { defineInline } from '../spec/types';
 
 /*
@@ -9,7 +9,7 @@ import { defineInline } from '../spec/types';
 export const pageLink = defineInline({
 	id: 'page-link',
 	label: 'Link to page',
-	icon: FileSymlink,
+	icon: FileSymlinkIcon,
 	group: 'Kioku',
 	hint: '[[',
 	keywords: ['wikilink', 'mention', 'page'],
@@ -19,7 +19,7 @@ export const pageLink = defineInline({
 export const dateMention = defineInline({
 	id: 'date-mention',
 	label: 'Date',
-	icon: CalendarDays,
+	icon: CalendarDaysIcon,
 	group: 'Kioku',
 	hint: '@',
 	keywords: ['today', 'mention', 'reminder', 'day'],
@@ -29,7 +29,7 @@ export const dateMention = defineInline({
 export const inlineMath = defineInline({
 	id: 'inline-math',
 	label: 'Inline equation',
-	icon: Radical,
+	icon: RadicalIcon,
 	keywords: ['math', 'latex', 'katex', 'formula', 'tex'],
 	insert: { node: 'math_inline' }
 });

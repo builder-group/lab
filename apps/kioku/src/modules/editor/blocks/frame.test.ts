@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { ChartBar, Square } from 'lucide-react';
 import type { Node } from 'prosemirror-model';
 import { afterAll, describe, expect, it } from 'vitest';
+import { ChartBarIcon, SquareIcon } from '@/components';
 import { BUILT_IN_BLOCKS } from '.';
 import { PageSource } from '../model/page-source';
 import { blockAttrs } from '../model/schema';
@@ -14,7 +14,7 @@ import { openEditor } from '../testing/test-editor';
 const box = defineBlock({
 	id: 'box',
 	label: 'Box',
-	icon: Square,
+	icon: SquareIcon,
 	markdown: { directive: 'box' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { tone: { type: 'string', default: 'plain' } },
@@ -26,7 +26,7 @@ const box = defineBlock({
 const chart = defineBlock({
 	id: 'chart',
 	label: 'Chart',
-	icon: ChartBar,
+	icon: ChartBarIcon,
 	markdown: { fence: 'chart' },
 	content: 'none',
 	slash: [{ id: 'chart', label: 'Chart' }],

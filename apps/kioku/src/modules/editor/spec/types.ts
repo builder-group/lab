@@ -1,5 +1,5 @@
-import type { LucideIcon } from 'lucide-react';
 import type React from 'react';
+import type { TIcon } from '@/components';
 import type { TPortalContext } from '../view/BlockPortals';
 import type { TBlockGroup } from './host';
 import { checkBlock } from './registry';
@@ -15,7 +15,7 @@ export interface TBlockDefinition {
 	id: string;
 	/** The name menus show */
 	label: string;
-	icon: LucideIcon;
+	icon: TIcon;
 	markdown: TBlockMarkdown;
 	content: TBlockContent;
 	/**
@@ -111,7 +111,7 @@ export interface TSlashEntry {
 	hint?: string;
 	keywords?: string[];
 	/** Its own icon in menus, such as H2 for Heading 2; the block's when left out */
-	icon?: LucideIcon;
+	icon?: TIcon;
 }
 
 export interface TShortcut {
@@ -178,7 +178,7 @@ export interface TBlockAction {
 	/** What `useBlockAction` hears, such as `caption` */
 	id: string;
 	label: string;
-	icon: LucideIcon;
+	icon: TIcon;
 	/** Shown on the right, such as ⌘⌥M */
 	hint?: string;
 	/** A key, in ProseMirror's notation, that runs it on the selected block */
@@ -237,7 +237,7 @@ export interface TOutlineHeading {
 export interface TInlineDefinition {
 	id: string;
 	label: string;
-	icon: LucideIcon;
+	icon: TIcon;
 	group?: TBlockGroup;
 	hint?: string;
 	keywords?: string[];

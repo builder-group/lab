@@ -1,8 +1,8 @@
 import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
-import { Check, ChevronRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
+import { CheckIcon, ChevronRightIcon } from '../display/icons';
 import { Kbd } from '../display/Kbd';
 import {
 	CHECKBOX_BOX,
@@ -83,7 +83,7 @@ export const MenuCheckboxItem: React.FC<MenuPrimitive.CheckboxItem.Props> = (pro
 					keepMounted
 					className={cn(CHECKBOX_BOX, '[&>*]:hidden data-checked:[&>*]:block')}
 				>
-					<Check className="size-3" strokeWidth={2.5} />
+					<CheckIcon className="size-3" strokeWidth={2.5} />
 				</MenuPrimitive.CheckboxItemIndicator>
 			</span>
 			{children}
@@ -127,7 +127,7 @@ export const MenuRadioItem: React.FC<MenuPrimitive.RadioItem.Props> = (props) =>
 			{children}
 			<MenuTrailing>
 				<MenuPrimitive.RadioItemIndicator className={OVERLAY_ICON_SLOT}>
-					<Check className="text-foreground" strokeWidth={2.25} />
+					<CheckIcon className="text-foreground" strokeWidth={2.25} />
 				</MenuPrimitive.RadioItemIndicator>
 			</MenuTrailing>
 		</MenuPrimitive.RadioItem>
@@ -183,7 +183,7 @@ export const MenuSubTrigger: React.FC<TMenuSubTriggerProps> = (props) => {
 			{children}
 			<MenuTrailing>
 				{value}
-				<ChevronRight className="text-muted-foreground-3 size-(--icon-sm)" />
+				<ChevronRightIcon className="text-muted-foreground-3 size-(--icon-sm)" />
 			</MenuTrailing>
 		</MenuPrimitive.SubmenuTrigger>
 	);

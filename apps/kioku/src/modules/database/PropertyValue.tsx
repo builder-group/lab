@@ -1,25 +1,27 @@
-import {
-	ArrowUpRight,
-	Calendar,
-	CalendarClock,
-	CheckSquare,
-	CircleAlert,
-	CircleDot,
-	Clock,
-	FileText,
-	Hash,
-	Link,
-	List,
-	Mail,
-	Phone,
-	Sigma,
-	SquareFunction,
-	Tags,
-	Type,
-	X
-} from 'lucide-react';
 import React from 'react';
-import { Badge, Checkbox, Tooltip } from '@/components';
+import {
+	ArrowUpRightIcon,
+	Badge,
+	CalendarClockIcon,
+	CalendarIcon,
+	Checkbox,
+	CheckSquareIcon,
+	CircleAlertIcon,
+	CircleDotIcon,
+	ClockIcon,
+	FileTextIcon,
+	HashIcon,
+	LinkIcon,
+	ListIcon,
+	MailIcon,
+	PhoneIcon,
+	SigmaIcon,
+	SquareFunctionIcon,
+	TagsIcon,
+	Tooltip,
+	TypeIcon,
+	XIcon
+} from '@/components';
 import { openLink } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, pageTitle } from '../workspace';
@@ -70,7 +72,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 					)}
 					aria-label={`Error: ${error}`}
 				>
-					<CircleAlert className="size-3.5 shrink-0" />
+					<CircleAlertIcon className="size-3.5 shrink-0" />
 					Error
 				</span>
 			</Tooltip>
@@ -159,7 +161,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 						}}
 						className="text-icon-muted hover:text-foreground hover:bg-secondary flex size-5 shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
 					>
-						<ArrowUpRight className="size-3.5" />
+						<ArrowUpRightIcon className="size-3.5" />
 					</button>
 				</span>
 			);
@@ -277,7 +279,7 @@ export const RowChip: React.FC<{
 	const content = (
 		<>
 			{path == null ? (
-				<FileText className="text-icon-muted size-(--icon-link) shrink-0" />
+				<FileTextIcon className="text-icon-muted size-(--icon-link) shrink-0" />
 			) : (
 				<PageIcon path={path} size="link" />
 			)}
@@ -323,7 +325,7 @@ export const RowChip: React.FC<{
 					}}
 					className="text-icon-muted hover:text-foreground hover:bg-secondary flex size-4 items-center justify-center rounded-sm"
 				>
-					<X className="size-3" />
+					<XIcon className="size-3" />
 				</button>
 			) : null}
 		</span>
@@ -350,21 +352,21 @@ const ChipTitle: React.FC<{ title: string }> = (props) => {
 };
 
 export const PROPERTY_ICONS: Record<TPropertyType, React.FC<{ className?: string }>> = {
-	text: Type,
-	number: Hash,
-	select: CircleDot,
-	multi_select: Tags,
-	status: Clock,
-	date: Calendar,
-	checkbox: CheckSquare,
-	url: Link,
-	email: Mail,
-	phone: Phone,
-	created: CalendarClock,
-	edited: CalendarClock,
-	relation: ArrowUpRight,
-	rollup: Sigma,
-	formula: SquareFunction
+	text: TypeIcon,
+	number: HashIcon,
+	select: CircleDotIcon,
+	multi_select: TagsIcon,
+	status: ClockIcon,
+	date: CalendarIcon,
+	checkbox: CheckSquareIcon,
+	url: LinkIcon,
+	email: MailIcon,
+	phone: PhoneIcon,
+	created: CalendarClockIcon,
+	edited: CalendarClockIcon,
+	relation: ArrowUpRightIcon,
+	rollup: SigmaIcon,
+	formula: SquareFunctionIcon
 };
 
 /** Types in the order Notion offers them, with their names */
@@ -391,6 +393,6 @@ export const PropertyIcon: React.FC<{ property: TProperty | null; className?: st
 	props
 ) => {
 	const { property, className } = props;
-	const Icon = property == null ? List : PROPERTY_ICONS[property.type];
+	const Icon = property == null ? ListIcon : PROPERTY_ICONS[property.type];
 	return <Icon className={cn('text-icon-muted size-3.5 shrink-0', className)} />;
 };

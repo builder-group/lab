@@ -1,4 +1,4 @@
-import { Columns2, RectangleVertical } from 'lucide-react';
+import { Columns2Icon, RectangleVerticalIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 /**
@@ -9,7 +9,7 @@ import { defineBlock } from '../../spec';
 export const columns = defineBlock({
 	id: 'columns',
 	label: 'Columns',
-	icon: Columns2,
+	icon: Columns2Icon,
 	markdown: { directive: 'columns' },
 	content: { line: 'richText', holds: 'blocks' },
 	slash: [2, 3, 4].map((count) => ({
@@ -25,7 +25,7 @@ export const columns = defineBlock({
 export const column = defineBlock({
 	id: 'column',
 	label: 'Column',
-	icon: RectangleVertical,
+	icon: RectangleVerticalIcon,
 	markdown: { directive: 'column' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { width: { type: 'number' } },

@@ -1,13 +1,15 @@
-import { ImageIcon, Smile, Upload } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
 	EmojiPicker,
+	ImageIcon,
 	Popover,
 	PopoverContent,
 	PopoverLabel,
 	PopoverTrigger,
-	randomEmoji
+	randomEmoji,
+	SmileIcon,
+	UploadIcon
 } from '@/components';
 import { cn } from '@/lib';
 import { iconBase, IconGlyph, imagePath, useWorkspace } from '../workspace';
@@ -60,7 +62,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 					upload={
 						<div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center">
 							<Button variant="solid" size="base" onClick={upload.pick}>
-								<Upload />
+								<UploadIcon />
 								Upload an image
 							</Button>
 							<p className="text-muted-foreground-2 max-w-60 text-xs">
@@ -83,7 +85,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 						className="text-muted-foreground-2 text-sm"
 						onClick={addIcon}
 					>
-						<Smile />
+						<SmileIcon />
 						Add icon
 					</Button>
 				) : null}
@@ -189,7 +191,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 							<div className="flex items-center justify-between gap-2 pr-0.5">
 								<PopoverLabel className="px-1">Colors and gradients</PopoverLabel>
 								<Button variant="ghost" size="xs" onClick={upload.pick}>
-									<Upload />
+									<UploadIcon />
 									Upload…
 								</Button>
 							</div>

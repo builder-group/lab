@@ -1,7 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
-import { Check } from 'lucide-react';
 import React from 'react';
-import { Button, EmptyState, tellError } from '@/components';
+import { Button, CheckIcon, EmptyState, tellError } from '@/components';
 import type { ConflictFile, ConflictKeep, FileState, SyncConflicts } from '@/environment';
 import { cn } from '@/lib';
 import { MarkdownText } from '../editor';
@@ -112,7 +111,7 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 		>
 			<div className="flex flex-col items-center gap-1">
 				<p className="text-foreground flex items-center gap-1.5 text-sm font-medium">
-					<Check className="text-diff-add size-(--icon-sm)" />
+					<CheckIcon className="text-diff-add size-(--icon-sm)" />
 					All chosen · Saved
 				</p>
 				<p className="text-muted-foreground-2 text-xs">Both devices have the same pages now.</p>
@@ -226,7 +225,7 @@ const FilePicker: React.FC<TFilePickerProps> = (props) => {
 					aria-current={f.path === current ? 'page' : undefined}
 					onClick={() => workspace.openReview({ kind: 'conflict', path: f.path })}
 				>
-					{choices[f.path] != null ? <Check /> : null}
+					{choices[f.path] != null ? <CheckIcon /> : null}
 					{fileTitle(f.path)}
 				</Button>
 			))}

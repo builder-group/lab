@@ -1,13 +1,16 @@
-import { Check, FileText, Plus, Trash2 } from 'lucide-react';
 import React from 'react';
 import {
+	CheckIcon,
+	FileTextIcon,
 	Input,
+	PlusIcon,
 	Popover,
 	PopoverContent,
 	PopoverItem,
 	PopoverLabel,
 	PopoverSeparator,
-	PopoverTrigger
+	PopoverTrigger,
+	Trash2Icon
 } from '@/components';
 import type { PropertyChanges } from '@/environment';
 import { cn } from '@/lib';
@@ -114,7 +117,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 							type="button"
 							className="text-muted-foreground-2 hover:bg-secondary hover:text-foreground data-popup-open:bg-secondary flex h-7 w-fit items-center gap-1.5 rounded px-2 text-xs transition-colors duration-100"
 						>
-							<Plus className="size-(--icon-sm)" />
+							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
 						</button>
 					}
@@ -230,7 +233,7 @@ const PlainPropertyMenu: React.FC<{
 					>
 						<PropertyIcon property={{ name: t.label, type: t.type }} />
 						{t.label}
-						{t.type === current ? <Check className="text-foreground! ml-auto" /> : null}
+						{t.type === current ? <CheckIcon className="text-foreground! ml-auto" /> : null}
 					</PopoverItem>
 				))}
 				<PopoverSeparator />
@@ -241,7 +244,7 @@ const PlainPropertyMenu: React.FC<{
 						onChange({ remove: [name] });
 					}}
 				>
-					<Trash2 />
+					<Trash2Icon />
 					Delete property
 				</PopoverItem>
 			</PopoverContent>
@@ -331,7 +334,7 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 							}}
 							className="text-foreground hover:bg-secondary inline-flex max-w-full items-center gap-1 rounded px-1 underline decoration-[var(--border-3)] underline-offset-2"
 						>
-							<FileText className="text-icon-muted size-(--icon-xs) shrink-0" />
+							<FileTextIcon className="text-icon-muted size-(--icon-xs) shrink-0" />
 							<span className="truncate">{linkTitle(link)}</span>
 						</button>
 					))

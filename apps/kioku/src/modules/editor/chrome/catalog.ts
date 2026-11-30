@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import type { TIcon } from '@/components';
 import { foldText, rankMatch } from '@/lib';
 import type { TBlockGroup } from '../spec/host';
 import type { BlockRegistry } from '../spec/registry';
@@ -56,7 +56,7 @@ export interface TMenuEntry {
 	id: string;
 	/** The name menus show, such as "Heading 2" */
 	label: string;
-	icon: LucideIcon;
+	icon: TIcon;
 	group: TBlockGroup;
 	/** The Markdown shortcut that makes it, shown on the right, such as `#` */
 	hint?: string;

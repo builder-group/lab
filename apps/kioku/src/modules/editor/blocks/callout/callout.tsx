@@ -1,5 +1,5 @@
-import { MessageSquareText } from 'lucide-react';
 import type React from 'react';
+import { MessageSquareTextIcon } from '@/components';
 import { defineBlock, type TBlockPartProps } from '../../spec';
 import { calloutIcon } from './callout-line';
 import { CalloutIcon } from './CalloutIcon';
@@ -22,7 +22,7 @@ const CalloutIconPart: React.FC<TBlockPartProps> = (props) => {
 export const callout = defineBlock({
 	id: 'callout',
 	label: 'Callout',
-	icon: MessageSquareText,
+	icon: MessageSquareTextIcon,
 	markdown: { native: 'callout' },
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { kind: { type: 'string', default: 'note' }, icon: { type: 'string' } },

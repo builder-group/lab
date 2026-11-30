@@ -1,5 +1,5 @@
-import { ArrowRight } from 'lucide-react';
 import React from 'react';
+import { ArrowRightIcon } from '@/components';
 import { cn } from '@/lib';
 import { authorTint, type TAuthor } from './authors';
 import {
@@ -254,7 +254,7 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 							</del>
 						) : null}
 						{change.before != null && change.after != null ? (
-							<ArrowRight className="text-muted-foreground-2 size-3 self-center" />
+							<ArrowRightIcon className="text-muted-foreground-2 size-3 self-center" />
 						) : null}
 						{change.after != null ? (
 							<span className="bg-diff-add-emphasis rounded-sm">{change.after}</span>

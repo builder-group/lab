@@ -1,7 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
-import { Cloud } from 'lucide-react';
 import React from 'react';
-import { Button, Input, tellError } from '@/components';
+import { Button, CloudIcon, Input, tellError } from '@/components';
 import { cn, errorMessage } from '@/lib';
 import { useWorkspace, type TUpload } from '../workspace';
 import { syncLabel } from './sync-view';
@@ -152,7 +151,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="bg-secondary flex items-center gap-2 rounded-md px-2.5 py-2">
-				<Cloud className="text-muted-foreground-2 size-(--icon-sm) shrink-0" />
+				<CloudIcon className="text-muted-foreground-2 size-(--icon-sm) shrink-0" />
 				<span className="text-foreground min-w-0 flex-1 truncate font-mono text-xs" title={remote}>
 					{remote}
 				</span>

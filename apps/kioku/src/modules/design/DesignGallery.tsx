@@ -1,17 +1,6 @@
-import {
-	ArrowUpRight,
-	Copy,
-	FileText,
-	Pencil,
-	Play,
-	Plus,
-	Search,
-	Settings2,
-	Sun,
-	Trash2
-} from 'lucide-react';
 import React from 'react';
 import {
+	ArrowUpRightIcon,
 	Avatar,
 	Badge,
 	Button,
@@ -20,6 +9,7 @@ import {
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
+	CopyIcon,
 	Dialog,
 	DialogBody,
 	DialogContent,
@@ -28,6 +18,7 @@ import {
 	DialogHeader,
 	DialogTitle,
 	EmptyState,
+	FileTextIcon,
 	IconButton,
 	Input,
 	InputGroup,
@@ -47,21 +38,28 @@ import {
 	MenuSubTrigger,
 	MenuTrigger,
 	PageFrame,
+	PencilIcon,
+	PlayIcon,
+	PlusIcon,
 	Popover,
 	PopoverContent,
 	PopoverItem,
 	PopoverLabel,
 	PopoverSeparator,
 	PopoverTrigger,
+	SearchIcon,
 	SegmentedControl,
 	Select,
+	Settings2Icon,
 	SidebarRow,
 	SidebarSection,
 	Spinner,
+	SunIcon,
 	Switch,
 	Textarea,
 	toasts,
 	Tooltip,
+	Trash2Icon,
 	useTheme,
 	type TTheme
 } from '@/components';
@@ -137,15 +135,15 @@ const Buttons: React.FC = () => (
 		))}
 		<Row label="Sizes">
 			<Button size="xs">
-				<Plus />
+				<PlusIcon />
 				Extra small
 			</Button>
 			<Button size="sm">
-				<Plus />
+				<PlusIcon />
 				Small
 			</Button>
 			<Button size="base">
-				<Plus />
+				<PlusIcon />
 				Base
 			</Button>
 			<Button size="lg">Large</Button>
@@ -166,28 +164,28 @@ const Buttons: React.FC = () => (
 		</Row>
 		<Row label="Icon buttons">
 			<IconButton label="Extra small, in a row" size="2xs">
-				<Plus />
+				<PlusIcon />
 			</IconButton>
 			<IconButton label="Small" size="xs">
-				<Settings2 />
+				<Settings2Icon />
 			</IconButton>
 			<IconButton label="Search" shortcut="⌘K">
-				<Search />
+				<SearchIcon />
 			</IconButton>
 			<IconButton label="Base" size="base">
-				<Sun />
+				<SunIcon />
 			</IconButton>
 			<IconButton label="Solid" variant="solid">
-				<Copy />
+				<CopyIcon />
 			</IconButton>
 			<IconButton label="Delete" intent="danger">
-				<Trash2 />
+				<Trash2Icon />
 			</IconButton>
 		</Row>
 		<Row label="Segments">
 			<Button shape="segment-start">New page</Button>
 			<Button shape="segment-end" className="px-1.5" aria-label="Choose a template">
-				<Plus />
+				<PlusIcon />
 			</Button>
 		</Row>
 	</Section>
@@ -213,7 +211,7 @@ const Inputs: React.FC = () => {
 				<Input variant="cell" size="sm" defaultValue="Table cell" className="w-32" />
 			</Row>
 			<Row label="With an icon">
-				<InputGroup icon={<Search />} placeholder="Search pages" className="w-64" />
+				<InputGroup icon={<SearchIcon />} placeholder="Search pages" className="w-64" />
 			</Row>
 			<Row label="Textarea">
 				<Textarea placeholder="Describe this version" className="w-80" />
@@ -338,17 +336,17 @@ const Menus: React.FC = () => {
 						<MenuGroup>
 							<MenuLabel>Thread</MenuLabel>
 							<MenuItem>
-								<Play />
+								<PlayIcon />
 								Run
 								<MenuShortcut>⌘R</MenuShortcut>
 							</MenuItem>
 							<MenuItem>
-								<Pencil />
+								<PencilIcon />
 								Rename
 								<MenuShortcut>⌘E</MenuShortcut>
 							</MenuItem>
 							<MenuItem disabled>
-								<Settings2 />
+								<Settings2Icon />
 								Configure
 							</MenuItem>
 						</MenuGroup>
@@ -367,7 +365,7 @@ const Menus: React.FC = () => {
 						</MenuSubmenu>
 						<MenuSeparator />
 						<MenuItem intent="danger">
-							<Trash2 />
+							<Trash2Icon />
 							Delete
 							<MenuShortcut>⌘⌫</MenuShortcut>
 						</MenuItem>
@@ -384,11 +382,11 @@ const Menus: React.FC = () => {
 					<MenuContent>
 						<MenuRadioGroup value={layout} onValueChange={setLayout}>
 							<MenuRadioItem value="table">
-								<FileText />
+								<FileTextIcon />
 								Table
 							</MenuRadioItem>
 							<MenuRadioItem value="list">
-								<FileText />
+								<FileTextIcon />
 								List
 							</MenuRadioItem>
 						</MenuRadioGroup>
@@ -402,16 +400,16 @@ const Menus: React.FC = () => {
 					</ContextMenuTrigger>
 					<ContextMenuContent className="w-48">
 						<MenuItem>
-							<Plus />
+							<PlusIcon />
 							New page inside
 						</MenuItem>
 						<MenuItem>
-							<Pencil />
+							<PencilIcon />
 							Rename
 						</MenuItem>
 						<MenuSeparator />
 						<MenuItem intent="danger">
-							<Trash2 />
+							<Trash2Icon />
 							Delete
 						</MenuItem>
 					</ContextMenuContent>
@@ -423,12 +421,12 @@ const Menus: React.FC = () => {
 					<PopoverContent className="w-56 p-1">
 						<PopoverLabel>Property</PopoverLabel>
 						<PopoverItem>
-							<Pencil />
+							<PencilIcon />
 							Edit options
 						</PopoverItem>
 						<PopoverSeparator />
 						<PopoverItem intent="danger">
-							<Trash2 />
+							<Trash2Icon />
 							Delete property
 						</PopoverItem>
 					</PopoverContent>
@@ -569,12 +567,12 @@ const Surfaces: React.FC = () => (
 		<Row label="Sidebar">
 			<div className="bg-background w-60 rounded-(--radius-card) p-2">
 				<SidebarRow>
-					<Search />
+					<SearchIcon />
 					<span className="flex-1 truncate">Search</span>
 					<Kbd variant="chip">⌘K</Kbd>
 				</SidebarRow>
 				<SidebarRow isActive>
-					<FileText />
+					<FileTextIcon />
 					<span className="flex-1 truncate">Active page</span>
 				</SidebarRow>
 				<SidebarSection
@@ -582,14 +580,14 @@ const Surfaces: React.FC = () => (
 					className="mt-3"
 					action={
 						<IconButton label="New page" size="2xs">
-							<Plus />
+							<PlusIcon />
 						</IconButton>
 					}
 				/>
 				<SidebarRow>
-					<FileText />
+					<FileTextIcon />
 					<span className="flex-1 truncate">A page</span>
-					<ArrowUpRight className="text-muted-foreground-3" />
+					<ArrowUpRightIcon className="text-muted-foreground-3" />
 				</SidebarRow>
 			</div>
 		</Row>

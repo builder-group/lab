@@ -1,8 +1,14 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
-import { CalendarDays, Plus } from 'lucide-react';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { addDays, formatDay, isoDay, parseDateText } from '@/components';
+import {
+	addDays,
+	CalendarDaysIcon,
+	formatDay,
+	isoDay,
+	parseDateText,
+	PlusIcon
+} from '@/components';
 import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
 import { cn, foldText } from '@/lib';
 import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
@@ -104,9 +110,9 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 						className={OVERLAY_ROW}
 					>
 						{option.kind === 'new' ? (
-							<Plus />
+							<PlusIcon />
 						) : option.kind === 'date' ? (
-							<CalendarDays />
+							<CalendarDaysIcon />
 						) : (
 							<PageIcon path={option.path ?? ''} />
 						)}

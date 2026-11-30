@@ -1,25 +1,23 @@
-import {
-	ArrowDown,
-	ArrowLeft,
-	ArrowRight,
-	ArrowUp,
-	GripHorizontal,
-	GripVertical,
-	Plus,
-	TextAlignCenter,
-	TextAlignEnd,
-	TextAlignStart,
-	Trash2
-} from 'lucide-react';
 import React from 'react';
 import {
+	ArrowDownIcon,
+	ArrowLeftIcon,
+	ArrowRightIcon,
+	ArrowUpIcon,
+	GripHorizontalIcon,
+	GripVerticalIcon,
 	Menu,
 	MenuContent,
 	MenuItem,
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuSeparator,
-	MenuTrigger
+	MenuTrigger,
+	PlusIcon,
+	TextAlignCenterIcon,
+	TextAlignEndIcon,
+	TextAlignStartIcon,
+	Trash2Icon
 } from '@/components';
 import type { TPortalContext } from './BlockPortals';
 
@@ -88,15 +86,15 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 							aria-label="Column actions"
 							style={{ left: shown.x, top: shown.top }}
 						>
-							<GripHorizontal size={14} />
+							<GripHorizontalIcon size={14} />
 						</MenuTrigger>
 						<MenuContent aria-label="Column actions">
 							<MenuItem onClick={() => run({ type: 'addColumn', at: shown.column })}>
-								<ArrowLeft size={14} />
+								<ArrowLeftIcon size={14} />
 								Insert left
 							</MenuItem>
 							<MenuItem onClick={() => run({ type: 'addColumn', at: shown.column + 1 })}>
-								<ArrowRight size={14} />
+								<ArrowRightIcon size={14} />
 								Insert right
 							</MenuItem>
 							<MenuSeparator />
@@ -107,15 +105,15 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 								}
 							>
 								<MenuRadioItem value="left">
-									<TextAlignStart size={14} />
+									<TextAlignStartIcon size={14} />
 									Align left
 								</MenuRadioItem>
 								<MenuRadioItem value="center">
-									<TextAlignCenter size={14} />
+									<TextAlignCenterIcon size={14} />
 									Align center
 								</MenuRadioItem>
 								<MenuRadioItem value="right">
-									<TextAlignEnd size={14} />
+									<TextAlignEndIcon size={14} />
 									Align right
 								</MenuRadioItem>
 							</MenuRadioGroup>
@@ -124,7 +122,7 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 								intent="danger"
 								onClick={() => run({ type: 'removeColumn', at: shown.column })}
 							>
-								<Trash2 size={14} />
+								<Trash2Icon size={14} />
 								Delete column
 							</MenuItem>
 						</MenuContent>
@@ -139,20 +137,20 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 							aria-label="Row actions"
 							style={{ top: shown.y }}
 						>
-							<GripVertical size={14} />
+							<GripVerticalIcon size={14} />
 						</MenuTrigger>
 						<MenuContent aria-label="Row actions">
 							<MenuItem onClick={() => run({ type: 'addRow', at: shown.row })}>
-								<ArrowUp size={14} />
+								<ArrowUpIcon size={14} />
 								Insert above
 							</MenuItem>
 							<MenuItem onClick={() => run({ type: 'addRow', at: shown.row + 1 })}>
-								<ArrowDown size={14} />
+								<ArrowDownIcon size={14} />
 								Insert below
 							</MenuItem>
 							<MenuSeparator />
 							<MenuItem intent="danger" onClick={() => run({ type: 'removeRow', at: shown.row })}>
-								<Trash2 size={14} />
+								<Trash2Icon size={14} />
 								Delete row
 							</MenuItem>
 						</MenuContent>
@@ -167,7 +165,7 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 				onMouseDown={(event) => event.preventDefault()}
 				onClick={() => run({ type: 'addRow', at: Number.POSITIVE_INFINITY })}
 			>
-				<Plus size={14} />
+				<PlusIcon size={14} />
 			</button>
 			<button
 				type="button"
@@ -177,7 +175,7 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 				onMouseDown={(event) => event.preventDefault()}
 				onClick={() => run({ type: 'addColumn', at: Number.POSITIVE_INFINITY })}
 			>
-				<Plus size={14} />
+				<PlusIcon size={14} />
 			</button>
 		</>
 	);

@@ -1,7 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { FileText } from 'lucide-react';
 import React from 'react';
-import { SearchList } from '@/components';
+import { FileTextIcon, SearchList } from '@/components';
 import type { TPagePickerProps } from '../editor';
 import { pageTitle, parentPath, useWorkspace } from '../workspace';
 import { matchPages } from './page-search';
@@ -25,7 +24,7 @@ export const PagePicker: React.FC<TPagePickerProps> = (props) => {
 				label: pageTitle(page),
 				content: (
 					<>
-						<FileText className="text-icon-muted" />
+						<FileTextIcon className="text-icon-muted" />
 						<span className="min-w-0 flex-1 truncate">{pageTitle(page)}</span>
 						{parentPath(page) !== '' ? (
 							<span className="text-muted-foreground-3 max-w-24 truncate text-xs">
