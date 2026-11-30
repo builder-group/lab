@@ -3,8 +3,8 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * A pill in a colour role: a hairline on the button fill by default, `ghost` as plain coloured text and `filled` as a
- * solid plate. `tint` is a soft fill in the colour, for select options and statuses as Notion shows them.
+ * A pill in a color role: a hairline on the button fill by default, `ghost` as plain colored text and `filled` as a
+ * solid plate. `tint` is a soft fill in the color, for select options and statuses as Notion shows them.
  */
 export const Badge: React.FC<TBadgeProps> = (props) => {
 	const { variant, size, color, className, ...rest } = props;

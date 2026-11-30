@@ -532,7 +532,7 @@ fn rewrite_template_settings(
     return Ok(());
 }
 
-/// Favourites follow what moved, also those inside a moved folder. `favorites:` changes only in the lines of the
+/// Favorites follow what moved, also those inside a moved folder. `favorites:` changes only in the lines of the
 /// moved entries, through the frontmatter writer, which keeps the file's comments, order and quotes.
 fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<(), KiokuError> {
     return texts.edit(SETTINGS_FILE, |text| {
@@ -551,7 +551,7 @@ fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<()
         }
         let written = favorites::with_list(text, &next).map_err(|_| {
             return KiokuError::invalid(
-                "The favourites in kioku.yaml can't follow the rename, since the file's YAML can't be changed line by line. Fix kioku.yaml first.",
+                "The favorites in kioku.yaml can't follow the rename, since the file's YAML can't be changed line by line. Fix kioku.yaml first.",
             );
         })?;
         return Ok(Some(written));
@@ -642,7 +642,7 @@ mod tests {
     }
 
     #[test]
-    fn a_rename_carries_its_folder_images_links_and_favourites() {
+    fn a_rename_carries_its_folder_images_links_and_favorites() {
         let (dir, root) = workspace();
         trip(&root);
 

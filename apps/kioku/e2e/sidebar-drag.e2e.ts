@@ -20,14 +20,14 @@ async function titles(group: Locator): Promise<string[]> {
 
 /**
  * Drags the row `from` over `to`: onto its upper edge to go before it, its middle to go inside it, or its lower edge
- * to go after it. With `isCancelled`, Escape ends the drag before the button comes up.
+ * to go after it. With `isCanceled`, Escape ends the drag before the button comes up.
  */
 async function drag(
 	page: Page,
 	from: Locator,
 	to: Locator,
 	where: 'before' | 'inside' | 'after',
-	isCancelled = false
+	isCanceled = false
 ): Promise<void> {
 	const start = await from.boundingBox();
 	const end = await to.boundingBox();
@@ -39,7 +39,7 @@ async function drag(
 	await page.mouse.down();
 	await page.mouse.move(end.x + 40, end.y + end.height * y, { steps: 8 });
 	await page.mouse.move(end.x + 41, end.y + end.height * y);
-	if (isCancelled) {
+	if (isCanceled) {
 		await page.keyboard.press('Escape');
 	}
 	await page.mouse.up();
@@ -145,7 +145,7 @@ test.describe('sidebar drag', () => {
 		expect(await workspace.exists('Welcome/Porto.md')).toBe(false);
 	});
 
-	test('should favourite a page dropped among Favorites, in that place', async ({
+	test('should favorite a page dropped among Favorites, in that place', async ({
 		page,
 		workspace
 	}) => {
@@ -162,7 +162,7 @@ test.describe('sidebar drag', () => {
 		// The page stays where it is
 		await expect(row(pages(page), 'Welcome')).toBeVisible();
 
-		// Favourites reorder among themselves
+		// Favorites reorder among themselves
 		await drag(page, row(favorites, 'Welcome'), row(favorites, 'Garden plan'), 'after');
 		await expect.poll(() => titles(favorites)).toEqual(['Garden plan', 'Welcome']);
 	});

@@ -281,7 +281,7 @@ function readOptions(item: YAMLMap): TOption[] {
 }
 
 /**
- * Select options as `[A, B]`, status options and options with a colour as `- { name: A, group: todo }`, the
+ * Select options as `[A, B]`, status options and options with a color as `- { name: A, group: todo }`, the
  * way people write them
  */
 function optionsNode(doc: Document, type: TPropertyType, options: TOption[]): YAMLSeq {

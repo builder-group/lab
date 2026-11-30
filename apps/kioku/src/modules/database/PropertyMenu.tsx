@@ -665,7 +665,7 @@ const NumberFormat: React.FC<{ property: TProperty; set: (config: TPropertyConfi
 	);
 };
 
-/** A property's options as database.yaml lists them, with their groups and colours */
+/** A property's options as database.yaml lists them, with their groups and colors */
 function optionsOf(property: TProperty): TOption[] {
 	return (property.options ?? []).map((name) => ({
 		name,
@@ -678,7 +678,7 @@ const OPTION_ROW = 28;
 
 /**
  * A select, multi-select or status property's options in Notion's Edit property: dragged by their handle to
- * reorder, opened to rename, recolour or delete, and added at the end. A status lists them under its groups.
+ * reorder, opened to rename, recolor or delete, and added at the end. A status lists them under its groups.
  */
 const OptionsEditor: React.FC<{
 	folder: string;
@@ -808,7 +808,7 @@ const OptionRows: React.FC<{
 	);
 };
 
-/** One option, like Notion's: its name, Delete, a status's group, and Notion's ten colours */
+/** One option, like Notion's: its name, Delete, a status's group, and Notion's ten colors */
 const OptionMenu: React.FC<{
 	folder: string;
 	property: TProperty;

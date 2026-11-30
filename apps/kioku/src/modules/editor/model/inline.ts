@@ -101,7 +101,7 @@ function inlineNodes(node: TMdInline, marks: readonly Mark[]): Node[] {
 	}
 }
 
-/** A span's `{…}` as the colour mark's attributes: its colour and background, and its other entries as written */
+/** A span's `{…}` as the color mark's attributes: its color and background, and its other entries as written */
 export function colorAttrs(entries: readonly TMdAttr[]): {
 	color: string | null;
 	background: string | null;

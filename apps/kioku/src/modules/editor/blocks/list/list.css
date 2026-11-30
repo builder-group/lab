@@ -55,7 +55,7 @@
 	pointer-events: none;
 }
 
-/* A done item keeps its colours, faded, with Notion's half-strength strike */
+/* A done item keeps its colors, faded, with Notion's half-strength strike */
 .kioku-kernel [data-kind='todo'][data-checked] > .kk-content > .kk-line {
 	opacity: 0.7;
 	text-decoration: line-through;

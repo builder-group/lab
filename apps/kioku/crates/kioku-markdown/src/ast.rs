@@ -145,7 +145,7 @@ pub enum BlockKind {
     Callout {
         /// Lowercased, as `note` for `[!NOTE]`
         kind: String,
-        /// What follows a `|` in the brackets, such as Obsidian's colour in `[!note|red]`
+        /// What follows a `|` in the brackets, such as Obsidian's color in `[!note|red]`
         #[serde(default, skip_serializing_if = "Option::is_none")]
         metadata: Option<String>,
         /// `+` or `-` after the brackets

@@ -124,8 +124,8 @@
             }
           ],
           "span": [
-            128,
-            154
+            127,
+            153
           ]
         },
         "children": [
@@ -133,16 +133,16 @@
             "content": [
               {
                 "span": [
-                  157,
-                  182
+                  156,
+                  180
                 ],
-                "text": "With a colour and an icon",
+                "text": "With a color and an icon",
                 "type": "text"
               }
             ],
             "span": [
-              157,
-              182
+              156,
+              180
             ],
             "type": "paragraph"
           }
@@ -150,22 +150,22 @@
         "kind": "warning",
         "span": [
           106,
-          182
+          180
         ],
         "title": {
           "content": [
             {
               "span": [
                 119,
-                127
+                126
               ],
-              "text": "Coloured",
+              "text": "Colored",
               "type": "text"
             }
           ],
           "span": [
             119,
-            127
+            126
           ]
         },
         "type": "callout"
@@ -179,8 +179,8 @@
             }
           ],
           "span": [
-            194,
-            210
+            192,
+            208
           ]
         },
         "children": [
@@ -188,24 +188,24 @@
             "content": [
               {
                 "span": [
-                  213,
-                  239
+                  211,
+                  237
                 ],
                 "text": "Attributes without a title",
                 "type": "text"
               }
             ],
             "span": [
-              213,
-              239
+              211,
+              237
             ],
             "type": "paragraph"
           }
         ],
         "kind": "note",
         "span": [
-          184,
-          239
+          182,
+          237
         ],
         "type": "callout"
       },
@@ -215,24 +215,24 @@
             "content": [
               {
                 "span": [
-                  253,
-                  270
+                  251,
+                  268
                 ],
                 "text": "GitHub's capitals",
                 "type": "text"
               }
             ],
             "span": [
-              253,
-              270
+              251,
+              268
             ],
             "type": "paragraph"
           }
         ],
         "kind": "note",
         "span": [
-          241,
-          270
+          239,
+          268
         ],
         "type": "callout"
       },
@@ -242,16 +242,16 @@
             "content": [
               {
                 "span": [
-                  306,
-                  318
+                  303,
+                  315
                 ],
                 "text": "after a pipe",
                 "type": "text"
               }
             ],
             "span": [
-              306,
-              318
+              303,
+              315
             ],
             "type": "paragraph"
           }
@@ -259,23 +259,23 @@
         "kind": "note",
         "metadata": "red",
         "span": [
-          272,
-          318
+          270,
+          315
         ],
         "title": {
           "content": [
             {
               "span": [
-                286,
-                303
+                284,
+                300
               ],
-              "text": "Obsidian's colour",
+              "text": "Obsidian's color",
               "type": "text"
             }
           ],
           "span": [
-            286,
-            303
+            284,
+            300
           ]
         },
         "type": "callout"
@@ -286,16 +286,16 @@
             "content": [
               {
                 "span": [
-                  350,
-                  361
+                  347,
+                  358
                 ],
                 "text": "Hidden body",
                 "type": "text"
               }
             ],
             "span": [
-              350,
-              361
+              347,
+              358
             ],
             "type": "paragraph"
           }
@@ -303,23 +303,23 @@
         "fold": "-",
         "kind": "caution",
         "span": [
-          320,
-          361
+          317,
+          358
         ],
         "title": {
           "content": [
             {
               "span": [
-                334,
-                347
+                331,
+                344
               ],
               "text": "Folded closed",
               "type": "text"
             }
           ],
           "span": [
-            334,
-            347
+            331,
+            344
           ]
         },
         "type": "callout"
@@ -330,16 +330,16 @@
             "content": [
               {
                 "span": [
-                  393,
-                  403
+                  390,
+                  400
                 ],
                 "text": "Shown body",
                 "type": "text"
               }
             ],
             "span": [
-              393,
-              403
+              390,
+              400
             ],
             "type": "paragraph"
           }
@@ -347,23 +347,23 @@
         "fold": "+",
         "kind": "important",
         "span": [
-          363,
-          403
+          360,
+          400
         ],
         "title": {
           "content": [
             {
               "span": [
-                379,
-                390
+                376,
+                387
               ],
               "text": "Folded open",
               "type": "text"
             }
           ],
           "span": [
-            379,
-            390
+            376,
+            387
           ]
         },
         "type": "callout"
@@ -374,16 +374,16 @@
             "content": [
               {
                 "span": [
-                  407,
-                  422
+                  404,
+                  419
                 ],
                 "text": "In a list item:",
                 "type": "text"
               }
             ],
             "span": [
-              407,
-              422
+              404,
+              419
             ],
             "type": "paragraph"
           },
@@ -395,16 +395,16 @@
                     "content": [
                       {
                         "span": [
-                          456,
-                          467
+                          453,
+                          464
                         ],
                         "text": "with a list",
                         "type": "text"
                       }
                     ],
                     "span": [
-                      456,
-                      467
+                      453,
+                      464
                     ],
                     "type": "paragraph"
                   }
@@ -414,18 +414,18 @@
                   "delimiter": "-",
                   "kind": "bullet",
                   "span": [
-                    454,
-                    480
+                    451,
+                    477
                   ],
                   "tight": true
                 },
                 "marker": [
-                  454,
-                  455
+                  451,
+                  452
                 ],
                 "span": [
-                  454,
-                  467
+                  451,
+                  464
                 ],
                 "type": "item"
               },
@@ -435,16 +435,16 @@
                     "content": [
                       {
                         "span": [
-                          474,
-                          480
+                          471,
+                          477
                         ],
                         "text": "inside",
                         "type": "text"
                       }
                     ],
                     "span": [
-                      474,
-                      480
+                      471,
+                      477
                     ],
                     "type": "paragraph"
                   }
@@ -454,41 +454,41 @@
                   "delimiter": "-",
                   "kind": "bullet",
                   "span": [
-                    454,
-                    480
+                    451,
+                    477
                   ],
                   "tight": true
                 },
                 "marker": [
-                  472,
-                  473
+                  469,
+                  470
                 ],
                 "span": [
-                  472,
-                  480
+                  469,
+                  477
                 ],
                 "type": "item"
               }
             ],
             "kind": "tip",
             "span": [
-              426,
-              480
+              423,
+              477
             ],
             "title": {
               "content": [
                 {
                   "span": [
-                    435,
-                    449
+                    432,
+                    446
                   ],
                   "text": "Nested callout",
                   "type": "text"
                 }
               ],
               "span": [
-                435,
-                449
+                432,
+                446
               ]
             },
             "type": "callout"
@@ -499,18 +499,18 @@
           "delimiter": "-",
           "kind": "bullet",
           "span": [
-            405,
-            480
+            402,
+            477
           ],
           "tight": false
         },
         "marker": [
-          405,
-          406
+          402,
+          403
         ],
         "span": [
-          405,
-          480
+          402,
+          477
         ],
         "type": "item"
       },
@@ -525,23 +525,23 @@
                 }
               ],
               "span": [
-                498,
-                510
+                495,
+                507
               ]
             },
             "content": [
               {
                 "span": [
-                  484,
-                  497
+                  481,
+                  494
                 ],
                 "text": "A plain quote",
                 "type": "text"
               }
             ],
             "span": [
-              484,
-              510
+              481,
+              507
             ],
             "type": "paragraph"
           },
@@ -551,60 +551,60 @@
                 "content": [
                   {
                     "span": [
-                      515,
-                      527
+                      512,
+                      524
                     ],
                     "text": "nested quote",
                     "type": "text"
                   },
                   {
                     "span": [
-                      527,
-                      528
+                      524,
+                      525
                     ],
                     "type": "soft_break"
                   },
                   {
                     "span": [
-                      530,
-                      547
+                      527,
+                      544
                     ],
                     "text": "lazy continuation",
                     "type": "text"
                   },
                   {
                     "span": [
-                      547,
-                      548
+                      544,
+                      545
                     ],
                     "type": "soft_break"
                   },
                   {
                     "span": [
-                      548,
-                      569
+                      545,
+                      566
                     ],
                     "text": "line without a marker",
                     "type": "text"
                   }
                 ],
                 "span": [
-                  515,
-                  569
+                  512,
+                  566
                 ],
                 "type": "paragraph"
               }
             ],
             "span": [
-              513,
-              569
+              510,
+              566
             ],
             "type": "quote"
           }
         ],
         "span": [
-          482,
-          569
+          479,
+          566
         ],
         "type": "quote"
       },
@@ -614,39 +614,39 @@
             "content": [
               {
                 "span": [
-                  603,
-                  622
+                  600,
+                  619
                 ],
                 "text": "and kept as written",
                 "type": "text"
               }
             ],
             "span": [
-              603,
-              622
+              600,
+              619
             ],
             "type": "paragraph"
           }
         ],
         "kind": "unknown",
         "span": [
-          571,
-          622
+          568,
+          619
         ],
         "title": {
           "content": [
             {
               "span": [
-                584,
-                600
+                581,
+                597
               ],
               "text": "Any kind is read",
               "type": "text"
             }
           ],
           "span": [
-            584,
-            600
+            581,
+            597
           ]
         },
         "type": "callout"

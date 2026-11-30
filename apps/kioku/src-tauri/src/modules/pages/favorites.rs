@@ -101,12 +101,12 @@ pub fn with_property_type(text: &str, name: &str, change: &TypeChange) -> Result
     return Ok(wrapped.unwrap(&written));
 }
 
-/// The favourites in the text of a `kioku.yaml`, `Refusal::Unreadable` when it doesn't read as settings
+/// The favorites in the text of a `kioku.yaml`, `Refusal::Unreadable` when it doesn't read as settings
 pub fn read(text: &str) -> Result<Vec<Value>, Refusal> {
     return settings_list(text, KEY);
 }
 
-/// The text with `list` as its favourites, one per line when the file has none yet, and without the key when the
+/// The text with `list` as its favorites, one per line when the file has none yet, and without the key when the
 /// list is empty
 pub fn with_list(text: &str, list: &[Value]) -> Result<String, Refusal> {
     return with_settings_list(text, KEY, list);
@@ -194,7 +194,7 @@ mod tests {
         );
         assert_eq!(read(&added).unwrap(), list(&["LifeOS.md", "Projects"]));
         assert_eq!(with_list(&added, &[]).unwrap(), text);
-        // A file of nothing else but favourites is left empty
+        // A file of nothing else but favorites is left empty
         assert_eq!(with_list("favorites:\n  - A.md\n", &[]).unwrap(), "");
         assert_eq!(
             with_list("favorites: [A.md] # starred", &list(&["A.md", "B.md"])).unwrap(),

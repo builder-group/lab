@@ -196,7 +196,7 @@ export type TTableCommand =
 interface THover {
 	row: number;
 	column: number;
-	/** The hovered column's centre and row's middle, and the table's top, relative to the frame */
+	/** The hovered column's center and row's middle, and the table's top, relative to the frame */
 	x: number;
 	y: number;
 	top: number;

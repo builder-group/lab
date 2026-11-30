@@ -25,7 +25,7 @@ src/modules/editor/blocks/
 
 A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), such as `openUrl`, which opens an image's or a file's web link, and `DatabaseView`, which the page fills with database's `EmbeddedView` for a ` ```kioku-view ` block.
 
-A block's look is CSS in its folder, named after it, such as `code/code.css`. `kernel.css` imports every look in one fixed order, and `src/styles.css` imports it after declaring the cascade layers and the tokens the looks read. The editor's base, type, links, inline code and Notion's colours come first, in `view/content.css`, then the block row with its leads, code text and previews in `view/block-view.css`, then each block, then the inline nodes in `inline/inline.css` and the selection and `/` menu pill in `chrome/chrome.css`. Of two rules with the same specificity the later file's wins, as the file block's padding wins over media's. The looks are imported by CSS rather than by each block's TypeScript, so their order never depends on the order modules load in.
+A block's look is CSS in its folder, named after it, such as `code/code.css`. `kernel.css` imports every look in one fixed order, and `src/styles.css` imports it after declaring the cascade layers and the tokens the looks read. The editor's base, type, links, inline code and Notion's colors come first, in `view/content.css`, then the block row with its leads, code text and previews in `view/block-view.css`, then each block, then the inline nodes in `inline/inline.css` and the selection and `/` menu pill in `chrome/chrome.css`. Of two rules with the same specificity the later file's wins, as the file block's padding wins over media's. The looks are imported by CSS rather than by each block's TypeScript, so their order never depends on the order modules load in.
 
 ## What a block may import
 
@@ -39,13 +39,13 @@ A block builds only on the block core, `spec/index.ts`: `defineBlock` and the sp
 
 The rest is the kernel's or the app's: `model/`, `markdown/`, `view/`, `ops/`, `chrome/`, `state/`, ProseMirror, the other modules and `@/environment`. What a block needs from them comes through its part props and the host. So the kernel can change its schema, views and calls to the crate without touching a block, and a block could later come from outside the app, where it gets nothing else. A block that needs something new gets it added to the core, as a part prop or a host capability, rather than an import.
 
-Some of what built-ins show is the kernel's, so no block folder holds kernel code. Code blocks' colours are a ProseMirror plugin, `view/highlight.ts`, with Shiki in a worker, for the block claiming every code language. A table's cells, handles and source preview are in `view/`. The wrap setting is device state in `state/code-wrap.ts`, which the editor shows as `data-code-wrap`.
+Some of what built-ins show is the kernel's, so no block folder holds kernel code. Code blocks' colors are a ProseMirror plugin, `view/highlight.ts`, with Shiki in a worker, for the block claiming every code language. A table's cells, handles and source preview are in `view/`. The wrap setting is device state in `state/code-wrap.ts`, which the editor shows as `data-code-wrap`.
 
 `kioku/block-imports` in `eslint.module-boundaries.js` checks this in `pnpm lint`. `blocks/index.ts` may import every block folder, and tests are exempt, since they drive the kernel.
 
 ## A block is data
 
-A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows, how menus and keys make it, and its traits, the behaviour the kernel gives it. The kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs, so a spec never sees ProseMirror.
+A block is a `TBlockDefinition` (`src/modules/editor/spec/types.ts`), made with `defineBlock`. It says how the block is written in Markdown, what it holds, its attributes, how it shows, how menus and keys make it, and its traits, the behavior the kernel gives it. The kernel reads and writes the Markdown through `kioku-markdown`, and derives the reading, writing, input rules, keys, placeholders and nesting rules from the specs, so a spec never sees ProseMirror.
 
 ```ts
 import { ListCollapseIcon } from '@/components';
@@ -91,7 +91,7 @@ export const toggle = defineBlock({
   - `keys` turns the caret's block, or the selected blocks, into it, such as ⌘⌥1 for Heading 1.
 - **`placeholder`**: what an empty line of the block says. **`isPlaceholderAtCaret`** says it only where the caret is, as text and to-dos do, like Notion's; a heading or a bullet says it on every empty line.
 - **`emptyHint`**: muted text in an open block that holds no blocks yet; a click adds its first block and a drop lands in it.
-- **`traits`**: the behaviour the kernel's keys, menus and drops give the block. The kernel reads them rather than block ids, apart from text, its default block, so a new block gets this behaviour by declaring it.
+- **`traits`**: the behavior the kernel's keys, menus and drops give the block. The kernel reads them rather than block ids, apart from text, its default block, so a new block gets this behavior by declaring it.
   - `open`: it opens and closes like a toggle, as view state the editor keeps outside the file (`state/view-state.ts`). ⌘Enter and a `triangle` lead open and close it, ⌘⌥T opens or closes every one on the page, Tab into a closed one opens it, and arrows and Delete pass by its nested blocks while it is closed. `whenNew` opens a new one.
   - `check`: a boolean attribute that ⌘Enter and a `checkbox` lead flip, the to-do's `checked`; `data-checked` shows it. `defineBlock` throws when it names no boolean attribute.
   - `exitsWhenEmpty`: Enter on an empty one turns it into text, and one nested in an item lifts a level first, as lists, to-dos, toggles and quotes do.
@@ -143,7 +143,7 @@ An inline node is written as read while its fields are the same, so `[[Page|labe
 2. Make its folder under `src/modules/editor/blocks/` with the spec, written with `defineBlock`, and its parts, importing the editor only from `../../spec` (see [what a block may import](#what-a-block-may-import)), then list it in `BUILT_IN_BLOCKS`.
 3. Give it a look in a CSS file in its folder, by its `data-kind` or its `view.className`, and import the file in `kernel.css` among the blocks. The block view sets `data-kind`, `data-type`, `data-level`, `data-color`, `data-background`, `data-checked`, `data-empty` (no nested blocks) and `data-open`, and `data-editing` while the caret is in a block with a preview.
 4. Add its Markdown form to [workspace format](workspace-format.md#blocks-beyond-commonmark), and a unit test in `blocks/blocks.test.ts` that reads a page with it, saves it untouched and saves an edit, so its bytes are shown to survive. The tests ask the crate itself, so nothing is recorded, see [testing](testing.md#unit-tests).
-5. Give it the `traits` of the behaviour it shares with a built-in, such as `open` for a block that folds. Keys the traits don't cover are the kernel's, by the Markdown form: Enter goes on inside a callout, below a quote and after a heading (`ops/keys.ts`). Text, the paragraph, is the default block that Enter, Backspace and new lines make.
+5. Give it the `traits` of the behavior it shares with a built-in, such as `open` for a block that folds. Keys the traits don't cover are the kernel's, by the Markdown form: Enter goes on inside a callout, below a quote and after a heading (`ops/keys.ts`). Text, the paragraph, is the default block that Enter, Backspace and new lines make.
 
 `blocks/frame.test.ts` declares a directive and a fence that aren't built in and checks the same round trip for them, so the kernel's derivation is tested apart from any built-in.
 
@@ -155,7 +155,7 @@ The `/` menu, Turn into, the block menu and the selection toolbar are the popups
 
 ## Media and their controls
 
-Images, videos, files and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, wrap, copy and ⋯ for code), dark resize pills on both side edges, a centred image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, and the blue covers media and caption.
+Images, videos, files and equations share Notion's controls from `blocks/media/`. Empty, they are `MediaPlaceholder`: a tinted bar with the block's icon and what to add, whose click opens a popover with Upload and Link tabs, or the block's own editor, as an equation's. Notion's Unsplash and GIPHY tabs need their services' keys and aren't offered. Shown, a media block has `BlockToolbar` in its top-right corner on hover (Align, Caption, Full screen, Reveal in Finder and ⋯ for an image; the language, wrap, copy and ⋯ for code), dark resize pills on both side edges, a centered image growing on both sides, and `MediaCaption` under it, edited in place. A click on the media selects the block, and the blue covers media and caption.
 
 Columns are blocks like any other, `columns` holding `column`s, laid out side by side by `columns/columns.css`. Dropping blocks on another block's left or right edge puts them in a column beside it (`ops/columns.ts`); a column left empty goes and a row of one column unwraps, after any drop.
 

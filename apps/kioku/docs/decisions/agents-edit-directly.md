@@ -46,5 +46,5 @@ The tools and rules are in [agents](../agents.md).
 
 - There is no gate before an agent's change lands. The safety is in attribution, Discard, separate versions and the write pipeline's merges.
 - ⌘Z undoes only the person's typing, never an agent's; an agent's change is taken back with Discard.
-- Where an agent's change and the person's edits touch the same or neighbouring lines, they can't be told apart: Discard offers to discard the whole file, and the file goes into the agents' version as a whole.
+- Where an agent's change and the person's edits touch the same or neighboring lines, they can't be told apart: Discard offers to discard the whole file, and the file goes into the agents' version as a whole.
 - Blocks that write to other files, such as a habit tick in a database row, write as the person's edit for built-in blocks. How untrusted custom blocks are credited is decided when they exist.

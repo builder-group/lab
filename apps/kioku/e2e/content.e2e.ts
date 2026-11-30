@@ -46,7 +46,7 @@ test.describe('content blocks', () => {
 		await expect(block.locator('code')).toHaveText('const a = 1;\nconst b = "two";');
 		// The toolbar names the language as Notion's does
 		await expect(block.getByRole('combobox', { name: 'Language' })).toHaveText('TypeScript');
-		// Colours arrive from the worker as CSS variables for both themes
+		// Colors arrive from the worker as CSS variables for both themes
 		await expect(block.locator('code span[style*="--shiki-dark"]').first()).toBeVisible();
 
 		await block.getByRole('button', { name: 'Copy code' }).click();
@@ -68,11 +68,11 @@ test.describe('content blocks', () => {
 		await expect.poll(() => workspace.read('Content.md')).toContain('```python\nconst a = 1;');
 	});
 
-	test('should colour the first code block in light mode as in dark', async ({
+	test('should color the first code block in light mode as in dark', async ({
 		page,
 		workspace
 	}) => {
-		// The first block a page's worker colours, with an arrow function's parameters, which WebKit's first pass
+		// The first block a page's worker colors, with an arrow function's parameters, which WebKit's first pass
 		// over a new grammar left plain in light mode
 		await openPage(
 			page,
@@ -93,17 +93,17 @@ test.describe('content blocks', () => {
 			].join('\n')
 		);
 		const code = editor(page).locator('.kioku-code code');
-		const colouredWords = (): Promise<string[]> =>
+		const coloredWords = (): Promise<string[]> =>
 			code.evaluate((element) =>
 				[...element.querySelectorAll('span')]
 					.filter((span) => getComputedStyle(span).color !== getComputedStyle(element).color)
 					.map((span) => span.textContent ?? '')
 			);
-		await expect.poll(colouredWords).toContain('BackingRef');
-		const light = await colouredWords();
+		await expect.poll(coloredWords).toContain('BackingRef');
+		const light = await coloredWords();
 		expect(light).toEqual(expect.arrayContaining(['const', 'Call', '=>', 'dispatch']));
 		await page.emulateMedia({ colorScheme: 'dark' });
-		await expect.poll(colouredWords).toEqual(light);
+		await expect.poll(coloredWords).toEqual(light);
 	});
 
 	test('should render inline and block math while prices stay text', async ({

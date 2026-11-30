@@ -8,7 +8,7 @@ import { leafText, toHtml } from './to-html';
  * What a copy puts on the clipboard, and how a paste knows Kioku's own copies. A copy writes plain text and HTML, so
  * other apps get formatted text. Selected blocks write their Markdown as the file has it, with `data-kioku-markdown`
  * on the HTML; selected text is kept as copied for the next paste in this window, with `data-kioku-copy`, so a page
- * pastes it with everything it had, page links, dates and colours included.
+ * pastes it with everything it had, page links, dates and colors included.
  */
 
 /** Copies and cuts selected text, as `toHtml` and plain text, and keeps it for the next paste in this window */

@@ -153,7 +153,7 @@ test.describe('databases', () => {
 		await expect(page.getByText('https://example.com/newsletter')).toBeVisible();
 	});
 
-	test('should give two options of a property different colours', async ({ page, lifeos }) => {
+	test('should give two options of a property different colors', async ({ page, lifeos }) => {
 		await lifeos.open(page);
 		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
 		const newsletter = page.getByRole('row').filter({ hasText: 'Newsletter' });

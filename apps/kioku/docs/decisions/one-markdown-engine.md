@@ -51,7 +51,7 @@ This is the current fit.
 `crates/kioku-markdown` is Kioku's one Markdown engine, on comrak, unpatched:
 
 - `parse` reads a page into generic blocks and inline nodes, each with its byte span. `extract`, `outline` and `search_text` give the index and agents what they need from it.
-- `serialize` writes the editor's tree over the page it was read from. Nodes the person didn't touch are sent as their span and copied byte for byte, at any depth. Changed nodes keep their origin's formatting where it still fits, and new ones match their neighbours.
+- `serialize` writes the editor's tree over the page it was read from. Nodes the person didn't touch are sent as their span and copied byte for byte, at any depth. Changed nodes keep their origin's formatting where it still fits, and new ones match their neighbors.
 - `check`, the write guard, refuses a save that would change a block the person didn't change. Every save runs it before the file is written.
 - The editor calls it over Tauri IPC, `parse_page` when a page opens and `serialize_page` on a save, and never parses Markdown itself.
 - The crate does no I/O and keeps no state. Frontmatter has its own reader and writer in `pages::frontmatter`.

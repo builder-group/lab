@@ -54,7 +54,7 @@
 }
 
 /*
- * Page content as rendered Markdown, at a 16px body: spacing in em, colours, code, tables and links.
+ * Page content as rendered Markdown, at a 16px body: spacing in em, colors, code, tables and links.
  * Content scales with the body; the chrome inside it, such as code headers and their buttons, stays at the app's
  * 12-14px.
  */
@@ -110,7 +110,7 @@
 	font-weight: 560;
 }
 
-/* Web links read as Notion's, in the text's colour with a gray underline that darkens on hover, as page links do */
+/* Web links read as Notion's, in the text's color with a gray underline that darkens on hover, as page links do */
 .kioku-kernel .ProseMirror a:not(.kioku-wikilink) {
 	color: inherit;
 	text-decoration: underline;
@@ -124,7 +124,7 @@
 	text-decoration-color: currentColor;
 }
 
-/* Inline code: a quiet pill in the text colour */
+/* Inline code: a quiet pill in the text color */
 .kioku-kernel .ProseMirror :not(pre) > code {
 	display: inline;
 	padding: 0.5px 4px;
@@ -142,7 +142,7 @@
 }
 
 /*
- * Notion's colours on blocks and text, `{color=red}` and `{background=red}`: a block's background fills its row with
+ * Notion's colors on blocks and text, `{color=red}` and `{background=red}`: a block's background fills its row with
  * Notion's 4px corners, text's follows the lines.
  */
 .kioku-kernel .ProseMirror [data-color='gray'] {

@@ -35,7 +35,7 @@ import { BLOCK_MENU, fitsLeftOf } from './placement';
  * The block menu, from a click or right-click on the handle, ⌘/ or a block toolbar's ⋯: a search over its actions,
  * the block's own rows such as an image's Caption, Turn into, Color, Copy as Markdown, Duplicate, Move to, Move up
  * and down, and Delete, with who last edited the blocks and their word count at its foot, as Notion's. Typing filters
- * actions, Turn into and Color among them, Turn into's blocks and colours together; nothing is highlighted until an
+ * actions, Turn into and Color among them, Turn into's blocks and colors together; nothing is highlighted until an
  * arrow key or typing. Like Notion's it opens left of the handle. Where the content area has no room there, it opens
  * below the blocks while it fits there whole, else above them when there is more room, starting at the handle, so it
  * never covers the blocks it acts on, the page's title, the sidebar or the top bar.
@@ -83,7 +83,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			targets: chrome.turnIntoTargets(range),
 			// The block's own rows, such as an image's Caption
 			own: chrome.actionsOf(range),
-			// `null` when none of the blocks takes a colour, such as code
+			// `null` when none of the blocks takes a color, such as code
 			color: chrome.colorOf(range)
 		};
 	});
@@ -475,7 +475,7 @@ const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (pr
 };
 
 /**
- * Turn into's blocks or Color's colours, beside the menu at the height of its row, with a check on what the block is
+ * Turn into's blocks or Color's colors, beside the menu at the height of its row, with a check on what the block is
  * now. Color's long list scrolls.
  */
 const Submenu: React.FC<{

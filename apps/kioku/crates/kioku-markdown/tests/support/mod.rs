@@ -289,7 +289,7 @@ pub fn changed_lines(a: &str, b: &str) -> Option<usize> {
     (a.len() == b.len()).then(|| a.iter().zip(&b).filter(|(x, y)| x != y).count())
 }
 
-/// The tree as JSON without spans, lists by kind and marker, leads dropped and neighbouring text joined, for
+/// The tree as JSON without spans, lists by kind and marker, leads dropped and neighboring text joined, for
 /// comparing what two pages mean
 pub fn meaning(document: &Document) -> Value {
     fn clean(value: &Value) -> Value {

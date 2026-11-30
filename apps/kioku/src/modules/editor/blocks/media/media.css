@@ -1,6 +1,6 @@
 /*
  * Images and videos, as Notion's: 8px around the block, the media at its width with 2px corners, aligned by
- * `data-align`, centred by default. A dark pill on each side edge resizes it (image.css) and the toolbar sits in its
+ * `data-align`, centered by default. A dark pill on each side edge resizes it (image.css) and the toolbar sits in its
  * top-right corner, both on hover. The caption sits right under it. Selected, the blue covers media and caption only.
  */
 .kioku-kernel .kk-media {

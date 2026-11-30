@@ -18,8 +18,8 @@
 @custom-variant inactive (&:where([data-window-inactive], [data-window-inactive] *));
 
 /*
- * Colour comes in two layers. The palette holds raw colours and is never used by components. Each theme gives the
- * roles below their colours from the palette, so a fork rethemes by editing the two theme blocks. Components use
+ * Color comes in two layers. The palette holds raw colors and is never used by components. Each theme gives the
+ * roles below their colors from the palette, so a fork rethemes by editing the two theme blocks. Components use
  * roles only, and hovers, washes, selection and diff tints are a role with an opacity modifier, such as
  * `hover:bg-base-content/7` or `bg-primary/20`, rather than tokens of their own. See docs/writing-ui.md.
  */
@@ -80,7 +80,7 @@
 	--primary: var(--blue-500);
 	--primary-content: var(--gray-0);
 	/*
-	 * Colour as text on a surface, where the fill's colour doesn't read: primary's, such as an active filter's icon,
+	 * Color as text on a surface, where the fill's color doesn't read: primary's, such as an active filter's icon,
 	 * a link in a page, warning's, such as a warning's icon, and error's, such as deleted text in a diff and an error
 	 * message. Dark needs them lighter than the fill.
 	 */
@@ -133,7 +133,7 @@
 
 /* MARK: - Dark theme */
 
-/* The surfaces sit a few steps above black, so the window reads as a dark grey layer under the page */
+/* The surfaces sit a few steps above black, so the window reads as a dark gray layer under the page */
 :root.dark {
 	color-scheme: dark;
 
@@ -185,7 +185,7 @@
 /*
  * Quieter text, worked out from the roles the same way in every theme, so a theme never sets it: base-content mixed
  * toward the window for secondary text, then hints and meta, then icons, placeholders and the faintest marks. Unlike
- * `text-base-content/60`, each stays one colour on any surface.
+ * `text-base-content/60`, each stays one color on any surface.
  */
 :root {
 	--muted: color-mix(in oklab, var(--base-content) 65%, var(--base-300));
@@ -620,7 +620,7 @@
 }
 
 /*
- * Marks of a change in the colour of who made it, `--author-color`: secondary until one of these sets it, an agent's
+ * Marks of a change in the color of who made it, `--author-color`: secondary until one of these sets it, an agent's
  * hue, set as `--agent-hue` on the element like its avatar's, faint for you or another person, and accent for a
  * change made outside Kioku
  */
@@ -694,7 +694,7 @@
 	}
 
 	/*
-	 * Notion's selection: a blue background behind the text, which keeps its own colour, stronger in dark where a
+	 * Notion's selection: a blue background behind the text, which keeps its own color, stronger in dark where a
 	 * light tint disappears
 	 */
 	::selection {

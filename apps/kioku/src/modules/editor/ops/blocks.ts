@@ -405,7 +405,7 @@ export function liftChildren(tr: Transaction, pos: number): void {
 }
 
 /**
- * Turns a block into another kind, keeping its text, colours and nested blocks; nested blocks a kind can't hold
+ * Turns a block into another kind, keeping its text, colors and nested blocks; nested blocks a kind can't hold
  * follow it as its siblings. Returns `false` when the block has no text to turn, such as a divider.
  */
 export function turnInto(

@@ -5,8 +5,8 @@ import { cn } from '@/lib';
 import { ChevronRightIcon } from '../display/icons';
 
 /**
- * A 28px sidebar row: a 14px icon in the row's own colour, 13px medium label in the first muted tone. Hover
- * is a light section fill and the active row a stronger secondary fill in the text colour, so the open page stays
+ * A 28px sidebar row: a 14px icon in the row's own color, 13px medium label in the first muted tone. Hover
+ * is a light section fill and the active row a stronger secondary fill in the text color, so the open page stays
  * clear while the pointer rests on another row. While the window is in the background, the active fill fades like
  * macOS source lists. Renders a button unless `render` says otherwise, such as a div for rows that hold buttons
  * of their own.

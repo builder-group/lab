@@ -215,11 +215,11 @@ pub fn from_unix(seconds: i64) -> Option<DateValue> {
 /// - weeks `WW`, `W` (ISO, from Monday), `ww`, `w` (from Sunday, week 1 holding 1 January)
 /// - hours `HH`, `H`, `hh`, `h`; `A` and `a` for AM and PM; minutes `mm`, `m`; seconds `ss`, `s`
 /// - `X` and `x`, seconds and milliseconds since 1970
-/// - the localised forms `LLLL`, `LLL`, `LL`, `L` (11/29/2026) and `LT`
+/// - the localized forms `LLLL`, `LLL`, `LL`, `L` (11/29/2026) and `LT`
 ///
 /// Text in `[brackets]` is kept as written, and any other character as it is.
 pub fn format(date: NaiveDateTime, pattern: &str) -> String {
-    const LOCALISED: [(&str, &str); 5] = [
+    const LOCALIZED: [(&str, &str); 5] = [
         ("LLLL", "dddd, MMMM D, YYYY h:mm A"),
         ("LLL", "MMMM D, YYYY h:mm A"),
         ("LL", "MMMM D, YYYY"),
@@ -240,7 +240,7 @@ pub fn format(date: NaiveDateTime, pattern: &str) -> String {
             rest = after.get(end + 1..).unwrap_or("");
             continue;
         }
-        for (token, expansion) in LOCALISED {
+        for (token, expansion) in LOCALIZED {
             if let Some(after) = rest.strip_prefix(token) {
                 out.push_str(&format(date, expansion));
                 rest = after;

@@ -7,7 +7,7 @@ import { childFolder, orderName, type TTreeNode } from '../workspace';
  * Dragging rows of the sidebar, like Notion's: between two rows a line shows where the page goes, on a row that can
  * hold pages the row lights up and the page goes inside it, last. A collapsed row opens after the pointer rests on
  * it a moment. Escape cancels. A page never goes into itself or a page inside it, and a database's rows aren't in
- * the sidebar, so they never leave it from here. Favourites reorder among themselves, and a page dropped among them
+ * the sidebar, so they never leave it from here. Favorites reorder among themselves, and a page dropped among them
  * becomes one there.
  *
  * Rows carry where they are as data attributes (`treeRowProps`), and the drop is worked out from the row under the
@@ -17,7 +17,7 @@ import { childFolder, orderName, type TTreeNode } from '../workspace';
 /** A row being dragged */
 export interface TTreeDragItem {
 	node: TTreeNode;
-	/** A top-level row of Favorites, which only moves among the favourites */
+	/** A top-level row of Favorites, which only moves among the favorites */
 	isFavorite: boolean;
 }
 
@@ -242,7 +242,7 @@ export function findDrop(
 	const part = (y - rect.top) / rect.height;
 
 	if (isFavoriteRow) {
-		// Favourites take pages before or after one of them, never inside
+		// Favorites take pages before or after one of them, never inside
 		if (path === item.node.path) {
 			return null;
 		}

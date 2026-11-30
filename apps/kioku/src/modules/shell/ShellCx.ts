@@ -426,7 +426,7 @@ function clampPanelWidth(width: number): number {
 	return Math.round(Math.min(PAGE_PANEL_WIDTH.max, Math.max(PAGE_PANEL_WIDTH.min, width)));
 }
 
-/** Whether the focused element takes a shortcut's command itself, cancelling the event `type` sent to it */
+/** Whether the focused element takes a shortcut's command itself, canceling the event `type` sent to it */
 function isClaimedByFocus(type: string): boolean {
 	const event = new CustomEvent(type, { cancelable: true });
 	document.activeElement?.dispatchEvent(event);

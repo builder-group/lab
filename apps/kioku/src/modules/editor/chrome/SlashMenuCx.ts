@@ -409,7 +409,7 @@ function readMenu(view: EditorView, anchor: TAnchor): TSlashMenu | null {
 	};
 }
 
-/** The grey pill around the slash and query, with Notion's hint while nothing is typed yet */
+/** The gray pill around the slash and query, with Notion's hint while nothing is typed yet */
 function decorations(state: EditorState): DecorationSet | null {
 	const anchor = SLASH_KEY.getState(state);
 	if (anchor == null || !state.selection.empty || anchor.from > state.doc.content.size) {

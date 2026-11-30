@@ -64,7 +64,7 @@
 	padding-left: 26px;
 }
 
-/* Leads: 24px boxes centred on the first line */
+/* Leads: 24px boxes centered on the first line */
 .kioku-kernel .kk-lead {
 	display: flex;
 	flex-shrink: 0;
@@ -184,7 +184,7 @@
 }
 
 /*
- * Blocks an outside change just brought, such as an agent's edit, tinted in the review's colour for a moment, see
+ * Blocks an outside change just brought, such as an agent's edit, tinted in the review's color for a moment, see
  * arrivals.ts
  */
 .kioku-kernel .kk-arrived {

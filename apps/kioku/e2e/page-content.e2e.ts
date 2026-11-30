@@ -11,7 +11,7 @@ async function openPage(page: Page, workspace: TWorkspace, text: string): Promis
 }
 
 test.describe('page content', () => {
-	test('should colour a block from the block menu and keep its colour on Turn into', async ({
+	test('should color a block from the block menu and keep its color on Turn into', async ({
 		page,
 		workspace
 	}) => {
@@ -26,7 +26,7 @@ test.describe('page content', () => {
 			.toBe('Plain line {background=blue}\n\nOther line\n');
 		await expect(editor(page).locator('[data-background="blue"]')).toHaveText('Plain line');
 
-		// Turn into keeps the colour, and the menu's search finds colours
+		// Turn into keeps the color, and the menu's search finds colors
 		await page.keyboard.press('Escape');
 		await editor(page).getByText('Plain line').hover();
 		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
@@ -44,7 +44,7 @@ test.describe('page content', () => {
 			.toBe('## Plain line {background=blue}\n\nOther line {color=red}\n');
 	});
 
-	test('should format and colour selected text from the selection toolbar', async ({
+	test('should format and color selected text from the selection toolbar', async ({
 		page,
 		workspace
 	}) => {
@@ -66,7 +66,7 @@ test.describe('page content', () => {
 			.toBe('Water the [tomatoes]{color=red} early.\n');
 		await expect(editor(page).locator('span[data-color="red"]')).toHaveText('tomatoes');
 
-		// The selection stays, so bold applies to the same word; a background replaces the text colour
+		// The selection stays, so bold applies to the same word; a background replaces the text color
 		await toolbar.getByRole('button', { name: 'Bold' }).click();
 		await toolbar.getByRole('button', { name: 'Color' }).click();
 		await page

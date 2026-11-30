@@ -23,7 +23,7 @@
 	background: transparent;
 }
 
-/* The / menu's query as a grey pill, with "Type to search" after the slash until something is typed */
+/* The / menu's query as a gray pill, with "Type to search" after the slash until something is typed */
 .kioku-kernel .ProseMirror .kioku-slash-pill {
 	padding: 2px 0 2px 2px;
 	border-radius: var(--radius-handle);

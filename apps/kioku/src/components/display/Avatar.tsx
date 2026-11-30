@@ -4,7 +4,7 @@ import { cn } from '@/lib';
 
 /**
  * An avatar for a person, an agent or a workspace: a rounded square, never a circle, with initials on the muted
- * fill rather than the accent colour
+ * fill rather than the accent color
  */
 export const Avatar: React.FC<TAvatarProps> = (props) => {
 	const { name, src, size, className, 'aria-label': label } = props;

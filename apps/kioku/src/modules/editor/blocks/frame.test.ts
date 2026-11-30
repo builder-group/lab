@@ -108,7 +108,7 @@ describe('blocks declared beside the built-in ones', () => {
 			...change
 		});
 
-		// A directive saved without its line, a fence's settings as code, attributes and colours with no `{…}`
+		// A directive saved without its line, a fence's settings as code, attributes and colors with no `{…}`
 		expect(() => defineBlock(spec({ markdown: { directive: 'kanban' } }))).toThrow(
 			'a directive holds line and blocks, not none'
 		);

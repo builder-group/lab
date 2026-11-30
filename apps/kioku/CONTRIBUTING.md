@@ -17,7 +17,7 @@ Try changes on a copy of a workspace, or on a new folder, never on notes you can
 ## Before you change something
 
 - Read the topic doc for the area you touch, listed in the [README](README.md#docs), and the [decision](docs/decisions/README.md) behind it. A change that goes against a decision starts by updating the decision.
-- Behaviour that copies Notion is checked against Notion itself, not from memory, and goes into [behaviour](docs/behaviour.md) with its test.
+- Behavior that copies Notion is checked against Notion itself, not from memory, and goes into [behavior](docs/behavior.md) with its test.
 - Files are the contract. A change to what Kioku writes updates [workspace format](docs/workspace-format.md), and never needs a migration of people's files in place.
 
 ## Checks
@@ -34,19 +34,19 @@ pnpm exec prettier --check <changed files>   # never bindings.gen.ts, which Rust
 ```
 
 - **Bindings.** A change to a command, event or a type they use rewrites `src/environment/host/bindings.gen.ts` when `test:rust` runs. The run fails once to say so; run it again and commit the file.
-- **Rust.** Format with `cargo fmt`. Debug builds optimise the dependencies and the Markdown crate, so the first build takes a few minutes longer and a big workspace opens several times faster; Kioku's own crate rebuilds as quickly as before. The Markdown crate has its own checks, see [its README](crates/kioku-markdown/README.md#tests).
+- **Rust.** Format with `cargo fmt`. Debug builds optimize the dependencies and the Markdown crate, so the first build takes a few minutes longer and a big workspace opens several times faster; Kioku's own crate rebuilds as quickly as before. The Markdown crate has its own checks, see [its README](crates/kioku-markdown/README.md#tests).
 - **e2e.** A full run takes a while. Run the suites for the surfaces you touched, such as `e2e tabs versions`, and the editor's checklist when you change the editor, see [testing](docs/testing.md#the-editor). `KIOKU_E2E_PORT` moves the ports when two checkouts run at once.
 - **Screenshots.** A change to the look runs `e2e:visual`, see [screenshots](docs/testing.md#screenshots).
 - **Performance.** A change to the editor's rendering, saving or ⌘K runs `e2e:perf` and the budgets in [performance](docs/testing.md#performance).
 
 ## Tests
 
-Core logic gets unit tests. Behaviour a person sees and does gets e2e tests.
+Core logic gets unit tests. Behavior a person sees and does gets e2e tests.
 
-- **Unit tests** (Vitest beside the code, Rust tests beside the command) cover rules that can be worked out without a window: parsing, merging, queries, ranking, the editor's model and saves. Name each by its observable behaviour, `should …`.
+- **Unit tests** (Vitest beside the code, Rust tests beside the command) cover rules that can be worked out without a window: parsing, merging, queries, ranking, the editor's model and saves. Name each by its observable behavior, `should …`.
 - **e2e tests** drive the real app in WebKit against the real Rust commands. A test plays another app by writing files, and an agent through the real `kioku mcp`. They wait on what a person would see, never on a fixed sleep, and hold no timing budget outside `e2e:perf`, so they pass on a loaded machine, see [writing a sturdy e2e test](docs/testing.md#writing-a-sturdy-e2e-test).
-- **Names say what a test checks.** A test of Notion's behaviour says whether Kioku matches Notion or differs from it on purpose, see [behaviour](docs/behaviour.md#where-kioku-differs).
-- **No churn.** A test states a rule in the terms its callers use, so a refactor that keeps the behaviour keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters; don't test every combination. The screenshots in `e2e/visual.e2e.ts` are the exception, since the look is what they hold, see [testing](docs/testing.md#screenshots).
+- **Names say what a test checks.** A test of Notion's behavior says whether Kioku matches Notion or differs from it on purpose, see [behavior](docs/behavior.md#where-kioku-differs).
+- **No churn.** A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters; don't test every combination. The screenshots in `e2e/visual.e2e.ts` are the exception, since the look is what they hold, see [testing](docs/testing.md#screenshots).
 - When better logic changes an expectation, update it and say why in the commit.
 - Fixtures are made up. Never commit real notes, a recording of a real Notion workspace, or anything with a name, an email or a secret in it. Checks over real pages, such as the dry run, read a folder outside the repository.
 

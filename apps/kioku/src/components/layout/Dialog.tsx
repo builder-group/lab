@@ -11,7 +11,7 @@ export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
 	return <DialogPrimitive.Root {...props} />;
 };
 
-/** A dialog: centred, for the command palette 15% from the top so results grow downwards, or wide for Settings */
+/** A dialog: centered, for the command palette 15% from the top so results grow downwards, or wide for Settings */
 export const DialogContent: React.FC<TDialogContentProps> = (props) => {
 	const { size = 'base', finalFocus, className, children, ...rest } = props;
 	// Closing gives focus back to what had it, see `useFocusReturn`

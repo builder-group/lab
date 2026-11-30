@@ -6,7 +6,7 @@ Status: provisional
 
 ## Context
 
-Settings has two kinds of setting. The workspace's own, such as its name and favourites, belong in `kioku.yaml` and travel with the workspace. The person's, such as the theme, wrapping code and how often versions are made, belong to one person on one device and never go into the workspace, see [personal state stays on the device](personal-state-stays-on-the-device.md).
+Settings has two kinds of setting. The workspace's own, such as its name and favorites, belong in `kioku.yaml` and travel with the workspace. The person's, such as the theme, wrapping code and how often versions are made, belong to one person on one device and never go into the workspace, see [personal state stays on the device](personal-state-stays-on-the-device.md).
 
 The question is where the person's live. Today each is a key in the window's `localStorage`, such as `kioku:theme`, which `index.html` reads before the first paint. A later wish is a settings file a dotfiles repository can hold, such as `~/.config/kioku/settings.yaml`, so a new Mac starts with the same settings.
 

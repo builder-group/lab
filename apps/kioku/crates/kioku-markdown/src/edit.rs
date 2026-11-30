@@ -3,7 +3,7 @@
 //!
 //! A written node may name the node it was read as in `span`. That's its origin: the serializer keeps the
 //! origin's formatting where it still fits, such as a list marker, an item's indent, a heading's closing `#`s or
-//! the spaces before `{attrs}`, and the bytes between it and neighbours that stood next to it before.
+//! the spaces before `{attrs}`, and the bytes between it and neighbors that stood next to it before.
 //!
 //! In JSON a kept node is `{"span": [start, end]}` and nothing else. A written node has a `type` and the fields
 //! below, with an optional `span`.

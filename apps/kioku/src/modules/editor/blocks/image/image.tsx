@@ -30,7 +30,7 @@ import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 
 /**
- * An image or a video, as Notion shows them: the media at its width, aligned left, centred or right, with a dark
+ * An image or a video, as Notion shows them: the media at its width, aligned left, centered or right, with a dark
  * resize handle on each side and a toolbar in its top-right corner on hover, its caption edited in place under it,
  * and Notion's empty bar while it has nothing to show. A click selects the block.
  */
@@ -133,7 +133,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 		handle.setPointerCapture(event.pointerId);
 		const startX = event.clientX;
 		const startWidth = box.getBoundingClientRect().width;
-		// A centred image grows on both sides, so it stays centred; an aligned one from its free edge
+		// A centered image grows on both sides, so it stays centered; an aligned one from its free edge
 		const factor = align === 'center' ? 2 : 1;
 		const widthAt = (x: number): number =>
 			Math.round(Math.min(room, Math.max(MIN_WIDTH, startWidth + side * factor * (x - startX))));
@@ -306,7 +306,7 @@ const MEDIA_HANDLE = { top: '.kioku-media-box, .kioku-media-bar' };
 
 const ALIGNS = [
 	{ value: 'left', label: 'Align left', icon: TextAlignStartIcon },
-	{ value: 'center', label: 'Align centre', icon: TextAlignCenterIcon },
+	{ value: 'center', label: 'Align center', icon: TextAlignCenterIcon },
 	{ value: 'right', label: 'Align right', icon: TextAlignEndIcon }
 ] as const;
 

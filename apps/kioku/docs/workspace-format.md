@@ -37,7 +37,7 @@ Most extra blocks use syntax that GitHub and Obsidian already render. Toggles ar
 | Checklist       | `- [ ] task`                                                                                          |
 | Callout         | `> [!note] Title` followed by `> body`; types `note`, `tip`, `important`, `warning`, `caution`        |
 | Toggle          | `:::toggle Title` … `:::`, a toggle heading `:::toggle Title {level=2}`, see below                    |
-| Colours         | `[text]{color=red}`, `==highlight==`, `{background=gray}` ending a block's first line, see below      |
+| Colors          | `[text]{color=red}`, `==highlight==`, `{background=gray}` ending a block's first line, see below      |
 | Embedded view   | a ` ```kioku-view ` fence, with `tabs:` for several, see below                                        |
 | Code            | a ` ```lang ` fence; the language is the fence's name                                                 |
 | Block equation  | `$$` on a line, the LaTeX, then `$$` on a line, as Notion exports it                                  |
@@ -54,7 +54,7 @@ Most extra blocks use syntax that GitHub and Obsidian already render. Toggles ar
 
 Images and other files pasted, dropped or uploaded into a page are saved in the page's folder, `Trip.md`'s in `Trip/`, and linked relative to the page with each path segment URL-escaped, `Trip/beach%20day.png`. An edited table row keeps its spacing; a new table is padded so its columns line up.
 
-**Images and videos.** The link's title is the caption, edited under the image in the app, and the alt text stays as written; an image without a caption has no title. `{…}` after the image, after a space, holds its look: `width`, in pixels, and `align`, `left` or `right`, centred without it. Kioku writes them in that order, sorted by key, and drops a width as wide as the page. A link to a file ending in `.mp4`, `.m4v`, `.mov`, `.webm` or `.ogv` is a video, which takes the same caption, width and alignment. An empty image or video is `![]()`, which reads back as an empty image.
+**Images and videos.** The link's title is the caption, edited under the image in the app, and the alt text stays as written; an image without a caption has no title. `{…}` after the image, after a space, holds its look: `width`, in pixels, and `align`, `left` or `right`, centered without it. Kioku writes them in that order, sorted by key, and drops a width as wide as the page. A link to a file ending in `.mp4`, `.m4v`, `.mov`, `.webm` or `.ogv` is a video, which takes the same caption, width and alignment. An empty image or video is `![]()`, which reads back as an empty image.
 
 **Files.** A paragraph holding only a link to a file beside the page, a relative path with an extension other than `.md`, is a file block, as Notion's export writes attachments: `[Report 2026.pdf](Trip/Report%202026.pdf)`. The link text is the name it shows. Links to pages, to folders and to the web stay links in text. An empty file block is `[]()`. Uploading saves any file but a page or YAML beside the page.
 
@@ -76,7 +76,7 @@ The narrow one
 ::::
 ```
 
-**Table of contents.** Notion's table of contents is an empty ` ```kioku-contents ` fence. It holds nothing, since what it shows is the page: its headings and toggle headings, also those in toggles, callouts and columns, in page order, indented by level from the page's shallowest one and kept up to date as the page changes. A click on one scrolls to it, opening the toggles it is in. "Table of contents" in the `/` menu adds one, and the Notion importer through the API writes one for each of Notion's, without its colour. Other Markdown tools show an empty code block.
+**Table of contents.** Notion's table of contents is an empty ` ```kioku-contents ` fence. It holds nothing, since what it shows is the page: its headings and toggle headings, also those in toggles, callouts and columns, in page order, indented by level from the page's shallowest one and kept up to date as the page changes. A click on one scrolls to it, opening the toggles it is in. "Table of contents" in the `/` menu adds one, and the Notion importer through the API writes one for each of Notion's, without its color. Other Markdown tools show an empty code block.
 
 ````md
 ```kioku-contents
@@ -96,9 +96,9 @@ Notion's @Today is `@` and an ISO 8601 date in text: a day `@2026-12-02`, a day 
 - In a template, `@{{date:iso}}` is a mention of the day a page is made for, since the template's `{{date:iso}}` fills it in: the day New is pressed, or a repeat's day, so each daily from a repeating template mentions its own day. Today in the @ menu of a page under `Templates/` writes it.
 - The index keeps every mention by its first and last day, for a view of the pages mentioning a day, which is _planned_. Full-text search reads a mention's date as its numbers, so searching `2026-11-28` in ⌘K finds the pages that mention the day, with those whose title or properties hold it.
 
-### Colours and attributes
+### Colors and attributes
 
-Notion's text colours and backgrounds use Pandoc's attribute syntax, `{key=value}`, which Pandoc and Quarto read. The Markdown crate reads and writes it, and each block's spec names the keys it reads, see [blocks](blocks.md#the-fields). Fences, code, equations, tables and dividers have no `{…}`.
+Notion's text colors and backgrounds use Pandoc's attribute syntax, `{key=value}`, which Pandoc and Quarto read. The Markdown crate reads and writes it, and each block's spec names the keys it reads, see [blocks](blocks.md#the-fields). Fences, code, equations, tables and dividers have no `{…}`.
 
 | Where                   | Markdown                                                                                        |
 | ----------------------- | ----------------------------------------------------------------------------------------------- |
@@ -109,9 +109,9 @@ Notion's text colours and backgrounds use Pandoc's attribute syntax, `{key=value
 | Callout                 | `> [!note] Title {background=red icon=🌱}`, or `> [!note] {background=red}` without a title     |
 | Toggle                  | `:::toggle More {color=purple}`                                                                 |
 
-- Colours are Notion's: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. Like Notion, the app gives a block or text a colour or a background, not both; `default` clears it.
+- Colors are Notion's: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. Like Notion, the app gives a block or text a color or a background, not both; `default` clears it.
 - A callout's kind stays in `[!note]`, which sets its emoji; `icon=` gives it another one. Without a background it shows as Notion's default callout, a hairline card with no fill.
-- Read as well: Pandoc's class `.red` as `color=red`, and Obsidian's callout colour `[!note|red]` as `background=red`. Kioku writes `{color=…}` and `{background=…}` first, then other keys, then ids and classes.
+- Read as well: Pandoc's class `.red` as `color=red`, and Obsidian's callout color `[!note|red]` as `background=red`. Kioku writes `{color=…}` and `{background=…}` first, then other keys, then ids and classes.
 - Keys Kioku doesn't know, ids (`#plans`) and other classes are kept as written. Values with spaces are quoted: `icon="a b"`.
 - Braces that aren't attributes stay text: `Costs {5}`, and `[text]` without `{…}` after it. Attributes after a link, `[link](url){.wide}`, stay text too.
 - As with every block, an unedited block keeps its text byte for byte, `.red` included; an edited one is written in Kioku's form.
@@ -187,7 +187,7 @@ templates:
 
 **Files.** Uploading to a `files` property copies the file into the row's folder of subpages, as a pasted image is, under a free name. A path may be written with `%20` for spaces, as a Markdown link does, or plainly. A `files` property filters by whether it has files.
 
-**Option colours.** Select, multi-select and status options can name a colour, as Notion's do. The app shows them with Notion's tag fills and text, in light and in dark:
+**Option colors.** Select, multi-select and status options can name a color, as Notion's do. The app shows them with Notion's tag fills and text, in light and in dark:
 
 | `color:`  | Light fill / text  | Dark fill |
 | --------- | ------------------ | --------- |
@@ -202,14 +202,14 @@ templates:
 | `pink`    | #F5E0E9 / #4C2337  | #69314C   |
 | `red`     | #FFE2DD / #5D1715  | #6E3630   |
 
-Dark text is white at 81%. An option without a colour, or with another word, gets one picked from its name, the same on every device, never `default`. Options listed in `options` take different colours while the nine last: one whose pick an earlier option already has takes the next free colour. A status option's dot shows its group by its fill: an empty ring for `todo`, half filled for `doing`, full for `done`.
+Dark text is white at 81%. An option without a color, or with another word, gets one picked from its name, the same on every device, never `default`. Options listed in `options` take different colors while the nine last: one whose pick an earlier option already has takes the next free color. A status option's dot shows its group by its fill: an empty ring for `todo`, half filled for `doing`, full for `done`.
 
 ```yaml
 - name: Category
   type: multi_select
   options:
     - { name: Writing, color: blue }
-    - Fitness # a colour picked from the name
+    - Fitness # a color picked from the name
 - name: Stage
   type: status
   options:
@@ -312,7 +312,7 @@ views:
       property: Status
       hidden: [Done, null] # columns left out, null for rows without a value
       sort: descending # manual (default, option order), ascending or descending by name
-      colors: false # columns without their options' colours
+      colors: false # columns without their options' colors
     columns: [Priority] # on each card
     order: [Fix the gate, Order tiles] # order of cards dragged or added in a column, while there is no sort
   - name: Moodboard
@@ -325,7 +325,7 @@ views:
 
 **Galleries.** `preview` is Notion's Card preview, the picture at the top of each card: `cover`, the row's `cover:`; `content`, the first image in the row's text, else its first lines; `none`; or the name of a `files` property, whose first image shows. Without it a card shows its cover where it has one and its content where not, since an import can't tell which Notion's view showed. `card_size` sets how wide the cards are and how tall their picture.
 
-**Boards.** A board's columns are its `group_by` groups, with their counts and option colours, the column without a value last, as Notion's "No Status" is. Unlike Notion's, that column is left out while it is empty, unless `show_no_value: true` keeps it, and `hide_empty` leaves out every empty one. Without `group_by`, a board groups by the first status property, else the first select, and with neither shows one column. `hidden` in `group_by` lists the values whose columns the board leaves out, `null` for the column without a value; they show in a drawer at the board's end. Dragging a card to another column sets the grouping property, for a select, status, multi-select or checkbox: a multi-select swaps the value of the column it left for the new one. A card with several options of a multi-select shows in each of their columns, like Notion's, and each column counts its own cards. `order` lists row titles in the order cards were dragged into, and a card added with a column's New last among its column's, as Notion keeps it where it was typed: these come first in each group, the rest after them in the usual order. It applies while the view has no sort, so within a column a card is only dragged while there is none. A title that no longer names a row is skipped.
+**Boards.** A board's columns are its `group_by` groups, with their counts and option colors, the column without a value last, as Notion's "No Status" is. Unlike Notion's, that column is left out while it is empty, unless `show_no_value: true` keeps it, and `hide_empty` leaves out every empty one. Without `group_by`, a board groups by the first status property, else the first select, and with neither shows one column. `hidden` in `group_by` lists the values whose columns the board leaves out, `null` for the column without a value; they show in a drawer at the board's end. Dragging a card to another column sets the grouping property, for a select, status, multi-select or checkbox: a multi-select swaps the value of the column it left for the new one. A card with several options of a multi-select shows in each of their columns, like Notion's, and each column counts its own cards. `order` lists row titles in the order cards were dragged into, and a card added with a column's New last among its column's, as Notion keeps it where it was typed: these come first in each group, the rest after them in the usual order. It applies while the view has no sort, so within a column a card is only dragged while there is none. A title that no longer names a row is skipped.
 
 **Filters.** `filter` is a list, and rows must match every item. An item can instead be `any:` or `all:` with its own list, nested to any depth. Each condition names a `property` and one operator:
 
@@ -499,7 +499,7 @@ Importers write the format above. The Notion importers (`src-tauri/src/modules/i
 - **When pages were made.** The import through Notion's API writes each page's and row's `created:` from Notion's `created_time`, see Pages, except for templates and rows of a database with a property of that name.
 - **Daily templates.** Notion's API doesn't say when a template repeats. The import through it sets `repeat:` for a database whose default template, or only one, is titled @Today and that has a date property, by the first word of the database's or template's name that names a period: Daily, Day or Journal repeats every `day`, Weekly every `week`, Monthly every `month`, Quarter every `quarter`, Annual or Yearly every `year`. Names that say none get no repeat. A database such a one relates to whose name says a longer period and that has a date property repeats too, from its default template or its only one whatever its title, such as the weekly reviews a daily's `*Week` links to. A relation from a repeating @Today template's database to another that repeats by the same or a longer period is preset in the template to that period's page, `"[[{{day:title}}]]"` for a daily's tracking and `"[[{{week:title}}]]"` for its week, as Notion's automations or the person link them. A repeat's `title:` is read from the database's rows: when more than half of its latest ten rows by date share one shape of title, such as "23.11 - 29.11", new pages are named the same way, `{{start:DD.MM}} - {{end:DD.MM}}`; otherwise, and when the shape is Kioku's own such as `2026-11-30`, there is no `title:`. The report lists each repeat, link and title it set, and the repeats whose rows share no shape.
 - **When pages were last edited.** The import through Notion's API sets each page's file modification time to Notion's `last_edited_time`, which ⌘K ranks by, until the page is edited.
-- **Option colours** aren't in Notion's export, neither in the CSV nor in the row pages, so imported options get colours picked from their names. Setting `color:` in `database.yaml` brings Notion's back.
+- **Option colors** aren't in Notion's export, neither in the CSV nor in the row pages, so imported options get colors picked from their names. Setting `color:` in `database.yaml` brings Notion's back.
 - **The report**, `Imported from Notion.md` at the root, lists counts, each database's inferred types, left-out properties and links that couldn't be resolved.
 
 ## Agents
@@ -514,7 +514,7 @@ A version is an ordinary git commit on the workspace's current branch. A version
 
 The YAML files Kioku reads name their format with a `kioku:` key at the top: `kioku: database@1` in a `database.yaml` and `kioku: workspace@1` in `kioku.yaml`. Pages and rows carry none.
 
-- **Written on create.** Kioku writes the tag when it makes the file: a new workspace's databases, a Notion import, the first favourite, and an agent's `create_page` of one of these files, unless its text has a tag.
+- **Written on create.** Kioku writes the tag when it makes the file: a new workspace's databases, a Notion import, the first favorite, and an agent's `create_page` of one of these files, unless its text has a tag.
 - **Read tolerantly.** A file without a tag is version 1, so files written by hand need nothing. A tag naming another kind of file, or without a version number, reads as version 1 and is listed as a diagnostic.
 - **Newer versions.** A file whose version is newer than this build of Kioku knows is read as well as it can be and never written: the database shows a notice, "This database is in a newer format, database@2, than this version of Kioku reads, so it can't be changed here. Update Kioku to change it.", and every write of the file is refused with that message, the person's and agents' alike.
 - **No migrations.** Kioku never rewrites a file to move it to another version. A format change that needs one comes with a one-off script.

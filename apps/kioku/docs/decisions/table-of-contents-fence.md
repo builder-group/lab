@@ -26,7 +26,7 @@ This is the current fit.
 
 ## Decision
 
-A table of contents is ` ```kioku-contents ` and ` ``` ` with nothing between, see [blocks beyond CommonMark](../workspace-format.md#blocks-beyond-commonmark). What it lists comes from the page as the editor holds it, through the block core's `outline` part prop, so it is never written to the file. Notion's colour for the block is left out.
+A table of contents is ` ```kioku-contents ` and ` ``` ` with nothing between, see [blocks beyond CommonMark](../workspace-format.md#blocks-beyond-commonmark). What it lists comes from the page as the editor holds it, through the block core's `outline` part prop, so it is never written to the file. Notion's color for the block is left out.
 
 ## Consequences
 

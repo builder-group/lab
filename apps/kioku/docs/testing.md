@@ -15,7 +15,7 @@ pnpm --filter @repo/kioku e2e:perf                           # the performance b
 
 Core logic gets unit tests; behavior a person sees and does gets e2e tests. A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters, not every combination. The screenshots are the one exception to "no pixel sizes", since the look is what they hold.
 
-A test is named by its observable behavior, `should …`, and says what it checks. A test of a Notion behavior says whether Kioku matches Notion, matches it as inferred, or differs from it on purpose, see [behavior](behaviour.md#where-kioku-differs).
+A test is named by its observable behavior, `should …`, and says what it checks. A test of a Notion behavior says whether Kioku matches Notion, matches it as inferred, or differs from it on purpose, see [behavior](behavior.md#where-kioku-differs).
 
 ## Unit tests
 
@@ -54,7 +54,7 @@ Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy 
 
 Fixtures are made up: no real notes, names, emails or recordings of a real Notion workspace.
 
-Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behavior](behaviour.md) lists the Notion behaviors the app keeps, with the test holding each.
+Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behavior](behavior.md) lists the Notion behaviors the app keeps, with the test holding each.
 
 ### Projects
 

@@ -36,7 +36,7 @@ import { useRowQueries } from './use-database';
 import { carriedStyle, dropTarget, usePointerDrag } from './use-pointer-drag';
 
 /**
- * Rows as cards in a column per group, like Notion's board: each column has its option's colour and count, the
+ * Rows as cards in a column per group, like Notion's board: each column has its option's color and count, the
  * first `BOARD_ROWS` cards with "Load more" below, and "New" at its foot. Dragging a card to another column sets
  * the grouping property, and within a column, while the view has no sort, it saves the view's `order`. Hidden
  * groups sit in a drawer at the end. Each column fetches its own window of the rows, which the index sends in
@@ -412,7 +412,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								size="xs"
 								className={cn(
 									'text-subtle justify-start',
-									// In the column's colour, as Notion's New page is
+									// In the column's color, as Notion's New page is
 									view.groupBy?.colors !== false &&
 										color !== 'default' &&
 										'text-[color:color-mix(in_oklab,var(--option-fg)_70%,transparent)]'

@@ -303,7 +303,7 @@ export const NATIVE_ATTRS: Record<string, readonly string[]> = {
 	file: ['src', 'name']
 };
 
-/** The attribute names a spec reads from `{key=value}`, colours included */
+/** The attribute names a spec reads from `{key=value}`, colors included */
 export function entryAttrs(spec: TBlockDefinition): string[] {
 	const native = nativeOf(spec);
 	const own = Object.keys(spec.attrs ?? {}).filter(

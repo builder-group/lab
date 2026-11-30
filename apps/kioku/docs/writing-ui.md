@@ -1,10 +1,10 @@
 # Writing the UI
 
-The words Kioku shows, so every surface names the same thing the same way, the floating bar for modes and selections, and the colour roles it draws with, so every surface looks the same way. Notion's word wins where Notion has one; Kioku's own parts, versions and agents, use the words below. A person who has never used git never needs a git word.
+The words Kioku shows, so every surface names the same thing the same way, the floating bar for modes and selections, and the color roles it draws with, so every surface looks the same way. Notion's word wins where Notion has one; Kioku's own parts, versions and agents, use the words below. A person who has never used git never needs a git word.
 
 ## Style
 
-- American spelling in the UI, as Notion's: Favorites, color, license. Docs and comments keep their own spelling.
+- Kioku uses American English everywhere, as Notion does: the UI (Favorites, color, license), docs, comments, identifiers, tests and file names. Settings search keeps British words as aliases, so "colour" finds Theme.
 - Sentence case for labels, buttons, menu rows and titles: "Move to Trash", "New page", "Version history". Trash and Favorites keep their capitals as names.
 - An action that asks for more before it happens ends in "…": "Move to…", "Back up…", "Open another workspace…". One that happens at once doesn't.
 - A search field in a menu or picker ends its placeholder in "…": "Search actions…", "Filter by…", "Search options…". A field that stays on screen doesn't: "Search", "Search pages in Trash".
@@ -46,7 +46,7 @@ Settings' sections are nouns, grouped by where they apply: Preferences on this M
 
 ## Floating bar
 
-A temporary mode or a selection on a page shows one bar, floating at the bottom centre of the page's card or the peek's, as Linear's and Capy's bulk bars do. It is `FloatingBar` in `src/components/layout/FloatingBar.tsx`, and every such bar uses it, so they share one look and one place.
+A temporary mode or a selection on a page shows one bar, floating at the bottom center of the page's card or the peek's, as Linear's and Capy's bulk bars do. It is `FloatingBar` in `src/components/layout/FloatingBar.tsx`, and every such bar uses it, so they share one look and one place.
 
 Use it for:
 
@@ -63,34 +63,34 @@ What it holds, left to right: what is going on, a mark and a short line or "N se
 - **It never covers the caret's line.** While it shows, the page gets room under its end, and a caret that would go under the bar scrolls the page up.
 - Its words follow the rest of this page: "Restore version", "Move to Trash", "Clear selection" for ×'s name.
 
-## Colour
+## Color
 
-Colour comes in two layers, in `src/styles.css`. The palette holds raw colours named by hue and lightness, and only the themes read it. Each theme, light and dark, is one block that gives every role a colour from the palette. Components use roles only, so a fork rethemes Kioku by editing those two blocks.
+Color comes in two layers, in `src/styles.css`. The palette holds raw colors named by hue and lightness, and only the themes read it. Each theme, light and dark, is one block that gives every role a color from the palette. Components use roles only, so a fork rethemes Kioku by editing those two blocks.
 
-| Role                             | For                                                                                                                                   |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `base-100`                       | cards, inputs and buttons on the page                                                                                                 |
-| `base-200`                       | the page's panel                                                                                                                      |
-| `base-300`                       | the window behind it: the sidebar and tabs, and code and table headers on the page                                                    |
-| `base-content`                   | text on every surface, and the tint of hovers, borders and washes                                                                     |
-| `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                                |
-| `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text                                             |
-| `primary`, `primary-content`     | actions, selection and focus                                                                                                          |
-| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and link buttons                                                   |
-| `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over                                           |
-| `accent`, `accent-content`       | what waits for the person, such as a change made outside Kioku                                                                        |
-| `info`, `info-content`           | neutral news                                                                                                                          |
-| `success`, `success-content`     | what worked, and added text in a diff                                                                                                 |
-| `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its colour as text                                                                     |
-| `error`, `error-content`         | destructive actions and failures; `error-ink` is its colour as text: deleted text in a diff, an error message, a destructive menu row |
+| Role                             | For                                                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `base-100`                       | cards, inputs and buttons on the page                                                                                                |
+| `base-200`                       | the page's panel                                                                                                                     |
+| `base-300`                       | the window behind it: the sidebar and tabs, and code and table headers on the page                                                   |
+| `base-content`                   | text on every surface, and the tint of hovers, borders and washes                                                                    |
+| `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                               |
+| `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text                                            |
+| `primary`, `primary-content`     | actions, selection and focus                                                                                                         |
+| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and link buttons                                                  |
+| `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over                                          |
+| `accent`, `accent-content`       | what waits for the person, such as a change made outside Kioku                                                                       |
+| `info`, `info-content`           | neutral news                                                                                                                         |
+| `success`, `success-content`     | what worked, and added text in a diff                                                                                                |
+| `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its color as text                                                                     |
+| `error`, `error-content`         | destructive actions and failures; `error-ink` is its color as text: deleted text in a diff, an error message, a destructive menu row |
 
-A `-content` role is the text on its fill. An `-ink` role or `link` exists where the fill's colour doesn't read as text on a surface, and dark makes it lighter than the fill. Three quieter text colours are worked out from `base-content` and `base-300` the same way in every theme: `muted` for secondary text, `subtle` for hints, meta and group labels, and `faint` for icons, placeholders and the faintest marks.
+A `-content` role is the text on its fill. An `-ink` role or `link` exists where the fill's color doesn't read as text on a surface, and dark makes it lighter than the fill. Three quieter text colors are worked out from `base-content` and `base-300` the same way in every theme: `muted` for secondary text, `subtle` for hints, meta and group labels, and `faint` for icons, placeholders and the faintest marks.
 
 - Hovers, washes and borders are `base-content` with an opacity, so they work on any surface: `hover:bg-base-content/7` for a row or a ghost button, `/6` for a menu row, `/10` for a soft button's hover, `/4` for a quiet section. Borders are `/9` between rows, `/13` around controls and cards, `/17` where an edge must hold, such as a checkbox.
-- Tints of a colour are the role with an opacity: `bg-primary/20` for selected text, `bg-error/20` for a destructive row's highlight, `bg-success/20` for added words. Where a light tint disappears in dark, dark takes about twice as much: `bg-primary/8 dark:bg-primary/20`, or `light-dark()` in CSS.
+- Tints of a color are the role with an opacity: `bg-primary/20` for selected text, `bg-error/20` for a destructive row's highlight, `bg-success/20` for added words. Where a light tint disappears in dark, dark takes about twice as much: `bg-primary/8 dark:bg-primary/20`, or `light-dark()` in CSS.
 - A hover on a surface that has its own fill mixes the tint into the fill, since an opacity would replace it: `hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]`.
-- An arbitrary colour value names its type, `border-[color:var(--intent-border,…)]`, so `cn` never mistakes it for a width and drops the real one.
-- Component props name colours by role too: `intent="primary"` and `intent="error"` on buttons and menu rows, `color="success"` on a badge.
+- An arbitrary color value names its type, `border-[color:var(--intent-border,…)]`, so `cn` never mistakes it for a width and drops the real one.
+- Component props name colors by role too: `intent="primary"` and `intent="error"` on buttons and menu rows, `color="success"` on a badge.
 - Page content keeps its own colors, apart from the roles: `--content-*` in `src/modules/editor/view/content-colors.css` for the colors people pick for text and blocks, see [content colors](#content-colors), and `--option-*` in `src/modules/database/option-colors.css` for database options.
 
 ## Content colors

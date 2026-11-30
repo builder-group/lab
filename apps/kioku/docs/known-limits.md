@@ -14,7 +14,7 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 ## Changes and agents
 
 - A direct file edit by an agent outside `kioku mcp` that lands within 300 ms of the person typing on the same page makes the page wait for review, and the typing not saved yet is refused with a message.
-- An agent's change and the person's edits on the same or neighbouring lines can't be told apart: Discard then offers to discard the whole file, and the file goes into the agents' version as a whole.
+- An agent's change and the person's edits on the same or neighboring lines can't be told apart: Discard then offers to discard the whole file, and the file goes into the agents' version as a whole.
 - Changes are shown and discarded by text lines, so a change inside a table or long paragraph is one change and a frontmatter change is discarded as a whole. Changes made outside Kioku are kept or discarded as a whole file.
 - An edit's reason shows beside the change whose new text holds the edit's replacement, so a very short replacement can show its reason beside another change too.
 - A page renamed or moved outside Kioku, such as in Finder, shows in Changes as a deleted page and a new one, each kept or discarded on its own.
@@ -38,7 +38,7 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 - Property names containing `"` together with `.` or `[` can't be sorted or filtered by. Created and edited times run `git log` over the database folder on each query that shows them.
 - Freezing database columns isn't built, and a view embedded in a page takes the column widths of the saved view it names, without widths of its own to drag. Wrapper pages are designed but not built.
 - Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property doesn't update rollups and formulas in other databases that name it.
-- A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Calculations under columns and conditional colours aren't built. A view's search finds words by their start, so `arden` doesn't find Garden, and leaves out formulas and rollups.
+- A date filter's relative period is one of a fixed list, such as `this_week` or `past_30_days`, not Notion's free "past 3 weeks". Calculations under columns and conditional colors aren't built. A view's search finds words by their start, so `arden` doesn't find Garden, and leaves out formulas and rollups.
 - A board shows a card in each of its options' columns only for a multi-select; a board grouped by a relation shows it under its first link.
 - A board's dragged order names rows by title, and renaming a row doesn't update it, so the row loses its place and goes after the ordered cards. Dropping within a column of a sorted board does nothing, where Notion offers to remove the sort.
 - An embedded grouped view counts its first rows, 10 or its block's `limit`, across all groups, so a large first group can push later ones' rows behind "Load more". A gallery loads 100 cards at a time the same way.

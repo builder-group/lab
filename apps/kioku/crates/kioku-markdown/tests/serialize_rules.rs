@@ -637,7 +637,7 @@ fn a_divider_moved_to_the_top_is_not_read_as_frontmatter() {
 }
 
 #[test]
-fn a_new_item_matches_its_neighbours() {
+fn a_new_item_matches_its_neighbors() {
     let original = "* One\n* Two\n\n3) Three\n";
     let document = parse(original);
     let item = |list| {

@@ -134,7 +134,7 @@ interface TListRowProps {
 	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 }
 
-const LABELLED = new Set<TPropertyType>(['number', 'checkbox', 'rollup', 'formula']);
+const LABELED = new Set<TPropertyType>(['number', 'checkbox', 'rollup', 'formula']);
 
 /** A row's non-empty shown properties side by side; empty ones leave no gap */
 export const RowProperties: React.FC<{
@@ -171,7 +171,7 @@ export const RowProperties: React.FC<{
 					)}
 				>
 					{/* A bare number or checkbox says nothing without its name */}
-					{LABELLED.has(property.type) ? (
+					{LABELED.has(property.type) ? (
 						<span className="text-subtle shrink-0 text-xs leading-5">{property.name}</span>
 					) : null}
 					<PropertyValue

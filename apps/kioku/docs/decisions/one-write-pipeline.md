@@ -46,7 +46,7 @@ Refusals are typed errors that the window and agents can act on, see [typed comm
 
 ## Consequences
 
-- An agent's rename is the app's: links, image paths, a database's templates and favourites follow, credited to the agent.
+- An agent's rename is the app's: links, image paths, a database's templates and favorites follow, credited to the agent.
 - A new kind of change is a new `Op`, never a command that writes on its own.
 - Writes from all processes are serialized by the lock. A burst from the watcher waits for a running op, so its writes are recorded first.
 - `kioku mcp` works while the app is closed, and the app learns of agents' writes from its watcher.

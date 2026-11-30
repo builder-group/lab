@@ -46,7 +46,7 @@ describe('diffSegments function', () => {
 		expect(blocksText(segments[1]?.blocks ?? [])).toBe('\nAfter.\n');
 	});
 
-	it('should mark a section that only adds or only removes in the diff colours', () => {
+	it('should mark a section that only adds or only removes in the diff colors', () => {
 		const noBlocks = { before: [], after: [] };
 		const added = diffSegments(
 			[

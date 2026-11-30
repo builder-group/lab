@@ -228,7 +228,7 @@ export const schema = new Schema({
 			attrs: { key: {}, at: {}, len: {}, sig: {}, md: {} },
 			toDOM: () => ['span', 0]
 		},
-		// Notion's text colour or background, `[text]{color=red}`; `extra` are the span's other entries, kept
+		// Notion's text color or background, `[text]{color=red}`; `extra` are the span's other entries, kept
 		color: {
 			attrs: { color: { default: null }, background: { default: null }, extra: { default: [] } },
 			toDOM: (mark) => {

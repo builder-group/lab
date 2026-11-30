@@ -1,4 +1,4 @@
-/* Mermaid: code's card, see code.css, with a 32px header over the diagram centred on the panel */
+/* Mermaid: code's card, see code.css, with a 32px header over the diagram centered on the panel */
 .kioku-kernel .ProseMirror .kioku-source > .kk-header {
 	display: flex;
 	align-items: center;

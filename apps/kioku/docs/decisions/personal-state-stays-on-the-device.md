@@ -42,7 +42,7 @@ This is the current fit for the person's view.
 
 - Opening, scrolling, folding or switching a view never changes a file.
 - A second device starts with its own tabs, toggles and settings.
-- Favourites are the exception: they live in `kioku.yaml`, so they follow the workspace to every device and are shared with anyone who has it. Revisit this when a workspace is shared between people.
+- Favorites are the exception: they live in `kioku.yaml`, so they follow the workspace to every device and are shared with anyone who has it. Revisit this when a workspace is shared between people.
 - Settings that should follow a person across devices, rather than a workspace, belong in a personal settings file outside every workspace, such as one a dotfiles repository can hold, not in `kioku.yaml`. Where Settings keeps them now is [personal settings stay in the window's storage](personal-settings-on-the-device.md).
 - What Delete forever took off Trash is per device too, in Kioku's local records, see [Trash is read from history](trash-from-history.md).
 - View state in the window's storage can be lost when the storage is cleared. Nothing of the workspace's content depends on it.

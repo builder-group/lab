@@ -63,7 +63,7 @@ test.describe('shell', () => {
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
 			.toBe('kioku: workspace@1\nfavorites:\n  - Garden plan.md\n');
 
-		// From a favourite, like from its row under Pages
+		// From a favorite, like from its row under Pages
 		await sidebar(page)
 			.getByRole('group', { name: 'Pages' })
 			.getByRole('button', { name: 'Welcome' })

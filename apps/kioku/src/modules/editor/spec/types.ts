@@ -26,7 +26,7 @@ export interface TBlockDefinition {
 	 * they take native fields only. Unknown keys are kept as written.
 	 */
 	attrs?: Record<string, TAttrSpec>;
-	/** Takes Notion's text colour and background, `{color=…}` and `{background=…}` */
+	/** Takes Notion's text color and background, `{color=…}` and `{background=…}` */
 	colors?: boolean;
 	/** Entries in the `/` menu and Turn into, each with the attributes it presets */
 	slash?: TSlashEntry[];
@@ -40,7 +40,7 @@ export interface TBlockDefinition {
 	isPlaceholderAtCaret?: boolean;
 	/** Muted text in an open block that holds no blocks yet, which a click or a drop fills */
 	emptyHint?: string;
-	/** Behaviour the kernel gives the block for what it declares, rather than for its id */
+	/** Behavior the kernel gives the block for what it declares, rather than for its id */
 	traits?: TBlockTraits;
 	/**
 	 * The block's own rows, first in its block menu under its name, such as an image's Caption. Its parts carry them
@@ -154,9 +154,9 @@ export interface TBlockView {
 	source?: 'inline' | 'popover';
 	/**
 	 * Where the gutter's handle and `+` sit on a block drawn as a box, as Notion's: `top` lines the handle up with the
-	 * top of the element it names, such as a code block's card, and `center` centres it on the element, such as a
+	 * top of the element it names, such as a code block's card, and `center` centers it on the element, such as a
 	 * table's header row. A CSS selector inside the block's element, or `:scope` for the element itself. Left out, the
-	 * handle is centred on the block's first line of text.
+	 * handle is centered on the block's first line of text.
 	 */
 	handle?: { top: string } | { center: string };
 }

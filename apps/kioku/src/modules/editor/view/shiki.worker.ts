@@ -6,7 +6,7 @@ import lightTheme from './code-themes/light.json';
 import type { THighlightRequest, THighlightResponse, TTokenSpan } from './highlight';
 
 /*
- * Shiki in a worker, so highlighting never holds up typing. Each token carries both themes' colours as CSS
+ * Shiki in a worker, so highlighting never holds up typing. Each token carries both themes' colors as CSS
  * variables (`defaultColor: false`), and the page's theme picks one, so a theme change never highlights again.
  * Grammars load the first time their language is asked for. The JavaScript regex engine skips Oniguruma's WASM.
  */
@@ -58,7 +58,7 @@ async function highlight(code: string, language: string): Promise<TTokenSpan[]> 
 		const style = Object.entries(token.htmlStyle ?? {})
 			.map(([name, value]) => `${name}:${value}`)
 			.join(';');
-		// Plain text in both themes inherits the page's text colour
+		// Plain text in both themes inherits the page's text color
 		if (style === PLAIN || token.content.trim() === '') {
 			continue;
 		}

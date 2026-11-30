@@ -8,7 +8,7 @@ function header(page: Page, name: string): ReturnType<Page['getByRole']> {
 }
 
 test.describe('property menu', () => {
-	test("should colour and reorder options in Edit property, like Notion's", async ({
+	test("should color and reorder options in Edit property, like Notion's", async ({
 		page,
 		workspace
 	}) => {

@@ -173,7 +173,7 @@ pub fn retitle_page(
 }
 
 /// Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
-/// favourites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
+/// favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
 /// has there is refused with `createdMeanwhile`, a title the database has with `invalid`.
 #[tauri::command(async)]
 #[specta::specta]
@@ -256,8 +256,8 @@ pub fn with_link_pointed(text: String, link: String, path: String) -> Result<Str
     return Ok(resolve::with_link_pointed(&text, &link, &path));
 }
 
-/// Adds a page or database to the sidebar's Favorites, before the favourite `before` or at their end, or takes it
-/// out, and returns the favourites after, see `Op::SetFavorite`
+/// Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
+/// out, and returns the favorites after, see `Op::SetFavorite`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn set_favorite(
@@ -447,7 +447,7 @@ mod tests {
     }
 
     #[test]
-    fn a_favourite_is_added_and_taken_out_of_kioku_yaml() {
+    fn a_favorite_is_added_and_taken_out_of_kioku_yaml() {
         let (dir, root) = workspace();
         let star = |path: &str, is_favorite: bool| {
             return set_favorite(root.clone(), path.into(), is_favorite, None);

@@ -14,7 +14,7 @@ It needs to:
 - switch back to the page without losing anything, and without re-rendering the blocks that didn't change
 - take an agent's write while it is open, keeping the caret, as the page's editor does
 - find text, undo its own typing, and stay smooth on pages of thousands of lines
-- highlight Markdown and YAML in the code blocks' colours, light and dark
+- highlight Markdown and YAML in the code blocks' colors, light and dark
 
 ## Options Considered
 
@@ -48,13 +48,13 @@ Markdown mode is CodeMirror 6 (`@codemirror/state`, `view`, `commands`, `languag
 - Only `\n` ends a line (`EditorState.lineSeparator`), so a `\r` stays in the text, and the text is the file byte for byte.
 - Leaving hands the file to `KernelEditorCx.receive`, the path every outside change takes, so unchanged blocks keep their nodes.
 - An outside write is applied as a line diff (`text-changes.ts`), outside the undo history.
-- Colours come from the code blocks' Shiki themes, mapped from Lezer's tags to TextMate scopes (`highlight.ts`), as `light-dark()` pairs.
+- Colors come from the code blocks' Shiki themes, mapped from Lezer's tags to TextMate scopes (`highlight.ts`), as `light-dark()` pairs.
 
 ## Consequences
 
 - Kioku has two editors: ProseMirror for pages, CodeMirror for their text. They share no state; the file and the page view's save path sit between them.
 - Typing in Markdown mode isn't in the page editor's undo history after leaving, and CodeMirror's history is gone once the mode is left.
-- The highlighting is Lezer's, not Shiki's, so a construct the two grammars read differently can colour differently from a code block of Markdown.
+- The highlighting is Lezer's, not Shiki's, so a construct the two grammars read differently can color differently from a code block of Markdown.
 - `lang-markdown` brings `lang-html` and its CSS and JavaScript parsers along, for inline HTML; they load with the mode, not with the app.
 
-See [architecture](../architecture.md#markdown-mode) and [behaviour](../behaviour.md#markdown-mode).
+See [architecture](../architecture.md#markdown-mode) and [behavior](../behavior.md#markdown-mode).

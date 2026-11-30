@@ -21,7 +21,7 @@ export const ClaudeIcon: React.FC<TIconProps> = (props) => {
 };
 
 /**
- * OpenAI's mark, for Codex and other OpenAI agents, in the text colour. Source: https://openai.com/favicon.svg, as
+ * OpenAI's mark, for Codex and other OpenAI agents, in the text color. Source: https://openai.com/favicon.svg, as
  * Tolaria's `public/ai-agent-icons/codex.svg` (AGPL-3.0) has it.
  */
 export const OpenAIIcon: React.FC<TIconProps> = (props) => {
@@ -34,7 +34,7 @@ export const OpenAIIcon: React.FC<TIconProps> = (props) => {
 };
 
 /**
- * Cursor's cube, in the text colour with its three faces in three shades. Drawn for Kioku after Cursor's logo; replace
+ * Cursor's cube, in the text color with its three faces in three shades. Drawn for Kioku after Cursor's logo; replace
  * it with the artwork from https://cursor.com/brand before Kioku is published.
  */
 export const CursorIcon: React.FC<TIconProps> = (props) => {
@@ -49,7 +49,7 @@ export const CursorIcon: React.FC<TIconProps> = (props) => {
 };
 
 /**
- * GitHub's mark, in the text colour. Source: SVGL's `github_light.svg` (MIT,
+ * GitHub's mark, in the text color. Source: SVGL's `github_light.svg` (MIT,
  * https://github.com/pheralb/svgl/blob/f9b726cee1d1f3c697a18c880185e89d9a55bb70/static/library/github_light.svg),
  * GitHub's own mark from https://github.com/logos.
  */
@@ -74,7 +74,7 @@ export const GithubIcon: React.FC<TIconProps> = (props) => {
 };
 
 /**
- * Notion's logo, its black N on the white block, which keeps its own colours in both themes as Notion's app icon
+ * Notion's logo, its black N on the white block, which keeps its own colors in both themes as Notion's app icon
  * does. Source: SVGL's `notion.svg` (MIT,
  * https://github.com/pheralb/svgl/blob/f9b726cee1d1f3c697a18c880185e89d9a55bb70/static/library/notion.svg).
  */

@@ -1,5 +1,5 @@
 //! Imports a Notion workspace through Notion's public API, which has what the Markdown export leaves out: icons and
-//! covers, toggles and toggle headings, callout icons and colours, text and block colours, columns, linked views
+//! covers, toggles and toggle headings, callout icons and colors, text and block colors, columns, linked views
 //! with their filters, sorts and layout, property types with their options, relations, rollups, formulas,
 //! templates and date mentions.
 //!

@@ -116,7 +116,7 @@ function mergeSeq(doc: Document, node: YAMLSeq, value: unknown[]): void {
 /**
  * A node for a value the file doesn't have yet. Lists are one item per line, so a later change of one item is one
  * line; a list the file already has keeps its own style. `sibling` gives a new list item the flow style of its
- * neighbours, such as `{ name: A, color: red }` among such options.
+ * neighbors, such as `{ name: A, color: red }` among such options.
  */
 function newNode(doc: Document, value: unknown, sibling: unknown): unknown {
 	const node = doc.createNode(value);

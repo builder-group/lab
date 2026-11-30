@@ -3,8 +3,8 @@ import { Plugin, PluginKey } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 
 /**
- * Syntax colours for code blocks, from Shiki in a worker. A block shows as plain text first and takes its colours
- * when the worker answers, in the same font, so nothing moves. While the person types, the colours already shown
+ * Syntax colors for code blocks, from Shiki in a worker. A block shows as plain text first and takes its colors
+ * when the worker answers, in the same font, so nothing moves. While the person types, the colors already shown
  * move with the text until the new ones arrive, so a block never flashes back to plain. `tokenize` stands in for
  * the worker in tests.
  */
@@ -40,7 +40,7 @@ export function codeHighlight(
 	});
 }
 
-/** Which nodes are code to colour: their text, language and where the text starts inside them */
+/** Which nodes are code to color: their text, language and where the text starts inside them */
 export interface THighlightTarget {
 	read: (node: Node) => { code: string; language: string; offset: number } | null;
 }
@@ -64,12 +64,12 @@ export interface THighlightResponse {
 	spans: TTokenSpan[];
 }
 
-/** A coloured run of a block's text: its start and end offsets and its inline style */
+/** A colored run of a block's text: its start and end offsets and its inline style */
 export type TTokenSpan = [start: number, end: number, style: string];
 
 const HIGHLIGHT_KEY = new PluginKey<DecorationSet>('kioku-code-highlight');
 
-// How many blocks' colours are kept by their text
+// How many blocks' colors are kept by their text
 const KNOWN_CODES = 2000;
 
 interface THighlightResult {
@@ -80,9 +80,9 @@ interface THighlightResult {
 }
 
 /**
- * Asks for the colours of every block whose text or language changed, and applies them as they arrive. A block
- * that is the same node as one already coloured but shows none, such as one moved, duplicated or brought back by
- * undo, whose colours were deleted with it, takes the known colours again.
+ * Asks for the colors of every block whose text or language changed, and applies them as they arrive. A block
+ * that is the same node as one already colored but shows none, such as one moved, duplicated or brought back by
+ * undo, whose colors were deleted with it, takes the known colors again.
  */
 class HighlightView {
 	// Nodes are immutable and shared between documents, so a node seen before is a block that didn't change
@@ -171,7 +171,7 @@ class HighlightView {
 			return;
 		}
 		// Blocks edited since they were asked for are left to the newer answer. A node at two places, such as a
-		// duplicated block, takes its colours at both.
+		// duplicated block, takes its colors at both.
 		const results: THighlightResult[] = [];
 		this.view.state.doc.descendants((node, pos) => {
 			const entry = arrived.get(node);
@@ -198,11 +198,11 @@ const waiting = new Map<
 	number,
 	{ request: THighlightRequest; resolve: (spans: TTokenSpan[]) => void }
 >();
-// Recent answers, so a page opened again shows its colours at once
+// Recent answers, so a page opened again shows its colors at once
 const cache = new Map<string, TTokenSpan[]>();
 const CACHE_SIZE = 200;
 
-/** The colour spans of `code`, none when the language is unknown or highlighting isn't available */
+/** The color spans of `code`, none when the language is unknown or highlighting isn't available */
 function tokenizeInWorker(code: string, language: string): Promise<TTokenSpan[]> {
 	const key = `${language}\n${code}`;
 	const cached = cache.get(key);

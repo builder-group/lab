@@ -5,8 +5,8 @@
 > Body line one
 > body line two
 
-> [!warning] Coloured {background=red icon=🌱}
-> With a colour and an icon
+> [!warning] Colored {background=red icon=🌱}
+> With a color and an icon
 
 > [!note] {background=red}
 > Attributes without a title
@@ -14,7 +14,7 @@
 > [!NOTE]
 > GitHub's capitals
 
-> [!note|red] Obsidian's colour
+> [!note|red] Obsidian's color
 > after a pipe
 
 > [!caution]- Folded closed
