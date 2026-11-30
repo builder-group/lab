@@ -1,4 +1,4 @@
-import { changesList, expect, test } from './test';
+import { changesList, expect, sidebar, test, windowTabs } from './test';
 
 test.describe('command palette', () => {
 	test('should find a page by its title and by text inside it', async ({ page, workspace }) => {
@@ -77,6 +77,168 @@ test.describe('command palette', () => {
 		);
 		expect(top.join('\n')).not.toContain('Progressive overload');
 		await expect(palette.getByRole('button', { name: /^Progressive overload/ })).toBeHidden();
+	});
+
+	test('should list pages opened lately first, before typing and among titles that match alike', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Templates kit/Weekly review DB.md', 'An old copy.\n');
+		await workspace.write('Cycles/Weekly review and retro.md', 'The one in use.\n');
+		workspace.commit();
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+
+		// A shorter title matching alike comes first while neither was opened
+		await page.keyboard.press('Meta+k');
+		await search.fill('weekly review');
+		const pages = palette.getByRole('group', { name: 'Pages' }).getByRole('button');
+		await expect(pages.first()).toHaveAccessibleName(/^Weekly review DB/);
+		await pages.nth(1).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(
+			'Weekly review and retro'
+		);
+		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+
+		await page.keyboard.press('Meta+k');
+		const recent = palette.getByRole('group', { name: 'Recent' }).getByRole('button');
+		await expect(recent.first()).toHaveAccessibleName(/^Welcome/);
+		await expect(recent.nth(1)).toHaveAccessibleName(/^Weekly review and retro/);
+		await search.fill('weekly review');
+		await expect(pages.first()).toHaveAccessibleName(/^Weekly review and retro/);
+	});
+
+	test('should rank pages put away as archived or deprecated after all others', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Deprecated/Plan.md', 'An old plan.\n');
+		await workspace.write('Old plans.md', '---\nArchived: true\n---\nKept for the record.\n');
+		await workspace.write('Plans/Plan B.md', '---\nStatus: Deprecated\n---\n');
+		workspace.commit();
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+
+		await page.keyboard.press('Meta+k');
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('plan');
+		const pages = palette.getByRole('group', { name: 'Pages' }).getByRole('button');
+		// Plan and Plan B start with the query, Garden plan only has a word that does, yet it leads
+		await expect(pages.first()).toHaveAccessibleName(/^Garden plan/);
+		await expect(pages).toHaveCount(4);
+	});
+
+	test('should tell pages of the same title apart by their parents', async ({
+		page,
+		workspace
+	}) => {
+		// The two closest parents are the same, so only a third tells them apart
+		await workspace.write('Work/Notes/Projects/Ideas.md', 'For work.\n');
+		await workspace.write('Home/Notes/Projects/Ideas.md', 'For home.\n');
+		workspace.commit();
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+
+		await page.keyboard.press('Meta+k');
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('ideas');
+		const pages = palette.getByRole('group', { name: 'Pages' });
+		await expect(
+			pages.getByRole('button', { name: /^Ideas.*Work \/ Notes \/ Projects/ })
+		).toBeVisible();
+		await expect(
+			pages.getByRole('button', { name: /^Ideas.*Home \/ Notes \/ Projects/ })
+		).toBeVisible();
+	});
+
+	test('should mark the word starts a title matched, never letters scattered through it', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('LifeOS.md', 'Dashboard.\n');
+		await workspace.write('Rotating Acres The Life Podcast.md', 'Episodes.\n');
+		await workspace.write('Weekly Review & Retro.md', 'Every Sunday.\n');
+		workspace.commit();
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+		const pages = palette.getByRole('group', { name: 'Pages' });
+
+		await page.keyboard.press('Meta+k');
+		await search.fill('lifeos');
+		await expect(pages.getByRole('button', { name: /^LifeOS/ }).locator('mark')).toHaveText(
+			'LifeOS'
+		);
+		await expect(pages.getByRole('button', { name: /^Rotating Acres/ })).toHaveCount(0);
+
+		await search.fill('review week');
+		await expect(
+			pages.getByRole('button', { name: /^Weekly Review & Retro/ }).locator('mark')
+		).toHaveText(['Week', 'Review']);
+
+		await search.fill('wrr');
+		await expect(
+			pages.getByRole('button', { name: /^Weekly Review & Retro/ }).locator('mark')
+		).toHaveText(['W', 'R', 'R']);
+	});
+
+	test('should run the app’s commands from ⌘K, each with its shortcut', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+		const commands = palette.getByRole('group', { name: 'Commands' });
+
+		await page.keyboard.press('Meta+k');
+		await search.fill('markdown');
+		const markdown = commands.getByRole('button', { name: /^Edit as Markdown/ });
+		await expect(markdown).toContainText('⇧⌘\\');
+		await search.press('Enter');
+		await expect(page.getByRole('textbox', { name: 'Markdown text' })).toBeVisible();
+
+		await page.keyboard.press('Meta+k');
+		await search.fill('sidebar');
+		await expect(commands.getByRole('button', { name: /^Toggle sidebar/ })).toContainText('⌘\\');
+		await search.press('Enter');
+		await expect(sidebar(page)).toBeHidden();
+
+		await page.keyboard.press('Meta+k');
+		await search.fill('theme');
+		await commands.getByRole('button', { name: /^Dark appearance/ }).click();
+		await expect(page.locator('html')).toHaveClass(/dark/);
+	});
+
+	test('should open a page from a review in the tab that shows it, not a second one', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
+		workspace.commit('Move the tomatoes');
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await page.getByRole('button', { name: /^Edited / }).click();
+		await page
+			.getByRole('list', { name: 'Page history' })
+			.getByRole('button', { name: /^Create workspace/ })
+			.click();
+		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
+		await expect(windowTabs(page)).toHaveCount(2);
+
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('garden');
+		await palette
+			.getByRole('button', { name: /^Garden plan/ })
+			.first()
+			.click();
+		await expect(windowTabs(page)).toHaveCount(2);
+		await expect(page.getByRole('tab', { name: 'Garden plan', exact: true })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
 	});
 
 	test('should find Versions by what it shows, such as "chang"', async ({ page, workspace }) => {

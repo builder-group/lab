@@ -9,6 +9,7 @@ use crate::app::{closing, menu};
 use crate::modules::files::watcher::VersionsChanged;
 use crate::modules::files::FilesChanged;
 use crate::modules::import::ImportProgress;
+use crate::modules::index::IndexProgress;
 use crate::modules::{
     agents, changes, database, files, history, import, index, markdown, pages, templates, workspace,
 };
@@ -92,6 +93,7 @@ commands![
     templates::commands::repeat_title,
     index::commands::search,
     index::commands::page_icons,
+    index::commands::retired_pages,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,
     agents::commands::connect_agent,
@@ -113,6 +115,7 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .commands(commands())
         .events(collect_events![
             ImportProgress,
+            IndexProgress,
             FilesChanged,
             VersionsChanged,
             closing::AppClosing,

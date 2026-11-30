@@ -306,6 +306,8 @@ export const commands = {
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `index::icons` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
+	/**  Pages and databases put away as archived or deprecated, see `index::retired` */
+	retiredPages: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("retired_pages", { rootPath })),
 	/**  The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans */
 	parsePage: (text: string) => typedError<string, KiokuError>(__TAURI_INVOKE("parse_page", { text })),
 	/**
@@ -354,6 +356,7 @@ export const events = {
 	appMenu: makeEvent<AppMenu>("app-menu"),
 	filesChanged: makeEvent<FilesChanged>("files-changed"),
 	importProgress: makeEvent<ImportProgress>("import-progress"),
+	indexProgress: makeEvent<IndexProgress>("index-progress"),
 	versionsChanged: makeEvent<VersionsChanged>("versions-changed"),
 };
 
@@ -713,6 +716,15 @@ export type ImportSummary = {
 	attachments: number,
 	skipped: number,
 	seconds: number | null,
+};
+
+/**
+ *  How far a refresh that reads many pages is, such as the first open of a big workspace, so the window can say
+ *  what it waits for. Sent as `index-progress` events; a refresh of fewer pages sends none.
+ */
+export type IndexProgress = {
+	done: number,
+	total: number,
 };
 
 export type KiokuError = {

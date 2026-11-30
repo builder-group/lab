@@ -57,10 +57,19 @@ export class TabsCx {
 
 	/**
 	 * Shows `path` in the current tab, in a new tab, or in a new tab behind the current one. `path` can also be a
-	 * review's place, see `reviewPlace`.
+	 * review's place, see `reviewPlace`. From a review, a page another tab shows selects that tab, like VS Code's
+	 * editors, so leaving a review never stacks a second tab of the same page.
 	 */
 	open(path: string, target: TOpenTarget = 'current-tab'): void {
 		if (target === 'current-tab') {
+			const { list } = this.$tabs.get();
+			const current = currentTab(this.$tabs.get());
+			const isInReview = current.path != null && isReviewPlace(current.path);
+			const showing = isInReview ? list.find((tab) => tab.path === path) : undefined;
+			if (showing != null) {
+				this.select(showing.id);
+				return;
+			}
 			this.navigate(path);
 			return;
 		}

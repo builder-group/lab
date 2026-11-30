@@ -1,29 +1,8 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import {
-	Bot,
-	FileInput,
-	FilePlus,
-	FileText,
-	FolderOpen,
-	History,
-	Info,
-	Link2,
-	Monitor,
-	Moon,
-	Palette,
-	PanelLeft,
-	PanelRight,
-	Save,
-	Search,
-	Sun,
-	SunMedium,
-	Table2,
-	TableOfContents,
-	type LucideIcon
-} from 'lucide-react';
+import { FileText, Search, Table2, type LucideIcon } from 'lucide-react';
 import React from 'react';
-import { copyText, Dialog, DialogContent, Kbd, Spinner, useTheme, type TTheme } from '@/components';
-import { commands as host, isNative, type SearchHit } from '@/environment';
+import { Dialog, DialogContent, Kbd, Spinner, useTheme } from '@/components';
+import { commands as host, type SearchHit } from '@/environment';
 import { cn, rankMatch } from '@/lib';
 import {
 	IconGlyph,
@@ -34,6 +13,7 @@ import {
 	useWorkspace,
 	type TAncestor
 } from '../workspace';
+import { APP_COMMANDS, menuShortcut, runAppCommand, type TCommandContext } from './app-commands';
 import { IMPORT_REPORT, palettePages, rankPages } from './palette-pages';
 import type { ShellCx } from './ShellCx';
 import { snippetText } from './snippet-text';
@@ -88,137 +68,29 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 		});
 	}, [files, tree, icons, workspace]);
 
+	// Pages put away as archived or deprecated, read once per opening, which rank after all others
+	const retired = useRetiredPages();
+
+	const context = React.useMemo(
+		(): TCommandContext => ({ shell, workspace, setTheme, openPage, isPanelOpen, hasDaily }),
+		[shell, workspace, setTheme, openPage, isPanelOpen, hasDaily]
+	);
 	const commands = React.useMemo(
-		(): TItem[] => [
-			...(hasDaily
-				? [
-						{
-							id: 'today',
-							icon: Sun,
-							label: 'Open today’s page',
-							hint: '⌘J',
-							run: () => void workspace.openToday()
-						}
-					]
-				: []),
-			{
-				id: 'new',
-				icon: FilePlus,
-				label: 'New page',
-				hint: '⌘N',
-				run: () => void workspace.createPage('')
-			},
-			{
-				id: 'save',
-				icon: Save,
-				label: 'Save version',
-				hint: '⌘S',
-				run: () => void workspace.versions.save()
-			},
-			{
-				id: 'source-control',
-				icon: History,
-				label: 'Versions',
-				hint: '⇧⌘G',
-				keywords: ['source control', 'changes', 'history', 'review'],
-				run: () => shell.showTab('versions', 'changes')
-			},
-			{
-				id: 'connect',
-				icon: Bot,
-				label: 'Connect an agent',
-				run: () => shell.$isConnectOpen.set(true)
-			},
-			{
-				id: 'import-notion',
-				icon: FileInput,
-				label: 'Import from Notion…',
-				run: () => shell.$isImportOpen.set(true)
-			},
-			{
-				id: 'sidebar',
-				icon: PanelLeft,
-				label: 'Toggle sidebar',
-				hint: '⌘\\',
-				run: () => shell.toggleSidebar()
-			},
-			// The open page's panel and file, found by typing
-			...(openPage != null
-				? [
-						{
-							id: 'page-info',
-							icon: Info,
-							label: 'Show page info',
-							hint: '⇧⌘I',
-							keywords: ['properties', 'backlinks', 'linked from', 'history', 'words'],
-							isSearchOnly: true,
-							run: () => shell.showPagePanel('info')
-						},
-						{
-							id: 'page-contents',
-							icon: TableOfContents,
-							label: 'Show contents',
-							keywords: ['outline', 'headings', 'table of contents'],
-							isSearchOnly: true,
-							run: () => shell.showPagePanel('contents')
-						},
-						...(isPanelOpen
-							? [
-									{
-										id: 'page-panel-hide',
-										icon: PanelRight,
-										label: 'Hide panel',
-										isSearchOnly: true,
-										run: () => shell.hidePagePanel()
-									}
-								]
-							: []),
-						{
-							id: 'copy-path',
-							icon: Link2,
-							label: 'Copy path',
-							isSearchOnly: true,
-							run: () => copyText(`${workspace.root}/${openPage}`, 'path')
-						},
-						...(isNative
-							? [
-									{
-										id: 'reveal',
-										icon: FolderOpen,
-										label: 'Reveal in Finder',
-										isSearchOnly: true,
-										run: () => void host.revealInFinder(workspace.root, openPage)
-									}
-								]
-							: [])
-					]
-				: []),
-			// Only found by typing, so they don't crowd the list
-			...THEMES.map(({ theme, label, icon }) => ({
-				id: `theme-${theme}`,
-				icon,
-				label,
-				keywords: ['theme', 'dark mode', 'light mode'],
-				isSearchOnly: true,
-				run: () => setTheme(theme)
+		(): TItem[] =>
+			APP_COMMANDS.filter((command) => command.isAvailable?.(context) ?? true).map((command) => ({
+				id: command.id,
+				icon: command.icon,
+				label: command.label,
+				hint: command.menu != null ? menuShortcut(command.menu) : undefined,
+				keywords: command.keywords,
+				isSearchOnly: command.isSearchOnly,
+				run: () => runAppCommand(command, context)
 			})),
-			// The component gallery, for comparing with Capy's /design page in a development build
-			...(import.meta.env.DEV
-				? [
-						{
-							id: 'design',
-							icon: Palette,
-							label: 'Design system',
-							isSearchOnly: true,
-							run: () => shell.$isDesignOpen.set(true)
-						}
-					]
-				: [])
-		],
-		[hasDaily, workspace, shell, setTheme, openPage, isPanelOpen]
+		[context]
 	);
 
 	const groups = React.useMemo((): TGroup[] => {
+		const isRetired = (path: string): boolean => retired.has(path);
 		if (shownQuery.trim() === '') {
 			const listed = new Set(pages.map((page) => page.path));
 			const recentItems = recent
@@ -226,29 +98,30 @@ const PaletteBody: React.FC<{ shell: ShellCx }> = (props) => {
 				.slice(0, RECENT_COUNT)
 				.map((path) => pageItem(path, `recent:${path}`));
 			const all: TGroup[] = [
-				{ label: 'Recent', items: recentItems },
+				{ label: 'Recent', items: toldApart(recentItems) },
 				{ label: 'Commands', items: commands.filter((c) => c.isSearchOnly !== true) },
 				{ label: 'Pages', items: pages.slice(0, LIST_LIMIT).map((page) => pageItem(page.path)) }
 			];
 			return all.filter((group) => group.items.length > 0);
 		}
-		const matchingPages = rankPages(pages, shownQuery, LIST_LIMIT).map(
+		const matchingPages = rankPages(pages, shownQuery, LIST_LIMIT, { recent, isRetired }).map(
 			({ path, positions }): TItem => ({ ...pageItem(path), matches: positions })
 		);
 		const shown = new Set(matchingPages.map((item) => item.id));
-		// Pages whose text matches come last, unless their name already matched
+		// Pages whose text matches come last, unless their name already matched, those put away after the rest
 		const byText = hits
 			.filter(
 				(hit) => !shown.has(hit.path) && hit.path !== IMPORT_REPORT && !isTemplatePath(hit.path)
 			)
+			.sort((a, b) => Number(isRetired(a.path)) - Number(isRetired(b.path)))
 			.map((hit): TItem => ({ ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }));
 		const all: TGroup[] = [
-			{ label: 'Pages', items: matchingPages },
+			{ label: 'Pages', items: toldApart(matchingPages) },
 			{ label: 'Commands', items: rankCommands(commands, shownQuery) },
-			{ label: 'In page text', items: byText }
+			{ label: 'In page text', items: toldApart(byText) }
 		];
 		return all.filter((group) => group.items.length > 0);
-	}, [pages, pageItem, commands, recent, shownQuery, hits]);
+	}, [pages, pageItem, commands, recent, retired, shownQuery, hits]);
 
 	const items = React.useMemo(() => groups.flatMap((group) => group.items), [groups]);
 
@@ -395,10 +268,14 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 					<Highlighted
 						text={item.label}
 						positions={item.matches}
-						className="text-foreground shrink-0 truncate text-sm"
+						// A title shown twice gives way to the trail that tells the two apart
+						className={cn(
+							'text-foreground truncate text-sm',
+							item.trailDepth != null ? 'min-w-8' : 'shrink-0'
+						)}
 					/>
 					{item.ancestors != null && item.ancestors.length > 0 ? (
-						<PathTrail ancestors={item.ancestors} />
+						<PathTrail ancestors={item.ancestors} depth={item.trailDepth} />
 					) : null}
 				</span>
 				{item.snippet != null ? <Snippet text={item.snippet} /> : null}
@@ -409,13 +286,14 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 };
 
 /**
- * A page's last two ancestors, muted, such as "… / Cycles & Reviews / Daily", fading out at the end when even those
- * don't fit, so a deep page reads by where it is rather than as a row of cut-off names
+ * A page's last ancestors, two unless more tell a title shown twice apart, muted, such as "… / Cycles & Reviews /
+ * Daily", fading out at the end when even those don't fit, so a deep page reads by where it is rather than as a row
+ * of cut-off names
  */
-const PathTrail: React.FC<{ ancestors: TAncestor[] }> = (props) => {
-	const { ancestors } = props;
-	const shown = ancestors.slice(-2).map((ancestor) => ancestor.title);
-	const trail = [...(ancestors.length > 2 ? ['…'] : []), ...shown].join(' / ');
+const PathTrail: React.FC<{ ancestors: TAncestor[]; depth?: number }> = (props) => {
+	const { ancestors, depth = 2 } = props;
+	const shown = ancestors.slice(-depth).map((ancestor) => ancestor.title);
+	const trail = [...(ancestors.length > depth ? ['…'] : []), ...shown].join(' / ');
 	return (
 		<span
 			title={ancestors.map((ancestor) => ancestor.title).join(' / ')}
@@ -484,6 +362,8 @@ interface TItem {
 	pageIcon?: string;
 	/** The folders above the page, shown muted after its title */
 	ancestors?: TAncestor[];
+	/** How many ancestors tell this page apart from another of its title in the list, see `toldApart` */
+	trailDepth?: number;
 	label: string;
 	/** Characters of the label the query matched */
 	matches?: number[];
@@ -508,7 +388,7 @@ const LIST_LIMIT = 60;
 function rankCommands(commands: TItem[], query: string): TItem[] {
 	return commands
 		.flatMap((item) => {
-			const found = rankMatch(item.label, query, { scattered: true });
+			const found = rankMatch(item.label, query, { wordStarts: true });
 			if (found != null) {
 				return [{ item: { ...item, matches: found.positions }, score: found.score }];
 			}
@@ -520,11 +400,58 @@ function rankCommands(commands: TItem[], query: string): TItem[] {
 		.map((s) => s.item);
 }
 
-const THEMES: { theme: TTheme; label: string; icon: LucideIcon }[] = [
-	{ theme: 'light', label: 'Light appearance', icon: SunMedium },
-	{ theme: 'dark', label: 'Dark appearance', icon: Moon },
-	{ theme: 'system', label: 'System appearance', icon: Monitor }
-];
+/**
+ * Pages of the same title shown in one list, each with as many of its ancestors as tell it apart from the others,
+ * at least the two every row shows: "Projects / Notes" and "Archive / Notes" rather than "Notes" twice
+ */
+function toldApart(items: TItem[]): TItem[] {
+	const byTitle = new Map<string, TItem[]>();
+	for (const item of items) {
+		if (item.ancestors != null) {
+			byTitle.set(item.label, [...(byTitle.get(item.label) ?? []), item]);
+		}
+	}
+	return items.map((item) => {
+		const same = byTitle.get(item.label) ?? [];
+		if (same.length < 2 || item.ancestors == null) {
+			return item;
+		}
+		const trail = (other: TItem, depth: number): string =>
+			(other.ancestors ?? [])
+				.slice(-depth)
+				.map((ancestor) => ancestor.title)
+				.join('/');
+		let depth = 1;
+		while (
+			depth < item.ancestors.length &&
+			same.some((other) => other !== item && trail(other, depth) === trail(item, depth))
+		) {
+			depth++;
+		}
+		return { ...item, trailDepth: Math.max(2, depth) };
+	});
+}
+
+/** The pages and databases put away as archived or deprecated, read when the palette opens */
+function useRetiredPages(): Set<string> {
+	const workspace = useWorkspace();
+	const [retired, setRetired] = React.useState<Set<string>>(() => new Set());
+	React.useEffect(() => {
+		let isCurrent = true;
+		host
+			.retiredPages(workspace.root)
+			.then((paths) => {
+				if (isCurrent) {
+					setRetired(new Set(paths));
+				}
+			})
+			.catch((error: unknown) => console.error(error));
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace]);
+	return retired;
+}
 
 // Short enough to feel instant, long enough not to query on every key while typing fast
 const SEARCH_DELAY_MS = 80;

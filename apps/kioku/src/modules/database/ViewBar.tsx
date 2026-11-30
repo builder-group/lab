@@ -1,5 +1,6 @@
 import {
 	ArrowDownUp,
+	Check,
 	ChevronDown,
 	ChevronLeft,
 	ChevronRight,
@@ -64,8 +65,8 @@ import { PropertyIcon } from './PropertyValue';
  * like Notion. A database's page and a view embedded in a page share it, the embed `compact` with its database's
  * name in `leading` and its controls shown while the pointer is over the view. Tabs that don't fit go into a
  * "+N" menu. A compact bar never runs past its column: as it narrows, like Notion's, Filter, Sort, Group and
- * Properties fold into one View settings menu, then the count goes and `trailing` is asked for its narrow form,
- * and in the narrowest columns the tabs go.
+ * Properties fold into one View settings menu while the count and a lone view's tab go, so the name keeps its room,
+ * then `trailing` is asked for its narrow form, and in the narrowest columns the tabs go.
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const {
@@ -84,6 +85,9 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const isFolded = width != null && width < FULL_BAR;
 	const isNarrow = width != null && width < NARROW_BAR;
 	const isTiny = width != null && width < TINY_BAR;
+	// A folded bar gives its room to the database's name first, as Notion's linked views do: the count goes, and a
+	// lone view's tab, which names nothing the name doesn't
+	const hasTabs = !isTiny && !(isFolded && leading != null && views.views.length === 1);
 
 	return (
 		<>
@@ -97,12 +101,12 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 				)}
 			>
 				{leading}
-				{isTiny ? (
-					<span className="flex-1" />
-				) : (
+				{hasTabs ? (
 					<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
+				) : (
+					<span className="flex-1" />
 				)}
-				{isNarrow ? null : (
+				{isFolded ? null : (
 					<span
 						aria-label={countLabel}
 						className="text-muted-foreground-2 mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
@@ -207,12 +211,12 @@ const FullControls: React.FC<{
 	);
 };
 
-type TSettingsSection = 'menu' | 'filter' | 'sort' | 'group' | 'properties';
+type TSettingsSection = 'menu' | 'layout' | 'filter' | 'sort' | 'group' | 'properties';
 
 /**
- * Notion's View settings for a narrow view: one icon whose menu holds Filter, Sort, Group and Properties. Filter
- * and Sort show the chips once the view has some, else pick a property as their icons do; Group and Properties
- * open their editors in place, with a way back.
+ * Notion's View settings for a narrow view: one icon whose menu holds Layout, Filter, Sort, Group and Properties.
+ * Filter and Sort show the chips once the view has some, else pick a property as their icons do; Layout, Group and
+ * Properties open in place, with a way back.
  */
 const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TChipBar }> = (
 	props
@@ -234,8 +238,15 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 			setSection(kind);
 		}
 	};
+	const layout = LAYOUTS.find((l) => l.type === (view.type ?? 'table')) ?? LAYOUTS[0];
 	const rows: { section: TSettingsSection; icon: React.ReactNode; label: string; value: string }[] =
 		[
+			{
+				section: 'layout',
+				icon: <LayoutIcon view={view} />,
+				label: 'Layout',
+				value: layout?.label ?? ''
+			},
 			{
 				section: 'filter',
 				icon: <ListFilter />,
@@ -315,6 +326,26 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 								chips={chips}
 								onDone={close}
 							/>
+						) : section === 'layout' ? (
+							<div role="menu" aria-label="Layout" className="flex flex-col p-1 pt-0">
+								{LAYOUTS.map((choice) => (
+									<button
+										key={choice.type}
+										type="button"
+										role="menuitemradio"
+										aria-checked={choice.type === layout?.type}
+										onClick={() => {
+											views.updateView((v) => withLayout(v, choice.type, properties));
+											close();
+										}}
+										className="hover:bg-popover-hover text-foreground flex h-8 items-center gap-2 rounded-md px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
+									>
+										<choice.icon className="text-icon-muted" />
+										<span className="flex-1 text-left">{choice.label}</span>
+										{choice.type === layout?.type ? <Check className="text-icon-muted" /> : null}
+									</button>
+								))}
+							</div>
 						) : (
 							<div className="p-2 pt-0">
 								{section === 'group' ? (

@@ -33,4 +33,34 @@ describe('rankPages', () => {
 		]);
 		expect(rankPages(pages, 'pil', 1)).toEqual([{ path: 'Pillow fort.md', positions: [0, 1, 2] }]);
 	});
+
+	it('should put pages opened lately first within a kind of match, after a title that is the query', () => {
+		const pages = [
+			'Weekly Review DB',
+			'Weekly Review & Retro',
+			'Weekly review',
+			'Notes on a weekly review'
+		].map((title) => ({ path: `${title}.md`, title }));
+		const recent = ['Notes on a weekly review.md', 'Weekly Review & Retro.md'];
+
+		expect(rankPages(pages, 'weekly review', 10, { recent }).map((hit) => hit.path)).toEqual([
+			'Weekly review.md',
+			'Weekly Review & Retro.md',
+			'Weekly Review DB.md',
+			'Notes on a weekly review.md'
+		]);
+	});
+
+	it('should put pages put away after all others, whatever their match', () => {
+		const pages = ['Deprecated/Plan.md', 'Projects/Garden plan.md'].map((path) => ({
+			path,
+			title: path.split('/').pop()?.replace('.md', '') ?? path
+		}));
+		const isRetired = (path: string): boolean => path.startsWith('Deprecated/');
+
+		expect(rankPages(pages, 'plan', 10, { isRetired }).map((hit) => hit.path)).toEqual([
+			'Projects/Garden plan.md',
+			'Deprecated/Plan.md'
+		]);
+	});
 });

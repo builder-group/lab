@@ -186,7 +186,10 @@ test.describe('templates', () => {
 
 		await expect(page.getByRole('heading', { name: 'Week 44, 2026' })).toBeVisible();
 		const tracking = page.getByRole('region', { name: 'Daily Tracking · All' });
-		await expect(tracking.getByLabel('7 pages', { exact: true })).toBeVisible();
+		// The week's seven days; the view sits in the page's column, whose toolbar shows no count
+		await expect(
+			tracking.getByRole('row').filter({ hasText: /(October|November) 2026/ })
+		).toHaveCount(7);
 		await expect(
 			tracking.getByRole('row').filter({ hasText: 'Monday, 26 October 2026' })
 		).toBeVisible();

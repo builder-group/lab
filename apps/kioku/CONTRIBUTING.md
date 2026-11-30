@@ -34,7 +34,7 @@ pnpm exec prettier --check <changed files>
 ```
 
 - **Bindings.** A change to a command, event or a type they use rewrites `src/environment/host/bindings.gen.ts` when `test:rust` runs. The run fails once to say so; run it again and commit the file.
-- **Rust.** Format with `cargo fmt`. The Markdown crate has its own checks, see [its README](crates/kioku-markdown/README.md#tests).
+- **Rust.** Format with `cargo fmt`. Debug builds optimise the dependencies and the Markdown crate, so the first build takes a few minutes longer and a big workspace opens several times faster; Kioku's own crate rebuilds as quickly as before. The Markdown crate has its own checks, see [its README](crates/kioku-markdown/README.md#tests).
 - **e2e.** A full run takes a while. Run the suites for the surfaces you touched, such as `e2e tabs versions`, and the editor's checklist when you change the editor, see [testing](docs/testing.md#the-editor). `KIOKU_E2E_PORT` moves the ports when two checkouts run at once.
 - **Performance.** A change to the editor's rendering, saving or ⌘K runs the budgets in [performance](docs/testing.md#performance).
 
