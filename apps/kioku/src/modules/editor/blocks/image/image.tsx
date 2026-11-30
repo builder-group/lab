@@ -60,6 +60,23 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 		return host.revealFile != null;
 	};
 
+	// Esc closes the full-screen image however it opened. Opened from the editor's keys, as Space on a selected
+	// image, the caret may still be in the editor as Esc comes, whose own Esc would take the block selection instead.
+	React.useEffect(() => {
+		if (!isExpanded) {
+			return;
+		}
+		const onKey = (event: KeyboardEvent): void => {
+			if (event.key === 'Escape' && !event.isComposing) {
+				event.preventDefault();
+				event.stopPropagation();
+				setIsExpanded(false);
+			}
+		};
+		window.addEventListener('keydown', onKey, true);
+		return () => window.removeEventListener('keydown', onKey, true);
+	}, [isExpanded]);
+
 	useBlockAction(rootRef, (id) => {
 		switch (id) {
 			case 'caption':
