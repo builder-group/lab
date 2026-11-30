@@ -1,7 +1,8 @@
 /**
- * Holds the text typed while a page moves to another file, such as a rename as the title is left for the text: the
- * page's view opens again on the new path, and keys typed meanwhile would go into the view closing. The page's editor
- * on the new path takes what was held with `release`. Held keys are dropped after `timeoutMs`.
+ * Holds the text typed while the caret has nowhere to go yet: while a page moves to another file, such as a rename as
+ * the title is left for the text, whose view opens again on the new path, and while a new page is made, whose title
+ * shows only after its file is written. Keys typed meanwhile would go into the view closing, or the page left. The
+ * page that shows takes what was held with `release`, Enter as `\n`. Held keys are dropped after `timeoutMs`.
  */
 export class KeyHold {
 	private typed = '';
@@ -11,6 +12,11 @@ export class KeyHold {
 	constructor(timeoutMs = 3000) {
 		window.addEventListener('keydown', this.onKey, true);
 		this.timer = window.setTimeout(() => this.release(), timeoutMs);
+	}
+
+	/** Whether keys are still held: neither released nor timed out */
+	get isActive(): boolean {
+		return this.isHolding;
 	}
 
 	/** Stops holding keys and answers the text typed meanwhile */
@@ -33,7 +39,9 @@ export class KeyHold {
 			this.typed += event.key;
 		} else if (event.key === 'Backspace') {
 			this.typed = this.typed.slice(0, -1);
-		} else if (event.key !== 'Enter') {
+		} else if (event.key === 'Enter') {
+			this.typed += '\n';
+		} else {
 			return;
 		}
 		event.preventDefault();

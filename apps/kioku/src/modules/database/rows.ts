@@ -20,6 +20,10 @@ export async function createRow(
 	options: TCreateRowOptions = {}
 ): Promise<string> {
 	const { shouldOpen = false, date = new Date() } = options;
+	if (shouldOpen) {
+		// From the click on, before the properties' round trip, so the keys typed next go into the new row's title
+		workspace.holdTyping();
+	}
 	const template = options.template === undefined ? schema.defaultTemplate : options.template;
 	if (template != null && workspace.exists(templatePath(folder, template))) {
 		const args = {
