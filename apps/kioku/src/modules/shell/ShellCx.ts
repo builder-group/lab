@@ -30,7 +30,7 @@ export class ShellCx {
 	readonly $isImportOpen = createState(false);
 	/** The setting ⌘K landed on, which Settings brings into view and highlights */
 	readonly $settingsFocus = createState<{ id: string; at: number } | null>(null);
-	/** Trash, the popover beside its row at the end of Home's sidebar */
+	/** Trash, the popover beside the sidebar's foot, opened from the workspace menu and ⌘K */
 	readonly $isTrashOpen = createState(false);
 	/** The page or database "Move to…" is choosing a place for */
 	readonly $movingPath = createState<string | null>(null);
@@ -228,9 +228,9 @@ export class ShellCx {
 		this.$isSidebarOpen.set(next);
 	}
 
-	/** Opens Trash from its row at the end of Home's sidebar, showing Home first */
+	/** Opens Trash beside the sidebar's foot, which shows in every mode */
 	openTrash(): void {
-		this.showMode('home');
+		this.openSidebar();
 		this.$isTrashOpen.set(true);
 	}
 

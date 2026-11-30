@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, sidebar, sidebarTab, test, type TWorkspace } from './test';
+import { expect, openTrash, sidebar, sidebarTab, test, type TWorkspace } from './test';
 
 /*
  * Screenshots of the surfaces that share the design scales, so a change of size, spacing, radius or colour shows as
@@ -124,8 +124,7 @@ test.describe('visual', () => {
 		await expect(page.getByRole('dialog')).toHaveScreenshot('command-palette.png', SURFACE);
 		await page.keyboard.press('Escape');
 
-		await sidebar(page).getByRole('button', { name: 'Trash', exact: true }).click();
-		await expect(page.getByRole('dialog', { name: 'Trash', exact: true })).toHaveScreenshot(
+		await expect(await openTrash(page)).toHaveScreenshot(
 			'trash.png',
 			SURFACE
 		);

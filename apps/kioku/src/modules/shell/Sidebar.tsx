@@ -84,6 +84,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const width = useFeatureState(shell.$sidebarWidth);
 	const isResizing = useFeatureState(shell.$isSidebarResizing);
 	const treeRef = React.useRef<HTMLDivElement>(null);
+	const footerRef = React.useRef<HTMLElement>(null);
 	const treeEdges = useScrollEdges(treeRef, 'y');
 	const mode = useFeatureState(workspace.tabs.$mode);
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
@@ -233,10 +234,6 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 							document.body
 						)
 					: null}
-				{/* Notion's utility rows sit at the end of the list, above the workspace */}
-				<div hidden={mode !== 'home'} className="shrink-0 px-2 pb-1">
-					<Trash shell={shell} />
-				</div>
 				{mode === 'versions' ? (
 					<div
 						role="tabpanel"
@@ -268,10 +265,15 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				{mode === 'home' ? <SetupCard shell={shell} /> : null}
 				<BackgroundWork shell={shell} />
 				{/* The bottom bar: the workspace as its icon, then the modes, the current one filled and named */}
-				<footer className="border-base-content/9 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2">
+				<footer
+					ref={footerRef}
+					className="border-base-content/9 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
+				>
 					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onClose={onClose} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
 				</footer>
+				{/* Opened from the workspace menu and ⌘K, beside the foot as Notion's opens beside its sidebar */}
+				<Trash shell={shell} anchor={footerRef} />
 			</div>
 			{isOpen ? (
 				<ResizeRail
@@ -510,6 +512,8 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 					</MenuItem>
 				) : null}
 				<MenuSeparator />
+				{/* Near the foot, as Notion keeps Trash at the end of its sidebar's menu */}
+				<MenuItem onClick={() => shell.openTrash()}>Trash</MenuItem>
 				<MenuItem onClick={onClose}>Close workspace</MenuItem>
 				<MenuSeparator />
 				<MenuItem

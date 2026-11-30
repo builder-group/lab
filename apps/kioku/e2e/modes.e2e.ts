@@ -3,6 +3,7 @@ import {
 	changesList,
 	editor,
 	expect,
+	openTrash,
 	showChanges,
 	sidebar,
 	sidebarTab,
@@ -201,8 +202,7 @@ test.describe('tabs and modes', () => {
 		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
 		const ring = sidebar(page).locator(':focus-visible');
 
-		await sidebar(page).getByRole('button', { name: 'Trash', exact: true }).click();
-		await expect(page.getByRole('dialog', { name: 'Trash', exact: true })).toBeVisible();
+		await openTrash(page);
 		await page.keyboard.press('Escape');
 		await expect(ring).toHaveCount(0);
 

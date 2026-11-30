@@ -2,7 +2,16 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { changesList, editor, expect, showChanges, sidebar, sidebarTab, test } from './test';
+import {
+	changesList,
+	editor,
+	expect,
+	openTrash,
+	showChanges,
+	sidebar,
+	sidebarTab,
+	test
+} from './test';
 
 test.describe('data safety', () => {
 	test('should keep the files of a folder without versions and save them as a first one', async ({
@@ -264,8 +273,7 @@ test.describe('data safety', () => {
 			changesList(page).getByRole('button', { name: 'Shopping list', exact: true })
 		).toHaveCount(0);
 		await sidebarTab(page, 'Home').click();
-		await sidebar(page).getByRole('button', { name: 'Trash', exact: true }).click();
-		const trash = page.getByRole('dialog', { name: 'Trash', exact: true });
+		const trash = await openTrash(page);
 		await trash
 			.getByRole('listitem', { name: 'Shopping list', exact: true })
 			.getByRole('button', { name: 'Restore' })
