@@ -1,18 +1,11 @@
 import { useFeatureState } from 'feature-react/state';
 import { Check } from 'lucide-react';
 import React from 'react';
-import { Button, EmptyState, tellError, toasts } from '@/components';
+import { Button, EmptyState, tellError } from '@/components';
 import type { ConflictFile, ConflictKeep, FileState, SyncConflicts } from '@/environment';
 import { cn } from '@/lib';
 import { MarkdownText } from '../editor';
-import {
-	ownerPath,
-	pageTitle,
-	parentPath,
-	useWorkspace,
-	type TReviewTarget,
-	type WorkspaceCx
-} from '../workspace';
+import { ownerPath, pageTitle, parentPath, useWorkspace, type TReviewTarget } from '../workspace';
 import { FileChange } from './FileChange';
 import { ReviewFrame } from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
@@ -30,13 +23,18 @@ export const ConflictReview: React.FC<TConflictReviewProps> = (props) => {
 	const workspace = useWorkspace();
 	const conflicts = useFeatureState(workspace.sync.$conflicts);
 	const choices = useFeatureState(workspace.sync.$choices);
+	const resolved = useFeatureState(workspace.sync.$resolved);
 	const [editing, setEditing] = React.useState<string | null>(null);
 	if (conflicts == null) {
 		return (
 			<ReviewFrame target={target} authors={[]} details={null} settings={settings}>
-				<EmptyState variant="boxed" title="Nothing to choose" className="mx-auto mt-12 max-w-md">
-					Every page is the same on both devices.
-				</EmptyState>
+				{resolved != null ? (
+					<Resolved copies={resolved.copies} />
+				) : (
+					<EmptyState variant="boxed" title="Nothing to choose" className="mx-auto mt-12 max-w-md">
+						Every page is the same on both devices.
+					</EmptyState>
+				)}
 			</ReviewFrame>
 		);
 	}
@@ -52,14 +50,11 @@ export const ConflictReview: React.FC<TConflictReviewProps> = (props) => {
 	const choose = (keep: ConflictKeep): void => {
 		setEditing(null);
 		const next = waiting.find((f) => f.path !== file.path);
-		void workspace.sync.choose(file.path, keep).then((copies) => {
-			if (copies != null) {
-				workspace.closeReview();
-				tellSynced(workspace, copies);
-			} else if (next != null) {
-				workspace.openReview({ kind: 'conflict', path: next.path });
-			}
-		});
+		if (next != null) {
+			workspace.openReview({ kind: 'conflict', path: next.path });
+		}
+		// The last choice saves the merge, and this screen then says what it did
+		void workspace.sync.choose(file.path, keep);
 	};
 
 	return (
@@ -103,30 +98,42 @@ interface TConflictReviewProps {
 }
 
 /**
- * Says the sync finished, and where Keep both put the other device's copy, with Open: "Kept both. The other
- * device's version is “Monday, 30 November 2026 (other device)” in Daily."
+ * The screen once every file has a choice and the merge is saved, saying where Keep both put the other device's
+ * copies, each with Open: "All chosen · Saved", "Kept both: the other device's copy is “Monday, 30 November 2026
+ * (other device)” in Daily."
  */
-function tellSynced(workspace: WorkspaceCx, copies: string[]): void {
-	const [copy] = copies;
-	if (copy == null) {
-		toasts.add({ title: 'Synced', type: 'success' });
-		return;
-	}
-	const folder = parentPath(copy);
-	const where = folder === '' ? '' : ` in ${pageTitle(folder)}`;
-	toasts.add({
-		title: 'Kept both',
-		description:
-			copies.length === 1
-				? `The other device's version is “${pageTitle(copy)}”${where}.`
-				: `The other device's versions are beside their pages, such as “${pageTitle(copy)}”${where}.`,
-		type: 'success',
-		actionProps: {
-			children: 'Open',
-			onClick: () => workspace.open(copy, 'current-tab')
-		}
-	});
-}
+const Resolved: React.FC<{ copies: string[] }> = (props) => {
+	const { copies } = props;
+	const workspace = useWorkspace();
+	return (
+		<section
+			aria-label="All chosen"
+			className="border-border-2 mx-auto mt-12 flex max-w-md flex-col items-center gap-3 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center"
+		>
+			<div className="flex flex-col items-center gap-1">
+				<p className="text-foreground flex items-center gap-1.5 text-sm font-medium">
+					<Check className="text-diff-add size-(--icon-sm)" />
+					All chosen · Saved
+				</p>
+				<p className="text-muted-foreground-2 text-xs">Both devices have the same pages now.</p>
+			</div>
+			{copies.map((copy) => {
+				const folder = parentPath(copy);
+				return (
+					<div key={copy} className="flex items-center gap-2 text-sm">
+						<p className="text-foreground">
+							Kept both: the other device&apos;s copy is “{pageTitle(copy)}”
+							{folder === '' ? '' : ` in ${pageTitle(folder)}`}.
+						</p>
+						<Button variant="ghost" size="xs" onClick={() => workspace.open(copy, 'current-tab')}>
+							Open
+						</Button>
+					</div>
+				);
+			})}
+		</section>
+	);
+};
 
 /** What the person does with a file, or what they chose for it, with a way to choose again */
 const ChoiceBar: React.FC<TChoiceBarProps> = (props) => {

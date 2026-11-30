@@ -15,7 +15,7 @@ import {
 	type TView,
 	type TViewType
 } from './database';
-import { toText } from './schema-edit';
+import { toText } from './yaml-edit';
 
 /**
  * A ` ```kioku-view ` block: a database's saved view shown in a page, with this block's own filters added and its

@@ -126,16 +126,35 @@ Filter operators: is, is_not, contains, does_not_contain, starts_with, ends_with
 
 // MARK: - Workspace and identity
 
-/// Where the app remembers the last workspace, so `kioku mcp` finds it with the app closed
+/// The app's bundle identifier, as `tauri.conf.json` gives it
+pub const APP_ID: &str = "com.buildergroup.kioku";
+/// What debug builds go by instead, and what the app went by before it had its own: `kioku serve`, `tauri dev` and
+/// the tests keep their state apart from the app people use
+pub const DEV_APP_ID: &str = "com.buildergroup.kioku.dev";
+
+/// Where the app remembers the last workspace, so `kioku mcp` finds it with the app closed: `KIOKU_STATE_DIR`, or
+/// the build's own folder in Application Support
 fn state_dir() -> PathBuf {
-    if let Ok(dir) = std::env::var("KIOKU_STATE_DIR") {
-        return PathBuf::from(dir);
-    }
+    return state_dir_from(
+        std::env::var("KIOKU_STATE_DIR").ok(),
+        cfg!(debug_assertions),
+    );
+}
+
+fn state_dir_from(set: Option<String>, is_debug: bool) -> PathBuf {
+    return set
+        .filter(|dir| !dir.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| support_dir(is_debug));
+}
+
+/// The folder in Application Support of debug builds or of the release app
+pub fn support_dir(is_debug: bool) -> PathBuf {
     let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
     return home
         .join("Library")
         .join("Application Support")
-        .join("com.buildergroup.kioku.dev");
+        .join(if is_debug { DEV_APP_ID } else { APP_ID });
 }
 
 /// Remembers the workspace the app opened
@@ -1052,6 +1071,20 @@ mod tests {
     use crate::environment::git;
     use crate::modules::files::trust;
     use crate::modules::history;
+
+    // `kioku serve` and `tauri dev` once overwrote the release app's last workspace, sharing its folder
+    #[test]
+    fn debug_builds_keep_their_state_apart_from_the_release_apps() {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../../../tauri.conf.json")).unwrap();
+        assert_eq!(config["identifier"], APP_ID);
+        // Tests run as a debug build, like `kioku serve`
+        let debug = state_dir_from(None, cfg!(debug_assertions));
+        assert!(debug.ends_with(DEV_APP_ID));
+        assert_ne!(debug, state_dir_from(None, false));
+        let set = state_dir_from(Some("/tmp/kioku-state".to_string()), false);
+        assert_eq!(set, PathBuf::from("/tmp/kioku-state"));
+    }
 
     fn workspace() -> tempfile::TempDir {
         let dir = tempfile::tempdir().unwrap();

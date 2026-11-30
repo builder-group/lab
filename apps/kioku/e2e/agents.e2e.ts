@@ -230,7 +230,7 @@ test.describe('agent edits', () => {
 		await changesList(page)
 			.getByRole('button', { name: 'Reading list properties and views', exact: true })
 			.click();
-		await expect(main.getByText('Adds view: Inbox')).toBeVisible();
+		await expect(main.getByText('View “Inbox” added')).toBeVisible();
 		await expect(main.getByText('Table · Status is empty')).toBeVisible();
 	});
 

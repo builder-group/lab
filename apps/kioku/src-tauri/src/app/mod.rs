@@ -6,12 +6,19 @@ use tauri::{Emitter, Manager};
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
 #[cfg(debug_assertions)]
 pub mod bridge;
+pub mod carry_over;
 pub mod closing;
 pub mod commands;
 pub mod menu;
 pub mod window;
 
 pub fn run() {
+    // Only the release app went by the old identifier; debug builds keep theirs
+    #[cfg(not(debug_assertions))]
+    if let Some(home) = std::env::var_os("HOME") {
+        // Note: without it the app starts as on a new Mac, so a failed copy isn't an error
+        let _ = carry_over::carry_over(std::path::Path::new(&home));
+    }
     let commands = commands::builder();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())

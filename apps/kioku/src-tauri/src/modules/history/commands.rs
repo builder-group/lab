@@ -76,9 +76,15 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Strin
             if split.is_empty() {
                 return message_of(root, &own);
             }
-            let mut files: Vec<(&str, git::FileState)> =
-                own.iter().map(|c| (c.path.as_str(), c.state)).collect();
-            files.extend(split.iter().map(|(path, state, _)| (path.as_str(), *state)));
+            let mut files: Vec<(&str, versions::Kind)> = own
+                .iter()
+                .map(|c| (c.path.as_str(), c.state.into()))
+                .collect();
+            files.extend(
+                split
+                    .iter()
+                    .map(|(path, state, _)| (path.as_str(), (*state).into())),
+            );
             return versions::message(&files);
         });
         let blobs: Vec<(String, Option<String>)> = split
@@ -169,10 +175,18 @@ fn message_of(root: &Path, changes: &[Change]) -> String {
             return versions::renamed(&rename.from, &rename.to);
         }
     }
-    let files: Vec<(&str, git::FileState)> = changes
+    let files: Vec<(&str, versions::Kind)> = changes
         .iter()
         .filter(|c| !renames.iter().any(|r| r.from == c.path))
-        .map(|c| (c.path.as_str(), c.state))
+        .map(|c| {
+            let is_renamed = renames.iter().any(|r| r.to == c.path);
+            let kind = if is_renamed {
+                versions::Kind::Renamed
+            } else {
+                c.state.into()
+            };
+            return (c.path.as_str(), kind);
+        })
         .collect();
     return versions::message(&files);
 }

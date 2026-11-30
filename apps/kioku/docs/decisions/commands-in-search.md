@@ -26,7 +26,7 @@ One field finds everything, in the same words a person would use. The cost is th
 
 ## Decision
 
-Commands mix into ⌘K's results without a prefix. Before typing, the pages opened lately come first, then the few everyday commands. For a query of three letters or more that starts a command's name or a word of it, such as "dark", "markdown" or "versions", the person asked for the command by name, so the matching commands come first, as Capy lists its Actions first, then the pages matching by title, then pages matching by their text. Otherwise the commands come after the pages that match by title. A command is also found by other words for what it does, so "chang" finds Versions, after the pages.
+Commands mix into ⌘K's results without a prefix. Before typing, the pages opened lately come first, then the few everyday commands. For a query of three letters or more that starts a command's name, one of the other words it is found by, or a word of either, such as "dark", "markdown", "versions" or "chang" for Versions by "changes", the person asked for the command, so the matching commands come first, as Capy lists its Actions first, then the pages matching by title, then pages matching by their text. Otherwise the commands come after the pages that match by title. A query found only inside such a word, such as "hange", lists the command after the pages.
 
 Commands are one list, `APP_COMMANDS` in `src/modules/shell/app-commands.ts`. A command that is also an app menu item names it, runs through `ShellCx.run` as its shortcut does, and shows the shortcut Rust gives the menu (`MENU_SHORTCUTS`), so ⌘K, the menu and the keys can't disagree.
 

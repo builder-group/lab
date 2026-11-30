@@ -390,22 +390,26 @@ const LIST_LIMIT = 60;
 
 /**
  * Commands whose name matches, best first, then those found by one of their other words, so "chang" finds Versions.
- * `isNamed` when a query of three letters or more starts the name or a word of it, as "dark" does Dark appearance:
- * the person asked for the command by name, so the commands list above the pages, like Capy's Actions.
+ * `isNamed` when a query of three letters or more starts the name, one of its other words or a word of either, as
+ * "dark" does Dark appearance and "chang" Versions by "changes": the person asked for the command, so the commands
+ * list above the pages, like Capy's Actions.
  */
 function rankCommands(commands: TItem[], query: string): { items: TItem[]; isNamed: boolean } {
 	const isLongEnough = foldText(query.trim()).length >= 3;
+	const isStart = (found: ReturnType<typeof rankMatch>): boolean =>
+		isLongEnough && (found?.kind === 'prefix' || found?.kind === 'word');
 	let isNamed = false;
 	const items = commands
 		.flatMap((item) => {
 			const found = rankMatch(item.label, query, { wordStarts: true });
 			if (found != null) {
-				isNamed = isNamed || (isLongEnough && (found.kind === 'prefix' || found.kind === 'word'));
+				isNamed = isNamed || isStart(found);
 				return [{ item: { ...item, matches: found.positions }, score: found.score }];
 			}
-			const byKeyword = (item.keywords ?? []).some((word) => rankMatch(word, query) != null);
+			const byKeyword = (item.keywords ?? []).map((word) => rankMatch(word, query));
+			isNamed = isNamed || byKeyword.some(isStart);
 			// Below every match by name
-			return byKeyword ? [{ item, score: -1 }] : [];
+			return byKeyword.some((f) => f != null) ? [{ item, score: -1 }] : [];
 		})
 		.sort((a, b) => b.score - a.score)
 		.map((s) => s.item);

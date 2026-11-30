@@ -42,6 +42,11 @@ export class SyncCx {
 	readonly $conflicts = createState<SyncConflicts | null>(null);
 	/** What the person chose for each file in `$conflicts`, by path */
 	readonly $choices = createState<Record<string, ConflictKeep>>({});
+	/**
+	 * The last time every file in `$conflicts` had a choice and the merge was saved, with where Keep both put the
+	 * other device's copies, so the screen can say so. `null` once new conflicts come.
+	 */
+	readonly $resolved = createState<{ copies: string[]; at: number } | null>(null);
 	/** How far the versions going up are while a sync uploads, `null` otherwise */
 	readonly $upload = createState<TUpload | null>(null);
 
@@ -148,6 +153,7 @@ export class SyncCx {
 		this.$backedUpAt.set(null);
 		this.$conflicts.set(null);
 		this.$choices.set({});
+		this.$resolved.set(null);
 		await this.versions.refreshSync();
 	}
 
@@ -161,12 +167,12 @@ export class SyncCx {
 
 	/**
 	 * Records the person's choice for a file in conflict. Once every file has one, the merge is saved with them and
-	 * synced; resolves to the paths of the other device's copies Keep both made then, `null` until it happened.
+	 * synced, and `$resolved` says so with where Keep both put the other device's copies.
 	 */
-	async choose(path: string, keep: ConflictKeep): Promise<string[] | null> {
+	async choose(path: string, keep: ConflictKeep): Promise<void> {
 		const conflicts = this.$conflicts.get();
 		if (conflicts == null) {
-			return null;
+			return;
 		}
 		const choices = { ...this.$choices.get(), [path]: keep };
 		this.$choices.set(choices);
@@ -175,10 +181,9 @@ export class SyncCx {
 			return chosen == null ? [] : [{ path: file.path, keep: chosen }];
 		});
 		if (list.length < conflicts.files.length) {
-			return null;
+			return;
 		}
 		this.$state.set({ kind: 'syncing' });
-		let copies: string[] = [];
 		try {
 			await this.settle(
 				async () => {
@@ -188,7 +193,12 @@ export class SyncCx {
 						conflicts.theirs,
 						list
 					);
-					copies = resolved.copies;
+					// The merge is saved here, also when the backup after it waits for the network
+					if (resolved.result.kind !== 'conflict') {
+						this.$conflicts.set(null);
+						this.$choices.set({});
+						this.$resolved.set({ copies: resolved.copies, at: Date.now() });
+					}
 					return resolved.result;
 				},
 				{ isThrown: true }
@@ -198,9 +208,7 @@ export class SyncCx {
 			tellError("Couldn't finish syncing", error);
 			this.$choices.set({});
 			await this.loadConflicts();
-			return null;
 		}
-		return this.$conflicts.get() == null ? copies : null;
 	}
 
 	/** Takes a choice back, before the last one finishes the merge */
@@ -222,6 +230,8 @@ export class SyncCx {
 		this.$conflicts.set(conflicts);
 		if (conflicts == null) {
 			this.$choices.set({});
+		} else {
+			this.$resolved.set(null);
 		}
 	}
 

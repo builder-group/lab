@@ -12,7 +12,8 @@ import { useSyncView } from './use-sync-view';
 /**
  * The line above the workspace at the sidebar's foot: one line in the words the top bar and the rows' dots use. In
  * order: outside changes to review, a sync that needs the person, edits that have waited long for a version, a
- * workspace only on this Mac, then how syncing stands: "Backed up 2 min ago", "Syncing…" or "Offline, will retry".
+ * workspace only on this Mac, then how syncing stands: "Backed up" with "2 min ago" at its end, "Syncing…" or "Offline,
+ * will retry". A quiet action, such as Sync now, shows on hover in place of the time, so the line never cuts its words.
  * A line about changes opens Changes, and one that needs the person goes where they act. Each state that needs the
  * person has one colour, the same as its dot on a page's row.
  */
@@ -68,6 +69,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				state:
 					syncView.tone === 'syncing' || syncView.tone === 'offline' ? syncView.tone : 'synced',
 				label: syncView.label,
+				when: syncView.when ?? undefined,
 				tooltip: syncView.detail,
 				action: syncView.action ?? undefined,
 				run: () => void workspace.sync.sync()
@@ -118,13 +120,24 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				)}
 			</span>
 			<span className="flex-1 truncate">{line.label}</span>
+			{line.when != null ? (
+				<span
+					className={cn(
+						'text-muted-foreground-2 shrink-0 text-xs',
+						line.action != null && 'group-hover/row:hidden'
+					)}
+				>
+					{' '}
+					{line.when}
+				</span>
+			) : null}
 			{line.action != null ? (
 				<span
 					className={cn(
-						'text-muted-foreground-2 group-hover/row:text-foreground text-xs',
-						// Syncing needs nothing from the person, so its action shows on hover only
-						(line.state === 'synced' || line.state === 'offline') &&
-							'opacity-0 group-hover/row:opacity-100'
+						'text-muted-foreground-2 group-hover/row:text-foreground shrink-0 text-xs',
+						// Syncing needs nothing from the person, so its action shows on hover only, and takes no room
+						// from the line until then
+						(line.state === 'synced' || line.state === 'offline') && 'hidden group-hover/row:inline'
 					)}
 				>
 					{line.action}
@@ -169,6 +182,8 @@ type TFooterState = 'review' | 'trouble' | 'yours' | 'local' | 'synced' | 'synci
 interface TFooterLine {
 	state: TFooterState;
 	label: string;
+	/** When it last happened, "2 min ago", at the end of the line in place of the action until hovered */
+	when?: string;
 	/** A word at the end saying what a click does */
 	action?: string;
 	shortcut?: string;

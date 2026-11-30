@@ -4,11 +4,11 @@ Agents work on a workspace through `kioku mcp`, an MCP server in the app's binar
 
 ## Connecting
 
-`kioku mcp` serves MCP on stdin and stdout, and works while the app is closed. Its workspace is `KIOKU_WORKSPACE`, or the one last opened in the app. "Connect an agent" in the workspace menu or ⌘K runs `claude mcp add --scope user kioku -- <binary> mcp`, so Claude Code starts the server in every project, or copies the setup for the Claude desktop app.
+`kioku mcp` serves MCP on stdin and stdout, and works while the app is closed. Its workspace is `KIOKU_WORKSPACE`, or the one last opened in the app, which the app remembers in `~/Library/Application Support/com.buildergroup.kioku/last-workspace`. A debug build, such as `tauri dev`, keeps its own in `com.buildergroup.kioku.dev`, so it never changes which workspace the release app's agents edit, and `KIOKU_STATE_DIR` moves it elsewhere. `kioku serve`, the dev bridge the browser build and the e2e tests use, remembers nothing. On its first start under its own identifier, the release app copies over the last workspace and the window's storage it kept under `.dev` before (`app/carry_over.rs`). "Connect an agent" in the workspace menu or ⌘K runs `claude mcp add --scope user kioku -- <binary> mcp`, so Claude Code starts the server in every project, or copies the setup for the Claude desktop app.
 
 To try it by hand:
 
-1. `cargo build --manifest-path src-tauri/Cargo.toml`, then start the app once on a workspace (`KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku start:dev`) so `kioku mcp` remembers it.
+1. `cargo build --manifest-path src-tauri/Cargo.toml`, then start the debug app once on a workspace (`KIOKU_WORKSPACE=~/Notes pnpm --filter @repo/kioku start:dev`) so the debug `kioku mcp` remembers it.
 2. Use "Connect an agent" → Connect Claude Code, or run `claude mcp add --scope user kioku -- "$PWD/target/debug/kioku" mcp`. `claude mcp list` shows it.
 3. In a new Claude Code session, ask: "Read the Welcome page in Kioku and write a clearer first paragraph, then mark Piranesi as Reading."
 4. The open page shows the edit at once. ⇧⌘G shows Changes in the sidebar with both files under Claude Code's avatar. A file opens its change as the page with the new text marked, and Discard takes it back. ⌘S saves the person's edits and the agent's as two versions; `git log -1` shows the agent's with the `Kioku-Agent:` trailer.

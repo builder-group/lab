@@ -62,6 +62,7 @@ import {
 import { deleteWithUndo, nodeOf } from './page-actions';
 import { SIDEBAR_WIDTH, type ShellCx, type TSidebarTab } from './ShellCx';
 import { BranchChip, STATE_DOT, StatusFooter } from './StatusFooter';
+import { syncLabel } from './sync-view';
 import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
 import { useSyncView } from './use-sync-view';
@@ -412,7 +413,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 								syncView.tone === 'needs' ? 'text-destructive' : 'text-muted-foreground-2'
 							)}
 						>
-							{syncView.label}
+							{syncLabel(syncView)}
 						</span>
 					</MenuItem>
 				)}

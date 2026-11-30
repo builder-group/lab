@@ -132,12 +132,13 @@ test.describe('command palette', () => {
 		const groups = palette.getByRole('group');
 
 		await page.keyboard.press('Meta+k');
-		for (const query of ['dark', 'markdown', 'versions']) {
+		// By its name, or the start of another word for it, such as "chang" for Versions by "changes"
+		for (const query of ['dark', 'markdown', 'versions', 'chang']) {
 			await search.fill(query);
 			await expect(groups.first()).toHaveAccessibleName('Commands');
 		}
-		// Found only by what it does, a command stays below the pages
-		await search.fill('chang');
+		// Found only inside another word for it, a command stays below the pages
+		await search.fill('hange');
 		await expect(groups.first()).toHaveAccessibleName('Pages');
 		await expect(groups.nth(1)).toHaveAccessibleName('Commands');
 	});
