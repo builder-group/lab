@@ -21,8 +21,10 @@ test.describe('blocks', () => {
 			'Pillars, pipelines and vaults'
 		);
 
-		// The embed opens its database
-		await pillars.getByRole('button', { name: 'Pillars', exact: true }).click();
+		// The embed's name is its heading, and ↗ opens its database
+		await expect(pillars.getByRole('textbox', { name: 'Database title' })).toHaveValue('Pillars');
+		await pillars.hover();
+		await pillars.getByRole('button', { name: 'Open Pillars' }).click();
 		await expect(page.getByRole('heading', { name: 'Pillars' })).toBeVisible();
 		expect(await lifeos.read('LifeOS.md')).toBe(before);
 	});
@@ -334,14 +336,14 @@ test.describe('blocks', () => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Shelf' }).click();
-		const embed = page.getByRole('region', { name: 'Reading list · All' });
+		const embed = page.getByRole('region', { name: 'Reading list · All books' });
 		await expect(embed.getByText('Piranesi')).toBeVisible();
 
-		// Nothing in the toolbar reaches past the column the view sits in
+		// Nothing in the toolbar reaches past the column the view sits in; the table's header scrolls inside it
 		await embed.hover();
 		const column = editor(page).locator('.kk-column').first();
 		const columnRight = await column.evaluate((element) => element.getBoundingClientRect().right);
-		for (const button of await embed.getByRole('button').all()) {
+		for (const button of await embed.locator('button:not([role="grid"] button)').all()) {
 			const box = await button.boundingBox();
 			if (box != null && box.width > 0) {
 				expect(box.x + box.width).toBeLessThanOrEqual(columnRight + 1);
@@ -378,7 +380,7 @@ test.describe('blocks', () => {
 		// A list's row shows its own icon, as Notion's do
 		await expect(embed.getByRole('link', { name: 'Piranesi' })).toContainText('📗');
 
-		// The view's name shows whole; the database's gives way to its icon, which still opens it
+		// The view's name shows whole, under the database's name, and ↗ opens the database
 		const tab = embed.getByRole('button', { name: /^Finished/ });
 		await expect(tab).toBeVisible();
 		await expect
@@ -388,8 +390,11 @@ test.describe('blocks', () => {
 					.evaluate((text) => text.scrollWidth <= text.clientWidth)
 			)
 			.toBe(true);
-		await expect(embed.getByText('Reading list', { exact: true })).toHaveCount(0);
-		await embed.getByRole('button', { name: 'Reading list', exact: true }).click();
+		await expect(embed.getByRole('textbox', { name: 'Database title' })).toHaveValue(
+			'Reading list'
+		);
+		await embed.hover();
+		await embed.getByRole('button', { name: 'Open Reading list' }).click();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
@@ -415,13 +420,11 @@ test.describe('blocks', () => {
 		const embed = page.getByRole('region', { name: 'Packing for trips · All' });
 		await expect(embed.getByText('Rome')).toBeVisible();
 
-		const name = embed.getByRole('button', { name: 'Packing for trips', exact: true });
-		await expect(name).toBeVisible();
+		const name = embed.getByRole('textbox', { name: 'Database title' });
+		await expect(name).toHaveValue('Packing for trips');
 		await expect
 			.poll(() =>
-				name
-					.getByText('Packing for trips', { exact: true })
-					.evaluate((text) => text.scrollWidth <= text.clientWidth)
+				name.evaluate((field) => (field as HTMLInputElement).scrollWidth <= field.clientWidth)
 			)
 			.toBe(true);
 		await expect(embed.getByLabel(/^\d+ pages?$/)).toHaveCount(0);
@@ -445,17 +448,21 @@ test.describe('blocks', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Books' }).click();
-		const embed = page.getByRole('region', { name: 'Reading list · All' });
+		const embed = page.getByRole('region', { name: 'Reading list · All books' });
 		await expect(embed.getByLabel('1 page', { exact: true })).toBeVisible();
 		await expect(embed.getByRole('toolbar', { name: 'Filters and sorts' })).toHaveCount(0);
 
 		await embed.hover();
 		await embed.getByRole('button', { name: 'Sort', exact: true }).click();
 		await expect(embed.getByRole('group', { name: 'Status is Done' })).toBeVisible();
-		await expect(embed.getByRole('button', { name: /^Rating/ })).toBeVisible();
+		await expect(
+			embed
+				.getByRole('toolbar', { name: 'Filters and sorts' })
+				.getByRole('button', { name: /^Rating/ })
+		).toBeVisible();
 
 		// The database's own page shows its view's chips at once
-		await embed.getByRole('button', { name: 'Reading list', exact: true }).click();
+		await embed.getByRole('button', { name: 'Open Reading list' }).click();
 		await page.getByRole('button', { name: 'Finished' }).click();
 		await expect(page.getByRole('group', { name: 'Status is Done' })).toBeVisible();
 	});
