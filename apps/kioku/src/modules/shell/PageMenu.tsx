@@ -33,7 +33,7 @@ import { commands, isNative } from '@/environment';
 import { cn, foldText, rankMatch, scrollIntoList } from '@/lib';
 import { $isMarkdownMode, $openPages, editAuthor, toggleMarkdownMode, useLastEdit } from '../page';
 import { useWorkspace } from '../workspace';
-import { deleteWithUndo, nodeOf } from './page-actions';
+import { moveToTrash, nodeOf } from './page-actions';
 import type { ShellCx } from './ShellCx';
 import { useFocusReturn } from './use-focus-return';
 
@@ -133,7 +133,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				icon: Trash2,
 				isDanger: true,
 				isDisabled: isLocked,
-				run: () => void deleteWithUndo(workspace, nodeOf(workspace, path))
+				run: () => void moveToTrash(workspace, nodeOf(workspace, path))
 			}
 		]
 	];

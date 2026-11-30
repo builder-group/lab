@@ -221,7 +221,8 @@ mod tests {
         // The window's New and Duplicate
         let (_dir, root) = workspace();
         for (title, name) in titles() {
-            let made = create_page(root.clone(), "Notes".into(), title, String::new()).unwrap();
+            let made =
+                create_page(root.clone(), "Notes".into(), title, String::new(), None).unwrap();
             assert_eq!(made, format!("Notes/{name}.md"));
         }
 

@@ -69,13 +69,15 @@ test.describe('pages', () => {
 		const item = sidebar(page).getByRole('button', { name: 'Shopping list' });
 		await expect(item).toBeVisible();
 
-		// Deleting happens at once; the toast's Undo brings the page back
+		// Moving to Trash happens at once, as in Notion: "Moved to Trash", and the toast's Restore brings the page back
 		await item.hover();
 		await item.getByRole('button', { name: 'More' }).click();
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(false);
 		await expect(item).toBeHidden();
-		await page.getByRole('button', { name: 'Undo' }).click();
+		// The toast uses the menu's word, as Notion's does
+		await expect(page.getByText('Moved to Trash', { exact: true })).toBeVisible();
+		await page.getByRole('button', { name: 'Restore' }).click();
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
 		await expect(item).toBeVisible();
 	});

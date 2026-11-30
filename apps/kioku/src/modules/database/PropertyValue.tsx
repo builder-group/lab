@@ -272,6 +272,8 @@ export const RowChip: React.FC<{
 }> = (props) => {
 	const { link, onOpen, onRemove } = props;
 	const { path } = link;
+	// A day's page reads as the day, also through a link to none
+	const title = pageTitle(path ?? link.title);
 	const content = (
 		<>
 			{path == null ? (
@@ -279,8 +281,7 @@ export const RowChip: React.FC<{
 			) : (
 				<PageIcon path={path} size="link" />
 			)}
-			{/* A day's page reads as the day, also through a link to none */}
-			<span className="truncate">{pageTitle(path ?? link.title)}</span>
+			<ChipTitle title={title} />
 		</>
 	);
 	// A small page chip like Notion's relations: the page's icon and title on a quiet fill
@@ -299,6 +300,7 @@ export const RowChip: React.FC<{
 						e.stopPropagation();
 						onOpen(path);
 					}}
+					title={title}
 					className={cn(
 						chip,
 						'hover:bg-secondary-hover decoration-border-3 underline-offset-2 transition-colors duration-100 hover:underline'
@@ -307,7 +309,9 @@ export const RowChip: React.FC<{
 					{content}
 				</button>
 			) : (
-				<span className={chip}>{content}</span>
+				<span title={title} className={chip}>
+					{content}
+				</span>
 			)}
 			{onRemove != null ? (
 				<button
@@ -322,6 +326,25 @@ export const RowChip: React.FC<{
 					<X className="size-3" />
 				</button>
 			) : null}
+		</span>
+	);
+};
+
+/**
+ * A chip's title, cut at its end like every chip's, except that a last part in brackets stays whole, so Keep both's
+ * "Monday, 30 November 2026 (other device)" reads apart from the day it copies. The whole title shows on hover.
+ */
+const ChipTitle: React.FC<{ title: string }> = (props) => {
+	const { title } = props;
+	const parts = /^(.+?) (\([^()]+\))$/.exec(title);
+	if (parts == null) {
+		return <span className="truncate">{title}</span>;
+	}
+	return (
+		<span className="flex min-w-0">
+			<span className="truncate">{parts[1]}</span>
+			{/* A space's width that stays after the ellipsis, which a trailing space wouldn't */}
+			<span className="ml-[0.25em] shrink-0">{parts[2]}</span>
 		</span>
 	);
 };

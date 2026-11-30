@@ -847,7 +847,7 @@ pub fn delete_page(root: &Path, agent: &Agent, args: DeletePageArgs) -> Result<S
     let op = Op::Delete { path: path.clone() };
     apply::apply_one(root, &author(agent, reason, args.summary), op).map_err(|e| e.message)?;
     return Ok(format!(
-        "Deleted {path}. Until the next version it shows in Kioku's Changes as yours, and the person can bring it back there as it was."
+        "Moved {path} to Trash. Until the next version it shows in Kioku's Changes as yours, and the person can bring it back from Changes or Trash as it was."
     ));
 }
 
@@ -1018,7 +1018,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Delete a page at once. It shows in Kioku as yours until it is in a version."
+        description = "Move a page to Kioku's Trash at once. It shows in Kioku as yours until it is in a version."
     )]
     async fn delete_page(
         &self,

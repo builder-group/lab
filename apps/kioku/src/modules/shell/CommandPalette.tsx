@@ -275,10 +275,12 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 					<Highlighted
 						text={item.label}
 						positions={item.matches}
-						// A title shown twice gives way to the trail that tells the two apart
+						// A title keeps its width and the trail fades out after it, and a title too long for the row ends
+						// in an ellipsis, as in the sidebar. A title shown twice gives way to the trail that tells the two
+						// apart.
 						className={cn(
 							'text-foreground truncate text-sm',
-							item.trailDepth != null ? 'min-w-8' : 'shrink-0'
+							item.trailDepth != null ? 'min-w-8' : 'max-w-full shrink-0'
 						)}
 					/>
 					{item.ancestors != null && item.ancestors.length > 0 ? (

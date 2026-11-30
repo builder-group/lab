@@ -27,7 +27,7 @@ export const ConflictReview: React.FC<TConflictReviewProps> = (props) => {
 	const [editing, setEditing] = React.useState<string | null>(null);
 	if (conflicts == null) {
 		return (
-			<ReviewFrame target={target} authors={[]} details={null} settings={settings}>
+			<ReviewFrame target={target} authors={[]} details={null} settings={settings} hasModes={false}>
 				{resolved != null ? (
 					<Resolved copies={resolved.copies} />
 				) : (

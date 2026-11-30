@@ -110,7 +110,8 @@ pub fn remove_path(root_path: String, path: String) -> Result<(), KiokuError> {
 
 /// Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
 /// (`files::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
-/// taken there
+/// taken there. Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
+/// `Op::Create`.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn create_page(
@@ -118,11 +119,13 @@ pub fn create_page(
     folder: String,
     title: String,
     text: String,
+    last_among: Option<Vec<String>>,
 ) -> Result<String, KiokuError> {
     let op = Op::Create {
         folder,
         title,
         text,
+        last_among,
     };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
         Done::Added(path) => Ok(path),

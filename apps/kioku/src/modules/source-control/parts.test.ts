@@ -74,4 +74,22 @@ describe('propertyChanges', () => {
 			{ name: '*Date', before: null, after: '30 Nov 2026' }
 		]);
 	});
+
+	it('should say the page’s own settings in words, never as their YAML', () => {
+		const summaries = (before: string, after: string): (string | undefined)[] =>
+			propertyChanges(before, after).map((change) => change.summary);
+
+		expect(summaries('', '---\nwidth: full\nlocked: true\ncover: Images/van.jpg\n---\n')).toEqual([
+			'Full width on',
+			'Locked',
+			'Cover added'
+		]);
+		expect(
+			summaries(
+				'---\nwidth: full\nlocked: true\ncover: Images/van.jpg\n---\n',
+				'---\ncover: Images/sea.jpg\n---\n'
+			)
+		).toEqual(['Full width off', 'Unlocked', 'Cover changed']);
+		expect(summaries('---\ncover: Images/van.jpg\n---\n', '')).toEqual(['Cover removed']);
+	});
 });

@@ -22,14 +22,24 @@ import type { TReviewSettings } from './use-review-settings';
 
 /**
  * A review reads as the page with its changes marked. The header says where it is, Folder › Page › Changes, and
- * holds everything else on the right: `controls`, Page or Markdown, who made the change with `details` on hover,
+ * holds everything else on the right: `controls`, Page or Markdown when there is a page, who made the change with `details` on hover,
  * `actions` and Close. The marks take the colour of `authors[0]`, an agent's own hue for an agent.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
-	const { target, authors, details, settings, controls, actions, children } = props;
+	const {
+		target,
+		authors,
+		details,
+		settings,
+		controls,
+		actions,
+		hasModes = true,
+		children
+	} = props;
 	const workspace = useWorkspace();
 	const renderCrumb = React.use(ReviewCrumbContext);
-	const isWide = props.isWide ?? (settings.mode === 'markdown' && settings.diffStyle === 'split');
+	const isWide =
+		props.isWide ?? (hasModes && settings.mode === 'markdown' && settings.diffStyle === 'split');
 	const tint = authorTint(authors[0]);
 	const label =
 		target.kind === 'version'
@@ -44,7 +54,7 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 				trailing={
 					<div className="flex shrink-0 items-center gap-1">
 						{controls}
-						{settings.mode === 'markdown' ? (
+						{hasModes && settings.mode === 'markdown' ? (
 							<IconButton
 								label={settings.diffStyle === 'split' ? 'Show in one column' : 'Show side by side'}
 								data-selected={settings.diffStyle === 'split' ? '' : undefined}
@@ -55,11 +65,13 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 								<Columns2 />
 							</IconButton>
 						) : null}
-						<SegmentedControl
-							value={settings.mode}
-							onValueChange={settings.setMode}
-							options={MODES}
-						/>
+						{hasModes ? (
+							<SegmentedControl
+								value={settings.mode}
+								onValueChange={settings.setMode}
+								options={MODES}
+							/>
+						) : null}
 						{/* Your own change needs no avatar, as in Changes */}
 						{authors.some((author) => author.kind !== 'you') ? (
 							<Tooltip content={details} className="max-w-sm text-left">
@@ -107,6 +119,8 @@ interface TReviewFrameProps {
 	actions?: React.ReactNode;
 	/** The wide frame, for two columns side by side; Markdown side by side gets it without asking */
 	isWide?: boolean;
+	/** Whether Page or Markdown shows; `false` for a screen without a page to show either way */
+	hasModes?: boolean;
 	children: React.ReactNode;
 }
 
