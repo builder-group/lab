@@ -27,7 +27,8 @@ export const SyncSettings: React.FC<{ shell: ShellCx }> = (props) => {
 const ConnectForm: React.FC = () => {
 	const workspace = useWorkspace();
 	const upload = useFeatureState(workspace.sync.$upload);
-	const [url, setUrl] = React.useState('');
+	const url = useFeatureState(workspace.sync.$address);
+	const setUrl = (next: string): void => workspace.sync.$address.set(next);
 	const [isBusy, setIsBusy] = React.useState(false);
 	const [isStopping, setIsStopping] = React.useState(false);
 	const [error, setError] = React.useState<string | null>(null);
@@ -41,6 +42,7 @@ const ConnectForm: React.FC = () => {
 		setError(null);
 		try {
 			await workspace.sync.connect(url);
+			setUrl('');
 		} catch (e) {
 			setError(errorMessage(e));
 		} finally {
