@@ -1,4 +1,4 @@
-//! The app's commands for versions: saving them, the version on close, branches, sync, and when a page or
+//! The app's commands for versions: saving them, the version on close, branches, and when a page or
 //! some of its lines last changed and who changed them.
 
 use crate::common::KiokuError;
@@ -9,7 +9,7 @@ use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history;
 use crate::modules::history::agent_edits;
-use crate::modules::history::git::{SyncResult, SyncStatus, Version};
+use crate::modules::history::git::Version;
 use crate::modules::history::versions;
 use crate::modules::index;
 use crate::modules::pages::frontmatter::{self, CREATED_KEY};
@@ -272,42 +272,6 @@ pub fn version(
         .map_err(KiokuError::git);
 }
 
-#[tauri::command(async)]
-#[specta::specta]
-pub fn sync_status(root_path: String) -> Result<SyncStatus, KiokuError> {
-    return history::git::sync_status(&root(&root_path)?).map_err(KiokuError::git);
-}
-
-#[tauri::command(async)]
-#[specta::specta]
-pub fn set_remote(root_path: String, url: String) -> Result<(), KiokuError> {
-    return history::git::set_remote(&root(&root_path)?, url.trim()).map_err(KiokuError::git);
-}
-
-/// Holds the lock only for the local steps, so saves don't wait for fetching and pushing
-#[tauri::command(async)]
-#[specta::specta]
-pub fn sync(root_path: String) -> Result<SyncResult, KiokuError> {
-    let root = root(&root_path)?;
-    if let Some(failure) = history::git::fetch(&root).map_err(KiokuError::git)? {
-        return Ok(failure);
-    }
-    let pull = workspace::locked(&root, || {
-        let pull = history::git::pull(&root);
-        index::fresh::rescan(&root);
-        trust::prune_clean_locked(&root)?;
-        agent_edits::prune_attribution_locked(&root)?;
-        return pull.map_err(KiokuError::git);
-    })?;
-    return match pull {
-        history::git::Pull::Done(result) => Ok(result),
-        history::git::Pull::Push { pulled } => {
-            let pushed = history::git::push(&root).map_err(KiokuError::git)?;
-            Ok(pushed.unwrap_or(SyncResult::Synced { pulled }))
-        }
-    };
-}
-
 // MARK: - Last edit and attachments
 
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
@@ -486,6 +450,7 @@ mod tests {
     use super::*;
     use crate::modules::changes::commands::changes;
     use crate::modules::pages::commands::save_page;
+    use crate::modules::sync::commands::sync_status;
     use crate::modules::testing::*;
 
     #[test]

@@ -7,6 +7,7 @@ pub mod import;
 pub mod index;
 pub mod markdown;
 pub mod pages;
+pub mod sync;
 pub mod templates;
 #[cfg(test)]
 pub mod testing;

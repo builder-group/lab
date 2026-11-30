@@ -7,6 +7,9 @@ import { NotionApiImportCx } from './NotionApiImportCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
+/** The sections of Settings */
+export type TSettingsSection = 'appearance' | 'workspace' | 'sync' | 'about';
+
 /** The sidebar's tabs, like Notion's: Home with the pages, and Versions with source control */
 export type TSidebarTab = 'home' | 'versions';
 
@@ -28,9 +31,10 @@ export class ShellCx {
 	readonly $versionsPart = createState<TVersionsPart>(readVersionsPart());
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
-	readonly $isBackupOpen = createState(false);
 	readonly $isImportOpen = createState(false);
 	readonly $isSettingsOpen = createState(false);
+	/** The section Settings shows, kept while the window is open */
+	readonly $settingsSection = createState<TSettingsSection>('appearance');
 	/** Trash, the popover at the sidebar's foot */
 	readonly $isTrashOpen = createState(false);
 	/** The page or database "Move to…" is choosing a place for */
@@ -86,6 +90,12 @@ export class ShellCx {
 			unlistenPath();
 			unlistenPeek();
 		};
+	}
+
+	/** Opens Settings at `section`, such as Sync from the footer's Back up */
+	openSettings(section: TSettingsSection): void {
+		this.$settingsSection.set(section);
+		this.$isSettingsOpen.set(true);
 	}
 
 	run(command: TShellCommand): void {

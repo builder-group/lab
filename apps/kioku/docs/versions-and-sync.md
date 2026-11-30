@@ -1,6 +1,6 @@
 # Versions and sync
 
-Every edit is on disk at once. A version is a git commit of what changed since the last one, sync is push and pull to a git remote, and Kioku tells the person's edits from changes made outside it by a record of what it wrote. The code is `history` and `changes` in Rust and `src/modules/source-control` in the window, see [source control](architecture.md#source-control).
+Every edit is on disk at once. A version is a git commit of what changed since the last one, sync is push and pull to a git remote, and Kioku tells the person's edits from changes made outside it by a record of what it wrote. The code is `history`, `changes` and `sync` in Rust and `src/modules/source-control` in the window, see [source control](architecture.md#source-control).
 
 ## Your edits and outside changes
 
@@ -36,7 +36,7 @@ A version is an ordinary git commit on the workspace's current branch of everyth
 - some minutes without edits, 15 by default, or 5 or 30
 - closing the workspace, the window or the app, once the window has written the typing it held back
 - midnight, so a version never spans two days
-- before a sync, so a pull merges onto a clean state
+- before a sync that brings in another device's changes to files with edits, so a pull merges onto what is saved
 - about an hour of continuous editing
 
 Breaks are timers set from the last edit; nothing counts down, and Changes doesn't say when the next comes. ⌘S makes a version at once, named with what was typed in Changes' field, such as `Before restructuring PPV`.
@@ -54,17 +54,21 @@ Its message is generated from the files' titles, up to three and then a count: `
 
 A workspace is a git repository's folder: its top, or a folder inside a checkout, whose versions are then that repository's commits of the folder. Opening a folder in no repository runs `git init` there. A folder inside a repository's checkout is part of that repository and gets none of its own (`git::init_if_needed`), unless the repository ignores it, as a project ignores its `.local`.
 
-Git then runs in the workspace's folder: arguments are paths from there already, `<rev>:<path>` specs read as `<rev>:./<path>`, and output git writes from the checkout's top, such as `status --porcelain` and `--cacheinfo`, has the workspace's prefix taken off or put on in `environment/git.rs` and `history/git.rs`. A workspace inside a checkout makes versions and syncs on that repository's branch, so saving a version unstages what was staged outside the folder, and sync rebases the whole branch.
+Git then runs in the workspace's folder: arguments are paths from there already, `<rev>:<path>` specs read as `<rev>:./<path>`, and output git writes from the checkout's top, such as `status --porcelain` and `--cacheinfo`, has the workspace's prefix taken off or put on in `environment/git.rs` and `history/git.rs`. A workspace inside a checkout makes versions and syncs on that repository's branch, so saving a version unstages what was staged outside the folder, and sync merges the whole branch.
 
 A version may hold any number of files: `git add` reads its paths from stdin, and `status` and `hash-object` take them 500 at a time, so a first version of a big Notion export stays below the argument length limit. "Start versions" of 20,000 files takes about half a minute in a debug build. Reading a file from a version, `read_blob_bytes`, answers that there is no such file only when the version has none, or there is no version yet. A blob git can't read, damaged or missing from the object store, is an error, so Revert and Discard never take it for a file the version doesn't have and delete the file.
 
 ## Sync
 
-Back up connects an empty git repository as the remote. After each version, and after making one of pending edits before a sync, the app rebases onto the remote and pushes in the background, using the person's own git credentials. Offline, versions wait and sync later. Fetching and pushing don't hold up saving, and pages reload after a pull.
+Back up connects a repository as the remote, `origin`, and syncs this device's versions with it. Other devices back up to the same repository and sync through it. The code is `modules/sync` in Rust and `SyncCx` in the window.
 
-- **Unsaved edits against remote ones.** When a file has changes not in a version here and new versions on the remote, sync stops and asks for a version first, because git's autostash would leave conflict markers while reporting success. Should markers or a stash be left anyway, sync reports a conflict.
-- **Conflicts.** A rebase that conflicts is aborted and reported, leaving the workspace as it was. Kioku doesn't resolve conflicts in the app.
-- **Where it shows.** The sidebar's foot says how syncing stands, such as "Synced 2 min ago", "Couldn't sync · Retry", or "Only on this Mac · Back up" while there are versions and no remote. Sync also lives in the workspace menu.
+- **Connecting.** Back up, from the footer's "Only on this Mac · Back up" or the workspace menu, opens Settings at Sync, which asks for the repository's address, HTTPS or SSH, and checks with `git ls-remote` that this Mac reaches it before keeping it. The repository must be empty or hold this workspace's versions already, such as one another device backs up to; one with other versions is refused. Signing in is the Mac's own git setup and Kioku keeps no secret, see [sync signs in with the system's git](decisions/sync-with-the-systems-git.md). When it fails, the dialog says what to do for that kind of address.
+- **When.** A sync runs in the background when the workspace opens, when the window gets focus after 30 seconds or more, every 5 minutes, and after each version: the person's, an agent's or an import's, unless backing up after each version is off in Version settings. Offline, it tries again on its own after 15 seconds, then twice as long each time up to 5 minutes, and when the Mac is back online. Fetching and pushing don't hold up saving, and pages reload after a pull.
+- **Merging.** A sync fetches, then fast-forwards when only the other device saved versions, or else merges both devices' versions in git's object store with `git merge-tree`, without touching the files. What git's line merge leaves in a page's frontmatter or a `database.yaml`, Kioku merges by key, list item or name, so two pages added to one `order:` or two views added on two devices merge without asking. The merge is a version with both devices' versions as parents, "Synced with another device", and only then do the branch and the files move. See [sync merges, and asks only about what doesn't merge](decisions/sync-merges-and-asks.md).
+- **Conflicts.** Files both devices changed in the same lines wait for the person: the footer says "Needs you", and Choose opens "Changed on both devices", this Mac's file and the other device's side by side, each marked against the version both had, or in Markdown as one diff from this Mac's to the other's. Keep this Mac's, Keep the other device's, Keep both, with the other device's as `Name (other device).md` beside it, or Edit, which starts from both texts, merged where they merge, both devices' lines where they don't. A file one device deleted offers Delete it. Once every file has a choice, the merge is saved with the choices in its message and pushed, so the side not kept stays in History. A resolution is refused when this Mac saved a version while the person chose, and the files show again.
+- **Edits not in a version yet.** They never go into a merge and are never stashed. Files the merge changes must have no such edits and no outside change waiting for review. When some do, a sync with automatic versions saves a version of the person's edits and goes on, as at any natural break; otherwise it stops with "Needs you", whose Save version or Review is the way on, and nothing moves. Edits in other files stay as they are through a pull, so syncing every few minutes doesn't cut versions short.
+- **Large backups.** Versions to push that hold more than 1 GB of files go up in parts first, on a `kioku-upload` branch deleted afterwards, since GitHub refuses a push over 2 GB. For a GitHub remote, a file over 100 MB stops the sync before uploading, naming the file. See [large backups go up in parts](decisions/large-backups-in-parts.md).
+- **Where it shows.** The sidebar's foot says how syncing stands: "Backed up 2 min ago", "Syncing…", "Offline, will retry", or "Needs you" with what to do, after outside changes to review and before edits waiting long for a version. Its tooltip has the detail. Back up, the workspace menu's Backup and a sync problem's Details open Settings at Sync: where the workspace backs up to, how it stands, Sync now and Stop backing up.
 
 ## Media
 

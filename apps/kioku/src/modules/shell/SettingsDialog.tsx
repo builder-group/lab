@@ -7,7 +7,6 @@ import {
 	copyText,
 	Dialog,
 	DialogContent,
-	EmptyState,
 	IconButton,
 	Input,
 	SegmentedControl,
@@ -20,7 +19,8 @@ import { commands, isNative, openLink } from '@/environment';
 import { BUILD, cn } from '@/lib';
 import { useCodeWrap } from '../editor';
 import { useWorkspace } from '../workspace';
-import type { ShellCx } from './ShellCx';
+import type { ShellCx, TSettingsSection } from './ShellCx';
+import { SyncSettings } from './SyncSettings';
 
 /**
  * Settings, like Notion's: a large dialog with its sections listed on the left, opened by ⌘,, the app menu's
@@ -39,9 +39,7 @@ export const SettingsDialog: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 };
 
-type TSection = 'appearance' | 'workspace' | 'sync' | 'about';
-
-const SECTIONS: { id: TSection; label: string; icon: LucideIcon }[] = [
+const SECTIONS: { id: TSettingsSection; label: string; icon: LucideIcon }[] = [
 	{ id: 'appearance', label: 'Appearance', icon: Palette },
 	{ id: 'workspace', label: 'Workspace', icon: Folder },
 	{ id: 'sync', label: 'Sync', icon: Cloud },
@@ -50,7 +48,8 @@ const SECTIONS: { id: TSection; label: string; icon: LucideIcon }[] = [
 
 const SettingsBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
-	const [section, setSection] = React.useState<TSection>('appearance');
+	const section = useFeatureState(shell.$settingsSection);
+	const setSection = (next: TSettingsSection): void => shell.$settingsSection.set(next);
 	return (
 		<>
 			<nav
@@ -202,14 +201,12 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 };
 
-/** Where syncing through a git remote is set up. Until then, Back up… and Sync now are in the workspace menu. */
+/** Backing up to a git repository and syncing through it, see `SyncSettings` */
 const SyncSection: React.FC = () => {
 	return (
 		<>
 			<SectionTitle title="Sync" description="Back up this workspace and sync it between devices" />
-			<EmptyState variant="boxed" title="Sync settings come here">
-				Until then, Back up… and Sync now are in the workspace menu at the sidebar’s foot.
-			</EmptyState>
+			<SyncSettings />
 		</>
 	);
 };

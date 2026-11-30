@@ -61,9 +61,9 @@ import {
 import { deleteWithUndo, nodeOf } from './page-actions';
 import { SIDEBAR_WIDTH, type ShellCx, type TSidebarTab } from './ShellCx';
 import { BranchChip, STATE_DOT, StatusFooter } from './StatusFooter';
-import { useSyncView } from './SyncDialog';
 import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
+import { useSyncView } from './use-sync-view';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { shell, onSwitch, onClose } = props;
@@ -394,15 +394,15 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuItem onClick={() => shell.$isImportOpen.set(true)}>Import from Notion…</MenuItem>
 				<MenuSeparator />
 				{syncView == null ? (
-					<MenuItem onClick={() => shell.$isBackupOpen.set(true)}>Back up…</MenuItem>
+					<MenuItem onClick={() => shell.openSettings('sync')}>Back up…</MenuItem>
 				) : (
-					<MenuItem onClick={() => void workspace.versions.sync()}>
-						Sync now
+					<MenuItem onClick={() => shell.openSettings('sync')}>
+						Backup
 						<span
 							title={syncView.detail}
 							className={cn(
 								'ml-auto truncate pl-3 text-xs',
-								syncView.isTrouble ? 'text-destructive' : 'text-muted-foreground-2'
+								syncView.tone === 'needs' ? 'text-destructive' : 'text-muted-foreground-2'
 							)}
 						>
 							{syncView.label}

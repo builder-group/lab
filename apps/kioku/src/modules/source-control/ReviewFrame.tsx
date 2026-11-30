@@ -29,9 +29,14 @@ export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const { target, authors, details, settings, controls, actions, children } = props;
 	const workspace = useWorkspace();
 	const renderCrumb = React.use(ReviewCrumbContext);
-	const isWide = settings.mode === 'markdown' && settings.diffStyle === 'split';
+	const isWide = props.isWide ?? (settings.mode === 'markdown' && settings.diffStyle === 'split');
 	const tint = authorTint(authors[0]);
-	const label = target.kind === 'version' ? target.message : 'Changes';
+	const label =
+		target.kind === 'version'
+			? target.message
+			: target.kind === 'conflict'
+				? 'Changed on both devices'
+				: 'Changes';
 	return (
 		<>
 			<WindowHeader
@@ -100,6 +105,8 @@ interface TReviewFrameProps {
 	/** Controls before Page or Markdown, such as what a version is compared with */
 	controls?: React.ReactNode;
 	actions?: React.ReactNode;
+	/** The wide frame, for two columns side by side; Markdown side by side gets it without asking */
+	isWide?: boolean;
 	children: React.ReactNode;
 }
 
