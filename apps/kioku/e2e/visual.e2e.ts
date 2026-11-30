@@ -124,10 +124,7 @@ test.describe('visual', () => {
 		await expect(page.getByRole('dialog')).toHaveScreenshot('command-palette.png', SURFACE);
 		await page.keyboard.press('Escape');
 
-		await expect(await openTrash(page)).toHaveScreenshot(
-			'trash.png',
-			SURFACE
-		);
+		await expect(await openTrash(page)).toHaveScreenshot('trash.png', SURFACE);
 		await page.keyboard.press('Escape');
 
 		await page.getByText('The left column.').click();

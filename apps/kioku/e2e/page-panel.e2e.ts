@@ -14,8 +14,14 @@ import {
 } from './test';
 
 /** The page panel on the right of a page tab */
+/** The tab's page's panel */
 function panel(page: Page): Locator {
-	return page.getByRole('complementary', { name: 'Page panel' });
+	return page.locator('[data-page-panel="page"]');
+}
+
+/** The peeked page's panel, inside the peek */
+function peekPanel(page: Page): Locator {
+	return page.locator('[data-page-panel="peek"]');
 }
 
 async function openPage(page: Page, workspace: TWorkspace, title: string): Promise<void> {
@@ -171,9 +177,7 @@ test.describe('page panel', () => {
 		await page.keyboard.press('End');
 		await page.keyboard.type(' And basil.');
 		await expect(info.getByRole('group', { name: 'Words' })).toContainText('6');
-		await expect(info.getByRole('group', { name: 'Edited' })).toContainText(
-			'Not in a version yet'
-		);
+		await expect(info.getByRole('group', { name: 'Edited' })).toContainText('Not in a version yet');
 
 		await info.getByRole('button', { name: 'Copy path' }).click();
 		await expect(page.getByText('Copied path')).toBeVisible();
@@ -295,7 +299,7 @@ test.describe('page panel', () => {
 		await expect(panel(page).getByText('created', { exact: true })).toHaveCount(0);
 	});
 
-	test('should stay open beside the side peek, with an icon of its own', async ({
+	test('should stay open beside the side peek, which has a panel of its own', async ({
 		page,
 		workspace
 	}) => {
@@ -308,20 +312,23 @@ test.describe('page panel', () => {
 		await toggle.click();
 		await panel(page).getByRole('button', { name: 'Contents' }).click();
 
-		// The peek opens beside the panel, which keeps its view, and ⇧⌘I closes the panel alone
+		// The peek opens beside the panel, which keeps its view
 		await page.getByRole('link', { name: 'Welcome' }).click({ modifiers: ['Alt'] });
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek).toBeVisible();
 		await expect(panel(page)).toContainText('No headings yet');
-		await page.keyboard.press('Meta+Shift+i');
-		await expect(panel(page)).toBeHidden();
-		await expect(peek).toBeVisible();
-		await page.keyboard.press('Meta+Shift+i');
+
+		// The peek's own Page info shows the peeked page's panel inside it, and ⇧⌘I in the peek closes it alone
+		await peek.getByRole('button', { name: 'Page info' }).click();
+		await expect(peekPanel(page).getByRole('region', { name: 'Info' })).toBeVisible();
 		await expect(panel(page)).toContainText('No headings yet');
+		await page.keyboard.press('Meta+Shift+i');
+		await expect(peekPanel(page)).toBeHidden();
 		await expect(peek).toBeVisible();
+		await expect(panel(page)).toContainText('No headings yet');
 	});
 
-	test('should fold away for the side peek where there is no room for both, and come back when it closes', async ({
+	test('should keep the side peek open where there is no room for both', async ({
 		page,
 		workspace
 	}) => {
@@ -329,22 +336,20 @@ test.describe('page panel', () => {
 		await workspace.write('Garden plan.md', 'Tomatoes, see [[Welcome]].\n');
 		workspace.commit('Link');
 		await openPage(page, workspace, 'Garden plan');
-		await page.keyboard.press('Meta+Shift+i');
-		await expect(panel(page).getByRole('region', { name: 'Info' })).toBeVisible();
-
 		await page.getByRole('link', { name: 'Welcome' }).click({ modifiers: ['Alt'] });
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek).toBeVisible();
-		await expect(panel(page)).toBeHidden();
-		await peek.getByRole('button', { name: 'Close' }).click();
-		await expect(panel(page).getByRole('region', { name: 'Info' })).toBeVisible();
 
-		// ⇧⌘I with the peek open closes the peek and shows the panel
-		await page.getByRole('link', { name: 'Welcome' }).click({ modifiers: ['Alt'] });
-		await expect(peek).toBeVisible();
-		await page.keyboard.press('Meta+Shift+i');
-		await expect(peek).toBeHidden();
+		// The page's info opens over its right edge, and the peek stays
+		await page.getByRole('button', { name: 'Page info' }).first().click();
 		await expect(panel(page).getByRole('region', { name: 'Info' })).toBeVisible();
+		await expect(peek).toBeVisible();
+
+		// The peeked page's info opens inside the peek, which stays too
+		await peek.getByRole('button', { name: 'Page info' }).click();
+		await expect(peekPanel(page).getByRole('region', { name: 'Info' })).toBeVisible();
+		await expect(peek).toBeVisible();
+		await expect(peekPanel(page).getByRole('region', { name: 'Info' })).toContainText('Welcome.md');
 	});
 
 	test('should open over the page in a narrow window and close on Escape', async ({
