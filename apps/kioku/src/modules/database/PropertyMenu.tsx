@@ -159,7 +159,8 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 	);
 
 	return (
-		<th className={cn('relative h-8 p-0 font-normal', className)}>
+		// Named by its property alone, so the resize handle at its edge doesn't join the name
+		<th aria-label={name} className={cn('relative h-8 p-0 font-normal', className)}>
 			{controls == null ? (
 				<div className={trigger}>{label}</div>
 			) : (
