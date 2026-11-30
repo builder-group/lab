@@ -1,12 +1,11 @@
 /*
  * Code: a card with Shiki's colours for the theme in use, its tools on hover in the top-right corner as Notion's.
- * Mermaid shares the card.
+ * Like the callout, the card is a fill without a border. Mermaid shares the card.
  */
 .kioku-kernel .ProseMirror .kioku-code,
 .kioku-kernel .ProseMirror .kioku-source[data-type='mermaid'] {
 	margin: 2px 0;
 	padding-block: 0;
-	border: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
 	border-radius: var(--radius-card);
 	background: var(--base-300);
 	font-size: 13px;
