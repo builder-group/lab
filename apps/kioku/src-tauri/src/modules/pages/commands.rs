@@ -274,7 +274,8 @@ pub fn set_workspace_name(root_path: String, name: String) -> Result<(), KiokuEr
     return Ok(());
 }
 
-/// Properties to change: values to set, where `null` removes, and names to remove
+/// Properties to change: values to set, where `null` removes, names to remove, names to keep with no value, written
+/// `Name:`, and properties to rename, which keep their place and value
 #[derive(Debug, Clone, Default, Deserialize, specta::Type)]
 pub struct PropertyChanges {
     #[serde(default)]
@@ -282,6 +283,17 @@ pub struct PropertyChanges {
     pub set: Map<String, Value>,
     #[serde(default)]
     pub remove: Vec<String>,
+    #[serde(default)]
+    pub empty: Vec<String>,
+    #[serde(default)]
+    pub rename: Vec<PropertyRename>,
+}
+
+/// A property renamed on one page
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+pub struct PropertyRename {
+    pub from: String,
+    pub to: String,
 }
 
 /// The values the person saw of the properties a change sets or removes, by name, `null` for none
@@ -310,6 +322,8 @@ pub fn set_properties(
         path,
         set: changes.set,
         remove: changes.remove,
+        empty: changes.empty,
+        rename: changes.rename.into_iter().map(|r| (r.from, r.to)).collect(),
         base: Base::Text(base),
     };
     return match apply::apply_one(&root, &Author::You, op)? {
@@ -350,8 +364,13 @@ fn is_same(a: &Value, b: &Value) -> bool {
 #[tauri::command(async)]
 #[specta::specta]
 pub fn with_properties(text: String, changes: PropertyChanges) -> Result<String, KiokuError> {
-    return frontmatter::set(&text, &changes.set, &changes.remove)
-        .map_err(|refusal| KiokuError::invalid(refusal.message("the page")));
+    let refused = |refusal: frontmatter::Refusal| KiokuError::invalid(refusal.message("the page"));
+    let mut text = text;
+    for PropertyRename { from, to } in &changes.rename {
+        text = frontmatter::rename_key(&text, from, to).map_err(refused)?;
+    }
+    return frontmatter::set_with_empty(&text, &changes.set, &changes.remove, &changes.empty)
+        .map_err(refused);
 }
 
 #[cfg(test)]
@@ -375,6 +394,7 @@ mod tests {
         return PropertyChanges {
             set,
             remove: Vec::new(),
+            ..Default::default()
         };
     }
 
@@ -402,6 +422,51 @@ mod tests {
         let refused = star("Books", true).unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid);
         assert_eq!(read(&dir, "kioku.yaml"), "theme: [unclosed\n");
+    }
+
+    #[test]
+    fn a_property_is_kept_empty_and_renamed_in_its_place() {
+        let (dir, root) = workspace();
+        let path = "Garden plan.md";
+        write_text(
+            root.clone(),
+            path.into(),
+            "---\nstatus: draft\nicon: 🍅\n---\nBody\n".into(),
+        )
+        .unwrap();
+        let change = |changes: PropertyChanges, seen: Value| {
+            let seen = seen.as_object().unwrap().clone();
+            return set_properties(root.clone(), path.into(), changes, SeenValues(seen)).unwrap();
+        };
+
+        // A new property with no value yet, as "Add a property" makes it
+        let empty = PropertyChanges {
+            empty: vec!["Due".into()],
+            ..Default::default()
+        };
+        change(empty, json!({ "Due": null }));
+        assert_eq!(
+            read(&dir, path),
+            "---\nstatus: draft\nicon: 🍅\nDue:\n---\nBody\n"
+        );
+
+        // Renamed where it is, then given a value
+        let rename = PropertyChanges {
+            rename: vec![PropertyRename {
+                from: "status".into(),
+                to: "Stage".into(),
+            }],
+            ..Default::default()
+        };
+        change(rename, json!({ "status": "draft" }));
+        change(
+            props(&[("Due", json!("2026-12-02"))]),
+            json!({ "Due": null }),
+        );
+        assert_eq!(
+            read(&dir, path),
+            "---\nStage: draft\nicon: 🍅\nDue: 2026-12-02\n---\nBody\n"
+        );
     }
 
     #[test]
@@ -445,6 +510,7 @@ mod tests {
         let remove = PropertyChanges {
             set: Map::new(),
             remove: vec!["Pillar".into()],
+            ..Default::default()
         };
         let removed = set(remove, json!({ "Pillar": "[[Career]]" })).unwrap();
         assert_eq!(
@@ -524,6 +590,7 @@ mod tests {
         let remove = PropertyChanges {
             set: Map::new(),
             remove: vec!["Term".into()],
+            ..Default::default()
         };
         set(remove).unwrap();
         assert_eq!(read(&dir, "Goals/Lift.md"), "\u{feff}Notes\n");

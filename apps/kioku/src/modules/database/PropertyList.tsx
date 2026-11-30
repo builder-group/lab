@@ -5,7 +5,7 @@ import { baseName, parentPath, useWorkspace } from '../workspace';
 import { allProperties, COMPUTED_TYPES, type TDatabaseSchema } from './database';
 import { linksInFolder } from './format';
 import { PropertyField } from './PropertyField';
-import { AddPropertyButton, type TDatabaseControls } from './PropertyMenu';
+import { AddPropertyButton, PropertyName, type TSchemaControls } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
 import { lastRowValues, useDatabaseRows, useDatabaseSchemas } from './use-database';
 
@@ -23,13 +23,14 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 		readOnly,
 		isUnreadable = false,
 		onChange,
-		editSchema,
+		controls = null,
 		templateOf = null
 	} = props;
 	const folder = templateOf ?? parentPath(path);
 	const workspace = useWorkspace();
 	const schemas = useDatabaseSchemas();
 	const [editing, setEditing] = React.useState<string | null>(null);
+	const canEditSchema = controls != null && !readOnly && !isUnreadable;
 	// A template presets only what rows store; relations and computed values belong to each row
 	const properties = React.useMemo(
 		() =>
@@ -83,10 +84,17 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 						: stored;
 				return (
 					<div key={property.name} className="flex min-h-[34px] items-start">
-						<div className="text-muted-foreground-2 flex h-[34px] w-40 shrink-0 items-center gap-1.5 pr-2">
+						<PropertyName
+							folder={folder}
+							property={property}
+							properties={schema.properties}
+							schemas={schemas}
+							controls={canEditSchema ? controls : null}
+							className="text-muted-foreground-2 mr-2 -ml-1.5 flex h-[34px] w-[154px] shrink-0 items-center gap-1.5 px-1.5"
+						>
 							<PropertyIcon property={property} />
 							<span className="truncate">{property.name}</span>
-						</div>
+						</PropertyName>
 						<PropertyField
 							property={property}
 							value={value}
@@ -101,12 +109,12 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 					</div>
 				);
 			})}
-			{editSchema != null && !readOnly && !isUnreadable ? (
+			{canEditSchema && controls != null ? (
 				<AddPropertyButton
 					folder={folder}
 					properties={schema.properties}
 					schemas={schemas}
-					editSchema={editSchema}
+					editSchema={controls.editSchema}
 					trigger={
 						<button
 							type="button"
@@ -136,6 +144,6 @@ interface TPropertyListProps {
 	onChange: (name: string, value: unknown) => void;
 	/** For a template: the database whose rows it presets, so only stored values show, as presets */
 	templateOf?: string | null;
-	/** Writes the database's `database.yaml`, for Add a property; leave out to offer none */
-	editSchema?: TDatabaseControls['editSchema'];
+	/** Changes the database's `database.yaml`, for Add a property and a property's menu; leave out to offer neither */
+	controls?: TSchemaControls | null;
 }

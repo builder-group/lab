@@ -82,15 +82,49 @@ test.describe('page panel', () => {
 			.poll(() => workspace.read('Garden plan.md'))
 			.toBe(`---\nstatus: draft\ndue: 2026-12-09\nicon: 🍅\n---\n${body}`);
 
-		// A new one by name, then value
+		// A new one by type, then name, with no value yet: its type is the workspace's, for every page's "Planted"
 		await panel(page).getByRole('button', { name: 'Add a property' }).click();
-		await page.keyboard.type('owner');
-		await page.keyboard.press('Enter');
-		await page.keyboard.type('Ada');
-		await page.keyboard.press('Enter');
+		await page.getByRole('button', { name: 'Date', exact: true }).click();
+		const name = page.getByRole('textbox', { name: 'Name the new property' });
+		await expect(name).toHaveValue('Date');
+		await name.fill('Planted');
+		await name.press('Enter');
 		await expect
 			.poll(() => workspace.read('Garden plan.md'))
-			.toContain('icon: 🍅\nowner: Ada\n---');
+			.toBe(`---\nstatus: draft\ndue: 2026-12-09\nicon: 🍅\nPlanted:\n---\n${body}`);
+		await expect
+			.poll(() => workspace.read('kioku.yaml'))
+			.toBe('kioku: workspace@1\nproperties:\n  Planted: date\n');
+
+		// It edits with its type's editor
+		await properties.locator('[data-property="Planted"]').click();
+		await page.getByRole('gridcell', { name: '30 Nov 2026', exact: true }).click();
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toContain('icon: 🍅\nPlanted: 2026-11-30\n---');
+		await page.keyboard.press('Escape');
+
+		// Its name opens its menu: renamed in its place, then deleted from this page only
+		await properties.getByRole('button', { name: 'status property' }).click();
+		const rename = page.getByRole('textbox', { name: 'Property name' });
+		await rename.fill('Stage');
+		await rename.press('Enter');
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toBe(`---\nStage: draft\ndue: 2026-12-09\nicon: 🍅\nPlanted: 2026-11-30\n---\n${body}`);
+		await properties.getByRole('button', { name: 'due property' }).click();
+		await page.getByRole('button', { name: 'Delete property' }).click();
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toBe(`---\nStage: draft\nicon: 🍅\nPlanted: 2026-11-30\n---\n${body}`);
+
+		// Another page reuses the name with its type, suggested as it is typed
+		await sidebar(page).getByRole('button', { name: 'Welcome', exact: true }).click();
+		await panel(page).getByRole('button', { name: 'Add a property' }).click();
+		await page.getByRole('textbox', { name: 'New property name' }).fill('Pla');
+		await page.getByRole('button', { name: 'Planted', exact: true }).click();
+		await expect.poll(() => workspace.read('Welcome.md')).toMatch(/^---\nPlanted:\n---\n/);
+		await expect(panel(page).locator('[data-property="Planted"]')).toContainText('Empty');
 	});
 
 	test("should leave a row's properties under its title", async ({ page, workspace }) => {
@@ -210,10 +244,37 @@ test.describe('page panel', () => {
 		await expect(panel(page).getByText('created', { exact: true })).toHaveCount(0);
 	});
 
-	test('should fold away for the side peek and come back when it closes', async ({
+	test('should stay open beside the side peek, with an icon of its own', async ({
 		page,
 		workspace
 	}) => {
+		await page.setViewportSize({ width: 1600, height: 900 });
+		await workspace.write('Garden plan.md', 'Tomatoes, see [[Welcome]].\n');
+		workspace.commit('Link');
+		await openPage(page, workspace, 'Garden plan');
+		const toggle = page.getByRole('button', { name: 'Page info' });
+		await expect(toggle.locator('svg')).toHaveClass(/lucide-page-panel/);
+		await toggle.click();
+		await panel(page).getByRole('button', { name: 'Contents' }).click();
+
+		// The peek opens beside the panel, which keeps its view, and ⇧⌘I closes the panel alone
+		await page.getByRole('link', { name: 'Welcome' }).click({ modifiers: ['Alt'] });
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek).toBeVisible();
+		await expect(panel(page)).toContainText('No headings yet');
+		await page.keyboard.press('Meta+Shift+i');
+		await expect(panel(page)).toBeHidden();
+		await expect(peek).toBeVisible();
+		await page.keyboard.press('Meta+Shift+i');
+		await expect(panel(page)).toContainText('No headings yet');
+		await expect(peek).toBeVisible();
+	});
+
+	test('should fold away for the side peek where there is no room for both, and come back when it closes', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1100, height: 800 });
 		await workspace.write('Garden plan.md', 'Tomatoes, see [[Welcome]].\n');
 		workspace.commit('Link');
 		await openPage(page, workspace, 'Garden plan');

@@ -52,7 +52,7 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 			className="flex flex-col pt-1 pb-4"
 		>
 			{headings.map((heading) => (
-				<div key={heading.pos} role="listitem">
+				<div key={heading.pos} role="listitem" className="list-row">
 					<button
 						type="button"
 						title={heading.text}

@@ -1,13 +1,6 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useFeatureState } from 'feature-react/state';
-import {
-	ChevronDown,
-	ChevronsRight,
-	ChevronUp,
-	Maximize2,
-	PanelRight,
-	SquareSplitVertical
-} from 'lucide-react';
+import { ChevronDown, ChevronsRight, ChevronUp, Maximize2 } from 'lucide-react';
 import React from 'react';
 import {
 	Card,
@@ -23,14 +16,21 @@ import {
 } from '@/components';
 import { cn } from '@/lib';
 import { PageView } from '../page';
-import { useWorkspace, type TOpenPagesIn, type TPeekTarget } from '../workspace';
+import {
+	OPEN_MODES,
+	openMode,
+	useWorkspace,
+	type TOpenPagesIn,
+	type TPeekTarget
+} from '../workspace';
 
 /**
  * The workspace's peek, Notion's side and center peek: the page in `WorkspaceCx.$peek`, editable, beside the
  * current tab's or over it, with Notion's bar: close, open as a full page, the way the view opens its rows, and the
  * rows before and after. Escape closes it and ↑ and ↓ move between rows while the keys aren't in its text.
  */
-export const RowPeek: React.FC = () => {
+export const RowPeek: React.FC<{ reserved?: number }> = (props) => {
+	const { reserved = 0 } = props;
 	const workspace = useWorkspace();
 	const target = useFeatureState(workspace.$peek);
 	const setTarget = React.useCallback(
@@ -57,7 +57,7 @@ export const RowPeek: React.FC = () => {
 			</DialogPrimitive.Root>
 		);
 	}
-	return <SidePeek target={target} setTarget={setTarget} />;
+	return <SidePeek target={target} setTarget={setTarget} reserved={reserved} />;
 };
 
 /**
@@ -68,8 +68,10 @@ export const RowPeek: React.FC = () => {
 const SidePeek: React.FC<{
 	target: TPeekTarget;
 	setTarget: (target: TPeekTarget | null) => void;
+	/** Width the page's card keeps beside its page, the page panel's while it shows */
+	reserved: number;
 }> = (props) => {
-	const { target, setTarget } = props;
+	const { target, setTarget, reserved } = props;
 	const [width, setWidth] = React.useState(readPeekWidth);
 	const [space, setSpace] = React.useState<number | null>(null);
 	const ref = React.useRef<HTMLElement>(null);
@@ -91,7 +93,7 @@ const SidePeek: React.FC<{
 		return () => observer.disconnect();
 	}, []);
 
-	const max = Math.max(PEEK_MIN, space ?? PEEK_MAX);
+	const max = Math.max(PEEK_MIN, (space ?? PEEK_MAX) - reserved);
 	const shown = Math.round(Math.min(max, Math.max(PEEK_MIN, width)));
 	return (
 		<aside
@@ -129,6 +131,14 @@ const PEEK_MIN = 360;
 const PEEK_MAX = 860;
 const PAGE_MIN = 420;
 const PEEK_GAP = 8;
+
+/**
+ * Whether a window whose main area is `width` wide, without its padding, holds the page at its smallest, the page panel
+ * `panelWidth` wide beside it and the side peek at its smallest
+ */
+export function hasRoomBesidePeek(width: number, panelWidth: number): boolean {
+	return width - PEEK_GAP - PAGE_MIN - panelWidth >= PEEK_MIN;
+}
 const PEEK_WIDTH_KEY = 'kioku:peek-width';
 
 function readPeekWidth(): number {
@@ -148,12 +158,6 @@ function savePeekWidth(width: number): void {
 	}
 }
 
-const MODES: { mode: TOpenPagesIn; label: string; icon: React.FC<{ className?: string }> }[] = [
-	{ mode: 'side_peek', label: 'Side peek', icon: PanelRight },
-	{ mode: 'center_peek', label: 'Center peek', icon: SquareSplitVertical },
-	{ mode: 'full_page', label: 'Full page', icon: Maximize2 }
-];
-
 const PeekBody: React.FC<{
 	target: TPeekTarget;
 	setTarget: (target: TPeekTarget | null) => void;
@@ -166,6 +170,7 @@ const PeekBody: React.FC<{
 	const isRow = target.rows.length > 1 || target.setMode != null;
 	const previous = at > 0 ? target.rows[at - 1] : undefined;
 	const next = at >= 0 ? target.rows[at + 1] : undefined;
+	const ModeIcon = openMode(target.mode).icon;
 	const go = (path: string | undefined): void => {
 		if (path != null) {
 			setTarget({ ...target, path });
@@ -215,7 +220,7 @@ const PeekBody: React.FC<{
 				{isRow ? (
 					<Menu>
 						<MenuTrigger render={<IconButton label="Switch peek mode" />}>
-							{target.mode === 'center_peek' ? <SquareSplitVertical /> : <PanelRight />}
+							<ModeIcon />
 						</MenuTrigger>
 						<MenuContent>
 							<MenuGroup>
@@ -231,7 +236,7 @@ const PeekBody: React.FC<{
 										}
 									}}
 								>
-									{MODES.map((m) => (
+									{OPEN_MODES.map((m) => (
 										<MenuRadioItem key={m.mode} value={m.mode} closeOnClick>
 											<m.icon />
 											{m.label}
