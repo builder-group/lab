@@ -63,10 +63,10 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 		<div className="kioku-properties mt-4 flex flex-col">
 			{isUnreadable ? (
 				<p
-					className="text-muted-foreground-2 flex h-[34px] items-center gap-1.5"
+					className="text-muted-foreground-2 flex h-(--content-property-row) items-center gap-1.5"
 					title="Its YAML doesn't parse, so properties can't be edited here. Fix it in the file to edit them again."
 				>
-					<TriangleAlertIcon className="text-attention size-3.5 shrink-0" />
+					<TriangleAlertIcon className="text-attention size-(--icon-sm) shrink-0" />
 					Frontmatter can't be read
 				</p>
 			) : null}
@@ -82,14 +82,14 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 								: stored))
 						: stored;
 				return (
-					<div key={property.name} className="flex min-h-[34px] items-start">
+					<div key={property.name} className="flex min-h-(--content-property-row) items-start">
 						<PropertyName
 							folder={folder}
 							property={property}
 							properties={schema.properties}
 							schemas={schemas}
 							controls={canEditSchema ? controls : null}
-							className="text-muted-foreground-2 mr-2 -ml-1.5 flex h-[34px] w-[154px] shrink-0 items-center gap-1.5 px-1.5"
+							className="text-muted-foreground-2 mr-2 -ml-1.5 flex h-(--content-property-row) w-(--content-property-name) shrink-0 items-center gap-1.5 px-1.5"
 						>
 							<PropertyIcon property={property} />
 							<span className="truncate">{property.name}</span>
@@ -103,7 +103,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							isEditing={editing === property.name}
 							onEditingChange={(isEditing) => setEditing(isEditing ? property.name : null)}
 							onChange={(next) => onChange(property.name, next)}
-							className="hover:bg-secondary mt-px min-h-8 min-w-0 flex-1 flex-wrap gap-y-1 rounded-md px-2 py-1"
+							className="hover:bg-secondary mt-px min-h-8 min-w-0 flex-1 flex-wrap gap-y-1 rounded px-2 py-1"
 						/>
 					</div>
 				);
@@ -117,7 +117,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 					trigger={
 						<button
 							type="button"
-							className="text-muted-foreground-2 hover:bg-secondary data-popup-open:bg-secondary -mx-1.5 flex h-[34px] w-fit items-center gap-1.5 rounded-md px-1.5"
+							className="text-muted-foreground-2 hover:bg-secondary data-popup-open:bg-secondary -mx-1.5 flex h-(--content-property-row) w-fit items-center gap-1.5 rounded px-1.5"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property

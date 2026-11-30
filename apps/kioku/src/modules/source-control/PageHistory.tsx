@@ -1,7 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { commands, type Version } from '@/environment';
-import { cn, relativeTime, useNow } from '@/lib';
+import { cn, fullTime, relativeTime, useNow } from '@/lib';
 import { reviewPlace, useWorkspace, type TReviewTarget } from '../workspace';
 import { ActorMark } from './ActorMark';
 import { authorWords, versionAuthors, versionByline, type TAuthor } from './authors';
@@ -82,6 +82,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 				{/* The line the dots sit on, from the first dot to the last */}
 				<span
 					aria-hidden
+					// eslint-disable-next-line design/no-raw-px -- the timeline runs through the middle of the 28px marks
 					className="bg-border-2 pointer-events-none absolute top-3.5 bottom-3.5 left-[13.5px] w-px"
 				/>
 				{rows.map((row) => (
@@ -158,9 +159,7 @@ const HistoryRow: React.FC<{
 			: `Not in a version yet${waitingSince != null ? ` · ${relativeTime(waitingSince, now)}` : ''}`;
 	const title =
 		version != null
-			? `${version.message}\n${versionByline(version, user)} · ${new Date(
-					version.time * 1000
-				).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`
+			? `${version.message}\n${versionByline(version, user)} · ${fullTime(version.time * 1000)}`
 			: label;
 	return (
 		<div role="listitem" aria-label={label} className="list-row">

@@ -1,7 +1,7 @@
 import React from 'react';
 import { cn, focusOnMount, foldText, rankMatch, scrollIntoList } from '@/lib';
 import { CheckIcon, PlusIcon } from '../display/icons';
-import { OVERLAY_LABEL, OVERLAY_ROW } from '../overlay';
+import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SEARCH_BAR, OVERLAY_SEARCH_INPUT } from '../overlay';
 
 /**
  * A search field over a list of choices, for the inside of a popover, like Notion's option and relation pickers.
@@ -67,7 +67,7 @@ export const SearchList = <GValue extends string>(
 
 	return (
 		<div className={cn('flex min-h-0 flex-col', className)}>
-			<div className="border-border-1 flex min-h-9 shrink-0 flex-wrap items-center gap-1 border-b-[0.5px] px-2 py-1.5">
+			<div className={OVERLAY_SEARCH_BAR}>
 				{header}
 				<input
 					ref={focusOnMount}
@@ -79,7 +79,7 @@ export const SearchList = <GValue extends string>(
 					onKeyDown={onKeyDown}
 					placeholder={placeholder}
 					aria-label={placeholder}
-					className="text-foreground placeholder:text-muted-foreground-3 h-6 min-w-16 flex-1 bg-transparent text-sm outline-none"
+					className={OVERLAY_SEARCH_INPUT}
 				/>
 			</div>
 			<div

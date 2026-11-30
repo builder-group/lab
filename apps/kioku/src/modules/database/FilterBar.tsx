@@ -151,7 +151,7 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 				<PopoverContent
 					anchor={picking === 'sort' ? sortRef : filterRef}
 					align="end"
-					className="flex w-64 flex-col p-0"
+					className="flex w-(--w-menu) flex-col p-0"
 				>
 					{picking != null ? (
 						<RulePicker
@@ -334,7 +334,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 						chips.setOpen(null);
 						views.updateView((v) => ({ ...v, sorts: [] }));
 					}}
-					className="w-[380px] p-1"
+					className="w-(--w-popover) p-1"
 				>
 					<SortEditor views={views} properties={properties} />
 				</RuleChip>
@@ -398,10 +398,10 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 					aria-label="Add a filter"
 					className="text-muted-foreground-2 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
 				>
-					<PlusIcon className="size-3.5 shrink-0" />
+					<PlusIcon className="size-(--icon-sm) shrink-0" />
 					Filter
 				</PopoverTrigger>
-				<PopoverContent className="flex w-64 flex-col p-0">
+				<PopoverContent className="flex w-(--w-menu) flex-col p-0">
 					<PropertyPicker
 						properties={properties}
 						placeholder="Filter by…"
@@ -448,7 +448,7 @@ const RuleChip: React.FC<TRuleChipProps> = (props) => {
 					className={cn(
 						SEGMENT,
 						SEGMENT_BUTTON,
-						'text-foreground min-w-0 [&_svg]:size-3 [&_svg]:shrink-0 [&_svg]:text-current'
+						'text-foreground min-w-0 [&_svg]:size-(--icon-sm) [&_svg]:shrink-0 [&_svg]:text-current'
 					)}
 				>
 					{icon}
@@ -484,7 +484,7 @@ const RemoveSegment: React.FC<{ label: string; onRemove: () => void }> = (props)
 		onClick={props.onRemove}
 		className={cn(SEGMENT, SEGMENT_BUTTON, 'text-muted-foreground-2 px-1')}
 	>
-		<XIcon className="size-3" />
+		<XIcon className="size-(--icon-xs)" />
 	</button>
 );
 
@@ -512,7 +512,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 				className={cn(
 					SEGMENT,
 					SEGMENT_BUTTON,
-					'text-foreground [&_svg]:text-icon-muted min-w-0 [&_svg]:size-3'
+					'text-foreground [&_svg]:text-icon-muted min-w-0 [&_svg]:size-(--icon-sm)'
 				)}
 			>
 				<PropertyIcon property={property ?? null} />
@@ -528,7 +528,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 					>
 						{words.operator}
 					</MenuTrigger>
-					<MenuContent className="w-40">
+					<MenuContent className="w-(--w-menu-sm)">
 						<MenuRadioGroup
 							value={filter.op}
 							onValueChange={(op: FilterOp) => onChange(withOperator(filter, op))}
@@ -564,7 +564,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 			) : null}
 			<RemoveSegment label={`Remove ${filter.property} filter`} onRemove={onRemove} />
 			<Popover open={isOpen} onOpenChange={onOpenChange}>
-				<PopoverContent anchor={chipRef} className="flex w-72 flex-col p-1">
+				<PopoverContent anchor={chipRef} className="flex w-(--w-menu-lg) flex-col p-1">
 					<div className="flex h-7 items-center gap-1 pl-2">
 						<span className="text-muted-foreground-2 truncate text-xs">{filter.property}</span>
 						{type === 'checkbox' ? (
@@ -645,7 +645,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 						key={sort.property}
 						style={{ height: SORT_ROW }}
 						className={cn(
-							'flex items-center gap-1 rounded-md px-1',
+							'flex items-center gap-1 rounded px-1',
 							reorder.target === at && 'bg-popover-hover'
 						)}
 					>
@@ -654,7 +654,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 							className="text-icon-muted flex cursor-grab touch-none items-center active:cursor-grabbing"
 							{...reorder.handle(i)}
 						>
-							<GripVerticalIcon className="size-3.5" />
+							<GripVerticalIcon className="size-(--icon-sm)" />
 						</span>
 						<Select
 							value={sort.property}
@@ -702,7 +702,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 						<PlusIcon />
 						Add sort
 					</PopoverTrigger>
-					<PopoverContent className="flex w-64 flex-col p-0">
+					<PopoverContent className="flex w-(--w-menu) flex-col p-0">
 						<PropertyPicker
 							properties={properties}
 							placeholder="Search for a property…"

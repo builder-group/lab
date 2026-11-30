@@ -297,7 +297,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		>
 			{fetched.error != null ? (
 				<p role="alert" className="text-muted-foreground-1 text-sm">
-					Couldn’t show these pages: {fetched.error}
+					Couldn't show these pages: {fetched.error}
 				</p>
 			) : null}
 			{shownGroups.map((group) => {
@@ -412,7 +412,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 					{hiddenGroups.map((group) => (
 						<div
 							key={group.key}
-							className="group/hidden hover:bg-secondary flex h-8 items-center gap-1.5 rounded-md px-1"
+							className="group/hidden hover:bg-secondary flex h-8 items-center gap-1.5 rounded px-1"
 						>
 							<GroupLabel value={group.value} property={groupProperty} name={groupName} />
 							<span className="text-muted-foreground-2 text-xs tabular-nums">{group.count}</span>

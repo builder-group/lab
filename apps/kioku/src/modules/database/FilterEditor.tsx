@@ -353,7 +353,7 @@ const RowValue: React.FC<{
 		isSelected: title === value,
 		content: (
 			<>
-				<FileTextIcon className="text-icon-muted size-3.5" />
+				<FileTextIcon className="text-icon-muted size-(--icon-sm)" />
 				<span className="truncate">{label}</span>
 			</>
 		)
@@ -462,7 +462,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 	const lastRule = [...root.items].reverse().find(isCondition);
 
 	return (
-		<div className="flex w-[600px] max-w-full flex-col gap-1">
+		<div className="flex w-(--w-popover-lg) max-w-full flex-col gap-1">
 			<RuleList root={root} onChange={setRoot} properties={properties} depth={0} />
 			<div className="flex items-center gap-1">
 				<Menu>
@@ -555,7 +555,7 @@ const RuleList: React.FC<{
 					{isCondition(node) ? (
 						<RuleRow filter={node} properties={properties} onChange={(f) => update(i, [f])} />
 					) : depth === 0 ? (
-						<div className="bg-secondary/60 border-border-1 flex min-w-0 flex-1 flex-col gap-1 rounded-md border-[0.5px] p-1">
+						<div className="bg-secondary/60 border-border-1 flex min-w-0 flex-1 flex-col gap-1 rounded border-[0.5px] p-1">
 							<RuleList
 								root={groupOf(node)}
 								onChange={(next) => update(i, next.items.length > 0 ? [toGroup(next)] : [])}
@@ -754,7 +754,7 @@ const ValueButton: React.FC<{
 					<span className="truncate">{text}</span>
 				)}
 			</PopoverTrigger>
-			<PopoverContent className="w-64 p-1">
+			<PopoverContent className="w-(--w-menu) p-1">
 				<FilterValueEditor
 					filter={filter}
 					property={property}

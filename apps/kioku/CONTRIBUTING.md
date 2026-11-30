@@ -44,7 +44,7 @@ Core logic gets unit tests. Behaviour a person sees and does gets e2e tests.
 
 - **Unit tests** (Vitest beside the code, Rust tests beside the command) cover rules that can be worked out without a window: parsing, merging, queries, ranking, the editor's model and saves. Name each by its observable behaviour, `should …`.
 - **e2e tests** drive the real app in WebKit against the real Rust commands. A test plays another app by writing files, and an agent through the real `kioku mcp`.
-- **No churn.** A test states a rule in the terms its callers use, so a refactor that keeps the behaviour keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters; don't test every combination.
+- **No churn.** A test states a rule in the terms its callers use, so a refactor that keeps the behaviour keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters; don't test every combination. The screenshots in `e2e/visual.e2e.ts` are the exception, since the look is what they hold, see [testing](docs/testing.md#screenshots).
 - When better logic changes an expectation, update it and say why in the commit.
 - Fixtures are made up. Never commit real notes, a recording of a real Notion workspace, or anything with a name, an email or a secret in it. Checks over real pages, such as the dry run, read a folder outside the repository.
 
@@ -58,6 +58,7 @@ A block is a folder under `src/modules/editor/blocks/` with a spec made with `de
 - Rust follows the [Rust app structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-rust.md): `app` → `modules` → `environment` → `common`, see [layers](docs/architecture.md#layers).
 - A new kind of change of files is a new op of `pages::apply`, never a command that writes on its own, see [adding a change](docs/architecture.md#adding-a-change). A new command follows the steps under [errors](docs/architecture.md#errors) in architecture.
 - Comments explain what isn't obvious from the code: a constraint, a reason, a contract. Docs describe how Kioku works now, in plain present-tense sentences, not how it came to be.
+- UI text follows [writing the UI](docs/writing-ui.md), and sizes, radii and widths come from the scales in `src/styles.css`, which `pnpm lint` checks.
 
 ## Commits and pull requests
 

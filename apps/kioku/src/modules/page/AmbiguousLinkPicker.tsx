@@ -17,7 +17,11 @@ export const AmbiguousLinkPicker: React.FC<TAmbiguousLinkPickerProps> = (props) 
 				}
 			}}
 		>
-			<PopoverContent anchor={anchor} className="w-72 p-1" aria-label="Pages this link may mean">
+			<PopoverContent
+				anchor={anchor}
+				className="w-(--w-menu-lg) p-1"
+				aria-label="Pages this link may mean"
+			>
 				<PopoverLabel>Which page does this link mean?</PopoverLabel>
 				{paths.map((path) => (
 					<PopoverItem key={path} onClick={() => onPick(path)}>

@@ -1,5 +1,6 @@
 import tanstack from '@blgc/config/eslint/tanstack';
 import { globalIgnores } from 'eslint/config';
+import { designPlugin } from './eslint.design-tokens.js';
 import { kiokuPlugin } from './eslint.module-boundaries.js';
 
 /**
@@ -36,6 +37,13 @@ export default [
 				}
 			]
 		}
+	},
+	{
+		// Sizes come from the scales in src/styles.css, see eslint.design-tokens.js
+		files: ['src/**/*.{ts,tsx}'],
+		ignores: ['**/*.test.ts'],
+		plugins: { design: designPlugin },
+		rules: { 'design/no-raw-px': 'error' }
 	},
 	{
 		// The block tests drive the kernel, which blocks themselves never reach

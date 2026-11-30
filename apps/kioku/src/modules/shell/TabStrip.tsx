@@ -301,13 +301,13 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 								onClick={() => tabs.close(tab.id)}
 								className="text-muted-foreground-2 hover:text-foreground focus-visible:outline-ring-inset flex size-5 cursor-pointer items-center justify-center rounded outline-none"
 							>
-								<XIcon className="size-3.5" />
+								<XIcon className="size-(--icon-sm)" />
 							</button>
 						</Tooltip>
 					</span>
 				) : null}
 			</ContextMenuTrigger>
-			<ContextMenuContent className="w-52">
+			<ContextMenuContent className="w-(--w-menu-sm)">
 				<MenuItem onClick={() => tabs.close(tab.id)}>
 					Close
 					{isCurrent ? <MenuShortcut>⌘W</MenuShortcut> : null}

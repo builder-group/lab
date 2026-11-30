@@ -93,13 +93,13 @@ export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
 			<PopoverTrigger
 				aria-label={`${property.name} property`}
 				className={cn(
-					'hover:bg-secondary data-popup-open:bg-secondary rounded-md text-left transition-colors duration-100',
+					'hover:bg-secondary data-popup-open:bg-secondary rounded text-left transition-colors duration-100',
 					className
 				)}
 			>
 				{children}
 			</PopoverTrigger>
-			<PopoverContent className="w-64 p-1">
+			<PopoverContent className="w-(--w-menu) p-1">
 				<PropertyMenu
 					folder={folder}
 					property={property}
@@ -142,12 +142,14 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 			<span className="truncate">{name}</span>
 			{sort != null ? (
 				sort.descending ? (
-					<ArrowDownIcon className="size-3 shrink-0" />
+					<ArrowDownIcon className="size-(--icon-xs) shrink-0" />
 				) : (
-					<ArrowUpIcon className="size-3 shrink-0" />
+					<ArrowUpIcon className="size-(--icon-xs) shrink-0" />
 				)
 			) : null}
-			{isFiltered ? <ListFilterIcon className="text-primary-ink size-3 shrink-0" /> : null}
+			{isFiltered ? (
+				<ListFilterIcon className="text-primary-ink size-(--icon-xs) shrink-0" />
+			) : null}
 		</>
 	);
 	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's, and only
@@ -170,7 +172,7 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 					>
 						{label}
 					</PopoverTrigger>
-					<PopoverContent className="w-64 p-1">
+					<PopoverContent className="w-(--w-menu) p-1">
 						<PropertyMenu
 							folder={folder}
 							property={property}
@@ -788,7 +790,7 @@ const OptionRows: React.FC<{
 							className="text-icon-muted flex cursor-grab touch-none items-center active:cursor-grabbing"
 							{...reorder.handle(i)}
 						>
-							<GripVerticalIcon className="size-3.5" />
+							<GripVerticalIcon className="size-(--icon-sm)" />
 						</span>
 						<button
 							type="button"
@@ -797,7 +799,7 @@ const OptionRows: React.FC<{
 							className="flex h-full min-w-0 flex-1 items-center gap-1 text-left"
 						>
 							<OptionBadge property={property} option={option.name} className="min-w-0" />
-							<ChevronRightIcon className="text-muted-foreground-3 ml-auto size-3.5 shrink-0" />
+							<ChevronRightIcon className="text-muted-foreground-3 ml-auto size-(--icon-sm) shrink-0" />
 						</button>
 					</div>
 				);

@@ -221,7 +221,7 @@ const Explained: React.FC<{ before: string; after: string; children: React.React
 				<DiffView
 					before={before}
 					after={after}
-					className="bg-card -mx-1.5 rounded-md px-1.5 py-1 font-mono whitespace-pre-wrap"
+					className="bg-card -mx-1.5 rounded px-1.5 py-1 font-mono whitespace-pre-wrap"
 				/>
 			) : null}
 		</div>
@@ -245,7 +245,7 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 				</p>
 			) : null}
 			{before != null && after != null ? (
-				<ArrowRightIcon aria-label="becomes" className="text-muted-foreground-2 size-3" />
+				<ArrowRightIcon aria-label="becomes" className="text-muted-foreground-2 size-(--icon-xs)" />
 			) : null}
 			{after != null ? (
 				<p>

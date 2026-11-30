@@ -14,7 +14,7 @@ import {
 	Tooltip,
 	tryOrTell
 } from '@/components';
-import { cn, relativeTime, useNow } from '@/lib';
+import { cn, fullTime, relativeTime, useNow } from '@/lib';
 import { $openPages, editAuthor, useLastEdit } from '../page';
 import {
 	findNode,
@@ -188,7 +188,7 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 					</Button>
 				}
 			/>
-			<MenuContent className="max-w-72 min-w-48">
+			<MenuContent className="max-w-(--w-menu-lg) min-w-(--w-menu-sm)">
 				{crumbs.map((crumb) => (
 					<MenuItem
 						key={crumb.folder}
@@ -255,14 +255,11 @@ const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	}
 	// Agents first, then whoever saved the version: you, or someone whose versions came with a sync
 	const by = isOutside ? 'outside Kioku' : `by ${editAuthor(edit, workspace.info.user)}`;
-	const at = new Date(edit.time * 1000);
 	const edited = `Edited ${relativeTime(edit.time * 1000, now)} ${by}`;
 	const notInVersion = edit.isUnsaved ? 'not in a version yet' : null;
 	return (
 		<Tooltip
-			content={`${at.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}${
-				notInVersion != null ? `, ${notInVersion}` : ''
-			}`}
+			content={`${fullTime(edit.time * 1000)}${notInVersion != null ? `, ${notInVersion}` : ''}`}
 		>
 			<button
 				type="button"
@@ -316,7 +313,7 @@ export const LockedBadge: React.FC<{ path: string }> = (props) => {
 				onClick={() => page.setLocked(false)}
 				className="text-muted-foreground-2 shrink-0 gap-1 text-sm"
 			>
-				<LockIcon className="size-(--icon-xs)" />
+				<LockIcon className="size-(--icon-crumb)" />
 				Locked
 			</Button>
 		</Tooltip>

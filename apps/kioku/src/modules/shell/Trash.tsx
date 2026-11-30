@@ -54,7 +54,7 @@ export const Trash: React.FC<{ shell: ShellCx }> = (props) => {
 				sideOffset={8}
 				finalFocus={focusReturn.finalFocus}
 				aria-label="Trash"
-				className="flex h-[min(480px,70dvh)] w-[400px] flex-col gap-0 overflow-hidden p-0"
+				className="flex h-[min(480px,70dvh)] w-(--w-popover) flex-col gap-0 overflow-hidden p-0"
 			>
 				{isOpen ? <TrashList onClose={() => shell.$isTrashOpen.set(false)} /> : null}
 			</PopoverContent>

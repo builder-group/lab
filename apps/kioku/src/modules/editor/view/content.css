@@ -118,7 +118,7 @@
 .kioku-kernel .ProseMirror :not(pre) > code {
 	display: inline;
 	padding: 0.5px 4px;
-	border-radius: 3px;
+	border-radius: var(--radius-inline);
 	background: var(--secondary);
 	color: var(--fg);
 	font-family: var(--font-mono);
@@ -213,7 +213,7 @@
 
 .kioku-kernel .ProseMirror span[data-background],
 .kioku-kernel .ProseMirror mark.kioku-highlight {
-	border-radius: 3px;
+	border-radius: var(--radius-inline);
 	box-decoration-break: clone;
 	-webkit-box-decoration-break: clone;
 }

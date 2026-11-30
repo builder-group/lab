@@ -41,7 +41,7 @@ export const ShowChanges: React.FC<TShowChangesProps> = (props) => {
 							</Button>
 						}
 					/>
-					<MenuContent align="end" className="min-w-48">
+					<MenuContent align="end" className="min-w-(--w-menu-sm)">
 						<MenuRadioGroup
 							value={compareWith}
 							onValueChange={(value) => onCompareWith(value as TCompareWith)}

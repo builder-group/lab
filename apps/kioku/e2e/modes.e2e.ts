@@ -70,9 +70,9 @@ test.describe('tabs and modes', () => {
 		await expect(page.getByRole('main', { name: 'Settings: Preferences' })).toBeVisible();
 		await sidebar(page)
 			.getByRole('navigation', { name: 'Settings sections' })
-			.getByRole('button', { name: 'Sync' })
+			.getByRole('button', { name: 'Backup' })
 			.click();
-		await expect(page.getByRole('main', { name: 'Settings: Sync' })).toBeVisible();
+		await expect(page.getByRole('main', { name: 'Settings: Backup' })).toBeVisible();
 		await page.keyboard.press('Meta+Comma');
 		await expect(windowTabs(page)).toHaveCount(3);
 	});

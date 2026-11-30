@@ -72,7 +72,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 					)}
 					aria-label={`Error: ${error}`}
 				>
-					<CircleAlertIcon className="size-3.5 shrink-0" />
+					<CircleAlertIcon className="size-(--icon-sm) shrink-0" />
 					Error
 				</span>
 			</Tooltip>
@@ -159,9 +159,9 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 							e.stopPropagation();
 							openLink(type, text);
 						}}
-						className="text-icon-muted hover:text-foreground hover:bg-secondary flex size-5 shrink-0 items-center justify-center rounded-md opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
+						className="text-icon-muted hover:text-foreground hover:bg-secondary flex size-5 shrink-0 items-center justify-center rounded opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
 					>
-						<ArrowUpRightIcon className="size-3.5" />
+						<ArrowUpRightIcon className="size-(--icon-sm)" />
 					</button>
 				</span>
 			);
@@ -288,7 +288,7 @@ export const RowChip: React.FC<{
 	);
 	// A small page chip like Notion's relations: the page's icon and title on a quiet fill
 	const chip = cn(
-		'bg-secondary inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded-md px-1.5 text-sm',
+		'bg-secondary inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded px-1.5 text-sm',
 		path == null ? 'text-muted-foreground-2' : 'text-foreground'
 	);
 	return (
@@ -325,7 +325,7 @@ export const RowChip: React.FC<{
 					}}
 					className="text-icon-muted hover:text-foreground hover:bg-secondary flex size-4 items-center justify-center rounded-sm"
 				>
-					<XIcon className="size-3" />
+					<XIcon className="size-(--icon-xs)" />
 				</button>
 			) : null}
 		</span>
@@ -394,5 +394,5 @@ export const PropertyIcon: React.FC<{ property: TProperty | null; className?: st
 ) => {
 	const { property, className } = props;
 	const Icon = property == null ? ListIcon : PROPERTY_ICONS[property.type];
-	return <Icon className={cn('text-icon-muted size-3.5 shrink-0', className)} />;
+	return <Icon className={cn('text-icon-muted size-(--icon-sm) shrink-0', className)} />;
 };

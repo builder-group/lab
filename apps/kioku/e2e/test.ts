@@ -8,24 +8,32 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
 /**
  * Playwright's `test` with a fresh workspace per test: a temporary copy of `e2e/fixtures/basic`, made
  * a git repository with one version. The test plays another app by writing files in it directly, and an agent
- * through the real `kioku mcp`. `lifeos` is the same for `e2e/fixtures/lifeos`, a made-up Notion-style LifeOS.
+ * through the real `kioku mcp`. `lifeos` is the same for `e2e/fixtures/lifeos`, a made-up Notion-style LifeOS, and
+ * `visual` for `e2e/fixtures/visual`, a page with one of each block and a database with every layout.
  */
-export const test = base.extend<{ workspace: TWorkspace; lifeos: TWorkspace }>({
+export const test = base.extend<{ workspace: TWorkspace; lifeos: TWorkspace; visual: TWorkspace }>({
 	workspace: async ({ page }, provide) => {
-		const workspace = await createWorkspace('basic');
-		await provide(workspace);
-		await page.close();
-		// The bridge may still be writing its records in the folder, so the removal tries again
-		await fs.rm(workspace.root, { recursive: true, force: true, maxRetries: 5 });
+		await withWorkspace('basic', page, provide);
 	},
 	lifeos: async ({ page }, provide) => {
-		const workspace = await createWorkspace('lifeos');
-		await provide(workspace);
-		await page.close();
-		// The bridge may still be writing its records in the folder, so the removal tries again
-		await fs.rm(workspace.root, { recursive: true, force: true, maxRetries: 5 });
+		await withWorkspace('lifeos', page, provide);
+	},
+	visual: async ({ page }, provide) => {
+		await withWorkspace('visual', page, provide);
 	}
 });
+
+async function withWorkspace(
+	fixture: string,
+	page: Page,
+	provide: (workspace: TWorkspace) => Promise<void>
+): Promise<void> {
+	const workspace = await createWorkspace(fixture);
+	await provide(workspace);
+	await page.close();
+	// The bridge may still be writing its records in the folder, so the removal tries again
+	await fs.rm(workspace.root, { recursive: true, force: true, maxRetries: 5 });
+}
 
 // Matches playwright.config.ts, which starts the bridge one port above Vite
 // eslint-disable-next-line turbo/no-undeclared-env-vars

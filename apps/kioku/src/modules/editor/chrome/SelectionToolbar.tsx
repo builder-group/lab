@@ -107,7 +107,7 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 						className={TEXT_BUTTON}
 					>
 						{state.block?.label ?? 'Text'}
-						<ChevronDownIcon className="text-icon-muted size-3" />
+						<ChevronDownIcon className="text-icon-muted size-(--icon-xs)" />
 					</button>
 					<Divider />
 					{MARK_BUTTONS.map((button) => (
@@ -141,7 +141,7 @@ const ToolbarPopup: React.FC<{ toolbar: SelectionToolbarCx; state: TSelectionToo
 						className={TEXT_BUTTON}
 					>
 						{colorRow != null ? <ColorSwatch row={colorRow} /> : <ColorSwatch row={DEFAULT_ROW} />}
-						<ChevronDownIcon className="text-icon-muted size-3" />
+						<ChevronDownIcon className="text-icon-muted size-(--icon-xs)" />
 					</button>
 				</>
 			)}
@@ -217,7 +217,7 @@ const LinkField: React.FC<{ initial: string; onDone: (href: string | null) => vo
 					onDone(null);
 				}
 			}}
-			className="w-64"
+			className="w-(--w-menu)"
 		/>
 	);
 };
@@ -233,7 +233,7 @@ const Dropdown: React.FC<{ label: string; isEnd?: boolean; children: React.React
 			aria-label={label}
 			className={cn(
 				OVERLAY_SURFACE,
-				'absolute top-full mt-1 max-h-[min(400px,60dvh)] w-56 overflow-y-auto p-1',
+				'absolute top-full mt-1 max-h-[min(400px,60dvh)] w-(--w-menu-sm) overflow-y-auto p-1',
 				isEnd ? 'right-0' : 'left-0'
 			)}
 		>

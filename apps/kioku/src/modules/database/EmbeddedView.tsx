@@ -156,7 +156,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		<section
 			aria-label={`${title} · ${viewLabel}`}
 			className={cn(
-				'group/embed rounded-md transition-shadow',
+				'group/embed rounded transition-shadow',
 				isSelected && 'ring-primary/40 ring-2'
 			)}
 		>
@@ -314,8 +314,8 @@ class EmbedErrorBoundary extends React.Component<
 		if (this.state.error != null) {
 			return (
 				<p role="alert" className="text-muted-foreground-1 flex h-9 items-center gap-1.5 text-sm">
-					<DatabaseIcon className="text-icon-muted size-3.5 shrink-0" />
-					Couldn’t show this view: {this.state.error}
+					<DatabaseIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
+					Couldn't show this view: {this.state.error}
 				</p>
 			);
 		}
@@ -340,7 +340,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	if (isLoading && missing != null) {
 		return (
 			<p className="text-muted-foreground-2 flex h-9 animate-pulse items-center gap-1.5 text-sm">
-				<DatabaseIcon className="text-icon-muted size-3.5 shrink-0" />
+				<DatabaseIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
 				{missing}
 			</p>
 		);
@@ -354,7 +354,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 			)}
 		>
 			<div className="flex h-8 items-center gap-1.5 px-2">
-				<DatabaseIcon className="text-icon-muted size-3.5" />
+				<DatabaseIcon className="text-icon-muted size-(--icon-sm)" />
 				<p className="text-muted-foreground-1 flex-1 text-sm">
 					{missing == null ? 'Select a database' : `No database named “${missing}”`}
 				</p>
@@ -371,7 +371,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 					query={query}
 					onQueryChange={setQuery}
 					onSelect={onPick}
-					placeholder="Search databases"
+					placeholder="Search databases…"
 					emptyText="No databases"
 				/>
 			)}

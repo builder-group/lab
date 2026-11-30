@@ -332,7 +332,7 @@ const Menus: React.FC = () => {
 			<Row label="Dropdown">
 				<Menu open={isPinned ? true : undefined} modal={false}>
 					<MenuTrigger render={<Button />}>Thread actions</MenuTrigger>
-					<MenuContent className="w-56">
+					<MenuContent className="w-(--w-menu)">
 						<MenuGroup>
 							<MenuLabel>Thread</MenuLabel>
 							<MenuItem>
@@ -398,7 +398,7 @@ const Menus: React.FC = () => {
 					<ContextMenuTrigger className="border-border-2 text-muted-foreground-2 flex h-16 w-56 items-center justify-center rounded-(--radius-card) border-[0.5px] border-dashed text-sm">
 						Right-click here
 					</ContextMenuTrigger>
-					<ContextMenuContent className="w-48">
+					<ContextMenuContent className="w-(--w-menu-sm)">
 						<MenuItem>
 							<PlusIcon />
 							New page inside
@@ -418,7 +418,7 @@ const Menus: React.FC = () => {
 			<Row label="Action popover">
 				<Popover>
 					<PopoverTrigger render={<Button variant="ghost" />}>Status</PopoverTrigger>
-					<PopoverContent className="w-56 p-1">
+					<PopoverContent className="w-(--w-menu) p-1">
 						<PopoverLabel>Property</PopoverLabel>
 						<PopoverItem>
 							<PencilIcon />
@@ -451,7 +451,7 @@ const Overlays: React.FC = () => {
 			<Row label="Popover">
 				<Popover>
 					<PopoverTrigger render={<Button />}>Open popover</PopoverTrigger>
-					<PopoverContent className="w-64">
+					<PopoverContent className="w-(--w-menu)">
 						<div className="flex flex-col gap-2">
 							<Input size="sm" placeholder="Property name" />
 							<Button variant="solid" intent="accent" className="self-end">
@@ -462,7 +462,7 @@ const Overlays: React.FC = () => {
 				</Popover>
 				<Popover>
 					<PopoverTrigger render={<Button variant="ghost" />}>With an arrow</PopoverTrigger>
-					<PopoverContent hasArrow className="w-56 text-sm">
+					<PopoverContent hasArrow className="w-(--w-menu-sm) text-sm">
 						A popover with an arrow pointing at its trigger.
 					</PopoverContent>
 				</Popover>

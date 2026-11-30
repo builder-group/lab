@@ -40,7 +40,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 							onMouseDown={(e) => e.preventDefault()}
 							onClick={(e) => chrome.addBlock(e.altKey)}
 						>
-							<PlusIcon className="size-4" strokeWidth={1.75} />
+							<PlusIcon className="size-(--icon-base)" strokeWidth={1.75} />
 						</button>
 					</Tooltip>
 					<Tooltip
@@ -64,7 +64,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 								chrome.openMenuFromHandle(e.currentTarget);
 							}}
 						>
-							<GripVerticalIcon className="size-4" strokeWidth={1.75} />
+							<GripVerticalIcon className="size-(--icon-base)" strokeWidth={1.75} />
 						</button>
 					</Tooltip>
 				</div>
@@ -72,7 +72,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 			{drag?.line != null ? (
 				<div
 					aria-hidden
-					className="bg-primary/40 pointer-events-none absolute z-10 h-[3px] rounded-full"
+					className="bg-primary/40 pointer-events-none absolute z-10 h-(--w-indicator) rounded-full"
 					style={{
 						top: drag.line.top,
 						left: drag.line.left,
@@ -85,7 +85,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 				? createPortal(
 						<div
 							aria-hidden
-							className="bg-primary/10 border-primary/30 pointer-events-none fixed z-[600] rounded-[2px] border"
+							className="bg-primary/10 border-primary/30 pointer-events-none fixed z-[600] rounded-(--radius-inner) border"
 							style={{
 								left: Math.min(marquee.x0, marquee.x1),
 								top: Math.min(marquee.y0, marquee.y1),
@@ -100,6 +100,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 				? createPortal(
 						<div
 							aria-hidden
+							// eslint-disable-next-line design/no-raw-px -- the dragged block's preview, narrower than the page column
 							className="text-foreground pointer-events-none fixed z-[600] line-clamp-4 max-w-[560px] text-(length:--content-body) leading-(--content-line) whitespace-pre-wrap opacity-40"
 							style={{ left: drag.x - drag.offsetX, top: drag.y - drag.offsetY }}
 						>
@@ -117,7 +118,8 @@ interface TBlockGutterProps {
 }
 
 const GUTTER_BUTTON =
-	'text-icon-muted hover:bg-secondary hover:text-muted-foreground-1 flex h-6 w-[18px] items-center justify-center rounded-[5px] outline-none';
+	// eslint-disable-next-line design/no-raw-px -- Notion's 18px drag handle
+	'text-icon-muted hover:bg-secondary hover:text-muted-foreground-1 flex h-6 w-[18px] items-center justify-center rounded-(--radius-handle) outline-none';
 
 /** Notion's two-line tooltip, each line a bold verb and what it does */
 const Hint: React.FC<{ lines: [string, string][] }> = (props) => {

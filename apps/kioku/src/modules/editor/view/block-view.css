@@ -13,7 +13,7 @@
 	align-items: flex-start;
 	gap: 2px;
 	padding-block: 6px;
-	border-radius: 4px;
+	border-radius: var(--radius-handle);
 	background: var(--content-background, transparent);
 }
 
@@ -54,7 +54,7 @@
 }
 
 .kioku-kernel button.kk-lead {
-	border-radius: 4px;
+	border-radius: var(--radius-handle);
 	cursor: pointer;
 }
 
@@ -138,7 +138,7 @@
 /* A block the kernel keeps as written, such as HTML */
 .kioku-kernel [data-kind='source'] .kk-atom {
 	padding: 8px 12px;
-	border-radius: 6px;
+	border-radius: var(--radius-button);
 	background: var(--secondary);
 	color: var(--muted-foreground-1);
 	font-family: var(--font-mono);

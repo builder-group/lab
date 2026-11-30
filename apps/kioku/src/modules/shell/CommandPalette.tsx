@@ -412,7 +412,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 			onClick={(e) => onRun(item, isPeekClick(e))}
 			className={cn(
 				'flex w-full shrink-0 items-center gap-2.5 rounded-(--radius-overlay) px-2.5 text-left outline-none',
-				hasSnippet ? 'min-h-12 py-1.5' : 'h-8',
+				hasSnippet ? 'min-h-12 py-1.5' : 'h-(--h-row-lg)',
 				isActive && 'bg-popover-hover'
 			)}
 		>
@@ -738,7 +738,7 @@ const Snippet: React.FC<{ text: string }> = (props) => {
 				part.startsWith(MATCH_START) ? (
 					// Parts have no identity beyond their order
 					// eslint-disable-next-line @eslint-react/no-array-index-key
-					<mark key={i} className="text-foreground bg-warning/30 rounded-[2px] px-px">
+					<mark key={i} className="text-foreground bg-warning/30 rounded-(--radius-inner) px-px">
 						{part.slice(1)}
 					</mark>
 				) : (

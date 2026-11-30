@@ -79,7 +79,7 @@ const ConnectForm: React.FC = () => {
 			{error != null && !isBusy ? (
 				<p
 					role="alert"
-					className="bg-destructive-soft text-destructive rounded-md px-2.5 py-2 text-xs select-text"
+					className="bg-destructive-soft text-destructive rounded px-2.5 py-2 text-xs select-text"
 				>
 					{error}
 				</p>
@@ -150,7 +150,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 	};
 	return (
 		<div className="flex flex-col gap-3">
-			<div className="bg-secondary flex items-center gap-2 rounded-md px-2.5 py-2">
+			<div className="bg-secondary flex items-center gap-2 rounded px-2.5 py-2">
 				<CloudIcon className="text-muted-foreground-2 size-(--icon-sm) shrink-0" />
 				<span className="text-foreground min-w-0 flex-1 truncate font-mono text-xs" title={remote}>
 					{remote}

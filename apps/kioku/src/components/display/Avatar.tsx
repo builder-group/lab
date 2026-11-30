@@ -37,13 +37,16 @@ const avatarVariants = cva(
 	'bg-muted text-foreground relative flex shrink-0 items-center justify-center overflow-hidden rounded font-medium select-none',
 	{
 		variants: {
+			// Initials sized to their box, as a glyph is, below the type scale
+			/* eslint-disable design/no-raw-px */
 			size: {
 				'2xs': 'size-2.5 rounded-(--radius-inner) text-[7px]',
 				'xs': 'size-4 text-[8px]',
 				'sm': 'size-6 text-[10px]',
 				'base': 'size-8 text-xs',
-				'lg': 'size-16 rounded-md text-lg'
+				'lg': 'size-16 rounded text-lg'
 			}
+			/* eslint-enable design/no-raw-px */
 		},
 		defaultVariants: { size: 'base' }
 	}

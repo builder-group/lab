@@ -64,10 +64,12 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 		</Picker.Root>
 	);
 	if (upload == null) {
-		return <div className={cn('flex h-[340px] w-[348px] flex-col', className)}>{picker}</div>;
+		return (
+			<div className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}>{picker}</div>
+		);
 	}
 	return (
-		<div className={cn('flex h-[340px] w-[348px] flex-col', className)}>
+		<div className={cn('flex h-(--h-picker) w-(--w-picker) flex-col', className)}>
 			<div
 				role="tablist"
 				className="border-border-1 flex h-10 shrink-0 items-center gap-0.5 border-b-[0.5px] px-1.5"
@@ -131,7 +133,7 @@ const LIST_COMPONENTS: EmojiPickerListComponents = {
 	),
 	Emoji: ({ emoji, ...rest }) => (
 		<button
-			className="data-active:bg-popover-hover flex size-8 items-center justify-center rounded-md text-xl leading-none"
+			className="data-active:bg-popover-hover flex size-8 items-center justify-center rounded text-xl leading-none"
 			{...rest}
 		>
 			{emoji.emoji}

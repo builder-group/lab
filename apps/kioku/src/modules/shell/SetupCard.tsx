@@ -131,9 +131,9 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 	const openPath = useFeatureState(workspace.$openPath);
 	return (
 		<Dialog open={isOpen} onOpenChange={onOpenChange}>
-			<DialogContent aria-label="Star your favourites">
+			<DialogContent aria-label="Star your favorites">
 				<DialogHeader>
-					<DialogTitle>Star your favourites</DialogTitle>
+					<DialogTitle>Star your favorites</DialogTitle>
 					<DialogDescription>
 						Pages and databases you star show under Favorites at the top of the sidebar, on every
 						device with this workspace.
@@ -141,8 +141,8 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 				</DialogHeader>
 				<DialogBody>
 					<p className="text-muted-foreground-1 text-sm">
-						Star a page with <StarIcon className="inline size-3.5 align-[-2px]" /> at the top right
-						of the page, or drag its row into Favorites.
+						Star a page with <StarIcon className="inline size-(--icon-sm) align-[-2px]" /> at the
+						top right of the page, or drag its row into Favorites.
 					</p>
 				</DialogBody>
 				<DialogFooter>
