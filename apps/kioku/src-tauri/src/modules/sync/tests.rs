@@ -502,6 +502,32 @@ fn a_connect_that_fails_or_is_stopped_keeps_no_remote() {
 }
 
 #[test]
+fn a_stop_that_comes_after_a_connect_leaves_the_next_sync_working() {
+    let (dir, root, remote) = big_workspace(2);
+    assert_eq!(connect_backup(root.clone(), remote).unwrap(), synced(false));
+    // The same folder by another path
+    let link = dir.path().join("Notes link");
+    std::os::unix::fs::symlink(&root, &link).unwrap();
+    stop_connecting(link.to_string_lossy().to_string()).unwrap();
+    save(&root, "Daily/Page 0.md", "Edited\n");
+
+    assert_eq!(sync(root.clone()).unwrap(), synced(false));
+}
+
+#[test]
+fn a_pull_tells_what_it_brought_also_when_a_record_fails_to_prune() {
+    let d = two_devices();
+    save(&d.here, "Note.md", "two\n");
+    sync(d.here.clone()).unwrap();
+    let local = crate::environment::workspace::local_dir(Path::new(&d.there)).unwrap();
+    fs::write(local.join("attribution.json"), "{ damaged").unwrap();
+
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+
+    assert_eq!(read(&d.there, "Note.md"), "two\n");
+}
+
+#[test]
 fn a_pull_while_git_does_not_answer_keeps_the_versions_on_the_branch() {
     let d = two_devices();
     save(&d.there, "Plan.md", "# Plan\n\nThere\n");

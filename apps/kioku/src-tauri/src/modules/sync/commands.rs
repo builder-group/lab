@@ -34,15 +34,22 @@ pub fn connect_backup(root_path: String, url: String) -> Result<SyncResult, Kiok
     }
     let stop = remote::stop_flag(&root);
     stop.store(false, Ordering::Relaxed);
-    remote::check(&root, url).map_err(KiokuError::invalid)?;
+    let stopped = || {
+        KiokuError::invalid(
+            "Stopped connecting. Nothing is backed up yet, and Kioku didn't keep the address.",
+        )
+    };
+    let checked = remote::check(&root, url);
+    if stop.swap(false, Ordering::Relaxed) {
+        return Err(stopped());
+    }
+    checked.map_err(KiokuError::invalid)?;
     remote::set_remote(&root, url).map_err(KiokuError::git)?;
-    let result = sync(root_path);
+    let result = sync_now(&root);
     let is_stopped = stop.swap(false, Ordering::Relaxed);
     let host = failure::host_of(url);
     let failed = match &result {
-        _ if is_stopped => Some(
-            "Stopped connecting. Nothing is backed up yet, and Kioku didn't keep the address.".to_string(),
-        ),
+        _ if is_stopped => Some(stopped().message),
         Ok(SyncResult::Offline { .. }) => Some(format!(
             "Lost the connection to {host} while backing up. Check the internet connection, then connect again."
         )),
@@ -86,6 +93,13 @@ pub fn stop_backup(root_path: String) -> Result<(), KiokuError> {
 #[specta::specta]
 pub fn sync(root_path: String) -> Result<SyncResult, KiokuError> {
     let root = root(&root_path)?;
+    // A stop meant for a connect that ended before it arrived
+    remote::stop_flag(&root).store(false, Ordering::Relaxed);
+    return sync_now(&root);
+}
+
+fn sync_now(root: &Path) -> Result<SyncResult, KiokuError> {
+    let root = root.to_path_buf();
     if remote::remote_url(&root).is_none() {
         return Ok(SyncResult::Synced { pulled: false });
     }
@@ -131,12 +145,22 @@ fn locked_change<T>(
 ) -> Result<T, KiokuError> {
     return workspace::locked(root, || {
         let result = step();
-        // The index reads changed pages by their stamps before the watcher tells of them
-        index::fresh::rescan(root);
-        trust::prune_clean_locked(root)?;
-        agent_edits::prune_attribution_locked(root)?;
+        after_git_changed_files(root);
         return result.map_err(KiokuError::git);
     });
+}
+
+/// Brings the index and the records up to date after git changed files, under the workspace's lock. What git did
+/// stands either way, so a record that fails to prune is only logged: its entries match the version and the next
+/// change prunes them.
+fn after_git_changed_files(root: &Path) {
+    // The index reads changed pages by their stamps before the watcher tells of them
+    index::fresh::rescan(root);
+    let pruned =
+        trust::prune_clean_locked(root).and_then(|()| agent_edits::prune_attribution_locked(root));
+    if let Err(error) = pruned {
+        eprintln!("Kioku's records weren't pruned after a sync: {error}");
+    }
 }
 
 // MARK: - Conflicts
@@ -268,7 +292,7 @@ pub fn resolve_conflicts(
     let root = root(&root_path)?;
     let prefix = workspace::get(&root).prefix().map_err(KiokuError::git)?;
     let mut copies = Vec::new();
-    let result = resolve_and_push(&root, &root_path, &ours, &theirs, &choices, &mut copies)?;
+    let result = resolve_and_push(&root, &ours, &theirs, &choices, &mut copies)?;
     let copies = copies
         .iter()
         .filter_map(|path| path.strip_prefix(prefix.as_str()).map(String::from))
@@ -278,7 +302,6 @@ pub fn resolve_conflicts(
 
 fn resolve_and_push(
     root: &Path,
-    root_path: &str,
     ours: &str,
     theirs: &str,
     choices: &[ConflictChoice],
@@ -305,16 +328,13 @@ fn resolve_and_push(
                 return (format!("{prefix}{}", choice.path), keep);
             })
             .collect();
-        let (tree, made) =
-            merge::resolve(&root, ours, theirs, &keeps).map_err(KiokuError::invalid)?;
+        let (tree, made) = merge::resolve(&root, ours, theirs, &keeps)?;
         *copies = made;
         let message = format!("{MERGE_MESSAGE}\n\n{}", choices_text(choices));
         let commit =
             merge::commit_merge(&root, &tree, ours, theirs, &message).map_err(KiokuError::git)?;
         let moved = remote::move_to(&root, &commit);
-        index::fresh::rescan(&root);
-        trust::prune_clean_locked(&root)?;
-        agent_edits::prune_attribution_locked(&root)?;
+        after_git_changed_files(&root);
         return moved.map_err(KiokuError::git);
     })?;
     if let Some(waiting) = resolved {
@@ -323,7 +343,7 @@ fn resolve_and_push(
     return match push_now(&root, true)? {
         PushEnd::Done(result) => Ok(result),
         // The other device synced again meanwhile: the next sync merges that in and pushes both
-        PushEnd::Behind => sync(root_path.to_string()),
+        PushEnd::Behind => sync_now(&root),
     };
 }
 

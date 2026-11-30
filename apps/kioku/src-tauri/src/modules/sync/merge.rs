@@ -5,6 +5,7 @@
 //!
 //! Paths here start at the checkout's top, as git's trees have them.
 
+use crate::common::KiokuError;
 use crate::environment::git::{self, run, run_ok, run_with_env};
 use crate::environment::workspace;
 use crate::modules::history::git::identity_args;
@@ -114,17 +115,17 @@ pub fn resolve(
     ours: &str,
     theirs: &str,
     choices: &[(String, Keep)],
-) -> Result<(String, Vec<String>), String> {
-    let top = top_of(root)?;
-    let merged = merge(root, ours, theirs)?;
+) -> Result<(String, Vec<String>), KiokuError> {
+    let top = top_of(root).map_err(KiokuError::git)?;
+    let merged = merge(root, ours, theirs).map_err(KiokuError::git)?;
     let mut replaced: Vec<(String, Option<String>)> = Vec::new();
     let mut copies = Vec::new();
     for conflict in &merged.conflicts {
         let Some((_, keep)) = choices.iter().find(|(path, _)| *path == conflict.path) else {
-            return Err(format!(
+            return Err(KiokuError::invalid(format!(
                 "{} changed again since you chose. Look at the pages again.",
                 conflict.path
-            ));
+            )));
         };
         match keep {
             Keep::Ours => replaced.push((conflict.path.clone(), conflict.ours.clone())),
@@ -138,17 +139,19 @@ pub fn resolve(
                     continue;
                 };
                 replaced.push((conflict.path.clone(), Some(ours_blob.clone())));
-                let copy = copy_path(&top, &merged.tree, &conflict.path, &replaced)?;
+                let copy = copy_path(&top, &merged.tree, &conflict.path, &replaced)
+                    .map_err(KiokuError::git)?;
                 copies.push(copy.clone());
                 replaced.push((copy, Some(theirs_blob.clone())));
             }
             Keep::Text(text) => {
-                let blob = store_text(&top, &conflict.path, text)?;
+                let blob = store_text(&top, &conflict.path, text).map_err(KiokuError::git)?;
                 replaced.push((conflict.path.clone(), Some(blob)));
             }
         }
     }
-    return Ok((tree_with_entries(root, &merged.tree, &replaced)?, copies));
+    let tree = tree_with_entries(root, &merged.tree, &replaced).map_err(KiokuError::git)?;
+    return Ok((tree, copies));
 }
 
 /// A merge commit of `tree` after `ours` and `theirs`, named `message`
