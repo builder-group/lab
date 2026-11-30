@@ -61,6 +61,7 @@ commands![
     pages::commands::with_properties,
     pages::commands::set_favorite,
     pages::commands::set_workspace_name,
+    pages::commands::set_property_type,
     changes::commands::changes,
     changes::commands::keep_changes,
     changes::commands::undo_change,

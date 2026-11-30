@@ -25,6 +25,7 @@ import {
 	type SchemaEdit,
 	type SearchHit,
 	type TrashItem,
+	type TypeChange,
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
@@ -398,6 +399,24 @@ export class WorkspaceCx {
 		const favorites = await commands.setFavorite(this.root, path, isFavorite, before ?? null);
 		await this.afterWrite([SETTINGS_FILE]);
 		this.$favorites.set(favorites);
+	}
+
+	/**
+	 * Changes the workspace's type of a property of pages outside a database, its entry in kioku.yaml's `properties:`,
+	 * from the file as it is, so a change made since by another device or an agent stays (`commands.setPropertyType`).
+	 * ⌘Z puts the entry back as it was.
+	 */
+	async setPropertyType(name: string, change: TypeChange): Promise<void> {
+		const run = (async () => {
+			const before = await commands.setPropertyType(this.root, name, change);
+			await this.afterWrite([SETTINGS_FILE]);
+			return before;
+		})();
+		this.recordWrite(run, {
+			undo: async () => this.setPropertyType(name, { kind: 'entry', entry: await run }),
+			redo: () => this.setPropertyType(name, change)
+		});
+		await run;
 	}
 
 	/** When a page or database last changed and by whom, see `commands.lastEdit` */

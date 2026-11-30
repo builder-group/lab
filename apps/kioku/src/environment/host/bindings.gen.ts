@@ -109,6 +109,11 @@ export const commands = {
 	 */
 	setWorkspaceName: (rootPath: string, name: string) => typedError<null, KiokuError>(__TAURI_INVOKE("set_workspace_name", { rootPath, name })),
 	/**
+	 *  Changes the workspace's type of the property `name` of pages outside a database, in `kioku.yaml`, see
+	 *  `Op::SetPropertyType`. Answers the entry it had before, `null` for none, for an undo.
+	 */
+	setPropertyType: (rootPath: string, name: string, change: TypeChange) => typedError<TypeEntry, KiokuError>(__TAURI_INVOKE("set_property_type", { rootPath, name, change })),
+	/**
 	 *  Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
 	 *  changes are checked again under it, since an app or agent write landing meanwhile could look like one.
 	 */
@@ -170,8 +175,7 @@ export const commands = {
 	 *  it, or, before a version, from the trust record, still credited to who made each change. Where the folder it was
 	 *  in is gone, it comes back at the top level under a free name, as Notion puts a page whose parent is gone among
 	 *  the private pages. Every file comes back byte for byte under its own name, or none does: a file made at one of
-	 *  the paths meanwhile refuses the restore with `createdMeanwhile`, and a file Kioku can't write back unchanged
-	 *  refuses it as `invalid`.
+	 *  the paths meanwhile refuses the restore with `createdMeanwhile`.
 	 */
 	restoreFromTrash: (rootPath: string, path: string, version: string | null) => typedError<Restored, KiokuError>(__TAURI_INVOKE("restore_from_trash", { rootPath, path, version })),
 	/**
@@ -1222,6 +1226,18 @@ export type TrashItem = {
 	/**  Pages and rows that went with it */
 	pagesInside: number,
 };
+
+/**  A change of one of the workspace's property types, `properties:` in `kioku.yaml`, see `Op::SetPropertyType` */
+export type TypeChange = 
+/**  `Name: type`, keeping its options while the new type has options too */
+{ kind: "type"; to: string } | 
+/**  An option added at the end of its options. A name without a type becomes a select. */
+{ kind: "addOption"; option: string } | 
+/**  The entry as it was before another change, `null` taking it out, for an undo */
+{ kind: "entry"; entry: unknown | null };
+
+/**  A property type's entry in `kioku.yaml` as written, `null` for none */
+export type TypeEntry = unknown | null;
 
 export type Version = {
 	id: string,

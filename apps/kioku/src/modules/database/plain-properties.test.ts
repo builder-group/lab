@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	plainListValue,
-	plainProperty,
-	readPlainTypes,
-	withPlainOption,
-	withPlainType
-} from './plain-properties';
+import { plainListValue, plainProperty, readPlainTypes } from './plain-properties';
 
 describe('plainProperty function', () => {
 	it('should type a value by its YAML form when the workspace has no type for its name', () => {
@@ -48,30 +42,6 @@ describe('readPlainTypes function', () => {
 
 		expect([...types.keys()]).toEqual(['Done']);
 		expect(readPlainTypes('properties: [unclosed').size).toBe(0);
-	});
-});
-
-describe('withPlainType function', () => {
-	it("should add a name's type to kioku.yaml, keeping the file's other lines", () => {
-		const settings = 'kioku: workspace@1\n# my sidebar\nfavorites:\n  - Garden.md\n';
-
-		const added = withPlainType(settings, 'Due', 'date');
-
-		expect(added).toBe(`${settings}properties:\n  Due: date\n`);
-		expect(withPlainType(added, 'Due', 'text')).toBe(`${settings}properties:\n  Due: text\n`);
-		expect(withPlainType('', 'Due', 'date')).toBe('kioku: workspace@1\nproperties:\n  Due: date\n');
-	});
-
-	it("should keep a select's options when it becomes a multi-select", () => {
-		const settings = withPlainOption('properties:\n  Mood: select\n', 'Mood', 'Good');
-
-		expect(settings).toBe('properties:\n  Mood: { type: select, options: [Good] }\n');
-		expect(withPlainOption(settings, 'Mood', 'Bad')).toBe(
-			'properties:\n  Mood: { type: select, options: [Good, Bad] }\n'
-		);
-		expect(withPlainType(settings, 'Mood', 'multi_select')).toBe(
-			'properties:\n  Mood: { type: multi_select, options: [Good] }\n'
-		);
 	});
 });
 

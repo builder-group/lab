@@ -7,9 +7,10 @@ use crate::environment::workspace::root;
 use crate::modules::files;
 use crate::modules::files::layout::SETTINGS_FILE;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
+use crate::modules::pages::favorites::TypeChange;
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
 use crate::modules::pages::{favorites, frontmatter, order};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::Path;
 
@@ -299,6 +300,27 @@ pub fn set_workspace_name(root_path: String, name: String) -> Result<(), KiokuEr
     apply::apply_one(&root, &Author::You, Op::SetSettings { set })?;
     return Ok(());
 }
+
+/// Changes the workspace's type of the property `name` of pages outside a database, in `kioku.yaml`, see
+/// `Op::SetPropertyType`. Answers the entry it had before, `null` for none, for an undo.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn set_property_type(
+    root_path: String,
+    name: String,
+    change: TypeChange,
+) -> Result<TypeEntry, KiokuError> {
+    let root = root(&root_path)?;
+    let text = files::read(&root, SETTINGS_FILE).unwrap_or_default();
+    let before = favorites::property_type(&text, &name).unwrap_or_default();
+    apply::apply_one(&root, &Author::You, Op::SetPropertyType { name, change })?;
+    return Ok(TypeEntry(before));
+}
+
+/// A property type's entry in `kioku.yaml` as written, `null` for none
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(transparent)]
+pub struct TypeEntry(#[specta(type = Option<specta_typescript::Unknown>)] pub Option<Value>);
 
 /// Properties to change: values to set, where `null` removes, names to remove, names to keep with no value, written
 /// `Name:`, and properties to rename, which keep their place and value

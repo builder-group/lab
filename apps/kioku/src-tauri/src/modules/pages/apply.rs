@@ -33,8 +33,9 @@ use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
 use crate::modules::files::names::{self, is_page, parent, strip_md, title_of};
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
+use crate::modules::pages::favorites::{self, TypeChange};
 use crate::modules::pages::frontmatter::{self, Refusal};
-use crate::modules::pages::{favorites, order, rename};
+use crate::modules::pages::{order, rename};
 use crate::modules::templates::{self, render};
 use crate::modules::trash;
 use serde::Serialize;
@@ -148,6 +149,9 @@ pub enum Op {
     /// Sets top-level keys of `kioku.yaml`, such as `name:`, changing only their lines (`pages::favorites`), and
     /// takes out those set to `null`. A missing `kioku.yaml` is made.
     SetSettings { set: Map<String, Value> },
+    /// Changes the workspace's type of the property `name` of pages outside a database, its entry in `properties:` of
+    /// `kioku.yaml`, changing only that entry's line (`pages::favorites`). A missing `kioku.yaml` is made.
+    SetPropertyType { name: String, change: TypeChange },
     /// Puts a page, folder or database in `folder`, `""` for the top level, at `index` among `others`, the names of
     /// the rest of what is in `folder` as the sidebar shows them. Moves it there first like `Move` when it is
     /// elsewhere, and writes the list as the folder's `order:` (`pages::order`), naming it as the move named it. A
@@ -520,6 +524,9 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             before.as_deref(),
         )?),
         Op::SetSettings { set } => Ok(set_settings(root, author, set)?),
+        Op::SetPropertyType { name, change } => {
+            Ok(set_property_type(root, author, &name, &change)?)
+        }
     };
 }
 
@@ -540,7 +547,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } => vec![from],
         Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
-        Op::SetSettings { .. } => Vec::new(),
+        Op::SetSettings { .. } | Op::SetPropertyType { .. } => Vec::new(),
         Op::Restore { files } => files.iter().map(|(path, _)| path).collect(),
     };
     for path in paths {
@@ -1496,6 +1503,37 @@ fn set_favorite(
 }
 
 fn set_settings(root: &Path, author: &Author, set: Map<String, Value>) -> Result<Step, KiokuError> {
+    return change_settings(root, author, "Settings", |text| {
+        return favorites::with_settings(text, &set);
+    });
+}
+
+fn set_property_type(
+    root: &Path,
+    author: &Author,
+    name: &str,
+    change: &TypeChange,
+) -> Result<Step, KiokuError> {
+    if let TypeChange::Type { to } = change {
+        if !favorites::PLAIN_TYPES.contains(&to.as_str()) {
+            return Err(KiokuError::invalid(format!(
+                "A page outside a database can't have a {to} property"
+            )));
+        }
+    }
+    return change_settings(root, author, "The property type", |text| {
+        return favorites::with_property_type(text, name, change);
+    });
+}
+
+/// `kioku.yaml` written with `change`, from the file as it is under the lock, a missing file starting with its
+/// format's tag. `what` names what changes when the file doesn't read as settings.
+fn change_settings(
+    root: &Path,
+    author: &Author,
+    what: &str,
+    change: impl FnOnce(&str) -> Result<String, Refusal>,
+) -> Result<Step, KiokuError> {
     let file = resolve(root, SETTINGS_FILE)?;
     let current = if file.is_file() {
         let text = std::fs::read_to_string(&file)
@@ -1504,13 +1542,14 @@ fn set_settings(root: &Path, author: &Author, set: Map<String, Value>) -> Result
     } else {
         None
     };
+    // See "Format versions" in docs/workspace-format.md
     let text = current
         .clone()
         .unwrap_or_else(|| Format::Workspace.tag_line());
-    let next = favorites::with_settings(&text, &set).map_err(|_| {
-        return KiokuError::invalid(
-            "Settings can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first.",
-        );
+    let next = change(&text).map_err(|_| {
+        return KiokuError::invalid(format!(
+            "{what} can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first."
+        ));
     })?;
     let base = current.map_or(Base::New, Base::Text);
     return write(
@@ -1712,7 +1751,7 @@ mod tests {
     use crate::modules::database::commands::{rename_option, SchemaEdit};
     use crate::modules::files::commands::read_text;
     use crate::modules::history::commands::{make_version, switch_branch};
-    use crate::modules::pages::commands::{add_file, write_text};
+    use crate::modules::pages::commands::{add_file, set_property_type, write_text};
     use crate::modules::pages::commands::{place_path, remove_path, rename_path};
     use crate::modules::testing::{
         agent, agent_writes, origin_of, read, saved_plan, workspace, PLAN,
@@ -2365,5 +2404,21 @@ mod tests {
         assert_eq!(read(&dir, "Trips/Porto.md"), "Porto\n");
         assert_eq!(read(&dir, "Trips.md"), trips);
         assert!(outside_paths(&root).is_empty());
+    }
+
+    #[test]
+    fn a_property_type_is_kept_in_kioku_yaml_and_its_undo_puts_the_entry_back() {
+        let (dir, root) = workspace();
+        let to = |kind: &str| TypeChange::Type { to: kind.into() };
+
+        let before = set_property_type(root.clone(), "Due".into(), to("date")).unwrap();
+
+        assert_eq!(before.0, None);
+        assert!(read(&dir, "kioku.yaml").contains("properties:\n  Due: date\n"));
+        let refused = set_property_type(root.clone(), "Due".into(), to("relation")).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Invalid);
+        let undo = TypeChange::Entry { entry: before.0 };
+        set_property_type(root.clone(), "Due".into(), undo).unwrap();
+        assert!(!read(&dir, "kioku.yaml").contains("properties"));
     }
 }

@@ -1,14 +1,13 @@
-import { isMap, isScalar, isSeq, parse, type Document, type YAMLMap } from 'yaml';
+import { parse } from 'yaml';
 import type { TProperty, TPropertyType } from './database';
 import { readDate } from './format';
 import type { TOption } from './schema-edit';
-import { editYaml } from './yaml-edit';
 
 /*
  * Properties of pages outside a database. Their values are the page's frontmatter. Their types are the workspace's,
  * one per name in `properties:` of kioku.yaml, as Obsidian keeps one type per name for a vault, so every page's "Due"
  * is a date and a select's options are the same on every page. A name without a type there is typed by its value.
- * See docs/decisions/plain-page-properties.md.
+ * Rust writes the types, see `WorkspaceCx.setPropertyType`. See docs/decisions/plain-page-properties.md.
  */
 
 /** How a property of a page outside a database shows and edits */
@@ -141,62 +140,6 @@ function readOption(option: unknown): TOption[] {
 	return typeof name === 'string'
 		? [{ name, ...(typeof color === 'string' ? { color } : {}) }]
 		: [];
-}
-
-/**
- * kioku.yaml with property `name` of `type`: `Name: type`, keeping its options while the new type has options too.
- * Every other line stays as written.
- */
-export function withPlainType(settings: string, name: string, type: TPropertyType): string {
-	return editSettings(settings, (properties) => {
-		const entry = properties.get(name, true);
-		const hasOptions = type === 'select' || type === 'multi_select';
-		if (hasOptions && isMap(entry) && entry.has('options')) {
-			entry.set('type', type);
-		} else {
-			properties.set(name, type);
-		}
-	});
-}
-
-/** kioku.yaml with option `option` added at the end of a select's or multi-select's options */
-export function withPlainOption(settings: string, name: string, option: string): string {
-	return editSettings(settings, (properties, doc) => {
-		const entry = properties.get(name, true);
-		if (isMap(entry)) {
-			const options = entry.get('options', true);
-			if (isSeq(options)) {
-				options.add(doc.createNode(option));
-			} else {
-				entry.set('options', doc.createNode([option], { flow: true }));
-			}
-			return;
-		}
-		const type = isScalar(entry) ? String(entry.value) : 'select';
-		const node = doc.createNode({ type, options: [option] }) as YAMLMap;
-		node.flow = true;
-		properties.set(name, node);
-	});
-}
-
-function editSettings(
-	settings: string,
-	change: (properties: YAMLMap, doc: Document) => void
-): string {
-	// A workspace without kioku.yaml gets one with its format tag, as Kioku writes it
-	const text = settings.trim() === '' ? 'kioku: workspace@1\n' : settings;
-	return editYaml(
-		text,
-		(doc) => {
-			let properties = doc.get('properties', true);
-			if (!isMap(properties)) {
-				properties = doc.createNode({}) as YAMLMap;
-				doc.set('properties', properties);
-			}
-			change(properties as YAMLMap, doc);
-		},
-		'kioku.yaml has a syntax error, so the property type was not changed'
-	);
 }
 
 // MARK: - Values
