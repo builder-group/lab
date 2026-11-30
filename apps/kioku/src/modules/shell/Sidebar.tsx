@@ -66,12 +66,12 @@ import {
 	type WorkspaceCx
 } from '../workspace';
 import { BackgroundWork } from './BackgroundWork';
+import { BackupBadge, BranchChip, STATE_DOT } from './BackupBadge';
 import { SEARCH_PLACEHOLDERS } from './search-modes';
 import { SettingsNav } from './SettingsView';
 import { SetupCard } from './SetupCard';
 import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
 import { syncLabel } from './sync-view';
-import { BranchChip, STATE_DOT, SyncLine } from './SyncLine';
 import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
 import { useSyncView } from './use-sync-view';
@@ -89,6 +89,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const mode = useFeatureState(workspace.tabs.$mode);
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isChangesOpen = useFeatureState(shell.$isChangesOpen);
+	const isHistoryOpen = useFeatureState(shell.$isHistoryOpen);
+	const changesHeight = useFeatureState(shell.$changesHeight);
 	const openPath = useFeatureState(workspace.tabs.$path);
 	const tabsId = React.useId();
 
@@ -241,12 +243,14 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						aria-labelledby={`${tabsId}-versions-tab`}
 						className="flex min-h-0 flex-1 flex-col"
 					>
-						<div className="shrink-0 px-2 pb-1">
-							<SyncLine shell={shell} />
-						</div>
 						<VersionsTab
 							isChangesOpen={isChangesOpen}
 							onChangesOpenChange={(next) => shell.setChangesOpen(next)}
+							isHistoryOpen={isHistoryOpen}
+							onHistoryOpenChange={(next) => shell.setHistoryOpen(next)}
+							changesHeight={changesHeight}
+							onChangesResize={(height, isDone) => shell.resizeChanges(height, isDone)}
+							historyBadge={<BackupBadge shell={shell} />}
 						/>
 					</div>
 				) : null}

@@ -62,8 +62,6 @@ export class VersionsCx {
 	readonly $settings: ReturnType<typeof createState<TVersionSettings>>;
 	/** Since when some of your edits haven't been in a version, `null` while every edit is in one */
 	readonly $unversionedSince = createState<number | null>(null);
-	/** The name typed for the next version in Changes, used by ⌘S too */
-	readonly $draftName = createState('');
 	/** The message your edits not in a version yet would get, `null` without any */
 	readonly $message = createState<string | null>(null);
 	/** Changes made in Kioku or by agents through `kioku mcp`, all not in a version yet */
@@ -222,13 +220,10 @@ export class VersionsCx {
 
 	// MARK: - Versions
 
-	/** Makes a version now, as ⌘S does, named `name` or the name typed in Changes, in either setting */
+	/** Makes a version now, as ⌘S and Save version do, named `name` or the name Kioku gives it, in either setting */
 	async save(name?: string): Promise<void> {
 		await this.flush(['']);
-		const typed = (name ?? this.$draftName.get()).trim();
-		if (await this.makeVersion(typed || null)) {
-			this.$draftName.set('');
-		}
+		await this.makeVersion(name?.trim() || null);
 	}
 
 	/** Closing the workspace is a natural break */

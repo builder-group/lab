@@ -3,6 +3,7 @@ import {
 	changesList,
 	editor,
 	expect,
+	historyList,
 	showChanges,
 	showHistory,
 	sidebar,
@@ -72,12 +73,12 @@ test.describe('versions', () => {
 		await expect(row('Compost').getByLabel('New')).toHaveText('N');
 		await expect(row('Garden plan').getByLabel('Edited')).toHaveText('E');
 		await expect(row('Garden plan').getByRole('img', { name: 'Kioku Test' })).toBeVisible();
-		await expect(changesList(page).getByRole('textbox', { name: 'Version name' })).toBeVisible();
+		await expect(changesList(page).getByRole('button', { name: 'Save version' })).toBeVisible();
 		// No captions: the sections say what they hold by their names
 		await expect(sidebar(page).getByText(/until you keep|saved on disk/)).toHaveCount(0);
 	});
 
-	test('should stack Changes above History, Changes counting its files and folding', async ({
+	test('should stack Changes above History, each folding, Changes counting its files', async ({
 		page,
 		workspace
 	}) => {
@@ -86,8 +87,9 @@ test.describe('versions', () => {
 		await workspace.write('Compost.md', 'Turn it weekly.\n');
 		await showChanges(page);
 
-		const title = changesList(page).getByRole('button', { name: /^Changes/ });
-		await expect(title).toHaveText(/^Changes\s*2$/);
+		const title = changesList(page).getByRole('button', { name: 'Changes', exact: true });
+		// The title on the left, the count on the right
+		await expect(title.locator('xpath=..')).toHaveText(/^Changes\s*2$/);
 		await expect(versionsPart(page, 'History')).toBeVisible();
 		await expect(
 			versionsPart(page, 'History').getByRole('listitem', { name: /^Today · 1 version$/ })
@@ -103,6 +105,54 @@ test.describe('versions', () => {
 		await page.keyboard.press('Meta+Shift+g');
 		await expect(title).toHaveAttribute('aria-expanded', 'true');
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(2);
+
+		// History folds too, kept on this device, and Changes takes the room
+		const history = versionsPart(page, 'History').getByRole('button', {
+			name: 'History',
+			exact: true
+		});
+		await history.click();
+		await expect(history).toHaveAttribute('aria-expanded', 'false');
+		await expect(historyList(page)).toHaveCount(0);
+		await workspace.open(page);
+		await sidebarTab(page, 'Versions').click();
+		await expect(history).toHaveAttribute('aria-expanded', 'false');
+		await history.click();
+		await expect(historyList(page)).toBeVisible();
+	});
+
+	test('should resize Changes against History and keep the size', async ({ page, workspace }) => {
+		await page.setViewportSize({ width: 1200, height: 800 });
+		for (let i = 1; i <= 24; i++) {
+			await workspace.write(`Note ${i}.md`, `Note ${i}.\n`);
+		}
+		await workspace.open(page);
+		await showChanges(page);
+		const changes = changesList(page);
+		await expect(changes.getByRole('treeitem')).toHaveCount(24);
+		const before = (await changes.boundingBox())?.height ?? 0;
+
+		// Dragging the edge between them up gives History the room
+		const edge = sidebar(page).getByRole('separator', { name: 'Resize Changes' });
+		const box = await edge.boundingBox();
+		if (box == null) {
+			throw new Error('The edge between Changes and History has no box');
+		}
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 120, { steps: 6 });
+		await page.mouse.up();
+		await expect
+			.poll(async () => (await changes.boundingBox())?.height ?? 0)
+			.toBeLessThan(before - 100);
+		const after = (await changes.boundingBox())?.height ?? 0;
+
+		// Kept on this device
+		await workspace.open(page);
+		await sidebarTab(page, 'Versions').click();
+		await expect
+			.poll(async () => Math.round((await changes.boundingBox())?.height ?? 0))
+			.toBe(Math.round(after));
 	});
 
 	test("should version your edits, then an agent's as its own", async ({ page, workspace }) => {
@@ -133,19 +183,26 @@ test.describe('versions', () => {
 		);
 	});
 
-	test('should make a named version with ⌘S', async ({ page, workspace }) => {
+	test('should make a named version from Save version’s ▾', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		const changes = await showChanges(page);
-		const name = changes.getByRole('textbox', { name: 'Version name' });
+		await changes.getByRole('button', { name: 'More ways to save' }).click();
+		await page.getByRole('menuitem', { name: 'Save with a name…' }).click();
+		const name = page
+			.getByRole('dialog', { name: 'Save with a name' })
+			.getByRole('textbox', { name: 'Version name' });
+		// The name Kioku would give it, to type over
 		await expect(name).toHaveAttribute('placeholder', 'Edited Garden plan');
 		await name.fill('Before restructuring');
-		await page.keyboard.press('Meta+s');
+		await page.keyboard.press('Enter');
 
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Before restructuring', 'Create workspace']);
 		await expect(name).toBeHidden();
+		// Nothing waits now, so Save version goes with Changes
+		await expect(changes.getByRole('button', { name: 'Save version' })).toHaveCount(0);
 	});
 
 	test('should make no version on its own when only saving by hand', async ({

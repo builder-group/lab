@@ -13,6 +13,8 @@ export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
 const CHANGES_OPEN_KEY = 'kioku:changes-open';
+const HISTORY_OPEN_KEY = 'kioku:history-open';
+const CHANGES_HEIGHT_KEY = 'kioku:changes-height';
 
 /**
  * The window frame around a workspace: sidebar, tabs, command palette, and the shortcuts and menu items that
@@ -25,6 +27,13 @@ export class ShellCx {
 	readonly $isSidebarResizing = createState(false);
 	/** Whether the Versions sidebar's Changes section is expanded, kept per device */
 	readonly $isChangesOpen = createState(readStored(CHANGES_OPEN_KEY) !== 'false');
+	/** Whether the Versions sidebar's History section is expanded, kept per device */
+	readonly $isHistoryOpen = createState(readStored(HISTORY_OPEN_KEY) !== 'false');
+	/**
+	 * The most the Versions sidebar's Changes takes above History while both are expanded, dragged on the edge between
+	 * them and kept per device; `null` for about half the sidebar
+	 */
+	readonly $changesHeight = createState<number | null>(readHeight(CHANGES_HEIGHT_KEY));
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
 	readonly $isImportOpen = createState(false);
@@ -145,6 +154,20 @@ export class ShellCx {
 	setChangesOpen(isOpen: boolean): void {
 		writeStored(CHANGES_OPEN_KEY, String(isOpen));
 		this.$isChangesOpen.set(isOpen);
+	}
+
+	/** Expands or collapses the Versions sidebar's History, kept on this device */
+	setHistoryOpen(isOpen: boolean): void {
+		writeStored(HISTORY_OPEN_KEY, String(isOpen));
+		this.$isHistoryOpen.set(isOpen);
+	}
+
+	/** While the edge between Changes and History is dragged; `isDone` keeps the height once it is let go */
+	resizeChanges(height: number, isDone: boolean): void {
+		this.$changesHeight.set(Math.round(height));
+		if (isDone) {
+			writeStored(CHANGES_HEIGHT_KEY, String(Math.round(height)));
+		}
 	}
 
 	/**
@@ -470,6 +493,11 @@ function writeStored(key: string, value: string): void {
 	} catch {
 		// Storage can be full or blocked; the value then lasts until the window closes
 	}
+}
+
+function readHeight(key: string): number | null {
+	const stored = Number(readStored(key));
+	return Number.isFinite(stored) && stored > 0 ? stored : null;
 }
 
 function readWidth(): number {

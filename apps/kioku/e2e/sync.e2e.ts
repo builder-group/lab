@@ -2,8 +2,16 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { Page } from '@playwright/test';
-import { test as base, editor, expect, sidebar, sidebarTab, type TWorkspace } from './test';
+import type { Locator, Page } from '@playwright/test';
+import {
+	test as base,
+	editor,
+	expect,
+	sidebar,
+	sidebarTab,
+	versionsPart,
+	type TWorkspace
+} from './test';
 
 /**
  * A backup in a bare repository in a temporary folder, and a clone of it that plays another device: it changes
@@ -72,21 +80,36 @@ interface TBackup {
 	};
 }
 
-/** Shows Versions and returns its sync line, at the top of its sidebar */
-async function syncLine(page: Page, name: RegExp): Promise<ReturnType<Page['getByRole']>> {
+/** Shows Versions and returns the backup badge on the right of History's header */
+async function backupBadge(page: Page, name: RegExp): Promise<Locator> {
 	await sidebarTab(page, 'Versions').click();
-	return sidebar(page).getByRole('tabpanel').getByRole('button', { name });
+	return versionsPart(page, 'History').getByRole('button', { name });
 }
 
-/** Connects the backup through Versions' Back up, which opens Settings at Sync, and waits for the first backup */
+/** Opens Settings › Backup from History's badge and clicks its action, Sync now or what the backup needs */
+async function actOnBackup(page: Page, badge: RegExp, action: string | RegExp): Promise<void> {
+	await (await backupBadge(page, badge)).click();
+	await page
+		.getByRole('main', { name: 'Settings: Backup' })
+		.getByRole('button', { name: action })
+		.click();
+}
+
+/** Connects the backup through the workspace menu's Back up…, which opens Settings at Backup, and waits for it */
 async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Promise<void> {
 	await workspace.open(page);
-	await (await syncLine(page, /Only on this Mac/)).click();
+	await openBackUp(page);
 	const dialog = page.getByRole('main', { name: 'Settings: Backup' });
 	await dialog.getByRole('textbox', { name: 'Repository address' }).fill(backup.remote);
 	await dialog.getByRole('button', { name: 'Connect' }).click();
 	await expect(dialog.getByText(/Backed up/)).toBeVisible();
-	await expect(await syncLine(page, /Backed up/)).toBeVisible();
+	await expect(await backupBadge(page, /Backed up/)).toBeVisible();
+}
+
+/** The workspace menu's Back up…, shown while the workspace has no backup */
+async function openBackUp(page: Page): Promise<void> {
+	await sidebar(page).locator('footer').getByRole('button').first().click();
+	await page.getByRole('menuitem', { name: 'Back up…' }).click();
 }
 
 /** Types at the end of a page's text and saves a version with ⌘S, which backs it up */
@@ -106,7 +129,12 @@ test.describe('sync', () => {
 		backup
 	}) => {
 		await workspace.open(page);
-		await (await syncLine(page, /Only on this Mac/)).click();
+		// No badge without a backup; the workspace menu offers one
+		await sidebarTab(page, 'Versions').click();
+		await expect(
+			versionsPart(page, 'History').getByRole('button', { name: /^Backup/ })
+		).toHaveCount(0);
+		await openBackUp(page);
 		const dialog = page.getByRole('main', { name: 'Settings: Backup' });
 		const address = dialog.getByRole('textbox', { name: 'Repository address' });
 		await address.fill(path.join(path.dirname(backup.remote), 'missing.git'));
@@ -117,7 +145,7 @@ test.describe('sync', () => {
 		await dialog.getByRole('button', { name: 'Connect' }).click();
 
 		await expect(dialog.getByText('Backed up just now')).toBeVisible();
-		await expect(await syncLine(page, /Backed up just now/)).toBeVisible();
+		await expect(await backupBadge(page, /Backed up just now/)).toBeVisible();
 		expect(backup.log()).toEqual(['Create workspace']);
 	});
 
@@ -127,7 +155,7 @@ test.describe('sync', () => {
 		await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 
 		await expect.poll(() => backup.log()[0]).toBe('Edited Garden plan');
-		await expect(await syncLine(page, /Backed up/)).toBeVisible();
+		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 	});
 
 	test('should bring in another device’s change and show it in the open page', async ({
@@ -144,7 +172,7 @@ test.describe('sync', () => {
 			'Tomatoes along the fence.\n\nPeas from the other device.\n'
 		);
 
-		await (await syncLine(page, /Backed up/)).click();
+		await actOnBackup(page, /Backed up/, 'Sync now');
 
 		await sidebarTab(page, 'Home').click();
 		await expect(editor(page)).toContainText('Peas from the other device.');
@@ -165,7 +193,7 @@ test.describe('sync', () => {
 		await expect.poll(() => backup.parents()).toBe(2);
 		expect(await workspace.read('Welcome.md')).toBe('Welcome from the other device.\n');
 		expect(await backup.other.read('Garden plan.md')).toContain('Beans by the shed.');
-		await expect(await syncLine(page, /Backed up/)).toBeVisible();
+		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 	});
 
 	const ways = [
@@ -184,7 +212,7 @@ test.describe('sync', () => {
 			await backup.other.save('Garden plan.md', 'Tomatoes along the fence, and peas.\n');
 			await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 
-			await (await syncLine(page, /Needs you/)).click();
+			await actOnBackup(page, /Needs you/, 'Choose');
 			await expect(page.getByRole('region', { name: 'This Mac' })).toContainText('Beans');
 			await expect(page.getByRole('region', { name: 'Other device' })).toContainText('peas');
 			await page
@@ -192,7 +220,7 @@ test.describe('sync', () => {
 				.getByRole('button', { name: way.choice.replace('’', "'") })
 				.click();
 
-			await expect(await syncLine(page, /Backed up/)).toBeVisible();
+			await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 			const text = await workspace.read('Garden plan.md');
 			expect(text.includes('Beans by the shed.')).toBe(way.here);
 			expect(text.includes('and peas')).toBe(way.there);
@@ -213,7 +241,7 @@ test.describe('sync', () => {
 		await backup.other.save('2026-11-30.md', 'Morning pages, on the train.\n');
 		await editAndSave(page, 'Monday, 30 November 2026', 'Morning pages.', ' At home.');
 
-		await (await syncLine(page, /Needs you/)).click();
+		await actOnBackup(page, /Needs you/, 'Choose');
 		await page
 			.getByRole('group', { name: 'Choose what to keep' })
 			.getByRole('button', { name: 'Keep both' })
@@ -241,7 +269,7 @@ test.describe('sync', () => {
 		backup.other.join();
 		await backup.other.save('Garden plan.md', 'Tomatoes along the fence, and peas.\n');
 		await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		await (await syncLine(page, /Needs you/)).click();
+		await actOnBackup(page, /Needs you/, 'Choose');
 
 		await page
 			.getByRole('group', { name: 'Choose what to keep' })
@@ -255,7 +283,7 @@ test.describe('sync', () => {
 		await page.keyboard.type('Tomatoes, beans and peas.\n');
 		await both.getByRole('button', { name: 'Use this text' }).click();
 
-		await expect(await syncLine(page, /Backed up/)).toBeVisible();
+		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 		expect(await workspace.read('Garden plan.md')).toBe('Tomatoes, beans and peas.\n');
 		expect(await backup.other.read('Garden plan.md')).toBe('Tomatoes, beans and peas.\n');
 	});
@@ -275,10 +303,10 @@ test.describe('sync', () => {
 
 		await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 
-		await expect(await syncLine(page, /Offline, will retry/)).toBeVisible();
+		await expect(await backupBadge(page, /Offline, will retry/)).toBeVisible();
 		expect(backup.log()).toEqual(['Create workspace']);
 		git('remote', 'set-url', 'origin', backup.remote);
-		await expect(await syncLine(page, /Backed up/)).toBeVisible();
+		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 		expect(backup.log()[0]).toBe('Edited Garden plan');
 	});
 
@@ -300,13 +328,13 @@ test.describe('sync', () => {
 		await page.keyboard.type('Hello. ');
 		await expect.poll(() => workspace.read('Welcome.md')).toContain('Hello. ');
 
-		await (await syncLine(page, /Backed up/)).click();
+		await actOnBackup(page, /Backed up/, 'Sync now');
 
 		await expect.poll(() => backup.parents()).toBe(2);
 		const text = await workspace.read('Welcome.md');
 		expect(text).toContain('Hello. Everything here');
 		expect(text).toContain('A note from the other device.');
-		await expect(await syncLine(page, /Backed up/)).toBeVisible();
+		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 	});
 
 	test('should wait for a version of unsaved edits to a page the other device changed', async ({
@@ -328,13 +356,12 @@ test.describe('sync', () => {
 		await page.keyboard.type('Hello. ');
 		await expect.poll(() => workspace.read('Welcome.md')).toContain('Hello. ');
 
-		await (await syncLine(page, /Backed up/)).click();
+		await actOnBackup(page, /Backed up/, 'Sync now');
 
-		const needs = await syncLine(page, /Needs you/);
-		await expect(needs).toContainText('Save version');
+		await expect(await backupBadge(page, /Needs you/)).toBeVisible();
 		expect(await workspace.read('Welcome.md')).not.toContain('A note from the other device.');
-		await needs.click();
-		await expect(await syncLine(page, /Backed up/)).toBeVisible();
+		await actOnBackup(page, /Needs you/, 'Save version');
+		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 		const text = await workspace.read('Welcome.md');
 		expect(text).toContain('Hello. Everything here');
 		expect(text).toContain('A note from the other device.');
