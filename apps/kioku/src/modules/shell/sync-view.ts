@@ -24,17 +24,26 @@ export function syncView(
 		tone: 'needs',
 		need,
 		label: 'Needs you',
+		when: null,
 		detail,
 		action
 	});
 	switch (state.kind) {
 		case 'syncing':
-			return { tone: 'syncing', need: null, label: 'Syncing…', detail: remote, action: null };
+			return {
+				tone: 'syncing',
+				need: null,
+				label: 'Syncing…',
+				when: null,
+				detail: remote,
+				action: null
+			};
 		case 'offline':
 			return {
 				tone: 'offline',
 				need: null,
 				label: 'Offline, will retry',
+				when: null,
 				detail: [state.message, waiting].filter((s) => s != null).join(' '),
 				action: 'Retry'
 			};
@@ -63,15 +72,21 @@ export function syncView(
 		case 'synced':
 		case 'idle': {
 			const at = state.kind === 'synced' ? state.at : backedUpAt;
-			const label =
-				at != null
-					? `Backed up ${relativeTime(at, Math.max(now, at))}`
-					: status.ahead > 0
-						? 'Not backed up yet'
-						: 'Backed up';
-			return { tone: 'synced', need: null, label, detail: waiting ?? remote, action: 'Sync now' };
+			return {
+				tone: 'synced',
+				need: null,
+				label: at == null && status.ahead > 0 ? 'Not backed up yet' : 'Backed up',
+				when: at != null ? relativeTime(at, Math.max(now, at)) : null,
+				detail: waiting ?? remote,
+				action: 'Sync now'
+			};
 		}
 	}
+}
+
+/** The view's label with its time, "Backed up 2 min ago", where a line has room for both */
+export function syncLabel(view: TSyncView): string {
+	return view.when != null ? `${view.label} ${view.when}` : view.label;
 }
 
 export interface TSyncView {
@@ -79,6 +94,8 @@ export interface TSyncView {
 	/** What the person has to do while `tone` is `needs` */
 	need: TSyncNeed | null;
 	label: string;
+	/** When it was last backed up, "2 min ago", which a narrow line shows apart from the label */
+	when: string | null;
 	/** The remote, or what happened and what to do */
 	detail: string;
 	/** A word saying what a click does */

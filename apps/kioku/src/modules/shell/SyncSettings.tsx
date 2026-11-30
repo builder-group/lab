@@ -4,6 +4,7 @@ import React from 'react';
 import { Button, Input, tellError } from '@/components';
 import { cn, errorMessage } from '@/lib';
 import { useWorkspace, type TUpload } from '../workspace';
+import { syncLabel } from './sync-view';
 import { useSyncView } from './use-sync-view';
 
 /**
@@ -161,7 +162,7 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 					<p
 						className={cn('text-sm font-medium', isNeeded ? 'text-destructive' : 'text-foreground')}
 					>
-						{view.label}
+						{syncLabel(view)}
 					</p>
 					{view.detail !== remote ? (
 						<p className="text-muted-foreground-1 text-sm select-text">{view.detail}</p>
