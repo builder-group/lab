@@ -104,11 +104,21 @@ pub fn follow(
         out.push_str(&next);
         copied = end;
     }
-    if copied == 0 {
-        return Ok(text_now);
-    }
-    out.push_str(&current[copied..]);
-    return Ok(Some(out));
+    let linked = if copied == 0 {
+        text_now
+    } else {
+        out.push_str(&current[copied..]);
+        Some(out)
+    };
+    // A bookmark's image and icon and an embed's poster, in their fence's YAML as the window writes an icon
+    let current = linked.as_deref().unwrap_or(text);
+    let in_fences = super::links::rewrite_fence_keys(
+        current,
+        &["bookmark", "embed"],
+        &["image", "icon"],
+        &|value| place(value, escape_percent),
+    );
+    return Ok(in_fences.or(linked));
 }
 
 /// How a page at `page` links the workspace file `target`, relative to its folder. Segments `src` already wrote
@@ -319,6 +329,24 @@ mod tests {
         assert!(moved_page.contains("![Beach](Lisbon/beach%20day.png \"At noon\")"));
         assert!(moved_page.contains("[map](<../../Maps/city map.pdf>)"));
         assert!(moved_page.starts_with("---\nicon: Lisbon/icon%25.png\n"));
+    }
+
+    #[test]
+    fn follows_a_bookmarks_image_and_icon_and_an_embeds_poster() {
+        let text = "![Beach](Lisbon/beach.png)\n\n```kioku-bookmark\nurl: https://example.com/tides\ntitle: Tides\nimage: Lisbon/example.com tides.jpg\nicon: \"Lisbon/example.com.png\" # shared\n```\n\n> ```kioku-embed\n> url: https://youtu.be/QEcGImetsBc\n> image: Lisbon/youtube.com QEcGImetsBc.jpg\n> ```\n\n```yaml\nimage: Lisbon/kept.png\n```\n";
+        let renamed = follow(
+            text,
+            "Trips/Lisbon.md",
+            "Trips/Porto.md",
+            &moved("Trips/Lisbon", "Trips/Porto"),
+            &|_| true,
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(
+            renamed,
+            "![Beach](Porto/beach.png)\n\n```kioku-bookmark\nurl: https://example.com/tides\ntitle: Tides\nimage: Porto/example.com tides.jpg\nicon: \"Porto/example.com.png\" # shared\n```\n\n> ```kioku-embed\n> url: https://youtu.be/QEcGImetsBc\n> image: Porto/youtube.com QEcGImetsBc.jpg\n> ```\n\n```yaml\nimage: Lisbon/kept.png\n```\n"
+        );
     }
 
     #[test]

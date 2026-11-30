@@ -1,0 +1,326 @@
+//! Previews of web links, for bookmarks, embeds and mentions: a page's title, description, image and icon, fetched
+//! once when the block is made, with the image and icon kept beside the page so the page shows them offline and never
+//! fetches on open. See `docs/workspace-format.md`, "Bookmarks and embeds".
+
+pub mod commands;
+mod html;
+pub mod youtube;
+
+use crate::common::KiokuError;
+use crate::modules::pages::apply::{self, Author, Done, Op};
+use serde::{Deserialize, Serialize};
+use std::io::Read;
+use std::path::Path;
+use std::time::Duration;
+use ureq::ResponseExt;
+
+/// What a link's page says about itself, with the files kept for it
+#[derive(Debug, Clone, Default, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkPreview {
+    pub title: Option<String>,
+    pub description: Option<String>,
+    /// The page's image, saved in the page's folder, by its workspace-relative path
+    pub image: Option<String>,
+    /// The site's icon, saved in the page's folder and shared by links to one site there
+    pub icon: Option<String>,
+}
+
+/// What a preview is for: a mention needs the title only, a bookmark its image and icon, an embed its poster
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum PreviewFor {
+    Mention,
+    Bookmark,
+    Embed,
+}
+
+/// Fetches what the page at `url` says about itself and, unless it is for a mention, keeps its image and icon in
+/// `folder`, through `pages::apply`. A page that can't be reached, or says nothing, gives an empty preview, which shows
+/// the link's host: nothing fails for a link that is merely offline.
+pub fn preview(
+    root: &Path,
+    folder: &str,
+    url: &str,
+    purpose: PreviewFor,
+) -> Result<LinkPreview, KiokuError> {
+    if !is_web(url) {
+        return Err(KiokuError::invalid(format!("{url} isn't a web link")));
+    }
+    let agent = agent();
+    let found = read_page(&agent, url);
+    let video = youtube::video_id(url);
+    let mut title = found.meta.title.clone();
+    // YouTube shows people in some countries a consent page first, whose title says nothing about the video
+    if video.is_some() && (title.is_none() || found.final_url.contains("consent.")) {
+        title = youtube_title(&agent, url);
+    }
+    let mut preview = LinkPreview {
+        title: title.map(|t| cut(&t, MAX_TITLE)),
+        description: found
+            .meta
+            .description
+            .as_deref()
+            .map(|d| cut(d, MAX_DESCRIPTION)),
+        image: None,
+        icon: None,
+    };
+    if purpose == PreviewFor::Mention {
+        return Ok(preview);
+    }
+    let host = host_of(url);
+    let images: Vec<String> = match &video {
+        // YouTube's own thumbnails, a small one for a card and a larger one for a poster that fills the page
+        Some(id) if purpose == PreviewFor::Embed => vec![
+            format!("https://i.ytimg.com/vi/{id}/sddefault.jpg"),
+            format!("https://i.ytimg.com/vi/{id}/hqdefault.jpg"),
+        ],
+        Some(id) => vec![format!("https://i.ytimg.com/vi/{id}/hqdefault.jpg")],
+        None => found
+            .meta
+            .image
+            .iter()
+            .filter_map(|href| html::absolute(&found.final_url, href))
+            .collect(),
+    };
+    let stem = match &video {
+        Some(id) => format!("{host} {id}"),
+        None => format!("{host} {}", slug_of(url)).trim().to_string(),
+    };
+    preview.image = images
+        .iter()
+        .find_map(|image| download(&agent, image, MAX_IMAGE_BYTES))
+        .map(|(bytes, extension)| keep(root, folder, &format!("{stem}.{extension}"), bytes, false))
+        .transpose()?;
+    if purpose == PreviewFor::Bookmark {
+        let mut icons: Vec<String> = found
+            .meta
+            .icons
+            .iter()
+            .filter_map(|href| html::absolute(&found.final_url, href))
+            .collect();
+        icons.extend(html::absolute(&found.final_url, "/favicon.ico"));
+        preview.icon = icons
+            .iter()
+            .find_map(|icon| download(&agent, icon, MAX_ICON_BYTES))
+            .map(|(bytes, extension)| {
+                keep(root, folder, &format!("{host}.{extension}"), bytes, true)
+            })
+            .transpose()?;
+    }
+    return Ok(preview);
+}
+
+/// Whether `url` is an `http` or `https` link, the only ones Kioku fetches
+pub fn is_web(url: &str) -> bool {
+    let lower = url.trim().to_ascii_lowercase();
+    return (lower.starts_with("https://") || lower.starts_with("http://")) && lower.len() > 8;
+}
+
+/// The host a card names for `url`, without `www.`
+pub fn host_of(url: &str) -> String {
+    let rest = url.split_once("://").map(|(_, rest)| rest).unwrap_or(url);
+    let host = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let host = host.rsplit_once('@').map(|(_, host)| host).unwrap_or(host);
+    let host = host.split(':').next().unwrap_or(host).to_ascii_lowercase();
+    return host.strip_prefix("www.").unwrap_or(&host).to_string();
+}
+
+// Titles and descriptions are kept short: a card shows one line of title and two of description
+const MAX_TITLE: usize = 300;
+const MAX_DESCRIPTION: usize = 500;
+// Enough for any page's head; the rest of a long page is never read
+const MAX_PAGE_BYTES: u64 = 2 * 1024 * 1024;
+// No image crate scales an image down, so one too large for a card is skipped rather than kept
+const MAX_IMAGE_BYTES: usize = 1024 * 1024;
+const MAX_ICON_BYTES: usize = 200 * 1024;
+
+struct Found {
+    meta: html::PageMeta,
+    /// The page's address after redirects, which its relative links are read against
+    final_url: String,
+}
+
+fn agent() -> ureq::Agent {
+    let config = ureq::Agent::config_builder()
+        .http_status_as_error(false)
+        .max_redirects(5)
+        .timeout_global(Some(Duration::from_secs(8)))
+        // As a browser asks, since some sites serve their tags only to browsers
+        .user_agent(USER_AGENT)
+        .build();
+    return config.into();
+}
+
+const USER_AGENT: &str =
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Kioku";
+
+/// The page's metadata, or none when it can't be reached or isn't HTML
+fn read_page(agent: &ureq::Agent, url: &str) -> Found {
+    let empty = |final_url: &str| Found {
+        meta: html::PageMeta::default(),
+        final_url: final_url.to_string(),
+    };
+    let Ok(mut response) = agent
+        .get(url)
+        .header("Accept", "text/html,application/xhtml+xml")
+        .header("Accept-Language", "en")
+        .call()
+    else {
+        return empty(url);
+    };
+    let final_url = response.get_uri().to_string();
+    let is_html = response
+        .headers()
+        .get("content-type")
+        .and_then(|value| value.to_str().ok())
+        .is_none_or(|kind| kind.contains("html"));
+    if !response.status().is_success() || !is_html {
+        return empty(&final_url);
+    }
+    let mut bytes = Vec::new();
+    let read = response
+        .body_mut()
+        .as_reader()
+        .take(MAX_PAGE_BYTES)
+        .read_to_end(&mut bytes);
+    if read.is_err() && bytes.is_empty() {
+        return empty(&final_url);
+    }
+    return Found {
+        meta: html::page_meta(&String::from_utf8_lossy(&bytes)),
+        final_url,
+    };
+}
+
+/// A YouTube video's title from YouTube's oEmbed, which answers without the consent page
+fn youtube_title(agent: &ureq::Agent, url: &str) -> Option<String> {
+    let encoded: String =
+        percent_encoding::utf8_percent_encode(url, percent_encoding::NON_ALPHANUMERIC).collect();
+    let mut response = agent
+        .get(&format!(
+            "https://www.youtube.com/oembed?format=json&url={encoded}"
+        ))
+        .call()
+        .ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let text = response.body_mut().read_to_string().ok()?;
+    let body: serde_json::Value = serde_json::from_str(&text).ok()?;
+    return body["title"]
+        .as_str()
+        .map(html::text)
+        .filter(|title| !title.is_empty());
+}
+
+/// An image at `url` no larger than `max`, with the extension its bytes say it has. Only raster images Kioku shows
+/// are kept, checked by their first bytes, never SVG, which could carry scripts.
+fn download(agent: &ureq::Agent, url: &str, max: usize) -> Option<(Vec<u8>, &'static str)> {
+    let mut response = agent.get(url).call().ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    response
+        .body_mut()
+        .as_reader()
+        .take(max as u64 + 1)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    if bytes.len() > max {
+        return None;
+    }
+    let extension = raster_extension(&bytes)?;
+    return Some((bytes, extension));
+}
+
+/// The extension of a raster image by its first bytes: PNG, JPEG, GIF, WebP, ICO or AVIF
+fn raster_extension(bytes: &[u8]) -> Option<&'static str> {
+    return match bytes {
+        [0x89, b'P', b'N', b'G', ..] => Some("png"),
+        [0xFF, 0xD8, 0xFF, ..] => Some("jpg"),
+        [b'G', b'I', b'F', b'8', ..] => Some("gif"),
+        [b'R', b'I', b'F', b'F', _, _, _, _, b'W', b'E', b'B', b'P', ..] => Some("webp"),
+        [0, 0, 1, 0, ..] => Some("ico"),
+        [_, _, _, _, b'f', b't', b'y', b'p', b'a', b'v', b'i', b'f', ..] => Some("avif"),
+        _ => None,
+    };
+}
+
+/// Saves `bytes` as `name` in `folder` and answers its path. With `is_shared`, a file of that name already there with
+/// the same bytes is used again, so the bookmarks to one site in a page share its icon.
+fn keep(
+    root: &Path,
+    folder: &str,
+    name: &str,
+    bytes: Vec<u8>,
+    is_shared: bool,
+) -> Result<String, KiokuError> {
+    let folder = folder.trim_matches('/');
+    let name = crate::modules::files::names::asset_name(name);
+    let existing = if folder.is_empty() {
+        name.clone()
+    } else {
+        format!("{folder}/{name}")
+    };
+    if is_shared && std::fs::read(root.join(&existing)).is_ok_and(|old| old == bytes) {
+        return Ok(existing);
+    }
+    let op = Op::Add {
+        folder: folder.to_string(),
+        name,
+        bytes,
+    };
+    return match apply::apply_one(root, &Author::You, op)? {
+        Done::Added(path) => Ok(path),
+        _ => Err(KiokuError::from("The preview's image wasn't added")),
+    };
+}
+
+/// A short name for a link's image from its last path segment, such as `rust-2024` for `…/blog/rust-2024/`
+fn slug_of(url: &str) -> String {
+    let rest = url.split_once("://").map(|(_, rest)| rest).unwrap_or(url);
+    let path = rest.split(['?', '#']).next().unwrap_or("");
+    let last = path
+        .split('/')
+        .skip(1)
+        .filter(|part| !part.is_empty())
+        .last()
+        .unwrap_or("");
+    let decoded = percent_encoding::percent_decode_str(last).decode_utf8_lossy();
+    let stem = decoded
+        .rsplit_once('.')
+        .map(|(stem, _)| stem)
+        .unwrap_or(&decoded);
+    let cleaned: String = stem
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                ' '
+            }
+        })
+        .collect();
+    return cut(
+        cleaned
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .as_str(),
+        40,
+    );
+}
+
+/// `text` cut to `max` characters, ending in "…" when it was longer
+fn cut(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_string();
+    }
+    let kept: String = text.chars().take(max - 1).collect();
+    return format!("{}…", kept.trim_end());
+}
+
+#[cfg(test)]
+mod tests;

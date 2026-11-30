@@ -5,6 +5,7 @@ pub mod files;
 pub mod history;
 pub mod import;
 pub mod index;
+pub mod links;
 pub mod markdown;
 pub mod pages;
 pub mod sync;

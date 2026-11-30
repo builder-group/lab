@@ -46,6 +46,11 @@ export const commands = {
 	 */
 	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
 	/**
+	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention. A bookmark's image and icon and an
+	 *  embed's poster are kept in `folder`, the folder beside the page, see `links::preview`.
+	 */
+	linkPreview: (rootPath: string, folder: string, url: string, purpose: PreviewFor) => typedError<LinkPreview, KiokuError>(__TAURI_INVOKE("link_preview", { rootPath, folder, url, purpose })),
+	/**
 	 *  Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with ` 2` added when
 	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
 	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
@@ -906,6 +911,16 @@ export type Lines = {
 	end: number,
 };
 
+/**  What a link's page says about itself, with the files kept for it */
+export type LinkPreview = {
+	title: string | null,
+	description: string | null,
+	/**  The page's image, saved in the page's folder, by its workspace-relative path */
+	image: string | null,
+	/**  The site's icon, saved in the page's folder and shared by links to one site there */
+	icon: string | null,
+};
+
 /**  A relation link between two rows to add or remove, see `link_row` */
 export type LinkRow = {
 	/**  The folder of the database `path` is a row of */
@@ -988,6 +1003,9 @@ export type Period = "day" | "week" | "month" | "quarter" | "year";
 export type Piece = { kind: "same"; text: string; 
 /**  Unchanged frontmatter, which the review doesn't show as text */
 isFrontmatter: boolean } | { kind: "change"; part: ChangePart };
+
+/**  What a preview is for: a mention needs the title only, a bookmark its image and icon, an embed its poster */
+export type PreviewFor = "mention" | "bookmark" | "embed";
 
 /**
  *  Properties to change: values to set, where `null` removes, names to remove, names to keep with no value, written

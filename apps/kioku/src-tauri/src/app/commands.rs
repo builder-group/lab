@@ -12,8 +12,8 @@ use crate::modules::import::ImportProgress;
 use crate::modules::index::IndexProgress;
 use crate::modules::sync::remote::BackupProgress;
 use crate::modules::{
-    agents, changes, database, files, history, import, index, markdown, pages, sync, templates,
-    trash, workspace,
+    agents, changes, database, files, history, import, index, links, markdown, pages, sync,
+    templates, trash, workspace,
 };
 use tauri_specta::collect_events;
 
@@ -47,6 +47,7 @@ commands![
     // The browser build's way to add an image: it can't hand over a path, so it sends the file's bytes
     pages::commands::add_file,
     pages::commands::create_page,
+    links::commands::link_preview,
     pages::commands::create_database,
     pages::commands::remove_path,
     pages::commands::retitle_page,
