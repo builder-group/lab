@@ -2,6 +2,7 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
 import { cn } from '@/lib';
+import { RememberFocus, useFocusReturn } from '../display/focus-return';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
 
@@ -12,14 +13,22 @@ export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {
 
 /** Capy's dialog: centred, for the command palette 15% from the top so results grow downwards, or wide for Settings */
 export const DialogContent: React.FC<TDialogContentProps> = (props) => {
-	const { size = 'base', className, children, ...rest } = props;
+	const { size = 'base', finalFocus, className, children, ...rest } = props;
+	// Closing gives focus back to what had it, see `useFocusReturn`
+	const focusReturn = useFocusReturn();
 	return (
 		<DialogPrimitive.Portal>
 			<DialogPrimitive.Backdrop className="bg-overlay duration-base data-ending-style:duration-fast fixed inset-0 z-(--z-dialog) transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0" />
 			{/* The window stays draggable by its top edge while a dialog is open, like a native sheet */}
 			<div data-tauri-drag-region className="fixed inset-x-0 top-0 z-(--z-dialog) h-11" />
 			<DialogPrimitive.Viewport className={dialogViewportVariants({ size })}>
-				<DialogPrimitive.Popup className={cn(dialogVariants({ size }), className)} {...rest}>
+				<DialogPrimitive.Popup
+					data-slot="dialog"
+					className={cn(dialogVariants({ size }), className)}
+					finalFocus={finalFocus ?? focusReturn.finalFocus}
+					{...rest}
+				>
+					<RememberFocus onOpen={focusReturn.remember} />
 					{children}
 				</DialogPrimitive.Popup>
 			</DialogPrimitive.Viewport>

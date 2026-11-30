@@ -2,6 +2,7 @@ import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import React from 'react';
 import { cn } from '@/lib';
+import { RememberFocus, useFocusReturn } from '../display/focus-return';
 import { CheckIcon, ChevronRightIcon } from '../display/icons';
 import { Kbd } from '../display/Kbd';
 import {
@@ -34,7 +35,17 @@ export const MenuTrigger: React.FC<MenuPrimitive.Trigger.Props> = (props) => {
 };
 
 export const MenuContent: React.FC<TMenuContentProps> = (props) => {
-	const { side = 'bottom', align = 'start', sideOffset = 4, className, children, ...rest } = props;
+	const {
+		side = 'bottom',
+		align = 'start',
+		sideOffset = 4,
+		finalFocus,
+		className,
+		children,
+		...rest
+	} = props;
+	// Closing gives focus back to what had it, see `useFocusReturn`
+	const focusReturn = useFocusReturn();
 	return (
 		<MenuPrimitive.Portal>
 			<MenuPrimitive.Positioner
@@ -44,7 +55,13 @@ export const MenuContent: React.FC<TMenuContentProps> = (props) => {
 				collisionPadding={12}
 				className="z-(--z-overlay-content) outline-none"
 			>
-				<MenuPrimitive.Popup data-slot="menu" className={cn(MENU_POPUP, className)} {...rest}>
+				<MenuPrimitive.Popup
+					data-slot="menu"
+					className={cn(MENU_POPUP, className)}
+					finalFocus={finalFocus ?? focusReturn.finalFocus}
+					{...rest}
+				>
+					<RememberFocus onOpen={focusReturn.remember} />
 					<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
 						{children}
 					</div>

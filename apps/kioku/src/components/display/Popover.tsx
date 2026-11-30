@@ -9,6 +9,7 @@ import {
 	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE
 } from '../overlay';
+import { RememberFocus, useFocusReturn } from './focus-return';
 
 /** A floating panel opened by its trigger. Closes on a click outside or Escape. */
 export const Popover: React.FC<TPopoverProps> = (props) => {
@@ -25,7 +26,7 @@ export type TPopoverTriggerProps = PopoverPrimitive.Trigger.Props;
 
 /**
  * Capy's popover: the menu surface with 8px padding, at most 60% of the window high. A popover of rows, like a
- * menu, passes `p-1`.
+ * menu, passes `p-1`. Closing gives focus back to what had it, see `useFocusReturn`.
  */
 export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 	const {
@@ -34,10 +35,12 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 		sideOffset = 4,
 		anchor,
 		hasArrow = false,
+		finalFocus,
 		className,
 		children,
 		...rest
 	} = props;
+	const focusReturn = useFocusReturn();
 	return (
 		<PopoverPrimitive.Portal>
 			<PopoverPrimitive.Positioner
@@ -57,8 +60,10 @@ export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {
 						'max-h-[min(60dvh,var(--available-height))] max-w-(--available-width) overflow-y-auto p-2',
 						className
 					)}
+					finalFocus={finalFocus ?? focusReturn.finalFocus}
 					{...rest}
 				>
+					<RememberFocus onOpen={focusReturn.remember} />
 					{hasArrow ? (
 						// eslint-disable-next-line design/no-raw-px -- the arrow sits half its 10px square outside the edge
 						<PopoverPrimitive.Arrow className="border-border-2 bg-popover size-2.5 rotate-45 data-[side=bottom]:-top-[5px] data-[side=bottom]:border-t-[0.5px] data-[side=bottom]:border-l-[0.5px] data-[side=left]:-right-[5px] data-[side=left]:border-t-[0.5px] data-[side=left]:border-r-[0.5px] data-[side=right]:-left-[5px] data-[side=right]:border-b-[0.5px] data-[side=right]:border-l-[0.5px] data-[side=top]:-bottom-[5px] data-[side=top]:border-r-[0.5px] data-[side=top]:border-b-[0.5px]" />
