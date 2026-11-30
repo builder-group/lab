@@ -79,7 +79,7 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 			</MenuItem>
 			<MenuSeparator />
 			<MenuItem
-				intent="danger"
+				intent="error"
 				onClick={() => void moveToTrash(workspace, ...paths.map((path) => nodeOf(workspace, path)))}
 			>
 				<Trash2Icon />

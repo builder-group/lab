@@ -76,16 +76,16 @@ const CardPopup: React.FC<{
 				size="xs"
 				title={state.url}
 				onClick={() => onOpenUrl(state.url)}
-				className="text-muted-foreground-1 min-w-0"
+				className="text-muted min-w-0"
 			>
-				<GlobeIcon className="text-icon-muted" />
+				<GlobeIcon className="text-faint" />
 				<span className="truncate">{state.url.replace(/^mailto:/i, '')}</span>
 			</Button>
 			<IconButton
 				label="Copy link"
 				size="xs"
 				onClick={() => void copyText(state.url, 'link')}
-				className="text-icon-muted shrink-0"
+				className="text-faint shrink-0"
 			>
 				<CopyIcon />
 			</IconButton>

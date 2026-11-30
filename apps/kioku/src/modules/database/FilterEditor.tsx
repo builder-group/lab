@@ -205,7 +205,7 @@ const ChoiceList: React.FC<{
 				>
 					{choice.label}
 					{choice.value === value ? (
-						<CheckIcon className="text-foreground absolute right-2" />
+						<CheckIcon className="text-base-content absolute right-2" />
 					) : null}
 				</button>
 			))}
@@ -326,7 +326,7 @@ const OptionsValue: React.FC<{
 						})
 					: options.map(row)}
 				{options.length === 0 ? (
-					<p className="text-muted-foreground-2 px-2 py-1.5 text-sm">No options</p>
+					<p className="text-subtle px-2 py-1.5 text-sm">No options</p>
 				) : null}
 			</div>
 			{ticked.length > 0 ? (
@@ -353,7 +353,7 @@ const RowValue: React.FC<{
 		isSelected: title === value,
 		content: (
 			<>
-				<FileTextIcon className="text-icon-muted size-(--icon-sm)" />
+				<FileTextIcon className="text-faint size-(--icon-sm)" />
 				<span className="truncate">{label}</span>
 			</>
 		)
@@ -501,7 +501,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 					</MenuContent>
 				</Menu>
 				<span className="flex-1" />
-				<Button variant="ghost" size="xs" intent="danger" onClick={onDelete}>
+				<Button variant="ghost" size="xs" intent="error" onClick={onDelete}>
 					<Trash2Icon />
 					Delete filter
 				</Button>
@@ -536,7 +536,7 @@ const RuleList: React.FC<{
 				// Rules have no identity beyond their place in the list
 				// eslint-disable-next-line @eslint-react/no-array-index-key
 				<div key={i} className="flex items-start gap-1">
-					<div className="text-muted-foreground-2 flex h-7 w-16 shrink-0 items-center text-sm">
+					<div className="text-subtle flex h-7 w-16 shrink-0 items-center text-sm">
 						{i === 0 ? (
 							<span className="px-2">Where</span>
 						) : i === 1 ? (
@@ -546,7 +546,7 @@ const RuleList: React.FC<{
 								label="And or Or"
 								options={CONJUNCTIONS}
 								onValueChange={(conjunction) => onChange({ ...root, conjunction })}
-								className="text-muted-foreground-1 w-16"
+								className="text-muted w-16"
 							/>
 						) : (
 							<span className="px-2">{root.conjunction === 'all' ? 'And' : 'Or'}</span>
@@ -555,7 +555,7 @@ const RuleList: React.FC<{
 					{isCondition(node) ? (
 						<RuleRow filter={node} properties={properties} onChange={(f) => update(i, [f])} />
 					) : depth === 0 ? (
-						<div className="bg-secondary/60 border-border-1 flex min-w-0 flex-1 flex-col gap-1 rounded border-[0.5px] p-1">
+						<div className="bg-base-content/4.2 border-base-content/9 flex min-w-0 flex-1 flex-col gap-1 rounded border-[0.5px] p-1">
 							<RuleList
 								root={groupOf(node)}
 								onChange={(next) => update(i, next.items.length > 0 ? [toGroup(next)] : [])}
@@ -585,7 +585,7 @@ const RuleList: React.FC<{
 							</Button>
 						</div>
 					) : (
-						<p className="text-muted-foreground-1 flex h-7 min-w-0 flex-1 items-center truncate px-2 text-sm">
+						<p className="text-muted flex h-7 min-w-0 flex-1 items-center truncate px-2 text-sm">
 							{groupOf(node).items.length} rules
 						</p>
 					)}
@@ -602,7 +602,7 @@ const RuleList: React.FC<{
 							<MoreHorizontalIcon />
 						</MenuTrigger>
 						<MenuContent align="end">
-							<MenuItem intent="danger" onClick={() => update(i, [])}>
+							<MenuItem intent="error" onClick={() => update(i, [])}>
 								<Trash2Icon />
 								Remove
 							</MenuItem>
@@ -749,7 +749,7 @@ const ValueButton: React.FC<{
 			<PopoverTrigger aria-label="Filter value" className={VALUE_TRIGGER}>
 				{property != null ? <PropertyIcon property={property} /> : null}
 				{filter.value == null || text === '' ? (
-					<span className="text-muted-foreground-3">Choose</span>
+					<span className="text-faint">Choose</span>
 				) : (
 					<span className="truncate">{text}</span>
 				)}

@@ -107,20 +107,20 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 	return (
 		<section
 			aria-label="All chosen"
-			className="border-border-2 mx-auto mt-12 flex max-w-md flex-col items-center gap-3 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center"
+			className="border-base-content/13 mx-auto mt-12 flex max-w-md flex-col items-center gap-3 rounded-(--radius-card) border-[0.5px] px-4 py-8 text-center"
 		>
 			<div className="flex flex-col items-center gap-1">
-				<p className="text-foreground flex items-center gap-1.5 text-sm font-medium">
-					<CheckIcon className="text-diff-add size-(--icon-sm)" />
+				<p className="text-base-content flex items-center gap-1.5 text-sm font-medium">
+					<CheckIcon className="text-success size-(--icon-sm)" />
 					All chosen · Saved
 				</p>
-				<p className="text-muted-foreground-2 text-xs">Both devices have the same pages now.</p>
+				<p className="text-subtle text-xs">Both devices have the same pages now.</p>
 			</div>
 			{copies.map((copy) => {
 				const folder = parentPath(copy);
 				return (
 					<div key={copy} className="flex items-center gap-2 text-sm">
-						<p className="text-foreground">
+						<p className="text-base-content">
 							Kept both: the other device&apos;s copy is “{pageTitle(copy)}”
 							{folder === '' ? '' : ` in ${pageTitle(folder)}`}.
 						</p>
@@ -146,9 +146,9 @@ const ChoiceBar: React.FC<TChoiceBarProps> = (props) => {
 		<div
 			role="group"
 			aria-label="Choose what to keep"
-			className="bg-card shadow-overlay flex min-h-10 flex-wrap items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) py-1 pr-1.5 pl-3 text-sm"
+			className="bg-base-100 shadow-overlay flex min-h-10 flex-wrap items-center gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-edge) py-1 pr-1.5 pl-3 text-sm"
 		>
-			<span className="text-foreground min-w-0 flex-1">
+			<span className="text-base-content min-w-0 flex-1">
 				{choice != null ? (
 					<>
 						<span className="font-medium">{title}</span>: {CHOSEN[choice.kind]}
@@ -156,7 +156,7 @@ const ChoiceBar: React.FC<TChoiceBarProps> = (props) => {
 				) : (
 					<>
 						<span className="font-medium">{title}</span> changed on this Mac and on another device.
-						<span className="text-muted-foreground-2"> Both stay in History.</span>
+						<span className="text-subtle"> Both stay in History.</span>
 					</>
 				)}
 			</span>
@@ -331,9 +331,9 @@ interface TSideProps {
 const SideLabel: React.FC<{ side: string; state: FileState }> = (props) => {
 	const { side, state } = props;
 	return (
-		<h2 className="text-muted-foreground-1 flex items-center gap-2 text-xs font-medium tracking-wide uppercase">
+		<h2 className="text-muted flex items-center gap-2 text-xs font-medium tracking-wide uppercase">
 			{side}
-			<span className={cn('text-muted-foreground-2 font-normal tracking-normal normal-case')}>
+			<span className={cn('text-subtle font-normal tracking-normal normal-case')}>
 				{STATE_WORDS[state]}
 			</span>
 		</h2>
@@ -369,12 +369,12 @@ const ConflictEditor: React.FC<TConflictEditorProps> = (props) => {
 	}, [workspace, path]);
 	return (
 		<section aria-label="Edit both versions into one" className="flex flex-col gap-3">
-			<p className="text-muted-foreground-1 text-sm">
+			<p className="text-muted text-sm">
 				Where the two differ, this Mac&apos;s lines come first, then the other device&apos;s. Edit
 				the text to what it should be.
 			</p>
 			{draft != null ? (
-				<div className="rounded-(--radius-card) border-[0.5px] border-(--card-hairline)">
+				<div className="rounded-(--radius-card) border-[0.5px] border-(--card-edge)">
 					<MarkdownText initial={draft} autoFocus onChange={(t) => (textRef.current = t)} />
 				</div>
 			) : null}
@@ -384,7 +384,7 @@ const ConflictEditor: React.FC<TConflictEditorProps> = (props) => {
 				</Button>
 				<Button
 					variant="solid"
-					intent="accent"
+					intent="primary"
 					size="sm"
 					disabled={draft == null}
 					onClick={() => onDone(textRef.current)}

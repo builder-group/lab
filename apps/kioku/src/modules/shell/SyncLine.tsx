@@ -77,7 +77,7 @@ export const SyncLine: React.FC<{ shell: ShellCx }> = (props) => {
 		return null;
 	}
 	const row = (
-		<SidebarRow onClick={line.run} className={cn(line.state === 'trouble' && 'text-foreground')}>
+		<SidebarRow onClick={line.run} className={cn(line.state === 'trouble' && 'text-base-content')}>
 			<span className="flex size-3.5 shrink-0 items-center justify-center">
 				{line.state === 'local' || line.state === 'offline' ? (
 					<CloudOffIcon />
@@ -93,7 +93,7 @@ export const SyncLine: React.FC<{ shell: ShellCx }> = (props) => {
 			{line.when != null ? (
 				<span
 					className={cn(
-						'text-muted-foreground-2 shrink-0 text-xs',
+						'text-subtle shrink-0 text-xs',
 						line.action != null && 'group-hover/row:hidden'
 					)}
 				>
@@ -104,7 +104,7 @@ export const SyncLine: React.FC<{ shell: ShellCx }> = (props) => {
 			{line.action != null ? (
 				<span
 					className={cn(
-						'text-muted-foreground-2 group-hover/row:text-foreground shrink-0 text-xs',
+						'text-subtle group-hover/row:text-base-content shrink-0 text-xs',
 						// Syncing needs nothing from the person, so its action shows on hover only, and takes no room
 						// from the line until then
 						(line.state === 'synced' || line.state === 'offline') && 'hidden group-hover/row:inline'
@@ -131,7 +131,7 @@ export const BranchChip: React.FC<{ branch: string }> = (props) => {
 		<Tooltip content="Versions are saved on this branch" side="top">
 			<span
 				aria-label={`Branch ${branch}`}
-				className="bg-secondary text-muted-foreground-1 border-border-2 text-2xs max-w-24 shrink-0 truncate rounded border-[0.5px] px-1.5 leading-4"
+				className="bg-base-content/7 text-muted border-base-content/13 text-2xs max-w-24 shrink-0 truncate rounded border-[0.5px] px-1.5 leading-4"
 			>
 				{branch}
 			</span>
@@ -158,7 +158,7 @@ interface TSyncLine {
  */
 export const STATE_DOT: Record<'review' | 'trouble' | 'yours', string> = {
 	// One calm neutral for anything waiting for review, darker than the grey of your own edits
-	review: 'bg-muted-foreground-1',
-	trouble: 'bg-destructive',
-	yours: 'bg-muted-foreground-3'
+	review: 'bg-muted',
+	trouble: 'bg-error',
+	yours: 'bg-faint'
 };

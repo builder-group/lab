@@ -49,7 +49,7 @@
 	width: 24px;
 	height: 1lh;
 	margin-top: 2px;
-	color: var(--fg);
+	color: var(--base-content);
 	user-select: none;
 }
 
@@ -59,12 +59,12 @@
 }
 
 .kioku-kernel button.kk-lead:hover {
-	background: var(--secondary-hover);
+	background: color-mix(in oklab, var(--base-content) 10%, transparent);
 }
 
 .kioku-kernel .kk-empty-hint {
 	padding: 2px;
-	color: var(--muted-foreground-3);
+	color: var(--faint);
 	cursor: text;
 	user-select: none;
 }
@@ -130,17 +130,17 @@
 .kioku-kernel .kioku-source[data-type='math_block'] > .kk-content > .kioku-source-code,
 .kioku-kernel .kioku-source[data-type='table'] > .kk-content > .kioku-source-code {
 	margin-bottom: 8px;
-	border: 0.5px solid var(--border-1);
+	border: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
 	border-radius: var(--radius-card);
-	background: var(--inset);
+	background: var(--base-300);
 }
 
 /* A block the kernel keeps as written, such as HTML */
 .kioku-kernel [data-kind='source'] .kk-atom {
 	padding: 8px 12px;
 	border-radius: var(--radius-button);
-	background: var(--secondary);
-	color: var(--muted-foreground-1);
+	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+	color: var(--muted);
 	font-family: var(--font-mono);
 	font-size: var(--content-code);
 	white-space: pre-wrap;
@@ -150,7 +150,7 @@
 .kioku-kernel .kk-line[data-placeholder]::before {
 	content: attr(data-placeholder);
 	position: absolute;
-	color: var(--muted-foreground-3);
+	color: var(--faint);
 	pointer-events: none;
 }
 
@@ -169,7 +169,7 @@
 
 @keyframes kk-arrived {
 	from {
-		background-color: color-mix(in oklch, var(--suggestion) 18%, transparent);
+		background-color: color-mix(in oklch, var(--author-color) 18%, transparent);
 	}
 	to {
 		background-color: transparent;

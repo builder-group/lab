@@ -4,6 +4,7 @@
 //! `src/environment/native.ts`. Their accelerators own the shortcuts in the app; only the browser build reads
 //! them from keydown, see `ShellCx`. ⌘W closes the current tab, like Notion, and ⇧⌘W the window.
 
+use crate::common::config;
 use crate::common::KiokuError;
 use crate::environment::workspace;
 use crate::modules::files;
@@ -147,7 +148,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         return MenuItem::with_id(app, id, label, true, Some(shortcut));
     };
 
-    let app_menu = SubmenuBuilder::new(app, "Kioku")
+    let app_menu = SubmenuBuilder::new(app, config::APP_NAME)
         .about(None)
         .separator()
         .item(&item("open_settings")?)
@@ -162,7 +163,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
         .item(&MenuItem::with_id(
             app,
             QUIT,
-            "Quit Kioku",
+            format!("Quit {}", config::APP_NAME),
             true,
             Some("CmdOrCtrl+Q"),
         )?)

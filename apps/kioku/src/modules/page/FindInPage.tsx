@@ -85,9 +85,9 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 		<div
 			role="search"
 			aria-label="Find in page"
-			className="bg-card shadow-overlay border-border-2 flex w-(--w-menu-xl) items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-1"
+			className="bg-base-100 shadow-overlay border-base-content/13 flex w-(--w-menu-xl) items-center gap-0.5 rounded-(--radius-card) border-[0.5px] p-1"
 		>
-			<SearchIcon className="text-icon-muted ml-1.5 size-(--icon-sm) shrink-0" />
+			<SearchIcon className="text-faint ml-1.5 size-(--icon-sm) shrink-0" />
 			<Input
 				ref={inputRef}
 				autoFocus
@@ -120,7 +120,7 @@ export const FindInPage: React.FC<TFindInPageProps> = (props) => {
 			/>
 			<span
 				aria-live="polite"
-				className="text-muted-foreground-2 shrink-0 px-1 text-xs whitespace-nowrap tabular-nums"
+				className="text-subtle shrink-0 px-1 text-xs whitespace-nowrap tabular-nums"
 			>
 				{query === '' ? '' : ranges.length > 0 ? `${index + 1}/${ranges.length}` : 'No matches'}
 			</span>

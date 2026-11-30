@@ -20,7 +20,7 @@ export const toasts = ToastPrimitive.createToastManager();
 
 export type TToastType = 'success' | 'error' | 'warning' | 'loading';
 
-/** Renders the toasts, stacked in the bottom right corner, 382px wide like Capy's */
+/** Renders the toasts, stacked in the bottom right corner, 382px wide */
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
 	return (
@@ -43,7 +43,7 @@ const ToastList: React.FC = () => {
 			toast={toast}
 			swipeDirection={['down', 'right']}
 			className={cn(
-				'bg-popover text-foreground border-border-2 shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-card) border-[0.5px] text-sm outline-none select-none',
+				'bg-overlay text-base-content border-base-content/13 shadow-overlay absolute inset-x-0 bottom-0 mx-px rounded-(--radius-card) border-[0.5px] text-sm outline-none select-none',
 				// Keeps the stack hovered while the pointer crosses the gap between toasts
 				"after:absolute after:top-full after:left-0 after:h-2 after:w-full after:content-['']",
 				'[transition:transform_400ms_var(--ease-out-quint),opacity_300ms,height_200ms_var(--ease-out-quint)]',
@@ -65,8 +65,8 @@ const ToastList: React.FC = () => {
 				<div className="flex w-full min-w-0 items-start gap-2 pr-8">
 					<div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-3.5">
 						<div className="flex min-w-0 flex-auto flex-col gap-0.5">
-							<ToastPrimitive.Title className="text-foreground min-w-0 text-sm font-medium" />
-							<ToastPrimitive.Description className="text-muted-foreground-2 text-sm font-normal break-words" />
+							<ToastPrimitive.Title className="text-base-content min-w-0 text-sm font-medium" />
+							<ToastPrimitive.Description className="text-subtle text-sm font-normal break-words" />
 						</div>
 						{toast.actionProps != null ? (
 							<ToastPrimitive.Action
@@ -77,7 +77,7 @@ const ToastList: React.FC = () => {
 				</div>
 				<ToastPrimitive.Close
 					aria-label="Dismiss"
-					className="text-muted-foreground-3 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded-(--radius-sm) transition-colors duration-100 outline-none"
+					className="text-faint hover:bg-base-content/7 hover:text-base-content focus-visible:outline-ring-inset absolute top-3.5 right-4 inline-flex size-5 flex-none items-center justify-center rounded-(--radius-sm) transition-colors duration-100 outline-none"
 				>
 					<XIcon className="size-(--icon-sm)" />
 				</ToastPrimitive.Close>
@@ -92,13 +92,13 @@ const ToastIcon: React.FC<{ type: string | undefined }> = (props) => {
 		case 'success':
 			return <CircleCheckIcon className="text-success" />;
 		case 'error':
-			return <CircleAlertIcon className="text-destructive" />;
+			return <CircleAlertIcon className="text-error-ink" />;
 		case 'warning':
-			return <TriangleAlertIcon className="text-warning-fg" />;
+			return <TriangleAlertIcon className="text-warning-ink" />;
 		case 'loading':
-			return <LoaderCircleIcon className="text-muted-foreground-2 animate-spin" />;
+			return <LoaderCircleIcon className="text-subtle animate-spin" />;
 		default:
-			return <InfoIcon className="text-muted-foreground-2" />;
+			return <InfoIcon className="text-subtle" />;
 	}
 };
 

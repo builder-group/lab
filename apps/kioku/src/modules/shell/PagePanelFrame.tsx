@@ -14,7 +14,7 @@ import type { TPagePanelView } from '../page';
 import { PAGE_PANEL_WIDTH, type ShellCx } from './ShellCx';
 
 /**
- * The page panel's frame on the right of a page tab, Capy's right panel: inside the page's card behind a hairline,
+ * The page panel's frame on the right of a page tab: inside the page's card behind a hairline,
  * its width easing open and shut, with a rail on its left edge that resizes it. The header switches between Info and
  * Contents and closes it; the page renders the view into the body, `onSlot`. The page keeps at least `PAGE_MIN`
  * pixels: in a card too narrow for both, the panel opens over the page's right edge instead, as a popover that
@@ -74,10 +74,10 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 			inert={!isShown}
 			style={{ width: isShown ? width : 0 }}
 			className={cn(
-				'bg-panel flex shrink-0 flex-col overflow-hidden',
+				'bg-base-200 flex shrink-0 flex-col overflow-hidden',
 				isOverlay
-					? 'border-border-2 shadow-overlay absolute top-2 right-2 bottom-2 z-30 rounded-(--radius-card) border-[0.5px]'
-					: 'border-border-1 relative border-l-[0.5px]',
+					? 'border-base-content/13 shadow-overlay absolute top-2 right-2 bottom-2 z-30 rounded-(--radius-card) border-[0.5px]'
+					: 'border-base-content/9 relative border-l-[0.5px]',
 				!isShown && 'border-0',
 				isResizing ? 'transition-none' : 'ease-out-quint duration-base transition-[width]',
 				!isShown && 'duration-fast'
@@ -99,7 +99,7 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 						shell.resizePagePanel(next);
 						shell.savePagePanelWidth();
 					}}
-					// The line sits on the panel's edge, as Capy's right panel has it
+					// The line sits on the panel's edge
 					className="left-0 w-2 after:left-0 after:translate-x-0"
 				/>
 			)}
@@ -113,7 +113,7 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 				)}
 			>
 				<header className="flex h-11 shrink-0 items-center gap-0.5 pr-1.5 pl-3">
-					{/* Icon and word, as Capy's segmented tabs: two icons alone didn't say what they held */}
+					{/* Icon and word, as segmented tabs: two icons alone didn't say what they held */}
 					{VIEWS.map((v) => (
 						<Tooltip key={v.view} content={v.hint} shortcut={v.view === view ? '⇧⌘I' : undefined}>
 							<Button
@@ -122,7 +122,7 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 								data-selected={v.view === view ? '' : undefined}
 								aria-pressed={v.view === view}
 								onClick={() => shell.showPagePanel(v.view)}
-								className="text-muted-foreground-1 gap-1.5 text-sm"
+								className="text-muted gap-1.5 text-sm"
 							>
 								<v.icon />
 								{v.label}

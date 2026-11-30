@@ -15,9 +15,9 @@ export const TemplateBanner: React.FC<{ database: string }> = (props) => {
 	return (
 		<div
 			role="status"
-			className="mt-3 flex min-h-10 items-center gap-3 rounded-lg bg-[color-mix(in_oklch,var(--warning)_18%,transparent)] py-1.5 pr-1.5 pl-3 text-sm"
+			className="mt-3 flex min-h-10 items-center gap-3 rounded-lg bg-[color:color-mix(in_oklch,var(--warning)_18%,transparent)] py-1.5 pr-1.5 pl-3 text-sm"
 		>
-			<p className="text-foreground min-w-0 flex-1">
+			<p className="text-base-content min-w-0 flex-1">
 				You're editing a template in <span className="font-medium">{baseName(database)}</span>
 			</p>
 			<Button variant="ghost" size="sm" onClick={() => workspace.tabs.open(database)}>
@@ -59,7 +59,7 @@ export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 	}
 	return (
 		<section aria-label="Start from a template" className="mb-2 flex flex-col gap-px">
-			<p className="text-muted-foreground-2 mb-1 text-sm">
+			<p className="text-subtle mb-1 text-sm">
 				Press Enter to continue with an empty page, or pick a template
 			</p>
 			<PickerRow icon={<FileIcon />} label="Empty page" onClick={onEmpty} />
@@ -95,8 +95,8 @@ const PickerRow: React.FC<{
 			type="button"
 			onClick={onClick}
 			className={cn(
-				'hover:bg-secondary focus-visible:outline-ring-inset -mx-1.5 flex h-8 w-fit min-w-60 items-center gap-2 rounded px-1.5 text-left outline-none [&>svg]:size-(--icon-row)',
-				isMuted ? 'text-muted-foreground-2' : 'text-foreground [&>svg]:text-icon-muted'
+				'hover:bg-base-content/7 focus-visible:outline-ring-inset -mx-1.5 flex h-8 w-fit min-w-60 items-center gap-2 rounded px-1.5 text-left outline-none [&>svg]:size-(--icon-row)',
+				isMuted ? 'text-subtle' : 'text-base-content [&>svg]:text-faint'
 			)}
 		>
 			{icon}

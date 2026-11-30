@@ -9,6 +9,7 @@
 //!   `Debug` output. See <https://developers.notion.com/reference/request-limits>.
 
 use super::store::Request;
+use crate::common::config;
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -161,7 +162,7 @@ impl Http {
                 .http_status_as_error(false)
                 .max_redirects(redirects)
                 .timeout_global(Some(Duration::from_secs(120)))
-                .user_agent("Kioku")
+                .user_agent(config::USER_AGENT)
                 .build()
         };
         return Http {

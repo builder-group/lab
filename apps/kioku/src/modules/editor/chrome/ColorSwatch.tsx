@@ -41,12 +41,12 @@ export const ColorSwatch: React.FC<{ row: TColorRow; className?: string }> = (pr
 		<span
 			aria-hidden
 			style={{
-				color: row.key === 'color' && !isDefault ? `var(--notion-${row.color})` : undefined,
+				color: row.key === 'color' && !isDefault ? `var(--content-${row.color})` : undefined,
 				background:
-					row.key === 'background' && !isDefault ? `var(--notion-${row.color}-bg)` : undefined
+					row.key === 'background' && !isDefault ? `var(--content-${row.color}-bg)` : undefined
 			}}
 			className={cn(
-				'border-border-2 flex size-5 shrink-0 items-center justify-center rounded-(--radius-handle) border-[0.5px] text-sm font-medium',
+				'border-base-content/13 flex size-5 shrink-0 items-center justify-center rounded-(--radius-handle) border-[0.5px] text-sm font-medium',
 				className
 			)}
 		>

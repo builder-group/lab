@@ -132,7 +132,7 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 			<IconButton
 				ref={filterRef}
 				label="Filter"
-				intent={isFiltered ? 'accent' : 'neutral'}
+				intent={isFiltered ? 'primary' : 'neutral'}
 				aria-expanded={picking === 'filter'}
 				onClick={() => onClick('filter')}
 			>
@@ -141,7 +141,7 @@ export const FilterSortButtons: React.FC<TFilterSortButtonsProps> = (props) => {
 			<IconButton
 				ref={sortRef}
 				label="Sort"
-				intent={isSorted ? 'accent' : 'neutral'}
+				intent={isSorted ? 'primary' : 'neutral'}
 				aria-expanded={picking === 'sort'}
 				onClick={() => onClick('sort')}
 			>
@@ -237,7 +237,7 @@ export function hasRules(view: TView, kind: 'filter' | 'sort'): boolean {
 }
 
 const AdvancedFooter: React.FC<{ onClick: () => void }> = (props) => (
-	<div className="border-border-1 border-t-[0.5px] p-1">
+	<div className="border-base-content/9 border-t-[0.5px] p-1">
 		<Button variant="ghost" size="xs" className="w-full justify-start" onClick={props.onClick}>
 			<PlusIcon />
 			Add advanced filter
@@ -287,15 +287,15 @@ const PropertyPicker: React.FC<{
 	);
 };
 
-// Capy's segmented chip: a raised 24px plate whose parts are each their own target, divided by hairlines
+// A segmented chip: a raised 24px plate whose parts are each their own target, divided by hairlines
 const CHIP =
-	'border-border-2 bg-card shadow-plate flex h-6 max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
+	'border-base-content/13 bg-base-100 shadow-plate flex h-6 max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
 const SEGMENT =
-	'border-border-2 flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
+	'border-base-content/13 flex h-full shrink-0 items-center gap-1 px-1.5 not-first:border-l-[0.5px]';
 // A long name or value fades at the segment's end, its fade taking the segment's own end padding
 const CHIP_TEXT = 'label-fade max-w-48 -mr-2.5 [--mask-fade-ramp:10px]';
 const SEGMENT_BUTTON =
-	'cursor-pointer outline-none transition-colors duration-100 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset data-popup-open:bg-secondary';
+	'cursor-pointer outline-none transition-colors duration-100 hover:bg-base-content/7 hover:text-base-content focus-visible:outline-ring-inset data-popup-open:bg-base-content/7';
 
 /**
  * The chips of the shown view: its sorts, the advanced filter, a chip per filter with its own editor, and
@@ -340,7 +340,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 				</RuleChip>
 			) : null}
 			{view.sorts.length > 0 && (rules > 0 || filters.length > 0) ? (
-				<span aria-hidden className="bg-border-2 mx-0.5 h-4 w-px" />
+				<span aria-hidden className="bg-base-content/13 mx-0.5 h-4 w-px" />
 			) : null}
 			{rules > 0 ? (
 				<RuleChip
@@ -396,7 +396,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 			<Popover open={isAdding} onOpenChange={setIsAdding}>
 				<PopoverTrigger
 					aria-label="Add a filter"
-					className="text-muted-foreground-2 hover:bg-secondary hover:text-foreground focus-visible:outline-ring-inset inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
+					className="text-subtle hover:bg-base-content/7 hover:text-base-content focus-visible:outline-ring-inset inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-xs transition-colors duration-100 outline-none"
 				>
 					<PlusIcon className="size-(--icon-sm) shrink-0" />
 					Filter
@@ -448,7 +448,7 @@ const RuleChip: React.FC<TRuleChipProps> = (props) => {
 					className={cn(
 						SEGMENT,
 						SEGMENT_BUTTON,
-						'text-foreground min-w-0 [&_svg]:size-(--icon-sm) [&_svg]:shrink-0 [&_svg]:text-current'
+						'text-base-content min-w-0 [&_svg]:size-(--icon-sm) [&_svg]:shrink-0 [&_svg]:text-current'
 					)}
 				>
 					{icon}
@@ -479,17 +479,17 @@ const RemoveSegment: React.FC<{ label: string; onRemove: () => void }> = (props)
 	<button
 		type="button"
 		aria-label={props.label}
-		// Keeps focus where it was, as Capy's chips do
+		// Keeps focus where it was, as chips do
 		onMouseDown={(e) => e.preventDefault()}
 		onClick={props.onRemove}
-		className={cn(SEGMENT, SEGMENT_BUTTON, 'text-muted-foreground-2 px-1')}
+		className={cn(SEGMENT, SEGMENT_BUTTON, 'text-subtle px-1')}
 	>
 		<XIcon className="size-(--icon-xs)" />
 	</button>
 );
 
 /**
- * A filter's chip, Capy's segmented plate in Notion's words: property, condition, value and ×. The property and
+ * A filter's chip, a segmented plate in Notion's words: property, condition, value and ×. The property and
  * the value open Notion's editor under the chip, the condition opens its list, and × removes the filter.
  */
 const FilterChip: React.FC<TFilterChipProps> = (props) => {
@@ -512,19 +512,19 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 				className={cn(
 					SEGMENT,
 					SEGMENT_BUTTON,
-					'text-foreground [&_svg]:text-icon-muted min-w-0 [&_svg]:size-(--icon-sm)'
+					'text-base-content [&_svg]:text-faint min-w-0 [&_svg]:size-(--icon-sm)'
 				)}
 			>
 				<PropertyIcon property={property ?? null} />
 				<span className={CHIP_TEXT}>{filter.property}</span>
 			</button>
 			{type === 'checkbox' ? (
-				<span className={cn(SEGMENT, 'text-muted-foreground-2')}>{words.operator}</span>
+				<span className={cn(SEGMENT, 'text-subtle')}>{words.operator}</span>
 			) : (
 				<Menu>
 					<MenuTrigger
 						aria-label={`Condition: ${words.operator}`}
-						className={cn(SEGMENT, SEGMENT_BUTTON, 'text-muted-foreground-2')}
+						className={cn(SEGMENT, SEGMENT_BUTTON, 'text-subtle')}
 					>
 						{words.operator}
 					</MenuTrigger>
@@ -556,9 +556,9 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 					className={cn(SEGMENT, SEGMENT_BUTTON, 'min-w-0 shrink')}
 				>
 					{words.value != null ? (
-						<span className={cn(CHIP_TEXT, 'text-foreground font-medium')}>{words.value}</span>
+						<span className={cn(CHIP_TEXT, 'text-base-content font-medium')}>{words.value}</span>
 					) : (
-						<span className="text-muted-foreground-3">Select…</span>
+						<span className="text-faint">Select…</span>
 					)}
 				</button>
 			) : null}
@@ -566,9 +566,9 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 			<Popover open={isOpen} onOpenChange={onOpenChange}>
 				<PopoverContent anchor={chipRef} className="flex w-(--w-menu-lg) flex-col p-1">
 					<div className="flex h-7 items-center gap-1 pl-2">
-						<span className="text-muted-foreground-2 truncate text-xs">{filter.property}</span>
+						<span className="text-subtle truncate text-xs">{filter.property}</span>
 						{type === 'checkbox' ? (
-							<span className="text-muted-foreground-2 text-xs">is</span>
+							<span className="text-subtle text-xs">is</span>
 						) : (
 							<OperatorSelect
 								variant="ghost"
@@ -576,7 +576,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 								filter={filter}
 								properties={properties}
 								onChange={onChange}
-								className="text-muted-foreground-1 w-auto text-xs"
+								className="text-muted w-auto text-xs"
 							/>
 						)}
 						<span className="flex-1" />
@@ -585,7 +585,7 @@ const FilterChip: React.FC<TFilterChipProps> = (props) => {
 								<MoreHorizontalIcon />
 							</MenuTrigger>
 							<MenuContent align="end">
-								<MenuItem intent="danger" onClick={onRemove}>
+								<MenuItem intent="error" onClick={onRemove}>
 									<Trash2Icon />
 									Delete filter
 								</MenuItem>
@@ -646,12 +646,12 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 						style={{ height: SORT_ROW }}
 						className={cn(
 							'flex items-center gap-1 rounded px-1',
-							reorder.target === at && 'bg-popover-hover'
+							reorder.target === at && 'bg-base-content/6'
 						)}
 					>
 						<span
 							aria-label={`Move ${sort.property}`}
-							className="text-icon-muted flex cursor-grab touch-none items-center active:cursor-grabbing"
+							className="text-faint flex cursor-grab touch-none items-center active:cursor-grabbing"
 							{...reorder.handle(i)}
 						>
 							<GripVerticalIcon className="size-(--icon-sm)" />
@@ -715,7 +715,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 					</PopoverContent>
 				</Popover>
 				<span className="flex-1" />
-				<Button variant="ghost" size="xs" intent="danger" onClick={() => setSorts([])}>
+				<Button variant="ghost" size="xs" intent="error" onClick={() => setSorts([])}>
 					<Trash2Icon />
 					Delete sort
 				</Button>

@@ -119,7 +119,7 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 							</MenuRadioGroup>
 							<MenuSeparator />
 							<MenuItem
-								intent="danger"
+								intent="error"
 								onClick={() => run({ type: 'removeColumn', at: shown.column })}
 							>
 								<Trash2Icon size={14} />
@@ -149,7 +149,7 @@ export const TableHandles: React.FC<TTableHandlesProps> = (props) => {
 								Insert below
 							</MenuItem>
 							<MenuSeparator />
-							<MenuItem intent="danger" onClick={() => run({ type: 'removeRow', at: shown.row })}>
+							<MenuItem intent="error" onClick={() => run({ type: 'removeRow', at: shown.row })}>
 								<Trash2Icon size={14} />
 								Delete row
 							</MenuItem>

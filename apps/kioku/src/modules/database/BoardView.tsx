@@ -299,7 +299,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			)}
 		>
 			{fetched.error != null ? (
-				<p role="alert" className="text-muted-foreground-1 text-sm">
+				<p role="alert" className="text-muted text-sm">
 					Couldn't show these pages: {fetched.error}
 				</p>
 			) : null}
@@ -327,16 +327,16 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							'group/column flex w-65 shrink-0 flex-col gap-1.5 rounded-lg p-1.5',
 							// Notion's Color columns, on unless the view turns it off
 							view.groupBy?.colors !== false &&
-								'bg-[color-mix(in_oklab,var(--option-bg)_38%,transparent)]'
+								'bg-[color:color-mix(in_oklab,var(--option-bg)_38%,transparent)]'
 						)}
 					>
 						<header className="flex h-7 items-center gap-1.5 pr-0.5 pl-1">
 							{page.groups == null ? (
-								<span className="text-muted-foreground-1 text-sm">All</span>
+								<span className="text-muted text-sm">All</span>
 							) : (
 								<GroupLabel value={group.value} property={groupProperty} name={groupName} />
 							)}
-							<span className="text-muted-foreground-2 text-xs tabular-nums">{count}</span>
+							<span className="text-subtle text-xs tabular-nums">{count}</span>
 							<span className="flex-1" />
 							{views != null && page.groups != null ? (
 								<IconButton
@@ -380,7 +380,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							<Button
 								variant="ghost"
 								size="xs"
-								className="text-muted-foreground-1 justify-start"
+								className="text-muted justify-start"
 								onClick={() =>
 									setCaps((current) => new Map(current).set(group.key, loaded + BOARD_ROWS))
 								}
@@ -397,7 +397,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							<Button
 								variant="ghost"
 								size="xs"
-								className="text-muted-foreground-2 justify-start"
+								className="text-subtle justify-start"
 								onClick={() => setAdding(group.key)}
 							>
 								<PlusIcon />
@@ -409,16 +409,14 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			})}
 			{hiddenGroups.length > 0 ? (
 				<section aria-label="Hidden groups" className="flex w-56 shrink-0 flex-col gap-0.5 p-1.5">
-					<h3 className="text-muted-foreground-2 flex h-7 items-center px-1 text-sm">
-						Hidden groups
-					</h3>
+					<h3 className="text-subtle flex h-7 items-center px-1 text-sm">Hidden groups</h3>
 					{hiddenGroups.map((group) => (
 						<div
 							key={group.key}
-							className="group/hidden hover:bg-secondary flex h-8 items-center gap-1.5 rounded px-1"
+							className="group/hidden hover:bg-base-content/7 flex h-8 items-center gap-1.5 rounded px-1"
 						>
 							<GroupLabel value={group.value} property={groupProperty} name={groupName} />
-							<span className="text-muted-foreground-2 text-xs tabular-nums">{group.count}</span>
+							<span className="text-subtle text-xs tabular-nums">{group.count}</span>
 							<span className="flex-1" />
 							<IconButton
 								label={`Show ${groupLabel(group, groupName)}`}
@@ -630,13 +628,13 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 				}
 			}}
 			className={cn(
-				'bg-card hover:bg-card-hover shadow-card flex cursor-default flex-col items-start gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none',
+				'bg-base-100 shadow-card flex cursor-default flex-col items-start gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
 				isCarried && 'opacity-40',
 				isLifted && 'shadow-(--sh-overlay)',
 				isPeeked && PEEKED
 			)}
 		>
-			<span className="text-foreground flex max-w-full items-start gap-1.5 text-sm font-medium">
+			<span className="text-base-content flex max-w-full items-start gap-1.5 text-sm font-medium">
 				{icon != null ? <IconGlyph icon={icon} owner={row.path} className="mt-0.5" /> : null}
 				<span className="line-clamp-3 min-w-0 break-words">{title}</span>
 			</span>
@@ -647,7 +645,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 
 // The card open in the peek, tinted like the table's row
 const PEEKED =
-	'bg-[color-mix(in_oklch,var(--primary)_7%,var(--card))] hover:bg-[color-mix(in_oklch,var(--primary)_10%,var(--card))]';
+	'bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--base-100))] hover:bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--base-100))]';
 
 interface TBoardCardProps {
 	row: Row;
@@ -685,7 +683,7 @@ const NewCard: React.FC<{ onCreate: (title: string) => void; onDone: () => void 
 		onDone();
 	};
 	return (
-		<div className="bg-card shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-2.5 py-2">
+		<div className="bg-base-100 shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2">
 			<input
 				autoFocus
 				value={title}
@@ -703,7 +701,7 @@ const NewCard: React.FC<{ onCreate: (title: string) => void; onDone: () => void 
 				onBlur={finish}
 				placeholder="Type a name…"
 				aria-label="New page name"
-				className="text-foreground placeholder:text-muted-foreground-3 w-full bg-transparent text-sm font-medium outline-none"
+				className="text-base-content placeholder:text-faint w-full bg-transparent text-sm font-medium outline-none"
 			/>
 		</div>
 	);

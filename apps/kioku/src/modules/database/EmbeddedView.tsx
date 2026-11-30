@@ -157,7 +157,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 			title={isNarrow ? title : undefined}
 			onClick={() => workspace.tabs.open(folder)}
 			className={cn(
-				'-ml-2 text-sm font-semibold [--intent-text:var(--fg)]',
+				'-ml-2 text-sm font-semibold [--intent-text:var(--base-content)]',
 				isNarrow ? 'shrink-0' : 'max-w-48 min-w-24 shrink'
 			)}
 		>
@@ -176,13 +176,13 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		>
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (
-				<header className="border-border-2 flex h-9 items-center gap-1 border-b-[0.5px]">
+				<header className="border-base-content/13 flex h-9 items-center gap-1 border-b-[0.5px]">
 					{name(false)}
-					<span className="text-muted-foreground-1 truncate text-xs">{viewLabel}</span>
+					<span className="text-muted truncate text-xs">{viewLabel}</span>
 					<span className="flex-1" />
 					<span
 						aria-label={countLabel}
-						className="text-muted-foreground-2 text-xs whitespace-nowrap tabular-nums"
+						className="text-subtle text-xs whitespace-nowrap tabular-nums"
 					>
 						{count}
 					</span>
@@ -330,8 +330,8 @@ class EmbedErrorBoundary extends React.Component<
 	override render(): React.ReactNode {
 		if (this.state.error != null) {
 			return (
-				<p role="alert" className="text-muted-foreground-1 flex h-9 items-center gap-1.5 text-sm">
-					<DatabaseIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
+				<p role="alert" className="text-muted flex h-9 items-center gap-1.5 text-sm">
+					<DatabaseIcon className="text-faint size-(--icon-sm) shrink-0" />
 					Couldn't show this view: {this.state.error}
 				</p>
 			);
@@ -360,8 +360,8 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	const [query, setQuery] = React.useState('');
 	if (isLoading && missing != null) {
 		return (
-			<p className="text-muted-foreground-2 flex h-9 animate-pulse items-center gap-1.5 text-sm">
-				<DatabaseIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
+			<p className="text-subtle flex h-9 animate-pulse items-center gap-1.5 text-sm">
+				<DatabaseIcon className="text-faint size-(--icon-sm) shrink-0" />
 				{missing}
 			</p>
 		);
@@ -398,13 +398,13 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 		<section
 			aria-label="Linked view of database"
 			className={cn(
-				'border-border-2 bg-secondary/40 rounded-lg border-[0.5px] p-1',
+				'border-base-content/13 bg-base-content/2.8 rounded-lg border-[0.5px] p-1',
 				isSelected && 'ring-primary/40 ring-2'
 			)}
 		>
 			<div className="flex h-8 items-center gap-1.5 px-2">
-				<DatabaseIcon className="text-icon-muted size-(--icon-sm)" />
-				<p className="text-muted-foreground-1 flex-1 text-sm">
+				<DatabaseIcon className="text-faint size-(--icon-sm)" />
+				<p className="text-muted flex-1 text-sm">
 					{missing == null ? 'New database' : `No database named “${missing}”`}
 				</p>
 				{readOnly ? null : (

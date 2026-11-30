@@ -45,9 +45,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 	const names = plainNames(values);
 
 	if (isUnreadable) {
-		return (
-			<p className="text-muted-foreground-2 px-2 py-1.5 text-xs">The properties can't be read</p>
-		);
+		return <p className="text-subtle px-2 py-1.5 text-xs">The properties can't be read</p>;
 	}
 	const setValue = (name: string, value: unknown): void => {
 		const isEmpty = value == null || value === '' || (Array.isArray(value) && !value.length);
@@ -111,7 +109,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 					trigger={
 						<button
 							type="button"
-							className="text-muted-foreground-2 hover:bg-secondary hover:text-foreground data-popup-open:bg-secondary flex h-7 w-fit items-center gap-1.5 rounded px-2 text-xs transition-colors duration-100"
+							className="text-subtle hover:bg-base-content/7 hover:text-base-content data-popup-open:bg-base-content/7 flex h-7 w-fit items-center gap-1.5 rounded px-2 text-xs transition-colors duration-100"
 						>
 							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
@@ -168,8 +166,7 @@ const PlainPropertyMenu: React.FC<{
 			<span className="truncate">{name}</span>
 		</>
 	);
-	const box =
-		'text-muted-foreground-2 flex h-7 w-28 shrink-0 items-center gap-1.5 rounded px-2 text-xs';
+	const box = 'text-subtle flex h-7 w-28 shrink-0 items-center gap-1.5 rounded px-2 text-xs';
 	if (readOnly) {
 		return (
 			<span title={name} className={box}>
@@ -196,7 +193,7 @@ const PlainPropertyMenu: React.FC<{
 				aria-label={`${name} property`}
 				className={cn(
 					box,
-					'hover:bg-secondary data-popup-open:bg-secondary transition-colors duration-100'
+					'hover:bg-base-content/7 data-popup-open:bg-base-content/7 transition-colors duration-100'
 				)}
 			>
 				{label}
@@ -231,12 +228,12 @@ const PlainPropertyMenu: React.FC<{
 					>
 						<PropertyIcon property={{ name: t.label, type: t.type }} />
 						{t.label}
-						{t.type === current ? <CheckIcon className="text-foreground! ml-auto" /> : null}
+						{t.type === current ? <CheckIcon className="text-base-content! ml-auto" /> : null}
 					</PopoverItem>
 				))}
 				<PopoverSeparator />
 				<PopoverItem
-					intent="danger"
+					intent="error"
 					onClick={() => {
 						setIsOpen(false);
 						onChange({ remove: [name] });
@@ -295,7 +292,7 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 	}
 	if (plain.kind === 'other') {
 		return (
-			<span title={plain.text} className={cn(VALUE, 'text-muted-foreground-2 truncate')}>
+			<span title={plain.text} className={cn(VALUE, 'text-subtle truncate')}>
 				{plain.text}
 			</span>
 		);
@@ -330,9 +327,9 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 								e.stopPropagation();
 								onOpenLink(link, e);
 							}}
-							className="text-foreground hover:bg-secondary inline-flex max-w-full items-center gap-1 rounded px-1 underline decoration-[var(--border-3)] underline-offset-2"
+							className="text-base-content hover:bg-base-content/7 inline-flex max-w-full items-center gap-1 rounded px-1 underline decoration-[color:color-mix(in_oklab,var(--base-content)_17%,transparent)] underline-offset-2"
 						>
-							<FileTextIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
+							<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />
 							<span className="truncate">{linkTitle(link)}</span>
 						</button>
 					))
@@ -386,10 +383,10 @@ const TextInput: React.FC<{
 					done(null);
 				}
 			}}
-			className="text-foreground placeholder:text-muted-foreground-3 h-7 min-w-0 flex-1 bg-transparent text-sm outline-none"
+			className="text-base-content placeholder:text-faint h-7 min-w-0 flex-1 bg-transparent text-sm outline-none"
 		/>
 	);
 };
 
 const VALUE =
-	'hover:bg-secondary flex min-h-7 min-w-0 flex-1 items-center rounded px-1.5 py-0.5 text-sm';
+	'hover:bg-base-content/7 flex min-h-7 min-w-0 flex-1 items-center rounded px-1.5 py-0.5 text-sm';

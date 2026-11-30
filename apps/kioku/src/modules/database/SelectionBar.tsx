@@ -30,12 +30,12 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 		<div
 			role="toolbar"
 			aria-label="Selected pages"
-			className="bg-card shadow-card absolute bottom-full left-0 z-[3] mb-1 flex h-8 items-center gap-0.5 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) px-1 text-sm"
+			className="bg-base-100 shadow-card absolute bottom-full left-0 z-[3] mb-1 flex h-8 items-center gap-0.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-1 text-sm"
 		>
 			<span className="text-primary px-1.5 font-medium whitespace-nowrap">{count} selected</span>
 			{setting != null && first != null ? (
 				<div className="flex min-w-(--w-menu-sm) items-center gap-1 px-1">
-					<span className="text-muted-foreground-1 whitespace-nowrap">{setting.name}</span>
+					<span className="text-muted whitespace-nowrap">{setting.name}</span>
 					<PropertyField
 						property={setting}
 						value={shared}

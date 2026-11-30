@@ -101,7 +101,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 						<div
 							aria-hidden
 							// eslint-disable-next-line design/no-raw-px -- the dragged block's preview, narrower than the page column
-							className="text-foreground pointer-events-none fixed z-[600] line-clamp-4 max-w-[560px] text-(length:--content-body) leading-(--content-line) whitespace-pre-wrap opacity-40"
+							className="text-base-content pointer-events-none fixed z-[600] line-clamp-4 max-w-[560px] text-(length:--content-body) leading-(--content-line) whitespace-pre-wrap opacity-40"
 							style={{ left: drag.x - drag.offsetX, top: drag.y - drag.offsetY }}
 						>
 							{drag.text}
@@ -119,7 +119,7 @@ interface TBlockGutterProps {
 
 const GUTTER_BUTTON =
 	// eslint-disable-next-line design/no-raw-px -- Notion's 18px drag handle
-	'text-icon-muted hover:bg-secondary hover:text-muted-foreground-1 flex h-6 w-[18px] items-center justify-center rounded-(--radius-handle) outline-none';
+	'text-faint hover:bg-base-content/7 hover:text-muted flex h-6 w-[18px] items-center justify-center rounded-(--radius-handle) outline-none';
 
 /** Notion's two-line tooltip, each line a bold verb and what it does */
 const Hint: React.FC<{ lines: [string, string][] }> = (props) => {
@@ -129,7 +129,7 @@ const Hint: React.FC<{ lines: [string, string][] }> = (props) => {
 			{lines.map(([verb, rest]) => (
 				<span key={verb} className="block">
 					<span className="font-semibold">{verb}</span>
-					<span className="text-muted-foreground-2"> {rest}</span>
+					<span className="text-subtle"> {rest}</span>
 				</span>
 			))}
 		</span>

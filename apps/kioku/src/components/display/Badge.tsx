@@ -3,8 +3,8 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * Capy's pill: a hairline on the button fill by default, `ghost` as plain coloured text and `filled` as a solid
- * plate. `tint` is Kioku's own, a soft fill in the colour for Notion-style select options and statuses.
+ * A pill in a colour role: a hairline on the button fill by default, `ghost` as plain coloured text and `filled` as a
+ * solid plate. `tint` is a soft fill in the colour, for select options and statuses as Notion shows them.
  */
 export const Badge: React.FC<TBadgeProps> = (props) => {
 	const { variant, size, color, className, ...rest } = props;
@@ -25,11 +25,12 @@ export const badgeVariants = cva(
 	{
 		variants: {
 			variant: {
-				default: 'border-border-2 bg-button border-[0.5px] text-[var(--intent-text,var(--fg))]',
-				ghost: 'bg-transparent text-[var(--intent-text,var(--muted-foreground-1))]',
+				default:
+					'border-base-content/13 bg-base-100 border-[0.5px] text-[var(--intent-text,var(--base-content))]',
+				ghost: 'bg-transparent text-[var(--intent-text,var(--muted))]',
 				filled:
-					'border-[0.5px] border-[var(--intent-border-solid,var(--intent-border,var(--border-2)))] bg-[var(--intent-bg,var(--button))] text-[var(--intent-text-on-bg,var(--fg))] shadow-[inset_0_1px_var(--intent-highlight,var(--highlight-top)),var(--sh-plate)]',
-				tint: 'bg-[color-mix(in_oklch,var(--intent-bg,var(--muted-foreground-2))_16%,transparent)] text-[var(--intent-text,var(--fg))]'
+					'border-[0.5px] border-[color:var(--intent-border-solid,var(--intent-border,color-mix(in_oklab,var(--base-content)_13%,transparent)))] bg-[var(--intent-bg,var(--base-100))] text-[var(--intent-text-on-bg,var(--base-content))] shadow-[inset_0_1px_var(--intent-highlight,var(--sh-highlight)),var(--sh-plate)]',
+				tint: 'bg-[color:color-mix(in_oklch,var(--intent-bg,var(--subtle))_16%,transparent)] text-[var(--intent-text,var(--base-content))]'
 			},
 			size: {
 				base: "h-(--h-badge-base) gap-1 px-2 [&_svg:first-child]:-ml-0.5 [&_svg:not([class*='size-'])]:size-(--icon-sm)",
@@ -41,21 +42,19 @@ export const badgeVariants = cva(
 			},
 			color: {
 				neutral: '',
+				primary:
+					'[--intent-bg:var(--primary)] [--intent-border-solid:color-mix(in_oklch,var(--primary)_80%,black)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-on-bg:var(--primary-content)] [--intent-text:var(--primary-ink)]',
+				secondary:
+					'[--intent-bg:var(--secondary)] [--intent-text-on-bg:var(--secondary-content)] [--intent-text:var(--secondary)]',
 				accent:
-					'[--intent-bg:var(--primary)] [--intent-border-solid:color-mix(in_oklch,var(--primary)_80%,black)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-on-bg:var(--primary-text)] [--intent-text:var(--primary-ink)]',
-				danger:
-					'[--intent-bg:var(--destructive)] [--intent-border-solid:color-mix(in_oklch,var(--destructive)_80%,black)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-on-bg:var(--destructive-text)] [--intent-text:var(--destructive)]',
-				warning:
-					'[--intent-bg:var(--warning)] [--intent-text-on-bg:light-dark(var(--fg),var(--bg))] [--intent-text:var(--warning-fg)]',
+					'[--intent-bg:var(--accent)] [--intent-text-on-bg:var(--accent-content)] [--intent-text:var(--accent)]',
+				info: '[--intent-bg:var(--info)] [--intent-text-on-bg:var(--info-content)] [--intent-text:var(--info)]',
 				success:
-					'[--intent-bg:var(--success)] [--intent-text-on-bg:var(--primary-text)] [--intent-text:light-dark(var(--success),color-mix(in_oklch,var(--success)_72%,white))]',
-				info: '[--intent-bg:var(--info)] [--intent-text-on-bg:var(--primary-text)] [--intent-text:var(--info)]',
-				purple:
-					'[--intent-bg:var(--purple)] [--intent-text-on-bg:var(--primary-text)] [--intent-text:var(--purple)]',
-				pink: '[--intent-bg:var(--pink)] [--intent-text-on-bg:var(--primary-text)] [--intent-text:var(--pink)]',
-				orange:
-					'[--intent-bg:var(--orange)] [--intent-text-on-bg:var(--primary-text)] [--intent-text:var(--orange)]',
-				lime: '[--intent-bg:var(--lime)] [--intent-text-on-bg:var(--primary-text)] [--intent-text:var(--lime)]'
+					'[--intent-bg:var(--success)] [--intent-text-on-bg:var(--success-content)] [--intent-text:var(--success)]',
+				warning:
+					'[--intent-bg:var(--warning)] [--intent-text-on-bg:var(--warning-content)] [--intent-text:var(--warning-ink)]',
+				error:
+					'[--intent-bg:var(--error)] [--intent-border-solid:color-mix(in_oklch,var(--error)_80%,black)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-on-bg:var(--error-content)] [--intent-text:var(--error-ink)]'
 			}
 		},
 		defaultVariants: { variant: 'default', size: 'base', color: 'neutral' }

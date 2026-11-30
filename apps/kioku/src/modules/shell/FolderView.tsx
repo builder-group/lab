@@ -13,7 +13,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 	return (
 		<PageFrame className="pt-10">
 			<div className="flex items-center gap-2">
-				<span className="text-icon-muted flex size-10 items-center justify-center">
+				<span className="text-faint flex size-10 items-center justify-center">
 					<FolderIcon className="size-(--icon-title)" strokeWidth={1.5} />
 				</span>
 				<h1 className={PAGE_TITLE}>{pageTitle(folder)}</h1>
@@ -27,14 +27,14 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 							<button
 								type="button"
 								onClick={(e) => workspace.tabs.open(child.path, openTargetOf(e))}
-								className="hover:bg-section focus-visible:outline-ring-inset flex h-8 w-full min-w-0 items-center gap-2.5 rounded px-2 text-left transition-colors duration-100 outline-none"
+								className="hover:bg-base-content/4 focus-visible:outline-ring-inset flex h-8 w-full min-w-0 items-center gap-2.5 rounded px-2 text-left transition-colors duration-100 outline-none"
 							>
 								<PageIcon path={child.path} companion={child.companion} kind={child.kind} />
-								<span className="text-foreground label-fade flex-1 text-sm font-medium">
+								<span className="text-base-content label-fade flex-1 text-sm font-medium">
 									{child.title}
 								</span>
 								{child.children.length > 0 ? (
-									<span className="text-muted-foreground-2 shrink-0 text-xs tabular-nums">
+									<span className="text-subtle shrink-0 text-xs tabular-nums">
 										{child.children.length} {child.children.length === 1 ? 'page' : 'pages'}
 									</span>
 								) : null}

@@ -133,7 +133,7 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 				<span
 					id="database-title-refusal"
 					role="alert"
-					className="text-destructive mt-1 block text-sm font-normal"
+					className="text-error-ink mt-1 block text-sm font-normal"
 				>
 					{refusal}
 				</span>

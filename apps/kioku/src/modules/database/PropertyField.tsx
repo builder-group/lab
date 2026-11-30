@@ -149,7 +149,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 				/>
 			) : isEmpty && variant === 'property' ? (
 				// Like Notion, also for values worked out, such as rollups and date-matched relations
-				<span className="text-muted-foreground-3 text-sm">Empty</span>
+				<span className="text-faint text-sm">Empty</span>
 			) : (
 				display
 			)}
@@ -218,7 +218,7 @@ const TextEditor: React.FC<{
 					commit(true);
 				}
 			}}
-			className="text-foreground h-full w-full min-w-0 bg-transparent text-sm outline-none"
+			className="text-base-content h-full w-full min-w-0 bg-transparent text-sm outline-none"
 		/>
 	);
 };
@@ -322,7 +322,7 @@ const OptionEditor: React.FC<{
 									type="button"
 									aria-label={`Remove ${option}`}
 									onClick={() => remove(option)}
-									className="text-icon-muted hover:text-foreground flex size-4 items-center justify-center"
+									className="text-faint hover:text-base-content flex size-4 items-center justify-center"
 								>
 									<XIcon className="size-(--icon-xs)" />
 								</button>
@@ -383,7 +383,7 @@ const RelationEditor: React.FC<{
 		isSelected: linkedPaths.has(link.path),
 		content: (
 			<>
-				<FileTextIcon className="text-icon-muted size-(--icon-sm)" />
+				<FileTextIcon className="text-faint size-(--icon-sm)" />
 				<span className="truncate">{link.title}</span>
 				{linkedPaths.has(link.path) ? (
 					<button
@@ -394,7 +394,7 @@ const RelationEditor: React.FC<{
 							e.stopPropagation();
 							workspace.tabs.open(link.path);
 						}}
-						className="text-icon-muted hover:text-foreground ml-auto flex size-5 shrink-0 items-center justify-center rounded"
+						className="text-faint hover:text-base-content ml-auto flex size-5 shrink-0 items-center justify-center rounded"
 					>
 						<ArrowUpRightIcon className="size-(--icon-sm)" />
 					</button>
@@ -413,7 +413,7 @@ const RelationEditor: React.FC<{
 
 	if (target == null) {
 		return (
-			<p className="text-muted-foreground-2 px-3 py-2.5 text-sm">
+			<p className="text-subtle px-3 py-2.5 text-sm">
 				{property.database ?? 'The related database'} isn't in this workspace
 			</p>
 		);

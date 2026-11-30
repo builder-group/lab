@@ -382,13 +382,13 @@ function listMarker(node: ProseNode): string {
 
 // A removed line, struck through in the removal colour, at the text's size so its nesting reads
 const REMOVED_LINE =
-	'text-diff-del decoration-diff-del/70 block line-through opacity-80 select-none';
+	'text-error-ink decoration-error-ink/70 block line-through opacity-80 select-none';
 
 // Like a suggestion in a shared document: new words highlighted, removed words small and struck through
-const INSERTED = 'bg-diff-add-emphasis rounded-sm no-underline box-decoration-clone';
-const INSERTED_BLOCK = 'outline-diff-add/60 rounded-sm outline-2 outline-offset-2';
+const INSERTED = 'bg-success/20 dark:bg-success/32 rounded-sm no-underline box-decoration-clone';
+const INSERTED_BLOCK = 'outline-success/60 rounded-sm outline-2 outline-offset-2';
 const REMOVED_WORDS =
-	'text-diff-del decoration-diff-del/70 mr-[0.3em] text-[0.8em] line-through select-none';
+	'text-error-ink decoration-error-ink/70 mr-[0.3em] text-[0.8em] line-through select-none';
 
 function removedWords(text: string): HTMLElement {
 	const del = document.createElement('del');
@@ -408,7 +408,7 @@ function changedLabel(isInline: boolean): HTMLElement {
 
 // A quiet tag in the page's text, at its own size whatever the block's
 const CHANGED_LABEL =
-	'bg-secondary text-muted-foreground-1 mr-2 inline-block rounded px-1.5 align-middle text-2xs leading-4.5 font-medium tracking-normal select-none';
+	'bg-base-content/7 text-muted mr-2 inline-block rounded px-1.5 align-middle text-2xs leading-4.5 font-medium tracking-normal select-none';
 
 /** "2 blocks removed", showing them struck through on a click */
 function removedBlocks(nodes: ProseNode[], schema: Schema): HTMLElement {
@@ -438,6 +438,5 @@ export function removedLabel(count: number): string {
 
 // A slim marker in the removal colour, quiet until hovered
 export const REMOVED_MARKER =
-	'text-diff-del/80 hover:text-diff-del focus-visible:outline-ring flex h-5 items-center gap-1.5 rounded-sm text-xs font-medium transition-colors duration-100 outline-none select-none before:size-1.5 before:rounded-full before:bg-current';
-export const REMOVED_BLOCKS =
-	'text-muted-foreground-1 decoration-diff-del/60 mt-1 line-through opacity-80';
+	'text-error-ink/80 hover:text-error-ink focus-visible:outline-primary flex h-5 items-center gap-1.5 rounded-sm text-xs font-medium transition-colors duration-100 outline-none select-none before:size-1.5 before:rounded-full before:bg-current';
+export const REMOVED_BLOCKS = 'text-muted decoration-error-ink/60 mt-1 line-through opacity-80';

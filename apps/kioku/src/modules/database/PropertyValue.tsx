@@ -69,10 +69,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		return (
 			<Tooltip content={error}>
 				<span
-					className={cn(
-						'text-muted-foreground-3 inline-flex items-center gap-1 text-sm',
-						className
-					)}
+					className={cn('text-faint inline-flex items-center gap-1 text-sm', className)}
 					aria-label={`Error: ${error}`}
 				>
 					<CircleAlertIcon className="size-(--icon-sm) shrink-0" />
@@ -129,7 +126,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		case 'edited': {
 			const date = readDate(value);
 			return date == null ? null : (
-				<span className={cn('text-foreground text-sm', clip, className)}>{formatDate(date)}</span>
+				<span className={cn('text-base-content text-sm', clip, className)}>{formatDate(date)}</span>
 			);
 		}
 		case 'url':
@@ -142,7 +139,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			const type = property.type;
 			const shown = type === 'url' && !isFullLink ? urlHost(text) : text;
 			const label = (
-				<span className="text-foreground decoration-border-3 truncate text-sm underline underline-offset-2">
+				<span className="text-base-content decoration-base-content/17 truncate text-sm underline underline-offset-2">
 					{shown}
 				</span>
 			);
@@ -162,7 +159,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 							e.stopPropagation();
 							openLink(type, text);
 						}}
-						className="text-icon-muted hover:text-foreground hover:bg-secondary flex size-5 shrink-0 items-center justify-center rounded opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
+						className="text-faint hover:text-base-content hover:bg-base-content/7 flex size-5 shrink-0 items-center justify-center rounded opacity-0 transition-opacity group-hover/cell:opacity-100 focus-visible:opacity-100"
 					>
 						<ArrowUpRightIcon className="size-(--icon-sm)" />
 					</button>
@@ -193,7 +190,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 				);
 			}
 			return value == null || value === '' ? null : (
-				<span className={cn('text-foreground text-sm tabular-nums', clip, className)}>
+				<span className={cn('text-base-content text-sm tabular-nums', clip, className)}>
 					{typeof value === 'number'
 						? formatNumber(value, numberFormat(property))
 						: formatValue(value)}
@@ -201,15 +198,17 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			);
 		case 'number':
 			return typeof value === 'number' ? (
-				<span className={cn('text-foreground text-sm tabular-nums', clip, className)}>
+				<span className={cn('text-base-content text-sm tabular-nums', clip, className)}>
 					{formatNumber(value, property)}
 				</span>
 			) : value == null ? null : (
-				<span className={cn('text-foreground text-sm', clip, className)}>{String(value)}</span>
+				<span className={cn('text-base-content text-sm', clip, className)}>{String(value)}</span>
 			);
 		case 'text':
 			return value == null || value === '' ? null : (
-				<span className={cn('text-foreground text-sm', clip, className)}>{formatValue(value)}</span>
+				<span className={cn('text-base-content text-sm', clip, className)}>
+					{formatValue(value)}
+				</span>
 			);
 	}
 };
@@ -288,7 +287,7 @@ export const RowChip: React.FC<{
 	const content = (
 		<>
 			{path == null ? (
-				<FileTextIcon className="text-icon-muted size-(--icon-link) shrink-0" />
+				<FileTextIcon className="text-faint size-(--icon-link) shrink-0" />
 			) : (
 				<PageIcon path={path} size="link" />
 			)}
@@ -297,8 +296,8 @@ export const RowChip: React.FC<{
 	);
 	// A small page chip like Notion's relations: the page's icon and title on a quiet fill
 	const chip = cn(
-		'bg-secondary inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded px-1.5 text-sm',
-		path == null ? 'text-muted-foreground-2' : 'text-foreground'
+		'bg-base-content/7 inline-flex h-5 max-w-full shrink-0 items-center gap-1 rounded px-1.5 text-sm',
+		path == null ? 'text-subtle' : 'text-base-content'
 	);
 	return (
 		// Chips keep their width and a full cell clips the last one, like Notion, rather than squeezing every
@@ -314,7 +313,7 @@ export const RowChip: React.FC<{
 					title={title}
 					className={cn(
 						chip,
-						'hover:bg-secondary-hover decoration-border-3 underline-offset-2 transition-colors duration-100 hover:underline'
+						'hover:bg-base-content/10 decoration-base-content/17 underline-offset-2 transition-colors duration-100 hover:underline'
 					)}
 				>
 					{content}
@@ -332,7 +331,7 @@ export const RowChip: React.FC<{
 						e.stopPropagation();
 						onRemove();
 					}}
-					className="text-icon-muted hover:text-foreground hover:bg-secondary flex size-4 items-center justify-center rounded-sm"
+					className="text-faint hover:text-base-content hover:bg-base-content/7 flex size-4 items-center justify-center rounded-sm"
 				>
 					<XIcon className="size-(--icon-xs)" />
 				</button>
@@ -405,5 +404,5 @@ export const PropertyIcon: React.FC<{ property: TProperty | null; className?: st
 ) => {
 	const { property, className } = props;
 	const Icon = property == null ? ListIcon : PROPERTY_ICONS[property.type];
-	return <Icon className={cn('text-icon-muted size-(--icon-sm) shrink-0', className)} />;
+	return <Icon className={cn('text-faint size-(--icon-sm) shrink-0', className)} />;
 };

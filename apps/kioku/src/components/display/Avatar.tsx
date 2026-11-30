@@ -3,7 +3,7 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * Capy's avatar for a person, an agent or a workspace: a rounded square, never a circle, with initials on the muted
+ * An avatar for a person, an agent or a workspace: a rounded square, never a circle, with initials on the muted
  * fill rather than the accent colour
  */
 export const Avatar: React.FC<TAvatarProps> = (props) => {
@@ -34,7 +34,7 @@ export type TAvatarProps = VariantProps<typeof avatarVariants> & {
 };
 
 const avatarVariants = cva(
-	'bg-muted text-foreground relative flex shrink-0 items-center justify-center overflow-hidden rounded font-medium select-none',
+	'bg-neutral text-neutral-content relative flex shrink-0 items-center justify-center overflow-hidden rounded font-medium select-none',
 	{
 		variants: {
 			// Initials sized to their box, as a glyph is, below the type scale

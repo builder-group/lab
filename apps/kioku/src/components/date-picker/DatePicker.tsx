@@ -272,7 +272,7 @@ const DateField: React.FC<{
 };
 
 const FIELD =
-	'bg-input border-border-2 focus:outline-ring-inset text-foreground placeholder:text-muted-foreground-3 selection:bg-primary-20 h-(--h-control-sm) w-full min-w-0 flex-1 rounded border-[0.5px] px-2 text-sm outline-none disabled:opacity-55';
+	'bg-base-100 border-base-content/13 focus:outline-ring-inset text-base-content placeholder:text-faint selection:bg-primary/20 h-(--h-control-sm) w-full min-w-0 flex-1 rounded border-[0.5px] px-2 text-sm outline-none disabled:opacity-55';
 
 /** A row with a switch at its end, like Notion's End date and Include time */
 const SwitchRow: React.FC<{

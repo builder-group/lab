@@ -27,18 +27,18 @@ export const FileLine: React.FC<TFileLineProps> = (props) => {
 			onClick={onClick}
 			title={path}
 			style={indent > 0 ? { paddingLeft: 8 + indent } : undefined}
-			className="hover:bg-secondary data-active:bg-secondary focus-visible:outline-ring-inset flex h-(--h-row-sm) min-w-0 shrink-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
+			className="hover:bg-base-content/7 data-active:bg-base-content/7 focus-visible:outline-ring-inset flex h-(--h-row-sm) min-w-0 shrink-0 items-center gap-1.5 rounded px-2 text-left text-sm transition-colors duration-100 outline-none"
 		>
 			<PageIcon path={path} className="size-(--icon-sm)" />
 			<span
 				className={cn(
 					'max-w-[70%] shrink-0 truncate',
-					status === 'deleted' ? 'text-muted-foreground-1 line-through' : 'text-foreground'
+					status === 'deleted' ? 'text-muted line-through' : 'text-base-content'
 				)}
 			>
 				{title}
 			</span>
-			<span className="text-muted-foreground-2 min-w-0 flex-1 truncate text-xs">{folder}</span>
+			<span className="text-subtle min-w-0 flex-1 truncate text-xs">{folder}</span>
 			<StatusBadge status={status} />
 		</button>
 	);
@@ -74,7 +74,7 @@ export const VersionFileList: React.FC<TVersionFileListProps> = (props) => {
 					disabled={shown >= files.length}
 					onClick={() => setShown(shown + FILES_MORE)}
 					style={{ paddingLeft: 8 + indent }}
-					className="text-muted-foreground-2 hover:text-foreground hover:bg-secondary focus-visible:outline-ring-inset flex h-6 shrink-0 items-center rounded px-2 text-left text-xs transition-colors duration-100 outline-none"
+					className="text-subtle hover:text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-6 shrink-0 items-center rounded px-2 text-left text-xs transition-colors duration-100 outline-none"
 				>
 					Show {Math.min(more, FILES_MORE)} more
 				</button>
@@ -118,8 +118,8 @@ export const StatusBadge: React.FC<{ status: TReviewStatus }> = (props) => {
 };
 
 const STATUSES: Record<TReviewStatus, { letter: string; label: string; className: string }> = {
-	modified: { letter: 'E', label: 'Edited', className: 'text-attention' },
-	added: { letter: 'N', label: 'New', className: 'text-diff-add' },
-	deleted: { letter: 'D', label: 'Deleted', className: 'text-diff-del' },
+	modified: { letter: 'E', label: 'Edited', className: 'text-accent' },
+	added: { letter: 'N', label: 'New', className: 'text-success' },
+	deleted: { letter: 'D', label: 'Deleted', className: 'text-error-ink' },
 	renamed: { letter: 'R', label: 'Renamed', className: 'text-primary' }
 };

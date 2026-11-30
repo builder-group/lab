@@ -3,5 +3,5 @@
 	height: 1px;
 	overflow: hidden;
 	color: transparent;
-	background: var(--border-2);
+	background: color-mix(in oklab, var(--base-content) 13%, transparent);
 }

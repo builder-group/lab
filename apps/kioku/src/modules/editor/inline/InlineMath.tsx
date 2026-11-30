@@ -65,7 +65,7 @@ export const InlineMath: React.FC<TInlineMathProps> = (props) => {
 							}
 						}}
 					/>
-					<Button size="sm" intent="accent" onClick={() => close(true)}>
+					<Button size="sm" intent="primary" onClick={() => close(true)}>
 						Done
 					</Button>
 				</PopoverContent>

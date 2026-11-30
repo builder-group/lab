@@ -1,5 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
+import { appConfig } from '@/app.config';
 import {
 	Button,
 	CloudIcon,
@@ -38,7 +39,7 @@ export const SETTINGS_SECTIONS: {
 	{ id: 'preferences', label: 'Preferences', icon: SlidersHorizontalIcon, group: 'On this Mac' },
 	{ id: 'workspace', label: 'Workspace', icon: FolderIcon, group: 'This workspace' },
 	{ id: 'sync', label: 'Backup', icon: CloudIcon, group: 'This workspace' },
-	{ id: 'about', label: 'About', icon: InfoIcon, group: 'Kioku' }
+	{ id: 'about', label: 'About', icon: InfoIcon, group: appConfig.name }
 ];
 
 /**
@@ -55,9 +56,9 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 		<SettingsFocusContext value={focus}>
 			<div className="flex min-w-0 flex-1 flex-col">
 				<WindowHeader className="pr-1.5 pl-4">
-					<span className="text-muted-foreground-1 truncate px-1 text-sm">Settings</span>
-					<span className="text-muted-foreground-3 text-sm">/</span>
-					<span className="text-foreground truncate px-1 text-sm">{label}</span>
+					<span className="text-muted truncate px-1 text-sm">Settings</span>
+					<span className="text-faint text-sm">/</span>
+					<span className="text-base-content truncate px-1 text-sm">{label}</span>
 				</WindowHeader>
 				<div className="min-h-0 flex-1 overflow-y-auto">
 					<main
@@ -76,7 +77,7 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 };
 
 /**
- * The Settings sidebar, Capy's: its sections under their groups, the shown one selected, each showing in the Settings
+ * The Settings sidebar: its sections under their groups, the shown one selected, each showing in the Settings
  * tab
  */
 export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection | null }> = (
@@ -330,11 +331,11 @@ const AboutSection: React.FC = () => {
 				description="Notes in plain files you own, with every version kept"
 			/>
 			<SettingsGroup>
-				<SettingRow id="version" label="Version" description={`Kioku ${BUILD}`}>
+				<SettingRow id="version" label="Version" description={`${appConfig.name} ${BUILD}`}>
 					<Button
 						variant="outline"
 						size="sm"
-						onClick={() => void copyText(`Kioku ${BUILD}`, 'version')}
+						onClick={() => void copyText(`${appConfig.name} ${BUILD}`, 'version')}
 					>
 						Copy
 					</Button>
@@ -344,28 +345,22 @@ const AboutSection: React.FC = () => {
 					label="License"
 					description="GNU Affero General Public License v3.0"
 				>
-					<LinkButton url={LINKS.license}>Read</LinkButton>
+					<LinkButton url={appConfig.links.license}>Read</LinkButton>
 				</SettingRow>
 				<SettingRow
 					id="source"
 					label="Source code"
 					description="Kioku is open source, built in the open"
 				>
-					<LinkButton url={LINKS.source}>Open</LinkButton>
+					<LinkButton url={appConfig.links.source}>Open</LinkButton>
 				</SettingRow>
 				<SettingRow id="issues" label="Report a problem" description="Issues and ideas are welcome">
-					<LinkButton url={LINKS.issues}>Open</LinkButton>
+					<LinkButton url={appConfig.links.issues}>Open</LinkButton>
 				</SettingRow>
 			</SettingsGroup>
 		</>
 	);
 };
-
-const LINKS = {
-	source: 'https://github.com/builder-group/lab/tree/develop/apps/kioku',
-	license: 'https://github.com/builder-group/lab/blob/develop/apps/kioku/LICENSE',
-	issues: 'https://github.com/builder-group/lab/issues'
-} as const;
 
 const LinkButton: React.FC<{ url: string; children: string }> = (props) => {
 	const { url, children } = props;
@@ -380,8 +375,8 @@ const SectionTitle: React.FC<{ title: string; description: string }> = (props) =
 	const { title, description } = props;
 	return (
 		<header className="flex flex-col gap-1">
-			<h2 className="text-foreground text-lg font-semibold">{title}</h2>
-			<p className="text-muted-foreground-2 text-sm">{description}</p>
+			<h2 className="text-base-content text-lg font-semibold">{title}</h2>
+			<p className="text-subtle text-sm">{description}</p>
 		</header>
 	);
 };
@@ -390,7 +385,7 @@ const SectionTitle: React.FC<{ title: string; description: string }> = (props) =
 const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (props) => {
 	const { title, children } = props;
 	const rows = (
-		<div className="border-border-1 divide-border-1 flex flex-col divide-y-[0.5px] border-t-[0.5px]">
+		<div className="border-base-content/9 divide-base-content/9 flex flex-col divide-y-[0.5px] border-t-[0.5px]">
 			{children}
 		</div>
 	);
@@ -399,7 +394,7 @@ const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (
 	}
 	return (
 		<section aria-label={title} className="flex flex-col gap-2">
-			<h3 className="text-foreground text-sm font-semibold">{title}</h3>
+			<h3 className="text-base-content text-sm font-semibold">{title}</h3>
 			{rows}
 		</section>
 	);
@@ -414,15 +409,15 @@ const SettingRow: React.FC<TSettingRowProps> = (props) => {
 			data-setting={id}
 			data-highlighted={isHighlighted ? '' : undefined}
 			className={cn(
-				'data-highlighted:bg-card-hover -mx-2 flex gap-x-6 gap-y-2 rounded px-2 py-4 transition-colors duration-300',
+				'-mx-2 flex gap-x-6 gap-y-2 rounded px-2 py-4 transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
 				isStacked ? 'flex-col' : 'items-center justify-between'
 			)}
 		>
 			<div className="flex min-w-0 flex-col gap-0.5">
-				<span className="text-foreground text-sm font-medium">{label}</span>
+				<span className="text-base-content text-sm font-medium">{label}</span>
 				<span
 					className={cn(
-						'text-muted-foreground-2 text-xs text-pretty',
+						'text-subtle text-xs text-pretty',
 						isPath && 'font-mono break-all select-text'
 					)}
 				>
@@ -495,7 +490,7 @@ interface TTextSettingProps {
 const SettingsFocusContext = React.createContext<{ id: string; at: number } | null>(null);
 
 /**
- * Brings the setting `id` into view and highlights it for a moment when ⌘K lands on it, as Capy highlights a row a
+ * Brings the setting `id` into view and highlights it for a moment when ⌘K lands on it, as the reference highlights a row a
  * link landed on
  */
 function useSettingFocus(id: string): boolean {
@@ -524,7 +519,7 @@ const SettingTarget: React.FC<{ id: string; children: React.ReactNode }> = (prop
 		<div
 			data-setting={id}
 			data-highlighted={isHighlighted ? '' : undefined}
-			className="data-highlighted:bg-card-hover -mx-2 rounded px-2 transition-colors duration-300"
+			className="-mx-2 rounded px-2 transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]"
 		>
 			{children}
 		</div>

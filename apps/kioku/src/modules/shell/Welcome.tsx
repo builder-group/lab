@@ -1,4 +1,5 @@
 import React from 'react';
+import { appConfig } from '@/app.config';
 import {
 	Button,
 	FileInputIcon,
@@ -14,10 +15,10 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 	return (
 		<div data-tauri-drag-region className="relative flex h-full items-center justify-center p-8">
 			<div className="w-full max-w-xs">
-				<h1 className="text-foreground text-2xl font-semibold">Kioku</h1>
+				<h1 className="text-base-content text-2xl font-semibold">{appConfig.name}</h1>
 				<Button
 					variant="solid"
-					intent="accent"
+					intent="primary"
 					size="base"
 					className="mt-5 w-full"
 					onClick={onChoose}
@@ -31,9 +32,7 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 				</Button>
 				{recent.length > 0 ? (
 					<div className="mt-8 flex flex-col gap-px">
-						<p className="text-muted-foreground-2 flex h-7 items-center px-2 text-xs font-medium">
-							Recent
-						</p>
+						<p className="text-subtle flex h-7 items-center px-2 text-xs font-medium">Recent</p>
 						{recent.map((path) => (
 							<Tooltip key={path} content={path} side="right">
 								<SidebarRow onClick={() => onOpen(path)}>
@@ -45,8 +44,8 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 					</div>
 				) : null}
 			</div>
-			<p className="text-muted-foreground-3 absolute bottom-3 text-xs tabular-nums select-text">
-				Kioku {BUILD}
+			<p className="text-faint absolute bottom-3 text-xs tabular-nums select-text">
+				{appConfig.name} {BUILD}
 			</p>
 		</div>
 	);

@@ -12,7 +12,7 @@ import {
 import { buttonVariants } from './Button';
 
 /**
- * Picks one of a few options, like Capy's: a solid button with an up-down chevron, and the menu surface with a check
+ * Picks one of a few options: a solid button with an up-down chevron, and the menu surface with a check
  * before the chosen row. Like a macOS pop-up button, the list opens over the trigger at the chosen row.
  */
 export const Select = <GValue extends string>(props: TSelectProps<GValue>): React.ReactElement => {
@@ -43,16 +43,16 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 				className={cn(
 					buttonVariants({ variant, size }),
 					'min-w-0 justify-between pr-1.5 font-normal',
-					variant === 'ghost' && '[--intent-text:var(--fg)]',
+					variant === 'ghost' && '[--intent-text:var(--base-content)]',
 					size === 'xs' ? 'text-xs' : 'text-sm',
 					className
 				)}
 			>
 				<SelectPrimitive.Value
 					placeholder={placeholder}
-					className="data-placeholder:text-muted-foreground-3 min-w-0 flex-1 truncate text-left"
+					className="data-placeholder:text-faint min-w-0 flex-1 truncate text-left"
 				/>
-				<SelectPrimitive.Icon className="text-muted-foreground-3 flex">
+				<SelectPrimitive.Icon className="text-faint flex">
 					<ChevronsUpDownIcon className="size-(--icon-sm)" />
 				</SelectPrimitive.Icon>
 			</SelectPrimitive.Trigger>
@@ -77,7 +77,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 									className={OVERLAY_ROW}
 								>
 									<span className={OVERLAY_ICON_SLOT}>
-										<SelectPrimitive.ItemIndicator className="text-foreground flex">
+										<SelectPrimitive.ItemIndicator className="text-base-content flex">
 											<CheckIcon strokeWidth={2.25} />
 										</SelectPrimitive.ItemIndicator>
 									</span>

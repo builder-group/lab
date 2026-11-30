@@ -65,7 +65,7 @@ import {
 } from '@/components';
 
 /**
- * Every shared component in its states, for comparing with Capy's /design page side by side. Development builds
+ * Every shared component in its states, for comparing with the reference's component gallery side by side. Development builds
  * only; the theme switch at the top shows it light and dark.
  */
 export const DesignGallery: React.FC = () => {
@@ -73,7 +73,7 @@ export const DesignGallery: React.FC = () => {
 	return (
 		<PageFrame width="wide">
 			<header className="mb-10 flex items-center gap-3">
-				<h1 className="text-foreground flex-1 text-2xl font-semibold">Design system</h1>
+				<h1 className="text-base-content flex-1 text-2xl font-semibold">Design system</h1>
 				<SegmentedControl<TTheme>
 					value={theme}
 					onValueChange={setTheme}
@@ -102,25 +102,25 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = (props) 
 	const { title, children } = props;
 	return (
 		<section className="flex flex-col gap-3">
-			<h2 className="text-foreground text-lg font-medium">{title}</h2>
+			<h2 className="text-base-content text-lg font-medium">{title}</h2>
 			<Card variant="rows">{children}</Card>
 		</section>
 	);
 };
 
-/** A labelled row of examples, like Capy's gallery rows */
+/** A labelled row of examples */
 const Row: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
 	const { label, children } = props;
 	return (
 		<div className="flex items-center gap-6 p-4">
-			<span className="text-muted-foreground-1 w-36 shrink-0 text-sm">{label}</span>
+			<span className="text-muted w-36 shrink-0 text-sm">{label}</span>
 			<div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>
 		</div>
 	);
 };
 
 const VARIANTS = ['solid', 'soft', 'ghost', 'outline', 'link', 'bare', 'inverse'] as const;
-const INTENTS = ['neutral', 'accent', 'danger'] as const;
+const INTENTS = ['neutral', 'primary', 'error'] as const;
 
 const Buttons: React.FC = () => (
 	<Section title="Buttons">
@@ -153,11 +153,11 @@ const Buttons: React.FC = () => (
 				Selected
 			</Button>
 			<Button disabled>Disabled</Button>
-			<Button variant="solid" intent="accent">
+			<Button variant="solid" intent="primary">
 				Save version
 				<Kbd variant="onFill">⌘S</Kbd>
 			</Button>
-			<Button variant="solid" intent="accent" disabled>
+			<Button variant="solid" intent="primary" disabled>
 				<Spinner className="text-current" />
 				Connecting…
 			</Button>
@@ -178,7 +178,7 @@ const Buttons: React.FC = () => (
 			<IconButton label="Solid" variant="solid">
 				<CopyIcon />
 			</IconButton>
-			<IconButton label="Delete" intent="danger">
+			<IconButton label="Delete" intent="error">
 				<Trash2Icon />
 			</IconButton>
 		</Row>
@@ -274,15 +274,13 @@ const Toggles: React.FC = () => {
 
 const COLORS = [
 	'neutral',
+	'primary',
+	'secondary',
 	'accent',
-	'danger',
-	'warning',
-	'success',
 	'info',
-	'purple',
-	'pink',
-	'orange',
-	'lime'
+	'success',
+	'warning',
+	'error'
 ] as const;
 
 const Badges: React.FC = () => (
@@ -298,18 +296,18 @@ const Badges: React.FC = () => (
 		))}
 		<Row label="Sizes">
 			<Badge size="base">Owner</Badge>
-			<Badge size="sm" color="accent">
+			<Badge size="sm" color="primary">
 				Member
 			</Badge>
 			<Badge size="xs">Extra small</Badge>
-			<Badge variant="filled" color="accent" size="count" className="min-w-4 px-1">
+			<Badge variant="filled" color="primary" size="count" className="min-w-4 px-1">
 				3
 			</Badge>
 		</Row>
 		<Row label="Kbd">
 			<Kbd>⇧⌘O</Kbd>
 			<Kbd variant="chip">⌘K</Kbd>
-			<span className="bg-primary text-primary-foreground inline-flex h-7 items-center rounded px-2">
+			<span className="bg-primary text-primary-content inline-flex h-7 items-center rounded px-2">
 				<Kbd variant="onFill">⌘S</Kbd>
 			</span>
 		</Row>
@@ -364,14 +362,14 @@ const Menus: React.FC = () => {
 							</MenuSubContent>
 						</MenuSubmenu>
 						<MenuSeparator />
-						<MenuItem intent="danger">
+						<MenuItem intent="error">
 							<Trash2Icon />
 							Delete
 							<MenuShortcut>⌘⌫</MenuShortcut>
 						</MenuItem>
 					</MenuContent>
 				</Menu>
-				<label className="text-muted-foreground-1 ml-4 flex items-center gap-2 text-sm">
+				<label className="text-muted ml-4 flex items-center gap-2 text-sm">
 					<Switch checked={isPinned} onCheckedChange={setIsPinned} />
 					Pin open
 				</label>
@@ -395,7 +393,7 @@ const Menus: React.FC = () => {
 			</Row>
 			<Row label="Context menu">
 				<ContextMenu>
-					<ContextMenuTrigger className="border-border-2 text-muted-foreground-2 flex h-16 w-56 items-center justify-center rounded-(--radius-card) border-[0.5px] border-dashed text-sm">
+					<ContextMenuTrigger className="border-base-content/13 text-subtle flex h-16 w-56 items-center justify-center rounded-(--radius-card) border-[0.5px] border-dashed text-sm">
 						Right-click here
 					</ContextMenuTrigger>
 					<ContextMenuContent className="w-(--w-menu-sm)">
@@ -408,7 +406,7 @@ const Menus: React.FC = () => {
 							Rename
 						</MenuItem>
 						<MenuSeparator />
-						<MenuItem intent="danger">
+						<MenuItem intent="error">
 							<Trash2Icon />
 							Delete
 						</MenuItem>
@@ -425,7 +423,7 @@ const Menus: React.FC = () => {
 							Edit options
 						</PopoverItem>
 						<PopoverSeparator />
-						<PopoverItem intent="danger">
+						<PopoverItem intent="error">
 							<Trash2Icon />
 							Delete property
 						</PopoverItem>
@@ -454,7 +452,7 @@ const Overlays: React.FC = () => {
 					<PopoverContent className="w-(--w-menu)">
 						<div className="flex flex-col gap-2">
 							<Input size="sm" placeholder="Property name" />
-							<Button variant="solid" intent="accent" className="self-end">
+							<Button variant="solid" intent="primary" className="self-end">
 								Add
 							</Button>
 						</div>
@@ -482,7 +480,7 @@ const Overlays: React.FC = () => {
 							<Button variant="ghost" size="base" onClick={() => setIsDialogOpen(false)}>
 								Cancel
 							</Button>
-							<Button variant="solid" intent="accent" size="base">
+							<Button variant="solid" intent="primary" size="base">
 								Connect
 							</Button>
 						</DialogFooter>
@@ -560,12 +558,12 @@ const Surfaces: React.FC = () => (
 			<Card variant="panel" className="h-20 w-40 p-3 text-sm">
 				Panel
 			</Card>
-			<div className="bg-popover border-border-2 shadow-overlay h-20 w-40 rounded-(--radius-overlay) border-[0.5px] p-3 text-sm">
+			<div className="bg-overlay border-base-content/13 shadow-overlay h-20 w-40 rounded-(--radius-overlay) border-[0.5px] p-3 text-sm">
 				Popover
 			</div>
 		</Row>
 		<Row label="Sidebar">
-			<div className="bg-background w-60 rounded-(--radius-card) p-2">
+			<div className="bg-base-300 w-60 rounded-(--radius-card) p-2">
 				<SidebarRow>
 					<SearchIcon />
 					<span className="flex-1 truncate">Search</span>
@@ -587,7 +585,7 @@ const Surfaces: React.FC = () => (
 				<SidebarRow>
 					<FileTextIcon />
 					<span className="flex-1 truncate">A page</span>
-					<ArrowUpRightIcon className="text-muted-foreground-3" />
+					<ArrowUpRightIcon className="text-faint" />
 				</SidebarRow>
 			</div>
 		</Row>

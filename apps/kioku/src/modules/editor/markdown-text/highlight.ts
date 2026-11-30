@@ -1,11 +1,11 @@
 import { HighlightStyle } from '@codemirror/language';
 import { tags as t, type Tag } from '@lezer/highlight';
-import capyDark from '../view/code-themes/capy-dark.json';
-import capyLight from '../view/code-themes/capy-light.json';
+import darkTheme from '../view/code-themes/dark.json';
+import lightTheme from '../view/code-themes/light.json';
 
 /**
  * Markdown and YAML in the code blocks' colours: each of Lezer's tags is coloured as the TextMate scope Shiki gives
- * the same text in a code block, read from the blocks' two Capy themes, so the Markdown text and a code card agree.
+ * the same text in a code block, read from the blocks' two themes, so the Markdown text and a code card agree.
  * Each colour is a `light-dark()` pair, which follows the window's `color-scheme`, so switching the theme never
  * rebuilds the editor.
  */
@@ -50,8 +50,8 @@ interface TTokenStyle {
 }
 
 function scopeStyle(scope: string): TTokenStyle {
-	const light = themeRule(capyLight.tokenColors, scope);
-	const dark = themeRule(capyDark.tokenColors, scope);
+	const light = themeRule(lightTheme.tokenColors, scope);
+	const dark = themeRule(darkTheme.tokenColors, scope);
 	const fontStyle = light?.fontStyle ?? '';
 	const style: TTokenStyle = {};
 	if (light?.foreground != null && dark?.foreground != null) {

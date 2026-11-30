@@ -1,5 +1,5 @@
 /**
- * The steps of "Finish setting up", the card above the sidebar's bottom bar, in Capy's way with Notion's words. Each
+ * The steps of "Finish setting up", the card above the sidebar's bottom bar, in Notion's words. Each
  * is done by what the workspace holds, never ticked by hand.
  */
 export type TSetupStep = 'import' | 'backup' | 'agent' | 'favorites';

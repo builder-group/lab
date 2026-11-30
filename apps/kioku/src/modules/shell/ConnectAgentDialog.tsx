@@ -87,12 +87,12 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 			{state.kind === 'connected' || state.kind === 'failed' ? (
 				<DialogBody className="text-sm">
 					{state.kind === 'connected' ? (
-						<p className="text-foreground flex items-center gap-1.5">
+						<p className="text-base-content flex items-center gap-1.5">
 							<CheckIcon className="text-success size-(--icon-base)" />
 							Connected. Start a new Claude Code session to use Kioku.
 						</p>
 					) : (
-						<p className="text-attention break-words">{state.message}</p>
+						<p className="text-accent break-words">{state.message}</p>
 					)}
 				</DialogBody>
 			) : null}
@@ -103,7 +103,7 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 				</Button>
 				<Button
 					variant="solid"
-					intent="accent"
+					intent="primary"
 					disabled={state.kind === 'connecting'}
 					onClick={() => void connect()}
 				>

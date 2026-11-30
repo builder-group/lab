@@ -31,7 +31,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 							group: 'Link to web page',
 							content: (
 								<>
-									<GlobeIcon className="text-icon-muted" />
+									<GlobeIcon className="text-faint" />
 									<span className="min-w-0 flex-1 truncate">{url}</span>
 								</>
 							)
@@ -51,7 +51,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 					<PageIcon path={path} />
 					<span className="min-w-0 flex-1 truncate">{pageTitle(path)}</span>
 					{parentPath(path) !== '' ? (
-						<span className="text-muted-foreground-3 max-w-36 shrink-0 truncate text-xs">
+						<span className="text-faint max-w-36 shrink-0 truncate text-xs">
 							{pageTitle(parentPath(path))}
 						</span>
 					) : null}
@@ -66,7 +66,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 							label: 'Remove link',
 							content: (
 								<>
-									<Trash2Icon className="text-icon-muted" />
+									<Trash2Icon className="text-faint" />
 									<span>Remove link</span>
 								</>
 							)

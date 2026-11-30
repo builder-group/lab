@@ -6,7 +6,7 @@ export type TTheme = 'system' | 'light' | 'dark';
 
 // Read by the script in index.html, which applies the theme before the first paint
 const THEME_KEY = 'kioku:theme';
-// The window background behind the page, see `--bg` in styles.css and src-tauri/src/app/window.rs
+// The window background behind the page, see `--base-300` in styles.css and src-tauri/src/app/window.rs
 const WINDOW_BACKGROUND = { light: '#F2F2F4', dark: '#09090A' } as const;
 
 const ThemeContext = React.createContext<TThemeContext>({ theme: 'system', setTheme: () => {} });

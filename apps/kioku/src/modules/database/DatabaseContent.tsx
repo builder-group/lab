@@ -129,14 +129,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 
 	if (error != null) {
 		return (
-			<p role="alert" className="text-muted-foreground-1 py-3 text-sm">
+			<p role="alert" className="text-muted py-3 text-sm">
 				Couldn't show these pages: {error}
 			</p>
 		);
 	}
 	if (page == null) {
 		// The first query of a big database reads every row into the index
-		return <p className="text-muted-foreground-2 mt-6 animate-pulse text-sm">Loading pages…</p>;
+		return <p className="text-subtle mt-6 animate-pulse text-sm">Loading pages…</p>;
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
@@ -230,7 +230,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			) : null}
 			{page.matching > count ? (
 				<div className="flex h-8 items-center gap-0.5 px-1">
-					<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted-foreground-1">
+					<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted">
 						<ArrowDownIcon />
 						Load more
 					</Button>
@@ -323,9 +323,9 @@ const ViewProblems: React.FC<{ messages: string[] }> = (props) => {
 				<p
 					key={message}
 					role="note"
-					className="text-muted-foreground-1 flex items-start gap-1.5 text-xs leading-snug"
+					className="text-muted flex items-start gap-1.5 text-xs leading-snug"
 				>
-					<TriangleAlertIcon className="text-attention mt-px size-(--icon-sm) shrink-0" />
+					<TriangleAlertIcon className="text-accent mt-px size-(--icon-sm) shrink-0" />
 					<span>{message}</span>
 				</p>
 			))}
@@ -338,7 +338,7 @@ const NewRow: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props)
 	const { onCreate } = props;
 	const [title, setTitle] = React.useState('');
 	return (
-		<div className="text-icon-muted flex h-8 items-center gap-1.5 px-2">
+		<div className="text-faint flex h-8 items-center gap-1.5 px-2">
 			<PlusIcon className="size-(--icon-sm)" />
 			<input
 				value={title}
@@ -352,7 +352,7 @@ const NewRow: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props)
 				}}
 				placeholder="New page"
 				aria-label="New page"
-				className="text-foreground placeholder:text-muted-foreground-3 flex-1 bg-transparent text-sm outline-none"
+				className="text-base-content placeholder:text-faint flex-1 bg-transparent text-sm outline-none"
 			/>
 		</div>
 	);

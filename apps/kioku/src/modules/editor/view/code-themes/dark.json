@@ -15,7 +15,7 @@
 		"gitDecoration.modifiedResourceForeground": "#93aff8",
 		"gitDecoration.ignoredResourceForeground": "#6b6b6c"
 	},
-	"name": "capy-dark",
+	"name": "dark",
 	"semanticHighlighting": true,
 	"tokenColors": [
 		{

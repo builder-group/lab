@@ -5,6 +5,7 @@ import {
 	RadicalIcon,
 	Table2Icon
 } from '@/components';
+import { APP_BLOCK_GROUP } from '../spec/host';
 import { defineInline } from '../spec/types';
 
 /*
@@ -28,7 +29,7 @@ export const subDatabase = defineInline({
 	id: 'database-page',
 	label: 'Database - Full page',
 	icon: Table2Icon,
-	group: 'Kioku',
+	group: APP_BLOCK_GROUP,
 	keywords: ['database', 'full page', 'new database', 'table'],
 	insert: { subPage: 'database' }
 });
@@ -37,7 +38,7 @@ export const pageLink = defineInline({
 	id: 'page-link',
 	label: 'Link to page',
 	icon: FileSymlinkIcon,
-	group: 'Kioku',
+	group: APP_BLOCK_GROUP,
 	hint: '[[',
 	keywords: ['wikilink', 'mention', 'page'],
 	insert: { text: '[[' }
@@ -47,7 +48,7 @@ export const dateMention = defineInline({
 	id: 'date-mention',
 	label: 'Date',
 	icon: CalendarDaysIcon,
-	group: 'Kioku',
+	group: APP_BLOCK_GROUP,
 	hint: '@',
 	keywords: ['today', 'mention', 'reminder', 'day'],
 	insert: { text: '@' }

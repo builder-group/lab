@@ -25,8 +25,8 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 	if (!headings.length) {
 		return (
 			<div className="flex flex-col gap-0.5 px-2 py-3">
-				<p className="text-muted-foreground-2 text-sm">No headings yet</p>
-				<p className="text-muted-foreground-3 text-xs">Type # and a space to add one</p>
+				<p className="text-subtle text-sm">No headings yet</p>
+				<p className="text-faint text-xs">Type # and a space to add one</p>
 			</div>
 		);
 	}
@@ -64,8 +64,8 @@ export const PageContents: React.FC<{ editor: TKernelEditorHandle | null }> = (p
 						className={cn(
 							'focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center rounded pr-2 text-left text-sm transition-colors duration-100 outline-none',
 							heading.pos === current
-								? 'bg-secondary text-foreground'
-								: 'text-muted-foreground-1 hover:bg-secondary hover:text-foreground'
+								? 'bg-base-content/7 text-base-content'
+								: 'text-muted hover:bg-base-content/7 hover:text-base-content'
 						)}
 					>
 						<span className="truncate">{heading.text === '' ? 'Untitled' : heading.text}</span>

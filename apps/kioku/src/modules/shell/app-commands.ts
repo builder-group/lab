@@ -157,7 +157,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 		isSearchOnly: true,
 		run: ({ setTheme }) => setTheme(theme)
 	})),
-	// The component gallery, for comparing with Capy's /design page in a development build
+	// The component gallery, for comparing with the reference's in a development build
 	{
 		id: 'design',
 		icon: PaletteIcon,
