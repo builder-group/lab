@@ -1,4 +1,4 @@
-import { useCompute, useFeatureState } from 'feature-react/state';
+import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { isoDay, tryOrTell } from '@/components';
 import { DATABASE_FILE, type Row, type RowGroup, type RowPage, type RowQuery } from '@/environment';
@@ -17,7 +17,7 @@ import { rowWindow, type TRowWindow } from './row-window';
 
 /**
  * The database at `folder` as Rust reads its database.yaml, `null` when the folder isn't a database. Read again
- * when files change, and after each write from here.
+ * when a database.yaml changes, since the sides other databases add are part of it, and after each write from here.
  */
 export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const workspace = useWorkspace();
@@ -25,8 +25,11 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const exists = useCompute(workspace.$files, (files) => files.some((f) => f.path === schemaPath), [
 		schemaPath
 	]);
-	const changes = useFeatureState(workspace.versions.$changes);
-	const diskRevision = useFeatureState(workspace.$diskRevision);
+	// Its rows aren't part of it, but the folder moving or going is
+	const { token: changed } = useChangesTo(
+		(path) => isDatabaseFile(path) || path === folder || folder.startsWith(`${path}/`),
+		false
+	);
 	// The schema read last time the database showed, so a view opened again shows its rows at once
 	const [loaded, setLoaded] = React.useState<{ key: string; schema: TDatabaseSchema } | null>(() =>
 		recall(workspace, `schema:${folder}`)
@@ -66,7 +69,7 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 		if (exists) {
 			void reload();
 		}
-	}, [reload, exists, changes, diskRevision]);
+	}, [reload, exists, changed]);
 
 	const schema = exists && loaded?.schema.folder === folder ? loaded.schema : null;
 
@@ -114,7 +117,7 @@ export interface TDatabaseSchemaState {
 
 /**
  * Every database in the workspace by folder, as Rust reads them, for relation targets and embedded views. Read
- * again when files change, like a single schema.
+ * again when databases come or go, and when a database.yaml changes.
  */
 export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 	const workspace = useWorkspace();
@@ -129,15 +132,14 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 				.join('\n'),
 		[]
 	);
-	const changes = useFeatureState(workspace.versions.$changes);
-	const diskRevision = useFeatureState(workspace.$diskRevision);
+	const { token: changed } = useChangesTo(isDatabaseFile, false);
 	const [schemas, setSchemas] = React.useState<{ key: string; map: Map<string, TDatabaseSchema> }>(
 		() => ({ key: '', map: new Map() })
 	);
 
 	React.useEffect(() => {
 		let isCurrent = true;
-		void readSchemas(workspace, { paths, changes, diskRevision }).then((list) => {
+		void readSchemas(workspace, { paths, changed }).then((list) => {
 			if (!isCurrent) {
 				return;
 			}
@@ -150,9 +152,65 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 		return () => {
 			isCurrent = false;
 		};
-	}, [workspace, paths, changes, diskRevision]);
+	}, [workspace, paths, changed]);
 
 	return schemas.map;
+}
+
+/**
+ * The last change on disk that `isTouched` says touches what a hook read, by a path it names: the app's own writes
+ * and those Rust's watcher saw, or the polled change list without a watcher, see `WorkspaceCx.onFilesChanged`. With
+ * `followsVersions`, a version counts too. A change counts a moment after it is told, so `settle` right after, such as
+ * a view's reload after the write it waited for, reads it once rather than twice. `token` is the same for hooks told
+ * of the same change, so reads they share, such as every database's schema, run once.
+ */
+function useChangesTo(
+	isTouched: (path: string) => boolean,
+	followsVersions: boolean
+): { token: unknown; settle: () => void } {
+	const workspace = useWorkspace();
+	const [token, setToken] = React.useState<unknown>(null);
+	const touchedRef = React.useRef(isTouched);
+	const timerRef = React.useRef<number | undefined>(undefined);
+	React.useEffect(() => {
+		touchedRef.current = isTouched;
+	});
+	React.useEffect(() => {
+		const tell = (change: unknown): void => {
+			window.clearTimeout(timerRef.current);
+			timerRef.current = window.setTimeout(() => setToken(change), SETTLE_MS);
+		};
+		const stopFiles = workspace.onFilesChanged((change) => {
+			if (change.paths.some((path) => touchedRef.current(path))) {
+				tell(change);
+			}
+		});
+		const stopVersions = followsVersions
+			? workspace.versions.$history.listen(({ value }) => tell(`version ${String(value)}`))
+			: undefined;
+		return () => {
+			window.clearTimeout(timerRef.current);
+			stopFiles();
+			stopVersions?.();
+		};
+	}, [workspace, followsVersions]);
+	const settle = React.useCallback(() => window.clearTimeout(timerRef.current), []);
+	return { token, settle };
+}
+
+// How long a change waits to be read, for a reload that follows its write, see `useChangesTo`
+const SETTLE_MS = 40;
+
+/** Whether a change of `path`, a file or folder or `''` for every file, touches the folder `folder` */
+function isAt(folder: string, path: string): boolean {
+	return (
+		path === '' || path === folder || path.startsWith(`${folder}/`) || folder.startsWith(`${path}/`)
+	);
+}
+
+/** Whether a change of `path` can change a database.yaml, `''` naming every file */
+function isDatabaseFile(path: string): boolean {
+	return path === '' || path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`);
 }
 
 // The last read of every database by workspace, shared by the views showing at once, such as a dashboard's
@@ -164,17 +222,14 @@ const schemaReads = new WeakMap<
 
 interface TSchemaReadCause {
 	paths: string;
-	changes: unknown;
-	diskRevision: number;
+	/** The last change of a database.yaml, see `useChangesTo` */
+	changed: unknown;
 }
 
 function readSchemas(workspace: WorkspaceCx, cause: TSchemaReadCause): Promise<TDatabaseSchema[]> {
 	const last = schemaReads.get(workspace);
 	const isSame =
-		last != null &&
-		last.cause.paths === cause.paths &&
-		last.cause.changes === cause.changes &&
-		last.cause.diskRevision === cause.diskRevision;
+		last != null && last.cause.paths === cause.paths && last.cause.changed === cause.changed;
 	if (isSame) {
 		return last.list;
 	}
@@ -190,13 +245,12 @@ function readSchemas(workspace: WorkspaceCx, cause: TSchemaReadCause): Promise<T
 }
 
 /**
- * One page of rows from the index, queried again when files change on disk. `reload` queries again and returns
+ * One page of rows from the index, queried again when a change on disk touches a database the last answer read,
+ * see `RowPage.reads`, and after a version when it shows created or edited times. `reload` queries again and returns
  * the revision `revision` reaches once those rows show.
  */
 export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 	const workspace = useWorkspace();
-	const changes = useFeatureState(workspace.versions.$changes);
-	const diskRevision = useFeatureState(workspace.$diskRevision);
 	const revisionRef = React.useRef(0);
 	const [revision, setRevision] = React.useState(0);
 	const key = query == null ? null : JSON.stringify(query);
@@ -210,14 +264,21 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		const known = key == null ? null : recall<RowPage>(workspace, `rows:${key}`);
 		return key == null || known == null ? null : { key, page: known, error: null, revision: -1 };
 	});
+	// Until the first answer, every database counts as read
+	const reads = page?.page.reads;
+	const changed = useChangesTo(
+		(path) => reads == null || reads.some((folder) => isAt(folder, path)),
+		page?.page.readsVersions ?? true
+	);
 
 	React.useEffect(() => {
 		if (key == null) {
 			return;
 		}
 		let isCurrent = true;
+		const asked = JSON.parse(key) as RowQuery;
 		workspace
-			.queryRows(JSON.parse(key) as RowQuery)
+			.queryRows(asked)
 			.then((result) => {
 				rememberRows(workspace, result.rows);
 				remember(workspace, `rows:${key}`, result);
@@ -231,7 +292,16 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 				if (isCurrent) {
 					setPage({
 						key,
-						page: { matching: 0, offset: 0, total: 0, rows: [], groups: null, reverse: [] },
+						page: {
+							matching: 0,
+							offset: 0,
+							total: 0,
+							rows: [],
+							groups: null,
+							reverse: [],
+							reads: [asked.folder],
+							readsVersions: false
+						},
 						error: errorMessage(error),
 						revision
 					});
@@ -240,13 +310,16 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 		return () => {
 			isCurrent = false;
 		};
-	}, [workspace, key, changes, diskRevision, revision]);
+	}, [workspace, key, changed.token, revision]);
 
+	const { settle } = changed;
 	const reload = React.useCallback(() => {
+		// A change told just before, such as the write this reload follows, is in the rows it reads
+		settle();
 		revisionRef.current += 1;
 		setRevision(revisionRef.current);
 		return revisionRef.current;
-	}, []);
+	}, [settle]);
 	const shownQuery = React.useMemo(
 		() => (page == null ? null : (JSON.parse(page.key) as RowQuery)),
 		[page]

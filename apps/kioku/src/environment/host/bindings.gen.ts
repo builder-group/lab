@@ -1093,6 +1093,13 @@ export type RowPage = {
 	groups: RowGroup[] | null,
 	/**  Properties other databases add to this one with `reverse:` */
 	reverse: string[],
+	/**
+	 *  The databases the answer read, by folder: this one, and those its relations, reverse sides and rollups read.
+	 *  A change below none of them leaves the answer as it is, so the window queries again only on one that is.
+	 */
+	reads: string[],
+	/**  Whether the answer holds created or edited times, which a version changes without a file changing */
+	readsVersions: boolean,
 };
 
 export type RowQuery = {
