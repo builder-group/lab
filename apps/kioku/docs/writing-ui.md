@@ -100,7 +100,7 @@ A page's colors keep Notion's names, default, gray, brown, orange, yellow, green
 The hues are Notion's, read from its app's CSS: the hue of each text color, and of each background, in each theme. Notion's own text colors mostly fall short of 4.5:1, and its dark theme keeps the light theme's text colors, so Kioku sets lightness and chroma by one rule per theme instead:
 
 - **Text:** one oklch lightness for every hue, 54% in light and 70% in dark, with Notion's chroma, lowered only where sRGB can't show it, as for orange and yellow in light. Every text color reads at 4.5:1 or more on the page.
-- **Background:** 95% lightness in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark, so every tint is as strong as the others and body text on it stays above 9:1.
+- **Background:** 95% lightness in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark, so every tint is as strong as the others and body text on it stays above 9:1. Light yellow is the exception and keeps Notion's own, `oklch(96.3% 0.031 94.9)`: by the rule it read as beige, and yellow is the most used highlight. Backgrounds carry no text contrast rule of their own, since body text on each stays above 9:1.
 - **Callout:** gray, halfway in lightness between the page and the gray background.
 
 Contrast is WCAG's, text on the page (`base-200`) for text colors, and body text on the fill for backgrounds. The values are `oklch()` in the file; the table gives them in hex.
@@ -122,7 +122,7 @@ Contrast is WCAG's, text on the page (`base-200`) for text colors, and body text
 | gray       | `#f1f1ef` 14.8 | `#efeeed` 14.4 | `#2f2f2f` 11.2 | `#383836` 9.9  |
 | brown      | `#f4eeee` 14.5 | `#f5ede8` 14.4 | `#4a3228` 9.9  | `#42352d` 9.9  |
 | orange     | `#fbecdd` 14.4 | `#faece0` 14.4 | `#5c3b23` 8.4  | `#4b311c` 10.0 |
-| yellow     | `#fbf3db` 15.0 | `#f3efe0` 14.5 | `#564328` 7.9  | `#42371b` 9.8  |
+| yellow     | `#fbf3db` 15.0 | `#f9f3dc` 15.0 | `#564328` 7.9  | `#42371b` 9.8  |
 | green      | `#edf3ec` 14.8 | `#e6f2eb` 14.5 | `#243d30` 9.9  | `#293d32` 9.8  |
 | blue       | `#e7f3f8` 14.8 | `#e2f1fc` 14.5 | `#143a4e` 10.1 | `#253951` 9.9  |
 | purple     | `#f6f3f9` 15.2 | `#f3ebf8` 14.3 | `#3c2d49` 10.6 | `#3f3249` 10.0 |

@@ -7,7 +7,8 @@
  * docs/writing-ui.md#content-colors:
  * - text: one lightness for every hue, 54% in light and 70% in dark, which keeps each at 4.5:1 or more on the page,
  *   with Notion's chroma, lowered only where sRGB can't show it
- * - background: one lightness, 95% in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark
+ * - background: one lightness, 95% in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark,
+ *   except light yellow, which keeps Notion's own
  * - a callout without a color: gray, halfway between the page and the gray background
  *
  * The neutrals reuse the shell's roles, so a retheme of the shell carries over to pages.
@@ -34,7 +35,8 @@
 	--content-orange: oklch(54% 0.1292 57.9);
 	--content-orange-bg: oklch(95% 0.0223 61.6);
 	--content-yellow: oklch(54% 0.1127 77.4);
-	--content-yellow-bg: oklch(95% 0.0203 94.9);
+	/* Notion's own, an exception to the rule: the derived tint read as beige, and yellow is the most used highlight */
+	--content-yellow-bg: oklch(96.3% 0.031 94.9);
 	--content-green: oklch(54% 0.0911 157.7);
 	--content-green-bg: oklch(95% 0.0146 162);
 	--content-blue: oklch(54% 0.1362 253.1);
