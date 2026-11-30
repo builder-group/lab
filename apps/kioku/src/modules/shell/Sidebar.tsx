@@ -252,17 +252,15 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					<div
 						role="tabpanel"
 						id={`${tabsId}-settings`}
-						aria-label="Settings"
+						aria-labelledby={`${tabsId}-settings-tab`}
 						className="flex min-h-0 flex-1 flex-col"
 					>
 						<SettingsNav shell={shell} section={settingsSection} />
 					</div>
 				) : null}
 
-				<div className="shrink-0 px-2 empty:hidden">
-					<BackgroundWork shell={shell} />
-				</div>
-				{/* Capy's bottom bar: the workspace as its icon, then the modes as icons, the current one filled */}
+				<BackgroundWork shell={shell} />
+				{/* Capy's bottom bar: the workspace as its icon, then the modes, the current one filled and named */}
 				<footer className="border-border-1 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2">
 					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onClose={onClose} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
@@ -410,16 +408,12 @@ interface TSidebarTabsProps {
 }
 
 /**
- * What in Versions needs the person, in the words the page rows' dots use: outside changes to review, a sync that
- * needs them, or edits that have waited long for a version while versions are made only by hand. `null` while
- * nothing does.
+ * What waits in Versions, in the page rows' dot colours: outside changes to review, a sync that needs the person, or
+ * edits not in a version yet, Capy's quiet unsaved dot. `null` while nothing waits.
  */
 function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string } | null {
-	const workspace = useWorkspace();
 	const items = useReviewItems();
 	const syncView = useSyncView();
-	useFeatureState(workspace.versions.$unversionedSince);
-	const now = useNow(30_000);
 	const toReview = outsideCount(items);
 	if (toReview > 0) {
 		return { state: 'review', label: `${toReview} to review` };
@@ -427,8 +421,9 @@ function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string 
 	if (syncView?.tone === 'needs') {
 		return { state: 'trouble', label: `Backup: ${syncView.label}` };
 	}
-	if (items.length > toReview && workspace.versions.isOverdue(now)) {
-		return { state: 'yours', label: 'Not in a version yet' };
+	const yours = items.length - toReview;
+	if (yours > 0) {
+		return { state: 'yours', label: `${yours} not in a version yet` };
 	}
 	return null;
 }
