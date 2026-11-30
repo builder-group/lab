@@ -1,4 +1,5 @@
 export * from './ancestors';
+export * from './DataHistory';
 export * from './favorites';
 export * from './icons';
 export * from './key-hold';

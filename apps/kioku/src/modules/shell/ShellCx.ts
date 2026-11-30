@@ -70,6 +70,10 @@ export class ShellCx {
 			if (e.defaultPrevented) {
 				return;
 			}
+			if (this.undoData(e)) {
+				e.preventDefault();
+				return;
+			}
 			const menuCommand = menuCommandOf(e);
 			const command = menuCommand ?? otherCommandOf(e);
 			// In the app, the menu's accelerators own its items' shortcuts and arrive through `onAppMenu`, so a key
@@ -98,6 +102,22 @@ export class ShellCx {
 			unmountImport();
 			unmountSetup();
 		};
+	}
+
+	/**
+	 * ⌘Z and ⌘⇧Z on data, as in Notion: a cell, a card's move, a property or a view, while no text field has the
+	 * keys, since the page editor and fields keep their own undo. Answers whether the key was taken.
+	 */
+	private undoData(e: KeyboardEvent): boolean {
+		if (!e.metaKey || e.altKey || e.ctrlKey || e.code !== 'KeyZ' || isTextField(e.target)) {
+			return false;
+		}
+		const { history } = this.workspace;
+		if (e.shiftKey ? !history.canRedo : !history.canUndo) {
+			return false;
+		}
+		void (e.shiftKey ? history.redo() : history.undo());
+		return true;
 	}
 
 	/**
@@ -415,4 +435,19 @@ function readWidth(): number {
 
 function clampWidth(width: number): number {
 	return Math.round(Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, width)));
+}
+
+const NOT_TEXT = new Set(['checkbox', 'radio', 'button', 'submit', 'range', 'color']);
+
+// Where typing goes, which keeps its own undo: a field, the page editor or Markdown mode
+function isTextField(target: EventTarget | null): boolean {
+	if (!(target instanceof HTMLElement)) {
+		return false;
+	}
+	return (
+		(target instanceof HTMLInputElement && !NOT_TEXT.has(target.type)) ||
+		target instanceof HTMLTextAreaElement ||
+		target instanceof HTMLSelectElement ||
+		target.isContentEditable
+	);
 }

@@ -28,11 +28,12 @@ import {
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
+import { DataHistory, type TDataStep } from './DataHistory';
 import { readFavorites, readWorkspaceName } from './favorites';
 import { KeyHold } from './key-hold';
 import { assetFolder, relativeImagePath } from './media-path';
 import type { TOpenTarget } from './open-target';
-import { appendBlocks, baseName, pageTitle, parentPath } from './page-file';
+import { appendBlocks, baseName, isUntitledName, pageTitle, parentPath } from './page-file';
 import type { TPeekTarget } from './peek';
 import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
@@ -97,6 +98,8 @@ export class WorkspaceCx {
 	readonly $linkRevision = createState(0);
 	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
 	readonly $peek = createState<TPeekTarget | null>(null);
+	/** ⌘Z and ⌘⇧Z for changes to data outside the page editor, see `DataHistory` */
+	readonly history = new DataHistory();
 	/**
 	 * Titles typed in a page's title but not yet its file's name, by path, so the tab, the sidebar and a database's
 	 * rows show them as they are typed, as Notion does. See `showTitle`.
@@ -477,8 +480,35 @@ export class WorkspaceCx {
 	 * overwritten. See `commands::write_text`.
 	 */
 	async write(path: string, content: string, base: string | null): Promise<void> {
-		await this.sendWrite(path, base, (from) => commands.writeText(this.root, path, content, from));
-		await this.afterWrite([path]);
+		const run = (async () => {
+			await this.sendWrite(path, base, (from) =>
+				commands.writeText(this.root, path, content, from)
+			);
+			await this.afterWrite([path]);
+		})();
+		// A database's or the workspace's settings, such as a view or a property; a page's text has the editor's undo
+		if (base != null && /\.yaml$/i.test(path)) {
+			this.recordWrite(run, {
+				undo: () => this.write(path, base, content),
+				redo: () => this.write(path, content, base)
+			});
+		}
+		await run;
+	}
+
+	/**
+	 * Records a write as it is asked for, so ⌘Z pressed while it is on its way takes it back once it lands; one that
+	 * fails has nothing to take back
+	 */
+	private recordWrite(run: Promise<unknown>, step: TDataStep): void {
+		const isWritten = run.then(
+			() => true,
+			() => false
+		);
+		this.history.record({
+			undo: async () => (await isWritten) && step.undo(),
+			redo: () => step.redo()
+		});
 	}
 
 	/**
@@ -509,6 +539,16 @@ export class WorkspaceCx {
 				return text;
 			});
 		this.updates.set(path, run);
+		// A rename of a property on one page is taken back by renaming it there again, which this can't say
+		if ((changes.rename ?? []).length === 0) {
+			const after = Object.fromEntries(
+				Object.keys(seen).map((name) => [name, changes.set?.[name] ?? null])
+			);
+			this.recordWrite(run, {
+				undo: () => this.setProperties(path, { set: seen }, after),
+				redo: () => this.setProperties(path, changes, shown)
+			});
+		}
 		try {
 			return await run;
 		} finally {
@@ -534,11 +574,18 @@ export class WorkspaceCx {
 		to: string,
 		schema: SchemaEdit
 	): Promise<void> {
-		// Its templates are renamed too
-		await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
-		await commands.renameProperty(this.root, database, from, to, schema);
-		await this.afterWrite([database]);
-		this.$diskRevision.set((n) => n + 1);
+		const run = (async () => {
+			// Its templates are renamed too
+			await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
+			await commands.renameProperty(this.root, database, from, to, schema);
+			await this.afterWrite([database]);
+			this.$diskRevision.set((n) => n + 1);
+		})();
+		this.recordWrite(run, {
+			undo: () => this.renameProperty(database, to, from, { text: schema.base, base: schema.text }),
+			redo: () => this.renameProperty(database, from, to, schema)
+		});
+		await run;
 	}
 
 	/**
@@ -552,10 +599,21 @@ export class WorkspaceCx {
 		to: string | null,
 		schema: SchemaEdit
 	): Promise<void> {
-		await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
-		await commands.renameOption(this.root, database, property, from, to, schema);
-		await this.afterWrite([database]);
-		this.$diskRevision.set((n) => n + 1);
+		const run = (async () => {
+			await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
+			await commands.renameOption(this.root, database, property, from, to, schema);
+			await this.afterWrite([database]);
+			this.$diskRevision.set((n) => n + 1);
+		})();
+		// A deleted option's values are gone from the rows, so only a rename is taken back
+		if (to != null) {
+			this.recordWrite(run, {
+				undo: () =>
+					this.renameOption(database, property, to, from, { text: schema.base, base: schema.text }),
+				redo: () => this.renameOption(database, property, from, to, schema)
+			});
+		}
+		await run;
 	}
 
 	/**
@@ -1078,7 +1136,13 @@ export class WorkspaceCx {
 	 * the title field. An empty title names it `Untitled`, or `Untitled 2` beside another, see `isUntitledName`.
 	 */
 	async rename(path: string, title: string): Promise<string> {
-		return this.relocate(path, () => commands.retitlePage(this.root, path, title));
+		const before = isUntitledName(baseName(path)) ? '' : baseName(path);
+		let current = await this.relocate(path, () => commands.retitlePage(this.root, path, title));
+		this.history.record({
+			undo: async () => (current = await this.rename(current, before)),
+			redo: async () => (current = await this.rename(current, title))
+		});
+		return current;
 	}
 
 	/**
@@ -1244,7 +1308,12 @@ export class WorkspaceCx {
 		// Closes the tabs on it
 		await this.afterWrite([path], { isTreeChanged: true });
 
-		return async () => {
+		let bringBack = (): Promise<void> => restore();
+		this.history.record({
+			undo: () => bringBack(),
+			redo: async () => (bringBack = await this.remove(path))
+		});
+		const restore = async (): Promise<void> => {
 			// Each file comes back byte for byte as it was deleted, from the trust record, with who made what. A file
 			// made again meanwhile stays as it is, and the others still come back.
 			const back = await commands.bringBack(this.root, below).catch((error: unknown) => {
@@ -1266,6 +1335,7 @@ export class WorkspaceCx {
 				this.open(open, this.$openPath.get() == null ? 'current-tab' : 'new-tab');
 			}
 		};
+		return restore;
 	}
 
 	/**

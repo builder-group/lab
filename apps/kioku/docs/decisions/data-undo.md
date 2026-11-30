@@ -1,0 +1,47 @@
+# Undo for Data Is the Window's Inverse Ops
+
+Date: 2026-11-30
+Last reviewed: 2026-11-30
+Status: accepted
+
+## Context
+
+In Notion, ⌘Z takes back the last change wherever it was made: a cell, a card dragged to another column, a property's rename, a view's layout or filter, a page moved to Trash. ⌘⇧Z does it again. Kioku's page editor has its own history for text, but a change to data, which goes through `pages::apply` as a property, rename or `database.yaml` write, could only be taken back through Versions › Discard, which takes back every change to the file since the last version.
+
+The undo needs to:
+
+- take back one change at a time, in the order made, and redo it
+- never overwrite a change made since, such as an agent's edit of the same value
+- treat one action as one step, also when it writes twice, such as a card's new value and its column's order
+- leave the editor's and text fields' own undo alone while they have the keys
+
+## Options Considered
+
+### Versions as the undo
+
+Each change is a version, and undo restores the one before. Not chosen because versions are made at natural breaks, not per change, and restoring a version takes back every file in it, also an agent's work in another page.
+
+### An undo log in Rust
+
+`pages::apply` keeps each op's files before and after, and an `undo` command writes them back. It would serve agents too. Not chosen for now because agents already have Discard per session, the before and after of a rename across 1,500 rows is large to keep, and writing files back as they were would overwrite a change made since unless it merged them, which the ops already do.
+
+### Inverse ops in the window
+
+Each write the window makes through `WorkspaceCx` records how to take it back and how to do it again, as calls of the same ops: a property set back to the value the person saw, a rename the other way, a `database.yaml` written back to the text it was made from, a page in Trash brought back. Chosen because the ops merge with what changed since and refuse an overlap, so an undo is as safe as any edit, and the window already holds what each change was made from.
+
+## Decision
+
+- `WorkspaceCx.history`, a `DataHistory`, keeps the last 100 steps of the window's data changes and the steps undone since. A new change drops what was undone.
+- These record a step: `setProperties` (cells and page properties, without a rename of a page's own property), `write` of a `.yaml` file (views, properties, options, templates and settings), `renameProperty`, `renameOption` other than a delete, `rename` (a page's or database's title) and `remove` (Move to Trash).
+- A step is recorded when the change is asked for, and its undo waits for the change to land, so ⌘Z right after an edit takes that edit back. A change that fails has nothing to take back.
+- An undo or redo runs the inverse through the same op, so one that would overwrite another change is refused, told as "Couldn't undo", and dropped. While it runs, its own writes record nothing.
+- `joinNext` makes the writes of the next moment one step, for a board's card move, whose value and order land 400 ms apart.
+- ⌘Z and ⌘⇧Z reach the history from `ShellCx` while no text field, page editor or Markdown mode has the keys, which keep their own undo. With nothing to undo, the key is left alone.
+
+## Consequences
+
+- Undo is per window and lasts until it closes; another window's or an agent's changes aren't in it, and Discard stays the way to take back an agent's work.
+- A view's change is saved 400 ms after the last edit, so ⌘Z within that moment takes back the change before it.
+- A deleted option's values are gone from the rows, so deleting an option is not undone; renaming one is.
+- Changes made from the page editor, such as an embedded view's settings in its block, are the editor's text and undo there.
+- Steps name paths, so an undo after the page moved outside the window is refused rather than applied elsewhere.

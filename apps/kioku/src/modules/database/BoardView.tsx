@@ -180,6 +180,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		if (toGroup == null || (from !== to && !isMovable) || (from === to && !canOrder)) {
 			return;
 		}
+		// The card's value and its column's order, which the view saves a moment later, undo as one
+		workspace.history.joinNext();
 		const column = (cards.get(to) ?? []).filter((r) => r.path !== row.path);
 		const titles = column.map((r) => r.title);
 		titles.splice(Math.min(index, titles.length), 0, row.title);
