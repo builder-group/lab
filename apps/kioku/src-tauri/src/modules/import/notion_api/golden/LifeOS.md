@@ -86,9 +86,31 @@ $$
 
 [Plan.pdf](LifeOS/Plan.pdf)
 
-[Article](https://example.com/article)
+```kioku-bookmark
+url: https://example.com/article
+caption: Article
+```
 
-https://www.youtube.com/watch?v=abc
+```kioku-embed
+url: https://www.youtube.com/watch?v=abc
+```
+
+![Itinerary.pdf](LifeOS/Itinerary.pdf "Day by day")
+
+![Birdsong.m4a](LifeOS/Birdsong.m4a)
+
+```kioku-embed
+url: https://youtu.be/QEcGImetsBc?t=42
+caption: The talk
+```
+
+![surf.mp4](https://example.com/clips/surf.mp4)
+
+```kioku-bookmark
+url: https://github.com/example/repo/pull/1
+```
+
+[notes.zip](https://example.com/files/notes.zip "Notes: all of them")
 
 Synced text
 

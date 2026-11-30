@@ -1521,6 +1521,145 @@
     },
     {
      "object": "block",
+     "id": "70000000-0000-0000-0000-000000000070",
+     "type": "pdf",
+     "pdf": {
+      "type": "file",
+      "file": {
+       "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/a/d/Itinerary.pdf?X-Amz-Signature=ghi",
+       "expiry_time": "2026-11-29T11:00:00.000Z"
+      },
+      "caption": [
+       {
+        "type": "text",
+        "text": {
+         "content": "Day by day",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "Day by day",
+        "href": null
+       }
+      ],
+      "name": "Itinerary.pdf"
+     },
+     "has_children": false,
+     "in_trash": false
+    },
+    {
+     "object": "block",
+     "id": "70000000-0000-0000-0000-000000000071",
+     "type": "audio",
+     "audio": {
+      "type": "file",
+      "file": {
+       "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/a/d/Birdsong.m4a?X-Amz-Signature=jkl",
+       "expiry_time": "2026-11-29T11:00:00.000Z"
+      },
+      "caption": [],
+      "name": "Birdsong.m4a"
+     },
+     "has_children": false,
+     "in_trash": false
+    },
+    {
+     "object": "block",
+     "id": "70000000-0000-0000-0000-000000000072",
+     "type": "video",
+     "video": {
+      "type": "external",
+      "external": {
+       "url": "https://youtu.be/QEcGImetsBc?t=42"
+      },
+      "caption": [
+       {
+        "type": "text",
+        "text": {
+         "content": "The talk",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "The talk",
+        "href": null
+       }
+      ]
+     },
+     "has_children": false,
+     "in_trash": false
+    },
+    {
+     "object": "block",
+     "id": "70000000-0000-0000-0000-000000000073",
+     "type": "video",
+     "video": {
+      "type": "external",
+      "external": {
+       "url": "https://example.com/clips/surf.mp4"
+      },
+      "caption": []
+     },
+     "has_children": false,
+     "in_trash": false
+    },
+    {
+     "object": "block",
+     "id": "70000000-0000-0000-0000-000000000074",
+     "type": "link_preview",
+     "link_preview": {
+      "url": "https://github.com/example/repo/pull/1"
+     },
+     "has_children": false,
+     "in_trash": false
+    },
+    {
+     "object": "block",
+     "id": "70000000-0000-0000-0000-000000000075",
+     "type": "file",
+     "file": {
+      "type": "external",
+      "external": {
+       "url": "https://example.com/files/notes.zip"
+      },
+      "caption": [
+       {
+        "type": "text",
+        "text": {
+         "content": "Notes: all of them",
+         "link": null
+        },
+        "annotations": {
+         "bold": false,
+         "italic": false,
+         "strikethrough": false,
+         "underline": false,
+         "code": false,
+         "color": "default"
+        },
+        "plain_text": "Notes: all of them",
+        "href": null
+       }
+      ],
+      "name": "notes.zip"
+     },
+     "has_children": false,
+     "in_trash": false
+    },
+    {
+     "object": "block",
      "id": "70000000-0000-0000-0000-000000000025",
      "type": "synced_block",
      "synced_block": {
