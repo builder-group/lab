@@ -16,7 +16,8 @@ const LONGEST_RETRY_MS = 5 * 60_000;
 /**
  * Backing the workspace up to its remote and bringing the other device's versions in. A sync runs on open, on
  * focus, every few minutes and after each version, all in the background; offline, it tries again on its own. A
- * sync makes a version of your edits first while versions are automatic, so a pull merges onto what is saved.
+ * pull merges only what is saved: when the other device changed files with your edits not in a version yet, a sync
+ * makes a version of them first while versions are automatic, and otherwise waits for the person.
  *
  * Files both devices changed in ways that don't merge wait in `$conflicts` for the person to choose on, one file at a
  * time, and the merge is saved once each has a choice, see `choose`.
@@ -89,8 +90,7 @@ export class SyncCx {
 		window.clearTimeout(this.retryTimer);
 		this.lastStartedAt = Date.now();
 		this.$state.set({ kind: 'syncing' });
-		await this.versions.saveForSync();
-		await this.settle(() => commands.sync(this.root));
+		await this.settle(() => commands.sync(this.root), { canSaveFirst: true });
 		if (this.isQueued) {
 			this.isQueued = false;
 			await this.sync();
@@ -190,13 +190,22 @@ export class SyncCx {
 
 	// MARK: - Results
 
+	/**
+	 * Runs a sync step and takes its result. With `canSaveFirst`, edits not in a version yet that the other device's
+	 * versions wait on are saved as a version and the step runs again, while versions are automatic.
+	 */
 	private async settle(
 		run: () => Promise<SyncResult>,
-		options: { isThrown?: boolean } = {}
+		options: { isThrown?: boolean; canSaveFirst?: boolean } = {}
 	): Promise<void> {
 		let result: SyncResult;
 		try {
 			result = await run();
+			const canSave = options.canSaveFirst === true && this.versions.$settings.get().isAutomatic;
+			if (result.kind === 'unsaved' && canSave) {
+				await this.versions.saveForSync();
+				result = await run();
+			}
 		} catch (error) {
 			if (options.isThrown === true) {
 				throw error;

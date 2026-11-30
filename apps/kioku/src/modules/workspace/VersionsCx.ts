@@ -35,10 +35,10 @@ const DEFAULT_SETTINGS: TVersionSettings = {
 };
 
 /**
- * Tracks what changed since the last version and saves versions, which `SyncCx` backs up. Every edit is on disk at once; a
- * version is made at the first natural break: some minutes without edits, about an hour of editing, midnight,
- * before a sync, and closing the workspace or the app (see `commands::close_version` in Rust). Files agents wrote
- * become a version of their own, after the person's edits.
+ * Tracks what changed since the last version and saves versions, which `SyncCx` backs up. Every edit is on disk at
+ * once; a version is made at the first natural break: some minutes without edits, about an hour of editing,
+ * midnight, a sync that brings changes to files with edits, and closing the workspace or the app (see
+ * `commands::close_version` in Rust). Files agents wrote become a version of their own, after the person's edits.
  *
  * Changes are read again when Rust says files changed, by the app or outside it, and versions when a ref moved, so
  * nothing polls while nothing changes. Only a workspace without a watcher polls, every 1.5 s. Acting on a change,
@@ -294,7 +294,7 @@ export class VersionsCx {
 		this.$sync.set(await commands.syncStatus(this.root));
 	}
 
-	/** Makes a version of your edits before a sync while versions are automatic, so a pull merges onto what is saved */
+	/** Makes a version of your edits for a sync while versions are automatic, so a pull merges onto what is saved */
 	async saveForSync(): Promise<void> {
 		if (this.$settings.get().isAutomatic && this.$yours.get().length > 0) {
 			await this.flush(['']);

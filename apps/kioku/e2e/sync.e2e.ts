@@ -249,6 +249,32 @@ test.describe('sync', () => {
 		expect(backup.log()[0]).toBe('Edited Garden plan');
 	});
 
+	test('should save a version of edits to a page the other device changed, then merge both', async ({
+		page,
+		workspace,
+		backup
+	}) => {
+		await connect(page, workspace, backup);
+		backup.other.join();
+		await backup.other.save(
+			'Welcome.md',
+			(await workspace.read('Welcome.md')) + '\nA note from the other device.\n'
+		);
+		await sidebar(page).getByRole('button', { name: 'Welcome', exact: true }).click();
+		await editor(page).getByText('Everything here is a plain file').click();
+		await page.keyboard.press('Home');
+		await page.keyboard.type('Hello. ');
+		await expect.poll(() => workspace.read('Welcome.md')).toContain('Hello. ');
+
+		await footer(page, /Backed up/).click();
+
+		await expect.poll(() => backup.parents()).toBe(2);
+		const text = await workspace.read('Welcome.md');
+		expect(text).toContain('Hello. Everything here');
+		expect(text).toContain('A note from the other device.');
+		await expect(footer(page, /Backed up/)).toBeVisible();
+	});
+
 	test('should wait for a version of unsaved edits to a page the other device changed', async ({
 		page,
 		workspace,
