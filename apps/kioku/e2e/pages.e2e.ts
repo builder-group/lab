@@ -72,7 +72,7 @@ test.describe('pages', () => {
 		// Deleting happens at once; the toast's Undo brings the page back
 		await item.hover();
 		await item.getByRole('button', { name: 'More' }).click();
-		await page.getByRole('menuitem', { name: 'Delete' }).click();
+		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(false);
 		await expect(item).toBeHidden();
 		await page.getByRole('button', { name: 'Undo' }).click();
@@ -186,6 +186,32 @@ test.describe('pages', () => {
 		await expect
 			.poll(() => workspace.read('Untitled.md'))
 			.toBe('Pack tonight\n\nSocks and a towel\n');
+	});
+
+	test('should give keys typed right after ⌘N to the new page, never to the page left', async ({
+		page,
+		workspace
+	}) => {
+		const before = await workspace.read('Garden plan.md');
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await editor(page).getByText('Tomatoes along the fence.').click();
+		await page.keyboard.press('End');
+
+		// No waits: the new page's file isn't written yet as the keys come
+		await page.keyboard.press('Meta+n');
+		await page.keyboard.type('Packing list');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Socks and a towel');
+
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Packing list');
+		await expect
+			.poll(() => workspace.read('Packing list.md').catch(() => ''))
+			.toBe('Socks and a towel\n');
+		expect(await workspace.exists('Untitled.md')).toBe(false);
+		// Longer than the 300 ms save delay, so typing that reached the page left would be on disk
+		await page.waitForTimeout(1000);
+		expect(await workspace.read('Garden plan.md')).toBe(before);
 	});
 
 	test('should mention a date in the title, naming the file by it and showing Today', async ({

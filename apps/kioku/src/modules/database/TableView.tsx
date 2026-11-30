@@ -315,27 +315,33 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			 * own, since the rows' sideways scrolling would hold a sticky header inside it, and follows that scrolling.
 			 * A margin below it as tall as a row and the sideways scroll bar, which the rows take back, ends its sticking
 			 * one row before the table does: it leaves with the last row instead of staying over it, above what follows.
+			 * Its fill stays opaque under the faded edge, so rows scrolling under it never show through.
 			 */}
-			<div
-				ref={headRef}
-				data-overflow-end={edges['data-overflow-end']}
-				onWheel={(e) => {
-					if (scrollRef.current != null && e.deltaX !== 0) {
-						scrollRef.current.scrollLeft += e.deltaX;
-					}
-				}}
-				className="bg-panel scroll-fade-x sticky top-0 z-[2] mb-10 overflow-hidden"
-			>
-				<table style={tableStyle} className="table-fixed border-separate border-spacing-0 text-sm">
-					{colgroup}
-					<TableHead
-						folder={folder}
-						columns={columns}
-						properties={properties}
-						schemas={schemas}
-						controls={controls}
-					/>
-				</table>
+			<div className="bg-panel sticky top-0 z-[2] mb-10">
+				<div
+					ref={headRef}
+					data-overflow-end={edges['data-overflow-end']}
+					onWheel={(e) => {
+						if (scrollRef.current != null && e.deltaX !== 0) {
+							scrollRef.current.scrollLeft += e.deltaX;
+						}
+					}}
+					className="scroll-fade-x overflow-hidden"
+				>
+					<table
+						style={tableStyle}
+						className="table-fixed border-separate border-spacing-0 text-sm"
+					>
+						{colgroup}
+						<TableHead
+							folder={folder}
+							columns={columns}
+							properties={properties}
+							schemas={schemas}
+							controls={controls}
+						/>
+					</table>
+				</div>
 			</div>
 			<div
 				ref={scrollRef}
@@ -347,7 +353,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					shownColumns.update();
 				}}
 				// The right edge fades while more columns are out of view, like Capy's lists; the pinned Name column
-				// covers the start. In a page, where the column is often narrow, the scroll bar stays, like Notion's.
+				// covers the start. In a page the scroll bar shows on hover, like Notion's.
 				data-overflow-end={edges['data-overflow-end']}
 				className={cn('scroll-fade-x -mt-10 overflow-x-auto', isEmbedded && 'scrollbar-x')}
 			>

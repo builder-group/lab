@@ -106,6 +106,6 @@ async function deleteFromSidebar(page: Page, title: string): Promise<void> {
 	const item = sidebar(page).getByRole('button', { name: title, exact: true }).first();
 	await item.hover();
 	await item.getByRole('button', { name: 'More' }).click();
-	await page.getByRole('menuitem', { name: 'Delete' }).click();
+	await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 	await expect(item).toBeHidden();
 }

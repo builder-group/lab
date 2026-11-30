@@ -3,6 +3,7 @@ import {
 	formatDate,
 	formatNumber,
 	formatValue,
+	linksInFolder,
 	linkTitle,
 	readDate,
 	readLinks,
@@ -60,6 +61,14 @@ describe('formatting', () => {
 		]);
 		expect(readLinks('[[Health]]')).toEqual([{ path: null, title: 'Health' }]);
 		expect(linkTitle('[[Pillars/Health#Goals|the body]]')).toBe('Health');
+	});
+
+	it('should find frontmatter links among the related database’s pages before the index has them', () => {
+		const exists = (path: string): boolean => path === 'Daily/2026-11-30.md';
+		expect(linksInFolder(['[[2026-11-30]]', '[[2026-12-01]]'], 'Daily', exists)).toEqual([
+			{ path: 'Daily/2026-11-30.md', title: '2026-11-30' },
+			{ path: null, title: '2026-12-01' }
+		]);
 	});
 
 	it('should show a link by its site', () => {

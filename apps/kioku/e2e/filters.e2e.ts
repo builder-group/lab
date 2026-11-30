@@ -66,6 +66,34 @@ test.describe('filters and sorts', () => {
 		await expect(page.getByLabel('View problems')).toBeHidden();
 	});
 
+	test('should pick a filter’s property and option by typing and Enter, as in Notion', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openReadingList(page);
+
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		await page.keyboard.type('stat');
+		await page.keyboard.press('Enter');
+		// The first match is ticked, and the search clears for the next
+		await page.keyboard.type('rea');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('checkbox', { name: 'Reading' })).toBeChecked();
+		await expect(page.getByRole('checkbox', { name: 'To read' })).not.toBeChecked();
+		await expect(page.getByRole('textbox', { name: 'Search options' })).toHaveValue('');
+		await page.keyboard.type('done');
+		await page.keyboard.press('Enter');
+		await expect(page.getByLabel('2 of 3 pages', { exact: true })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(
+			page
+				.getByRole('toolbar', { name: 'Filters and sorts' })
+				.getByRole('button', { name: 'Status: Reading, Done' })
+		).toBeVisible();
+	});
+
 	test('should sort by chips, change the direction and reorder by dragging', async ({
 		page,
 		workspace

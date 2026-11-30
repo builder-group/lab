@@ -118,8 +118,12 @@ export class WorkspaceCx {
 	private bodyFocus: { path: string; at: TBodyFocus; hold?: KeyHold } | null = null;
 	// Pages and folders being renamed or moved, whose tabs stay while a refresh meanwhile no longer finds them
 	private readonly moving = new Set<string>();
-	// The page whose title takes the caret once it shows: a page just made, as in Notion
-	private titleFocus: string | null = null;
+	// Pages just written and opened, which exist before the tree read after them lists them
+	private readonly made = new Set<string>();
+	// The page whose title takes the caret once it shows, a page just made as in Notion, with the keys typed since
+	private titleFocus: { path: string; hold: KeyHold | null } | null = null;
+	// Keys typed since a new page was asked for, until its title shows, see `holdTyping`
+	private newPageHold: KeyHold | null = null;
 	// Where the caret is in each open page's editor while it has focus, so a rename keeps it, see `relocate`
 	private readonly carets = new Map<string, TPageCaret>();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
@@ -151,8 +155,11 @@ export class WorkspaceCx {
 	static async open(path: string): Promise<WorkspaceCx> {
 		const info = await commands.openWorkspace(path);
 		const cx = new WorkspaceCx(info);
-		await cx.refreshFiles();
-		await cx.repeats.run();
+		// The pages due are made first, so the first open of a day reads the tree once, after them
+		const made = await cx.repeats.run();
+		if (made === 0) {
+			await cx.refreshFiles();
+		}
 		cx.tabs.load((p) => cx.exists(p), cx.firstPage(cx.repeats.$today.get()));
 		return cx;
 	}
@@ -378,9 +385,9 @@ export class WorkspaceCx {
 		return first?.path ?? null;
 	}
 
-	/** Whether a file or folder is there, or today's page waits unwritten, see `drafts` */
+	/** Whether a file or folder is there, today's page waits unwritten, see `drafts`, or a page just made opens */
 	exists(path: string): boolean {
-		return this.drafts.has(path) || this.isOnDisk(path);
+		return this.drafts.has(path) || this.made.has(path) || this.isOnDisk(path);
 	}
 
 	private isOnDisk(path: string): boolean {
@@ -665,12 +672,11 @@ export class WorkspaceCx {
 	 * resolves to its path. See `templates::create_from_template` in src-tauri.
 	 */
 	async createFromTemplate(args: FromTemplate, shouldOpen = false): Promise<string> {
-		const { path } = await commands.createFromTemplate(this.root, args);
-		await this.afterWrite([path]);
 		if (shouldOpen) {
-			this.titleFocus = path;
-			this.open(path);
+			this.holdTyping();
 		}
+		const { path } = await this.dropHoldOnError(commands.createFromTemplate(this.root, args));
+		await this.afterMade(path, shouldOpen);
 		return path;
 	}
 
@@ -704,13 +710,64 @@ export class WorkspaceCx {
 		content = '',
 		shouldOpen = true
 	): Promise<string> {
-		const path = await commands.createPage(this.root, folder, title, content);
-		await this.afterWrite([path]);
 		if (shouldOpen) {
-			this.titleFocus = path;
+			this.holdTyping();
+		}
+		const path = await this.dropHoldOnError(commands.createPage(this.root, folder, title, content));
+		await this.afterMade(path, shouldOpen);
+		return path;
+	}
+
+	/**
+	 * Holds the keys typed from now until the new page about to open takes the caret in its title, which shows only
+	 * once its file is written. The page left gives up the caret at once, so neither keys nor a paste reach it. Asked
+	 * for by whatever makes a page to open, as early as it can.
+	 */
+	holdTyping(): void {
+		if (this.newPageHold?.isActive !== true) {
+			this.newPageHold = this.leavePage();
+		}
+	}
+
+	// Takes the caret from the page left for another and holds the keys typed until the other takes it
+	private leavePage(): KeyHold {
+		const active = document.activeElement;
+		if (active instanceof HTMLElement) {
+			active.blur();
+		}
+		// A busy machine can take a few seconds to write a page and read the tree again
+		return new KeyHold(6000);
+	}
+
+	/*
+	 * A page just written opens at once, with the caret in its title taking the keys held since it was asked for. The
+	 * tree is read again meanwhile, which takes longest in a big workspace, and the page counts as existing until then.
+	 */
+	private async afterMade(path: string, shouldOpen: boolean): Promise<void> {
+		if (shouldOpen) {
+			// One the title of an earlier page never took, such as one opened in Markdown mode
+			this.titleFocus?.hold?.release();
+			this.titleFocus = { path, hold: this.newPageHold };
+			this.newPageHold = null;
+			this.made.add(path);
 			this.open(path);
 		}
-		return path;
+		try {
+			await this.afterWrite([path]);
+		} finally {
+			this.made.delete(path);
+		}
+	}
+
+	// No page opens, so the keys held for its title are dropped rather than sent to the page left
+	private async dropHoldOnError<T>(pending: Promise<T>): Promise<T> {
+		try {
+			return await pending;
+		} catch (error) {
+			this.newPageHold?.release();
+			this.newPageHold = null;
+			throw error;
+		}
 	}
 
 	/**
@@ -739,9 +796,13 @@ export class WorkspaceCx {
 	 * read is told rather than starting the page without its properties.
 	 */
 	async openToday(target: TOpenTarget = 'current-tab'): Promise<void> {
-		await tryOrTell("Couldn't open today's page", async () => {
+		// Keys typed until today's page takes the caret go there, not into the page left
+		const isShown = target === 'current-tab' && this.$openPath.get() === this.repeats.$today.get();
+		const hold = isShown ? null : this.leavePage();
+		const isOpened = await tryOrTell("Couldn't open today's page", async () => {
 			const page = await this.repeats.todayPage();
 			if (page == null) {
+				hold?.release();
 				toasts.add({
 					title: 'No template repeats daily',
 					description:
@@ -758,9 +819,19 @@ export class WorkspaceCx {
 					this.drafts.set(path, content);
 				}
 			}
-			this.bodyFocus = { path, at: 'end' };
+			if (target === 'current-tab' && this.$openPath.get() === path) {
+				// Already shown, so its editor takes the caret back with what was held, where its caret was
+				if (hold != null) {
+					this.carets.get(path)?.type(hold.release());
+				}
+				return;
+			}
+			this.bodyFocus = { path, at: 'end', hold: hold ?? undefined };
 			this.open(path, target);
 		});
+		if (!isOpened) {
+			hold?.release();
+		}
 	}
 
 	/**
@@ -899,13 +970,17 @@ export class WorkspaceCx {
 		return { at: focus.at, typed: () => focus.hold?.release() ?? '' };
 	}
 
-	/** Whether `path`'s title should take the caret once it shows, asked once per opening */
-	takeTitleFocus(path: string): boolean {
-		if (this.titleFocus !== path) {
-			return false;
+	/**
+	 * Whether `path`'s title should take the caret once it shows, asked once per opening, and the keys typed since the
+	 * page was asked for, read as the title takes the caret
+	 */
+	takeTitleFocus(path: string): { typed: () => string } | null {
+		const focus = this.titleFocus;
+		if (focus?.path !== path) {
+			return null;
 		}
 		this.titleFocus = null;
-		return true;
+		return { typed: () => focus.hold?.release() ?? '' };
 	}
 
 	/** Tells where the caret is in `path`'s editor while it has focus, for a rename to keep it, see `relocate` */

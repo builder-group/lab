@@ -202,7 +202,7 @@ test.describe('data safety', () => {
 		const item = sidebar(page).getByRole('button', { name: 'Trip', exact: true });
 		await item.hover();
 		await item.getByRole('button', { name: 'More' }).click();
-		await page.getByRole('menuitem', { name: 'Delete' }).click();
+		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => workspace.exists('Trip')).toBe(false);
 
 		await page.getByRole('button', { name: 'Undo' }).click();
@@ -222,7 +222,7 @@ test.describe('data safety', () => {
 			const item = sidebar(page).getByRole('button', { name: title, exact: true });
 			await item.hover();
 			await item.getByRole('button', { name: 'More' }).click();
-			await page.getByRole('menuitem', { name: 'Delete' }).click();
+			await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		};
 
 		// A page made today, in no version yet

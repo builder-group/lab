@@ -628,7 +628,8 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				]
 			: []),
 		{
-			label: 'Delete',
+			// Kioku's Trash keeps it, as Notion's does
+			label: 'Move to Trash',
 			icon: Trash2,
 			run: () => void deleteWithUndo(workspace, node),
 			isDanger: true

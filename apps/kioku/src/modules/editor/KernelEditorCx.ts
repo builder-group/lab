@@ -526,7 +526,7 @@ export class KernelEditorCx {
 	 * one or a new one above it, as Enter in Notion's title makes; `top`, the start of the first block as it is; the
 	 * end; or `offset` characters into the text block at `pos` reading `text`, else the first reading `text`. `null`
 	 * keeps the selection. `typed` is typed there, with the caret after it, or before it with `isCaretBefore`, as the
-	 * rest of a title split by Enter.
+	 * rest of a title split by Enter. A `\n` in it is pressed as Enter.
 	 */
 	focus(at: TFocusAt | null, typed = '', isCaretBefore = false): void {
 		const view = this.view;
@@ -559,11 +559,20 @@ export class KernelEditorCx {
 		}
 		if (typed !== '') {
 			const from = view.state.selection.from;
-			const typing = view.state.tr.insertText(typed);
+			// A `\n` is an Enter held while the page wasn't ready, so it goes through the keys as one pressed now
+			const [first = '', ...lines] = typed.split('\n');
+			const typing = view.state.tr.insertText(first);
 			if (isCaretBefore) {
 				typing.setSelection(TextSelection.create(typing.doc, from));
 			}
 			view.dispatch(typing.scrollIntoView());
+			for (const line of lines) {
+				const enter = new KeyboardEvent('keydown', { key: 'Enter' });
+				view.someProp('handleKeyDown', (handle) => handle(view, enter));
+				if (line !== '') {
+					view.dispatch(view.state.tr.insertText(line).scrollIntoView());
+				}
+			}
 		}
 		view.focus();
 	}

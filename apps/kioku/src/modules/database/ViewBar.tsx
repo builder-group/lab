@@ -65,8 +65,9 @@ import { PropertyIcon } from './PropertyValue';
  * like Notion. A database's page and a view embedded in a page share it, the embed `compact` with its database's
  * name in `leading` and its controls shown while the pointer is over the view. Tabs that don't fit go into a
  * "+N" menu. A compact bar never runs past its column: as it narrows, like Notion's, Filter, Sort, Group and
- * Properties fold into one View settings menu while the count and a lone view's tab go, so the name keeps its room,
- * then `trailing` is asked for its narrow form, and in the narrowest columns the tabs go.
+ * Properties fold into one View settings menu while the count and a lone view's tab go, so the name keeps its room.
+ * Narrower still, `leading` and `trailing` are asked for their narrow forms: the database's name gives way to the
+ * shown view's, as in Notion's linked views in a narrow column, where the view's tab is what names it.
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const {
@@ -84,10 +85,9 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const width = useBoxWidth(barRef, isCompact);
 	const isFolded = width != null && width < FULL_BAR;
 	const isNarrow = width != null && width < NARROW_BAR;
-	const isTiny = width != null && width < TINY_BAR;
 	// A folded bar gives its room to the database's name first, as Notion's linked views do: the count goes, and a
-	// lone view's tab, which names nothing the name doesn't
-	const hasTabs = !isTiny && !(isFolded && leading != null && views.views.length === 1);
+	// lone view's tab, which names nothing the name doesn't. A narrow one shows the view's tab in the name's place.
+	const hasTabs = isNarrow || !(isFolded && leading != null && views.views.length === 1);
 
 	return (
 		<>
@@ -100,7 +100,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					isNarrow && 'overflow-hidden'
 				)}
 			>
-				{leading}
+				{leading?.(isNarrow)}
 				{hasTabs ? (
 					<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
 				) : (
@@ -145,8 +145,6 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 // Bar widths, in px, below which a compact bar folds its view controls into View settings, and then turns narrow
 const FULL_BAR = 520;
 const NARROW_BAR = 320;
-// Below it the view's tabs go too, and the view shows by its database's name alone
-const TINY_BAR = 200;
 
 /** The width of `ref`'s box while `isOn`, following resizes; `null` until measured or while off */
 function useBoxWidth(ref: React.RefObject<HTMLElement | null>, isOn: boolean): number | null {
@@ -372,8 +370,8 @@ interface TViewBarProps {
 	countLabel: string;
 	/** The chip row under the bar, with the shown view's filters and sorts */
 	chips: TChipBar;
-	/** Before the tabs, such as an embedded view's database */
-	leading?: React.ReactNode;
+	/** Before the tabs, such as an embedded view's database, in its narrow form when the bar is narrow */
+	leading?: (isNarrow: boolean) => React.ReactNode;
 	/** Whether views can be added, renamed and deleted here; an embedded view only picks one */
 	canEditViews?: boolean;
 	/** A 36px bar for a view inside a page */
@@ -548,7 +546,8 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 						<Menu key={view.name}>
 							<MenuTrigger data-selected="" className={cn(TAB, 'min-w-0')}>
 								<LayoutIcon view={view} />
-								<span className="truncate">{view.name}</span>
+								{/* Clipped like Notion's in a narrow column, never folded to a letter and dots */}
+								<span className="min-w-0 overflow-hidden whitespace-nowrap">{view.name}</span>
 								<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 							</MenuTrigger>
 							<MenuContent>

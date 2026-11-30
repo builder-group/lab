@@ -14,7 +14,7 @@ export class RepeatsCx {
 	readonly $today = createState<string | null>(null);
 
 	private readonly workspace: WorkspaceCx;
-	private running: Promise<void> | null = null;
+	private running: Promise<number> | null = null;
 	private nextDue: string | null = null;
 	private timer: number | null = null;
 	private isMounted = false;
@@ -37,8 +37,8 @@ export class RepeatsCx {
 		};
 	}
 
-	/** Makes the pages due at `now`, one run at a time */
-	run(now = new Date()): Promise<void> {
+	/** Makes the pages due at `now`, one run at a time, and resolves to how many it made */
+	run(now = new Date()): Promise<number> {
 		this.running ??= this.makeDue(now).finally(() => {
 			this.running = null;
 		});
@@ -50,20 +50,24 @@ export class RepeatsCx {
 		return commands.todayPage(this.workspace.root, localMoment(now));
 	}
 
-	private async makeDue(now: Date): Promise<void> {
+	private async makeDue(now: Date): Promise<number> {
+		let made = 0;
 		try {
 			const run = await commands.runRepeats(this.workspace.root, localMoment(now));
 			this.$today.set(run.today ?? null);
 			this.nextDue = run.nextDue ?? null;
 			if (run.made.length > 0) {
 				await this.workspace.refreshFiles();
-				await this.workspace.versions.refresh();
+				// The change list follows on its own, so the pages show without waiting for it
+				this.workspace.versions.refresh().catch((error: unknown) => console.error(error));
 			}
+			made = run.made.length;
 		} catch (error) {
 			// Such as a workspace folder that went away: tried again at focus
 			console.error(error);
 		}
 		this.schedule();
+		return made;
 	}
 
 	// At the next due moment, and at least every hour, so a changed clock or time zone catches up

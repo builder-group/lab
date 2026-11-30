@@ -141,6 +141,25 @@ export function readLinks(value: unknown): TLinkedRow[] {
 	});
 }
 
+/**
+ * Links read from a page's frontmatter, before the index has read the page, with those naming a page of `folder`, the
+ * related database, by its file's name found by `exists`. So a page just made, such as today's from its repeat, shows
+ * its relations as the pages they are rather than as the links' text.
+ */
+export function linksInFolder(
+	value: unknown,
+	folder: string | null,
+	exists: (path: string) => boolean
+): TLinkedRow[] {
+	return readLinks(value).map((link) => {
+		if (link.path != null || folder == null) {
+			return link;
+		}
+		const path = `${folder}/${link.title}.md`;
+		return exists(path) ? { path, title: link.title } : link;
+	});
+}
+
 /** `[[Pillars/Health#Goals|label]]` names the page `Health` */
 export function linkTitle(link: string): string {
 	const inner = /^\[\[([^\]]*)\]\]$/.exec(link.trim())?.[1] ?? link.trim();

@@ -3,6 +3,7 @@ import React from 'react';
 import { isoDay } from '@/components';
 import { baseName, parentPath, useWorkspace } from '../workspace';
 import { allProperties, COMPUTED_TYPES, type TDatabaseSchema } from './database';
+import { linksInFolder } from './format';
 import { PropertyField } from './PropertyField';
 import { AddPropertyButton, type TDatabaseControls } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
@@ -72,10 +73,14 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 			{properties.map((property) => {
 				const isComputed = COMPUTED_TYPES.has(property.type);
 				// The index may still read what the editor can't, so those values show while editing is off
+				const stored = values[property.name];
 				const value =
 					isComputed || isUnreadable
-						? (indexed[property.name] ?? values[property.name])
-						: values[property.name];
+						? (indexed[property.name] ??
+							(property.type === 'relation'
+								? linksInFolder(stored, property.databaseFolder ?? null, (p) => workspace.exists(p))
+								: stored))
+						: stored;
 				return (
 					<div key={property.name} className="flex min-h-[34px] items-start">
 						<div className="text-muted-foreground-2 flex h-[34px] w-40 shrink-0 items-center gap-1.5 pr-2">

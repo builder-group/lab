@@ -129,14 +129,20 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const matching = page?.matching ?? 0;
 	const count = page == null ? '' : matching === total ? String(total) : `${matching} of ${total}`;
 	const countLabel = `${matching} ${matching === 1 ? 'page' : 'pages'}`;
-	const name = (
+	// Long enough never to fold to a letter; in a narrow column only its icon stays, which opens it as the name does
+	const name = (isNarrow: boolean): React.ReactNode => (
 		<Button
 			variant="ghost"
+			aria-label={title}
+			title={isNarrow ? title : undefined}
 			onClick={() => workspace.open(folder)}
-			className="-ml-2 max-w-48 min-w-12 shrink text-sm font-semibold [--intent-text:var(--fg)]"
+			className={cn(
+				'-ml-2 text-sm font-semibold [--intent-text:var(--fg)]',
+				isNarrow ? 'shrink-0' : 'max-w-48 min-w-24 shrink'
+			)}
 		>
 			<PageIcon path={folder} kind="database" />
-			<span className="truncate">{title}</span>
+			{isNarrow ? null : <span className="truncate">{title}</span>}
 		</Button>
 	);
 
@@ -151,7 +157,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 			{/* The same toolbar as the database's page, compact, so a view reads the same wherever it shows */}
 			{readOnly ? (
 				<header className="border-border-2 flex h-9 items-center gap-1 border-b-[0.5px]">
-					{name}
+					{name(false)}
 					<span className="text-muted-foreground-1 truncate text-xs">{viewLabel}</span>
 					<span className="flex-1" />
 					<span

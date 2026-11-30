@@ -36,6 +36,7 @@ import {
 	isTemplatePath,
 	isUntitledName,
 	joinPath,
+	KeyHold,
 	openTargetOf,
 	pageText,
 	pageTitle,
@@ -427,6 +428,27 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		return () => cancelAnimationFrame(frame);
 	}, [workspace, path, loadCount]);
 
+	// Text typed after an Enter before the page showed, which goes on in a text line at the top as Enter in the title
+	// does. The editor can show a moment after the title; keys typed until then are held for it.
+	const typeInText = React.useCallback((text: string): void => {
+		if (editorRef.current != null) {
+			editorRef.current.focus('start', text);
+			return;
+		}
+		const hold = new KeyHold();
+		const until = performance.now() + 3000;
+		const focus = (): void => {
+			if (editorRef.current != null) {
+				editorRef.current.focus('start', text + hold.release());
+			} else if (performance.now() < until) {
+				requestAnimationFrame(focus);
+			} else {
+				hold.release();
+			}
+		};
+		requestAnimationFrame(focus);
+	}, []);
+
 	// Floats over the top of the page, where the header's Add icon row is, so the page doesn't move when it comes
 	const bar =
 		review != null ? (
@@ -538,6 +560,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						focusRef={titleFocusRef}
 						// Like Notion, Enter in the title goes on in the text's first block, taking the title after the caret
 						onEnter={(rest) => editorRef.current?.focus('start', rest, true)}
+						onTyped={typeInText}
 						onDown={() => editorRef.current?.focus('top')}
 					/>
 				</PageHeader>
@@ -913,7 +936,7 @@ const PageDatabaseView: React.FC<TDatabaseViewProps> = (props) => {
  * until the title is edited again.
  */
 const PageTitle: React.FC<TPageTitleProps> = (props) => {
-	const { path, readOnly = false, focusRef, onEnter, onDown } = props;
+	const { path, readOnly = false, focusRef, onEnter, onTyped, onDown } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const name = baseName(path);
@@ -950,10 +973,27 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		draftRef.current = draft;
 	}, [draft]);
 
+	// A page just made takes the keys typed since it was asked for: the title's, then after an Enter the text's
 	React.useEffect(() => {
-		if (workspace.takeTitleFocus(path)) {
-			inputRef.current?.focus();
+		const focus = workspace.takeTitleFocus(path);
+		const input = inputRef.current;
+		if (focus == null || input == null) {
+			focus?.typed();
+			return;
 		}
+		input.focus();
+		const [typed = '', ...lines] = focus.typed().split('\n');
+		if (typed !== '') {
+			const next = draftRef.current + typed;
+			edit(next);
+			requestAnimationFrame(() => input.setSelectionRange(next.length, next.length));
+		}
+		if (lines.length > 0) {
+			// The text takes the caret, and the title's blur renames the page
+			onTyped(lines.join('\n'));
+		}
+		// Note: once per opening, as `takeTitleFocus` answers once
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [workspace, path]);
 
 	// The text hands the caret up to the title's end
@@ -1075,6 +1115,8 @@ interface TPageTitleProps {
 	focusRef: React.RefObject<(() => void) | null>;
 	/** Enter in the title, with the title after the caret; the title's blur renames the page */
 	onEnter: (rest: string) => void;
+	/** Text typed after an Enter before the page showed, for the text's first line */
+	onTyped: (text: string) => void;
 	/** ↓, or → at the title's end: the caret goes to the start of the first block */
 	onDown: () => void;
 }

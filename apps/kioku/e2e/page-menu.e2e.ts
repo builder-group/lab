@@ -49,7 +49,7 @@ test.describe('page menu', () => {
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'false');
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeHidden();
 		await page.getByRole('button', { name: 'Page actions' }).click();
-		await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeDisabled();
+		await expect(page.getByRole('menuitem', { name: 'Move to Trash' })).toBeDisabled();
 		await page.keyboard.press('Escape');
 
 		// "Locked" after the crumbs unlocks it, as in Notion
@@ -130,6 +130,42 @@ test.describe('page menu', () => {
 			);
 		}, link);
 		await expect.poll(() => workspace.read('Plans.md')).toBe('Next spring: [[Garden notes]]\n');
+	});
+
+	test('should search the menu’s actions, run one with Enter and give the caret back after Escape', async ({
+		page,
+		workspace
+	}) => {
+		const text = 'Beds by the fence.\n';
+		await openPage(page, workspace, 'Garden notes', text);
+		await editor(page).getByText('Beds by the fence.').click();
+		const trigger = page.getByRole('button', { name: 'Page actions' });
+
+		// Like Notion's: a search field with the caret, shortcuts beside actions that have one, Move to Trash
+		await trigger.click();
+		const search = page.getByRole('combobox', { name: 'Search actions' });
+		await expect(search).toBeFocused();
+		await expect(page.getByRole('menuitem', { name: /^Find in page/ })).toContainText('⌘F');
+		await expect(page.getByRole('menuitem', { name: 'Move to Trash' })).toBeVisible();
+
+		// Typing narrows the actions to the matches, the first highlighted, and Enter runs it
+		await page.keyboard.type('wid');
+		await expect(page.getByRole('menuitemcheckbox')).toHaveCount(1);
+		await expect(page.getByRole('menuitem')).toHaveCount(0);
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('Garden notes.md'))
+			.toBe(`---\nwidth: full\n---\n${text}`);
+		await expect(page.getByRole('menuitemcheckbox', { name: 'Full width' })).toHaveAttribute(
+			'aria-checked',
+			'true'
+		);
+
+		// Escape closes it, and the ⋯ button keeps no focus ring
+		await page.keyboard.press('Escape');
+		await expect(search).toBeHidden();
+		await expect(trigger).not.toBeFocused();
+		await expect(editor(page)).toBeFocused();
 	});
 });
 

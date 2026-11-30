@@ -358,6 +358,41 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
 	});
 
+	test('should name a view by its tab in a narrow column and show its rows’ icons, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const view = (name: string): string =>
+			`\`\`\`kioku-view\ndatabase: Reading list\nview: ${name}\ntype: list\n\`\`\``;
+		await workspace.write(
+			'Focus.md',
+			`::::columns\n:::column\n${view('Finished')}\n:::\n\n:::column\n${view('All books')}\n:::\n\n:::column\nRight\n:::\n::::\n`
+		);
+		const book = await workspace.read('Reading list/Piranesi.md');
+		await workspace.write('Reading list/Piranesi.md', book.replace('---\n', '---\nicon: 📗\n'));
+		workspace.commit();
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Focus' }).click();
+		const embed = page.getByRole('region', { name: 'Reading list · Finished' });
+		// A list's row shows its own icon, as Notion's do
+		await expect(embed.getByRole('link', { name: 'Piranesi' })).toContainText('📗');
+
+		// The view's name shows whole; the database's gives way to its icon, which still opens it
+		const tab = embed.getByRole('button', { name: /^Finished/ });
+		await expect(tab).toBeVisible();
+		await expect
+			.poll(() =>
+				tab
+					.getByText('Finished', { exact: true })
+					.evaluate((text) => text.scrollWidth <= text.clientWidth)
+			)
+			.toBe(true);
+		await expect(embed.getByText('Reading list', { exact: true })).toHaveCount(0);
+		await embed.getByRole('button', { name: 'Reading list', exact: true }).click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+	});
+
 	test('should give a view’s name its room in a narrow column, the count and a lone tab going first', async ({
 		page,
 		workspace
@@ -552,7 +587,7 @@ test.describe('blocks', () => {
 			.toBe('See [[Garden plan]] for beds. Also [[Welcome]] \n');
 	});
 
-	test('should show a link to a database with its icon, or with none, never the page glyph', async ({
+	test('should show a link to a database with its icon, or with none, never the page glyph, and no second emoji', async ({
 		page,
 		workspace
 	}) => {
@@ -563,7 +598,7 @@ test.describe('blocks', () => {
 		await workspace.write('Notes/database.yaml', 'kioku: database@1\nproperties: []\n');
 		await workspace.write(
 			'Links.md',
-			'[[Notes|Jottings]]\n\n[[Books|Library]]\n\n[[Garden plan]]\n\n[[Welcome|👋 Welcome]]\n'
+			'[[Notes|Jottings]]\n\n[[Books|Library]]\n\n[[Garden plan]]\n\n[[Welcome|👋 Welcome]]\n\n[[Welcome|🌱 Start here]]\n\n⭕ [[Welcome|Today]]\n\nSee [[Welcome|the welcome]]\n'
 		);
 		await workspace.write(
 			'Welcome.md',
@@ -579,8 +614,12 @@ test.describe('blocks', () => {
 		await expect(icon('Jottings')).toBeHidden();
 		// A page without an icon keeps Notion's page glyph
 		await expect(icon('Garden plan').locator('svg')).toBeVisible();
-		// A label that starts with the page's emoji shows it once
+		// A link whose text brings an emoji, in its label or right before it, shows no second one, as Notion's
+		// "⭕ Today" doesn't
 		await expect(icon('👋 Welcome')).toBeHidden();
+		await expect(icon('🌱 Start here')).toBeHidden();
+		await expect(icon('Today')).toBeHidden();
+		await expect(icon('the welcome')).toHaveText('👋');
 	});
 
 	test('should keep every other block byte-identical when one paragraph changes', async ({

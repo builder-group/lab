@@ -483,9 +483,9 @@
 }
 
 /*
- * A thin sideways scroll bar that stays while there is more to scroll, like Notion's under a wide table or board in
- * a page's column, where macOS would hide its own until the box scrolls. Styling the bar is what keeps WebKit's
- * shown; the standard properties would bring back the overlay bar.
+ * A thin sideways scroll bar under a wide table or board in a page, shown while the pointer is over it, like Notion's
+ * and macOS's, so a dashboard of views stays calm. Its room stays, so rows don't move as it shows. Styling the bar is
+ * what lets WebKit draw it on hover; the standard properties would bring back the overlay bar.
  */
 @utility scrollbar-x {
 	scrollbar-width: auto;
@@ -498,6 +498,10 @@
 
 	&::-webkit-scrollbar-thumb {
 		border-radius: 3px;
+		background: transparent;
+	}
+
+	&:hover::-webkit-scrollbar-thumb {
 		background: color-mix(in oklch, var(--muted-foreground-2) 35%, transparent);
 	}
 
