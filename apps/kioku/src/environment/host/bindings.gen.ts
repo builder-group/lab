@@ -159,7 +159,9 @@ export const commands = {
 	 *  Brings back a page or database from Trash with what went with it, as it was deleted: by the version that deleted
 	 *  it, or, before a version, from the trust record, still credited to who made each change. Where the folder it was
 	 *  in is gone, it comes back at the top level under a free name, as Notion puts a page whose parent is gone among
-	 *  the private pages. A file made at its path meanwhile refuses the restore with `createdMeanwhile`.
+	 *  the private pages. Every file comes back byte for byte under its own name, or none does: a file made at one of
+	 *  the paths meanwhile refuses the restore with `createdMeanwhile`, and a file Kioku can't write back unchanged
+	 *  refuses it as `invalid`.
 	 */
 	restoreFromTrash: (rootPath: string, path: string, version: string | null) => typedError<Restored, KiokuError>(__TAURI_INVOKE("restore_from_trash", { rootPath, path, version })),
 	/**
