@@ -58,10 +58,11 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 		const typed = types.get(name);
 		const isOther = typed != null && typed.type !== type;
 		const free = isOther ? nextName([...names, ...types.keys()], name) : name;
+		// The page shows the property at once; its type follows as kioku.yaml is written
+		onChange({ empty: [free] });
 		if (types.get(free) == null) {
 			await editTypes((settings) => withPlainType(settings, free, type));
 		}
-		onChange({ empty: [free] });
 	};
 
 	return (

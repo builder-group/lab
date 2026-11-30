@@ -18,13 +18,13 @@ export const SidePeekIcon = createLucideIcon('side-peek', [
 /** Opens a page in the center peek: the page in the window's middle */
 export const CenterPeekIcon = createLucideIcon('center-peek', [
 	[...WINDOW],
-	['rect', { x: '7', y: '9', width: '10', height: '6', rx: '1', ...FILLED, key: 'page' }]
+	['rect', { x: '8', y: '9.5', width: '8', height: '5', rx: '1', ...FILLED, key: 'page' }]
 ]);
 
 /** Opens a page as a full page: the page filling the window */
 export const FullPageIcon = createLucideIcon('full-page', [
 	[...WINDOW],
-	['rect', { x: '6', y: '8', width: '12', height: '8', rx: '1', ...FILLED, key: 'page' }]
+	['rect', { x: '5.5', y: '7.5', width: '13', height: '9', rx: '0.5', ...FILLED, key: 'page' }]
 ]);
 
 /** The page panel: a column on the window's right holding a page's details */
