@@ -459,7 +459,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 };
 
 /**
- * A page's last ancestors, two unless more tell a title shown twice apart, muted, such as "… / Cycles & Reviews /
+ * A page's last ancestors, two unless more tell a title shown twice apart, muted, such as "… / Plans & Reviews /
  * Daily", fading out at the end when even those don't fit, so a deep page reads by where it is rather than as a row
  * of cut-off names
  */

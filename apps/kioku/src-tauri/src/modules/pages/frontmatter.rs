@@ -1064,8 +1064,8 @@ mod tests {
         );
         // As the importers write keys and values, in a mapping or in a flow list
         assert_eq!(
-            string("Cycles & Reviews/Daily", false),
-            "Cycles & Reviews/Daily"
+            string("Plans & Reviews/Daily", false),
+            "Plans & Reviews/Daily"
         );
         assert_eq!(string("*Date", false), "\"*Date\"");
         assert_eq!(string("Line\n\"two\"", false), "\"Line\\n\\\"two\\\"\"");

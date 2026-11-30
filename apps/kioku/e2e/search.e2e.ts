@@ -189,7 +189,7 @@ test.describe('command palette', () => {
 		workspace
 	}) => {
 		await workspace.write('LifeOS.md', 'Dashboard.\n');
-		await workspace.write('Rotating Acres The Life Podcast.md', 'Episodes.\n');
+		await workspace.write('Sunny Fields The Life Podcast.md', 'Episodes.\n');
 		await workspace.write('Weekly Review & Retro.md', 'Every Sunday.\n');
 		workspace.commit();
 		await workspace.open(page);
@@ -202,7 +202,7 @@ test.describe('command palette', () => {
 		await expect(pages.getByRole('button', { name: /^LifeOS/ }).locator('mark')).toHaveText(
 			'LifeOS'
 		);
-		await expect(pages.getByRole('button', { name: /^Rotating Acres/ })).toHaveCount(0);
+		await expect(pages.getByRole('button', { name: /^Sunny Fields/ })).toHaveCount(0);
 
 		await search.fill('review week');
 		await expect(
