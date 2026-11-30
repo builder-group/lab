@@ -539,7 +539,7 @@ export class KernelEditorCx {
 		if (this.options.addFile == null) {
 			return [];
 		}
-		return Array.from(data?.files ?? []).flatMap((file) => {
+		return clipboardFiles(data).flatMap((file) => {
 			const spec = this.options.registry.specs.find(
 				(s) => s.files != null && isAccepted(file, s.files.accept)
 			);
@@ -856,6 +856,33 @@ interface TAcceptedFile {
 }
 
 /** Whether `accept`, as an `<input>`'s, takes a file: `image/*`, `application/pdf`, `.pdf`, or `*` for any */
+/**
+ * The files a paste or a drop carries, each with a name to save it under. An image copied from a screenshot or
+ * another app may come only as an item, or without a name or extension, so it is named for its type, `image.png`,
+ * as Notion names a pasted image.
+ */
+function clipboardFiles(data: DataTransfer | null): File[] {
+	if (data == null) {
+		return [];
+	}
+	const listed = Array.from(data.files);
+	const files = listed.length
+		? listed
+		: Array.from(data.items).flatMap((item) => {
+				const file = item.kind === 'file' ? item.getAsFile() : null;
+				return file != null ? [file] : [];
+			});
+	return files.map((file) => {
+		if (/\.[a-z\d]+$/i.test(file.name)) {
+			return file;
+		}
+		const subtype = file.type.split('/')[1]?.replace(/\+.*$/, '').replace('jpeg', 'jpg') ?? '';
+		const base = file.name !== '' ? file.name : file.type.startsWith('image/') ? 'image' : 'file';
+		const name = subtype !== '' ? `${base}.${subtype}` : base;
+		return new File([file], name, { type: file.type, lastModified: file.lastModified });
+	});
+}
+
 function isAccepted(file: File, accept: string): boolean {
 	const name = file.name.toLowerCase();
 	const type = file.type.toLowerCase();
