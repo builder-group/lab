@@ -5,6 +5,7 @@
  * nodes and the chrome drawn over them. Media comes before the file block, which shares `.kk-media` and pads less.
  */
 @import 'prosemirror-view/style/prosemirror.css' layer(editor);
+@import './view/content-colors.css';
 @import './view/content.css';
 @import './view/block-view.css';
 @import './blocks/heading/heading.css';

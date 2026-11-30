@@ -91,4 +91,41 @@ A `-content` role is the text on its fill. An `-ink` role or `link` exists where
 - A hover on a surface that has its own fill mixes the tint into the fill, since an opacity would replace it: `hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]`.
 - An arbitrary colour value names its type, `border-[color:var(--intent-border,…)]`, so `cn` never mistakes it for a width and drops the real one.
 - Component props name colours by role too: `intent="primary"` and `intent="error"` on buttons and menu rows, `color="success"` on a badge.
-- Page content keeps its own colours: `--content-*` for the colours people pick for text and blocks, and `--option-*` for database options, both as Notion has them, in each theme's block.
+- Page content keeps its own colors, apart from the roles: `--content-*` in `src/modules/editor/view/content-colors.css` for the colors people pick for text and blocks, see [content colors](#content-colors), and `--option-*` in `src/modules/database/option-colors.css` for database options.
+
+## Content colors
+
+A page's colors keep Notion's names, default, gray, brown, orange, yellow, green, blue, purple, pink and red, since pages store them and the Notion import maps onto them. Each is a text color and a background; a callout without a color is filled gray. Body text, headings, code, tables and property names reuse the shell's roles, so they follow a retheme.
+
+The hues are Notion's, read from its app's CSS: the hue of each text color, and of each background, in each theme. Notion's own text colors mostly fall short of 4.5:1, and its dark theme keeps the light theme's text colors, so Kioku sets lightness and chroma by one rule per theme instead:
+
+- **Text:** one oklch lightness for every hue, 54% in light and 70% in dark, with Notion's chroma, lowered only where sRGB can't show it, as for orange and yellow in light. Every text color reads at 4.5:1 or more on the page.
+- **Background:** 95% lightness in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark, so every tint is as strong as the others and body text on it stays above 9:1.
+- **Callout:** gray, halfway in lightness between the page and the gray background.
+
+Contrast is WCAG's, text on the page (`base-200`) for text colors, and body text on the fill for backgrounds. The values are `oklch()` in the file; the table gives them in hex.
+
+| Text   | Light: old    | Notion now    | New           | Dark: old     | Notion now    | New           |
+| ------ | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- |
+| gray   | `#787774` 4.3 | `#7d7a75` 4.1 | `#716e69` 4.9 | `#9b9b9b` 6.3 | `#7d7a75` 4.1 | `#a19e99` 6.6 |
+| brown  | `#9f6b53` 4.3 | `#9f765a` 3.9 | `#8d6549` 4.9 | `#ba856f` 5.6 | `#9f765a` 4.3 | `#bf9477` 6.4 |
+| orange | `#d9730d` 3.1 | `#d27b2d` 3.0 | `#a55801` 5.0 | `#c77d48` 5.4 | `#d27b2d` 5.5 | `#de863a` 6.3 |
+| yellow | `#cb912f` 2.6 | `#cb9434` 2.6 | `#936500` 4.9 | `#ca9849` 6.8 | `#cb9434` 6.5 | `#ca9333` 6.5 |
+| green  | `#448361` 4.3 | `#50946e` 3.5 | `#3a7f5a` 4.6 | `#529e72` 5.4 | `#50946e` 4.8 | `#6bb088` 6.8 |
+| blue   | `#337ea9` 4.3 | `#387dc9` 4.1 | `#2a70bb` 4.9 | `#379ad3` 5.6 | `#387dc9` 4.1 | `#5da2f1` 6.6 |
+| purple | `#9065b0` 4.3 | `#9a6bb4` 3.9 | `#86589f` 5.1 | `#9d68d3` 4.5 | `#9a6bb4` 4.3 | `#b888d3` 6.3 |
+| pink   | `#c14c8a` 4.3 | `#c14c8a` 4.3 | `#b03c7b` 5.3 | `#d15796` 4.6 | `#c14c8a` 3.9 | `#e76fac` 6.1 |
+| red    | `#d44c47` 4.1 | `#cf5148` 4.1 | `#ba3e37` 5.2 | `#df5452` 4.6 | `#cf5148` 4.1 | `#f27165` 6.1 |
+
+| Background | Light: old     | New            | Dark: old      | New            |
+| ---------- | -------------- | -------------- | -------------- | -------------- |
+| gray       | `#f1f1ef` 14.8 | `#efeeed` 14.4 | `#2f2f2f` 11.2 | `#383836` 9.9  |
+| brown      | `#f4eeee` 14.5 | `#f5ede8` 14.4 | `#4a3228` 9.9  | `#42352d` 9.9  |
+| orange     | `#fbecdd` 14.4 | `#faece0` 14.4 | `#5c3b23` 8.4  | `#4b311c` 10.0 |
+| yellow     | `#fbf3db` 15.0 | `#f3efe0` 14.5 | `#564328` 7.9  | `#42371b` 9.8  |
+| green      | `#edf3ec` 14.8 | `#e6f2eb` 14.5 | `#243d30` 9.9  | `#293d32` 9.8  |
+| blue       | `#e7f3f8` 14.8 | `#e2f1fc` 14.5 | `#143a4e` 10.1 | `#253951` 9.9  |
+| purple     | `#f6f3f9` 15.2 | `#f3ebf8` 14.3 | `#3c2d49` 10.6 | `#3f3249` 10.0 |
+| pink       | `#faf1f5` 15.1 | `#fde8f2` 14.3 | `#4e2c3c` 10.1 | `#4f2b3c` 10.1 |
+| red        | `#fdebec` 14.5 | `#ffe9e6` 14.3 | `#522e2a` 9.9  | `#522b28` 10.2 |
+| callout    | `#f9f8f7` 15.7 | `#f5f4f3` 15.2 | `#282829` 12.4 | `#292827` 12.4 |

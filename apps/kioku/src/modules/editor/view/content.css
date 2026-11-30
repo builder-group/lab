@@ -8,7 +8,7 @@
 		position: relative;
 		font-family: var(--font-sans);
 		font-size: var(--content-body);
-		color: var(--base-content);
+		color: var(--content-text);
 	}
 
 	.kioku-kernel * {
@@ -69,7 +69,7 @@
 	font-size: var(--content-body);
 	line-height: var(--content-line);
 	letter-spacing: -0.01em;
-	color: var(--base-content);
+	color: var(--content-text);
 	white-space: pre-wrap;
 	word-wrap: break-word;
 	counter-reset: kk-number;
@@ -129,8 +129,8 @@
 	display: inline;
 	padding: 0.5px 4px;
 	border-radius: var(--radius-inline);
-	background: color-mix(in oklab, var(--base-content) 7%, transparent);
-	color: var(--base-content);
+	background: var(--content-code-bg);
+	color: var(--content-text);
 	font-family: var(--font-mono);
 	font-size: 0.9em;
 	line-height: inherit;

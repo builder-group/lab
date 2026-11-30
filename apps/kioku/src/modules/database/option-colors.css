@@ -1,0 +1,48 @@
+/* A database option's tag fill and text, by the color it stores, as Notion has them; see option-colors.ts */
+
+:root {
+	--option-default-bg: oklch(0% 0 0 / 0.06);
+	--option-default-fg: #32302c;
+	--option-gray-bg: #e3e2e0;
+	--option-gray-fg: #32302c;
+	--option-brown-bg: #eee0da;
+	--option-brown-fg: #442a1e;
+	--option-orange-bg: #fadec9;
+	--option-orange-fg: #49290e;
+	--option-yellow-bg: #fdecc8;
+	--option-yellow-fg: #402c1b;
+	--option-green-bg: #dbeddb;
+	--option-green-fg: #1c3829;
+	--option-blue-bg: #d3e5ef;
+	--option-blue-fg: #183347;
+	--option-purple-bg: #e8deee;
+	--option-purple-fg: #412454;
+	--option-pink-bg: #f5e0e9;
+	--option-pink-fg: #4c2337;
+	--option-red-bg: #ffe2dd;
+	--option-red-fg: #5d1715;
+}
+
+/* Options keep their own fills in dark, where mixing one hue with the page collapsed brown, orange and yellow */
+:root.dark {
+	--option-default-bg: #373737;
+	--option-gray-bg: #5a5a5a;
+	--option-brown-bg: #603b2c;
+	--option-orange-bg: #854c1d;
+	--option-yellow-bg: #89632a;
+	--option-green-bg: #2b593f;
+	--option-blue-bg: #28456c;
+	--option-purple-bg: #492f64;
+	--option-pink-bg: #69314c;
+	--option-red-bg: #6e3630;
+	--option-default-fg: oklch(100% 0 0 / 0.81);
+	--option-gray-fg: var(--option-default-fg);
+	--option-brown-fg: var(--option-default-fg);
+	--option-orange-fg: var(--option-default-fg);
+	--option-yellow-fg: var(--option-default-fg);
+	--option-green-fg: var(--option-default-fg);
+	--option-blue-fg: var(--option-default-fg);
+	--option-purple-fg: var(--option-default-fg);
+	--option-pink-fg: var(--option-default-fg);
+	--option-red-fg: var(--option-default-fg);
+}
