@@ -88,8 +88,14 @@ test.describe('sidebar drag', () => {
 			.poll(() => workspace.read('Trips.md'))
 			.toBe('---\norder:\n  - Porto\n---\nWhere we went.\n');
 		await expect
-			.poll(async () => (await titles(tree)).indexOf('Lisbon'))
-			.toBe((await titles(tree)).indexOf('Garden plan') - 1);
+			.poll(async () => {
+				const shown = await titles(tree);
+				return shown.indexOf('Garden plan') - shown.indexOf('Lisbon');
+			})
+			.toBe(1);
+		await expect
+			.poll(() => workspace.read('kioku.yaml'))
+			.toContain('order:\n  - Lisbon\n  - Garden plan\n');
 
 		// Never into itself or a page inside it
 		await drag(page, row(tree, 'Trips'), row(tree, 'Porto'), 'inside');

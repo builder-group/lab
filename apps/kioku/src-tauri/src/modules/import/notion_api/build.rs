@@ -3,7 +3,9 @@
 //! - **Layout.** A page is `Name.md`, its subpages, databases and files in `Name/` beside it. A database is a folder
 //!   with `database.yaml` and a row per page. A page whose only child is a database becomes that database's
 //!   folder, with its own text as `Name.md` beside it. A database with several data sources is a folder holding a
-//!   database for each. Templates go to `Templates/<database>/`.
+//!   database for each. Templates go to `Templates/<database>/`, with their subpages and databases beside them.
+//!   A page's subpages and databases keep the order of its content, Notion's sidebar order, as its `order:` where
+//!   that isn't their order by title.
 //! - **Pages** are written through `kioku-markdown`'s writer and checked by its write guard, from the edit tree
 //!   `blocks.rs` makes.
 //! - **Linked views** of a database, in the page that had them, are ` ```kioku-view ` blocks with the view's
@@ -20,8 +22,10 @@ use super::views::{self, Scope};
 use crate::modules::files::format::Format;
 use crate::modules::files::names::{self, fold};
 use crate::modules::pages::frontmatter::{self, CREATED_KEY};
+use crate::modules::pages::order;
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
+use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -81,6 +85,10 @@ pub struct Build<'a> {
     repeats: Vec<String>,
     /// Each data source's @Today template that repeats, see `today_repeat`
     repeat_of: HashMap<String, TodayRepeat>,
+    /// The names of each page's subpages and databases in Notion's order, for its `order:`, see `place_children`
+    orders: HashMap<String, Vec<String>>,
+    /// Where each page's subpages and databases are in its content, by page, see `content_order`
+    content: RefCell<HashMap<String, HashMap<String, usize>>>,
 }
 
 impl<'a> Build<'a> {
@@ -114,6 +122,8 @@ impl<'a> Build<'a> {
             notes: Vec::new(),
             repeats: Vec::new(),
             repeat_of: HashMap::new(),
+            orders: HashMap::new(),
+            content: RefCell::new(HashMap::new()),
         };
     }
 
@@ -272,15 +282,48 @@ impl<'a> Build<'a> {
                 .and_then(|b| self.model.block_page.get(&b).cloned().or(Some(b))),
             _ => None,
         };
+        // A template's subpages and databases go with it into `Templates/`, as Notion keeps them in the template
         return match target {
-            Some(page)
-                if self.model.pages.contains_key(&page)
-                    && !self.model.templates.contains_key(&page) =>
-            {
-                Place::Page(page)
-            }
+            Some(page) if self.model.pages.contains_key(&page) => Place::Page(page),
             _ => Place::Root,
         };
+    }
+
+    /// Where each subpage and database of `page` is in its content, in reading order, also inside columns, toggles
+    /// and the like: Notion's sidebar lists them so
+    fn content_order(&self, page: &str) -> HashMap<String, usize> {
+        if let Some(order) = self.content.borrow().get(page) {
+            return order.clone();
+        }
+        let mut order = HashMap::new();
+        self.collect_content(page, &mut order);
+        self.content
+            .borrow_mut()
+            .insert(page.to_string(), order.clone());
+        return order;
+    }
+
+    fn collect_content(&self, block: &str, order: &mut HashMap<String, usize>) {
+        let request = Request::get(format!("/v1/blocks/{block}/children"));
+        let blocks = self
+            .api
+            .list(request, "results", &|_| Vec::new())
+            .unwrap_or_default();
+        for child in blocks {
+            let Some(child_id) = child["id"].as_str().map(id) else {
+                continue;
+            };
+            match child["type"].as_str() {
+                Some("child_page" | "child_database") => {
+                    let at = order.len();
+                    order.entry(child_id).or_insert(at);
+                }
+                _ if child["has_children"].as_bool() == Some(true) => {
+                    self.collect_content(&child_id, order);
+                }
+                _ => {}
+            }
+        }
     }
 
     fn is_row(&self, page: &Value) -> bool {
@@ -323,14 +366,20 @@ impl<'a> Build<'a> {
                     .push(Child::Source(source.clone()));
             }
         }
-        for kids in out.values_mut() {
+        // In a page, in the order of its content, as Notion's sidebar shows them; at the top level, by title
+        for (place, kids) in out.iter_mut() {
+            let content = match place {
+                Place::Page(page) if kids.len() > 1 => self.content_order(page),
+                _ => HashMap::new(),
+            };
             kids.sort_by_key(|child| {
                 let (title, key) = match child {
                     Child::Page(p) => (Self::title(&self.model.pages[p]), p.clone()),
                     Child::Database(d) => (Self::title(&self.model.databases[d]), d.clone()),
                     Child::Source(s) => (Self::title(&self.model.data_sources[s]), s.clone()),
                 };
-                (fold(&title), key)
+                let at = content.get(&key).copied().unwrap_or(usize::MAX);
+                (at, fold(&title), key)
             });
         }
         return out;
@@ -351,12 +400,14 @@ impl<'a> Build<'a> {
         place: &Place,
         folder: &str,
     ) {
+        let mut order = Vec::new();
         for child in children.get(place).cloned().unwrap_or_default() {
             match child {
                 Child::Page(page) => {
                     let name = self.page_name(&self.model.pages[&page]);
                     let name = self.names.claim_page(folder, &name);
                     let path = join(folder, &name);
+                    order.push(name.clone());
                     self.path.insert(page.clone(), path.clone());
                     match self.wrapper.get(&page).cloned() {
                         Some(database) => self.place_database(children, &database, &path),
@@ -366,14 +417,26 @@ impl<'a> Build<'a> {
                 Child::Database(database) => {
                     let name = Self::database_name(&Self::title(&self.model.databases[&database]));
                     let name = self.names.claim_folder(folder, &name);
+                    order.push(name.clone());
                     self.place_database(children, &database, &join(folder, &name));
                 }
                 Child::Source(source) => {
                     let name = Self::database_name(&Self::title(&self.model.data_sources[&source]));
                     let name = self.names.claim_folder(folder, &name);
+                    order.push(name.clone());
                     self.place_source(children, &source, &join(folder, &name));
                 }
             }
+        }
+        // A page keeps Notion's order of its subpages as `order:`, where it isn't theirs by title. A row's and a
+        // template's subpages aren't in the sidebar, and a template's frontmatter would preset rows with it.
+        let Place::Page(page) = place else {
+            return;
+        };
+        let object = &self.model.pages[page];
+        let is_by_title = order.windows(2).all(|w| fold(&w[0]) <= fold(&w[1]));
+        if !is_by_title && !self.is_row(object) && !self.model.templates.contains_key(page) {
+            self.orders.insert(page.clone(), order);
         }
     }
 
@@ -436,7 +499,9 @@ impl<'a> Build<'a> {
             };
             let name = names::file_name(&Self::title(object));
             let name = self.names.claim_page(&templates_folder, &name);
-            self.path.insert(template, join(&templates_folder, &name));
+            let path = join(&templates_folder, &name);
+            self.path.insert(template.clone(), path.clone());
+            self.place_children(children, &Place::Page(template), &path);
         }
     }
 
@@ -762,6 +827,12 @@ impl<'a> Build<'a> {
         });
         if let Some(created) = created.filter(|_| !is_template && !is_taken) {
             frontmatter.push_str(&format!("{CREATED_KEY}: {created}\n"));
+        }
+        if let Some(order) = self.orders.get(page) {
+            frontmatter.push_str(&format!("{}:\n", order::KEY));
+            for name in order {
+                frontmatter.push_str(&format!("  - {}\n", frontmatter::string(name, false)));
+            }
         }
         if let Some(source) = row_source.clone().or(template_source) {
             let presets = self.properties(page, &source, &path)?;
