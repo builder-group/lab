@@ -162,4 +162,43 @@ test.describe.serial('import from Notion through the API', () => {
 		const tasks = await workspace.read('LifeOS/Tasks/database.yaml');
 		expect(tasks).toContain('in_group: doing');
 	});
+
+	test('should show the import’s phase and count at the sidebar’s foot with its dialog closed, also after a reload', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await page.keyboard.press('Meta+k');
+		await page
+			.getByRole('dialog', { name: 'Search' })
+			.getByRole('textbox', { name: 'Search pages or type a command' })
+			.fill('Import from Notion');
+		await page.getByRole('button', { name: /^Import from Notion/ }).click();
+		const dialog = page.getByRole('dialog', { name: 'Import from Notion' });
+		const secret = dialog.getByRole('textbox', { name: 'Integration secret' });
+		// Slow answers, so the import runs long enough to follow
+		notion.delay = 120;
+		if (await secret.isVisible()) {
+			await secret.fill(SECRET);
+		}
+		await dialog.getByRole('button', { name: 'Import' }).click();
+		await expect(dialog.getByRole('status', { name: 'Import progress' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toBeHidden();
+
+		// One calm line while it runs, with how far it is
+		const line = sidebar(page).getByRole('status', { name: /^Importing from Notion/ });
+		await expect(line).toHaveAccessibleName(/^Importing from Notion · \d+/);
+		await page.reload();
+		await expect(line).toHaveAccessibleName(/^Importing from Notion · \d+/);
+
+		await line.click();
+		await expect(dialog.getByRole('status', { name: 'Import progress' })).toBeVisible();
+		notion.delay = 0;
+		await page.keyboard.press('Escape');
+		await expect(line).toBeHidden({ timeout: 30_000 });
+		await expect
+			.poll(() => workspace.versions()[0], { timeout: 10_000 })
+			.toBe('Import from Notion');
+	});
 });

@@ -13,26 +13,23 @@ import {
 	Input,
 	Tooltip
 } from '@/components';
-import { DATABASE_FILE, type Version } from '@/environment';
-import { cn, relativeTime, useNow } from '@/lib';
+import { DATABASE_FILE } from '@/environment';
+import { cn } from '@/lib';
 import { isSameReview, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
 import { AuthorStack } from './AuthorAvatar';
 import { changeTree, type TChangeNode } from './change-tree';
-import { StatusWord } from './FileLine';
-import { discardChange, openReviewFrom } from './review-actions';
+import { StatusBadge } from './FileLine';
+import { discardChange } from './review-actions';
 import type { TReviewItem } from './review-items';
 import { onTreeKeyDown } from './tree-keys';
 
 /**
  * Changes, like VS Code's: the next version's name with Save version while you have changes, then every file not in
- * a version yet as a tree with who changed it. With nothing to save it says so, with when the last version was made.
+ * a version yet as a tree with who changed it. Shown only while there are changes.
  */
-export const ChangesView: React.FC<TChangesViewProps> = (props) => {
-	const { items, lastVersion } = props;
+export const ChangesView: React.FC<{ items: TReviewItem[] }> = (props) => {
+	const { items } = props;
 	const hasYours = items.some((i) => !i.isOutside);
-	if (!items.length) {
-		return <AllSaved lastVersion={lastVersion} />;
-	}
 	return (
 		<div className="flex min-h-0 flex-1 flex-col">
 			{hasYours ? (
@@ -44,28 +41,6 @@ export const ChangesView: React.FC<TChangesViewProps> = (props) => {
 			<div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
 				<ChangeTree items={items} />
 			</div>
-		</div>
-	);
-};
-
-interface TChangesViewProps {
-	items: TReviewItem[];
-	/** The newest version, `undefined` while History loads and `null` without one */
-	lastVersion: Version | null | undefined;
-}
-
-/** Changes with nothing to save: that all is saved, and when the last version was made */
-const AllSaved: React.FC<Omit<TChangesViewProps, 'items'>> = (props) => {
-	const { lastVersion } = props;
-	const now = useNow(30_000);
-	return (
-		<div className="flex flex-col gap-0.5 px-4 py-2">
-			<p className="text-foreground text-sm">All saved</p>
-			{lastVersion != null ? (
-				<p className="text-muted-foreground-2 text-xs">
-					Last version {relativeTime(lastVersion.time * 1000, now)}
-				</p>
-			) : null}
 		</div>
 	);
 };
@@ -165,8 +140,8 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 };
 
 /**
- * A changed file: a click opens its change in the review tab, ⌘-click in a tab of its own. Who changed it and its
- * status in words sit on the right; on hover, Open page and Discard take the avatars' place. Discarding a new page
+ * A changed file: a click opens its change in the Versions tab. Who changed it and its status as a letter sit on the
+ * right; on hover, Open page and Discard take the avatars' place. Discarding a new page
  * deletes it, so it asks first: the next row's Discard moves under the pointer, and a double click would take it too.
  */
 const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
@@ -196,7 +171,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 				data-tree-row
 				data-level={depth}
 				title={item.from != null ? `${item.from} → ${item.path}` : item.path}
-				onClick={(e) => openReviewFrom(workspace, item.target, e)}
+				onClick={() => workspace.openReview(item.target)}
 				style={{ paddingLeft: indent(depth) }}
 				className="focus-visible:outline-ring-inset flex h-full min-w-0 flex-1 items-center gap-1.5 rounded text-left outline-none"
 			>
@@ -230,7 +205,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 					<Undo2 />
 				</IconButton>
 			</span>
-			<StatusWord status={item.status} />
+			<StatusBadge status={item.status} />
 			<Dialog open={isConfirming} onOpenChange={setIsConfirming}>
 				<DialogContent className="max-w-sm">
 					<DialogHeader>

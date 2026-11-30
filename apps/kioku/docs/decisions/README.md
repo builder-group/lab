@@ -36,6 +36,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Agents edit directly](agents-edit-directly.md): writes apply at once, credited per session, taken back with Discard
 - [Typed commands and errors](typed-commands.md): tauri-specta, one command table and `KiokuError`
 - [Commands mix into ⌘K's results](commands-in-search.md): no `>` prefix, one list of commands with the app menu's shortcuts
+- [Every tab has a mode](tabs-and-modes.md): Home, Versions or Settings, the sidebar showing the current tab's, one tab per mode
 
 ## Recording a decision
 

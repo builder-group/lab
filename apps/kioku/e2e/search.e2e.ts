@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { changesList, expect, sidebar, test, windowTabs } from './test';
+import { expect, sidebar, sidebarTab, test, windowTabs } from './test';
 
 test.describe('command palette', () => {
 	test('should find a page by its title and by text inside it', async ({ page, workspace }) => {
@@ -286,6 +286,6 @@ test.describe('command palette', () => {
 			.getByRole('button', { name: /^Versions/ })
 			.click();
 		await expect(palette).toBeHidden();
-		await expect(changesList(page)).toBeVisible();
+		await expect(sidebarTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
 	});
 });

@@ -22,8 +22,8 @@ import type { ShellCx } from './ShellCx';
 import { useFocusReturn } from './use-focus-return';
 
 /**
- * Notion's Trash: a row at the sidebar's foot opening a popover beside it with a search field and the deleted pages,
- * newest first, each with where it was and when, Restore and Delete forever. A row opens the deletion in the review
+ * Notion's Trash: a row at the end of Home's sidebar opening a popover beside it with a search field and the deleted pages,
+ * newest first, each with where it was and when, Restore and Delete forever. A row opens the deletion in the Versions
  * tab, where the page reads as it was. Nothing is held in a trash folder: Rust reads the list from history and the
  * changes not in a version yet, see docs/decisions/trash-from-history.md.
  */

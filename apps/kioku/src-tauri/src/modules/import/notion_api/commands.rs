@@ -6,7 +6,7 @@ use super::{secret, Outcome, Source};
 use crate::common::KiokuError;
 use crate::environment::events;
 use crate::environment::workspace::{self, root};
-use crate::modules::import::ImportSummary;
+use crate::modules::import::{ImportProgress, ImportSummary};
 use serde::Serialize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -16,6 +16,22 @@ use std::sync::{Arc, Mutex};
 /// however its path is written runs one import
 #[derive(Default)]
 struct Running(Mutex<Option<Arc<AtomicBool>>>);
+
+/// How far the running import is, so a window that opens or reloads while it runs shows its phase and count before
+/// the next `import-progress` event
+#[derive(Default)]
+struct LastProgress(Mutex<Option<ImportProgress>>);
+
+fn last_progress(root: &Path) -> Option<ImportProgress> {
+    let last = workspace::get(root).state::<LastProgress>();
+    let guard = last.0.lock().unwrap_or_else(|e| e.into_inner());
+    return guard.clone();
+}
+
+fn set_last_progress(root: &Path, progress: Option<ImportProgress>) {
+    let last = workspace::get(root).state::<LastProgress>();
+    *last.0.lock().unwrap_or_else(|e| e.into_inner()) = progress;
+}
 
 fn running<T>(root: &Path, work: impl FnOnce(&mut Option<Arc<AtomicBool>>) -> T) -> T {
     let running = workspace::get(root).state::<Running>();
@@ -29,6 +45,8 @@ pub struct NotionApiStatus {
     /// Whether a secret is in the Keychain or the environment; the secret itself never leaves Rust
     pub has_secret: bool,
     pub is_running: bool,
+    /// How far the running import is, `None` while none runs or before its first step
+    pub progress: Option<ImportProgress>,
     /// Pages read by an import that was stopped, `None` without one
     pub stopped_at: Option<usize>,
 }
@@ -55,6 +73,7 @@ pub fn notion_api_status(root_path: String) -> Result<NotionApiStatus, KiokuErro
     return Ok(NotionApiStatus {
         has_secret: secret::load().is_some(),
         is_running,
+        progress: is_running.then(|| last_progress(&root)).flatten(),
         stopped_at,
     });
 }
@@ -89,7 +108,10 @@ pub fn notion_api_import(root_path: String) -> Result<NotionApiOutcome, KiokuErr
         ));
     }
     let transport = Box::new(Http::new(secret, &Http::base_url(), rate(), stop.clone()));
-    let progress = |p| events::emit(&p);
+    let progress = |p: ImportProgress| {
+        set_last_progress(&root, Some(p.clone()));
+        events::emit(&p);
+    };
     let result = super::import(
         &root,
         Source::Live(transport),
@@ -98,6 +120,7 @@ pub fn notion_api_import(root_path: String) -> Result<NotionApiOutcome, KiokuErr
         stop,
     );
     running(&root, |r| *r = None);
+    set_last_progress(&root, None);
     return match result? {
         Outcome::Done(summary) => Ok(NotionApiOutcome {
             is_stopped: false,

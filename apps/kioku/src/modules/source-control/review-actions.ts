@@ -1,7 +1,7 @@
 import React from 'react';
 import { tellError, toasts } from '@/components';
 import { commands, type Discarded } from '@/environment';
-import { openTargetOf, pageTitle, type TReviewTarget, type WorkspaceCx } from '../workspace';
+import { pageTitle, type WorkspaceCx } from '../workspace';
 import type { TReviewItem } from './review-items';
 
 /**
@@ -160,15 +160,6 @@ async function readText(workspace: WorkspaceCx, path: string): Promise<string | 
 /** Files whose change shows as text; images and other attachments don't */
 export function isText(path: string): boolean {
 	return /\.(md|markdown|ya?ml|txt|json|csv)$/i.test(path) || !/\.[^/]+$/.test(path);
-}
-
-/** Opens a review from the sidebar in the review tab, or with ⌘ in a tab of its own */
-export function openReviewFrom(
-	workspace: WorkspaceCx,
-	target: TReviewTarget,
-	e: React.MouseEvent
-): void {
-	workspace.openReview(target, openTargetOf(e));
 }
 
 /**

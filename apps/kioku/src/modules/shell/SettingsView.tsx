@@ -1,98 +1,109 @@
-import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useFeatureState } from 'feature-react/state';
-import { Cloud, Folder, Info, SlidersHorizontal, X, type LucideIcon } from 'lucide-react';
+import { Cloud, Folder, Info, SlidersHorizontal, type LucideIcon } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
 	copyText,
-	Dialog,
-	DialogContent,
-	IconButton,
 	Input,
 	SegmentedControl,
 	Switch,
 	tryOrTell,
 	useTheme,
 	useWeekStart,
+	WindowHeader,
 	type TTheme
 } from '@/components';
 import { commands, openLink } from '@/environment';
 import { BUILD, cn } from '@/lib';
 import { useCodeWrap } from '../editor';
-import { useWorkspace } from '../workspace';
-import type { ShellCx, TSettingsSection } from './ShellCx';
+import { useWorkspace, type TSettingsSection } from '../workspace';
+import type { ShellCx } from './ShellCx';
 import { useOpenOnStart, type TOpenOnStart } from './start-folders';
 import { SyncSettings } from './SyncSettings';
 
+/** The sections of Settings, listed in its sidebar under their group, the person's before the workspace's as in Notion */
+export const SETTINGS_SECTIONS: {
+	id: TSettingsSection;
+	label: string;
+	icon: LucideIcon;
+	group: string;
+}[] = [
+	{ id: 'preferences', label: 'Preferences', icon: SlidersHorizontal, group: 'On this Mac' },
+	{ id: 'workspace', label: 'Workspace', icon: Folder, group: 'This workspace' },
+	{ id: 'sync', label: 'Sync', icon: Cloud, group: 'This workspace' },
+	{ id: 'about', label: 'About', icon: Info, group: 'Kioku' }
+];
+
 /**
- * Settings, like Notion's: a large dialog with its sections listed on the left, opened by ⌘,, the app menu's
- * Settings… and ⌘K. What is the person's on this Mac, such as the theme, is kept on the device; what belongs to
- * the workspace, such as its name, goes into kioku.yaml. See docs/decisions/personal-settings-on-the-device.md.
+ * Settings as a mode, like Linear's: its sidebar lists the sections and its tab shows the chosen one, opened by ⌘,,
+ * the app menu's Settings…, the workspace menu and ⌘K. What is the person's on this Mac, such as the theme, is kept on
+ * the device; what belongs to the workspace, such as its name, goes into kioku.yaml. See
+ * docs/decisions/personal-settings-on-the-device.md and docs/decisions/tabs-and-modes.md.
  */
-export const SettingsDialog: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
-	const isOpen = useFeatureState(shell.$isSettingsOpen);
+export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection }> = (props) => {
+	const { shell, section } = props;
+	const label = SETTINGS_SECTIONS.find((s) => s.id === section)?.label ?? 'Settings';
+	const focus = useFeatureState(shell.$settingsFocus);
 	return (
-		<Dialog open={isOpen} onOpenChange={(open) => shell.$isSettingsOpen.set(open)}>
-			<DialogContent size="wide" aria-label="Settings" className="flex-row">
-				<SettingsBody shell={shell} />
-			</DialogContent>
-		</Dialog>
+		<SettingsFocusContext value={focus}>
+			<div className="flex min-w-0 flex-1 flex-col">
+				<WindowHeader className="pr-1.5 pl-4">
+					<span className="text-muted-foreground-1 truncate px-1 text-sm">Settings</span>
+					<span className="text-muted-foreground-3 text-sm">/</span>
+					<span className="text-foreground truncate px-1 text-sm">{label}</span>
+				</WindowHeader>
+				<div className="min-h-0 flex-1 overflow-y-auto">
+					<main
+						aria-label={`Settings: ${label}`}
+						className="mx-auto flex max-w-[640px] flex-col gap-8 px-10 pt-8 pb-12"
+					>
+						{section === 'preferences' ? <PreferencesSection /> : null}
+						{section === 'workspace' ? <WorkspaceSection shell={shell} /> : null}
+						{section === 'sync' ? <SyncSection /> : null}
+						{section === 'about' ? <AboutSection /> : null}
+					</main>
+				</div>
+			</div>
+		</SettingsFocusContext>
 	);
 };
 
-const SECTIONS: { id: TSettingsSection; label: string; icon: LucideIcon }[] = [
-	{ id: 'preferences', label: 'Preferences', icon: SlidersHorizontal },
-	{ id: 'workspace', label: 'Workspace', icon: Folder },
-	{ id: 'sync', label: 'Sync', icon: Cloud },
-	{ id: 'about', label: 'About', icon: Info }
-];
-
-const SettingsBody: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
-	const section = useFeatureState(shell.$settingsSection);
-	const setSection = (next: TSettingsSection): void => shell.$settingsSection.set(next);
+/**
+ * The Settings sidebar, Capy's: its sections under their groups, the shown one selected, each showing in the Settings
+ * tab
+ */
+export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection | null }> = (
+	props
+) => {
+	const { shell, section } = props;
+	const groups = [...new Set(SETTINGS_SECTIONS.map((item) => item.group))];
 	return (
-		<>
-			<nav
-				aria-label="Settings sections"
-				className="bg-chrome border-border-1 flex w-52 shrink-0 flex-col gap-px border-r-[0.5px] p-2"
-			>
-				<div className="text-muted-foreground-2 flex h-7 items-center px-2 text-xs font-medium">
-					Settings
-				</div>
-				{SECTIONS.map((item) => (
-					<button
-						key={item.id}
-						type="button"
-						aria-current={item.id === section ? 'page' : undefined}
-						onClick={() => setSection(item.id)}
-						className={cn(
-							'focus-visible:outline-ring-inset flex h-7 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
-							item.id === section
-								? 'bg-secondary-hover text-foreground'
-								: 'text-muted-foreground-1 hover:bg-section hover:text-foreground'
-						)}
-					>
-						<item.icon className="size-(--icon-row) shrink-0" />
-						{item.label}
-					</button>
-				))}
-			</nav>
-			<div className="relative min-w-0 flex-1 overflow-y-auto">
-				<DialogPrimitive.Close
-					render={<IconButton label="Close" className="text-icon-muted absolute top-3 right-3" />}
-				>
-					<X />
-				</DialogPrimitive.Close>
-				<div className="mx-auto flex max-w-[640px] flex-col gap-8 px-10 pt-10 pb-12">
-					{section === 'preferences' ? <PreferencesSection /> : null}
-					{section === 'workspace' ? <WorkspaceSection shell={shell} /> : null}
-					{section === 'sync' ? <SyncSection /> : null}
-					{section === 'about' ? <AboutSection /> : null}
-				</div>
-			</div>
-		</>
+		<nav aria-label="Settings sections" className="flex flex-col gap-px px-2 pt-1">
+			{groups.map((group) => (
+				<React.Fragment key={group}>
+					<div className="text-muted-foreground-2 flex h-7 items-center px-2 text-xs font-medium select-none not-first:mt-2">
+						{group}
+					</div>
+					{SETTINGS_SECTIONS.filter((item) => item.group === group).map((item) => (
+						<button
+							key={item.id}
+							type="button"
+							aria-current={item.id === section ? 'page' : undefined}
+							onClick={() => shell.openSettings(item.id)}
+							className={cn(
+								'focus-visible:outline-ring-inset flex h-7 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
+								item.id === section
+									? 'bg-secondary-hover text-foreground'
+									: 'text-muted-foreground-1 hover:bg-section hover:text-foreground'
+							)}
+						>
+							<item.icon className="size-(--icon-row) shrink-0" />
+							{item.label}
+						</button>
+					))}
+				</React.Fragment>
+			))}
+		</nav>
 	);
 };
 
@@ -106,7 +117,7 @@ const PreferencesSection: React.FC = () => {
 		<>
 			<SectionTitle title="Preferences" description="How Kioku looks and behaves on this Mac" />
 			<SettingsGroup title="Appearance">
-				<SettingRow label="Theme" description="Light, dark, or as macOS is set">
+				<SettingRow id="theme" label="Theme" description="Light, dark, or as macOS is set">
 					<SegmentedControl<TTheme>
 						value={theme}
 						onValueChange={setTheme}
@@ -118,6 +129,7 @@ const PreferencesSection: React.FC = () => {
 					/>
 				</SettingRow>
 				<SettingRow
+					id="wrap-code"
 					label="Wrap code"
 					description="Long lines in code blocks wrap instead of scrolling"
 				>
@@ -130,6 +142,7 @@ const PreferencesSection: React.FC = () => {
 			</SettingsGroup>
 			<SettingsGroup title="Dates">
 				<SettingRow
+					id="week-start"
 					label="Start week on Monday"
 					description="Calendars and new weekly repeats start their week on Monday, else on Sunday"
 				>
@@ -141,7 +154,11 @@ const PreferencesSection: React.FC = () => {
 				</SettingRow>
 			</SettingsGroup>
 			<SettingsGroup title="Starting Kioku">
-				<SettingRow label="Open on start" description="Choose what opens when you start Kioku">
+				<SettingRow
+					id="open-on-start"
+					label="Open on start"
+					description="Choose what opens when you start Kioku"
+				>
 					<SegmentedControl<TOpenOnStart>
 						value={openOnStart.value}
 						onValueChange={openOnStart.set}
@@ -169,6 +186,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 			/>
 			<SettingsGroup>
 				<SettingRow
+					id="workspace-name"
 					label="Name"
 					description="Shown in the sidebar. Saved in the workspace, so it goes wherever the workspace goes."
 					isStacked
@@ -183,7 +201,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 						}
 					/>
 				</SettingRow>
-				<SettingRow label="Folder" description={workspace.root} isPath>
+				<SettingRow id="folder" label="Folder" description={workspace.root} isPath>
 					<Button
 						variant="outline"
 						size="sm"
@@ -197,6 +215,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					</Button>
 				</SettingRow>
 				<SettingRow
+					id="author"
 					label="Your name on versions"
 					description="History shows it on the versions you save. Kept on this Mac, for this workspace."
 					isStacked
@@ -213,6 +232,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					/>
 				</SettingRow>
 				<SettingRow
+					id="agents"
 					label="Agents"
 					description="Let Claude Code or another app read and edit this workspace, with every change credited"
 				>
@@ -220,7 +240,6 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 						variant="outline"
 						size="sm"
 						onClick={() => {
-							shell.$isSettingsOpen.set(false);
 							shell.$isConnectOpen.set(true);
 						}}
 					>
@@ -240,7 +259,9 @@ const SyncSection: React.FC = () => {
 				title="Sync"
 				description="Back up this workspace and sync it between your devices"
 			/>
-			<SyncSettings />
+			<SettingTarget id="backup">
+				<SyncSettings />
+			</SettingTarget>
 		</>
 	);
 };
@@ -253,18 +274,26 @@ const AboutSection: React.FC = () => {
 				description="Notes in plain files you own, with every version kept"
 			/>
 			<SettingsGroup>
-				<SettingRow label="Version" description={`Kioku ${BUILD}`}>
+				<SettingRow id="version" label="Version" description={`Kioku ${BUILD}`}>
 					<Button variant="outline" size="sm" onClick={() => copyText(`Kioku ${BUILD}`, 'version')}>
 						Copy
 					</Button>
 				</SettingRow>
-				<SettingRow label="Licence" description="GNU Affero General Public License v3.0">
+				<SettingRow
+					id="licence"
+					label="Licence"
+					description="GNU Affero General Public License v3.0"
+				>
 					<LinkButton url={LINKS.license}>Read</LinkButton>
 				</SettingRow>
-				<SettingRow label="Source code" description="Kioku is open source, built in the open">
+				<SettingRow
+					id="source"
+					label="Source code"
+					description="Kioku is open source, built in the open"
+				>
 					<LinkButton url={LINKS.source}>Open</LinkButton>
 				</SettingRow>
-				<SettingRow label="Report a problem" description="Issues and ideas are welcome">
+				<SettingRow id="issues" label="Report a problem" description="Issues and ideas are welcome">
 					<LinkButton url={LINKS.issues}>Open</LinkButton>
 				</SettingRow>
 			</SettingsGroup>
@@ -318,11 +347,14 @@ const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (
 
 /** A setting's name and what it does on the left, its control on the right, or below it for a text field */
 const SettingRow: React.FC<TSettingRowProps> = (props) => {
-	const { label, description, isStacked = false, isPath = false, children } = props;
+	const { id, label, description, isStacked = false, isPath = false, children } = props;
+	const isHighlighted = useSettingFocus(id);
 	return (
 		<div
+			data-setting={id}
+			data-highlighted={isHighlighted ? '' : undefined}
 			className={cn(
-				'flex gap-x-6 gap-y-2 py-4',
+				'data-highlighted:bg-card-hover -mx-2 flex gap-x-6 gap-y-2 rounded px-2 py-4 transition-colors duration-300',
 				isStacked ? 'flex-col' : 'items-center justify-between'
 			)}
 		>
@@ -343,6 +375,8 @@ const SettingRow: React.FC<TSettingRowProps> = (props) => {
 };
 
 interface TSettingRowProps {
+	/** Its entry in `SETTINGS_ENTRIES`, which ⌘K finds and lands on */
+	id: string;
 	label: string;
 	description: string;
 	/** The control goes below the text, for a field that needs the width */
@@ -380,7 +414,7 @@ const TextSetting: React.FC<TTextSettingProps> = (props) => {
 				if (e.key === 'Enter') {
 					e.currentTarget.blur();
 				} else if (e.key === 'Escape' && draft !== value) {
-					// Escape only undoes the typing; a second one closes Settings
+					// Escape only undoes the typing
 					e.stopPropagation();
 					setDraft(value);
 				}
@@ -396,3 +430,43 @@ interface TTextSettingProps {
 	/** Saves the text, resolving to whether it worked */
 	onCommit: (value: string) => Promise<boolean>;
 }
+
+/** The setting ⌘K landed on, see `ShellCx.$settingsFocus` */
+const SettingsFocusContext = React.createContext<{ id: string; at: number } | null>(null);
+
+/**
+ * Brings the setting `id` into view and highlights it for a moment when ⌘K lands on it, as Capy highlights a row a
+ * link landed on
+ */
+function useSettingFocus(id: string): boolean {
+	const focus = React.use(SettingsFocusContext);
+	const at = focus?.id === id ? focus.at : null;
+	// The landing the highlight has faded for
+	const [fadedAt, setFadedAt] = React.useState<number | null>(null);
+	React.useEffect(() => {
+		if (at == null) {
+			return;
+		}
+		document.querySelector(`[data-setting="${id}"]`)?.scrollIntoView({ block: 'center' });
+		const timer = window.setTimeout(() => setFadedAt(at), HIGHLIGHT_MS);
+		return () => window.clearTimeout(timer);
+	}, [at, id]);
+	return at != null && fadedAt !== at;
+}
+
+const HIGHLIGHT_MS = 1600;
+
+/** A setting that isn't one row, such as Sync's, which ⌘K lands on as on a row */
+const SettingTarget: React.FC<{ id: string; children: React.ReactNode }> = (props) => {
+	const { id, children } = props;
+	const isHighlighted = useSettingFocus(id);
+	return (
+		<div
+			data-setting={id}
+			data-highlighted={isHighlighted ? '' : undefined}
+			className="data-highlighted:bg-card-hover -mx-2 rounded px-2 transition-colors duration-300"
+		>
+			{children}
+		</div>
+	);
+};

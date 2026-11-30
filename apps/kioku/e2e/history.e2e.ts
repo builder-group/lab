@@ -11,9 +11,6 @@ import {
 	sidebar,
 	sidebarTab,
 	test,
-	versionsPart,
-	versionsSwitch,
-	windowTabs,
 	type TWorkspace
 } from './test';
 
@@ -69,8 +66,8 @@ test.describe('page history', () => {
 		const change = main.getByRole('group', { name: 'Change' }).first();
 		await expect(change.locator('ins').first()).toHaveText('by');
 		await expect(change.locator('del').first()).toHaveText('along');
-		// The sidebar stays where the person was: Versions is always the whole workspace
-		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
+		// A version shows in the Versions tab, and the sidebar follows the tab to Versions
+		await expect(sidebarTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
 	});
 
 	test('should show a one-line change between its unchanged blocks without gaps', async ({
@@ -235,7 +232,7 @@ test.describe('history', () => {
 		await expect(agentVersion).toHaveAttribute('aria-expanded', 'false');
 	});
 
-	test('should say all is saved after ⌘S and lead to the new version in History', async ({
+	test('should leave Changes once all is saved with ⌘S, the new version on top of History', async ({
 		page,
 		workspace
 	}) => {
@@ -247,9 +244,8 @@ test.describe('history', () => {
 		).toBeVisible();
 		await page.keyboard.press('Meta+s');
 
-		await expect(changesList(page)).toContainText('All saved');
-		await expect(changesList(page)).toContainText('Last version just now');
-		await versionsSwitch(page, 'History').click();
+		// Changes shows only while something waits for a version
+		await expect(changesList(page)).toBeHidden();
 		const today = historyList(page)
 			.getByRole('listitem', { name: /^Today/ })
 			.first();
@@ -317,72 +313,5 @@ test.describe('history', () => {
 		const files = history.getByRole('group', { name: 'Files in Import' });
 		await files.getByRole('button', { name: 'Show 400 more' }).click();
 		await expect(files.getByRole('button', { name: /^Page \d+/ })).toHaveCount(500);
-	});
-});
-
-test.describe('versions tab', () => {
-	test('should open on Changes while there are changes, else on the part last chosen', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		await workspace.agent().edit('Welcome.md', 'Hello again.\n', 'Warmer');
-		await showChanges(page);
-		await expect(
-			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
-		).toBeVisible();
-		await versionsSwitch(page, 'History').click();
-		await sidebarTab(page, 'Home').click();
-		await sidebarTab(page, 'Versions').click();
-		// Changes wait, so it opens there
-		await expect(versionsPart(page, 'Changes')).toBeVisible();
-
-		await page.keyboard.press('Meta+s');
-		await expect(changesList(page)).toContainText('All saved');
-		await sidebarTab(page, 'Home').click();
-		await sidebarTab(page, 'Versions').click();
-		// Nothing waits, so it opens on History, chosen last, also after a reload
-		await expect(versionsPart(page, 'History')).toBeVisible();
-		await workspace.open(page);
-		await sidebarTab(page, 'Versions').click();
-		await expect(versionsPart(page, 'History')).toBeVisible();
-		// ⇧⌘G always lands on Changes
-		await page.keyboard.press('Meta+Shift+g');
-		await expect(versionsPart(page, 'Changes')).toBeVisible();
-	});
-
-	test('should close the review tab with Close and ⌘W, keeping the Versions tab', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		await workspace.agent().edit('Garden plan.md', 'Tomatoes by the wall.\n', 'Sunnier');
-		const reviewTab = page.getByRole('tab', { name: 'Changes: Garden plan' });
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
-		const openReview = async (): Promise<void> => {
-			await showChanges(page);
-			await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
-			await expect(reviewTab).toBeVisible();
-			await expect(windowTabs(page)).toHaveCount(2);
-		};
-		const expectBackOnWelcome = async (): Promise<void> => {
-			await expect(reviewTab).toBeHidden();
-			await expect(windowTabs(page)).toHaveCount(1);
-			await expect(page.getByRole('tab', { name: 'Welcome' })).toHaveAttribute(
-				'aria-selected',
-				'true'
-			);
-			// The sidebar stays as the person left it, with search on top
-			await expect(sidebarTab(page, 'Versions')).toHaveAttribute('aria-selected', 'true');
-			await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
-		};
-
-		await openReview();
-		await page.getByRole('main').getByRole('button', { name: 'Close' }).click();
-		await expectBackOnWelcome();
-
-		await openReview();
-		await page.keyboard.press('Meta+w');
-		await expectBackOnWelcome();
 	});
 });
