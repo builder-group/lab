@@ -8,6 +8,8 @@ import {
 	InfoIcon,
 	Input,
 	SegmentedControl,
+	SidebarRow,
+	SidebarSection,
 	SlidersHorizontalIcon,
 	Switch,
 	tryOrTell,
@@ -59,7 +61,7 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 				<div className="min-h-0 flex-1 overflow-y-auto">
 					<main
 						aria-label={`Settings: ${label}`}
-						className="mx-auto flex max-w-[640px] flex-col gap-8 px-10 pt-8 pb-12"
+						className="mx-auto flex max-w-(--w-settings-column) flex-col gap-8 px-10 pt-8 pb-12"
 					>
 						{section === 'preferences' ? <PreferencesSection /> : null}
 						{section === 'workspace' ? <WorkspaceSection shell={shell} /> : null}
@@ -85,25 +87,18 @@ export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection |
 		<nav aria-label="Settings sections" className="flex flex-col gap-px px-2 pt-1">
 			{groups.map((group) => (
 				<React.Fragment key={group}>
-					<div className="text-muted-foreground-2 flex h-7 items-center px-2 text-xs font-medium select-none not-first:mt-2">
-						{group}
-					</div>
+					<SidebarSection label={group} className="not-first:mt-(--sidebar-section-gap)" />
 					{SETTINGS_SECTIONS.filter((item) => item.group === group).map((item) => (
-						<button
+						<SidebarRow
 							key={item.id}
 							type="button"
+							isActive={item.id === section}
 							aria-current={item.id === section ? 'page' : undefined}
 							onClick={() => shell.openSettings(item.id)}
-							className={cn(
-								'focus-visible:outline-ring-inset flex h-7 items-center gap-2 rounded px-2 text-left text-sm font-medium transition-colors duration-100 outline-none select-none',
-								item.id === section
-									? 'bg-secondary-hover text-foreground'
-									: 'text-muted-foreground-1 hover:bg-section hover:text-foreground'
-							)}
 						>
-							<item.icon className="size-(--icon-row) shrink-0" />
+							<item.icon />
 							{item.label}
-						</button>
+						</SidebarRow>
 					))}
 				</React.Fragment>
 			))}

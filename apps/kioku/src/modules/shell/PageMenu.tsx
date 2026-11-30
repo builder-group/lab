@@ -22,6 +22,7 @@ import {
 	PopoverContent,
 	PopoverTrigger,
 	SearchIcon,
+	SwitchMark,
 	Trash2Icon,
 	tryOrTell,
 	type TIcon
@@ -180,7 +181,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 						popupRef.current?.contains(active) !== true;
 					return isTaken ? false : focusReturn.finalFocus();
 				}}
-				className="flex w-64 flex-col overflow-hidden p-1"
+				className="flex w-(--w-menu) flex-col overflow-hidden p-1"
 			>
 				{isOpen ? (
 					<ActionList groups={groups} onClose={() => setIsOpen(false)}>
@@ -313,7 +314,7 @@ const ActionList: React.FC<{
 									<Icon />
 									{action.label}
 									{action.shortcut != null ? <MenuShortcut>{action.shortcut}</MenuShortcut> : null}
-									{action.checked != null ? <SwitchMark isOn={action.checked} /> : null}
+									{action.checked != null ? <RowSwitch isOn={action.checked} /> : null}
 								</div>
 							);
 						})}
@@ -329,17 +330,11 @@ const ActionList: React.FC<{
 };
 
 /** The switch at a row's end, as `MenuSwitchItem` draws it */
-const SwitchMark: React.FC<{ isOn: boolean }> = (props) => {
+const RowSwitch: React.FC<{ isOn: boolean }> = (props) => {
 	const { isOn } = props;
 	return (
 		<MenuTrailing>
-			<span
-				aria-hidden
-				data-checked={isOn ? '' : undefined}
-				className="border-border-2 bg-muted data-checked:bg-primary duration-fast group relative inline-flex h-4 w-7 shrink-0 items-center rounded-full border-[0.5px] p-[1.5px] transition-colors data-checked:border-transparent"
-			>
-				<span className="bg-primary-foreground shadow-plate duration-fast ease-out-quint block size-3 rounded-full transition-transform group-data-checked:translate-x-3 motion-reduce:transition-none" />
-			</span>
+			<SwitchMark isOn={isOn} />
 		</MenuTrailing>
 	);
 };
