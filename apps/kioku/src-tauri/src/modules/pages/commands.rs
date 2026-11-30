@@ -251,6 +251,26 @@ pub fn set_favorite(
         .collect());
 }
 
+/// Names the workspace with `name:` in `kioku.yaml`, which the sidebar and Settings show. An empty name takes the
+/// key out, so the folder's name shows again.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn set_workspace_name(root_path: String, name: String) -> Result<(), KiokuError> {
+    let root = root(&root_path)?;
+    let name = name.trim();
+    if name.is_empty() && !root.join(SETTINGS_FILE).is_file() {
+        return Ok(());
+    }
+    let value = if name.is_empty() {
+        Value::Null
+    } else {
+        Value::String(name.to_string())
+    };
+    let set = Map::from_iter([("name".to_string(), value)]);
+    apply::apply_one(&root, &Author::You, Op::SetSettings { set })?;
+    return Ok(());
+}
+
 /// Properties to change: values to set, where `null` removes, and names to remove
 #[derive(Debug, Clone, Default, Deserialize, specta::Type)]
 pub struct PropertyChanges {

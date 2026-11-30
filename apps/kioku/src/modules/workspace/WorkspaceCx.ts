@@ -24,10 +24,11 @@ import {
 	type RowQuery,
 	type SchemaEdit,
 	type SearchHit,
+	type TrashItem,
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
-import { readFavorites } from './favorites';
+import { readFavorites, readWorkspaceName } from './favorites';
 import { KeyHold } from './key-hold';
 import { assetFolder, relativeImagePath } from './media-path';
 import type { TOpenTarget } from './open-target';
@@ -87,6 +88,8 @@ export class WorkspaceCx {
 	readonly $icons = createState<Record<string, string>>({});
 	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
 	readonly $favorites = createState<string[]>([]);
+	/** The workspace's name: `name:` in kioku.yaml, else its folder's name */
+	readonly $name: ReturnType<typeof createState<string>>;
 	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
 	readonly $recent: ReturnType<typeof createState<string[]>>;
 	/** Bumped when the app itself changes files on disk, such as an undo, so open views reload */
@@ -124,6 +127,7 @@ export class WorkspaceCx {
 
 	constructor(info: WorkspaceInfo) {
 		this.info = info;
+		this.$name = createState(info.name);
 		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
 		this.$recent = createState(readList(`kioku:recent:${info.path}`));
 		this.versions = new VersionsCx(
@@ -271,6 +275,46 @@ export class WorkspaceCx {
 		if (JSON.stringify(favorites) !== JSON.stringify(this.$favorites.get())) {
 			this.$favorites.set(favorites);
 		}
+		this.$name.set(readWorkspaceName(settingsText) ?? this.info.name);
+	}
+
+	/** Names the workspace in kioku.yaml; an empty name shows the folder's name again */
+	async setName(name: string): Promise<void> {
+		await commands.setWorkspaceName(this.root, name);
+		await this.afterWrite([SETTINGS_FILE]);
+		this.$name.set(name.trim() || this.info.name);
+	}
+
+	/**
+	 * Sets the name versions are saved under, kept in git's settings on this device, never in the workspace. Answers
+	 * the name versions now use, which `info.user` takes, so later versions count as the person's.
+	 */
+	async setAuthorName(name: string): Promise<string> {
+		const user = await commands.setAuthorName(this.root, name);
+		this.info.user = user;
+		return user;
+	}
+
+	/** The pages and databases that are gone, newest first, see `commands.listTrash` */
+	trash(): Promise<TrashItem[]> {
+		return commands.listTrash(this.root);
+	}
+
+	/**
+	 * Brings back a page or database from Trash and opens it, as Notion does. Answers where it went: the top level
+	 * when the folder it was in is gone.
+	 */
+	async restoreFromTrash(item: TrashItem): Promise<{ path: string; isMoved: boolean }> {
+		const restored = await commands.restoreFromTrash(this.root, item.path, item.version);
+		await this.afterWrite([restored.path], { isTreeChanged: true });
+		this.$diskRevision.set((n) => n + 1);
+		this.open(restored.path, this.$openPath.get() == null ? 'current-tab' : 'new-tab');
+		return restored;
+	}
+
+	/** Takes a page or database off Trash on this device; history keeps its versions */
+	deleteForever(item: TrashItem): Promise<null> {
+		return commands.deleteForever(this.root, item.path, item.version);
 	}
 
 	/**

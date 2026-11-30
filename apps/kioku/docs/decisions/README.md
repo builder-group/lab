@@ -19,6 +19,8 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [Formulas are Notion's](notion-formulas.md): Notion's formulas 2.0 with Notion's semantics, computed in Rust
 - [An import keeps when a page was made](created-from-the-source.md): `created:` in the frontmatter from Notion's record, not a version per page
 - [A page's subpages keep their order in the page](order-in-the-parent.md): `order:` in the parent page or `kioku.yaml`, absent until someone reorders
+- [Trash is read from history](trash-from-history.md): no trash folder, restore through `pages::apply`, Delete forever hides on this device
+- [Personal settings stay in the window's storage](personal-settings-on-the-device.md): `localStorage` for now, a dotfiles settings file once settings should follow a person
 
 ## Code
 

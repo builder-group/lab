@@ -34,6 +34,7 @@ use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::frontmatter::{self, Refusal};
 use crate::modules::pages::{favorites, order, rename};
 use crate::modules::templates::{self, render};
+use crate::modules::trash;
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -124,6 +125,9 @@ pub enum Op {
         is_favorite: bool,
         before: Option<String>,
     },
+    /// Sets top-level keys of `kioku.yaml`, such as `name:`, changing only their lines (`pages::favorites`), and
+    /// takes out those set to `null`. A missing `kioku.yaml` is made.
+    SetSettings { set: Map<String, Value> },
     /// Puts a page, folder or database in `folder`, `""` for the top level, at `index` among `others`, the names of
     /// the rest of what is in `folder` as the sidebar shows them. Moves it there first like `Move` when it is
     /// elsewhere, and writes the list as the folder's `order:` (`pages::order`), naming it as the move named it. A
@@ -359,7 +363,12 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             };
             rename(root, author, from, to)
         }
-        Op::Delete { path } => delete(root, author, path),
+        Op::Delete { path } => {
+            let step = delete(root, author, &path)?;
+            // Only for Trash to say when, so a record that can't be written doesn't stop the delete
+            let _ = trash::record::note_deleted(root, &path);
+            Ok(step)
+        }
         Op::Revert { path, scope } => match author {
             Author::You => revert(root, path, scope),
             Author::Agent { .. } => Err(KiokuError::invalid(
@@ -397,6 +406,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             is_favorite,
             before,
         } => set_favorite(root, author, &path, is_favorite, before.as_deref()),
+        Op::SetSettings { set } => set_settings(root, author, set),
     };
 }
 
@@ -415,6 +425,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } => vec![from],
         Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
+        Op::SetSettings { .. } => Vec::new(),
     };
     for path in paths {
         if path.split('/').any(|part| part.starts_with('.')) {
@@ -982,17 +993,17 @@ fn into_itself(from: &str) -> KiokuError {
     ));
 }
 
-fn delete(root: &Path, author: &Author, path: String) -> Result<Step, KiokuError> {
-    let file = resolve(root, &path)?;
+fn delete(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuError> {
+    let file = resolve(root, path)?;
     if !file.exists() {
-        return Err(refused(author, ErrorKind::NotFound, &path));
+        return Err(refused(author, ErrorKind::NotFound, path));
     }
     // Only what Kioku lists can come back from Changes, so hidden files and nested repositories stay
-    let unlisted = files::unlisted_below(root, &path)?;
+    let unlisted = files::unlisted_below(root, path)?;
     if !unlisted.is_empty() {
-        return Err(holds_unlisted(author, &path, &unlisted));
+        return Err(holds_unlisted(author, path, &unlisted));
     }
-    let below = files::files_below(root, &path)?;
+    let below = files::files_below(root, path)?;
     // The person deletes what they see, outside changes too, and can bring it back from Changes. An agent can't
     // decide about a change the person hasn't reviewed.
     if let Author::Agent { .. } = author {
@@ -1018,7 +1029,7 @@ fn delete(root: &Path, author: &Author, path: String) -> Result<Step, KiokuError
             written: None,
         })
         .collect();
-    files::remove(root, &path)?;
+    files::remove(root, path)?;
     return Ok(Step {
         done: Done::Deleted,
         touched,
@@ -1202,6 +1213,34 @@ fn set_favorite(
         list.insert(at, Value::String(path.to_string()));
     }
     let next = favorites::with_list(&text, &list).map_err(unreadable)?;
+    let base = current.map_or(Base::New, Base::Text);
+    return write(
+        root,
+        author,
+        SETTINGS_FILE.to_string(),
+        next,
+        base,
+        Merge::Never,
+    );
+}
+
+fn set_settings(root: &Path, author: &Author, set: Map<String, Value>) -> Result<Step, KiokuError> {
+    let file = resolve(root, SETTINGS_FILE)?;
+    let current = if file.is_file() {
+        let text = std::fs::read_to_string(&file)
+            .map_err(|e| format!("Can't read {SETTINGS_FILE}: {e}"))?;
+        Some(text)
+    } else {
+        None
+    };
+    let text = current
+        .clone()
+        .unwrap_or_else(|| Format::Workspace.tag_line());
+    let next = favorites::with_settings(&text, &set).map_err(|_| {
+        return KiokuError::invalid(
+            "Settings can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first.",
+        );
+    })?;
     let base = current.map_or(Base::New, Base::Text);
     return write(
         root,
