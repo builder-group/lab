@@ -1,0 +1,10 @@
+properties:
+  - name: Date
+    type: date
+  - name: Word of the year
+    type: text
+  - name: Quarter count
+    type: rollup
+    relation: Quarters
+    property: Name
+    function: count

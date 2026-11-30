@@ -8,3 +8,4 @@ generated/
 
 # Test workspaces keep Markdown as people and agents write it, such as `*` lists
 apps/kioku/e2e/fixtures/
+apps/kioku/playground/workspace/
