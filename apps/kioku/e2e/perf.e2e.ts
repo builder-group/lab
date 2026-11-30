@@ -2,7 +2,7 @@ import { editor, expect, sidebar, test } from './test';
 
 /*
  * Performance budgets for long pages in the editor, run on demand since timings are noisy while other work runs:
- * `KIOKU_PERF=1 pnpm e2e perf`. It prints what it measured. The budgets are the slowest of three runs on the Vite dev
+ * `pnpm e2e:perf perf`. It prints what it measured. The budgets are the slowest of three runs on the Vite dev
  * build in WebKit with about 1.5× headroom; a run above one fails.
  *
  * - Open: from the click in the sidebar to the first block in the DOM, and to an editable page holding every block.
@@ -13,10 +13,6 @@ import { editor, expect, sidebar, test } from './test';
  *   build behind the dev bridge here; `cargo test --release -p kioku-markdown --test budgets -- --ignored` times it
  *   as it ships. `saveEditor` is the editor's part alone.
  */
-
-// eslint-disable-next-line turbo/no-undeclared-env-vars
-const isPerf = process.env['KIOKU_PERF'] === '1';
-test.skip(!isPerf, 'Run with KIOKU_PERF=1');
 
 const BLOCKS = 5000;
 
@@ -76,7 +72,7 @@ function percentile(values: readonly number[], p: number): number {
 	return sorted[Math.min(sorted.length - 1, Math.floor((sorted.length * p) / 100))] ?? 0;
 }
 
-test.describe('performance', () => {
+test.describe('performance', { tag: '@perf' }, () => {
 	test('should open, type in and save a 5,000-block page within its budgets', async ({
 		page,
 		workspace

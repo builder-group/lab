@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test } from './test';
+import { editor, expect, settled, sidebar, test } from './test';
 
 function tabs(page: Page): Locator {
 	return page.getByRole('tablist', { name: 'Tabs', exact: true }).getByRole('tab');
@@ -93,7 +93,7 @@ test.describe('tabs', () => {
 		// The pages opened last, the latest first, open in this tab
 		const recent = page.getByRole('region', { name: 'Recent pages' }).getByRole('button');
 		await expect(recent.first()).toHaveAccessibleName(/^Garden plan/);
-		await page.waitForTimeout(1000);
+		await settled(page);
 		expect(await files()).toEqual(before);
 
 		await recent.filter({ hasText: 'Welcome' }).click();

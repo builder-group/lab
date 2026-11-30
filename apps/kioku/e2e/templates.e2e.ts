@@ -190,9 +190,9 @@ test.describe('templates', () => {
 
 		// Opening again makes nothing new, and a page deleted after it was made stays deleted
 		await fs.rm(path.join(lifeos.root, 'Weekly reviews/2026-W48.md'));
+		// The repeats run before the sidebar shows
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
-		await page.waitForTimeout(500);
 		const days = await fs.readdir(path.join(lifeos.root, 'Daily'));
 		expect(days.filter((name) => name.startsWith('2026-11-28'))).toEqual(['2026-11-28.md']);
 		expect(await lifeos.read('Daily/2026-11-28.md')).toBe(today);

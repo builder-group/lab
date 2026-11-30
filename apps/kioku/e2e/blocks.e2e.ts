@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
+import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from './test';
 
 test.describe('blocks', () => {
 	test('should show the dashboard embedded views with their rows', async ({ page, lifeos }) => {
@@ -562,7 +562,7 @@ test.describe('blocks', () => {
 		await expect(editor(page).getByText('Hidden text')).toBeHidden();
 		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
 		await expect(editor(page).getByText('Hidden text')).toBeVisible();
-		await page.waitForTimeout(1000);
+		await settled(page);
 		expect(await workspace.read('Notes.md')).toBe(before);
 	});
 

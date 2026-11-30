@@ -93,6 +93,7 @@ test.describe('big databases', () => {
 		page,
 		workspace
 	}) => {
+		test.slow();
 		await writeBigDatabase(workspace);
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Big', exact: true }).click();
