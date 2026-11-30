@@ -20,7 +20,7 @@ import {
 import { SwitchMark } from './Switch';
 
 /**
- * A dropdown menu, like Capy's. Compose it as
+ * A dropdown menu. Compose it as
  * `<Menu><MenuTrigger render={<Button variant="ghost" />} /><MenuContent>…</MenuContent></Menu>`.
  * Rows are 28px with 14px icons; a leading icon is muted, shortcuts and values sit at the end.
  */

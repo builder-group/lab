@@ -54,7 +54,7 @@
 }
 
 /*
- * Page content in Capy's rendered-Markdown look, at a 16px body: Capy's em spacing, colours, code, tables and links.
+ * Page content as rendered Markdown, at a 16px body: spacing in em, colours, code, tables and links.
  * Content scales with the body; the chrome inside it, such as code headers and their buttons, stays at the app's
  * 12-14px.
  */

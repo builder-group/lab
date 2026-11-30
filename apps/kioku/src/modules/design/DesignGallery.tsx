@@ -65,7 +65,7 @@ import {
 } from '@/components';
 
 /**
- * Every shared component in its states, for comparing with Capy's /design page side by side. Development builds
+ * Every shared component in its states, for comparing with the reference's component gallery side by side. Development builds
  * only; the theme switch at the top shows it light and dark.
  */
 export const DesignGallery: React.FC = () => {
@@ -108,7 +108,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = (props) 
 	);
 };
 
-/** A labelled row of examples, like Capy's gallery rows */
+/** A labelled row of examples */
 const Row: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
 	const { label, children } = props;
 	return (

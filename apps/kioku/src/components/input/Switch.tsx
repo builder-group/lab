@@ -2,7 +2,7 @@ import { Switch as SwitchPrimitive } from '@base-ui/react/switch';
 import React from 'react';
 import { cn } from '@/lib';
 
-/** Capy's switch: a muted track with a hairline when off, the primary color when on */
+/** A switch: a muted track with a hairline when off, the primary color when on */
 export const Switch: React.FC<SwitchPrimitive.Root.Props> = (props) => {
 	const { className, ...rest } = props;
 	return (

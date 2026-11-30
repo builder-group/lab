@@ -4,7 +4,7 @@ import { cn } from '@/lib';
 import { Kbd } from './Kbd';
 
 /**
- * A short label, and optionally its shortcut, shown when hovering or focusing the child. Capy's light popover
+ * A short label, and optionally its shortcut, shown when hovering or focusing the child. A light popover
  * surface with a hairline, fading in over 140ms.
  */
 export const Tooltip: React.FC<TTooltipProps> = (props) => {

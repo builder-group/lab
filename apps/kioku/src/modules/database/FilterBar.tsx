@@ -287,7 +287,7 @@ const PropertyPicker: React.FC<{
 	);
 };
 
-// Capy's segmented chip: a raised 24px plate whose parts are each their own target, divided by hairlines
+// A segmented chip: a raised 24px plate whose parts are each their own target, divided by hairlines
 const CHIP =
 	'border-base-content/13 bg-base-100 shadow-plate flex h-6 max-w-full shrink-0 items-center overflow-clip rounded border-[0.5px] text-xs whitespace-nowrap';
 const SEGMENT =
@@ -479,7 +479,7 @@ const RemoveSegment: React.FC<{ label: string; onRemove: () => void }> = (props)
 	<button
 		type="button"
 		aria-label={props.label}
-		// Keeps focus where it was, as Capy's chips do
+		// Keeps focus where it was, as chips do
 		onMouseDown={(e) => e.preventDefault()}
 		onClick={props.onRemove}
 		className={cn(SEGMENT, SEGMENT_BUTTON, 'text-subtle px-1')}
@@ -489,7 +489,7 @@ const RemoveSegment: React.FC<{ label: string; onRemove: () => void }> = (props)
 );
 
 /**
- * A filter's chip, Capy's segmented plate in Notion's words: property, condition, value and ×. The property and
+ * A filter's chip, a segmented plate in Notion's words: property, condition, value and ×. The property and
  * the value open Notion's editor under the chip, the condition opens its list, and × removes the filter.
  */
 const FilterChip: React.FC<TFilterChipProps> = (props) => {

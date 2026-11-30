@@ -3,7 +3,7 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * Capy's card: a raised surface with a hairline that shows in dark mode. `panel` is the window's main panel, a step
+ * A card: a raised surface with a hairline that shows in dark mode. `panel` is the window's main panel, a step
  * below cards; `rows` divides its children with hairlines.
  */
 export const Card: React.FC<TCardProps> = (props) => {

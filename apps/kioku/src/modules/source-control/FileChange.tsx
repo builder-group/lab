@@ -14,7 +14,7 @@ import { SchemaChanges, SettingsChanges } from './ViewChanges';
 /**
  * A file's change, as the page or as Markdown. As the page, a page shows whole as it reads, with its changes
  * highlighted in place, `database.yaml` and `kioku.yaml` read in words and other text as plain lines. A deleted file's
- * Markdown starts folded, as Capy's diff folds one, since its whole text struck through tells little. The same text on both
+ * Markdown starts folded, since its whole text struck through tells little. The same text on both
  * sides, a version with Show changes off, shows as Markdown without a diff.
  */
 export const FileChange: React.FC<TFileChangeProps> = (props) => {

@@ -20,7 +20,7 @@ export const toasts = ToastPrimitive.createToastManager();
 
 export type TToastType = 'success' | 'error' | 'warning' | 'loading';
 
-/** Renders the toasts, stacked in the bottom right corner, 382px wide like Capy's */
+/** Renders the toasts, stacked in the bottom right corner, 382px wide */
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
 	return (

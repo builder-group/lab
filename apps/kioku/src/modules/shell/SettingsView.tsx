@@ -76,7 +76,7 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 };
 
 /**
- * The Settings sidebar, Capy's: its sections under their groups, the shown one selected, each showing in the Settings
+ * The Settings sidebar: its sections under their groups, the shown one selected, each showing in the Settings
  * tab
  */
 export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection | null }> = (
@@ -495,7 +495,7 @@ interface TTextSettingProps {
 const SettingsFocusContext = React.createContext<{ id: string; at: number } | null>(null);
 
 /**
- * Brings the setting `id` into view and highlights it for a moment when ⌘K lands on it, as Capy highlights a row a
+ * Brings the setting `id` into view and highlights it for a moment when ⌘K lands on it, as the reference highlights a row a
  * link landed on
  */
 function useSettingFocus(id: string): boolean {

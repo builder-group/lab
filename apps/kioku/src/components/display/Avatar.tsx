@@ -3,7 +3,7 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * Capy's avatar for a person, an agent or a workspace: a rounded square, never a circle, with initials on the muted
+ * An avatar for a person, an agent or a workspace: a rounded square, never a circle, with initials on the muted
  * fill rather than the accent colour
  */
 export const Avatar: React.FC<TAvatarProps> = (props) => {

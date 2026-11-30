@@ -3,7 +3,7 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * Text that stands in for an empty list, like Capy's: plain in a list or panel, or `boxed` with a hairline where the
+ * Text that stands in for an empty list: plain in a list or panel, or `boxed` with a hairline where the
  * empty space needs an edge
  */
 export const EmptyState: React.FC<TEmptyStateProps> = (props) => {

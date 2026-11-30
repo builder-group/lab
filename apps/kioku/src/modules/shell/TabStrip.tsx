@@ -38,7 +38,7 @@ import {
 import type { ShellCx } from './ShellCx';
 
 /**
- * Capy's 40px tab band at the top of the window, on the window background: the sidebar toggle and back and forward
+ * The 40px tab band at the top of the window, on the window background: the sidebar toggle and back and forward
  * in a column as wide as the sidebar, then the tabs as floating chips. The current tab is a card on the popover
  * surface; the others sit on the panel surface until hovered. Tabs share the width from 180px down to 100px, then
  * scroll, and grow in and shrink away as they open and close. Empty space in the band drags the window.
@@ -81,7 +81,7 @@ export const TabStrip: React.FC<{ shell: ShellCx }> = (props) => {
 							isLeaving={isLeaving}
 							isLast={index === list.length - 1}
 							hasOthers={list.length > 1}
-							// ⌘1 to ⌘8 by place, ⌘9 the last, like Capy
+							// ⌘1 to ⌘8 by place, ⌘9 the last, as browsers do
 							digit={isCommandHeld && !isLeaving ? jumpDigit(index, list.length) : null}
 							onPointerDown={(e) => startDrag(e, tab.id)}
 						/>
@@ -237,7 +237,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		</span>
 	);
 
-	// Capy's chip: the current tab is a card on the popover surface, the others sit on the panel until hovered.
+	// A chip: the current tab is a card on the overlay surface, the others sit on the panel until hovered.
 	// It grows in from nothing when it opens, and shrinks away when it closes.
 	const chip = cn(
 		'group/tab relative flex h-7 w-45 min-w-25 shrink cursor-pointer items-center overflow-hidden rounded-(--radius-card) bg-(--tab-surface) text-sm font-medium select-none',
@@ -370,7 +370,7 @@ function useIsCommandHeld(): boolean {
 }
 
 /**
- * Selects a tab on press and reorders it by dragging, once it has moved 4px like Capy's. The tab follows the
+ * Selects a tab on press and reorders it by dragging, once it has moved 4px. The tab follows the
  * pointer, and takes a neighbour's place once its middle passes the neighbour's.
  */
 function useTabReorder(

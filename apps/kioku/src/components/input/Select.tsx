@@ -12,7 +12,7 @@ import {
 import { buttonVariants } from './Button';
 
 /**
- * Picks one of a few options, like Capy's: a solid button with an up-down chevron, and the menu surface with a check
+ * Picks one of a few options: a solid button with an up-down chevron, and the menu surface with a check
  * before the chosen row. Like a macOS pop-up button, the list opens over the trigger at the chosen row.
  */
 export const Select = <GValue extends string>(props: TSelectProps<GValue>): React.ReactElement => {

@@ -56,8 +56,8 @@ export const HistoryView: React.FC<{ history: THistory }> = (props) => {
 };
 
 /**
- * A day: its header, which sticks while the day scrolls, then its versions, the first `DAY_ROWS` until asked. As
- * Capy groups a list, the header is a light band and a gap ends the day before the next, with no rules between.
+ * A day: its header, which sticks while the day scrolls, then its versions, the first `DAY_ROWS` until asked. The
+ * header is a light band and a gap ends the day before the next, with no rules between.
  */
 const Day: React.FC<{ day: THistoryDay; branch: string | null }> = (props) => {
 	const { day, branch } = props;
@@ -169,7 +169,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 };
 
 /**
- * A version as two lines, as Capy's activity rows read: who made it, with their mark, and what they did, "Claude Code
+ * A version as two lines, as activity rows read: who made it, with their mark, and what they did, "Claude Code
  * edited LifeOS", the branch on the newest off the main one and a chevron on hover; then the time and how many pages
  * it holds. A version named by hand or by an agent's summary keeps its name on the first line, and the second says
  * who. It opens in place into its files.

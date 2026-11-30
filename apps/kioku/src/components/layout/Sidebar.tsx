@@ -5,7 +5,7 @@ import { cn } from '@/lib';
 import { ChevronRightIcon } from '../display/icons';
 
 /**
- * Capy's 28px sidebar row: a 14px icon in the row's own colour, 13px medium label in the first muted tone. Hover
+ * A 28px sidebar row: a 14px icon in the row's own colour, 13px medium label in the first muted tone. Hover
  * is a light section fill and the active row a stronger secondary fill in the text colour, so the open page stays
  * clear while the pointer rests on another row. While the window is in the background, the active fill fades like
  * macOS source lists. Renders a button unless `render` says otherwise, such as a div for rows that hold buttons
@@ -97,7 +97,7 @@ export interface TSidebarSectionProps {
 }
 
 /**
- * A pane's edge, dragged or moved with the arrow keys to resize it between `min` and `max`, like Capy's rails. It is
+ * A pane's edge, dragged or moved with the arrow keys to resize it between `min` and `max`. It is
  * unseen until the pointer rests on it, as in Notion and VS Code: then, and while it is dragged or has keyboard
  * focus, a thin line shows where it is, while its band stays wider than the line to grab. `edge` is the side of the
  * pane it sits on: the sidebar's right edge, the left edge of a panel on the right, or the bottom or top edge of a

@@ -71,7 +71,7 @@
 	text-align: center;
 }
 
-/* Hairline outlines on nodes, notes and groups, like Capy's diagrams */
+/* Hairline outlines on nodes, notes and groups */
 :is(.kioku-mermaid-diagram, .kioku-mermaid-stage)
 	svg
 	:is(.node rect, .node polygon, .node circle, .node path, rect.actor, rect.note, .cluster rect) {

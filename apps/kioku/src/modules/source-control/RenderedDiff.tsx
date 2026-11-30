@@ -166,7 +166,7 @@ function useScrollToFirstChange(
 }
 
 /**
- * A changed section with Capy's 3px bar 16px left of the text, as tall as its blocks, in the colour of who made the
+ * A changed section with a 3px bar 16px left of the text, as tall as its blocks, in the colour of who made the
  * change: `--author-color`, which an agent's change takes in its avatar's hue (see `authorTint`). `author` is who made
  * its first part, where Rust credited the parts; otherwise the review's colour shows. Its actions float at the top
  * right on hover. With actions it takes focus, so ⌘⌫ acts on it.

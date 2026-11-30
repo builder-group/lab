@@ -65,7 +65,7 @@ function useKatex(): TKatex | null {
 	return renderer;
 }
 
-/** Strict first, like Capy; math KaTeX only half understands renders leniently, with errors in red */
+/** Strict first; math KaTeX only half understands renders leniently, with errors in red */
 function renderMath(renderer: TKatex, source: string, isDisplay: boolean): string {
 	const options = { displayMode: isDisplay, errorColor: 'var(--error)' };
 	try {

@@ -21,7 +21,7 @@ import {
 } from './authors';
 
 /**
- * Who made a change, in one square slot, in Capy's three kinds of actor:
+ * Who made a change, in one square slot, in three kinds of actor:
  * - a person, you included, is a rounded-square avatar with the initials of their name
  * - an agent is its product's mark on a tile, Claude's orange on a light orange one, or its two letters on its own
  *   hue for an agent Kioku has no mark for; Notion, for an import, is its logo

@@ -21,7 +21,7 @@ import { TabStrip } from './TabStrip';
 import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
 
 /**
- * The open workspace, framed like Capy: the tab strip and the sidebar on the window background, the current tab's
+ * The open workspace, framed as a desktop app: the tab strip and the sidebar on the window background, the current tab's
  * page, database or review in an inset panel, and a page in the side peek in a panel of its own beside it
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {

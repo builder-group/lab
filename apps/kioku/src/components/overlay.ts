@@ -1,6 +1,6 @@
-// Capy's menu classes, shared by menus, popovers, selects and pickers so every floating surface looks and moves the same
+// The menu classes, shared by menus, popovers, selects and pickers so every floating surface looks and moves the same
 
-/** The popup surface: popover fill, a hairline and Capy's light overlay shadow */
+/** The popup surface: popover fill, a hairline and a light overlay shadow */
 export const OVERLAY_SURFACE =
 	'bg-overlay text-base-content rounded-(--radius-overlay) border-[0.5px] border-base-content/13 shadow-overlay outline-none';
 
@@ -51,6 +51,6 @@ export const OVERLAY_SEARCH_BAR =
 export const OVERLAY_SEARCH_INPUT =
 	'text-base-content placeholder:text-faint h-6 min-w-16 flex-1 bg-transparent text-sm outline-none';
 
-/** Capy's 16px checkbox, also drawn inside menu rows */
+/** The 16px checkbox, also drawn inside menu rows */
 export const CHECKBOX_BOX =
 	'border-base-content/17 bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-sm) border-[0.5px] transition-colors duration-100 data-checked:border-transparent data-checked:[--focus-ring:var(--primary-content)] data-indeterminate:border-transparent data-indeterminate:[--focus-ring:var(--primary-content)]';

@@ -7,7 +7,7 @@
 	padding-block: 8px;
 }
 
-/* Notion's hover toolbar: a pill 4px inside the block's top-right corner, on Capy's popover surface */
+/* Notion's hover toolbar: a pill 4px inside the block's top-right corner, on the overlay surface */
 .kioku-kernel .kioku-block-toolbar {
 	position: absolute;
 	top: 4px;

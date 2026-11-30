@@ -3,7 +3,7 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * A key or shortcut, such as ⌘K, like Capy's: plain muted text in menus and the palette, a `chip` in tooltips and
+ * A key or shortcut, such as ⌘K: plain muted text in menus and the palette, a `chip` in tooltips and
  * sidebar rows, and `onFill` on a primary button
  */
 export const Kbd: React.FC<TKbdProps> = (props) => {

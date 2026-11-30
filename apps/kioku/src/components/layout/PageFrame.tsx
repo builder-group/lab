@@ -2,7 +2,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
 import { cn } from '@/lib';
 
-/** The centered column a page or database sits in, with Capy's 48px page padding */
+/** The centered column a page or database sits in, with 48px of page padding */
 export const PageFrame: React.FC<TPageFrameProps> = (props) => {
 	const { width = 'page', className, children } = props;
 	return <div className={cn(pageFrameVariants({ width }), className)}>{children}</div>;

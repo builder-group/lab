@@ -38,7 +38,7 @@ test.describe('sidebar', () => {
 		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
 		await workspace.open(page);
 		const home = await frame(page);
-		// Search on top, and Capy's bar at the bottom: the workspace, then the modes beside it
+		// Search on top, and the bar at the bottom: the workspace, then the modes beside it
 		expect(home.search.y).toBeLessThan(home.tabs.y);
 		expect(home.tabs.y).toBeGreaterThan(home.sidebar.y + home.sidebar.height - 48);
 		expect(home.workspace.x).toBeLessThan(home.tabs.x);

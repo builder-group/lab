@@ -1,4 +1,4 @@
-# Behave Like Notion, Look Like Capy
+# Behave Like Notion, Look Like a Desktop App
 
 Date: 2026-11-27
 Last reviewed: 2026-11-29
@@ -22,14 +22,14 @@ Familiar throughout. Not chosen for the look, since Notion's chrome is built aro
 
 ### A reference per concern
 
-Notion for how pages, blocks and databases behave; Capy, a native-feeling desktop app, for how the chrome looks; VS Code's source control for changes, versions and review.
+Notion for how pages, blocks and databases behave; a native-feeling desktop app, the desktop reference, for how the chrome looks; VS Code's source control for changes, versions and review.
 
 This is the current fit.
 
 ## Decision
 
 - **Behaviour follows Notion.** Keys, blocks, menus, databases, views and templates behave as Notion's do, each kept in the [behaviour](../behaviour.md) checklist with the e2e test that holds it. Where Notion's behaviour needs something the file can't hold, such as a block nested under text, the file format wins. Behaviour Kioku adds is marked as its own.
-- **The look follows Capy.** Spacing, type scale, surfaces and component shapes follow Capy, on Base UI, in `src/components`. Page content uses the same spacing and colours at a reading scale.
+- **The look follows the desktop reference.** Spacing, type scale, surfaces and component shapes follow it, on Base UI, in `src/components`, named by role rather than after it. Page content uses the same spacing and colours at a reading scale.
 - **Changes follow VS Code.** Changes is a tree of files with status letters, versions sit below it, and a change opens as a diff of the page.
 - The references are studied in the real apps, not from memory, and taken where they work, not copied where Kioku's files, versions or agents need something else.
 - The interface explains itself through familiar behaviour rather than captions and hints.
@@ -38,5 +38,5 @@ This is the current fit.
 
 - A change to behaviour starts from how Notion does it, and a new behaviour gets a line and a test in the checklist.
 - Some behaviour is Kioku's own where Notion has no answer, such as keys that leave a page's last code block.
-- Capy is a closed app, so Kioku takes its design direction, not its code or assets. Values, class strings or themes taken over from it as they are need to be Kioku's own, or cleared for reuse, before the code is published.
+- The desktop reference is a closed app, so Kioku takes its design direction, not its code or assets. Values, class strings or themes taken over from it as they are need to be Kioku's own, or cleared for reuse, before the code is published. Code, tokens and comments never name it.
 - References change. A behaviour checked against one version of Notion may need checking again.

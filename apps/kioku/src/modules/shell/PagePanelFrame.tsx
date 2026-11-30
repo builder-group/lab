@@ -14,7 +14,7 @@ import type { TPagePanelView } from '../page';
 import { PAGE_PANEL_WIDTH, type ShellCx } from './ShellCx';
 
 /**
- * The page panel's frame on the right of a page tab, Capy's right panel: inside the page's card behind a hairline,
+ * The page panel's frame on the right of a page tab: inside the page's card behind a hairline,
  * its width easing open and shut, with a rail on its left edge that resizes it. The header switches between Info and
  * Contents and closes it; the page renders the view into the body, `onSlot`. The page keeps at least `PAGE_MIN`
  * pixels: in a card too narrow for both, the panel opens over the page's right edge instead, as a popover that
@@ -99,7 +99,7 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 						shell.resizePagePanel(next);
 						shell.savePagePanelWidth();
 					}}
-					// The line sits on the panel's edge, as Capy's right panel has it
+					// The line sits on the panel's edge
 					className="left-0 w-2 after:left-0 after:translate-x-0"
 				/>
 			)}
@@ -113,7 +113,7 @@ export const PagePanelFrame: React.FC<TPagePanelFrameProps> = (props) => {
 				)}
 			>
 				<header className="flex h-11 shrink-0 items-center gap-0.5 pr-1.5 pl-3">
-					{/* Icon and word, as Capy's segmented tabs: two icons alone didn't say what they held */}
+					{/* Icon and word, as segmented tabs: two icons alone didn't say what they held */}
 					{VIEWS.map((v) => (
 						<Tooltip key={v.view} content={v.hint} shortcut={v.view === view ? '⇧⌘I' : undefined}>
 							<Button

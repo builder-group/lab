@@ -58,7 +58,7 @@ export function versionByline(version: Version, user: string): string {
 }
 
 /**
- * A version as a line of activity, Capy's and Notion's "Claude Code edited LifeOS": who leads it, and what they did
+ * A version as a line of activity, as Notion's reads, "Claude Code edited LifeOS": who leads it, and what they did
  * when Kioku wrote the message, its first word as a verb ("edited", "created", "renamed", "deleted"). A message
  * someone wrote, such as ⌘S's name or an agent's summary, has no verb to take, so `did` is `null` and the message
  * stays the version's name.

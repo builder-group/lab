@@ -399,7 +399,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	);
 };
 
-/** 32px rows like Capy's command menu, and two lines for a match in a page's text, with its snippet */
+/** 32px rows, and two lines for a match in a page's text, with its snippet */
 const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 	const { item, index, isActive, onHover, onRun } = props;
 	const Icon = item.icon;
@@ -574,7 +574,7 @@ const LIST_LIMIT = 60;
  * Commands whose name matches, best first, then those found by one of their other words, so "chang" finds Versions.
  * `isNamed` when a query of three letters or more starts the name, one of its other words or a word of either, as
  * "dark" does Dark appearance and "chang" Versions by "changes": the person asked for the command, so the commands
- * list above the pages, like Capy's Actions.
+ * list above the pages, as a group of actions.
  */
 function rankCommands(commands: TItem[], query: string): { items: TItem[]; isNamed: boolean } {
 	const isLongEnough = foldText(query.trim()).length >= 3;

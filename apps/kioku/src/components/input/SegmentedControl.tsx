@@ -5,7 +5,7 @@ import { cn } from '@/lib';
 import { buttonVariants } from './Button';
 
 /**
- * Picks one of two to four options shown side by side, such as Light, Dark and System. Capy's segmented control: a
+ * Picks one of two to four options shown side by side, such as Light, Dark and System. A segmented control: a
  * card under the chosen option slides to the next one.
  */
 export const SegmentedControl = <GValue extends string>(

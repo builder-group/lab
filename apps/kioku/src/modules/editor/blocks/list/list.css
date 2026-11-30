@@ -23,7 +23,7 @@
 	content: counter(kk-number) '.';
 }
 
-/* To-dos: Capy's check box, struck through when done */
+/* To-dos: the check box, struck through when done */
 .kioku-kernel [data-kind='todo'] > .kk-lead::before {
 	content: '';
 	width: 16px;

@@ -20,7 +20,7 @@ import { SETUP_LABELS, type TSetupStep } from './setup-steps';
 import type { ShellCx } from './ShellCx';
 
 /**
- * Capy's "Finish setting up" card above the sidebar's bottom bar, with Kioku's steps in Notion's words. It lists the
+ * The "Finish setting up" card above the sidebar's bottom bar, with Kioku's steps in Notion's words. It lists the
  * open steps only, while its bar and count cover all of them; its button runs the first open step and each row opens
  * its own. It goes once every step is done, and × puts it away until the workspace menu's "Finish setting up".
  */
@@ -119,7 +119,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 	);
 };
 
-// Capy lists at most four open steps
+// At most four open steps show
 const MAX_ROWS = 4;
 
 /** The favourites step: what starring does, and a star for the page that is open */

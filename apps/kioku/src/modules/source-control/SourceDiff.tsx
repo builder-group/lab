@@ -6,7 +6,7 @@ import { loadCodeTheme } from '../editor';
 import { CONTEXT_LINES } from './diff-rows';
 
 /**
- * A file's change as a line diff, set up like Capy's `@pierre/diffs` surface: words marked inside changed lines,
+ * A file's change as a line diff, on a `@pierre/diffs` surface: words marked inside changed lines,
  * wrapped prose, and unchanged runs collapsed into "N unchanged lines" that expand, counted like the rendered
  * review's. Text keeps one colour with headings bold, so only the washes of changed lines carry meaning, and the
  * gutter shows the old and the new line number. `annotations` show something below a line, such as a change's
@@ -124,7 +124,7 @@ function useIsDark(): boolean {
 	return isDark;
 }
 
-// Capy's rules inside the diff's shadow root: the card behind code and gutter, washes on changed lines only, and
+// Rules inside the diff's shadow root: the card behind code and gutter, washes on changed lines only, and
 // "N unchanged lines" centred on a hairline. A fold is one target the width of the row: the label's ::after covers
 // the row, so a click anywhere on it is a click on the label, which the library expands, and the chevron only shows
 // it. The library draws its separators' wrappers, in the gutter and the second column of a split diff included, on

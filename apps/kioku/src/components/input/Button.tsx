@@ -86,8 +86,8 @@ export const buttonVariants = cva(
 );
 
 /**
- * A button with only an icon, Capy's `Button size="icon-*"` with a tooltip. Its label shows as the tooltip, with
- * the shortcut if it has one. Ghost by default, like every icon button in Capy's chrome.
+ * A button with only an icon, `Button size="icon-*"` with a tooltip. Its label shows as the tooltip, with
+ * the shortcut if it has one. Ghost by default, like every icon button in the window's chrome.
  */
 export const IconButton: React.FC<TIconButtonProps> = (props) => {
 	const { label, shortcut, variant = 'ghost', intent, size = 'sm', className, ...rest } = props;
@@ -110,7 +110,7 @@ export type TIconButtonProps = Omit<ButtonPrimitive.Props, 'aria-label'> &
 	Pick<VariantProps<typeof buttonVariants>, 'variant' | 'intent'> & {
 		label: string;
 		shortcut?: string;
-		/** 20px with a 14px icon for actions inside rows, then Capy's 24, 28 and 32px */
+		/** 20px with a 14px icon for actions inside rows, then 24, 28 and 32px */
 		size?: keyof typeof ICON_SIZES;
 	};
 

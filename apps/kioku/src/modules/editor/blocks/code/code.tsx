@@ -21,7 +21,7 @@ const CodeToolbarPart: React.FC<TBlockPartProps> = (props) => {
 };
 
 /**
- * Code: a fenced code block in any language no other block claims, in Capy's card with Shiki's colours, which the
+ * Code: a fenced code block in any language no other block claims, in a card with Shiki's colours, which the
  * kernel adds as decorations, see `view/highlight.ts`
  */
 export const code = defineBlock({

@@ -4,7 +4,7 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * Capy's text field: a hairline on the input fill, with a 1px ring inside the edge on keyboard focus. `ghost` shows
+ * A text field: a hairline on the input fill, with a 1px ring inside the edge on keyboard focus. `ghost` shows
  * its edge only on hover and focus, for titles renamed in place; `blank` has none; `cell` is Kioku's hover fill for
  * values edited in a list.
  */
@@ -62,7 +62,7 @@ export const InputGroup: React.FC<TInputGroupProps> = (props) => {
 
 export type TInputGroupProps = TInputProps & { icon: React.ReactNode };
 
-/** Capy's multi-line field, growing with its text from one control height */
+/** A multi-line field, growing with its text from one control height */
 export const Textarea: React.FC<TTextareaProps> = (props) => {
 	const { variant = 'default', className, ...rest } = props;
 	return (

@@ -150,7 +150,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				isOpen ? 'duration-base' : 'duration-fast'
 			)}
 		>
-			{/* Like Capy's, the content fades and slides as the sidebar closes, and back in a moment after it opens */}
+			{/* The content fades and slides as the sidebar closes, and back in a moment after it opens */}
 			<div
 				style={{ width }}
 				className={cn(
@@ -160,7 +160,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 						: '-translate-x-4 opacity-0 delay-0 duration-[120ms]'
 				)}
 			>
-				{/* One layout in every mode: Notion's search on top, the mode's content, and Capy's bar at the bottom */}
+				{/* One layout in every mode: Notion's search on top, the mode's content, and the bar at the bottom */}
 				<div className="flex shrink-0 flex-col px-2 pb-2">
 					<SearchField mode={mode} onClick={() => shell.$isPaletteOpen.set(true)} />
 				</div>
@@ -263,10 +263,10 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					</div>
 				) : null}
 
-				{/* Capy's setup card, in Home only, above the background work and the bottom bar */}
+				{/* The setup card, in Home only, above the background work and the bottom bar */}
 				{mode === 'home' ? <SetupCard shell={shell} /> : null}
 				<BackgroundWork shell={shell} />
-				{/* Capy's bottom bar: the workspace as its icon, then the modes, the current one filled and named */}
+				{/* The bottom bar: the workspace as its icon, then the modes, the current one filled and named */}
 				<footer className="border-base-content/9 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2">
 					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onClose={onClose} />
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
@@ -327,7 +327,7 @@ const MODES: {
 ];
 
 /**
- * The modes in Capy's bottom bar, after the workspace: the current one filled with its icon and name, as Notion's
+ * The modes in the bottom bar, after the workspace: the current one filled with its icon and name, as Notion's
  * tabs show it, the others their icon alone, named with their shortcut on hover. The name slides open and closed as
  * the mode changes. The three always show, so the bar never shifts. Versions carries a dot in the colour of the page rows' dots while something there needs the person, as VS
  * Code's activity bar badges Source Control. ← and → move between them, as between tabs.
@@ -417,7 +417,7 @@ interface TSidebarTabsProps {
 
 /**
  * What waits in Versions, in the page rows' dot colours: outside changes to review, a sync that needs the person, or
- * edits not in a version yet, Capy's quiet unsaved dot. `null` while nothing waits.
+ * edits not in a version yet, a quiet unsaved dot. `null` while nothing waits.
  */
 function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string } | null {
 	const items = useReviewItems();
@@ -449,7 +449,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const branch = sync.isDefaultBranch ? null : sync.branch;
 	const name = useFeatureState(workspace.$name);
 	const [branches, setBranches] = React.useState<string[]>([]);
-	// Brings the setup card back while it is put away with steps left, as Capy's account menu does
+	// The workspace menu brings the setup card back while it is put away with steps left
 	const hasSetupLeft = useCompute(shell.setup.$state, (state) => state.open.length > 0);
 	const isSetupRestorable = useFeatureState(shell.setup.$isDismissed) && hasSetupLeft;
 	return (

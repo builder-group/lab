@@ -95,7 +95,7 @@ const ADDED_WORDS = 'bg-success/20 dark:bg-success/32 rounded-sm no-underline bo
 const REMOVED = 'text-error decoration-error/70 line-through';
 
 /**
- * "N unchanged lines" on a hairline, like Capy's and the line diff's: one button the width of the row, which
+ * "N unchanged lines" on a hairline, like the line diff's: one button the width of the row, which
  * highlights whole on hover and shows the lines when clicked
  */
 const UnchangedLines: React.FC<{ lines: string[] }> = (props) => {

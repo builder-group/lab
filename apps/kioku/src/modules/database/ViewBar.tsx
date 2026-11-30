@@ -441,7 +441,7 @@ interface TViewBarProps {
 	onSearch: (search: string) => void;
 }
 
-// Capy's tabs: ghost buttons, the shown one marked `data-selected`
+// Tabs as ghost buttons, the shown one marked `data-selected`
 const TAB = buttonVariants({ variant: 'ghost', size: 'sm' });
 
 // In the order Notion offers them

@@ -25,7 +25,7 @@ export const PopoverTrigger: React.FC<TPopoverTriggerProps> = (props) => {
 export type TPopoverTriggerProps = PopoverPrimitive.Trigger.Props;
 
 /**
- * Capy's popover: the menu surface with 8px padding, at most 60% of the window high. A popover of rows, like a
+ * A popover: the menu surface with 8px padding, at most 60% of the window high. A popover of rows, like a
  * menu, passes `p-1`. Closing gives focus back to what had it, see `useFocusReturn`.
  */
 export const PopoverContent: React.FC<TPopoverContentProps> = (props) => {

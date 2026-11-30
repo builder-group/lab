@@ -3,7 +3,7 @@ import { EllipsisIcon, IconButton, type TIconButtonProps } from '@/components';
 import { cn } from '@/lib';
 
 /**
- * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it, in Capy's popover surface:
+ * Notion's hover toolbar in a block's top-right corner, as images, videos and code have it, on the overlay surface:
  * 24px icon buttons, groups split by hairlines, and ⋯ for the block menu last. It shows while the block is hovered,
  * and stays while a popover it opened is open, see `media.css`.
  */

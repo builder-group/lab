@@ -13,7 +13,7 @@ export async function renderMermaid(source: string): Promise<TMermaidResult> {
 		securityLevel: 'strict',
 		theme: 'base',
 		fontFamily: 'Inter Variable, -apple-system, sans-serif',
-		// Sequence diagrams size their text and boxes apart from the theme; Capy's are compact at 13px
+		// Sequence diagrams size their text and boxes apart from the theme; these are compact at 13px
 		sequence: {
 			actorFontSize: 13,
 			messageFontSize: 13,

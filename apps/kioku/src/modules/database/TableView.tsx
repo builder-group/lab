@@ -38,7 +38,7 @@ const BODY_ROW =
 // once something is under it
 const PINNED =
 	'sticky left-0 z-[1] group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_color-mix(in_oklab,var(--base-content)_17%,transparent),8px_0_8px_-8px_oklch(0%_0_0/0.16)] dark:group-data-[scrolled]/grid:shadow-[inset_-0.5px_0_0_color-mix(in_oklab,var(--base-content)_17%,transparent),8px_0_8px_-8px_oklch(0%_0_0/0.5)]';
-// Long values run into the cell's right padding and fade out there, like Capy's titles, instead of clipping
+// Long values run into the cell's right padding and fade out there, like titles elsewhere, instead of clipping
 const FADE = 'overflow-hidden mask-fade-r';
 // Types whose cells end in a button or align right, so they keep an ellipsis
 const NO_FADE = new Set(['url', 'email', 'phone', 'number', 'checkbox']);
@@ -600,7 +600,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					}
 					shownColumns.update();
 				}}
-				// The right edge fades while more columns are out of view, like Capy's lists; the pinned Name column
+				// The right edge fades while more columns are out of view, like lists elsewhere; the pinned Name column
 				// covers the start. In a page the scroll bar shows on hover, like Notion's.
 				data-overflow-end={edges['data-overflow-end']}
 				className={cn('scroll-fade-x -mt-10 overflow-x-auto', isEmbedded && 'scrollbar-x')}
