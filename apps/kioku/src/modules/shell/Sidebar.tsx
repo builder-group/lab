@@ -491,7 +491,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 							title={syncView.detail}
 							className={cn(
 								'ml-auto truncate pl-3 text-xs',
-								syncView.tone === 'needs' ? 'text-error' : 'text-subtle'
+								syncView.tone === 'needs' ? 'text-error-ink' : 'text-subtle'
 							)}
 						>
 							{syncLabel(syncView)}

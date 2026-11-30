@@ -104,7 +104,7 @@ const DeletedFile: React.FC<{ lines: number; children: React.ReactNode }> = (pro
 				<span className="text-subtle flex-1">
 					{lines} {lines === 1 ? 'line' : 'lines'}
 				</span>
-				<span className="text-error text-xs font-medium tabular-nums">−{lines}</span>
+				<span className="text-error-ink text-xs font-medium tabular-nums">−{lines}</span>
 			</button>
 			{isOpen ? children : null}
 		</div>

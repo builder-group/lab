@@ -92,7 +92,7 @@ const ToastIcon: React.FC<{ type: string | undefined }> = (props) => {
 		case 'success':
 			return <CircleCheckIcon className="text-success" />;
 		case 'error':
-			return <CircleAlertIcon className="text-error" />;
+			return <CircleAlertIcon className="text-error-ink" />;
 		case 'warning':
 			return <TriangleAlertIcon className="text-warning-ink" />;
 		case 'loading':

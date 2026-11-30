@@ -54,7 +54,7 @@ export const badgeVariants = cva(
 				warning:
 					'[--intent-bg:var(--warning)] [--intent-text-on-bg:var(--warning-content)] [--intent-text:var(--warning-ink)]',
 				error:
-					'[--intent-bg:var(--error)] [--intent-border-solid:color-mix(in_oklch,var(--error)_80%,black)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-on-bg:var(--error-content)] [--intent-text:var(--error)]'
+					'[--intent-bg:var(--error)] [--intent-border-solid:color-mix(in_oklch,var(--error)_80%,black)] [--intent-highlight:oklch(1_0_0_/_0.12)] [--intent-text-on-bg:var(--error-content)] [--intent-text:var(--error-ink)]'
 			}
 		},
 		defaultVariants: { variant: 'default', size: 'base', color: 'neutral' }

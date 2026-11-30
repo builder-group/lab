@@ -796,7 +796,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 			/>
 			<LinkSearchPopup search={mentions} isTemplate={false} />
 			{refusal != null ? (
-				<p id="page-title-refusal" role="alert" className="text-error mt-1 text-sm">
+				<p id="page-title-refusal" role="alert" className="text-error-ink mt-1 text-sm">
 					{refusal}
 				</p>
 			) : null}

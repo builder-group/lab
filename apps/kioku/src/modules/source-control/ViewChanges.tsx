@@ -138,7 +138,7 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 						<del
 							className={cn(
 								'line-through',
-								detail.after == null ? 'text-error decoration-error/70' : 'text-muted'
+								detail.after == null ? 'text-error-ink decoration-error-ink/70' : 'text-muted'
 							)}
 						>
 							{detail.before}
@@ -179,7 +179,8 @@ export const SettingsChanges: React.FC<{ before: string; after: string }> = (pro
 					))}
 					{change.removed?.map((title) => (
 						<p key={`removed:${title}`} className="text-base-content pl-3 text-sm">
-							Removed <span className="text-error decoration-error/70 line-through">{title}</span>
+							Removed{' '}
+							<span className="text-error-ink decoration-error-ink/70 line-through">{title}</span>
 						</p>
 					))}
 					{change.before !== undefined || change.after !== undefined ? (
@@ -231,7 +232,7 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 					className={cn(
 						'w-fit rounded-sm',
 						after == null
-							? 'text-error decoration-error/70 line-through'
+							? 'text-error-ink decoration-error-ink/70 line-through'
 							: 'text-muted line-through'
 					)}
 				>

@@ -245,7 +245,7 @@ const PropertyChanges: React.FC<{ before: string; after: string }> = (props) => 
 							<del
 								className={cn(
 									'line-through',
-									change.after == null ? 'text-error decoration-error/70' : 'text-muted'
+									change.after == null ? 'text-error-ink decoration-error-ink/70' : 'text-muted'
 								)}
 							>
 								{change.before}

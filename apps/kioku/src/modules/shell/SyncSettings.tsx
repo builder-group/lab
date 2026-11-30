@@ -77,7 +77,10 @@ const ConnectForm: React.FC = () => {
 				Keychain or an SSH key. It keeps no passwords.
 			</p>
 			{error != null && !isBusy ? (
-				<p role="alert" className="bg-error/20 text-error rounded px-2.5 py-2 text-xs select-text">
+				<p
+					role="alert"
+					className="bg-error/20 text-error-ink rounded px-2.5 py-2 text-xs select-text"
+				>
 					{error}
 				</p>
 			) : null}
@@ -158,7 +161,9 @@ const Connected: React.FC<{ remote: string }> = (props) => {
 			</div>
 			{view != null ? (
 				<div className="flex flex-col gap-1">
-					<p className={cn('text-sm font-medium', isNeeded ? 'text-error' : 'text-base-content')}>
+					<p
+						className={cn('text-sm font-medium', isNeeded ? 'text-error-ink' : 'text-base-content')}
+					>
 						{syncLabel(view)}
 					</p>
 					{view.detail !== remote ? (

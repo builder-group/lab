@@ -51,6 +51,8 @@
 	--yellow-300: oklch(85% 0.155 96);
 	--amber-600: oklch(62% 0.125 85);
 	--red-500: oklch(55% 0.185 27);
+	--coral-400: oklch(66% 0.14 25);
+	--coral-500: oklch(55% 0.15 27);
 }
 
 /* MARK: - Light theme */
@@ -77,11 +79,13 @@
 	--primary-content: var(--gray-0);
 	/*
 	 * Colour as text on a surface, where the fill's colour doesn't read: primary's, such as an active filter's icon,
-	 * a link in a page, and warning's, such as a warning's icon. Dark needs them lighter than the fill.
+	 * a link in a page, warning's, such as a warning's icon, and error's, such as deleted text in a diff and an error
+	 * message. Dark needs them lighter than the fill.
 	 */
 	--primary-ink: var(--blue-500);
 	--link: var(--blue-600);
 	--warning-ink: var(--amber-600);
+	--error-ink: var(--coral-500);
 	/* Who made a change: its margin bar and the graph's dots, until an agent's own hue replaces it */
 	--secondary: var(--purple-500);
 	--secondary-content: var(--gray-0);
@@ -188,6 +192,7 @@
 	--primary-ink: var(--blue-300);
 	--link: var(--blue-300);
 	--warning-ink: var(--yellow-200);
+	--error-ink: var(--coral-400);
 	--secondary: var(--purple-400);
 	--secondary-content: var(--gray-0);
 	--accent: var(--orange-450);
@@ -298,6 +303,7 @@
 	--color-warning-ink: var(--warning-ink);
 	--color-error: var(--error);
 	--color-error-content: var(--error-content);
+	--color-error-ink: var(--error-ink);
 	--color-muted: var(--muted);
 	--color-subtle: var(--subtle);
 	--color-faint: var(--faint);
@@ -818,7 +824,7 @@
 	--diffs-bg-context-gutter-override: var(--base-100);
 	--diffs-bg-separator-override: var(--base-100);
 	--diffs-addition-color-override: var(--success);
-	--diffs-deletion-color-override: var(--error);
+	--diffs-deletion-color-override: var(--error-ink);
 	--diffs-bg-addition-override: var(--success);
 	--diffs-bg-deletion-override: var(--error);
 	--diffs-bg-addition-emphasis-override: light-dark(

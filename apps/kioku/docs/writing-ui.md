@@ -48,22 +48,22 @@ Settings' sections are nouns, grouped by where they apply: Preferences on this M
 
 Colour comes in two layers, in `src/styles.css`. The palette holds raw colours named by hue and lightness, and only the themes read it. Each theme, light and dark, is one block that gives every role a colour from the palette. Components use roles only, so a fork rethemes Kioku by editing those two blocks.
 
-| Role                             | For                                                                                         |
-| -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `base-100`                       | cards, inputs and buttons on the page                                                       |
-| `base-200`                       | the page's panel                                                                            |
-| `base-300`                       | the window behind it: the sidebar and tabs, and code and table headers on the page          |
-| `base-content`                   | text on every surface, and the tint of hovers, borders and washes                           |
-| `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                      |
-| `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text   |
-| `primary`, `primary-content`     | actions, selection and focus                                                                |
-| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and links in pages       |
-| `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over |
-| `accent`, `accent-content`       | what waits for the person, such as a change made outside Kioku                              |
-| `info`, `info-content`           | neutral news                                                                                |
-| `success`, `success-content`     | what worked, and added text in a diff                                                       |
-| `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its colour as text                           |
-| `error`, `error-content`         | destructive actions, failures and deleted text in a diff                                    |
+| Role                             | For                                                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `base-100`                       | cards, inputs and buttons on the page                                                                                                 |
+| `base-200`                       | the page's panel                                                                                                                      |
+| `base-300`                       | the window behind it: the sidebar and tabs, and code and table headers on the page                                                    |
+| `base-content`                   | text on every surface, and the tint of hovers, borders and washes                                                                     |
+| `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                                |
+| `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text                                             |
+| `primary`, `primary-content`     | actions, selection and focus                                                                                                          |
+| `primary-ink`, `link`            | primary as text or an icon on a surface, such as an active filter, and links in pages                                                 |
+| `secondary`, `secondary-content` | who made a change, its margin bar and the graph's dots, until an agent's own hue takes over                                           |
+| `accent`, `accent-content`       | what waits for the person, such as a change made outside Kioku                                                                        |
+| `info`, `info-content`           | neutral news                                                                                                                          |
+| `success`, `success-content`     | what worked, and added text in a diff                                                                                                 |
+| `warning`, `warning-content`     | favorites and search matches; `warning-ink` is its colour as text                                                                     |
+| `error`, `error-content`         | destructive actions and failures; `error-ink` is its colour as text: deleted text in a diff, an error message, a destructive menu row |
 
 A `-content` role is the text on its fill. An `-ink` role or `link` exists where the fill's colour doesn't read as text on a surface, and dark makes it lighter than the fill. Three quieter text colours are worked out from `base-content` and `base-300` the same way in every theme: `muted` for secondary text, `subtle` for hints, meta and group labels, and `faint` for icons, placeholders and the faintest marks.
 
