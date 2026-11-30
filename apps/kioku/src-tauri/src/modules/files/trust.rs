@@ -28,6 +28,8 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::Path;
 
 const RECORD: &str = "trusted";
+/// Larger files are hashed by git rather than read into memory, see `has_outside_change`
+const IN_PROCESS_BYTES: u64 = 8 * 1024 * 1024;
 const DELETED: &str = "deleted";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
@@ -271,7 +273,20 @@ pub fn base_of(root: &Path, rel: &str, origin: Origin) -> Result<Option<String>,
 
 /// Whether `rel` has a change made outside the app waiting for review
 pub fn has_outside_change(root: &Path, rel: &str) -> Result<bool, String> {
-    let current = if root.join(rel).is_file() {
+    let map = load(root)?;
+    let entry = map.get(rel);
+    let path = root.join(rel);
+    let current = if path.is_file() {
+        // The file as the app wrote it last, told without git, as each save asks. Git's own id, which applies
+        // `.gitattributes` filters, decides the rest.
+        let is_small = path.metadata().is_ok_and(|m| m.len() <= IN_PROCESS_BYTES);
+        let id = is_small
+            .then(|| std::fs::read(&path).ok())
+            .flatten()
+            .map(|bytes| crate::modules::files::blob_id(&bytes));
+        if id.is_some() && id.as_ref() == entry {
+            return Ok(false);
+        }
         Some(
             git::hash_files(root, &[rel.to_string()])?
                 .pop()
@@ -280,7 +295,7 @@ pub fn has_outside_change(root: &Path, rel: &str) -> Result<bool, String> {
     } else {
         None
     };
-    if is_yours(load(root)?.get(rel), current.as_deref()) {
+    if is_yours(entry, current.as_deref()) {
         return Ok(false);
     }
     // Not the person's, so it is an outside change when git sees a change at all: not ignored, not as last saved

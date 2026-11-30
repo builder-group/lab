@@ -346,7 +346,12 @@ enum Place {
 impl Places {
     fn of(workspace: &Workspace) -> Places {
         let root = workspace.root.clone();
-        let git_dir = workspace.git_dir().and_then(|dir| dir.canonicalize().ok());
+        // Without a git folder found, such as when git doesn't answer, no ref counts as a version
+        let git_dir = workspace
+            .git_dir()
+            .ok()
+            .flatten()
+            .and_then(|dir| dir.canonicalize().ok());
         let common = git_dir.as_ref().map(|dir| {
             // A linked worktree's git folder names the common one in `commondir`
             let named = fs::read_to_string(dir.join("commondir")).ok();
@@ -382,7 +387,14 @@ impl Places {
     fn classify(&self, path: &Path) -> Option<Place> {
         let is_head = self.head.as_deref() == Some(path);
         let is_ref = self.common.as_ref().is_some_and(|common| {
-            return path == common.join("packed-refs") || path.starts_with(common.join("refs"));
+            let refs = common.join("refs");
+            // Kioku's own refs keep its records' blobs and move with every save, see `environment::keep`, and a
+            // `.lock` is a ref while git writes it
+            let is_kept = path.starts_with(refs.join("kioku"))
+                || path
+                    .extension()
+                    .is_some_and(|extension| extension == "lock");
+            return path == common.join("packed-refs") || (path.starts_with(&refs) && !is_kept);
         });
         if is_head || is_ref {
             return Some(Place::Versions);
@@ -572,7 +584,8 @@ mod tests {
         let before = read_text(root.clone(), "Journal.md".into()).unwrap();
         write_text(root.clone(), "Journal.md".into(), format!("{before}Mine\n")).unwrap();
         write_text(root.clone(), "New/Mine.md".into(), "Mine\n".into()).unwrap();
-        assert_eq!(files_in(&notices(&receiver)), Vec::<String>::new());
+        // Nor a version moved by the refs that keep the records' blobs
+        assert_eq!(notices(&receiver), Vec::<Notice>::new());
 
         fs::write(dir.path().join("Outside.md"), "Theirs\n").unwrap();
         fs::write(dir.path().join(".hidden"), "x").unwrap();

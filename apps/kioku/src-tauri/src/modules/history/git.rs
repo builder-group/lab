@@ -3,9 +3,12 @@
 //!
 //! Paths in and out are relative to the workspace, as in `environment::git`.
 
-use crate::environment::git::{has_commits, run, run_ok, run_with_input, FileState};
+use crate::environment::git::{
+    self, run, run_ok, run_with_env, run_with_input, try_has_commits, FileState, IndexFile,
+};
 use crate::environment::workspace;
 use crate::modules::files::layout::DATABASE_FILE;
+use crate::modules::files::names;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
@@ -15,7 +18,12 @@ pub fn commit(root: &Path, paths: &[String], message: &str) -> Result<(), String
 }
 
 /// Like `commit`, with the files in `blobs` saved as the given blob ids instead of as they are on disk, `None` for a
-/// file the version deletes
+/// file the version deletes.
+///
+/// The version is the last one with only these files changed, built in an index of its own: what the person staged
+/// with git, also elsewhere in the checkout around a workspace inside one, stays staged and out of the version, and
+/// changes waiting for review stay out too. Built with git's plumbing, so no hook runs and no file is read but these.
+/// Git's own index then has these files as the version has them, as after a commit in a terminal.
 pub fn commit_with(
     root: &Path,
     paths: &[String],
@@ -25,41 +33,102 @@ pub fn commit_with(
     if paths.is_empty() && blobs.is_empty() {
         return Err("Nothing to save".to_string());
     }
-    // Stage exactly the given paths, so changes still waiting for review stay out of the version
-    run_ok(root, &["reset", "-q"]).ok();
-    if !paths.is_empty() {
-        // On stdin, since thousands of paths, such as a first version of a big import, exceed the argument limit
-        let mut list = Vec::new();
-        for path in paths {
-            list.extend_from_slice(path.as_bytes());
-            list.push(0);
-        }
-        let add = &["add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"];
-        let output = run_with_input(root, add, Some(&list))?;
+    let parent = git::rev(root, "HEAD^{commit}")?;
+    let index = IndexFile::new(root)?;
+    let in_index = |args: &[&str], input: Option<&[u8]>| -> Result<String, String> {
+        let output = run_with_env(root, args, input, &[index.env()])?;
         if !output.ok {
             return Err(output.stderr);
         }
+        return Ok(output.stdout);
+    };
+    if parent.is_some() {
+        in_index(&["read-tree", "HEAD"], None)?;
     }
-    // Unlike other paths, `--cacheinfo`'s starts at the checkout's top
-    let prefix = workspace::get(root).prefix();
-    for (path, blob) in blobs {
-        match blob {
-            Some(id) => {
-                let info = format!("100644,{id},{prefix}{path}");
-                run_ok(root, &["update-index", "--add", "--cacheinfo", &info])?;
-            }
-            None => {
-                run_ok(root, &["update-index", "--force-remove", "--", path])?;
-            }
+    // On stdin, since thousands of paths, such as a first version of a big import, exceed the argument limit
+    let mut all: Vec<&str> = paths.iter().map(String::as_str).collect();
+    all.extend(blobs.iter().map(|(path, _)| path.as_str()));
+    let list = |paths: &[&str]| -> Vec<u8> {
+        return paths.iter().flat_map(|p| p.bytes().chain([0])).collect();
+    };
+    let from_stdin = ["--pathspec-from-file=-", "--pathspec-file-nul"];
+    if !paths.is_empty() {
+        let mut add = vec!["add", "-A"];
+        add.extend(from_stdin);
+        in_index(&add, Some(&list(&all[..paths.len()])))?;
+    }
+    if !blobs.is_empty() {
+        // Unlike other paths, `--index-info`'s start at the checkout's top
+        let prefix = workspace::get(root).prefix()?;
+        let mut info = Vec::new();
+        for (path, blob) in blobs {
+            let line = match blob {
+                Some(id) => format!("100644 {id}\t{prefix}{path}\0"),
+                None => format!("0 {}\t{prefix}{path}\0", "0".repeat(40)),
+            };
+            info.extend_from_slice(line.as_bytes());
         }
+        in_index(&["update-index", "-z", "--index-info"], Some(&info))?;
     }
-
+    let tree = in_index(&["write-tree"], None)?.trim().to_string();
+    let unchanged = match &parent {
+        Some(_) => git::rev(root, "HEAD^{tree}")?,
+        None => Some(
+            run_ok(root, &["hash-object", "-t", "tree", "--stdin"])?
+                .trim()
+                .to_string(),
+        ),
+    };
+    if unchanged.as_deref() == Some(tree.as_str()) {
+        return Err("Nothing to save".to_string());
+    }
+    let message = cleaned(message);
     // Note: signing is off because a passphrase prompt can't show from the app
     let mut args: Vec<&str> = vec!["-c", "commit.gpgsign=false"];
     args.extend(identity_args(root));
-    args.extend(["commit", "-q", "-m", message]);
-    run_ok(root, &args)?;
+    args.extend(["commit-tree", tree.as_str(), "-m", message.as_str()]);
+    if let Some(parent) = &parent {
+        args.extend(["-p", parent.as_str()]);
+    }
+    let commit = run_ok(root, &args)?.trim().to_string();
+    let subject = message.lines().next().unwrap_or_default();
+    let reflog = match parent {
+        Some(_) => format!("commit: {subject}"),
+        None => format!("commit (initial): {subject}"),
+    };
+    // Moves the branch only from the version the tree was built on, so a version saved meanwhile is never lost
+    let old = parent.unwrap_or_default();
+    run_ok(root, &["update-ref", "-m", &reflog, "HEAD", &commit, &old])?;
+    let mut reset = vec!["reset", "-q"];
+    reset.extend(from_stdin);
+    let output = run_with_input(root, &reset, Some(&list(&all)))?;
+    if !output.ok {
+        return Err(format!(
+            "The version is saved, but git's index wasn't brought up to it: {}",
+            output.stderr
+        ));
+    }
+    // So `status` doesn't read the files again each time, as the reset kept no file times; a git that holds the
+    // index meanwhile only costs that
+    let _ = run(root, &["update-index", "-q", "--refresh"]);
     return Ok(());
+}
+
+/// A message as `git commit -m` keeps it: without trailing spaces, leading or trailing empty lines, and with runs
+/// of empty lines as one
+fn cleaned(message: &str) -> String {
+    let mut lines: Vec<&str> = Vec::new();
+    for line in message.lines().map(str::trim_end) {
+        let follows_empty = lines.last().is_none_or(|last| last.is_empty());
+        if line.is_empty() && follows_empty {
+            continue;
+        }
+        lines.push(line);
+    }
+    while lines.last().is_some_and(|line| line.is_empty()) {
+        lines.pop();
+    }
+    return lines.join("\n");
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -148,7 +217,7 @@ pub fn log(
     before: Option<&str>,
     limit: usize,
 ) -> Result<Vec<Version>, String> {
-    if !has_commits(root) || limit == 0 {
+    if limit == 0 || !try_has_commits(root)? {
         return Ok(Vec::new());
     }
     // One file's history, which `own_records` ends at a copy, paged here: the first page from the top, a later one
@@ -159,7 +228,7 @@ pub fn log(
         if before.is_none() {
             args.push(first.as_str());
         }
-        args.extend(log_paths(root, Some(rel)));
+        args.extend(log_paths(root, Some(rel))?);
         let out = run_ok(root, &args)?;
         let records = own_records(&out);
         let start = match before {
@@ -176,7 +245,7 @@ pub fn log(
             .take(limit)
             .collect());
     }
-    let paths = log_paths(root, rel);
+    let paths = log_paths(root, rel)?;
     // Counted from the top rather than walking from `before`, so versions merged from another branch that are
     // older than `before` still follow it, as they did in the page before
     let skip = match before {
@@ -214,7 +283,7 @@ pub fn log(
 /// deleted and added again counts from its first adding, and a copy, such as a page made from a template, from the
 /// copy.
 pub fn added(root: &Path, rel: &str) -> Result<Option<Version>, String> {
-    if !has_commits(root) {
+    if !try_has_commits(root)? {
         return Ok(None);
     }
     let mut args = vec![
@@ -225,7 +294,7 @@ pub fn added(root: &Path, rel: &str) -> Result<Option<Version>, String> {
         "--diff-filter=AC",
         LOG_FORMAT,
     ];
-    args.extend(log_paths(root, Some(rel)));
+    args.extend(log_paths(root, Some(rel))?);
     let out = run_ok(root, &args)?;
     return Ok(own_records(&out)
         .into_iter()
@@ -256,12 +325,12 @@ fn record_id(record: &str) -> Option<&str> {
 
 /// A log's pathspec: one file followed through its renames, or only the versions that changed the workspace's
 /// folder when it is one inside a checkout
-fn log_paths<'a>(root: &Path, rel: Option<&'a str>) -> Vec<&'a str> {
-    return match rel {
+fn log_paths<'a>(root: &Path, rel: Option<&'a str>) -> Result<Vec<&'a str>, String> {
+    return Ok(match rel {
         Some(rel) => vec!["--follow", "--", rel],
-        None if !workspace::get(root).prefix().is_empty() => vec!["--", "."],
+        None if !workspace::get(root).prefix()?.is_empty() => vec!["--", "."],
         None => Vec::new(),
-    };
+    });
 }
 
 /// One version by its commit id, with all its files. With `rel`, it is the version as that file's history lists
@@ -284,7 +353,7 @@ pub fn version(root: &Path, id: &str, rel: Option<&str>) -> Result<Option<Versio
     };
     // The file's whole history, since its path at `id` may differ from `rel` after a rename
     let mut args = vec!["log", "-z", "--name-status", "--relative", LOG_FORMAT];
-    args.extend(log_paths(root, Some(rel)));
+    args.extend(log_paths(root, Some(rel))?);
     let out = run_ok(root, &args)?;
     return Ok(own_records(&out)
         .into_iter()
@@ -325,7 +394,7 @@ pub fn blame(
             })
             .collect()
     };
-    if !has_commits(root) {
+    if !try_has_commits(root)? {
         return Ok(unsaved());
     }
     let range = format!("{from},{to}");
@@ -402,7 +471,7 @@ fn parse_version(record: &str, max_files: usize) -> Option<Version> {
         message: fields[3].to_string(),
         agents: unique_agents(fields[4]),
         file_count: files.len(),
-        page_count: files.iter().filter(|f| is_page(&f.path)).count(),
+        page_count: files.iter().filter(|f| counts_as_page(&f.path)).count(),
         added,
         modified: files.len() - added - deleted,
         deleted,
@@ -411,9 +480,8 @@ fn parse_version(record: &str, max_files: usize) -> Option<Version> {
 }
 
 /// Whether a file of a version counts as a page in History: a page, or a database's settings
-fn is_page(path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    return name.to_lowercase().ends_with(".md") || name == DATABASE_FILE;
+fn counts_as_page(path: &str) -> bool {
+    return names::is_page(path) || names::name_of(path) == DATABASE_FILE;
 }
 
 /// Agent names from `Kioku-Agent:` trailers, once each in order: a version keeps one trailer per session, so the

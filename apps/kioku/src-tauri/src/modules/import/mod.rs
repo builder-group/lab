@@ -34,7 +34,6 @@ mod values;
 #[cfg(test)]
 mod tests;
 
-use crate::environment::git;
 use crate::modules::files;
 use crate::modules::files::format::Format;
 use crate::modules::files::names::{asset_name, file_name, fold, join, name_of, parent};
@@ -97,7 +96,7 @@ pub fn import_notion(
     });
     let mut export = Export::open(source)?;
     crate::environment::workspace::init(root)?;
-    let mut import = Import::new(root, &export);
+    let mut import = Import::new(root, &export)?;
     if import.pages.is_empty() {
         return Err("This doesn't look like a Notion export: it has no pages".to_string());
     }
@@ -340,7 +339,7 @@ fn short_id(id: &str) -> String {
 }
 
 impl<'a> Import<'a> {
-    fn new(root: &'a Path, export: &Export) -> Import<'a> {
+    fn new(root: &'a Path, export: &Export) -> Result<Import<'a>, String> {
         let mut import = Import {
             root,
             names: Names::new(root),
@@ -363,7 +362,7 @@ impl<'a> Import<'a> {
             title_counts: HashMap::new(),
             written: Vec::new(),
             stats: BodyStats::default(),
-            staging: Staging::path_for(root),
+            staging: Staging::path_for(root)?,
             today: export.day,
         };
         let mut view_csvs = Vec::new();
@@ -482,7 +481,7 @@ impl<'a> Import<'a> {
             }
             import.pages_in.entry(page.dir.clone()).or_default().push(i);
         }
-        return import;
+        return Ok(import);
     }
 
     // MARK: - Reading
@@ -1619,8 +1618,6 @@ fn move_in_locked(
         for path in moved.iter().rev() {
             let _ = fs::rename(root.join(path), staging.join(path));
         }
-        // Unstages what the failed commit added
-        let _ = git::run(root, &["reset", "-q"]);
         return Err(error);
     }
     return crate::modules::files::trust::prune_clean_locked(root);
@@ -1668,7 +1665,7 @@ fn move_entry(
 struct Staging(PathBuf);
 
 impl Staging {
-    fn path_for(root: &Path) -> PathBuf {
+    fn path_for(root: &Path) -> Result<PathBuf, String> {
         let name = format!(
             "import-{}-{}",
             std::process::id(),
@@ -1677,7 +1674,7 @@ impl Staging {
                 .map(|d| d.as_nanos())
                 .unwrap_or_default()
         );
-        return crate::environment::workspace::local_dir(root).join(name);
+        return Ok(crate::environment::workspace::local_dir(root)?.join(name));
     }
 
     fn create(path: &Path) -> Result<Staging, String> {

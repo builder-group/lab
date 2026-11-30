@@ -9,16 +9,17 @@
 //! relative to the workspace: arguments are relative to the folder git runs in already, `<rev>:<path>` specs get
 //! `./`, and output that git writes from the checkout's top has `--relative` or loses the workspace's prefix.
 
+use crate::common::process::{read_all, wait_within, WaitError};
 use crate::environment::workspace;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Output, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 pub struct GitOutput {
     pub ok: bool,
@@ -90,6 +91,8 @@ fn run_bytes_within(
     timeout: Option<Duration>,
     env: &[(&str, &str)],
 ) -> Result<GitBytes, String> {
+    #[cfg(test)]
+    faults::check(args)?;
     let mut command = git_command(root, args, env);
     command
         .stdin(if input.is_some() {
@@ -137,11 +140,17 @@ fn run_bytes_within(
 /// `git` with `args` in `root`, set up as every call runs it
 fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
     let mut command = Command::new("git");
+    // Set by a git that started Kioku, such as `kioku mcp` run from a hook, and would point every call at another
+    // repository, index or configuration
+    for name in INHERITED_REPOSITORY_ENV {
+        command.env_remove(name);
+    }
     command
-        // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
-        .arg("--literal-pathspecs")
         // Paths in output as written, so `Bücher.md` isn't printed quoted as `"B\303\274cher.md"`
         .args(["-c", "core.quotePath=false"])
+        // No hook runs: a commit hook would rewrite pages as they are saved, and one that hangs would hold every
+        // write that waits for the workspace's lock
+        .args(["-c", "core.hooksPath=/dev/null"])
         .arg("-C")
         .arg(root)
         .args(args)
@@ -157,9 +166,31 @@ fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
         )
         .env("GIT_HTTP_LOW_SPEED_LIMIT", "1000")
         .env("GIT_HTTP_LOW_SPEED_TIME", "60")
+        // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
+        .env("GIT_LITERAL_PATHSPECS", "1")
         .envs(env.iter().copied());
     return command;
 }
+
+/// What git sets for the repository a command of its runs in, the variables git itself clears before it runs a
+/// command in another repository
+const INHERITED_REPOSITORY_ENV: [&str; 15] = [
+    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+    "GIT_COMMON_DIR",
+    "GIT_CONFIG",
+    "GIT_CONFIG_COUNT",
+    "GIT_CONFIG_PARAMETERS",
+    "GIT_DIR",
+    "GIT_GRAFT_FILE",
+    "GIT_IMPLICIT_WORK_TREE",
+    "GIT_INDEX_FILE",
+    "GIT_NO_REPLACE_OBJECTS",
+    "GIT_OBJECT_DIRECTORY",
+    "GIT_PREFIX",
+    "GIT_REPLACE_REF_BASE",
+    "GIT_SHALLOW_FILE",
+    "GIT_WORK_TREE",
+];
 
 /// What `run_streamed` fails with when it was stopped
 pub const STOPPED: &str = "Stopped";
@@ -174,6 +205,8 @@ pub fn run_streamed(
     stop: &AtomicBool,
     on_progress: &mut dyn FnMut(&str),
 ) -> Result<GitOutput, String> {
+    #[cfg(test)]
+    faults::check(args)?;
     let mut command = git_command(root, args, env);
     command
         .stdin(Stdio::null())
@@ -278,52 +311,43 @@ fn write_all(
     });
 }
 
-fn read_all(pipe: Option<impl Read + Send + 'static>) -> std::thread::JoinHandle<Vec<u8>> {
-    return std::thread::spawn(move || {
-        let mut bytes = Vec::new();
-        if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut bytes);
-        }
-        return bytes;
-    });
-}
-
-enum WaitError {
-    TimedOut,
-    Io(String),
-}
-
-/// Waits for `child` and its output, killing it when it runs longer than `timeout`
-fn wait_within(mut child: Child, timeout: Duration) -> Result<Output, WaitError> {
-    // Read while waiting, so a full pipe can't block the child
-    let stdout = read_all(child.stdout.take());
-    let stderr = read_all(child.stderr.take());
-    let deadline = Instant::now() + timeout;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if Instant::now() >= deadline => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err(WaitError::TimedOut);
-            }
-            Ok(None) => std::thread::sleep(Duration::from_millis(10)),
-            Err(e) => return Err(WaitError::Io(e.to_string())),
-        }
-    };
-    return Ok(Output {
-        status,
-        stdout: stdout.join().unwrap_or_default(),
-        stderr: stderr.join().unwrap_or_default(),
-    });
-}
-
 pub fn run_ok(root: &Path, args: &[&str]) -> Result<String, String> {
     let output = run(root, args)?;
     if !output.ok {
         return Err(output.stderr);
     }
     return Ok(output.stdout);
+}
+
+/// A git index of its own in the workspace's local folder, for building a tree without touching the index the
+/// person stages in, removed when dropped. Pass `env()` to each git call that uses it.
+pub struct IndexFile {
+    path: String,
+}
+
+impl IndexFile {
+    pub fn new(root: &Path) -> Result<IndexFile, String> {
+        static MADE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let folder = workspace::local_dir(root)?;
+        std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+        // One per call, as listing sync conflicts runs without the workspace's lock and `kioku mcp` is another
+        // process
+        let n = MADE.fetch_add(1, Ordering::Relaxed);
+        let name = format!("index-{}-{n}", std::process::id());
+        return Ok(IndexFile {
+            path: folder.join(name).to_string_lossy().to_string(),
+        });
+    }
+
+    pub fn env(&self) -> (&str, &str) {
+        return ("GIT_INDEX_FILE", self.path.as_str());
+    }
+}
+
+impl Drop for IndexFile {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
 }
 
 /// Where a folder sits in git
@@ -383,27 +407,20 @@ pub fn init_if_needed(root: &Path) -> Result<bool, String> {
 /// Whether the repository around `root` ignores it, `prefix` being its path in the checkout
 fn is_ignored(root: &Path, prefix: &str) -> Result<bool, String> {
     let top = run_ok(root, &["rev-parse", "--show-toplevel"])?;
-    // Without `run`'s `--literal-pathspecs`, which `check-ignore` refuses. From the checkout's top, with the
-    // folder's trailing `/`, so patterns for folders match it.
-    let child = Command::new("git")
-        .arg("-C")
-        .arg(top.trim())
-        .args(["check-ignore", "-q", "--", prefix])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
-    let output = wait_within(child, STARTUP_TIMEOUT).map_err(|e| match e {
-        WaitError::TimedOut => "Git didn't answer whether the folder is ignored".to_string(),
-        WaitError::Io(message) => message,
-    })?;
-    // 0 when ignored, 1 when not, anything else an error
-    return match output.status.code() {
-        Some(0) => Ok(true),
-        Some(1) => Ok(false),
-        _ => Err(String::from_utf8_lossy(&output.stderr).trim().to_string()),
-    };
+    // Without literal pathspecs, which `check-ignore` refuses. From the checkout's top, with the folder's trailing
+    // `/`, so patterns for folders match it.
+    let output = run_bytes_within(
+        Path::new(top.trim()),
+        &["check-ignore", "-q", "--", prefix],
+        None,
+        Some(STARTUP_TIMEOUT),
+        &[("GIT_LITERAL_PATHSPECS", "0")],
+    )?;
+    // 0 when ignored, 1 without a word when not, anything else an error
+    if !output.ok && !output.stderr.is_empty() {
+        return Err(output.stderr);
+    }
+    return Ok(output.ok);
 }
 
 #[cfg(test)]
@@ -433,18 +450,41 @@ fn in_workspace(spec: &str) -> String {
     };
 }
 
+/// The object `spec` names, such as `HEAD`, `origin/main^{commit}` or `HEAD:Plan.md`, `None` when nothing has that
+/// name, such as a branch without versions yet. Fails when git can't tell, so no caller takes a git that didn't
+/// answer for a name that names nothing.
+pub fn rev(root: &Path, spec: &str) -> Result<Option<String>, String> {
+    let spec = in_workspace(spec);
+    let output = run_within(
+        root,
+        &["rev-parse", "-q", "--verify", &spec],
+        STARTUP_TIMEOUT,
+    )?;
+    if output.ok {
+        return Ok(Some(output.stdout.trim().to_string()));
+    }
+    // `-q` fails without a word when nothing has that name
+    if output.stderr.is_empty() {
+        return Ok(None);
+    }
+    return Err(output.stderr);
+}
+
+/// Whether the repository has a version, failing when git can't tell
+pub fn try_has_commits(root: &Path) -> Result<bool, String> {
+    return Ok(rev(root, "HEAD")?.is_some());
+}
+
+/// `try_has_commits` for what only shows, where a git that doesn't answer reads as no versions. Nothing that changes
+/// files or records decides by it.
 pub fn has_commits(root: &Path) -> bool {
     return try_has_commits(root).unwrap_or(false);
 }
 
-/// Whether the repository has a version, failing when git can't tell, such as when it doesn't answer
-pub fn try_has_commits(root: &Path) -> Result<bool, String> {
-    let output = run_within(
-        root,
-        &["rev-parse", "--verify", "-q", "HEAD"],
-        STARTUP_TIMEOUT,
-    )?;
-    // `-q` prints nothing and exits with 1 when there is no HEAD yet
+/// Whether the commit `ancestor` is `of` or one of its ancestors, failing when git can't tell
+pub fn is_ancestor(root: &Path, ancestor: &str, of: &str) -> Result<bool, String> {
+    let output = run(root, &["merge-base", "--is-ancestor", ancestor, of])?;
+    // 0 when it is, 1 without a word when it isn't, anything else an error
     if !output.ok && !output.stderr.is_empty() {
         return Err(output.stderr);
     }
@@ -524,18 +564,14 @@ pub fn read_blob_bytes(root: &Path, spec: &str) -> Result<Option<Vec<u8>>, Strin
     return Err(format!("Git can't read {spec}: {}", output.stderr));
 }
 
-/// Blob id of `rel` in the last version, `None` when it has no such file
-pub fn head_blob_id(root: &Path, rel: &str) -> Option<String> {
-    let spec = in_workspace(&format!("HEAD:{rel}"));
-    return run(root, &["rev-parse", "-q", "--verify", &spec])
-        .ok()
-        .filter(|o| o.ok)
-        .map(|o| o.stdout.trim().to_string());
+/// Blob id of `rel` in the last version, `None` when it has no such file or there is no version yet
+pub fn head_blob_id(root: &Path, rel: &str) -> Result<Option<String>, String> {
+    return rev(root, &format!("HEAD:{rel}"));
 }
 
 /// Blob id of every file in the last version by path, from one `git ls-tree`
 pub fn head_blob_ids(root: &Path) -> Result<HashMap<String, String>, String> {
-    if !has_commits(root) {
+    if !try_has_commits(root)? {
         return Ok(HashMap::new());
     }
     // Only the workspace's folder, with paths from it
@@ -617,7 +653,7 @@ fn status_in(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> 
     }
     let out = output.stdout;
     // Porcelain paths start at the checkout's top
-    let prefix = workspace::get(root).prefix();
+    let prefix = workspace::get(root).prefix()?;
     let mut entries = Vec::new();
     for record in out.split('\0').filter(|r| r.len() > 3) {
         let (code, path) = record.split_at(3);
@@ -647,28 +683,57 @@ fn status_in(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> 
     return Ok(entries);
 }
 
+/// Git calls a test makes fail, as a git that doesn't answer under load would
+#[cfg(test)]
+pub mod faults {
+    use std::cell::RefCell;
+
+    thread_local! {
+        // Per thread, so tests running at once don't fail each other's calls
+        static FAILING: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// Fails each git call on this thread whose arguments start with `prefix`, while the guard lives
+    #[must_use]
+    pub fn fail(prefix: &[&str]) -> Failing {
+        let prefix: Vec<String> = prefix.iter().map(|arg| arg.to_string()).collect();
+        FAILING.with_borrow_mut(|failing| failing.push(prefix.clone()));
+        return Failing(prefix);
+    }
+
+    pub struct Failing(Vec<String>);
+
+    impl Drop for Failing {
+        fn drop(&mut self) {
+            FAILING.with_borrow_mut(|failing| {
+                if let Some(at) = failing.iter().position(|p| *p == self.0) {
+                    failing.remove(at);
+                }
+            });
+        }
+    }
+
+    pub(super) fn check(args: &[&str]) -> Result<(), String> {
+        let fails = FAILING.with_borrow(|failing| {
+            return failing.iter().any(|prefix| {
+                prefix.len() <= args.len() && prefix.iter().zip(args).all(|(p, a)| p == a)
+            });
+        });
+        if fails {
+            return Err(format!("Git didn't answer `git {}`", args.join(" ")));
+        }
+        return Ok(());
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::modules::history::git::commit;
     use std::fs;
 
-    #[cfg(unix)]
     #[test]
-    fn a_command_that_hangs_fails_after_its_timeout() {
-        let child = Command::new("sleep")
-            .arg("5")
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .unwrap();
-        let started = Instant::now();
-        assert!(matches!(
-            wait_within(child, Duration::from_millis(100)),
-            Err(WaitError::TimedOut)
-        ));
-        assert!(started.elapsed() < Duration::from_secs(2));
-
+    fn whether_there_are_versions_fails_when_git_can_not_tell() {
         let dir = tempfile::tempdir().unwrap();
         init_if_needed(dir.path()).unwrap();
         assert_eq!(try_has_commits(dir.path()), Ok(false));
@@ -688,9 +753,33 @@ mod tests {
 
         assert_eq!(
             ids.get("Bücher/Dune.md"),
-            head_blob_id(root, "Bücher/Dune.md").as_ref()
+            head_blob_id(root, "Bücher/Dune.md").unwrap().as_ref()
         );
         assert_eq!(ids.len(), 1);
+    }
+
+    #[test]
+    fn a_git_that_started_kioku_points_no_call_at_its_repository() {
+        let other = tempfile::tempdir().unwrap();
+        init_if_needed(other.path()).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        init_if_needed(root).unwrap();
+        fs::write(root.join("Plan.md"), "a\n").unwrap();
+        // As a hook that runs `kioku mcp` passes them on
+        let git_dir = other.path().join(".git");
+        std::env::set_var("GIT_DIR", &git_dir);
+        std::env::set_var("GIT_INDEX_FILE", git_dir.join("index"));
+
+        let saved = commit(root, &["Plan.md".to_string()], "Plan");
+        let is_ignored = is_ignored(root, "Plan.md");
+
+        std::env::remove_var("GIT_DIR");
+        std::env::remove_var("GIT_INDEX_FILE");
+        saved.unwrap();
+        assert_eq!(is_ignored, Ok(false));
+        assert!(head_blob_id(root, "Plan.md").unwrap().is_some());
+        assert_eq!(try_has_commits(other.path()), Ok(false));
     }
 
     #[test]

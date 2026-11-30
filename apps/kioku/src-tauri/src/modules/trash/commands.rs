@@ -116,7 +116,9 @@ pub fn list_trash(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
 /// Brings back a page or database from Trash with what went with it, as it was deleted: by the version that deleted
 /// it, or, before a version, from the trust record, still credited to who made each change. Where the folder it was
 /// in is gone, it comes back at the top level under a free name, as Notion puts a page whose parent is gone among
-/// the private pages. A file made at its path meanwhile refuses the restore with `createdMeanwhile`.
+/// the private pages. Every file comes back byte for byte under its own name, or none does: a file made at one of
+/// the paths meanwhile refuses the restore with `createdMeanwhile`, and a file Kioku can't write back unchanged
+/// refuses it as `invalid`.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn restore_from_trash(
@@ -133,6 +135,11 @@ pub fn restore_from_trash(
     } else {
         group.path.clone()
     };
+    let targets: Vec<String> = group
+        .files
+        .iter()
+        .map(|file| moved(&file.path, &group, &to))
+        .collect();
     let ops = if version.is_none() && !is_moved {
         // The same restore as the Undo of a delete and Changes' Revert
         group
@@ -148,17 +155,27 @@ pub fn restore_from_trash(
             .collect()
     } else {
         let mut ops = Vec::new();
-        for file in &group.files {
+        for (file, target) in group.files.iter().zip(&targets) {
             let bytes = git::read_blob_bytes(&root, &file.blob)?.ok_or_else(|| {
                 KiokuError::from(format!(
                     "Can't find {} as it was deleted, so nothing was restored",
                     file.path
                 ))
             })?;
-            ops.push(written_back(moved(&file.path, &group, &to), bytes));
+            ops.push(written_back(target.clone(), bytes)?);
         }
         ops
     };
+    // The ops run one after another, so a path taken meanwhile is refused before the first file comes back
+    if let Some(taken) = targets.iter().find(|path| root.join(path).exists()) {
+        return Err(KiokuError::new(
+            ErrorKind::CreatedMeanwhile,
+            format!(
+                "{} is there again, so nothing was restored. Move it away, then restore again.",
+                name_of(taken)
+            ),
+        ));
+    }
     apply::apply(&root, &Author::You, ops)?;
     // Back elsewhere, its old path stays gone, so the entry leaves Trash as Delete forever's does
     if is_moved {
@@ -252,23 +269,35 @@ fn moved(path: &str, group: &Group, to: &str) -> String {
     };
 }
 
-/// The op that writes a deleted file back: a page or YAML file as text, which `Add` never makes, anything else as a
-/// file under its own name
-fn written_back(path: String, bytes: Vec<u8>) -> Op {
-    let extension = path.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
-    if is_page(&path) || matches!(extension.as_deref(), Some("yaml" | "yml")) {
-        return Op::Write {
+/// The op that writes a deleted file back at `path` as it was: a page or YAML file as text, which `Add` never makes,
+/// anything else as a file under its own name. Refused for a file these ops would change: text that isn't UTF-8,
+/// and a name `Add` gives another form, such as `Plan #1.PNG`.
+// TODO: Restore every file through an op that writes bytes at an exact path, once `pages::apply` has one, so these
+// files come back too
+fn written_back(path: String, bytes: Vec<u8>) -> Result<Op, KiokuError> {
+    let unchanged = |name: &str| {
+        return KiokuError::invalid(format!(
+            "Kioku can't bring {name} back unchanged, so nothing was restored. The version that deleted it still has it."
+        ));
+    };
+    if is_page(&path) || names::is_yaml(&path) {
+        let text = String::from_utf8(bytes).map_err(|_| unchanged(name_of(&path)))?;
+        return Ok(Op::Write {
             path,
-            text: String::from_utf8_lossy(&bytes).into_owned(),
+            text,
             base: Base::New,
             merge: Merge::Refuse,
-        };
+        });
     }
-    return Op::Add {
+    let name = name_of(&path);
+    if names::asset_name(name) != name {
+        return Err(unchanged(name));
+    }
+    return Ok(Op::Add {
         folder: parent(&path).to_string(),
-        name: name_of(&path).to_string(),
+        name: name.to_string(),
         bytes,
-    };
+    });
 }
 
 #[cfg(test)]
@@ -387,6 +416,58 @@ mod tests {
         );
         assert!(!dir.path().join("Trips").exists());
         assert_eq!(paths(&root), vec!["Trips.md".to_string()]);
+    }
+
+    /// `Trips.md` with `files` in its folder, saved in a version, then deleted in the next
+    fn deleted_trip(files: &[(&str, &[u8])]) -> (tempfile::TempDir, String, TrashItem) {
+        let (dir, root) = saved_plan();
+        write_text(root.clone(), "Trips.md".into(), "Trips\n".into()).unwrap();
+        let mut paths = Vec::new();
+        for (path, bytes) in files {
+            crate::modules::files::write_bytes(dir.path(), path, bytes).unwrap();
+            paths.push(path.to_string());
+        }
+        crate::modules::files::trust::trust_current(dir.path(), &paths).unwrap();
+        make_version(root.clone(), None).unwrap();
+        remove_path(root.clone(), "Trips.md".into()).unwrap();
+        remove_path(root.clone(), "Trips".into()).unwrap();
+        make_version(root.clone(), None).unwrap();
+        let trips = item(&root, "Trips.md");
+        return (dir, root, trips);
+    }
+
+    #[test]
+    fn a_restore_brings_back_every_file_unchanged_or_none() {
+        let photo: &[u8] = &[0x89, 0x50, 0x00, 0xff];
+        let (dir, root, trips) = deleted_trip(&[("Trips/photo.png", photo)]);
+        std::fs::create_dir(dir.path().join("Trips")).unwrap();
+        std::fs::write(dir.path().join("Trips/photo.png"), "Another photo").unwrap();
+
+        let refused = restore_from_trash(root.clone(), trips.path.clone(), trips.version.clone())
+            .unwrap_err();
+
+        assert_eq!(refused.kind, ErrorKind::CreatedMeanwhile);
+        assert!(!dir.path().join("Trips.md").exists());
+        std::fs::remove_dir_all(dir.path().join("Trips")).unwrap();
+        restore_from_trash(root.clone(), trips.path, trips.version).unwrap();
+        assert_eq!(read(&dir, "Trips.md"), "Trips\n");
+        assert_eq!(
+            std::fs::read(dir.path().join("Trips/photo.png")).unwrap(),
+            photo
+        );
+
+        // Text that isn't UTF-8, and a name an added file gets in another form, would come back changed
+        for (path, bytes) in [
+            ("Trips/Café.md", b"Caf\xe9\n".as_slice()),
+            ("Trips/Plan #1.PNG", photo),
+        ] {
+            let (dir, root, trips) = deleted_trip(&[(path, bytes)]);
+
+            let refused = restore_from_trash(root.clone(), trips.path, trips.version).unwrap_err();
+
+            assert_eq!(refused.kind, ErrorKind::Invalid, "{path}");
+            assert!(!dir.path().join("Trips.md").exists(), "{path}");
+        }
     }
 
     #[test]

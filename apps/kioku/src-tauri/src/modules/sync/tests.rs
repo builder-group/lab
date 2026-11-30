@@ -114,25 +114,25 @@ fn changes_to_different_pages_merge_into_a_version_with_both_sides() {
 
 #[test]
 fn subpages_ordered_on_both_devices_merge_without_asking() {
-    let d = two_devices();
-    let page = |order: &str, body: &str| format!("---\norder: [{order}]\n---\n# Trips\n\n{body}\n");
-    save(&d.here, "Trips.md", &page("Lisbon, Porto", "Plans"));
-    sync(d.here.clone()).unwrap();
-    sync(d.there.clone()).unwrap();
-    save(
-        &d.there,
-        "Trips.md",
-        &page("Lisbon, Porto, Madeira", "Plans"),
-    );
-    sync(d.there.clone()).unwrap();
-    save(&d.here, "Trips.md", &page("Porto, Lisbon", "Plans for May"));
+    // A page is a page in any case of `.md`
+    for name in ["Trips.md", "Ideas.MD"] {
+        let d = two_devices();
+        let page =
+            |order: &str, body: &str| format!("---\norder: [{order}]\n---\n# Trips\n\n{body}\n");
+        save(&d.here, name, &page("Lisbon, Porto", "Plans"));
+        sync(d.here.clone()).unwrap();
+        sync(d.there.clone()).unwrap();
+        save(&d.there, name, &page("Lisbon, Porto, Madeira", "Plans"));
+        sync(d.there.clone()).unwrap();
+        save(&d.here, name, &page("Porto, Lisbon", "Plans for May"));
 
-    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+        assert_eq!(sync(d.here.clone()).unwrap(), synced(true), "{name}");
 
-    assert_eq!(
-        read(&d.here, "Trips.md"),
-        page("Porto, Lisbon, Madeira", "Plans for May")
-    );
+        assert_eq!(
+            read(&d.here, name),
+            page("Porto, Lisbon, Madeira", "Plans for May")
+        );
+    }
 }
 
 #[test]
@@ -499,4 +499,50 @@ fn a_connect_that_fails_or_is_stopped_keeps_no_remote() {
 
     assert!(stopped.message.contains("Stopped"), "{}", stopped.message);
     assert_eq!(remote_url(Path::new(&root)), None);
+}
+
+#[test]
+fn a_stop_that_comes_after_a_connect_leaves_the_next_sync_working() {
+    let (dir, root, remote) = big_workspace(2);
+    assert_eq!(connect_backup(root.clone(), remote).unwrap(), synced(false));
+    // The same folder by another path
+    let link = dir.path().join("Notes link");
+    std::os::unix::fs::symlink(&root, &link).unwrap();
+    stop_connecting(link.to_string_lossy().to_string()).unwrap();
+    save(&root, "Daily/Page 0.md", "Edited\n");
+
+    assert_eq!(sync(root.clone()).unwrap(), synced(false));
+}
+
+#[test]
+fn a_pull_tells_what_it_brought_also_when_a_record_fails_to_prune() {
+    let d = two_devices();
+    save(&d.here, "Note.md", "two\n");
+    sync(d.here.clone()).unwrap();
+    let local = crate::environment::workspace::local_dir(Path::new(&d.there)).unwrap();
+    fs::write(local.join("attribution.json"), "{ damaged").unwrap();
+
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+
+    assert_eq!(read(&d.there, "Note.md"), "two\n");
+}
+
+#[test]
+fn a_pull_while_git_does_not_answer_keeps_the_versions_on_the_branch() {
+    let d = two_devices();
+    save(&d.there, "Plan.md", "# Plan\n\nThere\n");
+    sync(d.there.clone()).unwrap();
+    // A version here the backup doesn't have yet
+    save(&d.here, "Note.md", "here\n");
+    let here = Path::new(&d.here);
+    let tip = run_ok(here, &["rev-parse", "HEAD"]).unwrap();
+    let failing = crate::environment::git::faults::fail(&["rev-parse", "-q", "--verify", "HEAD"]);
+
+    assert!(sync(d.here.clone()).is_err());
+
+    drop(failing);
+    assert_eq!(run_ok(here, &["rev-parse", "main"]).unwrap(), tip);
+    assert_eq!(read(&d.here, "Note.md"), "here\n");
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+    assert_eq!(read(&d.here, "Plan.md"), "# Plan\n\nThere\n");
 }
