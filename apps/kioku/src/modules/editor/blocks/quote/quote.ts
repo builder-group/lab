@@ -9,7 +9,7 @@ export const quote = defineBlock({
 	content: { line: 'richText', holds: 'blocks' },
 	colors: true,
 	slash: [{ id: 'quote', label: 'Quote', hint: '"', keywords: ['blockquote', 'citation'] }],
-	shortcuts: [{ typed: ['" '] }],
+	shortcuts: [{ typed: ['" ', '| '] }],
 	placeholder: 'Empty quote',
 	traits: { exitsWhenEmpty: true },
 	view: { className: 'kk-quote' }
