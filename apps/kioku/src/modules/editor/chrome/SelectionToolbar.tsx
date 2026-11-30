@@ -19,7 +19,7 @@ import type { SelectionToolbarCx, TSelectionToolbar, TToolbarMark } from './Sele
 
 /**
  * Notion's toolbar over selected text, on the overlay surface: Turn into, then bold, italic, strikethrough and
- * code, a link and Color with Notion's text colours and backgrounds. It sits above the selection, or below it when
+ * code, a link and Color with Notion's text colors and backgrounds. It sits above the selection, or below it when
  * there is no room above, inside the content area. The link button and ⌘K show the link field in its place, which
  * links a web address or a page.
  */

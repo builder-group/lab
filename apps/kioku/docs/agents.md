@@ -4,7 +4,7 @@ Agents work on a workspace through `kioku mcp`, an MCP server in the app's binar
 
 ## Connecting
 
-`kioku mcp` serves MCP on stdin and stdout, and works while the app is closed. Its workspace is `KIOKU_WORKSPACE`, or the one last opened in the app, which the app remembers in `~/Library/Application Support/com.buildergroup.kioku/last-workspace`, named by `APP_ID` in `src-tauri/src/common/config.rs`. A debug build, such as `tauri dev`, keeps its own in `com.buildergroup.kioku.dev`, so it never changes which workspace the release app's agents edit, and `KIOKU_STATE_DIR` moves it elsewhere. `kioku serve`, the dev bridge the browser build and the e2e tests use, remembers nothing. "Connect an agent" in the workspace menu or ⌘K runs `claude mcp add --scope user kioku -- <binary> mcp`, so Claude Code starts the server in every project, or copies the setup for the Claude desktop app. An agent's first tool call notes its name in `agents.json` in the same folder, by workspace, which ticks off "Connect an agent" on the sidebar's "Finish setting up" card.
+`kioku mcp` serves MCP on stdin and stdout, and works while the app is closed. Its workspace is `KIOKU_WORKSPACE`, or the one last opened in the app, which the app remembers in `~/Library/Application Support/com.buildergroup.kioku/last-workspace`, named by `APP_ID` in `src-tauri/src/environment/configs/app.rs`. A debug build, such as `tauri dev`, keeps its own in `com.buildergroup.kioku.dev`, so it never changes which workspace the release app's agents edit, and `KIOKU_STATE_DIR` moves it elsewhere. `kioku serve`, the dev bridge the browser build and the e2e tests use, remembers nothing. "Connect an agent" in the workspace menu or ⌘K runs `claude mcp add --scope user kioku -- <binary> mcp`, so Claude Code starts the server in every project, or copies the setup for the Claude desktop app. An agent's first tool call notes its name in `agents.json` in the same folder, by workspace, which ticks off "Connect an agent" on the sidebar's "Finish setting up" card.
 
 To try it by hand:
 
@@ -16,7 +16,7 @@ To try it by hand:
 
 ## Tools
 
-- `get_guide`: the workspace's rules, the view and filter syntax, templates, date mentions, toggles, colours and attributes, and the workspace's `AGENTS.md`
+- `get_guide`: the workspace's rules, the view and filter syntax, templates, date mentions, toggles, colors and attributes, and the workspace's `AGENTS.md`
 - `list_pages`, `read_page` (text, properties and `base_id`), `search` and `query_database` read files and the index directly
 - `edit_page`: find and replace edits, a whole text, or `properties` to set
 - `create_page`: a path, or a database and title
@@ -27,11 +27,11 @@ Every write takes a `reason`, and can name the session's whole work with `summar
 
 ## Writes
 
-Agents' writes and the app's go through one pipeline, `pages::apply`, under `records.lock`, see [writing files](architecture.md#writing-files). So an agent gets the app's checks and merges, and its rename or move is the app's: the page's folder of subpages and images, a database's templates and favourites go with it, and links, image paths and database names follow, credited to the agent.
+Agents' writes and the app's go through one pipeline, `pages::apply`, under `records.lock`, see [writing files](architecture.md#writing-files). So an agent gets the app's checks and merges, and its rename or move is the app's: the page's folder of subpages and images, a database's templates and favorites go with it, and links, image paths and database names follow, credited to the agent.
 
 - **Writes apply at once.** Each write is recorded as trusted, so it is no outside change, and credited to the agent's session in `attribution.json`. The app sees it within half a second through its watcher and shows it on the page and in Changes under the agent's mark.
-- **Writing from an older text.** `edit_page` takes the `base_id` the agent read. When the file changed since, the edit is merged three ways with the file as it is, and refused with `changedSinceRead` where both change the same or neighbouring lines; the agent reads the page again. An edit that leaves the page as it was, also one that only quotes or reorders the same properties, writes nothing.
-- **The person's typing.** The app's writes merge with an agent's the same way, since each carries the text it was made from. Typing saved after an agent's write to the same page keeps the agent's lines, and where both changed the same lines the typing wins and the page says so. Any other app write, such as a cell's value, a view or a favourite, is refused where it overlaps, so it never overwrites an agent's write it didn't see.
+- **Writing from an older text.** `edit_page` takes the `base_id` the agent read. When the file changed since, the edit is merged three ways with the file as it is, and refused with `changedSinceRead` where both change the same or neighboring lines; the agent reads the page again. An edit that leaves the page as it was, also one that only quotes or reorders the same properties, writes nothing.
+- **The person's typing.** The app's writes merge with an agent's the same way, since each carries the text it was made from. Typing saved after an agent's write to the same page keeps the agent's lines, and where both changed the same lines the typing wins and the page says so. Any other app write, such as a cell's value, a view or a favorite, is refused where it overlaps, so it never overwrites an agent's write it didn't see.
 - **Outside changes come first.** A file with a change made outside Kioku waiting for review can't be written by an agent until the person keeps or discards it, since the write would make that change the agent's.
 - **Files agents create.** `create_page` makes a page, adding `.md` to a path without an extension, or one of the YAML files Kioku reads, `kioku.yaml` and a database's `database.yaml`, with the body as its text. Other extensions are refused. A row made from a database and a title is named for the title as the app names pages, so a `/` or `:` in it becomes a space rather than a folder, see [names](architecture.md#names).
 - **Queries.** `query_database` takes filters written like a view's, `{"property": "Date", "on_or_after": "today"}`, or the index's form, `{"property": "Date", "op": "on_or_after", "value": "today"}`, with `any` and `all` groups, and sorts as `{"property": "Date", "order": "descending"}`. A property the database doesn't have, an unknown operator, a status group or relative date that doesn't exist, or a date that doesn't read as a day is an error that names it and lists what would work.
@@ -40,7 +40,7 @@ Agents' writes and the app's go through one pipeline, `pages::apply`, under `rec
 
 ## Discarding an agent's change
 
-Discard on a file agents wrote takes only the agents' change out: a three-way merge from what the agents last wrote to the file without their writes (`before` in the attribution), applied to the file as it is. The person's typing in the same page, before, between or after the agents' writes, stays. Where the two change the same or neighbouring lines, nothing is discarded and the app offers to discard the whole file instead. Discarding again then puts the person's own change back to the last version.
+Discard on a file agents wrote takes only the agents' change out: a three-way merge from what the agents last wrote to the file without their writes (`before` in the attribution), applied to the file as it is. The person's typing in the same page, before, between or after the agents' writes, stays. Where the two change the same or neighboring lines, nothing is discarded and the app offers to discard the whole file instead. Discarding again then puts the person's own change back to the last version.
 
 The review splits a file's change into parts and credits each to the person or the agent session whose lines are in it, so one part can be discarded at a time, see [parts](architecture.md#parts). The agents' files become a version of their own, see [versions](versions-and-sync.md#versions).
 

@@ -94,7 +94,7 @@ pub fn disk_blob(root: &Path, rel: &str) -> Result<Option<String>, String> {
 
 /// The file as it would be without the agents' writes credited in `by`, the credits of one file: their change, from
 /// `before` to the newest write, is taken out of `current` by a three-way merge. Blob ids, `None` for no file.
-/// `Ok(None)` when that can't be done cleanly: the person's edits and the agents' change the same or neighbouring
+/// `Ok(None)` when that can't be done cleanly: the person's edits and the agents' change the same or neighboring
 /// lines, one side deleted a file the other edited, or the credits have no `before`.
 pub fn without_agents(
     root: &Path,
@@ -137,7 +137,7 @@ fn take_out(
 }
 
 /// Three-way merge of the file's `current` text and the `proposed` text, both blob ids from `base`. `None` when they
-/// change the same or neighbouring lines.
+/// change the same or neighboring lines.
 pub fn merge(
     root: &Path,
     current: &str,

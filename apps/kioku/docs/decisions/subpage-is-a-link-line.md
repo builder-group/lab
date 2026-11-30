@@ -24,7 +24,7 @@ Such as a ` ```kioku-page ` fence naming the page, as Notion keeps a page block.
 
 ### A link line by path
 
-`[[Trip/Untitled]]` on a line of its own, pointing at the new page's file in the parent's folder of subpages. A line holding only a page link already shows as Notion's link to page, a row that opens it, see [behaviour](../behaviour.md#links-and-mentions). The path names the one page, and a rename rewrites it like any link to a moved page.
+`[[Trip/Untitled]]` on a line of its own, pointing at the new page's file in the parent's folder of subpages. A line holding only a page link already shows as Notion's link to page, a row that opens it, see [behavior](../behavior.md#links-and-mentions). The path names the one page, and a rename rewrites it like any link to a moved page.
 
 This is the choice.
 

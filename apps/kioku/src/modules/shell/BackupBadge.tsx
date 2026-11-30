@@ -115,7 +115,7 @@ export const BranchChip: React.FC<{ branch: string }> = (props) => {
  * tab's dot
  */
 export const STATE_DOT: Record<'review' | 'trouble' | 'yours', string> = {
-	// One calm neutral for anything waiting for review, darker than the grey of your own edits
+	// One calm neutral for anything waiting for review, darker than the gray of your own edits
 	review: 'bg-muted',
 	trouble: 'bg-error',
 	yours: 'bg-faint'

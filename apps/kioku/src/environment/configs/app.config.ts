@@ -1,6 +1,6 @@
 /**
  * The app's identity on the window's side. A fork renames or rehomes the app here, in
- * `src-tauri/src/common/config.rs` and in `src-tauri/tauri.conf.json`.
+ * `src-tauri/src/environment/configs/app.rs` and in `src-tauri/tauri.conf.json`.
  */
 export const appConfig = {
 	/** The product's name: the welcome screen, About, the version line and the `/` menu's group of its own blocks */

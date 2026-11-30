@@ -5,7 +5,7 @@
 //!
 //! - **Checks.** A file with a change made outside Kioku waiting for review is refused, since recording the write
 //!   would make that change the author's. A write made from a base that is no longer the file merges three ways with
-//!   what is there, and is refused where both change the same or neighbouring lines, so no write overwrites one it
+//!   what is there, and is refused where both change the same or neighboring lines, so no write overwrites one it
 //!   didn't see. `Merge` says how a write takes an overlap. A `database.yaml` or `kioku.yaml` must stay one Kioku
 //!   reads, see `check_config`. No op changes a hidden path, see `refuse_hidden`.
 //! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
@@ -138,8 +138,8 @@ pub enum Op {
         /// The new text and the text it was made from
         schema: Option<(String, String)>,
     },
-    /// Adds a page or database to `favorites:` in `kioku.yaml`, before the favourite `before` or at the end, or
-    /// takes it out, changing only the list's lines (`pages::favorites`). A favourite added again moves to its new
+    /// Adds a page or database to `favorites:` in `kioku.yaml`, before the favorite `before` or at the end, or
+    /// takes it out, changing only the list's lines (`pages::favorites`). A favorite added again moves to its new
     /// place. A missing `kioku.yaml` is made.
     SetFavorite {
         path: String,
@@ -176,7 +176,7 @@ pub enum Base {
     Blob(String),
 }
 
-/// What a write does when the file changed since its base, and both change the same or neighbouring lines
+/// What a write does when the file changed since its base, and both change the same or neighboring lines
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Merge {
     /// Refused with `ChangedSinceRead`, for an edit made from a read, such as a cell's value or an agent's edit
@@ -1456,7 +1456,7 @@ fn set_properties(
     });
 }
 
-/// `kioku.yaml` with `path` at the end of its favourites, or without it, written from the file as it is under the
+/// `kioku.yaml` with `path` at the end of its favorites, or without it, written from the file as it is under the
 /// lock
 fn set_favorite(
     root: &Path,

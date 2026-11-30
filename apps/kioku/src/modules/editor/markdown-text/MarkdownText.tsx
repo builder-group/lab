@@ -3,7 +3,7 @@ import { cn } from '@/lib';
 
 /**
  * A page's file as text in CodeMirror 6, for the page's Markdown mode: the whole file, frontmatter included, with
- * Markdown and YAML in the code blocks' colours, line numbers, soft wrap, CodeMirror's own undo and its search on
+ * Markdown and YAML in the code blocks' colors, line numbers, soft wrap, CodeMirror's own undo and its search on
  * ⌘F. The text is the file byte for byte: nothing is parsed or written on the way in or out. CodeMirror loads with
  * the first Markdown mode, and until then the text shows plain.
  */

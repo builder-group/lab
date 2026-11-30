@@ -96,7 +96,7 @@ const FILES_SHOWN = 100;
 const FILES_MORE = 500;
 
 /**
- * What happened to a file as a coloured letter, like VS Code's: N new, E edited, D deleted, R renamed. The word, as
+ * What happened to a file as a colored letter, like VS Code's: N new, E edited, D deleted, R renamed. The word, as
  * Notion's page history says it, names it on hover and for assistive tech.
  */
 export const StatusBadge: React.FC<{ status: TReviewStatus }> = (props) => {

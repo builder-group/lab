@@ -5,7 +5,7 @@ icon: ✅
 - [x] A checked to-do
 - [X] Checked with a capital X
 - [ ] A to-do with a [[Recipes|link]], **bold** and `code` in it
-- [x] A checked one with a [[Ingredients|link]], which greys and strikes the whole line
+- [x] A checked one with a [[Ingredients|link]], which grays and strikes the whole line
 
 ## Nested
 

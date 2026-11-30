@@ -19,7 +19,7 @@ import { ViewBlockChange } from './ViewChanges';
 /**
  * A page's change shown whole as the page is now, through the page's own renderer, `renderPart`, with what changed
  * highlighted in it: new words highlighted, removed words small and struck through, blocks that only changed their
- * formatting labelled "Changed" and removed blocks as a marker that shows them on a click (see `pageMarkDecorations`).
+ * formatting labeled "Changed" and removed blocks as a marker that shows them on a click (see `pageMarkDecorations`).
  * Each changed section holds the page's top-level blocks with lines in the change, as the crate reads the page, and
  * has a bar in the margin. `renderActions` gives a change its own actions, shown on hover or focus at its top right.
  */
@@ -166,9 +166,9 @@ function useScrollToFirstChange(
 }
 
 /**
- * A changed section with a 3px bar 16px left of the text, as tall as its blocks, in the colour of who made the
+ * A changed section with a 3px bar 16px left of the text, as tall as its blocks, in the color of who made the
  * change: `--author-color`, which an agent's change takes in its avatar's hue (see `authorTint`). `author` is who made
- * its first part, where Rust credited the parts; otherwise the review's colour shows. Its actions float at the top
+ * its first part, where Rust credited the parts; otherwise the review's color shows. Its actions float at the top
  * right on hover. With actions it takes focus, so ⌘⌫ acts on it.
  */
 const ChangeSection: React.FC<TChangeSectionProps> = (props) => {

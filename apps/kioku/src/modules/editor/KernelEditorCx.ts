@@ -828,7 +828,7 @@ export interface TKernelEditorOptions {
 	};
 }
 
-/** The code a code block's colours are for: plain code only, not Mermaid's or an equation's source */
+/** The code a code block's colors are for: plain code only, not Mermaid's or an equation's source */
 function codeOf(
 	node: Node,
 	registry: BlockRegistry

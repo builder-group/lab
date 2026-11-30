@@ -12,7 +12,7 @@ import { pickColor, type TColor, type TColorAttrs } from './colors';
 import { contentBounds, type TBox } from './placement';
 
 /**
- * Notion's toolbar over selected text: Turn into, bold, italic, strikethrough, code, link and colour. The popup,
+ * Notion's toolbar over selected text: Turn into, bold, italic, strikethrough, code, link and color. The popup,
  * `SelectionToolbar`, reads `$toolbar` and acts through this class. It shows once the mouse is up, or at once for a
  * selection made with the keyboard, and hides while blocks are selected or the text is code. The editor keeps
  * focus, so the selection stays; only the link field takes it.
@@ -114,7 +114,7 @@ export class SelectionToolbarCx {
 		this.closeLink();
 	}
 
-	/** A text colour or a background, `[text]{color=red}`, keeping the span's other entries; it replaces `==` */
+	/** A text color or a background, `[text]{color=red}`, keeping the span's other entries; it replaces `==` */
 	setColor(key: 'color' | 'background', color: TColor): void {
 		const view = this.editor;
 		if (view == null) {

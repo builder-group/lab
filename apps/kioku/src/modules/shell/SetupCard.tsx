@@ -122,7 +122,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 // At most four open steps show
 const MAX_ROWS = 4;
 
-/** The favourites step: what starring does, and a star for the page that is open */
+/** The favorites step: what starring does, and a star for the page that is open */
 const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) => void }> = (
 	props
 ) => {

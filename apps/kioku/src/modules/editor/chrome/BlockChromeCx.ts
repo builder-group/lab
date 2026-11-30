@@ -187,7 +187,7 @@ export class BlockChromeCx {
 		this.change(range, (tr, block) => {
 			const attrs = blockAttrs(block.node);
 			if (this.registry.get(attrs.kind)?.colors === true) {
-				// Notion's choice: a text colour or a background, never both; `default` clears both
+				// Notion's choice: a text color or a background, never both; `default` clears both
 				const value = color !== 'default' ? color : undefined;
 				const data = {
 					...attrs.data,
@@ -800,8 +800,8 @@ export class BlockChromeCx {
 	}
 
 	/**
-	 * The box the gutter centres on and the drop line measures against: a block's first line, or for a block drawn as
-	 * a box, the handle's height at the box's top or the element it centres on, see `TBlockView.handle`
+	 * The box the gutter centers on and the drop line measures against: a block's first line, or for a block drawn as
+	 * a box, the handle's height at the box's top or the element it centers on, see `TBlockView.handle`
 	 */
 	private firstLineBox(block: TBlock, rect: DOMRect): { top: number; height: number } {
 		const view = this.editor;
@@ -1461,13 +1461,13 @@ export class BlockChromeCx {
 			}
 			return this.stepSelection(state, blockRange(parent), direction, true) ?? blockRange(parent);
 		}
-		const neighbour =
+		const neighbor =
 			direction < 0
 				? { from: selected.from - next.nodeSize, to: selected.from }
 				: { from: selected.to, to: selected.to + next.nodeSize };
 		return isExtending
-			? { from: Math.min(selected.from, neighbour.from), to: Math.max(selected.to, neighbour.to) }
-			: neighbour;
+			? { from: Math.min(selected.from, neighbor.from), to: Math.max(selected.to, neighbor.to) }
+			: neighbor;
 	}
 
 	/** ⌘A selects the line's text, and once it is all selected, every block */

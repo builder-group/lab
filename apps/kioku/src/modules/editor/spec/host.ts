@@ -1,5 +1,5 @@
 import type React from 'react';
-import { appConfig } from '@/app.config';
+import { appConfig } from '@/environment/configs';
 
 /**
  * Everything blocks get from the rest of the app, the one way they reach pages, databases and media.

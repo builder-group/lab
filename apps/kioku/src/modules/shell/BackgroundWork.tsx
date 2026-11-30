@@ -233,7 +233,7 @@ function useStartOrder(keys: string[]): Record<string, number> {
 }
 
 /**
- * Kioku's loader: a 3×3 grid of dots whose light runs from the centre to the edges and the corners in turn, calm
+ * Kioku's loader: a 3×3 grid of dots whose light runs from the center to the edges and the corners in turn, calm
  * enough to sit beside text for minutes. Still for reduced motion.
  */
 export const DotGrid: React.FC<{ className?: string }> = (props) => {
@@ -259,7 +259,7 @@ export const DotGrid: React.FC<{ className?: string }> = (props) => {
 	);
 };
 
-// Each dot by its ring: the centre, the four sides, then the four corners
+// Each dot by its ring: the center, the four sides, then the four corners
 const DOTS = [2, 6, 10].flatMap((y) =>
 	[2, 6, 10].map((x) => ({ x, y, ring: (x === 6 ? 0 : 1) + (y === 6 ? 0 : 1) }))
 );

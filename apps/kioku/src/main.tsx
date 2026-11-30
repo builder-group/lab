@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { appConfig } from './app.config';
 import { AppProvider } from './components';
+import { appConfig } from './environment';
 import { App } from './modules/shell';
 import './styles.css';
 

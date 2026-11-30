@@ -58,7 +58,7 @@ pub struct DatabaseProperty {
     /// Status options by group
     #[specta(optional)]
     pub groups: Option<BTreeMap<String, StatusGroup>>,
-    /// Options' colours from their `color:`; an option without one gets one picked from its name
+    /// Options' colors from their `color:`; an option without one gets one picked from its name
     #[specta(optional)]
     pub colors: Option<BTreeMap<String, OptionColor>>,
     /// How numbers, rollups and formulas show
@@ -171,7 +171,7 @@ pub enum NumberFormat {
     Currency,
 }
 
-/// Notion's option colours, by the name `color:` takes
+/// Notion's option colors, by the name `color:` takes
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum OptionColor {
@@ -388,7 +388,7 @@ pub struct ViewGroupBy {
     /// `sort:`, groups in option order when missing
     #[specta(optional)]
     pub sort: Option<GroupSort>,
-    /// `colors: false` draws a board's columns without their options' colours
+    /// `colors: false` draws a board's columns without their options' colors
     #[specta(optional)]
     pub colors: Option<bool>,
     /// `show_no_value: true` keeps a board's column of rows without a value while it is empty, which it otherwise

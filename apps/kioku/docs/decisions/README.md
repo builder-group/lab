@@ -4,7 +4,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 
 ## The product
 
-- [Behave like Notion, look like a desktop app](notion-behaviour-desktop-look.md): Notion for behaviour, a native-feeling desktop app for the look, VS Code for changes and review
+- [Behave like Notion, look like a desktop app](notion-behavior-desktop-look.md): Notion for behavior, a native-feeling desktop app for the look, VS Code for changes and review
 - [License](license.md): GNU AGPL v3, `AGPL-3.0-only`
 
 ## Files and history

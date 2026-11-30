@@ -3,7 +3,7 @@ members = ["src-tauri", "crates/kioku-markdown"]
 resolver = "2"
 
 # Kioku runs from source in debug builds (`start:dev`, `dev:web`), so the dependencies and the Markdown engine are
-# optimised there too: reading a big workspace's pages into the index is several times faster, and a change to
+# optimized there too: reading a big workspace's pages into the index is several times faster, and a change to
 # Kioku's own crate still rebuilds as quickly
 [profile.dev.package."*"]
 opt-level = 2

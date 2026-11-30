@@ -4,7 +4,7 @@ import { pageTitle } from './page-file';
 /*
  * kioku.yaml as the window reads it. `favorites:` lists pages by file path and databases by folder, in the order the
  * sidebar shows them, and `name:` names the workspace. Rust writes both, keeping the file's other keys and comments:
- * `set_favorite` adds or removes a favourite, a rename or move points them at the new place, and
+ * `set_favorite` adds or removes a favorite, a rename or move points them at the new place, and
  * `set_workspace_name` sets the name, see `pages::favorites`.
  */
 
@@ -32,7 +32,7 @@ export interface TSettingsChange {
 }
 
 /**
- * What a change to kioku.yaml does, in words: favourites added, removed or reordered, the sidebar's order and the
+ * What a change to kioku.yaml does, in words: favorites added, removed or reordered, the sidebar's order and the
  * workspace's name. Keys it doesn't know read as "Other settings changed".
  */
 export function describeSettingsChange(before: string, after: string): TSettingsChange[] {

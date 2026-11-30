@@ -19,13 +19,13 @@ The header needs to:
 
 ### Notion's version history
 
-A takeover of the whole window: versions on the left, "Today at 9:29 AM" on top of the page, "Begin restore" in blue and a close button. A row reads the person's name with a coloured dot, and "<name> with Claude edited a page" with Claude's mark on the person's avatar. Changes show marked in place ("Deleted content" on red), with "1 / 1 change" to step through them. There is no way to turn the marks off or to compare with the page now; Begin restore starts a mode that shows the difference to now and lets the person pick blocks.
+A takeover of the whole window: versions on the left, "Today at 9:29 AM" on top of the page, "Begin restore" in blue and a close button. A row reads the person's name with a colored dot, and "<name> with Claude edited a page" with Claude's mark on the person's avatar. Changes show marked in place ("Deleted content" on red), with "1 / 1 change" to step through them. There is no way to turn the marks off or to compare with the page now; Begin restore starts a mode that shows the difference to now and lets the person pick blocks.
 
 Its strengths are the time and person on top and one blue action. A takeover doesn't fit Kioku's tabs, where a version is a tab of its own.
 
 ### Google Docs' version history
 
-The document as it was, a list of versions on the right with who edited in their colours, "Restore this version" at the top and Back at the top left. "Show changes" at the foot of the list marks what each version changed, in each editor's colour. Restoring asks to confirm.
+The document as it was, a list of versions on the right with who edited in their colors, "Restore this version" at the top and Back at the top left. "Show changes" at the foot of the list marks what each version changed, in each editor's color. Restoring asks to confirm.
 
 Its strength is Show changes: one switch that says what the marks are and turns them off.
 

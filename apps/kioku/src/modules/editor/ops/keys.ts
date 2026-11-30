@@ -48,7 +48,7 @@ import {
 import { cellAt } from './table';
 
 /*
- * The kernel's keys for text, as Notion has them (see `docs/behaviour.md`): Enter, Shift+Enter, Backspace at a
+ * The kernel's keys for text, as Notion has them (see `docs/behavior.md`): Enter, Shift+Enter, Backspace at a
  * line's start, Delete at its end, Tab and Shift+Tab, ⌘Enter, the ⌘⌥ turn-into keys and the Markdown shortcuts typed
  * at a line's start. Keys on selected blocks belong to the chrome.
  */

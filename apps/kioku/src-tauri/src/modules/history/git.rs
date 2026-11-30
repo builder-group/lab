@@ -3,7 +3,6 @@
 //!
 //! Paths in and out are relative to the workspace, as in `environment::git`.
 
-use crate::common::config;
 use crate::environment::git::{
     self, run, run_ok, run_with_env, run_with_input, try_has_commits, FileState, IndexFile,
 };
@@ -169,6 +168,12 @@ pub struct VersionFile {
     pub from: Option<String>,
 }
 
+/// The name versions are saved under without a git `user.name`. Note: the app's name, `APP_NAME`
+const GIT_NAME: &str = "Kioku";
+/// Who versions are saved by where git has no `user.name`, as `GIT_NAME`, and the email where it has none
+const GIT_NAME_ARG: &str = "user.name=Kioku";
+const GIT_EMAIL_ARG: &str = "user.email=kioku@localhost";
+
 // An import changes thousands of files in one version. A list of versions needs only the first ones; a version
 // opened on its own reads the rest.
 const LISTED_FILES: usize = 100;
@@ -182,18 +187,18 @@ const LOG_FORMAT: &str =
 pub fn identity_args(root: &Path) -> Vec<&'static str> {
     let mut args = Vec::new();
     if configured_user(root).is_none() {
-        args.extend(["-c", config::GIT_NAME_ARG]);
+        args.extend(["-c", GIT_NAME_ARG]);
     }
     // A name set in Settings comes without an email, which git would otherwise guess or refuse
     if !configured(root, "user.email") {
-        args.extend(["-c", config::GIT_EMAIL_ARG]);
+        args.extend(["-c", GIT_EMAIL_ARG]);
     }
     return args;
 }
 
 /// The name versions are saved under: git's `user.name`, or the app's `GIT_NAME` when there is none
 pub fn user_name(root: &Path) -> String {
-    return configured_user(root).unwrap_or_else(|| config::GIT_NAME.to_string());
+    return configured_user(root).unwrap_or_else(|| GIT_NAME.to_string());
 }
 
 fn configured(root: &Path, key: &str) -> bool {
@@ -552,6 +557,12 @@ mod tests {
     use super::*;
     use crate::environment::git::{init_if_needed, status};
     use std::fs;
+
+    #[test]
+    fn versions_without_a_git_name_are_saved_under_the_app_name() {
+        assert_eq!(GIT_NAME, crate::environment::configs::app::APP_NAME);
+        assert_eq!(GIT_NAME_ARG, format!("user.name={GIT_NAME}"));
+    }
 
     #[test]
     fn saving_treats_paths_as_names_not_patterns() {

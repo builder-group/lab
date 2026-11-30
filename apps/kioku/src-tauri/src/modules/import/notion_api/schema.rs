@@ -1,6 +1,6 @@
 //! A data source's properties as `database.yaml` declares them, and a row's values as its frontmatter holds them.
 //!
-//! Types, options with their colours and order, status groups, number formats, relations with their other side,
+//! Types, options with their colors and order, status groups, number formats, relations with their other side,
 //! rollups and formulas come from the schema. A formula Kioku's language doesn't read, a rollup whose function it
 //! doesn't have, and created and edited times keep their values as stored properties, listed in the report.
 

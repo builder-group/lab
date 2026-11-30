@@ -2,7 +2,7 @@
 
 Four things are made to be added: a block, a property type, a command and a setting. Each is described here by its concept, with one real example to copy from. The rules every change keeps, one write pipeline, files as the truth and personal state off the workspace, are in [AGENTS.md](../AGENTS.md#principles); the checks are in [testing](testing.md).
 
-Whatever you add, give it a test of what a person sees and does, add its behavior to [behavior](behaviour.md) with that test, and name what it shows as [writing the UI](writing-ui.md) says.
+Whatever you add, give it a test of what a person sees and does, add its behavior to [behavior](behavior.md) with that test, and name what it shows as [writing the UI](writing-ui.md) says.
 
 ## A block
 

@@ -72,9 +72,9 @@ The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md
 
 ## Make it your own
 
-A fork renames or rehomes Kioku in three places: `src/app.config.ts` for the window's side, the name and the links in About; `src-tauri/src/common/config.rs` for Rust's, the name, the bundle identifiers, the Application Support folder, the author of versions saved without a git name, and the Notion import's user agent and Keychain entry; and `src-tauri/tauri.conf.json` for the bundle. The name also appears as written in UI text, error messages and the agents' guide, which a fork searches for. The file format keeps its names, such as `kioku.yaml` and `kioku: database@1`, so a fork reads the same workspaces.
+A fork renames or rehomes Kioku in three places: `src/environment/configs/app.config.ts` for the window's side, the name and the links in About; `src-tauri/src/environment/configs/app.rs` for Rust's, the name, the bundle identifiers and the Application Support folder; and `src-tauri/tauri.conf.json` for the bundle. A setting only one module uses lives in that module, with a note where it repeats the name: the author of versions saved without a git name in `modules/history/git.rs`, and the Notion import's user agent and Keychain entry in `modules/import/notion_api/`. Renaming the Keychain entry loses an import secret saved under the old one. The name also appears as written in UI text, error messages and the agents' guide, which a fork searches for. The file format keeps its names, such as `kioku.yaml` and `kioku: database@1`, so a fork reads the same workspaces.
 
-A fork rethemes Kioku in the light and dark blocks of `src/styles.css`, which give the colour roles their colours, see [writing the UI](docs/writing-ui.md#colour).
+A fork rethemes Kioku in the light and dark blocks of `src/styles.css`, which give the color roles their colors, see [writing the UI](docs/writing-ui.md#color).
 
 ## Docs
 
@@ -85,9 +85,9 @@ A fork rethemes Kioku in the light and dark blocks of `src/styles.css`, which gi
 - [Blocks](docs/blocks.md): how blocks are declared and how to add one
 - [Agents](docs/agents.md): the MCP tools, how agents' writes are credited, and connecting one
 - [Versions and sync](docs/versions-and-sync.md): your edits and outside changes, versions, sync, media and Kioku's local records
-- [Behaviour](docs/behaviour.md): the Notion behaviours the app keeps, with the e2e test holding each
+- [Behavior](docs/behavior.md): the Notion behaviors the app keeps, with the e2e test holding each
 - [Testing](docs/testing.md): unit, Rust and e2e tests, the editor's suites, performance budgets and fixtures
-- [Writing the UI](docs/writing-ui.md): the words the app shows, so every surface names a thing the same way, and the colour roles it draws with
+- [Writing the UI](docs/writing-ui.md): the words the app shows, so every surface names a thing the same way, and the color roles it draws with
 - [Moving from Notion](docs/moving-from-notion.md): importing through Notion's API or an export, and bringing the rest over with an agent
 - [Known limits](docs/known-limits.md): what Kioku doesn't do, or does differently
 - [Contributing](CONTRIBUTING.md): setting up, the checks, tests, commits and decisions

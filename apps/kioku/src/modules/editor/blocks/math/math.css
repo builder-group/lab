@@ -1,4 +1,4 @@
-/* Display math: centred, scrolling sideways when wide */
+/* Display math: centered, scrolling sideways when wide */
 .kioku-kernel .ProseMirror .kioku-math-display {
 	display: block;
 	overflow: auto hidden;
@@ -31,7 +31,7 @@
 }
 
 /*
- * An equation, Notion's: centred on an 8px-padded box at rest, the pointer saying it opens. Its TeX is edited in a
+ * An equation, Notion's: centered on an 8px-padded box at rest, the pointer saying it opens. Its TeX is edited in a
  * 400px popover under it, a monospace field on the tinted surface with Done on the right, while the box takes the
  * hover tint and the equation follows the typing.
  */

@@ -4,9 +4,9 @@ import darkTheme from '../view/code-themes/dark.json';
 import lightTheme from '../view/code-themes/light.json';
 
 /**
- * Markdown and YAML in the code blocks' colours: each of Lezer's tags is coloured as the TextMate scope Shiki gives
+ * Markdown and YAML in the code blocks' colors: each of Lezer's tags is colored as the TextMate scope Shiki gives
  * the same text in a code block, read from the blocks' two themes, so the Markdown text and a code card agree.
- * Each colour is a `light-dark()` pair, which follows the window's `color-scheme`, so switching the theme never
+ * Each color is a `light-dark()` pair, which follows the window's `color-scheme`, so switching the theme never
  * rebuilds the editor.
  */
 export const markdownTextHighlight = HighlightStyle.define(
@@ -28,7 +28,7 @@ export const markdownTextHighlight = HighlightStyle.define(
 			[[t.processingInstruction, t.contentSeparator, t.meta], 'comment'],
 			[[t.comment, t.lineComment, t.blockComment], 'comment'],
 			[[t.labelName, t.escape, t.character], 'constant'],
-			// YAML: keys as Shiki's YAML grammar colours them, then quoted values and tags
+			// YAML: keys as Shiki's YAML grammar colors them, then quoted values and tags
 			[t.definition(t.propertyName), 'entity.name.tag'],
 			[[t.string, t.special(t.string), t.attributeValue], 'string'],
 			[[t.typeName, t.keyword], 'keyword'],

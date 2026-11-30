@@ -1,7 +1,7 @@
 import type React from 'react';
 import type { TProperty, TStatusGroup } from './database';
 
-/** Notion's option colours, by the name `color:` takes in database.yaml */
+/** Notion's option colors, by the name `color:` takes in database.yaml */
 export const OPTION_COLORS = [
 	'default',
 	'gray',
@@ -17,14 +17,14 @@ export const OPTION_COLORS = [
 
 export type TOptionColor = (typeof OPTION_COLORS)[number];
 
-// Colours an option without `color:` gets from its name; `default` only shows when written
+// Colors an option without `color:` gets from its name; `default` only shows when written
 const PICKED: readonly TOptionColor[] = OPTION_COLORS.slice(1);
 
 /**
- * An option's colour: its `color:` in database.yaml, a status option's group colour like Notion's, or one
- * picked from its name, so the same option has the same colour everywhere and after every restart. Options of
- * one select property take different colours while the palette lasts: one whose pick an option before it
- * already has takes the next free colour.
+ * An option's color: its `color:` in database.yaml, a status option's group color like Notion's, or one
+ * picked from its name, so the same option has the same color everywhere and after every restart. Options of
+ * one select property take different colors while the palette lasts: one whose pick an option before it
+ * already has takes the next free color.
  */
 export function optionColor(property: TProperty, option: string): TOptionColor {
 	const colors = property.colors ?? {};
@@ -57,7 +57,7 @@ export function optionColor(property: TProperty, option: string): TOptionColor {
 	return pick(option);
 }
 
-/** The colour as CSS variables for `OPTION_PILL`, a fill and a text colour per theme, see styles.css */
+/** The color as CSS variables for `OPTION_PILL`, a fill and a text color per theme, see styles.css */
 export function optionStyle(color: TOptionColor): React.CSSProperties {
 	return {
 		'--option-bg': `var(--option-${color}-bg)`,
@@ -65,7 +65,7 @@ export function optionStyle(color: TOptionColor): React.CSSProperties {
 	} as React.CSSProperties;
 }
 
-// Notion's status colours: to-do gray, in progress blue, complete green
+// Notion's status colors: to-do gray, in progress blue, complete green
 const GROUP_COLORS: Record<TStatusGroup, TOptionColor> = {
 	todo: 'gray',
 	doing: 'blue',
@@ -88,7 +88,7 @@ function hash(text: string): number {
 	return value >>> 0;
 }
 
-// MurmurHash3's finalizer, since FNV-1a alone spread short names unevenly over the nine colours: Writing and
+// MurmurHash3's finalizer, since FNV-1a alone spread short names unevenly over the nine colors: Writing and
 // Money shared one
 function spread(value: number): number {
 	let h = value;

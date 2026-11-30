@@ -1,6 +1,6 @@
 /* The inline nodes in text, see view/inline-views.ts and this folder's parts */
 
-/* `[[Page]]` links in text read like Notion's page mentions: the page's emoji, then its title underlined in the text colour */
+/* `[[Page]]` links in text read like Notion's page mentions: the page's emoji, then its title underlined in the text color */
 .kioku-kernel .ProseMirror a.kioku-wikilink {
 	color: var(--base-content);
 	font-weight: 500;
@@ -15,7 +15,7 @@
 	text-decoration-color: var(--base-content);
 }
 
-/* In coloured text or a coloured block, such as a toggle's title, a page link takes the colour, as in Notion */
+/* In colored text or a colored block, such as a toggle's title, a page link takes the color, as in Notion */
 .kioku-kernel .ProseMirror [data-color] a.kioku-wikilink {
 	color: inherit;
 }
@@ -56,7 +56,7 @@
 }
 
 /*
- * Centred on the text: its top on the top of the line's font box, which is about 0.08em taller than the icon. Notion's
+ * Centered on the text: its top on the top of the line's font box, which is about 0.08em taller than the icon. Notion's
  * ↗ over its bottom-right corner says it links to a page rather than holding it.
  */
 .kioku-kernel .ProseMirror .kioku-wikilink-icon {

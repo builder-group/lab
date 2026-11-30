@@ -139,7 +139,7 @@ export interface TTestEditor {
 	pick: (id: string) => void;
 	/** Picks a page or a date in the page search or the mention menu that typing `[[` or `@` opened */
 	choose: (node: 'wiki_link' | 'date_mention', value: string) => void;
-	/** Gives the first text reading `text` a colour or background, as the selection toolbar's colours do */
+	/** Gives the first text reading `text` a color or background, as the selection toolbar's colors do */
 	color: (text: string, attrs: { color?: string; background?: string }) => void;
 	/** Saves what changed and answers the page's text */
 	saved: () => Promise<string>;

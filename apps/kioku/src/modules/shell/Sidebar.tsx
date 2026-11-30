@@ -1,7 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { appConfig } from '@/app.config';
 import {
 	Avatar,
 	Button,
@@ -42,7 +41,7 @@ import {
 	Trash2Icon,
 	tryOrTell
 } from '@/components';
-import { commands, isNative } from '@/environment';
+import { appConfig, commands, isNative } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
 import { outsideCount, useReviewItems, VersionsTab } from '../source-control';
 import {
@@ -337,7 +336,7 @@ const MODES: {
 /**
  * The modes in the bottom bar, after the workspace: the current one filled with its icon and name, as Notion's
  * tabs show it, the others their icon alone, named with their shortcut on hover. The name slides open and closed as
- * the mode changes. The three always show, so the bar never shifts. Versions carries a dot in the colour of the page rows' dots while something there needs the person, as VS
+ * the mode changes. The three always show, so the bar never shifts. Versions carries a dot in the color of the page rows' dots while something there needs the person, as VS
  * Code's activity bar badges Source Control. ← and → move between them, as between tabs.
  */
 const SidebarTabs: React.FC<TSidebarTabsProps> = (props) => {
@@ -424,7 +423,7 @@ interface TSidebarTabsProps {
 }
 
 /**
- * What waits in Versions, in the page rows' dot colours: outside changes to review, a sync that needs the person, or
+ * What waits in Versions, in the page rows' dot colors: outside changes to review, a sync that needs the person, or
  * edits not in a version yet, a quiet unsaved dot. `null` while nothing waits.
  */
 function useVersionsAttention(): { state: keyof typeof STATE_DOT; label: string } | null {
@@ -588,7 +587,7 @@ interface TWorkspaceMenuProps {
 const Favorites: React.FC = () => {
 	const workspace = useWorkspace();
 	const favorites = useFeatureState(workspace.$favorites);
-	// Recomputed with the files, so a deleted favourite leaves and a restored one comes back
+	// Recomputed with the files, so a deleted favorite leaves and a restored one comes back
 	const files = useFeatureState(workspace.$files);
 	const nodes = React.useMemo(
 		() =>
@@ -912,11 +911,11 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 interface TTreeItemProps {
 	node: TTreeNode;
 	depth: number;
-	/** The folder the row is in, `''` for the top level and for a favourite */
+	/** The folder the row is in, `''` for the top level and for a favorite */
 	parent: string;
-	/** A favourite itself, at the top of Favorites */
+	/** A favorite itself, at the top of Favorites */
 	isFavorite?: boolean;
-	/** Under Favorites, a favourite or a page inside one */
+	/** Under Favorites, a favorite or a page inside one */
 	inFavorites?: boolean;
 }
 

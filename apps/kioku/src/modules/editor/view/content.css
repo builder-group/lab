@@ -8,7 +8,7 @@
 		position: relative;
 		font-family: var(--font-sans);
 		font-size: var(--content-body);
-		color: var(--base-content);
+		color: var(--content-text);
 	}
 
 	.kioku-kernel * {
@@ -54,7 +54,7 @@
 }
 
 /*
- * Page content as rendered Markdown, at a 16px body: spacing in em, colours, code, tables and links.
+ * Page content as rendered Markdown, at a 16px body: spacing in em, colors, code, tables and links.
  * Content scales with the body; the chrome inside it, such as code headers and their buttons, stays at the app's
  * 12-14px.
  */
@@ -69,7 +69,7 @@
 	font-size: var(--content-body);
 	line-height: var(--content-line);
 	letter-spacing: -0.01em;
-	color: var(--base-content);
+	color: var(--content-text);
 	white-space: pre-wrap;
 	word-wrap: break-word;
 	counter-reset: kk-number;
@@ -110,7 +110,7 @@
 	font-weight: 560;
 }
 
-/* Web links read as Notion's, in the text's colour with a gray underline that darkens on hover, as page links do */
+/* Web links read as Notion's, in the text's color with a gray underline that darkens on hover, as page links do */
 .kioku-kernel .ProseMirror a:not(.kioku-wikilink) {
 	color: inherit;
 	text-decoration: underline;
@@ -124,13 +124,13 @@
 	text-decoration-color: currentColor;
 }
 
-/* Inline code: a quiet pill in the text colour */
+/* Inline code: a quiet pill in the text color */
 .kioku-kernel .ProseMirror :not(pre) > code {
 	display: inline;
 	padding: 0.5px 4px;
 	border-radius: var(--radius-inline);
-	background: color-mix(in oklab, var(--base-content) 7%, transparent);
-	color: var(--base-content);
+	background: var(--content-code-bg);
+	color: var(--content-text);
 	font-family: var(--font-mono);
 	font-size: 0.9em;
 	line-height: inherit;
@@ -142,7 +142,7 @@
 }
 
 /*
- * Notion's colours on blocks and text, `{color=red}` and `{background=red}`: a block's background fills its row with
+ * Notion's colors on blocks and text, `{color=red}` and `{background=red}`: a block's background fills its row with
  * Notion's 4px corners, text's follows the lines.
  */
 .kioku-kernel .ProseMirror [data-color='gray'] {

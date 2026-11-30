@@ -25,7 +25,7 @@ A line holding only a link is a link row:
 
 ## Web links
 
-- [A labelled link](https://example.com)
+- [A labeled link](https://example.com)
 - An autolink: <https://example.org>
 - A bare address: https://example.net/path
 - Mail: [write](mailto:someone@example.com)

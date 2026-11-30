@@ -25,7 +25,7 @@
 .kioku-kernel .kioku-table table {
 	border-collapse: separate;
 	border-spacing: 0;
-	border: 0.5px solid color-mix(in oklab, var(--base-content) 13%, transparent);
+	border: 0.5px solid var(--content-table-frame);
 	border-radius: var(--radius-card);
 	font-size: var(--content-table, 14px);
 }
@@ -34,7 +34,7 @@
 	min-width: 120px;
 	padding: 7px 9px;
 	line-height: 20px;
-	border: 0 solid color-mix(in oklab, var(--base-content) 9%, transparent);
+	border: 0 solid var(--content-table-rule);
 	border-right-width: 0.5px;
 	border-bottom-width: 0.5px;
 	text-align: left;
@@ -68,7 +68,7 @@
 
 .kioku-kernel .kioku-table th,
 .kioku-kernel .kk-table-frame tr:first-child > td {
-	background: var(--base-300);
+	background: var(--content-table-header-bg);
 	font-weight: 500;
 }
 

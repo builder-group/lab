@@ -164,7 +164,7 @@ function highlightRegistry(): HighlightRegistry | null {
 	return typeof CSS !== 'undefined' && 'highlights' in CSS ? CSS.highlights : null;
 }
 
-/** Scrolls the page so the match shows, centred, unless it is in view already */
+/** Scrolls the page so the match shows, centered, unless it is in view already */
 function scrollToRange(range: Range | undefined): void {
 	const element =
 		range?.startContainer instanceof Element

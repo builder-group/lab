@@ -60,7 +60,7 @@ export const commands = {
 	retitlePage: (rootPath: string, path: string, title: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
 	/**
 	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
-	 *  favourites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
+	 *  favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
 	 *  has there is refused with `createdMeanwhile`, a title the database has with `invalid`.
 	 */
 	renamePath: (rootPath: string, from: string, to: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
@@ -99,8 +99,8 @@ export const commands = {
 	 */
 	withProperties: (text: string, changes: PropertyChanges) => typedError<string, KiokuError>(__TAURI_INVOKE("with_properties", { text, changes })),
 	/**
-	 *  Adds a page or database to the sidebar's Favorites, before the favourite `before` or at their end, or takes it
-	 *  out, and returns the favourites after, see `Op::SetFavorite`
+	 *  Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
+	 *  out, and returns the favorites after, see `Op::SetFavorite`
 	 */
 	setFavorite: (rootPath: string, path: string, isFavorite: boolean, before: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("set_favorite", { rootPath, path, isFavorite, before })),
 	/**
@@ -200,7 +200,7 @@ export const commands = {
 	 * 
 	 *  A file both changed splits by author: the person's version has it as it would be without the agents' change,
 	 *  see `agent_edits::without_agents`, and the agents' version has it as it is. Where their edits change the same or
-	 *  neighbouring lines, the whole file goes into the agents' version.
+	 *  neighboring lines, the whole file goes into the agents' version.
 	 */
 	makeVersion: (rootPath: string, name: string | null) => typedError<number, KiokuError>(__TAURI_INVOKE("make_version", { rootPath, name })),
 	/**  The message the person's own edits not in a version yet would get, `None` when there are none */
@@ -640,7 +640,7 @@ export type DatabaseProperty = {
 	options?: string[] | null,
 	/**  Status options by group */
 	groups?: { [key in string]: StatusGroup } | null,
-	/**  Options' colours from their `color:`; an option without one gets one picked from its name */
+	/**  Options' colors from their `color:`; an option without one gets one picked from its name */
 	colors?: { [key in string]: OptionColor } | null,
 	/**  How numbers, rollups and formulas show */
 	format?: NumberFormat | null,
@@ -965,7 +965,7 @@ export type NumberFormat = "number" | "percent" | "currency";
 /**  Where a view opens its rows, Notion's "Open pages in" */
 export type OpenPagesIn = "side_peek" | "center_peek" | "full_page";
 
-/**  Notion's option colours, by the name `color:` takes */
+/**  Notion's option colors, by the name `color:` takes */
 export type OptionColor = "default" | "gray" | "brown" | "orange" | "yellow" | "green" | "blue" | "purple" | "pink" | "red";
 
 export type Origin = 
@@ -1306,7 +1306,7 @@ export type ViewGroupBy = {
 	hidden?: unknown[] | null,
 	/**  `sort:`, groups in option order when missing */
 	sort?: GroupSort | null,
-	/**  `colors: false` draws a board's columns without their options' colours */
+	/**  `colors: false` draws a board's columns without their options' colors */
 	colors?: boolean | null,
 	/**
 	 *  `show_no_value: true` keeps a board's column of rows without a value while it is empty, which it otherwise

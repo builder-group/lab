@@ -179,7 +179,7 @@ test.describe('agent edits', () => {
 		await expect(context).toHaveAttribute('data-column-number', '4');
 		await expect(context).toHaveAttribute('data-old-number', '3');
 
-		// Unchanged lines read in the page's text colour, on the card, without a wash
+		// Unchanged lines read in the page's text color, on the card, without a wash
 		const unchanged = main.locator('diffs-container [data-line][data-line-type="context"]').last();
 		const looks = await unchanged.evaluate((element) => {
 			const host =

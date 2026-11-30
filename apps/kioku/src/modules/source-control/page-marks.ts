@@ -5,7 +5,7 @@ import { Decoration } from 'prosemirror-view';
 /**
  * Marks a page part's changes against `before`, in the editor's own read-only rendering so the page keeps its exact
  * look: new words highlighted, removed words small and struck through beside them, blocks that only changed their
- * formatting, settings or type labelled "Changed", and whole removed blocks as a slim marker that shows them on a
+ * formatting, settings or type labeled "Changed", and whole removed blocks as a slim marker that shows them on a
  * click. Both documents are the editor's reading of the part, so both sides read alike. The marks are decorations
  * on `after`.
  */
@@ -147,7 +147,7 @@ function insertedMarks(block: TBlock): TPageMark[] {
 	if (block.node.isLeaf) {
 		return [{ kind: 'insertedBlock', from: block.pos, to: block.pos + block.node.nodeSize }];
 	}
-	// An empty block, such as a template's empty list items, has nothing to mark: outlined, neighbours overlapped
+	// An empty block, such as a template's empty list items, has nothing to mark: outlined, neighbors overlapped
 	if (first == null || last == null || text.trim() === '') {
 		return [];
 	}
@@ -380,7 +380,7 @@ function listMarker(node: ProseNode): string {
 	}
 }
 
-// A removed line, struck through in the removal colour, at the text's size so its nesting reads
+// A removed line, struck through in the removal color, at the text's size so its nesting reads
 const REMOVED_LINE =
 	'text-error-ink decoration-error-ink/70 block line-through opacity-80 select-none';
 
@@ -436,7 +436,7 @@ export function removedLabel(count: number): string {
 	return count === 1 ? '1 block removed' : `${count} blocks removed`;
 }
 
-// A slim marker in the removal colour, quiet until hovered
+// A slim marker in the removal color, quiet until hovered
 export const REMOVED_MARKER =
 	'text-error-ink/80 hover:text-error-ink focus-visible:outline-primary flex h-5 items-center gap-1.5 rounded-sm text-xs font-medium transition-colors duration-100 outline-none select-none before:size-1.5 before:rounded-full before:bg-current';
 export const REMOVED_BLOCKS = 'text-muted decoration-error-ink/60 mt-1 line-through opacity-80';

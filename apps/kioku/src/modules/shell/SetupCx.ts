@@ -4,7 +4,7 @@ import type { WorkspaceCx } from '../workspace';
 import { setupState, type TSetupState } from './setup-steps';
 
 /**
- * "Finish setting up": which steps the workspace has done, read from its pages, backup, agents and favourites, and
+ * "Finish setting up": which steps the workspace has done, read from its pages, backup, agents and favorites, and
  * whether the person put the card away. Putting it away and an agent connected from this window are this device's,
  * kept by the window per workspace like other personal state.
  */

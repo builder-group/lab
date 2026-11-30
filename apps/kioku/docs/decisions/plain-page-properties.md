@@ -55,6 +55,6 @@ How the types are read and written is in [workspace format](../workspace-format.
 
 - Changing a property's type in one page changes it for every page outside a database with that name, as in Obsidian; the menu says so.
 - Adding a property of a new name writes two files, the page and `kioku.yaml`, so it can make two changes in a version.
-- `kioku.yaml` grows by one line per property name. Sync merges it by entries, like the favourites.
+- `kioku.yaml` grows by one line per property name. Sync merges it by entries, like the favorites.
 - A page moved into a database keeps its other keys in its file, hidden while it is a row, and shows them again in its panel when it moves out.
 - Revisit this when people want plain pages' properties under the title, or a per-database layout like Notion's.

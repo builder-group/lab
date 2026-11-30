@@ -9,7 +9,7 @@ describe('optionColor function', () => {
 		options: ['Writing', 'Fitness', 'Home', 'Money']
 	};
 
-	it('should pick the same colour for an option every time, never default', () => {
+	it('should pick the same color for an option every time, never default', () => {
 		const colors = ['Writing', 'Money', 'Home', 'Fitness'].map((o) => optionColor(category, o));
 		expect(colors).toEqual(
 			['Writing', 'Money', 'Home', 'Fitness'].map((o) => optionColor(category, o))
@@ -25,7 +25,7 @@ describe('optionColor function', () => {
 		expect(new Set(names.map((n) => optionColor(loose, n))).size).toBeGreaterThanOrEqual(6);
 	});
 
-	it('should give the options of one property different colours while the palette lasts', () => {
+	it('should give the options of one property different colors while the palette lasts', () => {
 		const stage: TProperty = {
 			name: 'Stage',
 			type: 'select',
@@ -38,7 +38,7 @@ describe('optionColor function', () => {
 		).toBe(4);
 	});
 
-	it('should use a colour from database.yaml, also for status options, and leave it to that option', () => {
+	it('should use a color from database.yaml, also for status options, and leave it to that option', () => {
 		expect(optionColor({ ...category, colors: { Money: 'default' } }, 'Money')).toBe('default');
 		const status: TProperty = {
 			name: 'Stage',
@@ -52,7 +52,7 @@ describe('optionColor function', () => {
 		expect(optionColor(taken, 'Writing')).not.toBe(optionColor(taken, 'Fitness'));
 	});
 
-	it('should colour a status option without `color:` by its group, like Notion', () => {
+	it('should color a status option without `color:` by its group, like Notion', () => {
 		const status: TProperty = {
 			name: 'Status',
 			type: 'status',

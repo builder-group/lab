@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from './test';
 
 /*
- * Notion's editor behaviour as acceptance tests, one per item of the editor behaviour checklist, whose ids are in
+ * Notion's editor behavior as acceptance tests, one per item of the editor behavior checklist, whose ids are in
  * brackets. They drive the page with the keyboard and mouse and check the file and what shows. The few places that
  * need the editor's DOM, or the file's form of a block, are the helpers at the end.
  */
@@ -535,7 +535,7 @@ test.describe('editor feel', () => {
 	});
 
 	test.describe('page links and placeholders', () => {
-		test('should centre a page link’s icon on its text, in a link row and in text [P1]', async ({
+		test('should center a page link’s icon on its text, in a link row and in text [P1]', async ({
 			page,
 			workspace
 		}) => {

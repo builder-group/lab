@@ -57,4 +57,4 @@ A Pandoc class reads as a color: [classed red]{.red}
 
 Unknown keys, ids and classes stay as written: [kept]{#anchor .wide data-x=1}
 
-A value with a space is quoted: [labelled]{color=blue title="two words"}
+A value with a space is quoted: [labeled]{color=blue title="two words"}

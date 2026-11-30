@@ -30,7 +30,7 @@ import type { TReviewSettings } from './use-review-settings';
  * history have it: on the left who did what and when, "[mark] Claude Code edited LifeOS · Today at 09:24", the page's
  * name opening it, and the who, when and why in full on hovering the author; on the right `controls`, Page or
  * Markdown, the one `action`, such as Restore version, and a ⋯ menu for the rest. There is no close button: the tab
- * closes it, as any tab. The marks take the colour of `authors[0]`, an agent's own hue for an agent.
+ * closes it, as any tab. The marks take the color of `authors[0]`, an agent's own hue for an agent.
  */
 export const ReviewFrame: React.FC<TReviewFrameProps> = (props) => {
 	const {

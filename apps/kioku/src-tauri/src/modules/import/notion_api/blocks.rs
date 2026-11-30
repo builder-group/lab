@@ -1,7 +1,7 @@
 //! Notion's blocks and rich text as `kioku-markdown`'s edit tree, which the crate's writer turns into a page in
 //! Kioku's form. What the format has no place for is counted for the report instead.
 //!
-//! - Text colours and backgrounds become `[text]{color=red}`, block colours `{color=…}` at the end of a block's
+//! - Text colors and backgrounds become `[text]{color=red}`, block colors `{color=…}` at the end of a block's
 //!   first line, callout icons `{icon=…}`, and toggle headings `:::toggle Title {level=2}`.
 //! - Page mentions and links to pages become `[[links]]`, date mentions `@2026-12-02`.
 //! - Columns become `:::columns` with a `:::column` for each, synced blocks their content, tabs a toggle for each.
@@ -252,7 +252,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
                 })
                 .collect();
         }
-        // Kioku's table of contents lists the page's headings itself, so it holds nothing; Notion's colour is left
+        // Kioku's table of contents lists the page's headings itself, so it holds nothing; Notion's color is left
         "table_of_contents" => {
             return vec![node(EditKind::Fence {
                 name: "contents".to_string(),
@@ -362,7 +362,7 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
             });
         }
     }
-    // Kioku's callouts are gray without a colour, Notion's `default` is none
+    // Kioku's callouts are gray without a color, Notion's `default` is none
     let color = match content["color"].as_str() {
         Some("default") | None => Some("default_background"),
         other => other,
@@ -554,9 +554,9 @@ fn language(language: &str) -> String {
     };
 }
 
-// MARK: - Colours
+// MARK: - Colors
 
-/// `{color=red}` or `{background=red}` for Notion's colour, with `extra` after
+/// `{color=red}` or `{background=red}` for Notion's color, with `extra` after
 fn color_attrs(color: Option<&str>, extra: &[Attr]) -> Option<EditAttrs> {
     let mut entries: Vec<Attr> = color.and_then(color_attr).into_iter().collect();
     entries.extend(extra.iter().cloned());
@@ -749,7 +749,7 @@ fn notion_page(url: &str) -> Option<String> {
     return super::super::names::find_id(page);
 }
 
-/// Neighbouring text with the same formatting as one run
+/// Neighboring text with the same formatting as one run
 fn merge(runs: Vec<Run>) -> Vec<Run> {
     let mut out: Vec<Run> = Vec::with_capacity(runs.len());
     for run in runs {
@@ -766,7 +766,7 @@ fn merge(runs: Vec<Run>) -> Vec<Run> {
     return out;
 }
 
-/// Marks from the outside in: links, colours, strikes, bold, italic
+/// Marks from the outside in: links, colors, strikes, bold, italic
 const MARKS: usize = 5;
 
 fn mark_of(marks: &Marks, level: usize) -> Option<String> {
@@ -780,7 +780,7 @@ fn mark_of(marks: &Marks, level: usize) -> Option<String> {
     };
 }
 
-/// Runs as inline nodes, each mark wrapping the longest stretch of neighbours that have it
+/// Runs as inline nodes, each mark wrapping the longest stretch of neighbors that have it
 fn nest(runs: &[Run], level: usize) -> Vec<EditInline> {
     if level >= MARKS {
         let mut out = Vec::new();

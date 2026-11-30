@@ -20,7 +20,7 @@ interface TDiffViewProps {
 
 /**
  * A change in text that isn't a page, such as YAML, as plain lines: added text highlighted and removed text struck
- * through in the diff colours, word by word inside an edited line, and long unchanged stretches collapsed
+ * through in the diff colors, word by word inside an edited line, and long unchanged stretches collapsed
  */
 export const TextDiff: React.FC<{ parts: TPart[]; className?: string }> = (props) => {
 	const { parts, className } = props;
@@ -89,7 +89,7 @@ const RowContent: React.FC<{ row: TDiffRow }> = (props) => {
 	}
 };
 
-// Like a suggestion in a shared document: new text highlighted, removed text struck through in the diff colour
+// Like a suggestion in a shared document: new text highlighted, removed text struck through in the diff color
 const ADDED = 'bg-success/12 dark:bg-success/16 rounded-sm no-underline box-decoration-clone';
 const ADDED_WORDS = 'bg-success/20 dark:bg-success/32 rounded-sm no-underline box-decoration-clone';
 const REMOVED = 'text-error-ink decoration-error-ink/70 line-through';

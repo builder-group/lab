@@ -683,7 +683,7 @@ test.describe('block chrome', () => {
 		return page.getByRole('button', { name: 'Drag to move, click for block actions' });
 	}
 
-	test('should line the handle up with a box block’s top and centre it on a table’s header row, as Notion does [H1]', async ({
+	test('should line the handle up with a box block’s top and center it on a table’s header row, as Notion does [H1]', async ({
 		page,
 		workspace
 	}) => {

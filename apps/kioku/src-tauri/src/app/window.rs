@@ -1,4 +1,4 @@
-use crate::common::config;
+use crate::environment::configs::app::APP_NAME;
 use tauri::window::Color;
 use tauri::{AppHandle, Theme, WebviewUrl, WebviewWindowBuilder};
 
@@ -11,7 +11,7 @@ const BACKGROUND_DARK: Color = Color(0x09, 0x09, 0x0A, 0xFF);
 
 pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("/".into()))
-        .title(config::APP_NAME)
+        .title(APP_NAME)
         .inner_size(1280.0, 820.0)
         .min_inner_size(820.0, 560.0)
         .resizable(true)

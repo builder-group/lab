@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, openTrash, sidebar, sidebarTab, test, type TWorkspace } from './test';
 
 /*
- * Screenshots of the surfaces that share the design scales, so a change of size, spacing, radius or colour shows as
+ * Screenshots of the surfaces that share the design scales, so a change of size, spacing, radius or color shows as
  * a failed test. Each compares with its image in `visual.e2e.ts-snapshots/`, see docs/testing.md for how to update
  * them. The thresholds let font rendering differ by a few pixels and still catch a row, a gap or a width that moved.
  */
@@ -27,7 +27,7 @@ function changing(page: Page): Locator[] {
 	return [sidebar(page).getByText(/^\d{1,2}:\d{2}$/)];
 }
 
-/** Waits for the parts of blocks that load after the page: the equation's KaTeX, the code's colours and the image */
+/** Waits for the parts of blocks that load after the page: the equation's KaTeX, the code's colors and the image */
 async function blocksDrawn(page: Page): Promise<void> {
 	await expect(page.locator('.katex').first()).toBeVisible();
 	await expect(page.locator('[data-math-pending]')).toHaveCount(0);

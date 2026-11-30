@@ -176,7 +176,7 @@ impl Out {
     }
 }
 
-/// Text by lines, with each view block as one piece. Neighbouring removals and additions are one change.
+/// Text by lines, with each view block as one piece. Neighboring removals and additions are one change.
 fn split_body(out: &mut Out, before: &str, after: &str) {
     let old = pieces(before);
     let new = pieces(after);

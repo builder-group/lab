@@ -3,7 +3,7 @@ import { createWorkspace, editor, expect, sidebar, test, toggle, type TWorkspace
 
 /*
  * Writing a page without the mouse, as in Notion: one case per row of the keyboard spec, by its id (TX3, Q1 and
- * the like, see docs/behaviour.md). Each case opens a page, puts the caret in the line reading `at` (or in the
+ * the like, see docs/behavior.md). Each case opens a page, puts the caret in the line reading `at` (or in the
  * title), presses `keys` and types `X`, so the file afterwards shows where the caret went. A case that ends on a
  * selected block, in the title or in another page checks that instead of typing.
  *
@@ -16,7 +16,7 @@ interface TCase {
 	/** The spec's id, and `I?` when the row is Notion's behavior as inferred, not yet checked in Notion by hand */
 	id: string;
 	does: string;
-	/** Kioku's own behavior, where Notion does otherwise or nothing; see "Where Kioku differs" in docs/behaviour.md */
+	/** Kioku's own behavior, where Notion does otherwise or nothing; see "Where Kioku differs" in docs/behavior.md */
 	own?: true;
 	md: string;
 	/** The line the caret starts in, by its text, or the title, and where in it: an offset, or its end */
@@ -46,7 +46,7 @@ const CASES: TCase[] = [
 	// MARK: Text
 	{ id: 'TX1', does: 'Enter at the end starts a text line below', md: 'One\n', at: { line: 'One' }, keys: ['Enter'], expect: 'One\n\nX\n' },
 	{ id: 'TX2', does: 'Enter in the middle splits the line', md: 'Hello\n', at: { line: 'Hello', offset: 2 }, keys: ['Enter'], expect: 'He\n\nXllo\n' },
-	{ id: 'TX3', does: 'Enter at the start pushes the line down with its colour', md: 'Line {color=red}\n', at: { line: 'Line', offset: 0 }, keys: ['Enter'], expect: 'XLine {color=red}\n' },
+	{ id: 'TX3', does: 'Enter at the start pushes the line down with its color', md: 'Line {color=red}\n', at: { line: 'Line', offset: 0 }, keys: ['Enter'], expect: 'XLine {color=red}\n' },
 	{ id: 'TX3', does: 'Enter at the start leaves an empty line above', md: 'Line {color=red}\n', at: { line: 'Line', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'X\n\nLine {color=red}\n' },
 	{ id: 'TX5', does: 'Shift+Enter breaks the line', md: 'Line\n', at: { line: 'Line' }, keys: ['Shift+Enter'], expect: 'Line\\\nX\n' },
 	{ id: 'TX6', does: 'Backspace at the start joins the line above', md: 'One\n\nTwo\n', at: { line: 'Two', offset: 0 }, keys: ['Backspace'], expect: 'OneXTwo\n' },

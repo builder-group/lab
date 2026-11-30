@@ -75,7 +75,7 @@ describe('built-in blocks', () => {
 		expect(await page.saved()).toBe(PAGE.replace('Fourth', 'Fourth!'));
 	});
 
-	it('should write changed inline atoms and colour spans, keeping the rest of their line', async () => {
+	it('should write changed inline atoms and color spans, keeping the rest of their line', async () => {
 		// Prepare
 		const page = await open(PAGE);
 

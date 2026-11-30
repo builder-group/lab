@@ -371,7 +371,7 @@ function useIsCommandHeld(): boolean {
 
 /**
  * Selects a tab on press and reorders it by dragging, once it has moved 4px. The tab follows the
- * pointer, and takes a neighbour's place once its middle passes the neighbour's.
+ * pointer, and takes a neighbor's place once its middle passes the neighbor's.
  */
 function useTabReorder(
 	tabs: TabsCx,

@@ -45,7 +45,7 @@ async function openImage(page: Page, workspace: TWorkspace, text = IMAGE_PAGE): 
 }
 
 test.describe('image controls', () => {
-	test('should resize a centred image from both sides and align it', async ({
+	test('should resize a centered image from both sides and align it', async ({
 		page,
 		workspace
 	}) => {
@@ -53,7 +53,7 @@ test.describe('image controls', () => {
 		const img = image.locator('img');
 		expect((await box(img)).width).toBe(400);
 		await img.hover();
-		// A centred image grows and shrinks on both sides, so dragging one edge 50px takes 100px off
+		// A centered image grows and shrinks on both sides, so dragging one edge 50px takes 100px off
 		const handle = image.getByRole('separator', { name: 'Resize from the right' });
 		await expect(handle).toHaveCSS('opacity', '1');
 		const from = await box(handle);
@@ -64,11 +64,11 @@ test.describe('image controls', () => {
 		await expect
 			.poll(() => workspace.read('Content.md'))
 			.toBe('Before\n\n![Photo](Content/photo.png) {width=300}\n\nAfter\n');
-		const centre = (b: { x: number; width: number }): number => b.x + b.width / 2;
+		const center = (b: { x: number; width: number }): number => b.x + b.width / 2;
 		const column = await box(image);
-		expect(Math.abs(centre(await box(img)) - centre(column))).toBeLessThan(2);
+		expect(Math.abs(center(await box(img)) - center(column))).toBeLessThan(2);
 
-		// Align left from the toolbar writes the attribute; centre is the default and writes none
+		// Align left from the toolbar writes the attribute; center is the default and writes none
 		await img.hover();
 		await image.getByRole('button', { name: 'Align' }).click();
 		await page.getByRole('button', { name: 'Align left' }).click();
@@ -76,7 +76,7 @@ test.describe('image controls', () => {
 			.poll(() => workspace.read('Content.md'))
 			.toBe('Before\n\n![Photo](Content/photo.png) {align=left width=300}\n\nAfter\n');
 		await expect.poll(async () => (await box(img)).x - column.x).toBeLessThan(2);
-		await page.getByRole('button', { name: 'Align centre' }).click();
+		await page.getByRole('button', { name: 'Align center' }).click();
 		await expect
 			.poll(() => workspace.read('Content.md'))
 			.toBe('Before\n\n![Photo](Content/photo.png) {width=300}\n\nAfter\n');
@@ -451,7 +451,7 @@ function chunk(type: string, data: Buffer): Buffer {
 	return Buffer.concat([length, body, crc]);
 }
 
-/** A grey PNG of a size, so an image has room to resize */
+/** A gray PNG of a size, so an image has room to resize */
 function png(width: number, height: number): Buffer {
 	const row = Buffer.alloc(width * 3 + 1, 160);
 	row[0] = 0;

@@ -405,8 +405,8 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Adds a page or database to Favorites, before the favourite `before` or at their end, or removes it, in
-	 * kioku.yaml. A favourite added again moves there.
+	 * Adds a page or database to Favorites, before the favorite `before` or at their end, or removes it, in
+	 * kioku.yaml. A favorite added again moves there.
 	 */
 	async setFavorite(path: string, isFavorite: boolean, before?: string): Promise<void> {
 		const favorites = await commands.setFavorite(this.root, path, isFavorite, before ?? null);
@@ -1347,7 +1347,7 @@ export class WorkspaceCx {
 	/**
 	 * Renames or moves a page or folder through one Rust op, which takes along what belongs to it (a page's folder of
 	 * subpages and images, a folder's page, a database's templates) and points links, images, database names,
-	 * template settings and favourites at the new place, see `pages::rename`. Here the typing below them is written
+	 * template settings and favorites at the new place, see `pages::rename`. Here the typing below them is written
 	 * first, the tabs follow, and an open page whose links changed reloads.
 	 */
 	private async relocate(path: string, run: () => Promise<Relocated>): Promise<string> {

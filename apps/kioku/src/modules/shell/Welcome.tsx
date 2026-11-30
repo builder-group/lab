@@ -1,5 +1,4 @@
 import React from 'react';
-import { appConfig } from '@/app.config';
 import {
 	Button,
 	CompassIcon,
@@ -9,6 +8,7 @@ import {
 	SidebarRow,
 	Tooltip
 } from '@/components';
+import { appConfig } from '@/environment';
 import { BUILD } from '@/lib';
 
 /**

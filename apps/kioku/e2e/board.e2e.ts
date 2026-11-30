@@ -312,7 +312,7 @@ test.describe('board', () => {
 		await expect(last).toBeInViewport({ ratio: 1 });
 	});
 
-	test('should show a multi-select card in each of its columns, sort groups and turn colours off', async ({
+	test('should show a multi-select card in each of its columns, sort groups and turn colors off', async ({
 		page,
 		lifeos
 	}) => {
@@ -343,7 +343,7 @@ test.describe('board', () => {
 		await expect(column(page, 'Money').getByRole('link', { name: 'Newsletter' })).toBeVisible();
 		await expect(column(page, 'Writing').getByRole('link', { name: 'Newsletter' })).toBeHidden();
 
-		// The Group menu sorts the columns by name and turns their colours off
+		// The Group menu sorts the columns by name and turns their colors off
 		await page.getByRole('button', { name: 'Grouped by Category' }).click();
 		await page.getByRole('combobox', { name: 'Sort groups' }).click();
 		await page.getByRole('option', { name: 'Reverse alphabetical' }).click();

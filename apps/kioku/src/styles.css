@@ -7,8 +7,10 @@
 /* The optical size axis gives large titles Inter's display cut */
 @import '@fontsource-variable/inter/opsz.css';
 @import '@fontsource-variable/geist-mono';
-/* The editor's look, after the layer order it fills; see the file for its own order */
+/* The editor's look and the page's colors, after the layer order it fills; see the file for its own order */
 @import './modules/editor/kernel.css';
+/* A database option's colors */
+@import './modules/database/option-colors.css';
 
 /* `.dark` on <html> is set by index.html before the first paint and kept current by ThemeProvider */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -16,8 +18,8 @@
 @custom-variant inactive (&:where([data-window-inactive], [data-window-inactive] *));
 
 /*
- * Colour comes in two layers. The palette holds raw colours and is never used by components. Each theme gives the
- * roles below their colours from the palette, so a fork rethemes by editing the two theme blocks. Components use
+ * Color comes in two layers. The palette holds raw colors and is never used by components. Each theme gives the
+ * roles below their colors from the palette, so a fork rethemes by editing the two theme blocks. Components use
  * roles only, and hovers, washes, selection and diff tints are a role with an opacity modifier, such as
  * `hover:bg-base-content/7` or `bg-primary/20`, rather than tokens of their own. See docs/writing-ui.md.
  */
@@ -78,7 +80,7 @@
 	--primary: var(--blue-500);
 	--primary-content: var(--gray-0);
 	/*
-	 * Colour as text on a surface, where the fill's colour doesn't read: primary's, such as an active filter's icon,
+	 * Color as text on a surface, where the fill's color doesn't read: primary's, such as an active filter's icon,
 	 * a link in a page, warning's, such as a warning's icon, and error's, such as deleted text in a diff and an error
 	 * message. Dark needs them lighter than the fill.
 	 */
@@ -127,56 +129,11 @@
 	--agent-fill-lc: 93% 0.035;
 	--agent-ink-lc: 44% 0.09;
 	--agent-mark-lc: 62% 0.13;
-
-	/*
-	 * Colours people pick for page content, `{color=red}` and `{background=red}` in Markdown, as Notion has them,
-	 * see docs/workspace-format.md. A callout's fill without a colour is `--content-gray-callout`.
-	 */
-	--content-gray: #787774;
-	--content-gray-bg: #f1f1ef;
-	--content-gray-callout: #f9f8f7;
-	--content-brown: #9f6b53;
-	--content-brown-bg: #f4eeee;
-	--content-orange: #d9730d;
-	--content-orange-bg: #fbecdd;
-	--content-yellow: #cb912f;
-	--content-yellow-bg: #fbf3db;
-	--content-green: #448361;
-	--content-green-bg: #edf3ec;
-	--content-blue: #337ea9;
-	--content-blue-bg: #e7f3f8;
-	--content-purple: #9065b0;
-	--content-purple-bg: #f6f3f9;
-	--content-pink: #c14c8a;
-	--content-pink-bg: #faf1f5;
-	--content-red: #d44c47;
-	--content-red-bg: #fdebec;
-	/* A database option's tag fill and text, see src/modules/database/option-colors.ts */
-	--option-default-bg: oklch(0% 0 0 / 0.06);
-	--option-default-fg: #32302c;
-	--option-gray-bg: #e3e2e0;
-	--option-gray-fg: #32302c;
-	--option-brown-bg: #eee0da;
-	--option-brown-fg: #442a1e;
-	--option-orange-bg: #fadec9;
-	--option-orange-fg: #49290e;
-	--option-yellow-bg: #fdecc8;
-	--option-yellow-fg: #402c1b;
-	--option-green-bg: #dbeddb;
-	--option-green-fg: #1c3829;
-	--option-blue-bg: #d3e5ef;
-	--option-blue-fg: #183347;
-	--option-purple-bg: #e8deee;
-	--option-purple-fg: #412454;
-	--option-pink-bg: #f5e0e9;
-	--option-pink-fg: #4c2337;
-	--option-red-bg: #ffe2dd;
-	--option-red-fg: #5d1715;
 }
 
 /* MARK: - Dark theme */
 
-/* The surfaces sit a few steps above black, so the window reads as a dark grey layer under the page */
+/* The surfaces sit a few steps above black, so the window reads as a dark gray layer under the page */
 :root.dark {
 	color-scheme: dark;
 
@@ -221,48 +178,6 @@
 	--agent-fill-lc: 34% 0.04;
 	--agent-ink-lc: 86% 0.07;
 	--agent-mark-lc: 70% 0.12;
-
-	/* Notion's dark colours; a callout's fill sits as far above the page as Notion's #202020 above its #191919 */
-	--content-gray: #9b9b9b;
-	--content-gray-bg: #2f2f2f;
-	--content-gray-callout: #282829;
-	--content-brown: #ba856f;
-	--content-brown-bg: #4a3228;
-	--content-orange: #c77d48;
-	--content-orange-bg: #5c3b23;
-	--content-yellow: #ca9849;
-	--content-yellow-bg: #564328;
-	--content-green: #529e72;
-	--content-green-bg: #243d30;
-	--content-blue: #379ad3;
-	--content-blue-bg: #143a4e;
-	--content-purple: #9d68d3;
-	--content-purple-bg: #3c2d49;
-	--content-pink: #d15796;
-	--content-pink-bg: #4e2c3c;
-	--content-red: #df5452;
-	--content-red-bg: #522e2a;
-	/* Options keep their own fills in dark, where mixing one hue with the page collapsed brown, orange and yellow */
-	--option-default-bg: #373737;
-	--option-gray-bg: #5a5a5a;
-	--option-brown-bg: #603b2c;
-	--option-orange-bg: #854c1d;
-	--option-yellow-bg: #89632a;
-	--option-green-bg: #2b593f;
-	--option-blue-bg: #28456c;
-	--option-purple-bg: #492f64;
-	--option-pink-bg: #69314c;
-	--option-red-bg: #6e3630;
-	--option-default-fg: oklch(100% 0 0 / 0.81);
-	--option-gray-fg: var(--option-default-fg);
-	--option-brown-fg: var(--option-default-fg);
-	--option-orange-fg: var(--option-default-fg);
-	--option-yellow-fg: var(--option-default-fg);
-	--option-green-fg: var(--option-default-fg);
-	--option-blue-fg: var(--option-default-fg);
-	--option-purple-fg: var(--option-default-fg);
-	--option-pink-fg: var(--option-default-fg);
-	--option-red-fg: var(--option-default-fg);
 }
 
 /* MARK: - Derived roles */
@@ -270,7 +185,7 @@
 /*
  * Quieter text, worked out from the roles the same way in every theme, so a theme never sets it: base-content mixed
  * toward the window for secondary text, then hints and meta, then icons, placeholders and the faintest marks. Unlike
- * `text-base-content/60`, each stays one colour on any surface.
+ * `text-base-content/60`, each stays one color on any surface.
  */
 :root {
 	--muted: color-mix(in oklab, var(--base-content) 65%, var(--base-300));
@@ -705,7 +620,7 @@
 }
 
 /*
- * Marks of a change in the colour of who made it, `--author-color`: secondary until one of these sets it, an agent's
+ * Marks of a change in the color of who made it, `--author-color`: secondary until one of these sets it, an agent's
  * hue, set as `--agent-hue` on the element like its avatar's, faint for you or another person, and accent for a
  * change made outside Kioku
  */
@@ -779,7 +694,7 @@
 	}
 
 	/*
-	 * Notion's selection: a blue background behind the text, which keeps its own colour, stronger in dark where a
+	 * Notion's selection: a blue background behind the text, which keeps its own color, stronger in dark where a
 	 * light tint disappears
 	 */
 	::selection {

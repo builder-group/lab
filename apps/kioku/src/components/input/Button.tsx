@@ -5,7 +5,7 @@ import { cn } from '@/lib';
 import { Tooltip } from '../display/Tooltip';
 
 /**
- * A button: a variant for the look, an intent for the colour role. `solid` is the raised hairline plate and the
+ * A button: a variant for the look, an intent for the color role. `solid` is the raised hairline plate and the
  * default; `ghost` is for quiet toolbar and row actions; `solid` with `intent="primary"` is the one primary action.
  * `data-selected` marks the current one of a group, such as an open panel's button.
  */

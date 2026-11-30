@@ -89,7 +89,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							properties={schema.properties}
 							schemas={schemas}
 							controls={canEditSchema ? controls : null}
-							className="text-subtle mr-2 -ml-1.5 flex h-(--content-property-row) w-(--content-property-name) shrink-0 items-center gap-1.5 px-1.5"
+							className="mr-2 -ml-1.5 flex h-(--content-property-row) w-(--content-property-name) shrink-0 items-center gap-1.5 px-1.5 text-(--content-property-label)"
 						>
 							<PropertyIcon property={property} />
 							<span className="truncate">{property.name}</span>

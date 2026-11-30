@@ -3,7 +3,7 @@ import { errorMessage } from '@/lib';
 
 /**
  * Renders Mermaid source to an SVG string. Mermaid loads the first time a diagram comes near the screen, and
- * takes its colours from the app's tokens at the time of the render, so a diagram matches the theme it was drawn
+ * takes its colors from the app's tokens at the time of the render, so a diagram matches the theme it was drawn
  * in: nodes are cards with a hairline on the panel.
  */
 export async function renderMermaid(source: string): Promise<TMermaidResult> {
@@ -44,7 +44,7 @@ function loadMermaid(): Promise<Mermaid> {
 	return mermaidLoad;
 }
 
-/** Mermaid's theme from the app's tokens; it needs hex colours, so alpha tokens are laid over their surface */
+/** Mermaid's theme from the app's tokens; it needs hex colors, so alpha tokens are laid over their surface */
 function themeVariables(): Record<string, string> {
 	const panel = tokenColor('var(--base-200)');
 	const card = tokenColor('var(--base-100)', panel);
@@ -87,9 +87,9 @@ function themeVariables(): Record<string, string> {
 	};
 }
 
-/** A token's colour as hex, laid over `under` when it has alpha */
+/** A token's color as hex, laid over `under` when it has alpha */
 function tokenColor(color: string, under = '#ffffff'): string {
-	// An element resolves the roles' `var()` and `color-mix()` into one colour
+	// An element resolves the roles' `var()` and `color-mix()` into one color
 	const probe = document.createElement('span');
 	probe.style.color = color;
 	document.body.append(probe);

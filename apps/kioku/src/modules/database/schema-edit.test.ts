@@ -143,7 +143,7 @@ describe('schema edits', () => {
 		expect(withOptions(SCHEMA, 'Category', [{ name: 'Home' }])).toContain('options: [Home]');
 	});
 
-	it('should keep option colours, writing coloured select options as maps', () => {
+	it('should keep option colors, writing colored select options as maps', () => {
 		const next = withOptions(SCHEMA, 'Category', [
 			{ name: 'Home', color: 'green' },
 			{ name: 'Work' }

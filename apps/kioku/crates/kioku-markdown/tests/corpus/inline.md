@@ -1,4 +1,4 @@
-Colour [some text]{color=red} and [**bold** and `code`]{background=yellow} and
+Color [some text]{color=red} and [**bold** and `code`]{background=yellow} and
 [outer [inner]{color=blue} text]{color=red}.
 
 Not attributes: [text] alone, [text] {color=red} with a space, Costs {5}, [x]{a b},

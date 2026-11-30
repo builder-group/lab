@@ -108,7 +108,7 @@ const Section: React.FC<{ title: string; children: React.ReactNode }> = (props) 
 	);
 };
 
-/** A labelled row of examples */
+/** A labeled row of examples */
 const Row: React.FC<{ label: string; children: React.ReactNode }> = (props) => {
 	const { label, children } = props;
 	return (

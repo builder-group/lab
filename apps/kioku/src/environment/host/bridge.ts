@@ -9,7 +9,7 @@ import { mockIPC } from '@tauri-apps/api/mocks';
  * - Events the Rust side sends, such as an import's progress, arrive on the bridge's `/events` stream and go to the
  *   generated `events` listeners through the mock's event bus.
  * - Media URLs from `convertFileSrc` point at the bridge's `/file/`.
- * - Native dialogs answer as if the person cancelled, since a browser has none. Callers use a file input instead.
+ * - Native dialogs answer as if the person canceled, since a browser has none. Callers use a file input instead.
  * - A `?workspace=<folder>` in the page URL is the folder to open on launch.
  */
 export function connectBridge(bridgeUrl: string): void {

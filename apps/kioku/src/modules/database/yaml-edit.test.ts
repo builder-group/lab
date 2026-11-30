@@ -138,7 +138,7 @@ describe('database.yaml edits', () => {
 	});
 
 	it('should add an option as one line, in the form the options are written in', () => {
-		const coloured = withOptions(FILE, '*Sleep Quality', [
+		const colored = withOptions(FILE, '*Sleep Quality', [
 			{ name: 'GREAT', color: 'green' },
 			{ name: 'OKAY', color: 'yellow' },
 			{ name: 'BAD', color: 'red' }
@@ -149,7 +149,7 @@ describe('database.yaml edits', () => {
 			{ name: 'Tired' }
 		]);
 
-		expect(changed(FILE, coloured)).toEqual({
+		expect(changed(FILE, colored)).toEqual({
 			removed: [],
 			added: ['      - { name: OKAY, color: yellow }']
 		});

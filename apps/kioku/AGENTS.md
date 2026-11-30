@@ -9,20 +9,20 @@ Kioku is a local-first notes app in the spirit of Notion, on plain Markdown and 
 - **One owner per rule.** Each rule lives in one place, and everything else asks it: file names in `files::names`, `database.yaml` in `database::definition`, frontmatter in `pages::frontmatter`, Markdown in the `kioku-markdown` crate, an open page in its `PageCx`. Rust works out what a rule decides and the window shows it, so the window never parses Markdown or names a file.
 - **Personal state stays off the workspace.** Open tabs, the theme, open toggles and how versions are made belong to one person on one device: they live in the window's storage or in git's own folder, never in the workspace's files, versions or sync.
 - **Edits are reviewable and reversible.** Agents' and other apps' changes are credited and wait in Changes until a version; versions are ordinary git commits; nothing is lost without a way back.
-- **Familiar, then simple.** Behavior follows Notion where it can, and VS Code for changes and review. Prefer one natural place for each action and the smallest design that holds; a difference from Notion is deliberate and written down in [behavior](docs/behaviour.md#where-kioku-differs).
+- **Familiar, then simple.** Behavior follows Notion where it can, and VS Code for changes and review. Prefer one natural place for each action and the smallest design that holds; a difference from Notion is deliberate and written down in [behavior](docs/behavior.md#where-kioku-differs).
 
 ## Module map
 
 Rust, a Cargo workspace at the app's root:
 
 - `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
-- `src-tauri/src/environment/`: what every module runs on: the workspace registry and its lock, events, git, and Kioku's local records
+- `src-tauri/src/environment/`: what every module runs on: the app's identity in `configs/`, the workspace registry and its lock, events, git, and Kioku's local records
 - `src-tauri/src/modules/`: one folder per feature: `workspace`, `files`, `pages` (with `apply`), `database`, `templates`, `index`, `history`, `changes`, `sync`, `trash`, `agents` (`kioku mcp`), `import` (Notion) and `markdown`
 - `crates/kioku-markdown/`: the Markdown engine, which parses a page into blocks with byte spans and writes edits back byte for byte
 
 The window, React under `src/`:
 
-- `src/environment/`: the generated bindings to Rust's commands and events, and the host they run through
+- `src/environment/`: the app's identity in `configs/`, the generated bindings to Rust's commands and events, and the host they run through
 - `src/components/` and `src/lib/`: the UI library and helpers without UI
 - `src/modules/`: `workspace` (one open folder, its tabs, open pages, versions and backup), `editor` (the block editor on ProseMirror), `database` (views and properties), `source-control` (Changes, History and review), `page` (what a tab shows), `shell` (the frame) and `design` (the component gallery in development builds)
 
@@ -33,7 +33,7 @@ The window, React under `src/`:
 - [docs/decisions/](docs/decisions/README.md): every lasting choice, with its reasons. A change that goes against one starts by updating it.
 - [docs/architecture.md](docs/architecture.md): how the code is split and how it works.
 - [docs/workspace-format.md](docs/workspace-format.md): the file contract.
-- [docs/behaviour.md](docs/behaviour.md): the behaviors the app keeps, each with the test that holds it.
+- [docs/behavior.md](docs/behavior.md): the behaviors the app keeps, each with the test that holds it.
 - [docs/extending.md](docs/extending.md): adding a block, a property type, a command or a setting.
 - [docs/testing.md](docs/testing.md): the kinds of tests and how to write a sturdy one.
 - [docs/writing-ui.md](docs/writing-ui.md): the words the app shows.

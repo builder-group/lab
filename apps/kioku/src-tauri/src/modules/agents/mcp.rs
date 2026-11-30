@@ -5,7 +5,7 @@
 //! person sees them in the app's Changes under the agent's avatar, and discards them or lets them become a version.
 //! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
 
-use crate::common::config;
+use crate::environment::configs::app;
 use crate::modules::agents::seen;
 use crate::modules::database::definition;
 use crate::modules::database::filter_input;
@@ -42,9 +42,9 @@ const RULES: &str = "# Working in Kioku
 - Read with list_pages, read_page, search and query_database.
 - A folder with a database.yaml is a database: each `.md` file in it is a row, with its properties in YAML frontmatter under the names and types the database.yaml declares. Any other `.md` file is a page, and folders group pages. The workspace's AGENTS.md, at the end of this guide, says how this one is laid out.
 - Change pages with edit_page, create_page, create_from_template, rename_page, move_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
-- rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`Trip/` beside `Trip.md`), a database's templates and favourites move with it, and links, relative image paths and database names follow. Titles are unique within a database, without case or accents, so a title a database already has is refused.
+- rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`Trip/` beside `Trip.md`), a database's templates and favorites move with it, and links, relative image paths and database names follow. Titles are unique within a database, without case or accents, so a title a database already has is refused.
 - A link `[[Title]]` names the page with that path, else the row with that title in the linking page's database, else the page with that title anywhere. When several pages have the title, write the folder too, `[[Folder/Title]]`.
-- Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighbouring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
+- Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighboring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
 - read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `kioku: database@1` or `kioku: workspace@1`, its format; keep that line.
@@ -83,15 +83,15 @@ Kioku makes each repeat's page for today or the current period when it is due, n
 
 A toggle is `:::toggle Title` on a line, its blocks, then `:::`; `{level=2}` after the title makes a toggle heading (1 to 3). The outer of nested toggles takes the longer fence: `::::toggle Outer` around `:::toggle Inner`. Write toggles this way, never as HTML `<details>`, which pages show as raw HTML.
 
-# Colours and attributes
+# Colors and attributes
 
-Notion's colours and a callout's emoji are Pandoc attributes, `{key=value}`:
+Notion's colors and a callout's emoji are Pandoc attributes, `{key=value}`:
 
 - Text: `[some text]{color=red}` or `[some text]{background=yellow}`, and `==text==` for a plain highlight.
 - A block: `{color=blue}` or `{background=gray}` after a space at the end of its first line: `A line {color=blue}`, `## Plans {background=gray}`, `- Item {color=green}`, `> Quoted {color=gray}`, `:::toggle More {color=purple}`.
 - A callout: `> [!note] Title {background=red icon=🌱}`, or `> [!tip] {icon=🌱}` without a title, then its body on `> ` lines. The kind (note, tip, important, warning, caution) stays in `[!…]` and sets its emoji; `icon` gives it another. Its background is Notion's gray unless it has one.
 
-Colours: default, gray, brown, orange, yellow, green, blue, purple, pink, red. A block or text has a colour or a background, not both. Quote values with spaces: `icon=\"a b\"`. Keep attributes you don't know as they are written.
+Colors: default, gray, brown, orange, yellow, green, blue, purple, pink, red. A block or text has a color or a background, not both. Quote values with spaces: `icon=\"a b\"`. Keep attributes you don't know as they are written.
 
 # Views
 
@@ -150,7 +150,7 @@ pub fn support_dir(is_debug: bool) -> PathBuf {
     return home
         .join("Library")
         .join("Application Support")
-        .join(config::app_id(is_debug));
+        .join(app::app_id(is_debug));
 }
 
 /// Remembers the workspace the app opened
@@ -834,7 +834,7 @@ fn relocated(verb: &str, done: Done) -> String {
         n => format!(" {n} other files now point at the new place."),
     };
     return format!(
-        "{verb} to {}.{along}{rewritten} Links, images, favourites and database names follow it. It shows in Kioku's Changes as yours until it is in a version.",
+        "{verb} to {}.{along}{rewritten} Links, images, favorites and database names follow it. It shows in Kioku's Changes as yours until it is in a version.",
         relocated.path
     );
 }
@@ -1036,7 +1036,7 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Rename or move a page or folder at once, as the app does: its folder of subpages and images, a database's templates and favourites go with it, and links, image paths and database names follow. A title a database already has is refused. It shows in Kioku as yours until it is in a version."
+        description = "Rename or move a page or folder at once, as the app does: its folder of subpages and images, a database's templates and favorites go with it, and links, image paths and database names follow. A title a database already has is refused. It shows in Kioku as yours until it is in a version."
     )]
     async fn rename_page(
         &self,
@@ -1123,7 +1123,7 @@ mod tests {
     fn debug_builds_keep_their_state_apart_from_the_release_apps() {
         // Tests run as a debug build, like `kioku serve`
         let debug = state_dir_from(None, cfg!(debug_assertions));
-        assert!(debug.ends_with(config::DEV_APP_ID));
+        assert!(debug.ends_with(app::DEV_APP_ID));
         assert_ne!(debug, state_dir_from(None, false));
         let set = state_dir_from(Some("/tmp/kioku-state".to_string()), false);
         assert_eq!(set, PathBuf::from("/tmp/kioku-state"));

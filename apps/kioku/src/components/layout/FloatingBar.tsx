@@ -5,7 +5,7 @@ import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
 
 /**
- * Where floating bars show: bottom-centre of a page's card, or of the peek's. It shows one bar at a time, the one with
+ * Where floating bars show: bottom-center of a page's card, or of the peek's. It shows one bar at a time, the one with
  * the highest `priority`, the latest on a tie, and keeps the caret's line above it: the page's scroll gets room under
  * its end while a bar shows, and a caret moving under the bar scrolls up into view.
  */
@@ -56,7 +56,7 @@ interface TFloatingBarHostProps {
 }
 
 /**
- * Kioku's bar for a temporary mode or a selection, floating at the bottom centre of the page, as Linear's and Capy's
+ * Kioku's bar for a temporary mode or a selection, floating at the bottom center of the page, as Linear's and Capy's
  * bulk bars do: what is going on on the left, then its actions, and × when it can be left, which Escape does too. A
  * bar that waits for a decision, such as an outside change, has no ×. Only the host's highest `priority` shows, see
  * `BAR_PRIORITY`; without a host it renders nothing.

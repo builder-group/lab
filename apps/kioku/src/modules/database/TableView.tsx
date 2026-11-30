@@ -779,7 +779,7 @@ const COLUMN_MAX = 1200;
 
 /**
  * A column's right edge, a 5px band that resizes it when dragged, as Notion's: the resize cursor on it, and a
- * line in the accent colour along the header while it is hovered or dragged. `onResize` follows the drag and is
+ * line in the accent color along the header while it is hovered or dragged. `onResize` follows the drag and is
  * called once more with `isDone` when the pointer is let go.
  */
 const ColumnResizer: React.FC<{
@@ -827,7 +827,7 @@ const ColumnResizer: React.FC<{
 			onPointerDown={onPointerDown}
 			// The click that ends a drag stays off the header's menu
 			onClick={(e) => e.stopPropagation()}
-			// eslint-disable-next-line design/no-raw-px -- a 5px band to grab, centred on the column edge
+			// eslint-disable-next-line design/no-raw-px -- a 5px band to grab, centered on the column edge
 			className="after:bg-primary absolute inset-y-0 -right-[3px] z-[3] w-[5px] cursor-col-resize touch-none after:absolute after:inset-y-0 after:left-px after:w-(--w-indicator) after:opacity-0 after:transition-opacity after:duration-150 after:content-[''] hover:after:opacity-100 data-dragging:after:opacity-100"
 		/>
 	);

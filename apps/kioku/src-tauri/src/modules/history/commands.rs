@@ -48,7 +48,7 @@ pub fn set_author_name(root_path: String, name: String) -> Result<String, KiokuE
 ///
 /// A file both changed splits by author: the person's version has it as it would be without the agents' change,
 /// see `agent_edits::without_agents`, and the agents' version has it as it is. Where their edits change the same or
-/// neighbouring lines, the whole file goes into the agents' version.
+/// neighboring lines, the whole file goes into the agents' version.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn make_version(root_path: String, name: Option<String>) -> Result<usize, KiokuError> {
