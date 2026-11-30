@@ -601,6 +601,8 @@ pub enum FileState {
 pub struct StatusEntry {
     pub path: String,
     pub state: FileState,
+    /// Blob id of the file in the last version, `None` for a file added since
+    pub head: Option<String>,
 }
 
 /// How the hidden file a write goes through before it is renamed over its file starts, see `files::write_bytes`
@@ -635,7 +637,8 @@ fn status_in(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> 
         // Without refreshing the index, so the changes poll never holds git's index lock
         "--no-optional-locks",
         "status",
-        "--porcelain=v1",
+        // The second format names each changed file's blob in the last version, so no `ls-tree` is needed for it
+        "--porcelain=v2",
         "-z",
         "--untracked-files=all",
         "--no-renames",
@@ -655,22 +658,24 @@ fn status_in(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> 
     // Porcelain paths start at the checkout's top
     let prefix = workspace::get(root).prefix()?;
     let mut entries = Vec::new();
-    for record in out.split('\0').filter(|r| r.len() > 3) {
-        let (code, path) = record.split_at(3);
-        let code = code.trim();
-        let Some(path) = path.strip_prefix(prefix.as_str()) else {
+    for record in out.split('\0') {
+        let Some(status) = status_record(record) else {
             continue;
         };
-        // Nested repositories (reported as `dir/`) and symlinks aren't pages and can't be hashed as files
+        let Some(path) = status.path.strip_prefix(prefix.as_str()) else {
+            continue;
+        };
+        // Nested repositories (reported as `dir/` or as a submodule) and symlinks aren't pages and can't be hashed as
+        // files
         let is_link = std::fs::symlink_metadata(root.join(path))
             .map(|m| m.file_type().is_symlink())
             .unwrap_or(false);
-        if path.ends_with('/') || is_link || is_being_written(path) {
+        if status.is_submodule || path.ends_with('/') || is_link || is_being_written(path) {
             continue;
         }
-        let state = if code.contains('D') {
+        let state = if status.code.contains('D') {
             FileState::Deleted
-        } else if code == "??" || code.contains('A') {
+        } else if status.code == "?" || status.code.contains('A') {
             FileState::Added
         } else {
             FileState::Modified
@@ -678,9 +683,52 @@ fn status_in(root: &Path, paths: &[String]) -> Result<Vec<StatusEntry>, String> 
         entries.push(StatusEntry {
             path: path.to_string(),
             state,
+            head: status.head,
         });
     }
     return Ok(entries);
+}
+
+/// One record of `status --porcelain=v2 -z`, see git-status(1)
+struct StatusRecord<'a> {
+    /// `XY` with `.` for unchanged, or `?` for an untracked file
+    code: &'a str,
+    path: &'a str,
+    head: Option<String>,
+    is_submodule: bool,
+}
+
+/// A record of `status --porcelain=v2 -z`: `1 XY sub mH mI mW hH hI path` for a changed file, `u XY sub m1 m2 m3 mW h1
+/// h2 h3 path` for an unmerged one, `? path` for an untracked one. `None` for anything else, such as the original
+/// path of a rename, which `--no-renames` leaves out.
+fn status_record(record: &str) -> Option<StatusRecord<'_>> {
+    let (kind, rest) = record.split_once(' ')?;
+    let (fields, head_at) = match kind {
+        "?" => {
+            return Some(StatusRecord {
+                code: "?",
+                path: rest,
+                head: None,
+                is_submodule: false,
+            })
+        }
+        "1" => (7, 5),
+        "u" => (9, 7),
+        _ => return None,
+    };
+    let parts: Vec<&str> = rest.splitn(fields + 1, ' ').collect();
+    let path = *parts.get(fields)?;
+    // A file in no version has an id of only zeros
+    let head = parts
+        .get(head_at)
+        .filter(|id| !id.bytes().all(|b| b == b'0'))
+        .map(|id| id.to_string());
+    return Some(StatusRecord {
+        code: parts[0],
+        path,
+        head,
+        is_submodule: parts.get(1).is_some_and(|sub| sub.starts_with('S')),
+    });
 }
 
 /// Git calls a test makes fail, as a git that doesn't answer under load would
@@ -691,6 +739,31 @@ pub mod faults {
     thread_local! {
         // Per thread, so tests running at once don't fail each other's calls
         static FAILING: RefCell<Vec<Vec<String>>> = const { RefCell::new(Vec::new()) };
+        // The git calls on this thread while a `Counting` lives, for tests that count what an action costs
+        static COUNTED: RefCell<Option<Vec<String>>> = const { RefCell::new(None) };
+    }
+
+    /// Counts the git processes this thread starts from now on, until the guard is dropped
+    #[must_use]
+    pub fn count() -> Counting {
+        COUNTED.with_borrow_mut(|counted| *counted = Some(Vec::new()));
+        return Counting;
+    }
+
+    pub struct Counting;
+
+    impl Counting {
+        /// The calls so far, each as its arguments, and starts again
+        pub fn take(&self) -> Vec<String> {
+            return COUNTED
+                .with_borrow_mut(|counted| counted.replace(Vec::new()).unwrap_or_default());
+        }
+    }
+
+    impl Drop for Counting {
+        fn drop(&mut self) {
+            COUNTED.with_borrow_mut(|counted| *counted = None);
+        }
     }
 
     /// Fails each git call on this thread whose arguments start with `prefix`, while the guard lives
@@ -714,6 +787,11 @@ pub mod faults {
     }
 
     pub(super) fn check(args: &[&str]) -> Result<(), String> {
+        COUNTED.with_borrow_mut(|counted| {
+            if let Some(counted) = counted {
+                counted.push(args.join(" "));
+            }
+        });
         let fails = FAILING.with_borrow(|failing| {
             return failing.iter().any(|prefix| {
                 prefix.len() <= args.len() && prefix.iter().zip(args).all(|(p, a)| p == a)
