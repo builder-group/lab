@@ -1,14 +1,45 @@
+import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { pageTitle, ShownTitle } from '../workspace';
+import { commands, type CardPreview, type CardSize, type Row } from '@/environment';
+import { cn } from '@/lib';
+import { coverStyle, imagePath, pageTitle, ShownTitle, useWorkspace } from '../workspace';
 import type { TProperty } from './database';
+import { isImageFile } from './FilesField';
+import { readList } from './format';
 import { GroupHeader, groupKey } from './GroupHeader';
 import { RowProperties } from './ListView';
 import type { TRowSection } from './use-database';
 
-/** Rows as cards with the title and the shown properties, like Notion's gallery without covers */
+/**
+ * Rows as cards with a preview, the title and the shown properties, like Notion's gallery. The preview is the view's
+ * Card preview: the page's content, its first image or else its first lines, the page's cover, the first image of a
+ * files property, or none; without one, the cover where a row has one and its content where not. Card size sets how wide the cards are and how tall their preview.
+ */
 export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
-	const { sections, columns, groupProperty, groupName, collapsed, onToggleGroup, onOpenRow } =
-		props;
+	const {
+		sections,
+		columns,
+		properties,
+		cardSize,
+		groupProperty,
+		groupName,
+		collapsed,
+		onToggleGroup,
+		onOpenRow
+	} = props;
+	// Without a setting, the cover where a row has one, else its content: an import can't tell which Notion's view
+	// showed, and galleries of covers are as common as of pictures in the page
+	const preview = props.preview ?? AUTO;
+	const filesProperty = PAGE_PREVIEWS.has(preview)
+		? null
+		: (properties.find((p) => p.name === preview && p.type === 'files') ?? null);
+	const readsFiles = preview === 'cover' || preview === 'content' || preview === AUTO;
+	const paths = React.useMemo(
+		() => (readsFiles ? sections.flatMap((s) => s.rows.map((row) => row.path)) : []),
+		[sections, readsFiles]
+	);
+	const previews = useCardPreviews(paths);
+	const size = SIZES[cardSize ?? 'medium'];
 	return (
 		<div className="flex flex-col gap-2 py-3">
 			{sections.map((section) => {
@@ -27,11 +58,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 							/>
 						) : null}
 						{isCollapsed || !section.rows.length ? null : (
-							<div
-								role="list"
-								aria-label="Pages"
-								className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3"
-							>
+							<div role="list" aria-label="Pages" className={cn('grid gap-3', size.grid)}>
 								{section.rows.map((row) => (
 									<div
 										key={row.path}
@@ -46,17 +73,26 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 												onOpenRow(row.path);
 											}
 										}}
-										className="bg-card hover:bg-card-hover shadow-card flex min-h-20 flex-col items-start gap-2 rounded-(--radius-card) border-[0.5px] border-(--card-hairline) p-3 text-left transition-colors duration-100"
+										className="bg-card hover:bg-card-hover shadow-card flex min-h-20 flex-col items-stretch overflow-hidden rounded-(--radius-card) border-[0.5px] border-(--card-hairline) text-left transition-colors duration-100"
 									>
-										<span className="text-foreground line-clamp-2 text-sm font-medium">
-											<ShownTitle path={row.path} />
-										</span>
-										<RowProperties
+										<CardPicture
 											row={row}
-											// The group already says it
-											columns={columns.filter((p) => p !== groupProperty)}
-											isStacked
+											mode={preview}
+											filesProperty={filesProperty}
+											preview={previews.get(row.path)}
+											height={size.height}
 										/>
+										<div className="flex flex-col items-start gap-2 p-3">
+											<span className="text-foreground line-clamp-2 text-sm font-medium">
+												<ShownTitle path={row.path} />
+											</span>
+											<RowProperties
+												row={row}
+												// The group already says it
+												columns={columns.filter((p) => p !== groupProperty)}
+												isStacked
+											/>
+										</div>
 									</div>
 								))}
 							</div>
@@ -72,9 +108,107 @@ interface TGalleryViewProps {
 	/** Rows fetched from the first on, in their groups */
 	sections: TRowSection[];
 	columns: TProperty[];
+	/** Every property, for a files property the preview names */
+	properties: TProperty[];
+	/** The view's `preview`: `content`, `cover`, `none` or a files property's name; `null` for the cover, else content */
+	preview?: string | null;
+	cardSize?: CardSize | null;
 	groupProperty: TProperty | undefined;
 	groupName: string;
 	collapsed: ReadonlySet<string>;
 	onToggleGroup: (key: string) => void;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+}
+
+const AUTO = '';
+const PAGE_PREVIEWS = new Set([AUTO, 'cover', 'content', 'none']);
+
+const SIZES: Record<CardSize, { grid: string; height: string }> = {
+	small: {
+		grid: 'grid-cols-[repeat(auto-fill,minmax(var(--w-card-sm),1fr))]',
+		height: 'h-(--h-card-preview-sm)'
+	},
+	medium: {
+		grid: 'grid-cols-[repeat(auto-fill,minmax(var(--w-card),1fr))]',
+		height: 'h-(--h-card-preview)'
+	},
+	large: {
+		grid: 'grid-cols-[repeat(auto-fill,minmax(var(--w-card-lg),1fr))]',
+		height: 'h-(--h-card-preview-lg)'
+	}
+};
+
+/** A card's preview, at the top of the card as in Notion; an empty one keeps its place so cards line up */
+const CardPicture: React.FC<{
+	row: Row;
+	mode: string;
+	filesProperty: TProperty | null;
+	preview: CardPreview | undefined;
+	height: string;
+}> = (props) => {
+	const { row, mode, filesProperty, preview, height } = props;
+	const workspace = useWorkspace();
+	if (mode === 'none' || (!PAGE_PREVIEWS.has(mode) && filesProperty == null)) {
+		return null;
+	}
+	const url = (src: string): string => {
+		const path = imagePath(row.path, src);
+		return path == null ? src : workspace.mediaUrl(path);
+	};
+	const box = cn('bg-secondary/40 border-border-1 w-full shrink-0 border-b-[0.5px]', height);
+	if (mode === 'cover' || (mode === AUTO && preview?.cover != null)) {
+		const cover = preview?.cover ?? null;
+		const style = cover == null ? null : coverStyle(cover);
+		return cover == null ? (
+			<div aria-hidden className={box} />
+		) : style != null ? (
+			<div aria-hidden className={box} style={style} />
+		) : (
+			<img alt="" src={url(cover)} className={cn(box, 'object-cover')} />
+		);
+	}
+	const image =
+		filesProperty != null
+			? readList(row.properties[filesProperty.name]).find(isImageFile)
+			: preview?.image;
+	if (image != null) {
+		return <img alt="" src={url(image)} className={cn(box, 'object-cover')} />;
+	}
+	// The page's first lines, as Notion's card shows text content, small and clipped
+	return (
+		<div aria-hidden className={cn(box, 'overflow-hidden px-3 pt-2.5')}>
+			{mode !== 'cover' && preview?.text != null ? (
+				<p className="text-muted-foreground-1 line-clamp-5 text-xs whitespace-pre-line">
+					{preview.text}
+				</p>
+			) : null}
+		</div>
+	);
+};
+
+/** The previews of these rows' cards, read in one call each time the rows change */
+function useCardPreviews(paths: string[]): ReadonlyMap<string, CardPreview> {
+	const workspace = useWorkspace();
+	// Read again as the pages change, such as an image added to one
+	const changes = useFeatureState(workspace.versions.$changes);
+	const [previews, setPreviews] = React.useState<ReadonlyMap<string, CardPreview>>(() => new Map());
+	const key = paths.join('\n');
+	React.useEffect(() => {
+		if (key === '') {
+			return;
+		}
+		let isCurrent = true;
+		void commands
+			.cardPreviews(workspace.root, key.split('\n'))
+			.then((list) => {
+				if (isCurrent) {
+					setPreviews(new Map(list.map((p) => [p.path, p])));
+				}
+			})
+			.catch((error: unknown) => console.error(error));
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace, key, changes]);
+	return previews;
 }

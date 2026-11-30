@@ -140,7 +140,9 @@ function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknow
 		...(view.order != null && view.order.length > 0 ? { order: view.order } : {}),
 		...(view.wrap != null && view.wrap.length > 0 ? { wrap: view.wrap } : {}),
 		...(view.open != null && view.open !== 'side_peek' ? { open: view.open } : {}),
-		...(view.widths != null && Object.keys(view.widths).length > 0 ? { widths: view.widths } : {})
+		...(view.widths != null && Object.keys(view.widths).length > 0 ? { widths: view.widths } : {}),
+		...(view.preview != null ? { preview: view.preview } : {}),
+		...(view.cardSize != null && view.cardSize !== 'medium' ? { card_size: view.cardSize } : {})
 	};
 }
 

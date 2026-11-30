@@ -215,6 +215,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<GalleryView
 					sections={rowSections(page)}
 					columns={columns}
+					properties={properties}
+					preview={view.preview}
+					cardSize={view.cardSize}
 					groupProperty={groupProperty}
 					groupName={groupName}
 					collapsed={collapsed}

@@ -336,6 +336,8 @@ export const commands = {
 	 */
 	checkDatabase: (rootPath: string, database: string, text: string) => typedError<Database, KiokuError>(__TAURI_INVOKE("check_database", { rootPath, database, text })),
 	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, KiokuError>(__TAURI_INVOKE("query_rows", { rootPath, query })),
+	/**  The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none */
+	cardPreviews: (rootPath: string, paths: string[]) => typedError<CardPreview[], KiokuError>(__TAURI_INVOKE("card_previews", { rootPath, paths })),
 	/**
 	 *  Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
 	 *  property the link is written in the other row, which holds the relation, so it is never stored twice.
@@ -504,6 +506,20 @@ export type BackupProgress = {
 	percent: number | null,
 };
 
+/**
+ *  What a gallery card shows of a row, Notion's Card preview: the page's `cover:`, its first image and its first
+ *  lines of text, each as written in the page, an image's path relative to the page's folder
+ */
+export type CardPreview = {
+	path: string,
+	cover?: string | null,
+	image?: string | null,
+	text?: string | null,
+};
+
+/**  How big a gallery's cards are, Notion's Card size */
+export type CardSize = "small" | "medium" | "large";
+
 export type Change = {
 	path: string,
 	state: FileState,
@@ -660,6 +676,13 @@ export type DatabaseView = {
 	open?: OpenPagesIn | null,
 	/**  Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's */
 	widths?: { [key in string]: number } | null,
+	/**
+	 *  A gallery card's picture, Notion's Card preview, `preview:`: `cover`, `content` (the page's first image or
+	 *  its first lines), `none`, or the name of a files property; the page's content when missing, as in Notion
+	 */
+	preview?: string | null,
+	/**  A gallery's card size, `card_size:`; medium when missing */
+	cardSize?: CardSize | null,
 };
 
 /**  Something reading `database.yaml` found */

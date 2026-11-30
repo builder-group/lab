@@ -12,8 +12,7 @@ import {
 	UploadIcon
 } from '@/components';
 import { cn } from '@/lib';
-import { iconBase, IconGlyph, imagePath, useWorkspace } from '../workspace';
-import { COVERS, coverStyle } from './covers';
+import { COVERS, coverStyle, iconBase, IconGlyph, imagePath, useWorkspace } from '../workspace';
 import { useImageUpload } from './image-upload';
 
 /**

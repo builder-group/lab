@@ -97,6 +97,7 @@ commands![
     database::commands::read_databases,
     database::commands::check_database,
     database::commands::query_rows,
+    database::commands::card_previews,
     database::commands::link_row,
     database::commands::rename_property,
     database::commands::rename_option,
