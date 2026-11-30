@@ -1446,16 +1446,17 @@ export class WorkspaceCx {
 
 	private async removeNow(path: string): Promise<() => Promise<void>> {
 		await this.flushBelow(path);
-		// The files Undo brings back, listed as Rust has them now, so one an agent added since the tree was read comes
-		// back too
-		const below = (await commands.listFiles(this.root))
-			.filter((f) => !f.isDir && (f.path === path || f.path.startsWith(`${path}/`)))
-			.map((f) => f.path);
 		const open = this.tabs.$path.get();
 		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
-		await commands.removePath(this.root, path);
-		// Closes the tabs on it, whose pages have nothing to read
-		await this.afterWrite([path], { isTreeChanged: true, reload: [] });
+		// The files Undo brings back are those Rust deleted, also one an agent added since the tree was read
+		let below: string[];
+		try {
+			below = await commands.removePath(this.root, path);
+		} finally {
+			// Closes the tabs on what is gone, whose pages have nothing to read, also after a delete that stopped
+			// halfway, whose files gone are in Changes
+			await this.afterWrite([path], { isTreeChanged: true, reload: [] });
+		}
 
 		const restore = async (): Promise<void> => {
 			// Each file comes back byte for byte as it was deleted, from the trust record, with who made what. A file

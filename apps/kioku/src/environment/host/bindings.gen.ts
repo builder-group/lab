@@ -51,7 +51,11 @@ export const commands = {
 	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 	 */
 	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
-	removePath: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
+	/**
+	 *  Deletes a page or folder with everything in it, and answers the files it deleted, which the window's Undo brings
+	 *  back (`bring_back`)
+	 */
+	removePath: (rootPath: string, path: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
 	/**  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path` */
 	retitlePage: (rootPath: string, path: string, title: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
 	/**

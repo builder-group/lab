@@ -101,11 +101,15 @@ pub fn copy_file(root_path: String, folder: String, source: String) -> Result<St
     return add_file(root_path, folder, name, bytes);
 }
 
+/// Deletes a page or folder with everything in it, and answers the files it deleted, which the window's Undo brings
+/// back (`bring_back`)
 #[tauri::command(async)]
 #[specta::specta]
-pub fn remove_path(root_path: String, path: String) -> Result<(), KiokuError> {
-    apply::apply_one(&root(&root_path)?, &Author::You, Op::Delete { path })?;
-    return Ok(());
+pub fn remove_path(root_path: String, path: String) -> Result<Vec<String>, KiokuError> {
+    return match apply::apply_one(&root(&root_path)?, &Author::You, Op::Delete { path })? {
+        Done::Deleted(paths) => Ok(paths),
+        _ => Err(KiokuError::from("Nothing was deleted")),
+    };
 }
 
 /// Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
