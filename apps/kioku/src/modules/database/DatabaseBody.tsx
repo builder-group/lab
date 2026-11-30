@@ -17,7 +17,9 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 	const { saveViews, editSchema, reload } = database;
 	const schemas = useDatabaseSchemas();
 	const views = useViews(folder, schema, saveViews);
-	const rows = useViewRows(folder, schema, views.view);
+	// Not saved in the view, as in Notion
+	const [search, setSearch] = React.useState('');
+	const rows = useViewRows(folder, schema, views.view, null, null, search);
 	const chips = useChipBar();
 
 	const { page } = rows;
@@ -39,6 +41,8 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 					count={page == null ? '' : count}
 					countLabel={`${count} ${total === 1 ? 'page' : 'pages'}`}
 					chips={chips}
+					search={search}
+					onSearch={setSearch}
 					trailing={() => (
 						<NewRowButton
 							folder={folder}
@@ -58,6 +62,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 				rows={rows}
 				controls={controls}
 				views={views}
+				search={search}
 			/>
 		</>
 	);

@@ -59,18 +59,21 @@ fn walk(root: &Path, mut visit: impl FnMut(&Folder)) -> Result<(), String> {
     let walk = workspace::get(root).state::<Walk>();
     let mut guard = walk.0.lock().map_err(|e| e.to_string())?;
     let folders = &mut *guard;
-    // Folders the watcher named, and the ones holding the files it named; `None` checks every folder's stamp
+    // Folders the watcher named, and every folder above the files it named, since a folder moved or renamed with
+    // its files, such as a database, is named only by its files; `None` checks every folder's stamp
     let named: Option<HashSet<PathBuf>> = match fresh::take(root, Reader::Folders) {
         Some(pending) if !pending.all && !pending.paths.contains("") => Some(
             pending
                 .paths
                 .iter()
                 .flat_map(|path| {
-                    let parent = match path.rsplit_once('/') {
-                        Some((parent, _)) => root.join(parent),
-                        None => root.to_path_buf(),
-                    };
-                    return [root.join(path), parent];
+                    let mut above = vec![root.join(path), root.to_path_buf()];
+                    let mut at = path.as_str();
+                    while let Some((parent, _)) = at.rsplit_once('/') {
+                        above.push(root.join(parent));
+                        at = parent;
+                    }
+                    return above;
                 })
                 .collect(),
         ),
@@ -202,5 +205,25 @@ mod tests {
             sorted(pages(dir.path()).unwrap()),
             ["Books/Piranesi.md", "Work/Projects/Kiln.md"]
         );
+    }
+
+    #[test]
+    fn a_folder_renamed_with_its_files_is_seen_from_their_paths_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join("Trips/Untitled")).unwrap();
+        fs::write(root.join("Trips/Untitled/database.yaml"), "views: []\n").unwrap();
+        fresh::watch_started(root);
+        assert_eq!(databases(root).unwrap(), ["Trips/Untitled"]);
+
+        // As `pages::apply` names a rename: the moved files, not the folder that holds the renamed one
+        fs::rename(root.join("Trips/Untitled"), root.join("Trips/Japan")).unwrap();
+        let moved = [
+            "Trips/Untitled/database.yaml".to_string(),
+            "Trips/Japan/database.yaml".to_string(),
+        ];
+        fresh::changed(root, &moved);
+        assert_eq!(databases(root).unwrap(), ["Trips/Japan"]);
+        fresh::watch_stopped(root);
     }
 }

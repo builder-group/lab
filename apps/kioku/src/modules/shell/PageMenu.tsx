@@ -31,8 +31,7 @@ import { OVERLAY_ROW, OVERLAY_SEPARATOR } from '@/components/overlay';
 import { commands, isNative } from '@/environment';
 import { cn, foldText, fullTime, rankMatch, scrollIntoList } from '@/lib';
 import { $isMarkdownMode, $openPages, editAuthor, toggleMarkdownMode, useLastEdit } from '../page';
-import { useWorkspace } from '../workspace';
-import { moveToTrash, nodeOf } from './page-actions';
+import { moveToTrash, nodeOf, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 import { useFocusReturn } from './use-focus-return';
 
@@ -66,7 +65,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				? {
 						label: 'Copy link',
 						icon: LinkIcon,
-						run: () => copyText(fileUrl(`${workspace.root}/${path}`), 'link')
+						run: () => workspace.copyLink(path)
 					}
 				: {
 						label: 'Copy path',
@@ -370,12 +369,4 @@ const LastEditedFooter: React.FC<{ path: string }> = (props) => {
 
 function capitalize(text: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-/** A file's `file://` URL, each part of its path escaped, as Finder and other apps take it */
-function fileUrl(path: string): string {
-	return `file://${path
-		.split('/')
-		.map((part) => encodeURIComponent(part))
-		.join('/')}`;
 }

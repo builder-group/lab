@@ -1,5 +1,6 @@
 import type React from 'react';
 import type { TIcon } from '@/components';
+import type { TSubPageKind } from '../chrome/chrome-host';
 import type { TPortalContext } from '../view/BlockPortals';
 import type { TBlockGroup } from './host';
 import { checkBlock } from './registry';
@@ -245,7 +246,7 @@ export interface TInlineDefinition {
 	 * Text typed at the caret, which opens its search such as `[[`, an empty node made in place, or a new page inside
 	 * this one, linked where the line is
 	 */
-	insert: { text: string } | { node: 'math_inline' } | { subPage: true };
+	insert: { text: string } | { node: 'math_inline' } | { subPage: TSubPageKind };
 }
 
 export function defineInline(definition: TInlineDefinition): TInlineDefinition {

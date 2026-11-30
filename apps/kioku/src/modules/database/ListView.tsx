@@ -102,6 +102,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 		<div
 			ref={measureRef}
 			data-index={line}
+			data-row-path={row.path}
 			// Not a button: url properties inside have their own open button
 			role="link"
 			tabIndex={0}

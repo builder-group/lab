@@ -529,7 +529,9 @@ pub fn stored(kind: Option<&Kind>, value: Option<&Value>) -> Val {
             .parse()
             .map(Val::Number)
             .unwrap_or_else(|_| generic(value)),
-        (Some(Kind::MultiSelect(_)), Value::String(s)) => Val::List(vec![Val::Text(s.clone())]),
+        (Some(Kind::MultiSelect(_) | Kind::Files), Value::String(s)) => {
+            Val::List(vec![Val::Text(s.clone())])
+        }
         _ => generic(value),
     };
 }

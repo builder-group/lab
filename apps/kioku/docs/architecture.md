@@ -147,9 +147,10 @@ Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in 
 
 - `Write { path, text, base, merge }`: new text for a file. `base` is what the caller read: `New` for a file it creates, the text as the app sends it, or a blob id as `read_page` gives agents. A new page in a database under a title one of its rows has, without case or accents, is refused with `invalid` (`rename::title_taken`).
 - `Create { folder, title, text }`: a new page named for its title under a free name, see "Names". The window's New, Duplicate and a link to no page make pages this way (`create_page`).
+- `CreateDatabase { folder, title }`: a new database, a folder named for its title under a free name with its `database.yaml`, as [workspace format](workspace-format.md#databases) says (`create_database`).
 - `Add { folder, name, bytes }`: a file under a free name, such as an image, never a page or YAML.
 - `Rename { from, to }` and `Move { from, folder }`: a page or folder with what belongs to it, see "Renames and moves". `Move` keeps the name under a free name. A page renamed to a name without `.md` is refused with `invalid`, since it would drop out of every list.
-- `Retitle { from, title }`: a `Rename` of a page to the name its new title gets, for the window's title fields (`retitle_page`). An empty title names it `Untitled` under a free name, and leaves a page named `Untitled` or `Untitled 2` as it is.
+- `Retitle { from, title }`: a `Rename` of a page, or a database's folder, to the name its new title gets, for the window's title fields (`retitle_page`). An empty title names it `Untitled` under a free name, and leaves a page named `Untitled` or `Untitled 2` as it is.
 - `Delete { path }`: a page or folder. A folder holding a hidden file or folder, such as a nested repository's `.git`, or a link is refused with `invalid`, since Changes couldn't bring it back.
 - `Revert { path, scope }`: everything since the last version, only the agents' change, an outside change back to the person's text, or only a deleted file brought back as it was deleted (`Revert::Deleted`, for the Undo of a delete). Only the person reverts.
 - `SetProperties { path, set, remove, base }`: properties of one page, see "Frontmatter".
@@ -343,10 +344,10 @@ The modules depend on each other in one direction, each only on those before it:
 
 ```txt
 workspace ← database ← source-control ← page ← shell
-editor ← source-control, page
+editor ← database, source-control, page
 ```
 
-The editor depends on no module at runtime, only its dry run's test on `workspace`. `design` stands alone, and only the shell loads it.
+The editor depends on no module at runtime, only its dry run's test on `workspace`. The database uses its clipboard writer for copied cells. `design` stands alone, and only the shell loads it.
 
 - **`workspace`** is one open folder, `WorkspaceCx`: files, icons, favourites, links, templates and repeats, the page ops it asks Rust for, and navigation. It holds the folder's `VersionsCx` as `versions` and its `TabsCx` as `tabs`, both classes of this module. Other modules navigate through `WorkspaceCx`: `open`, `openReview`, `clearReview` and `peek`, with `$openPath`, `$openReview` and `$peek` to follow.
 - **`database`** draws views, rows and property editors, and edits `database.yaml`'s text, its `templates:` section included (`template-settings.ts`). A view opens a row through `useOpenRow`: as a full page, or in the workspace's peek. Its New opens the new row the same way, passing `useOpenRow`'s answer to `createRow` as `open`, so the row's title takes the keys typed since the click wherever it shows.
@@ -359,6 +360,7 @@ The editor depends on no module at runtime, only its dry run's test on `workspac
 The window calls Rust's commands from `@/environment`, by this rule:
 
 - **Commands that change files go through `WorkspaceCx`.** It first writes the typing not saved yet of the pages a command changes, so the two never race, and ends every write in `afterWrite`, the one refresh after a write: the tree when the write made or removed files, before the write resolves, and the change list, which views follow through `versions.$changes` rather than waiting for. Callers don't refresh anything themselves. This covers acting on changes too: `keep`, `undo`, `discard`, `discardParts` and `revert` sit together there. A run of repeats, whose pages Rust makes when they are due, reads both after it in `RepeatsCx`. A new page to open, from ⌘N, New or the sidebar, opens as soon as its file is written, counting as there until the tree's read lists it, with the keys typed since it was asked for held for its title (`holdTyping`, `KeyHold`); keys held past an Enter are typed into its editor as if pressed then, through its text input and key handlers (`KernelEditorCx.focus`), so Markdown shortcuts and the `/` menu apply. A rename or move keeps the open page's view and editor: the tab and the peek key `PageView` by `WorkspaceCx.pageKey`, which follows the page to its new path, the view reads and saves by its path now, and saves of typing during the rename wait for it and go to the new path (`savePage`). While a title is typed, `$titles` holds it, so the tab, sidebar, breadcrumb and rows show it before the rename lands (`useShownTitle`).
+- **Data changes record their undo.** `setProperties`, a `.yaml` write, the renames and `remove` record in `WorkspaceCx.history` how to take the change back through the same ops, for ⌘Z and ⌘⇧Z outside text, see [undo for data](decisions/data-undo.md).
 - **Versions and branches go through `VersionsCx`,** which writes all typing before a version, **and sync through `SyncCx`**.
 - **Reads and commands that change no workspace file are called where they are needed**, such as a file's text at a version (`read_blob`), the list of versions, a page parsed into blocks (`parse_page`), `with_*` answers that change a text without writing it, Reveal in Finder and connecting an agent.
 

@@ -1,0 +1,130 @@
+import type { Locator, Page } from '@playwright/test';
+import { expect, sidebar, test } from './test';
+
+async function openDatabase(page: Page, name: string): Promise<void> {
+	await sidebar(page).getByRole('button', { name, exact: true }).click();
+	await expect(page.getByRole('heading', { name })).toBeVisible();
+}
+
+/** The table cell of a row's property, found by the column's header */
+async function cell(page: Page, title: string, column: string): Promise<Locator> {
+	await expect(page.getByRole('columnheader', { name: column })).toBeVisible();
+	const headers = (await page.getByRole('columnheader').allInnerTexts()).map((t) => t.trim());
+	return page
+		.getByRole('row')
+		.filter({ hasText: title })
+		.locator('td')
+		.nth(headers.indexOf(column));
+}
+
+/** Selects a cell without editing it: a click edits, and Escape leaves the cell selected */
+async function selectCell(page: Page, title: string, column: string): Promise<void> {
+	await (await cell(page, title, column)).click();
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
+}
+
+test.describe('table cells', () => {
+	test('should clear a cell and a range with Backspace and Delete, and bring them back with ⌘Z', async ({
+		page,
+		lifeos
+	}) => {
+		await lifeos.open(page);
+		await openDatabase(page, 'People');
+		await selectCell(page, 'Ada Example', 'Organization');
+		await page.keyboard.press('Backspace');
+		await expect.poll(() => lifeos.read('People/Ada Example.md')).not.toContain('Organization');
+		await expect(await cell(page, 'Ada Example', 'Organization')).toHaveText('');
+		await page.keyboard.press('Meta+z');
+		await expect
+			.poll(() => lifeos.read('People/Ada Example.md'))
+			.toContain('Organization: Example Labs');
+
+		// Shift+→ spans Organization and Tags, and Delete clears both as one step
+		await selectCell(page, 'Ada Example', 'Organization');
+		await page.keyboard.press('Shift+ArrowRight');
+		await page.keyboard.press('Delete');
+		await expect
+			.poll(() => lifeos.read('People/Ada Example.md'))
+			.toBe('---\nEmail: ada@example.com\nPhone: "+1 555 0100"\n---\n');
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => lifeos.read('People/Ada Example.md')).toContain('Mentor');
+		await expect.poll(() => lifeos.read('People/Ada Example.md')).toContain('Example Labs');
+	});
+
+	test('should copy cells as tab-separated text and paste them into other cells, typed', async ({
+		page,
+		lifeos
+	}) => {
+		await page.addInitScript(() => {
+			const copied: string[] = [];
+			Object.assign(window, { copied });
+			Object.defineProperty(navigator, 'clipboard', {
+				value: {
+					writeText: (text: string) => Promise.resolve(void copied.push(text)),
+					write: async (items: ClipboardItem[]) => {
+						for (const item of items) {
+							copied.push(await (await item.getType('text/plain')).text());
+						}
+					}
+				}
+			});
+		});
+		const copied = (): Promise<string[]> =>
+			page.evaluate(() => (window as unknown as { copied: string[] }).copied);
+		await lifeos.open(page);
+		await openDatabase(page, 'People');
+
+		// A range of two rows by two columns, by Shift+click
+		await selectCell(page, 'Ada Example', 'Organization');
+		await (await cell(page, 'Bo Sample', 'Tags')).click({ modifiers: ['Shift'] });
+		await page.keyboard.press('Meta+c');
+		await expect.poll(copied).toHaveLength(1);
+		const [tsv = ''] = await copied();
+		expect(tsv.split('\n')[0]).toBe('Example Labs\tMentor');
+
+		// Spreadsheet rows pasted from Cleo's Organization on: text as text, options matched by name
+		await selectCell(page, 'Cleo Writer', 'Organization');
+		await page.getByRole('grid', { name: 'Pages' }).evaluate((grid) => {
+			const data = new DataTransfer();
+			data.setData('text/plain', 'Quill Press\tmentor, Friend\r\n');
+			grid.dispatchEvent(
+				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+			);
+		});
+		await expect
+			.poll(() => lifeos.read('People/Cleo Writer.md'))
+			.toContain('Organization: Quill Press');
+		await expect.poll(() => lifeos.read('People/Cleo Writer.md')).toMatch(/Mentor[\s\S]*Friend/);
+	});
+
+	test('should turn a range into selected rows with Escape, set a property on them and move them to Trash', async ({
+		page,
+		lifeos
+	}) => {
+		await lifeos.open(page);
+		await openDatabase(page, 'People');
+		await selectCell(page, 'Ada Example', 'Organization');
+		await page.keyboard.press('Shift+ArrowDown');
+		await page.keyboard.press('Escape');
+		const bar = page.getByRole('toolbar', { name: 'Selected pages' });
+		await expect(bar).toContainText('2 selected');
+
+		await bar.getByRole('button', { name: 'Set property' }).click();
+		await page.getByRole('menuitem', { name: 'Organization' }).click();
+		await page.keyboard.type('Acme');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => lifeos.read('People/Ada Example.md')).toContain('Organization: Acme');
+		await expect.poll(() => lifeos.read('People/Bo Sample.md')).toContain('Organization: Acme');
+
+		await bar.getByRole('button', { name: 'Move to Trash' }).click();
+		await expect.poll(() => lifeos.exists('People/Ada Example.md')).toBe(false);
+		await expect.poll(() => lifeos.exists('People/Bo Sample.md')).toBe(false);
+		await expect(bar).toBeHidden();
+		// Both come back as one step
+		await page.getByRole('grid', { name: 'Pages' }).focus();
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => lifeos.exists('People/Ada Example.md')).toBe(true);
+		await expect.poll(() => lifeos.exists('People/Bo Sample.md')).toBe(true);
+	});
+});

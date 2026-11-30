@@ -349,7 +349,8 @@ export function useViewRows(
 	schema: TDatabaseSchema | null,
 	view: TView,
 	thisPath: string | null = null,
-	firstRows: number | null = null
+	firstRows: number | null = null,
+	search = ''
 ): TViewRowsState {
 	const [cap, setCap] = React.useState<{ key: string; rows: number | null }>({
 		key: '',
@@ -377,10 +378,10 @@ export function useViewRows(
 			schema == null
 				? null
 				: {
-						...toRowQuery(folder, { ...schema, properties }, shown, limit, thisPath),
+						...toRowQuery(folder, { ...schema, properties }, shown, limit, thisPath, search),
 						offset
 					},
-		[folder, schema, properties, shown, limit, thisPath, offset]
+		[folder, schema, properties, shown, limit, thisPath, offset, search]
 	);
 	const { page, shownQuery, revision, error, reload } = useDatabaseRows(query);
 	const showRows = React.useCallback(

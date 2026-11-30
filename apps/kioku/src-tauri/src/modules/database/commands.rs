@@ -12,7 +12,7 @@ use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
 use crate::modules::pages::frontmatter;
 use crate::modules::pages::links;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
 
@@ -219,6 +219,125 @@ pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuEr
     return Ok(index::with_index(&root, |conn| {
         query::query_rows(conn, &root, &query)
     })?);
+}
+
+/// What a gallery card shows of a row, Notion's Card preview: the page's `cover:`, its first image and its first
+/// lines of text, each as written in the page, an image's path relative to the page's folder
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CardPreview {
+    pub path: String,
+    #[specta(optional)]
+    pub cover: Option<String>,
+    #[specta(optional)]
+    pub image: Option<String>,
+    #[specta(optional)]
+    pub text: Option<String>,
+}
+
+/// The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none
+#[tauri::command(async)]
+#[specta::specta]
+pub fn card_previews(
+    root_path: String,
+    paths: Vec<String>,
+) -> Result<Vec<CardPreview>, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(paths
+        .into_iter()
+        .map(|path| {
+            let text = files::read(&root, &path).unwrap_or_default();
+            return card_preview(path, &text);
+        })
+        .collect());
+}
+
+/// A row's preview from its text: the cover in its frontmatter, the first image outside code, and up to
+/// `PREVIEW_CHARS` of its first lines of text without Markdown's marks
+pub fn card_preview(path: String, text: &str) -> CardPreview {
+    let (properties, body) = frontmatter::parse(text);
+    let cover = properties
+        .get("cover")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let mut image = None;
+    let mut lines: Vec<String> = Vec::new();
+    let mut is_code = false;
+    for line in body.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            is_code = !is_code;
+            continue;
+        }
+        if is_code || trimmed.is_empty() {
+            continue;
+        }
+        if image.is_none() {
+            image = first_image(trimmed);
+        }
+        let words = plain_line(trimmed);
+        if !words.is_empty() && lines.iter().map(String::len).sum::<usize>() < PREVIEW_CHARS {
+            lines.push(words);
+        }
+        if image.is_some() && lines.iter().map(String::len).sum::<usize>() >= PREVIEW_CHARS {
+            break;
+        }
+    }
+    let text = Some(lines.join("\n"))
+        .filter(|t| !t.is_empty())
+        .map(|t| t.chars().take(PREVIEW_CHARS).collect::<String>());
+    return CardPreview {
+        path,
+        cover,
+        image,
+        text,
+    };
+}
+
+const PREVIEW_CHARS: usize = 240;
+
+// The source of a line's first `![alt](src)`, without a title after it
+fn first_image(line: &str) -> Option<String> {
+    let start = line.find("![")?;
+    let rest = &line[start..];
+    let open = rest.find("](")? + 2;
+    let close = rest[open..].find(')')?;
+    let src = rest[open..open + close].split_whitespace().next()?;
+    let src = src.trim_start_matches('<').trim_end_matches('>');
+    return Some(src.to_string()).filter(|s| !s.is_empty());
+}
+
+// A line as it reads: without heading, list, quote and task marks, directives, images and link syntax
+fn plain_line(line: &str) -> String {
+    if line.starts_with(":::") || line.starts_with("![") || line.starts_with('|') || line == "---" {
+        return String::new();
+    }
+    let line = line.trim_start_matches(|c| c == '#' || c == '>' || c == ' ');
+    let line = ["- [ ] ", "- [x] ", "- ", "* ", "+ "]
+        .iter()
+        .find_map(|mark| line.strip_prefix(mark))
+        .unwrap_or(line);
+    let mut out = String::new();
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '[' if chars.peek() == Some(&'[') => {}
+            ']' if chars.peek() == Some(&']') => {}
+            '*' | '_' | '`' | '~' => {}
+            _ => out.push(c),
+        }
+    }
+    // A link's address is not what it reads
+    let mut read = String::new();
+    let mut rest = out.as_str();
+    while let Some(at) = rest.find("](") {
+        let label_start = rest[..at].rfind('[').unwrap_or(at);
+        read.push_str(&rest[..label_start]);
+        read.push_str(&rest[label_start + 1..at]);
+        rest = rest[at..].find(')').map_or("", |end| &rest[at + end + 1..]);
+    }
+    read.push_str(rest);
+    return read.trim().to_string();
 }
 
 #[cfg(test)]
@@ -469,5 +588,24 @@ mod tests {
             None
         )
         .is_err());
+    }
+}
+
+#[cfg(test)]
+mod preview_tests {
+    use super::*;
+
+    #[test]
+    fn a_card_shows_the_cover_the_first_image_and_the_first_lines() {
+        let text = "---\ncover: Trip/beach.jpg\nStatus: Done\n---\n# Packing\n\n- [ ] **Sun** cream, see [list](https://x.y)\n\n```sh\n![not](code.png)\n```\n![Map](Trip/map%201.png \"The map\")\n";
+        let preview = card_preview("Trip.md".into(), text);
+        assert_eq!(preview.cover.as_deref(), Some("Trip/beach.jpg"));
+        assert_eq!(preview.image.as_deref(), Some("Trip/map%201.png"));
+        assert_eq!(
+            preview.text.as_deref(),
+            Some("Packing\nSun cream, see list")
+        );
+        let bare = card_preview("Empty.md".into(), "");
+        assert_eq!((bare.cover, bare.image, bare.text), (None, None, None));
     }
 }

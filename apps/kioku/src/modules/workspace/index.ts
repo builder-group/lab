@@ -1,4 +1,6 @@
 export * from './ancestors';
+export * from './covers';
+export * from './DataHistory';
 export * from './favorites';
 export * from './icons';
 export * from './key-hold';
@@ -13,6 +15,7 @@ export * from './SyncCx';
 export * from './tab-mode';
 export * from './TabsCx';
 export * from './templates';
+export * from './trash-actions';
 export * from './tree';
 export * from './use-files-changed';
 export * from './VersionsCx';

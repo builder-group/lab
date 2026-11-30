@@ -14,11 +14,15 @@ export interface TBlockChromeHost {
 	/** The link field the selection toolbar's link button and ⌘K open */
 	LinkPicker: React.FC<TLinkPickerProps>;
 	/**
-	 * Makes a page inside this one, as `/page` does: `place` puts the link to it, as written between `[[` and `]]`, in
-	 * the text before the new page opens with its title taking the caret. Left out, `/page` can't make one.
+	 * Makes a page or a database inside this one, as `/page` and `/database` full page do: `place` puts the link to
+	 * it, as written between `[[` and `]]`, in the text before the new one opens with its title taking the caret.
+	 * Left out, neither can be made.
 	 */
-	createSubPage?: (place: (link: string) => void) => void;
+	createSubPage?: (place: (link: string) => void, kind: TSubPageKind) => void;
 }
+
+/** What `/page` and the full-page `/database` make inside the page */
+export type TSubPageKind = 'page' | 'database';
 
 /** Who last edited blocks and when */
 export interface TBlockEdit {

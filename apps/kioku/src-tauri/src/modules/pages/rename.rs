@@ -67,13 +67,21 @@ pub fn plan(root: &Path, from: &str, to: &str) -> Result<Plan, KiokuError> {
     let moved_to = |path: &str| new_path(&moves, path);
     let mut texts = Texts::new(root);
 
-    // Links to the moved pages, then what the moved pages link by relative path
+    // Links to the moved pages and databases, then what the moved pages link by relative path
     let pages: Vec<(String, String)> = moved_files
         .iter()
         .filter(|(file, _)| is_page(file))
         .cloned()
         .collect();
-    rewrite_links(root, &mut texts, &pages, &schemas)?;
+    // A database is linked by its folder, as `/database` full page links it
+    let mut linked = pages.clone();
+    linked.extend(
+        moves
+            .iter()
+            .filter(|(a, _)| !is_page(a) && root.join(a).join(DATABASE_FILE).is_file())
+            .cloned(),
+    );
+    rewrite_links(root, &mut texts, &linked, &schemas)?;
     let exists = |path: &str| root.join(path).is_file();
     for (before, after) in &pages {
         texts.edit(before, |text| {

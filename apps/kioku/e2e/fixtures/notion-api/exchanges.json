@@ -2083,6 +2083,12 @@
      "name": "Click",
      "type": "button",
      "button": {}
+    },
+    "Attachments": {
+     "id": "at",
+     "name": "Attachments",
+     "type": "files",
+     "files": {}
     }
    }
   }
@@ -2902,6 +2908,27 @@
        "id": "bt",
        "type": "button",
        "button": {}
+      },
+      "Attachments": {
+       "id": "at",
+       "type": "files",
+       "files": [
+        {
+         "name": "Brief.pdf",
+         "type": "file",
+         "file": {
+          "url": "https://prod-files-secure.s3.us-west-2.amazonaws.com/brief.pdf",
+          "expiry_time": "2026-01-02T11:00:00.000Z"
+         }
+        },
+        {
+         "name": "Board",
+         "type": "external",
+         "external": {
+          "url": "https://example.com/board.png"
+         }
+        }
+       ]
       }
      }
     },
@@ -3038,6 +3065,11 @@
        "id": "bt",
        "type": "button",
        "button": {}
+      },
+      "Attachments": {
+       "id": "at",
+       "type": "files",
+       "files": []
       }
      }
     }
@@ -3185,6 +3217,11 @@
        "id": "bt",
        "type": "button",
        "button": {}
+      },
+      "Attachments": {
+       "id": "at",
+       "type": "files",
+       "files": []
       }
      }
     }

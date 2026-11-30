@@ -130,6 +130,8 @@ pub enum PropertyType {
     Url,
     Email,
     Phone,
+    /// Notion's Files & media: workspace files by path relative to the row's folder, or web addresses
+    Files,
     Created,
     Edited,
     Relation,
@@ -150,6 +152,7 @@ impl PropertyType {
             "url" => PropertyType::Url,
             "email" => PropertyType::Email,
             "phone" => PropertyType::Phone,
+            "files" => PropertyType::Files,
             "created" => PropertyType::Created,
             "edited" => PropertyType::Edited,
             "relation" => PropertyType::Relation,
@@ -233,6 +236,33 @@ pub struct DatabaseView {
     /// Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's
     #[specta(optional)]
     pub widths: Option<BTreeMap<String, u32>>,
+    /// A gallery card's picture, Notion's Card preview, `preview:`: `cover`, `content` (the page's first image or
+    /// its first lines), `none`, or the name of a files property; the page's content when missing, as in Notion
+    #[specta(optional)]
+    pub preview: Option<String>,
+    /// A gallery's card size, `card_size:`; medium when missing
+    #[specta(optional)]
+    pub card_size: Option<CardSize>,
+}
+
+/// How big a gallery's cards are, Notion's Card size
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum CardSize {
+    Small,
+    Medium,
+    Large,
+}
+
+impl CardSize {
+    pub fn parse(text: &str) -> Option<CardSize> {
+        return match text {
+            "small" => Some(CardSize::Small),
+            "medium" => Some(CardSize::Medium),
+            "large" => Some(CardSize::Large),
+            _ => None,
+        };
+    }
 }
 
 /// Where a view opens its rows, Notion's "Open pages in"
@@ -289,6 +319,8 @@ impl DatabaseView {
             wrap: None,
             open: None,
             widths: None,
+            preview: None,
+            card_size: None,
         };
     }
 }
@@ -495,7 +527,18 @@ const PROPERTY_KEYS: &[&str] = &[
 ];
 const OPTION_KEYS: &[&str] = &["name", "group", "color"];
 const VIEW_KEYS: &[&str] = &[
-    "name", "type", "filter", "sort", "group_by", "columns", "order", "wrap", "open", "widths",
+    "name",
+    "type",
+    "filter",
+    "sort",
+    "group_by",
+    "columns",
+    "order",
+    "wrap",
+    "open",
+    "widths",
+    "preview",
+    "card_size",
 ];
 const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
 const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at", "title"];
@@ -868,6 +911,14 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
             .collect();
         view.widths = Some(widths).filter(|w| !w.is_empty());
     }
+    view.preview = item
+        .get("preview")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    view.card_size = item
+        .get("card_size")
+        .and_then(Value::as_str)
+        .and_then(CardSize::parse);
     return view;
 }
 
