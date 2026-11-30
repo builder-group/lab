@@ -1,0 +1,97 @@
+import type { SyncStatus } from '@/environment';
+import { relativeTime } from '@/lib';
+import { ownerPath, pageTitle, type TSyncState } from '../workspace';
+
+/**
+ * How syncing stands, in the words the footer and the workspace menu use: backed up, syncing, offline and trying
+ * again on its own, or needing the person, with what they need to do. `null` without a backup.
+ */
+export function syncView(
+	state: TSyncState,
+	status: SyncStatus,
+	backedUpAt: number | null,
+	now: number
+): TSyncView | null {
+	if (status.remote == null) {
+		return null;
+	}
+	const remote = status.remote;
+	const waiting =
+		status.ahead > 0
+			? `${status.ahead} ${status.ahead === 1 ? 'version waits' : 'versions wait'} to be backed up.`
+			: null;
+	const needs = (need: TSyncNeed, detail: string, action: string): TSyncView => ({
+		tone: 'needs',
+		need,
+		label: 'Needs you',
+		detail,
+		action
+	});
+	switch (state.kind) {
+		case 'syncing':
+			return { tone: 'syncing', need: null, label: 'Syncing…', detail: remote, action: null };
+		case 'offline':
+			return {
+				tone: 'offline',
+				need: null,
+				label: 'Offline, will retry',
+				detail: [state.message, waiting].filter((s) => s != null).join(' '),
+				action: 'Retry'
+			};
+		case 'conflict':
+			return needs(
+				'conflict',
+				`${state.files} ${state.files === 1 ? 'page' : 'pages'} changed on this Mac and on another device. Choose what to keep.`,
+				'Choose'
+			);
+		case 'unsaved':
+			return needs(
+				'unsaved',
+				`${titles(state.paths)} changed on another device too. Save a version here so both come together.`,
+				'Save version'
+			);
+		case 'review':
+			return needs(
+				'review',
+				`${titles(state.paths)} changed outside Kioku and on another device. Review the outside change first.`,
+				'Review'
+			);
+		case 'signIn':
+			return needs('signIn', state.message, 'Details');
+		case 'failed':
+			return needs('failed', state.message, 'Details');
+		case 'synced':
+		case 'idle': {
+			const at = state.kind === 'synced' ? state.at : backedUpAt;
+			const label =
+				at != null
+					? `Backed up ${relativeTime(at, Math.max(now, at))}`
+					: status.ahead > 0
+						? 'Not backed up yet'
+						: 'Backed up';
+			return { tone: 'synced', need: null, label, detail: waiting ?? remote, action: 'Sync now' };
+		}
+	}
+}
+
+export interface TSyncView {
+	tone: 'synced' | 'syncing' | 'offline' | 'needs';
+	/** What the person has to do while `tone` is `needs` */
+	need: TSyncNeed | null;
+	label: string;
+	/** The remote, or what happened and what to do */
+	detail: string;
+	/** A word saying what a click does */
+	action: string | null;
+}
+
+export type TSyncNeed = 'conflict' | 'unsaved' | 'review' | 'signIn' | 'failed';
+
+/** Pages by title: "Garden plan", "Garden plan and Budget", "Garden plan and 3 more" */
+function titles(paths: string[]): string {
+	const names = paths.map((path) => pageTitle(ownerPath(path)));
+	if (names.length <= 2) {
+		return names.join(' and ');
+	}
+	return `${names[0]} and ${names.length - 1} more`;
+}

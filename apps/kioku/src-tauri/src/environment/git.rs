@@ -48,7 +48,22 @@ pub fn run_with_input(
 }
 
 pub fn run_bytes(root: &Path, args: &[&str], input: Option<&[u8]>) -> Result<GitBytes, String> {
-    return run_bytes_within(root, args, input, None);
+    return run_bytes_within(root, args, input, None, &[]);
+}
+
+/// Like `run_with_input`, with `env` set for git, such as `GIT_INDEX_FILE` for a tree built beside the real index
+pub fn run_with_env(
+    root: &Path,
+    args: &[&str],
+    input: Option<&[u8]>,
+    env: &[(&str, &str)],
+) -> Result<GitOutput, String> {
+    let output = run_bytes_within(root, args, input, None, env)?;
+    return Ok(GitOutput {
+        ok: output.ok,
+        stdout: String::from_utf8_lossy(&output.stdout).to_string(),
+        stderr: output.stderr,
+    });
 }
 
 /// Git calls that opening a workspace waits on. A git that doesn't answer, such as one waiting for macOS to
@@ -57,7 +72,7 @@ pub const STARTUP_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// Like `run`, failing when git hasn't finished within `timeout`
 pub fn run_within(root: &Path, args: &[&str], timeout: Duration) -> Result<GitOutput, String> {
-    let output = run_bytes_within(root, args, None, Some(timeout))?;
+    let output = run_bytes_within(root, args, None, Some(timeout), &[])?;
     return Ok(GitOutput {
         ok: output.ok,
         stdout: String::from_utf8_lossy(&output.stdout).to_string(),
@@ -70,6 +85,7 @@ fn run_bytes_within(
     args: &[&str],
     input: Option<&[u8]>,
     timeout: Option<Duration>,
+    env: &[(&str, &str)],
 ) -> Result<GitBytes, String> {
     let mut command = Command::new("git");
     command
@@ -80,9 +96,19 @@ fn run_bytes_within(
         .arg("-C")
         .arg(root)
         .args(args)
-        // Fail instead of waiting for a password prompt nobody can see
+        // Fail instead of waiting for a password prompt nobody can see. Git Credential Manager's sign-in window
+        // shows only where a caller allows it, such as connecting a backup.
         .env("GIT_TERMINAL_PROMPT", "0")
-        .env("GIT_SSH_COMMAND", "ssh -o BatchMode=yes")
+        .env("GCM_INTERACTIVE", "never")
+        // A remote that stops answering fails the call instead of holding it: SSH gives up on a silent server,
+        // and HTTPS on a transfer slower than 1 KB/s for a minute
+        .env(
+            "GIT_SSH_COMMAND",
+            "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4",
+        )
+        .env("GIT_HTTP_LOW_SPEED_LIMIT", "1000")
+        .env("GIT_HTTP_LOW_SPEED_TIME", "60")
+        .envs(env.iter().copied())
         .stdin(if input.is_some() {
             Stdio::piped()
         } else {

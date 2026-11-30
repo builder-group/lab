@@ -1,18 +1,20 @@
 import { useFeatureState } from 'feature-react/state';
-import { Cloud, CloudOff } from 'lucide-react';
+import { Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import React from 'react';
 import { Kbd, SidebarRow, Tooltip } from '@/components';
 import { cn, useNow } from '@/lib';
 import { outsideCount, useReviewItems } from '../source-control';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
-import { useSyncView } from './SyncDialog';
+import type { TSyncView } from './sync-view';
+import { useSyncView } from './use-sync-view';
 
 /**
- * The line above the workspace at the sidebar's foot: one line in the words the top bar and the rows' dots use. In order: outside changes to review, sync
- * trouble, edits that have waited long for a version, a workspace only on this Mac, then how syncing stands. A
- * line about changes opens Changes. Each state that needs the person has one colour, the same as its dot on a
- * page's row.
+ * The line above the workspace at the sidebar's foot: one line in the words the top bar and the rows' dots use. In
+ * order: outside changes to review, a sync that needs the person, edits that have waited long for a version, a
+ * workspace only on this Mac, then how syncing stands: "Backed up 2 min ago", "Syncing…" or "Offline, will retry".
+ * A line about changes opens Changes, and one that needs the person goes where they act. Each state that needs the
+ * person has one colour, the same as its dot on a page's row.
  */
 export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -35,13 +37,13 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				run: showChanges
 			};
 		}
-		if (syncView?.isTrouble === true) {
+		if (syncView?.tone === 'needs') {
 			return {
 				state: 'trouble',
 				label: syncView.label,
 				tooltip: syncView.detail,
-				action: 'Retry',
-				run: () => void workspace.versions.sync()
+				action: syncView.action ?? undefined,
+				run: () => act(syncView)
 			};
 		}
 		if (yours > 0 && workspace.versions.isOverdue(now)) {
@@ -63,15 +65,38 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 		}
 		if (syncView != null) {
 			return {
-				state: 'synced',
+				state:
+					syncView.tone === 'syncing' || syncView.tone === 'offline' ? syncView.tone : 'synced',
 				label: syncView.label,
 				tooltip: syncView.detail,
-				action: 'Sync now',
-				run: () => void workspace.versions.sync()
+				action: syncView.action ?? undefined,
+				run: () => void workspace.sync.sync()
 			};
 		}
 		return null;
 	})();
+
+	// What a sync that needs the person asks of them
+	function act(view: TSyncView): void {
+		const state = workspace.sync.$state.get();
+		switch (view.need) {
+			case 'conflict':
+				workspace.openReview({ kind: 'conflict', path: null });
+				break;
+			case 'unsaved':
+				void workspace.sync.saveAndSync();
+				break;
+			case 'review':
+				if (state.kind === 'review' && state.paths[0] != null) {
+					workspace.openReview({ kind: 'outside', path: state.paths[0] });
+				} else {
+					showChanges();
+				}
+				break;
+			default:
+				shell.$isBackupOpen.set(true);
+		}
+	}
 
 	if (line == null) {
 		return null;
@@ -82,10 +107,12 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 			className={cn((line.state === 'review' || line.state === 'trouble') && 'text-foreground')}
 		>
 			<span className="flex size-3.5 shrink-0 items-center justify-center">
-				{line.state === 'local' ? (
+				{line.state === 'local' || line.state === 'offline' ? (
 					<CloudOff />
 				) : line.state === 'synced' ? (
 					<Cloud />
+				) : line.state === 'syncing' ? (
+					<RefreshCw className="animate-spin [animation-duration:2s]" />
 				) : (
 					<span className={cn('size-1.5 rounded-full', STATE_DOT[line.state])} />
 				)}
@@ -96,7 +123,8 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 					className={cn(
 						'text-muted-foreground-2 group-hover/row:text-foreground text-xs',
 						// Syncing needs nothing from the person, so its action shows on hover only
-						line.state === 'synced' && 'opacity-0 group-hover/row:opacity-100'
+						(line.state === 'synced' || line.state === 'offline') &&
+							'opacity-0 group-hover/row:opacity-100'
 					)}
 				>
 					{line.action}
@@ -136,7 +164,7 @@ export const BranchChip: React.FC<{ branch: string }> = (props) => {
 	);
 };
 
-type TFooterState = 'review' | 'trouble' | 'yours' | 'local' | 'synced';
+type TFooterState = 'review' | 'trouble' | 'yours' | 'local' | 'synced' | 'syncing' | 'offline';
 
 interface TFooterLine {
 	state: TFooterState;
@@ -149,7 +177,10 @@ interface TFooterLine {
 }
 
 /** The colour of each state, shared with the dots on the sidebar's page rows */
-export const STATE_DOT: Record<Exclude<TFooterState, 'local' | 'synced'>, string> = {
+export const STATE_DOT: Record<
+	Exclude<TFooterState, 'local' | 'synced' | 'syncing' | 'offline'>,
+	string
+> = {
 	// One calm neutral for anything waiting for review, darker than the grey of your own edits
 	review: 'bg-muted-foreground-1',
 	trouble: 'bg-destructive',

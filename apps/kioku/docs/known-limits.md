@@ -4,8 +4,10 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 
 ## Versions and sync
 
-- Needs `git` installed. Sync assumes credentials already work for the remote, and merge conflicts on sync are detected but not resolved in the app.
-- A workspace in a folder inside a repository's checkout makes versions and syncs on that repository's branch: saving a version unstages what was staged outside the folder, and sync rebases the whole branch.
+- Needs `git` 2.38 or later installed. Signing in to the backup is the Mac's own git setup: a person who never used git signs in once outside Kioku, such as with `gh auth login` for GitHub.
+- A workspace in a folder inside a repository's checkout makes versions and syncs on that repository's branch: saving a version unstages what was staged outside the folder, and sync merges the whole branch. A file outside the workspace's folder that both devices changed has to be resolved with git.
+- GitHub can't hold a file over 100 MB, and Kioku doesn't take one out of the history once it is in a version. Media aren't put in Git LFS.
+- A second device joins a backup by cloning the repository with git and opening the folder; Kioku has no "open from a backup" yet.
 - Quitting from the Dock or by logging out ends the app without asking the window, so typing from the last 300 ms before it can be lost. Quit Kioku, ⌘Q, closing the window and ⇧⌘W wait for it.
 - History of a renamed page shows versions from before the rename under their old name, without Restore.
 

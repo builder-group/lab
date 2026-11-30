@@ -5,12 +5,8 @@ import {
 	onFilesChanged,
 	onVersionsChanged,
 	type FileChange,
-	type SyncResult,
 	type SyncStatus
 } from '@/environment';
-import { errorMessage } from '@/lib';
-
-export type TSyncState = { kind: 'idle' } | { kind: 'syncing' } | (SyncResult & { at: number });
 
 /** How versions are made, a personal preference kept per workspace on this device */
 export interface TVersionSettings {
@@ -39,7 +35,7 @@ const DEFAULT_SETTINGS: TVersionSettings = {
 };
 
 /**
- * Tracks what changed since the last version, saves versions and syncs them. Every edit is on disk at once; a
+ * Tracks what changed since the last version and saves versions, which `SyncCx` backs up. Every edit is on disk at once; a
  * version is made at the first natural break: some minutes without edits, about an hour of editing, midnight,
  * before a sync, and closing the workspace or the app (see `commands::close_version` in Rust). Files agents wrote
  * become a version of their own, after the person's edits.
@@ -57,7 +53,6 @@ export class VersionsCx {
 		branch: null,
 		isDefaultBranch: true
 	});
-	readonly $syncState = createState<TSyncState>({ kind: 'idle' });
 	/** Bumped when a sync or a branch switch changed files here, so open pages reload */
 	readonly $pulls = createState(0);
 	/** Bumped when a version or branch moved, here or outside the app, so lists of versions load again */
@@ -87,7 +82,8 @@ export class VersionsCx {
 	private refreshing: Promise<void> | null = null;
 	private isRefreshQueued = false;
 	private isVersioning = false;
-	private isSyncQueued = false;
+	/** Called after each version saved, by `SyncCx` to back it up */
+	onVersion: (() => void) | null = null;
 
 	/**
 	 * `flush` writes open pages' typing below `paths`, `['']` for all of them, so a version has every keystroke.
@@ -247,10 +243,8 @@ export class VersionsCx {
 		}
 		await this.refresh();
 		await this.refreshSync();
-		const shouldBackUp =
-			this.$settings.get().isBackupAfterVersion && this.$sync.get().remote != null;
-		if ((options.isBackup ?? true) && shouldBackUp) {
-			void this.sync();
+		if (options.isBackup ?? true) {
+			this.onVersion?.();
 		}
 		return true;
 	}
@@ -300,42 +294,12 @@ export class VersionsCx {
 		this.$sync.set(await commands.syncStatus(this.root));
 	}
 
-	/** Makes a version of your edits first while versions are automatic, so a pull merges onto a clean state */
-	async sync(): Promise<void> {
-		if (this.$sync.get().remote == null) {
-			return;
-		}
-		// A version made while syncing is pushed by another sync right after
-		if (this.$syncState.get().kind === 'syncing') {
-			this.isSyncQueued = true;
-			return;
-		}
+	/** Makes a version of your edits before a sync while versions are automatic, so a pull merges onto what is saved */
+	async saveForSync(): Promise<void> {
 		if (this.$settings.get().isAutomatic && this.$yours.get().length > 0) {
 			await this.flush(['']);
 			await this.makeVersion(null, { isBackup: false });
 		}
-		this.$syncState.set({ kind: 'syncing' });
-		try {
-			const result = await commands.sync(this.root);
-			this.$syncState.set({ ...result, at: Date.now() });
-			if (result.kind === 'synced' && result.pulled) {
-				this.$pulls.set((n) => n + 1);
-			}
-		} catch (error) {
-			this.$syncState.set({ kind: 'failed', message: errorMessage(error), at: Date.now() });
-		}
-		await this.refreshSync();
-		await this.refresh();
-		if (this.isSyncQueued) {
-			this.isSyncQueued = false;
-			await this.sync();
-		}
-	}
-
-	async connect(url: string): Promise<void> {
-		await commands.setRemote(this.root, url);
-		await this.refreshSync();
-		await this.sync();
 	}
 
 	branches(): Promise<string[]> {

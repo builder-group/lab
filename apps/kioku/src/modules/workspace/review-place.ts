@@ -2,12 +2,14 @@ import { ownerPath, pageTitle } from './page-file';
 
 /**
  * A change shown in a review tab: a file's change not in a version yet, made in Kioku or by an agent, a file changed
- * outside Kioku, or a saved version, with all its files when `path` is `null`
+ * outside Kioku, a saved version, with all its files when `path` is `null`, or a file this Mac and another device
+ * both changed, the first one waiting when `path` is `null`
  */
 export type TReviewTarget =
 	| { kind: 'change'; path: string }
 	| { kind: 'outside'; path: string }
-	| { kind: 'version'; id: string; path: string | null; message: string };
+	| { kind: 'version'; id: string; path: string | null; message: string }
+	| { kind: 'conflict'; path: string | null };
 
 /**
  * A tab shows a page or database by its path, or a review by this place. Paths are relative and never start with
@@ -53,6 +55,11 @@ export function renameReviewPlace(place: string, rename: (path: string) => strin
  * database's change is named by the database.
  */
 export function reviewTitle(target: TReviewTarget): string {
+	if (target.kind === 'conflict') {
+		return target.path == null
+			? 'Changed on both devices'
+			: `Both devices: ${pageTitle(ownerPath(target.path))}`;
+	}
 	if (target.path == null) {
 		return target.kind === 'version' ? `Version: ${target.message}` : 'Changes';
 	}
@@ -75,6 +82,8 @@ function isReviewTarget(value: unknown): value is TReviewTarget {
 		case 'change':
 		case 'outside':
 			return typeof path === 'string';
+		case 'conflict':
+			return path === null || typeof path === 'string';
 		case 'version':
 			return (
 				typeof record['id'] === 'string' &&

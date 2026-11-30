@@ -1,0 +1,419 @@
+//! Two devices syncing through a bare repository in a temporary folder
+
+use crate::environment::git::run_ok;
+use crate::modules::history::commands::make_version;
+use crate::modules::sync::commands::{
+    connect_backup, resolve_conflicts, sync, sync_conflicts, ConflictChoice, ConflictKeep,
+};
+use crate::modules::sync::remote::SyncResult;
+use crate::modules::testing::write_text;
+use std::fs;
+use std::path::{Path, PathBuf};
+
+struct Devices {
+    _dir: tempfile::TempDir,
+    remote: PathBuf,
+    here: String,
+    there: String,
+}
+
+/// This Mac with `Note.md` and `Plan.md` backed up, and another device that joined the backup
+fn two_devices() -> Devices {
+    let dir = tempfile::tempdir().unwrap();
+    let remote = dir.path().join("backup.git");
+    let remote_arg = remote.to_string_lossy().to_string();
+    run_ok(
+        dir.path(),
+        &["init", "-q", "--bare", "-b", "main", &remote_arg],
+    )
+    .unwrap();
+    let mut roots = Vec::new();
+    for name in ["here", "there"] {
+        let root = dir.path().join(name);
+        fs::create_dir(&root).unwrap();
+        crate::environment::workspace::init(&root).unwrap();
+        roots.push(root.to_string_lossy().to_string());
+    }
+    let (here, there) = (roots[0].clone(), roots[1].clone());
+    write_text(here.clone(), "Note.md".into(), "one\n".into()).unwrap();
+    write_text(
+        here.clone(),
+        "Plan.md".into(),
+        "# Plan\n\nFirst\n\nSecond\n".into(),
+    )
+    .unwrap();
+    make_version(here.clone(), Some("Start".into())).unwrap();
+    assert_eq!(
+        connect_backup(here.clone(), remote_arg.clone()).unwrap(),
+        synced(false)
+    );
+    assert_eq!(
+        connect_backup(there.clone(), remote_arg).unwrap(),
+        synced(true)
+    );
+    return Devices {
+        _dir: dir,
+        remote,
+        here,
+        there,
+    };
+}
+
+fn synced(pulled: bool) -> SyncResult {
+    return SyncResult::Synced { pulled };
+}
+
+fn save(root: &str, path: &str, text: &str) {
+    write_text(root.to_string(), path.to_string(), text.to_string()).unwrap();
+    make_version(root.to_string(), None).unwrap();
+}
+
+fn read(root: &str, path: &str) -> String {
+    return fs::read_to_string(Path::new(root).join(path)).unwrap();
+}
+
+fn parents(root: &str) -> usize {
+    let line = run_ok(Path::new(root), &["log", "-1", "--format=%P"]).unwrap();
+    return line.split_whitespace().count();
+}
+
+#[test]
+fn a_version_saved_on_one_device_arrives_on_the_other() {
+    let d = two_devices();
+    save(&d.here, "Note.md", "two\n");
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(false));
+
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+
+    assert_eq!(read(&d.there, "Note.md"), "two\n");
+}
+
+#[test]
+fn changes_to_different_pages_merge_into_a_version_with_both_sides() {
+    let d = two_devices();
+    save(&d.there, "Note.md", "from there\n");
+    sync(d.there.clone()).unwrap();
+    save(&d.here, "Plan.md", "# Plan\n\nFirst, here\n\nSecond\n");
+
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+
+    assert_eq!(read(&d.here, "Note.md"), "from there\n");
+    assert_eq!(
+        read(&d.here, "Plan.md"),
+        "# Plan\n\nFirst, here\n\nSecond\n"
+    );
+    assert_eq!(parents(&d.here), 2);
+    // And the other device gets the merge as it is
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+    assert_eq!(
+        read(&d.there, "Plan.md"),
+        "# Plan\n\nFirst, here\n\nSecond\n"
+    );
+}
+
+#[test]
+fn subpages_ordered_on_both_devices_merge_without_asking() {
+    let d = two_devices();
+    let page = |order: &str, body: &str| format!("---\norder: [{order}]\n---\n# Trips\n\n{body}\n");
+    save(&d.here, "Trips.md", &page("Lisbon, Porto", "Plans"));
+    sync(d.here.clone()).unwrap();
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.there,
+        "Trips.md",
+        &page("Lisbon, Porto, Madeira", "Plans"),
+    );
+    sync(d.there.clone()).unwrap();
+    save(&d.here, "Trips.md", &page("Porto, Lisbon", "Plans for May"));
+
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+
+    assert_eq!(
+        read(&d.here, "Trips.md"),
+        page("Porto, Lisbon, Madeira", "Plans for May")
+    );
+}
+
+#[test]
+fn views_added_to_a_database_on_both_devices_merge_without_asking() {
+    let d = two_devices();
+    let schema = "properties:\n  - name: Status\n    type: select\n\nviews:\n  - name: All\n";
+    save(&d.here, "Books/database.yaml", schema);
+    sync(d.here.clone()).unwrap();
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.there,
+        "Books/database.yaml",
+        &format!("{schema}  - name: Board\n    layout: board\n"),
+    );
+    sync(d.there.clone()).unwrap();
+    save(
+        &d.here,
+        "Books/database.yaml",
+        &format!("{schema}  - name: Finished\n"),
+    );
+
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+
+    assert_eq!(
+        read(&d.here, "Books/database.yaml"),
+        format!("{schema}  - name: Finished\n  - name: Board\n    layout: board\n")
+    );
+}
+
+/// The same line of Plan.md changed on both devices, as a conflict on this Mac
+fn conflicting_plan() -> Devices {
+    let d = two_devices();
+    save(&d.there, "Plan.md", "# Plan\n\nFirst, there\n\nSecond\n");
+    sync(d.there.clone()).unwrap();
+    save(&d.here, "Plan.md", "# Plan\n\nFirst, here\n\nSecond\n");
+    assert_eq!(
+        sync(d.here.clone()).unwrap(),
+        SyncResult::Conflict { files: 1 }
+    );
+    return d;
+}
+
+fn resolve(d: &Devices, keep: ConflictKeep) -> SyncResult {
+    let conflicts = sync_conflicts(d.here.clone()).unwrap().unwrap();
+    assert_eq!(conflicts.files.len(), 1);
+    assert_eq!(conflicts.files[0].path, "Plan.md");
+    let choice = ConflictChoice {
+        path: "Plan.md".into(),
+        keep,
+    };
+    return resolve_conflicts(
+        d.here.clone(),
+        conflicts.ours,
+        conflicts.theirs,
+        vec![choice],
+    )
+    .unwrap();
+}
+
+#[test]
+fn a_conflict_leaves_the_files_as_they_were_until_resolved() {
+    let d = conflicting_plan();
+    assert_eq!(
+        read(&d.here, "Plan.md"),
+        "# Plan\n\nFirst, here\n\nSecond\n"
+    );
+    assert_eq!(parents(&d.here), 1);
+}
+
+#[test]
+fn a_conflict_resolved_with_this_device_keeps_this_text_and_records_both() {
+    let d = conflicting_plan();
+    assert_eq!(resolve(&d, ConflictKeep::Here), synced(true));
+    assert_eq!(
+        read(&d.here, "Plan.md"),
+        "# Plan\n\nFirst, here\n\nSecond\n"
+    );
+    assert_eq!(parents(&d.here), 2);
+    assert!(sync_conflicts(d.here.clone()).unwrap().is_none());
+    // The other device takes the resolution without a conflict of its own
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+    assert_eq!(
+        read(&d.there, "Plan.md"),
+        "# Plan\n\nFirst, here\n\nSecond\n"
+    );
+}
+
+#[test]
+fn a_conflict_resolved_with_the_other_device_takes_its_text() {
+    let d = conflicting_plan();
+    assert_eq!(resolve(&d, ConflictKeep::There), synced(true));
+    assert_eq!(
+        read(&d.here, "Plan.md"),
+        "# Plan\n\nFirst, there\n\nSecond\n"
+    );
+}
+
+#[test]
+fn a_conflict_resolved_with_both_keeps_the_other_as_a_copy() {
+    let d = conflicting_plan();
+    assert_eq!(resolve(&d, ConflictKeep::Both), synced(true));
+    assert_eq!(
+        read(&d.here, "Plan.md"),
+        "# Plan\n\nFirst, here\n\nSecond\n"
+    );
+    assert_eq!(
+        read(&d.here, "Plan (other device).md"),
+        "# Plan\n\nFirst, there\n\nSecond\n"
+    );
+}
+
+#[test]
+fn a_conflict_resolved_by_editing_takes_the_written_text() {
+    let d = conflicting_plan();
+    let text = "# Plan\n\nFirst, here and there\n\nSecond\n".to_string();
+    assert_eq!(
+        resolve(&d, ConflictKeep::Edited { text: text.clone() }),
+        synced(true)
+    );
+    assert_eq!(read(&d.here, "Plan.md"), text);
+}
+
+#[test]
+fn a_resolution_is_refused_after_a_version_saved_meanwhile() {
+    let d = conflicting_plan();
+    let conflicts = sync_conflicts(d.here.clone()).unwrap().unwrap();
+    save(&d.here, "Note.md", "meanwhile\n");
+    let choice = ConflictChoice {
+        path: "Plan.md".into(),
+        keep: ConflictKeep::Here,
+    };
+
+    let refused = resolve_conflicts(
+        d.here.clone(),
+        conflicts.ours,
+        conflicts.theirs,
+        vec![choice],
+    );
+
+    assert!(refused.is_err());
+    assert_eq!(
+        read(&d.here, "Plan.md"),
+        "# Plan\n\nFirst, here\n\nSecond\n"
+    );
+}
+
+#[test]
+fn unsaved_edits_wait_when_the_other_device_changed_the_same_page() {
+    let d = two_devices();
+    save(&d.there, "Note.md", "from there\n");
+    sync(d.there.clone()).unwrap();
+    write_text(d.here.clone(), "Note.md".into(), "unsaved here\n".into()).unwrap();
+    write_text(
+        d.here.clone(),
+        "Plan.md".into(),
+        "# Plan\n\nunsaved too\n".into(),
+    )
+    .unwrap();
+
+    let result = sync(d.here.clone()).unwrap();
+
+    assert_eq!(
+        result,
+        SyncResult::Unsaved {
+            paths: vec!["Note.md".into()]
+        }
+    );
+    assert_eq!(read(&d.here, "Note.md"), "unsaved here\n");
+    // Saving a version lets the next sync merge them
+    make_version(d.here.clone(), None).unwrap();
+    assert_eq!(
+        sync(d.here.clone()).unwrap(),
+        SyncResult::Conflict { files: 1 }
+    );
+}
+
+#[test]
+fn unsaved_edits_to_other_pages_stay_through_a_pull() {
+    let d = two_devices();
+    save(&d.there, "Note.md", "from there\n");
+    sync(d.there.clone()).unwrap();
+    write_text(
+        d.here.clone(),
+        "Plan.md".into(),
+        "# Plan\n\nunsaved\n".into(),
+    )
+    .unwrap();
+
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+
+    assert_eq!(read(&d.here, "Note.md"), "from there\n");
+    assert_eq!(read(&d.here, "Plan.md"), "# Plan\n\nunsaved\n");
+}
+
+#[test]
+fn an_unreachable_remote_is_offline_and_versions_wait_for_the_next_sync() {
+    let d = two_devices();
+    let remote = d.remote.to_string_lossy().to_string();
+    let here = Path::new(&d.here);
+    run_ok(
+        here,
+        &[
+            "remote",
+            "set-url",
+            "origin",
+            "http://127.0.0.1:9/backup.git",
+        ],
+    )
+    .unwrap();
+    save(&d.here, "Note.md", "offline\n");
+
+    assert!(matches!(
+        sync(d.here.clone()).unwrap(),
+        SyncResult::Offline { .. }
+    ));
+
+    run_ok(here, &["remote", "set-url", "origin", &remote]).unwrap();
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(false));
+    sync(d.there.clone()).unwrap();
+    assert_eq!(read(&d.there, "Note.md"), "offline\n");
+}
+
+#[test]
+fn connecting_refuses_a_repository_that_holds_something_else() {
+    let d = two_devices();
+    let dir = tempfile::tempdir().unwrap();
+    let other = dir.path().to_string_lossy().to_string();
+    crate::environment::workspace::init(dir.path()).unwrap();
+    save(&other, "Else.md", "else\n");
+
+    let refused = connect_backup(other, d.remote.to_string_lossy().to_string());
+
+    assert!(refused
+        .unwrap_err()
+        .message
+        .contains("holds something else"));
+}
+
+#[test]
+fn a_backup_too_large_for_one_upload_goes_up_in_parts() {
+    // A remote that, like GitHub's limit per upload, turns down an upload over 600 KB
+    let d = two_devices();
+    let hook = d.remote.join("hooks/pre-receive");
+    fs::write(
+        &hook,
+        "#!/bin/sh\nsize=$(du -sk \"$GIT_QUARANTINE_PATH\" | cut -f1)\nif [ \"$size\" -gt 600 ]; then echo \"fatal: pack exceeds maximum allowed size\" >&2; exit 1; fi\n",
+    )
+    .unwrap();
+    fs::set_permissions(&hook, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+    let media = Path::new(&d.here).join("Trips/Lisbon");
+    fs::create_dir_all(&media).unwrap();
+    // Noise, which doesn't compress, like photos
+    let mut state: u64 = 0x9e37_79b9_7f4a_7c15;
+    for n in 0..4 {
+        let bytes: Vec<u8> = (0..300_000)
+            .map(|_| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                return (state >> 24) as u8;
+            })
+            .collect();
+        fs::write(media.join(format!("photo {n}.jpg")), bytes).unwrap();
+    }
+    let photos: Vec<String> = (0..4)
+        .map(|n| format!("Trips/Lisbon/photo {n}.jpg"))
+        .collect();
+    crate::modules::history::git::commit(Path::new(&d.here), &photos, "Add photos").unwrap();
+    assert!(matches!(
+        sync(d.here.clone()).unwrap(),
+        SyncResult::Failed { .. }
+    ));
+
+    std::env::set_var("KIOKU_UPLOAD_PART_BYTES", "400000");
+    let result = sync(d.here.clone());
+    std::env::remove_var("KIOKU_UPLOAD_PART_BYTES");
+
+    assert_eq!(result.unwrap(), synced(false));
+    assert_eq!(sync(d.there.clone()).unwrap(), synced(true));
+    assert!(Path::new(&d.there)
+        .join("Trips/Lisbon/photo 3.jpg")
+        .exists());
+    let branches = run_ok(&d.remote, &["branch", "--list"]).unwrap();
+    assert!(!branches.contains("kioku-upload"), "{branches}");
+}

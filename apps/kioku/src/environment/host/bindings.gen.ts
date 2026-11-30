@@ -196,9 +196,33 @@ export const commands = {
 	deleted: number,
 } | null, KiokuError>(__TAURI_INVOKE("version", { rootPath, id, path })),
 	syncStatus: (rootPath: string) => typedError<SyncStatus, KiokuError>(__TAURI_INVOKE("sync_status", { rootPath })),
-	setRemote: (rootPath: string, url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("set_remote", { rootPath, url })),
-	/**  Holds the lock only for the local steps, so saves don't wait for fetching and pushing */
+	/**
+	 *  Connects the repository at `url` as the backup, after checking this Mac can reach it and that it is empty or
+	 *  already this workspace's, then syncs. A problem before connecting is refused with what to do, as `invalid`.
+	 */
+	connectBackup: (rootPath: string, url: string) => typedError<SyncResult, KiokuError>(__TAURI_INVOKE("connect_backup", { rootPath, url })),
+	/**  Stops backing up: versions stay on this Mac, and the repository keeps what it has */
+	stopBackup: (rootPath: string) => typedError<null, KiokuError>(__TAURI_INVOKE("stop_backup", { rootPath })),
+	/**
+	 *  Fetches, brings the other device's versions in and pushes. Holds the lock only for the local steps, so saves
+	 *  don't wait for the network. When the other device pushed in between, it goes round once more.
+	 */
 	sync: (rootPath: string) => typedError<SyncResult, KiokuError>(__TAURI_INVOKE("sync", { rootPath })),
+	/**  The conflicts between this device's versions and the other device's as last fetched, `None` without any */
+	syncConflicts: (rootPath: string) => typedError<{
+	ours: string,
+	theirs: string,
+	base: string | null,
+	files: ConflictFile[],
+} | null, KiokuError>(__TAURI_INVOKE("sync_conflicts", { rootPath })),
+	/**  The text to start from when the person edits a conflict: both devices' text, merged where it merges */
+	conflictDraft: (rootPath: string, ours: string, theirs: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("conflict_draft", { rootPath, ours, theirs, path })),
+	/**
+	 *  Saves the merge with each conflict resolved as chosen, both devices' versions as its parents, brings the files
+	 *  to it and pushes. Refused when this Mac saved a version since the person looked, so a choice never applies to
+	 *  pages they didn't see.
+	 */
+	resolveConflicts: (rootPath: string, ours: string, theirs: string, choices: ConflictChoice[]) => typedError<SyncResult, KiokuError>(__TAURI_INVOKE("resolve_conflicts", { rootPath, ours, theirs, choices })),
 	/**
 	 *  When a page, or a database by its folder, last changed and who changed it. Unsaved changes count first,
 	 *  at their files' modification time and named by the agents that wrote them; otherwise
@@ -450,6 +474,35 @@ export type ChangeParts = {
 	seen: string | null,
 	pieces: Piece[],
 };
+
+/**  What the person chose for a file in conflict */
+export type ConflictChoice = {
+	path: string,
+	keep: ConflictKeep,
+};
+
+export type ConflictFile = {
+	/**  From the workspace's folder */
+	path: string,
+	/**  What this device did to it since `base` */
+	here: FileState,
+	/**  What the other device did to it */
+	there: FileState,
+	/**  Both sides are text, so they show and can be edited */
+	isText: boolean,
+	/**  Both sides have the file and it can have a copy, unlike a `database.yaml` or `kioku.yaml` */
+	canKeepBoth: boolean,
+};
+
+export type ConflictKeep = 
+/**  This Mac's file */
+{ kind: "here" } | 
+/**  The other device's file */
+{ kind: "there" } | 
+/**  This Mac's file, and the other device's as a copy beside it */
+{ kind: "both" } | 
+/**  The text the person wrote */
+{ kind: "edited"; text: string };
 
 export type ConnectResult = 
 /**  Claude Code starts Kioku's MCP server in every project */
@@ -974,9 +1027,33 @@ export type StartFromTemplate = {
 
 export type StatusGroup = "todo" | "doing" | "done";
 
+/**
+ *  The files a sync couldn't merge, each changed on both devices: this device's versions are `ours`, the other
+ *  device's `theirs`, and `base` the last version both had
+ */
+export type SyncConflicts = {
+	ours: string,
+	theirs: string,
+	base: string | null,
+	files: ConflictFile[],
+};
+
+/**  How a sync ended */
 export type SyncResult = 
 /**  `pulled` is true when versions from the remote changed files here */
-{ kind: "synced"; pulled: boolean } | { kind: "offline"; message: string } | { kind: "conflict"; message: string } | { kind: "failed"; message: string };
+{ kind: "synced"; pulled: boolean } | 
+/**  No network or no answer from the remote: versions wait here and the next sync takes them */
+{ kind: "offline"; message: string } | 
+/**  Files both devices changed in ways that don't merge, waiting for the person to choose */
+{ kind: "conflict"; files: number } | 
+/**  Edits here not in a version yet, in files the other device changed too */
+{ kind: "unsaved"; paths: string[] } | 
+/**  Changes made outside Kioku waiting for review, in files the other device changed too */
+{ kind: "review"; paths: string[] } | 
+/**  The remote turned down this Mac's credentials, with what to do */
+{ kind: "signIn"; message: string } | 
+/**  Anything else the person has to act on, in plain words */
+{ kind: "failed"; message: string };
 
 export type SyncStatus = {
 	remote: string | null,

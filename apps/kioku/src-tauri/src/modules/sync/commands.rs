@@ -1,0 +1,340 @@
+//! The app's commands for backing up: connecting a remote, syncing, and the conflicts a sync leaves for the person.
+
+use crate::common::KiokuError;
+use crate::environment::git::{self, FileState};
+use crate::environment::workspace::{self, root};
+use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
+use crate::modules::files::trust;
+use crate::modules::history::agent_edits;
+use crate::modules::index;
+use crate::modules::sync::failure::Failure;
+use crate::modules::sync::merge::{self, Conflict, Keep};
+use crate::modules::sync::remote::{self, Pull, SyncResult, SyncStatus, MERGE_MESSAGE};
+use serde::{Deserialize, Serialize};
+use std::path::Path;
+
+#[tauri::command(async)]
+#[specta::specta]
+pub fn sync_status(root_path: String) -> Result<SyncStatus, KiokuError> {
+    return remote::sync_status(&root(&root_path)?).map_err(KiokuError::git);
+}
+
+/// Connects the repository at `url` as the backup, after checking this Mac can reach it and that it is empty or
+/// already this workspace's, then syncs. A problem before connecting is refused with what to do, as `invalid`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn connect_backup(root_path: String, url: String) -> Result<SyncResult, KiokuError> {
+    let root = root(&root_path)?;
+    let url = url.trim();
+    if url.is_empty() {
+        return Err(KiokuError::invalid("Paste the repository's address."));
+    }
+    remote::check(&root, url).map_err(KiokuError::invalid)?;
+    remote::set_remote(&root, url).map_err(KiokuError::git)?;
+    return sync(root_path);
+}
+
+/// Stops backing up: versions stay on this Mac, and the repository keeps what it has
+#[tauri::command(async)]
+#[specta::specta]
+pub fn stop_backup(root_path: String) -> Result<(), KiokuError> {
+    return remote::remove_remote(&root(&root_path)?).map_err(KiokuError::git);
+}
+
+/// Fetches, brings the other device's versions in and pushes. Holds the lock only for the local steps, so saves
+/// don't wait for the network. When the other device pushed in between, it goes round once more.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn sync(root_path: String) -> Result<SyncResult, KiokuError> {
+    let root = root(&root_path)?;
+    if remote::remote_url(&root).is_none() {
+        return Ok(SyncResult::Synced { pulled: false });
+    }
+    let mut pulled_before = false;
+    for attempt in 0..2 {
+        if let Some(failure) = remote::fetch(&root).map_err(KiokuError::git)? {
+            return Ok(failure);
+        }
+        let pulled = match locked_change(&root, || remote::pull(&root))? {
+            Pull::Done(result) => return Ok(result),
+            Pull::Push { pulled } => pulled || pulled_before,
+        };
+        match push_now(&root, pulled)? {
+            PushEnd::Behind if attempt == 0 => pulled_before = pulled,
+            PushEnd::Behind => return Ok(SyncResult::from_failure(Failure::Behind)),
+            PushEnd::Done(result) => return Ok(result),
+        }
+    }
+    unreachable!();
+}
+
+enum PushEnd {
+    Done(SyncResult),
+    Behind,
+}
+
+fn push_now(root: &Path, pulled: bool) -> Result<PushEnd, KiokuError> {
+    return match remote::push(root).map_err(KiokuError::git)? {
+        None => {
+            remote::remove_upload_branch(root);
+            Ok(PushEnd::Done(SyncResult::Synced { pulled }))
+        }
+        Some(Failure::Behind) => Ok(PushEnd::Behind),
+        Some(failure) => Ok(PushEnd::Done(SyncResult::from_failure(failure))),
+    };
+}
+
+/// Runs a step that changes files through git under the workspace's lock, then brings the index and the records up
+/// to date, since git changed the files
+fn locked_change<T>(
+    root: &Path,
+    step: impl FnOnce() -> Result<T, String>,
+) -> Result<T, KiokuError> {
+    return workspace::locked(root, || {
+        let result = step();
+        // The index reads changed pages by their stamps before the watcher tells of them
+        index::fresh::rescan(root);
+        trust::prune_clean_locked(root)?;
+        agent_edits::prune_attribution_locked(root)?;
+        return result.map_err(KiokuError::git);
+    });
+}
+
+// MARK: - Conflicts
+
+/// The files a sync couldn't merge, each changed on both devices: this device's versions are `ours`, the other
+/// device's `theirs`, and `base` the last version both had
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncConflicts {
+    pub ours: String,
+    pub theirs: String,
+    pub base: Option<String>,
+    pub files: Vec<ConflictFile>,
+}
+
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ConflictFile {
+    /// From the workspace's folder
+    pub path: String,
+    /// What this device did to it since `base`
+    pub here: FileState,
+    /// What the other device did to it
+    pub there: FileState,
+    /// Both sides are text, so they show and can be edited
+    pub is_text: bool,
+    /// Both sides have the file and it can have a copy, unlike a `database.yaml` or `kioku.yaml`
+    pub can_keep_both: bool,
+}
+
+/// The conflicts between this device's versions and the other device's as last fetched, `None` without any
+#[tauri::command(async)]
+#[specta::specta]
+pub fn sync_conflicts(root_path: String) -> Result<Option<SyncConflicts>, KiokuError> {
+    let root = root(&root_path)?;
+    let Some((ours, theirs)) = diverged(&root)? else {
+        return Ok(None);
+    };
+    let merged = merge::merge(&root, &ours, &theirs).map_err(KiokuError::git)?;
+    if merged.conflicts.is_empty() {
+        return Ok(None);
+    }
+    let prefix = workspace::get(&root).prefix();
+    let base = git::run(&root, &["merge-base", &ours, &theirs])
+        .ok()
+        .filter(|o| o.ok)
+        .map(|o| o.stdout.trim().to_string());
+    let mut files = Vec::new();
+    for conflict in &merged.conflicts {
+        let Some(path) = conflict.path.strip_prefix(prefix.as_str()) else {
+            return Err(KiokuError::invalid(format!(
+                "{} is outside this workspace's folder and changed on both devices. Resolve it with git.",
+                conflict.path
+            )));
+        };
+        let name = path.rsplit('/').next().unwrap_or(path);
+        let is_settings = name == DATABASE_FILE || name == SETTINGS_FILE;
+        files.push(ConflictFile {
+            path: path.to_string(),
+            here: state_of(conflict, &conflict.ours),
+            there: state_of(conflict, &conflict.theirs),
+            is_text: is_text(&root, conflict),
+            can_keep_both: conflict.ours.is_some() && conflict.theirs.is_some() && !is_settings,
+        });
+    }
+    return Ok(Some(SyncConflicts {
+        ours,
+        theirs,
+        base,
+        files,
+    }));
+}
+
+/// The text to start from when the person edits a conflict: both devices' text, merged where it merges
+#[tauri::command(async)]
+#[specta::specta]
+pub fn conflict_draft(
+    root_path: String,
+    ours: String,
+    theirs: String,
+    path: String,
+) -> Result<String, KiokuError> {
+    let root = root(&root_path)?;
+    let conflict = find_conflict(&root, &ours, &theirs, &path)?;
+    return merge::draft(&root, &conflict).map_err(KiokuError::git);
+}
+
+/// What the person chose for a file in conflict
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ConflictChoice {
+    pub path: String,
+    pub keep: ConflictKeep,
+}
+
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum ConflictKeep {
+    /// This Mac's file
+    Here,
+    /// The other device's file
+    There,
+    /// This Mac's file, and the other device's as a copy beside it
+    Both,
+    /// The text the person wrote
+    Edited { text: String },
+}
+
+/// Saves the merge with each conflict resolved as chosen, both devices' versions as its parents, brings the files
+/// to it and pushes. Refused when this Mac saved a version since the person looked, so a choice never applies to
+/// pages they didn't see.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn resolve_conflicts(
+    root_path: String,
+    ours: String,
+    theirs: String,
+    choices: Vec<ConflictChoice>,
+) -> Result<SyncResult, KiokuError> {
+    let root = root(&root_path)?;
+    let prefix = workspace::get(&root).prefix();
+    let resolved = workspace::locked(&root, || {
+        let head = git::run_ok(&root, &["rev-parse", "HEAD"])?;
+        if head.trim() != ours {
+            return Err(KiokuError::invalid(
+                "This Mac saved a version while you chose. Look at the pages again.",
+            ));
+        }
+        let keeps: Vec<(String, Keep)> = choices
+            .iter()
+            .map(|choice| {
+                let keep = match &choice.keep {
+                    ConflictKeep::Here => Keep::Ours,
+                    ConflictKeep::There => Keep::Theirs,
+                    ConflictKeep::Both => Keep::Both,
+                    ConflictKeep::Edited { text } => Keep::Text(text.clone()),
+                };
+                return (format!("{prefix}{}", choice.path), keep);
+            })
+            .collect();
+        let tree = merge::resolve(&root, &ours, &theirs, &keeps).map_err(KiokuError::invalid)?;
+        let message = format!("{MERGE_MESSAGE}\n\n{}", choices_text(&choices));
+        let commit =
+            merge::commit_merge(&root, &tree, &ours, &theirs, &message).map_err(KiokuError::git)?;
+        let moved = remote::move_to(&root, &commit);
+        index::fresh::rescan(&root);
+        trust::prune_clean_locked(&root)?;
+        agent_edits::prune_attribution_locked(&root)?;
+        return moved.map_err(KiokuError::git);
+    })?;
+    if let Some(waiting) = resolved {
+        return Ok(waiting);
+    }
+    return match push_now(&root, true)? {
+        PushEnd::Done(result) => Ok(result),
+        // The other device synced again meanwhile: the next sync merges that in and pushes both
+        PushEnd::Behind => sync(root_path),
+    };
+}
+
+/// A line per choice for the merge's message, such as `Groceries.md: kept this Mac's`
+fn choices_text(choices: &[ConflictChoice]) -> String {
+    return choices
+        .iter()
+        .map(|choice| {
+            let kept = match choice.keep {
+                ConflictKeep::Here => "kept this Mac's",
+                ConflictKeep::There => "kept the other device's",
+                ConflictKeep::Both => "kept both",
+                ConflictKeep::Edited { .. } => "edited",
+            };
+            return format!("{}: {kept}", choice.path);
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+}
+
+/// HEAD and the remote's branch when each has versions the other lacks
+fn diverged(root: &Path) -> Result<Option<(String, String)>, KiokuError> {
+    if remote::remote_url(root).is_none() || !git::has_commits(root) {
+        return Ok(None);
+    }
+    let branch = remote::current_branch(root).map_err(KiokuError::git)?;
+    let rev = |name: &str| -> Option<String> {
+        return git::run(root, &["rev-parse", "-q", "--verify", name])
+            .ok()
+            .filter(|o| o.ok)
+            .map(|o| o.stdout.trim().to_string());
+    };
+    let (Some(ours), Some(theirs)) = (rev("HEAD"), rev(&format!("{}/{branch}", remote::REMOTE)))
+    else {
+        return Ok(None);
+    };
+    let is_ancestor = |a: &str, b: &str| {
+        git::run(root, &["merge-base", "--is-ancestor", a, b])
+            .map(|o| o.ok)
+            .unwrap_or(false)
+    };
+    if is_ancestor(&ours, &theirs) || is_ancestor(&theirs, &ours) {
+        return Ok(None);
+    }
+    return Ok(Some((ours, theirs)));
+}
+
+fn find_conflict(
+    root: &Path,
+    ours: &str,
+    theirs: &str,
+    path: &str,
+) -> Result<Conflict, KiokuError> {
+    let prefix = workspace::get(root).prefix();
+    let full = format!("{prefix}{path}");
+    let merged = merge::merge(root, ours, theirs).map_err(KiokuError::git)?;
+    return merged
+        .conflicts
+        .into_iter()
+        .find(|c| c.path == full)
+        .ok_or_else(|| KiokuError::not_found(format!("{path} isn't in conflict any more")));
+}
+
+fn state_of(conflict: &Conflict, side: &Option<String>) -> FileState {
+    return match (&conflict.base, side) {
+        (None, _) => FileState::Added,
+        (Some(_), None) => FileState::Deleted,
+        (Some(_), Some(_)) => FileState::Modified,
+    };
+}
+
+/// Whether every side there is reads as text: UTF-8 without NUL bytes, at most a few MB
+fn is_text(root: &Path, conflict: &Conflict) -> bool {
+    let sides = [&conflict.ours, &conflict.theirs];
+    return sides.into_iter().flatten().all(|blob| {
+        let Ok(Some(bytes)) = git::read_blob_bytes(root, blob) else {
+            return false;
+        };
+        return bytes.len() <= 8 * 1024 * 1024
+            && !bytes.contains(&0)
+            && std::str::from_utf8(&bytes).is_ok();
+    });
+}

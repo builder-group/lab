@@ -13,6 +13,9 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [A fixed grammar, extended by name](fixed-grammar.md): directives, `kioku-` fences and attributes instead of HTML or new syntax
 - [Versions are git commits](versions-are-git-commits.md): the system `git` CLI, and Kioku's records in the checkout's git folder
 - [Media in plain git](media-in-plain-git.md): files beside their pages, linked by relative path, with no store named in the format
+- [Sync signs in with the system's git](sync-with-the-systems-git.md): the person's own credentials, no OAuth app and no secrets in Kioku
+- [Sync merges, and asks only about what doesn't merge](sync-merges-and-asks.md): `merge-tree` and a merge commit, YAML merged by entries, one screen for the rest
+- [Large backups go up in parts](large-backups-in-parts.md): parts under GitHub's push limit on a branch of their own, no LFS yet
 - [Personal state stays on the device](personal-state-stays-on-the-device.md): views, tabs and settings never go into the workspace
 - [A linked view's tabs live in its block](view-tabs-in-the-block.md): `tabs:` in a ` ```kioku-view `, each a view of its own
 - [A table of contents is an empty fence](table-of-contents-fence.md): ` ```kioku-contents `, its headings read from the page

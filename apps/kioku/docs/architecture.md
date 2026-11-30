@@ -9,10 +9,10 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src/environment/`: the Rust commands, events and types as `bindings.gen.ts` generates them, typed command errors, the browser's route to the dev bridge, and the native window's helpers
 - `src/components/`: the UI library on Base UI with Capy's token names, and the shared date picker
 - `src/lib/`: helpers without UI, such as relative times, error text (`errorMessage`) and how every search field matches (`rankMatch`)
-- `src/modules/workspace/`: `WorkspaceCx`, one open folder: its files, icons, favourites, links, templates and repeats, the page ops it asks Rust for, its tabs (`TabsCx`) and peek, and its versions (`VersionsCx`)
+- `src/modules/workspace/`: `WorkspaceCx`, one open folder: its files, icons, favourites, links, templates and repeats, the page ops it asks Rust for, its tabs (`TabsCx`) and peek, its versions (`VersionsCx`) and its backup (`SyncCx`)
 - `src/modules/editor/`: the editor kernel, Kioku's own editor on ProseMirror: one folder per block, the inline nodes, and the block chrome: gutter, drag, block menu, `/` menu and selection toolbar, see [blocks](blocks.md); and a page's file as text in CodeMirror for Markdown mode
 - `src/modules/database/`: tables, boards, lists and galleries, property editors, filters, embedded views, and templates with their repeats
-- `src/modules/source-control/`: the Versions tab with Changes and History, the review tab and the bar on a page changed outside Kioku
+- `src/modules/source-control/`: the Versions tab with Changes and History, the review tab, the screen for pages changed on both devices, and the bar on a page changed outside Kioku
 - `src/modules/page/`: a page and a database's page: their header, cover and uploaded images, properties, saving and reading outside changes into the editor, Markdown mode, and the page panel's Info and Contents
 - `src/modules/shell/`: the app frame: the tab strip, sidebar, top bar, peek, ⌘K and dialogs
 - `src/modules/design/`: in a development build, "Design system" in ⌘K shows every shared component in its states
@@ -25,7 +25,8 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src-tauri/src/modules/database/`: `database.yaml`'s reader, queries, filters, computed values and formulas
 - `src-tauri/src/modules/templates/`: rendering templates, periods and repeats
 - `src-tauri/src/modules/index/`: the SQLite index of pages, links and text, and search
-- `src-tauri/src/modules/history/`: versions and their messages, branches, sync, blame and agents' attribution
+- `src-tauri/src/modules/history/`: versions and their messages, branches, blame and agents' attribution
+- `src-tauri/src/modules/sync/`: backing up to a git remote: connecting, merging another device's versions, YAML merged by entries, pushing and conflicts
 - `src-tauri/src/modules/changes/`: changes not in a version yet, their parts and who made each, keep and discard
 - `src-tauri/src/modules/agents/`: `kioku mcp`, the MCP server, and connecting an agent
 - `src-tauri/src/modules/import/`: the Notion importers, from an export and through Notion's API in `notion_api/`
@@ -51,7 +52,7 @@ src-tauri/src/
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
 ├── common/        `KiokuError`, the error of every command
 ├── environment/   the workspace registry and its lock, where events go, git, and the store of Kioku's own records
-└── modules/       workspace, files, pages, database, templates, index, history, changes, agents, import, markdown
+└── modules/       workspace, files, pages, database, templates, index, history, changes, sync, agents, import, markdown
 ```
 
 `common/` holds only what every module shares without belonging to one: the error type. Every other helper belongs to the module that uses it; names and paths of files belong to `files`, see "Names".
@@ -318,7 +319,8 @@ Whole files are acted on by `discard_change` (only the agents' change, taken out
 
 ### In the window
 
-- **`VersionsCx`** keeps the change list, makes versions at natural breaks and syncs, see "In the window" under "Events". It lives in the workspace module, and `WorkspaceCx` holds it as `workspace.versions`, since pages, databases, the shell and source-control's views read the change list. It also keeps since when some of your edits haven't been in a version, which the footer, the top bar and the sidebar mention once it is overdue while versions are made only by hand (`isOverdue`). Keeping, undoing, discarding and reverting a change are `WorkspaceCx`'s, beside its other writes.
+- **`VersionsCx`** keeps the change list and makes versions at natural breaks, see "In the window" under "Events". It lives in the workspace module, and `WorkspaceCx` holds it as `workspace.versions`, since pages, databases, the shell and source-control's views read the change list. It also keeps since when some of your edits haven't been in a version, which the footer, the top bar and the sidebar mention once it is overdue while versions are made only by hand (`isOverdue`). Keeping, undoing, discarding and reverting a change are `WorkspaceCx`'s, beside its other writes.
+- **`SyncCx`**, `workspace.sync`, backs up: it syncs on open, focus, every few minutes and after each version, tries again while offline, and keeps the files changed on both devices with the person's choices for them until each has one, see [sync](versions-and-sync.md#sync).
 - **Parts.** `useChangeParts(path, revision)` reads a file's parts again whenever its entry in the change list changes. `parts.ts` only renders: `partsOf` turns Rust's pieces into the parts `RenderedDiff` draws, each led by its first author, `partsText` joins a side for the Markdown and `database.yaml` views, and `partIds` gives Discard the ids of the sections it acts on. Diffs nothing acts on, a version against the one before or against now and a view's YAML, are split by `split_texts(before, after)`, the same split without a workspace or credit (`useSplitTexts`).
 - **Renames.** `reviewItems` shows a rename as one item under its new path with `from`, Changes as old name → new name and the review with the old title struck through. Discard renames it back through `renameTo`, which points the links the rename changed back at it, then reverts its text.
 - **The Versions tab.** `VersionsTab` shows `ChangesView`, the change list as a tree, or `HistoryView`, under one title whose link switches between them, by `ShellCx.$versionsPart`: on opening Changes while there are changes, else the part chosen last, kept per device. `useHistory` loads the versions 50 at a time and loads them again, as many as were shown, when `$history` moves or the change list changes length, as a version empties it. `historyDays` groups them by local day and folds runs. Rows of both parts take VS Code's tree keys from `onTreeKeyDown` (`tree-keys.ts`). The tab is always the whole workspace: a page's own history is `PageHistory` in its panel, which `ShellCx.openPageHistory` opens, see "The page panel" under "Window"; a database has no panel, so its newest edit opens in the review tab (`openLatestEdit`).
@@ -354,7 +356,7 @@ The editor depends on no module at runtime, only its dry run's test on `workspac
 The window calls Rust's commands from `@/environment`, by this rule:
 
 - **Commands that change files go through `WorkspaceCx`.** It first writes the typing not saved yet of the pages a command changes, so the two never race, and ends every write in `afterWrite`, the one refresh after a write: the tree when the write made or removed files, before the write resolves, and the change list, which views follow through `versions.$changes` rather than waiting for. Callers don't refresh anything themselves. This covers acting on changes too: `keep`, `undo`, `discard`, `discardParts` and `revert` sit together there. A run of repeats, whose pages Rust makes when they are due, reads both after it in `RepeatsCx`.
-- **Versions, sync and branches go through `VersionsCx`,** which writes all typing before a version.
+- **Versions and branches go through `VersionsCx`,** which writes all typing before a version, **and sync through `SyncCx`**.
 - **Reads and commands that change no workspace file are called where they are needed**, such as a file's text at a version (`read_blob`), the list of versions, a page parsed into blocks (`parse_page`), `with_*` answers that change a text without writing it, Reveal in Finder and connecting an agent.
 
 `src/components/` is the UI library on Base UI with Capy's token names, class strings and variants from `src/styles.css`, in `display/`, `input/`, `layout/` and `provider/`, with the shared date picker in `date-picker/`. Icons take their size from where they sit, `--icon-inline`, `-row`, `-crumb`, `-link`, `-title` and `-header`, shared by Lucide icons, emoji and image icons through `PageIcon` and the `icon-glyph` box, which scales an emoji or image to look as big as a Lucide icon of that size. In a development build, "Design system" in ⌘K (`src/modules/design`) shows every shared component in its states, for comparing with Capy's /design page.

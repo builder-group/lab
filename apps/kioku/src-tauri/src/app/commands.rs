@@ -11,7 +11,8 @@ use crate::modules::files::FilesChanged;
 use crate::modules::import::ImportProgress;
 use crate::modules::index::IndexProgress;
 use crate::modules::{
-    agents, changes, database, files, history, import, index, markdown, pages, templates, workspace,
+    agents, changes, database, files, history, import, index, markdown, pages, sync, templates,
+    workspace,
 };
 use tauri_specta::collect_events;
 
@@ -73,9 +74,13 @@ commands![
     history::commands::switch_branch,
     history::commands::versions,
     history::commands::version,
-    history::commands::sync_status,
-    history::commands::set_remote,
-    history::commands::sync,
+    sync::commands::sync_status,
+    sync::commands::connect_backup,
+    sync::commands::stop_backup,
+    sync::commands::sync,
+    sync::commands::sync_conflicts,
+    sync::commands::conflict_draft,
+    sync::commands::resolve_conflicts,
     history::commands::last_edit,
     history::commands::page_created,
     history::commands::block_edit,

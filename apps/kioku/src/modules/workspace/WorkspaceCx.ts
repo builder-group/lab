@@ -35,6 +35,7 @@ import { appendBlocks, baseName, pageTitle, parentPath } from './page-file';
 import type { TPeekTarget } from './peek';
 import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
+import { SyncCx } from './SyncCx';
 import { TabsCx } from './TabsCx';
 import { isTemplatePath, templateFolder } from './templates';
 import { buildTree, type TPageOrders } from './tree';
@@ -71,6 +72,7 @@ export interface TWatchedLink {
 export class WorkspaceCx {
 	readonly info: WorkspaceInfo;
 	readonly versions: VersionsCx;
+	readonly sync: SyncCx;
 	readonly tabs: TabsCx;
 	readonly repeats: RepeatsCx;
 	readonly $files = createState<FileEntry[]>([]);
@@ -133,6 +135,7 @@ export class WorkspaceCx {
 			},
 			info.isWatched
 		);
+		this.sync = new SyncCx(info.path, this.versions);
 		this.repeats = new RepeatsCx(this);
 	}
 
@@ -148,6 +151,7 @@ export class WorkspaceCx {
 
 	mount(): () => void {
 		const unmountVersions = this.versions.mount();
+		const unmountSync = this.sync.mount();
 		// Outside changes can add or remove files, so the tree follows the change list
 		const unlisten = this.versions.$changes.listen(() => void this.refreshFiles());
 		// Also files that leave the change list as they are, such as a page committed outside, and icons
@@ -182,6 +186,7 @@ export class WorkspaceCx {
 			unlistenRecent();
 			unlistenPeek();
 			unmountVersions();
+			unmountSync();
 			unlisten();
 			stopFiles();
 			unlistenPulls();
