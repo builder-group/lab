@@ -179,7 +179,7 @@ pub fn sync_conflicts(root_path: String) -> Result<Option<SyncConflicts>, KiokuE
     if merged.conflicts.is_empty() {
         return Ok(None);
     }
-    let prefix = workspace::get(&root).prefix();
+    let prefix = workspace::get(&root).prefix().map_err(KiokuError::git)?;
     let base = git::run(&root, &["merge-base", &ours, &theirs])
         .ok()
         .filter(|o| o.ok)
@@ -266,7 +266,7 @@ pub fn resolve_conflicts(
     choices: Vec<ConflictChoice>,
 ) -> Result<Resolved, KiokuError> {
     let root = root(&root_path)?;
-    let prefix = workspace::get(&root).prefix();
+    let prefix = workspace::get(&root).prefix().map_err(KiokuError::git)?;
     let mut copies = Vec::new();
     let result = resolve_and_push(&root, &root_path, &ours, &theirs, &choices, &mut copies)?;
     let copies = copies
@@ -285,7 +285,7 @@ fn resolve_and_push(
     copies: &mut Vec<String>,
 ) -> Result<SyncResult, KiokuError> {
     let root = root.to_path_buf();
-    let prefix = workspace::get(&root).prefix();
+    let prefix = workspace::get(&root).prefix().map_err(KiokuError::git)?;
     let resolved = workspace::locked(&root, || {
         let head = git::run_ok(&root, &["rev-parse", "HEAD"])?;
         if head.trim() != ours {
@@ -346,29 +346,23 @@ fn choices_text(choices: &[ConflictChoice]) -> String {
 
 /// HEAD and the remote's branch when each has versions the other lacks
 fn diverged(root: &Path) -> Result<Option<(String, String)>, KiokuError> {
-    if remote::remote_url(root).is_none() || !git::has_commits(root) {
+    if remote::remote_url(root).is_none() {
         return Ok(None);
     }
-    let branch = remote::current_branch(root).map_err(KiokuError::git)?;
-    let rev = |name: &str| -> Option<String> {
-        return git::run(root, &["rev-parse", "-q", "--verify", name])
-            .ok()
-            .filter(|o| o.ok)
-            .map(|o| o.stdout.trim().to_string());
+    let found = || -> Result<Option<(String, String)>, String> {
+        let Some(ours) = remote::commit_of(root, "HEAD")? else {
+            return Ok(None);
+        };
+        let branch = remote::current_branch(root)?;
+        let Some(theirs) = remote::commit_of(root, &format!("{}/{branch}", remote::REMOTE))? else {
+            return Ok(None);
+        };
+        if git::is_ancestor(root, &ours, &theirs)? || git::is_ancestor(root, &theirs, &ours)? {
+            return Ok(None);
+        }
+        return Ok(Some((ours, theirs)));
     };
-    let (Some(ours), Some(theirs)) = (rev("HEAD"), rev(&format!("{}/{branch}", remote::REMOTE)))
-    else {
-        return Ok(None);
-    };
-    let is_ancestor = |a: &str, b: &str| {
-        git::run(root, &["merge-base", "--is-ancestor", a, b])
-            .map(|o| o.ok)
-            .unwrap_or(false)
-    };
-    if is_ancestor(&ours, &theirs) || is_ancestor(&theirs, &ours) {
-        return Ok(None);
-    }
-    return Ok(Some((ours, theirs)));
+    return found().map_err(KiokuError::git);
 }
 
 fn find_conflict(
@@ -377,7 +371,7 @@ fn find_conflict(
     theirs: &str,
     path: &str,
 ) -> Result<Conflict, KiokuError> {
-    let prefix = workspace::get(root).prefix();
+    let prefix = workspace::get(root).prefix().map_err(KiokuError::git)?;
     let full = format!("{prefix}{path}");
     let merged = merge::merge(root, ours, theirs).map_err(KiokuError::git)?;
     return merged

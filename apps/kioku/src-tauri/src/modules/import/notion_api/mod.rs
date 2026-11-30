@@ -71,18 +71,20 @@ pub enum Outcome {
 }
 
 /// The folder holding a running or stopped import's recorded answers and progress
-pub fn checkpoint_dir(root: &Path) -> PathBuf {
-    return crate::environment::workspace::local_dir(root).join("notion-api");
+pub fn checkpoint_dir(root: &Path) -> Result<PathBuf, String> {
+    return Ok(crate::environment::workspace::local_dir(root)?.join("notion-api"));
 }
 
 /// How far a stopped import got, `None` without one
-pub fn checkpoint(root: &Path) -> Option<serde_json::Value> {
-    let text = fs::read_to_string(checkpoint_dir(root).join("progress.json")).ok()?;
-    return serde_json::from_str(&text).ok();
+pub fn checkpoint(root: &Path) -> Result<Option<serde_json::Value>, String> {
+    let Ok(text) = fs::read_to_string(checkpoint_dir(root)?.join("progress.json")) else {
+        return Ok(None);
+    };
+    return Ok(serde_json::from_str(&text).ok());
 }
 
 pub fn discard_checkpoint(root: &Path) -> Result<(), String> {
-    let dir = checkpoint_dir(root);
+    let dir = checkpoint_dir(root)?;
     if dir.exists() {
         fs::remove_dir_all(&dir).map_err(|e| format!("Can't remove the stopped import: {e}"))?;
     }
@@ -116,9 +118,9 @@ pub fn import(
     crate::environment::workspace::init(root)?;
     let (dir, transport, start) = match source {
         Source::Live(transport) => {
-            let dir = checkpoint_dir(root);
+            let dir = checkpoint_dir(root)?;
             // A stopped import resumes from where it started
-            let start = checkpoint(root)
+            let start = checkpoint(root)?
                 .map(|c| start_of(&c["start"]))
                 .unwrap_or(options.start.clone());
             (dir, Some(transport), start)
@@ -192,7 +194,7 @@ pub fn import(
 
     // Writing reads only what was recorded
     let offline = Api::new(Store::open(&store_dir)?, None, stop);
-    let staging = Staging::path_for(root);
+    let staging = Staging::path_for(root)?;
     let _staging = Staging::create(&staging)?;
     let mut build = Build::new(root, &offline, &model, staging.clone(), options.zone);
     build.run(&|p| progress(p))?;

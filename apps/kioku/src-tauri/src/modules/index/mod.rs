@@ -69,7 +69,7 @@ pub fn with_index<T>(
 }
 
 pub fn open(root: &Path) -> Result<Connection, String> {
-    let dir = workspace::local_dir(root);
+    let dir = workspace::local_dir(root)?;
     fs::create_dir_all(&dir).map_err(|e| format!("Can't create the index folder: {e}"))?;
     let mut conn = Connection::open(dir.join("index.sqlite")).map_err(sql)?;
     conn.busy_timeout(Duration::from_secs(5)).map_err(sql)?;
@@ -1199,7 +1199,12 @@ mod tests {
 
         // Deleting the index file loses nothing
         drop(conn);
-        fs::remove_file(workspace::local_dir(dir.path()).join("index.sqlite")).unwrap();
+        fs::remove_file(
+            workspace::local_dir(dir.path())
+                .unwrap()
+                .join("index.sqlite"),
+        )
+        .unwrap();
         let mut conn = open(dir.path()).unwrap();
         assert_eq!(
             query_rows(&mut conn, dir.path(), &done()).unwrap().matching,
@@ -1240,7 +1245,12 @@ mod tests {
     #[test]
     fn queries_at_once_share_one_new_index() {
         let (dir, _conn) = workspace();
-        fs::remove_file(workspace::local_dir(dir.path()).join("index.sqlite")).unwrap();
+        fs::remove_file(
+            workspace::local_dir(dir.path())
+                .unwrap()
+                .join("index.sqlite"),
+        )
+        .unwrap();
         let root = dir.path().to_path_buf();
         let threads: Vec<_> = (0..6)
             .map(|_| {

@@ -66,10 +66,11 @@ pub struct NotionApiOutcome {
 pub fn notion_api_status(root_path: String) -> Result<NotionApiStatus, KiokuError> {
     let root = root(&root_path)?;
     let is_running = running(&root, |r| r.is_some());
-    let stopped_at = (!is_running)
-        .then(|| super::checkpoint(&root))
-        .flatten()
-        .map(|c| c["pages"].as_u64().unwrap_or(0) as usize);
+    let checkpoint = match is_running {
+        true => None,
+        false => super::checkpoint(&root).map_err(KiokuError::git)?,
+    };
+    let stopped_at = checkpoint.map(|c| c["pages"].as_u64().unwrap_or(0) as usize);
     return Ok(NotionApiStatus {
         has_secret: secret::load().is_some(),
         is_running,

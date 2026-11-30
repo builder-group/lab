@@ -22,13 +22,13 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
-fn path_of(root: &Path, name: &str) -> PathBuf {
-    return workspace::local_dir(root).join(format!("{name}.json"));
+fn path_of(root: &Path, name: &str) -> Result<PathBuf, String> {
+    return Ok(workspace::local_dir(root)?.join(format!("{name}.json")));
 }
 
 /// The record `name`, empty when there is none yet
 pub fn read<T: DeserializeOwned + Default>(root: &Path, name: &str) -> Result<T, String> {
-    let path = path_of(root, name);
+    let path = path_of(root, name)?;
     let text = match fs::read_to_string(&path) {
         Ok(text) => text,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(T::default()),
@@ -63,7 +63,7 @@ pub fn write<T: Serialize>(
     blobs: BTreeSet<String>,
 ) -> Result<(), String> {
     keep_blobs(root, name, blobs)?;
-    let path = path_of(root, name);
+    let path = path_of(root, name)?;
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -75,23 +75,23 @@ pub fn write<T: Serialize>(
 }
 
 /// The ref that keeps the blobs of the record `name`
-pub fn ref_name(root: &Path, name: &str) -> String {
+pub fn ref_name(root: &Path, name: &str) -> Result<String, String> {
     let workspace = workspace::get(root);
-    let local = workspace.local_dir();
+    let local = workspace.local_dir()?;
     let folder = local
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_default();
-    let worktree = workspace.git_dir().filter(|dir| {
+    let worktree = workspace.git_dir()?.filter(|dir| {
         return dir.parent().and_then(Path::file_name) == Some(OsStr::new("worktrees"));
     });
-    return match worktree.as_deref().and_then(Path::file_name) {
+    return Ok(match worktree.as_deref().and_then(Path::file_name) {
         Some(id) => format!(
             "refs/kioku/worktrees/{}/{folder}/{name}",
             id.to_string_lossy()
         ),
         None => format!("refs/kioku/{folder}/{name}"),
-    };
+    });
 }
 
 fn keep_blobs(root: &Path, name: &str, blobs: BTreeSet<String>) -> Result<(), String> {
@@ -101,7 +101,7 @@ fn keep_blobs(root: &Path, name: &str, blobs: BTreeSet<String>) -> Result<(), St
         None => make_tree(root, &existing(root, blobs)?)?
             .ok_or("Git couldn't keep the blobs of Kioku's records")?,
     };
-    git::run_ok(root, &["update-ref", &ref_name(root, name), &tree])?;
+    git::run_ok(root, &["update-ref", &ref_name(root, name)?, &tree])?;
     return Ok(());
 }
 
@@ -157,7 +157,7 @@ mod tests {
     #[test]
     fn a_damaged_record_refuses_the_write_and_is_kept() {
         let (dir, root) = saved_plan();
-        let local = workspace::local_dir(dir.path());
+        let local = workspace::local_dir(dir.path()).unwrap();
         std::fs::write(local.join("trusted.json"), "{ damaged").unwrap();
 
         let refused = write_text(root.clone(), "Plan.md".into(), "Edited\n".into()).unwrap_err();

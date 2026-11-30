@@ -175,7 +175,7 @@ pub fn in_history(
     mut seen: HashSet<String>,
     limit: usize,
 ) -> Result<Vec<Deletion>, String> {
-    if !git::has_commits(root) {
+    if !git::try_has_commits(root)? {
         return Ok(Vec::new());
     }
     let mut args = vec![
@@ -188,7 +188,7 @@ pub fn in_history(
         "--diff-filter=ADR",
         LOG_FORMAT,
     ];
-    if !workspace::get(root).prefix().is_empty() {
+    if !workspace::get(root).prefix()?.is_empty() {
         args.extend(["--", "."]);
     }
     let out = git::run_ok(root, &args)?;

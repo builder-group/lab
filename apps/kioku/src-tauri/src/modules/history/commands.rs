@@ -132,7 +132,7 @@ fn persons_part(
         let Some(without) = agent_edits::without_agents(root, change.id.clone(), &by)? else {
             continue;
         };
-        let head = git::head_blob_id(root, &change.path);
+        let head = git::head_blob_id(root, &change.path)?;
         let state = match (&head, &without) {
             (_, x) if *x == head => continue,
             (None, _) => git::FileState::Added,
@@ -481,7 +481,9 @@ mod tests {
         write_text(root.clone(), "Journal.md".into(), "Slept well\n".into()).unwrap();
         let attribution = r#"{"Journal.md":[{"agent":"Claude Code","session":"s1"}]}"#;
         std::fs::write(
-            workspace::local_dir(dir.path()).join("attribution.json"),
+            workspace::local_dir(dir.path())
+                .unwrap()
+                .join("attribution.json"),
             attribution,
         )
         .unwrap();
@@ -524,7 +526,9 @@ mod tests {
         // An agent's page, saved, then edited and renamed in later versions by the person
         let attribution = r#"{"Plan.md":[{"agent":"Claude Code","session":"s1"}]}"#;
         std::fs::write(
-            workspace::local_dir(dir.path()).join("attribution.json"),
+            workspace::local_dir(dir.path())
+                .unwrap()
+                .join("attribution.json"),
             attribution,
         )
         .unwrap();
@@ -632,7 +636,9 @@ mod tests {
         write_text(root.clone(), "Goals/Run.md".into(), "Run a 10k\n".into()).unwrap();
         let attribution = r#"{"Goals/Run.md":[{"agent":"Claude Code","session":"s1"}]}"#;
         std::fs::write(
-            workspace::local_dir(dir.path()).join("attribution.json"),
+            workspace::local_dir(dir.path())
+                .unwrap()
+                .join("attribution.json"),
             attribution,
         )
         .unwrap();

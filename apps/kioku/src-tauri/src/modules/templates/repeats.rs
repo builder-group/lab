@@ -100,12 +100,16 @@ pub struct Due {
 #[cfg(test)]
 pub fn due_repeats(root: &Path, now: NaiveDateTime) -> Result<Vec<Due>, KiokuError> {
     let (_, entries) = repeats(root)?;
-    return Ok(due_of(root, &entries, now));
+    return due_of(root, &entries, now);
 }
 
-fn due_of(root: &Path, entries: &[DatabaseRepeat], now: NaiveDateTime) -> Vec<Due> {
-    let made = load(root);
-    return entries
+fn due_of(
+    root: &Path,
+    entries: &[DatabaseRepeat],
+    now: NaiveDateTime,
+) -> Result<Vec<Due>, KiokuError> {
+    let made = load(root)?;
+    return Ok(entries
         .iter()
         .filter_map(|entry| {
             let occurrence = periods::due(&entry.repeat, now)?;
@@ -120,7 +124,7 @@ fn due_of(root: &Path, entries: &[DatabaseRepeat], now: NaiveDateTime) -> Vec<Du
                 entry: entry.clone(),
             });
         })
-        .collect();
+        .collect());
 }
 
 /// Makes every repeat's page due at `now` once, see the module's documentation. A page whose template can't be
@@ -128,7 +132,7 @@ fn due_of(root: &Path, entries: &[DatabaseRepeat], now: NaiveDateTime) -> Vec<Du
 pub fn run_repeats(root: &Path, now: NaiveDateTime) -> Result<RepeatsRun, KiokuError> {
     let mut made = Vec::new();
     let (schemas, entries) = repeats(root)?;
-    for due in due_of(root, &entries, now) {
+    for due in due_of(root, &entries, now)? {
         let id = due.entry.id();
         if !due.is_there {
             // A page made earlier in this run, such as the week a day links to, may be this one
@@ -227,23 +231,23 @@ fn repeats(root: &Path) -> Result<(Schemas, Vec<DatabaseRepeat>), KiokuError> {
 
 // MARK: - What this device made
 
-fn record_path(root: &Path) -> PathBuf {
-    return workspace::local_dir(root).join("repeats.json");
+fn record_path(root: &Path) -> Result<PathBuf, String> {
+    return Ok(workspace::local_dir(root)?.join("repeats.json"));
 }
 
 /// The day of the last occurrence this device made, by `<database folder>/<template>`
-fn load(root: &Path) -> BTreeMap<String, String> {
-    return std::fs::read_to_string(record_path(root))
+fn load(root: &Path) -> Result<BTreeMap<String, String>, String> {
+    return Ok(std::fs::read_to_string(record_path(root)?)
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default();
+        .unwrap_or_default());
 }
 
 fn remember(root: &Path, id: &str, day: &str) -> Result<(), KiokuError> {
     return workspace::locked(root, || {
-        let mut made = load(root);
+        let mut made = load(root)?;
         made.insert(id.to_string(), day.to_string());
-        let path = record_path(root);
+        let path = record_path(root)?;
         let json = serde_json::to_string_pretty(&made).map_err(|e| e.to_string())?;
         // Write then rename, so another process never reads half a record
         let step = path.with_extension("json.tmp");

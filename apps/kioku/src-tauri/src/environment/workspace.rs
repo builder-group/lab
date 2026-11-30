@@ -32,31 +32,35 @@ impl Workspace {
     /// `root` for a workspace at the checkout's top, or names its folder inside the checkout, as `Notes-1a2b3c4d`
     /// for `Notes/`, so a repository can hold several. A folder in no repository yet keeps them where `git init`
     /// will make the git dir.
-    pub fn local_dir(&self) -> PathBuf {
-        return match self.place() {
+    ///
+    /// Fails when git doesn't tell where the workspace sits, such as under load. A guess would put a second
+    /// `records.lock` and second records beside the real ones, so the app and `kioku mcp` would stop waiting for
+    /// each other.
+    pub fn local_dir(&self) -> Result<PathBuf, String> {
+        return Ok(match self.place()? {
             Some(place) => place.git_dir.join("kioku").join(local_name(&place.prefix)),
             None => self.root.join(".git").join("kioku").join(local_name("")),
-        };
+        });
     }
 
     /// The checkout's own git folder, `None` while the workspace is in no repository
-    pub fn git_dir(&self) -> Option<PathBuf> {
-        return self.place().map(|p| p.git_dir);
+    pub fn git_dir(&self) -> Result<Option<PathBuf>, String> {
+        return Ok(self.place()?.map(|p| p.git_dir));
     }
 
     /// The path from the checkout's top to the workspace, ending in `/`, empty at the top. Git writes some paths
     /// from the top, and this is what they start with.
-    pub fn prefix(&self) -> String {
-        return self.place().map(|p| p.prefix).unwrap_or_default();
+    pub fn prefix(&self) -> Result<String, String> {
+        return Ok(self.place()?.map(|p| p.prefix).unwrap_or_default());
     }
 
-    fn place(&self) -> Option<git::Place> {
+    fn place(&self) -> Result<Option<git::Place>, String> {
         let mut place = self.place.lock().unwrap_or_else(|e| e.into_inner());
         if place.is_none() {
-            // Not kept while the folder is in no repository, or git fails, so it is found again after `git init`
-            *place = git::place(&self.root).ok().flatten();
+            // Not kept while the folder is in no repository, so it is found again after `git init`
+            *place = git::place(&self.root)?;
         }
-        return place.clone();
+        return Ok(place.clone());
     }
 
     /// The module state of type `T` for this workspace, made with `T::default()` on first use
@@ -91,7 +95,7 @@ pub fn get(root: &Path) -> Arc<Workspace> {
 }
 
 /// The folder of Kioku's own records of the workspace at `root`, see `Workspace::local_dir`
-pub fn local_dir(root: &Path) -> PathBuf {
+pub fn local_dir(root: &Path) -> Result<PathBuf, String> {
     return get(root).local_dir();
 }
 
@@ -135,7 +139,7 @@ pub fn locked<T, E: From<String>>(
     root: &Path,
     work: impl FnOnce() -> Result<T, E>,
 ) -> Result<T, E> {
-    let dir = local_dir(root);
+    let dir = local_dir(root).map_err(E::from)?;
     fs::create_dir_all(&dir).map_err(|e| E::from(e.to_string()))?;
     let file = fs::OpenOptions::new()
         .create(true)
@@ -175,7 +179,10 @@ impl Drop for Held {
 /// Whether this thread runs inside `locked` for the workspace at `root`, so a record it reads can't be replaced
 /// meanwhile, see `environment::keep`
 pub fn holds_lock(root: &Path) -> bool {
-    let dir = local_dir(root);
+    // Taking the lock found the folder, so a workspace whose folder git doesn't tell holds none
+    let Ok(dir) = local_dir(root) else {
+        return false;
+    };
     return HELD.with_borrow(|held| held.contains(&dir));
 }
 
@@ -253,9 +260,31 @@ mod tests {
     fn a_workspace_at_the_top_keeps_its_records_in_its_git_dir() {
         let (_dir, root) = workspace();
         let root = Path::new(&root).canonicalize().unwrap();
-        assert_eq!(local_dir(&root), root.join(".git/kioku/root"));
-        assert!(local_dir(&root).join("trusted.json").is_file());
-        assert!(local_dir(&root).join("records.lock").is_file());
+        let local = local_dir(&root).unwrap();
+        assert_eq!(local, root.join(".git/kioku/root"));
+        assert!(local.join("trusted.json").is_file());
+        assert!(local.join("records.lock").is_file());
+    }
+
+    #[test]
+    fn a_git_that_does_not_tell_where_the_workspace_is_refuses_the_write() {
+        let (_dir, repo) = repository();
+        let notes = repo.join("Notes");
+        fs::create_dir_all(&notes).unwrap();
+        let failing = git::faults::fail(&["rev-parse", "--absolute-git-dir"]);
+
+        let refused = write_text(text(&notes), "Plan.md".into(), "Plan\n".into());
+
+        assert!(refused.is_err());
+        assert!(!notes.join(".git").exists());
+        assert!(!notes.join("Plan.md").exists());
+        // Once git answers, the records are the repository's
+        drop(failing);
+        write_text(text(&notes), "Plan.md".into(), "Plan\n".into()).unwrap();
+        assert!(!notes.join(".git").exists());
+        assert!(local_dir(&notes)
+            .unwrap()
+            .starts_with(repo.join(".git/kioku")));
     }
 
     #[test]
@@ -270,10 +299,10 @@ mod tests {
         open(text(&repo)).unwrap();
         open(text(&tree)).unwrap();
         assert_eq!(
-            local_dir(&tree),
+            local_dir(&tree).unwrap(),
             repo.join(".git/worktrees/trip/kioku/root")
         );
-        assert_eq!(local_dir(&repo), repo.join(".git/kioku/root"));
+        assert_eq!(local_dir(&repo).unwrap(), repo.join(".git/kioku/root"));
 
         write_text(text(&tree), "Trip.md".into(), "Packing\n".into()).unwrap();
         // An edit is the person's in its own worktree, and nothing in the other
@@ -295,14 +324,14 @@ mod tests {
         let info = open(text(&notes)).unwrap();
         assert!(!info.is_new);
         assert!(!notes.join(".git").exists());
-        let records = local_dir(&notes);
+        let records = local_dir(&notes).unwrap();
         assert_eq!(records.parent().unwrap(), repo.join(".git/kioku"));
         assert!(records
             .file_name()
             .unwrap()
             .to_string_lossy()
             .starts_with("Notes-"));
-        assert_eq!(get(&notes).prefix(), "Notes/");
+        assert_eq!(get(&notes).prefix().unwrap(), "Notes/");
 
         let plan = "One\n\nTwo\n\nThree\n\nFour\n";
         write_text(text(&notes), "Plan.md".into(), plan.into()).unwrap();
@@ -362,11 +391,43 @@ mod tests {
     }
 
     #[test]
+    fn a_version_leaves_what_the_person_staged_and_runs_no_hook() {
+        let (dir, repo) = repository();
+        let git = |args: &[&str]| git::run_ok(&repo, args).unwrap();
+        // Part of a file staged, as `git add -p` does
+        fs::write(repo.join("Top.md"), "top\nstaged\n").unwrap();
+        git(&["add", "Top.md"]);
+        fs::write(repo.join("Top.md"), "top\nstaged\nnot staged\n").unwrap();
+        // A hook that would rewrite the page and refuse every commit
+        let hooks = dir.path().join("hooks");
+        fs::create_dir_all(&hooks).unwrap();
+        let hook = hooks.join("pre-commit");
+        fs::write(&hook, "#!/bin/sh\necho Rewritten > Notes/Plan.md\nexit 1\n").unwrap();
+        fs::set_permissions(&hook, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+        git(&["config", "core.hooksPath", &text(&hooks)]);
+        let notes = repo.join("Notes");
+        open(text(&notes)).unwrap();
+        write_text(text(&notes), "Plan.md".into(), "Plan\n".into()).unwrap();
+
+        make_version(text(&notes), Some("Plan".into())).unwrap();
+
+        assert_eq!(git(&["diff", "--cached", "--name-only"]), "Top.md\n");
+        assert_eq!(git(&["show", ":Top.md"]), "top\nstaged\n");
+        assert_eq!(git(&["show", "HEAD:Top.md"]), "top\n");
+        assert_eq!(git(&["show", "HEAD:Notes/Plan.md"]), "Plan\n");
+        assert_eq!(fs::read_to_string(notes.join("Plan.md")).unwrap(), "Plan\n");
+        assert!(changes(text(&notes)).unwrap().is_empty());
+    }
+
+    #[test]
     fn a_folder_its_repository_ignores_gets_its_own() {
         let (_dir, repo) = repository();
         let ignored = repo.join("Ignored");
         assert!(open(text(&ignored)).unwrap().is_new);
         assert!(ignored.join(".git").is_dir());
-        assert_eq!(local_dir(&ignored), ignored.join(".git/kioku/root"));
+        assert_eq!(
+            local_dir(&ignored).unwrap(),
+            ignored.join(".git/kioku/root")
+        );
     }
 }

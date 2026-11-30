@@ -361,7 +361,7 @@ fn texts(top: &Path, conflict: &Conflict) -> Result<[Option<String>; 3], String>
 
 /// The repository's top, where paths in trees start
 fn top_of(root: &Path) -> Result<PathBuf, String> {
-    let prefix = workspace::get(root).prefix();
+    let prefix = workspace::get(root).prefix()?;
     if prefix.is_empty() {
         return Ok(root.to_path_buf());
     }
@@ -397,20 +397,9 @@ pub fn tree_with_entries(
     replaced: &[(String, Option<String>)],
 ) -> Result<String, String> {
     let top = top_of(root)?;
-    // One index per call, as listing conflicts runs without the workspace's lock
-    let stamp = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let name = format!("merge-index-{}-{stamp}", std::process::id());
-    let index = workspace::get(root).local_dir().join(name);
-    if let Some(folder) = index.parent() {
-        std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
-    }
-    let index_path = index.to_string_lossy().to_string();
-    let env = [("GIT_INDEX_FILE", index_path.as_str())];
+    let index = git::IndexFile::new(root)?;
     let run_in = |args: &[&str], input: Option<&[u8]>| -> Result<String, String> {
-        let output = run_with_env(&top, args, input, &env)?;
+        let output = run_with_env(&top, args, input, &[index.env()])?;
         if !output.ok {
             return Err(output.stderr);
         }
@@ -426,9 +415,7 @@ pub fn tree_with_entries(
         info.extend_from_slice(line.as_bytes());
     }
     run_in(&["update-index", "-z", "--index-info"], Some(&info))?;
-    let written = run_in(&["write-tree"], None);
-    let _ = std::fs::remove_file(&index);
-    return Ok(written?.trim().to_string());
+    return Ok(run_in(&["write-tree"], None)?.trim().to_string());
 }
 
 /// A free path beside `path` for the other device's copy: `Plan (other device).md`, then `Plan (other device 2).md`

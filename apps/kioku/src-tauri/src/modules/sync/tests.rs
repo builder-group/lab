@@ -500,3 +500,23 @@ fn a_connect_that_fails_or_is_stopped_keeps_no_remote() {
     assert!(stopped.message.contains("Stopped"), "{}", stopped.message);
     assert_eq!(remote_url(Path::new(&root)), None);
 }
+
+#[test]
+fn a_pull_while_git_does_not_answer_keeps_the_versions_on_the_branch() {
+    let d = two_devices();
+    save(&d.there, "Plan.md", "# Plan\n\nThere\n");
+    sync(d.there.clone()).unwrap();
+    // A version here the backup doesn't have yet
+    save(&d.here, "Note.md", "here\n");
+    let here = Path::new(&d.here);
+    let tip = run_ok(here, &["rev-parse", "HEAD"]).unwrap();
+    let failing = crate::environment::git::faults::fail(&["rev-parse", "-q", "--verify", "HEAD"]);
+
+    assert!(sync(d.here.clone()).is_err());
+
+    drop(failing);
+    assert_eq!(run_ok(here, &["rev-parse", "main"]).unwrap(), tip);
+    assert_eq!(read(&d.here, "Note.md"), "here\n");
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+    assert_eq!(read(&d.here, "Plan.md"), "# Plan\n\nThere\n");
+}

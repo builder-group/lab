@@ -2,6 +2,7 @@
 //! delivers big exports: a zip holding a `…-Part-1.zip`.
 
 use super::*;
+use crate::environment::git;
 use crate::modules::database::query::{self, RowQuery};
 use crate::modules::index;
 use serde_json::{json, Value};
@@ -292,7 +293,7 @@ fn leaves_the_workspace_as_it_was_when_an_import_fails() {
         .map(|e| e.path)
         .collect();
     assert_eq!(names, vec!["Home.md"]);
-    let staging = fs::read_dir(crate::environment::workspace::local_dir(root))
+    let staging = fs::read_dir(crate::environment::workspace::local_dir(root).unwrap())
         .map(|r| {
             r.flatten()
                 .filter(|e| e.file_name().to_string_lossy().starts_with("import-"))
@@ -324,7 +325,7 @@ fn refuses_what_isnt_an_export() {
 
 #[test]
 fn pairs_two_way_relations_on_the_side_with_fewer_links() {
-    let mut import = Import::new(Path::new("/nonexistent"), &Export::empty());
+    let mut import = Import::new(Path::new("/nonexistent"), &Export::empty()).unwrap();
     // Two databases, goals with one pillar each and pillars listing their goals
     for (folder, rows) in [("Pillars", vec!["Health"]), ("Goals", vec!["Run", "Read"])] {
         let d = import.databases.len();

@@ -116,7 +116,7 @@ pub fn renames(root: &Path, changes: &[Change]) -> Vec<Rename> {
 
 /// The path `path` had in the last version, when it is the new side of a rename not in a version yet
 pub fn renamed_from(root: &Path, path: &str) -> Result<Option<String>, String> {
-    if git::head_blob_id(root, path).is_some() {
+    if git::head_blob_id(root, path)?.is_some() {
         return Ok(None);
     }
     let changes = crate::modules::files::trust::changes(root)?;

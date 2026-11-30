@@ -346,7 +346,12 @@ enum Place {
 impl Places {
     fn of(workspace: &Workspace) -> Places {
         let root = workspace.root.clone();
-        let git_dir = workspace.git_dir().and_then(|dir| dir.canonicalize().ok());
+        // Without a git folder found, such as when git doesn't answer, no ref counts as a version
+        let git_dir = workspace
+            .git_dir()
+            .ok()
+            .flatten()
+            .and_then(|dir| dir.canonicalize().ok());
         let common = git_dir.as_ref().map(|dir| {
             // A linked worktree's git folder names the common one in `commondir`
             let named = fs::read_to_string(dir.join("commondir")).ok();
