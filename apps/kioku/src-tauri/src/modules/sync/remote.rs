@@ -4,6 +4,7 @@
 
 use crate::environment::git::{has_commits, run, run_ok, run_with_env, run_with_input, status};
 use crate::modules::files::trust;
+use crate::modules::history::git::identity_args;
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge;
 use serde::Serialize;
@@ -459,13 +460,7 @@ fn tree_of(root: &Path, entries: &[(String, Option<String>)]) -> Result<String, 
 }
 
 fn with_identity(root: &Path, args: &[&str]) -> Result<String, String> {
-    let mut all: Vec<&str> = Vec::new();
-    let has_user = run(root, &["config", "user.name"])
-        .map(|o| o.ok)
-        .unwrap_or(false);
-    if !has_user {
-        all.extend(["-c", "user.name=Kioku", "-c", "user.email=kioku@localhost"]);
-    }
+    let mut all = identity_args(root);
     all.extend(args);
     return Ok(run_ok(root, &all)?.trim().to_string());
 }

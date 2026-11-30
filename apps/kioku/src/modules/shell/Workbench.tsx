@@ -18,9 +18,9 @@ import { MoveDialog } from './MoveDialog';
 import { NewTab } from './NewTab';
 import { PagePanelFrame } from './PagePanelFrame';
 import { RowPeek } from './RowPeek';
+import { SettingsDialog } from './SettingsDialog';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './Sidebar';
-import { BackupDialog } from './SyncDialog';
 import { TabStrip } from './TabStrip';
 import { Breadcrumb, PageActions } from './TopBar';
 
@@ -144,8 +144,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			<CommandPalette shell={shell} />
 			<ConnectAgentDialog shell={shell} />
 			<ImportDialog shell={shell} />
-			<BackupDialog shell={shell} />
 			<MoveDialog shell={shell} />
+			<SettingsDialog shell={shell} />
 		</div>
 	);
 };

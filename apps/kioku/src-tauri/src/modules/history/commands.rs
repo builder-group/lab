@@ -24,6 +24,23 @@ pub fn read_blob(root_path: String, spec: String) -> Result<Option<String>, Kiok
     return git::read_blob(&root(&root_path)?, &spec).map_err(KiokuError::git);
 }
 
+/// Sets the name the person's versions are saved under: git's `user.name` in the repository's own settings, which
+/// stay on this device, never in the workspace, and which git itself uses too. An empty name takes it out, so git's
+/// global name, or "Kioku", is used again. Answers the name versions are saved under now.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn set_author_name(root_path: String, name: String) -> Result<String, KiokuError> {
+    let root = root(&root_path)?;
+    let name = name.trim();
+    if name.is_empty() {
+        // Exits with 5 when there is no such setting, which leaves nothing to do
+        git::run(&root, &["config", "--local", "--unset", "user.name"]).map_err(KiokuError::git)?;
+    } else {
+        git::run_ok(&root, &["config", "--local", "user.name", name]).map_err(KiokuError::git)?;
+    }
+    return Ok(history::git::user_name(&root));
+}
+
 /// Saves everything not in a version yet: the person's own edits as one version, then files agents wrote as
 /// another, credited to their agents, so the two never mix. Outside changes waiting for review stay out. `name`
 /// names the person's version, or the agents' when there are no edits of the person's. Returns how many versions

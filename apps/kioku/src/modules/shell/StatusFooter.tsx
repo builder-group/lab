@@ -60,7 +60,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				state: 'local',
 				label: 'Only on this Mac',
 				action: 'Back up',
-				run: () => shell.$isBackupOpen.set(true)
+				run: () => shell.openSettings('sync')
 			};
 		}
 		if (syncView != null) {
@@ -94,7 +94,7 @@ export const StatusFooter: React.FC<{ shell: ShellCx }> = (props) => {
 				}
 				break;
 			default:
-				shell.$isBackupOpen.set(true);
+				shell.openSettings('sync');
 		}
 	}
 

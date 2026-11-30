@@ -7,6 +7,9 @@ import { NotionApiImportCx } from './NotionApiImportCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
+/** The sections of Settings */
+export type TSettingsSection = 'appearance' | 'workspace' | 'sync' | 'about';
+
 /** The sidebar's tabs, like Notion's: Home with the pages, and Versions with source control */
 export type TSidebarTab = 'home' | 'versions';
 
@@ -28,8 +31,12 @@ export class ShellCx {
 	readonly $versionsPart = createState<TVersionsPart>(readVersionsPart());
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
-	readonly $isBackupOpen = createState(false);
 	readonly $isImportOpen = createState(false);
+	readonly $isSettingsOpen = createState(false);
+	/** The section Settings shows, kept while the window is open */
+	readonly $settingsSection = createState<TSettingsSection>('appearance');
+	/** Trash, the popover at the sidebar's foot */
+	readonly $isTrashOpen = createState(false);
 	/** The page or database "Move to…" is choosing a place for */
 	readonly $movingPath = createState<string | null>(null);
 	/** The component gallery, in development builds only */
@@ -85,6 +92,12 @@ export class ShellCx {
 		};
 	}
 
+	/** Opens Settings at `section`, such as Sync from the footer's Back up */
+	openSettings(section: TSettingsSection): void {
+		this.$settingsSection.set(section);
+		this.$isSettingsOpen.set(true);
+	}
+
 	run(command: TShellCommand): void {
 		const { tabs } = this.workspace;
 		switch (command) {
@@ -118,6 +131,9 @@ export class ShellCx {
 			case 'new_tab':
 				tabs.openEmpty();
 				break;
+			case 'open_settings':
+				this.$isSettingsOpen.set(true);
+				break;
 			case 'close_tab':
 				tabs.close(tabs.$current.get().id);
 				break;
@@ -146,6 +162,14 @@ export class ShellCx {
 		const next = !this.$isSidebarOpen.get();
 		localStorage.setItem(OPEN_KEY, String(next));
 		this.$isSidebarOpen.set(next);
+	}
+
+	/** Opens Trash from its row at the sidebar's foot, opening the sidebar first when it is closed */
+	openTrash(): void {
+		if (!this.$isSidebarOpen.get()) {
+			this.toggleSidebar();
+		}
+		this.$isTrashOpen.set(true);
 	}
 
 	resizeSidebar(width: number): void {

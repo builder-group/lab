@@ -7,27 +7,20 @@ import { useWorkspace } from '../workspace';
 import { useSyncView } from './use-sync-view';
 
 /**
- * Backing up, for the Back up dialog and the Sync section of Settings: a repository's address to connect while there
+ * Backing up, the Sync section of Settings: a repository's address to connect while there
  * is none, else where the workspace backs up to, how syncing stands with what to do, Sync now and Stop backing up.
  * Signing in is the Mac's own git setup, so nothing here asks for a password.
  */
-export const SyncSettings: React.FC<TSyncSettingsProps> = (props) => {
-	const { onConnected } = props;
+export const SyncSettings: React.FC = () => {
 	const workspace = useWorkspace();
 	const status = useFeatureState(workspace.versions.$sync);
 	if (status.remote == null) {
-		return <ConnectForm onConnected={onConnected} />;
+		return <ConnectForm />;
 	}
 	return <Connected remote={status.remote} />;
 };
 
-interface TSyncSettingsProps {
-	/** After connecting, such as to close the dialog it is in */
-	onConnected?: () => void;
-}
-
-const ConnectForm: React.FC<TSyncSettingsProps> = (props) => {
-	const { onConnected } = props;
+const ConnectForm: React.FC = () => {
 	const workspace = useWorkspace();
 	const [url, setUrl] = React.useState('');
 	const [isBusy, setIsBusy] = React.useState(false);
@@ -42,10 +35,6 @@ const ConnectForm: React.FC<TSyncSettingsProps> = (props) => {
 		setError(null);
 		try {
 			await workspace.sync.connect(url);
-			// Connected, though a first sync that needs the person shows here, with what to do
-			if (workspace.sync.$state.get().kind === 'synced') {
-				onConnected?.();
-			}
 		} catch (e) {
 			setError(errorMessage(e));
 		} finally {

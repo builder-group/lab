@@ -88,6 +88,11 @@ export const commands = {
 	 */
 	setFavorite: (rootPath: string, path: string, isFavorite: boolean, before: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("set_favorite", { rootPath, path, isFavorite, before })),
 	/**
+	 *  Names the workspace with `name:` in `kioku.yaml`, which the sidebar and Settings show. An empty name takes the
+	 *  key out, so the folder's name shows again.
+	 */
+	setWorkspaceName: (rootPath: string, name: string) => typedError<null, KiokuError>(__TAURI_INVOKE("set_workspace_name", { rootPath, name })),
+	/**
 	 *  Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
 	 *  changes are checked again under it, since an app or agent write landing meanwhile could look like one.
 	 */
@@ -138,7 +143,31 @@ export const commands = {
 	 *  `Merge::Never`, since the parts were worked out against what the person saw.
 	 */
 	discardParts: (rootPath: string, path: string, seen: string, ids: string[]) => typedError<null, KiokuError>(__TAURI_INVOKE("discard_parts", { rootPath, path, seen, ids })),
+	/**
+	 *  The pages and databases that are gone, newest first: deletions not in a version yet, then those in versions
+	 *  whose page or database wasn't added again since, at most the newest thousand. Leaves out what is there now and
+	 *  what Delete forever took off on this device.
+	 */
+	listTrash: (rootPath: string) => typedError<TrashItem[], KiokuError>(__TAURI_INVOKE("list_trash", { rootPath })),
+	/**
+	 *  Brings back a page or database from Trash with what went with it, as it was deleted: by the version that deleted
+	 *  it, or, before a version, from the trust record, still credited to who made each change. Where the folder it was
+	 *  in is gone, it comes back at the top level under a free name, as Notion puts a page whose parent is gone among
+	 *  the private pages. A file made at its path meanwhile refuses the restore with `createdMeanwhile`.
+	 */
+	restoreFromTrash: (rootPath: string, path: string, version: string | null) => typedError<Restored, KiokuError>(__TAURI_INVOKE("restore_from_trash", { rootPath, path, version })),
+	/**
+	 *  Takes a page or database off Trash on this device. Its versions stay in history, where the page's history and
+	 *  the review still read them; a deletion not in a version yet stays in Changes until the next version.
+	 */
+	deleteForever: (rootPath: string, path: string, version: string | null) => typedError<null, KiokuError>(__TAURI_INVOKE("delete_forever", { rootPath, path, version })),
 	readBlob: (rootPath: string, spec: string) => typedError<string | null, KiokuError>(__TAURI_INVOKE("read_blob", { rootPath, spec })),
+	/**
+	 *  Sets the name the person's versions are saved under: git's `user.name` in the repository's own settings, which
+	 *  stay on this device, never in the workspace, and which git itself uses too. An empty name takes it out, so git's
+	 *  global name, or "Kioku", is used again. Answers the name versions are saved under now.
+	 */
+	setAuthorName: (rootPath: string, name: string) => typedError<string, KiokuError>(__TAURI_INVOKE("set_author_name", { rootPath, name })),
 	/**
 	 *  Saves everything not in a version yet: the person's own edits as one version, then files agents wrote as
 	 *  another, credited to their agents, so the two never mix. Outside changes waiting for review stay out. `name`
@@ -389,7 +418,7 @@ export const DATABASE_FILE = "database.yaml" as const;
 
 export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","contains"],["does_not_contain","does_not_contain"],["starts_with","starts_with"],["ends_with","ends_with"],["above","above"],["below","below"],["at_least","on_or_after"],["at_most","on_or_before"],["after","above"],["before","below"],["on_or_after","on_or_after"],["on_or_before","on_or_before"],["between","between"],["within","within"],["in_group","in_group"],["is_empty","is_empty"],["is_not_empty","is_not_empty"]] as const;
 
-export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true}] as const;
+export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
 export const RELATIVE_DAYS = [["today",0],["yesterday",-1],["tomorrow",1]] as const;
 
@@ -429,7 +458,7 @@ export type AgentSetup = {
 export type AppClosing = number;
 
 /**  An app menu item that acts in the window, sent to it as an `app-menu` event */
-export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab";
+export type AppMenu = "new_page" | "new_tab" | "open_today" | "search" | "save_version" | "close_tab" | "reopen_closed_tab" | "toggle_sidebar" | "show_changes" | "toggle_page_panel" | "toggle_markdown_mode" | "next_tab" | "previous_tab" | "open_settings";
 
 /**  A page that links to another, once however many links it has */
 export type Backlink = {
@@ -930,6 +959,13 @@ export type RepeatsRun = {
 	today?: string | null,
 };
 
+/**  Where a restore put a page or database */
+export type Restored = {
+	path: string,
+	/**  Put at the top level, since the folder it was in is gone */
+	isMoved: boolean,
+};
+
 /**  An outside change as the person reviewed it */
 export type ReviewedChange = {
 	path: string,
@@ -1068,6 +1104,28 @@ export type SyncStatus = {
 	 *  when there's no telling, so the footer names a branch only when it is clearly another one.
 	 */
 	isDefaultBranch: boolean,
+};
+
+/**  A page or database that is gone */
+export type TrashItem = {
+	/**  The page's path as it was, or the database's folder */
+	path: string,
+	isDatabase: boolean,
+	/**  The version that deleted it, `None` while the deletion isn't in a version yet */
+	version: string | null,
+	/**  That version's message */
+	message: string | null,
+	/**
+	 *  When it was deleted, Unix seconds: its version's time, or when the person or an agent deleted it in Kioku.
+	 *  `None` for a deletion outside Kioku that isn't in a version yet.
+	 */
+	deletedAt: number | null,
+	/**  The agent that deleted it, `None` for the person */
+	agent: string | null,
+	/**  Deleted outside Kioku, and not in a version yet */
+	isOutside: boolean,
+	/**  Pages and rows that went with it */
+	pagesInside: number,
 };
 
 export type Version = {

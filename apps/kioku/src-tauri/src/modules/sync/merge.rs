@@ -7,6 +7,7 @@
 
 use crate::environment::git::{self, run, run_ok, run_with_env};
 use crate::environment::workspace;
+use crate::modules::history::git::identity_args;
 use crate::modules::pages::frontmatter;
 use crate::modules::sync::yaml_merge;
 use std::collections::BTreeMap;
@@ -155,13 +156,7 @@ pub fn commit_merge(
     theirs: &str,
     message: &str,
 ) -> Result<String, String> {
-    let mut args: Vec<&str> = Vec::new();
-    let has_user = run(root, &["config", "user.name"])
-        .map(|o| o.ok)
-        .unwrap_or(false);
-    if !has_user {
-        args.extend(["-c", "user.name=Kioku", "-c", "user.email=kioku@localhost"]);
-    }
+    let mut args = identity_args(root);
     args.extend(["commit-tree", tree, "-p", ours, "-p", theirs, "-m", message]);
     return Ok(run_ok(root, &args)?.trim().to_string());
 }

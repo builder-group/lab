@@ -10,6 +10,7 @@ import { test as base, editor, expect, sidebar, type TWorkspace } from './test';
  * files and pushes with git, as Kioku on another Mac would
  */
 const test = base.extend<{ backup: TBackup }>({
+	// eslint-disable-next-line no-empty-pattern -- Playwright reads a fixture's dependencies from this pattern, and a backup needs none
 	backup: async ({}, provide) => {
 		const dir = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'kioku-e2e-backup-')));
 		const remote = path.join(dir, 'backup.git');
@@ -76,14 +77,15 @@ function footer(page: Page, name: RegExp): ReturnType<Page['getByRole']> {
 	return sidebar(page).getByRole('button', { name });
 }
 
-/** Connects the backup through the footer's Back up, as the person does, and waits for the first backup */
+/** Connects the backup through the footer's Back up, which opens Settings at Sync, and waits for the first backup */
 async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Promise<void> {
 	await workspace.open(page);
 	await footer(page, /Only on this Mac/).click();
-	const dialog = page.getByRole('dialog', { name: 'Back up' });
+	const dialog = page.getByRole('dialog', { name: 'Settings' });
 	await dialog.getByRole('textbox', { name: 'Repository address' }).fill(backup.remote);
 	await dialog.getByRole('button', { name: 'Connect' }).click();
-	await expect(dialog).toBeHidden();
+	await expect(dialog.getByText(/Backed up/)).toBeVisible();
+	await page.keyboard.press('Escape');
 	await expect(footer(page, /Backed up/)).toBeVisible();
 }
 
@@ -104,7 +106,7 @@ test.describe('sync', () => {
 	}) => {
 		await workspace.open(page);
 		await footer(page, /Only on this Mac/).click();
-		const dialog = page.getByRole('dialog', { name: 'Back up' });
+		const dialog = page.getByRole('dialog', { name: 'Settings' });
 		const address = dialog.getByRole('textbox', { name: 'Repository address' });
 		await address.fill(path.join(path.dirname(backup.remote), 'missing.git'));
 		await dialog.getByRole('button', { name: 'Connect' }).click();
@@ -113,7 +115,8 @@ test.describe('sync', () => {
 		await address.fill(backup.remote);
 		await dialog.getByRole('button', { name: 'Connect' }).click();
 
-		await expect(dialog).toBeHidden();
+		await expect(dialog.getByText('Backed up just now')).toBeVisible();
+		await page.keyboard.press('Escape');
 		await expect(footer(page, /Backed up just now/)).toBeVisible();
 		expect(backup.log()).toEqual(['Create workspace']);
 	});

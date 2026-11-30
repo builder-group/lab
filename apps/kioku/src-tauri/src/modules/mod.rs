@@ -11,4 +11,5 @@ pub mod sync;
 pub mod templates;
 #[cfg(test)]
 pub mod testing;
+pub mod trash;
 pub mod workspace;

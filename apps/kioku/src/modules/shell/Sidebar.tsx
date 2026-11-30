@@ -29,6 +29,7 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuSeparator,
+	MenuShortcut,
 	MenuSubContent,
 	MenuSubmenu,
 	MenuSubTrigger,
@@ -60,6 +61,7 @@ import {
 import { deleteWithUndo, nodeOf } from './page-actions';
 import { SIDEBAR_WIDTH, type ShellCx, type TSidebarTab } from './ShellCx';
 import { BranchChip, STATE_DOT, StatusFooter } from './StatusFooter';
+import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
 import { useSyncView } from './use-sync-view';
 
@@ -229,6 +231,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				) : null}
 
 				<footer className="border-border-1 flex shrink-0 flex-col gap-px border-t-[0.5px] p-2">
+					<Trash shell={shell} />
 					<StatusFooter shell={shell} />
 					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onClose={onClose} />
 				</footer>
@@ -359,6 +362,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 	const sync = useFeatureState(workspace.versions.$sync);
 	// Named only off the main branch, so the usual case shows nothing about git
 	const branch = sync.isDefaultBranch ? null : sync.branch;
+	const name = useFeatureState(workspace.$name);
 	const [branches, setBranches] = React.useState<string[]>([]);
 	return (
 		<Menu
@@ -369,12 +373,17 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 			}}
 		>
 			<MenuTrigger render={<SidebarRow className="text-foreground" />}>
-				<Avatar name={workspace.info.name} size="xs" className="-ml-px" />
-				<span className="flex-1 truncate">{workspace.info.name}</span>
+				<Avatar name={name} size="xs" className="-ml-px" />
+				<span className="flex-1 truncate">{name}</span>
 				{branch != null ? <BranchChip branch={branch} /> : null}
 				<ChevronDown className="text-muted-foreground-3 size-(--icon-xs)" />
 			</MenuTrigger>
 			<MenuContent side="top" className="w-60">
+				<MenuItem onClick={() => shell.$isSettingsOpen.set(true)}>
+					Settings…
+					<MenuShortcut>⌘,</MenuShortcut>
+				</MenuItem>
+				<MenuSeparator />
 				<MenuItem onClick={onSwitch}>Open another workspace…</MenuItem>
 				{isNative ? (
 					<MenuItem onClick={() => void commands.revealInFinder(workspace.root, '')}>
@@ -385,9 +394,9 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 				<MenuItem onClick={() => shell.$isImportOpen.set(true)}>Import from Notion…</MenuItem>
 				<MenuSeparator />
 				{syncView == null ? (
-					<MenuItem onClick={() => shell.$isBackupOpen.set(true)}>Back up…</MenuItem>
+					<MenuItem onClick={() => shell.openSettings('sync')}>Back up…</MenuItem>
 				) : (
-					<MenuItem onClick={() => shell.$isBackupOpen.set(true)}>
+					<MenuItem onClick={() => shell.openSettings('sync')}>
 						Backup
 						<span
 							title={syncView.detail}
