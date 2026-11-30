@@ -30,6 +30,8 @@ This is the choice.
 
 ## Decision
 
+Database - Full page does the same for a database: its folder goes in the page's folder of subpages, `Trip/Untitled/database.yaml`, and its link line names the folder, `[[Trip/Untitled]]`, which a rename of the database rewrites like a page's. Database - Inline is a ` ```kioku-view ` block instead, since the page shows the database's rows there.
+
 `/page` makes `Untitled.md` in the page's folder of subpages (`Trip/` for `Trip.md`) through `WorkspaceCx.createSubPage`, which goes last in the parent's `order:` as "New page inside" does. Its link, `[[Trip/Untitled]]`, takes the empty line's place, or goes on a new line below a line with text. The parent is written before the new page opens with the caret in its title, so the link is in the index when the title renames the page and the rename rewrites it, to `[[Trip/Packing]]`.
 
 ## Consequences

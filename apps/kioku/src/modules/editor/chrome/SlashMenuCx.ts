@@ -11,7 +11,7 @@ import { hasLine, isCode, isTable } from '../spec/types';
 import { setOpen } from '../state/view-state';
 import { linkAttrs } from '../view/inline-views';
 import { filterBlocks, type MenuCatalog, type TMenuEntry } from './catalog';
-import type { TBlockChromeHost } from './chrome-host';
+import type { TBlockChromeHost, TSubPageKind } from './chrome-host';
 import { contentBounds, type TBox } from './placement';
 
 /** The blocks last picked in the / menu on this device, newest first, which it suggests */
@@ -140,7 +140,7 @@ export class SlashMenuCx {
 			const at = tr.mapping.map(menu.from);
 			if ('subPage' in inline.insert) {
 				view.dispatch(tr);
-				this.makeSubPage(view, at);
+				this.makeSubPage(view, at, inline.insert.subPage);
 				return;
 			}
 			if ('text' in inline.insert) {
@@ -213,10 +213,10 @@ export class SlashMenuCx {
 	 * Makes a page inside this one and links it as a line of its own, as Notion's Page does: in place of an empty text
 	 * line, else below the line at `at`. The new page then opens with the caret in its title.
 	 */
-	private makeSubPage(view: EditorView, at: number): void {
+	private makeSubPage(view: EditorView, at: number, kind: TSubPageKind): void {
 		const create = this.createSubPage;
 		if (create == null) {
-			toasts.add({ title: "A page can't be made here" });
+			toasts.add({ title: `A ${kind} can't be made here` });
 			return;
 		}
 		create((value) => {
@@ -245,7 +245,7 @@ export class SlashMenuCx {
 				);
 			}
 			view.dispatch(tr);
-		});
+		}, kind);
 	}
 
 	plugin(): Plugin {

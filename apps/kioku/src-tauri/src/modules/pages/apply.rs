@@ -2103,9 +2103,23 @@ mod tests {
             origin_of(&root, "Journal/Untitled/database.yaml"),
             Some(trust::Origin::You)
         );
-        // Its title renames the folder, and an empty one leaves an untitled database as it is
+        // Its title renames the folder and the link line that names it, and an empty one leaves an untitled
+        // database as it is
+        let journal = read(&dir, "Journal.md");
+        let linked = format!("{journal}\n[[Journal/Untitled]]\n");
+        write_text(
+            root.clone(),
+            "Journal.md".into(),
+            linked,
+            Some(journal.clone()),
+        )
+        .unwrap();
         let renamed = retitle_page(root.clone(), first, "Reading list".into()).unwrap();
         assert_eq!(renamed.path, "Journal/Reading list");
+        assert_eq!(
+            read(&dir, "Journal.md"),
+            format!("{journal}\n[[Journal/Reading list]]\n")
+        );
         assert!(dir
             .path()
             .join("Journal/Reading list/database.yaml")

@@ -1,10 +1,17 @@
-import { CalendarDaysIcon, FileSymlinkIcon, FileTextIcon, RadicalIcon } from '@/components';
+import {
+	CalendarDaysIcon,
+	FileSymlinkIcon,
+	FileTextIcon,
+	RadicalIcon,
+	Table2Icon
+} from '@/components';
 import { defineInline } from '../spec/types';
 
 /*
  * What the `/` menu inserts into text. Their editor nodes, `wiki_link`, `date` and `math_inline`, are in the kernel's
  * schema with views in `view/inline-views.ts`; typing `[[` or `@` opens the page search and the mention menu. Page
- * makes a page inside this one and links it, through `TBlockChromeHost.createSubPage`.
+ * makes a page inside this one and links it, and Database - Full page a database, through
+ * `TBlockChromeHost.createSubPage`.
  */
 
 // Notion's Page: a page inside this one, linked as a line of its own
@@ -13,7 +20,17 @@ export const subPage = defineInline({
 	label: 'Page',
 	icon: FileTextIcon,
 	keywords: ['sub-page', 'subpage', 'new page', 'child'],
-	insert: { subPage: true }
+	insert: { subPage: 'page' }
+});
+
+// Notion's "Database - Full page": a database inside this one, linked as a line of its own like a page
+export const subDatabase = defineInline({
+	id: 'database-page',
+	label: 'Database - Full page',
+	icon: Table2Icon,
+	group: 'Kioku',
+	keywords: ['database', 'full page', 'new database', 'table'],
+	insert: { subPage: 'database' }
 });
 
 export const pageLink = defineInline({
@@ -45,4 +62,4 @@ export const inlineMath = defineInline({
 });
 
 /** The inline entries the kernel's `/` menu offers, after the blocks */
-export const BUILT_IN_INLINES = [subPage, pageLink, dateMention, inlineMath];
+export const BUILT_IN_INLINES = [subPage, subDatabase, pageLink, dateMention, inlineMath];

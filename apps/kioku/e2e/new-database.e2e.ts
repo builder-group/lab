@@ -29,7 +29,7 @@ test.describe('new databases', () => {
 			.toContain('```kioku-view\ndatabase: Welcome/Pantry\n```');
 	});
 
-	test('should open a full-page database from /database with its title taking the keys', async ({
+	test('should make a full-page database from /database as a link line, its title taking the keys', async ({
 		page,
 		workspace
 	}) => {
@@ -38,12 +38,8 @@ test.describe('new databases', () => {
 		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
-		await page.keyboard.type('/database');
+		await page.keyboard.type('/database full');
 		await page.keyboard.press('Enter');
-		await page
-			.getByRole('region', { name: 'Linked view of database' })
-			.getByRole('option', { name: 'New full-page database' })
-			.click();
 
 		const title = page.getByRole('textbox', { name: 'Database title' });
 		await expect(title).toBeFocused();
@@ -54,8 +50,8 @@ test.describe('new databases', () => {
 		await expect.poll(() => workspace.exists('Welcome/Untitled')).toBe(false);
 		await expect(page.getByRole('heading', { name: 'Trips' })).toBeVisible();
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
-		// The page keeps no empty view behind
-		await expect.poll(() => workspace.read('Welcome.md')).not.toContain('kioku-view');
+		// The page links it on a line of its own, as /page links a subpage, and the link follows the title
+		await expect.poll(() => workspace.read('Welcome.md')).toContain('\n\n[[Welcome/Trips]]\n');
 	});
 
 	test('should make a database from ⌘K and from a sidebar row’s menu', async ({

@@ -3,7 +3,6 @@ import {
 	ArrowUpRightIcon,
 	Button,
 	DatabaseIcon,
-	FileTextIcon,
 	IconButton,
 	PlusIcon,
 	SearchList,
@@ -78,16 +77,10 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		onSourceChange(withEmbed(source, next, rows.properties, tabs == null ? undefined : tabIndex));
 
 	// A new database goes in the page's folder of subpages, as Notion keeps it inside the page
-	const create = (isPage: boolean, title: string): void => {
+	const create = (title: string): void => {
 		const inside = thisPath.replace(/\.md$/i, '');
 		void tryOrTell("Couldn't make the database", async () => {
-			if (isPage) {
-				// A full-page database opens in the tab instead of showing in the page, so the block goes first
-				onRemove();
-				await workspace.createDatabase(inside, title);
-			} else {
-				change({ database: await workspace.createDatabase(inside, title, false) });
-			}
+			change({ database: await workspace.createDatabase(inside, title, false) });
 		});
 	};
 
@@ -353,8 +346,8 @@ interface TEmbedErrorBoundaryState {
 }
 
 /**
- * A new database view's choices, like Notion's `/database` panel: a new database, shown in the page or as a page of
- * its own and named for what is typed, or one of the workspace's databases. A view whose database is gone says so
+ * A new database view's choices, like Notion's `/database` panel: a new database named for what is typed, or one of
+ * the workspace's databases. A view whose database is gone says so
  * and offers the same.
  */
 const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
@@ -373,22 +366,12 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	const needle = foldText(typed);
 	const items: TSearchListItem<string>[] = [
 		{
-			value: NEW_INLINE,
+			value: NEW_DATABASE,
 			label: `New database${named}`,
 			content: (
 				<>
 					<PlusIcon />
 					{`New database${named}`}
-				</>
-			)
-		},
-		{
-			value: NEW_PAGE,
-			label: `New full-page database${named}`,
-			content: (
-				<>
-					<FileTextIcon />
-					{`New full-page database${named}`}
 				</>
 			)
 		},
@@ -433,8 +416,8 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 					query={query}
 					onQueryChange={setQuery}
 					onSelect={(value) => {
-						if (value === NEW_INLINE || value === NEW_PAGE) {
-							onCreate(value === NEW_PAGE, typed);
+						if (value === NEW_DATABASE) {
+							onCreate(typed);
 						} else {
 							onPick(value);
 						}
@@ -447,9 +430,8 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 	);
 };
 
-// The picker's rows that make a database rather than pick one; no folder's path starts with a NUL
-const NEW_INLINE = '\u0000inline';
-const NEW_PAGE = '\u0000page';
+// The picker's row that makes a database rather than picking one; no folder's path starts with a NUL
+const NEW_DATABASE = '\u0000new';
 
 interface TDatabasePickerProps {
 	folders: string[];
@@ -458,7 +440,7 @@ interface TDatabasePickerProps {
 	readOnly: boolean;
 	isSelected: boolean;
 	onPick: (folder: string) => void;
-	/** Makes a database named `title`, shown in the page or opened as a page of its own */
-	onCreate: (isPage: boolean, title: string) => void;
+	/** Makes a database named `title` to show in the page */
+	onCreate: (title: string) => void;
 	onRemove: () => void;
 }

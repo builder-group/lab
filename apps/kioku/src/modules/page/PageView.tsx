@@ -699,8 +699,10 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							LinkSearchPopup={LinkSearchPopup}
 							PagePicker={PagePicker}
 							LinkPicker={LinkPicker}
-							createSubPage={(place) =>
-								void tryOrTell("Couldn't make the page", () => workspace.createSubPage(path, place))
+							createSubPage={(place, kind) =>
+								void tryOrTell(`Couldn't make the ${kind}`, () =>
+									workspace.createSubPage(path, place, kind)
+								)
 							}
 						/>
 					</div>

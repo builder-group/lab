@@ -848,17 +848,25 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Makes an untitled page inside the page at `parent`, in the folder of its subpages, as `/page` does in Notion, so
+	 * Makes an untitled page, or a database, inside the page at `parent`, in the folder of its subpages, as `/page`
+	 * and `/database` full page do in Notion, so
 	 * the sidebar nests it. `place` puts the link to it, its path without `.md`, in the parent's text, which is written
 	 * before the new page opens with the caret in its title; the link follows the page when the title renames it.
 	 */
-	async createSubPage(parent: string, place: (link: string) => void): Promise<string> {
+	async createSubPage(
+		parent: string,
+		place: (link: string) => void,
+		kind: 'page' | 'database' = 'page'
+	): Promise<string> {
 		const node = findNode(this.$pageTree.get(), parent);
 		const folder = node != null ? childFolder(node) : parent.replace(/\.md$/i, '');
-		return this.createPage(folder, 'Untitled', '', (path) => {
+		const open = (path: string): void => {
 			place(path.replace(/\.md$/i, ''));
 			void this.flushBelow(parent).finally(() => this.open(path));
-		});
+		};
+		return kind === 'database'
+			? this.createDatabase(folder, '', open)
+			: this.createPage(folder, 'Untitled', '', open);
 	}
 
 	/**
