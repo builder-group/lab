@@ -69,10 +69,18 @@ export function withPropertyRenamed(text: string, from: string, to: string): str
 						pair.value.value = to;
 					}
 				}
-				if (key === 'columns' && isSeq(pair.value)) {
+				if ((key === 'columns' || key === 'wrap') && isSeq(pair.value)) {
 					for (const item of pair.value.items) {
 						if (isScalar(item) && item.value === from) {
 							item.value = to;
+						}
+					}
+				}
+				// A view's column widths are keyed by property name
+				if (key === 'widths' && isMap(pair.value)) {
+					for (const width of pair.value.items) {
+						if (isScalar(width.key) && width.key.value === from) {
+							width.key.value = to;
 						}
 					}
 				}
@@ -177,9 +185,21 @@ export function withPropertyRemoved(text: string, name: string): string {
 			if (!isMap(view)) {
 				continue;
 			}
-			const columns = view.get('columns');
-			if (isSeq(columns)) {
-				columns.items = columns.items.filter((c) => !(isScalar(c) && c.value === name));
+			for (const key of ['columns', 'wrap']) {
+				const list = view.get(key);
+				if (isSeq(list)) {
+					list.items = list.items.filter((c) => !(isScalar(c) && c.value === name));
+					if (key === 'wrap' && !list.items.length) {
+						view.delete(key);
+					}
+				}
+			}
+			const widths = view.get('widths');
+			if (isMap(widths)) {
+				widths.delete(name);
+				if (!widths.items.length) {
+					view.delete('widths');
+				}
 			}
 			const groupBy = view.get('group_by');
 			if (isMap(groupBy) && groupBy.get('property') === name) {

@@ -77,6 +77,43 @@ export function describeFilter(node: TFilterNode, properties: TProperty[]): stri
 }
 
 /**
+ * A filter chip's operator and value in Notion's words: "is" · "GREAT, OKAY", "≥" · "5", "is within" · "This week",
+ * and "is empty" without a value. Three values or more read as their count, "3 options". `value` is `null` when the
+ * filter needs none, or waits for one.
+ */
+export function chipWords(
+	filter: TFilter,
+	property: TProperty | undefined
+): { operator: string; value: string | null } {
+	const type = filter.property === TITLE ? 'title' : (property?.type ?? 'text');
+	if (type === 'checkbox') {
+		return { operator: 'is', value: filterValueText(filter, property) };
+	}
+	const condition = conditionsFor(type).find((c) => c.op === filter.op);
+	const isNumber = type === 'number' || type === 'rollup' || type === 'formula';
+	// A status group and a relative date read as the value: "is Complete", "is within This week"
+	const operator =
+		filter.op === 'in_group'
+			? 'is'
+			: filter.op === 'within'
+				? 'is within'
+				: isNumber
+					? (condition?.label ?? OPERATOR_WORDS[filter.op] ?? filter.op)
+					: (condition?.label.toLowerCase() ??
+						OPERATOR_WORDS[filter.op] ??
+						filter.op.replaceAll('_', ' '));
+	const values = filterValues(filter.value);
+	if (!needsValue(filter.op) || !values.length) {
+		return { operator, value: null };
+	}
+	const text = filterValueText(filter, property);
+	if (values.length >= 3 && text.includes(', ')) {
+		return { operator, value: `${values.length} ${type === 'relation' ? 'pages' : 'options'}` };
+	}
+	return { operator, value: text };
+}
+
+/**
  * A filter's value in words. A chip and the filter editor's buttons list it, "Done, Doing", "This week",
  * "Today", "Checked", and read ticked options that make up a status group as the group. A sentence, as
  * `describeFilter` says a view, joins with "or" in lowercase words, "Done or Doing", "this week", "today", with
@@ -454,6 +491,12 @@ function viewDetails(before: TView, after: TView, properties: TProperty[]): TSch
 			: []),
 		...columnDetails(before, after, properties)
 	);
+	// Widths in the order of their names, as Rust reads them and the app writes them in column order
+	const widths = (view: TView): string =>
+		JSON.stringify(Object.entries(view.widths ?? {}).sort(([a], [b]) => a.localeCompare(b)));
+	if (widths(before) !== widths(after)) {
+		details.push(detail('Column widths changed', null, null));
+	}
 	if (!details.length && JSON.stringify(before) !== JSON.stringify(after)) {
 		// Such as the order cards were dragged into, or which columns wrap
 		details.push(detail('Settings changed', null, null));

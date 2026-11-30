@@ -355,7 +355,7 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('toolbar', { name: 'Filters and sorts' })).toHaveCount(0);
 		await embed.getByRole('button', { name: 'View settings' }).click();
 		await page.getByRole('menuitem', { name: /^Filter/ }).click();
-		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
+		await expect(embed.getByRole('group', { name: 'Status is Done' })).toBeVisible();
 	});
 
 	test('should name a view by its tab in a narrow column and show its rows’ icons, as Notion does', async ({
@@ -451,13 +451,13 @@ test.describe('blocks', () => {
 
 		await embed.hover();
 		await embed.getByRole('button', { name: 'Sort', exact: true }).click();
-		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
+		await expect(embed.getByRole('group', { name: 'Status is Done' })).toBeVisible();
 		await expect(embed.getByRole('button', { name: /^Rating/ })).toBeVisible();
 
 		// The database's own page shows its view's chips at once
 		await embed.getByRole('button', { name: 'Reading list', exact: true }).click();
 		await page.getByRole('button', { name: 'Finished' }).click();
-		await expect(page.getByRole('button', { name: 'Status: Done' })).toBeVisible();
+		await expect(page.getByRole('group', { name: 'Status is Done' })).toBeVisible();
 	});
 
 	test('should group an embed and choose its columns from its own toolbar', async ({

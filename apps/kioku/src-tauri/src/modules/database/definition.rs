@@ -230,6 +230,9 @@ pub struct DatabaseView {
     /// How a row opens from the view, `open:`; a side peek when missing, like Notion
     #[specta(optional)]
     pub open: Option<OpenPagesIn>,
+    /// Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's
+    #[specta(optional)]
+    pub widths: Option<BTreeMap<String, u32>>,
 }
 
 /// Where a view opens its rows, Notion's "Open pages in"
@@ -285,6 +288,7 @@ impl DatabaseView {
             order: None,
             wrap: None,
             open: None,
+            widths: None,
         };
     }
 }
@@ -491,7 +495,7 @@ const PROPERTY_KEYS: &[&str] = &[
 ];
 const OPTION_KEYS: &[&str] = &["name", "group", "color"];
 const VIEW_KEYS: &[&str] = &[
-    "name", "type", "filter", "sort", "group_by", "columns", "order", "wrap", "open",
+    "name", "type", "filter", "sort", "group_by", "columns", "order", "wrap", "open", "widths",
 ];
 const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
 const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at", "title"];
@@ -853,6 +857,17 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
         .get("open")
         .and_then(Value::as_str)
         .and_then(OpenPagesIn::parse);
+    // Widths that aren't whole numbers of px are left out, and `filter_input::view` says so
+    if let Some(Value::Object(widths)) = item.get("widths") {
+        let widths: BTreeMap<String, u32> = widths
+            .iter()
+            .filter_map(|(name, width)| {
+                let width = u32::try_from(width.as_u64()?).ok()?;
+                return Some((name.clone(), width));
+            })
+            .collect();
+        view.widths = Some(widths).filter(|w| !w.is_empty());
+    }
     return view;
 }
 
@@ -1386,6 +1401,18 @@ mod tests {
         assert_eq!(films.views[0].filters[0].property, "Stauts");
         assert!(films.views[1].filters.is_empty());
         assert_eq!(films.views[3].filters[0].op, FilterOp::IsNot);
+    }
+
+    #[test]
+    fn a_view_reads_its_column_widths_and_leaves_out_what_isnt_px() {
+        let view = read_view(
+            &serde_json::json!({ "name": "All", "widths": { "Name": 280, "Status": 120.5, "Date": "wide" } }),
+            "All",
+        );
+        assert_eq!(
+            view.widths,
+            Some(BTreeMap::from([("Name".to_string(), 280)]))
+        );
     }
 
     #[test]

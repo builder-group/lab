@@ -140,6 +140,17 @@ export const RELATIVE_DATES: { value: string; label: string }[] = WINDOWS.map((v
 	return { value, label: `${words[0]?.toUpperCase()}${words.slice(1)}` };
 });
 
+/**
+ * The filter with another condition. Its value stays while the new condition takes the same kind of value, such as
+ * "is" to "is not", and is cleared for another kind, such as a date to a relative period.
+ */
+export function withOperator(filter: TFilter, op: FilterOp): TFilter {
+	const kind = (o: string): string =>
+		o === 'in_group' || o === 'within' || o === 'between' ? o : 'value';
+	const keepsValue = kind(op) === kind(filter.op) && needsValue(op);
+	return { ...filter, op, value: keepsValue ? filter.value : null };
+}
+
 /** Conditions that need no value besides the one they carry */
 export function needsValue(op: FilterOp): boolean {
 	return op !== 'is_empty' && op !== 'is_not_empty';

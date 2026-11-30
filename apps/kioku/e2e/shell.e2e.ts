@@ -9,6 +9,48 @@ const PNG = Buffer.from(
 );
 
 test.describe('shell', () => {
+	test('should tick off the setup card’s steps from the workspace, and put it away and back', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const card = sidebar(page).getByRole('region', { name: 'Finish setting up' });
+		const steps = card.getByRole('progressbar', { name: 'Steps done' });
+		// The fixture has pages of its own, so there is nothing to import; the card lists the open steps only
+		await expect(steps).toHaveAttribute('aria-valuenow', '1');
+		await expect(card.getByRole('listitem')).toHaveText([
+			'Back up',
+			'Connect an agent',
+			'Star your favourites'
+		]);
+
+		// An agent's first call through kioku mcp ticks off Connect an agent
+		await workspace.agent().call('list_pages', {});
+		await workspace.agent().edit('Welcome.md', '# Welcome\n\nHello.\n', 'Say hello');
+		await expect(steps).toHaveAttribute('aria-valuenow', '2');
+		await expect(card.getByRole('listitem')).toHaveText(['Back up', 'Star your favourites']);
+
+		// A row opens its step: starring the open page ticks off the favourites
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await card.getByRole('button', { name: 'Star your favourites' }).click();
+		await page.getByRole('button', { name: 'Star “Garden plan”' }).click();
+		await expect(steps).toHaveAttribute('aria-valuenow', '3');
+		await expect(card.getByRole('listitem')).toHaveText(['Back up']);
+
+		// × puts it away on this device, and the workspace menu brings it back
+		await card.getByRole('button', { name: 'Dismiss setup' }).click();
+		await expect(card).toBeHidden();
+		await page.reload();
+		await expect(sidebar(page).getByRole('group', { name: 'Favorites' })).toBeVisible();
+		await expect(card).toBeHidden();
+		await sidebar(page)
+			.getByRole('button', { name: /kioku-e2e-/ })
+			.click();
+		await page.getByRole('menuitem', { name: 'Finish setting up' }).click();
+		await expect(card).toBeVisible();
+		await expect(card.getByRole('button', { name: 'Back up' }).last()).toBeVisible();
+	});
+
 	test('should star a page into Favorites and kioku.yaml', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();

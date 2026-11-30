@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { TProperty, TView } from './database';
-import { describeEmbed, describeFilter, describeSchemaChange, describeView } from './describe-view';
+import {
+	chipWords,
+	describeEmbed,
+	describeFilter,
+	describeSchemaChange,
+	describeView
+} from './describe-view';
 import { parseEmbed } from './embed';
 import { testSchema } from './test-schema';
 
@@ -94,6 +100,18 @@ describe('describeSchemaChange function', () => {
 		]);
 	});
 
+	it('should say a view’s columns were resized', () => {
+		const before = testSchema(PROPERTIES, [{ ...UPCOMING, widths: { Name: 240 } }]);
+		const after = testSchema(PROPERTIES, [{ ...UPCOMING, widths: { Name: 240, Date: 180 } }]);
+
+		expect(describeSchemaChange(before, after)).toEqual([
+			{
+				label: 'View “Upcoming”',
+				details: [{ label: 'Column widths changed', before: null, after: null }]
+			}
+		]);
+	});
+
 	it('should name added, renamed and removed properties, views and options', () => {
 		const before = testSchema(PROPERTIES, [UPCOMING, { name: 'Old', filters: [], sorts: [] }]);
 		const after = testSchema(
@@ -129,5 +147,33 @@ describe('describeSchemaChange function', () => {
 			diagnostics: [{ kind: 'syntax', message: "database.yaml doesn't read as YAML" }]
 		});
 		expect(describeSchemaChange(schema, broken)).toEqual([]);
+	});
+});
+
+describe('chipWords function', () => {
+	const sleep: TProperty = { name: 'Sleep', type: 'select', options: ['GREAT', 'OKAY', 'BAD'] };
+
+	it('should read a chip in Notion’s condition words, listing a few values', () => {
+		expect(chipWords({ property: 'Sleep', op: 'is', value: ['GREAT', 'OKAY'] }, sleep)).toEqual({
+			operator: 'is',
+			value: 'GREAT, OKAY'
+		});
+		expect(chipWords({ property: 'Rating', op: 'on_or_after', value: 5 }, PROPERTIES[2])).toEqual({
+			operator: '≥',
+			value: '5'
+		});
+		expect(
+			chipWords({ property: 'Date', op: 'within', value: 'this_week' }, PROPERTIES[1])
+		).toEqual({ operator: 'is within', value: 'This week' });
+	});
+
+	it('should count three values or more and leave out a value that is missing or not needed', () => {
+		const all = { property: 'Sleep', op: 'is_not' as const, value: ['GREAT', 'OKAY', 'BAD'] };
+		expect(chipWords(all, sleep)).toEqual({ operator: 'is not', value: '3 options' });
+		expect(chipWords({ property: 'Sleep', op: 'is', value: null }, sleep).value).toBeNull();
+		expect(chipWords({ property: 'Sleep', op: 'is_empty', value: null }, sleep)).toEqual({
+			operator: 'is empty',
+			value: null
+		});
 	});
 });

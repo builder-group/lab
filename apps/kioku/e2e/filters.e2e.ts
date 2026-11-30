@@ -23,7 +23,7 @@ test.describe('filters and sorts', () => {
 		await page.getByRole('checkbox', { name: 'Done' }).click();
 		await expect(page.getByLabel('2 of 3 pages', { exact: true })).toBeVisible();
 		await page.keyboard.press('Escape');
-		await expect(chips.getByRole('button', { name: 'Status: Reading, Done' })).toBeVisible();
+		await expect(chips.getByRole('group', { name: 'Status is Reading, Done' })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('Reading list/database.yaml'))
 			.toMatch(
@@ -38,7 +38,7 @@ test.describe('filters and sorts', () => {
 		await page.getByRole('textbox', { name: 'Filter value' }).fill('5');
 		await expect.poll(() => rowTitles(page)).toEqual(['Piranesi']);
 		await page.keyboard.press('Escape');
-		await expect(chips.getByRole('button', { name: 'Rating ≥ 5' })).toBeVisible();
+		await expect(chips.getByRole('group', { name: 'Rating ≥ 5' })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('Reading list/database.yaml'))
 			.toMatch(/- property: Rating\n\s+at_least: 5/);
@@ -61,9 +61,50 @@ test.describe('filters and sorts', () => {
 		await chips.getByRole('button', { name: 'Add a filter' }).click();
 		await page.getByRole('option', { name: 'Author' }).click();
 		await page.keyboard.press('Escape');
-		await expect(chips.getByRole('button', { name: 'Author' })).toBeVisible();
+		await expect(chips.getByRole('group', { name: /^Author/ })).toBeVisible();
 		await expect(page.getByLabel('2 of 3 pages', { exact: true })).toBeVisible();
 		await expect(page.getByLabel('View problems')).toBeHidden();
+	});
+
+	test('should edit a chip part by part: its condition, its value and ×', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openReadingList(page);
+		const chips = page.getByRole('toolbar', { name: 'Filters and sorts' });
+		const yaml = (): Promise<string> => workspace.read('Reading list/database.yaml');
+
+		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		await page.getByRole('option', { name: 'Status' }).click();
+		await page.getByRole('checkbox', { name: 'Done' }).click();
+		await page.keyboard.press('Escape');
+		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
+
+		// The condition opens its list of Notion's conditions
+		await chips
+			.getByRole('group', { name: 'Status is Done' })
+			.getByRole('button', { name: 'Condition: is' })
+			.click();
+		await page.getByRole('menuitemradio', { name: 'Is not', exact: true }).click();
+		await expect(page.getByLabel('2 of 3 pages', { exact: true })).toBeVisible();
+		await expect.poll(yaml).toMatch(/- property: Status\n\s+is_not: Done/);
+
+		// The value opens the value's editor, and a second value reads after the first
+		await chips
+			.getByRole('group', { name: 'Status is not Done' })
+			.getByRole('button', { name: 'Done' })
+			.click();
+		await page.getByRole('checkbox', { name: 'Reading' }).click();
+		await page.keyboard.press('Escape');
+		await expect(chips.getByRole('group', { name: 'Status is not Done, Reading' })).toBeVisible();
+		await expect(page.getByLabel('1 of 3 pages', { exact: true })).toBeVisible();
+
+		// × removes the filter, and the row of chips goes with its last chip
+		await chips.getByRole('button', { name: 'Remove Status filter' }).click();
+		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
+		await expect(chips).toBeHidden();
+		await expect.poll(yaml).not.toContain('is_not');
 	});
 
 	test('should pick a filter’s property and option by typing and Enter, as in Notion', async ({
@@ -90,7 +131,7 @@ test.describe('filters and sorts', () => {
 		await expect(
 			page
 				.getByRole('toolbar', { name: 'Filters and sorts' })
-				.getByRole('button', { name: 'Status: Reading, Done' })
+				.getByRole('group', { name: 'Status is Reading, Done' })
 		).toBeVisible();
 	});
 
@@ -164,7 +205,7 @@ test.describe('filters and sorts', () => {
 		await page.getByRole('option', { name: 'Status' }).click();
 		await page.getByRole('checkbox', { name: 'Done' }).click();
 		await page.keyboard.press('Escape');
-		await expect(embed.getByRole('button', { name: 'Status: Done' })).toBeVisible();
+		await expect(embed.getByRole('group', { name: 'Status is Done' })).toBeVisible();
 		await expect(embed.getByLabel('1 page')).toBeVisible();
 		await expect
 			.poll(() => workspace.read('Books.md'))

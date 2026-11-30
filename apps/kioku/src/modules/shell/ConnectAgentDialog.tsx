@@ -25,7 +25,7 @@ export const ConnectAgentDialog: React.FC<{ shell: ShellCx }> = (props) => {
 	return (
 		<Dialog open={isOpen} onOpenChange={(open) => shell.$isConnectOpen.set(open)}>
 			<DialogContent aria-label="Connect an agent">
-				<ConnectBody />
+				<ConnectBody shell={shell} />
 			</DialogContent>
 		</Dialog>
 	);
@@ -37,7 +37,8 @@ type TState =
 	| { kind: 'connected' }
 	| { kind: 'failed'; message: string };
 
-const ConnectBody: React.FC = () => {
+const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
 	const workspace = useWorkspace();
 	const [state, setState] = React.useState<TState>({ kind: 'idle' });
 	const [setup, setSetup] = React.useState<AgentSetup | null>(null);
@@ -53,6 +54,7 @@ const ConnectBody: React.FC = () => {
 			const result = await commands.connectAgent(workspace.root);
 			if (result.kind === 'connected') {
 				setState({ kind: 'connected' });
+				shell.setup.noteConnected();
 			} else {
 				setSetup(result.setup);
 				setState({
