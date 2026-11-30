@@ -1,9 +1,9 @@
 import { useFeatureState } from 'feature-react/state';
-import { House } from 'lucide-react';
 import React from 'react';
 import {
 	Dialog,
 	DialogContent,
+	HouseIcon,
 	SearchList,
 	toasts,
 	tryOrTell,
@@ -40,7 +40,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			isSelected: current === '',
 			content: (
 				<>
-					<House className="text-icon-muted" />
+					<HouseIcon className="text-icon-muted" />
 					Top level
 				</>
 			)

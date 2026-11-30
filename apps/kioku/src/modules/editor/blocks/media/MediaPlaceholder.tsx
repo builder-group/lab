@@ -1,6 +1,5 @@
-import type { LucideIcon } from 'lucide-react';
 import React from 'react';
-import { Button, Input, Popover, PopoverContent, tellError } from '@/components';
+import { Button, Input, Popover, PopoverContent, tellError, type TIcon } from '@/components';
 import { cn, focusOnMount } from '@/lib';
 import type { TBlockHost } from '../../spec';
 
@@ -191,7 +190,7 @@ interface TMediaPlaceholderProps {
 
 /** What an empty media block says and offers */
 export interface TMediaKind {
-	icon: LucideIcon;
+	icon: TIcon;
 	/** The bar's text, such as "Add an image" */
 	label: string;
 	/** The popover's width, Notion's 540px for images and 300px for the rest */

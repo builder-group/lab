@@ -3,27 +3,27 @@ import React from 'react';
 import { commands, type Version } from '@/environment';
 import { cn, relativeTime, useNow } from '@/lib';
 import { reviewPlace, useWorkspace, type TReviewTarget } from '../workspace';
-import { AuthorAvatar } from './AuthorAvatar';
-import { authorTint, versionByline } from './authors';
+import { ActorMark } from './ActorMark';
+import { authorWords, versionAuthors, versionByline, type TAuthor } from './authors';
 import { reviewItems } from './review-items';
 import { onTreeKeyDown } from './tree-keys';
 import { useIsSlow } from './use-history';
 
 /**
- * One page's history for its panel: a compact list on a thin line, newest first, each version a dot in the colour
- * of who saved it, or the agent's avatar. An edit not in a version yet comes first as a hollow dot. A row opens its
- * review in the review tab, the version against the one before, and stays selected while that review is open.
- * The newest `FIRST_VERSIONS` show until "Show all". `focus` counts requests to show the newest row, such as from
+ * One page's history for its panel: a compact list on a thin line, newest first, each version with the mark of who
+ * made it. An edit not in a version yet comes first, its mark faded. With `onShow` a row shows its version in place
+ * of the page, and the newest row, the page as it is, shows the page again. Without it a row opens its review in the
+ * Versions tab, the version against the one before, and stays selected while that review is open. The newest `FIRST_VERSIONS` show until "Show all". `focus` counts requests to show the newest row, such as from
  * "Edited …" in the top bar.
  */
 export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
-	const { path, waitingSince, focus } = props;
+	const { path, waitingSince, focus, shown, onShow } = props;
 	const workspace = useWorkspace();
 	const user = workspace.info.user;
 	const { versions, hasMore, showAll } = usePageVersions(path);
 	const waiting = useCompute(
 		workspace.versions.$changes,
-		(changes) => reviewItems(changes, user).find((item) => item.path === path)?.target ?? null,
+		(changes) => reviewItems(changes, user).find((item) => item.path === path) ?? null,
 		[path, user]
 	);
 	const openPlaces = useCompute(workspace.tabs.$tabs, (tabs) =>
@@ -36,11 +36,14 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 	const isSlow = useIsSlow(versions == null);
 
 	const rows: TRow[] = [
-		...(waiting != null ? [{ key: 'waiting', target: waiting, version: null }] : []),
+		...(waiting != null
+			? [{ key: 'waiting', target: waiting.target, version: null, author: waiting.authors[0] }]
+			: []),
 		...(versions ?? []).map((version) => ({
 			key: version.id,
 			target: versionTarget(version, path),
-			version
+			version,
+			author: versionAuthors(version, user)[0]
 		}))
 	];
 	const newest = rows[0]?.key ?? null;
@@ -88,10 +91,19 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 						user={user}
 						now={now}
 						waitingSince={waitingSince}
-						isSelected={selected === row.key || isOpen(row.target)}
+						isSelected={
+							onShow != null && shown != null
+								? row.key === shown
+								: selected === row.key || isOpen(row.target)
+						}
 						onOpen={() => {
 							setClicked({ key: row.key, focus });
-							workspace.openReview(row.target);
+							if (onShow == null) {
+								workspace.openReview(row.target);
+							} else {
+								// The newest row is the page as it is, which the page itself shows
+								onShow(row.key === newest || row.version == null ? null : row.version.id);
+							}
 						}}
 					/>
 				))}
@@ -115,6 +127,10 @@ interface TPageHistoryProps {
 	waitingSince: number | null;
 	/** Bumped to select the newest row and show it */
 	focus: number;
+	/** The version shown in place of the page, by id, see `PageVersionInPlace` */
+	shown?: string | null;
+	/** Shows a version in place of the page, or the page again for `null`; without it a row opens in Versions */
+	onShow?: (id: string | null) => void;
 }
 
 interface TRow {
@@ -122,6 +138,8 @@ interface TRow {
 	target: TReviewTarget;
 	/** `null` for the edit not in a version yet */
 	version: Version | null;
+	/** Who made it, the first of its authors */
+	author: TAuthor | undefined;
 }
 
 const HistoryRow: React.FC<{
@@ -151,6 +169,7 @@ const HistoryRow: React.FC<{
 				data-tree-row
 				data-level={0}
 				aria-current={isSelected ? 'true' : undefined}
+				aria-label={row.author != null ? `${label}, ${authorWords(row.author)}` : label}
 				title={title}
 				onClick={onOpen}
 				className={cn(
@@ -161,7 +180,12 @@ const HistoryRow: React.FC<{
 				)}
 			>
 				<span className="flex w-5 shrink-0 items-center justify-center">
-					<Mark version={version} />
+					{row.author != null ? (
+						// The line runs behind the marks, so each covers it
+						<span className={cn('bg-panel relative rounded', version == null && 'opacity-60')}>
+							<ActorMark author={row.author} size="panel" hasTooltip={false} />
+						</span>
+					) : null}
 				</span>
 				<span className="min-w-0 flex-1 truncate">{label}</span>
 				{version != null ? (
@@ -171,37 +195,6 @@ const HistoryRow: React.FC<{
 				) : null}
 			</button>
 		</div>
-	);
-};
-
-/** On the line: the agent's avatar, a dot in the colour of who saved the version, or a hollow dot while unsaved */
-const Mark: React.FC<{ version: Version | null }> = (props) => {
-	const { version } = props;
-	if (version == null) {
-		return (
-			<span
-				aria-hidden
-				className="border-muted-foreground-2 bg-panel relative size-1.5 rounded-full border"
-			/>
-		);
-	}
-	const agent = version.agents[0];
-	if (agent != null) {
-		return (
-			<AuthorAvatar
-				author={{ kind: 'agent', name: agent }}
-				hasTooltip={false}
-				className="relative"
-			/>
-		);
-	}
-	const tint = authorTint({ kind: 'person', name: version.author });
-	return (
-		<span
-			aria-hidden
-			style={tint.style}
-			className={cn('relative size-1.5 rounded-full bg-(--suggestion)', tint.className)}
-		/>
 	);
 };
 

@@ -1,6 +1,5 @@
-import { Plus, TriangleAlert } from 'lucide-react';
 import React from 'react';
-import { isoDay } from '@/components';
+import { isoDay, PlusIcon, TriangleAlertIcon } from '@/components';
 import { baseName, parentPath, useWorkspace } from '../workspace';
 import { allProperties, COMPUTED_TYPES, type TDatabaseSchema } from './database';
 import { linksInFolder } from './format';
@@ -67,7 +66,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 					className="text-muted-foreground-2 flex h-[34px] items-center gap-1.5"
 					title="Its YAML doesn't parse, so properties can't be edited here. Fix it in the file to edit them again."
 				>
-					<TriangleAlert className="text-attention size-3.5 shrink-0" />
+					<TriangleAlertIcon className="text-attention size-3.5 shrink-0" />
 					Frontmatter can't be read
 				</p>
 			) : null}
@@ -120,7 +119,7 @@ export const PropertyList: React.FC<TPropertyListProps> = (props) => {
 							type="button"
 							className="text-muted-foreground-2 hover:bg-secondary data-popup-open:bg-secondary -mx-1.5 flex h-[34px] w-fit items-center gap-1.5 rounded-md px-1.5"
 						>
-							<Plus className="size-(--icon-sm)" />
+							<PlusIcon className="size-(--icon-sm)" />
 							Add a property
 						</button>
 					}

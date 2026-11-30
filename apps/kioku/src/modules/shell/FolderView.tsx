@@ -1,7 +1,6 @@
 import { useCompute } from 'feature-react/state';
-import { Folder } from 'lucide-react';
 import React from 'react';
-import { EmptyState, PAGE_TITLE, PageFrame } from '@/components';
+import { EmptyState, FolderIcon, PAGE_TITLE, PageFrame } from '@/components';
 import { findNode, openTargetOf, PageIcon, pageTitle, useWorkspace } from '../workspace';
 
 /** A plain folder, which has no page of its own: its title and a list of the pages, databases and folders in it */
@@ -15,7 +14,7 @@ export const FolderView: React.FC<{ folder: string }> = (props) => {
 		<PageFrame className="pt-10">
 			<div className="flex items-center gap-2">
 				<span className="text-icon-muted flex size-10 items-center justify-center">
-					<Folder className="size-(--icon-title)" strokeWidth={1.5} />
+					<FolderIcon className="size-(--icon-title)" strokeWidth={1.5} />
 				</span>
 				<h1 className={PAGE_TITLE}>{pageTitle(folder)}</h1>
 			</div>

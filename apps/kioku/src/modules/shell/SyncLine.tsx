@@ -1,7 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
-import { Cloud, CloudOff, RefreshCw } from 'lucide-react';
 import React from 'react';
-import { SidebarRow, Tooltip } from '@/components';
+import { CloudIcon, CloudOffIcon, RefreshCwIcon, SidebarRow, Tooltip } from '@/components';
 import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
@@ -81,11 +80,11 @@ export const SyncLine: React.FC<{ shell: ShellCx }> = (props) => {
 		<SidebarRow onClick={line.run} className={cn(line.state === 'trouble' && 'text-foreground')}>
 			<span className="flex size-3.5 shrink-0 items-center justify-center">
 				{line.state === 'local' || line.state === 'offline' ? (
-					<CloudOff />
+					<CloudOffIcon />
 				) : line.state === 'synced' ? (
-					<Cloud />
+					<CloudIcon />
 				) : line.state === 'syncing' ? (
-					<RefreshCw className="animate-spin [animation-duration:2s]" />
+					<RefreshCwIcon className="animate-spin [animation-duration:2s]" />
 				) : (
 					<span className={cn('size-1.5 rounded-full', STATE_DOT.trouble)} />
 				)}

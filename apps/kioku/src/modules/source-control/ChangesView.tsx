@@ -1,22 +1,27 @@
 import { useFeatureState } from 'feature-react/state';
-import { ArrowRight, Check, ChevronDown, ChevronRight, FileText, Undo2 } from 'lucide-react';
 import React from 'react';
 import {
+	ArrowRightIcon,
 	Button,
+	CheckIcon,
+	ChevronDownIcon,
+	ChevronRightIcon,
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+	FileTextIcon,
 	IconButton,
 	Input,
-	Tooltip
+	Tooltip,
+	Undo2Icon
 } from '@/components';
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { isSameReview, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
-import { AuthorStack } from './AuthorAvatar';
+import { ActorStack } from './ActorMark';
 import { changeTree, type TChangeNode } from './change-tree';
 import { StatusBadge } from './FileLine';
 import { discardChange } from './review-actions';
@@ -58,7 +63,7 @@ const SaveVersion: React.FC = () => {
 				className="shrink-0"
 				onClick={() => void workspace.versions.save()}
 			>
-				<Check />
+				<CheckIcon />
 				Save
 			</Button>
 		</Tooltip>
@@ -122,9 +127,9 @@ const ChangeNode: React.FC<{ node: TChangeNode; depth: number }> = (props) => {
 				)}
 			>
 				{isOpen ? (
-					<ChevronDown className="size-(--icon-sm) shrink-0" />
+					<ChevronDownIcon className="size-(--icon-sm) shrink-0" />
 				) : (
-					<ChevronRight className="size-(--icon-sm) shrink-0" />
+					<ChevronRightIcon className="size-(--icon-sm) shrink-0" />
 				)}
 				<span className="truncate">{node.name}</span>
 			</button>
@@ -189,20 +194,17 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 					</span>
 				)}
 			</button>
-			{/* Your own changes need no avatar */}
-			{item.authors.some((author) => author.kind !== 'you') ? (
-				<span className="flex shrink-0 items-center group-focus-within/file:hidden group-hover/file:hidden">
-					<AuthorStack authors={item.authors} />
-				</span>
-			) : null}
+			<span className="flex shrink-0 items-center group-focus-within/file:hidden group-hover/file:hidden">
+				<ActorStack authors={item.authors} />
+			</span>
 			<span className="hidden shrink-0 items-center gap-0.5 group-focus-within/file:flex group-hover/file:flex">
 				{canOpenPage ? (
 					<IconButton label="Open page" size="2xs" onClick={() => workspace.open(item.path)}>
-						<FileText />
+						<FileTextIcon />
 					</IconButton>
 				) : null}
 				<IconButton label="Discard changes" size="2xs" onClick={discard}>
-					<Undo2 />
+					<Undo2Icon />
 				</IconButton>
 			</span>
 			<StatusBadge status={item.status} />
@@ -260,7 +262,7 @@ const RenamedTitle: React.FC<{ from: string; to: string }> = (props) => {
 	return (
 		<span className="flex min-w-0 items-center gap-1">
 			<span className="text-muted-foreground-1 min-w-0 shrink truncate">{name(from)}</span>
-			<ArrowRight aria-label="renamed to" className="text-icon-muted size-3 shrink-0" />
+			<ArrowRightIcon aria-label="renamed to" className="text-icon-muted size-3 shrink-0" />
 			<span className="text-foreground min-w-0 shrink-[0.5] truncate">{name(to)}</span>
 		</span>
 	);

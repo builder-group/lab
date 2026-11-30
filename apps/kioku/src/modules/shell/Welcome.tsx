@@ -1,6 +1,12 @@
-import { FileInput, Folder, FolderOpen } from 'lucide-react';
 import React from 'react';
-import { Button, SidebarRow, Tooltip } from '@/components';
+import {
+	Button,
+	FileInputIcon,
+	FolderIcon,
+	FolderOpenIcon,
+	SidebarRow,
+	Tooltip
+} from '@/components';
 import { BUILD } from '@/lib';
 
 export const Welcome: React.FC<TWelcomeProps> = (props) => {
@@ -16,11 +22,11 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 					className="mt-5 w-full"
 					onClick={onChoose}
 				>
-					<FolderOpen />
+					<FolderOpenIcon />
 					Open or create a workspace
 				</Button>
 				<Button variant="ghost" size="base" className="mt-1 w-full" onClick={onImport}>
-					<FileInput />
+					<FileInputIcon />
 					Import from Notion…
 				</Button>
 				{recent.length > 0 ? (
@@ -31,7 +37,7 @@ export const Welcome: React.FC<TWelcomeProps> = (props) => {
 						{recent.map((path) => (
 							<Tooltip key={path} content={path} side="right">
 								<SidebarRow onClick={() => onOpen(path)}>
-									<Folder />
+									<FolderIcon />
 									<span className="truncate">{path.split('/').pop()}</span>
 								</SidebarRow>
 							</Tooltip>

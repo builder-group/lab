@@ -1,12 +1,14 @@
-import { Check, Copy, Maximize2 } from 'lucide-react';
 import React from 'react';
 import {
+	CheckIcon,
+	CopyIcon,
 	Dialog,
 	DialogBody,
 	DialogContent,
 	DialogHeader,
 	DialogTitle,
-	IconButton
+	IconButton,
+	Maximize2Icon
 } from '@/components';
 import { renderMermaid, type TMermaidResult } from './render-mermaid';
 
@@ -29,14 +31,14 @@ export const MermaidHeader: React.FC<{ source: string }> = (props) => {
 			<span className="kioku-code-language">mermaid</span>
 			<div className="flex items-center gap-0.5">
 				<IconButton label="Expand" size="xs" onClick={() => setIsExpanded(true)}>
-					<Maximize2 />
+					<Maximize2Icon />
 				</IconButton>
 				<IconButton
 					label={isCopied ? 'Copied' : 'Copy code'}
 					size="xs"
 					onClick={() => void navigator.clipboard.writeText(source).then(() => setIsCopied(true))}
 				>
-					{isCopied ? <Check /> : <Copy />}
+					{isCopied ? <CheckIcon /> : <CopyIcon />}
 				</IconButton>
 			</div>
 			<Dialog open={isExpanded} onOpenChange={setIsExpanded}>

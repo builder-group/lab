@@ -1,8 +1,8 @@
 import { useFeatureState } from 'feature-react/state';
-import { CircleDashed, Star, X } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
+	CircleDashedIcon,
 	Dialog,
 	DialogBody,
 	DialogContent,
@@ -11,7 +11,9 @@ import {
 	DialogHeader,
 	DialogTitle,
 	IconButton,
-	tryOrTell
+	StarIcon,
+	tryOrTell,
+	XIcon
 } from '@/components';
 import { pageTitle, useWorkspace } from '../workspace';
 import { SETUP_LABELS, type TSetupStep } from './setup-steps';
@@ -66,7 +68,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 						onClick={() => setup.dismiss()}
 						className="-mr-1"
 					>
-						<X />
+						<XIcon />
 					</IconButton>
 				</div>
 				<div className="mt-1.5 flex min-w-0 items-center gap-2">
@@ -95,7 +97,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 								onClick={() => run(step)}
 								className="hover:bg-secondary focus-visible:outline-ring-inset flex h-6 w-full min-w-0 cursor-pointer items-center gap-2 rounded px-1 text-left text-xs transition-colors duration-100 outline-none select-none"
 							>
-								<CircleDashed
+								<CircleDashedIcon
 									aria-label="To do"
 									className="text-muted-foreground-2 size-(--icon-sm) shrink-0"
 								/>
@@ -139,8 +141,8 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 				</DialogHeader>
 				<DialogBody>
 					<p className="text-muted-foreground-1 text-sm">
-						Star a page with <Star className="inline size-3.5 align-[-2px]" /> at the top right of
-						the page, or drag its row into Favorites.
+						Star a page with <StarIcon className="inline size-3.5 align-[-2px]" /> at the top right
+						of the page, or drag its row into Favorites.
 					</p>
 				</DialogBody>
 				<DialogFooter>

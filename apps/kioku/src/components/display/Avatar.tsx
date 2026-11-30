@@ -7,9 +7,14 @@ import { cn } from '@/lib';
  * fill rather than the accent colour
  */
 export const Avatar: React.FC<TAvatarProps> = (props) => {
-	const { name, src, size, className } = props;
+	const { name, src, size, className, 'aria-label': label } = props;
 	return (
-		<span data-slot="avatar" className={cn(avatarVariants({ size }), className)}>
+		<span
+			data-slot="avatar"
+			role={label != null ? 'img' : undefined}
+			aria-label={label}
+			className={cn(avatarVariants({ size }), className)}
+		>
 			{src != null ? (
 				<img src={src} alt="" className="absolute inset-0 size-full object-cover" />
 			) : (
@@ -21,9 +26,11 @@ export const Avatar: React.FC<TAvatarProps> = (props) => {
 
 export type TAvatarProps = VariantProps<typeof avatarVariants> & {
 	/** Gives the initials, and the accessible name of the image */
-	name: string;
-	src?: string;
-	className?: string;
+	'name': string;
+	'src'?: string;
+	/** Names the avatar for assistive tech where it stands for someone, such as an author */
+	'aria-label'?: string;
+	'className'?: string;
 };
 
 const avatarVariants = cva(

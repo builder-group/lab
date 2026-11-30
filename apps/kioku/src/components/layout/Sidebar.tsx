@@ -1,8 +1,8 @@
 import { mergeProps } from '@base-ui/react/merge-props';
 import { useRender } from '@base-ui/react/use-render';
-import { ChevronRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
+import { ChevronRightIcon } from '../display/icons';
 
 /**
  * Capy's 28px sidebar row: a 14px icon in the row's own colour, 13px medium label in the first muted tone. Hover
@@ -58,7 +58,7 @@ export const SidebarSection: React.FC<TSidebarSectionProps> = (props) => {
 					className="text-muted-foreground-2 hover:text-foreground focus-visible:outline-ring-inset -ml-1 flex h-6 min-w-0 items-center gap-1.5 rounded px-1 text-xs font-medium transition-colors duration-100 outline-none select-none"
 				>
 					{heading}
-					<ChevronRight
+					<ChevronRightIcon
 						aria-hidden
 						className={cn(
 							'ease-out-quint size-(--icon-xs) shrink-0 transition-[transform,opacity] duration-150',

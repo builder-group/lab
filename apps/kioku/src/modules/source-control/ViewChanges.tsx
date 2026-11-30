@@ -1,6 +1,5 @@
-import { ArrowRight } from 'lucide-react';
 import React from 'react';
-import { Button } from '@/components';
+import { ArrowRightIcon, Button } from '@/components';
 import { cn } from '@/lib';
 // Note: imported directly, since the database module's barrel reaches back to this one
 import {
@@ -148,7 +147,7 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 						</del>
 					) : null}
 					{detail.before != null && detail.after != null ? (
-						<ArrowRight
+						<ArrowRightIcon
 							aria-label="becomes"
 							className="text-muted-foreground-2 size-3 self-center"
 						/>
@@ -246,7 +245,7 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 				</p>
 			) : null}
 			{before != null && after != null ? (
-				<ArrowRight aria-label="becomes" className="text-muted-foreground-2 size-3" />
+				<ArrowRightIcon aria-label="becomes" className="text-muted-foreground-2 size-3" />
 			) : null}
 			{after != null ? (
 				<p>

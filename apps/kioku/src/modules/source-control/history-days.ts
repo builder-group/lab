@@ -126,9 +126,13 @@ function dayKey(ms: number): string {
 	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Who made a version, short: the agents whose writes it holds, else you or the person who saved it */
-export function versionWho(version: Version, user: string): string {
-	return version.agents.length > 0 ? version.agents.join(', ') : personName(version.author, user);
+/** When a version was made, as a header says it: "Today at 09:24", "17 Oct at 09:24" */
+export function versionWhen(seconds: number, now = Date.now()): string {
+	const time = new Date(seconds * 1000).toLocaleTimeString('en-GB', {
+		hour: '2-digit',
+		minute: '2-digit'
+	});
+	return `${dayLabel(seconds * 1000, now)} at ${time}`;
 }
 
 function personName(author: string, user: string): string {

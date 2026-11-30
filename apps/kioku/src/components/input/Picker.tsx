@@ -1,7 +1,7 @@
 import { Combobox as ComboboxPrimitive } from '@base-ui/react/combobox';
-import { Check, X } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
+import { CheckIcon, XIcon } from '../display/icons';
 import { OVERLAY_MOTION, OVERLAY_ROW, OVERLAY_SEPARATOR, OVERLAY_SURFACE } from '../overlay';
 
 /**
@@ -70,7 +70,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 								>
 									<span className="truncate">{option}</span>
 									<ComboboxPrimitive.ItemIndicator className="absolute right-2 flex">
-										<Check className="text-foreground" />
+										<CheckIcon className="text-foreground" />
 									</ComboboxPrimitive.ItemIndicator>
 								</ComboboxPrimitive.Item>
 							)}
@@ -83,7 +83,7 @@ export const Picker: React.FC<TPickerProps> = (props) => {
 									onClick={clear}
 									className={cn(OVERLAY_ROW, 'text-muted-foreground-1 hover:bg-popover-hover')}
 								>
-									<X />
+									<XIcon />
 									Clear
 								</button>
 							</div>

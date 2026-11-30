@@ -1,11 +1,13 @@
-import { ArrowUpRight, FileText, X } from 'lucide-react';
 import React from 'react';
 import {
+	ArrowUpRightIcon,
 	DatePicker,
+	FileTextIcon,
 	Popover,
 	PopoverContent,
 	SearchList,
 	tryOrTell,
+	XIcon,
 	type TSearchListItem
 } from '@/components';
 import { DATABASE_FILE } from '@/environment';
@@ -318,7 +320,7 @@ const OptionEditor: React.FC<{
 									onClick={() => remove(option)}
 									className="text-icon-muted hover:text-foreground flex size-4 items-center justify-center"
 								>
-									<X className="size-3" />
+									<XIcon className="size-3" />
 								</button>
 							</span>
 						))
@@ -377,7 +379,7 @@ const RelationEditor: React.FC<{
 		isSelected: linkedPaths.has(link.path),
 		content: (
 			<>
-				<FileText className="text-icon-muted size-3.5" />
+				<FileTextIcon className="text-icon-muted size-3.5" />
 				<span className="truncate">{link.title}</span>
 				{linkedPaths.has(link.path) ? (
 					<button
@@ -390,7 +392,7 @@ const RelationEditor: React.FC<{
 						}}
 						className="text-icon-muted hover:text-foreground ml-auto flex size-5 shrink-0 items-center justify-center rounded-md"
 					>
-						<ArrowUpRight className="size-3.5" />
+						<ArrowUpRightIcon className="size-3.5" />
 					</button>
 				) : null}
 			</>

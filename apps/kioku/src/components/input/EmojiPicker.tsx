@@ -4,10 +4,10 @@ import {
 	type EmojiDataResolver,
 	type EmojiPickerListComponents
 } from 'frimousse';
-import { Shuffle } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
 import { Tooltip } from '../display';
+import { ShuffleIcon } from '../display/icons';
 import { Button } from './Button';
 import { inputVariants } from './Input';
 
@@ -47,7 +47,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 						aria-label="Random emoji"
 						onClick={() => void randomEmoji().then(onPick)}
 					>
-						<Shuffle />
+						<ShuffleIcon />
 					</Button>
 				</Tooltip>
 				{upload == null ? remove : null}

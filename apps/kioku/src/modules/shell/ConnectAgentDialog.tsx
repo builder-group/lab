@@ -1,8 +1,9 @@
 import { useFeatureState } from 'feature-react/state';
-import { Check, Copy } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
+	CheckIcon,
+	CopyIcon,
 	Dialog,
 	DialogBody,
 	DialogContent,
@@ -87,7 +88,7 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 				<DialogBody className="text-sm">
 					{state.kind === 'connected' ? (
 						<p className="text-foreground flex items-center gap-1.5">
-							<Check className="text-success size-4" />
+							<CheckIcon className="text-success size-4" />
 							Connected. Start a new Claude Code session to use Kioku.
 						</p>
 					) : (
@@ -97,7 +98,7 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 			) : null}
 			<DialogFooter className={cn(state.kind !== 'connected' && state.kind !== 'failed' && 'pt-5')}>
 				<Button variant="ghost" disabled={setup == null} onClick={() => void copy()}>
-					{hasCopied ? <Check /> : <Copy />}
+					{hasCopied ? <CheckIcon /> : <CopyIcon />}
 					{hasCopied ? 'Copied' : 'Copy setup for other apps'}
 				</Button>
 				<Button

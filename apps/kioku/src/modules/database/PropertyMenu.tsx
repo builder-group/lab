@@ -1,34 +1,32 @@
-import {
-	ArrowDown,
-	ArrowLeftToLine,
-	ArrowRightToLine,
-	ArrowUp,
-	Check,
-	ChevronLeft,
-	ChevronRight,
-	Copy,
-	EyeOff,
-	GripVertical,
-	ListFilter,
-	Plus,
-	RefreshCw,
-	Rows3,
-	Settings2,
-	Trash2,
-	WrapText
-} from 'lucide-react';
 import React from 'react';
 import {
+	ArrowDownIcon,
+	ArrowLeftToLineIcon,
+	ArrowRightToLineIcon,
+	ArrowUpIcon,
+	CheckIcon,
+	ChevronLeftIcon,
+	ChevronRightIcon,
+	CopyIcon,
+	EyeOffIcon,
+	GripVerticalIcon,
 	IconButton,
 	Input,
+	ListFilterIcon,
+	PlusIcon,
 	Popover,
 	PopoverContent,
 	PopoverItem,
 	PopoverLabel,
 	PopoverSeparator,
 	PopoverTrigger,
+	RefreshCwIcon,
+	Rows3Icon,
 	Select,
-	tryOrTell
+	Settings2Icon,
+	Trash2Icon,
+	tryOrTell,
+	WrapTextIcon
 } from '@/components';
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
@@ -144,12 +142,12 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 			<span className="truncate">{name}</span>
 			{sort != null ? (
 				sort.descending ? (
-					<ArrowDown className="size-3 shrink-0" />
+					<ArrowDownIcon className="size-3 shrink-0" />
 				) : (
-					<ArrowUp className="size-3 shrink-0" />
+					<ArrowUpIcon className="size-3 shrink-0" />
 				)
 			) : null}
-			{isFiltered ? <ListFilter className="text-primary-ink size-3 shrink-0" /> : null}
+			{isFiltered ? <ListFilterIcon className="text-primary-ink size-3 shrink-0" /> : null}
 		</>
 	);
 	// Numbers align right in their cells, so their title does too. The hover fill is square, as Notion's, and only
@@ -327,7 +325,7 @@ const PropertyMenu: React.FC<
 					<PopoverItem key={t.type} onClick={() => changeType(t.type)}>
 						<PropertyIcon property={{ name: t.label, type: t.type }} />
 						{t.label}
-						{t.type === property.type ? <Check className="text-foreground! ml-auto" /> : null}
+						{t.type === property.type ? <CheckIcon className="text-foreground! ml-auto" /> : null}
 					</PopoverItem>
 				))}
 			</div>
@@ -359,16 +357,16 @@ const PropertyMenu: React.FC<
 			{isOwn ? (
 				<>
 					<PopoverItem onClick={() => setPanel('edit')}>
-						<Settings2 />
+						<Settings2Icon />
 						Edit property
-						<ChevronRight className="text-muted-foreground-3 ml-auto" />
+						<ChevronRightIcon className="text-muted-foreground-3 ml-auto" />
 					</PopoverItem>
 					<PopoverItem onClick={() => setPanel('type')}>
-						<RefreshCw />
+						<RefreshCwIcon />
 						Change type
 						<span className="text-muted-foreground-1 ml-auto flex items-center gap-1.5">
 							{PROPERTY_TYPES.find((t) => t.type === property.type)?.label}
-							<ChevronRight className="text-muted-foreground-3" />
+							<ChevronRightIcon className="text-muted-foreground-3" />
 						</span>
 					</PopoverItem>
 					<PopoverSeparator />
@@ -382,15 +380,15 @@ const PropertyMenu: React.FC<
 							viewControls.openFilter(name);
 						}}
 					>
-						<ListFilter />
+						<ListFilterIcon />
 						Filter
 					</PopoverItem>
 					<PopoverItem onClick={() => sortBy(false)}>
-						<ArrowUp />
+						<ArrowUpIcon />
 						Sort ascending
 					</PopoverItem>
 					<PopoverItem onClick={() => sortBy(true)}>
-						<ArrowDown />
+						<ArrowDownIcon />
 						Sort descending
 					</PopoverItem>
 					{property != null && GROUP_TYPES.has(property.type) ? (
@@ -403,7 +401,7 @@ const PropertyMenu: React.FC<
 								onDone();
 							}}
 						>
-							<Rows3 />
+							<Rows3Icon />
 							Group
 						</PopoverItem>
 					) : null}
@@ -419,7 +417,7 @@ const PropertyMenu: React.FC<
 								onDone();
 							}}
 						>
-							<EyeOff />
+							<EyeOffIcon />
 							Hide
 						</PopoverItem>
 					) : null}
@@ -432,18 +430,18 @@ const PropertyMenu: React.FC<
 							onDone();
 						}}
 					>
-						<WrapText />
+						<WrapTextIcon />
 						{isWrapped ? 'Unwrap content' : 'Wrap content'}
 					</PopoverItem>
 					<PopoverSeparator />
 					{property != null ? (
 						<PopoverItem onClick={() => void insert('left')}>
-							<ArrowLeftToLine />
+							<ArrowLeftToLineIcon />
 							Insert left
 						</PopoverItem>
 					) : null}
 					<PopoverItem onClick={() => void insert('right')}>
-						<ArrowRightToLine />
+						<ArrowRightToLineIcon />
 						Insert right
 					</PopoverItem>
 				</>
@@ -451,7 +449,7 @@ const PropertyMenu: React.FC<
 			{isOwn ? (
 				<>
 					<PopoverItem onClick={() => void duplicate()}>
-						<Copy />
+						<CopyIcon />
 						Duplicate property
 					</PopoverItem>
 					<PopoverItem
@@ -463,7 +461,7 @@ const PropertyMenu: React.FC<
 							views?.change(views.views.map((v) => withoutProperty(v, name)));
 						}}
 					>
-						<Trash2 />
+						<Trash2Icon />
 						Delete property
 					</PopoverItem>
 				</>
@@ -491,7 +489,7 @@ function withoutProperty(view: TView, name: string): TView {
 const BackRow: React.FC<{ label: string; onBack: () => void }> = (props) => (
 	<>
 		<PopoverItem aria-label={`Back from ${props.label}`} onClick={props.onBack}>
-			<ChevronLeft />
+			<ChevronLeftIcon />
 			<span className="font-medium">{props.label}</span>
 		</PopoverItem>
 		<PopoverSeparator />
@@ -789,7 +787,7 @@ const OptionRows: React.FC<{
 							className="text-icon-muted flex cursor-grab touch-none items-center active:cursor-grabbing"
 							{...reorder.handle(i)}
 						>
-							<GripVertical className="size-3.5" />
+							<GripVerticalIcon className="size-3.5" />
 						</span>
 						<button
 							type="button"
@@ -798,7 +796,7 @@ const OptionRows: React.FC<{
 							className="flex h-full min-w-0 flex-1 items-center gap-1 text-left"
 						>
 							<OptionBadge property={property} option={option.name} className="min-w-0" />
-							<ChevronRight className="text-muted-foreground-3 ml-auto size-3.5 shrink-0" />
+							<ChevronRightIcon className="text-muted-foreground-3 ml-auto size-3.5 shrink-0" />
 						</button>
 					</div>
 				);
@@ -892,7 +890,7 @@ const OptionMenu: React.FC<{
 					}
 				}}
 			>
-				<Trash2 />
+				<Trash2Icon />
 				Delete
 			</PopoverItem>
 			<PopoverSeparator />
@@ -911,7 +909,7 @@ const OptionMenu: React.FC<{
 					/>
 					{c[0]?.toUpperCase()}
 					{c.slice(1)}
-					{c === color ? <Check className="text-foreground! ml-auto" /> : null}
+					{c === color ? <CheckIcon className="text-foreground! ml-auto" /> : null}
 				</PopoverItem>
 			))}
 		</div>
@@ -951,7 +949,7 @@ export const AddPropertyButton: React.FC<{
 			trigger={
 				trigger ?? (
 					<IconButton label="Add a property" size="xs" className="mx-1">
-						<Plus />
+						<PlusIcon />
 					</IconButton>
 				)
 			}

@@ -1,7 +1,7 @@
 import { Select as SelectPrimitive } from '@base-ui/react/select';
-import { Check, ChevronsUpDown } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
+import { CheckIcon, ChevronsUpDownIcon } from '../display/icons';
 import {
 	OVERLAY_ICON_SLOT,
 	OVERLAY_LIST,
@@ -53,7 +53,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 					className="data-placeholder:text-muted-foreground-3 min-w-0 flex-1 truncate text-left"
 				/>
 				<SelectPrimitive.Icon className="text-muted-foreground-3 flex">
-					<ChevronsUpDown className="size-(--icon-sm)" />
+					<ChevronsUpDownIcon className="size-(--icon-sm)" />
 				</SelectPrimitive.Icon>
 			</SelectPrimitive.Trigger>
 			<SelectPrimitive.Portal>
@@ -78,7 +78,7 @@ export const Select = <GValue extends string>(props: TSelectProps<GValue>): Reac
 								>
 									<span className={OVERLAY_ICON_SLOT}>
 										<SelectPrimitive.ItemIndicator className="text-foreground flex">
-											<Check strokeWidth={2.25} />
+											<CheckIcon strokeWidth={2.25} />
 										</SelectPrimitive.ItemIndicator>
 									</span>
 									<SelectPrimitive.ItemText className="truncate">

@@ -1,26 +1,16 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import {
-	ChevronRight,
-	Ellipsis,
-	FileText,
-	Folder,
-	FolderOpen,
-	History,
-	House,
-	Pencil,
-	Plus,
-	Search,
-	Settings,
-	Star,
-	StarOff,
-	Table2,
-	Trash2
-} from 'lucide-react';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import {
 	Avatar,
 	Button,
+	ChevronRightIcon,
+	EllipsisIcon,
+	FileTextIcon,
+	FolderIcon,
+	FolderOpenIcon,
+	HistoryIcon,
+	HouseIcon,
 	IconButton,
 	Kbd,
 	Menu,
@@ -33,12 +23,20 @@ import {
 	MenuSubmenu,
 	MenuSubTrigger,
 	MenuTrigger,
+	PencilIcon,
+	PlusIcon,
 	ResizeRail,
+	SearchIcon,
+	SettingsIcon,
 	SidebarRow,
 	SidebarSection,
 	SidePeekIcon,
+	StarIcon,
+	StarOffIcon,
+	Table2Icon,
 	toasts,
 	Tooltip,
+	Trash2Icon,
 	tryOrTell
 } from '@/components';
 import { commands, isNative, showContextMenu, type TContextMenuItem } from '@/environment';
@@ -185,7 +183,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 										size="2xs"
 										onClick={() => void workspace.createPage('')}
 									>
-										<Plus />
+										<PlusIcon />
 									</IconButton>
 								}
 							/>
@@ -302,7 +300,7 @@ const SearchField: React.FC<{ mode: TTabMode; onClick: () => void }> = (props) =
 			onClick={onClick}
 			className="bg-card text-muted-foreground-2 hover:text-foreground border-border-2 focus-visible:outline-ring-inset flex h-7 w-full shrink-0 items-center gap-2 rounded-md border-[0.5px] px-2 text-left text-sm transition-colors duration-100 outline-none select-none"
 		>
-			<Search className="size-(--icon-row) shrink-0" />
+			<SearchIcon className="size-(--icon-row) shrink-0" />
 			<span className="flex-1 truncate">{SEARCH_PLACEHOLDERS[mode]}</span>
 			<Kbd variant="chip">⌘K</Kbd>
 		</button>
@@ -315,10 +313,10 @@ const MODES: {
 	icon: React.FC<{ className?: string }>;
 	shortcut?: string;
 }[] = [
-	{ mode: 'home', label: 'Home', icon: House },
+	{ mode: 'home', label: 'Home', icon: HouseIcon },
 	// Notion's version history reads as a clock turning back, clearer than a git branch when shown as an icon alone
-	{ mode: 'versions', label: 'Versions', icon: History, shortcut: '⇧⌘G' },
-	{ mode: 'settings', label: 'Settings', icon: Settings, shortcut: '⌘,' }
+	{ mode: 'versions', label: 'Versions', icon: HistoryIcon, shortcut: '⇧⌘G' },
+	{ mode: 'settings', label: 'Settings', icon: SettingsIcon, shortcut: '⌘,' }
 ];
 
 /**
@@ -666,7 +664,8 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const isFavorite = useCompute(workspace.$favorites, (list) => list.includes(node.path), [
 		node.path
 	]);
-	const Icon = node.kind === 'database' ? Table2 : node.kind === 'page' ? FileText : Folder;
+	const Icon =
+		node.kind === 'database' ? Table2Icon : node.kind === 'page' ? FileTextIcon : FolderIcon;
 
 	// MARK: - Actions
 
@@ -695,14 +694,14 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					}
 				]
 			: []),
-		...(canHoldPages ? [{ label: 'New page inside', icon: Plus, run: newPageInside }] : []),
-		...(canRename ? [{ label: 'Rename', icon: Pencil, run: () => setIsRenaming(true) }] : []),
+		...(canHoldPages ? [{ label: 'New page inside', icon: PlusIcon, run: newPageInside }] : []),
+		...(canRename ? [{ label: 'Rename', icon: PencilIcon, run: () => setIsRenaming(true) }] : []),
 		...(isFolder
 			? []
 			: [
 					{
 						label: isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
-						icon: isFavorite ? StarOff : Star,
+						icon: isFavorite ? StarOffIcon : StarIcon,
 						run: () =>
 							void tryOrTell("Couldn't change Favorites", () =>
 								workspace.setFavorite(node.path, !isFavorite)
@@ -713,7 +712,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 			? [
 					{
 						label: 'Reveal in Finder',
-						icon: FolderOpen,
+						icon: FolderOpenIcon,
 						run: () => void commands.revealInFinder(workspace.root, node.path)
 					}
 				]
@@ -721,7 +720,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		{
 			// Kioku's Trash keeps it, as Notion's does
 			label: 'Move to Trash',
-			icon: Trash2,
+			icon: Trash2Icon,
 			run: () => void moveToTrash(workspace, node),
 			isDanger: true
 		}
@@ -818,7 +817,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 							}}
 							className="hover:bg-secondary-hover absolute inset-0 hidden items-center justify-center rounded-[4px] group-hover/row:flex"
 						>
-							<ChevronRight
+							<ChevronRightIcon
 								className={cn(
 									'text-muted-foreground-3 ease-out-quint size-(--icon-sm) transition-transform duration-150',
 									isExpanded && 'rotate-90'
@@ -858,7 +857,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					<TreeItemMenu actions={actions} />
 					{canHoldPages ? (
 						<IconButton label="New page inside" size="2xs" onClick={newPageInside}>
-							<Plus />
+							<PlusIcon />
 						</IconButton>
 					) : null}
 				</div>
@@ -904,7 +903,7 @@ const TreeItemMenu: React.FC<{ actions: TTreeAction[] }> = (props) => {
 			<MenuTrigger
 				render={
 					<IconButton label="More" size="2xs">
-						<Ellipsis />
+						<EllipsisIcon />
 					</IconButton>
 				}
 			/>

@@ -1,21 +1,27 @@
-import { Check, Copy, FileText, Group, MoreHorizontal, Plus, Trash2 } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
 	buttonVariants,
 	Checkbox,
+	CheckIcon,
+	CopyIcon,
 	DatePicker,
+	FileTextIcon,
+	GroupIcon,
 	IconButton,
 	Input,
 	Menu,
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
+	MoreHorizontalIcon,
+	PlusIcon,
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
 	SearchList,
-	Select
+	Select,
+	Trash2Icon
 } from '@/components';
 import { OVERLAY_BUTTON_ROW, OVERLAY_LABEL, OVERLAY_ROW } from '@/components/overlay';
 import { cn, scrollIntoList } from '@/lib';
@@ -198,7 +204,9 @@ const ChoiceList: React.FC<{
 					className={cn(OVERLAY_ROW, OVERLAY_BUTTON_ROW, 'pr-7')}
 				>
 					{choice.label}
-					{choice.value === value ? <Check className="text-foreground absolute right-2" /> : null}
+					{choice.value === value ? (
+						<CheckIcon className="text-foreground absolute right-2" />
+					) : null}
 				</button>
 			))}
 		</div>
@@ -345,7 +353,7 @@ const RowValue: React.FC<{
 		isSelected: title === value,
 		content: (
 			<>
-				<FileText className="text-icon-muted size-3.5" />
+				<FileTextIcon className="text-icon-muted size-3.5" />
 				<span className="truncate">{label}</span>
 			</>
 		)
@@ -459,7 +467,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 			<div className="flex items-center gap-1">
 				<Menu>
 					<MenuTrigger render={<Button variant="ghost" size="xs" />}>
-						<Plus />
+						<PlusIcon />
 						Add filter rule
 					</MenuTrigger>
 					<MenuContent>
@@ -471,7 +479,7 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 								})
 							}
 						>
-							<Plus />
+							<PlusIcon />
 							Add filter rule
 						</MenuItem>
 						<MenuItem
@@ -487,14 +495,14 @@ export const AdvancedFilterEditor: React.FC<TAdvancedFilterEditorProps> = (props
 								})
 							}
 						>
-							<Group />
+							<GroupIcon />
 							Add filter group
 						</MenuItem>
 					</MenuContent>
 				</Menu>
 				<span className="flex-1" />
 				<Button variant="ghost" size="xs" intent="danger" onClick={onDelete}>
-					<Trash2 />
+					<Trash2Icon />
 					Delete filter
 				</Button>
 			</div>
@@ -572,7 +580,7 @@ const RuleList: React.FC<{
 									]);
 								}}
 							>
-								<Plus />
+								<PlusIcon />
 								Add filter rule
 							</Button>
 						</div>
@@ -591,15 +599,15 @@ const RuleList: React.FC<{
 								/>
 							}
 						>
-							<MoreHorizontal />
+							<MoreHorizontalIcon />
 						</MenuTrigger>
 						<MenuContent align="end">
 							<MenuItem intent="danger" onClick={() => update(i, [])}>
-								<Trash2 />
+								<Trash2Icon />
 								Remove
 							</MenuItem>
 							<MenuItem onClick={() => update(i, [node, node])}>
-								<Copy />
+								<CopyIcon />
 								Duplicate
 							</MenuItem>
 							{isCondition(node) && depth === 0 ? (
@@ -608,7 +616,7 @@ const RuleList: React.FC<{
 										update(i, [root.conjunction === 'all' ? { any: [node] } : { all: [node] }])
 									}
 								>
-									<Group />
+									<GroupIcon />
 									Turn into group
 								</MenuItem>
 							) : null}

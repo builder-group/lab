@@ -1,10 +1,10 @@
-import { Minus } from 'lucide-react';
+import { MinusIcon } from '@/components';
 import { defineBlock } from '../../spec';
 
 export const divider = defineBlock({
 	id: 'divider',
 	label: 'Divider',
-	icon: Minus,
+	icon: MinusIcon,
 	markdown: { native: 'rule' },
 	content: 'none',
 	slash: [

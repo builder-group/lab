@@ -1,6 +1,5 @@
-import { Sigma } from 'lucide-react';
 import type React from 'react';
-import { Button } from '@/components';
+import { Button, SigmaIcon } from '@/components';
 import { defineBlock, type TBlockPartProps } from '../../spec';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 import { MathView } from './MathView';
@@ -42,7 +41,7 @@ const MathPreview: React.FC<TBlockPartProps> = (props) => {
 };
 
 const EQUATION_KIND: TMediaKind = {
-	icon: Sigma,
+	icon: SigmaIcon,
 	label: 'Add a TeX equation',
 	width: 400,
 	link: { placeholder: '', button: '', hint: '' }
@@ -55,7 +54,7 @@ const EQUATION_KIND: TMediaKind = {
 export const math = defineBlock({
 	id: 'math',
 	label: 'Block equation',
-	icon: Sigma,
+	icon: SigmaIcon,
 	markdown: { native: 'math' },
 	content: { code: true },
 	slash: [

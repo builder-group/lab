@@ -1,6 +1,5 @@
-import { Ellipsis } from 'lucide-react';
 import React from 'react';
-import { IconButton, type TIconButtonProps } from '@/components';
+import { EllipsisIcon, IconButton, type TIconButtonProps } from '@/components';
 import { cn } from '@/lib';
 
 /**
@@ -22,7 +21,7 @@ export const BlockToolbar: React.FC<TBlockToolbarProps> = (props) => {
 				<>
 					<ToolbarSeparator />
 					<ToolbarButton label="More actions" onClick={(event) => onMore(event.currentTarget)}>
-						<Ellipsis />
+						<EllipsisIcon />
 					</ToolbarButton>
 				</>
 			) : null}

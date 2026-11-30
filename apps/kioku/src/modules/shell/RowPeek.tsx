@@ -1,10 +1,13 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useFeatureState } from 'feature-react/state';
-import { ChevronDown, ChevronsRight, ChevronUp, Maximize2 } from 'lucide-react';
 import React from 'react';
 import {
 	Card,
+	ChevronDownIcon,
+	ChevronsRightIcon,
+	ChevronUpIcon,
 	IconButton,
+	Maximize2Icon,
 	Menu,
 	MenuContent,
 	MenuGroup,
@@ -207,11 +210,11 @@ const PeekBody: React.FC<{
 			<div className="flex h-11 shrink-0 items-center gap-0.5 px-2">
 				{target.mode === 'side_peek' ? (
 					<IconButton label="Close" shortcut="Esc" onClick={() => setTarget(null)}>
-						<ChevronsRight />
+						<ChevronsRightIcon />
 					</IconButton>
 				) : null}
 				<IconButton label="Open as full page" onClick={openFull}>
-					<Maximize2 />
+					<Maximize2Icon />
 				</IconButton>
 				{isRow ? (
 					<Menu>
@@ -250,10 +253,10 @@ const PeekBody: React.FC<{
 							disabled={previous == null}
 							onClick={() => go(previous)}
 						>
-							<ChevronUp />
+							<ChevronUpIcon />
 						</IconButton>
 						<IconButton label="Next page" disabled={next == null} onClick={() => go(next)}>
-							<ChevronDown />
+							<ChevronDownIcon />
 						</IconButton>
 					</>
 				) : null}

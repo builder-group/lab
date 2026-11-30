@@ -1,5 +1,5 @@
-import { ChevronRight } from 'lucide-react';
 import React from 'react';
+import { ChevronRightIcon } from '@/components';
 import type { RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import type { TProperty } from './database';
@@ -19,7 +19,7 @@ export const GroupHeader: React.FC<TGroupHeaderProps> = (props) => {
 				className
 			)}
 		>
-			<ChevronRight
+			<ChevronRightIcon
 				className={cn(
 					'text-muted-foreground-3 ease-out-quint size-(--icon-sm) shrink-0 transition-transform duration-150',
 					!isCollapsed && 'rotate-90'

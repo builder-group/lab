@@ -1,15 +1,19 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import {
-	FileText,
-	GitCompareArrows,
-	History,
-	Search,
-	Settings,
-	Table2,
-	type LucideIcon
-} from 'lucide-react';
 import React from 'react';
-import { Dialog, DialogContent, Kbd, Spinner, useTheme } from '@/components';
+import {
+	Dialog,
+	DialogContent,
+	FileTextIcon,
+	GitCompareArrowsIcon,
+	HistoryIcon,
+	Kbd,
+	SearchIcon,
+	SettingsIcon,
+	Spinner,
+	Table2Icon,
+	useTheme,
+	type TIcon
+} from '@/components';
 import { commands as host, type SearchHit, type Version } from '@/environment';
 import { cn, foldText, rankMatch, relativeTime, useNow } from '@/lib';
 import { useHistory, useReviewItems } from '../source-control';
@@ -113,7 +117,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		const exists = (path: string): boolean => paths.has(path);
 		return (path: string, id = path): TItem => ({
 			id,
-			icon: path.endsWith('.md') ? FileText : Table2,
+			icon: path.endsWith('.md') ? FileTextIcon : Table2Icon,
 			path,
 			pageIcon: icons[path],
 			ancestors: pageAncestors(path, tree, exists),
@@ -151,7 +155,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 				const section = SETTINGS_SECTIONS.find((s) => s.id === entry.section);
 				return {
 					id: `setting:${entry.id}`,
-					icon: section?.icon ?? Settings,
+					icon: section?.icon ?? SettingsIcon,
 					label: entry.label,
 					trail: `Settings / ${section?.label ?? ''}`,
 					keywords: entry.keywords,
@@ -165,7 +169,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		(): TItem[] =>
 			reviewItems.map((item) => ({
 				id: `change:${item.path}`,
-				icon: GitCompareArrows,
+				icon: GitCompareArrowsIcon,
 				label: pageTitle(ownerPath(item.path)),
 				trail: 'Changes',
 				run: () => workspace.openReview(item.target)
@@ -176,7 +180,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		(): TItem[] =>
 			(versions ?? []).map((version) => ({
 				id: `version:${version.id}`,
-				icon: History,
+				icon: HistoryIcon,
 				label: version.message,
 				trail: relativeTime(version.time * 1000, now),
 				run: () =>
@@ -317,7 +321,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	return (
 		<>
 			<div className="border-border-1 flex h-12 shrink-0 items-center gap-2.5 border-b-[0.5px] px-4">
-				<Search aria-hidden className="text-icon-muted size-(--icon-base) shrink-0" />
+				<SearchIcon aria-hidden className="text-icon-muted size-(--icon-base) shrink-0" />
 				<input
 					autoFocus
 					value={query}
@@ -524,7 +528,7 @@ interface TGroup {
 
 interface TItem {
 	id: string;
-	icon: LucideIcon;
+	icon: TIcon;
 	/** The page or database it opens */
 	path?: string;
 	/** The page's `icon:`, shown instead of `icon` */

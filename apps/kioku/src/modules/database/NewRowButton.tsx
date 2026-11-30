@@ -1,20 +1,13 @@
 import { useCompute } from 'feature-react/state';
-import {
-	ChevronDown,
-	Copy,
-	Ellipsis,
-	File,
-	FileText,
-	Pencil,
-	Plus,
-	Repeat,
-	Star,
-	Trash2
-} from 'lucide-react';
 import React from 'react';
 import {
 	Badge,
 	Button,
+	ChevronDownIcon,
+	CopyIcon,
+	EllipsisIcon,
+	FileIcon,
+	FileTextIcon,
 	IconButton,
 	Menu,
 	MenuContent,
@@ -28,6 +21,11 @@ import {
 	MenuSubmenu,
 	MenuSubTrigger,
 	MenuTrigger,
+	PencilIcon,
+	PlusIcon,
+	RepeatIcon,
+	StarIcon,
+	Trash2Icon,
 	tryOrTell
 } from '@/components';
 import { cn } from '@/lib';
@@ -115,7 +113,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	if (isCompact) {
 		return (
 			<IconButton label={`New page in ${baseName(folder)}`} onClick={() => void create()}>
-				<Plus />
+				<PlusIcon />
 			</IconButton>
 		);
 	}
@@ -142,7 +140,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 						/>
 					}
 				>
-					<ChevronDown />
+					<ChevronDownIcon />
 				</MenuTrigger>
 				<MenuContent align="end" className="min-w-64">
 					<MenuGroup>
@@ -153,34 +151,34 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 								<TemplateRow
 									key={name}
 									name={name}
-									icon={<FileText />}
+									icon={<FileTextIcon />}
 									isDefault={name === defaultTemplate}
 									repeat={repeat}
 									onPick={() => void create(name)}
 								>
 									<MenuItem onClick={() => void setDefault(name === defaultTemplate ? null : name)}>
-										<Star />
+										<StarIcon />
 										{name === defaultTemplate ? 'Remove as default' : 'Set as default'}
 									</MenuItem>
 									<MenuItem onClick={() => workspace.open(templatePath(folder, name))}>
-										<Pencil />
+										<PencilIcon />
 										Edit
 									</MenuItem>
 									<MenuItem onClick={() => void duplicateTemplate(workspace, folder, name)}>
-										<Copy />
+										<CopyIcon />
 										Duplicate
 									</MenuItem>
 									<MenuItem
 										intent="danger"
 										onClick={() => void deleteTemplate(workspace, folder, name)}
 									>
-										<Trash2 />
+										<Trash2Icon />
 										Delete
 									</MenuItem>
 									<MenuSeparator />
 									<MenuSubmenu>
 										<MenuSubTrigger value={repeat == null ? 'Off' : PERIOD_LABELS[repeat.every]}>
-											<Repeat />
+											<RepeatIcon />
 											Repeat
 										</MenuSubTrigger>
 										<MenuSubContent>
@@ -212,20 +210,20 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 						})}
 						<TemplateRow
 							name="Empty page"
-							icon={<File />}
+							icon={<FileIcon />}
 							isDefault={defaultTemplate == null}
 							repeat={null}
 							onPick={() => void create(null)}
 						>
 							<MenuItem disabled={defaultTemplate == null} onClick={() => void setDefault(null)}>
-								<Star />
+								<StarIcon />
 								Set as default
 							</MenuItem>
 						</TemplateRow>
 					</MenuGroup>
 					<MenuSeparator />
 					<MenuItem onClick={() => void newTemplate(workspace, folder)}>
-						<Plus />
+						<PlusIcon />
 						New template
 					</MenuItem>
 				</MenuContent>
@@ -280,7 +278,7 @@ const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 				<span className="truncate">{name}</span>
 				{repeat != null ? (
 					<span role="img" aria-label={describeRepeat(repeat)} title={describeRepeat(repeat)}>
-						<Repeat className="text-muted-foreground-2 size-(--icon-sm)" />
+						<RepeatIcon className="text-muted-foreground-2 size-(--icon-sm)" />
 					</span>
 				) : null}
 				{isDefault ? (
@@ -299,7 +297,7 @@ const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 						'group-hover/template:opacity-100 data-highlighted:opacity-100 data-popup-open:opacity-100'
 					)}
 				>
-					<Ellipsis className="mx-auto" />
+					<EllipsisIcon className="mx-auto" />
 				</MenuSubTrigger>
 				<MenuSubContent className="min-w-48">{children}</MenuSubContent>
 			</MenuSubmenu>

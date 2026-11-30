@@ -1,5 +1,12 @@
-import { Download, File, FileText, FileUp, Link2, Replace } from 'lucide-react';
 import React from 'react';
+import {
+	DownloadIcon,
+	FileIcon,
+	FileTextIcon,
+	FileUpIcon,
+	Link2Icon,
+	ReplaceIcon
+} from '@/components';
 import { defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 
@@ -58,7 +65,7 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 	}
 	const label = name !== '' ? name : fileName(src);
 	const isPdf = /\.pdf$/i.test(src.split(/[?#]/)[0] ?? '');
-	const Icon = isPdf ? FileText : File;
+	const Icon = isPdf ? FileTextIcon : FileIcon;
 	return (
 		<div ref={rootRef} className="kioku-media">
 			<button
@@ -86,7 +93,7 @@ function fileName(src: string): string {
 }
 
 const FILE_KIND: TMediaKind = {
-	icon: FileUp,
+	icon: FileUpIcon,
 	label: 'Upload or embed a file',
 	width: 300,
 	upload: { button: 'Choose a file', accept: '' },
@@ -104,7 +111,7 @@ const FILE_KIND: TMediaKind = {
 export const file = defineBlock({
 	id: 'file',
 	label: 'File',
-	icon: File,
+	icon: FileIcon,
 	markdown: { native: 'file' },
 	content: 'none',
 	attrs: {
@@ -114,9 +121,9 @@ export const file = defineBlock({
 	group: 'Media',
 	slash: [{ id: 'file', label: 'File', keywords: ['attachment', 'upload', 'pdf'] }],
 	actions: [
-		{ id: 'replace', label: 'Replace', icon: Replace },
-		{ id: 'reveal', label: 'Reveal in Finder', icon: Download },
-		{ id: 'copy-path', label: 'Copy path', icon: Link2 }
+		{ id: 'replace', label: 'Replace', icon: ReplaceIcon },
+		{ id: 'reveal', label: 'Reveal in Finder', icon: DownloadIcon },
+		{ id: 'copy-path', label: 'Copy path', icon: Link2Icon }
 	],
 	files: { accept: '*', attrsFor: (src) => ({ src, name: fileName(src) }) },
 	view: { className: 'kk-file kk-media', preview: FilePart }

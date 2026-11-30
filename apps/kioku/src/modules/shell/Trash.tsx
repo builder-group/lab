@@ -1,9 +1,9 @@
 import { useFeatureState } from 'feature-react/state';
-import { FileText, Table2, Trash2, Undo2 } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
 	EmptyState,
+	FileTextIcon,
 	IconButton,
 	Input,
 	Popover,
@@ -11,9 +11,12 @@ import {
 	PopoverTrigger,
 	SidebarRow,
 	Spinner,
+	Table2Icon,
 	tellError,
 	toasts,
-	tryOrTell
+	Trash2Icon,
+	tryOrTell,
+	Undo2Icon
 } from '@/components';
 import { DATABASE_FILE, type TrashItem } from '@/environment';
 import { rankMatch, relativeTime, useNow } from '@/lib';
@@ -42,7 +45,7 @@ export const Trash: React.FC<{ shell: ShellCx }> = (props) => {
 			}}
 		>
 			<PopoverTrigger render={<SidebarRow />}>
-				<Trash2 />
+				<Trash2Icon />
 				<span className="flex-1 truncate">Trash</span>
 			</PopoverTrigger>
 			<PopoverContent
@@ -187,7 +190,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 const TrashRow: React.FC<TTrashRowProps> = (props) => {
 	const { item, now, isConfirming, onOpen, onRestore, onDelete, onConfirm, onCancel } = props;
 	const title = titleOf(item);
-	const Icon = item.isDatabase ? Table2 : FileText;
+	const Icon = item.isDatabase ? Table2Icon : FileTextIcon;
 	if (isConfirming) {
 		return (
 			<div
@@ -225,10 +228,10 @@ const TrashRow: React.FC<TTrashRowProps> = (props) => {
 				</span>
 			</button>
 			<IconButton label="Restore" size="xs" onClick={onRestore}>
-				<Undo2 />
+				<Undo2Icon />
 			</IconButton>
 			<IconButton label="Delete forever" size="xs" onClick={onDelete}>
-				<Trash2 />
+				<Trash2Icon />
 			</IconButton>
 		</div>
 	);
