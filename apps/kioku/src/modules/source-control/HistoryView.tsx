@@ -282,7 +282,7 @@ const Chevron: React.FC<{ isOpen: boolean }> = (props) => {
 const VersionFiles: React.FC<{ version: Version; level: number }> = (props) => {
 	const { version, level } = props;
 	const workspace = useWorkspace();
-	const openReview = useFeatureState(workspace.$openReview);
+	const openReview = useFeatureState(workspace.tabs.$review);
 	const isPartial = version.fileCount > version.files.length;
 	const whole = useVersion(isPartial ? version.id : null, null);
 	const files = whole?.files ?? version.files;
@@ -304,7 +304,7 @@ const VersionFiles: React.FC<{ version: Version; level: number }> = (props) => {
 							isActive={isSameReview(openReview, target)}
 							indent={indent}
 							level={level}
-							onClick={() => workspace.openReview(target)}
+							onClick={() => workspace.tabs.openReview(target)}
 						/>
 					);
 				}}

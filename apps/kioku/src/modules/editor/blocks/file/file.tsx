@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+	copyText,
 	DownloadIcon,
 	FileIcon,
 	FileTextIcon,
@@ -39,7 +40,7 @@ const FilePart: React.FC<TBlockPartProps> = (props) => {
 			case 'reveal':
 				return reveal();
 			case 'copy-path':
-				void navigator.clipboard.writeText(src);
+				void copyText(src, 'path');
 				return true;
 			default:
 				return false;

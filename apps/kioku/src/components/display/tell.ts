@@ -24,10 +24,50 @@ export async function tryOrTell(title: string, action: () => Promise<unknown>): 
 	}
 }
 
-/** Copies text, such as a page's path, and says so in a toast */
-export function copyText(text: string, what: string): void {
-	navigator.clipboard.writeText(text).then(
-		() => toasts.add({ title: `Copied ${what}`, type: 'success' }),
-		() => toasts.add({ title: `The ${what} couldn't be copied`, type: 'error' })
-	);
+/**
+ * Shows what was just done with an action that takes it back, Undo unless `label` names it otherwise, such as Trash's
+ * Restore. The action closes the toast and runs `undo`, and a failure is told under `failure`, such as "Couldn't undo
+ * the move". Answers the toast's id.
+ */
+export function toastWithUndo(toast: TUndoToast): string {
+	const { title, description, type, label = 'Undo', undo, failure } = toast;
+	const id = toasts.add({
+		title,
+		description,
+		type,
+		actionProps: {
+			children: label,
+			onClick: () => {
+				toasts.close(id);
+				void tryOrTell(failure, undo);
+			}
+		}
+	});
+	return id;
+}
+
+export interface TUndoToast {
+	title: string;
+	description?: string;
+	type?: 'success' | 'warning';
+	label?: string;
+	undo: () => Promise<unknown>;
+	failure: string;
+}
+
+/**
+ * Copies text, such as a page's path, and says so in a toast naming `what`, or without a toast when the caller shows
+ * it was copied, such as a code block's Copied. A failure is always told. Resolves to whether it copied.
+ */
+export async function copyText(text: string, what?: string): Promise<boolean> {
+	try {
+		await navigator.clipboard.writeText(text);
+	} catch {
+		toasts.add({ title: `Couldn't copy ${what ?? 'the text'}`, type: 'error' });
+		return false;
+	}
+	if (what != null) {
+		toasts.add({ title: `Copied ${what}`, type: 'success' });
+	}
+	return true;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { templateDatabase, templatePath } from './templates';
+import { hasViewOfThis, templateDatabase, templatePath } from './templates';
 
 // Rendering templates and their periods is Rust's, see src-tauri/src/modules/templates/
 describe('templates', () => {
@@ -14,5 +14,26 @@ describe('templates', () => {
 		expect(templateDatabase('Templates/Daily/Today.md', databases)).toBe('Areas/Daily');
 		expect(templateDatabase('Templates/Daily.md', databases)).toBeNull();
 		expect(templateDatabase('Templates/Other/Today.md', databases)).toBeNull();
+	});
+});
+
+describe('hasViewOfThis function', () => {
+	it('should find a view block filtering on this page, also in a tab and inside a callout', () => {
+		const inTab =
+			'```kioku-view\ndatabase: Habits\ntabs:\n  - name: Today\n    filter:\n      Day:\n        contains: this\n```\n';
+		const inCallout =
+			'> [!note]\n> ```kioku-view\n> database: Habits\n> filter: { any: [{ Day: { contains: this } }] }\n> ```\n';
+
+		expect(hasViewOfThis(inTab)).toBe(true);
+		expect(hasViewOfThis(inCallout)).toBe(true);
+	});
+
+	it('should leave out a view that names this only in a comment, a value or another block', () => {
+		const commented =
+			'```kioku-view\ndatabase: Habits # all of this\nfilter:\n  Name:\n    contains: this week\n```\n';
+		const code = '```yaml\nfilter:\n  Day:\n    contains: this\n```\n';
+
+		expect(hasViewOfThis(commented)).toBe(false);
+		expect(hasViewOfThis(code)).toBe(false);
 	});
 });

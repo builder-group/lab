@@ -1,5 +1,5 @@
 import React from 'react';
-import { tellError, toasts } from '@/components';
+import { tellError, toasts, toastWithUndo } from '@/components';
 import { commands, type Discarded } from '@/environment';
 import { pageTitle, type WorkspaceCx } from '../workspace';
 import type { TReviewItem } from './review-items';
@@ -33,7 +33,7 @@ export async function keepOutside(workspace: WorkspaceCx, path: string): Promise
  */
 export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): Promise<boolean> {
 	if (item.isOutside) {
-		await workspace.undo(item.path);
+		await workspace.undoOutsideChange(item.path);
 		return true;
 	}
 	if (item.from != null) {
@@ -82,20 +82,15 @@ async function discardRename(workspace: WorkspaceCx, path: string, from: string)
 		return false;
 	}
 	const now = await readText(workspace, from);
-	toasts.add({
+	toastWithUndo({
 		title: `Discarded renaming ${pageTitle(from)}`,
-		actionProps: {
-			children: 'Undo',
-			onClick: () =>
-				void (async () => {
-					await workspace.renameTo(from, path);
-					if (text != null && text !== now) {
-						await workspace.restore(path, text, now);
-					}
-				})().catch((error: unknown) => {
-					tellError("Couldn't bring the change back", error);
-				})
-		}
+		undo: async () => {
+			await workspace.renameTo(from, path);
+			if (text != null && text !== now) {
+				await workspace.restore(path, text, now);
+			}
+		},
+		failure: "Couldn't bring the change back"
 	});
 	return true;
 }
@@ -122,19 +117,15 @@ function tellDiscarded(
 	text: string | null,
 	now: string | null
 ): void {
-	toasts.add({
-		title: `Discarded changes to ${pageTitle(path)}`,
-		...(text != null
-			? {
-					actionProps: {
-						children: 'Undo',
-						onClick: () =>
-							void workspace.restore(path, text, now).catch((error: unknown) => {
-								tellError("Couldn't bring the change back", error);
-							})
-					}
-				}
-			: {})
+	const title = `Discarded changes to ${pageTitle(path)}`;
+	if (text == null) {
+		toasts.add({ title });
+		return;
+	}
+	toastWithUndo({
+		title,
+		undo: () => workspace.restore(path, text, now),
+		failure: "Couldn't bring the change back"
 	});
 }
 
@@ -146,7 +137,7 @@ export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): 
 			if (item.from != null) {
 				await workspace.revert(item.from);
 			}
-			await (item.isOutside ? workspace.undo(item.path) : workspace.revert(item.path));
+			await (item.isOutside ? workspace.undoOutsideChange(item.path) : workspace.revert(item.path));
 		} catch (error) {
 			tellError(`Couldn't discard ${pageTitle(item.path)}`, error);
 		}

@@ -1,4 +1,4 @@
-import { toasts, tryOrTell } from '@/components';
+import { toastWithUndo, tryOrTell } from '@/components';
 import { DATABASE_FILE, type FileEntry } from '@/environment';
 import { baseName, joinPath, templateFolder, templatePath, type WorkspaceCx } from '../workspace';
 import { withTemplateRemoved } from './template-settings';
@@ -51,21 +51,16 @@ export async function deleteTemplate(
 			await workspace.write(schemaPath, after, before);
 			await workspace.repeats.run();
 		}
-		const id = toasts.add({
+		toastWithUndo({
 			title: `Deleted “${baseName(name)}”`,
-			actionProps: {
-				children: 'Undo',
-				onClick: () => {
-					toasts.close(id);
-					void tryOrTell("Couldn't bring the template back", async () => {
-						await restore();
-						// Its settings come back unless database.yaml changed since
-						if (after !== before && (await workspace.read(schemaPath)) === after) {
-							await workspace.write(schemaPath, before, after);
-						}
-					});
+			undo: async () => {
+				await restore();
+				// Its settings come back unless database.yaml changed since
+				if (after !== before && (await workspace.read(schemaPath)) === after) {
+					await workspace.write(schemaPath, before, after);
 				}
-			}
+			},
+			failure: "Couldn't bring the template back"
 		});
 	});
 }

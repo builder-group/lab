@@ -10,11 +10,11 @@ export async function openLatestEdit(workspace: WorkspaceCx, path: string): Prom
 	const items = reviewItems(workspace.versions.$changes.get(), workspace.info.user);
 	const waiting = items.find((i) => i.path === path);
 	if (waiting != null) {
-		workspace.openReview(waiting.target);
+		workspace.tabs.openReview(waiting.target);
 		return;
 	}
 	const [latest] = await commands.versions(workspace.root, path, null, 1);
 	if (latest != null) {
-		workspace.openReview({ kind: 'version', id: latest.id, path, message: latest.message });
+		workspace.tabs.openReview({ kind: 'version', id: latest.id, path, message: latest.message });
 	}
 }

@@ -2,6 +2,7 @@ import React from 'react';
 import {
 	CheckIcon,
 	CopyIcon,
+	copyText,
 	Dialog,
 	DialogBody,
 	DialogContent,
@@ -36,7 +37,7 @@ export const MermaidHeader: React.FC<{ source: string }> = (props) => {
 				<IconButton
 					label={isCopied ? 'Copied' : 'Copy code'}
 					size="xs"
-					onClick={() => void navigator.clipboard.writeText(source).then(() => setIsCopied(true))}
+					onClick={() => void copyText(source).then(setIsCopied)}
 				>
 					{isCopied ? <CheckIcon /> : <CopyIcon />}
 				</IconButton>

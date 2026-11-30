@@ -4,6 +4,7 @@ import {
 	Button,
 	CheckIcon,
 	CopyIcon,
+	copyText,
 	Dialog,
 	DialogBody,
 	DialogContent,
@@ -71,8 +72,7 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 		if (setup == null) {
 			return;
 		}
-		await navigator.clipboard.writeText(setup.json);
-		setHasCopied(true);
+		setHasCopied(await copyText(setup.json));
 	};
 
 	return (

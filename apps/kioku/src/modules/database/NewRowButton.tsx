@@ -160,7 +160,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 										<StarIcon />
 										{name === defaultTemplate ? 'Remove as default' : 'Set as default'}
 									</MenuItem>
-									<MenuItem onClick={() => workspace.open(templatePath(folder, name))}>
+									<MenuItem onClick={() => workspace.tabs.open(templatePath(folder, name))}>
 										<PencilIcon />
 										Edit
 									</MenuItem>

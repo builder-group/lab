@@ -1,15 +1,17 @@
 /**
- * Holds the text typed while the caret has nowhere to go yet: while a new page is made, whose title shows only after
- * its file is written, and while its editor is made after the title. Keys typed meanwhile would go into the page left.
- * The page that shows takes what was held with `release`, Enter as `\n`, and its editor plays it through its keys as
- * typed, so Markdown shortcuts and the `/` menu work (`KernelEditorCx.focus`). Held keys are dropped after `timeoutMs`.
+ * Holds the text typed while the caret has nowhere to go yet: from asking for a new page until its title shows, which
+ * is only after its file is written, and from an Enter in a title until the page's editor is there. Keys typed
+ * meanwhile would go into the page left. The page that shows takes the title's line with `takeLine` and the rest with
+ * `release`, Enter as `\n`, and its editor plays it through its keys as typed, so Markdown shortcuts and the `/` menu
+ * work (`KernelEditorCx.focus`). Held keys are dropped after `timeoutMs`: a busy machine can take a few seconds to
+ * write a page and read the tree again.
  */
 export class KeyHold {
 	private typed = '';
 	private isHolding = true;
 	private readonly timer: number;
 
-	constructor(timeoutMs = 3000) {
+	constructor(timeoutMs = 6000) {
 		window.addEventListener('keydown', this.onKey, true);
 		this.timer = window.setTimeout(() => this.release(), timeoutMs);
 	}
@@ -17,6 +19,20 @@ export class KeyHold {
 	/** Whether keys are still held: neither released nor timed out */
 	get isActive(): boolean {
 		return this.isHolding;
+	}
+
+	/**
+	 * The keys typed up to the first Enter, for a title, holding on to what follows for the text below it. `null`
+	 * while no Enter was typed.
+	 */
+	takeLine(): string | null {
+		const at = this.typed.indexOf('\n');
+		if (at < 0) {
+			return null;
+		}
+		const line = this.typed.slice(0, at);
+		this.typed = this.typed.slice(at + 1);
+		return line;
 	}
 
 	/** Stops holding keys and answers the text typed meanwhile */

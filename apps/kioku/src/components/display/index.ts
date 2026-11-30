@@ -1,6 +1,7 @@
 export * from './Avatar';
 export * from './Badge';
 export * from './EmptyState';
+export * from './focus-return';
 export * from './icons';
 export * from './Kbd';
 export * from './Popover';

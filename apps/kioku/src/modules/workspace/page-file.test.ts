@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendBlocks, pageText, pageTitle, parsePageFile } from './page-file';
+import { appendBlocks, changedProperties, pageText, pageTitle, parsePageFile } from './page-file';
 
 describe('page files', () => {
 	it('should add moved blocks after a blank line, keeping the frontmatter as written', () => {
@@ -65,5 +65,24 @@ describe('page files', () => {
 			'Friday, 27 November 2026 (other device)'
 		);
 		expect(pageTitle('Ideas/Garden plan.md')).toBe('Garden plan');
+	});
+});
+
+describe('changedProperties function', () => {
+	it('should keep a renamed or emptied property in its place and add a new one last', () => {
+		const properties = { status: 'draft', due: '2026-12-02', icon: '🍅' };
+
+		const changed = changedProperties(properties, {
+			rename: [{ from: 'status', to: 'Stage' }],
+			empty: ['due', 'Owner'],
+			set: { icon: null, Rating: 4 }
+		});
+
+		expect(Object.entries(changed)).toEqual([
+			['Stage', 'draft'],
+			['due', null],
+			['Owner', null],
+			['Rating', 4]
+		]);
 	});
 });

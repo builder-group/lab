@@ -178,7 +178,7 @@ function agentActivity(burst: TAgentBurst, shell: ShellCx, workspace: WorkspaceC
 		// Its changes, the latest open in the Versions tab
 		run: () => {
 			shell.showChanges();
-			workspace.openReview({ kind: 'change', path: burst.latest });
+			workspace.tabs.openReview({ kind: 'change', path: burst.latest });
 		}
 	};
 }

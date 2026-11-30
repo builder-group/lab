@@ -15,7 +15,7 @@ import {
 	tryOrTell
 } from '@/components';
 import { cn, fullTime, relativeTime, useNow } from '@/lib';
-import { $openPages, editAuthor, useLastEdit } from '../page';
+import { editAuthor, useLastEdit } from '../page';
 import {
 	findNode,
 	openTargetOf,
@@ -23,6 +23,7 @@ import {
 	PageIcon,
 	pageTitle,
 	useShownTitle,
+	useTabPage,
 	useWorkspace,
 	type TTreeKind
 } from '../workspace';
@@ -127,7 +128,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 							size="xs"
 							disabled={target == null}
 							aria-current={isLast ? 'page' : undefined}
-							onClick={(e) => target != null && workspace.open(target, openTargetOf(e))}
+							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
 							className={cn(
 								'gap-1.5 text-sm disabled:opacity-100 data-disabled:opacity-100',
 								isLast && '[--intent-text:var(--fg)]',
@@ -193,7 +194,9 @@ const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
 					<MenuItem
 						key={crumb.folder}
 						disabled={crumb.target == null}
-						onClick={(e) => crumb.target != null && workspace.open(crumb.target, openTargetOf(e))}
+						onClick={(e) =>
+							crumb.target != null && workspace.tabs.open(crumb.target, openTargetOf(e))
+						}
 					>
 						<PageIcon
 							path={crumb.icon}
@@ -301,8 +304,9 @@ const FavoriteButton: React.FC<{ path: string }> = (props) => {
  */
 export const LockedBadge: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
-	const page = useCompute($openPages, (pages) => pages[path] ?? null, [path]);
-	if (page?.isLocked !== true) {
+	const page = useTabPage(path);
+	const isLocked = useFeatureState(page?.$settings)?.isLocked === true;
+	if (page == null || !isLocked) {
 		return null;
 	}
 	return (

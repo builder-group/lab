@@ -73,7 +73,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			isWrapped={variant === 'property' || isWrapped}
 			isClipped={variant !== 'cell' ? false : !isWrapped}
 			isFullLink={variant === 'property'}
-			onOpenRow={(path) => workspace.open(path)}
+			onOpenRow={(path) => workspace.tabs.open(path)}
 			onToggle={canEdit ? (checked) => onChange(checked) : undefined}
 			rowPath={row.path}
 		/>
@@ -392,7 +392,7 @@ const RelationEditor: React.FC<{
 						onPointerDown={(e) => e.stopPropagation()}
 						onClick={(e) => {
 							e.stopPropagation();
-							workspace.open(link.path);
+							workspace.tabs.open(link.path);
 						}}
 						className="text-icon-muted hover:text-foreground ml-auto flex size-5 shrink-0 items-center justify-center rounded"
 					>

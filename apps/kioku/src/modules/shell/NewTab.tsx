@@ -83,7 +83,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 								<button
 									key={path}
 									type="button"
-									onClick={(e) => workspace.open(path, openTargetOf(e))}
+									onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
 									className="hover:bg-section focus-visible:outline-ring-inset flex h-9 min-w-0 items-center gap-2.5 rounded-(--radius-card) px-2 text-left outline-none"
 								>
 									<PageIcon

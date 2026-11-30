@@ -76,19 +76,19 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 
 	// A database just made takes the keys typed since it was asked for
 	React.useEffect(() => {
-		const focus = workspace.takeTitleFocus(folder);
+		const held = workspace.takeHeldKeys(folder);
 		const input = inputRef.current;
-		if (focus == null || input == null) {
-			focus?.typed();
+		const typed = held?.release() ?? '';
+		if (held == null || input == null) {
 			return;
 		}
 		input.focus();
-		const [typed = ''] = focus.typed().split('\n');
-		if (typed !== '') {
+		const [title = ''] = typed.split('\n');
+		if (title !== '') {
 			// eslint-disable-next-line react-hooks/set-state-in-effect -- the held keys are read once the title is on screen
-			edit(typed);
+			edit(title);
 		}
-		// Note: once per opening, as `takeTitleFocus` answers once
+		// Note: once per opening, as `takeHeldKeys` answers once
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [workspace, folder]);
 

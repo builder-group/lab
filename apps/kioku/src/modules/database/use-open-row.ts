@@ -15,9 +15,9 @@ export function useOpenRow(
 	const mode = view.open ?? 'side_peek';
 	return useEventCallback((path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => {
 		if (event?.metaKey === true) {
-			workspace.open(path, openTargetOf(event));
+			workspace.tabs.open(path, openTargetOf(event));
 		} else if (mode === 'full_page') {
-			workspace.open(path);
+			workspace.tabs.open(path);
 		} else {
 			workspace.peek({ path, rows: rows(), mode, setMode });
 		}

@@ -50,7 +50,7 @@ export const ConflictReview: React.FC<TConflictReviewProps> = (props) => {
 		setEditing(null);
 		const next = waiting.find((f) => f.path !== file.path);
 		if (next != null) {
-			workspace.openReview({ kind: 'conflict', path: next.path });
+			workspace.tabs.openReview({ kind: 'conflict', path: next.path });
 		}
 		// The last choice saves the merge, and this screen then says what it did
 		void workspace.sync.choose(file.path, keep);
@@ -124,7 +124,11 @@ const Resolved: React.FC<{ copies: string[] }> = (props) => {
 							Kept both: the other device&apos;s copy is “{pageTitle(copy)}”
 							{folder === '' ? '' : ` in ${pageTitle(folder)}`}.
 						</p>
-						<Button variant="ghost" size="xs" onClick={() => workspace.open(copy, 'current-tab')}>
+						<Button
+							variant="ghost"
+							size="xs"
+							onClick={() => workspace.tabs.open(copy, 'current-tab')}
+						>
 							Open
 						</Button>
 					</div>
@@ -223,7 +227,7 @@ const FilePicker: React.FC<TFilePickerProps> = (props) => {
 					size="xs"
 					data-selected={f.path === current ? '' : undefined}
 					aria-current={f.path === current ? 'page' : undefined}
-					onClick={() => workspace.openReview({ kind: 'conflict', path: f.path })}
+					onClick={() => workspace.tabs.openReview({ kind: 'conflict', path: f.path })}
 				>
 					{choices[f.path] != null ? <CheckIcon /> : null}
 					{fileTitle(f.path)}

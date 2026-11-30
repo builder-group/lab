@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckIcon, ChevronDownIcon, CopyIcon, Picker, WrapTextIcon } from '@/components';
+import { CheckIcon, ChevronDownIcon, CopyIcon, copyText, Picker, WrapTextIcon } from '@/components';
 import { useBlockAction, useCodeWrap, type TPortalContext } from '../../spec';
 import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
 import { CODE_LANGUAGES } from './languages';
@@ -28,7 +28,7 @@ export const CodeToolbar: React.FC<TCodeToolbarProps> = (props) => {
 	}, [isCopied]);
 
 	const copy = (): void => {
-		void navigator.clipboard.writeText(getText()).then(() => setIsCopied(true));
+		void copyText(getText()).then(setIsCopied);
 	};
 
 	useBlockAction(ref, (id) => {

@@ -181,7 +181,7 @@ export const RowProperties: React.FC<{
 						value={row.properties[property.name]}
 						// Cards have room for a second line of related pages
 						isWrapped={isStacked}
-						onOpenRow={(path) => workspace.open(path)}
+						onOpenRow={(path) => workspace.tabs.open(path)}
 						className={cn('min-w-0', !isStacked && 'text-muted-foreground-1 shrink')}
 					/>
 				</span>

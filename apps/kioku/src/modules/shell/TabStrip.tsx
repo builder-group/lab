@@ -7,6 +7,7 @@ import {
 	ContextMenu,
 	ContextMenuContent,
 	ContextMenuTrigger,
+	copyText,
 	GitCompareArrowsIcon,
 	HistoryIcon,
 	IconButton,
@@ -17,7 +18,6 @@ import {
 	PanelLeftIcon,
 	PlusIcon,
 	SettingsIcon,
-	toasts,
 	Tooltip,
 	XIcon
 } from '@/components';
@@ -214,10 +214,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 		if (tab.path == null || mode !== 'home') {
 			return;
 		}
-		navigator.clipboard.writeText(tab.path).then(
-			() => toasts.add({ title: 'Copied the page path', type: 'success' }),
-			() => toasts.add({ title: "The path couldn't be copied", type: 'error' })
-		);
+		void copyText(tab.path, 'path');
 	};
 
 	const face = (

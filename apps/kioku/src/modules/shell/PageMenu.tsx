@@ -1,4 +1,4 @@
-import { useCompute, useFeatureState } from 'feature-react/state';
+import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	CopyIcon,
@@ -30,10 +30,9 @@ import {
 import { OVERLAY_ROW, OVERLAY_SEPARATOR } from '@/components/overlay';
 import { commands, isNative } from '@/environment';
 import { cn, foldText, fullTime, rankMatch, scrollIntoList } from '@/lib';
-import { $isMarkdownMode, $openPages, editAuthor, toggleMarkdownMode, useLastEdit } from '../page';
-import { moveToTrash, nodeOf, useWorkspace } from '../workspace';
+import { $isMarkdownMode, editAuthor, toggleMarkdownMode, useLastEdit } from '../page';
+import { moveToTrash, nodeOf, useTabPage, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
-import { useFocusReturn } from './use-focus-return';
 
 /**
  * The page's or database's actions behind "…", like Notion's: a "Search actions…" field over Copy link, Duplicate,
@@ -47,17 +46,11 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 	const workspace = useWorkspace();
 	const isPage = path.endsWith('.md');
 	const isMarkdownMode = useFeatureState($isMarkdownMode);
-	// The open page's settings, which it reads from its file; absent for a database
-	const page = useCompute($openPages, (pages) => (isPage ? (pages[path] ?? null) : null), [
-		path,
-		isPage
-	]);
-	const isLocked = page?.isLocked ?? false;
+	// The open page, whose settings it reads from its file; absent for a database
+	const page = useTabPage(path);
+	const settings = useFeatureState(page?.$settings);
+	const isLocked = settings?.isLocked ?? false;
 	const [isOpen, setIsOpen] = React.useState(false);
-	const focusReturn = useFocusReturn();
-	const popupRef = React.useRef<HTMLDivElement>(null);
-	// A click reads what had focus before the press, since the press can give it to the button
-	const isPressedRef = React.useRef(false);
 
 	const groups: TPageAction[][] = [
 		[
@@ -70,7 +63,7 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 				: {
 						label: 'Copy path',
 						icon: Link2Icon,
-						run: () => copyText(`${workspace.root}/${path}`, 'path')
+						run: () => void copyText(`${workspace.root}/${path}`, 'path')
 					},
 			...(isNative && !isPage
 				? [
@@ -96,17 +89,17 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 			{
 				label: 'Open in new tab',
 				icon: PanelTopOpenIcon,
-				run: () => workspace.open(path, 'new-tab')
+				run: () => workspace.tabs.open(path, 'new-tab')
 			}
 		],
-		page != null
+		page != null && settings != null
 			? [
 					{
 						label: 'Full width',
 						icon: MoveHorizontalIcon,
-						checked: page.isFullWidth,
+						checked: settings.isFullWidth,
 						isDisabled: isLocked,
-						run: () => page.setFullWidth(!page.isFullWidth)
+						run: () => page.setFullWidth(!settings.isFullWidth)
 					},
 					{
 						label: 'Lock page',
@@ -119,7 +112,14 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 		isPage
 			? [
 					...(page != null && !isMarkdownMode
-						? [{ label: 'Find in page', icon: SearchIcon, shortcut: '⌘F', run: () => page.find() }]
+						? [
+								{
+									label: 'Find in page',
+									icon: SearchIcon,
+									shortcut: '⌘F',
+									run: () => page.openFind()
+								}
+							]
 						: []),
 					{
 						label: isMarkdownMode ? 'Edit as page' : 'Edit as Markdown',
@@ -145,41 +145,18 @@ export const PageMenu: React.FC<{ path: string; shell: ShellCx }> = (props) => {
 			// Like Notion's, the page under the open menu doesn't scroll away from it
 			modal
 			open={isOpen}
-			onOpenChange={(open) => {
-				if (open && !isPressedRef.current) {
-					focusReturn.remember();
-				}
-				isPressedRef.current = false;
-				setIsOpen(open);
-			}}
+			onOpenChange={setIsOpen}
 		>
 			<PopoverTrigger
 				render={
-					<IconButton
-						label="Page actions"
-						onPointerDown={() => {
-							focusReturn.remember();
-							isPressedRef.current = true;
-						}}
-					>
+					<IconButton label="Page actions">
 						<EllipsisIcon />
 					</IconButton>
 				}
 			/>
 			<PopoverContent
-				ref={popupRef}
 				align="end"
 				aria-label="Page actions"
-				// Focus goes back to what had it, such as the page's text, so the trigger keeps no ring after Escape.
-				// An action that took focus, such as Find in page, keeps it.
-				finalFocus={() => {
-					const active = document.activeElement;
-					const isTaken =
-						active instanceof HTMLElement &&
-						active !== document.body &&
-						popupRef.current?.contains(active) !== true;
-					return isTaken ? false : focusReturn.finalFocus();
-				}}
 				className="flex w-(--w-menu) flex-col overflow-hidden p-1"
 			>
 				{isOpen ? (

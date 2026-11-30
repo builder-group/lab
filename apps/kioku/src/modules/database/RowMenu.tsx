@@ -44,7 +44,7 @@ export const RowMenu: React.FC<TRowMenuProps> = (props) => {
 						<SidePeekIcon />
 						Open in side peek
 					</MenuItem>
-					<MenuItem onClick={() => workspace.open(first, 'new-tab')}>
+					<MenuItem onClick={() => workspace.tabs.open(first, 'new-tab')}>
 						<PanelTopOpenIcon />
 						Open in new tab
 					</MenuItem>

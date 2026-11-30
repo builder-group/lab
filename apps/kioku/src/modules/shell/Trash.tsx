@@ -22,7 +22,6 @@ import { DATABASE_FILE, type TrashItem } from '@/environment';
 import { rankMatch, relativeTime, useNow } from '@/lib';
 import { pageTitle, parentPath, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
-import { useFocusReturn } from './use-focus-return';
 
 /**
  * Notion's Trash: a row at the end of Home's sidebar opening a popover beside it with a search field and the deleted pages,
@@ -33,17 +32,8 @@ import { useFocusReturn } from './use-focus-return';
 export const Trash: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const isOpen = useFeatureState(shell.$isTrashOpen);
-	const focusReturn = useFocusReturn();
 	return (
-		<Popover
-			open={isOpen}
-			onOpenChange={(open) => {
-				if (open) {
-					focusReturn.remember();
-				}
-				shell.$isTrashOpen.set(open);
-			}}
-		>
+		<Popover open={isOpen} onOpenChange={(open) => shell.$isTrashOpen.set(open)}>
 			<PopoverTrigger render={<SidebarRow />}>
 				<Trash2Icon />
 				<span className="flex-1 truncate">Trash</span>
@@ -52,7 +42,6 @@ export const Trash: React.FC<{ shell: ShellCx }> = (props) => {
 				side="right"
 				align="end"
 				sideOffset={8}
-				finalFocus={focusReturn.finalFocus}
 				aria-label="Trash"
 				className="flex h-[min(480px,70dvh)] w-(--w-popover) flex-col gap-0 overflow-hidden p-0"
 			>
@@ -123,14 +112,14 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 	const open = (item: TrashItem): void => {
 		const main = item.isDatabase ? `${item.path}/${DATABASE_FILE}` : item.path;
 		if (item.version != null) {
-			workspace.openReview({
+			workspace.tabs.openReview({
 				kind: 'version',
 				id: item.version,
 				path: main,
 				message: item.message ?? ''
 			});
 		} else {
-			workspace.openReview({ kind: item.isOutside ? 'outside' : 'change', path: main });
+			workspace.tabs.openReview({ kind: item.isOutside ? 'outside' : 'change', path: main });
 		}
 		onClose();
 	};

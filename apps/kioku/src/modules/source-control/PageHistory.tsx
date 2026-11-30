@@ -100,7 +100,7 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 						onOpen={() => {
 							setClicked({ key: row.key, focus });
 							if (onShow == null) {
-								workspace.openReview(row.target);
+								workspace.tabs.openReview(row.target);
 							} else {
 								// The newest row is the page as it is, which the page itself shows
 								onShow(row.key === newest || row.version == null ? null : row.version.id);
