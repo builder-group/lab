@@ -6,12 +6,14 @@
 //! - `render`: variables filled in for a day and a title, the template's frontmatter as presets and its body as the
 //!   page's body
 //! - `periods`: when a repeat is due, its page's name and the date property's value, the day or the period
+//! - `links`: a period's page found by its date, and a template's links to another database's period page
 //! - `create_from_template`: a new row from a template through `pages::apply`, for New in the window and agents
 //! - `repeats`: making each due repeat's page once per device, never for missed periods
 //!
 //! See "Templates" in `docs/workspace-format.md`.
 
 pub mod commands;
+pub mod links;
 pub mod periods;
 pub mod render;
 pub mod repeats;
@@ -125,14 +127,21 @@ pub fn create_from_template(
     let (path, date) = match (args.title.as_deref(), repeat) {
         (None, Some(repeat)) => {
             let occurrence = periods::occurrence(repeat, day);
-            let path = format!("{folder}/{}.md", file_name(&occurrence.title));
-            if root.join(&path).exists() {
+            let property = date_property(&definition);
+            let found = links::find(
+                root,
+                &folder,
+                property.as_deref(),
+                repeat.every,
+                &occurrence,
+            );
+            if found.is_there {
                 return Ok(Made {
-                    path,
+                    path: found.path,
                     is_new: false,
                 });
             }
-            (path, Some(occurrence.value))
+            (found.path, Some(occurrence.value))
         }
         // Like Notion's, a page from a template titled @Today is named and dated by its day
         (None, None) if is_titled_today(&template) => {
@@ -150,31 +159,115 @@ pub fn create_from_template(
         set.insert(property, value);
     }
     set.extend(args.properties.unwrap_or_default());
-    let text = page_text(root, &folder, &template, day, &path, &set)?;
-    let op = Op::Write {
-        path: path.clone(),
-        text,
-        base: Base::New,
-        merge: Merge::Refuse,
-    };
-    apply::apply_one(root, author, op)?;
+    let (text, linked) = made_text(root, &schemas, &folder, &template, day, &path, &set, true)?;
+    write_new(
+        root,
+        author,
+        NewPage {
+            path: path.clone(),
+            text,
+        },
+        linked,
+    )?;
     return Ok(Made { path, is_new: true });
 }
 
-/// The text of the page at `path` made from `template` of the database at `folder` for `day`, with `set` set
-pub fn page_text(
+/// The text of the page at `path` made from `template` of the database at `folder` for `day`, with `set` set, and
+/// the pages its links name that aren't made yet, to be made with it; none without `make`, see `links::resolve`
+#[allow(clippy::too_many_arguments)]
+pub fn made_text(
     root: &Path,
+    schemas: &Schemas,
     folder: &str,
     template: &str,
     day: NaiveDate,
     path: &str,
     set: &Map<String, Value>,
-) -> Result<String, KiokuError> {
+    make: bool,
+) -> Result<(String, Vec<NewPage>), KiokuError> {
     let text = files::read(root, &template_path(folder, template))
         .map_err(|e| KiokuError::new(ErrorKind::NotFound, e))?;
-    let made = render::instantiate(&text, day, title_of(path)).map_err(KiokuError::invalid)?;
-    return frontmatter::set(&made, set, &[])
-        .map_err(|refusal| KiokuError::invalid(refusal.message(template)));
+    let (vars, linked) = template_vars(
+        root,
+        schemas,
+        folder,
+        template,
+        &text,
+        day,
+        title_of(path),
+        make,
+    )?;
+    let made = render::instantiate(&text, &vars).map_err(KiokuError::invalid)?;
+    let made = frontmatter::set(&made, set, &[])
+        .map_err(|refusal| KiokuError::invalid(refusal.message(template)))?;
+    return Ok((made, linked));
+}
+
+/// What the variables of `template` of the database at `folder`, its text `text`, mean for a page titled `title`
+/// made for `day`: the period of the template's repeat, and the period pages its links name, with those to be
+/// made with `make`
+#[allow(clippy::too_many_arguments)]
+pub fn template_vars(
+    root: &Path,
+    schemas: &Schemas,
+    folder: &str,
+    template: &str,
+    text: &str,
+    day: NaiveDate,
+    title: &str,
+    make: bool,
+) -> Result<(render::Vars, Vec<NewPage>), KiokuError> {
+    let Some(definition) = schemas.definition(folder) else {
+        return Err(KiokuError::not_found(format!("{folder} is not a database")));
+    };
+    let span = definition
+        .repeats
+        .iter()
+        .find(|r| r.template == template)
+        .map(|r| periods::range(r.every, day))
+        .unwrap_or((day, day));
+    let (pages, linked) = links::resolve(root, schemas, &definition, text, day, make)?;
+    let vars = render::Vars {
+        day,
+        span,
+        title: title.to_string(),
+        pages,
+    };
+    return Ok((vars, linked));
+}
+
+/// Writes a page made from a template after the period pages its links name, as `author`
+pub fn write_new(
+    root: &Path,
+    author: &Author,
+    page: NewPage,
+    linked: Vec<NewPage>,
+) -> Result<(), KiokuError> {
+    write_linked(root, author, linked)?;
+    apply::apply_one(root, author, new_page_op(page))?;
+    return Ok(());
+}
+
+/// Writes the period pages a template's links name, as `author`. One made meanwhile, such as by `kioku mcp` while
+/// the app runs, is left as it is.
+pub fn write_linked(root: &Path, author: &Author, linked: Vec<NewPage>) -> Result<(), KiokuError> {
+    for page in linked {
+        match apply::apply_one(root, author, new_page_op(page)) {
+            Ok(_) => {}
+            Err(e) if e.kind == ErrorKind::CreatedMeanwhile => {}
+            Err(e) => return Err(e),
+        }
+    }
+    return Ok(());
+}
+
+fn new_page_op(page: NewPage) -> Op {
+    return Op::Write {
+        path: page.path,
+        text: page.text,
+        base: Base::New,
+        merge: Merge::Refuse,
+    };
 }
 
 /// `Templates/<database name>/`, by the last name of the database's folder
