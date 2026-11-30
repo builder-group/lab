@@ -271,7 +271,9 @@ impl From<Attribution> for AgentEdit {
 }
 
 /// Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
-/// changes are checked again under it, since an app or agent write landing meanwhile could look like one.
+/// changes are checked again under it, since an app or agent write landing meanwhile could look like one, and the
+/// agents' credits are read under it, since an agent's write through `kioku mcp` is credited after its file is
+/// recorded and would otherwise show as the person's.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
@@ -280,7 +282,7 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
     if list.iter().any(|c| c.origin == trust::Origin::Outside) {
         list = trust::recheck_outside(&root, list)?;
     }
-    let mut attribution = agent_edits::attribution(&root)?;
+    let mut attribution = workspace::locked(&root, || agent_edits::attribution(&root))?;
     let renames = renames::renames(&root, &list);
     return Ok(list
         .into_iter()
