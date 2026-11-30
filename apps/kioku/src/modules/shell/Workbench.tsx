@@ -2,8 +2,8 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Card, EmptyState, WindowHeader } from '@/components';
 import { cn } from '@/lib';
-import { DatabasePage, PageHeader, PagePart, PageView } from '../page';
-import { PageRenderContext, ReviewView, type TPageRender } from '../source-control';
+import { DatabasePage, PAGE_RENDER, PageView } from '../page';
+import { PageRenderContext, ReviewView } from '../source-control';
 import { findNode, reviewPlace, useWorkspace } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
@@ -205,19 +205,6 @@ function useRoomBesidePeek(
 		return () => observer.disconnect();
 	}, [ref, shell, panelWidth]);
 }
-
-/** A review's crumbs, the page's own with the page opening it, then what the review shows */
-/** A review shows a page as the page does: its header read-only, and its blocks through the page's own renderer */
-const PAGE_RENDER: TPageRender = {
-	header: (path, icon, title) => (
-		<PageHeader owner={path} icon={icon} hasCover={false} readOnly onSet={() => {}}>
-			{title}
-		</PageHeader>
-	),
-	markdown: (path, markdown, before) => (
-		<PagePart key={`${before}\u0000${markdown}`} path={path} markdown={markdown} before={before} />
-	)
-};
 
 /** The Versions tab while nothing is chosen in its sidebar */
 const VersionsHome: React.FC = () => {

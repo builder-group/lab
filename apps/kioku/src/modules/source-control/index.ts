@@ -3,6 +3,7 @@ export * from './page-history';
 export * from './PageHistory';
 export * from './page-marks';
 export * from './PageReviewBar';
+export * from './PageVersionInPlace';
 export * from './review-items';
 export * from './ReviewFrame';
 export * from './ReviewView';

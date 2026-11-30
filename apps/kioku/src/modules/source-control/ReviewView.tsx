@@ -1,4 +1,3 @@
-import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	Button,
@@ -7,12 +6,11 @@ import {
 	MenuItem,
 	RotateCcwIcon,
 	tellError,
-	toasts,
 	Undo2Icon
 } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { relativeTime } from '@/lib';
-import { isSameReview, pageTitle, useWorkspace, type TReviewTarget } from '../workspace';
+import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
 import {
 	authorWords,
 	changeVerb,
@@ -37,15 +35,9 @@ import {
 	type TAuthorLine
 } from './ReviewFrame';
 import { ShowChanges, type TCompareWith } from './ShowChanges';
-import {
-	useChangeParts,
-	useReviewItems,
-	useSplitTexts,
-	useTexts,
-	useVersion
-} from './use-review-data';
+import { usePageVersion } from './use-page-version';
+import { useChangeParts, useReviewItems, useVersion } from './use-review-data';
 import { useReviewSettings, type TReviewSettings } from './use-review-settings';
-import { useText } from './use-text';
 
 /**
  * A change or a version in the review tab: the page with what changed marked, in a frame like the page's. A change
@@ -314,57 +306,18 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 	const workspace = useWorkspace();
 	const [compareWith, setCompareWith] = React.useState<TCompareWith>('previous');
 	const isShowingChanges = settings.isShowingChanges;
-	const isAgainstNow = compareWith === 'now';
-	const changes = useFeatureState(workspace.versions.$changes);
-	const diskRevision = useFeatureState(workspace.$diskRevision);
-	// Read again when the page changes on disk
-	const change = changes.find((c) => c.path === file.path);
-	const now = useText(
-		workspace.root,
-		`disk:${file.path}`,
-		`${diskRevision}:${change?.origin}:${change?.id}`
+	const { shown, isSameAsNow, canRestore, restore } = usePageVersion(
+		version,
+		file,
+		isShowingChanges,
+		compareWith
 	);
-	const [previous, atVersion] = useVersionTexts(version, file);
-	const after = atVersion;
-	// Without Show changes the page shows as it was, the same text on both sides
-	const before = !isShowingChanges && after != null ? after : isAgainstNow ? now : previous;
-	// Nothing acts on a version's parts, so Rust splits them without crediting anyone
-	const parts = useSplitTexts(before, after);
-	const isLoaded = before !== undefined && after !== undefined && parts !== undefined;
-	const isSameAsNow = now !== undefined && after !== undefined && now === after;
-	const canRestore = after != null && workspace.exists(file.path) && !isSameAsNow;
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
-
-	const restore = async (): Promise<void> => {
-		if (after == null || now === undefined) {
-			return;
+	// A restored page shows as your change, which Discard takes back
+	const restoreAndShow = async (): Promise<void> => {
+		if (await restore()) {
+			workspace.openReview({ kind: 'change', path: file.path });
 		}
-		try {
-			// From the page as compared, so an edit that landed since merges or refuses the restore
-			await workspace.restore(file.path, after, now);
-		} catch (error) {
-			// Such as a page changed outside Kioku meanwhile, which Rust refuses to write over
-			tellError("Couldn't restore this version", error);
-			return;
-		}
-		// Undo writes back the page as it was before, from the restored text, like Undo after a delete
-		const before = now;
-		toasts.add({
-			title: `Restored ${pageTitle(file.path)}`,
-			type: 'success',
-			...(before != null
-				? {
-						actionProps: {
-							children: 'Undo',
-							onClick: () =>
-								void workspace.restore(file.path, before, after).catch((error: unknown) => {
-									tellError("Couldn't undo the restore", error);
-								})
-						}
-					}
-				: {})
-		});
-		workspace.openReview({ kind: 'change', path: file.path });
 	};
 
 	return (
@@ -379,7 +332,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 			}}
 			details={<AuthorDetails lines={versionLines(version, workspace.info.user)} />}
 			settings={settings}
-			isFullWidth={isFullWidthText(after)}
+			isFullWidth={isFullWidthText(shown?.after)}
 			controls={
 				// A deleted page has nothing to show as it was
 				file.state === 'deleted' ? null : (
@@ -397,7 +350,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 					intent="accent"
 					disabled={!canRestore}
 					title={isSameAsNow ? 'The page is the same as this version' : undefined}
-					onClick={() => void restore()}
+					onClick={() => void restoreAndShow()}
 				>
 					<RotateCcwIcon />
 					Restore version
@@ -411,12 +364,12 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 				) : null
 			}
 		>
-			{isLoaded ? (
+			{shown != null ? (
 				<FileChange
 					path={file.path}
-					before={before}
-					after={after}
-					parts={parts}
+					before={shown.before}
+					after={shown.after}
+					parts={shown.parts}
 					settings={settings}
 					changeLabel="Change"
 				/>
@@ -430,14 +383,4 @@ interface TPageVersionProps {
 	version: Version;
 	file: VersionFile;
 	settings: TReviewSettings;
-}
-
-/** A file's text before and after a version: in its parent, by the path it had there, and in the version */
-function useVersionTexts(
-	version: Version,
-	file: VersionFile
-): [string | null | undefined, string | null | undefined] {
-	const before = file.state === 'added' ? null : `${version.id}^:${file.from ?? file.path}`;
-	const after = file.state === 'deleted' ? null : `${version.id}:${file.path}`;
-	return useTexts(before, after, version.id);
 }

@@ -134,7 +134,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 	const author: TAuthor =
 		saver === workspace.info.user ? { kind: 'you', name: saver } : { kind: 'person', name: saver };
 	return (
-		<div role="listitem" aria-label={label}>
+		<div role="listitem" aria-label={label} className="list-row">
 			<button
 				type="button"
 				data-tree-row
@@ -190,7 +190,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 	const lead = versionAuthors(version, user)[0];
 	const { who, did } = versionActivity(version, user);
 	return (
-		<div role="listitem" aria-label={version.message}>
+		<div role="listitem" aria-label={version.message} className="list-row">
 			<button
 				type="button"
 				data-tree-row

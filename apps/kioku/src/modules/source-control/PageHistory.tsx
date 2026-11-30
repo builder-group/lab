@@ -11,13 +11,13 @@ import { useIsSlow } from './use-history';
 
 /**
  * One page's history for its panel: a compact list on a thin line, newest first, each version with the mark of who
- * made it. An edit not in a version yet comes first, its mark faded. A row opens its
- * review in the review tab, the version against the one before, and stays selected while that review is open.
- * The newest `FIRST_VERSIONS` show until "Show all". `focus` counts requests to show the newest row, such as from
+ * made it. An edit not in a version yet comes first, its mark faded. With `onShow` a row shows its version in place
+ * of the page, and the newest row, the page as it is, shows the page again. Without it a row opens its review in the
+ * Versions tab, the version against the one before, and stays selected while that review is open. The newest `FIRST_VERSIONS` show until "Show all". `focus` counts requests to show the newest row, such as from
  * "Edited …" in the top bar.
  */
 export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
-	const { path, waitingSince, focus } = props;
+	const { path, waitingSince, focus, shown, onShow } = props;
 	const workspace = useWorkspace();
 	const user = workspace.info.user;
 	const { versions, hasMore, showAll } = usePageVersions(path);
@@ -91,10 +91,19 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 						user={user}
 						now={now}
 						waitingSince={waitingSince}
-						isSelected={selected === row.key || isOpen(row.target)}
+						isSelected={
+							onShow != null && shown != null
+								? row.key === shown
+								: selected === row.key || isOpen(row.target)
+						}
 						onOpen={() => {
 							setClicked({ key: row.key, focus });
-							workspace.openReview(row.target);
+							if (onShow == null) {
+								workspace.openReview(row.target);
+							} else {
+								// The newest row is the page as it is, which the page itself shows
+								onShow(row.key === newest || row.version == null ? null : row.version.id);
+							}
 						}}
 					/>
 				))}
@@ -118,6 +127,10 @@ interface TPageHistoryProps {
 	waitingSince: number | null;
 	/** Bumped to select the newest row and show it */
 	focus: number;
+	/** The version shown in place of the page, by id, see `PageVersionInPlace` */
+	shown?: string | null;
+	/** Shows a version in place of the page, or the page again for `null`; without it a row opens in Versions */
+	onShow?: (id: string | null) => void;
 }
 
 interface TRow {

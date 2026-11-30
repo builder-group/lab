@@ -42,7 +42,7 @@ export interface TPagePanelSlot {
  * it, and its history at the bottom. Contents lists its headings.
  */
 export const PagePanel: React.FC<TPagePanelProps> = (props) => {
-	const { path, slot, editor, properties } = props;
+	const { path, slot, editor, properties, history } = props;
 	if (slot.view === 'contents') {
 		return <PageContents editor={editor} />;
 	}
@@ -51,7 +51,7 @@ export const PagePanel: React.FC<TPagePanelProps> = (props) => {
 			{properties != null ? <PropertiesSection path={path} {...properties} /> : null}
 			<InfoSection path={path} editor={editor} isFirst={properties == null} />
 			<LinkedFromSection path={path} />
-			<HistorySection path={path} focus={slot.historyFocus} />
+			<HistorySection path={path} focus={slot.historyFocus} {...history} />
 		</div>
 	);
 };
@@ -63,6 +63,8 @@ interface TPagePanelProps {
 	editor: TKernelEditorHandle | null;
 	/** A plain page's frontmatter and how to change it, `null` for a row, whose properties are under its title */
 	properties: TPanelProperties | null;
+	/** The version History shows in place of the page, and how to show another or the page again */
+	history: { shown: string | null; onShow: (id: string | null) => void };
 }
 
 interface TPanelProperties {
@@ -322,8 +324,8 @@ function useBacklinks(path: string): Backlink[] | null {
 	return loaded?.path === path ? loaded.links : null;
 }
 
-const HistorySection: React.FC<{ path: string; focus: number }> = (props) => {
-	const { path, focus } = props;
+const HistorySection: React.FC<THistorySectionProps> = (props) => {
+	const { path, focus, shown, onShow } = props;
 	const { edit } = useLastEdit(path);
 	const sectionRef = React.useRef<HTMLDivElement>(null);
 	React.useEffect(() => {
@@ -338,8 +340,17 @@ const HistorySection: React.FC<{ path: string; focus: number }> = (props) => {
 					path={path}
 					waitingSince={edit?.isUnsaved === true ? edit.time * 1000 : null}
 					focus={focus}
+					shown={shown}
+					onShow={onShow}
 				/>
 			</Section>
 		</div>
 	);
 };
+
+interface THistorySectionProps {
+	path: string;
+	focus: number;
+	shown: string | null;
+	onShow: (id: string | null) => void;
+}

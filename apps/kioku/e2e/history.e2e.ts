@@ -40,24 +40,13 @@ async function openVersionFile(history: Locator, message: string, file: string):
 		.click();
 }
 
-/** Opens the newest version in the page panel's History, from "Edited …" in the top bar */
-async function openNewestVersion(page: Page): Promise<void> {
-	await page.getByRole('button', { name: /^Edited / }).click();
-	await page
-		.getByRole('complementary', { name: 'Page panel' })
-		.getByRole('list', { name: 'Page history' })
-		.getByRole('button')
-		.first()
-		.click();
-}
-
 test.describe('page history', () => {
-	test("should open the page's newest version from its panel, with its change marked", async ({
+	test("should open a page's version from History, with its change marked", async ({
 		page,
 		workspace
 	}) => {
 		await openGardenPlan(page, workspace);
-		await openNewestVersion(page);
+		await openVersionFile(await showHistory(page), 'Move the tomatoes', 'Garden plan');
 
 		// The page as that version left it, its change marked
 		await expect(page.getByRole('tab', { name: 'History: Garden plan' })).toBeVisible();
@@ -82,8 +71,7 @@ test.describe('page history', () => {
 		);
 		workspace.commit('Plan Monday');
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Plans' }).click();
-		await openNewestVersion(page);
+		await openVersionFile(await showHistory(page), 'Plan Monday', 'Plans');
 
 		const main = page.getByRole('main');
 		const change = main.getByRole('group', { name: 'Change' }).first();
