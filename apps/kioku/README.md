@@ -53,10 +53,12 @@ pnpm --filter @repo/kioku lint
 pnpm --filter @repo/kioku test                               # unit tests, Vitest
 pnpm --filter @repo/kioku test:rust                          # Rust tests; also fails when the TypeScript bindings are stale, and rewrites them
 pnpm --filter @repo/kioku exec playwright install webkit     # once, for the e2e tests
-pnpm --filter @repo/kioku e2e                                # e2e tests in WebKit; KIOKU_E2E_PORT=1472 moves them off 1462 and 1463
+pnpm --filter @repo/kioku e2e                                # e2e tests in WebKit; KIOKU_E2E_PORT moves their ports off 1462
+pnpm --filter @repo/kioku e2e:visual                         # the screenshots, on macOS
+pnpm --filter @repo/kioku e2e:perf                           # the performance budgets, on a quiet machine
 ```
 
-[Testing](docs/testing.md) covers the fixtures, the editor's suites, performance budgets and the dry run over real pages.
+[Testing](docs/testing.md) covers the fixtures, writing a sturdy e2e test, the screenshots, performance budgets and the dry run over real pages.
 
 ## Build
 
@@ -73,6 +75,7 @@ The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md
 - [Workspace format](docs/workspace-format.md): the file contract for pages, blocks, databases, views, templates and settings
 - [Architecture](docs/architecture.md): where the code lives, Rust and the window, the command contract, events, writing files, source control and the editor
 - [Decisions](docs/decisions/README.md): the lasting choices behind the design, with their reasons
+- [Extending](docs/extending.md): adding a block, a property type, a command or a setting
 - [Blocks](docs/blocks.md): how blocks are declared and how to add one
 - [Agents](docs/agents.md): the MCP tools, how agents' writes are credited, and connecting one
 - [Versions and sync](docs/versions-and-sync.md): your edits and outside changes, versions, sync, media and Kioku's local records
@@ -81,7 +84,8 @@ The binary has more commands: `kioku mcp` serves agents ([agents](docs/agents.md
 - [Writing the UI](docs/writing-ui.md): the words the app shows, so every surface names a thing the same way
 - [Moving from Notion](docs/moving-from-notion.md): importing through Notion's API or an export, and bringing the rest over with an agent
 - [Known limits](docs/known-limits.md): what Kioku doesn't do, or does differently
-- [Contributing](CONTRIBUTING.md): setting up, the checks, tests, adding a block, commits and decisions
+- [Contributing](CONTRIBUTING.md): setting up, the checks, tests, commits and decisions
+- [Agent guide](AGENTS.md): the principles, a map of the modules and how to check a change, for coding agents and people alike
 
 ## License
 

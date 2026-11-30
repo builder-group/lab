@@ -6,7 +6,7 @@
 - TypeScript workspaces use pnpm and Turbo across `apps/*` and `packages/*`
 - `apps/kairos` is an Expo and React Native interval timer with local native Expo modules under `modules/`
 - Kairos's `ios/` and `android/` directories are generated and gitignored
-- `apps/kioku` is a Tauri prototype of a local-first notes app that versions plain Markdown with git and reviews agent edits as diffs
+- `apps/kioku` is a Tauri prototype of a local-first notes app that versions plain Markdown with git and reviews agent edits as diffs; its own AGENTS.md and docs/ govern it
 - `apps/learnlinesfaster` is a React Router web app deployed with the Vercel React Router adapter
 - `apps/midimarble` is a Tauri macOS app (React, Rust, Rapier) that films marble-run music shorts through Blender; its own AGENTS.md and docs/ govern it
 - `apps/wireframed` is a local-first web app for wiring diagrams
