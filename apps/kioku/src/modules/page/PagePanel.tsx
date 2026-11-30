@@ -1,9 +1,15 @@
 import { Copy, FolderOpen } from 'lucide-react';
 import React from 'react';
 import { copyText, IconButton, Tooltip } from '@/components';
-import { commands, isNative, type Backlink, type LastEdit } from '@/environment';
+import {
+	commands,
+	isNative,
+	type Backlink,
+	type LastEdit,
+	type PropertyChanges
+} from '@/environment';
 import { cn } from '@/lib';
-import { PAGE_KEYS, PlainPropertyList } from '../database';
+import { plainNames, PlainPropertyList } from '../database';
 import type { TKernelEditorHandle } from '../editor';
 import { PageHistory } from '../source-control';
 import {
@@ -64,7 +70,7 @@ interface TPanelProperties {
 	values: Record<string, unknown>;
 	readOnly: boolean;
 	isUnreadable: boolean;
-	onChange: (name: string, value: unknown) => void;
+	onChange: (changes: PropertyChanges) => void;
 }
 
 // MARK: - Sections
@@ -97,7 +103,7 @@ const Section: React.FC<{
 const PropertiesSection: React.FC<{ path: string } & TPanelProperties> = (props) => {
 	const { path, values, readOnly, isUnreadable, onChange } = props;
 	const workspace = useWorkspace();
-	const hasAny = Object.keys(values).some((name) => !PAGE_KEYS.has(name));
+	const hasAny = plainNames(values).length > 0;
 	return (
 		// With none yet, only "Add a property" shows, without a header
 		<Section label={hasAny || isUnreadable ? 'Properties' : null} isFirst>
@@ -264,7 +270,7 @@ const LinkRow: React.FC<{ link: Backlink; onOpen: (e: React.MouseEvent) => void 
 	const { link, onOpen } = props;
 	const folder = parentPath(link.path);
 	return (
-		<div role="listitem" aria-label={pageTitle(link.path)}>
+		<div role="listitem" aria-label={pageTitle(link.path)} className="list-row">
 			<button
 				type="button"
 				onClick={onOpen}

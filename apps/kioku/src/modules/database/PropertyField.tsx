@@ -54,6 +54,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 		variant,
 		isWrapped = false,
 		readOnly = false,
+		onCreateOption,
 		className
 	} = props;
 	const workspace = useWorkspace();
@@ -106,6 +107,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 							property={property}
 							value={value}
 							folder={row.folder}
+							onCreate={onCreateOption}
 							initialQuery={initialText ?? ''}
 							onChange={onChange}
 							onDone={close}
@@ -165,6 +167,8 @@ export interface TPropertyFieldProps {
 	/** A cell whose view wraps its column, so text and badges take more lines */
 	isWrapped?: boolean;
 	readOnly?: boolean;
+	/** Adds a new option where the row has no database to add it to, such as a page outside one */
+	onCreateOption?: (option: string) => Promise<void>;
 	className?: string;
 }
 
@@ -222,10 +226,11 @@ const OptionEditor: React.FC<{
 	value: unknown;
 	folder: string;
 	initialQuery: string;
+	onCreate?: (option: string) => Promise<void>;
 	onChange: (value: unknown) => void;
 	onDone: () => void;
 }> = (props) => {
-	const { property, value, folder, initialQuery, onChange, onDone } = props;
+	const { property, value, folder, initialQuery, onCreate, onChange, onDone } = props;
 	const workspace = useWorkspace();
 	const [query, setQuery] = React.useState(initialQuery);
 	const isMulti = property.type === 'multi_select';
@@ -271,6 +276,11 @@ const OptionEditor: React.FC<{
 	};
 
 	const create = async (name: string): Promise<void> => {
+		if (onCreate != null) {
+			await onCreate(name);
+			toggle(name);
+			return;
+		}
 		const path = joinPath(folder, DATABASE_FILE);
 		const text = await workspace.read(path);
 		await workspace.write(

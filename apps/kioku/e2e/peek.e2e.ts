@@ -76,6 +76,35 @@ test.describe('row peek', () => {
 		expect(await workspace.exists('Reading list/Untitled.md')).toBe(false);
 	});
 
+	test("should show on a row's Open the icon of where it opens, as the view's Open pages in does", async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		const open = page
+			.getByRole('row')
+			.filter({ hasText: 'Piranesi' })
+			.getByRole('button', { name: 'Open', exact: true });
+		const iconOf = async (): Promise<string | null> => {
+			await page.getByRole('row').filter({ hasText: 'Piranesi' }).hover();
+			return open.locator('svg').getAttribute('class');
+		};
+		await expect.poll(iconOf).toContain('lucide-side-peek');
+
+		for (const [label, icon] of [
+			['Center peek', 'lucide-center-peek'],
+			['Full page', 'lucide-full-page'],
+			['Side peek', 'lucide-side-peek']
+		] as const) {
+			await page.getByRole('button', { name: 'All books' }).click();
+			const item = page.getByRole('menuitemradio', { name: label });
+			await expect(item.locator('svg').first()).toHaveClass(new RegExp(icon));
+			await item.click();
+			await expect.poll(iconOf).toContain(icon);
+		}
+	});
+
 	test('should switch to a center peek for the view and open a full page with ⌘', async ({
 		page,
 		workspace

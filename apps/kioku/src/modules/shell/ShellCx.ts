@@ -43,6 +43,8 @@ export class ShellCx {
 	readonly $isDesignOpen = createState(false);
 	/** The page panel on the right of a page tab */
 	readonly $pagePanel = createState<TPagePanel>(readPagePanel());
+	/** Whether the window has room for the page panel beside the side peek, which `Workbench` measures */
+	readonly $hasRoomBesidePeek = createState(true);
 	/** Counts requests to show the open page's history in its panel, see `openPageHistory` */
 	readonly $historyFocus = createState(0);
 	/**
@@ -227,14 +229,14 @@ export class ShellCx {
 	}
 
 	/**
-	 * Opens or closes the page panel, on the view it showed last. With the side peek open, the peek closes and the
-	 * panel opens, since the window's right side holds one of them at a time.
+	 * Opens or closes the page panel, on the view it showed last. It opens beside the side peek where the window has
+	 * room for both; where it hasn't, or over a center peek, the peek closes, so opening the panel always shows it.
 	 */
 	togglePagePanel(): void {
 		if (!this.isPageTab()) {
 			return;
 		}
-		if (this.workspace.$peek.get() != null) {
+		if (this.isPanelBehindPeek()) {
 			this.workspace.peek(null);
 			this.setPagePanel({ isOpen: true });
 			return;
@@ -244,10 +246,16 @@ export class ShellCx {
 
 	/** Opens the page panel on Info or Contents */
 	showPagePanel(view: TPagePanelView): void {
-		if (this.workspace.$peek.get() != null) {
+		if (this.isPanelBehindPeek()) {
 			this.workspace.peek(null);
 		}
 		this.setPagePanel({ isOpen: true, view });
+	}
+
+	/** Whether the peek open now leaves no room for the page panel: a center peek, or a side peek in a narrow window */
+	private isPanelBehindPeek(): boolean {
+		const peek = this.workspace.$peek.get();
+		return peek != null && (peek.mode !== 'side_peek' || !this.$hasRoomBesidePeek.get());
 	}
 
 	hidePagePanel(): void {

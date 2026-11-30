@@ -94,11 +94,14 @@ pub enum Op {
     /// Takes changes not in a version yet out of a file. Only the person reverts.
     Revert { path: String, scope: Revert },
     /// Sets and removes properties of a page, made from `base`, changing only their lines. A `null` in `set`
-    /// removes the property too.
+    /// removes the property too, and each of `empty` stays as a property with no value. Each of `rename`, `(from, to)`,
+    /// renames a property first, keeping its place and value.
     SetProperties {
         path: String,
         set: Map<String, Value>,
         remove: Vec<String>,
+        empty: Vec<String>,
+        rename: Vec<(String, String)>,
         base: Base,
     },
     /// Renames a property in every row of a database, changing only its key in each, and writes `schema`, the
@@ -388,8 +391,10 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             path,
             set,
             remove,
+            empty,
+            rename,
             base,
-        } => set_properties(root, author, path, set, remove, base),
+        } => set_properties(root, author, path, set, remove, empty, rename, base),
         Op::RenameProperty {
             database,
             from,
@@ -1158,6 +1163,8 @@ fn set_properties(
     path: String,
     set: Map<String, Value>,
     remove: Vec<String>,
+    empty: Vec<String>,
+    rename: Vec<(String, String)>,
     base: Base,
 ) -> Result<Step, KiokuError> {
     let file = resolve(root, &path)?;
@@ -1190,15 +1197,25 @@ fn set_properties(
     if current != base {
         let (was, _) = frontmatter::parse(&base);
         let (now, _) = frontmatter::parse(&current);
-        for key in set.keys().chain(&remove) {
-            let wanted = set.get(key).filter(|v| !v.is_null());
+        let renamed = rename.iter().map(|(from, _)| from);
+        for key in set.keys().chain(&remove).chain(&empty).chain(renamed) {
+            let wanted = if empty.contains(key) {
+                Some(&Value::Null)
+            } else {
+                set.get(key).filter(|v| !v.is_null())
+            };
             if was.get(key) != now.get(key) && now.get(key) != wanted {
                 return Err(refused(author, ErrorKind::ChangedSinceRead, &path));
             }
         }
         wrote = Wrote::Merged;
     }
-    let text = frontmatter::set(&current, &set, &remove)
+    let mut text = current.clone();
+    for (from, to) in &rename {
+        text = frontmatter::rename_key(&text, from, to)
+            .map_err(|refusal| frontmatter_refused(author, refusal, &path))?;
+    }
+    let text = frontmatter::set_with_empty(&text, &set, &remove, &empty)
         .map_err(|refusal| frontmatter_refused(author, refusal, &path))?;
     if text == current {
         return Ok(Step {

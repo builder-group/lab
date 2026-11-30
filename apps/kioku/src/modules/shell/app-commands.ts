@@ -11,7 +11,6 @@ import {
 	Moon,
 	Palette,
 	PanelLeft,
-	PanelRight,
 	Save,
 	Settings,
 	SquarePlus,
@@ -21,7 +20,7 @@ import {
 	Trash2,
 	type LucideIcon
 } from 'lucide-react';
-import { copyText, type TTheme } from '@/components';
+import { copyText, PagePanelIcon, type TTheme } from '@/components';
 import { commands as host, isNative, MENU_SHORTCUTS, type AppMenu } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
 import type { ShellCx } from './ShellCx';
@@ -73,7 +72,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 	},
 	{
 		id: 'page-panel-hide',
-		icon: PanelRight,
+		icon: PagePanelIcon,
 		label: 'Hide page panel',
 		menu: 'toggle_page_panel',
 		isSearchOnly: true,

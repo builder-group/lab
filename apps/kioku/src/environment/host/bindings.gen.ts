@@ -942,10 +942,21 @@ export type Piece = { kind: "same"; text: string;
 /**  Unchanged frontmatter, which the review doesn't show as text */
 isFrontmatter: boolean } | { kind: "change"; part: ChangePart };
 
-/**  Properties to change: values to set, where `null` removes, and names to remove */
+/**
+ *  Properties to change: values to set, where `null` removes, names to remove, names to keep with no value, written
+ *  `Name:`, and properties to rename, which keep their place and value
+ */
 export type PropertyChanges = {
 	set?: { [key in string]: unknown },
 	remove?: string[],
+	empty?: string[],
+	rename?: PropertyRename[],
+};
+
+/**  A property renamed on one page */
+export type PropertyRename = {
+	from: string,
+	to: string,
 };
 
 export type PropertyType = "text" | "number" | "select" | "multi_select" | "status" | "date" | "checkbox" | "url" | "email" | "phone" | "created" | "edited" | "relation" | "rollup" | "formula";

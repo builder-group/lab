@@ -8,7 +8,6 @@ import {
 	FolderOpen,
 	History,
 	House,
-	PanelRight,
 	Pencil,
 	Plus,
 	Search,
@@ -37,6 +36,7 @@ import {
 	ResizeRail,
 	SidebarRow,
 	SidebarSection,
+	SidePeekIcon,
 	toasts,
 	Tooltip,
 	tryOrTell
@@ -602,7 +602,13 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	const actions: TTreeAction[] = [
 		...(canPeek
-			? [{ label: 'Open in side peek', icon: PanelRight, run: () => workspace.peekPage(node.path) }]
+			? [
+					{
+						label: 'Open in side peek',
+						icon: SidePeekIcon,
+						run: () => workspace.peekPage(node.path)
+					}
+				]
 			: []),
 		...(canHoldPages ? [{ label: 'New page inside', icon: Plus, run: newPageInside }] : []),
 		...(canRename ? [{ label: 'Rename', icon: Pencil, run: () => setIsRenaming(true) }] : []),

@@ -44,7 +44,7 @@ import {
 } from '@/components';
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
-import type { TOpenPagesIn } from '../workspace';
+import { OPEN_MODES, type TOpenPagesIn } from '../workspace';
 import {
 	DEFAULT_VIEW,
 	GROUP_TYPES,
@@ -428,13 +428,6 @@ const LayoutIcon: React.FC<{ view: TView }> = (props) => {
 	return <Icon />;
 };
 
-// Notion's "Open pages in"
-const OPEN_MODES: { value: TOpenPagesIn; label: string }[] = [
-	{ value: 'side_peek', label: 'Side peek' },
-	{ value: 'center_peek', label: 'Center peek' },
-	{ value: 'full_page', label: 'Full page' }
-];
-
 // The "+N" button's width and the gap between tabs, for fitting them
 const MORE_WIDTH = 44;
 const TAB_GAP = 2;
@@ -591,7 +584,8 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 									onValueChange={(open: TOpenPagesIn) => views.updateView((v) => ({ ...v, open }))}
 								>
 									{OPEN_MODES.map((mode) => (
-										<MenuRadioItem key={mode.value} value={mode.value} closeOnClick>
+										<MenuRadioItem key={mode.mode} value={mode.mode} closeOnClick>
+											<mode.icon />
 											{mode.label}
 										</MenuRadioItem>
 									))}

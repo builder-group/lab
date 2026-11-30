@@ -17,7 +17,7 @@ import { ImportDialog } from './ImportDialog';
 import { MoveDialog } from './MoveDialog';
 import { NewTab } from './NewTab';
 import { PagePanelFrame } from './PagePanelFrame';
-import { RowPeek } from './RowPeek';
+import { hasRoomBesidePeek, RowPeek } from './RowPeek';
 import { SettingsDialog } from './SettingsDialog';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './Sidebar';
@@ -40,6 +40,8 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const historyFocus = useFeatureState(shell.$historyFocus);
 	const peek = useFeatureState(workspace.$peek);
 	const [panelSlot, setPanelSlot] = React.useState<HTMLElement | null>(null);
+	const mainRef = React.useRef<HTMLElement>(null);
+	const mainWidth = useContentWidth(mainRef);
 	const openKind = useCompute(
 		workspace.$tree,
 		(tree) => (openPath == null ? null : (findNode(tree, openPath)?.kind ?? null)),
@@ -65,15 +67,21 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	const isFolder = openKind === 'folder';
 	const shownPath =
 		!isDesignOpen && review == null && (isPage || isDatabase || isFolder) ? openPath : null;
-	// The right side holds one thing: the page panel folds away while the side peek shows
+	// The page panel shows beside the side peek where the window holds both at their smallest; in a narrower one it
+	// folds away while the peek shows and comes back as it closes
+	const hasRoom = mainWidth == null || hasRoomBesidePeek(mainWidth, pagePanel.width);
 	const hasPanel = isPage && !isDesignOpen && review == null;
-	const isPanelShown = hasPanel && pagePanel.isOpen && peek?.mode !== 'side_peek';
+	const isPanelShown = hasPanel && pagePanel.isOpen && (peek?.mode !== 'side_peek' || hasRoom);
+	React.useEffect(() => shell.$hasRoomBesidePeek.set(hasRoom), [shell, hasRoom]);
 	return (
 		<div className="bg-chrome flex h-full flex-col">
 			<TabStrip shell={shell} />
 			<div className="flex min-h-0 flex-1">
 				<Sidebar shell={shell} onSwitch={onSwitch} onClose={onClose} />
-				<main className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}>
+				<main
+					ref={mainRef}
+					className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}
+				>
 					<Card
 						variant="panel"
 						className={cn('@container relative min-w-0 flex-1', !isReview && 'flex-row')}
@@ -143,7 +151,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 							</>
 						)}
 					</Card>
-					{isReview ? null : <RowPeek />}
+					{isReview ? null : <RowPeek reserved={isPanelShown ? pagePanel.width : 0} />}
 				</main>
 			</div>
 			<CommandPalette shell={shell} />
@@ -161,6 +169,28 @@ interface TWorkbenchProps {
 	onImportShown: () => void;
 	onSwitch: () => void;
 	onClose: () => void;
+}
+
+/** An element's width inside its padding, followed as the window and the sidebar change it; `null` until measured */
+function useContentWidth(ref: React.RefObject<HTMLElement | null>): number | null {
+	const [width, setWidth] = React.useState<number | null>(null);
+	React.useLayoutEffect(() => {
+		const element = ref.current;
+		if (element == null) {
+			return;
+		}
+		const measure = (): void => {
+			const style = getComputedStyle(element);
+			setWidth(
+				element.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+			);
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, [ref]);
+	return width;
 }
 
 /** A review's crumbs, the page's own with the page opening it, then what the review shows */

@@ -112,8 +112,25 @@ pub fn read(text: &str) -> Result<Map<String, Value>, Refusal> {
 /// property too. A property the page doesn't have yet is added at the end of its frontmatter, which is made when
 /// the page has none, and a frontmatter left with no lines is taken away.
 pub fn set(text: &str, set: &Map<String, Value>, remove: &[String]) -> Result<String, Refusal> {
+    return set_with_empty(text, set, remove, &[]);
+}
+
+/// `set`, and keeps each of `empty` as a property with no value, written `Name:` as Obsidian writes one: a property a
+/// page has before it has a value, or whose value was cleared
+pub fn set_with_empty(
+    text: &str,
+    set: &Map<String, Value>,
+    remove: &[String],
+    empty: &[String],
+) -> Result<String, Refusal> {
     let mut expected = read(text)?;
     let mut doc = Doc::new(text);
+    for key in empty {
+        if expected.get(key) != Some(&Value::Null) {
+            doc.set_empty(key);
+        }
+        expected.insert(key.clone(), Value::Null);
+    }
     for (key, value) in set {
         if value.is_null() {
             expected.remove(key);
@@ -336,6 +353,22 @@ impl<'a> Doc<'a> {
             None => {
                 let lines = fresh(&key_text(name, Quote::Plain), value, self.newline);
                 self.lines.extend(lines);
+            }
+        }
+    }
+
+    /// The property with no value, `Name:`, in place of its lines or at the end
+    fn set_empty(&mut self, name: &str) {
+        match self.find(name) {
+            Some(entry) => {
+                let line = &self.lines[entry.start];
+                let eol = eol_of(line, self.newline);
+                let empty = format!("{}:{eol}", &line[..entry.key.end]);
+                self.lines.splice(entry.start..entry.end, [empty]);
+            }
+            None => {
+                let key = key_text(name, Quote::Plain);
+                self.lines.push(format!("{key}:{}", self.newline));
             }
         }
     }
@@ -903,6 +936,31 @@ mod tests {
 
     fn removed(text: &str, key: &str) -> String {
         return super::set(text, &Map::new(), &[key.to_string()]).unwrap();
+    }
+
+    #[test]
+    fn an_empty_property_is_written_with_no_value_and_keeps_its_place() {
+        let empty = |text: &str, key: &str| {
+            return set_with_empty(text, &Map::new(), &[], &[key.to_string()]).unwrap();
+        };
+        // New at the end, as Obsidian writes a property without a value
+        let text = "---\nStatus: Reading # since May\nRating: 4\n---\nBody\n";
+        assert_eq!(
+            empty(text, "Due date"),
+            "---\nStatus: Reading # since May\nRating: 4\nDue date:\n---\nBody\n"
+        );
+        // Cleared where it is, a list's items with it, and set again in the same place
+        let cleared = empty(case("block lists"), "Tags");
+        assert_eq!(
+            cleared,
+            "---\nTags:\nPillars:\n- \"[[Health]]\"\n- \"[[Career]]\"\nEmail: bo@example.org\n---\nNotes\n"
+        );
+        assert_eq!(read(&cleared).unwrap()["Tags"], Value::Null);
+        assert!(set_one(&cleared, "Tags", json!(["Friend"]))
+            .starts_with("---\nTags: [Friend]\nPillars:"));
+        // Already empty: nothing changes
+        assert_eq!(empty(&cleared, "Tags"), cleared);
+        assert_eq!(empty(case("crlf"), "Due"), "---\r\nStatus: Reading\r\nTags:\r\n  - Fiction\r\n  - Space\r\nDue:\r\n---\r\nBody\r\n");
     }
 
     #[test]

@@ -1,11 +1,11 @@
 import { useCompute, useEventCallback } from 'feature-react/state';
-import { ArrowUpRight, Bot } from 'lucide-react';
+import { Bot } from 'lucide-react';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from '@/components';
 import type { Row, RowPage } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
-import { pageTitle, useWorkspace } from '../workspace';
+import { openMode, pageTitle, useWorkspace, type TOpenMode, type TOpenPagesIn } from '../workspace';
 import { columnWidth, END_CELL, nameWidth } from './column-widths';
 import { COMPUTED_TYPES, TITLE, type TDatabaseSchema, type TProperty } from './database';
 import { GroupHeader } from './GroupHeader';
@@ -60,6 +60,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		groupName,
 		controls,
 		wrapped,
+		openIn,
 		onOpenRow,
 		onShowRows,
 		onToggleGroup,
@@ -422,6 +423,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									onSetValue={onSetValue}
 									onRename={onRename}
 									isPeeked={peeked === row.path}
+									openAs={openMode(openIn)}
 									onOpen={onOpenRow}
 								/>
 							);
@@ -583,6 +585,8 @@ interface TTableViewProps {
 	controls: TDatabaseControls | null;
 	/** Columns whose cells wrap onto more lines, the view's `wrap`, `Name` for the title */
 	wrapped: ReadonlySet<string>;
+	/** Where the view opens its rows, Notion's "Open pages in", whose icon a hovered row's Open shows */
+	openIn: TOpenPagesIn | null | undefined;
 	/** Opens a row as its view says, see `useOpenRow` */
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
@@ -611,6 +615,7 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		lastColumn,
 		isLocked,
 		isPeeked,
+		openAs,
 		wrapped,
 		cursorColumn,
 		editing,
@@ -692,11 +697,12 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 							variant="solid"
 							size="xs"
 							tabIndex={-1}
-							data-row-open=""
+							data-row-open={openAs.mode}
+							title={`Open in ${openAs.label.toLowerCase()}`}
 							onClick={(e) => onOpen(row.path, e)}
 							className="text-muted-foreground-1 absolute top-1/2 right-1.5 h-5 -translate-y-1/2 gap-1 px-1.5 text-[11px] opacity-0 transition-opacity duration-100 group-hover:opacity-100"
 						>
-							<ArrowUpRight />
+							<openAs.icon />
 							Open
 						</Button>
 					</>
@@ -761,6 +767,8 @@ interface TTableRowProps {
 	isLocked: boolean;
 	/** The row shows in the peek, so it is marked like Notion's */
 	isPeeked: boolean;
+	/** Where Open opens the row, whose icon it shows */
+	openAs: TOpenMode;
 	wrapped: ReadonlySet<string>;
 	cursorColumn: number | null;
 	editing: TEditing | null;

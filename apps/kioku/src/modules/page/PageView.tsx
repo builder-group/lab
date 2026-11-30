@@ -2,9 +2,16 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame, tellError, toasts, tryOrTell } from '@/components';
-import { commands, DATABASE_FILE, isErrorKind, isNative } from '@/environment';
+import {
+	commands,
+	DATABASE_FILE,
+	isErrorKind,
+	isNative,
+	type PropertyChanges
+} from '@/environment';
 import { cn, errorMessage } from '@/lib';
 import {
+	changedProperties,
 	EmbeddedView,
 	propertyChange,
 	PropertyList,
@@ -95,7 +102,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		[path]
 	);
 	const database = templateOf ?? parentPath(path);
-	const { schema, editSchema } = useDatabaseSchema(database);
+	const { schema, editSchema, reload: reloadSchema } = useDatabaseSchema(database);
 	// A page outside a database, whose properties its panel shows; known before the schema is read
 	const isPlain = useCompute(
 		workspace.$files,
@@ -306,7 +313,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// In Markdown mode, Rust changes the lines in the file once its typing is written, and the text then reads the
 	// file again. Typing meanwhile is written from the text before the change, so it merges with it.
 	const changePropertiesAsText = React.useCallback(
-		(changes: ReturnType<typeof propertyChange>): void => {
+		(changes: PropertyChanges): void => {
 			void (async () => {
 				try {
 					await flush();
@@ -326,17 +333,12 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// Rust changes the properties' lines in the file as it is, after the page's typing. The page shows the new
 	// values at once and then takes the text Rust wrote, without reloading its editor.
 	const changeProperties = React.useCallback(
-		(changes: ReturnType<typeof propertyChange>): void => {
+		(changes: PropertyChanges): void => {
 			const before = fileRef.current;
 			if (before == null || before.isUnreadable) {
 				return;
 			}
-			const shown = Object.fromEntries(
-				Object.entries({ ...before.properties, ...changes.set }).filter(
-					([name]) => !changes.remove.includes(name)
-				)
-			);
-			fileRef.current = { ...before, properties: shown };
+			fileRef.current = { ...before, properties: changedProperties(before.properties, changes) };
 			setFile(fileRef.current);
 			if (isEditorBehindRef.current) {
 				changePropertiesAsText(changes);
@@ -573,7 +575,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						values={file.properties}
 						readOnly={isOutside || isInPlace || isLocked}
 						isUnreadable={file.isUnreadable}
-						editSchema={editSchema}
+						controls={{ editSchema, reload: reloadSchema }}
 						templateOf={templateOf}
 						onChange={(name, value) => changeProperties(propertyChange(name, value))}
 					/>
@@ -716,7 +718,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 											values: file.properties,
 											readOnly: isOutside || isInPlace || isLocked,
 											isUnreadable: file.isUnreadable,
-											onChange: (name, value) => changeProperties(propertyChange(name, value))
+											onChange: changeProperties
 										}
 									: null
 							}
