@@ -1,64 +1,125 @@
-import { FileText, Plus } from 'lucide-react';
+import { Check, FileText, Plus, Trash2 } from 'lucide-react';
 import React from 'react';
+import {
+	Input,
+	Popover,
+	PopoverContent,
+	PopoverItem,
+	PopoverLabel,
+	PopoverSeparator,
+	PopoverTrigger
+} from '@/components';
+import type { PropertyChanges } from '@/environment';
 import { cn } from '@/lib';
 import { parentPath } from '../workspace';
+import { AddPropertyPopover } from './AddProperty';
+import type { TPropertyType } from './database';
 import { linkTitle } from './format';
 import {
 	PAGE_KEYS,
+	PLAIN_TYPES,
 	plainListText,
 	plainListValue,
+	plainNames,
 	plainProperty,
-	plainValue,
-	type TPlainProperty
+	withPlainOption,
+	withPlainType,
+	type TPlainProperty,
+	type TPlainTypes
 } from './plain-properties';
 import { PropertyField } from './PropertyField';
-import { OptionBadge } from './PropertyValue';
+import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
+import { useEditPlainTypes, usePlainTypes } from './use-plain-types';
 
 /**
- * The properties of a page outside a database, every frontmatter key but the page's own `icon` and `cover`, in
- * compact rows: the key, then the value, edited as its YAML form suggests (see `plainProperty`). There is no schema
- * to add to, so "Add a property" asks for a name and then a value.
+ * The properties of a page outside a database, in its page panel: every frontmatter key but the page's own, such as
+ * `icon`, in compact rows of the name, which opens the property's menu, and the value. Types are the workspace's by
+ * name, else read from the value, see `plainProperty`. "Add a property" picks a type, then a name, as for a database.
  */
 export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 	const { path, values, readOnly, isUnreadable, onChange, onOpenLink } = props;
+	const types = usePlainTypes();
+	const editTypes = useEditPlainTypes();
 	const [editing, setEditing] = React.useState<string | null>(null);
-	const names = Object.keys(values).filter((name) => !PAGE_KEYS.has(name));
+	const names = plainNames(values);
 
 	if (isUnreadable) {
 		return (
 			<p className="text-muted-foreground-2 px-2 py-1.5 text-xs">The properties can't be read</p>
 		);
 	}
+	const setValue = (name: string, value: unknown): void => {
+		const isEmpty = value == null || value === '' || (Array.isArray(value) && !value.length);
+		// Cleared, the property stays with no value, as in Notion; its menu deletes it
+		onChange(isEmpty ? { empty: [name] } : { set: { [name]: value } });
+	};
+	const add = async (name: string, type: TPropertyType): Promise<void> => {
+		// A name the workspace types otherwise gets " 2", so another page's property keeps its type
+		const typed = types.get(name);
+		const isOther = typed != null && typed.type !== type;
+		const free = isOther ? nextName([...names, ...types.keys()], name) : name;
+		// The page shows the property at once; its type follows as kioku.yaml is written
+		onChange({ empty: [free] });
+		if (types.get(free) == null) {
+			await editTypes((settings) => withPlainType(settings, free, type));
+		}
+	};
+
 	return (
 		<div role="list" aria-label="Properties" className="flex flex-col">
-			{names.map((name) => (
-				<div
-					key={name}
-					role="listitem"
-					aria-label={name}
-					className="flex min-h-7 items-start gap-2 px-2"
-				>
-					<span
-						title={name}
-						className="text-muted-foreground-2 flex h-7 w-24 shrink-0 items-center truncate text-xs"
+			{names.map((name) => {
+				const plain = plainProperty(name, values[name], types);
+				return (
+					<div
+						key={name}
+						role="listitem"
+						aria-label={name}
+						className="flex min-h-7 items-start gap-1"
 					>
-						{name}
-					</span>
-					<PlainValue
-						name={name}
-						plain={plainProperty(name, values[name])}
-						value={values[name]}
-						row={{ folder: parentPath(path), path }}
-						readOnly={readOnly}
-						isEditing={editing === name}
-						onEditingChange={(isEditing) => setEditing(isEditing ? name : null)}
-						onChange={(value) => onChange(name, value)}
-						onOpenLink={onOpenLink}
-					/>
-				</div>
-			))}
+						<PlainPropertyMenu
+							name={name}
+							plain={plain}
+							taken={names}
+							types={types}
+							readOnly={readOnly}
+							onChange={onChange}
+							onType={(type) => void editTypes((settings) => withPlainType(settings, name, type))}
+						/>
+						<PlainValue
+							name={name}
+							plain={plain}
+							value={values[name]}
+							row={{ folder: parentPath(path), path }}
+							readOnly={readOnly}
+							isEditing={editing === name}
+							onEditingChange={(isEditing) => setEditing(isEditing ? name : null)}
+							onChange={(value) => setValue(name, value)}
+							onCreateOption={(option) =>
+								editTypes((settings) => withPlainOption(settings, name, option))
+							}
+							onOpenLink={onOpenLink}
+						/>
+					</div>
+				);
+			})}
 			{readOnly ? null : (
-				<AddProperty taken={names} onAdd={(name, value) => onChange(name, value)} />
+				<AddPropertyPopover
+					types={PLAIN_TYPES}
+					taken={[...names, ...PAGE_KEYS]}
+					existing={[...types]
+						.filter(([name]) => !names.includes(name))
+						.map(([name, typed]) => ({ name, type: typed.type }))}
+					trigger={
+						<button
+							type="button"
+							className="text-muted-foreground-2 hover:bg-secondary hover:text-foreground data-popup-open:bg-secondary flex h-7 w-fit items-center gap-1.5 rounded px-2 text-xs transition-colors duration-100"
+						>
+							<Plus className="size-(--icon-sm)" />
+							Add a property
+						</button>
+					}
+					onAdd={add}
+				/>
 			)}
 		</div>
 	);
@@ -71,15 +132,150 @@ interface TPlainPropertyListProps {
 	readOnly: boolean;
 	/** The frontmatter doesn't parse, so nothing shows that could be written over it */
 	isUnreadable: boolean;
-	/** A `null` value removes the property */
-	onChange: (name: string, value: unknown) => void;
+	onChange: (changes: PropertyChanges) => void;
 	/** A `[[link]]` in a value was clicked */
 	onOpenLink: (link: string, e: React.MouseEvent) => void;
 }
 
+function nextName(taken: readonly string[], name: string): string {
+	let n = 2;
+	while (taken.includes(`${name} ${n}`) || PAGE_KEYS.has(`${name} ${n}`)) {
+		n++;
+	}
+	return `${name} ${n}`;
+}
+
+/**
+ * A property's name, which opens its menu as a database property's does: the name to rename it on this page, its
+ * type, the workspace's for every page with this name, and Delete, which takes it off this page
+ */
+const PlainPropertyMenu: React.FC<{
+	name: string;
+	plain: TPlainProperty;
+	taken: string[];
+	types: TPlainTypes;
+	readOnly: boolean;
+	onChange: (changes: PropertyChanges) => void;
+	onType: (type: TPropertyType) => void;
+}> = (props) => {
+	const { name, plain, taken, types, readOnly, onChange, onType } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+	const icon = <PropertyIcon property={{ name, type: iconType(plain) }} className="size-3" />;
+	const label = (
+		<>
+			{icon}
+			<span className="truncate">{name}</span>
+		</>
+	);
+	const box =
+		'text-muted-foreground-2 flex h-7 w-28 shrink-0 items-center gap-1.5 rounded px-2 text-xs';
+	if (readOnly) {
+		return (
+			<span title={name} className={box}>
+				{label}
+			</span>
+		);
+	}
+	const current = plain.kind === 'field' ? plain.property.type : null;
+	const rename = (to: string): void => {
+		const next = to.trim();
+		if (next === '' || next === name || taken.includes(next) || PAGE_KEYS.has(next)) {
+			return;
+		}
+		onChange({ rename: [{ from: name, to: next }] });
+		// The new name keeps the type when the workspace has none for it
+		if (current != null && types.has(name) && !types.has(next)) {
+			onType(current);
+		}
+	};
+	return (
+		<Popover open={isOpen} onOpenChange={setIsOpen}>
+			<PopoverTrigger
+				title={name}
+				aria-label={`${name} property`}
+				className={cn(
+					box,
+					'hover:bg-secondary data-popup-open:bg-secondary transition-colors duration-100'
+				)}
+			>
+				{label}
+			</PopoverTrigger>
+			<PopoverContent align="start" className="w-64 p-1">
+				<div className="flex items-center gap-1 p-1">
+					<span className="flex size-7 shrink-0 items-center justify-center">{icon}</span>
+					<Input
+						size="sm"
+						autoFocus
+						defaultValue={name}
+						aria-label="Property name"
+						onBlur={(e) => rename(e.currentTarget.value)}
+						onKeyDown={(e) => {
+							if (e.key === 'Enter') {
+								e.currentTarget.blur();
+								setIsOpen(false);
+							}
+						}}
+					/>
+				</div>
+				<PopoverLabel>Type, on every page</PopoverLabel>
+				{PROPERTY_TYPES.filter((t) => PLAIN_TYPES.includes(t.type)).map((t) => (
+					<PopoverItem
+						key={t.type}
+						onClick={() => {
+							setIsOpen(false);
+							if (t.type !== current || !types.has(name)) {
+								onType(t.type);
+							}
+						}}
+					>
+						<PropertyIcon property={{ name: t.label, type: t.type }} />
+						{t.label}
+						{t.type === current ? <Check className="text-foreground! ml-auto" /> : null}
+					</PopoverItem>
+				))}
+				<PopoverSeparator />
+				<PopoverItem
+					intent="danger"
+					onClick={() => {
+						setIsOpen(false);
+						onChange({ remove: [name] });
+					}}
+				>
+					<Trash2 />
+					Delete property
+				</PopoverItem>
+			</PopoverContent>
+		</Popover>
+	);
+};
+
+/** The icon a property shows: its type's, page links' as a relation's, and a list's as a multi-select's */
+function iconType(plain: TPlainProperty): TPropertyType {
+	switch (plain.kind) {
+		case 'field':
+			return plain.property.type;
+		case 'links':
+			return 'relation';
+		case 'list':
+			return 'multi_select';
+		case 'other':
+			return 'text';
+	}
+}
+
 const PlainValue: React.FC<TPlainValueProps> = (props) => {
-	const { name, plain, value, row, readOnly, isEditing, onEditingChange, onChange, onOpenLink } =
-		props;
+	const {
+		name,
+		plain,
+		value,
+		row,
+		readOnly,
+		isEditing,
+		onEditingChange,
+		onChange,
+		onCreateOption,
+		onOpenLink
+	} = props;
 	if (plain.kind === 'field') {
 		return (
 			<PropertyField
@@ -91,6 +287,7 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 				isEditing={isEditing}
 				onEditingChange={onEditingChange}
 				onChange={onChange}
+				onCreateOption={onCreateOption}
 				className={cn(VALUE, 'flex-wrap gap-y-1')}
 			/>
 		);
@@ -154,73 +351,17 @@ interface TPlainValueProps {
 	isEditing: boolean;
 	onEditingChange: (isEditing: boolean) => void;
 	onChange: (value: unknown) => void;
+	onCreateOption: (option: string) => Promise<void>;
 	onOpenLink: (link: string, e: React.MouseEvent) => void;
 }
-
-/** "Add a property": a name, then its value, each confirmed with Enter; Escape or leaving the field stops */
-const AddProperty: React.FC<{ taken: string[]; onAdd: (name: string, value: unknown) => void }> = (
-	props
-) => {
-	const { taken, onAdd } = props;
-	const [step, setStep] = React.useState<{ name: string | null } | null>(null);
-	if (step == null) {
-		return (
-			<button
-				type="button"
-				onClick={() => setStep({ name: null })}
-				className="text-muted-foreground-2 hover:bg-secondary hover:text-foreground flex h-7 w-fit items-center gap-1.5 rounded px-2 text-xs transition-colors duration-100"
-			>
-				<Plus className="size-(--icon-sm)" />
-				Add a property
-			</button>
-		);
-	}
-	if (step.name == null) {
-		return (
-			<div className="flex h-7 items-center px-2">
-				<TextInput
-					key="name"
-					label="Property name"
-					placeholder="Name"
-					initial=""
-					onDone={(text) => {
-						const name = text?.trim() ?? '';
-						const isFree = name !== '' && !taken.includes(name) && !PAGE_KEYS.has(name);
-						setStep(isFree ? { name } : null);
-					}}
-				/>
-			</div>
-		);
-	}
-	const { name } = step;
-	return (
-		<div className="flex min-h-7 items-center gap-2 px-2">
-			<span className="text-muted-foreground-2 w-24 shrink-0 truncate text-xs">{name}</span>
-			<TextInput
-				key="value"
-				label={`${name} value`}
-				placeholder="Value"
-				initial=""
-				onDone={(text) => {
-					setStep(null);
-					const value = text != null ? plainValue(text) : null;
-					if (value != null) {
-						onAdd(name, value);
-					}
-				}}
-			/>
-		</div>
-	);
-};
 
 /** A text field that ends with Enter, Escape (`null`) or leaving it */
 const TextInput: React.FC<{
 	label: string;
 	initial: string;
-	placeholder?: string;
 	onDone: (text: string | null) => void;
 }> = (props) => {
-	const { label, initial, placeholder, onDone } = props;
+	const { label, initial, onDone } = props;
 	const [draft, setDraft] = React.useState(initial);
 	const doneRef = React.useRef(false);
 	const done = (text: string | null): void => {
@@ -233,7 +374,6 @@ const TextInput: React.FC<{
 		<input
 			autoFocus
 			aria-label={label}
-			placeholder={placeholder}
 			value={draft}
 			onChange={(e) => setDraft(e.target.value)}
 			onBlur={() => done(draft === initial ? null : draft)}

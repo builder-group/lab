@@ -150,7 +150,7 @@ const HistoryRow: React.FC<{
 				).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}`
 			: label;
 	return (
-		<div role="listitem" aria-label={label}>
+		<div role="listitem" aria-label={label} className="list-row">
 			<button
 				type="button"
 				data-tree-row

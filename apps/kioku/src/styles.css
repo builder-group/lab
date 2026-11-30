@@ -106,7 +106,10 @@
 	 */
 	--notion-gray: #787774;
 	--notion-gray-bg: #f1f1ef;
-	/* A gray callout's fill, a step lighter than a highlight's, as Notion's */
+	/*
+	 * A callout's fill without a colour, and a gray one's: Notion's #f9f8f7 on white, and in dark as far above the
+	 * page as Notion's #202020 is above its #191919
+	 */
 	--notion-gray-callout: #f9f8f7;
 	--notion-brown: #9f6b53;
 	--notion-brown-bg: #f4eeee;
@@ -284,7 +287,7 @@
 	/* Notion's dark colours */
 	--notion-gray: #9b9b9b;
 	--notion-gray-bg: #2f2f2f;
-	--notion-gray-callout: #252525;
+	--notion-gray-callout: #282829;
 	--notion-brown: #ba856f;
 	--notion-brown-bg: #4a3228;
 	--notion-orange: #c77d48;
@@ -470,6 +473,16 @@
 
 @utility duration-fast {
 	transition-duration: var(--duration-fast);
+}
+
+/*
+ * A row of a list, such as a menu's, a picker's or Contents': rows that follow each other keep 1px between them, so a
+ * selected row and a hovered one never touch, as in Notion's menus and the sidebar
+ */
+@utility list-row {
+	& + & {
+		margin-top: 1px;
+	}
 }
 
 @utility duration-base {

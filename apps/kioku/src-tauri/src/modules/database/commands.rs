@@ -151,6 +151,8 @@ pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> 
         path: file.clone(),
         set: Map::from_iter([(relation, value)]),
         remove: Vec::new(),
+        empty: Vec::new(),
+        rename: Vec::new(),
         base: Base::Text(text),
     };
     apply::apply_one(&root, &Author::You, op)?;

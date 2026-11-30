@@ -581,6 +581,8 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
                 path: path.clone(),
                 set: properties.clone(),
                 remove: Vec::new(),
+                empty: Vec::new(),
+                rename: Vec::new(),
                 base,
             };
             return match apply::apply_one(root, &author, op).map_err(|e| e.message)? {

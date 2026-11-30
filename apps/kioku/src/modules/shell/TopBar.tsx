@@ -1,5 +1,5 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
-import { ChevronRight, Lock, PanelRight, Star } from 'lucide-react';
+import { ChevronRight, Lock, Star } from 'lucide-react';
 import React from 'react';
 import {
 	Button,
@@ -8,6 +8,7 @@ import {
 	MenuContent,
 	MenuItem,
 	MenuTrigger,
+	PagePanelIcon,
 	Tooltip,
 	tryOrTell
 } from '@/components';
@@ -228,7 +229,7 @@ export const PageActions: React.FC<{
 					aria-pressed={isPanelShown}
 					onClick={() => shell.togglePagePanel()}
 				>
-					<PanelRight />
+					<PagePanelIcon />
 				</IconButton>
 			) : null}
 			<PageMenu path={path} shell={shell} />

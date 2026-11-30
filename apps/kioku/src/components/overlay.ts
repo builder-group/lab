@@ -16,12 +16,11 @@ export const OVERLAY_FRAME =
 export const OVERLAY_LIST = '-m-1 min-h-0 overflow-x-hidden overflow-y-auto p-1';
 
 /**
- * A 28px row, highlighted by pointer or keyboard. A leading icon is muted; a danger row is red, its icon too, and
- * highlights red.
- * Hover and focus highlight it too, for rows that are plain buttons.
+ * A 28px row, highlighted by pointer or keyboard, 1px from the next (`list-row`). A leading icon is muted; a danger
+ * row is red, its icon too, and highlights red. Hover and focus highlight it too, for rows that are plain buttons.
  */
 export const OVERLAY_ROW =
-	"text-foreground relative flex h-(--h-menu-row) w-full min-w-0 items-center gap-2 rounded px-2 text-left text-sm font-normal outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-row) [&>svg:not([class*='text-'])]:text-icon-muted data-highlighted:bg-[var(--menu-row-highlight,var(--popover-hover))] data-popup-open:bg-[var(--menu-row-highlight,var(--popover-hover))] data-[intent=danger]:text-destructive data-[intent=danger]:[--menu-row-highlight:var(--destructive-soft)] data-[intent=danger]:[&_svg]:text-destructive!";
+	"list-row text-foreground relative flex h-(--h-menu-row) w-full min-w-0 items-center gap-2 rounded px-2 text-left text-sm font-normal outline-none select-none data-disabled:pointer-events-none data-disabled:opacity-50 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--icon-row) [&>svg:not([class*='text-'])]:text-icon-muted data-highlighted:bg-[var(--menu-row-highlight,var(--popover-hover))] data-popup-open:bg-[var(--menu-row-highlight,var(--popover-hover))] data-[intent=danger]:text-destructive data-[intent=danger]:[--menu-row-highlight:var(--destructive-soft)] data-[intent=danger]:[&_svg]:text-destructive!";
 
 /** Highlights for rows that are plain buttons rather than Base UI items */
 export const OVERLAY_BUTTON_ROW =

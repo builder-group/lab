@@ -99,6 +99,8 @@ export class WorkspaceCx {
 	readonly $icons = createState<Record<string, string>>({});
 	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
 	readonly $favorites = createState<string[]>([]);
+	/** kioku.yaml's text as last read, `""` without one, for settings the window reads such as property types */
+	readonly $settings = createState('');
 	/** The workspace's name: `name:` in kioku.yaml, else its folder's name */
 	readonly $name: ReturnType<typeof createState<string>>;
 	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
@@ -297,6 +299,9 @@ export class WorkspaceCx {
 			this.$favorites.set(favorites);
 		}
 		this.$name.set(readWorkspaceName(settingsText) ?? this.info.name);
+		if (settingsText !== this.$settings.get()) {
+			this.$settings.set(settingsText);
+		}
 	}
 
 	/** Names the workspace in kioku.yaml; an empty name shows the folder's name again */
@@ -495,10 +500,9 @@ export class WorkspaceCx {
 		shown: Record<string, unknown>
 	): Promise<string> {
 		const seen = Object.fromEntries(
-			[...Object.keys(changes.set ?? {}), ...(changes.remove ?? [])].map((name) => [
-				name,
-				shown[name] ?? null
-			])
+			[...Object.keys(changes.set ?? {}), ...(changes.remove ?? []), ...(changes.empty ?? [])].map(
+				(name) => [name, shown[name] ?? null]
+			)
 		);
 		const previous = this.updates.get(path) ?? Promise.resolve();
 		const run = previous

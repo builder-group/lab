@@ -9,6 +9,7 @@ Parts marked _planned_ are designed but not built.
 - A page is a `.md` file, in any letter case. Its title is the file name without `.md`. A title becomes a file name with path and link characters and control characters turned into spaces, NFC applied, leading dots dropped, and cut to 200 bytes. When the name is taken, compared without case or accents, or the page's same-named folder is, ` 2` is added.
 - Optional YAML frontmatter holds properties: a first line `---`, a YAML mapping, and the next line that is `---`. `\r\n` line endings work too. YAML follows the 1.2 core schema, so `2026-11-27` stays text and `yes` stays a word.
 - Changing a property, in the app or through `kioku mcp`, rewrites only that property's lines. Comments, the order of keys, quotes, line endings, block or flow lists and keys that are no property stay as written, and a changed value keeps its quotes, list style and comment. New properties go at the end. Kioku writes a list of links one per line and other lists as `[a, b]`, and quotes a string only where a YAML 1.1 or 1.2 reader would read it as something else, such as `"yes"` or `"10:30"`. Frontmatter that isn't a YAML mapping is never rewritten: its properties show read-only until it is fixed. See [frontmatter](architecture.md#frontmatter).
+- A page outside a database has properties too, as in Obsidian: every frontmatter key but the page's own, such as `icon:` and `order:` below. Each key's type is the workspace's for that name, from `properties:` in `kioku.yaml` (see Settings), so every page's `Due` is a date; a name without one is typed by its value: `true`/`false` a checkbox, a number, `YYYY-MM-DD` a date, a web address, `[[Page]]` links, a list, else text. A property with no value is written `Due:`, as Obsidian writes one, so it keeps its place until it is deleted. A page outside a database can have the types that need no database: text, number, select, multi-select, date, checkbox, url, email and phone. See [the decision](decisions/plain-page-properties.md).
 - Kioku keeps the bytes of every block the person didn't edit, at any depth, moved ones included. An edited block keeps its own formatting where it still fits, such as its list marker, and is otherwise written in Kioku's Markdown style (`-` bullets, `---` dividers, padded new tables); an edited table cell rewrites only its row. Opening a page never writes it. See the Markdown crate's [writing rules](../crates/kioku-markdown/README.md#writing).
 - Folders group pages. Names starting with `.` are ignored.
 - `icon:` and `cover:` in the frontmatter give a page its icon and cover, as in Notion. `icon` is an emoji, or an image file's path relative to the page, such as `Lisbon/photo.png` or `Tools/favicon.ico`, shown wherever emoji icons show; a value with a `/` or a file extension is a path. An icon file that is gone or doesn't show as an image, in a format the window can't decode, shows the page glyph instead, never its path. `cover` is a built-in cover's name (`sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky`, `stone`) or an image path relative to the page, like an image in the text. Both are reserved: they aren't database properties.
@@ -120,6 +121,8 @@ A single `$` reads as math only the way Pandoc reads it: no space after the open
 ## Databases
 
 A folder with a `database.yaml` is a database. Its rows are the `.md` files directly inside it. Each row is a page whose properties live in its frontmatter.
+
+A row's properties are its database's: keys in its frontmatter that `database.yaml` doesn't name, such as those a page had before it was moved in, are kept as written and never lost, but don't show as properties and aren't typed by `properties:` in `kioku.yaml`.
 
 Titles are unique within a database, compared without case or accents, since links and relations name rows by title. Making a row, or renaming or moving a page into a database, under a title one of its rows has is refused with `invalid`, for the app and agents alike; moving a page in without a new name gives it ` 2`. Rows that clash anyway, such as from a pull, stay as they are, and links to them show as ambiguous.
 
@@ -384,6 +387,14 @@ A Notion database often sits on a page that introduces it with text and linked v
 `order:` lists the names at the top level in the order the sidebar shows them, like a page's `order:` for its subpages, see Pages.
 
 `name:` names the workspace in the sidebar and Settings, in place of its folder's name. Settings writes it, keeping the file's other lines.
+
+`properties:` types the properties of pages outside a database by name, for every page that has one, as Obsidian does for a vault. An entry is a type, or a type with a select's or multi-select's options in order, each a name or `{ name, color }` as in `database.yaml`. Kioku writes an entry when a type is picked in Add a property or a property's menu, and an option when one is made in a select's picker; a name without one is typed by its value, see Pages.
+
+```yaml
+properties:
+  Due: date
+  Mood: { type: select, options: [Good, Okay, { name: Bad, color: red }] }
+```
 
 The person's own settings, such as the theme, never go here; they stay on the device, see [the decision](decisions/personal-settings-on-the-device.md).
 

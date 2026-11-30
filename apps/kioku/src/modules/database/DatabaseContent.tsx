@@ -159,6 +159,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					groupName={groupName}
 					controls={controls}
 					wrapped={wrapped}
+					openIn={view.open}
 					onOpenRow={openRow}
 					onShowRows={showRows}
 					onToggleGroup={onToggleGroup}

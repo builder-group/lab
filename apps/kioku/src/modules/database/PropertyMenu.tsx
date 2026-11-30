@@ -33,6 +33,7 @@ import {
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { joinPath, useWorkspace } from '../workspace';
+import { AddPropertyPopover } from './AddProperty';
 import {
 	freeName,
 	GROUP_TYPES,
@@ -71,6 +72,58 @@ export interface TDatabaseControls {
 	reload: () => Promise<void>;
 	/** Adds a filter chip on a property, or opens the one there */
 	openFilter: (property: string) => void;
+}
+
+/** What a row's page can change of its database: its database.yaml, without a view to sort, filter or hide in */
+export interface TSchemaControls {
+	editSchema: TDatabaseControls['editSchema'];
+	reload: TDatabaseControls['reload'];
+}
+
+/**
+ * A property's name among a row's properties under its title, which opens the property's menu as Notion's does:
+ * rename, Edit property, Change type, Duplicate and Delete. What a view does with a column is the column header's.
+ */
+export const PropertyName: React.FC<TPropertyNameProps> = (props) => {
+	const { folder, property, properties, schemas, controls, className, children } = props;
+	const [isOpen, setIsOpen] = React.useState(false);
+	if (controls == null) {
+		return <div className={className}>{children}</div>;
+	}
+	return (
+		<Popover open={isOpen} onOpenChange={setIsOpen}>
+			<PopoverTrigger
+				aria-label={`${property.name} property`}
+				className={cn(
+					'hover:bg-secondary data-popup-open:bg-secondary rounded-md text-left transition-colors duration-100',
+					className
+				)}
+			>
+				{children}
+			</PopoverTrigger>
+			<PopoverContent className="w-64 p-1">
+				<PropertyMenu
+					folder={folder}
+					property={property}
+					properties={properties}
+					schemas={schemas}
+					controls={controls}
+					onDone={() => setIsOpen(false)}
+				/>
+			</PopoverContent>
+		</Popover>
+	);
+};
+
+interface TPropertyNameProps {
+	folder: string;
+	property: TProperty;
+	properties: TProperty[];
+	schemas: ReadonlyMap<string, TDatabaseSchema>;
+	/** `null` where the database can't be changed, such as an outside change waiting for review */
+	controls: TSchemaControls | null;
+	className?: string;
+	children: React.ReactNode;
 }
 
 /**
@@ -147,26 +200,30 @@ type TPanel = 'main' | 'edit' | 'type' | { option: string };
 /**
  * Notion's property menu: the name, Edit property with its options and settings, Change type, then what the view
  * does with the column, and Insert left and right, Duplicate and Delete. The title column renames nothing and
- * changes no type; reverse sides belong to the database that declares them.
+ * changes no type; reverse sides belong to the database that declares them. Opened from a row's page, which has no
+ * view, it leaves out what a view does with the column.
  */
 const PropertyMenu: React.FC<
 	Omit<TColumnHeaderProps, 'className' | 'controls'> & {
-		controls: TDatabaseControls;
+		controls: TDatabaseControls | TSchemaControls;
 		/** Closes the menu after an action, like Notion */
 		onDone: () => void;
 	}
 > = (props) => {
 	const { folder, property, properties, schemas, controls, onDone } = props;
 	const workspace = useWorkspace();
-	const { views, editSchema, reload } = controls;
+	const { editSchema, reload } = controls;
+	// A row's page has no views, so the menu leaves out what a view does with the column
+	const viewControls = 'views' in controls ? controls : null;
+	const views = viewControls?.views ?? null;
 	const [panel, setPanel] = React.useState<TPanel>('main');
 	const name = property?.name ?? TITLE;
 	const isOwn = property != null && property.isReverse !== true;
-	const isWrapped = views.view.wrap?.includes(name) ?? false;
+	const isWrapped = views?.view.wrap?.includes(name) ?? false;
 	const taken = [TITLE, ...properties.map((p) => p.name)];
 
 	const sortBy = (descending: boolean): void => {
-		views.updateView((v) => ({ ...v, sorts: [{ property: name, descending }] }));
+		views?.updateView((v) => ({ ...v, sorts: [{ property: name, descending }] }));
 		onDone();
 	};
 	const rename = async (to: string): Promise<void> => {
@@ -194,7 +251,7 @@ const PropertyMenu: React.FC<
 	};
 	// The view lists its columns once one is placed by hand, as Notion keeps each view's own order
 	const placeColumn = (added: string, after: string | null): void =>
-		views.updateView((v) => {
+		views?.updateView((v) => {
 			const columns = shownProperties(v, properties)
 				.map((p) => p.name)
 				.filter((n) => n !== added);
@@ -206,7 +263,7 @@ const PropertyMenu: React.FC<
 		onDone();
 		const added = freeName(taken, 'Property');
 		await editSchema((text) => withPropertyAdded(text, added, 'text'));
-		const shown = shownProperties(views.view, properties).map((p) => p.name);
+		const shown = (views != null ? shownProperties(views.view, properties) : []).map((p) => p.name);
 		const index = property == null ? -1 : shown.indexOf(name);
 		placeColumn(
 			added,
@@ -312,76 +369,80 @@ const PropertyMenu: React.FC<
 					<PopoverSeparator />
 				</>
 			) : null}
-			<PopoverItem
-				onClick={() => {
-					onDone();
-					controls.openFilter(name);
-				}}
-			>
-				<ListFilter />
-				Filter
-			</PopoverItem>
-			<PopoverItem onClick={() => sortBy(false)}>
-				<ArrowUp />
-				Sort ascending
-			</PopoverItem>
-			<PopoverItem onClick={() => sortBy(true)}>
-				<ArrowDown />
-				Sort descending
-			</PopoverItem>
-			{property != null && GROUP_TYPES.has(property.type) ? (
-				<PopoverItem
-					onClick={() => {
-						views.updateView((v) => ({
-							...v,
-							groupBy: { property: name, hideEmpty: v.groupBy?.hideEmpty ?? false }
-						}));
-						onDone();
-					}}
-				>
-					<Rows3 />
-					Group
-				</PopoverItem>
+			{viewControls != null ? (
+				<>
+					<PopoverItem
+						onClick={() => {
+							onDone();
+							viewControls.openFilter(name);
+						}}
+					>
+						<ListFilter />
+						Filter
+					</PopoverItem>
+					<PopoverItem onClick={() => sortBy(false)}>
+						<ArrowUp />
+						Sort ascending
+					</PopoverItem>
+					<PopoverItem onClick={() => sortBy(true)}>
+						<ArrowDown />
+						Sort descending
+					</PopoverItem>
+					{property != null && GROUP_TYPES.has(property.type) ? (
+						<PopoverItem
+							onClick={() => {
+								viewControls.views.updateView((v) => ({
+									...v,
+									groupBy: { property: name, hideEmpty: v.groupBy?.hideEmpty ?? false }
+								}));
+								onDone();
+							}}
+						>
+							<Rows3 />
+							Group
+						</PopoverItem>
+					) : null}
+					{property != null ? (
+						<PopoverItem
+							onClick={() => {
+								viewControls.views.updateView((v) => ({
+									...v,
+									columns: shownProperties(v, properties)
+										.map((p) => p.name)
+										.filter((n) => n !== name)
+								}));
+								onDone();
+							}}
+						>
+							<EyeOff />
+							Hide
+						</PopoverItem>
+					) : null}
+					<PopoverItem
+						onClick={() => {
+							viewControls.views.updateView((v) => {
+								const wrap = (v.wrap ?? []).filter((n) => n !== name);
+								return { ...v, wrap: isWrapped ? wrap : [...wrap, name] };
+							});
+							onDone();
+						}}
+					>
+						<WrapText />
+						{isWrapped ? 'Unwrap content' : 'Wrap content'}
+					</PopoverItem>
+					<PopoverSeparator />
+					{property != null ? (
+						<PopoverItem onClick={() => void insert('left')}>
+							<ArrowLeftToLine />
+							Insert left
+						</PopoverItem>
+					) : null}
+					<PopoverItem onClick={() => void insert('right')}>
+						<ArrowRightToLine />
+						Insert right
+					</PopoverItem>
+				</>
 			) : null}
-			{property != null ? (
-				<PopoverItem
-					onClick={() => {
-						views.updateView((v) => ({
-							...v,
-							columns: shownProperties(v, properties)
-								.map((p) => p.name)
-								.filter((n) => n !== name)
-						}));
-						onDone();
-					}}
-				>
-					<EyeOff />
-					Hide
-				</PopoverItem>
-			) : null}
-			<PopoverItem
-				onClick={() => {
-					views.updateView((v) => {
-						const wrap = (v.wrap ?? []).filter((n) => n !== name);
-						return { ...v, wrap: isWrapped ? wrap : [...wrap, name] };
-					});
-					onDone();
-				}}
-			>
-				<WrapText />
-				{isWrapped ? 'Unwrap content' : 'Wrap content'}
-			</PopoverItem>
-			<PopoverSeparator />
-			{property != null ? (
-				<PopoverItem onClick={() => void insert('left')}>
-					<ArrowLeftToLine />
-					Insert left
-				</PopoverItem>
-			) : null}
-			<PopoverItem onClick={() => void insert('right')}>
-				<ArrowRightToLine />
-				Insert right
-			</PopoverItem>
 			{isOwn ? (
 				<>
 					<PopoverItem onClick={() => void duplicate()}>
@@ -394,7 +455,7 @@ const PropertyMenu: React.FC<
 							onDone();
 							void editSchema((text) => withPropertyRemoved(text, name));
 							// Views waiting to be saved drop it too, or their save would name it again
-							views.change(views.views.map((v) => withoutProperty(v, name)));
+							views?.change(views.views.map((v) => withoutProperty(v, name)));
 						}}
 					>
 						<Trash2 />
@@ -864,71 +925,29 @@ export const AddPropertyButton: React.FC<{
 	trigger?: React.ReactElement;
 }> = (props) => {
 	const { properties, editSchema, views, schemas, folder, trigger } = props;
-	const [isOpen, setIsOpen] = React.useState(false);
-	const [name, setName] = React.useState('');
-	const taken = [TITLE, ...properties.map((p) => p.name)];
-	const needle = name.trim().toLowerCase();
-	const pointed =
-		needle === ''
-			? null
-			: (PROPERTY_TYPES.find((t) => t.label.toLowerCase().startsWith(needle)) ?? null);
 
-	const add = async (type: TPropertyType): Promise<void> => {
-		const typeLabel = PROPERTY_TYPES.find((t) => t.type === type)?.label ?? 'Property';
-		const finalName = freeName(taken, name.trim() === '' ? typeLabel : name.trim());
+	const add = async (name: string, type: TPropertyType): Promise<void> => {
 		const config: TPropertyConfig = {};
 		if (type === 'relation') {
 			config['database'] = [...schemas.keys()].find((f) => f !== folder) ?? folder;
 		}
-		setIsOpen(false);
-		setName('');
-		await editSchema((text) => withPropertyAdded(text, finalName, type, config));
-		views?.updateView((v) =>
-			v.columns == null ? v : { ...v, columns: [...v.columns, finalName] }
-		);
+		await editSchema((text) => withPropertyAdded(text, name, type, config));
+		views?.updateView((v) => (v.columns == null ? v : { ...v, columns: [...v.columns, name] }));
 	};
 
 	return (
-		<Popover open={isOpen} onOpenChange={setIsOpen}>
-			<PopoverTrigger
-				render={
-					trigger ?? (
-						<IconButton label="Add a property" size="xs" className="mx-1">
-							<Plus />
-						</IconButton>
-					)
-				}
-			/>
-			<PopoverContent align={trigger != null ? 'start' : 'end'} className="w-[400px] p-1">
-				<div className="p-1">
-					<Input
-						size="sm"
-						autoFocus
-						value={name}
-						placeholder="Type property name…"
-						aria-label="New property name"
-						onChange={(e) => setName(e.target.value)}
-						onKeyDown={(e) => {
-							if (e.key === 'Enter') {
-								void add(pointed?.type ?? 'text');
-							}
-						}}
-					/>
-				</div>
-				<PopoverLabel>Select type</PopoverLabel>
-				<div className="grid grid-cols-2 gap-x-1">
-					{PROPERTY_TYPES.map((t) => (
-						<PopoverItem
-							key={t.type}
-							data-highlighted={pointed?.type === t.type ? '' : undefined}
-							onClick={() => void add(t.type)}
-						>
-							<PropertyIcon property={{ name: t.label, type: t.type }} />
-							{t.label}
-						</PopoverItem>
-					))}
-				</div>
-			</PopoverContent>
-		</Popover>
+		<AddPropertyPopover
+			types={PROPERTY_TYPES.map((t) => t.type)}
+			taken={[TITLE, ...properties.map((p) => p.name)]}
+			align={trigger != null ? 'start' : 'end'}
+			trigger={
+				trigger ?? (
+					<IconButton label="Add a property" size="xs" className="mx-1">
+						<Plus />
+					</IconButton>
+				)
+			}
+			onAdd={add}
+		/>
 	);
 };

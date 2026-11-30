@@ -75,6 +75,44 @@ test.describe('property menu', () => {
 		await expect.poll(yaml).toMatch(/columns:\n\s+- Status\n\s+- Property\n\s+- Rating\n/);
 	});
 
+	test("should rename a property from a row's properties under its title and from its column", async ({
+		page,
+		workspace
+	}) => {
+		const piranesi = 'Reading list/Piranesi.md';
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await page
+			.getByRole('row')
+			.filter({ hasText: 'Piranesi' })
+			.getByRole('button', { name: 'Open', exact: true })
+			.click({ modifiers: ['Meta'] });
+		await page.getByRole('tab', { name: 'Piranesi' }).click();
+
+		// The name under the title opens the property's menu, without what a view does with a column
+		const properties = page.locator('.kioku-properties');
+		await properties.getByRole('button', { name: 'Status property' }).click();
+		await expect(page.getByRole('button', { name: 'Sort ascending' })).toHaveCount(0);
+		const name = page.getByRole('textbox', { name: 'Property name', exact: true });
+		await name.fill('Stage');
+		await name.press('Enter');
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('- name: Stage\n    type: select');
+		await expect.poll(() => workspace.read(piranesi)).toContain('\nStage: Done\n');
+		await expect(properties.getByRole('button', { name: 'Stage property' })).toBeVisible();
+		await expect(properties.locator('[data-property="Stage"]')).toContainText('Done');
+		await page.keyboard.press('Escape');
+
+		// And from the table's column, every row with it
+		await page.getByRole('tab', { name: 'Reading list' }).click();
+		await header(page, 'Stage').click();
+		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Phase');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('- name: Phase\n    type: select');
+		await expect.poll(() => workspace.read(piranesi)).toContain('\nPhase: Done\n');
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('columnheader', { name: 'Phase' })).toBeVisible();
+	});
+
 	test('should add a property from the type grid, Enter taking the type typed', async ({
 		page,
 		workspace
