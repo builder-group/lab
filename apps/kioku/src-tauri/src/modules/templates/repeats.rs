@@ -419,11 +419,12 @@ mod tests {
         );
         write(
             "Weekly/database.yaml",
-            "properties:\n  - name: Span\n    type: date\n\ntemplates:\n  repeat:\n    - template: New week\n      every: week\n      on: [sunday]\n      title: \"{{start:DD.MM}} - {{end:DD.MM}}\"\n",
+            "properties:\n  - name: Span\n    type: date\n  - name: Opened\n    type: relation\n    database: Daily\n\ntemplates:\n  repeat:\n    - template: New week\n      every: week\n      on: [sunday]\n      title: \"{{start:DD.MM}} - {{end:DD.MM}}\"\n",
         );
+        // A week linking back to its first day: the page a link makes names its own links' pages, never looping
         write(
             "Templates/Weekly/New week.md",
-            "---\nFocus: \"\"\n---\n## Wins\n",
+            "---\nFocus: \"\"\nOpened: \"[[{{day:title}}]]\"\n---\n## Wins\n",
         );
         write(
             "Weekly/23.11 - 29.11 <<.md",
@@ -454,7 +455,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Weekly/30.11 - 06.12.md"),
-            "---\nFocus: \"\"\nSpan: { start: 2026-11-30, end: 2026-12-06 }\n---\n## Wins\n"
+            "---\nFocus: \"\"\nOpened: \"[[2026-12-02]]\"\nSpan: { start: 2026-11-30, end: 2026-12-06 }\n---\n## Wins\n"
         );
         // Sunday's repeat finds the week's page by its date and leaves it as it is
         let sunday = run_repeats(root, at("2026-12-06T09:00")).unwrap();

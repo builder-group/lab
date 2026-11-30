@@ -66,13 +66,15 @@ pub fn find(
 }
 
 /// The page of the database at `folder` for the `every` period holding `day`: there already, or as it is made by
-/// the database's repeat by that period, else from its default template, named like a repeat without `title:`
+/// the database's repeat by that period, else from its default template, named like a repeat without `title:`.
+/// The page to make is given only with `make`.
 pub fn period_page(
     root: &Path,
     schemas: &Schemas,
     folder: &str,
     every: Period,
     day: NaiveDate,
+    make: bool,
 ) -> Result<(Found, Option<NewPage>), KiokuError> {
     let Some(definition) = schemas.definition(folder) else {
         return Err(KiokuError::not_found(format!("{folder} is not a database")));
@@ -98,7 +100,7 @@ pub fn period_page(
     let occurrence = periods::occurrence(&repeat, day);
     let date_property = templates::date_property(&definition);
     let found = find(root, folder, date_property.as_deref(), every, &occurrence);
-    if found.is_there {
+    if found.is_there || !make {
         return Ok((found, None));
     }
     let mut set = Map::new();
@@ -109,7 +111,7 @@ pub fn period_page(
         frontmatter::set("", &set, &[])
             .map_err(|refusal| KiokuError::invalid(refusal.message(folder)))?
     } else {
-        // The pages its own links name aren't made, so two databases linking each other's periods never loop
+        // Its own links name their pages without making them, so databases linking each other's periods never loop
         let (text, _) = templates::made_text(
             root,
             schemas,
@@ -161,11 +163,9 @@ pub fn resolve(
             if titles.contains_key(&variable) {
                 continue;
             }
-            let (found, page) = period_page(root, schemas, &target, every, day)?;
+            let (found, page) = period_page(root, schemas, &target, every, day, make)?;
             titles.insert(variable, title_of(&found.path).to_string());
-            if let Some(page) = page.filter(|_| make) {
-                pages.push(page);
-            }
+            pages.extend(page);
         }
     }
     return Ok((titles, pages));
