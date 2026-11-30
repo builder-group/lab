@@ -13,6 +13,7 @@
 use crate::common::KiokuError;
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace;
+use crate::modules::files::layout::DATABASE_FILE;
 use crate::modules::files::{self, trust};
 use crate::modules::history;
 use std::collections::BTreeSet;
@@ -110,6 +111,32 @@ pub fn set_up(root: &Path) -> Result<(), KiokuError> {
     });
 }
 
+/// How many pages the workspace has of its own, not counting the example's as set up: the tour's pages as they were
+/// written, and the journal and reviews of the example's databases while those are as they were. Notion's import asks
+/// before adding its pages beside any others.
+pub fn own_pages(root: &Path) -> Result<usize, KiokuError> {
+    let unchanged = |path: &str| {
+        let seed = SEED.iter().find(|(seed, _)| *seed == path);
+        return seed
+            .is_some_and(|(_, text)| files::read(root, path).ok().as_deref() == Some(*text));
+    };
+    let example_folders: Vec<&str> = SEED
+        .iter()
+        .filter_map(|(path, _)| path.strip_suffix(&format!("/{DATABASE_FILE}")))
+        .filter(|folder| unchanged(&format!("{folder}/{DATABASE_FILE}")))
+        .collect();
+    let count = files::list(root)?
+        .into_iter()
+        .filter(|entry| !entry.is_dir && entry.path.ends_with(".md") && entry.path != "AGENTS.md")
+        .filter(|entry| !unchanged(&entry.path))
+        .filter(|entry| {
+            let folder = files::names::parent(&entry.path);
+            return !example_folders.contains(&folder);
+        })
+        .count();
+    return Ok(count);
+}
+
 /// Writes the example workspace's files that aren't there, and answers their paths
 fn seed(root: &Path) -> Result<Vec<String>, String> {
     let mut written = Vec::new();
@@ -185,6 +212,25 @@ mod tests {
     fn versions(root: &Path) -> Vec<String> {
         let out = git::run_ok(root, &["log", "--format=%s"]).unwrap();
         return out.lines().map(String::from).collect();
+    }
+
+    #[test]
+    fn counts_only_pages_beyond_the_example_as_the_workspaces_own() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        open(text(root)).unwrap();
+        assert_eq!(own_pages(root).unwrap(), 0);
+        // A day of the example's journal is the example's too
+        files::write(root, "Journal/2026-12-01.md", "Slept well\n").unwrap();
+        assert_eq!(own_pages(root).unwrap(), 0);
+        files::write(root, "Plans.md", "Next year\n").unwrap();
+        files::write(root, "Welcome to Kioku.md", "Edited\n").unwrap();
+        assert_eq!(own_pages(root).unwrap(), 2);
+
+        let other = tempfile::tempdir().unwrap();
+        fs::write(other.path().join("Notes.md"), "Mine\n").unwrap();
+        open(text(other.path())).unwrap();
+        assert_eq!(own_pages(other.path()).unwrap(), 1);
     }
 
     #[test]

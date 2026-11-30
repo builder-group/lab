@@ -14,6 +14,11 @@ export const commands = {
 	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
 	/**  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp` */
 	openWorkspace: (path: string) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path })),
+	/**
+	 *  How many pages the workspace has of its own, beside the example's, which an import from Notion warns about, see
+	 *  `set_up::own_pages`
+	 */
+	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
@@ -999,6 +1004,8 @@ export type NotionApiStatus = {
 	progress: ImportProgress | null,
 	/**  Pages read by an import that was stopped, `None` without one */
 	stoppedAt: number | null,
+	/**  What the last import that finished in this run of the app made, `None` before one did */
+	finished: ImportSummary | null,
 };
 
 export type NumberFormat = "number" | "percent" | "currency";

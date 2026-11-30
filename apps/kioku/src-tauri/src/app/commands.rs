@@ -39,6 +39,7 @@ commands![
     workspace::commands::launch_workspace,
     workspace::commands::folder_exists,
     workspace::commands::open_workspace,
+    workspace::commands::own_page_count,
     files::commands::list_files,
     files::commands::read_text,
     files::commands::file_size,

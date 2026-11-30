@@ -14,6 +14,14 @@ pub fn open_workspace(path: String) -> Result<WorkspaceInfo, KiokuError> {
     return Ok(info);
 }
 
+/// How many pages the workspace has of its own, beside the example's, which an import from Notion warns about, see
+/// `set_up::own_pages`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn own_page_count(root_path: String) -> Result<usize, KiokuError> {
+    return workspace::set_up::own_pages(&crate::environment::workspace::root(&root_path)?);
+}
+
 /// Folder to open on launch, from `kioku <folder>` or `KIOKU_WORKSPACE`, as a full path
 #[tauri::command]
 #[specta::specta]
