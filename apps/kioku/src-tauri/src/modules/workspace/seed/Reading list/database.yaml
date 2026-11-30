@@ -1,4 +1,5 @@
 kioku: database@1
+icon: 📚
 properties:
   - name: Status
     type: select

@@ -11,7 +11,7 @@ A page is a stack of blocks. Click anywhere and type, or press **/** on an empty
 Toggles keep details out of the way. **⌘Enter** opens or closes the one at the caret.
 :::
 
-> [!tip] Markdown shortcuts
+> [!note] Markdown shortcuts {icon=⌨️}
 > Type `# ` for a heading, `- ` for a bulleted list or `[] ` for a to-do. Every page is a Markdown file, and **Edit as Markdown** in the ⋯ menu shows its text.
 
 ::::columns
