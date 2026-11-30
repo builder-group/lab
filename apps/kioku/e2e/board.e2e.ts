@@ -140,7 +140,7 @@ test.describe('board', () => {
 		await expect.poll(() => lifeos.read('Project board.md')).not.toContain('type: board');
 		await expect(page.getByRole('columnheader', { name: 'Stage' })).toBeVisible();
 	});
-	test('should scroll a board in a narrow column sideways, with a scroll bar that shows', async ({
+	test('should scroll a board in a narrow column sideways, with a scroll bar that keeps its room', async ({
 		page,
 		lifeos
 	}) => {
@@ -157,7 +157,7 @@ test.describe('board', () => {
 
 		const last = columns.getByRole('listitem').last();
 		await expect(last).not.toBeInViewport({ ratio: 1 });
-		// The scroll bar takes room below the columns, so it shows without scrolling first
+		// The scroll bar keeps its room below the columns, shown while the pointer is over them as in Notion
 		const room = await columns.evaluate(
 			(element) => (element as HTMLElement).offsetHeight - element.clientHeight
 		);
