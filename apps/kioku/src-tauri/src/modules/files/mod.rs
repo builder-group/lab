@@ -1,9 +1,12 @@
 pub mod commands;
 pub mod format;
 pub mod layout;
+pub mod media;
 pub mod names;
 pub mod trust;
 pub mod watcher;
+
+pub use media::{is_image, read_media, Media, Part};
 
 use crate::environment::git;
 use serde::Serialize;
@@ -120,44 +123,6 @@ pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
 pub fn read(root: &Path, rel: &str) -> Result<String, String> {
     let path = resolve(root, rel)?;
     return fs::read_to_string(&path).map_err(|e| format!("Can't read {rel}: {e}"));
-}
-
-/// An image or other media file a page shows, such as an attachment the importer copied next to it, with its
-/// media type. Other files and hidden ones such as `.git` are refused, so this can't read a workspace's notes.
-pub fn read_media(root: &Path, rel: &str) -> Result<(Vec<u8>, &'static str), String> {
-    let is_hidden = rel.split('/').any(|part| part.starts_with('.'));
-    let kind = media_type(rel).filter(|_| !is_hidden);
-    let Some(kind) = kind else {
-        return Err(format!("{rel} is not an image"));
-    };
-    let path = resolve(root, rel)?;
-    let bytes = fs::read(&path).map_err(|e| format!("Can't read {rel}: {e}"))?;
-    return Ok((bytes, kind));
-}
-
-/// Whether `rel` names an image the app shows, such as a page's icon or cover
-pub fn is_image(rel: &str) -> bool {
-    return media_type(rel).is_some_and(|kind| kind.starts_with("image/"));
-}
-
-fn media_type(rel: &str) -> Option<&'static str> {
-    let extension = rel.rsplit_once('.')?.1.to_ascii_lowercase();
-    return Some(match extension.as_str() {
-        "png" => "image/png",
-        "jpg" | "jpeg" => "image/jpeg",
-        "gif" => "image/gif",
-        "webp" => "image/webp",
-        "avif" => "image/avif",
-        "heic" => "image/heic",
-        "svg" => "image/svg+xml",
-        "bmp" => "image/bmp",
-        "ico" => "image/x-icon",
-        "tif" | "tiff" => "image/tiff",
-        "mp4" | "m4v" => "video/mp4",
-        "mov" => "video/quicktime",
-        "webm" => "video/webm",
-        _ => return None,
-    });
 }
 
 pub fn write(root: &Path, rel: &str, content: &str) -> Result<(), String> {
@@ -337,24 +302,5 @@ mod tests {
         crate::environment::git::run_ok(dir.path(), &["init", "-q"]).unwrap();
         let id = crate::modules::history::agent_edits::store_text(dir.path(), "Hello\n").unwrap();
         assert_eq!(blob_id(b"Hello\n"), id);
-    }
-
-    #[test]
-    fn reads_only_media_inside_the_workspace() {
-        let dir = tempfile::tempdir().unwrap();
-        let root = dir.path().join("Notes");
-        fs::create_dir_all(&root).unwrap();
-        write_bytes(&root, "Trip/photo 1.PNG", b"png").unwrap();
-        write(&root, "Trip.md", "text").unwrap();
-        write_bytes(&root, ".git/kioku/x.png", b"hidden").unwrap();
-        fs::write(dir.path().join("outside.png"), b"outside").unwrap();
-
-        assert_eq!(
-            read_media(&root, "Trip/photo 1.PNG").unwrap(),
-            (b"png".to_vec(), "image/png")
-        );
-        assert!(read_media(&root, "Trip.md").is_err());
-        assert!(read_media(&root, ".git/kioku/x.png").is_err());
-        assert!(read_media(&root, "../outside.png").is_err());
     }
 }
