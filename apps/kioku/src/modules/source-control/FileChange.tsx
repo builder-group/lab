@@ -1,6 +1,6 @@
 import React from 'react';
 import { EmptyState } from '@/components';
-import { DATABASE_FILE } from '@/environment';
+import { DATABASE_FILE, SETTINGS_FILE } from '@/environment';
 import { TextDiff } from './DiffView';
 import type { TPart } from './parts';
 import { RenderedDiff } from './RenderedDiff';
@@ -8,11 +8,11 @@ import { isText } from './review-actions';
 import { PageRenderContext, PageSnapshot } from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
 import type { TReviewSettings } from './use-review-settings';
-import { SchemaChanges } from './ViewChanges';
+import { SchemaChanges, SettingsChanges } from './ViewChanges';
 
 /**
  * A file's change, as the page or as Markdown. As the page, a page shows whole as it reads, with its changes
- * highlighted in place, `database.yaml` reads in words and other text as plain lines.
+ * highlighted in place, `database.yaml` and `kioku.yaml` read in words and other text as plain lines.
  */
 export const FileChange: React.FC<TFileChangeProps> = (props) => {
 	const { path, from, before, after, parts, settings, changeLabel, renderActions } = props;
@@ -25,6 +25,9 @@ export const FileChange: React.FC<TFileChangeProps> = (props) => {
 	}
 	if (path === DATABASE_FILE || path.endsWith(`/${DATABASE_FILE}`)) {
 		return <SchemaChanges path={path} before={before ?? ''} after={after ?? ''} />;
+	}
+	if (path === SETTINGS_FILE) {
+		return <SettingsChanges before={before ?? ''} after={after ?? ''} />;
 	}
 	if (render == null || !path.endsWith('.md')) {
 		return before === after ? (

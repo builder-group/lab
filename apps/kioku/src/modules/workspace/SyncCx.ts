@@ -1,10 +1,22 @@
 import { createState } from 'feature-state';
 import { tellError } from '@/components';
-import { commands, type ConflictKeep, type SyncConflicts, type SyncResult } from '@/environment';
+import {
+	commands,
+	onBackupProgress,
+	type ConflictKeep,
+	type SyncConflicts,
+	type SyncResult
+} from '@/environment';
 import { errorMessage } from '@/lib';
 import type { VersionsCx } from './VersionsCx';
 
 export type TSyncState = { kind: 'idle' } | { kind: 'syncing' } | (SyncResult & { at: number });
+
+/** An upload in progress: the size of what goes up, and how much of it is sent, `null` while it gets ready */
+export interface TUpload {
+	bytes: number;
+	percent: number | null;
+}
 
 // Pulls this often while the window is open, and on focus once this long has passed since the last sync
 const PULL_EVERY_MS = 5 * 60_000;
@@ -30,6 +42,8 @@ export class SyncCx {
 	readonly $conflicts = createState<SyncConflicts | null>(null);
 	/** What the person chose for each file in `$conflicts`, by path */
 	readonly $choices = createState<Record<string, ConflictKeep>>({});
+	/** How far the versions going up are while a sync uploads, `null` otherwise */
+	readonly $upload = createState<TUpload | null>(null);
 
 	private readonly root: string;
 	private readonly versions: VersionsCx;
@@ -64,8 +78,14 @@ export class SyncCx {
 		const interval = window.setInterval(() => void this.sync(), PULL_EVERY_MS);
 		window.addEventListener('focus', onFocus);
 		window.addEventListener('online', onOnline);
+		const stopProgress = onBackupProgress((progress) => {
+			if (progress.root === this.root && this.$state.get().kind === 'syncing') {
+				this.$upload.set({ bytes: progress.bytes, percent: progress.percent });
+			}
+		});
 		return () => {
 			isMounted = false;
+			stopProgress();
 			this.versions.onVersion = null;
 			window.clearInterval(interval);
 			window.clearTimeout(this.retryTimer);
@@ -98,8 +118,9 @@ export class SyncCx {
 	}
 
 	/**
-	 * Connects the repository at `url` and syncs. Throws, with what to do, when this Mac can't reach it or it holds
-	 * something else.
+	 * Connects the repository at `url` and syncs, with `$upload` saying how far a long first upload is. Throws, with
+	 * what happened in words, when this Mac can't reach it, it holds something else, the upload fails or the person
+	 * stops it; the address is then not kept.
 	 */
 	async connect(url: string): Promise<void> {
 		this.$state.set({ kind: 'syncing' });
@@ -107,10 +128,16 @@ export class SyncCx {
 			await this.versions.saveForSync();
 			await this.settle(() => commands.connectBackup(this.root, url), { isThrown: true });
 		} finally {
+			this.$upload.set(null);
 			if (this.$state.get().kind === 'syncing') {
 				this.$state.set({ kind: 'idle' });
 			}
 		}
+	}
+
+	/** Stops a `connect` in progress, which then throws and keeps nothing */
+	async stopConnecting(): Promise<void> {
+		await commands.stopConnecting(this.root);
 	}
 
 	/** Stops backing up; versions stay on this Mac and the repository keeps what it has */
@@ -134,12 +161,12 @@ export class SyncCx {
 
 	/**
 	 * Records the person's choice for a file in conflict. Once every file has one, the merge is saved with them and
-	 * synced; resolves to whether that happened.
+	 * synced; resolves to the paths of the other device's copies Keep both made then, `null` until it happened.
 	 */
-	async choose(path: string, keep: ConflictKeep): Promise<boolean> {
+	async choose(path: string, keep: ConflictKeep): Promise<string[] | null> {
 		const conflicts = this.$conflicts.get();
 		if (conflicts == null) {
-			return false;
+			return null;
 		}
 		const choices = { ...this.$choices.get(), [path]: keep };
 		this.$choices.set(choices);
@@ -148,12 +175,22 @@ export class SyncCx {
 			return chosen == null ? [] : [{ path: file.path, keep: chosen }];
 		});
 		if (list.length < conflicts.files.length) {
-			return false;
+			return null;
 		}
 		this.$state.set({ kind: 'syncing' });
+		let copies: string[] = [];
 		try {
 			await this.settle(
-				() => commands.resolveConflicts(this.root, conflicts.ours, conflicts.theirs, list),
+				async () => {
+					const resolved = await commands.resolveConflicts(
+						this.root,
+						conflicts.ours,
+						conflicts.theirs,
+						list
+					);
+					copies = resolved.copies;
+					return resolved.result;
+				},
 				{ isThrown: true }
 			);
 		} catch (error) {
@@ -161,9 +198,9 @@ export class SyncCx {
 			tellError("Couldn't finish syncing", error);
 			this.$choices.set({});
 			await this.loadConflicts();
-			return false;
+			return null;
 		}
-		return this.$conflicts.get() == null;
+		return this.$conflicts.get() == null ? copies : null;
 	}
 
 	/** Takes a choice back, before the last one finishes the merge */
@@ -213,6 +250,7 @@ export class SyncCx {
 			result = { kind: 'failed', message: errorMessage(error) };
 		}
 		const at = Date.now();
+		this.$upload.set(null);
 		this.$state.set({ ...result, at });
 		if (result.kind === 'synced') {
 			this.$backedUpAt.set(at);

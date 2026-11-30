@@ -3,7 +3,7 @@ import { Cloud } from 'lucide-react';
 import React from 'react';
 import { Button, Input, tellError } from '@/components';
 import { cn, errorMessage } from '@/lib';
-import { useWorkspace } from '../workspace';
+import { useWorkspace, type TUpload } from '../workspace';
 import { useSyncView } from './use-sync-view';
 
 /**
@@ -22,8 +22,10 @@ export const SyncSettings: React.FC = () => {
 
 const ConnectForm: React.FC = () => {
 	const workspace = useWorkspace();
+	const upload = useFeatureState(workspace.sync.$upload);
 	const [url, setUrl] = React.useState('');
 	const [isBusy, setIsBusy] = React.useState(false);
+	const [isStopping, setIsStopping] = React.useState(false);
 	const [error, setError] = React.useState<string | null>(null);
 	const hintId = React.useId();
 
@@ -39,7 +41,16 @@ const ConnectForm: React.FC = () => {
 			setError(errorMessage(e));
 		} finally {
 			setIsBusy(false);
+			setIsStopping(false);
 		}
+	};
+
+	const stop = (): void => {
+		setIsStopping(true);
+		void workspace.sync.stopConnecting().catch((e: unknown) => {
+			setIsStopping(false);
+			tellError("Couldn't stop connecting", e);
+		});
 	};
 
 	return (
@@ -52,6 +63,7 @@ const ConnectForm: React.FC = () => {
 				autoFocus
 				size="base"
 				value={url}
+				disabled={isBusy}
 				onChange={(e) => setUrl(e.target.value)}
 				onKeyDown={(e) => e.key === 'Enter' && void connect()}
 				placeholder="https://github.com/you/notes.git"
@@ -61,8 +73,8 @@ const ConnectForm: React.FC = () => {
 				font="mono"
 			/>
 			<p id={hintId} className="text-muted-foreground-2 text-xs">
-				Kioku signs in the way git does on this Mac: the Keychain, an SSH key or GitHub&apos;s gh.
-				It keeps no passwords.
+				Kioku signs in the way this Mac already does for GitHub and other hosts, such as with the
+				Keychain or an SSH key. It keeps no passwords.
 			</p>
 			{error != null && !isBusy ? (
 				<p
@@ -72,7 +84,17 @@ const ConnectForm: React.FC = () => {
 					{error}
 				</p>
 			) : null}
-			<div className="flex justify-end">
+			<div className="flex items-center justify-end gap-2">
+				{isBusy ? (
+					<>
+						<p role="status" className="text-muted-foreground-1 flex-1 text-sm tabular-nums">
+							{isStopping ? 'Stopping…' : uploadWords(upload)}
+						</p>
+						<Button variant="ghost" size="base" disabled={isStopping} onClick={stop}>
+							Stop
+						</Button>
+					</>
+				) : null}
 				<Button
 					variant="solid"
 					intent="accent"
@@ -86,6 +108,35 @@ const ConnectForm: React.FC = () => {
 		</div>
 	);
 };
+
+/** "Uploading 3.1 GB… 40%", or what comes before the upload starts */
+function uploadWords(upload: TUpload | null): string {
+	if (upload == null) {
+		return 'Checking the repository…';
+	}
+	const size = formatBytes(upload.bytes);
+	if (upload.percent == null) {
+		return `Getting ${size} ready to upload…`;
+	}
+	return `Uploading ${size}… ${upload.percent}%`;
+}
+
+/** A size as people read it, "3.1 GB" or "820 KB" */
+function formatBytes(bytes: number): string {
+	const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const;
+	let value = bytes;
+	let unit = 0;
+	while (value >= 1000 && unit < units.length - 1) {
+		value /= 1000;
+		unit++;
+	}
+	return new Intl.NumberFormat('en-GB', {
+		style: 'unit',
+		unit: units[unit],
+		unitDisplay: 'short',
+		maximumFractionDigits: value < 10 && unit > 0 ? 1 : 0
+	}).format(value);
+}
 
 const Connected: React.FC<{ remote: string }> = (props) => {
 	const { remote } = props;

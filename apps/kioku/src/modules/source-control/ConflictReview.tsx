@@ -5,7 +5,14 @@ import { Button, EmptyState, tellError, toasts } from '@/components';
 import type { ConflictFile, ConflictKeep, FileState, SyncConflicts } from '@/environment';
 import { cn } from '@/lib';
 import { MarkdownText } from '../editor';
-import { ownerPath, pageTitle, useWorkspace, type TReviewTarget } from '../workspace';
+import {
+	ownerPath,
+	pageTitle,
+	parentPath,
+	useWorkspace,
+	type TReviewTarget,
+	type WorkspaceCx
+} from '../workspace';
 import { FileChange } from './FileChange';
 import { ReviewFrame } from './ReviewFrame';
 import { SourceDiff } from './SourceDiff';
@@ -45,10 +52,10 @@ export const ConflictReview: React.FC<TConflictReviewProps> = (props) => {
 	const choose = (keep: ConflictKeep): void => {
 		setEditing(null);
 		const next = waiting.find((f) => f.path !== file.path);
-		void workspace.sync.choose(file.path, keep).then((isDone) => {
-			if (isDone) {
-				toasts.add({ title: 'Synced', type: 'success' });
+		void workspace.sync.choose(file.path, keep).then((copies) => {
+			if (copies != null) {
 				workspace.closeReview();
+				tellSynced(workspace, copies);
 			} else if (next != null) {
 				workspace.openReview({ kind: 'conflict', path: next.path });
 			}
@@ -93,6 +100,32 @@ export const ConflictReview: React.FC<TConflictReviewProps> = (props) => {
 interface TConflictReviewProps {
 	target: Extract<TReviewTarget, { kind: 'conflict' }>;
 	settings: TReviewSettings;
+}
+
+/**
+ * Says the sync finished, and where Keep both put the other device's copy, with Open: "Kept both. The other
+ * device's version is “Monday, 30 November 2026 (other device)” in Daily."
+ */
+function tellSynced(workspace: WorkspaceCx, copies: string[]): void {
+	const [copy] = copies;
+	if (copy == null) {
+		toasts.add({ title: 'Synced', type: 'success' });
+		return;
+	}
+	const folder = parentPath(copy);
+	const where = folder === '' ? '' : ` in ${pageTitle(folder)}`;
+	toasts.add({
+		title: 'Kept both',
+		description:
+			copies.length === 1
+				? `The other device's version is “${pageTitle(copy)}”${where}.`
+				: `The other device's versions are beside their pages, such as “${pageTitle(copy)}”${where}.`,
+		type: 'success',
+		actionProps: {
+			children: 'Open',
+			onClick: () => workspace.open(copy, 'current-tab')
+		}
+	});
 }
 
 /** What the person does with a file, or what they chose for it, with a way to choose again */

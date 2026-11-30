@@ -1,16 +1,22 @@
+import { useFeatureState } from 'feature-react/state';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import React from 'react';
 import { cn } from '@/lib';
 import { addDays, addMonths, formatDay, formatMonth, weekdayIndex } from './dates';
+import { $weekStartsOnMonday } from './week-start';
 
 /**
- * Six weeks of days to pick from, Monday first, like Notion's calendar. Days are `YYYY-MM-DD`; `start` and `end`
+ * Six weeks of days to pick from, Monday or Sunday first as the person set their week, like Notion's calendar. Days are `YYYY-MM-DD`; `start` and `end`
  * mark the chosen day or range. Arrow keys move between days and months, Page Up and Page Down by a month, and
  * Enter picks. A range shows as one tinted band from its start to its end, and while an end is being picked, the
  * band reaches the hovered day, as in Notion.
  */
 export const Calendar: React.FC<TCalendarProps> = (props) => {
 	const { start, end, previewFrom = null, today, onPick, className } = props;
+	const isMonday = useFeatureState($weekStartsOnMonday);
+	// A day's column, 0 for the week's first day
+	const column = (day: string): number =>
+		isMonday ? weekdayIndex(day) : (weekdayIndex(day) + 1) % 7;
 	const [hovered, setHovered] = React.useState<string | null>(null);
 	// The day keyboard focus is on, which also decides the month shown
 	const [focus, setFocus] = React.useState(() => start ?? today);
@@ -28,7 +34,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 	}
 
 	const first = `${month}-01`;
-	const cells = Array.from({ length: 42 }, (_v, i) => addDays(first, i - weekdayIndex(first)));
+	const cells = Array.from({ length: 42 }, (_v, i) => addDays(first, i - column(first)));
 	const low = start != null && end != null && end < start ? end : start;
 	const high = start != null && end != null && end < start ? start : end;
 	// The range a pick on the hovered day would make
@@ -71,10 +77,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 			moveFocus(addMonths(focusInMonth, step));
 		} else if (event.key === 'Home' || event.key === 'End') {
 			moveFocus(
-				addDays(
-					focusInMonth,
-					step === -1 ? -weekdayIndex(focusInMonth) : 6 - weekdayIndex(focusInMonth)
-				)
+				addDays(focusInMonth, step === -1 ? -column(focusInMonth) : 6 - column(focusInMonth))
 			);
 		} else {
 			moveFocus(addDays(focusInMonth, step));
@@ -113,7 +116,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 				onPointerLeave={() => setHovered(null)}
 				className="grid grid-cols-7 gap-y-0.5 px-1 pb-1"
 			>
-				{WEEKDAYS.map((day) => (
+				{(isMonday ? WEEKDAYS : SUNDAY_FIRST).map((day) => (
 					<span
 						key={day}
 						role="columnheader"
@@ -193,6 +196,7 @@ const NAV =
 	'text-icon-muted hover:bg-popover-hover hover:text-foreground flex h-6 min-w-6 items-center justify-center rounded-md transition-colors duration-100';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+const SUNDAY_FIRST = ['Su', ...WEEKDAYS.slice(0, 6)];
 
 // Days for arrows, months for Page Up and Down, the week's ends for Home and End
 const KEY_STEPS: Record<string, number> = {

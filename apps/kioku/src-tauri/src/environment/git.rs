@@ -13,8 +13,11 @@ use crate::environment::workspace;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::io::{Read, Write};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 pub struct GitOutput {
@@ -87,6 +90,52 @@ fn run_bytes_within(
     timeout: Option<Duration>,
     env: &[(&str, &str)],
 ) -> Result<GitBytes, String> {
+    let mut command = git_command(root, args, env);
+    command
+        .stdin(if input.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = command
+        .spawn()
+        .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
+    // Written from a thread while the output is read, so git never waits on a full stdout while Kioku waits on a
+    // full stdin, as `cat-file --batch-check` does with thousands of ids
+    let writer = match (input, child.stdin.take()) {
+        (Some(bytes), Some(stdin)) => Some(write_all(stdin, bytes.to_vec())),
+        _ => None,
+    };
+    let output = match timeout {
+        Some(timeout) => wait_within(child, timeout).map_err(|e| match e {
+            WaitError::TimedOut => format!(
+                "Git didn't answer within {} seconds. It may be waiting for permission to read this folder, \
+                 which System Settings → Privacy & Security can give.",
+                timeout.as_secs()
+            ),
+            WaitError::Io(message) => message,
+        })?,
+        None => child.wait_with_output().map_err(|e| e.to_string())?,
+    };
+    // A git that stops reading early, such as one that failed or was stopped, closes the pipe. Its exit status and
+    // message tell what happened, so a failed write only counts when git says it succeeded.
+    if let Some(writer) = writer {
+        let written = writer.join().unwrap_or(Ok(()));
+        if let (true, Err(e)) = (output.status.success(), written) {
+            return Err(format!("Git didn't take all it was given ({e})"));
+        }
+    }
+    return Ok(GitBytes {
+        ok: output.status.success(),
+        stdout: output.stdout,
+        stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+    });
+}
+
+/// `git` with `args` in `root`, set up as every call runs it
+fn git_command(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Command {
     let mut command = Command::new("git");
     command
         // Paths are file names, never patterns: `What next?.md` must not match `What nextX.md`
@@ -108,35 +157,124 @@ fn run_bytes_within(
         )
         .env("GIT_HTTP_LOW_SPEED_LIMIT", "1000")
         .env("GIT_HTTP_LOW_SPEED_TIME", "60")
-        .envs(env.iter().copied())
-        .stdin(if input.is_some() {
-            Stdio::piped()
-        } else {
-            Stdio::null()
-        })
+        .envs(env.iter().copied());
+    return command;
+}
+
+/// What `run_streamed` fails with when it was stopped
+pub const STOPPED: &str = "Stopped";
+
+/// Like `run_with_env`, for a long transfer such as a first backup: each progress line git writes to stderr, such
+/// as `Writing objects:  40% (4/10), 1.2 MiB`, goes to `on_progress` as it comes, and setting `stop` ends git and
+/// everything it started, failing with `STOPPED`. Pass `--progress` for git to write progress without a terminal.
+pub fn run_streamed(
+    root: &Path,
+    args: &[&str],
+    env: &[(&str, &str)],
+    stop: &AtomicBool,
+    on_progress: &mut dyn FnMut(&str),
+) -> Result<GitOutput, String> {
+    let mut command = git_command(root, args, env);
+    command
+        .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
+        .stderr(Stdio::piped())
+        // Its own process group, so stopping it also stops the pack and transport processes git starts
+        .process_group(0);
     let mut child = command
         .spawn()
         .map_err(|e| format!("Can't run git. Is it installed? ({e})"))?;
-    if let (Some(bytes), Some(mut stdin)) = (input, child.stdin.take()) {
-        stdin.write_all(bytes).map_err(|e| e.to_string())?;
-    }
-    let output = match timeout {
-        Some(timeout) => wait_within(child, timeout).map_err(|e| match e {
-            WaitError::TimedOut => format!(
-                "Git didn't answer within {} seconds. It may be waiting for permission to read this folder, \
-                 which System Settings → Privacy & Security can give.",
-                timeout.as_secs()
-            ),
-            WaitError::Io(message) => message,
-        })?,
-        None => child.wait_with_output().map_err(|e| e.to_string())?,
+    let stdout = read_all(child.stdout.take());
+    let lines = read_lines(child.stderr.take());
+    let mut stderr = Vec::new();
+    let status = loop {
+        if stop.load(Ordering::Relaxed) {
+            stop_group(&mut child);
+            return Err(STOPPED.to_string());
+        }
+        match lines.recv_timeout(Duration::from_millis(50)) {
+            Ok(line) if is_progress(&line) => on_progress(&line),
+            Ok(line) => stderr.push(line),
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            // Git closed stderr as it ended
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                break child.wait().map_err(|e| e.to_string())?;
+            }
+        }
     };
-    return Ok(GitBytes {
-        ok: output.status.success(),
-        stdout: output.stdout,
-        stderr: String::from_utf8_lossy(&output.stderr).trim().to_string(),
+    return Ok(GitOutput {
+        ok: status.success(),
+        stdout: String::from_utf8_lossy(&stdout.join().unwrap_or_default()).to_string(),
+        stderr: stderr.join("\n"),
+    });
+}
+
+/// Git's stderr in lines as they come. Progress rewrites its line with `\r`, so that ends a line too.
+fn read_lines(pipe: Option<impl Read + Send + 'static>) -> mpsc::Receiver<String> {
+    let (send, receive) = mpsc::channel();
+    std::thread::spawn(move || {
+        let Some(mut pipe) = pipe else {
+            return;
+        };
+        let mut line = Vec::new();
+        let mut buffer = [0u8; 4096];
+        while let Ok(read) = pipe.read(&mut buffer) {
+            if read == 0 {
+                break;
+            }
+            for &byte in &buffer[..read] {
+                if byte == b'\r' || byte == b'\n' {
+                    let text = String::from_utf8_lossy(&line).trim().to_string();
+                    line.clear();
+                    if !text.is_empty() && send.send(text).is_err() {
+                        return;
+                    }
+                } else {
+                    line.push(byte);
+                }
+            }
+        }
+        let text = String::from_utf8_lossy(&line).trim().to_string();
+        if !text.is_empty() {
+            let _ = send.send(text);
+        }
+    });
+    return receive;
+}
+
+/// A line of git's progress, such as `Writing objects:  40% (4/10)` or `remote: Resolving deltas: 100% (3/3)`,
+/// which never explains a failure
+fn is_progress(line: &str) -> bool {
+    let line = line.strip_prefix("remote: ").unwrap_or(line);
+    return line.contains("% (")
+        || line.starts_with("Enumerating objects")
+        || line.starts_with("Total ")
+        || line.starts_with("Delta compression");
+}
+
+/// Ends `child` and the processes it started in its group
+fn stop_group(child: &mut Child) {
+    // SAFETY: a plain signal to the group this call made, by the id the system gave it
+    unsafe {
+        libc::kill(-(child.id() as i32), libc::SIGKILL);
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+/// Writes `bytes` to git's stdin, then closes it so git knows the input ended. A pipe git closed early isn't an
+/// error here; the caller reads why from git's exit.
+fn write_all(
+    mut pipe: impl Write + Send + 'static,
+    bytes: Vec<u8>,
+) -> std::thread::JoinHandle<std::io::Result<()>> {
+    return std::thread::spawn(move || {
+        let written = pipe.write_all(&bytes);
+        drop(pipe);
+        return match written {
+            Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => Ok(()),
+            other => other,
+        };
     });
 }
 

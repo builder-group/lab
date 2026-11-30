@@ -62,7 +62,11 @@ fn title(path: &str) -> String {
     let Some(stem) = name.strip_suffix(".md") else {
         return name.to_string();
     };
-    let Some(short) = short_date(stem) else {
+    // A dated name keeps what follows it in brackets, such as Keep both's "2026-11-28 (other device)"
+    let (dated, suffix) = stem
+        .split_once(" (")
+        .map_or((stem, ""), |(dated, _)| (dated, &stem[dated.len()..]));
+    let Some(short) = short_date(dated).map(|short| format!("{short}{suffix}")) else {
         return stem.to_string();
     };
     if folder.is_empty() {

@@ -13,7 +13,7 @@ import {
 	useDatabaseSchemas,
 	type TSchemaChange
 } from '../database';
-import { parentPath, useWorkspace } from '../workspace';
+import { describeSettingsChange, parentPath, useWorkspace } from '../workspace';
 import { DiffView } from './DiffView';
 
 /**
@@ -133,6 +133,44 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 				</div>
 			) : null}
 		</div>
+	);
+};
+
+/**
+ * A kioku.yaml change in words, "Favorites changed" with what was added or removed, "Sidebar order changed" or the
+ * workspace's new name, with its YAML behind Show YAML
+ */
+export const SettingsChanges: React.FC<{ before: string; after: string }> = (props) => {
+	const { before, after } = props;
+	const changes = describeSettingsChange(before, after);
+	if (!changes.length) {
+		// Only comments or formatting changed, which only the YAML shows
+		return <DiffView before={before} after={after} />;
+	}
+	return (
+		<Explained before={before} after={after}>
+			{changes.map((change) => (
+				<div key={change.label} className="flex flex-col gap-0.5">
+					<p className="text-foreground text-sm font-medium">{change.label}</p>
+					{change.added?.map((title) => (
+						<p key={`added:${title}`} className="text-foreground pl-3 text-sm">
+							Added <span className="bg-diff-add-emphasis rounded-sm">{title}</span>
+						</p>
+					))}
+					{change.removed?.map((title) => (
+						<p key={`removed:${title}`} className="text-foreground pl-3 text-sm">
+							Removed{' '}
+							<span className="text-diff-del decoration-diff-del/70 line-through">{title}</span>
+						</p>
+					))}
+					{change.before !== undefined || change.after !== undefined ? (
+						<div className="pl-3">
+							<BeforeAfter before={change.before ?? null} after={change.after ?? null} />
+						</div>
+					) : null}
+				</div>
+			))}
+		</Explained>
 	);
 };
 

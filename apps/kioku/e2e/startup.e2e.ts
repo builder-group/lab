@@ -39,6 +39,27 @@ test.describe('startup', () => {
 		await expect(page.getByRole('button', { name: 'Open or create a workspace' })).toBeVisible();
 	});
 
+	test('should show the open screen, without an error, when the last workspace is gone', async ({
+		page
+	}) => {
+		const gone = path.join(os.tmpdir(), 'kioku-e2e-gone', 'Notes');
+		// A folder moved away since, and a word a command line once left there
+		await page.addInitScript((folder) => {
+			localStorage.setItem('kioku:last-workspace', folder);
+			localStorage.setItem('kioku:recent-workspaces', JSON.stringify([folder, 'serve']));
+		}, gone);
+		await page.goto('/');
+
+		await expect(page.getByRole('button', { name: 'Open or create a workspace' })).toBeVisible();
+		await expect(page.getByRole('alert')).toHaveCount(0);
+		// The gone folder leaves the recent ones, and a recent one that isn't a folder says so instead of opening
+		await expect(page.getByRole('button', { name: 'Notes', exact: true })).toHaveCount(0);
+		await page.getByRole('button', { name: 'serve', exact: true }).click();
+		await expect(page.getByText("serve isn't there any more")).toBeVisible();
+		await expect(page.getByRole('button', { name: 'serve', exact: true })).toHaveCount(0);
+		await expect(fs.access(gone)).rejects.toThrow();
+	});
+
 	test('should say why a workspace couldn’t open', async ({ page, workspace }) => {
 		// A file where the folder should be
 		const blocked = path.join(workspace.root, 'Welcome.md', 'Notes');

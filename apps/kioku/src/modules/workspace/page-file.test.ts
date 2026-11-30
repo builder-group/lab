@@ -60,6 +60,10 @@ describe('page files', () => {
 	it('shows journal and review file names as dates', () => {
 		expect(pageTitle('Journal/2026-11-27.md')).toBe('Friday, 27 November 2026');
 		expect(pageTitle('Reviews/2026-W48.md')).toBe('Week 48, 2026');
+		// The other device's copy that Keep both makes reads like its row
+		expect(pageTitle('Journal/2026-11-27 (other device).md')).toBe(
+			'Friday, 27 November 2026 (other device)'
+		);
 		expect(pageTitle('Ideas/Garden plan.md')).toBe('Garden plan');
 	});
 });

@@ -8,6 +8,7 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+	firstWeekday,
 	Input,
 	isoDay,
 	Select
@@ -53,7 +54,12 @@ const RepeatForm: React.FC<
 > = (props) => {
 	const { template, initial, onSave, onClose } = props;
 	const [every, setEvery] = React.useState<TPeriod>(initial.every);
-	const [weekdays, setWeekdays] = React.useState<TWeekday[]>(initial.weekdays ?? ['monday']);
+	// A repeat saved weekly without days is due on Monday; a new one starts on the first day of the person's week
+	const [weekdays, setWeekdays] = React.useState<TWeekday[]>(
+		() => initial.weekdays ?? [initial.every === 'week' ? 'monday' : firstWeekday()]
+	);
+	const weekOrder: readonly TWeekday[] =
+		firstWeekday() === 'monday' ? WEEKDAYS : ['sunday', ...WEEKDAYS.slice(0, 6)];
 	const [day, setDay] = React.useState(initial.day ?? 1);
 	const [at, setAt] = React.useState(initial.at ?? '');
 	const [title, setTitle] = React.useState(initial.title ?? '');
@@ -87,7 +93,7 @@ const RepeatForm: React.FC<
 			: [...weekdays, weekday];
 		// A weekly repeat keeps at least one day
 		if (next.length > 0) {
-			setWeekdays(WEEKDAYS.filter((d) => next.includes(d)));
+			setWeekdays(weekOrder.filter((d) => next.includes(d)));
 		}
 	};
 
@@ -115,7 +121,7 @@ const RepeatForm: React.FC<
 				{every === 'week' ? (
 					<Field label="On">
 						<div role="group" aria-label="On" className="flex gap-1">
-							{WEEKDAYS.map((weekday) => {
+							{weekOrder.map((weekday) => {
 								const isOn = weekdays.includes(weekday);
 								return (
 									<button

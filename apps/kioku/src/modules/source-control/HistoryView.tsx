@@ -244,28 +244,22 @@ const WhoMark: React.FC<{ version: Version }> = (props) => {
 	);
 };
 
-/** How many pages a version holds, "2 pages", or "3 files" when it holds more than pages, such as a database's */
+/**
+ * How many pages a version holds, "1 page" or "7,539 pages", counting pages and databases and not the images
+ * beside them, so every version counts in one unit. A version of only settings or images shows none.
+ */
 const FileCounts: React.FC<{ version: Version }> = (props) => {
 	const { version } = props;
-	const count = version.fileCount;
+	const count = version.pageCount;
 	if (count === 0) {
 		return null;
 	}
 	return (
 		<span className="text-muted-foreground-2 ml-auto shrink-0 text-[11px] tabular-nums">
-			{filesInWords(version)}
+			{`${count.toLocaleString('en-GB')} ${count === 1 ? 'page' : 'pages'}`}
 		</span>
 	);
 };
-
-/** "1 page", "2 pages" or "3 files", the files counted the way the version lists them */
-function filesInWords(version: Pick<Version, 'files' | 'fileCount'>): string {
-	const count = version.fileCount;
-	const isAllPages =
-		version.files.length === count && version.files.every((file) => /\.md$/i.test(file.path));
-	const noun = isAllPages ? 'page' : 'file';
-	return `${count.toLocaleString('en-GB')} ${noun}${count === 1 ? '' : 's'}`;
-}
 
 const Chevron: React.FC<{ isOpen: boolean }> = (props) => {
 	const { isOpen } = props;

@@ -3,9 +3,10 @@
 use crate::environment::git::run_ok;
 use crate::modules::history::commands::make_version;
 use crate::modules::sync::commands::{
-    connect_backup, resolve_conflicts, sync, sync_conflicts, ConflictChoice, ConflictKeep,
+    connect_backup, resolve_conflicts, stop_connecting, sync, sync_conflicts, ConflictChoice,
+    ConflictKeep, Resolved,
 };
-use crate::modules::sync::remote::SyncResult;
+use crate::modules::sync::remote::{remote_url, SyncResult};
 use crate::modules::testing::write_text;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -175,6 +176,10 @@ fn conflicting_plan() -> Devices {
 }
 
 fn resolve(d: &Devices, keep: ConflictKeep) -> SyncResult {
+    return resolve_with_copies(d, keep).result;
+}
+
+fn resolve_with_copies(d: &Devices, keep: ConflictKeep) -> Resolved {
     let conflicts = sync_conflicts(d.here.clone()).unwrap().unwrap();
     assert_eq!(conflicts.files.len(), 1);
     assert_eq!(conflicts.files[0].path, "Plan.md");
@@ -232,7 +237,9 @@ fn a_conflict_resolved_with_the_other_device_takes_its_text() {
 #[test]
 fn a_conflict_resolved_with_both_keeps_the_other_as_a_copy() {
     let d = conflicting_plan();
-    assert_eq!(resolve(&d, ConflictKeep::Both), synced(true));
+    let resolved = resolve_with_copies(&d, ConflictKeep::Both);
+    assert_eq!(resolved.result, synced(true));
+    assert_eq!(resolved.copies, vec!["Plan (other device).md".to_string()]);
     assert_eq!(
         read(&d.here, "Plan.md"),
         "# Plan\n\nFirst, here\n\nSecond\n"
@@ -416,4 +423,80 @@ fn a_backup_too_large_for_one_upload_goes_up_in_parts() {
         .exists());
     let branches = run_ok(&d.remote, &["branch", "--list"]).unwrap();
     assert!(!branches.contains("kioku-upload"), "{branches}");
+}
+
+/// A workspace of `count` small pages in one version, and an empty bare repository beside it
+fn big_workspace(count: usize) -> (tempfile::TempDir, String, String) {
+    let dir = tempfile::tempdir().unwrap();
+    let remote = dir.path().join("backup.git");
+    let remote_arg = remote.to_string_lossy().to_string();
+    run_ok(
+        dir.path(),
+        &["init", "-q", "--bare", "-b", "main", &remote_arg],
+    )
+    .unwrap();
+    let root = dir.path().join("Notes");
+    fs::create_dir_all(root.join("Daily")).unwrap();
+    crate::environment::workspace::init(&root).unwrap();
+    let paths: Vec<String> = (0..count)
+        .map(|n| {
+            let path = format!("Daily/Page {n}.md");
+            fs::write(root.join(&path), format!("Page {n}\n")).unwrap();
+            return path;
+        })
+        .collect();
+    crate::modules::history::git::commit(&root, &paths, "Import").unwrap();
+    return (dir, root.to_string_lossy().to_string(), remote_arg);
+}
+
+/// Runs `call` on a thread, failing the test when it hasn't ended within `seconds`
+fn within<T: Send + 'static>(seconds: u64, call: impl FnOnce() -> T + Send + 'static) -> T {
+    let (send, receive) = std::sync::mpsc::channel();
+    std::thread::spawn(move || send.send(call()));
+    return receive
+        .recv_timeout(std::time::Duration::from_secs(seconds))
+        .unwrap_or_else(|_| panic!("didn't end within {seconds} seconds"));
+}
+
+#[test]
+fn the_first_backup_of_a_workspace_with_ten_thousand_files_finishes() {
+    let (_dir, root, remote) = big_workspace(10_000);
+
+    let connect_root = root.clone();
+    let result = within(180, move || connect_backup(connect_root, remote));
+
+    assert_eq!(result.unwrap(), synced(false));
+    let pushed = run_ok(Path::new(&root), &["rev-parse", "origin/main"]).unwrap();
+    let head = run_ok(Path::new(&root), &["rev-parse", "HEAD"]).unwrap();
+    assert_eq!(pushed, head);
+}
+
+#[test]
+fn a_connect_that_fails_or_is_stopped_keeps_no_remote() {
+    let (_dir, root, remote) = big_workspace(10);
+    // A remote that turns every upload down, then one that takes long to answer
+    let hook = Path::new(&remote).join("hooks/pre-receive");
+    fs::write(&hook, "#!/bin/sh\necho 'refusing everything' >&2\nexit 1\n").unwrap();
+    fs::set_permissions(&hook, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
+
+    let refused = connect_backup(root.clone(), remote.clone()).unwrap_err();
+
+    assert!(
+        refused.message.contains("didn't take the backup"),
+        "{}",
+        refused.message
+    );
+    assert_eq!(remote_url(Path::new(&root)), None);
+
+    fs::write(&hook, "#!/bin/sh\nsleep 60\n").unwrap();
+    let stopper = root.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        stop_connecting(stopper).unwrap();
+    });
+    let connect_root = root.clone();
+    let stopped = within(20, move || connect_backup(connect_root, remote)).unwrap_err();
+
+    assert!(stopped.message.contains("Stopped"), "{}", stopped.message);
+    assert_eq!(remote_url(Path::new(&root)), None);
 }

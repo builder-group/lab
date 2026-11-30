@@ -116,28 +116,21 @@ fn make_tree(root: &Path, blobs: &BTreeSet<String>) -> Result<Option<String>, St
 }
 
 fn existing(root: &Path, blobs: BTreeSet<String>) -> Result<BTreeSet<String>, String> {
-    let mut found = BTreeSet::new();
-    let ids: Vec<String> = blobs.into_iter().collect();
-    // In chunks, so git's answer never fills the pipe while it is still being asked
-    for chunk in ids.chunks(500) {
-        let input: String = chunk.iter().map(|id| format!("{id}\n")).collect();
-        let output = git::run_with_input(
-            root,
-            &["cat-file", "--batch-check=%(objectname) %(objecttype)"],
-            Some(input.as_bytes()),
-        )?;
-        if !output.ok {
-            return Err(output.stderr);
-        }
-        found.extend(
-            output
-                .stdout
-                .lines()
-                .filter_map(|line| line.strip_suffix(" blob"))
-                .map(String::from),
-        );
+    let input: String = blobs.iter().map(|id| format!("{id}\n")).collect();
+    let output = git::run_with_input(
+        root,
+        &["cat-file", "--batch-check=%(objectname) %(objecttype)"],
+        Some(input.as_bytes()),
+    )?;
+    if !output.ok {
+        return Err(output.stderr);
     }
-    return Ok(found);
+    return Ok(output
+        .stdout
+        .lines()
+        .filter_map(|line| line.strip_suffix(" blob"))
+        .map(String::from)
+        .collect());
 }
 
 #[cfg(test)]

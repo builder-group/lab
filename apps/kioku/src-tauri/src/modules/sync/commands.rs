@@ -7,11 +7,12 @@ use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
 use crate::modules::files::trust;
 use crate::modules::history::agent_edits;
 use crate::modules::index;
-use crate::modules::sync::failure::Failure;
+use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge::{self, Conflict, Keep};
 use crate::modules::sync::remote::{self, Pull, SyncResult, SyncStatus, MERGE_MESSAGE};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
+use std::sync::atomic::Ordering;
 
 #[tauri::command(async)]
 #[specta::specta]
@@ -20,7 +21,9 @@ pub fn sync_status(root_path: String) -> Result<SyncStatus, KiokuError> {
 }
 
 /// Connects the repository at `url` as the backup, after checking this Mac can reach it and that it is empty or
-/// already this workspace's, then syncs. A problem before connecting is refused with what to do, as `invalid`.
+/// already this workspace's, then syncs, sending `BackupProgress` while it uploads. A connect that fails or is
+/// stopped with `stop_connecting` keeps no remote and is refused with what happened in words, as `invalid`. One
+/// that ends waiting for the person, such as on pages changed on both devices, stays connected.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn connect_backup(root_path: String, url: String) -> Result<SyncResult, KiokuError> {
@@ -29,9 +32,45 @@ pub fn connect_backup(root_path: String, url: String) -> Result<SyncResult, Kiok
     if url.is_empty() {
         return Err(KiokuError::invalid("Paste the repository's address."));
     }
+    let stop = remote::stop_flag(&root);
+    stop.store(false, Ordering::Relaxed);
     remote::check(&root, url).map_err(KiokuError::invalid)?;
     remote::set_remote(&root, url).map_err(KiokuError::git)?;
-    return sync(root_path);
+    let result = sync(root_path);
+    let is_stopped = stop.swap(false, Ordering::Relaxed);
+    let host = failure::host_of(url);
+    let failed = match &result {
+        _ if is_stopped => Some(
+            "Stopped connecting. Nothing is backed up yet, and Kioku didn't keep the address.".to_string(),
+        ),
+        Ok(SyncResult::Offline { .. }) => Some(format!(
+            "Lost the connection to {host} while backing up. Check the internet connection, then connect again."
+        )),
+        Ok(SyncResult::SignIn { message } | SyncResult::Failed { message }) => {
+            Some(message.clone())
+        }
+        Ok(_) => None,
+        Err(e) => {
+            // Git's own words are for whoever looks into it, not the person connecting
+            eprintln!("Connecting a backup failed: {}", e.message);
+            Some(format!(
+                "Couldn't back up to {host}. Nothing was kept; try connecting again."
+            ))
+        }
+    };
+    if let Some(message) = failed {
+        remote::remove_remote(&root).map_err(KiokuError::git)?;
+        return Err(KiokuError::invalid(message));
+    }
+    return result;
+}
+
+/// Stops a `connect_backup` that is running for the workspace, such as a long first upload
+#[tauri::command(async)]
+#[specta::specta]
+pub fn stop_connecting(root_path: String) -> Result<(), KiokuError> {
+    remote::stop_flag(&root(&root_path)?).store(true, Ordering::Relaxed);
+    return Ok(());
 }
 
 /// Stops backing up: versions stay on this Mac, and the repository keeps what it has
@@ -206,6 +245,15 @@ pub enum ConflictKeep {
     Edited { text: String },
 }
 
+/// How resolving conflicts ended: the sync's result, and where Keep both put the other device's copies
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Resolved {
+    pub result: SyncResult,
+    /// From the workspace's folder, such as `Daily/2026-11-30 (other device).md`
+    pub copies: Vec<String>,
+}
+
 /// Saves the merge with each conflict resolved as chosen, both devices' versions as its parents, brings the files
 /// to it and pushes. Refused when this Mac saved a version since the person looked, so a choice never applies to
 /// pages they didn't see.
@@ -216,8 +264,27 @@ pub fn resolve_conflicts(
     ours: String,
     theirs: String,
     choices: Vec<ConflictChoice>,
-) -> Result<SyncResult, KiokuError> {
+) -> Result<Resolved, KiokuError> {
     let root = root(&root_path)?;
+    let prefix = workspace::get(&root).prefix();
+    let mut copies = Vec::new();
+    let result = resolve_and_push(&root, &root_path, &ours, &theirs, &choices, &mut copies)?;
+    let copies = copies
+        .iter()
+        .filter_map(|path| path.strip_prefix(prefix.as_str()).map(String::from))
+        .collect();
+    return Ok(Resolved { result, copies });
+}
+
+fn resolve_and_push(
+    root: &Path,
+    root_path: &str,
+    ours: &str,
+    theirs: &str,
+    choices: &[ConflictChoice],
+    copies: &mut Vec<String>,
+) -> Result<SyncResult, KiokuError> {
+    let root = root.to_path_buf();
     let prefix = workspace::get(&root).prefix();
     let resolved = workspace::locked(&root, || {
         let head = git::run_ok(&root, &["rev-parse", "HEAD"])?;
@@ -238,10 +305,12 @@ pub fn resolve_conflicts(
                 return (format!("{prefix}{}", choice.path), keep);
             })
             .collect();
-        let tree = merge::resolve(&root, &ours, &theirs, &keeps).map_err(KiokuError::invalid)?;
-        let message = format!("{MERGE_MESSAGE}\n\n{}", choices_text(&choices));
+        let (tree, made) =
+            merge::resolve(&root, ours, theirs, &keeps).map_err(KiokuError::invalid)?;
+        *copies = made;
+        let message = format!("{MERGE_MESSAGE}\n\n{}", choices_text(choices));
         let commit =
-            merge::commit_merge(&root, &tree, &ours, &theirs, &message).map_err(KiokuError::git)?;
+            merge::commit_merge(&root, &tree, ours, theirs, &message).map_err(KiokuError::git)?;
         let moved = remote::move_to(&root, &commit);
         index::fresh::rescan(&root);
         trust::prune_clean_locked(&root)?;
@@ -254,7 +323,7 @@ pub fn resolve_conflicts(
     return match push_now(&root, true)? {
         PushEnd::Done(result) => Ok(result),
         // The other device synced again meanwhile: the next sync merges that in and pushes both
-        PushEnd::Behind => sync(root_path),
+        PushEnd::Behind => sync(root_path.to_string()),
     };
 }
 
