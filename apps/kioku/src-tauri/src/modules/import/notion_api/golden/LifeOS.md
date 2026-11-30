@@ -34,11 +34,11 @@ Plan with **focus** and [*care*]{color=red}, see [[Weekly review]] on @2026-12-0
 :::
 
 ::::columns
-:::column
+:::column{width=0.5}
 Left
 :::
 
-:::column
+:::column{width=1.5}
 ```kioku-view
 # From Notion, High first: grouped by status group, here by each status
 database: LifeOS/Tasks

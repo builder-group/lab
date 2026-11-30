@@ -190,17 +190,19 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
             return vec![paragraph(vec![link(url, caption)], None)];
         }
         "column_list" => {
-            let columns: Vec<Vec<EditBlock>> = children_of_raw(cx, block)
+            let raw = children_of_raw(cx, block);
+            let count = raw.len();
+            let columns: Vec<(Option<EditAttrs>, Vec<EditBlock>)> = raw
                 .iter()
-                .map(|column| children_of(cx, column))
+                .map(|column| (column_width(column, count), children_of(cx, column)))
                 .collect();
             // Columns left with nothing, such as of synced blocks whose original isn't shared, are no layout
-            if columns.iter().all(Vec::is_empty) {
+            if columns.iter().all(|(_, children)| children.is_empty()) {
                 return Vec::new();
             }
             let columns = columns
                 .into_iter()
-                .map(|children| directive("column", Vec::new(), None, children))
+                .map(|(width, children)| directive("column", Vec::new(), width, children))
                 .collect();
             return vec![directive("columns", Vec::new(), None, columns)];
         }
@@ -317,6 +319,20 @@ fn directive(
         attrs,
         closed: true,
         children,
+    });
+}
+
+/// A column's `{width=…}`, its share of the row from Notion's `width_ratio`, the part of the row it takes: the ratio
+/// times the number of columns, to two places, so even columns have none, as the app writes them when dragged
+fn column_width(column: &Value, count: usize) -> Option<EditAttrs> {
+    let ratio = column["column"]["width_ratio"].as_f64()?;
+    let share = (ratio * count as f64 * 100.0).round() / 100.0;
+    if !(share > 0.0) || (share - 1.0).abs() < 0.01 {
+        return None;
+    }
+    return Some(EditAttrs {
+        span: None,
+        entries: vec![pair("width", &share.to_string())],
     });
 }
 

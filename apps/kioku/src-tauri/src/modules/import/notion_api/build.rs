@@ -21,7 +21,7 @@ use super::store::{Api, Request};
 use super::views::{self, Scope};
 use crate::modules::files::format::Format;
 use crate::modules::files::names::{self, fold};
-use crate::modules::pages::frontmatter::{self, CREATED_KEY};
+use crate::modules::pages::frontmatter::{self, CREATED_KEY, LOCKED_KEY};
 use crate::modules::pages::order;
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
@@ -829,6 +829,17 @@ impl<'a> Build<'a> {
         });
         if let Some(created) = created.filter(|_| !is_template && !is_taken) {
             frontmatter.push_str(&format!("{CREATED_KEY}: {created}\n"));
+        }
+        // Notion's Lock page, which the API answers as `is_locked`. Full width it doesn't answer, see
+        // docs/moving-from-notion.md.
+        let is_lock_taken = row_source.as_ref().is_some_and(|source| {
+            self.schemas[source]
+                .props
+                .iter()
+                .any(|p| p.name.eq_ignore_ascii_case(LOCKED_KEY))
+        });
+        if object["is_locked"].as_bool() == Some(true) && !is_template && !is_lock_taken {
+            frontmatter.push_str(&format!("{LOCKED_KEY}: true\n"));
         }
         if let Some(order) = self.orders.get(page) {
             frontmatter.push_str(&format!("{}:\n", order::KEY));

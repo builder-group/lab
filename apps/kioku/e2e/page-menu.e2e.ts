@@ -1,0 +1,153 @@
+import type { Page } from '@playwright/test';
+import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
+
+/*
+ * The page's ⋯ menu, like Notion's: Copy link, Full width and Lock page kept in the page's frontmatter, Find in page
+ * and who edited the page last. See `shell/TopBar.tsx` and `page/page-settings.ts`.
+ */
+test.describe('page menu', () => {
+	test('should widen a page to the panel with Full width, kept in its frontmatter', async ({
+		page,
+		workspace
+	}) => {
+		const text = '---\nicon: 🌿\n---\nBeds by the fence.\n';
+		await openPage(page, workspace, 'Garden notes', text);
+		const narrow = await widthOf(page);
+
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await page.getByRole('menuitemcheckbox', { name: 'Full width' }).click();
+		await expect
+			.poll(() => workspace.read('Garden notes.md'))
+			.toBe('---\nicon: 🌿\nwidth: full\n---\nBeds by the fence.\n');
+		await page.keyboard.press('Escape');
+		await expect.poll(() => widthOf(page)).toBeGreaterThan(narrow + 100);
+
+		// Read from the file: written by another app, and kept after a reload
+		await page.reload();
+		await expect(editor(page)).toContainText('Beds by the fence.');
+		await expect.poll(() => widthOf(page)).toBeGreaterThan(narrow + 100);
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		const fullWidth = page.getByRole('menuitemcheckbox', { name: 'Full width' });
+		await expect(fullWidth).toHaveAttribute('aria-checked', 'true');
+		await fullWidth.click();
+		await expect.poll(() => workspace.read('Garden notes.md')).toBe(text);
+		await page.keyboard.press('Escape');
+		await expect.poll(() => widthOf(page)).toBe(narrow);
+	});
+
+	test('should keep a locked page from edits until it is unlocked', async ({ page, workspace }) => {
+		const text = 'Beds by the fence.\n';
+		await openPage(page, workspace, 'Garden notes', text);
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await page.getByRole('menuitemcheckbox', { name: 'Lock page' }).click();
+		await expect
+			.poll(() => workspace.read('Garden notes.md'))
+			.toBe('---\nlocked: true\n---\nBeds by the fence.\n');
+		await page.keyboard.press('Escape');
+
+		// Its text and title can't be changed, nor the page deleted from its menu
+		await expect(editor(page)).toHaveAttribute('contenteditable', 'false');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeHidden();
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeDisabled();
+		await page.keyboard.press('Escape');
+
+		// "Locked" after the crumbs unlocks it, as in Notion
+		await page.getByRole('button', { name: 'Locked' }).click();
+		await expect.poll(() => workspace.read('Garden notes.md')).toBe(text);
+		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
+		await editor(page).getByText('Beds by the fence.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Tulips.');
+		await expect.poll(() => workspace.read('Garden notes.md')).toBe('Beds by the fence. Tulips.\n');
+	});
+
+	test('should find text in the page and step through its matches', async ({ page, workspace }) => {
+		const text = [
+			'Plant the apple tree.',
+			'Water the apple tree.',
+			toggle('Later', 'Pick an apple.')
+		].join('\n\n');
+		await openPage(page, workspace, 'Orchard', `${text}\n`);
+		await editor(page).getByText('Plant the apple tree.').click();
+
+		await page.keyboard.press('Meta+f');
+		const find = page.getByRole('search', { name: 'Find in page' });
+		await find.getByRole('textbox').fill('APPLE');
+		// Not in the closed toggle, and the caret's page isn't changed
+		await expect(find).toContainText('1/2');
+		await page.keyboard.press('Enter');
+		await expect(find).toContainText('2/2');
+		await page.keyboard.press('Enter');
+		await expect(find).toContainText('1/2');
+
+		// Opening the toggle finds what is in it
+		await editor(page).locator('[data-kind="toggle"] > .kk-lead').click();
+		await expect(find).toContainText('/3');
+		await find.getByRole('textbox').fill('pear');
+		await expect(find).toContainText('No matches');
+		await find.getByRole('textbox').press('Escape');
+		await expect(find).toBeHidden();
+		expect(await workspace.read('Orchard.md')).toBe(`${text}\n`);
+
+		// The page's menu opens it too
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await page.getByRole('menuitem', { name: 'Find in page' }).click();
+		await expect(find.getByRole('textbox')).toBeFocused();
+	});
+
+	test("should copy a page's link, which pastes into another page as a link to it", async ({
+		page,
+		workspace
+	}) => {
+		// Records what the page copies, since WebKit's clipboard can't be read in tests
+		await page.addInitScript(() => {
+			const copied: string[] = [];
+			Object.assign(window, { copied });
+			Object.defineProperty(navigator, 'clipboard', {
+				value: { writeText: (text: string) => Promise.resolve(void copied.push(text)) }
+			});
+		});
+		await workspace.write('Plans.md', 'Next spring:\n');
+		await openPage(page, workspace, 'Garden notes', 'Beds by the fence.\n');
+
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		// Who edited it last, at the menu's foot
+		await expect(page.getByRole('note', { name: 'Last edited' })).toContainText('You');
+		await page.getByRole('menuitem', { name: 'Copy link' }).click();
+		const link = await page.evaluate(() => (window as unknown as { copied: string[] }).copied[0]);
+		expect(link).toBe(`file://${encodeURI(`${workspace.root}/Garden notes.md`)}`);
+
+		await sidebar(page).getByRole('button', { name: 'Plans' }).click();
+		await editor(page).getByText('Next spring:').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' ');
+		await editor(page).evaluate((element, text) => {
+			const data = new DataTransfer();
+			data.setData('text/plain', text);
+			element.dispatchEvent(
+				new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+			);
+		}, link);
+		await expect.poll(() => workspace.read('Plans.md')).toBe('Next spring: [[Garden notes]]\n');
+	});
+});
+
+/** Writes a page with `text`, saves it in a version and opens it from the sidebar */
+async function openPage(
+	page: Page,
+	workspace: TWorkspace,
+	title: string,
+	text: string
+): Promise<void> {
+	await workspace.write(`${title}.md`, text);
+	workspace.commit();
+	await workspace.open(page);
+	await sidebar(page).getByRole('button', { name: title, exact: true }).click();
+	await expect(editor(page)).toBeVisible();
+}
+
+/** How wide the page's text is */
+async function widthOf(page: Page): Promise<number> {
+	return Math.round((await editor(page).boundingBox())?.width ?? 0);
+}

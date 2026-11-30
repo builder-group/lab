@@ -17,6 +17,10 @@ use yaml_rust2::{Yaml, YamlLoader};
 /// `YYYY-MM-DDTHH:MM`, which the page's Info shows over the version that added the file
 pub const CREATED_KEY: &str = "created";
 
+/// The key of Lock page, `locked: true`, which keeps the page from edits in the app until it is unlocked; an import
+/// writes it from Notion's own
+pub const LOCKED_KEY: &str = "locked";
+
 /// Why a frontmatter can't be changed
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Refusal {

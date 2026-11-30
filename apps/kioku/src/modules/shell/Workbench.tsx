@@ -22,7 +22,7 @@ import { SettingsDialog } from './SettingsDialog';
 import { ShellCx } from './ShellCx';
 import { Sidebar } from './Sidebar';
 import { TabStrip } from './TabStrip';
-import { Breadcrumb, PageActions } from './TopBar';
+import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
 
 /**
  * The open workspace, framed like Capy: the tab strip and the sidebar on the window background, the current tab's
@@ -101,7 +101,12 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 											) : null
 										}
 									>
-										{shownPath != null ? <Breadcrumb path={shownPath} /> : null}
+										{shownPath != null ? (
+											<>
+												<Breadcrumb path={shownPath} />
+												<LockedBadge path={shownPath} />
+											</>
+										) : null}
 									</WindowHeader>
 									{/* A size container, so a database's table can run to the panel's right padding */}
 									<div

@@ -177,6 +177,9 @@ At the start of a line, then a space.
 - In a narrow column the database's name keeps its room: the count goes as the controls fold, and so does the tab of a database with one view, as in Notion's linked views, which show neither: [blocks › should give a view’s name its room in a narrow column, the count and a lone tab going first](../e2e/blocks.e2e.ts)
 - An embedded view's filter and sort chips stay hidden until its Filter or Sort is clicked, like Notion's linked views; the database's page shows them: [blocks › should keep a view’s filter and sort chips hidden in a page until its Filter or Sort is clicked](../e2e/blocks.e2e.ts)
 - A board wider than its place, also in a page's column, scrolls sideways with a scroll bar that shows: [board › should scroll a board in a narrow column sideways, with a scroll bar that shows](../e2e/board.e2e.ts)
+- A card's values keep to the card, a long text ending in an ellipsis, as in Notion's cards without Wrap all properties: [board › should keep a card's long text inside the card](../e2e/board.e2e.ts)
+- An embedded table's header sticks to the top of the page while its rows scroll past and leaves with its last row, never staying over Load more or what follows: [blocks › should keep a view’s sticky header within its table, leaving with its last row](../e2e/blocks.e2e.ts)
+- In a column too narrow for the view's tabs, the shown view keeps its tab and its menu lists the others, rather than a clipped "+1": **untested**
 
 ## Links and mentions
 
@@ -185,11 +188,13 @@ At the start of a line, then a space.
 - The `[[` and `@` menus show each page with its icon and where it is, "in Daily", in a menu wide enough for long titles: **untested**
 - A page link takes the colour of coloured text or a coloured block around it, such as a toggle's title, and a checked to-do greys and strikes its whole line, links too: **untested**, checked by screenshot
 - An image icon that doesn't load, such as a `.ico` the window can't decode or a file that is gone, shows the page glyph, never its path: **untested**
+- A link to a database, by its folder or the page that introduces it, shows the database's icon, and none when it has no icon, as Notion's do, never the page glyph; a link whose text starts with the page's emoji shows it once: [blocks › should show a link to a database with its icon, or with none, never the page glyph](../e2e/blocks.e2e.ts)
+- A page's Copy link, a `file://` URL, pasted on its own into a page becomes a link to that page: [page menu › should copy a page's link, which pastes into another page as a link to it](../e2e/page-menu.e2e.ts)
 
 ## Placeholders
 
 - **PH1** The focused empty text line says "Press / to insert blocks", and only that one: [editor-feel › should show "Press / to insert blocks" on the focused empty line only [PH1]](../e2e/editor-feel.e2e.ts)
-- **PH2** Empty blocks name themselves: "Heading 1", "List", "To-do", "Toggle": [editor-feel › should name the block on a heading that is empty [PH2]](../e2e/editor-feel.e2e.ts) and the three after it
+- **PH2** Empty blocks name themselves: "Heading 1", "List", "To-do", "Toggle": [editor-feel › should name the block on a heading that is empty [PH2]](../e2e/editor-feel.e2e.ts) and the three after it. Like text, an empty to-do says "To-do" only while it has the caret, as in Notion's dailies, while a heading or a bullet says its name on every empty line: **untested**
 
 ## Saving real pages
 
@@ -206,6 +211,8 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - Callouts are Notion's default, a hairline card without fill and 12px padding, filled only when coloured, with the emoji in a 24px box: see C1
 - Code blocks are Capy's card with their tools on hover and Shiki's colours from a worker, as CSS variables in Capy's two themes, so switching the theme never highlights again; text shows plain first and colours arrive without moving it: see CD1
 - Equations render with KaTeX and Mermaid fences as diagrams, drawn once near the screen; an equation edits its TeX in a popover (EQ1) and a diagram shows its source while the caret is in it; diagrams scale to the column and at most 360px high, with Expand for full size: [content › should render a Mermaid diagram in its card, and its source when it can't](../e2e/content.e2e.ts)
+- A heading's background is a band around its line, 4px taller than its text, as in Notion's; the room above the heading stays outside it: **untested**, checked against Notion's DOM (35px for a heading 2)
+- A row of columns too narrow to give each column 110px stacks them, so text in a narrow column never breaks inside its words: **untested**
 - A page's icon is 56px above its title, over a cover's bottom edge and drawn on top of it, and a database's 32px beside it, with "Add icon" and "Add cover" on hover beside the icon, so the title never moves: [pages › should give a page an icon and a cover in its frontmatter](../e2e/pages.e2e.ts)
 
 ## New pages and titles
@@ -236,11 +243,15 @@ Page text follows Capy's rendered Markdown with Notion's type scale, set once as
 - A star adds the page to Favorites, kept in `kioku.yaml`: [shell › should star a page into Favorites and kioku.yaml](../e2e/shell.e2e.ts)
 - A page's panel button (⇧⌘I) sits between the star and ⋯: [page panel › should open and close with ⇧⌘I, follow the tab, stay out of reviews and come back after a reload](../e2e/page-panel.e2e.ts)
 - The page's menu holds Version history, as in Notion, opening the page's history like the top bar's "Edited …": [history › should open the page's history from Version history in its menu](../e2e/history.e2e.ts)
-- The page's menu holds Open in new tab, Duplicate, Move to…, Version history, Edit as Markdown and Delete; a page's Copy path and Reveal in Finder are in its panel's Info, and a database, which has no panel, keeps them in its menu: [page panel › should tell when the page was made and changed, its words and path, and copy the path](../e2e/page-panel.e2e.ts), [page-ops › should rename a page with its folder of images and subpages, and a template with its default](../e2e/page-ops.e2e.ts) covers renames
+- The page's menu holds, as Notion's does, Copy link, Duplicate, Move to…, Version history and Open in new tab; then Full width and Lock page as switches; Find in page and Edit as Markdown; Delete; and at its foot who edited the page last and when. A page's Copy path and Reveal in Finder are in its panel's Info, and a database, which has no panel, keeps them in its menu: [page panel › should tell when the page was made and changed, its words and path, and copy the path](../e2e/page-panel.e2e.ts), [page menu › should copy a page's link, which pastes into another page as a link to it](../e2e/page-menu.e2e.ts)
+- Copy link copies the page's `file://` URL, which Finder and other apps open and which pastes into a Kioku page as a link to it, see [the decision](decisions/copy-link-is-a-file-url.md): see the line above
+- Full width widens the page's header and text to the panel, kept as `width: full` in its frontmatter, and turning it off takes the line out again: [page menu › should widen a page to the panel with Full width, kept in its frontmatter](../e2e/page-menu.e2e.ts)
+- Lock page, `locked: true`, keeps the page's title, properties and text from edits, and Delete in its menu off, with "Locked" after the crumbs, which unlocks it, as in Notion: [page menu › should keep a locked page from edits until it is unlocked](../e2e/page-menu.e2e.ts)
+- ⌘F or Find in page finds text in the page, ignoring case and leaving out closed toggles: every match marked, Enter and ⇧Enter step through them with "2/5", Escape closes it and gives the caret back. Markdown mode has its text's own ⌘F: [page menu › should find text in the page and step through its matches](../e2e/page-menu.e2e.ts)
 
 ## Page panel
 
-The right side of a page tab holds one thing at a time: the page panel, the side peek, or nothing. The panel has two views, Info and Contents, switched by the icons in its header.
+The right side of a page tab holds one thing at a time: the page panel, the side peek, or nothing. The panel has two views, Info and Contents, switched by the tabs in its header, each an icon and its name.
 
 - ⇧⌘I or the top bar's button opens and closes the panel on the view it showed last, inside the page's card behind a hairline, easing open; the page reflows beside it. It follows the tab to each page, isn't there in a review tab or on a database, folder or new tab, and its open state, view and width are kept per device: [page panel › should open and close with ⇧⌘I, follow the tab, stay out of reviews and come back after a reload](../e2e/page-panel.e2e.ts)
 - Its left edge resizes it from 280 to 440px, 320 at first: **untested**
