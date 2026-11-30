@@ -59,7 +59,7 @@ import {
 	type TOpenTarget,
 	type TTreeNode
 } from '../workspace';
-import { deleteWithUndo, nodeOf } from './page-actions';
+import { moveToTrash, nodeOf } from './page-actions';
 import { SIDEBAR_WIDTH, type ShellCx, type TSidebarTab } from './ShellCx';
 import { BranchChip, STATE_DOT, StatusFooter } from './StatusFooter';
 import { syncLabel } from './sync-view';
@@ -631,7 +631,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 			// Kioku's Trash keeps it, as Notion's does
 			label: 'Move to Trash',
 			icon: Trash2,
-			run: () => void deleteWithUndo(workspace, node),
+			run: () => void moveToTrash(workspace, node),
 			isDanger: true
 		}
 	];

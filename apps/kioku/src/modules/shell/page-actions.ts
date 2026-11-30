@@ -1,8 +1,11 @@
 import { toasts } from '@/components';
 import { findNode, pageTitle, type TTreeNode, type WorkspaceCx } from '../workspace';
 
-/** Deletes at once, with Undo in a toast. Until a version is saved, Changes can also revert it. */
-export async function deleteWithUndo(workspace: WorkspaceCx, node: TTreeNode): Promise<void> {
+/**
+ * Moves a page to Trash at once, with Notion's "Moved to Trash" and Restore in a toast. Trash brings it back later,
+ * and until a version is saved Changes can too.
+ */
+export async function moveToTrash(workspace: WorkspaceCx, node: TTreeNode): Promise<void> {
 	// A page goes with its subpages, and a database with the page that introduces it
 	const restoreMain = await workspace.remove(node.path);
 	const restoreCompanion = node.companion != null ? await workspace.remove(node.companion) : null;
@@ -11,9 +14,9 @@ export async function deleteWithUndo(workspace: WorkspaceCx, node: TTreeNode): P
 		await restoreCompanion?.();
 	};
 	const id = toasts.add({
-		title: `Deleted “${node.title}”`,
+		title: 'Moved to Trash',
 		actionProps: {
-			children: 'Undo',
+			children: 'Restore',
 			onClick: () => {
 				toasts.close(id);
 				void restore();

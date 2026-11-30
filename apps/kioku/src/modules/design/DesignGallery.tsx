@@ -535,8 +535,8 @@ const Feedback: React.FC = () => (
 			<Button
 				onClick={() =>
 					toasts.add({
-						title: 'Deleted “Notes”',
-						actionProps: { children: 'Undo' }
+						title: 'Moved to Trash',
+						actionProps: { children: 'Restore' }
 					})
 				}
 			>

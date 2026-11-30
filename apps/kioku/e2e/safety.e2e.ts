@@ -205,7 +205,7 @@ test.describe('data safety', () => {
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => workspace.exists('Trip')).toBe(false);
 
-		await page.getByRole('button', { name: 'Undo' }).click();
+		await page.getByRole('button', { name: 'Restore' }).click();
 		await expect.poll(() => workspace.exists('Trip/Packing.md')).toBe(true);
 		expect(await workspace.read('Trip/Packing.md')).toBe('Tent\n');
 		// The attachment comes back byte for byte as it was deleted
@@ -249,7 +249,7 @@ test.describe('data safety', () => {
 		await deleteFromSidebar('Garden plan');
 		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(false);
 		await page.mouse.move(0, 0);
-		await expect(page.getByRole('button', { name: 'Undo' })).toHaveCount(0, { timeout: 15_000 });
+		await expect(page.getByRole('button', { name: 'Restore' })).toHaveCount(0, { timeout: 15_000 });
 
 		// A page in the last version comes back from Changes
 		await showChanges(page);
@@ -264,7 +264,7 @@ test.describe('data safety', () => {
 			changesList(page).getByRole('button', { name: 'Shopping list', exact: true })
 		).toHaveCount(0);
 		await sidebar(page).getByRole('button', { name: 'Trash', exact: true }).click();
-		const trash = page.getByRole('dialog', { name: 'Trash' });
+		const trash = page.getByRole('dialog', { name: 'Trash', exact: true });
 		await trash
 			.getByRole('listitem', { name: 'Shopping list', exact: true })
 			.getByRole('button', { name: 'Restore' })

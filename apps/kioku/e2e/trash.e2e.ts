@@ -93,7 +93,7 @@ test.describe('trash', () => {
 
 async function openTrash(page: Page): Promise<Locator> {
 	await sidebar(page).getByRole('button', { name: 'Trash', exact: true }).click();
-	const trash = page.getByRole('dialog', { name: 'Trash' });
+	const trash = page.getByRole('dialog', { name: 'Trash', exact: true });
 	await expect(trash).toBeVisible();
 	return trash;
 }

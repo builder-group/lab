@@ -387,6 +387,7 @@ Notion has no such mode; Kioku's files are the truth, so a page can show its fil
 
 ## Trash
 
+- Move to Trash, in a page's row menu or its ⋯ menu, moves it at once, and the toast says "Moved to Trash" with Restore, as Notion's does. Changes and History say "Deleted", as Notion's page history does: [pages › should create, rename and delete a page](../e2e/pages.e2e.ts)
 - Trash is a row at the sidebar's foot, above the sync line, opening a popover beside it like Notion's, also from ⌘K: a search field, the deleted pages newest first, and a note that versions keep every page saved before it was deleted: [trash › should list a deleted page, find it, restore it and delete another forever](../e2e/trash.e2e.ts)
 - A page is listed at once when it is deleted, by the person, an agent or another app, and stays listed after its version: [trash › should list a deleted page, find it, restore it and delete another forever](../e2e/trash.e2e.ts), the agent and the other app by `trash::commands` tests
 - Each row is the page's title over where it was and when, "Trips · 2 days ago", with who deleted it when an agent did and how many pages went with it; a page deleted with its parent is part of the parent's row: [trash › should restore a page whose folder is gone at the top level](../e2e/trash.e2e.ts), the grouping by `trash::list` tests
