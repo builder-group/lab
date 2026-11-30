@@ -66,12 +66,11 @@ import { PropertyIcon } from './PropertyValue';
 
 /**
  * View tabs on the left; the row count, Filter, Sort, Group and Properties for the shown view on the right,
- * like Notion. A database's page and a view embedded in a page share it, the embed `compact` with its database's
- * name in `leading` and its controls shown while the pointer is over the view. Tabs that don't fit go into a
- * "+N" menu. A compact bar never runs past its column: as it narrows, like Notion's, Filter, Sort, Group and
- * Properties fold into one View settings menu while the count and a lone view's tab go, so the name keeps its room.
- * Narrower still, `leading` and `trailing` are asked for their narrow forms: the database's name gives way to the
- * shown view's, as in Notion's linked views in a narrow column, where the view's tab is what names it.
+ * like Notion. A database's page and a view embedded in a page share it, the embed `compact`, under its database's
+ * name, with its controls shown while the pointer is over the view. Tabs that don't fit go into a "+N" menu. A
+ * compact bar never runs past its column: as it narrows, like Notion's, Filter, Sort, Group and Properties fold into
+ * one View settings menu while the count and a lone view's tab go. Narrower still, `trailing` is asked for its
+ * narrow form, and the shown view's tab names the view, as in Notion's linked views in a narrow column.
  */
 export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const {
@@ -80,7 +79,6 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		count,
 		countLabel,
 		chips,
-		leading,
 		canEditViews = true,
 		isCompact = false,
 		trailing,
@@ -91,9 +89,9 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 	const width = useBoxWidth(barRef, isCompact);
 	const isFolded = width != null && width < FULL_BAR;
 	const isNarrow = width != null && width < NARROW_BAR;
-	// A folded bar gives its room to the database's name first, as Notion's linked views do: the count goes, and a
-	// lone view's tab, which names nothing the name doesn't. A narrow one shows the view's tab in the name's place.
-	const hasTabs = isNarrow || !(isFolded && leading != null && views.views.length === 1);
+	// A folded bar in a page drops what repeats: the count, and a lone view's tab, which names nothing the database's
+	// name above doesn't. A narrow one shows the view's tab, which is what names it there.
+	const hasTabs = isNarrow || !(isFolded && isCompact && views.views.length === 1);
 
 	return (
 		<>
@@ -106,7 +104,6 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 					isNarrow && 'overflow-hidden'
 				)}
 			>
-				{leading?.(isNarrow)}
 				{hasTabs ? (
 					<ViewTabs views={views} properties={properties} canEdit={canEditViews} />
 				) : (
@@ -431,8 +428,6 @@ interface TViewBarProps {
 	countLabel: string;
 	/** The chip row under the bar, with the shown view's filters and sorts */
 	chips: TChipBar;
-	/** Before the tabs, such as an embedded view's database, in its narrow form when the bar is narrow */
-	leading?: (isNarrow: boolean) => React.ReactNode;
 	/** Whether views can be added, renamed and deleted here; an embedded view only picks one */
 	canEditViews?: boolean;
 	/** A 36px bar for a view inside a page */
@@ -845,6 +840,7 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 	const options = properties.filter((p) => GROUP_TYPES.has(p.type));
 	// A board's columns are its groups, so it always groups by something
 	const isBoard = views.view.type === 'board';
+	const isCheckbox = properties.find((p) => p.name === groupBy?.property)?.type === 'checkbox';
 	return (
 		<div className="flex flex-col gap-1">
 			<div className="flex items-center gap-2">
@@ -919,6 +915,28 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 								v.groupBy == null
 									? v
 									: { ...v, groupBy: { ...v.groupBy, colors: colors ? null : false } }
+							)
+						}
+					/>
+				</label>
+			) : null}
+			{/* A board leaves out its column without a value while it is empty, unless this keeps it */}
+			{isBoard && groupBy != null && !isCheckbox ? (
+				<label
+					className={cn(
+						'text-base-content flex h-7 items-center gap-2 px-1 text-sm',
+						groupBy.hideEmpty && 'opacity-55'
+					)}
+				>
+					<span className="flex-1">Show “No {groupBy.property}” when empty</span>
+					<Switch
+						checked={groupBy.showNoValue === true && !groupBy.hideEmpty}
+						disabled={groupBy.hideEmpty}
+						onCheckedChange={(isShown) =>
+							views.updateView((v) =>
+								v.groupBy == null
+									? v
+									: { ...v, groupBy: { ...v.groupBy, showNoValue: isShown ? true : null } }
 							)
 						}
 					/>

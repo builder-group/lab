@@ -175,7 +175,8 @@ function readBlockView(loaded: Record<string, unknown>): TView {
 		view.groupBy = {
 			property: group['property'],
 			hideEmpty: group['hide_empty'] === true,
-			...(Array.isArray(hidden) ? { hidden: hidden as unknown[] } : {})
+			...(Array.isArray(hidden) ? { hidden: hidden as unknown[] } : {}),
+			...(group['show_no_value'] === true ? { showNoValue: true } : {})
 		};
 	}
 	const columns = loaded['columns'];

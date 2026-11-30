@@ -1308,6 +1308,11 @@ export type ViewGroupBy = {
 	sort?: GroupSort | null,
 	/**  `colors: false` draws a board's columns without their options' colours */
 	colors?: boolean | null,
+	/**
+	 *  `show_no_value: true` keeps a board's column of rows without a value while it is empty, which it otherwise
+	 *  leaves out
+	 */
+	showNoValue?: boolean | null,
 };
 
 export type ViewSort = {
