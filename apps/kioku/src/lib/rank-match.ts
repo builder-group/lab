@@ -16,8 +16,9 @@ export function foldText(text: string): string {
  * How well `query` matches `text`, without case or accents: text that starts with the query first, then text
  * with a word that does, then text whose words start with each of the query's words in any order, as "review
  * weekly" finds Weekly review, then the query anywhere, the shorter text or the earlier place winning within a kind.
- * With `wordStarts`, as ⌘K asks, the query in parts that each start a word, in order, also matches, after every
- * other kind, so "wrr" finds Weekly Review & Retro but "lifeos" never finds The Life Podcast. Every kind marks
+ * With `wordStarts`, as ⌘K asks, the query in parts that each start a word, one word after another, also matches,
+ * after every other kind, so "wrr" finds Weekly Review & Retro and "lifeos" Life Operating System, but "lifeos"
+ * never finds The Life Podcast. Every kind marks
  * runs of the query's letters at the start of a word or the text, never single letters scattered through it. `null`
  * when it doesn't match, or the query is empty.
  */
@@ -116,13 +117,14 @@ function everyWord(haystack: string, needle: string): number[] | null {
 }
 
 /**
- * The query, spaces left out, as parts that each start a word of `haystack`, in order and each in a later word,
- * fewer and earlier parts scoring more. With an empty query, every word's start, as positions.
+ * The query, spaces left out, as parts that each start a word of `haystack`, one word after another, fewer and
+ * earlier parts scoring more. With an empty query, every word's start, as positions.
  */
 function wordStarts(haystack: string, needle: string): TMatch | null {
 	const starts: number[] = [];
 	for (let at = 0; at < haystack.length; at++) {
-		if (isWordStart(haystack, at) && !WORD_BREAK.test(haystack[at] ?? '')) {
+		// A word starts with a letter or digit, so "&" in "Review & Retro" is no word to skip
+		if (isWordStart(haystack, at) && /[\p{L}\p{N}]/u.test(haystack[at] ?? '')) {
 			starts.push(at);
 		}
 	}
@@ -130,8 +132,9 @@ function wordStarts(haystack: string, needle: string): TMatch | null {
 	if (query === '') {
 		return { kind: 'wordStarts', score: 0, positions: starts };
 	}
-	// The longest part first at each word, so "weekrev" takes "week" before trying "w". Places known to fail are
-	// skipped, so a long title stays quick.
+	// The first part starts any word and each next part the word after, so the parts read as the title's words
+	// rather than letters picked from far apart. The longest part is tried first, so "weekrev" takes "week" before
+	// "w", and places known to fail are skipped, so a long title stays quick.
 	const failed = new Set<number>();
 	const search = (from: number, word: number): number[][] | null => {
 		if (from === query.length) {
@@ -141,7 +144,8 @@ function wordStarts(haystack: string, needle: string): TMatch | null {
 		if (failed.has(key)) {
 			return null;
 		}
-		for (let w = word; w < starts.length; w++) {
+		const lastWord = from === 0 ? starts.length - 1 : Math.min(word, starts.length - 1);
+		for (let w = word; w <= lastWord; w++) {
 			const at = starts[w] ?? 0;
 			let length = 0;
 			while (from + length < query.length && haystack[at + length] === query[from + length]) {
