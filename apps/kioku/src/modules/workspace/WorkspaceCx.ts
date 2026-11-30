@@ -39,7 +39,7 @@ import { reviewPlace, type TReviewTarget } from './review-place';
 import { SyncCx } from './SyncCx';
 import { TabsCx } from './TabsCx';
 import { isTemplatePath, templateFolder } from './templates';
-import { buildTree, type TPageOrders } from './tree';
+import { buildTree, findNode, orderName, type TPageOrders } from './tree';
 import { VersionsCx } from './VersionsCx';
 
 /** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
@@ -702,7 +702,8 @@ export class WorkspaceCx {
 
 	/**
 	 * Makes a page in `folder` and resolves to its path, which Rust names for `title` as it names every page, with
-	 * ` 2` added when that is taken there (`commands.createPage`)
+	 * ` 2` added when that is taken there. It goes last among what the sidebar shows there, as in Notion, kept in the
+	 * parent's `order:` (`commands.createPage`), so its title doesn't move it.
 	 */
 	async createPage(
 		folder: string,
@@ -713,7 +714,23 @@ export class WorkspaceCx {
 		if (shouldOpen) {
 			this.holdTyping();
 		}
-		const path = await this.dropHoldOnError(commands.createPage(this.root, folder, title, content));
+		const tree = this.$pageTree.get();
+		const parent =
+			folder === '' ? null : (findNode(tree, `${folder}.md`) ?? findNode(tree, folder));
+		const shown = (folder === '' ? tree : (parent?.children ?? [])).map((node) =>
+			orderName(node.path)
+		);
+		// The parent page keeps the order, so its typing is written first and it reloads after
+		const holder = parent?.kind === 'page' ? parent.path : null;
+		if (holder != null) {
+			await this.flushBelow(holder);
+		}
+		const path = await this.dropHoldOnError(
+			commands.createPage(this.root, folder, title, content, shown)
+		);
+		if (holder != null) {
+			this.$diskRevision.set((n) => n + 1);
+		}
 		await this.afterMade(path, shouldOpen);
 		return path;
 	}
@@ -1044,7 +1061,7 @@ export class WorkspaceCx {
 	async duplicate(path: string): Promise<string> {
 		await this.flushBelow(path);
 		const text = await this.read(path);
-		const next = await commands.createPage(this.root, parentPath(path), baseName(path), text);
+		const next = await commands.createPage(this.root, parentPath(path), baseName(path), text, null);
 		await this.afterWrite([next]);
 		this.open(next);
 		return next;

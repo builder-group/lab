@@ -64,11 +64,14 @@ pub enum Op {
         merge: Merge,
     },
     /// A new page in `folder` with `text`, named for `title` (`files::names::file_name`), with ` 2` added when that
-    /// name, its folder of subpages or the title in a database is taken there
+    /// name, its folder of subpages or the title in a database is taken there. With `last_among`, the names of the
+    /// rest of what is in `folder` as the sidebar shows them, it goes last in the folder's `order:`, as Notion puts a
+    /// new page at the end; a folder that keeps no order lists it by title.
     Create {
         folder: String,
         title: String,
         text: String,
+        last_among: Option<Vec<String>>,
     },
     /// Adds a file under its own name in `folder`, with ` 2` added when that is taken; never a page or YAML
     Add {
@@ -327,13 +330,19 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             folder,
             title,
             text,
+            last_among,
         } => {
+            let folder = folder.trim_matches('/');
             let name = format!("{}.md", names::file_name(&title));
-            let path = names::free_path(root, folder.trim_matches('/'), &name, false);
-            let step = write(root, author, path.clone(), text, Base::New, Merge::Refuse)?;
+            let path = names::free_path(root, folder, &name, false);
+            let mut touched =
+                write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
+            if let Some(others) = last_among {
+                touched.extend(put_last(root, author, folder, others, title_of(&path)));
+            }
             Ok(Step {
                 done: Done::Added(path),
-                touched: step.touched,
+                touched,
             })
         }
         Op::Add {
@@ -975,6 +984,46 @@ fn place(
         done: Done::Moved(relocated),
         touched,
     });
+}
+
+/// Writes `others` and then `name` as `folder`'s order, for a new page that goes last, and what it touched. The page
+/// is made already, so an order that can't be kept, such as in a parent with an outside change waiting for review or
+/// YAML that doesn't read, leaves it where its title puts it rather than failing.
+fn put_last(
+    root: &Path,
+    author: &Author,
+    folder: &str,
+    others: Vec<String>,
+    name: &str,
+) -> Vec<Touched> {
+    let Some(holder) = order::holder(root, folder) else {
+        return Vec::new();
+    };
+    if trust::has_outside_change(root, &holder).unwrap_or(true) {
+        return Vec::new();
+    }
+    let current = root
+        .join(&holder)
+        .is_file()
+        .then(|| files::read(root, &holder).ok())
+        .flatten();
+    // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
+    let text = current
+        .clone()
+        .unwrap_or_else(|| Format::Workspace.tag_line());
+    let mut list = others;
+    list.push(name.to_string());
+    let list = order::kept(&list, &order::children(root, folder));
+    let Ok(next) = order::with_list(&holder, &text, &list) else {
+        return Vec::new();
+    };
+    if current.as_deref() == Some(next.as_str()) {
+        return Vec::new();
+    }
+    let base = current.map_or(Base::New, Base::Text);
+    return write(root, author, holder, next, base, Merge::Never)
+        .map(|wrote| wrote.touched)
+        .unwrap_or_default();
 }
 
 /// A rename or move that left the page where it is

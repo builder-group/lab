@@ -366,7 +366,10 @@ test.describe('versions', () => {
 		await expect(row.getByLabel('New', { exact: true })).toBeVisible();
 		await expect(changesList(page).getByPlaceholder('New Shopping list')).toBeVisible();
 		await changesList(page).getByRole('button', { name: 'Save version' }).click();
-		await expect.poll(() => workspace.versions()[0]).toBe('New Shopping list');
+		// The new page goes last in the sidebar, which kioku.yaml's order keeps
+		await expect
+			.poll(() => workspace.versions()[0])
+			.toBe('New Shopping list and workspace settings');
 	});
 
 	test('should show a rename as one change from the old name to the new, and discard it back', async ({

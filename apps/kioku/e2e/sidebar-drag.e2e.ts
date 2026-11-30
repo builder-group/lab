@@ -55,6 +55,42 @@ async function trips(workspace: TWorkspace): Promise<void> {
 }
 
 test.describe('sidebar drag', () => {
+	test('should put a new page last, as Notion does, and keep it there once titled', async ({
+		page,
+		workspace
+	}) => {
+		await trips(workspace);
+		await workspace.open(page);
+		const tree = pages(page);
+		const title = page.getByRole('textbox', { name: 'Page title' });
+
+		// At the top level, even where its title would sort first
+		await sidebar(page).getByRole('button', { name: 'New page' }).click();
+		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
+		await expect(title).toHaveValue('');
+		await title.fill('Apples');
+		await title.press('Enter');
+		await expect.poll(() => workspace.exists('Apples.md')).toBe(true);
+		await expect.poll(async () => (await titles(tree)).at(-1)).toBe('Apples');
+
+		// Inside a page, which keeps the order
+		await row(tree, 'Trips').hover();
+		await row(tree, 'Trips').getByRole('button', { name: 'New page inside' }).click();
+		await expect.poll(() => workspace.exists('Trips/Untitled.md')).toBe(true);
+		await expect(title).toHaveValue('');
+		await title.fill('Algarve');
+		await title.press('Enter');
+		await expect.poll(() => workspace.exists('Trips/Algarve.md')).toBe(true);
+		await expect
+			.poll(async () =>
+				(await titles(tree)).filter((t) => ['Algarve', 'Lisbon', 'Porto'].includes(t))
+			)
+			.toEqual(['Lisbon', 'Porto', 'Algarve']);
+		await expect
+			.poll(() => workspace.read('Trips.md'))
+			.toBe('---\norder:\n  - Lisbon\n  - Porto\n  - Algarve\n---\nWhere we went.\n');
+	});
+
 	test('should reorder, nest and unnest pages, keeping the order in the parent', async ({
 		page,
 		workspace

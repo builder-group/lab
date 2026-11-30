@@ -591,7 +591,9 @@ mod tests {
     use crate::modules::files::trust;
     use crate::modules::history::agent_edits;
     use crate::modules::history::commands::make_version;
-    use crate::modules::pages::commands::{move_path, place_path, rename_path};
+    use crate::modules::pages::commands::{
+        create_page, move_path, place_path, rename_path, retitle_page,
+    };
     use crate::modules::pages::resolve::{resolve_links, with_link_pointed, LinkTarget};
     use crate::modules::testing::{agent, origin_of, read, workspace, write_text};
 
@@ -753,6 +755,76 @@ mod tests {
                 .cloned(),
             Some(vec!["Porto".into(), "Porto 2".into(), "Lagos".into()])
         );
+    }
+
+    #[test]
+    fn a_page_the_person_makes_goes_last_and_stays_there_when_titled() {
+        let (dir, root) = workspace();
+        saved(
+            &root,
+            &[
+                ("Trips.md", "All trips\n"),
+                ("Trips/Lisbon.md", ""),
+                ("Trips/Porto.md", ""),
+                ("Notes/Idea.md", ""),
+            ],
+        );
+        let shown = |names: &[&str]| Some(names.iter().map(|n| n.to_string()).collect());
+
+        // A parent nobody ordered gets the sidebar's order with the new page last
+        let made = create_page(
+            root.clone(),
+            "Trips".into(),
+            "Untitled".into(),
+            String::new(),
+            shown(&["Lisbon", "Porto"]),
+        )
+        .unwrap();
+        assert_eq!(
+            read(&dir, "Trips.md"),
+            "---\norder:\n  - Lisbon\n  - Porto\n  - Untitled\n---\nAll trips\n"
+        );
+
+        // Its title renames the entry, so it stays last rather than sorting by title
+        retitle_page(root.clone(), made, "Algarve".into()).unwrap();
+        assert_eq!(
+            read(&dir, "Trips.md"),
+            "---\norder:\n  - Lisbon\n  - Porto\n  - Algarve\n---\nAll trips\n"
+        );
+
+        // The next one adds one line, at the top level in kioku.yaml
+        create_page(
+            root.clone(),
+            "Trips".into(),
+            "Faro".into(),
+            String::new(),
+            shown(&["Lisbon", "Porto", "Algarve"]),
+        )
+        .unwrap();
+        assert!(read(&dir, "Trips.md").contains("  - Algarve\n  - Faro\n---"));
+        create_page(
+            root.clone(),
+            String::new(),
+            "Ideas".into(),
+            String::new(),
+            shown(&["Notes", "Trips"]),
+        )
+        .unwrap();
+        assert_eq!(
+            read(&dir, "kioku.yaml"),
+            "kioku: workspace@1\norder:\n  - Notes\n  - Trips\n  - Ideas\n"
+        );
+
+        // A plain folder has nowhere to keep an order, so its pages list by title
+        create_page(
+            root.clone(),
+            "Notes".into(),
+            "Another".into(),
+            String::new(),
+            shown(&["Idea"]),
+        )
+        .unwrap();
+        assert!(!exists(&dir, "Notes.md"));
     }
 
     #[test]
