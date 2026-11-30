@@ -15,5 +15,6 @@ export const table = defineBlock({
 	icon: TableIcon,
 	markdown: { native: 'table' },
 	content: { table: { columns: 3, rows: 3 } },
-	slash: [{ id: 'table', label: 'Table', hint: '|', keywords: ['grid', 'simple table'] }]
+	slash: [{ id: 'table', label: 'Table', keywords: ['grid', 'simple table'] }],
+	view: { handle: { center: 'tr' } }
 });

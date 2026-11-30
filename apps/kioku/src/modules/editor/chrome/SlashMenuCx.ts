@@ -42,7 +42,7 @@ export function suggestedBlocks(
 
 // The blocks people reach for most after text, in the order they fill Suggested
 const COMMON_BLOCKS = ['quote', 'callout', 'h1', 'todo', 'bullet', 'h2'];
-// Suggested rows: with the footer, six fit the menu's 320px and leave the next group's heading in view
+// Suggested rows: six, so the menu's first screen also shows Basic blocks' first rows below them
 const SUGGESTED_COUNT = 6;
 
 function rememberBlock(id: string): void {

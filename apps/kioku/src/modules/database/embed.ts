@@ -35,6 +35,8 @@ export interface TEmbedSpec {
 	groupBy?: TGroupBy | null;
 	columns?: string[];
 	order?: string[];
+	/** Columns dragged to a width of their own, in px by property name */
+	widths?: Record<string, number>;
 	/** Rows shown before "Load more", which adds as many again; the embed's default when left out */
 	limit?: number;
 }
@@ -122,6 +124,9 @@ function readSpec(loaded: Record<string, unknown>): TEmbedSpec {
 	if (parsed.order != null) {
 		spec.order = parsed.order;
 	}
+	if (parsed.widths != null) {
+		spec.widths = parsed.widths;
+	}
 	const limit = loaded['limit'];
 	if (typeof limit === 'number' && Number.isInteger(limit) && limit > 0) {
 		spec.limit = limit;
@@ -170,7 +175,8 @@ function readBlockView(loaded: Record<string, unknown>): TView {
 		view.groupBy = {
 			property: group['property'],
 			hideEmpty: group['hide_empty'] === true,
-			...(Array.isArray(hidden) ? { hidden: hidden as unknown[] } : {})
+			...(Array.isArray(hidden) ? { hidden: hidden as unknown[] } : {}),
+			...(group['show_no_value'] === true ? { showNoValue: true } : {})
 		};
 	}
 	const columns = loaded['columns'];
@@ -180,6 +186,13 @@ function readBlockView(loaded: Record<string, unknown>): TView {
 	const order = loaded['order'];
 	if (Array.isArray(order)) {
 		view.order = order.map(String);
+	}
+	// Whole px only, as Rust's `read_view` reads them
+	const widths = Object.entries(asRecord(loaded['widths']) ?? {}).filter(
+		(entry): entry is [string, number] => Number.isInteger(entry[1]) && (entry[1] as number) > 0
+	);
+	if (widths.length > 0) {
+		view.widths = Object.fromEntries(widths);
 	}
 	return view;
 }
@@ -236,7 +249,8 @@ export function embedView(spec: TEmbedSpec, views: TView[]): TView {
 		sorts: spec.sorts ?? saved.sorts,
 		...(groupBy != null ? { groupBy } : {}),
 		...(spec.columns != null ? { columns: spec.columns } : {}),
-		...(spec.order != null ? { order: spec.order } : {})
+		...(spec.order != null ? { order: spec.order } : {}),
+		...(spec.widths != null ? { widths: { ...saved.widths, ...spec.widths } } : {})
 	};
 }
 
@@ -254,6 +268,8 @@ export interface TEmbedChange {
 	columns?: string[] | null;
 	/** `null` goes back to the saved view's */
 	order?: string[] | null;
+	/** The block's own column widths; `null` goes back to the saved view's */
+	widths?: Record<string, number> | null;
 	/** `null` goes back to the embed's default */
 	limit?: number | null;
 }
@@ -283,6 +299,11 @@ export function embedChange(current: TView, next: TView, saved: TView): TEmbedCh
 	}
 	if (!same(current.order, next.order)) {
 		change.order = same(next.order, saved.order) ? null : (next.order ?? null);
+	}
+	if (!same(current.widths, next.widths)) {
+		// Only the widths the view doesn't have
+		const own = Object.entries(next.widths ?? {}).filter(([name, w]) => saved.widths?.[name] !== w);
+		change.widths = own.length > 0 ? Object.fromEntries(own) : null;
 	}
 	if ((current.type ?? 'table') !== (next.type ?? 'table')) {
 		change.type =
@@ -344,6 +365,9 @@ export function withEmbed(
 	}
 	if (change.limit !== undefined) {
 		set('limit', change.limit);
+	}
+	if (change.widths !== undefined) {
+		set('widths', change.widths);
 	}
 	if (change.columns === null) {
 		target.delete('columns');

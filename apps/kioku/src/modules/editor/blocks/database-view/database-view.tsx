@@ -36,5 +36,6 @@ export const databaseView = defineBlock({
 			keywords: ['database', 'database view', 'linked view', 'table', 'board', 'embed']
 		}
 	],
-	view: { className: 'kioku-embed', preview: DatabaseViewPart }
+	// The handle sits on the view's name, its heading
+	view: { className: 'kioku-embed', preview: DatabaseViewPart, handle: { center: 'h3' } }
 });

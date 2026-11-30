@@ -60,6 +60,23 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 		return host.revealFile != null;
 	};
 
+	// Esc closes the full-screen image however it opened. Opened from the editor's keys, as Space on a selected
+	// image, the caret may still be in the editor as Esc comes, whose own Esc would take the block selection instead.
+	React.useEffect(() => {
+		if (!isExpanded) {
+			return;
+		}
+		const onKey = (event: KeyboardEvent): void => {
+			if (event.key === 'Escape' && !event.isComposing) {
+				event.preventDefault();
+				event.stopPropagation();
+				setIsExpanded(false);
+			}
+		};
+		window.addEventListener('keydown', onKey, true);
+		return () => window.removeEventListener('keydown', onKey, true);
+	}, [isExpanded]);
+
 	useBlockAction(rootRef, (id) => {
 		switch (id) {
 			case 'caption':
@@ -284,6 +301,9 @@ async function copyImage(url: string): Promise<void> {
 
 const MIN_WIDTH = 80;
 
+// The handle lines up with the media's top, or the empty bar's while there is none
+const MEDIA_HANDLE = { top: '.kioku-media-box, .kioku-media-bar' };
+
 const ALIGNS = [
 	{ value: 'left', label: 'Align left', icon: TextAlignStartIcon },
 	{ value: 'center', label: 'Align centre', icon: TextAlignCenterIcon },
@@ -361,7 +381,7 @@ export const image = defineBlock({
 	slash: [{ id: 'image', label: 'Image', hint: '![]()', keywords: ['picture', 'photo', 'upload'] }],
 	actions: mediaActions(false),
 	files: { accept: 'image/*', attrsFor: (src) => ({ src }) },
-	view: { className: 'kk-image kk-media', preview: ImagePart }
+	view: { className: 'kk-image kk-media', preview: ImagePart, handle: MEDIA_HANDLE }
 });
 
 /** Video: an image's form naming a video file, `![alt](clip.mp4 "caption")`, shown as a player */
@@ -385,5 +405,5 @@ export const video = defineBlock({
 		accept: VIDEO_EXTENSIONS.map((ext) => `.${ext}`).join(','),
 		attrsFor: (src) => ({ src })
 	},
-	view: { className: 'kk-video kk-media', preview: VideoPart }
+	view: { className: 'kk-video kk-media', preview: VideoPart, handle: MEDIA_HANDLE }
 });

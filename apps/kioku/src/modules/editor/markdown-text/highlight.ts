@@ -12,10 +12,12 @@ import lightTheme from '../view/code-themes/light.json';
 export const markdownTextHighlight = HighlightStyle.define(
 	(
 		[
-			[
-				[t.heading, t.heading1, t.heading2, t.heading3, t.heading4, t.heading5, t.heading6],
-				'markup.heading'
-			],
+			[[t.heading, t.heading4, t.heading5, t.heading6], 'markup.heading'],
+			// Headings 1 to 3 larger, as the page shows them, so the outline reads in the raw text; their `#` stays a
+			// muted mark below
+			[t.heading1, 'markup.heading', '1.3em'],
+			[t.heading2, 'markup.heading', '1.2em'],
+			[t.heading3, 'markup.heading', '1.1em'],
 			[t.emphasis, 'markup.italic'],
 			[t.strong, 'markup.bold'],
 			[t.strikethrough, 'markup.strikethrough'],
@@ -33,8 +35,12 @@ export const markdownTextHighlight = HighlightStyle.define(
 			// Inline HTML
 			[t.tagName, 'entity.name.tag'],
 			[t.attributeName, 'entity']
-		] as [Tag | Tag[], string][]
-	).map(([tag, scope]) => ({ tag, ...scopeStyle(scope) }))
+		] as [Tag | Tag[], string, string?][]
+	).map(([tag, scope, fontSize]) => ({
+		tag,
+		...scopeStyle(scope),
+		...(fontSize != null ? { fontSize } : {})
+	}))
 );
 
 interface TTokenRule {

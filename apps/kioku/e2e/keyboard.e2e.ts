@@ -126,6 +126,7 @@ const CASES: TCase[] = [
 	{ id: 'IM1', does: '↓ onto an image selects it', own: true, md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown'], selected: 'image' },
 	{ id: 'IM2', does: 'Enter on a selected image keeps it selected', own: true, md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Enter'], selected: 'image' },
 	{ id: 'IM3', does: 'Space on a selected image opens it full screen', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Space'], dialog: 'Pic' },
+	{ id: 'IM3', does: 'Esc closes an image opened full screen from the keyboard, keeping it selected', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Space', 'Escape'], selected: 'image' },
 	{ id: 'IM4', does: '⌘Enter on a selected image opens it full screen', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', `${MOD}+Enter`], dialog: 'Pic' },
 	{ id: 'IM7', does: 'Delete at the end of the line above an image selects it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['Delete'], selected: 'image' },
 	{ id: 'IM5', does: 'Backspace on a selected image deletes it', md: 'One\n\n![Pic](pic.png)\n\nTwo\n', at: { line: 'One' }, keys: ['ArrowDown', 'Backspace'], expect: 'OneX\n\nTwo\n' },
@@ -231,6 +232,8 @@ async function runCase(
 		const selected = editor(page).locator('.kioku-block-selected');
 		await expect(selected).toHaveCount(1);
 		await expect(selected).toHaveAttribute('data-kind', item.selected);
+		// Selected on the page, with nothing open over it
+		await expect(page.getByRole('dialog')).toHaveCount(0);
 	} else if (item.opens != null) {
 		await expect(title(page)).toHaveValue(item.opens);
 	} else if (item.dialog != null) {

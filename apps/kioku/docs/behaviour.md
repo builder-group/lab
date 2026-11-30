@@ -16,6 +16,7 @@ Notion has no form in Markdown for a block nested under text or a heading, so Ta
 
 Kioku differs from Notion on purpose in a few places, each held by a test named `should differ from Notion on purpose` or by its own suite:
 
+- **An empty board column without a value is left out.** A board leaves out its "No Status" column while no card is in it, unless the view's group settings keep it; Notion shows it last also while empty. The first columns a person sees hold work.
 - **Arrows select images and views.** ↑ and ↓ onto an image or a database view select it, as they do a divider, and Enter keeps it selected (IM1, IM2, DB1), so the keyboard reaches every block. Notion's arrows skip them.
 - **↓ adds a line at the page's end.** ↓ from the page's last line, or → at its end, adds a text line below when the last block is code, an equation, a table, a divider, an image or a view, or the caret is nested in the last block (K14: CD12, CO12, TB9, F5). Notion relies on a click below the page for this.
 - **Files are the truth.** What Notion keeps in its database, Kioku keeps in Markdown and YAML, so some things follow the file format rather than Notion, such as nesting under text (above) and what [known limits](known-limits.md) lists.
@@ -54,7 +55,7 @@ At the start of a line, then a space.
 - **M3** `[]` makes a to-do: [editor-feel › should make a to-do from "[] " [M]](../e2e/editor-feel.e2e.ts)
 - **M4** `#`, `##` and `###` make headings 1 to 3: [editor-feel › should make a heading from "# " [M]](../e2e/editor-feel.e2e.ts)
 - **M5** `>` makes a toggle: [editor-feel › should make a toggle from "> " [M]](../e2e/editor-feel.e2e.ts)
-- **M6** `"` makes a quote: [editor-feel › should make a quote from '" ' [M]](../e2e/editor-feel.e2e.ts)
+- **M6** `"` and `|` make a quote: [editor-feel › should make a quote from '" ' [M]](../e2e/editor-feel.e2e.ts), [editor-feel › should make a quote from "| " [M]](../e2e/editor-feel.e2e.ts)
 - **M7** `---` makes a divider and typing goes on below it: [editor-feel › should make a divider from "---" and keep typing below it [M7]](../e2e/editor-feel.e2e.ts)
 - **M8** Three backticks make a code block at the third: [editor-feel › should make a code block from three backticks [M8]](../e2e/editor-feel.e2e.ts)
 - **M9** `**b**`, `*i*` and `` `c` `` format inline: **untested**; `~~s~~` and `~s~` strike through: [keyboard › should match Notion: ~text~ strikes through [TX20]](../e2e/keyboard.e2e.ts)
@@ -63,7 +64,7 @@ At the start of a line, then a space.
 
 - **S1** `/` opens the menu at the caret with "Type to search"; typing filters, Enter runs the first match, Esc closes: [blocks › should filter the / menu as you type and run the first match on Enter](../e2e/blocks.e2e.ts)
 - **S1** The menu opens below the caret's line, and above it near the bottom, inside the content area: [blocks › should open the / menu below the caret, and above it near the bottom inside the content area](../e2e/blocks.e2e.ts)
-- The menu is at most 320px high with 32px rows, inside the content area and below the top bar; Suggested holds the blocks used last on this device, then common ones, so Quote and Callout show without scrolling: **untested**
+- The menu is at most 448px high, Notion's, with 32px rows, inside the content area and below the top bar; Suggested holds the blocks used last on this device, then common ones, so Quote and Callout show without scrolling: **untested**
 - **S2** On an empty line the block replaces the line; on a line with text it goes below, and "· Turn into" rows turn the line; Suggested holds the blocks used last: [blocks › should suggest the blocks used last and offer Turn into on a line with text](../e2e/blocks.e2e.ts)
 - **S3** Turn into keeps the text, the colour and the nested blocks; into text or a heading, nested blocks follow as siblings: [editor-feel › should keep a toggle's blocks when it turns into a bulleted list [S3]](../e2e/editor-feel.e2e.ts), [page-content › should colour a block from the block menu and keep its colour on Turn into](../e2e/page-content.e2e.ts)
 - **S4** ⌘⌥4 to ⌘⌥8 turn the line into a to-do, bulleted list, numbered list, toggle and code: [editor-feel › should turn a line into a to-do with ⌘⌥4 [S4]](../e2e/editor-feel.e2e.ts) and the four after it; ⌘⌥0 to ⌘⌥3 for text and headings are **untested**
@@ -82,9 +83,15 @@ At the start of a line, then a space.
 - Selected text keeps its colour, with Notion's light blue behind it: **untested**, checked by screenshot
 - Selecting text shows the toolbar: format, link and colour: [page-content › should format and colour selected text from the selection toolbar](../e2e/page-content.e2e.ts)
 
+## Clicks around the text
+
+- **C1** A click below the last block puts the caret in an empty line at the page's end, the last block when it is an empty text line, else a new one, also below a database view; a line left empty is never written: [editor-feel › should start an empty line on a click below the last block, as Notion does [C1]](../e2e/editor-feel.e2e.ts), [editor-feel › should reuse an empty last line on a second click below, writing nothing until typing [C1]](../e2e/editor-feel.e2e.ts), [editor-feel › should start a line below a database view at the page’s end on a click below it [C1]](../e2e/editor-feel.e2e.ts)
+- **C2** A click in the margin beside a line puts the caret at its start or end, and a drag from there still selects blocks: [editor-feel › should put the caret at a line’s end on a click right of it, and at its start left of it [C2]](../e2e/editor-feel.e2e.ts)
+
 ## Hover handle
 
 - **H1** Hovering a block shows `+` and ⋮⋮ left of it, centred on its first line, without moving the text: [blocks › should add a block below with + and open the / menu on it](../e2e/blocks.e2e.ts)
+- **H1** On a block drawn as a box, such as code, a callout, an equation, an image or a database view, the handle lines up with the box's top, and on a table it is centred on the header row, as Notion's: [blocks › should line the handle up with a box block’s top and centre it on a table’s header row, as Notion does [H1]](../e2e/blocks.e2e.ts)
 - **H2** Nested blocks get their own handle at their indent: **untested**
 - **H3** `+` adds a line below, Option+click above, with the / menu open: [blocks › should add a block below with + and open the / menu on it](../e2e/blocks.e2e.ts)
 - **H4** A click on ⋮⋮ opens the block menu, a drag moves the block; typing hides the handle until the mouse moves: [blocks › should move a block by dragging its handle, as one undo step](../e2e/blocks.e2e.ts)
@@ -115,6 +122,7 @@ At the start of a line, then a space.
 - **B5** ⌘C and ⌘X copy the blocks' Markdown as the file has it, ⌘V pastes Markdown as blocks: [blocks › should copy and cut selected blocks as Markdown and paste them as blocks](../e2e/blocks.e2e.ts)
 - **B7** A copy also puts HTML on the clipboard, as Notion's does, so Mail and documents get headings, lists, to-dos, bold and links rather than `**bold**`: [links and paste › should copy selected blocks as Markdown and as HTML for other apps](../e2e/links-and-paste.e2e.ts)
 - **B8** Text copied in Kioku pastes in any of its pages with everything it had, page links and formatting included: [links and paste › should paste text copied in Kioku with its page links and formatting](../e2e/links-and-paste.e2e.ts)
+- **B10** An image pasted from the clipboard, such as a screenshot, is saved beside the page, named for its type when it has no name, and becomes an image block at the caret, in place of an empty line: [links and paste › should paste an image from the clipboard at the caret, saved beside the page, as Notion does](../e2e/links-and-paste.e2e.ts)
 - **B9** A paste from a web page keeps its headings, lists with their nesting and to-dos, quotes, code with its language, simple tables, bold, italic, strikethrough, code and links, as blocks of Kioku's; scripts, styles, forms and links other than `http`, `https` and `mailto` are dropped. Plain text pastes as it reads, and Markdown from Notion or with more than one line as blocks: [links and paste › should paste a Wikipedia paragraph and list with its bold, links and nesting](../e2e/links-and-paste.e2e.ts), [links and paste › should paste a GitHub README section as blocks, keeping nothing that runs](../e2e/links-and-paste.e2e.ts), [links and paste › should paste plain text as it reads](../e2e/links-and-paste.e2e.ts)
 - **B5** ⌘⇧↓ moves the selected block with its nested blocks: [editor-feel › should move the selected block with its nested blocks with ⌘⇧↓ [B5]](../e2e/editor-feel.e2e.ts)
 - **B6** Tab and Shift+Tab nest and lift the selected blocks with their nested blocks; ⌘Enter acts on them, opening toggles and checking to-dos: [keyboard › should match Notion: Tab nests the selected blocks [SEL8]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: Shift+Tab lifts the selected blocks [SEL8]](../e2e/keyboard.e2e.ts), [keyboard › should match Notion: ⌘Enter checks the selected to-do [SEL14]](../e2e/keyboard.e2e.ts)
@@ -184,6 +192,9 @@ At the start of a line, then a space.
 - An embed groups and chooses its columns from its own toolbar: [blocks › should group an embed and choose its columns from its own toolbar](../e2e/blocks.e2e.ts)
 - An embed with tabs shows its own tabs in place of the database's views, switches them without writing the file, and writes a change into the shown tab only: [blocks › should switch an embed's own tabs and write a change into the shown tab only](../e2e/blocks.e2e.ts)
 - A board embedded in a page moves cards between columns, and its layout switches from its tab into its block: [board › should move cards in a board embedded in a page](../e2e/board.e2e.ts)
+- An embedded view's name is a heading over its tabs, which renames the database; one made from `/database` takes the caret there, named as typed in the picker: [new databases › should name a database made in the page in its title, with its + and no tab repeating its view, as Notion does](../e2e/new-database.e2e.ts)
+- An embedded table has the database page's header, with its menus, `+` and column edges, and a width dragged is kept in the block: [new databases › should keep a column width dragged in a database view in the page, in its block](../e2e/new-database.e2e.ts)
+- An embed without a view shows the database's first view that filters nothing in its place, so no All tab repeats it: [new databases › should name a database made in the page in its title, with its + and no tab repeating its view, as Notion does](../e2e/new-database.e2e.ts)
 - A page stays scrolled down while the views above it load: [blocks › should keep a page scrolled down while the views above load](../e2e/blocks.e2e.ts)
 - An embedded view shows its first 10 rows, then "Load more" adds as many again, and the menu beside it sets the block's `limit`, Notion's "Show on first load": [blocks › should show a view’s first 10 rows in a page, load as many more and keep its load limit in the block](../e2e/blocks.e2e.ts)
 - An embedded view's toolbar stays in its column: as it narrows, Layout, Filter, Sort, Group and Properties fold into View settings, then New becomes "+", like Notion's: [blocks › should keep a view’s toolbar in a narrow column, its settings in one menu and New as +](../e2e/blocks.e2e.ts)
@@ -196,6 +207,8 @@ At the start of a line, then a space.
 - In a column too narrow for the view's tabs, the shown view keeps its tab and its menu lists the others, rather than a clipped "+1": **untested**
 
 ## Links and mentions
+
+- Web links and page links read in the text's colour with a gray underline that darkens on hover, as Notion's; a page link keeps its icon: **untested**, checked by screenshot
 
 - **P1** A line holding only a page link shows the page's icon centred on its title, and the row opens the page with one click without selecting it: [editor-feel › should centre a page link's icon on its text, in a link row and in text [P1]](../e2e/editor-feel.e2e.ts), [page-content › should open a link row from anywhere on it with one click, without selecting it](../e2e/page-content.e2e.ts)
 - **P2** `[[` searches pages and links one, and links open their page: [blocks › should follow wikilinks and link pages from a [[ search](../e2e/blocks.e2e.ts); `@` mentions are in `e2e/dates.e2e.ts`
@@ -359,7 +372,9 @@ Notion has no such mode; Kioku's files are the truth, so a page can show its fil
 - A filter chip is a segmented plate in Notion's words, "Status | is | Reading, Done | ×", three values or more as "3 options": the property and the value open Notion's editor under the chip, the condition opens its list, and × removes the filter: [filters › should edit a chip part by part: its condition, its value and ×](../e2e/filters.e2e.ts)
 - Dragging a column's right edge resizes it, down to Notion's 100px, with Notion's resize cursor and an accent line on hover; the view keeps the width in `widths:`, writing that line only. A header's inner cells hover square, and only the title column rounds its outer side: [database › should resize a column by dragging its edge and keep the width in the view’s lines](../e2e/database.e2e.ts)
 - "+" beside the views asks for the layout first and names the view after it: [board › should add a board and move a card to another column](../e2e/board.e2e.ts)
-- A board shows a column per group with its option's colour and count, "No Status" first also while empty; dragging a card to another column sets the property: [board › should add a board and move a card to another column](../e2e/board.e2e.ts)
+- A board shows a column per group with its option's colour and count, tinted with it and its New in it; dragging a card to another column sets the property: [board › should add a board and move a card to another column](../e2e/board.e2e.ts)
+- The column without a value comes last, as Notion's does, and Kioku leaves it out while it is empty unless the view's group settings keep it: [board › should put the column without a value last, and leave it out while empty unless the view keeps it](../e2e/board.e2e.ts)
+- A board in a page runs past the text to the page's right edge, its first column in line with the text, as Notion's does; in a column of the page it stays inside the column: [board › should run a board in a page past the text to the page’s right edge, its first column in line with the text](../e2e/board.e2e.ts), [board › should scroll a board in a narrow column sideways, with a scroll bar that keeps its room](../e2e/board.e2e.ts)
 - A multi-select card shows in each of its options' columns, and dragging it out of one swaps that option; the Group menu sorts the columns by name and turns their colours off: [board › should show a multi-select card in each of its columns, sort groups and turn colours off](../e2e/board.e2e.ts)
 - Dragging a card within a column, while the view has no sort, saves the order; "New" at a column's foot adds a card with the column's value, as Notion's does: Enter adds it and starts the next, and Escape adds what is typed there; a hidden group moves to the drawer at the board's end and shows again from there: [board › should reorder a column, add a card and hide a group](../e2e/board.e2e.ts), [board › should keep every key typed after a board’s New: the toolbar’s in the side peek, a column’s in the next card](../e2e/board.e2e.ts)
 - A card added with a column's New shows at once where it was typed, at the column's end, and stays there, as in Notion, whose unsorted boards keep a manual order: without a sort, the view's `order` gets it last among the column's cards. With a sort it goes where the sort puts it. The card shown in the peek is marked, as the table marks its row: [board › should keep a card added with a column’s New where it was typed, and mark the card in the peek](../e2e/board.e2e.ts)

@@ -31,6 +31,7 @@ export const mermaid = defineBlock({
 		className: 'kioku-source',
 		dataType: 'mermaid',
 		header: MermaidHeaderPart,
-		preview: MermaidPreview
+		preview: MermaidPreview,
+		handle: { top: ':scope' }
 	}
 });

@@ -37,5 +37,5 @@ export const code = defineBlock({
 		{ id: 'copy-code', label: 'Copy code', icon: CopyIcon },
 		{ id: 'wrap', label: 'Wrap code', icon: WrapTextIcon }
 	],
-	view: { className: 'kioku-code', header: CodeToolbarPart }
+	view: { className: 'kioku-code', header: CodeToolbarPart, handle: { top: ':scope' } }
 });

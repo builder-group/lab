@@ -127,5 +127,5 @@ export const file = defineBlock({
 		{ id: 'copy-path', label: 'Copy path', icon: Link2Icon }
 	],
 	files: { accept: '*', attrsFor: (src) => ({ src, name: fileName(src) }) },
-	view: { className: 'kk-file kk-media', preview: FilePart }
+	view: { className: 'kk-file kk-media', preview: FilePart, handle: { center: '.kioku-file-row' } }
 });

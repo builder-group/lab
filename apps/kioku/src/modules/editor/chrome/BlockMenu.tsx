@@ -337,7 +337,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					)}
 				>
 					{isMoving ? (
-						<div className="-m-1 flex max-h-[min(320px,var(--available-height))] flex-col">
+						<div className="-m-1 flex max-h-[min(var(--h-menu-blocks),var(--available-height))] flex-col">
 							<chrome.host.PagePicker
 								onPick={(path) => run(() => void chrome.moveTo(range, path))}
 							/>

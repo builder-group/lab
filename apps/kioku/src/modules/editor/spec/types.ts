@@ -152,6 +152,13 @@ export interface TBlockView {
 	 * under the preview, which stays and follows the typing, where Enter is Done, as an equation's
 	 */
 	source?: 'inline' | 'popover';
+	/**
+	 * Where the gutter's handle and `+` sit on a block drawn as a box, as Notion's: `top` lines the handle up with the
+	 * top of the element it names, such as a code block's card, and `center` centres it on the element, such as a
+	 * table's header row. A CSS selector inside the block's element, or `:scope` for the element itself. Left out, the
+	 * handle is centred on the block's first line of text.
+	 */
+	handle?: { top: string } | { center: string };
 }
 
 /** What the kernel's keys, menus and drops do with a block, declared rather than keyed on its id */

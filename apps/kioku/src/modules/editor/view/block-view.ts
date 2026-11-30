@@ -134,6 +134,11 @@ export class BlockView implements NodeView {
 		setData(dom, 'source', view?.source === 'popover' ? 'popover' : null);
 		setData(dom, 'align', attrs.data['align'] || null);
 		setData(dom, 'level', attrs.data['level']);
+		// Lists, to-dos and toggles sit closer to each other than other blocks, and a block's spacing depends on
+		// whether its nested blocks show, see block-view.css
+		const isList = lead != null && LIST_LEADS.has(lead) && attrs.data['level'] == null;
+		setData(dom, 'list', isList ? '' : null);
+		setData(dom, 'nested', hasChildren && (spec?.traits?.open == null || isOpen) ? '' : null);
 		setData(dom, 'color', attrs.data['color'] || null);
 		setData(dom, 'background', attrs.data['background'] || null);
 		setData(dom, 'checked', isChecked(this.node, this.env.registry) ? '' : null);
@@ -551,6 +556,9 @@ function sameDecorations(a: readonly Decoration[], b: readonly Decoration[]): bo
 			.join();
 	return a.length === b.length && flags(a) === flags(b);
 }
+
+/** The leads of the list family, which Notion spaces closer than other blocks */
+const LIST_LEADS = new Set(['bullet', 'number', 'checkbox', 'triangle']);
 
 function setData(dom: HTMLElement, key: string, value: unknown): void {
 	if (value == null) {

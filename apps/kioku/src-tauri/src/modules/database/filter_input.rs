@@ -323,6 +323,12 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
                 return Err("`colors` in `group_by` is true or false".to_string());
             }
             if !matches!(
+                group.get("show_no_value"),
+                None | Some(Value::Null | Value::Bool(_))
+            ) {
+                return Err("`show_no_value` in `group_by` is true or false".to_string());
+            }
+            if !matches!(
                 group.get("hidden"),
                 None | Some(Value::Null | Value::Array(_))
             ) {
@@ -528,6 +534,15 @@ mod tests {
             .contains("`widths`"));
         assert!(check(json!({ "widths": { "Status": "wide" } })).is_err());
         assert!(check(json!({ "group_by": { "property": "Status", "sort": "newest" } })).is_err());
+        check(
+            json!({ "type": "board", "group_by": { "property": "Status", "show_no_value": true } }),
+        )
+        .unwrap();
+        assert!(
+            check(json!({ "group_by": { "property": "Status", "show_no_value": "yes" } }))
+                .unwrap_err()
+                .contains("`show_no_value`")
+        );
         // A filter just added waits for its value without a problem, inside groups too
         check(json!({ "filter": [{ "property": "Status", "is": null },
             { "any": [{ "property": "Rating", "above": "" }] }] }))

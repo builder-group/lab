@@ -50,6 +50,58 @@ async function withBoard(lifeos: TWorkspace): Promise<void> {
 }
 
 test.describe('board', () => {
+	test('should put the column without a value last, and leave it out while empty unless the view keeps it', async ({
+		page,
+		workspace
+	}) => {
+		const board = (extra: string): string =>
+			`Books\n\n\`\`\`kioku-view\ndatabase: Reading list\ntype: board\ngroup_by:\n  property: Status${extra}\n\`\`\`\n`;
+		await workspace.write('Shelf.md', board(''));
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Shelf' }).click();
+		const columns = page.locator('[data-board-column]');
+		await expect(columns).toHaveCount(3);
+		expect(
+			await columns.evaluateAll((all) => all.map((c) => c.getAttribute('aria-label')))
+		).toEqual(['To read', 'Reading', 'Done']);
+
+		// Matches Notion: rows without a value gather in the last column
+		await workspace.write('Reading list/Unsorted.md', '---\nAuthor: Someone\n---\n');
+		await expect(columns).toHaveCount(4);
+		await expect(columns.last()).toHaveAttribute('aria-label', 'No Status');
+
+		// Differs from Notion on purpose: an empty one shows only when the view keeps it
+		await workspace.write('Reading list/Unsorted.md', '---\nStatus: Done\nAuthor: Someone\n---\n');
+		await expect(columns).toHaveCount(3);
+		await workspace.write('Shelf.md', board('\n  show_no_value: true'));
+		await expect(columns).toHaveCount(4);
+		await expect(columns.last()).toHaveAttribute('aria-label', 'No Status');
+	});
+
+	test('should run a board in a page past the text to the page’s right edge, its first column in line with the text', async ({
+		page,
+		lifeos
+	}) => {
+		await lifeos.write(
+			'Project board.md',
+			'Intro\n\n```kioku-view\ndatabase: Projects\ntype: board\ngroup_by: Stage\n```\n'
+		);
+		lifeos.commit('Add the page');
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
+		const board = page.getByRole('list', { name: 'Board' });
+		await expect(board.locator('[data-board-column]').first()).toBeVisible();
+		const text = await page.locator('.kioku-kernel .ProseMirror').boundingBox();
+		const shown = await board.boundingBox();
+		const first = await board.locator('[data-board-column]').first().boundingBox();
+		if (text == null || shown == null || first == null) {
+			throw new Error('Not on screen');
+		}
+		expect(shown.x + shown.width).toBeGreaterThan(text.x + text.width + 40);
+		expect(Math.abs(first.x - text.x)).toBeLessThanOrEqual(2);
+	});
+
 	test('should add a board and move a card to another column', async ({ page, lifeos }) => {
 		await lifeos.open(page);
 		await openDatabase(page, 'Projects');
@@ -61,9 +113,10 @@ test.describe('board', () => {
 			.poll(() => lifeos.read('Projects/database.yaml'))
 			.toMatch(/- name: Board\n\s+type: board\n\s+group_by:\n\s+property: Stage/);
 
-		// The column without a value comes first, also while it is empty, then Stage's options in order
+		// Stage's options in order, and no column without a value while no project lacks a stage
 		const board = page.getByRole('list', { name: 'Board' });
-		await expect(board.getByRole('listitem').first()).toHaveAccessibleName('No Stage');
+		await expect(board.getByRole('listitem').first()).toHaveAccessibleName('Idea');
+		await expect(column(page, 'No Stage')).toHaveCount(0);
 		await expect(column(page, 'Idea')).toContainText('Balcony garden');
 		await expect(column(page, 'Idea')).toContainText('1');
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Tooltip } from '@/components';
+import { Button, Kbd } from '@/components';
 import { MarkdownText, type TMarkdownTextHandle } from '../editor';
 
 /**
@@ -13,11 +13,11 @@ export const MarkdownMode: React.FC<TMarkdownModeProps> = (props) => {
 		<section aria-label="Markdown" className="mt-3">
 			<div className="border-base-content/9 flex h-8 items-center justify-between border-b-[0.5px]">
 				<span className="text-subtle text-xs">Markdown</span>
-				<Tooltip content="Back to the page" shortcut="⇧⌘\">
-					<Button variant="soft" size="sm" onClick={onDone}>
-						Done
-					</Button>
-				</Tooltip>
+				{/* The shortcut shows beside Done, so the way back and forth is learned */}
+				<Button variant="soft" size="sm" onClick={onDone}>
+					Done
+					<Kbd aria-hidden>⇧⌘\</Kbd>
+				</Button>
 			</div>
 			{/* Pulled into the page's padding by its line numbers, so the text lines up with the title */}
 			<MarkdownText

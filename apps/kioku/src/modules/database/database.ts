@@ -123,6 +123,7 @@ export function groupByToYaml(groupBy: TGroupBy): Record<string, unknown> {
 		...(groupBy.hideEmpty ? { hide_empty: true } : {}),
 		...(groupBy.sort != null && groupBy.sort !== 'manual' ? { sort: groupBy.sort } : {}),
 		...(groupBy.colors === false ? { colors: false } : {}),
+		...(groupBy.showNoValue === true ? { show_no_value: true } : {}),
 		...(groupBy.hidden != null && groupBy.hidden.length > 0 ? { hidden: groupBy.hidden } : {})
 	};
 }

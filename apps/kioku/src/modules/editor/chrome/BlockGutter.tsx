@@ -72,6 +72,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 			{drag?.line != null ? (
 				<div
 					aria-hidden
+					data-drop-line=""
 					className="bg-primary/40 pointer-events-none absolute z-10 h-(--w-indicator) rounded-full"
 					style={{
 						top: drag.line.top,

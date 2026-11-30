@@ -7,6 +7,7 @@ import {
 	test as base,
 	editor,
 	expect,
+	settled,
 	sidebar,
 	sidebarTab,
 	versionsPart,
@@ -100,12 +101,8 @@ async function connect(page: Page, workspace: TWorkspace, backup: TBackup): Prom
 	await workspace.open(page);
 	await openBackUp(page);
 	const dialog = page.getByRole('main', { name: 'Settings: Backup' });
-	// Settings can still be drawn again as it opens, which empties the field, so the address goes in until Connect
-	// takes it
-	await expect(async () => {
-		await dialog.getByRole('textbox', { name: 'Repository address' }).fill(backup.remote);
-		await dialog.getByRole('button', { name: 'Connect' }).click({ timeout: 1000 });
-	}).toPass();
+	await dialog.getByRole('textbox', { name: 'Repository address' }).fill(backup.remote);
+	await dialog.getByRole('button', { name: 'Connect' }).click();
 	await expect(dialog.getByText(/Backed up/)).toBeVisible();
 	await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 }
@@ -127,6 +124,25 @@ async function editAndSave(page: Page, title: string, first: string, text: strin
 }
 
 test.describe('sync', () => {
+	test('should keep the address typed into Backup while Settings is drawn again or opened again', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openBackUp(page);
+		const address = page
+			.getByRole('main', { name: 'Settings: Backup' })
+			.getByRole('textbox', { name: 'Repository address' });
+		await expect(address).toBeFocused();
+		await address.fill('https://example.com/notes.git');
+		await settled(page);
+		await expect(address).toHaveValue('https://example.com/notes.git');
+
+		await sidebarTab(page, 'Home').click();
+		await openBackUp(page);
+		await expect(address).toHaveValue('https://example.com/notes.git');
+	});
+
 	test('should connect a backup, refusing an address it can’t reach', async ({
 		page,
 		workspace,

@@ -165,7 +165,8 @@ const theme = EditorView.theme({
 	'&': {
 		color: 'var(--base-content)',
 		backgroundColor: 'transparent',
-		fontSize: 'var(--text-code-block)',
+		// The page's code size, at a line height that keeps the text's rhythm
+		fontSize: 'var(--content-code)',
 		letterSpacing: 'var(--text-code-block--letter-spacing)'
 	},
 	'&.cm-focused': { outline: 'none' },

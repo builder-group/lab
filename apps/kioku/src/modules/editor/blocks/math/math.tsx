@@ -69,6 +69,7 @@ export const math = defineBlock({
 		className: 'kioku-source',
 		dataType: 'math_block',
 		preview: MathPreview,
-		source: 'popover'
+		source: 'popover',
+		handle: { top: '.kioku-source-preview' }
 	}
 });

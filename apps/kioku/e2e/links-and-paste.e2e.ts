@@ -178,6 +178,29 @@ test.describe('paste from other apps', () => {
 		expect(await page.evaluate(() => (window as { pasted?: boolean }).pasted)).toBeUndefined();
 	});
 
+	test('should paste an image from the clipboard at the caret, saved beside the page, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Pasted', 'Intro\n\nOutro\n');
+		await newLine(page, 'Intro');
+		await pasteImage(editor(page), 'image.png');
+		await expect
+			.poll(() => workspace.read('Pasted.md'))
+			.toBe('Intro\n\n![](Pasted/image.png)\n\nOutro\n');
+		expect(await workspace.exists('Pasted/image.png')).toBe(true);
+		await expect(editor(page).locator('[data-kind="image"] img')).toHaveCount(1);
+
+		// A screenshot copied to the clipboard has no name, and is named for its type
+		await newLine(page, 'Outro');
+		await pasteImage(editor(page), '');
+		await expect.poll(() => workspace.exists('Pasted/image 2.png')).toBe(true);
+		await expect
+			.poll(() => workspace.read('Pasted.md'))
+			.toMatch(/Outro\n\n!\[\]\(.*image.*2\.png.*\)\n$/);
+		await expect(editor(page).locator('[data-kind="image"] img')).toHaveCount(2);
+	});
+
 	test('should paste plain text as it reads', async ({ page, workspace }) => {
 		await openPage(page, workspace, 'Pasted', 'Intro\n');
 		await editor(page).getByText('Intro').click();
@@ -329,6 +352,23 @@ async function paste(target: Locator, data: Record<string, string>): Promise<voi
 			new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
 		);
 	}, data);
+}
+
+/** Pastes a one-pixel PNG named `name` as a copied image or screenshot would */
+async function pasteImage(target: Locator, name: string): Promise<void> {
+	await target.evaluate((element, fileName) => {
+		const bytes = Uint8Array.from(
+			atob(
+				'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+			),
+			(c) => c.charCodeAt(0)
+		);
+		const transfer = new DataTransfer();
+		transfer.items.add(new File([bytes], fileName, { type: 'image/png' }));
+		element.dispatchEvent(
+			new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
+		);
+	}, name);
 }
 
 function fixture(name: string): Promise<string> {

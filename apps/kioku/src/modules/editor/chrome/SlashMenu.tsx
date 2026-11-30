@@ -97,13 +97,15 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 	}
 	const place = placeAtLine(menu, menu.bounds, {
 		width: MENU_WIDTH,
-		maxHeight: MENU_HEIGHT,
+		// Its tallest is the `--h-menu-blocks` token, which the style below applies
+		maxHeight: Number.POSITIVE_INFINITY,
 		minBelow: MIN_BELOW,
 		gap: GAP
 	});
+	const maxHeight = `min(var(--h-menu-blocks), ${String(place.maxHeight)}px)`;
 	const position = place.isAbove
-		? { left: place.left, bottom: window.innerHeight - place.edge, maxHeight: place.maxHeight }
-		: { left: place.left, top: place.edge, maxHeight: place.maxHeight };
+		? { left: place.left, bottom: window.innerHeight - place.edge, maxHeight }
+		: { left: place.left, top: place.edge, maxHeight };
 
 	return createPortal(
 		<div
@@ -218,8 +220,6 @@ interface TSlashRow {
 	isTurnInto: boolean;
 }
 
-// The popup's full height, list and footer, with 32px rows
-const MENU_HEIGHT = 320;
 const MENU_WIDTH = 320;
 // Less room than this below the line puts the popup above it, when there is more room there
 const MIN_BELOW = 200;

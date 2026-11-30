@@ -67,11 +67,18 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	// Counts the cards added with a column's New, for the keys of those not written yet
 	const newCardsRef = React.useRef(0);
 
-	const hidden = React.useMemo(
+	const groups = React.useMemo(() => boardGroups(page, groupProperty), [page, groupProperty]);
+	// The groups the view hides, and the column of rows without a value while it is empty, unless the view keeps it
+	const hiddenByView = React.useMemo(
 		() => new Set((view.groupBy?.hidden ?? []).map(groupKey)),
 		[view.groupBy?.hidden]
 	);
-	const groups = React.useMemo(() => boardGroups(page, groupProperty), [page, groupProperty]);
+	const isNoValueLeftOut =
+		view.groupBy?.showNoValue !== true && groups.some((g) => g.key === NO_VALUE && g.count === 0);
+	const hidden = React.useMemo(
+		() => (isNoValueLeftOut ? new Set([...hiddenByView, NO_VALUE]) : hiddenByView),
+		[hiddenByView, isNoValueLeftOut]
+	);
 	// A card with several options shows in each of their columns, like Notion's, so each column asks for the rows
 	// that have its option rather than taking its window of the rows in group order
 	const isMulti = groupProperty?.type === 'multi_select' && page.groups != null;
@@ -223,8 +230,12 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		if (views == null || view.groupBy == null) {
 			return;
 		}
-		const values = groups.filter((g) => (g.key === key ? isHidden : hidden.has(g.key)));
+		const values = groups.filter((g) => (g.key === key ? isHidden : hiddenByView.has(g.key)));
 		const groupBy = { ...view.groupBy, hidden: values.map((g) => g.value) };
+		// Showing the column without a value keeps it while it is empty; hiding it lets it go again
+		if (key === NO_VALUE) {
+			groupBy.showNoValue = isHidden ? null : true;
+		}
 		views.updateView((v) => ({ ...v, groupBy }));
 	};
 
@@ -284,8 +295,9 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	// Columns past the board's edge scroll sideways, with a fading edge and a scroll bar that stays, like Notion's
 	const boardRef = React.useRef<HTMLDivElement>(null);
 	const edges = useScrollEdges(boardRef, 'x');
+	const breakOut = useBreakOut(boardRef, thisPath != null);
 	const shown = columns.filter((p) => p !== groupProperty);
-	const hiddenGroups = groups.filter((g) => hidden.has(g.key));
+	const hiddenGroups = groups.filter((g) => hiddenByView.has(g.key));
 	const carried = drag.dragging;
 	return (
 		<div
@@ -293,6 +305,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			role="list"
 			aria-label="Board"
 			{...edges}
+			style={breakOut}
 			className={cn(
 				'scroll-fade-x scrollbar-x flex items-start gap-3 overflow-x-auto py-3 transition-opacity',
 				fetched.isStale && 'opacity-70'
@@ -397,7 +410,13 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							<Button
 								variant="ghost"
 								size="xs"
-								className="text-subtle justify-start"
+								className={cn(
+									'text-subtle justify-start',
+									// In the column's colour, as Notion's New page is
+									view.groupBy?.colors !== false &&
+										color !== 'default' &&
+										'text-[color:color-mix(in_oklab,var(--option-fg)_70%,transparent)]'
+								)}
 								onClick={() => setAdding(group.key)}
 							>
 								<PlusIcon />
@@ -459,6 +478,49 @@ interface TBoardViewProps {
 	search: string;
 }
 
+/**
+ * A board in a page runs past the text column to the page's right edge, as Notion's does, so more of its columns
+ * show while its first stays in line with the text. One in a column of the page stays inside it. Answers the
+ * board's style.
+ */
+function useBreakOut(
+	ref: React.RefObject<HTMLElement | null>,
+	isInPage: boolean
+): React.CSSProperties | undefined {
+	const [room, setRoom] = React.useState(0);
+	React.useLayoutEffect(() => {
+		const board = ref.current;
+		// Note: a page's columns are blocks of the editor's `column` kind
+		if (!isInPage || board == null || board.closest('[data-kind="column"]') != null) {
+			return;
+		}
+		let area = board.parentElement;
+		while (area != null && !['auto', 'scroll'].includes(getComputedStyle(area).overflowY)) {
+			area = area.parentElement;
+		}
+		const parent = board.parentElement;
+		if (area == null || parent == null) {
+			return;
+		}
+		const measure = (): void => {
+			const right = area.getBoundingClientRect().left + area.clientWidth;
+			setRoom(Math.max(0, Math.floor(right - parent.getBoundingClientRect().right)));
+		};
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(area);
+		observer.observe(parent);
+		return () => observer.disconnect();
+	}, [ref, isInPage]);
+	return room > 0 ? { marginRight: -room, paddingRight: BREAK_OUT_END } : undefined;
+}
+
+// The room a board that runs to the page's edge leaves after its last column
+const BREAK_OUT_END = 24;
+
+// The key of the column of rows without a value
+const NO_VALUE = groupKey(null);
+
 // Cards a column shows before "Load more", like Notion's load limit
 export const BOARD_ROWS = 50;
 
@@ -485,8 +547,8 @@ interface TBoardGroup extends RowGroup {
 }
 
 /**
- * The board's columns: the index's groups with where each one's rows start, and the column without a value
- * first, like Notion's "No Status", also while it is empty. Without grouping, one column holds every row.
+ * The board's columns: the index's groups with where each one's rows start, and the column without a value last,
+ * as Notion's "No Status" is, so the first column holds work. Without grouping, one column holds every row.
  */
 function boardGroups(page: RowPage, property: TProperty | undefined): TBoardGroup[] {
 	if (page.groups == null) {
@@ -501,10 +563,10 @@ function boardGroups(page: RowPage, property: TProperty | undefined): TBoardGrou
 	const empty = groups.find((g) => g.value == null);
 	const rest = groups.filter((g) => g !== empty);
 	if (empty != null) {
-		return [empty, ...rest];
+		return [...rest, empty];
 	}
 	const hasEmpty = property != null && property.type !== 'checkbox';
-	return hasEmpty ? [{ value: null, count: 0, key: groupKey(null), offset }, ...rest] : rest;
+	return hasEmpty ? [...rest, { value: null, count: 0, key: NO_VALUE, offset }] : rest;
 }
 
 function hasOptions(property: TProperty): boolean {

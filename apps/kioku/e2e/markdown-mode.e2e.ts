@@ -22,6 +22,32 @@ async function openPage(page: Page, workspace: TWorkspace, title: string): Promi
 }
 
 test.describe('markdown mode', () => {
+	test('should show headings larger in the text, by level, so the outline reads, and the way back beside Done', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Outline.md', '# Big\n\n## Middle\n\n### Small\n\nText\n');
+		workspace.commit('Outline');
+		await openPage(page, workspace, 'Outline');
+		await page.keyboard.press('Meta+Shift+Backslash');
+		await expect(markdownText(page)).toContainText('Text');
+		const size = (text: string): Promise<number> =>
+			textLine(page, text)
+				.locator('span', { hasText: text })
+				.last()
+				.evaluate((span) => parseFloat(getComputedStyle(span).fontSize));
+		const big = await size('Big');
+		const middle = await size('Middle');
+		const small = await size('Small');
+		const text = await textLine(page, 'Text').evaluate((line) =>
+			parseFloat(getComputedStyle(line).fontSize)
+		);
+		expect(big).toBeGreaterThan(middle);
+		expect(middle).toBeGreaterThan(small);
+		expect(small).toBeGreaterThan(text);
+		await expect(page.getByRole('button', { name: 'Done', exact: true })).toContainText('⇧⌘\\');
+	});
+
 	test('should edit the whole file as text, frontmatter included, and show the edit in the page', async ({
 		page,
 		workspace

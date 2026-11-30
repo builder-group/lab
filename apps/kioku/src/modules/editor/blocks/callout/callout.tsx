@@ -29,5 +29,9 @@ export const callout = defineBlock({
 	colors: true,
 	group: APP_BLOCK_GROUP,
 	slash: [{ id: 'callout', label: 'Callout', keywords: ['note', 'tip', 'warning', 'admonition'] }],
-	view: { className: 'kk-callout kioku-callout', leadPart: CalloutIconPart }
+	view: {
+		className: 'kk-callout kioku-callout',
+		leadPart: CalloutIconPart,
+		handle: { top: ':scope' }
+	}
 });

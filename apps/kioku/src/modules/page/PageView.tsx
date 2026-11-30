@@ -758,8 +758,9 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 		}
 	};
 
-	// Notion's peek titles are 32px against a page's 40px
-	const className = cn(PAGE_TITLE, isSmall && 'text-(length:--content-title-peek)');
+	// Notion's peek titles are 32px against a page's 40px. The title starts where the text below does, whose lines
+	// sit 2px inside the editor.
+	const className = cn(PAGE_TITLE, 'pl-0.5', isSmall && 'text-(length:--content-title-peek)');
 	if (isDated || readOnly) {
 		return (
 			<h1 className={cn(className, title === '' && !isDated && 'text-faint')}>
