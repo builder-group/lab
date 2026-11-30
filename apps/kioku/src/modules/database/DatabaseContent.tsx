@@ -53,7 +53,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		thisPath = null,
 		controls = null,
 		views = null,
-		loadLimit = null
+		loadLimit = null,
+		search = ''
 	} = props;
 	const { properties } = rows;
 	const view = React.useMemo(() => layoutView(props.view, properties), [props.view, properties]);
@@ -157,6 +158,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					views={views}
 					reload={reload}
 					onOpenRow={openRow}
+					search={search}
 				/>
 			</div>
 		);
@@ -262,6 +264,8 @@ interface TDatabaseContentProps {
 	views?: TViews | null;
 	/** The rows a view in a page shows before "Load more", which its menu beside "Load more" sets */
 	loadLimit?: TLoadLimit | null;
+	/** The words typed in the view's search, which a board queries its cards with too */
+	search?: string;
 }
 
 interface TLoadLimit {

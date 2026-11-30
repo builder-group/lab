@@ -1079,6 +1079,11 @@ export type RowQuery = {
 	this?: string | null,
 	/**  `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing */
 	today?: string | null,
+	/**
+	 *  Words each row must have, at the start of a word of its title, property values, headings or text, as
+	 *  Notion's search in a view finds rows; never saved in the view
+	 */
+	search?: string | null,
 };
 
 /**

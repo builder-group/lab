@@ -70,7 +70,9 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
 	const view = React.useMemo(() => embedView(spec, views), [spec, views]);
 	const limit = spec.limit ?? EMBED_ROWS;
-	const rows = useViewRows(folder ?? '', schema, view, thisPath, limit);
+	// Not saved in the block, as in Notion
+	const [search, setSearch] = React.useState('');
+	const rows = useViewRows(folder ?? '', schema, view, thisPath, limit, search);
 	const chips = useChipBar(true);
 
 	const change = (next: TEmbedChange): void =>
@@ -193,6 +195,8 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 					countLabel={countLabel}
 					chips={chips}
 					leading={name}
+					search={search}
+					onSearch={setSearch}
 					canEditViews={false}
 					isCompact
 					trailing={(isNarrow) => (
@@ -223,6 +227,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				view={view}
 				rows={rows}
 				thisPath={thisPath}
+				search={search}
 				views={readOnly ? null : localViews}
 				loadLimit={
 					readOnly

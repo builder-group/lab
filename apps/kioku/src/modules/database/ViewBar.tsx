@@ -31,6 +31,7 @@ import {
 	PopoverLabel,
 	PopoverTrigger,
 	Rows3Icon,
+	SearchIcon,
 	Select,
 	Settings2Icon,
 	SlidersHorizontalIcon,
@@ -38,7 +39,8 @@ import {
 	Switch,
 	Table2Icon,
 	Trash2Icon,
-	TriangleAlertIcon
+	TriangleAlertIcon,
+	XIcon
 } from '@/components';
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
@@ -77,7 +79,9 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		leading,
 		canEditViews = true,
 		isCompact = false,
-		trailing
+		trailing,
+		search,
+		onSearch
 	} = props;
 	const barRef = React.useRef<HTMLDivElement>(null);
 	const width = useBoxWidth(barRef, isCompact);
@@ -120,6 +124,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 							'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
 					)}
 				>
+					<ViewSearch search={search} onSearch={onSearch} />
 					{isFolded ? (
 						<ViewSettings views={views} properties={properties} chips={chips} />
 					) : (
@@ -137,6 +142,52 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 			</div>
 			<ChipRow views={views} properties={properties} chips={chips} />
 		</>
+	);
+};
+
+/**
+ * Notion's search in a view: a magnifier that opens a field, whose words filter the rows by their title, values and
+ * text as they are typed. Escape, or ✕, clears it and closes it; leaving it empty closes it too.
+ */
+const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void }> = (props) => {
+	const { search, onSearch } = props;
+	const [isOpen, setIsOpen] = React.useState(search !== '');
+	const close = (): void => {
+		onSearch('');
+		setIsOpen(false);
+	};
+	if (!isOpen) {
+		return (
+			<IconButton label="Search in view" onClick={() => setIsOpen(true)}>
+				<SearchIcon />
+			</IconButton>
+		);
+	}
+	return (
+		<div className="flex h-7 items-center gap-1 px-1">
+			<SearchIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
+			<input
+				autoFocus
+				value={search}
+				onChange={(e) => onSearch(e.target.value)}
+				onBlur={() => search === '' && setIsOpen(false)}
+				onKeyDown={(e) => {
+					if (e.key === 'Escape') {
+						e.preventDefault();
+						e.stopPropagation();
+						close();
+					}
+				}}
+				placeholder="Type to search…"
+				aria-label="Search in view"
+				className="text-foreground placeholder:text-muted-foreground-3 w-36 min-w-0 bg-transparent text-sm outline-none"
+			/>
+			{search !== '' ? (
+				<IconButton label="Clear search" size="2xs" onClick={close}>
+					<XIcon />
+				</IconButton>
+			) : null}
+		</div>
 	);
 };
 
@@ -383,6 +434,9 @@ interface TViewBarProps {
 	isCompact?: boolean;
 	/** After the view's settings, such as the New button, in its narrow form when the bar is narrow */
 	trailing?: (isNarrow: boolean) => React.ReactNode;
+	/** The words typed in the view's search, which filters the rows shown and isn't saved */
+	search: string;
+	onSearch: (search: string) => void;
 }
 
 // Capy's tabs: ghost buttons, the shown one marked `data-selected`

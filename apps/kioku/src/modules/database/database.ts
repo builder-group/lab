@@ -192,7 +192,8 @@ export function withViews(text: string, views: TView[], properties: TProperty[])
 }
 
 /**
- * What the index needs to show a view. `thisPath` is the page showing it, which `contains: this` means.
+ * What the index needs to show a view. `thisPath` is the page showing it, which `contains: this` means, and
+ * `search` the words typed in the view's search, which isn't saved.
  * The index reads property types from database.yaml itself, including reverse sides other databases add.
  */
 export function toRowQuery(
@@ -200,7 +201,8 @@ export function toRowQuery(
 	schema: TDatabaseSchema,
 	view: TView,
 	limit: number,
-	thisPath: string | null = null
+	thisPath: string | null = null,
+	search = ''
 ): RowQuery {
 	const find = (name: string): TProperty | undefined =>
 		schema.properties.find((p) => p.name === name);
@@ -261,7 +263,8 @@ export function toRowQuery(
 		...(order != null ? { order } : {}),
 		limit,
 		this: thisPath,
-		today: isoDay(new Date())
+		today: isoDay(new Date()),
+		...(search.trim() !== '' ? { search: search.trim() } : {})
 	};
 }
 

@@ -855,6 +855,16 @@ fn properties_say_retired(json: &str) -> bool {
     });
 }
 
+/// `text` as a full-text query of `page_text`: each word matches as a prefix, so results show while typing, and every
+/// word must match. Empty for text without words.
+pub fn match_terms(text: &str) -> String {
+    return text
+        .split_whitespace()
+        .map(|word| format!("\"{}\"*", word.replace('"', "\"\"")))
+        .collect::<Vec<_>>()
+        .join(" ");
+}
+
 /// Full-text search over titles, headings, property values and page text, best matches first: a word in the title
 /// counts most, then in a heading, a property and the text
 pub fn search(
@@ -863,11 +873,7 @@ pub fn search(
     text: &str,
     limit: u32,
 ) -> Result<Vec<SearchHit>, String> {
-    // Each word matches as a prefix, so results show while typing
-    let terms: Vec<String> = text
-        .split_whitespace()
-        .map(|word| format!("\"{}\"*", word.replace('"', "\"\"")))
-        .collect();
+    let terms = match_terms(text);
     if terms.is_empty() {
         return Ok(vec![]);
     }
@@ -881,16 +887,13 @@ pub fn search(
         )
         .map_err(sql)?;
     let hits = statement
-        .query_map(
-            params![terms.join(" "), MATCH_START, MATCH_END, limit],
-            |r| {
-                return Ok(SearchHit {
-                    path: r.get(0)?,
-                    title: r.get(1)?,
-                    snippet: r.get(2)?,
-                });
-            },
-        )
+        .query_map(params![terms, MATCH_START, MATCH_END, limit], |r| {
+            return Ok(SearchHit {
+                path: r.get(0)?,
+                title: r.get(1)?,
+                snippet: r.get(2)?,
+            });
+        })
         .map_err(sql)?
         .collect::<Result<Vec<_>, _>>()
         .map_err(sql)?;
@@ -1003,6 +1006,7 @@ mod tests {
             order: None,
             this: None,
             today: None,
+            search: None,
         };
     }
 

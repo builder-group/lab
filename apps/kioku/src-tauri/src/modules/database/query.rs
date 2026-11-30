@@ -7,7 +7,7 @@ use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, Schema, Schemas, StatusGroup};
 use crate::modules::files::names;
-use crate::modules::index::{refresh, sql};
+use crate::modules::index::{self, refresh, sql};
 use crate::modules::pages::links;
 use chrono::{Local, NaiveDate};
 use rusqlite::types::{ToSql, ValueRef};
@@ -42,6 +42,10 @@ pub struct RowQuery {
     /// `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing
     #[serde(default)]
     pub today: Option<String>,
+    /// Words each row must have, at the start of a word of its title, property values, headings or text, as
+    /// Notion's search in a view finds rows; never saved in the view
+    #[serde(default)]
+    pub search: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize, specta::Type)]
@@ -174,6 +178,13 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
     let mut conditions = vec!["pages.folder = ?1".to_string()];
     for node in &query.filters {
         conditions.extend(plan.node_sql(node));
+    }
+    let terms = index::match_terms(query.search.as_deref().unwrap_or(""));
+    if !terms.is_empty() {
+        let terms = plan.bind(terms);
+        conditions.push(format!(
+            "pages.id IN (SELECT rowid FROM page_text WHERE page_text MATCH {terms})"
+        ));
     }
     let where_clause = conditions.join(" AND ");
     let where_args = plan.args.len();
@@ -921,6 +932,7 @@ mod tests {
             order: None,
             this: None,
             today: Some("2026-10-14".into()),
+            search: None,
         };
     }
 
@@ -1350,5 +1362,21 @@ mod tests {
         let page = run(&mut conn, dir.path(), &query("People", filter));
         assert_eq!(titles(&page), ["Ada"]);
         assert_eq!(json_key("a.\"b"), None);
+    }
+
+    #[test]
+    fn a_search_finds_rows_by_the_starts_of_words_in_titles_and_values() {
+        let (dir, mut conn) = lifeos();
+        let search = |conn: &mut Connection, text: &str| -> Vec<String> {
+            let mut found = query("People", json!([]));
+            found.search = Some(text.into());
+            let page = run(conn, dir.path(), &found);
+            return titles(&page).into_iter().map(String::from).collect();
+        };
+        assert_eq!(search(&mut conn, "cle"), ["Cleo Writer"]);
+        // A property's value, Tags here, and every word must match
+        assert_eq!(search(&mut conn, "mentor"), ["Ada Example"]);
+        assert!(search(&mut conn, "mentor cleo").is_empty());
+        assert_eq!(search(&mut conn, "  ").len(), 3);
     }
 }

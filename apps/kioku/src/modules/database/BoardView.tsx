@@ -54,7 +54,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		thisPath,
 		views,
 		reload,
-		onOpenRow
+		onOpenRow,
+		search
 	} = props;
 	const workspace = useWorkspace();
 	const groupName = view.groupBy?.property ?? '';
@@ -81,8 +82,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 
 	// One query per shown column with rows: its window of the rows in group order
 	const base = React.useMemo(
-		() => toRowQuery(folder, { ...schema, properties }, view, 0, thisPath),
-		[folder, schema, properties, view, thisPath]
+		() => toRowQuery(folder, { ...schema, properties }, view, 0, thisPath, search),
+		[folder, schema, properties, view, thisPath, search]
 	);
 	const queries = React.useMemo(
 		() =>
@@ -456,6 +457,8 @@ interface TBoardViewProps {
 	views: TViews | null;
 	reload: () => number;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	/** The words typed in the view's search */
+	search: string;
 }
 
 // Cards a column shows before "Load more", like Notion's load limit
