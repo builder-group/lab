@@ -1137,11 +1137,21 @@ impl<'a> Build<'a> {
                             }
                         })
                         .collect();
-                    if !copied.is_empty() {
-                        out.push_str(&format!(
-                            "{key}: {}\n",
-                            frontmatter::string(&copied.join(", "), false)
-                        ));
+                    // A list of paths and addresses, one per line as the app writes a list it makes
+                    match copied.as_slice() {
+                        [] => {}
+                        [one] => {
+                            out.push_str(&format!("{key}: {}\n", frontmatter::string(one, false)))
+                        }
+                        many => {
+                            out.push_str(&format!("{key}:\n"));
+                            for file in many {
+                                out.push_str(&format!(
+                                    "  - {}\n",
+                                    frontmatter::string(file, false)
+                                ));
+                            }
+                        }
                     }
                 }
                 Stored::None => {}

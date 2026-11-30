@@ -18,6 +18,8 @@ properties:
     type: number
     format: currency
     currency: USD
+  - name: Attachments
+    type: files
   - name: Created
     type: date
   - name: Done

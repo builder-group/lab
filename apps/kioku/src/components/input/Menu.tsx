@@ -194,6 +194,53 @@ export const MenuSubContent: React.FC<Omit<TMenuContentProps, 'side' | 'align'>>
 	return <MenuContent side="right" align="start" sideOffset={-4} {...props} />;
 };
 
+/**
+ * A menu at a point, such as where a row was right-clicked, with the same rows as `Menu`. Open while `at` is set;
+ * `onClose` clears it. For rows of a list or table, where one menu serves every row.
+ */
+export const PointerMenu: React.FC<TPointerMenuProps> = (props) => {
+	const { at, onClose, className, children } = props;
+	const anchor = React.useMemo(
+		() => (at == null ? null : { getBoundingClientRect: () => new DOMRect(at.x, at.y, 0, 0) }),
+		[at]
+	);
+	return (
+		<MenuPrimitive.Root
+			open={at != null}
+			onOpenChange={(isOpen) => {
+				if (!isOpen) {
+					onClose();
+				}
+			}}
+		>
+			<MenuPrimitive.Portal>
+				<MenuPrimitive.Positioner
+					anchor={anchor}
+					side="bottom"
+					align="start"
+					sideOffset={2}
+					collisionPadding={12}
+					className="z-(--z-overlay-content) outline-none"
+				>
+					<MenuPrimitive.Popup data-slot="menu" className={cn(MENU_POPUP, className)}>
+						<div role="presentation" data-menu-list="" className={OVERLAY_LIST}>
+							{children}
+						</div>
+					</MenuPrimitive.Popup>
+				</MenuPrimitive.Positioner>
+			</MenuPrimitive.Portal>
+		</MenuPrimitive.Root>
+	);
+};
+
+export interface TPointerMenuProps {
+	/** Where the menu opens, in the window's coordinates; `null` closes it */
+	at: { x: number; y: number } | null;
+	onClose: () => void;
+	className?: string;
+	children: React.ReactNode;
+}
+
 /** A menu at the pointer on right click, with the same rows as `Menu` */
 export const ContextMenu: React.FC<ContextMenuPrimitive.Root.Props> = (props) => {
 	return <ContextMenuPrimitive.Root {...props} />;

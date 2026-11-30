@@ -18,8 +18,10 @@ import {
 	SquarePlusIcon,
 	SunIcon,
 	SunMediumIcon,
+	Table2Icon,
 	TableOfContentsIcon,
 	Trash2Icon,
+	tryOrTell,
 	type TIcon,
 	type TTheme
 } from '@/components';
@@ -41,6 +43,14 @@ export const APP_COMMANDS: TAppCommand[] = [
 		isAvailable: ({ hasDaily }) => hasDaily
 	},
 	{ id: 'new', icon: FilePlusIcon, label: 'New page', menu: 'new_page' },
+	{
+		id: 'new-database',
+		icon: Table2Icon,
+		label: 'New database',
+		keywords: ['table', 'board', 'gallery', 'list'],
+		run: ({ workspace }) =>
+			void tryOrTell("Couldn't make the database", () => workspace.createDatabase(''))
+	},
 	{ id: 'new-tab', icon: SquarePlusIcon, label: 'New tab', menu: 'new_tab', isSearchOnly: true },
 	{ id: 'save', icon: SaveIcon, label: 'Save version', menu: 'save_version', keywords: ['commit'] },
 	{

@@ -1,5 +1,4 @@
 import { isTauri } from '@tauri-apps/api/core';
-import { Menu } from '@tauri-apps/api/menu';
 import {
 	commands,
 	events,
@@ -16,25 +15,6 @@ export const isNative = isTauri();
 /** The macOS window has traffic lights over the top left corner of the page */
 export const hasTrafficLights =
 	isNative && typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac');
-
-export type TContextMenuItem =
-	{ label: string; onSelect: () => void; isEnabled?: boolean } | { separator: true };
-
-/** Opens a native context menu at the pointer. Returns false outside the app, where the caller can fall back. */
-export async function showContextMenu(items: TContextMenuItem[]): Promise<boolean> {
-	if (!isNative) {
-		return false;
-	}
-	const menu = await Menu.new({
-		items: items.map((item) =>
-			'separator' in item
-				? { item: 'Separator' as const }
-				: { text: item.label, enabled: item.isEnabled ?? true, action: item.onSelect }
-		)
-	});
-	await menu.popup();
-	return true;
-}
 
 /**
  * Opens a url, email or phone property's link with the system, adding `mailto:` or `tel:` for addresses and

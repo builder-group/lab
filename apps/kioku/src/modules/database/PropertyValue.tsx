@@ -14,6 +14,7 @@ import {
 	LinkIcon,
 	ListIcon,
 	MailIcon,
+	PaperclipIcon,
 	PhoneIcon,
 	SigmaIcon,
 	SquareFunctionIcon,
@@ -26,6 +27,7 @@ import { openLink } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, pageTitle } from '../workspace';
 import type { TProperty, TPropertyType } from './database';
+import { FilesValue } from './FilesField';
 import {
 	formatDate,
 	formatNumber,
@@ -52,6 +54,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		isFullLink = false,
 		onOpenRow,
 		onToggle,
+		rowPath,
 		className
 	} = props;
 	const wrap = isWrapped ? 'flex-wrap' : isClipped ? 'overflow-hidden' : '';
@@ -166,6 +169,10 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 				</span>
 			);
 		}
+		case 'files':
+			return (
+				<FilesValue value={value} rowPath={rowPath} isWrapped={isWrapped} className={className} />
+			);
 		case 'formula':
 		case 'rollup':
 			if (typeof value === 'boolean') {
@@ -210,6 +217,8 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 interface TPropertyValueProps {
 	property: TProperty;
 	value: unknown;
+	/** The row the value belongs to, which a file's path is relative to */
+	rowPath?: string;
 	/** Lets badges and chips wrap onto more lines, as in a page's properties; cells stay one line */
 	isWrapped?: boolean;
 	/**
@@ -362,6 +371,7 @@ export const PROPERTY_ICONS: Record<TPropertyType, React.FC<{ className?: string
 	url: LinkIcon,
 	email: MailIcon,
 	phone: PhoneIcon,
+	files: PaperclipIcon,
 	created: CalendarClockIcon,
 	edited: CalendarClockIcon,
 	relation: ArrowUpRightIcon,
@@ -381,6 +391,7 @@ export const PROPERTY_TYPES: { type: TPropertyType; label: string }[] = [
 	{ type: 'url', label: 'URL' },
 	{ type: 'email', label: 'Email' },
 	{ type: 'phone', label: 'Phone' },
+	{ type: 'files', label: 'Files & media' },
 	{ type: 'relation', label: 'Relation' },
 	{ type: 'rollup', label: 'Rollup' },
 	{ type: 'formula', label: 'Formula' },

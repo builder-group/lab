@@ -77,6 +77,7 @@ pub enum Kind {
     Url,
     Email,
     Phone,
+    Files,
     Created,
     Edited,
     Relation {
@@ -392,6 +393,7 @@ fn kind_of(p: &DatabaseProperty) -> Kind {
         PropertyType::Url => Kind::Url,
         PropertyType::Email => Kind::Email,
         PropertyType::Phone => Kind::Phone,
+        PropertyType::Files => Kind::Files,
         PropertyType::Created => Kind::Created,
         PropertyType::Edited => Kind::Edited,
         PropertyType::Relation => Kind::Relation {

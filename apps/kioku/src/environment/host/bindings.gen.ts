@@ -45,8 +45,14 @@ export const commands = {
 	 *  `Op::Create`.
 	 */
 	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
+	/**
+	 *  Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with ` 2` added when
+	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
+	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
+	 */
+	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
 	removePath: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("remove_path", { rootPath, path })),
-	/**  Renames a page for a new title, see `Op::Retitle`, refused like `rename_path` */
+	/**  Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path` */
 	retitlePage: (rootPath: string, path: string, title: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("retitle_page", { rootPath, path, title })),
 	/**
 	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
@@ -332,6 +338,8 @@ export const commands = {
 	 */
 	checkDatabase: (rootPath: string, database: string, text: string) => typedError<Database, KiokuError>(__TAURI_INVOKE("check_database", { rootPath, database, text })),
 	queryRows: (rootPath: string, query: RowQuery) => typedError<RowPage, KiokuError>(__TAURI_INVOKE("query_rows", { rootPath, query })),
+	/**  The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none */
+	cardPreviews: (rootPath: string, paths: string[]) => typedError<CardPreview[], KiokuError>(__TAURI_INVOKE("card_previews", { rootPath, paths })),
 	/**
 	 *  Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
 	 *  property the link is written in the other row, which holds the relation, so it is never stored twice.
@@ -500,6 +508,20 @@ export type BackupProgress = {
 	percent: number | null,
 };
 
+/**
+ *  What a gallery card shows of a row, Notion's Card preview: the page's `cover:`, its first image and its first
+ *  lines of text, each as written in the page, an image's path relative to the page's folder
+ */
+export type CardPreview = {
+	path: string,
+	cover?: string | null,
+	image?: string | null,
+	text?: string | null,
+};
+
+/**  How big a gallery's cards are, Notion's Card size */
+export type CardSize = "small" | "medium" | "large";
+
 export type Change = {
 	path: string,
 	state: FileState,
@@ -656,6 +678,13 @@ export type DatabaseView = {
 	open?: OpenPagesIn | null,
 	/**  Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's */
 	widths?: { [key in string]: number } | null,
+	/**
+	 *  A gallery card's picture, Notion's Card preview, `preview:`: `cover`, `content` (the page's first image or
+	 *  its first lines), `none`, or the name of a files property; the page's content when missing, as in Notion
+	 */
+	preview?: string | null,
+	/**  A gallery's card size, `card_size:`; medium when missing */
+	cardSize?: CardSize | null,
 };
 
 /**  Something reading `database.yaml` found */
@@ -967,7 +996,9 @@ export type PropertyRename = {
 	to: string,
 };
 
-export type PropertyType = "text" | "number" | "select" | "multi_select" | "status" | "date" | "checkbox" | "url" | "email" | "phone" | "created" | "edited" | "relation" | "rollup" | "formula";
+export type PropertyType = "text" | "number" | "select" | "multi_select" | "status" | "date" | "checkbox" | "url" | "email" | "phone" | 
+/**  Notion's Files & media: workspace files by path relative to the row's folder, or web addresses */
+"files" | "created" | "edited" | "relation" | "rollup" | "formula";
 
 /**  Where a rename or move put a page or folder, and what moved and changed with it */
 export type Relocated = {
@@ -1075,6 +1106,11 @@ export type RowQuery = {
 	this?: string | null,
 	/**  `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing */
 	today?: string | null,
+	/**
+	 *  Words each row must have, at the start of a word of its title, property values, headings or text, as
+	 *  Notion's search in a view finds rows; never saved in the view
+	 */
+	search?: string | null,
 };
 
 /**

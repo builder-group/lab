@@ -33,6 +33,7 @@ import { GalleryView } from './GalleryView';
 import { ListView } from './ListView';
 import type { TDatabaseControls, TViews } from './PropertyMenu';
 import { rowItems, withEdits, type TCellEdit } from './row-window';
+import { RowMenu, useRowMenu } from './RowMenu';
 import { createRow, setRowValue } from './rows';
 import { TableView } from './TableView';
 import { EMBED_LIMITS, rowSections, type useViewRows } from './use-database';
@@ -52,7 +53,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		thisPath = null,
 		controls = null,
 		views = null,
-		loadLimit = null
+		loadLimit = null,
+		search = ''
 	} = props;
 	const { properties } = rows;
 	const view = React.useMemo(() => layoutView(props.view, properties), [props.view, properties]);
@@ -83,6 +85,19 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			: (open) => views.updateView((v) => ({ ...v, open }))
 	);
 	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
+	// Rows picked by their checkboxes or a cell range, which bulk actions and the row menu act on
+	const [selected, setSelected] = React.useState<ReadonlySet<string>>(NO_ROWS);
+	const rowMenu = useRowMenu();
+	// A right-click on a row or card opens its menu; on one of the selected rows, the menu acts on all of them
+	const onContextMenu = (event: React.MouseEvent): void => {
+		const target = event.target as HTMLElement;
+		const path = target.closest('[data-row-path]')?.getAttribute('data-row-path');
+		if (path == null || target.closest('input, textarea, [contenteditable="true"]') != null) {
+			return;
+		}
+		rowMenu.open(event, selected.has(path) ? [...selected] : [path]);
+	};
+	const menu = <RowMenu target={rowMenu.target} onClose={rowMenu.close} onOpen={openRow} />;
 
 	// A refused write, such as a row that changed outside Kioku, is told and the rows are read again, so cells
 	// show what is on disk rather than the edit
@@ -128,7 +143,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const type = view.type ?? 'table';
 	if (type === 'board') {
 		return (
-			<div>
+			<div onContextMenu={onContextMenu}>
+				{menu}
 				<ViewProblems messages={viewProblems(schema, view.name)} />
 				<BoardView
 					folder={folder}
@@ -142,13 +158,18 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					views={views}
 					reload={reload}
 					onOpenRow={openRow}
+					search={search}
 				/>
 			</div>
 		);
 	}
 
 	return (
-		<div className={cn('transition-opacity', isStale && 'opacity-70')}>
+		<div
+			className={cn('transition-opacity', isStale && 'opacity-70')}
+			onContextMenu={onContextMenu}
+		>
+			{menu}
 			<ViewProblems messages={viewProblems(schema, view.name)} />
 			{type === 'table' ? (
 				<TableView
@@ -176,6 +197,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					onToggleGroup={onToggleGroup}
 					onSetValue={onSetValue}
 					onRename={onRename}
+					selected={selected}
+					onSelectRows={setSelected}
 				/>
 			) : type === 'list' ? (
 				<ListView
@@ -192,6 +215,9 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 				<GalleryView
 					sections={rowSections(page)}
 					columns={columns}
+					properties={properties}
+					preview={view.preview}
+					cardSize={view.cardSize}
 					groupProperty={groupProperty}
 					groupName={groupName}
 					collapsed={collapsed}
@@ -225,6 +251,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	);
 };
 
+const NO_ROWS: ReadonlySet<string> = new Set();
+
 interface TDatabaseContentProps {
 	folder: string;
 	schema: TDatabaseSchema;
@@ -239,6 +267,8 @@ interface TDatabaseContentProps {
 	views?: TViews | null;
 	/** The rows a view in a page shows before "Load more", which its menu beside "Load more" sets */
 	loadLimit?: TLoadLimit | null;
+	/** The words typed in the view's search, which a board queries its cards with too */
+	search?: string;
 }
 
 interface TLoadLimit {

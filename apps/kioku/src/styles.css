@@ -230,6 +230,13 @@
 	--w-menu-xl: 320px;
 	--w-popover: 400px;
 	--w-popover-lg: 600px;
+	/* A gallery's cards by their size, Notion's Card size, and the height of their preview */
+	--w-card-sm: 180px;
+	--w-card: 240px;
+	--w-card-lg: 320px;
+	--h-card-preview-sm: 96px;
+	--h-card-preview: 136px;
+	--h-card-preview-lg: 184px;
 	/* The emoji picker, and the cover picker beside it */
 	--w-picker: 348px;
 	--h-picker: 340px;

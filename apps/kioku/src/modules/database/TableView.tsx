@@ -4,7 +4,10 @@ import { flushSync } from 'react-dom';
 import { BotIcon, Button } from '@/components';
 import type { Row, RowPage } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
+import { writeClipboard } from '../editor';
 import {
+	moveToTrash,
+	nodeOf,
 	openMode,
 	pageTitle,
 	ShownTitle,
@@ -12,12 +15,14 @@ import {
 	type TOpenMode,
 	type TOpenPagesIn
 } from '../workspace';
+import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from './cell-clipboard';
 import { columnWidth, END_CELL, nameWidth } from './column-widths';
 import { COMPUTED_TYPES, TITLE, type TDatabaseSchema, type TProperty } from './database';
 import { GroupHeader } from './GroupHeader';
 import { isEditable, isTextType, PropertyField } from './PropertyField';
 import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './PropertyMenu';
 import { rowAt, rowIndex, type TRowItem } from './row-window';
+import { SelectionBar } from './SelectionBar';
 import { useShownRows, useVirtualRows } from './use-virtual-rows';
 
 // Notion-style cell editing keeps hairline column edges to aim at, with row hairlines like the page's Markdown
@@ -52,6 +57,8 @@ interface TEditing extends TCell {
 /**
  * Rows as a table, one column per shown property. Cells edit in place like Notion: click or Enter edits,
  * arrow keys and Tab move between cells, Escape leaves, and typing on a text cell starts editing with that key.
+ * Like a spreadsheet, Shift with the arrows or a click spans a range of cells, Backspace clears them, and ⌘C and ⌘V
+ * copy and paste them as tab-separated text. Escape on a range selects its rows, for the selection bar's actions.
  * Only the rows near the visible part render, so a table of thousands scrolls like a short one.
  */
 export const TableView: React.FC<TTableViewProps> = (props) => {
@@ -73,9 +80,13 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onShowRows,
 		onToggleGroup,
 		onSetValue,
-		onRename
+		onRename,
+		selected,
+		onSelectRows
 	} = props;
 	const workspace = useWorkspace();
+	// The hidden field a paste goes to, since WebKit pastes only where text can be typed
+	const pasteRef = React.useRef<HTMLTextAreaElement>(null);
 	// The grid: the header and the rows, which take the keys
 	const boxRef = React.useRef<HTMLDivElement>(null);
 	// The rows' sideways scrolling, which the header follows
@@ -84,6 +95,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const endedByKeyRef = React.useRef(false);
 	const [cursor, setCursor] = React.useState<TCell | null>(null);
 	const [editing, setEditing] = React.useState<TEditing | null>(null);
+	// The range's other corner, the cursor being the one it started from
+	const [rangeEnd, setRangeEnd] = React.useState<TCell | null>(null);
 	// Rows changed outside Kioku lock until the change is reviewed, like pages do
 	const lockedKey = useCompute(
 		workspace.versions.$outside,
@@ -196,6 +209,122 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const [movedFor, setMovedFor] = React.useState<string | null>(null);
 	const isHoverQuiet = peeked != null && movedFor !== peeked;
 
+	// The range as rows of the table's lines and columns, or the cursor's cell alone
+	const area = ((): { top: number; bottom: number; left: number; right: number } | null => {
+		if (cursor == null) {
+			return null;
+		}
+		const at = rowLines.indexOf(cursorLine);
+		const end = rangeEnd ?? cursor;
+		const to = rowLines.indexOf(lineOf(end.path));
+		if (at < 0 || to < 0) {
+			return null;
+		}
+		return {
+			top: Math.min(at, to),
+			bottom: Math.max(at, to),
+			left: Math.min(cursor.column, end.column),
+			right: Math.max(cursor.column, end.column)
+		};
+	})();
+	const isRange =
+		area != null && (area.top !== area.bottom || area.left !== area.right) && rangeEnd != null;
+	const areaRows = (): Row[] =>
+		area == null
+			? []
+			: rowLines.slice(area.top, area.bottom + 1).flatMap((line) => rowOfLine(line) ?? []);
+
+	// Writes several cells as one step for ⌘Z
+	const setValues = (writes: [Row, string, unknown][]): void => {
+		void workspace.history.joined(async () => {
+			for (const [row, name, value] of writes) {
+				onSetValue(row, name, value);
+			}
+		});
+	};
+
+	// Backspace and Delete: the range's or the cell's values, not the title, as Notion clears them
+	const clearCells = (): void => {
+		const writes: [Row, string, unknown][] = [];
+		for (const row of areaRows()) {
+			for (let column = area?.left ?? 0; column <= (area?.right ?? -1); column++) {
+				const property = propertyAt(column);
+				const value = property == null ? undefined : row.properties[property.name];
+				const isEmpty = value == null || value === '' || value === false;
+				if (property != null && isEditable(property) && !locked.has(row.path) && !isEmpty) {
+					writes.push([row, property.name, property.type === 'checkbox' ? false : null]);
+				}
+			}
+		}
+		setValues(writes);
+	};
+
+	// The selected rows' cells, else the range's or the cell's, as text and an HTML table
+	const copyCells = (): void => {
+		const rows = selected.size > 0 ? page.rows.filter((r) => selected.has(r.path)) : areaRows();
+		const [left, right] =
+			selected.size > 0 ? [0, columnCount - 1] : [area?.left ?? 0, area?.right ?? 0];
+		const cells = rows.map((row) => {
+			const line: string[] = [];
+			for (let column = left; column <= right; column++) {
+				const property = propertyAt(column);
+				line.push(property == null ? row.title : cellText(row.properties[property.name], property));
+			}
+			return line;
+		});
+		if (cells.length > 0) {
+			void writeClipboard(toTsv(cells), toHtmlTable(cells)).catch((error: unknown) =>
+				console.error(error)
+			);
+		}
+	};
+
+	// Pasted cells from the range's or the cell's corner on, right and down; one value fills the whole range
+	const pasteCells = (text: string): void => {
+		if (area == null) {
+			return;
+		}
+		const grid = fromTsv(text);
+		const isFill = grid.length === 1 && grid[0]?.length === 1 && isRange;
+		const rows = rowLines.slice(area.top).flatMap((line) => rowOfLine(line) ?? []);
+		const writes: [Row, string, unknown][] = [];
+		const height = isFill ? area.bottom - area.top + 1 : grid.length;
+		for (let r = 0; r < height && r < rows.length; r++) {
+			const row = rows[r];
+			const line = isFill ? null : grid[r];
+			const width = isFill ? area.right - area.left + 1 : (line?.length ?? 0);
+			for (let c = 0; c < width; c++) {
+				const column = area.left + c;
+				const property = propertyAt(column);
+				const cellText = isFill ? (grid[0]?.[0] ?? '') : (line?.[c] ?? '');
+				if (row == null || column >= columnCount || locked.has(row.path)) {
+					continue;
+				}
+				if (property == null) {
+					const title = cellText.trim();
+					if (title !== '' && title !== row.title) {
+						onRename(row, title);
+					}
+				} else if (isEditable(property)) {
+					writes.push([row, property.name, pastedValue(cellText, property)]);
+				}
+			}
+		}
+		setValues(writes);
+	};
+
+	const selectCell = useEventCallback((cell: TCell, isExtending: boolean): void => {
+		if (isExtending && cursor != null) {
+			setRangeEnd(cell);
+			return;
+		}
+		setCursor(cell);
+		setRangeEnd(null);
+		if (selected.size > 0) {
+			onSelectRows(new Set());
+		}
+	});
+
 	const startEditing = useEventCallback((cell: TCell, initialText: string | null): void => {
 		const property = propertyAt(cell.column);
 		const row = page.rows.find((r) => r.path === cell.path);
@@ -239,6 +368,20 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		}
 		const move = (rowDelta: number, columnDelta: number): void => {
 			event.preventDefault();
+			// Shift with an arrow moves the range's far corner, as in a spreadsheet
+			if (event.shiftKey && event.key !== 'Tab' && cursor != null) {
+				const end = rangeEnd ?? cursor;
+				const at = rowLines.indexOf(lineOf(end.path));
+				const row = rowOfLine(
+					rowLines[Math.max(0, Math.min(rowLines.length - 1, at + rowDelta))] ?? -1
+				);
+				setRangeEnd({
+					path: row?.path ?? end.path,
+					column: Math.max(0, Math.min(columnCount - 1, end.column + columnDelta))
+				});
+				return;
+			}
+			setRangeEnd(null);
 			const at = rowLines.indexOf(cursorLine);
 			if (cursor == null || at < 0) {
 				const first = rowOfLine(rowLines[0] ?? -1);
@@ -265,6 +408,28 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			});
 		};
 		const property = cursor == null ? null : propertyAt(cursor.column);
+		const isCommand = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey;
+		if (isCommand && event.code === 'KeyC' && (cursor != null || selected.size > 0)) {
+			event.preventDefault();
+			copyCells();
+			return;
+		}
+		// The paste lands in the hidden field, whose paste event the grid reads
+		if (isCommand && event.code === 'KeyV' && cursor != null) {
+			pasteRef.current?.focus({ preventScroll: true });
+			return;
+		}
+		if (event.key === 'Backspace' || event.key === 'Delete') {
+			// Never the browser's Back, and on selected rows the selection bar's Move to Trash
+			event.preventDefault();
+			if (selected.size > 0) {
+				void moveToTrash(workspace, ...[...selected].map((path) => nodeOf(workspace, path)));
+				onSelectRows(new Set());
+			} else if (cursor != null) {
+				clearCells();
+			}
+			return;
+		}
 		switch (event.key) {
 			case 'ArrowUp':
 				return move(-1, 0);
@@ -277,7 +442,15 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			case 'Tab':
 				return move(0, event.shiftKey ? -1 : 1);
 			case 'Escape':
-				setCursor(null);
+				// A range becomes its rows selected, as Notion's does; Escape again lets go of them
+				if (isRange) {
+					onSelectRows(new Set(areaRows().map((row) => row.path)));
+					setRangeEnd(null);
+				} else if (selected.size > 0) {
+					onSelectRows(new Set());
+				} else {
+					setCursor(null);
+				}
 				return;
 			case 'Enter':
 				if (cursor != null && cursorLine >= 0) {
@@ -330,6 +503,15 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			tabIndex={0}
 			aria-label="Pages"
 			onKeyDown={onKeyDown}
+			onPaste={(e) => {
+				// A paste into a cell's editor is the editor's
+				if (e.target !== pasteRef.current && e.target !== e.currentTarget) {
+					return;
+				}
+				e.preventDefault();
+				pasteCells(e.clipboardData.getData('text/plain'));
+				boxRef.current?.focus({ preventScroll: true });
+			}}
 			// Editors, also those in popovers, pass their keys up the React tree first
 			onKeyDownCapture={(e) => {
 				endedByKeyRef.current = ['Enter', 'Escape', 'Tab'].includes(e.key);
@@ -357,7 +539,30 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			 * one row before the table does: it leaves with the last row instead of staying over it, above what follows.
 			 * Its fill stays opaque under the faded edge, so rows scrolling under it never show through.
 			 */}
+			<textarea
+				ref={pasteRef}
+				aria-hidden
+				tabIndex={-1}
+				onBlur={(e) => {
+					e.currentTarget.value = '';
+				}}
+				className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
+			/>
 			<div className="bg-panel sticky top-0 z-[2] mb-10">
+				{selected.size > 0 ? (
+					<SelectionBar
+						folder={folder}
+						rows={page.rows.filter((row) => selected.has(row.path))}
+						count={selected.size}
+						properties={properties}
+						onSet={(rows, name, value) => setValues(rows.map((row) => [row, name, value]))}
+						onTrash={() => {
+							void moveToTrash(workspace, ...[...selected].map((path) => nodeOf(workspace, path)));
+							onSelectRows(new Set());
+						}}
+						onClear={() => onSelectRows(new Set())}
+					/>
+				) : null}
 				<div
 					ref={headRef}
 					data-overflow-end={edges['data-overflow-end']}
@@ -458,8 +663,14 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 									isLocked={locked.has(row.path)}
 									wrapped={wrapped}
 									cursorColumn={cursor?.path === row.path ? cursor.column : null}
+									rangeColumns={
+										isRange && area != null && isInArea(rowLines.indexOf(line.index), area)
+											? `${area.left}:${area.right}`
+											: null
+									}
+									isSelected={selected.has(row.path)}
 									editing={editing?.path === row.path ? editing : null}
-									onSelect={setCursor}
+									onSelect={selectCell}
 									onStartEditing={startEditing}
 									onStopEditing={stopEditing}
 									onSetValue={onSetValue}
@@ -715,6 +926,9 @@ interface TTableViewProps {
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;
 	onRename: (row: Row, title: string) => void;
+	/** Rows selected from a range, which the selection bar acts on */
+	selected: ReadonlySet<string>;
+	onSelectRows: (paths: ReadonlySet<string>) => void;
 }
 
 // While the peek moves on, rows other than the peeked one drop their hover fill and Open, their cells still taking
@@ -724,6 +938,14 @@ const QUIET_HOVER =
 
 // The row open in the peek, tinted like Notion's
 const PEEKED = '[&>td]:bg-[color-mix(in_oklch,var(--primary)_7%,var(--panel))]';
+
+// Cells in a range and rows selected, tinted like Notion's
+const IN_RANGE = 'bg-[color-mix(in_oklch,var(--primary)_10%,var(--panel))]!';
+const ROW_SELECTED = '[&>td]:bg-[color-mix(in_oklch,var(--primary)_10%,var(--panel))]!';
+
+function isInArea(at: number, area: { top: number; bottom: number }): boolean {
+	return at >= area.top && at <= area.bottom;
+}
 
 const SELECTED = 'shadow-[inset_0_0_0_1.5px_color-mix(in_oklch,var(--primary)_60%,transparent)]';
 
@@ -742,6 +964,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		openAs,
 		wrapped,
 		cursorColumn,
+		rangeColumns,
+		isSelected,
 		editing,
 		onSelect,
 		onStartEditing,
@@ -754,25 +978,40 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 	const selected = (editing?.column ?? cursorColumn ?? 0) - 1;
 	const from = selected >= 0 ? Math.min(firstColumn, selected) : firstColumn;
 	const to = Math.max(lastColumn, selected);
+	const [rangeLeft, rangeRight] =
+		rangeColumns == null ? [-1, -2] : rangeColumns.split(':').map(Number);
 	const cell = (column: number): string =>
 		cn(
 			// Clear of the sticky header when the cursor scrolls a cell into view
 			'h-8 scroll-mt-9 p-0',
 			column > 0 && COLUMN_DIVIDER,
-			(editing?.column === column || cursorColumn === column) && SELECTED
+			(editing?.column === column || cursorColumn === column) && SELECTED,
+			column >= (rangeLeft ?? -1) && column <= (rangeRight ?? -2) && IN_RANGE
 		);
+	// Shift-click spans a range instead of editing or opening, as in a spreadsheet
+	const onPress = (column: number) => (e: React.PointerEvent) =>
+		onSelect({ path: row.path, column }, e.shiftKey);
+	const keepShiftClick = (e: React.MouseEvent): void => {
+		if (e.shiftKey) {
+			e.preventDefault();
+			e.stopPropagation();
+		}
+	};
 
 	return (
 		<tr
 			ref={measureRef}
 			data-index={line}
+			data-row-path={row.path}
 			data-peeked={isPeeked ? '' : undefined}
-			className={cn(BODY_ROW, isPeeked && PEEKED)}
+			aria-selected={isSelected}
+			className={cn(BODY_ROW, isPeeked && PEEKED, isSelected && ROW_SELECTED)}
 		>
 			<td
 				data-cell={`${row.path}:0`}
 				className={cn(cell(0), PINNED)}
-				onPointerDown={() => onSelect({ path: row.path, column: 0 })}
+				onPointerDown={onPress(0)}
+				onClickCapture={keepShiftClick}
 			>
 				{editing?.column === 0 ? (
 					<div className="px-2">
@@ -843,7 +1082,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 						key={property.name}
 						data-cell={`${row.path}:${column}`}
 						className={cell(column)}
-						onPointerDown={() => onSelect({ path: row.path, column })}
+						onPointerDown={onPress(column)}
+						onClickCapture={keepShiftClick}
 					>
 						<PropertyField
 							property={property}
@@ -895,8 +1135,11 @@ interface TTableRowProps {
 	openAs: TOpenMode;
 	wrapped: ReadonlySet<string>;
 	cursorColumn: number | null;
+	/** The columns of a range across this row, as `left:right`, so the row renders again only when it changes */
+	rangeColumns: string | null;
+	isSelected: boolean;
 	editing: TEditing | null;
-	onSelect: (cell: TCell) => void;
+	onSelect: (cell: TCell, isExtending: boolean) => void;
 	onStartEditing: (cell: TCell, initialText: string | null) => void;
 	onStopEditing: () => void;
 	onSetValue: (row: Row, name: string, value: unknown) => void;

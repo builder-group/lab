@@ -133,7 +133,29 @@ pub fn create_page(
     };
 }
 
-/// Renames a page for a new title, see `Op::Retitle`, refused like `rename_path`
+/// Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with ` 2` added when
+/// that is taken there: a `database.yaml` with no property but the title, and one table view, see
+/// `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn create_database(
+    root_path: String,
+    folder: String,
+    title: String,
+    last_among: Option<Vec<String>>,
+) -> Result<String, KiokuError> {
+    let op = Op::CreateDatabase {
+        folder,
+        title,
+        last_among,
+    };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Added(path) => Ok(path),
+        _ => Err(KiokuError::from("The database wasn't made")),
+    };
+}
+
+/// Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn retitle_page(

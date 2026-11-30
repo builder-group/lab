@@ -21,6 +21,7 @@ import {
 	type TProperty,
 	type TPropertyType
 } from './database';
+import { FilesEditor } from './FilesField';
 import { readDate, readLinks, readList, writeDate } from './format';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 import { withOptions } from './schema-edit';
@@ -74,6 +75,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 			isFullLink={variant === 'property'}
 			onOpenRow={(path) => workspace.open(path)}
 			onToggle={canEdit ? (checked) => onChange(checked) : undefined}
+			rowPath={row.path}
 		/>
 	);
 	const isEmpty = readList(value).length === 0 && property.type !== 'checkbox';
@@ -97,6 +99,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 				>
 					{property.type === 'date' ? (
 						<DateEditor value={value} onChange={onChange} onDone={close} />
+					) : property.type === 'files' ? (
+						<FilesEditor value={value} rowPath={row.path} onChange={onChange} />
 					) : property.type === 'relation' ? (
 						<RelationEditor
 							property={property}

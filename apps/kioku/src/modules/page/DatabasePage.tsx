@@ -1,7 +1,8 @@
 import React from 'react';
 import { PAGE_TITLE, PageFrame } from '@/components';
+import { cn, errorMessage } from '@/lib';
 import { DatabaseBody, useDatabaseSchema, withDatabaseKey } from '../database';
-import { pageTitle, useWorkspace } from '../workspace';
+import { baseName, isUntitledName, useWorkspace } from '../workspace';
 import { PageCover, PageHeader } from './PageHeader';
 
 /** A database folder's page: its cover, icon and title like a page's, then its views and rows */
@@ -36,7 +37,7 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 					layout="inline"
 					onSet={setKey}
 				>
-					<h1 className={PAGE_TITLE}>{pageTitle(folder)}</h1>
+					<DatabaseTitle folder={folder} readOnly={schema.isReadOnly} />
 				</PageHeader>
 				<DatabaseBody folder={folder} schema={schema} database={database} />
 			</PageFrame>
@@ -46,4 +47,102 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 
 interface TDatabasePageProps {
 	folder: string;
+}
+
+/**
+ * The database's name, which renames its folder as Notion's database title renames the database. An untitled one
+ * shows "New database" as Notion's does, and one just made takes the caret. Enter and Esc leave it, keeping what was
+ * typed. A refused rename, such as a name a page there has, keeps the old name and says why under it.
+ */
+const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
+	const { folder, readOnly } = props;
+	const workspace = useWorkspace();
+	const inputRef = React.useRef<HTMLInputElement>(null);
+	const name = baseName(folder);
+	const title = isUntitledName(name) ? '' : name;
+	const [draft, setDraft] = React.useState(title);
+	const [draftFor, setDraftFor] = React.useState(title);
+	const [refusal, setRefusal] = React.useState<string | null>(null);
+	if (draftFor !== title) {
+		setDraftFor(title);
+		setDraft(title);
+		setRefusal(null);
+	}
+	const edit = (next: string): void => {
+		setDraft(next);
+		// The tab, the sidebar and links show the name as it is typed, before the rename writes it
+		workspace.showTitle(folder, next.trim() === title ? null : next);
+	};
+
+	// A database just made takes the keys typed since it was asked for
+	React.useEffect(() => {
+		const focus = workspace.takeTitleFocus(folder);
+		const input = inputRef.current;
+		if (focus == null || input == null) {
+			focus?.typed();
+			return;
+		}
+		input.focus();
+		const [typed = ''] = focus.typed().split('\n');
+		if (typed !== '') {
+			// eslint-disable-next-line react-hooks/set-state-in-effect -- the held keys are read once the title is on screen
+			edit(typed);
+		}
+		// Note: once per opening, as `takeTitleFocus` answers once
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [workspace, folder]);
+
+	const commit = (next: string): void => {
+		if (next.trim() === title) {
+			edit(title);
+			return;
+		}
+		void workspace.rename(folder, next).catch((error: unknown) => {
+			edit(title);
+			setRefusal(errorMessage(error));
+		});
+	};
+
+	if (readOnly) {
+		return <h1 className={PAGE_TITLE}>{title === '' ? 'New database' : title}</h1>;
+	}
+	// The heading names the database for screen readers, as a page's title does
+	return (
+		<h1 aria-label={title === '' ? 'New database' : title}>
+			<input
+				ref={inputRef}
+				value={draft}
+				onChange={(e) => {
+					edit(e.target.value);
+					setRefusal(null);
+				}}
+				onBlur={(e) => commit(e.currentTarget.value)}
+				onKeyDown={(e) => {
+					if ((e.key === 'Enter' && !e.nativeEvent.isComposing) || e.key === 'Escape') {
+						e.preventDefault();
+						e.currentTarget.blur();
+					}
+				}}
+				placeholder="New database"
+				aria-label="Database title"
+				aria-invalid={refusal != null}
+				aria-describedby={refusal != null ? 'database-title-refusal' : undefined}
+				className={cn(PAGE_TITLE, 'w-full')}
+			/>
+			{refusal != null ? (
+				<span
+					id="database-title-refusal"
+					role="alert"
+					className="text-destructive mt-1 block text-sm font-normal"
+				>
+					{refusal}
+				</span>
+			) : null}
+		</h1>
+	);
+};
+
+interface TDatabaseTitleProps {
+	folder: string;
+	readOnly: boolean;
 }

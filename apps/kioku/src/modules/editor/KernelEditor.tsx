@@ -15,7 +15,8 @@ import {
 	type TBlockEdit,
 	type TLinkPickerProps,
 	type TMoved,
-	type TPagePickerProps
+	type TPagePickerProps,
+	type TSubPageKind
 } from './chrome/chrome-host';
 import { type TLinkSearch } from './chrome/link-query';
 import { LinkCard } from './chrome/LinkCard';
@@ -79,8 +80,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleRevealFile = useEventCallback((src: string) => revealFile?.(src));
 	const handleReady = useEventCallback((handle: TKernelEditorHandle | null) => onReady?.(handle));
 	const handleLinkForUrl = useEventCallback((url: string) => linkForUrl?.(url) ?? null);
-	const handleCreateSubPage = useEventCallback((place: (link: string) => void) =>
-		createSubPage?.(place)
+	const handleCreateSubPage = useEventCallback(
+		(place: (link: string) => void, kind: TSubPageKind) => createSubPage?.(place, kind)
 	);
 	const handleAddFile = useEventCallback(
 		(file: File): Promise<string> => addFile?.(file) ?? Promise.reject(new Error('No files here'))
@@ -109,7 +110,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			new SlashMenuCx(
 				REGISTRY,
 				MENUS,
-				createSubPage != null ? (place) => handleCreateSubPage(place) : undefined
+				createSubPage != null ? (place, kind) => handleCreateSubPage(place, kind) : undefined
 			)
 	);
 	// The page's editor once made, and whether it is read-only, for the chrome's and the editor's callbacks
@@ -123,7 +124,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 					moveTo: (target, markdown) => handleMoveTo(target, markdown),
 					PagePicker,
 					LinkPicker,
-					createSubPage: createSubPage != null ? (place) => handleCreateSubPage(place) : undefined
+					createSubPage:
+						createSubPage != null ? (place, kind) => handleCreateSubPage(place, kind) : undefined
 				},
 				REGISTRY,
 				MENUS,

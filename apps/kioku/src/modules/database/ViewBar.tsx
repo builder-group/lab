@@ -12,6 +12,7 @@ import {
 	EyeOffIcon,
 	GripVerticalIcon,
 	IconButton,
+	ImageIcon,
 	LayoutGridIcon,
 	ListFilterIcon,
 	ListIcon,
@@ -23,6 +24,9 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuSeparator,
+	MenuSubContent,
+	MenuSubmenu,
+	MenuSubTrigger,
 	MenuTrigger,
 	PencilIcon,
 	PlusIcon,
@@ -31,6 +35,7 @@ import {
 	PopoverLabel,
 	PopoverTrigger,
 	Rows3Icon,
+	SearchIcon,
 	Select,
 	Settings2Icon,
 	SlidersHorizontalIcon,
@@ -38,9 +43,10 @@ import {
 	Switch,
 	Table2Icon,
 	Trash2Icon,
-	TriangleAlertIcon
+	TriangleAlertIcon,
+	XIcon
 } from '@/components';
-import type { GroupSort } from '@/environment';
+import type { CardSize, GroupSort } from '@/environment';
 import { cn } from '@/lib';
 import { OPEN_MODES, type TOpenPagesIn } from '../workspace';
 import {
@@ -77,7 +83,9 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		leading,
 		canEditViews = true,
 		isCompact = false,
-		trailing
+		trailing,
+		search,
+		onSearch
 	} = props;
 	const barRef = React.useRef<HTMLDivElement>(null);
 	const width = useBoxWidth(barRef, isCompact);
@@ -120,6 +128,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 							'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
 					)}
 				>
+					<ViewSearch search={search} onSearch={onSearch} />
 					{isFolded ? (
 						<ViewSettings views={views} properties={properties} chips={chips} />
 					) : (
@@ -137,6 +146,52 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 			</div>
 			<ChipRow views={views} properties={properties} chips={chips} />
 		</>
+	);
+};
+
+/**
+ * Notion's search in a view: a magnifier that opens a field, whose words filter the rows by their title, values and
+ * text as they are typed. Escape, or ✕, clears it and closes it; leaving it empty closes it too.
+ */
+const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void }> = (props) => {
+	const { search, onSearch } = props;
+	const [isOpen, setIsOpen] = React.useState(search !== '');
+	const close = (): void => {
+		onSearch('');
+		setIsOpen(false);
+	};
+	if (!isOpen) {
+		return (
+			<IconButton label="Search in view" onClick={() => setIsOpen(true)}>
+				<SearchIcon />
+			</IconButton>
+		);
+	}
+	return (
+		<div className="flex h-7 items-center gap-1 px-1">
+			<SearchIcon className="text-icon-muted size-(--icon-sm) shrink-0" />
+			<input
+				autoFocus
+				value={search}
+				onChange={(e) => onSearch(e.target.value)}
+				onBlur={() => search === '' && setIsOpen(false)}
+				onKeyDown={(e) => {
+					if (e.key === 'Escape') {
+						e.preventDefault();
+						e.stopPropagation();
+						close();
+					}
+				}}
+				placeholder="Type to search…"
+				aria-label="Search in view"
+				className="text-foreground placeholder:text-muted-foreground-3 w-36 min-w-0 bg-transparent text-sm outline-none"
+			/>
+			{search !== '' ? (
+				<IconButton label="Clear search" size="2xs" onClick={close}>
+					<XIcon />
+				</IconButton>
+			) : null}
+		</div>
 	);
 };
 
@@ -383,6 +438,9 @@ interface TViewBarProps {
 	isCompact?: boolean;
 	/** After the view's settings, such as the New button, in its narrow form when the bar is narrow */
 	trailing?: (isNarrow: boolean) => React.ReactNode;
+	/** The words typed in the view's search, which filters the rows shown and isn't saved */
+	search: string;
+	onSearch: (search: string) => void;
 }
 
 // Capy's tabs: ghost buttons, the shown one marked `data-selected`
@@ -405,8 +463,88 @@ function withLayout(view: TView, type: TViewType, properties: TProperty[]): TVie
 	return type === 'board' ? layoutView(next, properties) : next;
 }
 
-/** The shown view's layouts, which switch it, like the Layout part of Notion's view menu */
+/**
+ * The shown view's layouts, which switch it, like the Layout part of Notion's view menu, and for a gallery its Card
+ * preview and Card size
+ */
 const LayoutChoice: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+	const { views, properties } = props;
+	const isGallery = views.view.type === 'gallery';
+	return (
+		<>
+			<LayoutRadio views={views} properties={properties} />
+			{isGallery ? <GallerySettings views={views} properties={properties} /> : null}
+		</>
+	);
+};
+
+// Notion's Card preview choices; a files property's name follows them
+const PREVIEWS: { value: string; label: string }[] = [
+	{ value: 'none', label: 'None' },
+	{ value: 'cover', label: 'Page cover' },
+	{ value: 'content', label: 'Page content' }
+];
+
+const SIZES: { value: CardSize; label: string }[] = [
+	{ value: 'small', label: 'Small' },
+	{ value: 'medium', label: 'Medium' },
+	{ value: 'large', label: 'Large' }
+];
+
+/** A gallery's Card preview, from the page or a files property, and its Card size, as in Notion's Layout */
+const GallerySettings: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+	const { views, properties } = props;
+	const preview = views.view.preview ?? 'content';
+	const size = views.view.cardSize ?? 'medium';
+	const choices = [
+		...PREVIEWS,
+		...properties.filter((p) => p.type === 'files').map((p) => ({ value: p.name, label: p.name }))
+	];
+	return (
+		<>
+			<MenuSubmenu>
+				<MenuSubTrigger value={choices.find((c) => c.value === preview)?.label ?? preview}>
+					<ImageIcon />
+					Card preview
+				</MenuSubTrigger>
+				<MenuSubContent>
+					<MenuRadioGroup
+						value={preview}
+						onValueChange={(next: string) => views.updateView((v) => ({ ...v, preview: next }))}
+					>
+						{choices.map((choice) => (
+							<MenuRadioItem key={choice.value} value={choice.value} closeOnClick>
+								{choice.label}
+							</MenuRadioItem>
+						))}
+					</MenuRadioGroup>
+				</MenuSubContent>
+			</MenuSubmenu>
+			<MenuSubmenu>
+				<MenuSubTrigger value={SIZES.find((s) => s.value === size)?.label}>
+					<LayoutGridIcon />
+					Card size
+				</MenuSubTrigger>
+				<MenuSubContent>
+					<MenuRadioGroup
+						value={size}
+						onValueChange={(next: CardSize) =>
+							views.updateView((v) => ({ ...v, cardSize: next === 'medium' ? null : next }))
+						}
+					>
+						{SIZES.map((choice) => (
+							<MenuRadioItem key={choice.value} value={choice.value} closeOnClick>
+								{choice.label}
+							</MenuRadioItem>
+						))}
+					</MenuRadioGroup>
+				</MenuSubContent>
+			</MenuSubmenu>
+		</>
+	);
+};
+
+const LayoutRadio: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
 	return (
 		<MenuGroup>

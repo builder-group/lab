@@ -1,5 +1,5 @@
 import { createComputed, createState } from 'feature-state';
-import { isoDay, tellError, toasts, tryOrTell } from '@/components';
+import { copyText, isoDay, tellError, toasts, tryOrTell } from '@/components';
 import {
 	commands,
 	DATABASE_FILE,
@@ -28,11 +28,12 @@ import {
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
+import { DataHistory, type TDataStep } from './DataHistory';
 import { readFavorites, readWorkspaceName } from './favorites';
 import { KeyHold } from './key-hold';
 import { assetFolder, relativeImagePath } from './media-path';
 import type { TOpenTarget } from './open-target';
-import { appendBlocks, baseName, pageTitle, parentPath } from './page-file';
+import { appendBlocks, baseName, isUntitledName, pageTitle, parentPath } from './page-file';
 import type { TPeekTarget } from './peek';
 import { RepeatsCx } from './RepeatsCx';
 import { reviewPlace, type TReviewTarget } from './review-place';
@@ -97,6 +98,8 @@ export class WorkspaceCx {
 	readonly $linkRevision = createState(0);
 	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
 	readonly $peek = createState<TPeekTarget | null>(null);
+	/** ⌘Z and ⌘⇧Z for changes to data outside the page editor, see `DataHistory` */
+	readonly history = new DataHistory();
 	/**
 	 * Titles typed in a page's title but not yet its file's name, by path, so the tab, the sidebar and a database's
 	 * rows show them as they are typed, as Notion does. See `showTitle`.
@@ -477,8 +480,35 @@ export class WorkspaceCx {
 	 * overwritten. See `commands::write_text`.
 	 */
 	async write(path: string, content: string, base: string | null): Promise<void> {
-		await this.sendWrite(path, base, (from) => commands.writeText(this.root, path, content, from));
-		await this.afterWrite([path]);
+		const run = (async () => {
+			await this.sendWrite(path, base, (from) =>
+				commands.writeText(this.root, path, content, from)
+			);
+			await this.afterWrite([path]);
+		})();
+		// A database's or the workspace's settings, such as a view or a property; a page's text has the editor's undo
+		if (base != null && /\.yaml$/i.test(path)) {
+			this.recordWrite(run, {
+				undo: () => this.write(path, base, content),
+				redo: () => this.write(path, content, base)
+			});
+		}
+		await run;
+	}
+
+	/**
+	 * Records a write as it is asked for, so ⌘Z pressed while it is on its way takes it back once it lands; one that
+	 * fails has nothing to take back
+	 */
+	private recordWrite(run: Promise<unknown>, step: TDataStep): void {
+		const isWritten = run.then(
+			() => true,
+			() => false
+		);
+		this.history.record({
+			undo: async () => (await isWritten) && step.undo(),
+			redo: () => step.redo()
+		});
 	}
 
 	/**
@@ -509,6 +539,16 @@ export class WorkspaceCx {
 				return text;
 			});
 		this.updates.set(path, run);
+		// A rename of a property on one page is taken back by renaming it there again, which this can't say
+		if ((changes.rename ?? []).length === 0) {
+			const after = Object.fromEntries(
+				Object.keys(seen).map((name) => [name, changes.set?.[name] ?? null])
+			);
+			this.recordWrite(run, {
+				undo: () => this.setProperties(path, { set: seen }, after),
+				redo: () => this.setProperties(path, changes, shown)
+			});
+		}
 		try {
 			return await run;
 		} finally {
@@ -534,11 +574,18 @@ export class WorkspaceCx {
 		to: string,
 		schema: SchemaEdit
 	): Promise<void> {
-		// Its templates are renamed too
-		await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
-		await commands.renameProperty(this.root, database, from, to, schema);
-		await this.afterWrite([database]);
-		this.$diskRevision.set((n) => n + 1);
+		const run = (async () => {
+			// Its templates are renamed too
+			await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
+			await commands.renameProperty(this.root, database, from, to, schema);
+			await this.afterWrite([database]);
+			this.$diskRevision.set((n) => n + 1);
+		})();
+		this.recordWrite(run, {
+			undo: () => this.renameProperty(database, to, from, { text: schema.base, base: schema.text }),
+			redo: () => this.renameProperty(database, from, to, schema)
+		});
+		await run;
 	}
 
 	/**
@@ -552,10 +599,21 @@ export class WorkspaceCx {
 		to: string | null,
 		schema: SchemaEdit
 	): Promise<void> {
-		await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
-		await commands.renameOption(this.root, database, property, from, to, schema);
-		await this.afterWrite([database]);
-		this.$diskRevision.set((n) => n + 1);
+		const run = (async () => {
+			await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
+			await commands.renameOption(this.root, database, property, from, to, schema);
+			await this.afterWrite([database]);
+			this.$diskRevision.set((n) => n + 1);
+		})();
+		// A deleted option's values are gone from the rows, so only a rename is taken back
+		if (to != null) {
+			this.recordWrite(run, {
+				undo: () =>
+					this.renameOption(database, property, to, from, { text: schema.base, base: schema.text }),
+				redo: () => this.renameOption(database, property, from, to, schema)
+			});
+		}
+		await run;
 	}
 
 	/**
@@ -742,6 +800,32 @@ export class WorkspaceCx {
 		content = '',
 		open: TOpenMade = true
 	): Promise<string> {
+		return this.makeIn(folder, open, (shown) =>
+			commands.createPage(this.root, folder, title, content, shown)
+		);
+	}
+
+	/**
+	 * Makes a database in `folder` and resolves to its folder's path, named for `title` as a page is, holding a
+	 * `database.yaml` with the title alone and one table view, as Notion starts one (`commands.createDatabase`). It
+	 * goes last in the sidebar like `createPage`'s page, and `open` opens it with the caret in its title.
+	 */
+	async createDatabase(folder: string, title = '', open: TOpenMade = true): Promise<string> {
+		return this.makeIn(folder, open, (shown) =>
+			commands.createDatabase(this.root, folder, title, shown)
+		);
+	}
+
+	/**
+	 * Runs `make` for a new page or database in `folder`, given what the sidebar shows there for it to go last
+	 * among, then opens it as `open` says. The parent page keeps the order, so its typing is written first and it
+	 * reloads after.
+	 */
+	private async makeIn(
+		folder: string,
+		open: TOpenMade,
+		make: (shown: string[]) => Promise<string>
+	): Promise<string> {
 		if (open !== false) {
 			this.holdTyping();
 		}
@@ -751,14 +835,11 @@ export class WorkspaceCx {
 		const shown = (folder === '' ? tree : (parent?.children ?? [])).map((node) =>
 			orderName(node.path)
 		);
-		// The parent page keeps the order, so its typing is written first and it reloads after
 		const holder = parent?.kind === 'page' ? parent.path : null;
 		if (holder != null) {
 			await this.flushBelow(holder);
 		}
-		const path = await this.dropHoldOnError(
-			commands.createPage(this.root, folder, title, content, shown)
-		);
+		const path = await this.dropHoldOnError(make(shown));
 		if (holder != null) {
 			this.$diskRevision.set((n) => n + 1);
 		}
@@ -767,17 +848,25 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Makes an untitled page inside the page at `parent`, in the folder of its subpages, as `/page` does in Notion, so
+	 * Makes an untitled page, or a database, inside the page at `parent`, in the folder of its subpages, as `/page`
+	 * and `/database` full page do in Notion, so
 	 * the sidebar nests it. `place` puts the link to it, its path without `.md`, in the parent's text, which is written
 	 * before the new page opens with the caret in its title; the link follows the page when the title renames it.
 	 */
-	async createSubPage(parent: string, place: (link: string) => void): Promise<string> {
+	async createSubPage(
+		parent: string,
+		place: (link: string) => void,
+		kind: 'page' | 'database' = 'page'
+	): Promise<string> {
 		const node = findNode(this.$pageTree.get(), parent);
 		const folder = node != null ? childFolder(node) : parent.replace(/\.md$/i, '');
-		return this.createPage(folder, 'Untitled', '', (path) => {
+		const open = (path: string): void => {
 			place(path.replace(/\.md$/i, ''));
 			void this.flushBelow(parent).finally(() => this.open(path));
-		});
+		};
+		return kind === 'database'
+			? this.createDatabase(folder, '', open)
+			: this.createPage(folder, 'Untitled', '', open);
 	}
 
 	/**
@@ -1064,12 +1153,20 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Renames a page from a new title and returns its new path, which Rust names as it names every page
+	 * Renames a page or database from a new title and returns its new path, which Rust names as it names every page
 	 * (`commands.retitlePage`). A name a file has there, or a title its database has, is refused with a message for
 	 * the title field. An empty title names it `Untitled`, or `Untitled 2` beside another, see `isUntitledName`.
 	 */
-	async rename(path: string, title: string): Promise<string> {
-		return this.relocate(path, () => commands.retitlePage(this.root, path, title));
+	rename(path: string, title: string): Promise<string> {
+		const before = isUntitledName(baseName(path)) ? '' : baseName(path);
+		const run = this.relocate(path, () => commands.retitlePage(this.root, path, title));
+		// Where the page is now, followed through the undo and redo
+		let current = run;
+		this.recordWrite(run, {
+			undo: async () => (current = Promise.resolve(await this.rename(await current, before))),
+			redo: async () => (current = Promise.resolve(await this.rename(await current, title)))
+		});
+		return run;
 	}
 
 	/**
@@ -1101,14 +1198,28 @@ export class WorkspaceCx {
 		return this.relocate(path, () => commands.renamePath(this.root, path, to));
 	}
 
-	/** A copy of a page next to it, named like it with ` 2`, opened in the current tab */
-	async duplicate(path: string): Promise<string> {
+	/**
+	 * A copy of a page next to it, named like it with ` 2`, opened in the current tab unless `isOpened` is false, as
+	 * for a row duplicated from its view, which shows it in place
+	 */
+	async duplicate(path: string, isOpened = true): Promise<string> {
 		await this.flushBelow(path);
 		const text = await this.read(path);
 		const next = await commands.createPage(this.root, parentPath(path), baseName(path), text, null);
 		await this.afterWrite([next]);
-		this.open(next);
+		if (isOpened) {
+			this.open(next);
+		}
 		return next;
+	}
+
+	/** Copies the page's `file://` URL, which pastes back into a page as a link to it, see `copy-link-is-a-file-url` */
+	copyLink(path: string): void {
+		const url = `file://${`${this.root}/${path}`
+			.split('/')
+			.map((part) => encodeURIComponent(part))
+			.join('/')}`;
+		copyText(url, 'link');
 	}
 
 	/**
@@ -1223,7 +1334,24 @@ export class WorkspaceCx {
 	 * Deletes a page or folder and returns a function that puts it back as it was, for an Undo right after.
 	 * Until a version is saved, the delete can also be reverted in Changes.
 	 */
-	async remove(path: string): Promise<() => Promise<void>> {
+	remove(path: string): Promise<() => Promise<void>> {
+		const run = this.removeNow(path);
+		// Recorded as asked for, so ⌘Z pressed while the delete is on its way brings the page back once it is gone
+		let restore = run.catch(() => null);
+		this.history.record({
+			undo: async () => {
+				await (
+					await restore
+				)?.();
+			},
+			redo: async () => {
+				restore = Promise.resolve(await this.removeNow(path));
+			}
+		});
+		return run;
+	}
+
+	private async removeNow(path: string): Promise<() => Promise<void>> {
 		await this.flushBelow(path);
 		const below = this.$files
 			.get()
@@ -1235,7 +1363,7 @@ export class WorkspaceCx {
 		// Closes the tabs on it
 		await this.afterWrite([path], { isTreeChanged: true });
 
-		return async () => {
+		const restore = async (): Promise<void> => {
 			// Each file comes back byte for byte as it was deleted, from the trust record, with who made what. A file
 			// made again meanwhile stays as it is, and the others still come back.
 			const back = await commands.bringBack(this.root, below).catch((error: unknown) => {
@@ -1257,6 +1385,7 @@ export class WorkspaceCx {
 				this.open(open, this.$openPath.get() == null ? 'current-tab' : 'new-tab');
 			}
 		};
+		return restore;
 	}
 
 	/**

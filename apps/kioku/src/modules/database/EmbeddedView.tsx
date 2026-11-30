@@ -4,10 +4,13 @@ import {
 	Button,
 	DatabaseIcon,
 	IconButton,
+	PlusIcon,
 	SearchList,
-	Trash2Icon
+	Trash2Icon,
+	tryOrTell,
+	type TSearchListItem
 } from '@/components';
-import { cn, errorMessage } from '@/lib';
+import { cn, errorMessage, foldText, rankMatch } from '@/lib';
 import { PageIcon, pageTitle, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, resolveDatabase, type TDatabaseSchema, type TView } from './database';
 import { DatabaseContent } from './DatabaseContent';
@@ -67,11 +70,21 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const views = React.useMemo(() => schema?.views ?? [DEFAULT_VIEW], [schema]);
 	const view = React.useMemo(() => embedView(spec, views), [spec, views]);
 	const limit = spec.limit ?? EMBED_ROWS;
-	const rows = useViewRows(folder ?? '', schema, view, thisPath, limit);
+	// Not saved in the block, as in Notion
+	const [search, setSearch] = React.useState('');
+	const rows = useViewRows(folder ?? '', schema, view, thisPath, limit, search);
 	const chips = useChipBar(true);
 
 	const change = (next: TEmbedChange): void =>
 		onSourceChange(withEmbed(source, next, rows.properties, tabs == null ? undefined : tabIndex));
+
+	// A new database goes in the page's folder of subpages, as Notion keeps it inside the page
+	const create = (title: string): void => {
+		const inside = thisPath.replace(/\.md$/i, '');
+		void tryOrTell("Couldn't make the database", async () => {
+			change({ database: await workspace.createDatabase(inside, title, false) });
+		});
+	};
 
 	if (folder == null || schema == null) {
 		return (
@@ -82,6 +95,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				readOnly={readOnly}
 				isSelected={isSelected}
 				onPick={(picked) => change({ database: picked })}
+				onCreate={create}
 				onRemove={onRemove}
 			/>
 		);
@@ -181,6 +195,8 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 					countLabel={countLabel}
 					chips={chips}
 					leading={name}
+					search={search}
+					onSearch={setSearch}
 					canEditViews={false}
 					isCompact
 					trailing={(isNarrow) => (
@@ -211,6 +227,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				view={view}
 				rows={rows}
 				thisPath={thisPath}
+				search={search}
 				views={readOnly ? null : localViews}
 				loadLimit={
 					readOnly
@@ -333,9 +350,13 @@ interface TEmbedErrorBoundaryState {
 	source: string;
 }
 
-/** "Select a database", for a new linked view or one whose database is gone */
+/**
+ * A new database view's choices, like Notion's `/database` panel: a new database named for what is typed, or one of
+ * the workspace's databases. A view whose database is gone says so
+ * and offers the same.
+ */
 const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
-	const { folders, missing, isLoading, readOnly, isSelected, onPick, onRemove } = props;
+	const { folders, missing, isLoading, readOnly, isSelected, onPick, onCreate, onRemove } = props;
 	const [query, setQuery] = React.useState('');
 	if (isLoading && missing != null) {
 		return (
@@ -345,6 +366,34 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 			</p>
 		);
 	}
+	const typed = query.trim();
+	const named = typed === '' ? '' : ` “${typed}”`;
+	const needle = foldText(typed);
+	const items: TSearchListItem<string>[] = [
+		{
+			value: NEW_DATABASE,
+			label: `New database${named}`,
+			content: (
+				<>
+					<PlusIcon />
+					{`New database${named}`}
+				</>
+			)
+		},
+		...folders
+			.filter((folder) => needle === '' || rankMatch(folder, needle) != null)
+			.map((folder) => ({
+				value: folder,
+				label: folder,
+				group: 'Link to a database',
+				content: (
+					<>
+						<DatabaseIcon />
+						{folder}
+					</>
+				)
+			}))
+	];
 	return (
 		<section
 			aria-label="Linked view of database"
@@ -356,7 +405,7 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 			<div className="flex h-8 items-center gap-1.5 px-2">
 				<DatabaseIcon className="text-icon-muted size-(--icon-sm)" />
 				<p className="text-muted-foreground-1 flex-1 text-sm">
-					{missing == null ? 'Select a database' : `No database named “${missing}”`}
+					{missing == null ? 'New database' : `No database named “${missing}”`}
 				</p>
 				{readOnly ? null : (
 					<IconButton label="Remove view" size="xs" onClick={onRemove}>
@@ -367,17 +416,27 @@ const DatabasePicker: React.FC<TDatabasePickerProps> = (props) => {
 			{readOnly ? null : (
 				<SearchList
 					className="max-h-64"
-					items={folders.map((folder) => ({ value: folder, label: folder }))}
+					items={items}
+					isFiltered
 					query={query}
 					onQueryChange={setQuery}
-					onSelect={onPick}
-					placeholder="Search databases…"
+					onSelect={(value) => {
+						if (value === NEW_DATABASE) {
+							onCreate(typed);
+						} else {
+							onPick(value);
+						}
+					}}
+					placeholder="Name a new database, or search…"
 					emptyText="No databases"
 				/>
 			)}
 		</section>
 	);
 };
+
+// The picker's row that makes a database rather than picking one; no folder's path starts with a NUL
+const NEW_DATABASE = '\u0000new';
 
 interface TDatabasePickerProps {
 	folders: string[];
@@ -386,5 +445,7 @@ interface TDatabasePickerProps {
 	readOnly: boolean;
 	isSelected: boolean;
 	onPick: (folder: string) => void;
+	/** Makes a database named `title` to show in the page */
+	onCreate: (title: string) => void;
 	onRemove: () => void;
 }

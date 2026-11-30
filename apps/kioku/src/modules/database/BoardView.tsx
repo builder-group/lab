@@ -54,7 +54,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		thisPath,
 		views,
 		reload,
-		onOpenRow
+		onOpenRow,
+		search
 	} = props;
 	const workspace = useWorkspace();
 	const groupName = view.groupBy?.property ?? '';
@@ -81,8 +82,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 
 	// One query per shown column with rows: its window of the rows in group order
 	const base = React.useMemo(
-		() => toRowQuery(folder, { ...schema, properties }, view, 0, thisPath),
-		[folder, schema, properties, view, thisPath]
+		() => toRowQuery(folder, { ...schema, properties }, view, 0, thisPath, search),
+		[folder, schema, properties, view, thisPath, search]
 	);
 	const queries = React.useMemo(
 		() =>
@@ -180,6 +181,8 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		if (toGroup == null || (from !== to && !isMovable) || (from === to && !canOrder)) {
 			return;
 		}
+		// The card's value and its column's order, which the view saves a moment later, undo as one
+		workspace.history.joinNext();
 		const column = (cards.get(to) ?? []).filter((r) => r.path !== row.path);
 		const titles = column.map((r) => r.title);
 		titles.splice(Math.min(index, titles.length), 0, row.title);
@@ -454,6 +457,8 @@ interface TBoardViewProps {
 	views: TViews | null;
 	reload: () => number;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	/** The words typed in the view's search */
+	search: string;
 }
 
 // Cards a column shows before "Load more", like Notion's load limit
@@ -614,6 +619,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			tabIndex={isLifted ? -1 : 0}
 			aria-label={title}
 			data-board-card=""
+			data-row-path={row.path.startsWith(NEW_CARD) || isLifted ? undefined : row.path}
 			data-peeked={isPeeked ? '' : undefined}
 			data-carried={isCarried ? '' : undefined}
 			onPointerDown={onPointerDown}

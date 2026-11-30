@@ -127,6 +127,15 @@ A row's properties are its database's: keys in its frontmatter that `database.ya
 
 Titles are unique within a database, compared without case or accents, since links and relations name rows by title. Making a row, or renaming or moving a page into a database, under a title one of its rows has is refused with `invalid`, for the app and agents alike; moving a page in without a new name gives it ` 2`. Rows that clash anyway, such as from a pull, stay as they are, and links to them show as ambiguous.
 
+A new database made in the app is a folder named for its title, `Untitled` until it has one, inside the page it was made from: `/database` in a page and a page's "New database inside" put it in the page's folder of subpages, and ⌘K's New database at the top level. An inline database shows in the page as a ` ```kioku-view ` block naming it; a full-page one is a link line, `[[Trip/Packing]]`, as a subpage is. It starts as Notion's does, with the title as its only property and one table view, and its title renames the folder:
+
+```yaml
+kioku: database@1
+views:
+  - name: Table
+    type: table
+```
+
 A database's own `icon:` and `cover:` are top-level keys of its `database.yaml`, with image paths relative to the database folder. `kioku: database@1` names the file's format, see Format versions.
 
 Changing a property, an option, a view or a template in the app rewrites only the lines of what changed: a new filter is its own few lines, and every other line, comments, key order, quotes and `[a, b]` or one-per-line lists included, stays as written. A new list is written one item per line.
@@ -172,8 +181,11 @@ templates:
 | `checkbox`              | `true` / `false`; missing means unchecked                                                                                                          |
 | `url`, `email`, `phone` | string                                                                                                                                             |
 | `relation`              | a wikilink `"[[Title]]"` or a list of them                                                                                                         |
+| `files`                 | Notion's Files & media: a list of paths relative to the row's folder, such as `[Trip/ticket.pdf]`, or web addresses; one counts as a list of one   |
 | `created`, `edited`     | not stored; the first and last version that touched the file. A file with changes since its last version, or none yet, uses its modification time. |
 | `rollup`, `formula`     | not stored; computed. `format` works as for numbers.                                                                                               |
+
+**Files.** Uploading to a `files` property copies the file into the row's folder of subpages, as a pasted image is, under a free name. A path may be written with `%20` for spaces, as a Markdown link does, or plainly. A `files` property filters by whether it has files.
 
 **Option colours.** Select, multi-select and status options can name a colour, as Notion's do. The app shows them with Notion's tag fills and text, in light and in dark:
 
@@ -224,7 +236,7 @@ Every write of a `database.yaml`, by the app or an agent, goes through the same 
 - **Target.** `database:` names the target database by folder path, or by folder name when only one database has it.
 - **Link targets.** A link names a page title, matched without case or accents among the target database's rows. A link can include the path, `[[Pillars/Health]]`, and then only matches a row in that folder. `#heading` and `|label` after the target are kept and ignored.
 - **The other side.** `reverse: Goal Outcomes` adds a computed property with that name to the target database. It lists every row linking there, by title. A property the target declares itself wins over a reverse one with its name. Editing either side writes to the row that declares the relation, so the same link is never stored twice: adding a link from a pillar to a goal writes `Pillar` in the goal's file. Other frontmatter lines stay as written.
-- **Renames.** Renaming or moving a page in Kioku rewrites every link to it, in frontmatter and in page text, in the same operation, so the next version holds both. A link by title alone is rewritten only when no other page still has the old title, or when it is in a database whose relation points at the page's old folder; links with a path are always rewritten. A link that still names the page after it moved with its folder, such as one by title, stays as written. Renaming a folder rewrites links with a path to the pages in it, and when it holds databases, `database:` in every `database.yaml` and in ` ```kioku-view ` blocks; a name stays a name while it is still unique. A file with a change from outside Kioku that waits for review gets the new links too but stays waiting, and a page or folder holding such a change can't be renamed until it is reviewed. _Planned:_ a rename made outside the app shows under review with an offer to update the links.
+- **Renames.** Renaming or moving a page in Kioku rewrites every link to it, in frontmatter and in page text, in the same operation, so the next version holds both. A link by title alone is rewritten only when no other page still has the old title, or when it is in a database whose relation points at the page's old folder; links with a path are always rewritten. A link that still names the page after it moved with its folder, such as one by title, stays as written. Renaming a folder rewrites links with a path to the pages in it, links to it when it is a database, such as a full-page database's link line, and when it holds databases, `database:` in every `database.yaml` and in ` ```kioku-view ` blocks; a name stays a name while it is still unique. A file with a change from outside Kioku that waits for review gets the new links too but stays waiting, and a page or folder holding such a change can't be renamed until it is reviewed. _Planned:_ a rename made outside the app shows under review with an offer to update the links.
 - **Date matches.** A relation can match by date instead of storing links: `match_date: Date`. It links each row to the target rows whose period contains the first day of this row's `Date`. A target row's period is its title when that is a period (`2026-W48`, `2026-11`, `2026-Q4`, `2026` or `2026-11-27`), otherwise its database's first `date` property, a day or a range. With this, weekly reviews find their month, quarter and year without anyone editing a template. Date-matched relations can't be edited, but they can have a `reverse:`.
 
 ### Rollups and formulas
@@ -303,9 +315,15 @@ views:
       colors: false # columns without their options' colours
     columns: [Priority] # on each card
     order: [Fix the gate, Order tiles] # order of cards dragged or added in a column, while there is no sort
+  - name: Moodboard
+    type: gallery
+    preview: content # cover, content, none or a files property's name
+    card_size: large # small, medium (default) or large
 ```
 
 `type` is the layout: a table, a board of cards in a column per group, a list with one line per row, or a gallery of cards. `columns` lists the shown properties in order, reverse sides included; in a board and a gallery they are the properties on each card. `wrap` lists the columns, `Name` for the title, whose text and options wrap onto more lines in a table. `open` is where a row opens from the view, Notion's "Open pages in": a side peek beside the view, a center peek over it, or the full page; ⌘-click opens the full page in a tab either way. `widths` keeps the width in px of each table column whose edge was dragged, `Name` for the title, as Notion keeps them per view; a column without one takes a width by its type, and dragging writes only that column's line. Without `columns` a table shows every property, a list or board the first three and a gallery the first four. A column naming no property doesn't show, and the view's Properties menu says which. Grouping works in every layout.
+
+**Galleries.** `preview` is Notion's Card preview, the picture at the top of each card: `cover`, the row's `cover:`; `content`, the first image in the row's text, else its first lines; `none`; or the name of a `files` property, whose first image shows. Without it a card shows its cover where it has one and its content where not, since an import can't tell which Notion's view showed. `card_size` sets how wide the cards are and how tall their picture.
 
 **Boards.** A board's columns are its `group_by` groups, with their counts and option colours, the column without a value first, like Notion's "No Status", also while it is empty unless `hide_empty` is set. Without `group_by`, a board groups by the first status property, else the first select, and with neither shows one column. `hidden` in `group_by` lists the values whose columns the board leaves out, `null` for the column without a value; they show in a drawer at the board's end. Dragging a card to another column sets the grouping property, for a select, status, multi-select or checkbox: a multi-select swaps the value of the column it left for the new one. A card with several options of a multi-select shows in each of their columns, like Notion's, and each column counts its own cards. `order` lists row titles in the order cards were dragged into, and a card added with a column's New last among its column's, as Notion keeps it where it was typed: these come first in each group, the rest after them in the usual order. It applies while the view has no sort, so within a column a card is only dragged while there is none. A title that no longer names a row is skipped.
 

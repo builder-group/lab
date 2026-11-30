@@ -140,7 +140,9 @@ function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknow
 		...(view.order != null && view.order.length > 0 ? { order: view.order } : {}),
 		...(view.wrap != null && view.wrap.length > 0 ? { wrap: view.wrap } : {}),
 		...(view.open != null && view.open !== 'side_peek' ? { open: view.open } : {}),
-		...(view.widths != null && Object.keys(view.widths).length > 0 ? { widths: view.widths } : {})
+		...(view.widths != null && Object.keys(view.widths).length > 0 ? { widths: view.widths } : {}),
+		...(view.preview != null ? { preview: view.preview } : {}),
+		...(view.cardSize != null && view.cardSize !== 'medium' ? { card_size: view.cardSize } : {})
 	};
 }
 
@@ -192,7 +194,8 @@ export function withViews(text: string, views: TView[], properties: TProperty[])
 }
 
 /**
- * What the index needs to show a view. `thisPath` is the page showing it, which `contains: this` means.
+ * What the index needs to show a view. `thisPath` is the page showing it, which `contains: this` means, and
+ * `search` the words typed in the view's search, which isn't saved.
  * The index reads property types from database.yaml itself, including reverse sides other databases add.
  */
 export function toRowQuery(
@@ -200,7 +203,8 @@ export function toRowQuery(
 	schema: TDatabaseSchema,
 	view: TView,
 	limit: number,
-	thisPath: string | null = null
+	thisPath: string | null = null,
+	search = ''
 ): RowQuery {
 	const find = (name: string): TProperty | undefined =>
 		schema.properties.find((p) => p.name === name);
@@ -261,7 +265,8 @@ export function toRowQuery(
 		...(order != null ? { order } : {}),
 		limit,
 		this: thisPath,
-		today: isoDay(new Date())
+		today: isoDay(new Date()),
+		...(search.trim() !== '' ? { search: search.trim() } : {})
 	};
 }
 
@@ -380,6 +385,9 @@ export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
 		{ label: 'Is not empty', op: 'is_not_empty' }
 	];
 	switch (type) {
+		// Notion's Files & media filters by whether it has files
+		case 'files':
+			return empty;
 		case 'title':
 		case 'text':
 		case 'url':
