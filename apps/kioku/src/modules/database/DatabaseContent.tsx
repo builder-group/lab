@@ -35,7 +35,7 @@ import type { TDatabaseControls, TViews } from './PropertyMenu';
 import { rowItems, withEdits, type TCellEdit } from './row-window';
 import { RowMenu, useRowMenu } from './RowMenu';
 import { createRow, setRowValue } from './rows';
-import { TableView } from './TableView';
+import { TABLE_FRAME_END, TableView } from './TableView';
 import { EMBED_LIMITS, rowSections, type useViewRows } from './use-database';
 import { useOpenRow } from './use-open-row';
 
@@ -225,28 +225,31 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					onOpenRow={openRow}
 				/>
 			)}
-			{page.matching === 0 && page.total > 0 ? (
-				<EmptyState title="No pages match the filters" />
-			) : null}
-			{page.matching > count ? (
-				<div className="flex h-8 items-center gap-0.5 px-1">
-					<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted">
-						<ArrowDownIcon />
-						Load more
-					</Button>
-					{loadLimit != null ? <LoadLimitMenu {...loadLimit} /> : null}
-				</div>
-			) : null}
-			<NewRow
-				onCreate={async (title) => {
-					const full = { ...schema, properties };
-					const thisTitle = thisPath == null ? null : baseName(thisPath);
-					await tryOrTell("Couldn't add the page", () =>
-						createRow(workspace, folder, full, title, newRowProperties(full, view, thisTitle))
-					);
-					reload();
-				}}
-			/>
+			{/* A table's frame closes under "New page", its last row */}
+			<div className={cn(type === 'table' && TABLE_FRAME_END)}>
+				{page.matching === 0 && page.total > 0 ? (
+					<EmptyState title="No pages match the filters" />
+				) : null}
+				{page.matching > count ? (
+					<div className="flex h-8 items-center gap-0.5 px-1">
+						<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted">
+							<ArrowDownIcon />
+							Load more
+						</Button>
+						{loadLimit != null ? <LoadLimitMenu {...loadLimit} /> : null}
+					</div>
+				) : null}
+				<NewRow
+					onCreate={async (title) => {
+						const full = { ...schema, properties };
+						const thisTitle = thisPath == null ? null : baseName(thisPath);
+						await tryOrTell("Couldn't add the page", () =>
+							createRow(workspace, folder, full, title, newRowProperties(full, view, thisTitle))
+						);
+						reload();
+					}}
+				/>
+			</div>
 		</div>
 	);
 };

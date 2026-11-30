@@ -28,9 +28,18 @@ import { useShownRows, useVirtualRows } from './use-virtual-rows';
 // Notion-style cell editing keeps hairline column edges to aim at, with row hairlines like the page's Markdown
 // tables
 const COLUMN_DIVIDER = 'border-base-content/9 border-l-[0.5px]';
-// The header fill of the page's Markdown tables, opaque so the pinned Name column covers what scrolls under it
+// The header is the frame's top band, in the fill of the page's Markdown tables, opaque so the pinned Name column
+// covers what scrolls under it, with the rows' column rules and a hairline under it
 const HEADER_ROW =
-	'text-muted text-left text-xs [&>th]:bg-(--base-300) [&>th:first-child]:rounded-l-(--radius-card) [&>th:last-child]:rounded-r-(--radius-card)';
+	'text-muted text-left text-xs [&>th]:bg-(--base-300) [&>th]:border-base-content/9 [&>th]:border-b-[0.5px] [&>th+th]:border-l-[0.5px]';
+/*
+ * One rounded hairline frame holds the header, the rows and "New page", in three parts so the selection bar above the
+ * header stays outside it: the header's band at its top, the rows between its sides, and `TABLE_FRAME_END` from
+ * DatabaseContent under them. The frame is drawn around the parts that scroll sideways, so their fade leaves it whole.
+ */
+const FRAME_SIDES = 'border-base-content/13 border-x-[0.5px]';
+const FRAME_TOP = cn(FRAME_SIDES, 'overflow-hidden rounded-t-(--radius-card) border-t-[0.5px]');
+export const TABLE_FRAME_END = cn(FRAME_SIDES, 'rounded-b-(--radius-card) border-b-[0.5px]');
 // A hover fill laid over the panel, opaque for the same reason
 const BODY_ROW =
 	'group [&>td]:bg-base-200 [&>td]:border-base-content/9 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color:color-mix(in_oklch,var(--base-content)_4%,var(--base-200))]';
@@ -563,127 +572,136 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 						onClear={() => onSelectRows(new Set())}
 					/>
 				) : null}
+				<div className={FRAME_TOP}>
+					<div
+						ref={headRef}
+						data-overflow-end={edges['data-overflow-end']}
+						onWheel={(e) => {
+							if (scrollRef.current != null && e.deltaX !== 0) {
+								scrollRef.current.scrollLeft += e.deltaX;
+							}
+						}}
+						className="scroll-fade-x overflow-hidden"
+					>
+						<table
+							style={tableStyle}
+							className="table-fixed border-separate border-spacing-0 text-sm"
+						>
+							{colgroup}
+							<TableHead
+								folder={folder}
+								columns={columns}
+								properties={properties}
+								schemas={schemas}
+								controls={controls}
+								widths={headWidths}
+								minWidths={minWidths}
+								onResize={onResizeColumn == null ? null : resizeColumn}
+							/>
+						</table>
+					</div>
+				</div>
+			</div>
+			<div className={cn('-mt-10', FRAME_SIDES)}>
 				<div
-					ref={headRef}
-					data-overflow-end={edges['data-overflow-end']}
-					onWheel={(e) => {
-						if (scrollRef.current != null && e.deltaX !== 0) {
-							scrollRef.current.scrollLeft += e.deltaX;
+					ref={scrollRef}
+					data-slot="table-scroll"
+					onScroll={(e) => {
+						if (headRef.current != null) {
+							headRef.current.scrollLeft = e.currentTarget.scrollLeft;
 						}
+						shownColumns.update();
 					}}
-					className="scroll-fade-x overflow-hidden"
+					// The right edge fades while more columns are out of view, like lists elsewhere; the pinned Name column
+					// covers the start. In a page the scroll bar shows on hover, like Notion's.
+					data-overflow-end={edges['data-overflow-end']}
+					className={cn('scroll-fade-x overflow-x-auto', isEmbedded && 'scrollbar-x')}
 				>
 					<table
 						style={tableStyle}
 						className="table-fixed border-separate border-spacing-0 text-sm"
 					>
 						{colgroup}
-						<TableHead
-							folder={folder}
-							columns={columns}
-							properties={properties}
-							schemas={schemas}
-							controls={controls}
-							widths={headWidths}
-							minWidths={minWidths}
-							onResize={onResizeColumn == null ? null : resizeColumn}
-						/>
+						<tbody>
+							{virtual.before > 0 ? (
+								<Spacer height={virtual.before} columns={columnCount + 1} />
+							) : null}
+							{virtual.items.map((line) => {
+								const item = items[line.index];
+								if (item == null) {
+									return null;
+								}
+								if (item.kind === 'group') {
+									return (
+										<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
+											<th
+												colSpan={columnCount + 1}
+												scope="colgroup"
+												className="p-0 pt-2 text-left font-normal"
+											>
+												<GroupHeader
+													group={item.group}
+													property={groupProperty}
+													name={groupName}
+													isCollapsed={item.isCollapsed}
+													onToggle={() => onToggleGroup(item.key)}
+													className="bg-base-content/4 hover:bg-base-content/7 mb-0.5 w-full rounded-(--radius-card)"
+												/>
+											</th>
+										</tr>
+									);
+								}
+								const row = rowAt(page, item.index);
+								if (row == null) {
+									// A row whose window is still on its way, after a jump down the table
+									return (
+										<tr
+											key={`row:${item.index}`}
+											ref={virtualizer.measureElement}
+											data-index={line.index}
+											className={BODY_ROW}
+										>
+											<td colSpan={columnCount + 1} className="h-8" />
+										</tr>
+									);
+								}
+								return (
+									<TableRow
+										key={row.path}
+										line={line.index}
+										measureRef={virtualizer.measureElement}
+										folder={folder}
+										row={row}
+										columns={columns}
+										firstColumn={shownColumns.first}
+										lastColumn={shownColumns.last}
+										isLocked={locked.has(row.path)}
+										wrapped={wrapped}
+										cursorColumn={cursor?.path === row.path ? cursor.column : null}
+										rangeColumns={
+											isRange && area != null && isInArea(rowLines.indexOf(line.index), area)
+												? `${area.left}:${area.right}`
+												: null
+										}
+										isSelected={selected.has(row.path)}
+										editing={editing?.path === row.path ? editing : null}
+										onSelect={selectCell}
+										onStartEditing={startEditing}
+										onStopEditing={stopEditing}
+										onSetValue={onSetValue}
+										onRename={onRename}
+										isPeeked={peeked === row.path}
+										openAs={openMode(openIn)}
+										onOpen={onOpenRow}
+									/>
+								);
+							})}
+							{virtual.after > 0 ? (
+								<Spacer height={virtual.after} columns={columnCount + 1} />
+							) : null}
+						</tbody>
 					</table>
 				</div>
-			</div>
-			<div
-				ref={scrollRef}
-				data-slot="table-scroll"
-				onScroll={(e) => {
-					if (headRef.current != null) {
-						headRef.current.scrollLeft = e.currentTarget.scrollLeft;
-					}
-					shownColumns.update();
-				}}
-				// The right edge fades while more columns are out of view, like lists elsewhere; the pinned Name column
-				// covers the start. In a page the scroll bar shows on hover, like Notion's.
-				data-overflow-end={edges['data-overflow-end']}
-				className={cn('scroll-fade-x -mt-10 overflow-x-auto', isEmbedded && 'scrollbar-x')}
-			>
-				<table style={tableStyle} className="table-fixed border-separate border-spacing-0 text-sm">
-					{colgroup}
-					<tbody>
-						{virtual.before > 0 ? (
-							<Spacer height={virtual.before} columns={columnCount + 1} />
-						) : null}
-						{virtual.items.map((line) => {
-							const item = items[line.index];
-							if (item == null) {
-								return null;
-							}
-							if (item.kind === 'group') {
-								return (
-									<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
-										<th
-											colSpan={columnCount + 1}
-											scope="colgroup"
-											className="p-0 pt-2 text-left font-normal"
-										>
-											<GroupHeader
-												group={item.group}
-												property={groupProperty}
-												name={groupName}
-												isCollapsed={item.isCollapsed}
-												onToggle={() => onToggleGroup(item.key)}
-												className="bg-base-content/4 hover:bg-base-content/7 mb-0.5 w-full rounded-(--radius-card)"
-											/>
-										</th>
-									</tr>
-								);
-							}
-							const row = rowAt(page, item.index);
-							if (row == null) {
-								// A row whose window is still on its way, after a jump down the table
-								return (
-									<tr
-										key={`row:${item.index}`}
-										ref={virtualizer.measureElement}
-										data-index={line.index}
-										className={BODY_ROW}
-									>
-										<td colSpan={columnCount + 1} className="h-8" />
-									</tr>
-								);
-							}
-							return (
-								<TableRow
-									key={row.path}
-									line={line.index}
-									measureRef={virtualizer.measureElement}
-									folder={folder}
-									row={row}
-									columns={columns}
-									firstColumn={shownColumns.first}
-									lastColumn={shownColumns.last}
-									isLocked={locked.has(row.path)}
-									wrapped={wrapped}
-									cursorColumn={cursor?.path === row.path ? cursor.column : null}
-									rangeColumns={
-										isRange && area != null && isInArea(rowLines.indexOf(line.index), area)
-											? `${area.left}:${area.right}`
-											: null
-									}
-									isSelected={selected.has(row.path)}
-									editing={editing?.path === row.path ? editing : null}
-									onSelect={selectCell}
-									onStartEditing={startEditing}
-									onStopEditing={stopEditing}
-									onSetValue={onSetValue}
-									onRename={onRename}
-									isPeeked={peeked === row.path}
-									openAs={openMode(openIn)}
-									onOpen={onOpenRow}
-								/>
-							);
-						})}
-						{virtual.after > 0 ? <Spacer height={virtual.after} columns={columnCount + 1} /> : null}
-					</tbody>
-				</table>
 			</div>
 		</div>
 	);

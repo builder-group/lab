@@ -18,8 +18,15 @@
 	margin: 0;
 }
 
+/*
+ * The frame a database's table has: a rounded hairline around the table, the header row as its top band, and the
+ * rules between cells inside it
+ */
 .kioku-kernel .kioku-table table {
-	border-collapse: collapse;
+	border-collapse: separate;
+	border-spacing: 0;
+	border: 0.5px solid color-mix(in oklab, var(--base-content) 13%, transparent);
+	border-radius: var(--radius-card);
 	font-size: var(--content-table, 14px);
 }
 
@@ -27,9 +34,36 @@
 	min-width: 120px;
 	padding: 7px 9px;
 	line-height: 20px;
-	border: 0.5px solid color-mix(in oklab, var(--base-content) 13%, transparent);
+	border: 0 solid color-mix(in oklab, var(--base-content) 9%, transparent);
+	border-right-width: 0.5px;
+	border-bottom-width: 0.5px;
 	text-align: left;
 	vertical-align: top;
+}
+
+.kioku-kernel .kioku-table :is(th, td):last-child {
+	border-right-width: 0;
+}
+
+.kioku-kernel .kioku-table tr:last-child > :is(th, td) {
+	border-bottom-width: 0;
+}
+
+/* The corner cells follow the frame, so the header's fill stays inside it */
+.kioku-kernel .kioku-table tr:first-child > :first-child {
+	border-top-left-radius: var(--radius-card);
+}
+
+.kioku-kernel .kioku-table tr:first-child > :last-child {
+	border-top-right-radius: var(--radius-card);
+}
+
+.kioku-kernel .kioku-table tr:last-child > :first-child {
+	border-bottom-left-radius: var(--radius-card);
+}
+
+.kioku-kernel .kioku-table tr:last-child > :last-child {
+	border-bottom-right-radius: var(--radius-card);
 }
 
 .kioku-kernel .kioku-table th,
