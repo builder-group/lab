@@ -8,6 +8,9 @@
 //! refs are shared between worktrees. `<workspace>` is the local folder's name, see `Workspace::local_dir`. Sync
 //! pushes only the branch, so the refs stay on this device.
 //!
+//! The ref keeps every blob the record names, so a write naming no blob beyond those the ref was last pointed at by
+//! this process, while the record is still the text this process wrote then, leaves the ref as it is, see `Kept`.
+//!
 //! A record that doesn't read, such as one a disk error damaged, is never saved over. Read under the workspace's
 //! lock, it is set aside as `<record>-unreadable-<unix seconds>.json` and the call fails, so the next change starts
 //! a new record. Read without the lock, it only fails, since a writer may be replacing it.
@@ -16,10 +19,11 @@ use crate::environment::git;
 use crate::environment::workspace;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 fn path_of(root: &Path, name: &str) -> Result<PathBuf, String> {
@@ -62,16 +66,42 @@ pub fn write<T: Serialize>(
     value: &T,
     blobs: BTreeSet<String>,
 ) -> Result<(), String> {
-    keep_blobs(root, name, blobs)?;
     let path = path_of(root, name)?;
+    let json = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+    let kept = workspace::get(root).state::<Kept>();
+    let mut kept = kept.0.lock().unwrap_or_else(|e| e.into_inner());
+    let on_disk = fs::read(&path).ok().map(|text| digest(&text));
+    let blobs = match kept.remove(name) {
+        // The ref still points at a tree of those blobs, which keeps these too
+        Some((written, held)) if Some(&written) == on_disk.as_ref() && blobs.is_subset(&held) => {
+            held
+        }
+        _ => {
+            keep_blobs(root, name, &blobs)?;
+            blobs
+        }
+    };
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let json = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
     // Write then rename, so a crash or the changes poll never sees half a record
     let step = path.with_extension("json.tmp");
-    fs::write(&step, json).map_err(|e| e.to_string())?;
-    return fs::rename(&step, &path).map_err(|e| e.to_string());
+    fs::write(&step, &json).map_err(|e| e.to_string())?;
+    fs::rename(&step, &path).map_err(|e| e.to_string())?;
+    kept.insert(name.to_string(), (digest(json.as_bytes()), blobs));
+    return Ok(());
+}
+
+/// What this process last kept for each record of a workspace: the digest of the text it wrote and the blobs the
+/// record's ref then kept. Another process writing the record changes its text, which makes the next write here keep
+/// its blobs again.
+#[derive(Default)]
+struct Kept(Mutex<HashMap<String, (String, BTreeSet<String>)>>);
+
+fn digest(bytes: &[u8]) -> String {
+    let mut hash = sha1_smol::Sha1::new();
+    hash.update(bytes);
+    return hash.digest().to_string();
 }
 
 /// The ref that keeps the blobs of the record `name`
@@ -94,8 +124,8 @@ pub fn ref_name(root: &Path, name: &str) -> Result<String, String> {
     });
 }
 
-fn keep_blobs(root: &Path, name: &str, blobs: BTreeSet<String>) -> Result<(), String> {
-    let tree = match make_tree(root, &blobs)? {
+fn keep_blobs(root: &Path, name: &str, blobs: &BTreeSet<String>) -> Result<(), String> {
+    let tree = match make_tree(root, blobs)? {
         Some(tree) => tree,
         // Git checks that every blob is there, and one pruned before it was kept can't be any more
         None => make_tree(root, &existing(root, blobs)?)?
@@ -115,7 +145,7 @@ fn make_tree(root: &Path, blobs: &BTreeSet<String>) -> Result<Option<String>, St
     return Ok(output.ok.then(|| output.stdout.trim().to_string()));
 }
 
-fn existing(root: &Path, blobs: BTreeSet<String>) -> Result<BTreeSet<String>, String> {
+fn existing(root: &Path, blobs: &BTreeSet<String>) -> Result<BTreeSet<String>, String> {
     let input: String = blobs.iter().map(|id| format!("{id}\n")).collect();
     let output = git::run_with_input(
         root,

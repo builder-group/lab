@@ -46,7 +46,6 @@ const SUBCOMMANDS: &[&str] = &[
     "import-notion",
     "import-notion-api",
     "notion-record",
-    "convert-toggles",
 ];
 
 /// The folder given as the first argument. Options, such as the `-psn_…` macOS may pass, are skipped.

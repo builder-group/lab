@@ -25,14 +25,12 @@ import {
 	plainListValue,
 	plainNames,
 	plainProperty,
-	withPlainOption,
-	withPlainType,
 	type TPlainProperty,
 	type TPlainTypes
 } from './plain-properties';
 import { PropertyField } from './PropertyField';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
-import { useEditPlainTypes, usePlainTypes } from './use-plain-types';
+import { usePlainTypes, useSetPlainType } from './use-plain-types';
 
 /**
  * The properties of a page outside a database, in its page panel: every frontmatter key but the page's own, such as
@@ -42,7 +40,7 @@ import { useEditPlainTypes, usePlainTypes } from './use-plain-types';
 export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 	const { path, values, readOnly, isUnreadable, onChange, onOpenLink } = props;
 	const types = usePlainTypes();
-	const editTypes = useEditPlainTypes();
+	const setType = useSetPlainType();
 	const [editing, setEditing] = React.useState<string | null>(null);
 	const names = plainNames(values);
 
@@ -64,7 +62,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 		// The page shows the property at once; its type follows as kioku.yaml is written
 		onChange({ empty: [free] });
 		if (types.get(free) == null) {
-			await editTypes((settings) => withPlainType(settings, free, type));
+			await setType(free, { kind: 'type', to: type });
 		}
 	};
 
@@ -86,7 +84,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 							types={types}
 							readOnly={readOnly}
 							onChange={onChange}
-							onType={(type) => void editTypes((settings) => withPlainType(settings, name, type))}
+							onType={(type) => void setType(name, { kind: 'type', to: type })}
 						/>
 						<PlainValue
 							name={name}
@@ -97,9 +95,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 							isEditing={editing === name}
 							onEditingChange={(isEditing) => setEditing(isEditing ? name : null)}
 							onChange={(value) => setValue(name, value)}
-							onCreateOption={(option) =>
-								editTypes((settings) => withPlainOption(settings, name, option))
-							}
+							onCreateOption={(option) => setType(name, { kind: 'addOption', option })}
 							onOpenLink={onOpenLink}
 						/>
 					</div>

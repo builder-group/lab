@@ -271,7 +271,9 @@ impl From<Attribution> for AgentEdit {
 }
 
 /// Runs without the lock, so a poll over thousands of changed files never holds up saving. Only outside
-/// changes are checked again under it, since an app or agent write landing meanwhile could look like one.
+/// changes are checked again under it, since an app or agent write landing meanwhile could look like one, and the
+/// agents' credits are read under it, since an agent's write through `kioku mcp` is credited after its file is
+/// recorded and would otherwise show as the person's.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
@@ -280,7 +282,7 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
     if list.iter().any(|c| c.origin == trust::Origin::Outside) {
         list = trust::recheck_outside(&root, list)?;
     }
-    let mut attribution = agent_edits::attribution(&root)?;
+    let mut attribution = workspace::locked(&root, || agent_edits::attribution(&root))?;
     let renames = renames::renames(&root, &list);
     return Ok(list
         .into_iter()
@@ -361,6 +363,36 @@ mod tests {
     use crate::modules::pages::commands::remove_path;
     use crate::modules::pages::commands::save_page;
     use crate::modules::testing::*;
+
+    /// The git processes of a typing save as the window makes it: the save, then the change list it follows. The next
+    /// version's name and the page's last edit are read only when the page's change comes, goes or changes hands, as
+    /// at the first save after a version.
+    #[test]
+    fn a_typing_save_runs_at_most_four_git_processes() {
+        let (dir, root) = saved_plan();
+        let text = |n: usize| PLAN.replace("One", &format!("One {n}"));
+        save_page(root.clone(), "Plan.md".into(), text(1), Some(PLAN.into())).unwrap();
+        changes(root.clone()).unwrap();
+        let counting = git::faults::count();
+
+        save_page(root.clone(), "Plan.md".into(), text(2), Some(text(1))).unwrap();
+        let save = counting.take();
+        let listed = changes(root.clone()).unwrap();
+        let list = counting.take();
+        history::commands::version_message(root.clone()).unwrap();
+        let message = counting.take();
+        history::commands::last_edit(root.clone(), "Plan.md".into()).unwrap();
+        let edit = counting.take();
+
+        assert_eq!(read(&dir, "Plan.md"), text(2));
+        assert_eq!(listed.len(), 1);
+        assert!(
+            save.len() + list.len() <= 4,
+            "save {save:?}, changes {list:?}"
+        );
+        // Each one git process when they are read
+        assert_eq!((message.len(), edit.len()), (1, 1), "{message:?} {edit:?}");
+    }
 
     #[test]
     fn revert_restores_files_that_are_not_text_byte_for_byte() {

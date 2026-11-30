@@ -20,7 +20,9 @@
 //!   as written, so the watcher doesn't report it as changed outside (`files::watcher::wrote`), but does report
 //!   another app's write after it.
 //!
-//! Ops of one call run in order and stop at the first refusal; the ops before it stay applied and recorded.
+//! Ops of one call run in order and stop at the first refusal; the ops before it stay applied and recorded. An op that
+//! fails after it changed files, such as a delete the disk stopped halfway, is recorded for what it did, so nothing is
+//! gone without a way back, see `Failed`.
 
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
@@ -31,8 +33,9 @@ use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
 use crate::modules::files::names::{self, is_page, parent, strip_md, title_of};
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
+use crate::modules::pages::favorites::{self, TypeChange};
 use crate::modules::pages::frontmatter::{self, Refusal};
-use crate::modules::pages::{favorites, order, rename};
+use crate::modules::pages::{order, rename};
 use crate::modules::templates::{self, render};
 use crate::modules::trash;
 use serde::Serialize;
@@ -87,6 +90,10 @@ pub enum Op {
         name: String,
         bytes: Vec<u8>,
     },
+    /// Writes files back as they were, each `(path, bytes)` at exactly its path, for Trash: a page, a YAML file or
+    /// an attachment, whatever its name and bytes. Every path must be free. All or nothing: a write that fails takes
+    /// the files and folders written before it away again.
+    Restore { files: Vec<(String, Vec<u8>)> },
     /// Renames or moves a page or a folder with what belongs to it, and points what names it at its new place, see
     /// `pages::rename`
     Rename { from: String, to: String },
@@ -142,6 +149,9 @@ pub enum Op {
     /// Sets top-level keys of `kioku.yaml`, such as `name:`, changing only their lines (`pages::favorites`), and
     /// takes out those set to `null`. A missing `kioku.yaml` is made.
     SetSettings { set: Map<String, Value> },
+    /// Changes the workspace's type of the property `name` of pages outside a database, its entry in `properties:` of
+    /// `kioku.yaml`, changing only that entry's line (`pages::favorites`). A missing `kioku.yaml` is made.
+    SetPropertyType { name: String, change: TypeChange },
     /// Puts a page, folder or database in `folder`, `""` for the top level, at `index` among `others`, the names of
     /// the rest of what is in `folder` as the sidebar shows them. Moves it there first like `Move` when it is
     /// elsewhere, and writes the list as the folder's `order:` (`pages::order`), naming it as the move named it. A
@@ -224,7 +234,8 @@ pub enum Done {
     /// The path the file or page was made at
     Added(String),
     Moved(Relocated),
-    Deleted,
+    /// The files a delete removed: the file, or every file below the folder
+    Deleted(Vec<String>),
     Reverted(Discarded),
     /// The page's text after its properties changed
     Properties {
@@ -269,17 +280,22 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
     let _writing = watcher::writing(root);
     let result = workspace::locked(root, || {
         for op in ops {
-            let step = run(root, author, op)?;
-            let wrote: Vec<(String, Option<&[u8]>)> = step
-                .touched
-                .iter()
-                .map(|t| (t.path.clone(), t.written.as_deref()))
-                .collect();
-            watcher::wrote(root, &wrote);
-            record(root, author, &step.touched)?;
-            applied
-                .paths
-                .extend(wrote.into_iter().map(|(path, _)| path));
+            let step = match run(root, author, op) {
+                Ok(step) => step,
+                Err(Failed { error, touched }) => {
+                    return match took(root, author, &touched, &mut applied.paths) {
+                        Ok(()) => Err(error),
+                        Err(unrecorded) => Err(KiokuError::new(
+                            error.kind,
+                            format!(
+                                "{} Recording what it changed failed too: {}",
+                                error.message, unrecorded.message
+                            ),
+                        )),
+                    };
+                }
+            };
+            took(root, author, &step.touched, &mut applied.paths)?;
             applied.done.push(step.done);
         }
         return Ok::<(), KiokuError>(());
@@ -308,6 +324,22 @@ pub fn apply_one(root: &Path, author: &Author, op: Op) -> Result<Done, KiokuErro
         .ok_or_else(|| KiokuError::from("Nothing was applied"));
 }
 
+/// Tells the watcher of the files an op changed, adds them to `paths` for `FilesChanged`, and records them
+fn took(
+    root: &Path,
+    author: &Author,
+    touched: &[Touched],
+    paths: &mut Vec<String>,
+) -> Result<(), KiokuError> {
+    let wrote: Vec<(String, Option<&[u8]>)> = touched
+        .iter()
+        .map(|t| (t.path.clone(), t.written.as_deref()))
+        .collect();
+    watcher::wrote(root, &wrote);
+    paths.extend(wrote.into_iter().map(|(path, _)| path));
+    return record(root, author, touched);
+}
+
 /// What one op did, and the files it changed
 struct Step {
     done: Done,
@@ -328,7 +360,30 @@ struct Touched {
     written: Option<Vec<u8>>,
 }
 
-fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
+/// An op that failed after it changed files: why, and what it changed until then, which `apply` records as it records
+/// a whole op, so a file it removed can be brought back from Changes and Trash. An op whose steps can be undone, such
+/// as a rename, undoes them instead and fails with nothing touched.
+struct Failed {
+    error: KiokuError,
+    touched: Vec<Touched>,
+}
+
+impl From<KiokuError> for Failed {
+    fn from(error: KiokuError) -> Failed {
+        return Failed {
+            error,
+            touched: Vec::new(),
+        };
+    }
+}
+
+impl From<String> for Failed {
+    fn from(error: String) -> Failed {
+        return Failed::from(KiokuError::from(error));
+    }
+}
+
+fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
     refuse_hidden(author, &op)?;
     return match op {
         Op::Write {
@@ -336,7 +391,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             text,
             base,
             merge,
-        } => write(root, author, path, text, base, merge),
+        } => Ok(write(root, author, path, text, base, merge)?),
         Op::Create {
             folder,
             title,
@@ -384,9 +439,10 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             folder,
             name,
             bytes,
-        } => add(root, folder, name, bytes),
-        Op::Rename { from, to } => rename(root, author, from, to),
-        Op::Move { from, folder } => move_into(root, author, from, folder),
+        } => Ok(add(root, folder, name, bytes)?),
+        Op::Restore { files } => Ok(restore(root, author, files)?),
+        Op::Rename { from, to } => Ok(rename(root, author, from, to)?),
+        Op::Move { from, folder } => Ok(move_into(root, author, from, folder)?),
         Op::Place {
             from,
             folder,
@@ -396,9 +452,9 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
         Op::Retitle { from, title } => {
             let is_database = root.join(&from).join(DATABASE_FILE).is_file();
             if !is_page(&from) && !is_database {
-                return Err(KiokuError::invalid(format!(
-                    "{from} isn't a page or a database"
-                )));
+                return Err(
+                    KiokuError::invalid(format!("{from} isn't a page or a database")).into(),
+                );
             }
             let extension = if is_database { "" } else { ".md" };
             let name = names::file_name(&title);
@@ -410,7 +466,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
                 let untitled = format!("Untitled{extension}");
                 names::free_path(root, parent(&from), &untitled, is_database)
             };
-            rename(root, author, from, to)
+            Ok(rename(root, author, from, to)?)
         }
         Op::Delete { path } => {
             let step = delete(root, author, &path)?;
@@ -419,10 +475,10 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             Ok(step)
         }
         Op::Revert { path, scope } => match author {
-            Author::You => revert(root, path, scope),
-            Author::Agent { .. } => Err(KiokuError::invalid(
+            Author::You => Ok(revert(root, path, scope)?),
+            Author::Agent { .. } => Err(Failed::from(KiokuError::invalid(
                 "Only the person discards changes, in Kioku's Changes",
-            )),
+            ))),
         },
         Op::SetProperties {
             path,
@@ -431,13 +487,17 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             empty,
             rename,
             base,
-        } => set_properties(root, author, path, set, remove, empty, rename, base),
+        } => Ok(set_properties(
+            root, author, path, set, remove, empty, rename, base,
+        )?),
         Op::RenameProperty {
             database,
             from,
             to,
             schema,
-        } => rename_property(root, author, &database, &from, &to, schema),
+        } => Ok(rename_property(
+            root, author, &database, &from, &to, schema,
+        )?),
         Op::RenameOption {
             database,
             property,
@@ -450,14 +510,23 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, KiokuError> {
             let in_row =
                 |text: &str| frontmatter::rename_option(text, &property, &from, to.as_deref());
             let rows = in_rows(root, author, database, &property, in_row)?;
-            write_whole(root, author, rows, schema)
+            Ok(write_whole(root, author, rows, schema)?)
         }
         Op::SetFavorite {
             path,
             is_favorite,
             before,
-        } => set_favorite(root, author, &path, is_favorite, before.as_deref()),
-        Op::SetSettings { set } => set_settings(root, author, set),
+        } => Ok(set_favorite(
+            root,
+            author,
+            &path,
+            is_favorite,
+            before.as_deref(),
+        )?),
+        Op::SetSettings { set } => Ok(set_settings(root, author, set)?),
+        Op::SetPropertyType { name, change } => {
+            Ok(set_property_type(root, author, &name, &change)?)
+        }
     };
 }
 
@@ -478,7 +547,8 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } => vec![from],
         Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
-        Op::SetSettings { .. } => Vec::new(),
+        Op::SetSettings { .. } | Op::SetPropertyType { .. } => Vec::new(),
+        Op::Restore { files } => files.iter().map(|(path, _)| path).collect(),
     };
     for path in paths {
         if path.split('/').any(|part| part.starts_with('.')) {
@@ -819,6 +889,59 @@ fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step
     });
 }
 
+/// `Op::Restore`: every path is checked before the first write, and a write that fails undoes those before it
+fn restore(
+    root: &Path,
+    author: &Author,
+    files: Vec<(String, Vec<u8>)>,
+) -> Result<Step, KiokuError> {
+    for (path, bytes) in &files {
+        if resolve(root, path)?.exists() {
+            return Err(refused(author, ErrorKind::CreatedMeanwhile, path));
+        }
+        if let Some(existing) = rename::title_taken(root, path, None) {
+            return Err(rename::title_taken_error(path, &existing));
+        }
+        check_config(root, author, path, None, bytes)?;
+    }
+    // The folders the files make, outermost first, which an undo takes away again
+    let mut made: Vec<std::path::PathBuf> = Vec::new();
+    for (i, (path, bytes)) in files.iter().enumerate() {
+        let mut folder = root.join(parent(path));
+        let mut missing = Vec::new();
+        while folder.starts_with(root) && folder != root && !folder.exists() {
+            missing.push(folder.clone());
+            folder = folder.parent().map(Path::to_path_buf).unwrap_or_default();
+        }
+        made.extend(missing.into_iter().rev());
+        if let Err(error) = files::write_bytes(root, path, bytes) {
+            let undone = files[..i]
+                .iter()
+                .rev()
+                .try_for_each(|(done, _)| files::remove(root, done));
+            // Only folders left empty, so nothing another writer put there meanwhile goes
+            for folder in made.iter().rev() {
+                let _ = std::fs::remove_dir(folder);
+            }
+            return Err(KiokuError::from(rename::after_undo(error, undone)));
+        }
+    }
+    let touched = files
+        .into_iter()
+        .map(|(path, bytes)| Touched {
+            path,
+            found: None,
+            record: true,
+            kept: None,
+            written: Some(bytes),
+        })
+        .collect();
+    return Ok(Step {
+        done: Done::Wrote(Wrote::Written),
+        touched,
+    });
+}
+
 /// A rename or move as one change: `rename::plan` works out every move and new text and refuses before anything
 /// changed, then the checks here, then `rename::carry_out`. So a refusal leaves every file as it was.
 fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step, KiokuError> {
@@ -963,7 +1086,8 @@ fn move_into(
 }
 
 /// `Op::Place`. The folder's order is checked before anything moves, so a list that can't be written leaves the
-/// page where it was.
+/// page where it was. Should writing the order fail all the same, such as on a disk error, the move stays and is
+/// recorded, see `Failed`.
 fn place(
     root: &Path,
     author: &Author,
@@ -971,51 +1095,36 @@ fn place(
     folder: String,
     others: Vec<String>,
     index: usize,
-) -> Result<Step, KiokuError> {
+) -> Result<Step, Failed> {
     let folder = folder.trim_matches('/').to_string();
     let holder = order::holder(root, &folder);
-    let unwritable = |refusal: Refusal, holder: &str| {
-        return match author {
-            Author::You if holder == SETTINGS_FILE => KiokuError::invalid(
-                "The order can't be kept, since kioku.yaml doesn't read as settings. Fix its YAML first.",
-            ),
-            _ => frontmatter_refused(author, refusal, holder),
-        };
-    };
     if let Some(holder) = &holder {
         if trust::has_outside_change(root, holder)? {
-            return Err(refused(author, ErrorKind::OutsideChanged, holder));
+            return Err(Failed::from(refused(
+                author,
+                ErrorKind::OutsideChanged,
+                holder,
+            )));
         }
         let text = files::read(root, holder).unwrap_or_default();
-        order::with_list(holder, &text, &others).map_err(|r| unwritable(r, holder))?;
+        order::with_list(holder, &text, &others).map_err(|r| unwritable(author, r, holder))?;
     }
     let moved = move_into(root, author, from, folder.clone())?;
     let (Some(holder), Done::Moved(relocated)) = (holder, &moved.done) else {
         return Ok(moved);
     };
-    let mut list = others;
-    list.insert(index.min(list.len()), title_of(&relocated.path).to_string());
-    let list = order::kept(&list, &order::children(root, &folder));
-    let current = root
-        .join(&holder)
-        .is_file()
-        .then(|| files::read(root, &holder))
-        .transpose()?;
-    // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
-    let text = current
-        .clone()
-        .unwrap_or_else(|| Format::Workspace.tag_line());
-    // A folder nobody ordered stays without `order:` while the page lands where its title puts it, such as one
-    // dropped into a page that held none
-    let is_unordered = order::read(&holder, &text).is_ok_and(|kept| kept.is_empty());
-    if is_unordered && order::is_by_title(&list) {
-        return Ok(moved);
-    }
-    let next = order::with_list(&holder, &text, &list).map_err(|r| unwritable(r, &holder))?;
-    let base = current.map_or(Base::New, Base::Text);
-    let wrote = write(root, author, holder.clone(), next, base, Merge::Never)?;
+    let wrote = match ordered(root, author, &folder, &holder, others, index, relocated) {
+        Ok(Some(wrote)) => wrote,
+        Ok(None) => return Ok(moved),
+        Err(error) => {
+            return Err(Failed {
+                error,
+                touched: moved.touched,
+            })
+        }
+    };
     let Done::Moved(mut relocated) = moved.done else {
-        return Err(KiokuError::from("Nothing was moved"));
+        return Err(Failed::from(KiokuError::from("Nothing was moved")));
     };
     let mut touched = moved.touched;
     if !wrote.touched.is_empty() && !relocated.rewritten.contains(&holder) {
@@ -1028,6 +1137,51 @@ fn place(
         done: Done::Moved(relocated),
         touched,
     });
+}
+
+/// An order that can't be written, worded for the person when it is kioku.yaml's
+fn unwritable(author: &Author, refusal: Refusal, holder: &str) -> KiokuError {
+    return match author {
+        Author::You if holder == SETTINGS_FILE => KiokuError::invalid(
+            "The order can't be kept, since kioku.yaml doesn't read as settings. Fix its YAML first.",
+        ),
+        _ => frontmatter_refused(author, refusal, holder),
+    };
+}
+
+/// `Op::Place`'s order once the page moved: `holder` written with the moved page at `index` among `others`, `None`
+/// when the folder keeps no order and needs none
+fn ordered(
+    root: &Path,
+    author: &Author,
+    folder: &str,
+    holder: &str,
+    others: Vec<String>,
+    index: usize,
+    relocated: &Relocated,
+) -> Result<Option<Step>, KiokuError> {
+    let mut list = others;
+    list.insert(index.min(list.len()), title_of(&relocated.path).to_string());
+    let list = order::kept(&list, &order::children(root, folder));
+    let current = root
+        .join(holder)
+        .is_file()
+        .then(|| files::read(root, holder))
+        .transpose()?;
+    // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
+    let text = current
+        .clone()
+        .unwrap_or_else(|| Format::Workspace.tag_line());
+    // A folder nobody ordered stays without `order:` while the page lands where its title puts it, such as one
+    // dropped into a page that held none
+    let is_unordered = order::read(holder, &text).is_ok_and(|kept| kept.is_empty());
+    if is_unordered && order::is_by_title(&list) {
+        return Ok(None);
+    }
+    let next = order::with_list(holder, &text, &list).map_err(|r| unwritable(author, r, holder))?;
+    let base = current.map_or(Base::New, Base::Text);
+    let wrote = write(root, author, holder.to_string(), next, base, Merge::Never)?;
+    return Ok(Some(wrote));
 }
 
 /// Writes `others` and then `name` as `folder`'s order, for a new page that goes last, and what it touched. The page
@@ -1094,15 +1248,15 @@ fn into_itself(from: &str) -> KiokuError {
     ));
 }
 
-fn delete(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuError> {
+fn delete(root: &Path, author: &Author, path: &str) -> Result<Step, Failed> {
     let file = resolve(root, path)?;
     if !file.exists() {
-        return Err(refused(author, ErrorKind::NotFound, path));
+        return Err(refused(author, ErrorKind::NotFound, path).into());
     }
     // Only what Kioku lists can come back from Changes, so hidden files and nested repositories stay
     let unlisted = files::unlisted_below(root, path)?;
     if !unlisted.is_empty() {
-        return Err(holds_unlisted(author, path, &unlisted));
+        return Err(holds_unlisted(author, path, &unlisted).into());
     }
     let below = files::files_below(root, path)?;
     // The person deletes what they see, outside changes too, and can bring it back from Changes. An agent can't
@@ -1110,13 +1264,13 @@ fn delete(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuError> 
     if let Author::Agent { .. } = author {
         for rel in &below {
             if trust::has_outside_change(root, rel)? {
-                return Err(refused(author, ErrorKind::OutsideChanged, rel));
+                return Err(refused(author, ErrorKind::OutsideChanged, rel).into());
             }
         }
     }
     let blobs = git::store_files(root, &below)?;
     if blobs.len() != below.len() {
-        return Err(KiokuError::from("Git didn't store every file"));
+        return Err(KiokuError::from("Git didn't store every file").into());
     }
     let is_agent = matches!(author, Author::Agent { .. });
     let touched = below
@@ -1129,10 +1283,21 @@ fn delete(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuError> 
             kept: Some(blob),
             written: None,
         })
-        .collect();
-    files::remove(root, path)?;
+        .collect::<Vec<Touched>>();
+    if let Err(error) = files::remove(root, path) {
+        // A folder the disk stopped removing halfway: the files gone are recorded with their blobs, so Changes and
+        // Trash bring them back, and those left stay as they were
+        let gone = touched
+            .into_iter()
+            .filter(|t| !root.join(&t.path).exists())
+            .collect();
+        return Err(Failed {
+            error: KiokuError::from(error),
+            touched: gone,
+        });
+    }
     return Ok(Step {
-        done: Done::Deleted,
+        done: Done::Deleted(touched.iter().map(|t| t.path.clone()).collect()),
         touched,
     });
 }
@@ -1338,6 +1503,37 @@ fn set_favorite(
 }
 
 fn set_settings(root: &Path, author: &Author, set: Map<String, Value>) -> Result<Step, KiokuError> {
+    return change_settings(root, author, "Settings", |text| {
+        return favorites::with_settings(text, &set);
+    });
+}
+
+fn set_property_type(
+    root: &Path,
+    author: &Author,
+    name: &str,
+    change: &TypeChange,
+) -> Result<Step, KiokuError> {
+    if let TypeChange::Type { to } = change {
+        if !favorites::PLAIN_TYPES.contains(&to.as_str()) {
+            return Err(KiokuError::invalid(format!(
+                "A page outside a database can't have a {to} property"
+            )));
+        }
+    }
+    return change_settings(root, author, "The property type", |text| {
+        return favorites::with_property_type(text, name, change);
+    });
+}
+
+/// `kioku.yaml` written with `change`, from the file as it is under the lock, a missing file starting with its
+/// format's tag. `what` names what changes when the file doesn't read as settings.
+fn change_settings(
+    root: &Path,
+    author: &Author,
+    what: &str,
+    change: impl FnOnce(&str) -> Result<String, Refusal>,
+) -> Result<Step, KiokuError> {
     let file = resolve(root, SETTINGS_FILE)?;
     let current = if file.is_file() {
         let text = std::fs::read_to_string(&file)
@@ -1346,13 +1542,14 @@ fn set_settings(root: &Path, author: &Author, set: Map<String, Value>) -> Result
     } else {
         None
     };
+    // See "Format versions" in docs/workspace-format.md
     let text = current
         .clone()
         .unwrap_or_else(|| Format::Workspace.tag_line());
-    let next = favorites::with_settings(&text, &set).map_err(|_| {
-        return KiokuError::invalid(
-            "Settings can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first.",
-        );
+    let next = change(&text).map_err(|_| {
+        return KiokuError::invalid(format!(
+            "{what} can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first."
+        ));
     })?;
     let base = current.map_or(Base::New, Base::Text);
     return write(
@@ -1554,8 +1751,8 @@ mod tests {
     use crate::modules::database::commands::{rename_option, SchemaEdit};
     use crate::modules::files::commands::read_text;
     use crate::modules::history::commands::{make_version, switch_branch};
-    use crate::modules::pages::commands::{add_file, write_text};
-    use crate::modules::pages::commands::{remove_path, rename_path};
+    use crate::modules::pages::commands::{add_file, set_property_type, write_text};
+    use crate::modules::pages::commands::{place_path, remove_path, rename_path};
     use crate::modules::testing::{
         agent, agent_writes, origin_of, read, saved_plan, workspace, PLAN,
     };
@@ -1574,13 +1771,20 @@ mod tests {
         return page["base_id"].as_str().unwrap().to_string();
     }
 
-    fn agent_edit(root: &Path, session: &str, path: &str, text: String) -> Result<String, String> {
+    /// An agent's edit of `path` to `text`, made from the page as it was when `base_id` was read
+    fn agent_edit(
+        root: &Path,
+        session: &str,
+        path: &str,
+        base_id: String,
+        text: String,
+    ) -> Result<String, String> {
         return mcp::edit_page(
             root,
             &agent(session),
             EditPageArgs {
                 path: path.to_string(),
-                base_id: base_id(root, path),
+                base_id,
                 edits: None,
                 text: Some(text),
                 properties: None,
@@ -1849,13 +2053,17 @@ mod tests {
                         mcp::create_page(&dir, &agent(&session), create).unwrap();
                     }
                     for _ in 0..50 {
+                        // An agent's base is read before the text it edits, as `read_page` gives both, so a write
+                        // landing between the two merges with the edit rather than being written over
+                        let base = (i % 2 == 1).then(|| base_id(&dir, "Log.md"));
                         let before = read_text(root.clone(), "Log.md".into()).unwrap();
                         let next =
                             before.replace(&format!("line {i}\n"), &format!("line {i} done\n"));
                         let done = if i % 2 == 0 {
                             write_text(root.clone(), "Log.md".into(), next, Some(before)).is_ok()
                         } else {
-                            agent_edit(&dir, &session, "Log.md", next).is_ok()
+                            agent_edit(&dir, &session, "Log.md", base.unwrap_or_default(), next)
+                                .is_ok()
                         };
                         if done {
                             return;
@@ -2131,5 +2339,97 @@ mod tests {
         // A plain folder isn't retitled
         std::fs::create_dir(dir.path().join("Plain")).unwrap();
         assert!(retitle_page(root, "Plain".into(), "Other".into()).is_err());
+    }
+
+    fn set_mode(path: &Path, mode: u32) {
+        let mut permissions = std::fs::metadata(path).unwrap().permissions();
+        std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, mode);
+        std::fs::set_permissions(path, permissions).unwrap();
+    }
+
+    #[test]
+    fn a_delete_answers_its_files_and_one_the_disk_stops_halfway_records_what_is_gone() {
+        let (dir, root) = workspace();
+        let files = [
+            "Trip/Days/One.md",
+            "Trip/Days/Two.md",
+            "Trip/Locked/Map.md",
+            "Trip/Plan.md",
+        ];
+        for rel in files {
+            write_text(root.clone(), rel.into(), format!("{rel}\n"), None).unwrap();
+        }
+        let locked = dir.path().join("Trip/Locked");
+        set_mode(&locked, 0o555);
+
+        let failed = remove_path(root.clone(), "Trip".into());
+
+        set_mode(&locked, 0o755);
+        assert!(failed.is_err());
+        assert!(dir.path().join("Trip/Locked/Map.md").exists());
+        // What is gone waits in Changes as deleted, and what is left as it was, so nothing is an outside change
+        assert!(outside_paths(&root).is_empty());
+        let gone: Vec<String> = files
+            .iter()
+            .filter(|rel| !dir.path().join(rel).exists())
+            .map(|rel| rel.to_string())
+            .collect();
+        bring_back(root.clone(), gone).unwrap();
+        for rel in files {
+            assert_eq!(read(&dir, rel), format!("{rel}\n"));
+        }
+
+        let mut deleted = remove_path(root.clone(), "Trip".into()).unwrap();
+        deleted.sort();
+        assert_eq!(deleted, files);
+        bring_back(root.clone(), deleted).unwrap();
+        assert_eq!(read(&dir, "Trip/Locked/Map.md"), "Trip/Locked/Map.md\n");
+    }
+
+    #[test]
+    fn a_sidebar_move_whose_order_cant_be_written_stays_recorded() {
+        let (dir, root) = workspace();
+        let trips = "---\norder: [Lisbon]\n---\nTrips\n";
+        write_text(root.clone(), "Trips.md".into(), trips.into(), None).unwrap();
+        write_text(
+            root.clone(),
+            "Trips/Lisbon.md".into(),
+            "Lisbon\n".into(),
+            None,
+        )
+        .unwrap();
+        write_text(root.clone(), "Porto.md".into(), "Porto\n".into(), None).unwrap();
+        let holder = dir.path().join("Trips.md");
+        set_mode(&holder, 0o444);
+
+        let failed = place_path(
+            root.clone(),
+            "Porto.md".into(),
+            "Trips".into(),
+            vec!["Lisbon".into()],
+            0,
+        );
+
+        set_mode(&holder, 0o644);
+        assert!(failed.is_err());
+        assert_eq!(read(&dir, "Trips/Porto.md"), "Porto\n");
+        assert_eq!(read(&dir, "Trips.md"), trips);
+        assert!(outside_paths(&root).is_empty());
+    }
+
+    #[test]
+    fn a_property_type_is_kept_in_kioku_yaml_and_its_undo_puts_the_entry_back() {
+        let (dir, root) = workspace();
+        let to = |kind: &str| TypeChange::Type { to: kind.into() };
+
+        let before = set_property_type(root.clone(), "Due".into(), to("date")).unwrap();
+
+        assert_eq!(before.0, None);
+        assert!(read(&dir, "kioku.yaml").contains("properties:\n  Due: date\n"));
+        let refused = set_property_type(root.clone(), "Due".into(), to("relation")).unwrap_err();
+        assert_eq!(refused.kind, ErrorKind::Invalid);
+        let undo = TypeChange::Entry { entry: before.0 };
+        set_property_type(root.clone(), "Due".into(), undo).unwrap();
+        assert!(!read(&dir, "kioku.yaml").contains("properties"));
     }
 }

@@ -8,6 +8,7 @@ import {
 	InfoIcon,
 	Input,
 	SegmentedControl,
+	Select,
 	SidebarRow,
 	SidebarSection,
 	SlidersHorizontalIcon,
@@ -22,7 +23,7 @@ import {
 import { commands, openLink } from '@/environment';
 import { BUILD, cn } from '@/lib';
 import { useCodeWrap } from '../editor';
-import { useWorkspace, type TSettingsSection } from '../workspace';
+import { IDLE_MINUTES, useWorkspace, type TIdleMinutes, type TSettingsSection } from '../workspace';
 import type { ShellCx } from './ShellCx';
 import { useOpenOnStart, type TOpenOnStart } from './start-folders';
 import { SyncSettings } from './SyncSettings';
@@ -176,6 +177,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const workspace = useWorkspace();
 	const name = useFeatureState(workspace.$name);
+	const versions = useFeatureState(workspace.versions.$settings);
 	const [user, setUser] = React.useState(workspace.info.user);
 	return (
 		<>
@@ -246,12 +248,54 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 					</Button>
 				</SettingRow>
 			</SettingsGroup>
+			<SettingsGroup title="Versions">
+				<SettingRow
+					id="versions"
+					label="Make versions"
+					description="Your edits are saved on disk either way. Kept on this Mac, for this workspace."
+				>
+					<Select
+						label="Make versions"
+						value={versions.isAutomatic ? 'automatic' : 'manual'}
+						onValueChange={(value) =>
+							workspace.versions.setSettings({ isAutomatic: value === 'automatic' })
+						}
+						options={VERSION_MODES}
+					/>
+				</SettingRow>
+				{versions.isAutomatic ? (
+					<SettingRow
+						id="version-break"
+						label="After a break of"
+						description="Also when you close Kioku, and at midnight"
+					>
+						<Select
+							label="After a break of"
+							value={String(versions.idleMinutes)}
+							onValueChange={(value) =>
+								workspace.versions.setSettings({ idleMinutes: Number(value) as TIdleMinutes })
+							}
+							options={IDLE_MINUTES.map((minutes) => ({
+								value: String(minutes),
+								label: `${minutes} min`
+							}))}
+						/>
+					</SettingRow>
+				) : null}
+			</SettingsGroup>
 		</>
 	);
 };
 
+const VERSION_MODES = [
+	{ value: 'automatic', label: 'Automatically' },
+	{ value: 'manual', label: 'Only when I save' }
+] as const;
+
 /** Backing up to a git repository and syncing through it, see `SyncSettings` */
 const SyncSection: React.FC = () => {
+	const { versions } = useWorkspace();
+	const settings = useFeatureState(versions.$settings);
 	return (
 		<>
 			<SectionTitle
@@ -261,6 +305,19 @@ const SyncSection: React.FC = () => {
 			<SettingTarget id="backup">
 				<SyncSettings />
 			</SettingTarget>
+			<SettingsGroup>
+				<SettingRow
+					id="backup-after-version"
+					label="Back up after each version"
+					description="When the workspace is backed up. Kept on this Mac."
+				>
+					<Switch
+						aria-label="Back up after each version"
+						checked={settings.isBackupAfterVersion}
+						onCheckedChange={(checked) => versions.setSettings({ isBackupAfterVersion: checked })}
+					/>
+				</SettingRow>
+			</SettingsGroup>
 		</>
 	);
 };

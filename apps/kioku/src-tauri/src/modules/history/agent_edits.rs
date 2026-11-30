@@ -42,8 +42,8 @@ pub struct Attribution {
     /// Blob id of the file as the agent last wrote it, `None` when it deleted or moved it
     #[serde(default)]
     pub written: Option<String>,
-    /// Blob id of the file as it would be without this session's writes, `NO_FILE` when there was no file. `None` in
-    /// a credit from before Kioku kept it, whose change can only be discarded with the whole file.
+    /// Blob id of the file as it would be without this session's writes, `NO_FILE` when there was no file. `None`
+    /// when it isn't known, see `attribute`, so the change can only be discarded with the whole file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub before: Option<String>,
     /// Unix seconds of its last write

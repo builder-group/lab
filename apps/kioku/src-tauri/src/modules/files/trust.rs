@@ -271,20 +271,30 @@ pub fn base_of(root: &Path, rel: &str, origin: Origin) -> Result<Option<String>,
     return Ok(base(rel, origin, map.get(rel), is_gone, true));
 }
 
+/// The blob id of the file at `rel` when it is still `entry`, the record's, worked out without git; `None` when it is
+/// another, too big to read, or not a file. Equal to git's id, which applies `.gitattributes` filters, since the
+/// record took git's id of what the app wrote.
+fn as_written(root: &Path, rel: &str, entry: Option<&String>) -> Option<String> {
+    let entry = entry.filter(|e| !is_deleted(e))?;
+    let path = root.join(rel);
+    let is_small = path
+        .metadata()
+        .is_ok_and(|m| m.is_file() && m.len() <= IN_PROCESS_BYTES);
+    let id = is_small
+        .then(|| std::fs::read(&path).ok())
+        .flatten()
+        .map(|bytes| crate::modules::files::blob_id(&bytes))?;
+    return (id == *entry).then_some(id);
+}
+
 /// Whether `rel` has a change made outside the app waiting for review
 pub fn has_outside_change(root: &Path, rel: &str) -> Result<bool, String> {
     let map = load(root)?;
     let entry = map.get(rel);
     let path = root.join(rel);
     let current = if path.is_file() {
-        // The file as the app wrote it last, told without git, as each save asks. Git's own id, which applies
-        // `.gitattributes` filters, decides the rest.
-        let is_small = path.metadata().is_ok_and(|m| m.len() <= IN_PROCESS_BYTES);
-        let id = is_small
-            .then(|| std::fs::read(&path).ok())
-            .flatten()
-            .map(|bytes| crate::modules::files::blob_id(&bytes));
-        if id.is_some() && id.as_ref() == entry {
+        // The file as the app wrote it last, told without git, as each save asks
+        if as_written(root, rel, entry).is_some() {
             return Ok(false);
         }
         Some(
@@ -343,22 +353,27 @@ fn changes_listed(root: &Path) -> Result<Vec<Change>, Listing> {
     if entries.is_empty() {
         return Ok(kept);
     }
-    let present: Vec<String> = entries
-        .iter()
-        .filter(|e| e.state != FileState::Deleted)
-        .map(|e| e.path.clone())
-        .collect();
-    let hashes = git::hash_files(root, &present).map_err(|error| {
-        let is_moved = present.iter().any(|path| !root.join(path).is_file());
+    // A file still as the app wrote it is told without git, as most changed files are while the person types; git's
+    // own id, which applies `.gitattributes` filters, decides the rest
+    let mut hash_of: HashMap<String, String> = HashMap::new();
+    let mut unknown = Vec::new();
+    for entry in entries.iter().filter(|e| e.state != FileState::Deleted) {
+        match as_written(root, &entry.path, map.get(&entry.path)) {
+            Some(id) => {
+                hash_of.insert(entry.path.clone(), id);
+            }
+            None => unknown.push(entry.path.clone()),
+        }
+    }
+    let hashes = git::hash_files(root, &unknown).map_err(|error| {
+        let is_moved = unknown.iter().any(|path| !root.join(path).is_file());
         return if is_moved {
             Listing::Moved
         } else {
             Listing::Failed(error)
         };
     })?;
-    let mut hash_of: HashMap<String, String> = present.into_iter().zip(hashes).collect();
-    // One `ls-tree` for every file, instead of one `rev-parse` each
-    let mut head = git::head_blob_ids(root)?;
+    hash_of.extend(unknown.into_iter().zip(hashes));
 
     let mut changes: Vec<Change> = entries
         .into_iter()
@@ -366,8 +381,7 @@ fn changes_listed(root: &Path) -> Result<Vec<Change>, Listing> {
             let current = (entry.state != FileState::Deleted)
                 .then(|| hash_of.remove(&entry.path).unwrap_or_default());
             let trusted = map.get(&entry.path);
-            let head = head.remove(&entry.path);
-            return classify(entry.path, entry.state, current, trusted, head);
+            return classify(entry.path, entry.state, current, trusted, entry.head);
         })
         .collect();
     changes.extend(kept);
