@@ -65,6 +65,10 @@
 	vertical-align: text-top;
 }
 
+.kioku-kernel .ProseMirror .kioku-wikilink-icon[hidden] {
+	display: none;
+}
+
 .kioku-kernel .ProseMirror .kioku-wikilink-icon[data-glyph] svg {
 	color: var(--icon-muted);
 }

@@ -558,7 +558,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 		>
 			<span className="text-foreground flex max-w-full items-start gap-1.5 text-sm font-medium">
 				{icon != null ? <IconGlyph icon={icon} owner={row.path} className="mt-0.5" /> : null}
-				<span className="line-clamp-3 min-w-0">{pageTitle(row.path)}</span>
+				<span className="line-clamp-3 min-w-0 break-words">{pageTitle(row.path)}</span>
 			</span>
 			<RowProperties row={row} columns={columns} isStacked />
 		</div>

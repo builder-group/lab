@@ -64,6 +64,10 @@ export interface TPageCaret {
 export interface TWatchedLink {
 	target: LinkTarget;
 	icon: string | null;
+	/** Whose icon it is: the page, or the database it introduces */
+	iconOwner: string | null;
+	/** Whether the link names a database, by its folder or the page that introduces it */
+	isDatabase: boolean;
 }
 
 /**
@@ -837,21 +841,35 @@ export class WorkspaceCx {
 				kind: 'missing'
 			}));
 			const path = target.kind === 'page' ? target.path : null;
-			const icon = path == null ? null : (this.$icons.get()[path] ?? null);
-			const key = JSON.stringify([target, icon]);
+			// A database's page, such as `Daily.md` beside `Daily/`, takes the database's icon unless it has its own
+			const database = path == null ? null : this.databaseOf(path);
+			const icons = this.$icons.get();
+			const owner = path == null ? null : icons[path] != null || database == null ? path : database;
+			const icon = owner == null ? null : (icons[owner] ?? null);
+			const link = { target, icon, iconOwner: owner, isDatabase: database != null };
+			const key = JSON.stringify(link);
 			if (isWatching && key !== last) {
 				last = key;
-				onLink({ target, icon });
+				onLink(link);
 			}
 		};
 		void emit();
 		const unlistenIcons = this.$icons.listen(() => void emit());
 		const unlistenLinks = this.$linkRevision.listen(() => void emit());
+		const unlistenFiles = this.$files.listen(() => void emit());
 		return () => {
 			isWatching = false;
 			unlistenIcons();
 			unlistenLinks();
+			unlistenFiles();
 		};
+	}
+
+	/** The database a link's target is, by its folder or the page beside it of its name, else `null` */
+	private databaseOf(path: string): string | null {
+		const folder = path.replace(/\.md$/i, '');
+		const file = `${folder}/${DATABASE_FILE}`;
+		return this.$files.get().some((f) => f.path === file) ? folder : null;
 	}
 
 	/**
