@@ -27,7 +27,7 @@ export default defineConfig({
 		trace: 'retain-on-failure'
 	},
 	projects: [
-		// `pnpm e2e`: behaviour, without timings and screenshots, which depend on the machine
+		// `pnpm e2e`: behavior, without timings and screenshots, which depend on the machine
 		{ name: 'app', use: webkit, grepInvert: /@perf|@visual/ },
 		// `pnpm e2e:perf`: the budgets, run on a quiet machine. Tests tagged `@budget` also run in `app`, without
 		// their budget, see `budget()` in e2e/test.ts.

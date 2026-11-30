@@ -2,7 +2,7 @@
 
 Four things are made to be added: a block, a property type, a command and a setting. Each is described here by its concept, with one real example to copy from. The rules every change keeps, one write pipeline, files as the truth and personal state off the workspace, are in [AGENTS.md](../AGENTS.md#principles); the checks are in [testing](testing.md).
 
-Whatever you add, give it a test of what a person sees and does, add its behaviour to [behaviour](behaviour.md) with that test, and name what it shows as [writing the UI](writing-ui.md) says.
+Whatever you add, give it a test of what a person sees and does, add its behavior to [behavior](behaviour.md) with that test, and name what it shows as [writing the UI](writing-ui.md) says.
 
 ## A block
 
@@ -10,7 +10,7 @@ A block is data: a spec made with `defineBlock` and registered in the block regi
 
 1. Pick its form: a CommonMark or GFM form where one fits, a directive (`:::name`) for a block holding Markdown, a fence (` ```kioku-name `) for one configured by settings.
 2. Make a folder for it among the built-in blocks with its spec, its React parts and its CSS, importing the editor only from the block core, and list it in `BUILT_IN_BLOCKS`.
-3. Give it the traits of the behaviour it shares with a built-in, such as `open` for one that folds, rather than code of its own in the kernel.
+3. Give it the traits of the behavior it shares with a built-in, such as `open` for one that folds, rather than code of its own in the kernel.
 4. Write its Markdown form into [workspace format](workspace-format.md#blocks-beyond-commonmark), with a unit test that reads, saves untouched and saves an edit.
 
 Example: the toggle, `src/modules/editor/blocks/toggle/`, a directive with a trait. [Blocks](blocks.md#adding-a-block) has every field and the steps in full; [a fixed grammar](decisions/fixed-grammar.md) has the reasons.

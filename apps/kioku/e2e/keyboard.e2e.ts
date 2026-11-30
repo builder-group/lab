@@ -13,10 +13,10 @@ import { createWorkspace, editor, expect, sidebar, test, toggle, type TWorkspace
  */
 
 interface TCase {
-	/** The spec's id, and `I?` when the row is Notion's behaviour as inferred, not yet checked in Notion by hand */
+	/** The spec's id, and `I?` when the row is Notion's behavior as inferred, not yet checked in Notion by hand */
 	id: string;
 	does: string;
-	/** Kioku's own behaviour, where Notion does otherwise or nothing; see "Where Kioku differs" in docs/behaviour.md */
+	/** Kioku's own behavior, where Notion does otherwise or nothing; see "Where Kioku differs" in docs/behaviour.md */
 	own?: true;
 	md: string;
 	/** The line the caret starts in, by its text, or the title, and where in it: an offset, or its end */
@@ -200,7 +200,7 @@ test.describe('keyboard', () => {
 	});
 });
 
-/** What a case's test is named: whether it holds Notion's behaviour, Notion's as inferred, or Kioku's own */
+/** What a case's test is named: whether it holds Notion's behavior, Notion's as inferred, or Kioku's own */
 function caseName(item: TCase): string {
 	if (item.own === true) {
 		return `should differ from Notion on purpose: ${item.does}`;

@@ -13,9 +13,9 @@ pnpm --filter @repo/kioku e2e:perf                           # the performance b
 
 ## What goes where
 
-Core logic gets unit tests; behaviour a person sees and does gets e2e tests. A test states a rule in the terms its callers use, so a refactor that keeps the behaviour keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters, not every combination. The screenshots are the one exception to "no pixel sizes", since the look is what they hold.
+Core logic gets unit tests; behavior a person sees and does gets e2e tests. A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters, not every combination. The screenshots are the one exception to "no pixel sizes", since the look is what they hold.
 
-A test is named by its observable behaviour, `should …`, and says what it checks. A test of a Notion behaviour says whether Kioku matches Notion, matches it as inferred, or differs from it on purpose, see [behaviour](behaviour.md#where-kioku-differs).
+A test is named by its observable behavior, `should …`, and says what it checks. A test of a Notion behavior says whether Kioku matches Notion, matches it as inferred, or differs from it on purpose, see [behavior](behaviour.md#where-kioku-differs).
 
 ## Unit tests
 
@@ -54,13 +54,13 @@ Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy 
 
 Fixtures are made up: no real notes, names, emails or recordings of a real Notion workspace.
 
-Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behaviour](behaviour.md) lists the Notion behaviours the app keeps, with the test holding each.
+Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behavior](behaviour.md) lists the Notion behaviors the app keeps, with the test holding each.
 
 ### Projects
 
 `playwright.config.ts` has three projects, all in WebKit:
 
-- **`app`**, `pnpm e2e`: behaviour. What it checks holds on a loaded machine.
+- **`app`**, `pnpm e2e`: behavior. What it checks holds on a loaded machine.
 - **`visual`**, `pnpm e2e:visual`: the screenshots, tagged `@visual`.
 - **`perf`**, `pnpm e2e:perf`: the budgets, tagged `@perf`, run on a quiet machine. A test tagged `@budget` runs in both: in `perf` its `expect` takes the budget through `budget(ms)` from `e2e/test.ts`, in `app` the usual timeout, so the default run checks that the thing happens and `perf` how fast.
 
@@ -77,7 +77,7 @@ The suites share one debug build of the Rust side and Vite's unbundled dev build
 
 ### The editor
 
-`e2e/editor-feel.e2e.ts` holds Notion's editor behaviour, one test per item of the checklist. `e2e/keyboard.e2e.ts` holds the keys as a table: one case per block, key and caret position, each the page's text before, the keys, and the text after with `X` typed where the caret ended, or the block left selected, the title or the page that opened. A new key behaviour is a row there, not a test of its own. Tests that write toggles use `toggle()` in `e2e/test.ts`, which writes `:::toggle Title` … `:::`. The editor behaviour checklist runs with:
+`e2e/editor-feel.e2e.ts` holds Notion's editor behavior, one test per item of the checklist. `e2e/keyboard.e2e.ts` holds the keys as a table: one case per block, key and caret position, each the page's text before, the keys, and the text after with `X` typed where the caret ended, or the block left selected, the title or the page that opened. A new key behavior is a row there, not a test of its own. Tests that write toggles use `toggle()` in `e2e/test.ts`, which writes `:::toggle Title` … `:::`. The editor behavior checklist runs with:
 
 ```sh
 pnpm e2e keyboard editor-feel blocks page-content content tables links-and-paste
@@ -85,7 +85,7 @@ pnpm e2e keyboard editor-feel blocks page-content content tables links-and-paste
 
 ### Screenshots
 
-`e2e/visual.e2e.ts` keeps the look from drifting: screenshots of the surfaces that share the scales in `src/styles.css`, such as a page with each block, top and end, a table and Settings in light and dark, the other layouts, the menus, the side peek, ⌘K, Trash and Versions. Each is compared with its image in `e2e/visual.e2e.ts-snapshots/` at 1440 × 900 and a device scale of 1. A window may differ in a few pixels and a menu or dialog in a small share of its own, enough for font rendering and too little for a row 2px taller or a menu 4px wider. The window's clock is fixed so pages read "Edited just now", History's times are masked, and a shot waits for the parts that load after the page: KaTeX, code colours and images.
+`e2e/visual.e2e.ts` keeps the look from drifting: screenshots of the surfaces that share the scales in `src/styles.css`, such as a page with each block, top and end, a table and Settings in light and dark, the other layouts, the menus, the side peek, ⌘K, Trash and Versions. Each is compared with its image in `e2e/visual.e2e.ts-snapshots/` at 1440 × 900 and a device scale of 1. A window may differ in a few pixels and a menu or dialog in a small share of its own, enough for font rendering and too little for a row 2px taller or a menu 4px wider. The window's clock is fixed so pages read "Edited just now", History's times are masked, and a shot waits for the parts that load after the page: KaTeX, code colors and images.
 
 The images belong to macOS and WebKit, `-webkit-darwin.png`; emoji and fonts can change between macOS releases. After a change to the look that is meant, run the suite, look at the diffs in `.local/e2e/results`, then write the new images and commit them with the change, saying in the commit what changed:
 
@@ -126,7 +126,7 @@ cargo test --release -p kioku --lib search_seven_thousand -- --ignored --nocaptu
 - **Keys.** The editor saves once typing pauses, and the page writes the answer at once. Placing an answer redraws the blocks whose spans moved, so saves between keys would hold up the keys.
 - **No styles that follow focus into the editor.** A rule that matches every element under a focused one, such as Tailwind's `group-focus-visible/…` (`:where(.group):focus-visible *`), makes WebKit restyle the whole editor on every key. The window uses none; a variable the row sets on `:focus-visible` does the same for one element.
 - **React parts render near the screen.** The editor's `BlockPortals` is lazy: a code block's toolbar, a date or an equation renders once its element is within a screen of the visible part of the page, all that arrive together in one update, and stays rendered. Until then a date or an equation shows its text.
-- **Small steps.** A save's answer and an outside change set spans in one `AttrsStep`; lines, rows and cells ignore bookkeeping in their views; block decorations are made again only for the blocks a change touched; and code colours are reused by text.
+- **Small steps.** A save's answer and an outside change set spans in one `AttrsStep`; lines, rows and cells ignore bookkeeping in their views; block decorations are made again only for the blocks a change touched; and code colors are reused by text.
 - **No `content-visibility: auto`** on the top-level blocks: in WebKit it makes every selection change cost as much as working out again which blocks are on screen.
 
 Most of a long page's open is WebKit's style and layout of its DOM, so making the DOM smaller is what would take it further; each inline piece of a line is a `<span>` of its `origin` mark.
@@ -141,4 +141,4 @@ The window works out the list of pages once per file list, ranks titles over it,
 
 ### What keeps opening a big workspace fast
 
-The first open builds the index from every page. Parsing and writing are split (`PageEntry::read` and `write_page` in `modules/index`), so a batch of pages is parsed on several threads while the batch before is written and committed, and the writes, mostly SQLite's full-text index, are what is left. Debug builds optimise the dependencies and the Markdown crate, so the app run from source opens a big workspace several times faster. The opening screen says how many pages it reads and how far it got.
+The first open builds the index from every page. Parsing and writing are split (`PageEntry::read` and `write_page` in `modules/index`), so a batch of pages is parsed on several threads while the batch before is written and committed, and the writes, mostly SQLite's full-text index, are what is left. Debug builds optimize the dependencies and the Markdown crate, so the app run from source opens a big workspace several times faster. The opening screen says how many pages it reads and how far it got.
