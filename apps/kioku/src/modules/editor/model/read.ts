@@ -70,7 +70,8 @@ export function readBlock(
 		const link = block.content.find((node) => node.type === 'link');
 		const native = {
 			src: link?.type === 'link' ? link.url : '',
-			name: link?.type === 'link' ? plainText(link.children) : ''
+			name: link?.type === 'link' ? plainText(link.children) : '',
+			title: link?.type === 'link' ? (link.title ?? '') : ''
 		};
 		return make(attrsOf(spec, native, block.attrs), nodeType('atom').create(), []);
 	}

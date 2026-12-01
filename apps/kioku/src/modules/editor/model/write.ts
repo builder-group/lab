@@ -344,12 +344,14 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 	}
 	if ('native' in form && form.native === 'file') {
 		const name = String(attrs.data['name'] ?? '');
+		const title = String(attrs.data['title'] ?? '');
 		return {
 			type: 'paragraph',
 			content: [
 				{
 					type: 'link',
 					url: String(attrs.data['src'] ?? ''),
+					title: title !== '' ? title : undefined,
 					children: name !== '' ? [{ type: 'text', text: name }] : []
 				}
 			],

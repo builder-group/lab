@@ -10,7 +10,8 @@ import {
 	type TBlockDefinition,
 	type TBlockPartProps,
 	type TBlockView,
-	type TPageOutline
+	type TPageOutline,
+	type TSetSourceOptions
 } from '../spec/types';
 import { toggleOpen } from '../state/view-state';
 import { type BlockPortals, type TPortalContext, type TPortalHandle } from './BlockPortals';
@@ -224,7 +225,7 @@ export class BlockView implements NodeView {
 			source: sourceOf(this.node),
 			isSelected: decorations.some((d) => (d.spec as { selected?: boolean }).selected === true),
 			setAttrs: (change) => this.setAttrs(change),
-			setSource: (source) => this.setSource(source),
+			setSource: (source, options) => this.setSource(source, options),
 			remove: () => this.remove(),
 			edit: () => this.edit(),
 			select: () => this.select(),
@@ -250,19 +251,22 @@ export class BlockView implements NodeView {
 	}
 
 	/** A settings block's new settings, such as a database view's YAML, or a block's new code */
-	private setSource(source: string): void {
+	private setSource(source: string, options?: TSetSourceOptions): void {
 		const pos = this.getPos();
 		const first = this.node.firstChild;
 		if (pos == null || first == null || !this.view.editable) {
 			return;
 		}
+		const isUndone = options?.isUndone ?? true;
 		if (first.type.name === 'code_text' && first.textContent !== source) {
 			const content = source !== '' ? this.view.state.schema.text(source) : [];
-			this.view.dispatch(this.view.state.tr.replaceWith(pos + 2, pos + first.nodeSize, content));
+			const tr = this.view.state.tr.replaceWith(pos + 2, pos + first.nodeSize, content);
+			this.view.dispatch(isUndone ? tr : tr.setMeta('addToHistory', false));
 			return;
 		}
 		if (first.type.name === 'atom' && first.attrs['text'] !== source) {
-			this.view.dispatch(this.view.state.tr.setNodeMarkup(pos + 1, undefined, { text: source }));
+			const tr = this.view.state.tr.setNodeMarkup(pos + 1, undefined, { text: source });
+			this.view.dispatch(isUndone ? tr : tr.setMeta('addToHistory', false));
 		}
 	}
 

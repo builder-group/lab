@@ -194,6 +194,70 @@ describe('built-in blocks', () => {
 	});
 });
 
+describe('files, bookmarks and embeds', () => {
+	const MEDIA = [
+		'![Talk](Trip/talk.m4a "Day one")',
+		'',
+		'![report.pdf](Trip/report.pdf) {height=600}',
+		'',
+		'[Prices.zip](Trip/Prices.zip "Old prices")',
+		'',
+		'```kioku-bookmark',
+		'url: https://example.com/tides',
+		'title: "Tide tables: a guide"',
+		'image: Trip/example.com tides.jpg # kept',
+		'```',
+		'',
+		'```kioku-embed',
+		'url: https://youtu.be/QEcGImetsBc',
+		'```',
+		''
+	].join('\n');
+
+	it('should read audio, a PDF, a file with its caption, a bookmark and an embed, and save them untouched', async () => {
+		// Prepare
+		const page = await open(MEDIA);
+
+		// Act
+		page.caret();
+
+		// Assert
+		expect(page.kinds()).toEqual(['audio', 'pdf', 'file', 'bookmark', 'embed']);
+		expect((await page.part('file')).attrs).toMatchObject({
+			src: 'Trip/Prices.zip',
+			name: 'Prices.zip',
+			title: 'Old prices'
+		});
+		expect((await page.part('pdf')).attrs['height']).toBe(600);
+		expect((await page.part('bookmark')).source).toBe(
+			'url: https://example.com/tides\ntitle: "Tide tables: a guide"\nimage: Trip/example.com tides.jpg # kept\n'
+		);
+		expect(await page.saved()).toBe(MEDIA);
+	});
+
+	it('should save a changed caption, height and settings in their forms', async () => {
+		// Prepare
+		const page = await open(MEDIA);
+
+		// Act
+		(await page.part('file')).setAttrs({ title: 'New prices' });
+		(await page.part('pdf')).setAttrs({ height: undefined });
+		(await page.part('embed')).setSource(
+			'url: https://youtu.be/QEcGImetsBc\ncaption: The part about Mondrian\n'
+		);
+
+		// Assert
+		expect(await page.saved()).toBe(
+			MEDIA.replace('"Old prices"', '"New prices"')
+				.replace(' {height=600}', '')
+				.replace(
+					'url: https://youtu.be/QEcGImetsBc\n',
+					'url: https://youtu.be/QEcGImetsBc\ncaption: The part about Mondrian\n'
+				)
+		);
+	});
+});
+
 describe('table of contents', () => {
 	it('should list the page’s headings as they change and keep its fence as written', async () => {
 		// Prepare

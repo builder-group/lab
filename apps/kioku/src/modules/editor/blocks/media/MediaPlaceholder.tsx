@@ -10,7 +10,7 @@ import type { TBlockHost } from '../../spec';
  * need their services' keys and aren't offered.
  */
 export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
-	const { kind, host, readOnly, isNew, onPick, onOpen, onClose } = props;
+	const { kind, host, readOnly, isNew, initialLink = '', onPick, onOpen, onClose } = props;
 	const barRef = React.useRef<HTMLButtonElement>(null);
 	const inputRef = React.useRef<HTMLInputElement>(null);
 	const canUpload = host.addFile != null && kind.upload != null;
@@ -18,7 +18,7 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 	// A new block asks for its content at once, as Notion's does
 	const [isOpen, setIsOpen] = React.useState(isNew && !readOnly && onOpen == null);
 	const [tab, setTab] = React.useState<TTab>(tabs[0] ?? 'link');
-	const [link, setLink] = React.useState('');
+	const [link, setLink] = React.useState(initialLink);
 	const [isBusy, setIsBusy] = React.useState(false);
 
 	const upload = async (file: File): Promise<void> => {
@@ -28,8 +28,11 @@ export const MediaPlaceholder: React.FC<TMediaPlaceholderProps> = (props) => {
 		setIsBusy(true);
 		try {
 			const src = await host.addFile(file);
-			setIsOpen(false);
-			onPick(src);
+			// A file refused, as one too large for the backup is, leaves the block as it was
+			if (src != null) {
+				setIsOpen(false);
+				onPick(src);
+			}
 		} catch (error) {
 			tellError(`Couldn't add ${file.name}`, error);
 		} finally {
@@ -180,6 +183,8 @@ interface TMediaPlaceholderProps {
 	readOnly: boolean;
 	/** The block was just made, so the popover opens at once */
 	isNew: boolean;
+	/** What the Link tab's field starts with, such as the link an Edit link changes */
+	initialLink?: string;
 	/** The uploaded file's path or the pasted link */
 	onPick: (src: string) => void;
 	/** Opens the block's own editor instead of the popover, as an equation's */

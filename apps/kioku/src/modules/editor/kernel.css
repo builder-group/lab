@@ -21,7 +21,11 @@
 @import './blocks/table/table.css';
 @import './blocks/media/media.css';
 @import './blocks/image/image.css';
+@import './blocks/audio/audio.css';
+@import './blocks/pdf/pdf.css';
 @import './blocks/file/file.css';
+@import './blocks/bookmark/bookmark.css';
+@import './blocks/embed/embed.css';
 @import './blocks/database-view/database-view.css';
 @import './blocks/contents/contents.css';
 @import './inline/inline.css';

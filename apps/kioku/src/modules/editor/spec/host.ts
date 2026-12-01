@@ -19,12 +19,44 @@ export interface TBlockHost {
 	/** The database module's view of a database, from a database view block's settings */
 	DatabaseView: React.FC<TDatabaseViewProps>;
 	/**
-	 * Saves a file beside the page, as a pasted image is, and answers how the page links it, such as `Trip/photo.png`;
-	 * left out, media blocks take links only
+	 * Saves a file beside the page, as a pasted image is, and answers how the page links it, such as `Trip/photo.png`,
+	 * or `null` when it was refused, as a file too large for the backup is, which the app has said; left out, media
+	 * blocks take links only
 	 */
-	addFile?: (file: File) => Promise<string>;
+	addFile?: (file: File) => Promise<string | null>;
 	/** Shows a file the page links, written as `src`, in Finder; left out, a web link opens in the browser */
 	revealFile?: (src: string) => void;
+	/** Opens a file the page links, written as `src`, in its default app, such as a PDF in Preview */
+	openFile?: (src: string) => void;
+	/** The size of a file the page links as `src` and whether it can go to the backup, `null` when it isn't there */
+	fileInfo?: (src: string) => Promise<TFileInfo | null>;
+	/**
+	 * What the page at `url` says about itself, fetched once as a bookmark, an embed or a mention is made, with a
+	 * bookmark's image and icon and an embed's poster kept beside the page; left out, blocks show the link's host
+	 */
+	linkPreview?: (url: string, purpose: TPreviewFor) => Promise<TLinkPreview>;
+	/**
+	 * Where the app serves the page that plays YouTube videos, `http://127.0.0.1:<port>`, or `null` when it isn't
+	 * running, so a video opens in the browser instead
+	 */
+	videoPlayer?: () => Promise<string | null>;
+}
+
+/** A file a page links, as a file block shows it */
+export interface TFileInfo {
+	size: number;
+	/** Too large for GitHub, so it stays on this Mac */
+	isOnlyHere: boolean;
+}
+
+export type TPreviewFor = 'mention' | 'bookmark' | 'embed';
+
+/** What a web page says about itself, with its image and icon named as the page links them */
+export interface TLinkPreview {
+	title: string | null;
+	description: string | null;
+	image: string | null;
+	icon: string | null;
 }
 
 /**

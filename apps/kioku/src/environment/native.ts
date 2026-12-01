@@ -38,6 +38,17 @@ export function openLink(type: 'url' | 'email' | 'phone', value: string): void {
 }
 
 /**
+ * Where the app serves the page that plays YouTube videos, `http://127.0.0.1:<port>`, asked once; `null` when it
+ * isn't running. See src-tauri/src/modules/links/player.rs.
+ */
+export function videoPlayerOrigin(): Promise<string | null> {
+	videoPlayer ??= commands.videoPlayerOrigin().catch(() => null);
+	return videoPlayer;
+}
+
+let videoPlayer: Promise<string | null> | null = null;
+
+/**
  * Calls `handler` when files of the workspace at `root` changed: written by the app, or seen by the workspace's
  * watcher with `external` set. See `FilesChanged` in src-tauri/src/modules/pages/apply.rs and
  * src-tauri/src/modules/files/watcher.rs.
