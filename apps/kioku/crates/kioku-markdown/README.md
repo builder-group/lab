@@ -16,34 +16,23 @@ It's built on [comrak](https://github.com/kivikakk/comrak), unpatched.
 
 ## Grammar
 
-The grammar is fixed. Blocks extend it by name, never by syntax, and the crate gives no meaning to any name.
+[SPEC.md](SPEC.md) is the normative spec of a page: what a page may hold, each construct's grammar and canonical form, and what other tools show for it. This crate implements the Markdown part of it.
 
-- CommonMark and GFM: paragraphs, headings, lists, to-dos, quotes, code, tables, rules, strikethrough, autolinks and raw HTML, which is kept as written. Footnotes and other extensions stay text.
-- YAML frontmatter between `---` lines at the start of the page, returned as raw YAML.
-- Callouts, GitHub's and Obsidian's: `> [!note] Title {icon=🌱 background=red}`. Any kind is read, along with `|metadata` and a `+` or `-` fold.
-- Directives: `:::name Title {attrs}`, Markdown, then `:::`. The title is inline Markdown and may hold colons. `:::name{attrs}` works without a title. A toggle is `:::toggle Title`, and a toggle heading `:::toggle Title {level=2}`.
-- Fences: ` ```kioku-name ` with YAML inside, for blocks configured by settings only. Any other fence is code, ` ```mermaid ` included.
-- Math: `$…$` and `$$…$$` inline, by Pandoc's rules, so `$5 and $10` stays text; `$$` lines around a block.
-- Inline forms: `[text]{attrs}`, `==highlight==`, `<u>underline</u>`, `[[Page]]`, `[[Folder/Page#Heading|label]]`, `![[embed]]`, and date mentions `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29` and a template's `@{{date:iso}}`.
-- `{attrs}` after a space at the end of a paragraph's, heading's, callout's or directive's first line, with list items and quotes taking theirs from their first paragraph. Attributes are Pandoc's `key=value key="quoted" .class #id`; braces holding anything else, such as `{5}`, stay text.
+It owns these rules, and everything else asks it:
 
-Kioku's syntax only counts where it's written as itself: `\[x]{color=red}` and `\@2026-12-02` stay text, and nothing in code, math or HTML is read.
+- the page's grammar: CommonMark and GFM, callouts, math, page links, highlights, date mentions, spans, underline, attributes, and the two envelopes of Kioku's blocks, containers and fenced blocks
+- how containers nest and close, and which input is which construct where two could match
+- the canonical form a written node takes, and the escaping that keeps text from reading as syntax
+- the write guard, which refuses a save that changes a block nobody edited
 
-### Nesting directives
+It isn't:
 
-Directives nest like code fences: each outer fence is longer than the ones inside it.
+- **A file layer.** It does no I/O and keeps no state. File names and link resolution belong to `files::names` and `pages::resolve`, versions to the workspace.
+- **A YAML reader.** Frontmatter and fenced blocks' bodies come back as raw text. `pages::frontmatter` reads frontmatter, and each block reads its own body.
+- **A block registry.** It reads `:::toggle` and ` ```kioku-view ` as a directive and a fence with a name, and gives no meaning to any name. The editor's blocks do.
+- **A renderer.** It returns a tree with spans; the window draws it.
 
-```md
-::::toggle Outer
-:::toggle Inner
-Deep
-:::
-::::
-```
-
-A closing fence closes the outermost open directive whose opening fence is no longer than it, with everything inside. So fences of the same length don't nest: in `:::toggle A`, `:::toggle B`, `:::`, `:::`, the first `:::` closes A and B, and the second is text. A fence without a name is always text, so a stray `:::` never swallows the rest of the page. A directive that is never closed runs to the end of its container, with `closed: false`.
-
-Directives work inside list items and quotes, with those containers' prefixes on every line.
+The crate doesn't follow the spec everywhere yet. It reads a fence's `@N` as part of the block's name, takes no attributes on fence lines, closes equal-count containers by the outermost match, lets a container's closing line end code or HTML that closes later, reads attributes on a block's first line rather than its lead text's last, pads new tables, and writes no blank lines inside containers.
 
 ## API
 

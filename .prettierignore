@@ -9,3 +9,6 @@ generated/
 # Test workspaces keep Markdown as people and agents write it, such as `*` lists
 apps/kioku/e2e/fixtures/
 apps/kioku/playground/workspace/
+
+# The page format spec: its examples are canonical bytes, which Prettier would rewrite
+apps/kioku/crates/kioku-markdown/SPEC.md
