@@ -4,6 +4,7 @@
 //! and the authority on what a file means. A test writes them again and fails when they were stale, as the bindings'
 //! does, and reads the tour's and the playground's files against them.
 
+use kioku_format::views::ViewType;
 use rmcp::schemars::{self, JsonSchema};
 use serde::Deserialize;
 use serde_json::Value;
@@ -107,7 +108,8 @@ enum OptionEntry {
 struct View {
     name: String,
     #[serde(rename = "type")]
-    kind: Option<ViewKind>,
+    #[schemars(with = "Option<ViewKind>")]
+    kind: Option<String>,
     /// Filters by property, see the workspace format's Views
     filter: Option<Value>,
     sort: Option<Value>,
@@ -129,14 +131,19 @@ struct View {
     card_size: Option<String>,
 }
 
-#[derive(Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
+/// A view's `type:`, one of `ViewType`'s layouts
 #[allow(dead_code)]
-enum ViewKind {
-    Table,
-    Board,
-    List,
-    Gallery,
+struct ViewKind;
+
+impl JsonSchema for ViewKind {
+    fn schema_name() -> std::borrow::Cow<'static, str> {
+        return "ViewKind".into();
+    }
+
+    fn json_schema(_: &mut schemars::SchemaGenerator) -> schemars::Schema {
+        let names: Vec<&str> = ViewType::ALL.iter().map(|kind| kind.name()).collect();
+        return schemars::json_schema!({ "type": "string", "enum": names });
+    }
 }
 
 #[derive(Deserialize, JsonSchema)]

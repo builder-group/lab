@@ -21,6 +21,7 @@ use kioku_format::format::{self, Format};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_of, is_database_file, is_page, NameStyle};
 use kioku_format::title;
+use kioku_format::views::ViewType;
 use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -111,7 +112,7 @@ Views live in a database's database.yaml under `views:`, and a page shows one wi
 ```yaml
 views:
   - name: Upcoming
-    type: gallery # table, board, list or gallery
+    type: gallery # {layouts}
     filter:
       - property: Date
         on_or_after: today
@@ -383,8 +384,10 @@ pub fn get_guide(root: &Path, is_read_only: bool) -> Result<String, String> {
     } else {
         String::new()
     };
+    // The layouts are `ViewType`'s, named where the guide's example view writes `type:`
+    let rules = RULES.replace("{layouts}", &ViewType::names_in_words());
     return Ok(format!(
-        "{read_only}{RULES}\nWorkspace: {}\n\n{agents}",
+        "{read_only}{rules}\nWorkspace: {}\n\n{agents}",
         root.display()
     ));
 }
@@ -1306,6 +1309,7 @@ mod tests {
             "@2026-12-02T09:30",
             "@{{date:iso}}",
             "{icon=🌱}",
+            "type: gallery # table, board, list or gallery",
         ] {
             assert!(guide.contains(taught), "{taught}");
         }

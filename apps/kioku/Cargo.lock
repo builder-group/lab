@@ -2058,7 +2058,9 @@ name = "kioku-format"
 version = "0.0.1"
 dependencies = [
  "kioku-markdown",
+ "serde",
  "serde_json",
+ "specta",
  "unicode-general-category",
  "unicode-normalization",
  "yaml-rust2",

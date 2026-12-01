@@ -10,6 +10,7 @@
 
 //! - [`frontmatter`] and [`yaml`]: a page's properties, read and changed line by line
 //! - [`yaml_merge`]: three-way merge of YAML entry by entry, for sync
+//! - [`views`]: the layouts a database's view shows its rows in
 //! - [`order`]: the sidebar's `order:` list
 //!
 //! ```
@@ -34,6 +35,7 @@ pub mod names;
 pub mod order;
 pub mod title;
 pub mod versions;
+pub mod views;
 
 pub mod yaml;
 pub mod yaml_merge;
