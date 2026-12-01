@@ -22,9 +22,11 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 
 	const start = React.useCallback(
 		(item: T, event: React.PointerEvent<HTMLElement>): void => {
+			const control = (event.target as Element).closest('button, input, a, [role="button"]');
 			if (
 				event.button !== 0 ||
-				(event.target as Element).closest('button, input, a, [role="button"]')
+				(control != null &&
+					!(options.isStartedOnItself === true && control === event.currentTarget))
 			) {
 				return;
 			}
@@ -89,7 +91,7 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 			const releaseSelection = holdSelection();
 			stopRef.current = stop;
 		},
-		[onMove, onDrop, onCancel]
+		[onMove, onDrop, onCancel, options.isStartedOnItself]
 	);
 
 	const wasDropped = React.useCallback(
@@ -101,6 +103,11 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 }
 
 export interface TPointerDragOptions<T> {
+	/**
+	 * Whether a press on the dragged element starts a drag when it is a button itself, as a column's header is, whose
+	 * click opens its menu; a press on a control inside it never does
+	 */
+	isStartedOnItself?: boolean;
 	onMove?: (item: T, x: number, y: number) => void;
 	onDrop: (item: T, x: number, y: number) => void;
 	onCancel?: () => void;

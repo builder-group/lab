@@ -94,6 +94,48 @@ test.describe('databases', () => {
 		await expect.poll(() => workspace.read(file)).toContain('      Author: 100\n');
 	});
 
+	test('should reorder columns by dragging a header sideways, with Escape putting it back, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const file = 'Reading list/database.yaml';
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		const headers = page.getByRole('columnheader');
+		await expect(headers).toHaveText([/Name/, /Status/, /Author/, /Rating/, /.*/]);
+		const centerOf = async (name: string): Promise<{ x: number; y: number }> => {
+			const box = await page.getByRole('columnheader', { name, exact: true }).boundingBox();
+			if (box == null) {
+				throw new Error(`${name} is not on screen`);
+			}
+			return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+		};
+		const carry = async (name: string, to: { x: number; y: number }): Promise<void> => {
+			const from = await centerOf(name);
+			await page.mouse.move(from.x, from.y);
+			await page.mouse.down();
+			await page.mouse.move(to.x, to.y, { steps: 8 });
+		};
+
+		// Escape puts it back, writing nothing
+		const status = await centerOf('Status');
+		await carry('Rating', { x: status.x - 20, y: status.y });
+		await page.keyboard.press('Escape');
+		await page.mouse.up();
+		await expect(headers).toHaveText([/Name/, /Status/, /Author/, /Rating/, /.*/]);
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+
+		// Dropped before Status, the view keeps the order in its columns
+		await carry('Rating', { x: status.x - 20, y: status.y });
+		await page.mouse.up();
+		await expect(headers).toHaveText([/Name/, /Rating/, /Status/, /Author/, /.*/]);
+		await expect
+			.poll(() => workspace.read(file))
+			.toMatch(/- name: All books\n {4}columns:\n {6}- Rating\n {6}- Status\n {6}- Author\n/);
+		// The drop's click opens no menu
+		await expect(page.getByRole('dialog')).toHaveCount(0);
+	});
+
 	test('should scroll a wide table sideways with the Name column pinned', async ({
 		page,
 		playground

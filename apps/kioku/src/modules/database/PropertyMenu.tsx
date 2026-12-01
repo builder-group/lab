@@ -63,6 +63,7 @@ import {
 	type TOption,
 	type TPropertyConfig
 } from './schema-edit';
+import { carriedStyle, type TDragging } from './use-pointer-drag';
 import { moved, useReorder } from './use-reorder';
 import type { useViews } from './use-views';
 
@@ -136,7 +137,7 @@ interface TPropertyNameProps {
  * database that declares them.
  */
 export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
-	const { folder, property, properties, schemas, controls, edge, className } = props;
+	const { folder, property, properties, schemas, controls, edge, drag, className } = props;
 	const name = property?.name ?? TITLE;
 	const view = controls?.views.view;
 	const sort = view?.sorts.find((s) => s.property === name);
@@ -168,13 +169,26 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 
 	return (
 		// Named by its property alone, so the resize handle at its edge doesn't join the name
-		<th aria-label={name} className={cn('relative h-8 p-0 font-normal', className)}>
+		<th
+			aria-label={name}
+			data-column={drag != null ? '' : undefined}
+			className={cn('relative h-8 p-0 font-normal', className)}
+		>
 			{controls == null ? (
 				<div className={trigger}>{label}</div>
 			) : (
-				<Popover open={isOpen} onOpenChange={setIsOpen}>
+				<Popover
+					open={isOpen}
+					// The click that ends a drag of the header doesn't open its menu
+					onOpenChange={(next) => setIsOpen(next && drag?.wasDropped() === true ? false : next)}
+				>
 					<PopoverTrigger
-						className={cn(trigger, 'hover:bg-base-content/7 data-popup-open:bg-base-content/7')}
+						onPointerDown={drag?.start}
+						className={cn(
+							trigger,
+							'hover:bg-base-content/7 data-popup-open:bg-base-content/7',
+							drag?.carried != null && 'opacity-40'
+						)}
 					>
 						{label}
 					</PopoverTrigger>
@@ -191,6 +205,26 @@ export const ColumnHeader: React.FC<TColumnHeaderProps> = (props) => {
 				</Popover>
 			)}
 			{edge}
+			{drag?.line != null ? (
+				// Where the dragged column goes, Notion's blue line on this column's edge
+				<span
+					aria-hidden
+					className={cn(
+						'bg-primary pointer-events-none absolute inset-y-0 z-[4] w-(--w-indicator)',
+						drag.line === 'left' ? '-left-px' : '-right-px'
+					)}
+				/>
+			) : null}
+			{drag?.carried != null ? (
+				// The header follows the pointer while it is carried
+				<div
+					aria-hidden
+					style={carriedStyle(drag.carried)}
+					className={cn(trigger, 'bg-overlay text-muted rounded shadow-md')}
+				>
+					{label}
+				</div>
+			) : null}
 		</th>
 	);
 };
@@ -204,7 +238,19 @@ interface TColumnHeaderProps {
 	controls: TDatabaseControls | null;
 	/** Something at the column's right edge, such as the handle that resizes it */
 	edge?: React.ReactNode;
+	/** Dragging the header to reorder the columns; left out, it doesn't move */
+	drag?: TColumnDrag;
 	className?: string;
+}
+
+/** A column header's part in dragging it among the others */
+export interface TColumnDrag {
+	start: (event: React.PointerEvent<HTMLElement>) => void;
+	wasDropped: () => boolean;
+	/** Where it is carried while it is */
+	carried: TDragging<unknown> | null;
+	/** The edge the drop line shows on, while the dragged column would go there */
+	line: 'left' | 'right' | null;
 }
 
 type TPanel = 'main' | 'edit' | 'type' | 'calculate' | { option: string };

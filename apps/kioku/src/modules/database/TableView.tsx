@@ -32,6 +32,7 @@ import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './Prope
 import { rowAt, rowIndex, type TRowItem } from './row-window';
 import { groupLabel } from './rows';
 import { SelectionBar } from './SelectionBar';
+import { usePointerDrag } from './use-pointer-drag';
 import { useShownRows, useVirtualRows } from './use-virtual-rows';
 
 // Notion-style cell editing keeps hairline column edges to aim at, with row hairlines like the page's Markdown
@@ -891,6 +892,36 @@ const TableFoot: React.FC<{
 /** The column headers, apart from the rows so scrolling renders only rows */
 const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 	const { folder, columns, properties, schemas, controls, widths, minWidths, onResize } = props;
+	const rowRef = React.useRef<HTMLTableRowElement>(null);
+	// Where a dragged column would go, as a place between the columns, 0 before the first
+	const [dropAt, setDropAt] = React.useState<number | null>(null);
+	const placeAt = (x: number): number =>
+		[...(rowRef.current?.querySelectorAll<HTMLElement>('th[data-column]') ?? [])].filter((th) => {
+			const box = th.getBoundingClientRect();
+			return box.left + box.width / 2 < x;
+		}).length;
+	// A column's header dragged sideways reorders the view's columns, as Notion's does, writing `columns:` as the
+	// Properties list does; Escape puts it back
+	const drag = usePointerDrag<number>({
+		isStartedOnItself: true,
+		onMove: (_from, x) => setDropAt(placeAt(x)),
+		onDrop: (from, x) => {
+			setDropAt(null);
+			const place = placeAt(x);
+			const to = place > from ? place - 1 : place;
+			const names = columns.map((p) => p.name);
+			const [moved] = names.splice(from, 1);
+			if (controls == null || moved == null || to === from) {
+				return;
+			}
+			names.splice(to, 0, moved);
+			controls.views.updateView((v) => ({ ...v, columns: names }));
+		},
+		onCancel: () => setDropAt(null)
+	});
+	const from = drag.dragging?.item ?? null;
+	// The line shows only where the column would move to
+	const line = from != null && dropAt != null && dropAt !== from && dropAt !== from + 1 ? dropAt : null;
 	// The right edge of each column, dragged to resize it like Notion's
 	const edge = (name: string, at: number): React.ReactNode =>
 		onResize == null ? null : (
@@ -903,7 +934,7 @@ const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 		);
 	return (
 		<thead>
-			<tr className={HEADER_ROW}>
+			<tr ref={rowRef} className={HEADER_ROW}>
 				<ColumnHeader
 					folder={folder}
 					property={null}
@@ -922,6 +953,16 @@ const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 						schemas={schemas}
 						controls={controls}
 						edge={edge(property.name, i + 1)}
+						drag={
+							controls == null
+								? undefined
+								: {
+										start: (event) => drag.start(i, event),
+										wasDropped: drag.wasDropped,
+										carried: from === i ? drag.dragging : null,
+										line: line === i ? 'left' : line === i + 1 && i === columns.length - 1 ? 'right' : null
+									}
+						}
 					/>
 				))}
 				<th className="p-0 text-left">
