@@ -1,4 +1,4 @@
-import { isMap, isScalar } from 'yaml';
+import { isMap, isScalar, isSeq } from 'yaml';
 import { addDays, isoDay } from '@/components';
 import {
 	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
@@ -128,6 +128,32 @@ export function groupByToYaml(groupBy: TGroupBy): Record<string, unknown> {
 	};
 }
 
+/**
+ * `written`, a view as the file has it, with each key whose value differs between `before` and `after` set to
+ * `after`'s, or taken out where `after` has none
+ */
+function changedKeys(
+	written: unknown,
+	before: Record<string, unknown>,
+	after: Record<string, unknown>
+): unknown {
+	if (typeof written !== 'object' || written == null || Array.isArray(written)) {
+		return after;
+	}
+	const changed = new Set(
+		[...Object.keys(before), ...Object.keys(after)].filter(
+			(key) => JSON.stringify(before[key]) !== JSON.stringify(after[key])
+		)
+	);
+	const next = Object.entries(written).filter(([key]) => !changed.has(key) || key in after);
+	return Object.fromEntries([
+		...next.map(([key, value]) => [key, changed.has(key) ? after[key] : value] as const),
+		...[...changed]
+			.filter((key) => key in after && !(key in written))
+			.map((key) => [key, after[key]] as const)
+	]);
+}
+
 function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknown> {
 	const filter = filtersToYaml(view, properties);
 	const sort = sortsToYaml(view.sorts);
@@ -168,16 +194,31 @@ function filterToYaml(node: TFilterNode, properties: TProperty[]): Record<string
 
 /**
  * Writes the views into database.yaml, changing only the lines of what changed: a filter added to a view is the
- * filter's lines. Every other key, comment and line stays as written.
+ * filter's lines. Every other key, comment and line stays as written. Given `before`, the views as they were read,
+ * a view's key is written only when its value changed from `before`'s, so a view that changed nothing, or a key of
+ * one that did, stays as written even where Kioku would write it otherwise, such as a filter's groups among its
+ * conditions.
  */
-export function withViews(text: string, views: TView[], properties: TProperty[]): string {
+export function withViews(
+	text: string,
+	views: TView[],
+	properties: TProperty[],
+	before?: TView[]
+): string {
 	const value = views.map((v) => viewToYaml(v, properties));
 	return editYaml(
 		text,
 		(doc) => {
 			const current = doc.get('views', true);
 			if (current != null) {
-				doc.set('views', mergeValue(doc, current, value));
+				const written = isSeq(current) ? (current.toJSON() as unknown[]) : null;
+				const next =
+					before != null && written?.length === views.length && before.length === views.length
+						? value.map((view, i) =>
+								changedKeys(written[i], viewToYaml(before[i] as TView, properties), view)
+							)
+						: value;
+				doc.set('views', mergeValue(doc, current, next));
 				return;
 			}
 			const pair = doc.createPair('views', mergeValue(doc, null, value));

@@ -75,17 +75,18 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 
 	/** Writes views into database.yaml, keeping the rest of the file as written */
 	const properties = schema?.properties;
+	const shownViews = schema?.views;
 	const saveViews = React.useCallback(
 		async (views: TView[]): Promise<void> => {
 			if (properties == null) {
 				return;
 			}
 			const text = await workspace.read(schemaPath);
-			const next = withViews(text, views, properties);
+			const next = withViews(text, views, properties, shownViews);
 			await workspace.write(schemaPath, next, text);
 			await reload();
 		},
-		[workspace, schemaPath, properties, reload]
+		[workspace, schemaPath, properties, shownViews, reload]
 	);
 
 	/**
