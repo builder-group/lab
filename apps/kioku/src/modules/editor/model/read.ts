@@ -99,18 +99,15 @@ export function readBlock(
 			return firstLineBlock(spec, {}, block.children, make);
 		case 'callout': {
 			const form = { metadata: block.metadata, fold: block.fold };
+			const attrs = calloutAttrs(spec, block.kind, block.metadata, block.attrs);
 			if (block.title != null) {
-				return make(
-					{ ...attrsOf(spec, { kind: block.kind }, block.attrs), form, lineFrom: 'title' },
-					titleLine(block.title),
-					block.children
-				);
+				return make({ ...attrs, form, lineFrom: 'title' }, titleLine(block.title), block.children);
 			}
 			const [first, ...rest] = block.children;
 			const isLine = first?.type === 'paragraph';
 			return make(
 				{
-					...attrsOf(spec, { kind: block.kind }, block.attrs),
+					...attrs,
 					form: { ...form, lineAttrs: isLine ? first.attrs : undefined },
 					lineFrom: 'child'
 				},
@@ -222,6 +219,47 @@ function firstLineBlock(
 	}
 	return make({ ...attrsOf(spec, native, undefined), lineFrom: 'child' }, emptyLine(), blocks);
 }
+
+/**
+ * A callout's attributes. Obsidian's color form, `[!note|red]`, is its background unless `{background=…}` says
+ * otherwise, and stays the form it is written in, see `calloutMetadata` in write.ts.
+ */
+function calloutAttrs(
+	spec: TBlockDefinition,
+	kind: string,
+	metadata: string | null | undefined,
+	attrs: TMdAttrs | undefined
+): Partial<TBlockNodeAttrs> {
+	const read = attrsOf(spec, { kind }, attrs);
+	if (metadata == null || !isMetadataColor(metadata) || read.data?.['background'] != null) {
+		return read;
+	}
+	const data = { ...read.data, background: metadata };
+	const origin = read.attrsOrigin;
+	return {
+		...read,
+		data,
+		attrsOrigin:
+			origin != null ? { ...origin, sig: attrsSig(spec, { ...data }, read.extra ?? []) } : null
+	};
+}
+
+/** Whether a callout's `|metadata` is one of Notion's colors, which Obsidian reads as the callout's color */
+export function isMetadataColor(metadata: string): boolean {
+	return METADATA_COLORS.has(metadata.trim().toLowerCase());
+}
+
+const METADATA_COLORS = new Set([
+	'gray',
+	'brown',
+	'orange',
+	'yellow',
+	'green',
+	'blue',
+	'purple',
+	'pink',
+	'red'
+]);
 
 /** The block's attributes: native ones, then `{key=value}` ones the spec reads, the rest kept as written */
 function attrsOf(

@@ -1,7 +1,8 @@
 /*
  * Callouts: Notion's box, its emoji centered on its first line and the text beside it at body size. Its padding is
  * Notion's: the text sits 21px inside the top and bottom edges and 19px inside the right, the emoji 13px inside the
- * left. Without a color it has the gray callout fill and no outline, as a gray one does.
+ * left. Without a color it is a 1px border with no fill, as Notion's is, so it reads apart from a gray callout: a box
+ * with a color is a fill, and one without is a border.
  */
 .kioku-kernel .ProseMirror .kioku-callout {
 	display: flex;
@@ -15,6 +16,11 @@
 }
 
 .kioku-kernel .ProseMirror .kioku-callout:not([data-background]),
+.kioku-kernel .ProseMirror .kioku-callout[data-background='default'] {
+	border-color: color-mix(in oklab, var(--base-content) 13%, transparent);
+	background: transparent;
+}
+
 .kioku-kernel .ProseMirror .kioku-callout[data-background='gray'] {
 	--content-background: var(--content-gray-callout);
 }

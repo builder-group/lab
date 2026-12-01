@@ -15,7 +15,7 @@ import {
 import { attrsSig, givenAttrs, nativeOf, type BlockRegistry } from '../spec/registry';
 import type { TBlockDefinition } from '../spec/types';
 import { writeInlines } from './inline';
-import { isChildLine } from './read';
+import { isChildLine, isMetadataColor } from './read';
 import { blockAttrs, lineAttrs, spanAt } from './schema';
 
 /**
@@ -221,13 +221,17 @@ export function writeBlock(
 		const parts = isTitle
 			? { children, line: linePlan('title') }
 			: withLine(lineAttrsEdit != null ? { entries: lineAttrsEdit.entries } : undefined);
+		const metadata = attrs.form['metadata'] as string | undefined;
+		// A color written as `[!note|red]` stays there, also once it changes
+		const isColorForm = metadata != null && isMetadataColor(metadata);
+		const background = typeof data['background'] === 'string' ? data['background'] : undefined;
 		edit = {
 			type: 'callout',
 			kind: String(data['kind'] ?? 'note'),
-			metadata: attrs.form['metadata'] as string | undefined,
+			metadata: isColorForm ? (background !== 'default' ? background : undefined) : metadata,
 			fold: attrs.form['fold'] as string | undefined,
 			title: isTitle && line.content.size > 0 ? pieces() : undefined,
-			attrs: blockAttrsEdit,
+			attrs: isColorForm ? withoutEntry(blockAttrsEdit, 'background') : blockAttrsEdit,
 			children: parts.children
 		};
 		plannedLine = parts.line;
@@ -389,6 +393,15 @@ function writeAttrs(
 		})),
 		...(attrs.extra as TMdAttr[])
 	];
+	return entries.length > 0 ? { entries } : undefined;
+}
+
+/** `{…}` without `key`, as new entries; those read back unchanged keep their place */
+function withoutEntry(attrs: TEditAttrs | undefined, key: string): TEditAttrs | undefined {
+	if (attrs == null || !attrs.entries.some((entry) => 'key' in entry && entry.key === key)) {
+		return attrs;
+	}
+	const entries = attrs.entries.filter((entry) => !('key' in entry && entry.key === key));
 	return entries.length > 0 ? { entries } : undefined;
 }
 

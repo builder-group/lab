@@ -143,6 +143,20 @@ describe('built-in blocks', () => {
 		expect(await page.saved()).toBe(text.replace('{width=320}', '{width=480}'));
 	});
 
+	it('should read Obsidian’s `[!note|red]` as the callout’s color and write a new color in the same form', async () => {
+		// Prepare
+		const text = 'Intro\n\n> [!note|red] Careful {icon=🔥}\n> Hot pans.\n';
+		const page = await open(text);
+		const callout = await page.part('callout');
+
+		// Act
+		callout.setAttrs({ background: 'blue' });
+
+		// Assert
+		expect(callout.attrs['background']).toBe('red');
+		expect(await page.saved()).toBe(text.replace('[!note|red]', '[!note|blue]'));
+	});
+
 	it('should make a code block Mermaid when its language is set to mermaid', async () => {
 		// Prepare
 		const page = await open('```\ngraph LR\n  A --> B\n```\n');

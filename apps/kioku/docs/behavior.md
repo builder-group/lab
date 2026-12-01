@@ -152,6 +152,7 @@ At the start of a line, then a space.
 ## Other blocks
 
 - **C1** A callout's emoji sits in a 24px box left of its first line, a click on it opens the emoji picker, and Enter stays inside: [page-content › should change a callout's emoji from the emoji picker](../e2e/page-content.e2e.ts)
+- A callout without a color is a border with no fill, as Notion's, in light and dark, so it reads apart from a gray one; Obsidian's `[!note|red]` shows red, and a color picked for it is written there: [built-in blocks › should read Obsidian’s `[!note|red]` as the callout’s color and write a new color in the same form](../src/modules/editor/blocks/blocks.test.ts)
 - **L1** Bullets change by depth: a disc, a ring, then a square: **untested**
 - A numbered list counts from the number its first item is written with, so `1.` and `2.` show as 1. and 2., and a list starting at `3.` as 3. and 4.: [blocks › should number a list from the number it is written with](../e2e/blocks.e2e.ts)
 - **Q1** A quote has a bar left of its text: **untested**

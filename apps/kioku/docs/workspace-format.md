@@ -111,7 +111,7 @@ Notion's text colors and backgrounds use Pandoc's attribute syntax, `{key=value}
 
 - Colors are Notion's: `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. Like Notion, the app gives a block or text a color or a background, not both; `default` clears it.
 - A callout's kind stays in `[!note]`, which sets its emoji; `icon=` gives it another one. Without a background it shows as Notion's default callout, a hairline card with no fill.
-- Read as well: Pandoc's class `.red` as `color=red`, and Obsidian's callout color `[!note|red]` as `background=red`. Kioku writes `{color=…}` and `{background=…}` first, then other keys, then ids and classes.
+- Read as well: Pandoc's class `.red` as `color=red`, and Obsidian's callout color `[!note|red]` as `background=red`, whose change is written back in the same form. Kioku writes `{color=…}` and `{background=…}` first, then other keys, then ids and classes.
 - Keys Kioku doesn't know, ids (`#plans`) and other classes are kept as written. Values with spaces are quoted: `icon="a b"`.
 - Braces that aren't attributes stay text: `Costs {5}`, and `[text]` without `{…}` after it. Attributes after a link, `[link](url){.wide}`, stay text too.
 - As with every block, an unedited block keeps its text byte for byte, `.red` included; an edited one is written in Kioku's form.
