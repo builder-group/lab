@@ -24,13 +24,13 @@ export function useLinkPreview(
 	const startedRef = React.useRef<string | null>(null);
 
 	const load = React.useCallback(
-		(next: string, isOwnChange: boolean): void => {
+		(next: string, isOwnChange: boolean, replacing?: string): void => {
 			if (host.linkPreview == null || readOnly) {
 				return;
 			}
 			startedRef.current = next;
 			setLoadingFor(next);
-			host.linkPreview(next, purpose).then(
+			host.linkPreview(next, purpose, replacing).then(
 				(preview) => {
 					if (readSettings(sourceRef.current)['url'] !== next) {
 						return;
@@ -81,9 +81,12 @@ export function useLinkPreview(
 			startedRef.current = next;
 			load(next, false);
 		},
+		// The image the block had makes way for the new one, so its file goes once replaced. Not undone on its own, like
+		// any fetch, since Undo would point the block at that file again.
 		refresh: () => {
 			if (url !== '') {
-				load(url, true);
+				const image = settings['image'];
+				load(url, false, typeof image === 'string' && image !== '' ? image : undefined);
 			}
 		},
 		set: (change) => setSource(writeSettings(sourceRef.current, change, order))
@@ -97,7 +100,7 @@ export interface TLinkPreviewState {
 	isLoading: boolean;
 	/** Points the block at another link and fetches its preview */
 	setLink: (url: string) => void;
-	/** Fetches the preview again, as Refresh preview does, as a change of its own */
+	/** Fetches the preview again, as Refresh preview does, replacing the image it had */
 	refresh: () => void;
 	/** Writes settings, such as a caption or a height */
 	set: (change: Record<string, string | number | null | undefined>) => void;

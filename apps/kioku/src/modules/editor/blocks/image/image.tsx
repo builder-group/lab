@@ -28,6 +28,7 @@ import { defineBlock, useBlockAction, type TBlockAction, type TBlockPartProps } 
 import { BlockToolbar, ToolbarButton, ToolbarSeparator } from '../media/BlockToolbar';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
+import { useWidthDrag, WidthHandles } from '../media/WidthHandles';
 
 /**
  * An image or a video, as Notion shows them: the media at its width, aligned left, centered or right, with a dark
@@ -35,19 +36,31 @@ import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
  * and Notion's empty bar while it has nothing to show. A click selects the block.
  */
 const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
-	const { attrs, imageUrl, setAttrs, readOnly, host, isNew, isVideo, select, openMenu } = props;
+	const {
+		attrs,
+		imageUrl,
+		setAttrs,
+		replaceFromUrl,
+		readOnly,
+		host,
+		isNew,
+		isVideo,
+		select,
+		openMenu
+	} = props;
 	const rootRef = React.useRef<HTMLElement>(null);
 	const boxRef = React.useRef<HTMLDivElement>(null);
 	const [isExpanded, setIsExpanded] = React.useState(false);
 	const [isCaptioning, setIsCaptioning] = React.useState(false);
 	const [isReplacing, setIsReplacing] = React.useState(false);
-	// The width while a handle is dragged, before it is set
-	const [dragWidth, setDragWidth] = React.useState<number | null>(null);
 	const src = String(attrs['src'] ?? '');
 	const alt = String(attrs['alt'] ?? '');
 	const title = String(attrs['title'] ?? '');
 	const align = attrs['align'] === 'left' || attrs['align'] === 'right' ? attrs['align'] : 'center';
-	const width = dragWidth ?? (typeof attrs['width'] === 'number' ? attrs['width'] : null);
+	const drag = useWidthDrag(boxRef, align === 'center', MIN_WIDTH, (next) =>
+		setAttrs({ width: next })
+	);
+	const width = drag.width ?? (typeof attrs['width'] === 'number' ? attrs['width'] : null);
 	const url = src !== '' ? imageUrl(src) : '';
 	const isRemote = /^[a-z][a-z\d+.-]*:/i.test(src);
 
@@ -113,6 +126,10 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 					isNew={isNew || isReplacing}
 					onPick={(next) => {
 						setIsReplacing(false);
+						// A YouTube, Vimeo or Loom link plays as the embed of its site, as Notion's video block does
+						if (isVideo && replaceFromUrl('embed', next)) {
+							return;
+						}
 						setAttrs({ src: next });
 					}}
 					onClose={isReplacing ? () => setIsReplacing(false) : undefined}
@@ -120,35 +137,6 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 			</figure>
 		);
 	}
-
-	const resize = (event: React.PointerEvent<HTMLDivElement>, side: -1 | 1): void => {
-		const box = boxRef.current;
-		const room = box?.parentElement?.getBoundingClientRect().width ?? 0;
-		if (box == null || readOnly || event.button !== 0) {
-			return;
-		}
-		event.preventDefault();
-		event.stopPropagation();
-		const handle = event.currentTarget;
-		handle.setPointerCapture(event.pointerId);
-		const startX = event.clientX;
-		const startWidth = box.getBoundingClientRect().width;
-		// A centered image grows on both sides, so it stays centered; an aligned one from its free edge
-		const factor = align === 'center' ? 2 : 1;
-		const widthAt = (x: number): number =>
-			Math.round(Math.min(room, Math.max(MIN_WIDTH, startWidth + side * factor * (x - startX))));
-		const onMove = (move: PointerEvent): void => setDragWidth(widthAt(move.clientX));
-		const onUp = (up: PointerEvent): void => {
-			handle.removeEventListener('pointermove', onMove);
-			handle.removeEventListener('pointerup', onUp);
-			setDragWidth(null);
-			const next = widthAt(up.clientX);
-			// As wide as the page is no width of its own
-			setAttrs({ width: next >= room ? undefined : next });
-		};
-		handle.addEventListener('pointermove', onMove);
-		handle.addEventListener('pointerup', onUp);
-	};
 
 	const AlignIcon =
 		align === 'left'
@@ -163,7 +151,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 				ref={boxRef}
 				className="kioku-media-box"
 				style={width != null ? { width } : undefined}
-				data-resizing={dragWidth != null ? '' : undefined}
+				data-resizing={drag.width != null ? '' : undefined}
 			>
 				<div
 					className="kioku-media-frame"
@@ -183,26 +171,7 @@ const MediaPart: React.FC<TBlockPartProps & { isVideo: boolean }> = (props) => {
 					) : (
 						<img src={url} alt={alt} draggable={false} />
 					)}
-					{!readOnly ? (
-						<>
-							<div
-								role="separator"
-								aria-orientation="vertical"
-								aria-label="Resize from the left"
-								className="kioku-media-resize"
-								data-side="left"
-								onPointerDown={(event) => resize(event, -1)}
-							/>
-							<div
-								role="separator"
-								aria-orientation="vertical"
-								aria-label="Resize from the right"
-								className="kioku-media-resize"
-								data-side="right"
-								onPointerDown={(event) => resize(event, 1)}
-							/>
-						</>
-					) : null}
+					{!readOnly ? <WidthHandles onPointerDown={drag.start} /> : null}
 					<BlockToolbar onMore={readOnly ? undefined : openMenu}>
 						{!readOnly ? (
 							<Popover>
@@ -330,7 +299,7 @@ const VIDEO_KIND: TMediaKind = {
 	link: {
 		placeholder: 'Paste in https://…',
 		button: 'Embed video',
-		hint: 'Works with video files on the web, or a path in the workspace'
+		hint: 'Works with YouTube, Vimeo, Loom and video files on the web, or a path in the workspace'
 	}
 };
 

@@ -52,7 +52,7 @@ fn keeps_a_bookmarks_image_and_icon_beside_the_page() {
     let origin = site();
     let url = format!("{origin}/blog/tide-tables/");
 
-    let preview = preview(dir.path(), "Journal", &url, PreviewFor::Bookmark).unwrap();
+    let preview = preview(dir.path(), "Journal", &url, PreviewFor::Bookmark, None).unwrap();
     assert_eq!(preview.title.as_deref(), Some("Tide tables & moons"));
     assert_eq!(
         preview.description.as_deref(),
@@ -69,7 +69,7 @@ fn keeps_a_bookmarks_image_and_icon_beside_the_page() {
     );
 
     // A second bookmark to the site shares its icon and gets an image of its own
-    let again = super::preview(dir.path(), "Journal", &url, PreviewFor::Bookmark).unwrap();
+    let again = super::preview(dir.path(), "Journal", &url, PreviewFor::Bookmark, None).unwrap();
     assert_eq!(again.icon.as_deref(), Some("Journal/127.0.0.1.png"));
     assert_eq!(
         again.image.as_deref(),
@@ -82,12 +82,12 @@ fn a_mention_keeps_no_files_and_an_embed_no_icon() {
     let (dir, _) = workspace();
     let url = format!("{}/blog/tide-tables/", site());
 
-    let mention = preview(dir.path(), "Journal", &url, PreviewFor::Mention).unwrap();
+    let mention = preview(dir.path(), "Journal", &url, PreviewFor::Mention, None).unwrap();
     assert_eq!(mention.title.as_deref(), Some("Tide tables & moons"));
     assert_eq!((mention.image, mention.icon), (None, None));
     assert!(!dir.path().join("Journal").exists());
 
-    let embed = preview(dir.path(), "Journal", &url, PreviewFor::Embed).unwrap();
+    let embed = preview(dir.path(), "Journal", &url, PreviewFor::Embed, None).unwrap();
     assert!(embed.image.is_some());
     assert_eq!(embed.icon, None);
 }
@@ -102,7 +102,7 @@ fn shows_only_the_host_for_a_page_that_says_nothing_or_cant_be_reached() {
         // Nothing listens on port 9 of this Mac
         "http://127.0.0.1:9/".to_string(),
     ] {
-        let found = preview(dir.path(), "Journal", &url, PreviewFor::Bookmark).unwrap();
+        let found = preview(dir.path(), "Journal", &url, PreviewFor::Bookmark, None).unwrap();
         assert_eq!(found.title, None, "{url}");
         assert_eq!(found.image, None, "{url}");
     }
@@ -110,16 +110,50 @@ fn shows_only_the_host_for_a_page_that_says_nothing_or_cant_be_reached() {
         dir.path(),
         "Journal",
         "file:///etc/hosts",
-        PreviewFor::Bookmark
+        PreviewFor::Bookmark,
+        None
     )
     .is_err());
+}
+
+#[test]
+fn a_refresh_keeps_the_same_image_and_replaces_a_changed_one() {
+    let (dir, _) = workspace();
+    std::fs::write(dir.path().join("Journal.md"), "A bookmark\n").unwrap();
+    let url = format!("{}/blog/tide-tables/", site());
+    let first = preview(dir.path(), "Journal", &url, PreviewFor::Embed, None).unwrap();
+    let image = first.image.unwrap();
+
+    // The same bytes: the file it had, and no copy
+    let same = preview(dir.path(), "Journal", &url, PreviewFor::Embed, Some(&image)).unwrap();
+    assert_eq!(same.image.as_deref(), Some(image.as_str()));
+    assert!(!dir.path().join("Journal/127.0.0.1 tide-tables 2.png").exists());
+
+    // Changed bytes: a new file, and the old one gone
+    std::fs::write(dir.path().join(&image), b"older").unwrap();
+    let changed = preview(dir.path(), "Journal", &url, PreviewFor::Embed, Some(&image)).unwrap();
+    let new = changed.image.unwrap();
+    assert_ne!(new, image);
+    assert!(dir.path().join(&new).is_file());
+    assert!(!dir.path().join(&image).exists());
+
+    // A file the page names twice, as a duplicated block does, stays
+    std::fs::write(
+        dir.path().join("Journal.md"),
+        format!("{0}\n{0}\n", new.rsplit('/').next().unwrap()),
+    )
+    .unwrap();
+    std::fs::write(dir.path().join(&new), b"older").unwrap();
+    let kept = preview(dir.path(), "Journal", &url, PreviewFor::Embed, Some(&new)).unwrap();
+    assert_ne!(kept.image.as_deref(), Some(new.as_str()));
+    assert!(dir.path().join(&new).is_file());
 }
 
 #[test]
 fn never_keeps_an_svg_as_a_preview_image() {
     let (dir, _) = workspace();
     let url = format!("{}/svg-image", site());
-    let found = preview(dir.path(), "Journal", &url, PreviewFor::Bookmark).unwrap();
+    let found = preview(dir.path(), "Journal", &url, PreviewFor::Bookmark, None).unwrap();
     assert_eq!(found.image, None);
 }
 
