@@ -203,7 +203,7 @@ test.describe('shell', () => {
 		await expect.poll(() => workspace.read(today).catch(() => '')).toContain('Slept well');
 		expect(await workspace.read(today)).toContain('What happened');
 		expect(await workspace.read(today)).toMatch(
-			/^---\ntitle: \d{4}-\d{2}-\d{2}\nDate: \d{4}-\d{2}-\d{2}\n---\n/
+			/^---\ntitle: "\d{4}-\d{2}-\d{2}"\nDate: \d{4}-\d{2}-\d{2}\n---\n/
 		);
 	});
 
