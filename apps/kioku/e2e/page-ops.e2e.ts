@@ -31,17 +31,18 @@ test.describe('page ops', () => {
 		await title.fill('Porto');
 		await title.press('Enter');
 
-		// The page, its folder and what points at them move as one
+		// The page, its folder and what points at them move as one. The files land one after another, so each is
+		// waited for rather than read once after the first
 		await expect.poll(() => workspace.exists('Porto/Day 1.md')).toBe(true);
-		expect(await workspace.exists('Porto/beach.png')).toBe(true);
-		expect(await workspace.exists('Lisbon')).toBe(false);
-		expect(await workspace.read('Porto.md')).toBe(
-			'![Beach](Porto/beach.png)\n\nSee [[Porto/Day 1]].\n'
-		);
-		expect(await workspace.read('Plans.md')).toBe('Off to [[Porto]] in spring.\n');
-		expect(await workspace.read('kioku.yaml')).toBe(
-			'kioku: workspace@1\nfavorites:\n  - Porto.md\n'
-		);
+		await expect.poll(() => workspace.exists('Porto/beach.png')).toBe(true);
+		await expect.poll(() => workspace.exists('Lisbon')).toBe(false);
+		await expect
+			.poll(() => workspace.read('Porto.md'))
+			.toBe('![Beach](Porto/beach.png)\n\nSee [[Porto/Day 1]].\n');
+		await expect.poll(() => workspace.read('Plans.md')).toBe('Off to [[Porto]] in spring.\n');
+		await expect
+			.poll(() => workspace.read('kioku.yaml'))
+			.toBe('kioku: workspace@1\nfavorites:\n  - Porto.md\n');
 		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
 		await expect(favorites.getByRole('treeitem', { name: 'Porto' })).toBeVisible();
 		await expect(editor(page)).toContainText('Day 1');
@@ -148,11 +149,12 @@ test.describe('page ops', () => {
 		await expect.poll(() => workspace.exists('Reading list/Piranesi (2020).md')).toBe(true);
 	});
 
-	test('should duplicate a page with its subpages and files, the copy linking its own, and take the copy back with ⌘Z', async ({
+	test('should duplicate a page with its subpages and files, the copy linking its own, and take the copy back with ⌘Z @smoke', async ({
 		page,
 		workspace
 	}) => {
-		const list = '---\norder:\n  - Fuses\n  - Inverter notes\n---\n![Wiring](Van%20list/wiring.png)\n\n[[Van list/Inverter notes]]\n\n[[Van list/Fuses]]\n';
+		const list =
+			'---\norder:\n  - Fuses\n  - Inverter notes\n---\n![Wiring](Van%20list/wiring.png)\n\n[[Van list/Inverter notes]]\n\n[[Van list/Fuses]]\n';
 		await fs.mkdir(path.join(workspace.root, 'Van list'), { recursive: true });
 		await workspace.write('Van list.md', list);
 		await workspace.write('Van list/Inverter notes.md', 'Pure sine.\n');
@@ -184,7 +186,7 @@ test.describe('page ops', () => {
 		await expect.poll(() => workspace.exists('Van list 2/Fuses.md')).toBe(true);
 	});
 
-	test('should move a page into another page and into a database as a row, with Undo in the toast and on ⌘Z', async ({
+	test('should move a page into another page and into a database as a row, with Undo in the toast and on ⌘Z @smoke', async ({
 		page,
 		workspace
 	}) => {

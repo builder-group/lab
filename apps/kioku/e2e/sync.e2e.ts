@@ -89,11 +89,13 @@ async function backupBadge(page: Page, name: RegExp): Promise<Locator> {
 
 /** Opens Settings › Backup from History's badge and clicks its action, Sync now or what the backup needs */
 async function actOnBackup(page: Page, badge: RegExp, action: string | RegExp): Promise<void> {
-	await (await backupBadge(page, badge)).click();
-	await page
-		.getByRole('main', { name: 'Settings: Backup' })
-		.getByRole('button', { name: action })
-		.click();
+	const settings = page.getByRole('main', { name: 'Settings: Backup' });
+	// History draws its header again as versions are made, which can take the badge from under the click
+	await expect(async () => {
+		await (await backupBadge(page, badge)).click({ timeout: 2000 });
+		await expect(settings).toBeVisible({ timeout: 2000 });
+	}).toPass();
+	await settings.getByRole('button', { name: action }).click();
 }
 
 /** Connects the backup through the workspace menu's Back up…, which opens Settings at Backup, and waits for it */
@@ -169,7 +171,11 @@ test.describe('sync', () => {
 		expect(backup.log()).toEqual(['Create workspace']);
 	});
 
-	test('should back up a saved version in the background', async ({ page, workspace, backup }) => {
+	test('should back up a saved version in the background @smoke', async ({
+		page,
+		workspace,
+		backup
+	}) => {
 		await connect(page, workspace, backup);
 
 		await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');

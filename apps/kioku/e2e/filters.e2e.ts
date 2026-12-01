@@ -8,7 +8,7 @@ async function openReadingList(page: Page): Promise<void> {
 }
 
 test.describe('filters and sorts', () => {
-	test('should add filters as chips from the property picker and clear them by chip', async ({
+	test('should add filters as chips from the property picker and clear them by chip @smoke', async ({
 		page,
 		workspace
 	}) => {

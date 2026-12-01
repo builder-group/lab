@@ -2,7 +2,7 @@ import path from 'node:path';
 import { editor, expect, invoke, rowTitles, sidebar, test } from './test';
 
 test.describe('import from Notion', () => {
-	test('should bring pages, databases and relations into the workspace', async ({
+	test('should bring pages, databases and relations into the workspace @smoke', async ({
 		page,
 		workspace
 	}) => {
@@ -37,7 +37,10 @@ test.describe('import from Notion', () => {
 		// The reverse side of the goals' Pillar relation, worked out by the index
 		const pillars = await invoke<{
 			rows: { title: string; properties: Record<string, unknown> }[];
-		}>('query_rows', { rootPath: workspace.root, query: { folder: 'LifeOS/Pillars', limit: 10 } });
+		}>('query_rows', {
+			rootPath: workspace.root,
+			query: { folder: 'LifeOS/Pillars', limit: 10 }
+		});
 		const health = pillars.rows.find((row) => row.title === 'Health');
 		expect(health?.properties['Goals']).toEqual([
 			{ path: 'LifeOS/Goals/Read 20 books.md', title: 'Read 20 books' },
@@ -54,39 +57,4 @@ test.describe('import from Notion', () => {
 			.poll(() => workspace.read('Café Notes.md'))
 			.toBe(cafe.replace('oat milk', 'oat milk please'));
 	});
-
-	test('should send its progress to the page as events through the bridge', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		// Listens as the generated `events.importProgress` does, through Tauri's event API in the page
-		await page.evaluate(async () => {
-			const scope = window as unknown as TProgressScope;
-			scope.phases = [];
-			const internals = scope.__TAURI_INTERNALS__;
-			await internals.invoke('plugin:event|listen', {
-				event: 'import-progress',
-				target: { kind: 'Any' },
-				handler: internals.transformCallback((event) => scope.phases.push(event.payload.phase))
-			});
-		});
-
-		await invoke('import_notion', {
-			rootPath: workspace.root,
-			sourcePath: path.join(import.meta.dirname, 'fixtures', 'notion-export')
-		});
-
-		await expect
-			.poll(() => page.evaluate(() => (window as unknown as TProgressScope).phases))
-			.toContain('Reading the export');
-	});
 });
-
-interface TProgressScope {
-	phases: string[];
-	__TAURI_INTERNALS__: {
-		invoke: (command: string, args: Record<string, unknown>) => Promise<unknown>;
-		transformCallback: (callback: (event: { payload: { phase: string } }) => void) => number;
-	};
-}

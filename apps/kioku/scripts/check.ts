@@ -1,0 +1,144 @@
+import { spawn, spawnSync } from 'node:child_process';
+import path from 'node:path';
+
+/**
+ * Kioku's checks in three tiers, see docs/testing.md:
+ *
+ * - `check`, after every change: typecheck, lint and unit tests side by side, the Rust tests when something under
+ *   `src-tauri/` or `crates/` differs from `HEAD`, then the e2e tests tagged `@smoke`
+ * - `check:full`, before a merge: the same with the Rust tests always and every e2e test of the `app` project
+ * - `check:release`, before a release: `check:full`, the screenshots, the budgets and the Markdown crate's tests in
+ *   a release build, then the native checklist to go through by hand
+ *
+ * Each step prints its time, and the run its total. The first failing step stops the run.
+ */
+
+type TTier = 'check' | 'full' | 'release';
+
+interface TStep {
+	name: string;
+	command: string;
+	args: string[];
+	env?: Record<string, string>;
+}
+
+const APP = path.join(import.meta.dirname, '..');
+const tier = parseTier(process.argv[2]);
+
+const STATIC: TStep[] = [
+	{ name: 'typecheck', command: 'pnpm', args: ['exec', 'tsc', '--noEmit'] },
+	{ name: 'lint', command: 'pnpm', args: ['exec', 'eslint', '.', '--max-warnings', '0'] },
+	{ name: 'unit', command: 'pnpm', args: ['exec', 'vitest', 'run', '--maxWorkers=2'] }
+];
+const RUST: TStep = { name: 'rust', command: 'cargo', args: ['test', '--workspace', '--quiet'] };
+
+const started = performance.now();
+const times: [string, number][] = [];
+
+// Typecheck, lint and unit tests use little of each other's time, so they run side by side
+await Promise.all(STATIC.map(run));
+if (tier !== 'check' || rustChanged()) {
+	await run(RUST);
+} else {
+	console.log('rust: skipped, nothing under src-tauri/ or crates/ differs from HEAD');
+}
+await run(
+	tier === 'check'
+		? playwright('e2e smoke', ['--project=app', '--grep', '@smoke'])
+		: playwright('e2e', ['--project=app'])
+);
+if (tier === 'release') {
+	await run(playwright('e2e visual', ['--project=visual']));
+	await run(playwright('e2e perf', ['--project=perf']));
+	await run({
+		name: 'markdown release',
+		command: 'cargo',
+		args: ['test', '--release', '--quiet', '-p', 'kioku-markdown']
+	});
+	await run({
+		name: 'markdown budgets',
+		command: 'cargo',
+		args: [
+			'test',
+			'--release',
+			'--quiet',
+			'-p',
+			'kioku-markdown',
+			'--test',
+			'budgets',
+			'--',
+			'--ignored'
+		]
+	});
+}
+report();
+if (tier === 'release') {
+	console.log(
+		'\nNow go through the native checklist in docs/testing.md on the packaged app (pnpm build).'
+	);
+}
+
+// MARK: - Helpers
+
+function parseTier(arg: string | undefined): TTier {
+	if (arg == null || arg === 'check' || arg === 'full' || arg === 'release') {
+		return arg ?? 'check';
+	}
+	throw new Error(`Unknown tier ${arg}, expected check, full or release`);
+}
+
+function playwright(name: string, args: string[]): TStep {
+	return { name, command: 'pnpm', args: ['exec', 'playwright', 'test', ...args] };
+}
+
+/** Whether anything under `src-tauri/` or `crates/` differs from `HEAD`, new files included */
+function rustChanged(): boolean {
+	const status = spawnSync('git', ['status', '--porcelain', '--', 'src-tauri', 'crates'], {
+		cwd: APP,
+		encoding: 'utf8'
+	});
+	if (status.status !== 0) {
+		// Without git's answer, run them
+		return true;
+	}
+	return status.stdout.trim() !== '';
+}
+
+function run(step: TStep): Promise<void> {
+	const stepStarted = performance.now();
+	console.log(`\n▶ ${step.name}: ${step.command} ${step.args.join(' ')}`);
+	return new Promise((resolve) => {
+		const child = spawn(step.command, step.args, {
+			cwd: APP,
+			stdio: 'inherit',
+			env: { ...process.env, ...step.env }
+		});
+		child.on('exit', (code, signal) => {
+			const seconds = (performance.now() - stepStarted) / 1000;
+			times.push([step.name, seconds]);
+			if (code !== 0) {
+				console.error(
+					`\n✗ ${step.name} failed (${signal ?? `exit ${code}`}) after ${format(seconds)}`
+				);
+				report();
+				process.exit(1);
+			}
+			console.log(`✓ ${step.name} in ${format(seconds)}`);
+			resolve();
+		});
+	});
+}
+
+function report(): void {
+	console.log('\nTimes:');
+	for (const [name, seconds] of times) {
+		console.log(`  ${name.padEnd(18)} ${format(seconds)}`);
+	}
+	console.log(`  ${'total'.padEnd(18)} ${format((performance.now() - started) / 1000)}`);
+}
+
+function format(seconds: number): string {
+	return seconds < 60
+		? `${seconds.toFixed(1)} s`
+		: `${Math.floor(seconds / 60)} min ${Math.round(seconds % 60)} s`;
+}

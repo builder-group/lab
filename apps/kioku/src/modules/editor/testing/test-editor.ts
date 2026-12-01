@@ -78,6 +78,10 @@ export async function openEditor(
 				after != null ? TextSelection.create(doc, textEnd(doc, after)) : Selection.atEnd(doc);
 			view.dispatch(view.state.tr.setSelection(selection));
 		},
+		caretBefore: (text) => {
+			const at = textEnd(view.state.doc, text) - text.length;
+			view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, at)));
+		},
 		type: (typed) => {
 			for (const char of typed) {
 				const { from, to } = view.state.selection;
@@ -89,10 +93,10 @@ export async function openEditor(
 				}
 			}
 		},
-		press: (key) => {
-			const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+		press: (keys) => {
+			const event = keyEvent(keys);
 			if (view.someProp('handleKeyDown', (handle) => handle(view, event)) !== true) {
-				throw new Error(`Nothing handled ${key}`);
+				throw new Error(`Nothing handled ${keys}`);
 			}
 		},
 		pick: (id) => {
@@ -131,10 +135,12 @@ export interface TTestEditor {
 	inline: (name: keyof typeof INLINE_CLASSES, index?: number) => Promise<TInlinePart>;
 	/** Puts the caret after the first text reading `after`, or at the end of the page */
 	caret: (after?: string) => void;
+	/** Puts the caret before the first text reading `text` */
+	caretBefore: (text: string) => void;
 	/** Types `typed` at the caret, key by key, as input rules and menus see typing */
 	type: (typed: string) => void;
-	/** Presses a key at the caret, such as `Enter`, through the editor's keys */
-	press: (key: string) => void;
+	/** Presses keys at the caret through the editor's keys, in ProseMirror's notation such as `Enter` or `Mod-Alt-4` */
+	press: (keys: string) => void;
 	/** Picks the `/` menu's entry `id`, such as `h2`, in the menu typing `/` opened */
 	pick: (id: string) => void;
 	/** Picks a page or a date in the page search or the mention menu that typing `[[` or `@` opened */
@@ -165,6 +171,36 @@ const BLOCK_HOST: TBlockHost = {
 	watchLinkIcon: () => () => undefined,
 	DatabaseView: () => null
 };
+
+// Key codes for the keys whose `key` a modifier changes on macOS, which keymaps then read by their code
+const KEY_CODES: Record<string, number> = {
+	Backspace: 8,
+	Tab: 9,
+	Enter: 13,
+	Escape: 27,
+	Delete: 46
+};
+
+/** A keydown of `keys` in ProseMirror's notation, `Mod` being ⌘ on macOS and Ctrl elsewhere */
+function keyEvent(keys: string): KeyboardEvent {
+	const parts = keys.split('-');
+	const key = parts.pop() ?? '';
+	const mods = new Set(parts);
+	const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
+	const isDigit = /^\d$/.test(key);
+	const isLetter = /^[a-z]$/i.test(key);
+	return new KeyboardEvent('keydown', {
+		key,
+		code: isDigit ? `Digit${key}` : isLetter ? `Key${key.toUpperCase()}` : key,
+		keyCode: isDigit || isLetter ? key.toUpperCase().charCodeAt(0) : (KEY_CODES[key] ?? 0),
+		metaKey: mods.has('Meta') || (mods.has('Mod') && isMac),
+		ctrlKey: mods.has('Ctrl') || (mods.has('Mod') && !isMac),
+		altKey: mods.has('Alt'),
+		shiftKey: mods.has('Shift'),
+		bubbles: true,
+		cancelable: true
+	});
+}
 
 /** The position after the first text reading `text` */
 function textEnd(doc: Node, text: string): number {

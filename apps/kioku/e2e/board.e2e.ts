@@ -102,7 +102,10 @@ test.describe('board', () => {
 		expect(Math.abs(first.x - text.x)).toBeLessThanOrEqual(2);
 	});
 
-	test('should add a board and move a card to another column', async ({ page, playground }) => {
+	test('should add a board and move a card to another column @smoke', async ({
+		page,
+		playground
+	}) => {
 		await playground.open(page);
 		await openDatabase(page, 'Projects');
 		// "+" asks for the layout first, like Notion's

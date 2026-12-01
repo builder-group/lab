@@ -8,7 +8,7 @@ async function openRow(page: Page, title: string, modifiers: 'Meta'[] = []): Pro
 }
 
 test.describe('row peek', () => {
-	test('should open a row in a side peek, edit it, move with the arrows and close with Escape', async ({
+	test('should open a row in a side peek, edit it, move with the arrows and close with Escape @smoke', async ({
 		page,
 		workspace
 	}) => {

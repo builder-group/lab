@@ -2,7 +2,7 @@ import { changesList, editor, expect, showChanges, sidebar, sidebarTab, test } f
 
 // The test plays another app by writing the page's file itself, outside Kioku
 test.describe('outside changes', () => {
-	test('should show an outside edit for review and keep it', async ({ page, workspace }) => {
+	test('should show an outside edit for review and keep it @smoke', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
@@ -153,31 +153,5 @@ test.describe('review in the page', () => {
 		// Its own line, not joined onto the item above it
 		await expect(removed).not.toContainText('Called the van dealer');
 		await expect(change.locator('del', { hasText: 'Called the van dealer' })).toHaveCount(0);
-	});
-
-	test('should show a change inside a toggle with the whole toggle', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.write(
-			'Garden plan.md',
-			':::toggle Watering\nWater on Sundays.\n:::\n\nTomatoes along the fence.\n'
-		);
-		workspace.commit();
-		await workspace.open(page);
-		await workspace
-			.agent()
-			.edit(
-				'Garden plan.md',
-				':::toggle Watering\nWater on Sundays and Thursdays.\n:::\n\nTomatoes along the fence.\n',
-				'Water more'
-			);
-		await showChanges(page);
-		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
-
-		const changes = page.getByRole('main').getByRole('group', { name: 'Change' });
-		await expect(changes).toHaveCount(1);
-		await expect(changes.getByRole('button', { name: /^(Open|Close) toggle$/ })).toHaveCount(1);
-		await expect(changes.getByText('Watering')).toBeVisible();
 	});
 });

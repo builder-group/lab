@@ -1,7 +1,7 @@
 import { editor, expect, sidebar, test } from './test';
 
 test.describe('new databases', () => {
-	test('should make a database in the page from /database, named as typed, and show it there', async ({
+	test('should make a database in the page from /database, named as typed, and show it there @smoke', async ({
 		page,
 		workspace
 	}) => {

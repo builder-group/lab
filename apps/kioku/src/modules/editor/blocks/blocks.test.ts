@@ -75,6 +75,38 @@ describe('built-in blocks', () => {
 		expect(await page.saved()).toBe(PAGE.replace('Fourth', 'Fourth!'));
 	});
 
+	it('should keep every other block byte for byte, in the forms other apps write, when one line changes', async () => {
+		// Prepare
+		const original = [
+			'Intro with *stars* and __underscores__.',
+			'',
+			'* star item',
+			'* another',
+			'',
+			'| a | b |',
+			'|---|---|',
+			'| 1 | 2 |',
+			'',
+			'<div align="center">html</div>',
+			'',
+			'```kioku-view',
+			'database: Reading list',
+			'```',
+			'',
+			'Edit me here.',
+			'',
+			''
+		].join('\n');
+		const page = await open(original);
+
+		// Act
+		page.caret('Edit me here.');
+		page.type(' Done');
+
+		// Assert
+		expect(await page.saved()).toBe(original.replace('Edit me here.', 'Edit me here. Done'));
+	});
+
 	it('should write changed inline atoms and color spans, keeping the rest of their line', async () => {
 		// Prepare
 		const page = await open(PAGE);

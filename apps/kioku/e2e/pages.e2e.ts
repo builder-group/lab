@@ -30,7 +30,7 @@ test.describe('pages', () => {
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 	});
 
-	test('should save typing to disk and into a version', async ({ page, workspace }) => {
+	test('should save typing to disk and into a version @smoke', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
@@ -56,7 +56,7 @@ test.describe('pages', () => {
 		).toBeHidden();
 	});
 
-	test('should create, rename and delete a page', async ({ page, workspace }) => {
+	test('should create, rename and delete a page @smoke', async ({ page, workspace }) => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
@@ -201,7 +201,7 @@ test.describe('pages', () => {
 			.toBe('Pack tonight\n\nSocks and a towel\n');
 	});
 
-	test('should give keys typed right after ⌘N to the new page, never to the page left', async ({
+	test('should give keys typed right after ⌘N to the new page, with its shortcuts and / menu, never to the page left @smoke', async ({
 		page,
 		workspace
 	}) => {
@@ -211,44 +211,26 @@ test.describe('pages', () => {
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 
-		// No waits: the new page's file isn't written yet as the keys come
+		// No waits: the new page's file isn't written yet as the keys come, and the title's Enter renames it as a
+		// person types on, through a Markdown shortcut and the / menu
 		await page.keyboard.press('Meta+n');
 		await page.keyboard.type('Packing list');
-		await page.keyboard.press('Enter');
-		await page.keyboard.type('Socks and a towel');
-
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Packing list');
-		await expect
-			.poll(() => workspace.read('Packing list.md').catch(() => ''))
-			.toBe('Socks and a towel\n');
-		expect(await workspace.exists('Untitled.md')).toBe(false);
-		// Typing that reached the page left would be on disk by now
-		await settled(page);
-		expect(await workspace.read('Garden plan.md')).toBe(before);
-	});
-
-	test('should apply Markdown shortcuts and the / menu to keys typed right after a new page’s title', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
-
-		// No waits, as a person types on through the title's Enter, which renames the page
-		await page.keyboard.press('Meta+n');
-		await page.keyboard.type('Weekend');
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('## Plan');
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('/todo');
 		await page.keyboard.press('Enter');
-		await page.keyboard.type('Buy seeds');
+		await page.keyboard.type('Socks and a towel');
 
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Packing list');
 		await expect(editor(page).locator('[data-kind="heading"]', { hasText: 'Plan' })).toBeVisible();
 		await expect
-			.poll(() => workspace.read('Weekend.md').catch(() => ''))
-			.toBe('## Plan\n\n- [ ] Buy seeds\n');
+			.poll(() => workspace.read('Packing list.md').catch(() => ''))
+			.toBe('## Plan\n\n- [ ] Socks and a towel\n');
 		expect(await workspace.exists('Untitled.md')).toBe(false);
+		// Typing that reached the page left would be on disk by now
+		await settled(page);
+		expect(await workspace.read('Garden plan.md')).toBe(before);
 	});
 
 	test('should show a new page’s title in its tab and the sidebar as it is typed', async ({
@@ -375,6 +357,8 @@ test.describe('pages', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
+		// The page shown before it may still hold the title field as the click lands
+		await expect(title).toHaveValue('Garden plan');
 		await title.fill('Allotment');
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await expect.poll(() => workspace.exists('Allotment.md')).toBe(true);
@@ -490,7 +474,9 @@ test.describe('pages', () => {
 		await expect(
 			page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Garden plan', { exact: true })
 		).toBeVisible();
-		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true })).toBeVisible();
+		await expect(
+			sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true })
+		).toBeVisible();
 		await expect(page.getByText('spring')).toHaveCount(0);
 	});
 });

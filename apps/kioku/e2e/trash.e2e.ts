@@ -7,7 +7,7 @@ import { expect, invoke, openTrash, sidebar, test } from './test';
  * from history and the changes not in a version yet. See `modules/trash`.
  */
 test.describe('trash', () => {
-	test('should list a deleted page, find it, restore it and delete another forever', async ({
+	test('should list a deleted page, find it, restore it and delete another forever @smoke', async ({
 		page,
 		workspace
 	}) => {

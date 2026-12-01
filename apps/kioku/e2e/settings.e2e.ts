@@ -5,7 +5,7 @@ import { expect, sidebar, sidebarTab, test, windowTabs } from './test';
  * and ⌘K. The theme stays on this device; the workspace's name goes into kioku.yaml.
  */
 test.describe('settings', () => {
-	test('should open with ⌘, and ⌘K, and keep the theme on this device', async ({
+	test('should open with ⌘, and ⌘K, and keep the theme on this device @smoke', async ({
 		page,
 		workspace
 	}) => {
@@ -22,6 +22,9 @@ test.describe('settings', () => {
 		await page.keyboard.press('Meta+k');
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('settings');
+		// Its shortcut as macOS menus write it
+		await expect(palette.getByRole('button', { name: /^Settings/ })).toContainText('⌘,');
+		await expect(palette.getByText('⌘Comma')).toHaveCount(0);
 		await palette.getByRole('button', { name: /^Settings/ }).click();
 		await expect(settings).toBeVisible();
 
@@ -32,17 +35,6 @@ test.describe('settings', () => {
 		await expect(page.locator('html')).toHaveClass(/\bdark\b/);
 		// Nothing of it in the workspace
 		expect(await workspace.exists('kioku.yaml')).toBe(false);
-	});
-
-	test('should show ⌘, as Settings’ shortcut in ⌘K', async ({ page, workspace }) => {
-		await workspace.open(page);
-
-		await page.keyboard.press('Meta+k');
-		const palette = page.getByRole('dialog', { name: 'Search' });
-		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('settings');
-
-		await expect(palette.getByRole('button', { name: /^Settings/ })).toContainText('⌘,');
-		await expect(palette.getByText('⌘Comma')).toHaveCount(0);
 	});
 
 	test('should start the calendar’s week on Sunday once Start week on Monday is off', async ({
