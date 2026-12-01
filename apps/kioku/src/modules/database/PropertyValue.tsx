@@ -257,7 +257,8 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 			variant="ghost"
 			size="sm"
 			style={optionStyle(optionColor(property, option))}
-			className={cn(OPTION_PILL, isStatus && 'gap-1.5', className)}
+			// From the left, so a long value ends in an ellipsis rather than being cut at both ends
+			className={cn(OPTION_PILL, 'justify-start', isStatus && 'gap-1.5', className)}
 		>
 			{isStatus ? (
 				<span
@@ -269,7 +270,7 @@ export const OptionBadge: React.FC<{ property: TProperty; option: string; classN
 					)}
 				/>
 			) : null}
-			{option}
+			<span className="min-w-0 truncate">{option}</span>
 		</Badge>
 	);
 };

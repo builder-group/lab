@@ -53,4 +53,4 @@ export const OVERLAY_SEARCH_INPUT =
 
 /** The 16px checkbox, also drawn inside menu rows */
 export const CHECKBOX_BOX =
-	'border-base-content/17 bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-sm) border-[0.5px] transition-colors duration-100 data-checked:border-transparent data-checked:[--focus-ring:var(--primary-content)] data-indeterminate:border-transparent data-indeterminate:[--focus-ring:var(--primary-content)]';
+	'border-base-content/72 bg-base-100 text-primary-content data-checked:bg-primary data-indeterminate:bg-primary relative flex size-4 shrink-0 items-center justify-center rounded-(--radius-sm) border transition-colors duration-100 data-checked:border-transparent data-checked:[--focus-ring:var(--primary-content)] data-indeterminate:border-transparent data-indeterminate:[--focus-ring:var(--primary-content)]';
