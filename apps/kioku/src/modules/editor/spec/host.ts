@@ -13,7 +13,7 @@ export interface TBlockHost {
 	/**
 	 * Calls `onIcon` with the icon of the page a `[[link]]` points at, `null` when it has none or doesn't exist, or
 	 * how many pages it may mean when more than one fits, and with that page's title as it shows, which a link
-	 * without a label shows (SPEC 7.1), `null` while it names no one page. Again whenever that changes, until the
+	 * without a label shows (the body spec's "Page links"), `null` while it names no one page. Again whenever that changes, until the
 	 * returned function is called.
 	 */
 	watchLinkIcon: (

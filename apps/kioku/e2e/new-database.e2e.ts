@@ -114,9 +114,9 @@ test.describe('new databases', () => {
 		await expect.poll(() => workspace.exists('welcome/untitled')).toBe(false);
 		await expect(page.getByRole('heading', { name: 'Trips' })).toBeVisible();
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
-		// The page links it on a line of its own, as /page links a subpage, by its shortest file name, and the link
-		// follows the title
-		await expect.poll(() => workspace.read('welcome.md')).toContain('\n\n[[trips]]\n');
+		// The page links it on a line of its own by its full path, as /page links a subpage, and the link follows the
+		// title
+		await expect.poll(() => workspace.read('welcome.md')).toContain('\n\n[[welcome/trips]]\n');
 	});
 
 	test('should open a full-page database made in a database’s row, which the sidebar doesn’t list', async ({

@@ -1217,21 +1217,12 @@ export class WorkspaceCx {
 		const node = findNode(this.$pageTree.get(), parent);
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const open = (path: string): void => {
-			place(this.linkTo(path));
+			place(linkValue(path));
 			void this.flushBelow(parent).finally(() => this.tabs.open(path));
 		};
 		return kind === 'database'
 			? this.createDatabase(folder, '', open)
 			: this.createPage(folder, '', '', open);
-	}
-
-	/** How a page made in another one is linked from it, as `linkValue` writes a link among the workspace's pages */
-	private linkTo(path: string): string {
-		const pages = this.$files
-			.get()
-			.filter((file) => file.kind === 'page')
-			.map((file) => file.path);
-		return linkValue(path, pages);
 	}
 
 	/**
@@ -1250,7 +1241,7 @@ export class WorkspaceCx {
 		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
 		let removing: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
 		return {
-			link: this.linkTo(path),
+			link: linkValue(path),
 			undo: async () => {
 				removing = this.pathAfterMoves(path).then((now) => this.removeWhole(now));
 				await removing;
@@ -1524,14 +1515,13 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Points every link in the page at `path` whose target is `value`'s at the page at `target`, written with as much
-	 * of its path as names only it, `[[ideas/garden-plan]]`, for an ambiguous link the person picked a page for. The
-	 * open page reloads.
+	 * Points every link in the page at `path` whose target is `value`'s at the page at `target`, written by its full
+	 * path, `[[ideas/garden-plan]]`, for an ambiguous link the person picked a page for. The open page reloads.
 	 */
 	async pointLink(path: string, value: string, target: string): Promise<void> {
 		await this.flushBelow(path);
 		const text = await this.read(path);
-		const next = await commands.withLinkPointed(this.root, path, text, value, target);
+		const next = await commands.withLinkPointed(text, value, target);
 		if (next !== text) {
 			await this.write(path, next, text);
 		}

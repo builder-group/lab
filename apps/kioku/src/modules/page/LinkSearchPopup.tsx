@@ -275,7 +275,7 @@ function searchOptions(query: TLinkQuery, pages: string[], isTemplate: boolean):
 	const matches = matchPages(pages, needle, query.trigger === '@' ? 6 : 8);
 	const pageOptions = matches.map((path): TOption => ({
 		kind: 'page',
-		value: linkValue(path, pages),
+		value: linkValue(path),
 		label: pageTitle(path),
 		name: pageTitle(path),
 		detail: parentPath(path) === '' ? '' : `in ${pageTitle(parentPath(path))}`,

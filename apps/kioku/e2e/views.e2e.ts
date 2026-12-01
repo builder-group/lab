@@ -62,7 +62,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'Career' }).click();
 		await expect
 			.poll(() => playground.read('goal-outcomes/squat-100-kg.md'))
-			.toContain('"[[career]]"');
+			.toContain('"[[pillars/career]]"');
 		await page.keyboard.press('Escape');
 		await expect(await cell(page, 'Squat 100 kg', 'Pillar')).toContainText('Career');
 
@@ -81,7 +81,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'Weekly date night' }).click();
 		await expect
 			.poll(() => playground.read('goal-outcomes/weekly-date-night.md'))
-			.toContain('"[[health]]"');
+			.toContain('"[[pillars/health]]"');
 		await page.keyboard.press('Escape');
 		await expect(outcomes).toContainText('Weekly date night');
 		// A linked page opens from its chip
@@ -127,7 +127,7 @@ test.describe('database views', () => {
 		// Found by the words it shows, not only by its file's name
 		await page.getByRole('textbox', { name: 'Link a page from Days' }).fill('29 November');
 		await picker.getByRole('option', { name: 'Sunday, 29 November 2026' }).click();
-		await expect.poll(() => workspace.read('Weeks/Week 48.md')).toContain('[[2026-11-29]]');
+		await expect.poll(() => workspace.read('Weeks/Week 48.md')).toContain('[[Days/2026-11-29]]');
 	});
 
 	test('should create a multi-select option by typing it', async ({ page, playground }) => {

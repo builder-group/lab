@@ -7,8 +7,8 @@
 //!
 //! What follows it:
 //!
-//! - every link that named a page that moved or was retitled, and every link that would now name another page or
-//!   more than one, rewritten in the form a writer writes (`keep_links`);
+//! - every link that named a page that moved or was retitled and would no longer name it, and the moved pages' own
+//!   links that would name another page, rewritten by their full path (`keep_links`);
 //! - what the moved pages link by relative path, images and attachments, and an image `icon` or `cover`;
 //! - `database:` in `database.yaml` files and ` ```kioku-view ` blocks, for the databases that moved;
 //! - a renamed template's name in its database's `templates:`;
@@ -24,11 +24,11 @@ use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::resolve::IndexPages;
-use crate::modules::pages::{favorites, images, links, order, titles};
+use crate::modules::pages::{favorites, images, links, order};
 use kioku_format::layout::{self, SETTINGS_FILE};
-use kioku_format::links::{file_form, resolve, Changed, Entry, Pages, Resolved};
+use kioku_format::links::{resolve, target_for, Changed, Entry, Pages, Resolved};
 use kioku_format::names::{database_file, fold, is_page, name_of, parent, stem_of, strip_md};
-use kioku_format::title::{Source, TITLE_KEY};
+use kioku_format::title::{self, Source, TITLE_KEY};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -114,7 +114,7 @@ fn plan_as(
     if let Some((file, title)) = &titled {
         texts.edit(file, |text| {
             let written = if is_page(file) {
-                titles::with_title(text, title, false)
+                title::with_title(text, title, false)
             } else {
                 let mut set = Map::new();
                 set.insert(TITLE_KEY.to_string(), Value::String(title.clone()));
@@ -390,10 +390,12 @@ pub struct Change<'a> {
     pub is_copy: bool,
 }
 
-/// Keeps every link naming what it named, SPEC 7.1: a link that named a page or database the change moves or
-/// retitles, or another one it would now name differently, by a path's end, a title or more than one page, is
-/// rewritten in the form a writer writes (`file_form`), keeping its `#heading` and `|label`. A link that still names
-/// its page after the change stays as written, and so does one that named nothing or more than one page.
+/// Keeps the links to what changes naming it, as the workspace format's "Links and paths" says: a link that named a
+/// page or database the change moves or retitles, or that a moved page holds, and would name another one or none
+/// after it, is rewritten by its full path (`target_for`), keeping its `#heading` and `|label`. A link that still
+/// names its page stays as written, and so does one that named nothing or more than one page. A link to a page the
+/// change leaves alone stays as written too, even where the change makes it name another page or more than one: a
+/// writer writes full paths, which a new name can't take over.
 fn keep_links(
     root: &Path,
     texts: &mut Texts,
@@ -452,7 +454,7 @@ pub fn links_to_keep(
                 .unwrap_or_else(|| (stem_of(from).to_string(), Vec::new()));
             // A page without `title:` takes its title from its file name, which the move may change
             let is_from_name = files::read(root, from)
-                .is_ok_and(|text| titles::read(from, &text).source == Source::FileName);
+                .is_ok_and(|text| title::read(from, &text).source == Source::FileName);
             let title_after = match &change.title {
                 Some((page, title)) if page == from => title.clone(),
                 _ if is_from_name => stem_of(to).to_string(),
@@ -504,6 +506,13 @@ pub fn links_to_keep(
             moves,
             database_titles,
         };
+        // What the change moves or retitles, before it: only links naming these, and the moved pages' own, follow
+        let mut changed: HashSet<String> = entries.iter().map(|(from, _)| from.clone()).collect();
+        changed.extend(moved_databases.iter().map(|(from, _)| from.clone()));
+        if let Some((folder, _)) = change.title.as_ref().filter(|(path, _)| !is_page(path)) {
+            changed.insert(folder.clone());
+        }
+        let moved: HashSet<&String> = change.pages.iter().map(|(from, _)| from).collect();
         let mut candidates = index::links_to(conn, &names, &keys)?;
         // The moved pages' own links, which may name a row of their database by its file name
         for (from, _) in change.pages {
@@ -522,6 +531,9 @@ pub fn links_to_keep(
             else {
                 continue;
             };
+            if !changed.contains(&named) && !moved.contains(&source) {
+                continue;
+            }
             let expected = new_path(change.moves, &named).unwrap_or(named);
             let source_after = new_path(change.moves, &source).unwrap_or_else(|| source.clone());
             let related_after = related
@@ -531,7 +543,7 @@ pub fn links_to_keep(
             if still == Resolved::Page(expected.clone()) {
                 continue;
             }
-            let form = file_form(&after, &source_after, &expected);
+            let form = target_for(&expected);
             rewrites
                 .entry(source)
                 .or_default()
@@ -787,12 +799,12 @@ mod tests {
         // Its icon and images follow the folder's new name, keeping how they were written
         assert_eq!(
             read(&dir, "Trips/Porto.md"),
-            "---\nicon: Porto/icon.png\n---\n![Beach](Porto/beach%20day.png) and [the map](../Maps/city.pdf)\n\n[[Day 1]]\n"
+            "---\nicon: Porto/icon.png\n---\n![Beach](Porto/beach%20day.png) and [the map](../Maps/city.pdf)\n\n[[Trips/Porto/Day 1]]\n"
         );
         assert_eq!(read(&dir, "Trips/Porto/Day 1.md"), "![Tram](tram.png)\n");
         assert_eq!(
             read(&dir, "Plans.md"),
-            "Off to [[Porto]], day [[Day 1|one]].\n"
+            "Off to [[Trips/Porto]], day [[Trips/Porto/Day 1|one]].\n"
         );
         assert_eq!(
             read(&dir, "kioku.yaml"),
@@ -1102,7 +1114,7 @@ mod tests {
         assert!(read(&dir, "Goals/database.yaml").contains("    database: Areas\n"));
         assert_eq!(
             read(&dir, "Journal.md"),
-            "Felt good, see [[Health|my health]] and [[Health]].\n"
+            "Felt good, see [[Areas/Health|my health]] and [[Health]].\n"
         );
         assert_eq!(read(&dir, "kioku.yaml"), "favorites:\n  - Areas\n");
     }
@@ -1200,7 +1212,7 @@ mod tests {
         // Two pages were named Lisbon, so a link by that name alone named neither and stays as written
         assert_eq!(
             read(&dir, "Plans.md"),
-            "Off to [[Lisbon]], day [[Day 1|one]].\n"
+            "Off to [[Lisbon]], day [[Archive/Lisbon-2/Day 1|one]].\n"
         );
         let credited = agent_edits::attributed_paths(dir.path()).unwrap();
         for path in [
@@ -1265,16 +1277,13 @@ mod tests {
         saved(&root, &[("Health.md", "Top\n")]);
         assert_eq!(resolve("Journal.md", "Health"), page("Health.md"));
 
-        // Picking one writes the link with its folder, keeping its heading and label
+        // Picking one writes the link by its full path, keeping its heading and label
         assert_eq!(
             with_link_pointed(
-                dir.path(),
-                "Journal.md",
                 "See [[health#Sleep|my health]], `[[Health]]` and [[Wealth]].\n",
                 "Health",
                 "Archive/Health.md"
-            )
-            .unwrap(),
+            ),
             "See [[Archive/Health#Sleep|my health]], `[[Health]]` and [[Wealth]].\n"
         );
     }
@@ -1298,11 +1307,11 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Journal.md"),
-            "Felt good, see [[body-mind|my health]] and [[body-mind]].\n"
+            "Felt good, see [[Pillars/body-mind|my health]] and [[Pillars/body-mind]].\n"
         );
         assert_eq!(
             read(&dir, "Goals/Squat.md"),
-            "---\nPillar: \"[[body-mind]]\"\nTerm: Short\n---\nFor [[body-mind#Strength]].\n"
+            "---\nPillar: \"[[Pillars/body-mind]]\"\nTerm: Short\n---\nFor [[Pillars/body-mind#Strength]].\n"
         );
 
         // A title whose slug is the page's own name changes only `title:`, and links by name stay
@@ -1311,7 +1320,7 @@ mod tests {
         assert_eq!(same.path, "Pillars/body-mind.md");
         assert!(same.moves.is_empty());
         assert!(read(&dir, "Pillars/body-mind.md").starts_with("---\ntitle: Body & mind\n"));
-        assert!(read(&dir, "Journal.md").contains("[[body-mind]]"));
+        assert!(read(&dir, "Journal.md").contains("[[Pillars/body-mind]]"));
 
         // The same title again changes nothing
         let again = retitle_page(root.clone(), same.path, "Body & mind".into()).unwrap();
@@ -1367,7 +1376,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Journal.md"),
-            "Felt good, see [[fitness|my health]] and [[fitness]].\n"
+            "Felt good, see [[Pillars/fitness|my health]] and [[Pillars/fitness]].\n"
         );
 
         // Through the properties alone, with another property set beside it
@@ -1395,7 +1404,7 @@ mod tests {
             read(&dir, "Pillars/movement.md"),
             "---\ntitle: Movement\nFocus: Daily\n---\nBody, mind and sleep\n"
         );
-        assert!(read(&dir, "Goals/Squat.md").contains("Pillar: \"[[movement]]\""));
+        assert!(read(&dir, "Goals/Squat.md").contains("Pillar: \"[[Pillars/movement]]\""));
         let credited = agent_edits::attributed_paths(dir.path()).unwrap();
         assert!(credited.contains("Pillars/movement.md") && credited.contains("Journal.md"));
     }
@@ -1426,7 +1435,7 @@ mod tests {
     }
 
     #[test]
-    fn a_link_that_a_change_would_point_elsewhere_is_written_by_its_path() {
+    fn a_link_to_a_page_a_change_leaves_alone_stays_as_written() {
         let (dir, root) = workspace();
         saved(
             &root,
@@ -1451,13 +1460,20 @@ mod tests {
             }
         );
 
-        // A second page titled Garden plan would make the link by title name two, so it gets the first one's path
+        // A second page titled Garden plan makes the link by title name two. Kioku writes links by their full path,
+        // which no new title takes over, so it leaves another tool's link by title as written
         let made = retitle_page(root.clone(), "Allotment.md".into(), "Garden plan".into()).unwrap();
         assert_eq!(made.path, "garden-plan.md");
-        assert_eq!(made.rewritten, ["Notes.md"]);
+        assert!(made.rewritten.is_empty());
         assert_eq!(
             read(&dir, "Notes.md"),
-            "See [[Ideas/garden-plan]] and [[ideas]].\n"
+            "See [[Garden plan]] and [[ideas]].\n"
+        );
+        assert_eq!(
+            resolve("Notes.md", "Garden plan"),
+            LinkTarget::Ambiguous {
+                paths: vec!["Ideas/garden-plan.md".into(), "garden-plan.md".into()]
+            }
         );
 
         // Another tool's change of a title makes a link by name and one by title disagree: ambiguous
@@ -1480,7 +1496,7 @@ mod tests {
     }
 
     #[test]
-    fn new_aliases_keep_the_links_they_would_take_over() {
+    fn new_aliases_leave_links_to_other_pages_as_written() {
         use crate::modules::pages::commands::{set_properties, PropertyChanges, SeenValues};
         let (dir, root) = workspace();
         saved(
@@ -1502,8 +1518,15 @@ mod tests {
             SeenValues::default(),
         )
         .unwrap();
-        // The alias would make the link by title name two pages, so it gets the one's file name
-        assert_eq!(read(&dir, "Notes.md"), "See [[allotment]].\n");
+        // The alias makes the link by title name two pages, and it stays as written
+        assert_eq!(read(&dir, "Notes.md"), "See [[Plot]].\n");
+        let plot = resolve_links(dir.path(), "Notes.md", &["Plot".to_string()]).unwrap();
+        assert_eq!(
+            plot[0],
+            LinkTarget::Ambiguous {
+                paths: vec!["Ideas/allotment.md".into(), "Pillars/Health.md".into()]
+            }
+        );
         // A link by an alias names its page
         let target = resolve_links(dir.path(), "Journal.md", &["wellness".to_string()]).unwrap();
         assert_eq!(

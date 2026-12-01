@@ -281,7 +281,7 @@ mod tests {
         assert_eq!(plain("[x]{color=red}"), "\\[x\\]{color=red}");
         assert_eq!(plain("on @2026-12-02"), "on \\@2026-12-02");
         assert_eq!(plain("==hi=="), "\\==hi\\==");
-        // Only the `$` that would open math, by section 6.2 of the spec
+        // Only the `$` that would open math, by section 5.2 of the spec
         assert_eq!(plain("$x$"), "\\$x$");
         assert_eq!(plain("$SRC/$DST."), "\\$SRC/$DST.");
         assert_eq!(plain("ends with ^fuses"), "ends with \\^fuses");

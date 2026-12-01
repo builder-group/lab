@@ -2057,6 +2057,7 @@ dependencies = [
 name = "kioku-format"
 version = "0.0.1"
 dependencies = [
+ "kioku-markdown",
  "serde_json",
  "unicode-general-category",
  "unicode-normalization",

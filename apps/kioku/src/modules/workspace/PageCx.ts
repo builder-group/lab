@@ -11,7 +11,7 @@ import {
 	propertyChange,
 	type TPageFile
 } from './page-file';
-import { LOCKED_KEY, pageSettings, WIDTH_KEY } from './page-settings';
+import { FULL_WIDTH_KEY, LOCKED_KEY, pageSettings } from './page-settings';
 // Note: a type only, the workspace makes and keeps its open pages
 import type { WorkspaceCx } from './WorkspaceCx';
 
@@ -391,7 +391,7 @@ export class PageCx {
 	}
 
 	setFullWidth(isFull: boolean): void {
-		this.setProperties(propertyChange(WIDTH_KEY, isFull ? 'full' : null));
+		this.setProperties(propertyChange(FULL_WIDTH_KEY, isFull ? true : null));
 	}
 
 	setLocked(isLocked: boolean): void {

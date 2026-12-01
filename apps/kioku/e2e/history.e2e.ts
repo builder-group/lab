@@ -185,7 +185,7 @@ test.describe('page history', () => {
 		workspace
 	}) => {
 		const long = 'A long line about the garden that runs on and on. '.repeat(12).trim();
-		await workspace.write('Wide.md', `---\nwidth: full\n---\n${long}\n`);
+		await workspace.write('Wide.md', `---\nfull_width: true\n---\n${long}\n`);
 		workspace.commit('Widen');
 		await workspace.open(page);
 		await openVersionFile(await showHistory(page), 'Widen', 'Wide');

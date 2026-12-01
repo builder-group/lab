@@ -117,7 +117,7 @@ pub enum EditKind {
         anchor: Option<String>,
         children: Vec<EditBlock>,
     },
-    /// A container, `:::name Title {attrs}` … `:::`, its colons counted by section 10.4 of the spec
+    /// A container, `:::name Title {attrs}` … `:::`, its colons counted by section 9.4 of the spec
     Directive {
         /// The identity, `toggle` or a third party's `acme-quiz@1`
         name: String,

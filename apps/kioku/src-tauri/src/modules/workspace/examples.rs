@@ -11,6 +11,7 @@ use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::pages::resolve;
 use kioku_format::frontmatter;
+use kioku_format::names::{asset_name, name_of, NameStyle};
 use kioku_markdown::{extract, parse, serialize, walk, BlockKind, EditDocument};
 use std::collections::BTreeSet;
 use std::fs;
@@ -148,6 +149,14 @@ fn every_file_in_the_seed_folder_is_in_the_example() {
         .chain(SEED_FILES.iter().map(|(path, _)| path.to_string()))
         .collect();
     assert_eq!(on_disk, written);
+}
+
+#[test]
+fn the_tours_attachments_are_named_as_writers_name_them() {
+    for (path, _) in SEED_FILES {
+        let name = name_of(path);
+        assert_eq!(name, asset_name(name, NameStyle::Slug), "{path}");
+    }
 }
 
 #[test]

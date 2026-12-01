@@ -236,14 +236,13 @@ interface TActivityLineProps {
 	onOpen: () => void;
 }
 
-/** Whether a page's text says Full width, as the page reads its `width` */
+/** Whether a page's text says Full width, as the page reads its `full_width` */
 export function isFullWidthText(text: string | null | undefined): boolean {
 	if (text == null) {
 		return false;
 	}
 	// Note: the page module's `pageSettings` reads it the same way, which this module can't import
-	const width = parsePageFile(text).properties['width'];
-	return typeof width === 'string' && width.trim().toLowerCase() === 'full';
+	return parsePageFile(text).properties['full_width'] === true;
 }
 
 /** Who made a change and why, for the authors' hover: a line per author, each agent's reasons below its name */

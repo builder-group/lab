@@ -324,10 +324,10 @@ test.describe('sub-pages', () => {
 		await page.keyboard.type('Packing');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('trip/packing.md')).toBe(true);
-		// The link follows the page as its title renames it, by its shortest file name
+		// The link names the page by its full path, and follows it as its title renames it
 		await expect
 			.poll(() => workspace.read('trip.md'))
-			.toBe('---\ntitle: Trip\norder:\n  - packing\n---\nIntro\n\n[[packing]]\n');
+			.toBe('---\ntitle: Trip\norder:\n  - packing\n---\nIntro\n\n[[trip/packing]]\n');
 		expect(await workspace.read('trip/packing.md')).toBe('---\ntitle: Packing\n---\n');
 
 		// The sidebar shows it inside its parent, not at the top level

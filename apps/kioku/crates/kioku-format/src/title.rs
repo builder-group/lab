@@ -1,12 +1,12 @@
-//! A page's title and its other names, by SPEC 2.1 and 2.2. The title is data: `title:` in a page's frontmatter,
-//! its Name in a database, and `title:` in a database's `database.yaml`. A page without `title:` takes its title
-//! from a leading level-1 heading, then from its file name as it is, so a file from another tool reads sensibly.
-//!
-//! This crate reads no Markdown, so the caller passes the heading: the body's first block when it is a level-1
-//! heading, as the `kioku-markdown` crate reads it.
+//! A page's title and its other names, by the format spec's "Titles" and "Frontmatter". The title is data: `title:`
+//! in a page's frontmatter, its Name in a database, and `title:` in a database's `database.yaml`. A page without
+//! `title:` takes its title from a leading level-1 heading, as the `kioku-markdown` crate reads it, then from its
+//! file name as it is, so a file from another tool reads sensibly (the format's COMPATIBILITY). The index, `kioku
+//! mcp` and every write of the app read and write titles here.
 
 use crate::frontmatter::{self, Refusal};
 use crate::names;
+use kioku_markdown::Document;
 use serde_json::{Map, Value};
 
 /// The page's own key that holds its title, and a database's in its `database.yaml`
@@ -33,18 +33,25 @@ pub struct Title {
     pub source: Source,
 }
 
-/// The title of the page at `path` with these properties: `title:` when the key is there, even empty; else
-/// `heading`, the body's leading level-1 heading's plain text; else the file name without `.md`, as it is
-pub fn read(properties: &Map<String, Value>, heading: Option<&str>, path: &str) -> Title {
+/// The title of the page at `path` with `text`: `title:` when the key is there, even empty; else the body's leading
+/// level-1 heading; else the file name without `.md`, as it is
+pub fn read(path: &str, text: &str) -> Title {
+    let (properties, _) = frontmatter::parse(text);
+    return of(&properties, &kioku_markdown::parse(text), path);
+}
+
+/// `read` for a page whose frontmatter and Markdown the caller parsed already: `properties` its frontmatter's, and
+/// `markdown` the page, or its body, as the Markdown engine reads it, whose `title` is its leading level-1 heading
+pub fn of(properties: &Map<String, Value>, markdown: &Document, path: &str) -> Title {
     if let Some(value) = properties.get(TITLE_KEY) {
         return Title {
             text: text_of(value),
             source: Source::Key,
         };
     }
-    if let Some(heading) = heading {
+    if let Some(heading) = &markdown.title {
         return Title {
-            text: heading.to_string(),
+            text: heading.text.clone(),
             source: Source::Heading,
         };
     }
@@ -87,10 +94,34 @@ fn text_of(value: &Value) -> String {
     };
 }
 
-/// `text` with `title:` set to `title`, in its place when the page has the key. A page the writer makes gets it as
-/// its first key, as SPEC 2.2 orders a frontmatter written whole; an existing page gets it at the end of its
-/// frontmatter, as any key added to it.
+/// `text` with its title set to `title`: `title:` in place, or added, first in a page the writer makes (`is_new`). A
+/// title read from a leading heading moves into `title:`, and the heading and the blank lines after it go, since the
+/// heading was the title's form: a change of the title, not of a block.
 pub fn with_title(text: &str, title: &str, is_new: bool) -> Result<String, Refusal> {
+    let document = kioku_markdown::parse(text);
+    let Some(heading) = document.title.filter(|_| !is_new) else {
+        return with_key(text, title, is_new);
+    };
+    let mut end = heading.span.1;
+    while let Some(rest) = text.get(end..) {
+        let line = rest.find('\n').map_or(rest, |at| &rest[..=at]);
+        if line.is_empty() || !line.trim().is_empty() {
+            break;
+        }
+        end += line.len();
+    }
+    let without = format!("{}{}", &text[..heading.span.0], &text[end..]);
+    let written = with_key(&without, title, false)?;
+    if read("", &written).source != Source::Key {
+        return Err(Refusal::Unsafe);
+    }
+    return Ok(written);
+}
+
+/// `text` with `title:` set to `title`, in its place when the page has the key. A page the writer makes gets it as
+/// its first key, as a frontmatter written whole is ordered; an existing page gets it at the end of its
+/// frontmatter, as any key added to it.
+fn with_key(text: &str, title: &str, is_new: bool) -> Result<String, Refusal> {
     let properties = frontmatter::read(text)?;
     if !is_new || properties.contains_key(TITLE_KEY) {
         let mut set = Map::new();
@@ -158,31 +189,57 @@ mod tests {
 
     #[test]
     fn the_title_is_the_key_then_a_leading_heading_then_the_file_name() {
-        let keyed = properties("---\ntitle: \"Q1: plan\"\n---\n# Soil\n");
         assert_eq!(
-            read(&keyed, Some("Soil"), "q1-plan.md"),
+            read("q1-plan.md", "---\ntitle: \"Q1: plan\"\n---\n# Soil\n"),
             Title {
                 text: "Q1: plan".into(),
                 source: Source::Key
             }
         );
-        let empty = properties("---\ntitle: \"\"\n---\n");
-        assert_eq!(read(&empty, Some("Soil"), "untitled.md").text, "");
-        let no_value = properties("---\ntitle:\n---\n");
-        assert_eq!(read(&no_value, None, "untitled.md").text, "");
         assert_eq!(
-            read(&Map::new(), Some("Project"), "readme.md").source,
-            Source::Heading
+            read("untitled.md", "---\ntitle: \"\"\n---\n# Soil\n").text,
+            ""
         );
-        let from_name = read(&Map::new(), None, "Garden/Garden plan.md");
+        assert_eq!(read("untitled.md", "---\ntitle:\n---\n").text, "");
+        assert_eq!(
+            read("readme.md", "# Project\n\nInstall with `make`.\n"),
+            Title {
+                text: "Project".into(),
+                source: Source::Heading
+            }
+        );
+        let from_name = read("Garden/Garden plan.md", "Beds\n");
         assert_eq!(
             (from_name.text.as_str(), from_name.source),
             ("Garden plan", Source::FileName)
         );
-        // A number reads as its text, since the title is a string
+        // A heading that isn't first, or isn't level 1, is no title
         assert_eq!(
-            read(&properties("---\ntitle: 2026\n---\n"), None, "x.md").text,
-            "2026"
+            read("notes.md", "Intro\n\n# Later\n").source,
+            Source::FileName
+        );
+        assert_eq!(read("notes.md", "## Soil\n").source, Source::FileName);
+        // A number reads as its text, since the title is a string
+        assert_eq!(read("x.md", "---\ntitle: 2026\n---\n").text, "2026");
+    }
+
+    #[test]
+    fn a_new_title_moves_the_heading_into_title() {
+        let readme = "# Project\n\nInstall with `make`.\n";
+        assert_eq!(
+            with_title(readme, "Project tools", false).unwrap(),
+            "---\ntitle: Project tools\n---\nInstall with `make`.\n"
+        );
+        let with_frontmatter = "---\nicon: 🧰\n---\nProject\n=======\n\nText\n";
+        assert_eq!(
+            with_title(with_frontmatter, "Tools", false).unwrap(),
+            "---\nicon: 🧰\ntitle: Tools\n---\nText\n"
+        );
+        // A page with `title:` keeps its first heading
+        let keyed = "---\ntitle: Old\n---\n# Soil\n";
+        assert_eq!(
+            with_title(keyed, "New", false).unwrap(),
+            "---\ntitle: New\n---\n# Soil\n"
         );
     }
 

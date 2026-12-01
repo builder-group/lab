@@ -10,7 +10,7 @@ Created: 2026-01-05T08:15
 Done: false
 Link: https://example.com/r
 Owner: [Ada]
-Project: "[[Kioku]]"
+Project: "[[LifeOS/Projects/Kioku]]"
 Tags: [Work]
 ---
 Notes for the report

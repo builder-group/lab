@@ -164,7 +164,7 @@ test.describe.serial('import from Notion through the API', () => {
 		const lifeos = await workspace.read('LifeOS.md');
 		expect(lifeos).toContain(':::toggle Plans {level=2}');
 		expect(lifeos).toContain('> [!note] {background=green icon=🌱}');
-		expect(lifeos).toContain('[[Weekly review|the review]]');
+		expect(lifeos).toContain('[[LifeOS/Weekly review|the review]]');
 		expect(lifeos).not.toContain(SECRET);
 		const tasks = await workspace.read('LifeOS/Tasks/database.yaml');
 		expect(tasks).toContain('in_group: doing');

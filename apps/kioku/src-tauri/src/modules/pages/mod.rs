@@ -6,4 +6,3 @@ pub mod links;
 pub mod order;
 pub mod rename;
 pub mod resolve;
-pub mod titles;

@@ -15,12 +15,12 @@ use crate::modules::files::names::free_path;
 use crate::modules::files::names::is_database;
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
-use crate::modules::pages::titles;
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
 use kioku_format::format::{self, Format};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_of, is_database_file, is_page, NameStyle};
+use kioku_format::title;
 use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -47,7 +47,7 @@ const RULES: &str = "# Working in Kioku
 - Change pages with edit_page, create_page, create_from_template, rename_page, move_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
 - A page's title is `title:` in its frontmatter, and a database row's Name; its file name is a slug of the title: `garden-plan.md` for \"Garden plan\". create_page with a title names the file and writes `title:` for you. A page without `title:` takes its title from its file name.
 - rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`trip/` beside `trip.md`), favorites and a database's templates in its `_templates/` folder move with it, and links, relative image paths and database names follow.
-- Link to a page by its file name without `.md`: `[[garden-plan]]`, or `[[ideas/garden-plan]]` when another `garden-plan` exists. A link names the page at that path, else the row with that file name in the linking page's database, else the page whose path ends that way, else the page with that title or one of its `aliases`. A view's `database:` names a database by its folder's path.
+- Link to a page by its path from the workspace's root without `.md`: `[[ideas/garden-plan]]`, also in properties. A link names the page at that path. Links other tools wrote by a file name, a path's end, a title or an alias still name their page, but write the full path. A view's `database:` names a database by its folder's path.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighboring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
@@ -422,7 +422,7 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
     let (properties, _) = frontmatter::parse(&text);
     return Ok(to_json(&json!({
         "path": path,
-        "title": titles::read(&path, &text).text,
+        "title": title::read(&path, &text).text,
         "base_id": base_id,
         "properties": properties,
         "text": text,
@@ -747,7 +747,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
     // A page made for a title has it as `title:`, its first key
     let text = match (&args.path, &args.title) {
         (None, Some(title)) => {
-            titles::with_title(&text, title, true).map_err(|refusal| refusal.message(&path))?
+            title::with_title(&text, title, true).map_err(|refusal| refusal.message(&path))?
         }
         _ => text,
     };

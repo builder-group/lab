@@ -130,9 +130,9 @@ function ownKeyChange(
 				'Cover',
 				!has(old) ? 'Cover added' : !has(next) ? 'Cover removed' : 'Cover changed'
 			);
-		case 'width':
-			// Only `full` widens the page, as the page reads it
-			return said('Full width', isFullWidth(next[name]) ? 'Full width on' : 'Full width off');
+		case 'full_width':
+			// Only `true` widens the page, as the page reads it
+			return said('Full width', next[name] === true ? 'Full width on' : 'Full width off');
 		case 'locked':
 			return said('Lock page', next[name] === true ? 'Locked' : 'Unlocked');
 		case 'order':
@@ -140,10 +140,6 @@ function ownKeyChange(
 		default:
 			return null;
 	}
-}
-
-function isFullWidth(value: unknown): boolean {
-	return typeof value === 'string' && value.trim().toLowerCase() === 'full';
 }
 
 /** A property's value as the review shows it, a list's items joined, `null` when the page doesn't have it */

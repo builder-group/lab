@@ -4,6 +4,7 @@
 use super::*;
 use crate::environment::git;
 use crate::modules::database::query::{self, RowQuery};
+use crate::modules::files;
 use crate::modules::index;
 use serde_json::{json, Value};
 use std::fs;
@@ -103,7 +104,7 @@ fn imports_a_zipped_export_with_its_parts() {
     assert_eq!(read(root, "Home.md"), "Mine\n");
     let home = read(root, "Home 2.md");
     assert!(home.starts_with(
-        "Start at [[LifeOS]] or read [[Ideas|Ideas?]] and [[Order 12|Order #12]].\n\nMy focus is [[Health]], see also [[Café Notes|my notes]] and [[Old page|an old page]].\n\n![](Home%202/Untitled.png)\n"
+        "Start at [[LifeOS]] or read [[Home 2/Ideas|Ideas?]] and [[Home 2/Order 12|Order #12]].\n\nMy focus is [[LifeOS/Pillars/Health]], see also [[Café Notes|my notes]] and [[Old page|an old page]].\n\n![](Home%202/Untitled.png)\n"
     ), "{home}");
     assert!(home.contains(
         "```kioku-view\ndatabase: LifeOS/Goals\nsort:\n  - property: Due\n    order: ascending\n"
@@ -113,7 +114,7 @@ fn imports_a_zipped_export_with_its_parts() {
     // A callout's `<aside>`, with Notion's default emoji as a note's
     assert_eq!(
         read(root, "Café Notes.md"),
-        "Notes from the café.\n\n> [!note]\n> Order the bowl for [[Health]]\n>\n> - oat milk\n"
+        "Notes from the café.\n\n> [!note]\n> Order the bowl for [[LifeOS/Pillars/Health]]\n>\n> - oat milk\n"
     );
     assert_eq!(read(root, "Home 2/Ideas.md"), "What if pages were files?\n");
     assert_eq!(
@@ -139,7 +140,7 @@ fn imports_a_zipped_export_with_its_parts() {
     );
     assert_eq!(
         read(root, "LifeOS/Goals/Run a marathon.md"),
-        "---\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar: \"[[Health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[Training plan]].\n"
+        "---\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar: \"[[LifeOS/Pillars/Health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[LifeOS/Goals/Run a marathon/Training plan]].\n"
     );
     assert!(read(root, "LifeOS/Goals/Read 20 books.md")
         .contains("Due: { start: 2024-01-01, end: 2024-12-31 }\n"));
@@ -160,7 +161,7 @@ fn imports_a_zipped_export_with_its_parts() {
     assert!(!goals.contains("Days"));
     assert_eq!(
         read(root, "LifeOS/Daily/17.06.md"),
-        "---\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal: \"[[Run a marathon]]\"\n---\n```kioku-view\ndatabase: LifeOS/Goals\nfilter:\n  - property: Days\n    contains: this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
+        "---\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal: \"[[LifeOS/Goals/Run a marathon]]\"\n---\n```kioku-view\ndatabase: LifeOS/Goals\nfilter:\n  - property: Days\n    contains: this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
     );
 
     // Relations resolve both ways through the index
@@ -459,6 +460,6 @@ fn names_daily_pages_by_their_day_and_turns_mentions_into_dates() {
     );
     assert_eq!(
         read(root, "Daily/2026-08-31.md"),
-        "---\nDate: 2026-08-31\n---\nAs on [[2023-12-30]], back @2026-09-01.\n"
+        "---\nDate: 2026-08-31\n---\nAs on [[Daily/2023-12-30]], back @2026-09-01.\n"
     );
 }

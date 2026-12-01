@@ -1,5 +1,5 @@
-//! Which page a page link names, SPEC 7.1, one reading for the window, `kioku mcp` and every rewrite. A target is
-//! the link's text before `#` or `|`, without `.md`. Names compare as `names::fold` compares them, and the first of
+//! Which page a page link names, by the format's COMPATIBILITY "Links", one reading for the window, `kioku mcp`
+//! and every rewrite. A target is the link's text before `#` or `|`, without `.md`. Names compare as `names::fold` compares them, and the first of
 //! these steps that finds a page decides:
 //!
 //! 1. the page at that path from the workspace's root
@@ -11,7 +11,8 @@
 //! others, as after another tool changed a title. When no page matches, a database is found by its folder path, its
 //! folder's name or its title.
 //!
-//! Writers write the file form (`file_form`): the shortest end of the page's path that names only that page.
+//! Writers write a link's target as the page's path from the workspace's root without `.md` (`target_for`), so a
+//! link they write names its page by step 1 wherever it is.
 //!
 //! The pages come from a `Pages`, the app's index or `Changed`, the index as an op would leave it, which is how a
 //! rename tells which links would name another page after it.
@@ -141,19 +142,10 @@ fn of(mut paths: Vec<String>) -> Resolved {
     };
 }
 
-/// The target a writer writes for a link from `from` to the page or database at `path`: the shortest end of its
-/// path, without `.md`, that names only it, `garden-plan`, or `ideas/garden-plan` when another `garden-plan` is
-/// there. The whole path when no end names only it.
-pub fn file_form(pages: &impl Pages, from: &str, path: &str) -> String {
-    let full = strip_md(path);
-    let parts: Vec<&str> = full.split('/').collect();
-    for start in (0..parts.len()).rev() {
-        let candidate = parts[start..].join("/");
-        if resolve(pages, from, &candidate) == Resolved::Page(path.to_string()) {
-            return candidate;
-        }
-    }
-    return full.to_string();
+/// The target a writer writes for a link to the page or database at `path`: its path from the workspace's root,
+/// without `.md` for a page, `ideas/garden-plan` for `ideas/garden-plan.md`
+pub fn target_for(path: &str) -> String {
+    return strip_md(path).to_string();
 }
 
 /// A page as `Changed` knows it after an op
@@ -410,22 +402,12 @@ pub mod tests {
     }
 
     #[test]
-    fn the_file_form_is_the_shortest_path_end_that_names_only_the_page() {
-        let pages = Memory::default()
-            .database("books", "Books")
-            .page("garden-plan.md", "Garden plan", &[])
-            .page("ideas/garden-plan.md", "Garden ideas", &[])
-            .page("books/dune.md", "Dune", &[])
-            .page("films/dune.md", "Dune", &[]);
-        assert_eq!(file_form(&pages, "a.md", "garden-plan.md"), "garden-plan");
-        assert_eq!(
-            file_form(&pages, "a.md", "ideas/garden-plan.md"),
-            "ideas/garden-plan"
-        );
-        assert_eq!(file_form(&pages, "a.md", "films/dune.md"), "films/dune");
-        // A row names another row of its database by file name alone
-        assert_eq!(file_form(&pages, "books/x.md", "books/dune.md"), "dune");
-        assert_eq!(file_form(&pages, "a.md", "books"), "books");
+    fn a_writer_writes_the_path_from_the_root() {
+        assert_eq!(target_for("garden-plan.md"), "garden-plan");
+        assert_eq!(target_for("ideas/garden-plan.md"), "ideas/garden-plan");
+        assert_eq!(target_for("books/Dune.MD"), "books/Dune");
+        // A database by its folder
+        assert_eq!(target_for("trips/packing"), "trips/packing");
     }
 
     #[test]

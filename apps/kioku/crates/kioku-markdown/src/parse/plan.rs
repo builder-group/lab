@@ -28,7 +28,7 @@ pub(crate) struct Plan {
     pub masks: BTreeMap<usize, Mask>,
     /// The insides of comments in a line, byte ranges
     pub inline: Vec<(usize, usize)>,
-    /// `$`s and `\`s in text that delimit no math by section 6.2, or stand inside math, so comrak reads only the
+    /// `$`s and `\`s in text that delimit no math by section 5.2, or stand inside math, so comrak reads only the
     /// spec's delimiters, by their offsets
     pub dollars: Vec<usize>,
 }
@@ -594,7 +594,7 @@ impl Ctx<'_> {
         }
     }
 
-    /// The `$`s and `\`s of a leaf's text that comrak mustn't read, by section 6.2: a `$` opens math when no
+    /// The `$`s and `\`s of a leaf's text that comrak mustn't read, by section 5.2: a `$` opens math when no
     /// whitespace follows it, and the first `$` on its line without whitespace before it and no digit after it
     /// closes it; `$$` opens display math, which the next `$$` on the line closes. Every other `$` is text, and the
     /// `$`s inside math and the `\`s before its closer are its text.

@@ -11,12 +11,13 @@ use crate::modules::database::dates;
 use crate::modules::database::definition::{Definition, Period, PropertyType, Repeat};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files::names::free_path;
-use crate::modules::pages::titles;
 use crate::modules::templates::periods::{self, Occurrence};
 use crate::modules::templates::{self as templates, NewPage};
 use chrono::NaiveDate;
 use kioku_format::frontmatter;
-use kioku_format::names::{self, file_name, stem_of, NameStyle};
+use kioku_format::links::target_for;
+use kioku_format::names::{self, file_name, NameStyle};
+use kioku_format::title;
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
@@ -111,7 +112,7 @@ pub fn period_page(
     }
     let text = if repeat.template.is_empty() {
         frontmatter::set("", &set, &[])
-            .and_then(|text| titles::with_title(&text, &occurrence.title, true))
+            .and_then(|text| title::with_title(&text, &occurrence.title, true))
             .map_err(|refusal| KiokuError::invalid(refusal.message(folder)))?
     } else {
         // Its own links name their pages without making them, so databases linking each other's periods never loop
@@ -167,7 +168,7 @@ pub fn resolve(
                 continue;
             }
             let (found, page) = period_page(root, schemas, &target, every, day, make)?;
-            titles.insert(variable, stem_of(&found.path).to_string());
+            titles.insert(variable, target_for(&found.path));
             pages.extend(page);
         }
     }

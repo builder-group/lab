@@ -2,7 +2,7 @@
 title: Page settings
 icon: 🛠️
 cover: sea
-width: full
+full_width: true
 locked: true
 created: 2024-08-26T10:00
 ---

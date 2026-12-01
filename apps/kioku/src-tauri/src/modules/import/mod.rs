@@ -34,10 +34,10 @@ mod values;
 #[cfg(test)]
 mod tests;
 
-use crate::modules::files;
 use crate::modules::history;
 use kioku_format::format::Format;
 use kioku_format::frontmatter;
+use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
 use names::{asset_name, file_name, Names};
@@ -50,7 +50,7 @@ use std::time::Instant;
 use values::Inferred;
 
 /// An imported page's `text` at `path`, with `title:`, its file's name, when its text starts with a level-1 heading,
-/// which a page without the key would show as its title instead (SPEC 2.1). In Notion that heading is part of the
+/// which a page without the key would show as its title instead (the format's COMPATIBILITY, "Titles"). In Notion that heading is part of the
 /// page's text, and the title is what names the file.
 fn with_heading_kept(text: &str, path: &str) -> String {
     if kioku_markdown::parse(text).title.is_none() {
@@ -286,8 +286,6 @@ struct Import<'a> {
     pages_in: HashMap<String, Vec<usize>>,
     databases_in: HashMap<String, Vec<usize>>,
     dir_map: HashMap<String, String>,
-    /// How many pages have each folded title, to write links by title only when that is unambiguous
-    title_counts: HashMap<String, usize>,
     written: Vec<String>,
     stats: BodyStats,
     /// Where files are written until the import is complete, see `Staging`
@@ -370,7 +368,6 @@ impl<'a> Import<'a> {
             pages_in: HashMap::new(),
             databases_in: HashMap::new(),
             dir_map: HashMap::new(),
-            title_counts: HashMap::new(),
             written: Vec::new(),
             stats: BodyStats::default(),
             staging: Staging::path_for(root)?,
@@ -581,23 +578,6 @@ impl<'a> Import<'a> {
 
     fn layout(&mut self) {
         self.layout_dir("", "");
-        // Titles of written pages and of pages already in the workspace
-        let existing = files::list(self.root).unwrap_or_default();
-        let mut counts: HashMap<String, usize> = HashMap::new();
-        for entry in existing.iter().filter(|e| !e.is_dir) {
-            if let Some(stem) = strip_ext(name_of(&entry.path), ".md") {
-                *counts.entry(fold(stem)).or_default() += 1;
-            }
-        }
-        for page in &self.pages {
-            if let Some(out) = &page.out {
-                *counts.entry(fold(name_of(out))).or_default() += 1;
-            }
-        }
-        for database in self.databases.iter().filter(|d| d.has_note) {
-            *counts.entry(fold(name_of(&database.folder))).or_default() += 1;
-        }
-        self.title_counts = counts;
     }
 
     /// The workspace folder for an export folder, laying out a folder of its own when it has none
@@ -1242,29 +1222,17 @@ impl<'a> Import<'a> {
         };
         let page = &self.pages[p];
         if let Some(out) = &page.out {
-            let title = name_of(out).to_string();
-            let is_unique = self.title_counts.get(&fold(&title)).copied().unwrap_or(0) <= 1;
             return Target::Page {
-                target: if is_unique {
-                    title.clone()
-                } else {
-                    out.clone()
-                },
-                title,
+                target: target_for(out),
+                title: name_of(out).to_string(),
             };
         }
         if let Some(d) = self.databases.iter().position(|d| d.wrapper == Some(p)) {
             let database = &self.databases[d];
             if database.has_note {
-                let title = name_of(&database.folder).to_string();
-                let is_unique = self.title_counts.get(&fold(&title)).copied().unwrap_or(0) <= 1;
                 return Target::Page {
-                    target: if is_unique {
-                        title.clone()
-                    } else {
-                        database.folder.clone()
-                    },
-                    title,
+                    target: target_for(&database.folder),
+                    title: name_of(&database.folder).to_string(),
                 };
             }
             return Target::Database {
@@ -1489,7 +1457,7 @@ impl<'a> Import<'a> {
                             RelLink::Row(row) => self.pages[*row]
                                 .out
                                 .as_deref()
-                                .map(|o| name_of(o).to_string())
+                                .map(target_for)
                                 .unwrap_or_else(|| file_name(&self.pages[*row].title)),
                             RelLink::Unresolved(title) => file_name(title),
                         };

@@ -36,7 +36,8 @@
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
-//! The grammar is fixed by the page format, `SPEC.md`: CommonMark and GFM, plus Kioku's forms. Blocks extend it by
+//! The grammar is fixed by the body spec, `SPEC.md`: CommonMark and GFM, plus Kioku's forms, and what a reader also
+//! accepts from other tools by `COMPATIBILITY.md`. Blocks extend it by
 //! name, never by syntax: a `:::name` container or a ```` ```kioku-name@1 ```` fenced block becomes a generic node,
 //! and the crate gives no meaning to a name beyond the spec's vocabulary in [`ATTRIBUTE_KEYS`] and [`FENCES`].
 

@@ -1,6 +1,6 @@
 # kioku-markdown
 
-Kioku's one Markdown engine. The index, MCP, link rewriting and the editor read and write pages through it, so they agree on what a page holds. It parses a page into a tree of generic blocks and inline nodes, each with its byte span in the page, and writes the editor's tree back so that a save changes only what the person changed. It does no I/O and keeps no state.
+Kioku's one Markdown engine, the grammar of a page's body. The index, MCP, link rewriting and the editor read and write pages through it, so they agree on what a page holds. It parses a page into a tree of generic blocks and inline nodes, each with its byte span in the page, and writes the editor's tree back so that a save changes only what the person changed. It does no I/O and keeps no state.
 
 ```rust
 let text = "- [ ] Pack for [[Lisbon]] @2026-12-02\n";
@@ -16,11 +16,17 @@ It's built on [comrak](https://github.com/kivikakk/comrak), unpatched.
 
 ## Grammar
 
-[SPEC.md](SPEC.md) is the normative spec of a page: what a page may hold, each construct's grammar and canonical form, and what other tools show for it. This crate implements the Markdown part of it.
+Two documents are its normative spec:
+
+- [SPEC.md](SPEC.md): the body a writer writes, each construct's grammar and its one canonical form, and what other tools show for it
+- [COMPATIBILITY.md](COMPATIBILITY.md): what a reader also accepts in a body, by where it comes from, and the forms reserved for later
+
+Files, names, titles, frontmatter's keys, which page a link names and versions are the workspace format's, in the `kioku-format` crate's [SPEC.md](../kioku-format/SPEC.md). That crate builds on this one, never the reverse.
 
 It owns these rules, and everything else asks it:
 
-- the page's grammar: CommonMark and GFM, callouts, math, page links, highlights, date mentions, spans, underline, attributes, block anchors, the reserved forms, and the two envelopes of Kioku's blocks, containers and fenced blocks
+- the body's grammar: CommonMark and GFM, callouts, math, page links, highlights, date mentions, spans, underline, attributes, block anchors, the reserved forms, and the two envelopes of Kioku's blocks, containers and fenced blocks
+- what a reader also accepts, in `parse::compat` where it is a rule of its own: the reserved forms in a line and the leading heading that titles a page without `title:`
 - how containers nest and close, how a leaf inside one ends, and which input is which construct where two could match
 - the spec's vocabulary: the attribute registry and its order (`ATTRIBUTE_KEYS`, `canonical_entries`) and the versions of Kioku's fenced blocks (`FENCES`, `fence_version`)
 - the canonical form a written node takes, and the escaping that keeps text from reading as syntax
@@ -28,18 +34,18 @@ It owns these rules, and everything else asks it:
 
 It isn't:
 
-- **A file layer.** It does no I/O and keeps no state. File names and link resolution belong to the `kioku-format` crate and `pages::resolve`, versions to the workspace.
+- **A file layer.** It does no I/O and keeps no state. File names, titles, link resolution and versions belong to the `kioku-format` crate.
 - **A YAML reader.** Frontmatter and fenced blocks' bodies come back as raw text. `kioku-format` reads frontmatter, and each block reads its own body.
 - **A block registry.** It reads `:::toggle` and ` ```kioku-view@1 ` as a container and a fenced block with an identity, and gives no meaning to any name beyond the spec's vocabulary. The editor's blocks do.
 - **A YAML writer.** Fenced blocks' bodies come from their callers as text, so the YAML value rules of section 3 belong to them.
 - **A renderer.** It returns a tree with spans; the window draws it.
 
-`tests/spec.rs` checks every example of the spec by its anchor. Where the crate doesn't follow the spec yet:
+`tests/spec.rs` checks every example of both documents by its anchor. Where the crate doesn't follow them yet:
 
-- **Media (5):** Obsidian's `![[photo.png|300]]` reads as a page link with `embed`, not as the media block of that file with `width=300`, and an embed of a page, `![[Page]]`, is kept as that page link rather than as a reserved form.
-- **Versions (10.2, 15):** a fenced block of a newer version than Kioku knows reads like the current one; making it read-only belongs to the update step.
-- **Inline blocks (8.2):** a span whose first class is an identity reads as a span.
-- **Anchor lines (1, 9.4):** only a `^id` line after a blank line in the same container is one; at the start of a container it is text.
+- **Obsidian's embeds (COMPATIBILITY 4):** `![[photo.png|300]]` reads as a page link with `embed`, not as the media block of that file with `width=300`, and an embed of a page, `![[Page]]`, is kept as that page link rather than as a reserved form.
+- **Versions (SPEC 9.2):** a fenced block of a newer version than Kioku knows reads like the current one; making it read-only belongs to the update step.
+- **Inline blocks (SPEC 7.2):** a span whose first class is an identity reads as a span.
+- **Anchor lines (COMPATIBILITY 4):** only a `^id` line after a blank line in the same container is one; at the start of a container it is text.
 - **Writing new trees:** a tree whose unclosed comment or leaf stood before a container's closing line, or a to-do whose first block is a comment, can read back otherwise once written new, see `tests/fuzz.rs`'s `written_new`. Kept and edited pages keep their bytes.
 
 ## API
@@ -187,13 +193,13 @@ The crate's tests run on their own, from the app's folder:
 
 ```sh
 pnpm --filter @repo/kioku test:markdown              # cargo test -p kioku-markdown
-cargo test -p kioku-markdown --test spec              # the spec's examples alone
+cargo test -p kioku-markdown --test spec              # the specs' examples alone
 cargo test --release -p kioku-markdown --test fuzz -- --ignored keep_their_bytes   # random pages, as check:release runs them
 cargo clippy -p kioku-markdown --all-targets -- -D warnings
 cargo fmt -p kioku-markdown --check
 ```
 
-- `tests/spec.rs` takes every example from `SPEC.md` by its anchor: an `ex-…` reads back byte for byte kept, written out with origins, and written from its tree alone as new blocks; a `read-…` reads as the tree its `Tree:` line states, and where the spec says "A writer writes it as" or "After the paragraph is edited", the next example is what writing gives.
+- `tests/spec.rs` takes every example from `SPEC.md` and `COMPATIBILITY.md` by its anchor: an `ex-…` reads back byte for byte kept, written out with origins, and written from its tree alone as new blocks; a `read-…` reads as the tree its `Tree:` line states, and where the spec says "A writer writes it as" or "After the paragraph is edited", the next example is what writing gives.
 - `tests/fuzz.rs` makes random pages from the spec's constructs, a seed each: kept and written with origins they come back byte for byte, one paragraph edited passes the guard and reads back, and, in `written_new`, the tree written new reads back as the same tree. `KIOKU_FUZZ_CASES` and `KIOKU_FUZZ_SEED` choose the pages; a failure prints its seed.
 
 - `tests/corpus/*.md` parse to their `*.ast.json`, the tree and the extract. After a deliberate change, `KIOKU_UPDATE_CORPUS=1 cargo test --test corpus` rewrites them; review the diff.

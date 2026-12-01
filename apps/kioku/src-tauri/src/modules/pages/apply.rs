@@ -37,7 +37,7 @@ use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::favorites::{self, TypeChange};
 use crate::modules::pages::links as pages_links;
-use crate::modules::pages::{order, rename, titles};
+use crate::modules::pages::{order, rename};
 use crate::modules::templates::{self, render};
 use crate::modules::trash;
 use kioku_format::format::{self, Format};
@@ -47,6 +47,7 @@ use kioku_format::names::{
     self, database_file, database_of, fold, is_database_file, is_page, parent, stem_of, strip_md,
     NameStyle,
 };
+use kioku_format::title;
 
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -442,7 +443,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             let folder = folder.trim_matches('/');
             let name = format!("{}.md", names::file_name(&title, style(root)));
             let path = free_path(root, folder, &name, false);
-            let text = titles::with_title(&text, &title, true)
+            let text = title::with_title(&text, &title, true)
                 .map_err(|refusal| KiokuError::invalid(refusal.message(&title)))?;
             let mut touched =
                 write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
@@ -1124,11 +1125,11 @@ fn copy_title(text: &str, original: &str, copy: &str, is_database: bool) -> Opti
         );
         return favorites::with_settings(text, &set).ok();
     }
-    let title = titles::read(original, text);
+    let title = title::read(original, text);
     if title.source != kioku_format::title::Source::Key {
         return None;
     }
-    return titles::with_title(text, &format!("{} {number}", title.text), false).ok();
+    return title::with_title(text, &format!("{} {number}", title.text), false).ok();
 }
 
 /// Puts `copy` right after `original` in their parent's `order:`, as Notion puts a duplicate below its page, when the
@@ -1199,7 +1200,7 @@ fn new_title(root: &Path, path: &str, properties: &Map<String, Value>) -> Option
         return None;
     }
     let current = files::read(root, path).ok()?;
-    return (titles::read(path, &current).text != title).then_some(title);
+    return (title::read(path, &current).text != title).then_some(title);
 }
 
 /// `Op::Retitle`: the new title and the name it gets, as one rename (`rename`), or only the title when the name
@@ -1230,7 +1231,7 @@ fn retitle_as(
     } else {
         files::read(root, &from)
             .ok()
-            .map(|text| titles::read(&from, &text).text)
+            .map(|text| title::read(&from, &text).text)
     };
     if current.as_deref() == Some(title.as_str()) {
         return Ok(Step {
@@ -2548,11 +2549,11 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Goals/Squat.md"),
-            "---\nPillar: \"[[Body]]\"\nTerm: Short\n---\nFor [[Body#Strength]].\n"
+            "---\nPillar: \"[[Pillars/Body]]\"\nTerm: Short\n---\nFor [[Pillars/Body#Strength]].\n"
         );
         assert_eq!(
             read(&dir, "Journal.md"),
-            "Felt good, see [[Body|my health]] and [[Body]].\n"
+            "Felt good, see [[Pillars/Body|my health]] and [[Pillars/Body]].\n"
         );
         // Every file the rename touched is the agent's change, none an outside one
         assert!(outside_paths(&root).is_empty());
@@ -2753,7 +2754,7 @@ mod tests {
         assert_eq!(renamed.path, "Journal/reading-list");
         assert_eq!(
             read(&dir, "Journal.md"),
-            format!("{journal}\n[[reading-list]]\n")
+            format!("{journal}\n[[Journal/reading-list]]\n")
         );
         assert!(
             read(&dir, "Journal/reading-list/database.yaml").contains("\ntitle: Reading list\n")
@@ -2852,9 +2853,15 @@ mod tests {
             copied.contains("![Wiring](Van%20list-2/wiring.png)"),
             "{copied}"
         );
-        // Its links into what it copied name the copies, by as much of their path as names only them
-        assert!(copied.contains("[[Van list-2/Inverter notes]]"), "{copied}");
-        assert!(copied.contains("[[Van list-2/Fuses|fuses]]"), "{copied}");
+        // Its links into what it copied name the copies, by their full path
+        assert!(
+            copied.contains("[[Projects/Van list-2/Inverter notes]]"),
+            "{copied}"
+        );
+        assert!(
+            copied.contains("[[Projects/Van list-2/Fuses|fuses]]"),
+            "{copied}"
+        );
         assert!(copied.contains("[[Elsewhere]]"), "{copied}");
         assert!(
             copied.contains("  - Fuses\n  - Inverter notes\n"),
@@ -2866,7 +2873,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Projects/Van list-2/Fuses.md"),
-            "Back to [[Van list-2]].\n"
+            "Back to [[Projects/Van list-2]].\n"
         );
         assert!(dir.path().join("Projects/Van list-2/wiring.png").is_file());
         // The original and the pages linking to it stay as they were

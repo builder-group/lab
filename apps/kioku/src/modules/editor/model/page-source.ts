@@ -175,7 +175,7 @@ export interface TSave {
 
 /**
  * The page's blocks as the editor shows them: without the leading level-1 heading that is the page's title when it
- * has no `title:` (SPEC 2.1), which the page shows as its title instead
+ * has no `title:` (the format's COMPATIBILITY, "Titles"), which the page shows as its title instead
  */
 export function shownBlocks(document: TMdDocument): TMdBlock[] {
 	return document.title != null ? document.blocks.slice(1) : document.blocks;
