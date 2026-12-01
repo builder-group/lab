@@ -103,6 +103,6 @@
 	object-fit: cover;
 }
 
-.kioku-kernel .kioku-bookmark:has(.kioku-bookmark-image) {
+.kioku-kernel .ProseMirror a.kioku-bookmark:has(.kioku-bookmark-image) {
 	min-height: 108px;
 }
