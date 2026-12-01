@@ -11,7 +11,7 @@ import {
 	type Transaction
 } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
-import { toasts, toastWithUndo } from '@/components';
+import { toasts, toastWithUndo, tryOrTell } from '@/components';
 import { errorMessage } from '@/lib';
 import { blocksHtml, writeClipboard } from '../clipboard/clipboard';
 import { PLACED } from '../model/page-source';
@@ -60,7 +60,7 @@ import { OPEN_MENU_EVENT, type TOpenMenu } from '../view/block-view';
 import { isLinkRow } from '../view/decorations';
 import { linkAttrs } from '../view/inline-views';
 import type { MenuCatalog, TMenuEntry } from './catalog';
-import type { TBlockChromeHost, TBlockEdit } from './chrome-host';
+import type { TBlockChromeHost, TBlockEdit, TMadePage } from './chrome-host';
 import type { TColor, TColorAttrs } from './colors';
 import { belowHeader, contentArea, type TBox } from './placement';
 import type { SlashMenuCx } from './SlashMenuCx';
@@ -87,6 +87,9 @@ export class BlockChromeCx {
 	// them again as Notion does, and the next key acts on all of them
 	private readonly stepSelections: { before: TBlockRange[] | null; after: TBlockRange[] | null }[] =
 		[];
+	// Pages made by Turn into Page, by their link's target: ⌘Z taking their link line out deletes them, and ⌘⇧Z
+	// bringing it back brings them back, so the turn is one step of the editor's history, as in Notion
+	private readonly madePages = new Map<string, TMadePage>();
 
 	constructor(
 		private readonly slashMenu: SlashMenuCx,
@@ -291,6 +294,9 @@ export class BlockChromeCx {
 			const tr = view.state.tr.replaceWith(at, at + block.node.nodeSize, replacement);
 			tr.setSelection(Selection.near(tr.doc.resolve(at + replacement.nodeSize), -1));
 			view.dispatch(tr.setMeta(SELECTED_KEY, null).scrollIntoView());
+			// The caret after the link, so ⌘Z goes to the editor, which takes the turn back as one step
+			view.focus();
+			this.madePages.set(link.target, made);
 			toastWithUndo({
 				title: 'Turned into a page',
 				type: 'success',
@@ -1762,6 +1768,7 @@ export class BlockChromeCx {
 		const before = undoDepth(previous);
 		const isHistory = trs.some((tr) => tr.getMeta('history$') != null);
 		if (isHistory) {
+			this.followMadePages(previous.doc, next.doc);
 			// An undo takes the step at the new depth back; a redo does the one below it again
 			const isUndo = depth < before;
 			const step = this.stepSelections[isUndo ? depth : depth - 1];
@@ -1781,6 +1788,25 @@ export class BlockChromeCx {
 			(this.stepSelections[depth - 1] as { after: TBlockRange[] | null }).after = after;
 		}
 		return null;
+	}
+
+	/**
+	 * Deletes a page Turn into Page made when an undo takes its link line out, and brings it back when a redo puts the
+	 * line back, after the step is applied
+	 */
+	private followMadePages(before: Node, after: Node): void {
+		for (const [target, made] of this.madePages) {
+			const was = linkLineOf(before, target) != null;
+			const is = linkLineOf(after, target) != null;
+			if (was !== is) {
+				queueMicrotask(() => {
+					void tryOrTell(
+						was ? "Couldn't undo turning it into a page" : "Couldn't redo turning it into a page",
+						was ? made.undo : made.redo
+					);
+				});
+			}
+		}
 	}
 
 	/** Whether the toggle at `pos` is open, for the editor's other parts */

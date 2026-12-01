@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { editor, expect, sidebar, test } from './test';
+import { editor, expect, settled, sidebar, test } from './test';
 
 /*
  * Renaming and moving pages as one Rust op with what belongs to them, links that more than one page fits, and
@@ -146,5 +146,76 @@ test.describe('page ops', () => {
 		await expect(page.getByRole('alert')).toBeHidden();
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('Reading list/Piranesi (2020).md')).toBe(true);
+	});
+
+	test('should duplicate a page with its subpages and files, the copy linking its own, and take the copy back with ⌘Z', async ({
+		page,
+		workspace
+	}) => {
+		const list = '---\norder:\n  - Fuses\n  - Inverter notes\n---\n![Wiring](Van%20list/wiring.png)\n\n[[Van list/Inverter notes]]\n\n[[Van list/Fuses]]\n';
+		await fs.mkdir(path.join(workspace.root, 'Van list'), { recursive: true });
+		await workspace.write('Van list.md', list);
+		await workspace.write('Van list/Inverter notes.md', 'Pure sine.\n');
+		await workspace.write('Van list/Fuses.md', 'Blade fuses.\n');
+		await workspace.write('Van list/wiring.png', 'png');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Van list', exact: true }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('Van list');
+
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
+		await expect(title).toHaveValue('Van list 2');
+		await expect.poll(() => workspace.exists('Van list 2/Inverter notes.md')).toBe(true);
+		expect(await workspace.read('Van list 2/Fuses.md')).toBe('Blade fuses.\n');
+		expect(await workspace.exists('Van list 2/wiring.png')).toBe(true);
+		expect(await workspace.read('Van list 2.md')).toBe(
+			'---\norder:\n  - Fuses\n  - Inverter notes\n---\n![Wiring](Van%20list%202/wiring.png)\n\n[[Van list 2/Inverter notes]]\n\n[[Van list 2/Fuses]]\n'
+		);
+		expect(await workspace.read('Van list.md')).toBe(list);
+
+		// One step: ⌘Z moves the copy and its subpages to Trash, ⌘⇧Z brings them back
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.exists('Van list 2.md')).toBe(false);
+		await expect.poll(() => workspace.exists('Van list 2/Fuses.md')).toBe(false);
+		expect(await workspace.read('Van list/Fuses.md')).toBe('Blade fuses.\n');
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => workspace.exists('Van list 2/Fuses.md')).toBe(true);
+	});
+
+	test('should move a page into another page and into a database as a row, with Undo in the toast and on ⌘Z', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('Garden plan');
+		const moveTo = async (name: string): Promise<void> => {
+			await page.keyboard.press('Meta+Shift+p');
+			const dialog = page.getByRole('dialog', { name: 'Move to' });
+			await expect(dialog).toBeVisible();
+			await page.keyboard.type(name);
+			await dialog.getByRole('option', { name, exact: true }).click();
+		};
+
+		await moveTo('Welcome');
+		await expect.poll(() => workspace.exists('Welcome/Garden plan.md')).toBe(true);
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(true);
+		expect(await workspace.exists('Welcome/Garden plan.md')).toBe(false);
+
+		// A database is a place to move to, and the page becomes one of its rows
+		await moveTo('Reading list');
+		await expect.poll(() => workspace.exists('Reading list/Garden plan.md')).toBe(true);
+		await expect(page.getByText('Moved “Garden plan” to Reading list')).toBeVisible();
+		await page.getByRole('button', { name: 'Undo' }).last().click();
+		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(true);
+		expect(await workspace.exists('Reading list/Garden plan.md')).toBe(false);
+		// The toast's Undo was the step's, so ⌘Z doesn't move it back a second time
+		await page.keyboard.press('Meta+z');
+		await settled(page);
+		expect(await workspace.exists('Garden plan.md')).toBe(true);
 	});
 });

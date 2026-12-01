@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, sidebar, test } from './test';
+import { expect, settled, sidebar, test } from './test';
 
 async function openDatabase(page: Page, name: string): Promise<void> {
 	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
@@ -115,5 +115,30 @@ test.describe('undo in databases', () => {
 		await page.keyboard.press('Meta+z');
 		await expect(page.getByRole('textbox', { name: 'Database title' })).toHaveValue('People');
 		expect(await playground.read('People/Ada Example.md')).toContain('Organization: Zeta');
+	});
+
+	test('should leave a cell edit alone on ⌘Z while another page shows, and undo it once its database shows again, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		const ada = 'People/Ada Example.md';
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		await (await cell(page, 'Ada Example', 'Organization')).click();
+		await page.keyboard.type('Zeta');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => playground.read(ada)).toContain('Organization: Zeta');
+
+		// On another page ⌘Z has nothing on screen to take back
+		await sidebar(page).getByRole('treeitem', { name: 'LifeOS', exact: true }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('LifeOS');
+		await page.keyboard.press('Meta+z');
+		await settled(page);
+		expect(await playground.read(ada)).toContain('Organization: Zeta');
+
+		// Back on the database, it takes the edit back
+		await openDatabase(page, 'People');
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.read(ada)).toContain('Organization: Example Labs');
 	});
 });

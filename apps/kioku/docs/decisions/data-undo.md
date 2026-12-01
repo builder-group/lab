@@ -1,7 +1,7 @@
 # Undo for Data Is the Window's Inverse Ops
 
 Date: 2026-11-30
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-01
 Status: accepted
 
 ## Context
@@ -32,7 +32,8 @@ Each write the window makes through `WorkspaceCx` records how to take it back an
 ## Decision
 
 - `WorkspaceCx.history`, a `DataHistory`, keeps the last 100 steps of the window's data changes and the steps undone since. A new change drops what was undone.
-- These record a step: `setProperties` (cells and page properties, without a rename of a page's own property), `write` of a `.yaml` file (views, properties, options, templates and settings), `renameProperty`, `renameOption` other than a delete, `rename` (a page's or database's title) and `remove` (Move to Trash).
+- These record a step: `setProperties` (cells and page properties, without a rename of a page's own property), `write` of a `.yaml` file (views, properties, options, templates and settings), `renameProperty`, `renameOption` other than a delete, `rename` (a page's or database's title), `place` (a sidebar drag), `move` (Move to), `duplicate` and `remove` (Move to Trash). Turn into Page is a step of the page editor's own history, which deletes the page made as it takes the link line out.
+- ⌘Z takes back only what is on screen, as Notion leaves a database alone while another page shows. Each step names its places: the pages and database folders it changed, the place that lists a moved or deleted page, the place the current tab showed when it was asked for, and, for a page action that opens or closes a page, the place shown once it landed. `undo` and `redo` take the latest step with a place on screen: the current tab's place, the page in the peek, or a database a view there shows (`WorkspaceCx.showDatabase`). The others wait in the history until a place of theirs shows again. Where an undo or redo leaves the person becomes a place of its step, so ⌘⇧Z right after an undo that closed a page does it again.
 - A step is recorded when the change is asked for, and its undo waits for the change to land, so ⌘Z right after an edit takes that edit back. A change that fails has nothing to take back.
 - An undo or redo runs the inverse through the same op, so one that would overwrite another change is refused, told as "Couldn't undo", and dropped. While it runs, its own writes record nothing.
 - `joinNext` makes the writes of the next moment one step, for a board's card move, whose value and order land 400 ms apart, and `joined` the writes of one action, such as a range of cells cleared or pasted, a property set on selected rows, or rows moved to Trash together.
@@ -41,6 +42,8 @@ Each write the window makes through `WorkspaceCx` records how to take it back an
 ## Consequences
 
 - Undo is per window and lasts until it closes; another window's or an agent's changes aren't in it, and Discard stays the way to take back an agent's work.
+- ⌘Z never changes a page out of sight, so steps are taken back out of the order they were made in when they belong to different places. Since each runs through its op, which merges with what changed since, that is as safe as taking them back in order; steps of one place keep their order.
+- A toast's Undo takes its own step back wherever the person is.
 - A view's change is saved 400 ms after the last edit, so ⌘Z within that moment takes back the change before it.
 - A deleted option's values are gone from the rows, so deleting an option is not undone; renaming one is.
 - Changes made from the page editor, such as an embedded view's settings in its block, are the editor's text and undo there.
