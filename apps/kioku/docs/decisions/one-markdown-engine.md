@@ -1,7 +1,7 @@
 # One Markdown Engine, in Rust
 
 Date: 2026-11-28
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-01
 Status: accepted
 
 ## Context
@@ -48,9 +48,9 @@ This is the current fit.
 
 ## Decision
 
-`crates/kioku-markdown` is Kioku's one Markdown engine, on comrak, unpatched:
+`crates/kioku-markdown` is Kioku's one Markdown engine, on comrak:
 
-- `parse` reads a page into generic blocks and inline nodes, each with its byte span. `extract`, `outline` and `search_text` give the index and agents what they need from it.
+- `parse` reads a page into generic blocks and inline nodes, each with its byte span. comrak decides all block structure in one parse, containers included as its block directives, and Kioku only interprets the nodes it made. `extract`, `outline` and `search_text` give the index and agents what they need from it.
 - `serialize` writes the editor's tree over the page it was read from. Nodes the person didn't touch are sent as their span and copied byte for byte, at any depth. Changed nodes keep their origin's formatting where it still fits, and new ones match their neighbors.
 - `check`, the write guard, refuses a save that would change a block the person didn't change. Every save runs it before the file is written.
 - The editor calls it over Tauri IPC, `parse_page` when a page opens and `serialize_page` on a save, and never parses Markdown itself.
@@ -63,5 +63,6 @@ The crate's [README](../../crates/kioku-markdown/README.md) holds the grammar, t
 - The app, the index and agents agree on what a page holds, since they run the same code.
 - An edit changes only its own lines, also deep inside a long imported list, so versions and reviews show what the person did.
 - Over IPC, parsing a 5,000-block page and moving its tree took about 5 to 6 ms in measurements, and a save with one changed block a few ms. A build for WebAssembly measured slower, so the crate is used natively only.
-- comrak's directive rules don't all fit Kioku's grammar: a bare `:::` and titles holding colons. The crate parses a copy with single ASCII bytes replaced, which keeps every offset, rather than carrying a patch. These are candidates to raise with comrak.
+- The page body's spec follows comrak's rules where they differ from what Kioku had: a closing line closes the outermost container it fits, also inside code and comments, so a writer gives a container more colons than any colon line inside it; `%%` comments and `$` math pair as Obsidian and comrak pair them. Kioku's own layer of masks and repeated parses that emulated the old rules is gone.
+- comrak's opening rule doesn't fit one case of Kioku's grammar: a title holding colons, and a stray `:::` that would open an unnamed container. Kioku carries an opt-in option for it, `block_directive_require_name`, in a vendored comrak (`vendor/comrak`, see its `KIOKU-PATCH.md`), until it is accepted upstream.
 - A bug in the serializer can't damage an untouched block, since the guard refuses the save. It costs two parses per save, a fraction of a millisecond on most pages.

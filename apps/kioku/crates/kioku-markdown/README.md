@@ -12,7 +12,10 @@ let span = facts.dates[0].span;
 assert_eq!(&text[span.0..span.1], "@2026-12-02");
 ```
 
-It's built on [comrak](https://github.com/kivikakk/comrak), unpatched.
+It's built on [comrak](https://github.com/kivikakk/comrak), in two layers:
+
+- **comrak decides the structure.** One parse, with the extensions Kioku's grammar uses, decides where every block starts and ends, containers included, which are comrak's block directives. Kioku carries one opt-in comrak option, `block_directive_require_name`, so a container's title may hold colons and a stray `:::` stays text. It's vendored in `vendor/comrak` until it lands upstream, see its `KIOKU-PATCH.md`.
+- **Kioku interprets the nodes comrak made:** a container's opening line, a fence's info string, attributes and anchors ending a lead text, the inline forms comrak doesn't know, the reserved forms and the leading title heading. None of it moves a block's boundary. Link reference definitions are the one scan of their own, since comrak keeps no node for them: the lines between blocks are read for them.
 
 ## Grammar
 
@@ -26,8 +29,8 @@ Files, names, titles, frontmatter's keys, which page a link names and versions a
 It owns these rules, and everything else asks it:
 
 - the body's grammar: CommonMark and GFM, callouts, math, page links, highlights, date mentions, spans, underline, attributes, block anchors, the reserved forms, and the two envelopes of Kioku's blocks, containers and fenced blocks
-- what a reader also accepts, in `parse::compat` where it is a rule of its own: the reserved forms in a line and the leading heading that titles a page without `title:`
-- how containers nest and close, how a leaf inside one ends, and which input is which construct where two could match
+- what a reader also accepts, in `parse::compat` where it is a rule of its own: footnote references and the leading heading that titles a page without `title:`
+- the options comrak reads a page with, and so how containers nest and close, and which input is which construct where two could match
 - the spec's vocabulary: the attribute registry and its order (`ATTRIBUTE_KEYS`, `canonical_entries`) and the versions of Kioku's fenced blocks (`FENCES`, `fence_version`)
 - the canonical form a written node takes, and the escaping that keeps text from reading as syntax
 - the write guard, which refuses a save that changes a block nobody edited
@@ -46,7 +49,7 @@ It isn't:
 - **Versions (SPEC 9.2):** a fenced block of a newer version than Kioku knows reads like the current one; making it read-only belongs to the update step.
 - **Inline blocks (SPEC 7.2):** a span whose first class is an identity reads as a span.
 - **Anchor lines (COMPATIBILITY 4):** only a `^id` line after a blank line in the same container is one; at the start of a container it is text.
-- **Writing new trees:** a tree whose unclosed comment or leaf stood before a container's closing line, or a to-do whose first block is a comment, can read back otherwise once written new, see `tests/fuzz.rs`'s `written_new`. Kept and edited pages keep their bytes.
+- **Writing new trees:** an anchor line that is the first block after frontmatter can read back as text once written new, see `tests/fuzz.rs`'s `written_new`. Kept and edited pages keep their bytes.
 
 ## API
 
@@ -64,7 +67,7 @@ All types are serde types. In JSON a node is an object with a `type`, its `span`
 
 ### Spans
 
-Spans are byte offsets `[start, end)` into the text as given, with a BOM, CRLF line endings and tabs left in place. A block's span starts at its first byte, such as a list item's marker or a callout's `>`, and ends with its last line, without the line ending. Lines after the first hold their containers' prefixes, `> ` or a list item's indent.
+Spans are byte offsets `[start, end)` into the text as given, with a BOM, `\r\n` line endings and tabs left in place. A lone `\r` ends a line, as in CommonMark. A block's span starts at its first byte, such as a list item's marker or a callout's `>`, and ends with its last line, without the line ending. Lines after the first hold their containers' prefixes, `> ` or a list item's indent.
 
 - Inline text holds the meaning, escapes and entities read; its span holds the source.
 - Code, fences and math have `source`, the lines between the fences, and `text`, without fences and prefixes.
@@ -78,10 +81,11 @@ Spans are byte offsets `[start, end)` into the text as given, with a BOM, CRLF l
 Lists exist only through their items: consecutive items with the same `list.span` form one list, so two adjacent lists that differ only by marker stay two. An item's first line is its first child block; a to-do has a `task`.
 
 - **Attributes and anchors** end a block's lead text, its last line: `attrs` and `anchor` on the block they belong to. A list item's or quote's first paragraph carries the item's or quote's, and when nested lead texts end at the same place they belong to the outermost, so `> - Sharpen {color=green}` gives the quote `attrs`. A fenced block's and a code block's are read from the opening line after the identity or language.
-- **Containers** have `name`, the identity as written (`toggle`, `acme-quiz@1`), `fence`, the colons, and `closed`. A closing line closes the innermost open container with exactly as many colons, else the outermost with fewer, else it is text; a code block, HTML block, equation, comment or footnote definition inside one ends at its own closing line, or at the first line closing a container around it when none follows.
+- **Containers** have `name`, the identity as written (`toggle`, `acme-quiz@1`), `fence`, the colons, and `closed`. A closing line closes the outermost open container with as many colons or fewer, and everything open inside it, code and comments included; else it is text.
+- **Depth:** a quote, callout or inline node more than 100 levels deep is kept as its source, an `html` block or a text node; comrak opens no list or container that deep.
 - **Fenced blocks** have `name`, the family after `kioku-` or a third party's whole identity, and `version`, the `@N` as written; without one it reads as the current version. A `~~~` fence is always code.
 - **The title:** `Document.title` is the body's leading level-1 heading when the frontmatter has no `title:`. The heading stays `blocks[0]`, so a caller that shows the title doesn't show it as a block.
-- **Inline:** comments in a line, `%%…%%`, and footnote references, `[^1]`, are `comment` and `footnote` nodes kept as written. Inline math follows section 6.2: the first `$` without whitespace before it and no digit after it closes.
+- **Inline:** comments in a line, `%%…%%`, and footnote references, `[^1]`, are `comment` and `footnote` nodes kept as written. Inline math follows section 5.2: a `$` pairs with the next `$`.
 
 ## Writing
 
@@ -159,13 +163,13 @@ What a written node looks like where its origin doesn't decide:
 - Links: `[text](url "title")`. A new autolink, whose text is its address, is the bare address where GFM reads it back as the same link: an `http` or `https` address with a domain, apart from the text around it, without `*`, `_`, `~`, brackets, quotes or a closing `.` or `)`; else `<url>`.
 - Lists: `-` bullets, `1.` numbers, `- [ ] ` and `- [x] ` to-dos, one space after the marker, blocks indented under the marker's text. Items of a tight list are written without blank lines between them; a list after an item's first paragraph starts on the next line.
 - Quotes and callouts: `> ` on every line, `>` on blank ones; a callout's first line is `> [!kind|metadata]fold Title {attrs}`.
-- Containers: `:::name Title {attrs}`, a blank line, the blocks, a blank line, then the closing line, with no blank line between two container lines and none inside an empty container. A new container holding none gets three colons, one holding others one more than the most they have, not counting those inside a list item or quote in it; the columns of a new row get the most any of them needs, and a new column the most of those beside it. A container read before keeps its count and its lines, unless a container that wasn't in it, or one that grew, has as many colons: then it grows by one, and so do those around it that then need more. A container with `closed: false` stays unclosed only as the last block of its parent.
+- Containers: `:::name Title {attrs}`, a blank line, the blocks, a blank line, then the closing line, with no blank line between two container lines and none inside an empty container. A new container gets three colons, or one more than the most of any container inside it and any line inside it of colons alone, such as one in a code block, not counting those inside a quote or callout in it; the columns of a new row get the most any of them needs, and a new column the most of those beside it. A container read before keeps its count and its lines, unless something that wasn't in it, or that changed or grew, has as many colons: then it grows by one, and so do those around it that then need more. A container with `closed: false` stays unclosed only as the last block of its parent.
 - Code, fenced blocks and math: ` ``` ` fences, longer when a line inside is a fence; `~~~` when the info string holds a backtick or code's language has a block's form. A fenced block is ` ```kioku-name@1 {attrs} `. Indented code stays indented while its text is unchanged; a new code block or equation inside a container is always closed.
 - Tables: `| a | b |` rows with a `| --- | :-: |` delimiter row, without padding; an edited one keeps its rows' spacing.
 - Blocks are separated by a blank line, with the container's prefix on it; the body starts on the line after the frontmatter.
 - A divider that becomes the page's first block is `***`, since a `---` line there would open frontmatter once another one follows. A page of only empty paragraphs, as an editor's empty page is, is written empty.
 - Attributes: the registry's keys in its order, `color`, `background`, `icon`, `level`, `ratio`, `align`, `width`, `height`, then other keys as given, ids and classes; a key at its default, `ratio=1`, is left out, and a value is bare unless it holds whitespace or quotes.
-- New lines get the page's line ending, `\r\n` in a page whose first line ends so.
+- New lines get the page's first line ending, `\r\n` or a lone `\r` in a page whose first line ends so.
 
 ### Escaping
 
@@ -200,7 +204,7 @@ cargo fmt -p kioku-markdown --check
 ```
 
 - `tests/spec.rs` takes every example from `SPEC.md` and `COMPATIBILITY.md` by its anchor: an `ex-…` reads back byte for byte kept, written out with origins, and written from its tree alone as new blocks; a `read-…` reads as the tree its `Tree:` line states, and where the spec says "A writer writes it as" or "After the paragraph is edited", the next example is what writing gives.
-- `tests/fuzz.rs` makes random pages from the spec's constructs, a seed each: kept and written with origins they come back byte for byte, one paragraph edited passes the guard and reads back, and, in `written_new`, the tree written new reads back as the same tree. `KIOKU_FUZZ_CASES` and `KIOKU_FUZZ_SEED` choose the pages; a failure prints its seed.
+- `tests/fuzz.rs` makes random pages from the spec's constructs, a seed each: kept and written with origins they come back byte for byte, one paragraph edited passes the guard and reads back, and, in `written_new`, the tree written new reads back as the same tree. It also makes arbitrary text from pieces of syntax, lone `\r`s and nestings thousands deep, which never panics, keeps its bytes and passes the guard, and checks the deepest nestings on a thread with 2 MiB of stack. `KIOKU_FUZZ_CASES` and `KIOKU_FUZZ_SEED` choose the pages; a failure prints its seed.
 
 - `tests/corpus/*.md` parse to their `*.ast.json`, the tree and the extract. After a deliberate change, `KIOKU_UPDATE_CORPUS=1 cargo test --test corpus` rewrites them; review the diff.
 - Every node in the corpus passes the span check in `tests/common`: its bytes parse on their own to the same node.
