@@ -46,7 +46,8 @@ pub struct Attribution {
     /// when it isn't known, see `attribute`, so the change can only be discarded with the whole file.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub before: Option<String>,
-    /// Unix seconds of its last write
+    /// Unix milliseconds of its last write, later than every other credit's in the record, so the newest write has
+    /// the largest time even when two land in the same millisecond, see `attribute`
     #[serde(default)]
     pub time: i64,
 }
@@ -54,11 +55,18 @@ pub struct Attribution {
 /// `Attribution::before` of a file the session created
 pub const NO_FILE: &str = "";
 
-fn now() -> i64 {
+fn now_ms() -> i64 {
     return SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs() as i64)
+        .map(|d| d.as_millis() as i64)
         .unwrap_or(0);
+}
+
+/// The time for a write recorded now: the clock's, or just after the newest write in `map` when the clock isn't past
+/// it, so the record's times keep the order the writes were made in
+fn next_time(map: &BTreeMap<String, Vec<Attribution>>) -> i64 {
+    let newest = map.values().flatten().map(|by| by.time).max().unwrap_or(0);
+    return now_ms().max(newest + 1);
 }
 
 /// Stores `text` as a blob and returns its id
@@ -215,6 +223,8 @@ pub fn attribute(
 ) -> Result<(), String> {
     let mut map = attribution(root)?;
     let summary = summary.map(str::trim).filter(|s| !s.is_empty());
+    // One write, so every path it touches shares its time
+    let time = next_time(&map);
     for (path, found) in paths {
         let written = disk_blob(root, path)?;
         let list = map.entry(path.clone()).or_default();
@@ -240,7 +250,7 @@ pub fn attribute(
             by.reasons.push(reason.to_string());
         }
         by.written = written;
-        by.time = now();
+        by.time = time;
         // The session that wrote last goes at the end, see `without_agents`
         list.push(by);
         for credit in list.iter_mut() {
@@ -559,6 +569,46 @@ mod tests {
             Some("Tidy the notes".to_string())
         );
         assert_eq!(origin(root, "Plans/Ideas.md"), Some(trust::Origin::You));
+    }
+
+    #[test]
+    fn the_newest_write_has_the_latest_time_even_in_the_same_second() {
+        let dir = workspace();
+        let root = dir.path();
+        let base = disk_blob(root, "Note.md").unwrap();
+        let start = now_ms();
+        let create = |path: &str| {
+            write(
+                root,
+                &agent(),
+                path,
+                Edit::Text {
+                    base: None,
+                    text: "new\n".to_string(),
+                },
+                "Start it",
+                None,
+            )
+            .unwrap()
+        };
+        let time = |path: &str| attribution(root).unwrap()[path][0].time;
+
+        // Back to back, well within one second, to files whose path order is the reverse of the writes'
+        create("Zebra.md");
+        edit(root, base, "one\nTWO\nthree\n").unwrap();
+        create("Apple.md");
+        assert!(time("Zebra.md") < time("Note.md"));
+        assert!(time("Note.md") < time("Apple.md"));
+        // Milliseconds of the clock
+        assert!((start..start + 60_000).contains(&time("Zebra.md")));
+
+        // A write while the clock is behind the newest, such as after it was set back, still comes after it
+        let ahead = now_ms() + 60_000;
+        let mut map = attribution(root).unwrap();
+        map.get_mut("Apple.md").unwrap()[0].time = ahead;
+        save_attribution(root, &map).unwrap();
+        create("Ideas.md");
+        assert_eq!(time("Ideas.md"), ahead + 1);
     }
 
     #[test]

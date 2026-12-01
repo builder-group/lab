@@ -77,7 +77,7 @@ pub fn list_trash(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
             .filter(|_| !is_outside);
         let deleted_at = match by_agent {
             _ if is_outside => None,
-            Some(credit) => Some(credit.time),
+            Some(credit) => Some(credit.time / 1000),
             None => noted_time(&record, &group.path),
         };
         pending.push(TrashItem {

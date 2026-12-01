@@ -187,7 +187,7 @@ function changeActivity(item: TReviewItem): TActivity {
 		when: item.isOutside
 			? null
 			: agentTime > 0 && lead?.kind === 'agent'
-				? relativeTime(agentTime * 1000)
+				? relativeTime(agentTime)
 				: 'Not in a version yet'
 	};
 }
@@ -199,7 +199,7 @@ function changeLines(item: TReviewItem): TAuthorLine[] {
 	}
 	const agents = item.agents.map((edit) => ({
 		who: edit.agent,
-		when: edit.time > 0 ? relativeTime(edit.time * 1000) : null,
+		when: edit.time > 0 ? relativeTime(edit.time) : null,
 		notes: edit.reasons
 	}));
 	const hasYou = item.authors.some((a) => a.kind === 'you');

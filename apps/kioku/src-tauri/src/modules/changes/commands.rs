@@ -253,7 +253,7 @@ pub struct AgentEdit {
     pub summary: Option<String>,
     /// Blob id of the file as the agent last wrote it, `None` when it deleted or moved it
     pub written: Option<String>,
-    /// Unix seconds of its last write
+    /// Unix milliseconds of its last write; the newest write of the workspace has the largest
     pub time: i64,
 }
 
