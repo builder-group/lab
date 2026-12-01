@@ -6,6 +6,7 @@ pub mod commands;
 #[cfg(test)]
 mod examples;
 pub mod media;
+pub mod schemas;
 mod set_up;
 
 use crate::common::KiokuError;
