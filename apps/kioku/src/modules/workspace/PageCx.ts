@@ -474,7 +474,7 @@ export class PageCx {
 	 * opened any other way, and when the title can't be typed in, such as in Markdown mode, which drops the keys.
 	 */
 	takeTitleKeys(canType: boolean): { title: string; isGoingOn: boolean } | null {
-		const hold = this.workspace.takeHeldKeys(this.path);
+		const hold = this.workspace.newPageHold.take(this.path);
 		if (hold == null || !canType) {
 			hold?.release();
 			return null;

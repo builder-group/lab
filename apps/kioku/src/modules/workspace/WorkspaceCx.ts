@@ -33,9 +33,9 @@ import {
 import { blurActive, fileSize, isoDay } from '@/lib';
 import { DataHistory, type TDataStep } from './DataHistory';
 import { FileTree } from './FileTree';
-import { KeyHold } from './key-hold';
 import { LinkResolver, linkTarget } from './LinkResolver';
 import { assetFolder, imagePath, relativeImagePath } from './media-path';
+import { NewPageHold } from './NewPageHold';
 import type { TOpenTarget } from './open-target';
 import { OpenPages } from './OpenPages';
 import {
@@ -149,8 +149,8 @@ export class WorkspaceCx {
 	);
 	// Pages just written and opened, which exist before the tree read after them lists them
 	private readonly made = new Set<string>();
-	// Keys typed since a new page was asked for, until its title takes them, see `holdTyping`
-	private heldKeys: { path: string | null; hold: KeyHold } | null = null;
+	/** Keys typed since a new page was asked for, until its title takes them, see `NewPageHold` */
+	readonly newPageHold = new NewPageHold();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
 	constructor(info: WorkspaceInfo) {
 		this.info = info;
@@ -974,9 +974,11 @@ export class WorkspaceCx {
 	 */
 	async createFromTemplate(args: FromTemplate, open: TOpenMade = false): Promise<string> {
 		if (open !== false) {
-			this.holdTyping();
+			this.newPageHold.hold();
 		}
-		const { path } = await this.dropHoldOnError(commands.createFromTemplate(this.root, args));
+		const { path } = await this.newPageHold.dropOnError(
+			commands.createFromTemplate(this.root, args)
+		);
 		await this.afterMade(path, open);
 		return path;
 	}
@@ -1040,7 +1042,7 @@ export class WorkspaceCx {
 		make: (shown: string[]) => Promise<string>
 	): Promise<string> {
 		if (open !== false) {
-			this.holdTyping();
+			this.newPageHold.hold();
 		}
 		const tree = this.$pageTree.get();
 		const parent = folder === '' ? null : findHolder(tree, folder);
@@ -1049,7 +1051,7 @@ export class WorkspaceCx {
 		if (holder != null) {
 			await this.openPages.flushBelow(holder);
 		}
-		const path = await this.dropHoldOnError(make(shown));
+		const path = await this.newPageHold.dropOnError(make(shown));
 		this.tree.knowTitle(path, title);
 		await this.afterMade(path, open, holder);
 		return path;
@@ -1106,35 +1108,6 @@ export class WorkspaceCx {
 		};
 	}
 
-	/**
-	 * Holds the keys typed from now until the new page about to open takes the caret in its title, which shows only
-	 * once its file is written. The page left gives up the caret at once, so neither keys nor a paste reach it. Asked
-	 * for by whatever makes a page to open, as early as it can.
-	 */
-	holdTyping(): void {
-		const held = this.heldKeys;
-		if (held?.path == null && held?.hold.isActive === true) {
-			return;
-		}
-		// Those of a page whose title never took them, such as one opened in Markdown mode
-		held?.hold.release();
-		blurActive();
-		this.heldKeys = { path: null, hold: new KeyHold() };
-	}
-
-	/**
-	 * The keys held for the page or database just made at `path`, once, which its title takes with the caret; `null`
-	 * for one opened any other way. The hold may have run out, and the title takes the caret all the same.
-	 */
-	takeHeldKeys(path: string): KeyHold | null {
-		const held = this.heldKeys;
-		if (held?.path !== path) {
-			return null;
-		}
-		this.heldKeys = null;
-		return held.hold;
-	}
-
 	/*
 	 * A page just written opens at once, with the caret in its title taking the keys held since it was asked for. The
 	 * tree is read again meanwhile, which takes longest in a big workspace, and the page counts as existing until then.
@@ -1148,9 +1121,7 @@ export class WorkspaceCx {
 		// A page made where another was moved from is a page of its own
 		this.paths.forget(path);
 		if (open !== false) {
-			if (this.heldKeys?.path === null) {
-				this.heldKeys = { ...this.heldKeys, path };
-			}
+			this.newPageHold.giveTo(path);
 			this.made.add(path);
 			if (open === true) {
 				this.tabs.open(path);
@@ -1163,22 +1134,6 @@ export class WorkspaceCx {
 			await this.afterWrite([path], { reload: holder != null ? [holder] : [] });
 		} finally {
 			this.made.delete(path);
-		}
-	}
-
-	/**
-	 * `pending`, a step towards a page `holdTyping` holds keys for. When it fails no page opens, so the keys held for
-	 * its title are dropped rather than sent to the page left.
-	 */
-	async dropHoldOnError<T>(pending: Promise<T>): Promise<T> {
-		try {
-			return await pending;
-		} catch (error) {
-			if (this.heldKeys?.path === null) {
-				this.heldKeys.hold.release();
-				this.heldKeys = null;
-			}
-			throw error;
 		}
 	}
 

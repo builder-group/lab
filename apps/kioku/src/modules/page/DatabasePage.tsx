@@ -85,7 +85,7 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 
 	// A database just made takes the keys typed since it was asked for
 	React.useEffect(() => {
-		const held = workspace.takeHeldKeys(folder);
+		const held = workspace.newPageHold.take(folder);
 		const input = inputRef.current;
 		const typed = held?.release() ?? '';
 		if (held == null || input == null) {
@@ -97,7 +97,7 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 			// eslint-disable-next-line react-hooks/set-state-in-effect -- the held keys are read once the title is on screen
 			edit(title);
 		}
-		// Note: once per opening, as `takeHeldKeys` answers once
+		// Note: once per opening, as `NewPageHold.take` answers once
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [workspace, folder]);
 

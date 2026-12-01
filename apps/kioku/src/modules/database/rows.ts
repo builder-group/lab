@@ -28,7 +28,7 @@ export async function createRow(
 	const { open, date = new Date() } = options;
 	if (open != null) {
 		// From the click on, before the properties' round trip, so the keys typed next go into the new row's title
-		workspace.holdTyping();
+		workspace.newPageHold.hold();
 	}
 	const template = options.template === undefined ? schema.defaultTemplate : options.template;
 	if (template != null && workspace.exists(templatePath(folder, template))) {
@@ -41,7 +41,7 @@ export async function createRow(
 		};
 		return workspace.createFromTemplate(args, open ?? false);
 	}
-	const content = await workspace.dropHoldOnError(
+	const content = await workspace.newPageHold.dropOnError(
 		workspace.withProperties('', { set: properties, remove: [] })
 	);
 	return workspace.createPage(folder, title ?? '', content, open ?? false);
@@ -52,8 +52,10 @@ export async function createRow(
  * sidebar's + on a database makes one, like Notion's. Keys typed from the click on go into its title.
  */
 export async function newRowInTab(workspace: WorkspaceCx, folder: string): Promise<string> {
-	workspace.holdTyping();
-	const schema: TDatabaseSchema = await workspace.dropHoldOnError(workspace.readDatabase(folder));
+	workspace.newPageHold.hold();
+	const schema: TDatabaseSchema = await workspace.newPageHold.dropOnError(
+		workspace.readDatabase(folder)
+	);
 	const template = schema.defaultTemplate;
 	// A template titled @Today names its page by the day, as New does
 	const title =
