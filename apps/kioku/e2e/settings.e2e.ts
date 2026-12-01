@@ -47,10 +47,10 @@ test.describe('settings', () => {
 
 	test('should start the calendar’s week on Sunday once Start week on Monday is off', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		await page.clock.setSystemTime(new Date('2026-11-28T10:00:00'));
-		await lifeos.open(page);
+		await playground.open(page);
 		await page.keyboard.press('Meta+Comma');
 		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
 		const weekStart = settings.getByRole('switch', { name: 'Start week on Monday' });

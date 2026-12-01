@@ -45,9 +45,9 @@ test.describe('command palette', () => {
 
 	test('should list a page once and leave out pages only their parent matches', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
+		await playground.open(page);
 		const palette = page.getByRole('dialog', { name: 'Search' });
 
 		await page.keyboard.press('Meta+k');
@@ -63,9 +63,9 @@ test.describe('command palette', () => {
 
 	test('should rank Pillars first for "pil" and leave out scattered letters', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
+		await playground.open(page);
 		const palette = page.getByRole('dialog', { name: 'Search' });
 
 		await page.keyboard.press('Meta+k');

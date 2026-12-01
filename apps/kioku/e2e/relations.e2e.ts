@@ -1,7 +1,7 @@
 import type { RowPage, RowQuery } from '../src/environment';
 import { expect, invoke, sidebar, test, type TWorkspace } from './test';
 
-/** Rows of a LifeOS database as the index returns them, on a fixed day inside the fixture's dates */
+/** Rows of a playground database as the index returns them, on a fixed day inside the fixture's dates */
 function query(
 	workspace: TWorkspace,
 	query: Partial<RowQuery> & { folder: string }
@@ -24,11 +24,14 @@ function row(page: RowPage, title: string): Record<string, unknown> {
 	return found?.properties ?? {};
 }
 
-test.describe('lifeos', () => {
-	test('should show rollups and date-matched relations in the table', async ({ page, lifeos }) => {
+test.describe('relations', () => {
+	test('should show rollups and date-matched relations in the table', async ({
+		page,
+		playground
+	}) => {
 		// The Recent view shows weeks of the past 30 days, so the browser's day is inside the fixture
 		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Weekly reviews' }).click();
 		await expect(page.getByRole('heading', { name: 'Weekly reviews' })).toBeVisible();
 		await expect(page.getByLabel('5 of 9 pages', { exact: true })).toBeVisible();
@@ -36,13 +39,13 @@ test.describe('lifeos', () => {
 		const week = page.getByRole('row').filter({ hasText: 'Week 40, 2026' });
 		// The week starting 28 September finds its month by date
 		await expect(week).toContainText('2026-09');
-		const weeks = await query(lifeos, { folder: 'Weekly reviews' });
+		const weeks = await query(playground, { folder: 'Weekly reviews' });
 		const steps = row(weeks, '2026-W40')['Average steps'] as number;
 		await expect(week).toContainText(String(Math.round(steps * 100) / 100));
 	});
 
-	test('should show related pages as chips that open the page', async ({ page, lifeos }) => {
-		await lifeos.open(page);
+	test('should show related pages as chips that open the page', async ({ page, playground }) => {
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'LifeOS', exact: true }).click();
 		// The pillar cards roll up their habits by name, as pages
 		const health = page.getByRole('link', { name: 'Health' });
@@ -58,8 +61,8 @@ test.describe('lifeos', () => {
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Health');
 	});
 
-	test('should compute both sides of relations, rollups and formulas', async ({ lifeos }) => {
-		const pillars = await query(lifeos, { folder: 'Pillars' });
+	test('should compute both sides of relations, rollups and formulas', async ({ playground }) => {
+		const pillars = await query(playground, { folder: 'Pillars' });
 		expect(row(pillars, 'Health')['Goal Outcomes']).toEqual([
 			{ path: 'Goal Outcomes/Squat 100 kg.md', title: 'Squat 100 kg' },
 			{ path: 'Goal Outcomes/Sub-four marathon.md', title: 'Sub-four marathon' }
@@ -70,7 +73,7 @@ test.describe('lifeos', () => {
 			{ path: 'Habits/Workout.md', title: 'Workout' }
 		]);
 
-		const tracking = await query(lifeos, {
+		const tracking = await query(playground, {
 			folder: 'Daily Tracking',
 			filters: [{ property: 'Week', op: 'contains', value: 'this' }],
 			this: 'Weekly reviews/2026-W37.md'
@@ -78,11 +81,11 @@ test.describe('lifeos', () => {
 		expect(tracking.matching).toBe(7);
 		const average =
 			tracking.rows.reduce((sum, r) => sum + (r.properties['Steps'] as number), 0) / 7;
-		const weeks = await query(lifeos, { folder: 'Weekly reviews' });
+		const weeks = await query(playground, { folder: 'Weekly reviews' });
 		expect(row(weeks, '2026-W37')['Average steps']).toBeCloseTo(average, 9);
 		expect(row(tracking, '2026-09-07')['Weekday']).toBe('Monday');
 
-		const outcomes = await query(lifeos, {
+		const outcomes = await query(playground, {
 			folder: 'Goal Outcomes',
 			sorts: [{ property: 'Progress', descending: true }]
 		});
@@ -93,8 +96,8 @@ test.describe('lifeos', () => {
 		expect(row(outcomes, 'Squat 100 kg')['Progress']).toBe(0.8);
 	});
 
-	test('should filter with nested groups and group by option order', async ({ lifeos }) => {
-		const inbox = await query(lifeos, {
+	test('should filter with nested groups and group by option order', async ({ playground }) => {
+		const inbox = await query(playground, {
 			folder: 'Notes',
 			filters: [
 				{
@@ -111,7 +114,7 @@ test.describe('lifeos', () => {
 			'Stretching routine'
 		]);
 
-		const habits = await query(lifeos, {
+		const habits = await query(playground, {
 			folder: 'Habits',
 			filters: [{ property: 'Situation', op: 'contains', value: 'Home' }],
 			groupBy: { property: 'Bundle', hideEmpty: true }
@@ -123,12 +126,12 @@ test.describe('lifeos', () => {
 			{ value: 'Weekend', count: 1 }
 		]);
 
-		const thisWeek = await query(lifeos, {
+		const thisWeek = await query(playground, {
 			folder: 'Daily',
 			filters: [{ property: 'Date', op: 'within', value: 'this_week' }]
 		});
 		expect(thisWeek.matching).toBe(7);
-		const doing = await query(lifeos, {
+		const doing = await query(playground, {
 			folder: 'Projects',
 			filters: [{ property: 'Stage', op: 'in_group', value: 'doing' }]
 		});
@@ -139,10 +142,10 @@ test.describe('lifeos', () => {
 		]);
 	});
 
-	test('should link from the reverse side and follow renames', async ({ lifeos }) => {
+	test('should link from the reverse side and follow renames', async ({ playground }) => {
 		// Linking a habit from its pillar writes the link into the habit, which holds the relation
 		const written = await invoke<string>('link_row', {
-			rootPath: lifeos.root,
+			rootPath: playground.root,
 			args: {
 				database: 'Pillars',
 				path: 'Pillars/Career.md',
@@ -152,22 +155,24 @@ test.describe('lifeos', () => {
 			}
 		});
 		expect(written).toBe('Habits/Read.md');
-		expect(await lifeos.read('Habits/Read.md')).toContain(
+		expect(await playground.read('Habits/Read.md')).toContain(
 			'Pillar:\n  - "[[Creativity]]"\n  - "[[Career]]"\n'
 		);
-		const pillars = await query(lifeos, { folder: 'Pillars' });
+		const pillars = await query(playground, { folder: 'Pillars' });
 		expect(row(pillars, 'Career')['Habits']).toContainEqual({
 			path: 'Habits/Read.md',
 			title: 'Read'
 		});
 
 		await invoke('rename_path', {
-			rootPath: lifeos.root,
+			rootPath: playground.root,
 			from: 'Pillars/Health.md',
 			to: 'Pillars/Wellbeing.md'
 		});
-		expect(await lifeos.read('Goal Outcomes/Squat 100 kg.md')).toContain('Pillar: "[[Wellbeing]]"');
-		const renamed = await query(lifeos, { folder: 'Pillars' });
+		expect(await playground.read('Goal Outcomes/Squat 100 kg.md')).toContain(
+			'Pillar: "[[Wellbeing]]"'
+		);
+		const renamed = await query(playground, { folder: 'Pillars' });
 		expect(row(renamed, 'Wellbeing')['Outcomes']).toBe(2);
 	});
 });

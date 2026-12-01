@@ -43,10 +43,10 @@ const BOARD = `  - name: Pipeline
     columns: [Hours]
 `;
 
-async function withBoard(lifeos: TWorkspace): Promise<void> {
-	const schema = await lifeos.read('Projects/database.yaml');
-	await lifeos.write('Projects/database.yaml', `${schema.trimEnd()}\n${BOARD}`);
-	lifeos.commit('Add the board');
+async function withBoard(playground: TWorkspace): Promise<void> {
+	const schema = await playground.read('Projects/database.yaml');
+	await playground.write('Projects/database.yaml', `${schema.trimEnd()}\n${BOARD}`);
+	playground.commit('Add the board');
 }
 
 test.describe('board', () => {
@@ -81,14 +81,14 @@ test.describe('board', () => {
 
 	test('should run a board in a page past the text to the page’s right edge, its first column in line with the text', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.write(
+		await playground.write(
 			'Project board.md',
 			'Intro\n\n```kioku-view\ndatabase: Projects\ntype: board\ngroup_by: Stage\n```\n'
 		);
-		lifeos.commit('Add the page');
-		await lifeos.open(page);
+		playground.commit('Add the page');
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
 		const board = page.getByRole('list', { name: 'Board' });
 		await expect(board.locator('[data-board-column]').first()).toBeVisible();
@@ -102,15 +102,15 @@ test.describe('board', () => {
 		expect(Math.abs(first.x - text.x)).toBeLessThanOrEqual(2);
 	});
 
-	test('should add a board and move a card to another column', async ({ page, lifeos }) => {
-		await lifeos.open(page);
+	test('should add a board and move a card to another column', async ({ page, playground }) => {
+		await playground.open(page);
 		await openDatabase(page, 'Projects');
 		// "+" asks for the layout first, like Notion's
 		await page.getByRole('button', { name: 'Add a view' }).click();
 		await page.getByRole('menuitem', { name: 'Board' }).click();
 		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
 		await expect
-			.poll(() => lifeos.read('Projects/database.yaml'))
+			.poll(() => playground.read('Projects/database.yaml'))
 			.toMatch(/- name: Board\n\s+type: board\n\s+group_by:\n\s+property: Stage/);
 
 		// Stage's options in order, and no column without a value while no project lacks a stage
@@ -121,16 +121,18 @@ test.describe('board', () => {
 		await expect(column(page, 'Idea')).toContainText('1');
 
 		await drag(page, page.getByRole('link', { name: 'Balcony garden' }), column(page, 'Backlog'));
-		await expect.poll(() => lifeos.read('Projects/Balcony garden.md')).toContain('Stage: Backlog');
+		await expect
+			.poll(() => playground.read('Projects/Balcony garden.md'))
+			.toContain('Stage: Backlog');
 		await expect(
 			column(page, 'Backlog').getByRole('link', { name: 'Balcony garden' })
 		).toBeVisible();
 		await expect(column(page, 'Idea').getByRole('link')).toHaveCount(0);
 	});
 
-	test('should reorder a column, add a card and hide a group', async ({ page, lifeos }) => {
-		await withBoard(lifeos);
-		await lifeos.open(page);
+	test('should reorder a column, add a card and hide a group', async ({ page, playground }) => {
+		await withBoard(playground);
+		await playground.open(page);
 		await openDatabase(page, 'Projects');
 		await page.getByRole('button', { name: 'Pipeline' }).click();
 		const shipped = column(page, 'Shipped');
@@ -145,7 +147,7 @@ test.describe('board', () => {
 		);
 		await expect(shipped.getByRole('link')).toHaveText([/Race plan/, /Budget spreadsheet/]);
 		await expect
-			.poll(() => lifeos.read('Projects/database.yaml'))
+			.poll(() => playground.read('Projects/database.yaml'))
 			.toMatch(/order:\n\s+- Race plan\n\s+- Budget spreadsheet/);
 
 		// "New" at a column's foot makes a page with the column's value
@@ -153,7 +155,7 @@ test.describe('board', () => {
 		await page.getByRole('textbox', { name: 'New page name' }).fill('Garage shelves');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => lifeos.read('Projects/Garage shelves.md').catch(() => ''))
+			.poll(() => playground.read('Projects/Garage shelves.md').catch(() => ''))
 			.toContain('Stage: Planned');
 		await expect(
 			column(page, 'Planned').getByRole('link', { name: 'Garage shelves' })
@@ -167,7 +169,7 @@ test.describe('board', () => {
 		await expect(drawer).toContainText('Idea');
 		// Written into the list as the file has it, `[…]` here
 		await expect
-			.poll(() => lifeos.read('Projects/database.yaml'))
+			.poll(() => playground.read('Projects/database.yaml'))
 			.toMatch(/hidden: \[.*\bIdea\b.*\]/);
 		await drawer.getByText('Researching').hover();
 		await drawer.getByRole('button', { name: 'Show Researching' }).click();
@@ -176,10 +178,10 @@ test.describe('board', () => {
 
 	test('should keep every key typed after a board’s New: the toolbar’s in the side peek, a column’s in the next card', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await withBoard(lifeos);
-		await lifeos.open(page);
+		await withBoard(playground);
+		await playground.open(page);
 		await openDatabase(page, 'Projects');
 		await page.getByRole('button', { name: 'Pipeline' }).click();
 
@@ -192,10 +194,10 @@ test.describe('board', () => {
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garage shelves');
 		await expect
-			.poll(() => lifeos.read('Projects/Garage shelves.md').catch(() => ''))
+			.poll(() => playground.read('Projects/Garage shelves.md').catch(() => ''))
 			.toContain('Pine boards');
 		await expect(page.getByRole('list', { name: 'Board' })).toBeVisible();
-		expect(await lifeos.exists('Projects/Untitled.md')).toBe(false);
+		expect(await playground.exists('Projects/Untitled.md')).toBe(false);
 		await peek.getByRole('button', { name: 'Close' }).click();
 		await expect(peek).toBeHidden();
 
@@ -207,7 +209,7 @@ test.describe('board', () => {
 		await page.keyboard.press('Escape');
 		for (const name of ['Bike rack', 'Wall hooks']) {
 			await expect
-				.poll(() => lifeos.read(`Projects/${name}.md`).catch(() => ''))
+				.poll(() => playground.read(`Projects/${name}.md`).catch(() => ''))
 				.toContain('Stage: Planned');
 			await expect(column(page, 'Planned').getByRole('link', { name })).toBeVisible();
 		}
@@ -215,10 +217,10 @@ test.describe('board', () => {
 
 	test('should keep a card added with a column’s New where it was typed, and mark the card in the peek', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await withBoard(lifeos);
-		await lifeos.open(page);
+		await withBoard(playground);
+		await playground.open(page);
 		await openDatabase(page, 'Projects');
 		await page.getByRole('button', { name: 'Pipeline' }).click();
 		const shipped = column(page, 'Shipped');
@@ -235,7 +237,7 @@ test.describe('board', () => {
 		]);
 		await page.keyboard.press('Escape');
 		await expect
-			.poll(() => lifeos.read('Projects/Apple crate.md').catch(() => ''))
+			.poll(() => playground.read('Projects/Apple crate.md').catch(() => ''))
 			.toContain('Stage: Shipped');
 		await expect(shipped.getByRole('link')).toHaveText([
 			/Budget spreadsheet/,
@@ -245,7 +247,7 @@ test.describe('board', () => {
 
 		// And there when the board is read again from its files, the view's order keeping it
 		await expect
-			.poll(() => lifeos.read('Projects/database.yaml'))
+			.poll(() => playground.read('Projects/database.yaml'))
 			.toMatch(/order:\n\s+- Budget spreadsheet\n\s+- Race plan\n\s+- Apple crate/);
 		await page.reload();
 		await openDatabase(page, 'Projects');
@@ -266,37 +268,39 @@ test.describe('board', () => {
 		await expect(card).toHaveAttribute('data-peeked', '');
 	});
 
-	test('should move cards in a board embedded in a page', async ({ page, lifeos }) => {
-		await lifeos.write(
+	test('should move cards in a board embedded in a page', async ({ page, playground }) => {
+		await playground.write(
 			'Project board.md',
 			'```kioku-view\ndatabase: Projects\ntype: board\ngroup_by:\n  property: Stage\n  hidden: [Backlog, Planned, Researching, Reviewing, Shipped, Abandoned, Archived, null]\n```\n'
 		);
-		lifeos.commit('Add the page');
-		await lifeos.open(page);
+		playground.commit('Add the page');
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
 		await expect(column(page, 'Building')).toContainText('Gym routine v2');
 
 		await drag(page, page.getByRole('link', { name: 'Balcony garden' }), column(page, 'Building'));
-		await expect.poll(() => lifeos.read('Projects/Balcony garden.md')).toContain('Stage: Building');
+		await expect
+			.poll(() => playground.read('Projects/Balcony garden.md'))
+			.toContain('Stage: Building');
 		await expect(column(page, 'Building').getByRole('link')).toHaveCount(2);
 
 		// The embedded view's layout switches from its tab, and the block keeps it
 		await page.getByRole('button', { name: 'All' }).click();
 		await page.getByRole('menuitemradio', { name: 'Table' }).click();
-		await expect.poll(() => lifeos.read('Project board.md')).not.toContain('type: board');
+		await expect.poll(() => playground.read('Project board.md')).not.toContain('type: board');
 		await expect(page.getByRole('columnheader', { name: 'Stage' })).toBeVisible();
 	});
 	test('should scroll a board in a narrow column sideways, with a scroll bar that keeps its room', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		const board = '```kioku-view\ndatabase: Projects\ntype: board\ngroup_by: Stage\n```';
-		await lifeos.write(
+		await playground.write(
 			'Project board.md',
 			`::::columns\n:::column\n${board}\n:::\n\n:::column\nNotes\n:::\n::::\n`
 		);
-		lifeos.commit('Add the page');
-		await lifeos.open(page);
+		playground.commit('Add the page');
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
 		const columns = page.getByRole('list', { name: 'Board' });
 		await expect(column(page, 'Building')).toBeVisible();
@@ -314,15 +318,15 @@ test.describe('board', () => {
 
 	test('should show a multi-select card in each of its columns, sort groups and turn colors off', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		const schema = await lifeos.read('Projects/database.yaml');
-		await lifeos.write(
+		const schema = await playground.read('Projects/database.yaml');
+		await playground.write(
 			'Projects/database.yaml',
 			`${schema.trimEnd()}\n  - name: Areas\n    type: board\n    group_by:\n      property: Category\n      hidden: [null]\n    columns: [Hours]\n`
 		);
-		lifeos.commit('Add the board');
-		await lifeos.open(page);
+		playground.commit('Add the board');
+		await playground.open(page);
 		await openDatabase(page, 'Projects');
 		await page.getByRole('button', { name: 'Areas' }).click();
 
@@ -337,7 +341,7 @@ test.describe('board', () => {
 			column(page, 'Home')
 		);
 		await expect
-			.poll(() => lifeos.read('Projects/Newsletter.md'))
+			.poll(() => playground.read('Projects/Newsletter.md'))
 			.toContain('Category:\n  - Money\n  - Home\n');
 		await expect(column(page, 'Home').getByRole('link', { name: 'Newsletter' })).toBeVisible();
 		await expect(column(page, 'Money').getByRole('link', { name: 'Newsletter' })).toBeVisible();
@@ -352,7 +356,7 @@ test.describe('board', () => {
 		).toHaveAccessibleName('Writing');
 		await page.getByRole('switch', { name: 'Color columns' }).click();
 		await expect
-			.poll(() => lifeos.read('Projects/database.yaml'))
+			.poll(() => playground.read('Projects/database.yaml'))
 			.toMatch(/property: Category\n\s+sort: descending\n\s+colors: false\n/);
 	});
 
