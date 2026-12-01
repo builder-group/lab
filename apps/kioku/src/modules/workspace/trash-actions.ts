@@ -4,7 +4,7 @@ import { findNode, type TTreeNode } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
 
 /**
- * Moves pages to Trash at once, with Notion's "Moved to Trash" and Restore in a toast. Trash brings them back later,
+ * Moves pages to Trash at once, with Notion's "Moved to Trash", naming the page, and Restore in a toast. Trash brings them back later,
  * and until a version is saved Changes can too.
  */
 export async function moveToTrash(workspace: WorkspaceCx, ...nodes: TTreeNode[]): Promise<void> {
@@ -32,14 +32,17 @@ export async function moveToTrash(workspace: WorkspaceCx, ...nodes: TTreeNode[])
 			}
 		})
 	);
-	if (isMoved) {
-		toastWithUndo({
-			title: 'Moved to Trash',
-			label: 'Restore',
-			undo: restore,
-			failure: `Couldn't restore ${what(nodes)}`
-		});
+	if (!isMoved) {
+		return;
 	}
+	// Restore takes the step back as ⌘Z does, so a later ⌘Z doesn't restore the pages a second time
+	const step = workspace.history.latest;
+	toastWithUndo({
+		title: `Moved ${what(nodes)} to Trash`,
+		label: 'Restore',
+		undo: () => (step != null ? workspace.history.undoStep(step) : restore()),
+		failure: `Couldn't restore ${what(nodes)}`
+	});
 }
 
 // The pages moved, as a failure names them

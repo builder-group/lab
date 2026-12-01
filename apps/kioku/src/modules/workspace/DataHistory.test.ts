@@ -74,4 +74,23 @@ describe('DataHistory class', () => {
 		expect(history.canUndo).toBe(false);
 		expect(history.canRedo).toBe(false);
 	});
+
+	it("should take back a step once when a toast's Undo took it back before ⌘Z", async () => {
+		// Prepare
+		const history = new DataHistory();
+		const log: string[] = [];
+		const set = cell(history, log);
+		set('a', 'b');
+		const trashed = history.latest;
+		set('b', 'c');
+
+		// Act
+		await history.undoStep(trashed as TDataStep);
+		await history.undo();
+		await history.undoStep(trashed as TDataStep);
+
+		// Assert
+		expect(log).toEqual(['b', 'c', 'a', 'b']);
+		expect(history.canUndo).toBe(false);
+	});
 });

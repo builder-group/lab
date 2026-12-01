@@ -75,11 +75,15 @@ test.describe('pages', () => {
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(false);
 		await expect(item).toBeHidden();
-		// The toast uses the menu's word, as Notion's does
-		await expect(page.getByText('Moved to Trash', { exact: true })).toBeVisible();
+		// The toast uses the menu's words, as Notion's does, and names the page
+		await expect(page.getByText('Moved “Shopping list” to Trash', { exact: true })).toBeVisible();
 		await page.getByRole('button', { name: 'Restore' }).click();
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
 		await expect(item).toBeVisible();
+		// Restore is the step's undo, so ⌘⇧Z moves it to Trash again, as after ⌘Z
+		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(false);
 	});
 
 	test('should name pages from odd titles as agents and imports name them', async ({
