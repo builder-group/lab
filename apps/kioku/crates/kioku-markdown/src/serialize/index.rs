@@ -16,7 +16,7 @@ pub(super) struct Index<'d> {
     carried: HashMap<Span, Carried<'d>>,
     /// The root's pieces, the frontmatter first: `(span, index)`
     pub root: Vec<Span>,
-    /// The line ending new lines get: the page's first one
+    /// The line ending new lines get: the page's first one, `\n` when it has none
     pub nl: &'static str,
 }
 
@@ -54,9 +54,13 @@ pub(super) struct InlineInfo<'d> {
 
 impl<'d> Index<'d> {
     pub fn new(text: &'d str, doc: &'d Document) -> Index<'d> {
-        let nl = match text.find('\n') {
-            Some(at) if at > 0 && text.as_bytes()[at - 1] == b'\r' => "\r\n",
-            _ => "\n",
+        let rest = &text[layout::line_end(text, 0)..];
+        let nl = if rest.starts_with("\r\n") {
+            "\r\n"
+        } else if rest.starts_with('\r') {
+            "\r"
+        } else {
+            "\n"
         };
         let mut index = Index {
             text,
@@ -120,7 +124,7 @@ impl<'d> Index<'d> {
                     let inner_chain = chain.with(Seg::Space(item_lead + indent));
                     self.add_blocks(children, id, 0, &inner_chain, next);
                     if let Some(first) = children.first() {
-                        if !self.text[block.span.0..first.span.0].contains('\n') {
+                        if !layout::has_ending(&self.text[block.span.0..first.span.0]) {
                             if let Some(info) = self.blocks.get_mut(&first.span) {
                                 info.on_marker = true;
                             }
@@ -139,8 +143,9 @@ impl<'d> Index<'d> {
                 BlockKind::Callout {
                     title, children, ..
                 } => {
+                    // A callout's title is read as blocks, so its start counts as a line's
                     if let Some(title) = title {
-                        self.add_inlines(&title.content, false);
+                        self.add_inline_list(&title.content, false, true);
                     }
                     let inner_chain = chain.with(Seg::Space(lead)).with(Seg::Quote);
                     self.add_blocks(children, id, 0, &inner_chain, next);
@@ -262,7 +267,7 @@ impl<'d> Index<'d> {
 
 /// Columns of spaces before the block starting at `at`, beyond `chain`
 pub(super) fn lead(text: &str, at: usize, chain: &Chain) -> usize {
-    let line_start = text[..at].rfind('\n').map_or(0, |i| i + 1);
+    let line_start = layout::line_start(text, at);
     let line = &text[line_start..];
     let col = layout::column(line, at - line_start);
     col.saturating_sub(layout::strip(line, chain, true).col)

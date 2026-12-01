@@ -212,30 +212,27 @@ fn entity_like(text: &str) -> bool {
     }
 }
 
-/// Whether `$…$` in the text would read as math by Pandoc's rules: no space after the opening `$`, none before
-/// the closing one, and no digit after it
-///
-/// Returns the `$`s that would open math, by their byte offsets: one with no whitespace after it and a closer
-/// later on the line, a `$` with no whitespace before it and no digit after it, in the text or, when
-/// `dollar_after`, after it. Escaping an opener leaves the `$`s after it to be judged in turn. Two `$$` would read
-/// as display math, so then every `$` is escaped.
+/// The `$`s that would open math as comrak reads it, by their byte offsets: a `$` with no whitespace after it whose
+/// next `$`, in the text or, when `dollar_after`, after it, has no whitespace before it and no digit after it.
+/// Escaping an opener leaves the `$`s after it to be judged in turn. Two `$$` would read as display math, so then
+/// every `$` is escaped.
 fn math_openers(text: &str, dollar_after: bool) -> Vec<usize> {
     let bytes = text.as_bytes();
     if text.matches("$$").count() > 1 {
         return (0..bytes.len()).filter(|&i| bytes[i] == b'$').collect();
     }
-    let space = |b: u8| matches!(b, b' ' | b'\t' | b'\n');
+    let space = |b: u8| b.is_ascii_whitespace() || b == 0x0b;
     let mut out = Vec::new();
     for i in 0..bytes.len() {
-        if bytes[i] != b'$' || bytes.get(i + 1).is_none_or(|&n| space(n) || n == b'$') {
+        let single = bytes[i] == b'$' && (i == 0 || bytes[i - 1] != b'$');
+        if !single || bytes.get(i + 1).is_none_or(|&n| space(n) || n == b'$') {
             continue;
         }
-        let closer = (i + 2..bytes.len()).any(|j| {
-            bytes[j] == b'$'
-                && !space(bytes[j - 1])
-                && !bytes.get(j + 1).is_some_and(u8::is_ascii_digit)
-        });
-        if closer || dollar_after {
+        let closes = match (i + 1..bytes.len()).find(|&j| bytes[j] == b'$') {
+            Some(j) => !space(bytes[j - 1]) && !bytes.get(j + 1).is_some_and(u8::is_ascii_digit),
+            None => dollar_after,
+        };
+        if closes {
             out.push(i);
         }
     }
@@ -284,6 +281,10 @@ mod tests {
         // Only the `$` that would open math, by section 5.2 of the spec
         assert_eq!(plain("$x$"), "\\$x$");
         assert_eq!(plain("$SRC/$DST."), "\\$SRC/$DST.");
+        assert_eq!(
+            plain("It costs $5, and the area is $r^2$."),
+            "It costs $5, and the area is \\$r^2$."
+        );
         assert_eq!(plain("ends with ^fuses"), "ends with \\^fuses");
         assert_eq!(plain("50%% off"), "50\\%% off");
         assert_eq!(plain("{color=red}"), "\\{color=red}");
