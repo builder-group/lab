@@ -196,9 +196,14 @@ test.describe('page panel', () => {
 		await openPage(page, workspace, title);
 		await page.keyboard.press('Meta+Shift+i');
 		const info = panel(page).getByRole('region', { name: 'Info' });
-		const shown = await info.getByLabel(`Path ${title}.md`).boundingBox();
-		const copy = await info.getByRole('button', { name: 'Copy path' }).boundingBox();
-		expect((shown?.x ?? 0) + (shown?.width ?? 0)).toBeLessThanOrEqual(copy?.x ?? 0);
+		// Polled, since the panel eases open and its row is narrower than its parts until it has
+		await expect
+			.poll(async () => {
+				const shown = await info.getByLabel(`Path ${title}.md`).boundingBox();
+				const copy = await info.getByRole('button', { name: 'Copy path' }).boundingBox();
+				return (copy?.x ?? 0) - ((shown?.x ?? 0) + (shown?.width ?? 0));
+			})
+			.toBeGreaterThanOrEqual(0);
 		await expect(info.getByLabel(`Path ${title}.md`)).toContainText('.md');
 	});
 
