@@ -1,0 +1,49 @@
+# Bookmarks and Embeds Are Fetched Once, and YouTube Plays Through a Local Page
+
+Date: 2026-12-01
+Last reviewed: 2026-12-01
+Status: accepted
+
+## Context
+
+People keep web links in their pages as Notion's bookmarks, the card with a title, description and image, and as embeds, a video, a map or a song in the page. A workspace is plain files read offline and by other tools, and opening a page shouldn't contact other sites. Kioku's window is a WKWebView on `tauri://localhost`.
+
+Two constraints shaped this:
+
+- Since mid-2025 YouTube refuses to play in a frame whose page sends no `Referer`, showing "Error 153". WebKit sends none from a `tauri://` page, whatever the frame's `referrerpolicy`. YouTube's terms ask an app to identify itself with a Referer of `https://<bundle id>`, which a frame inside the window can't send. A spike in the native app confirmed this, and that a page on `http://127.0.0.1` framing YouTube plays.
+- Tauri's own drag-and-drop handler takes every drag from outside the window, so a file dragged from Finder never reached the page.
+
+## Options Considered
+
+### Fetch a link's preview every time a page opens
+
+Always current, but every open contacts every linked site, and an offline page shows nothing. Not chosen.
+
+### A `:::bookmark` directive holding a link, a description and an image
+
+Reads better on GitHub, but a directive's blocks belong to the editor and stay editable as blocks, where a card is one thing. Not chosen.
+
+### The whole window on an http origin
+
+Serving the frontend from a loopback server, as `tauri-plugin-localhost` does, gives every frame a Referer. It moves the window's storage to a port that must never change, opens IPC to a remote origin, and gives up Tauri's asset handler. Too much for one block. Not chosen.
+
+### A Referer added to YouTube's requests
+
+AFFiNE, an Electron app, adds a made-up `Referer` in `onBeforeSendHeaders`. WKWebView can't rewrite a frame's request headers or take over `http`. Not possible here.
+
+## Decision
+
+- **Fences, fetched once.** A bookmark is a ` ```kioku-bookmark ` and an embed a ` ```kioku-embed `, YAML with the link as pasted and what its page said when the block was made: title, description, an image and an icon. Rust fetches the page once, in `links::preview`, when the block is made from a link or its link changes, and on Refresh preview, and keeps the image and icon as files beside the page through `pages::apply`. Opening a page never fetches.
+- **An embed keeps the link, not the frame.** The window works out the frame from the link for the sites it knows, YouTube, Vimeo, Loom, Spotify, Google Maps and Figma, and `/embed` frames any `https` page as it is. The paste menu offers Embed only for the sites Kioku knows. Every frame is sandboxed, popups go to the browser, and nothing navigates the window.
+- **Videos wait for a click.** A video shows its stored poster and loads its player on a click. Other embeds are live content and load as they scroll into view, or on a click when Settings › Preferences › Load embeds says so, a setting of this Mac.
+- **YouTube through a local page.** Kioku serves one page on `127.0.0.1`, at a port picked when it starts, from `links::player`. It takes only a checked video id and a start in seconds, builds YouTube's address in Rust, names the app in `widget_referrer`, and only the app's window may frame it (`frame-ancestors`). When it isn't running, a video opens in the browser.
+- **Files from Finder reach the page.** The window turns Tauri's drag-and-drop handler off, so a drop from Finder is the web's drop with the files' bytes, as in the browser build. Added files go to Rust as the request's raw body, `add_file_bytes`, so a large file isn't a list of numbers in JSON.
+
+## Consequences
+
+- A preview can go stale; Refresh preview fetches it again. A replaced preview's old image stays in the page's folder until someone deletes it.
+- Previews' images are in the repository: about 30 KB for a YouTube thumbnail, at most 1 MB for any other, which is skipped when larger. Kioku has no image library to make them smaller.
+- YouTube sees `http://127.0.0.1:<port>/` as the Referer, not the `https://<bundle id>` its terms ask of apps. It plays today; if YouTube refuses it, the poster stays and the video opens in the browser. Its developer policies don't allow a nested frame used to hide where a player is shown; this one exists to send a Referer and names the app.
+- The port changes at every start, so YouTube's remembered volume and captions don't carry over. A fixed port is one any process could take first.
+- Embeds must be checked in a build with the frontend embedded, `cargo build --features tauri/custom-protocol`: `tauri dev` runs on http, where YouTube plays without the local page, and so do the e2e tests.
+- Any local process can fetch the player page. It serves no files, workspace data or commands, answers only by its own address, and builds its one frame from a checked id.
