@@ -469,9 +469,25 @@
 	transition-duration: var(--duration-slow);
 }
 
-/* The focus ring: 1px inside the edge. Filled controls set `--focus-ring` so it shows on their fill. */
+/*
+ * The focus ring, one for every control and only on keyboard focus: 2px of primary at full strength, as Notion's,
+ * which reads at 3:1 or more on every surface in both themes. Rows, cells and tabs draw it inside their edge, so a
+ * list or a scrolling box never clips it; buttons and switches draw it outside, 1px off their edge, so it never sits
+ * on their fill.
+ */
 @utility outline-ring-inset {
-	outline: 1px solid var(--focus-ring, var(--primary));
+	outline: 2px solid var(--primary);
+	outline-offset: -2px;
+}
+
+@utility outline-ring {
+	outline: 2px solid var(--primary);
+	outline-offset: 1px;
+}
+
+/* A text field's edge while it has the caret, by click or by keyboard: 1px inside, as Notion's fields have */
+@utility outline-field {
+	outline: 1px solid var(--primary);
 	outline-offset: -1px;
 }
 
@@ -676,7 +692,7 @@
 	}
 
 	* {
-		outline-color: color-mix(in oklab, var(--color-primary) 50%, transparent);
+		outline-color: var(--color-primary);
 	}
 
 	body {
@@ -715,10 +731,10 @@
 		cursor: default;
 	}
 
-	/* A 1px inset ring, only when focus came from the keyboard. Text fields draw their own focus. */
+	/* The focus ring of `outline-ring`, only when focus came from the keyboard. Text fields draw their own focus. */
 	:focus-visible {
-		outline: 1px solid var(--focus-ring, var(--primary));
-		outline-offset: -1px;
+		outline: 2px solid var(--primary);
+		outline-offset: 1px;
 	}
 
 	:focus:not(:focus-visible),

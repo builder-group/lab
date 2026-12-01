@@ -4,7 +4,7 @@ import React from 'react';
 import { cn } from '@/lib';
 
 /**
- * A text field: a hairline on the input fill, with a 1px ring inside the edge on keyboard focus. `ghost` shows
+ * A text field: a hairline on the input fill, with a 1px edge in primary inside it while it has the caret. `ghost` shows
  * its edge only on hover and focus, for titles renamed in place; `blank` has none; `cell` is Kioku's hover fill for
  * values edited in a list.
  */
@@ -26,10 +26,10 @@ export const inputVariants = cva(
 	{
 		variants: {
 			variant: {
-				default: 'bg-base-100 border-base-content/13 focus:outline-ring-inset border-[0.5px]',
+				default: 'bg-base-100 border-base-content/13 focus:outline-field border-[0.5px]',
 				blank: 'border-0 bg-transparent',
 				ghost:
-					'duration-fast hover:border-base-content/13 hover:bg-base-100 focus:border-base-content/13 focus:bg-base-100 focus:outline-ring-inset placeholder:text-base-content [field-sizing:content] w-auto border-[0.5px] border-transparent bg-transparent font-medium text-ellipsis transition-[border-color,background-color]',
+					'duration-fast hover:border-base-content/13 hover:bg-base-100 focus:border-base-content/13 focus:bg-base-100 focus:outline-field placeholder:text-base-content [field-sizing:content] w-auto border-[0.5px] border-transparent bg-transparent font-medium text-ellipsis transition-[border-color,background-color]',
 				cell: 'hover:bg-base-content/7 focus:bg-base-content/7 bg-transparent transition-colors'
 			},
 			size: {
@@ -71,7 +71,7 @@ export const Textarea: React.FC<TTextareaProps> = (props) => {
 			className={cn(
 				'text-base-content selection:bg-primary/20 placeholder:text-faint aria-invalid:border-error w-full min-w-0 resize-none outline-none disabled:cursor-not-allowed disabled:opacity-55',
 				variant === 'default'
-					? 'bg-base-100 border-base-content/13 focus:outline-ring-inset [field-sizing:content] min-h-(--h-control-base) rounded border-[0.5px] px-2.5 py-1.5 text-sm font-normal'
+					? 'bg-base-100 border-base-content/13 focus:outline-field [field-sizing:content] min-h-(--h-control-base) rounded border-[0.5px] px-2.5 py-1.5 text-sm font-normal'
 					: '[field-sizing:content] border-0 bg-transparent p-0 text-sm font-normal',
 				className
 			)}

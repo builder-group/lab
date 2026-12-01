@@ -10,7 +10,7 @@ export const Switch: React.FC<SwitchPrimitive.Root.Props> = (props) => {
 			data-slot="switch"
 			className={cn(
 				SWITCH_TRACK,
-				'focus-visible:outline-ring-inset outline-none data-checked:[--focus-ring:var(--primary-content)] data-disabled:cursor-not-allowed data-disabled:opacity-55',
+				'focus-visible:outline-ring outline-none data-disabled:cursor-not-allowed data-disabled:opacity-55',
 				className
 			)}
 			{...rest}
