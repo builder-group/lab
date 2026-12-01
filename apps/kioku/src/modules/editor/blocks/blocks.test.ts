@@ -340,7 +340,8 @@ describe('table of contents', () => {
 		// Prepare
 		const text =
 			'---\ntitle: Garden\n---\n# Plan\n\n```kioku-contents\n```\n\n:::toggle Beds {level=2}\nSoil\n:::\n';
-		const page = await open(text);
+		// The page has `title:`, so its leading heading is a block, as the page view tells the editor
+		const page = await openEditor(text, { host, registry, hasTitleKey: () => true });
 		const contents = await page.part('contents');
 
 		// Act

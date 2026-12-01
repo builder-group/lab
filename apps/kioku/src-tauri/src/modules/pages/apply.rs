@@ -27,7 +27,7 @@
 //! fails after it changed files, such as a delete the disk stopped halfway, is recorded for what it did, so nothing is
 //! gone without a way back, see `Failed`.
 
-use crate::common::{ErrorKind, KiokuError};
+use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::{events, workspace};
 use crate::modules::database::definition::{self, PropertyType};
@@ -40,7 +40,6 @@ use crate::modules::pages::links as pages_links;
 use crate::modules::pages::{order, rename};
 use crate::modules::templates::{self, render};
 use crate::modules::trash;
-use kioku_format::format::{self, Format};
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{
@@ -48,6 +47,8 @@ use kioku_format::names::{
     NameStyle,
 };
 use kioku_format::title;
+use kioku_format::versions::{self, Family, Tag};
+use kioku_format::yaml;
 
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -444,7 +445,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             let name = format!("{}.md", names::file_name(&title, style(root)));
             let path = free_path(root, folder, &name, false);
             let text = title::with_title(&text, &title, true)
-                .map_err(|refusal| KiokuError::invalid(refusal.message(&title)))?;
+                .map_err(|refusal| KiokuError::invalid(format_words::refusal(refusal, &title)))?;
             let mut touched =
                 write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
             if let Some(others) = last_among {
@@ -768,14 +769,16 @@ fn check_config(
 /// never written, nor one that doesn't read as YAML. A rename's rewrites are checked only so, since they change
 /// names of folders that don't exist yet while it is worked out.
 fn check_format(path: &str, current: Option<&str>, text: &str) -> Result<(), KiokuError> {
-    let format = if is_database_file(path) {
-        Format::Database
-    } else if path == Format::Workspace.file() {
-        Format::Workspace
+    let family = if is_database_file(path) {
+        Family::Database
+    } else if path == SETTINGS_FILE {
+        Family::Workspace
     } else {
         return Ok(());
     };
-    return format::check_write(format, path, current, text).map_err(KiokuError::invalid);
+    return versions::check_write(family, current, text).map_err(|error| {
+        return KiokuError::invalid(format_words::write_refusal(path, family, &error));
+    });
 }
 
 /// A rename of a property: its rows, and `schema`, the database.yaml the window renamed it in, as one change. The
@@ -1492,7 +1495,7 @@ fn ordered(
     // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
     let text = current
         .clone()
-        .unwrap_or_else(|| Format::Workspace.tag_line());
+        .unwrap_or_else(|| Family::Workspace.tag_line());
     let before = order::read(holder, &text).unwrap_or_default();
     let listed: Vec<String> = order::kept(&before, &children)
         .into_iter()
@@ -1547,7 +1550,7 @@ fn put_last(
     // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
     let text = current
         .clone()
-        .unwrap_or_else(|| Format::Workspace.tag_line());
+        .unwrap_or_else(|| Family::Workspace.tag_line());
     let mut list = others;
     list.push(name.to_string());
     let list = order::kept(&list, &order::children(root, folder));
@@ -1568,9 +1571,9 @@ fn put_last(
 fn new_database(title: &str) -> String {
     return format!(
         "{}{}: {}\nviews:\n  - name: Table\n    type: table\n",
-        Format::Database.tag_line(),
+        Family::Database.tag_line(),
         kioku_format::title::TITLE_KEY,
-        frontmatter::string(title, false)
+        yaml::string_scalar(title, false)
     );
 }
 
@@ -1586,11 +1589,10 @@ fn check_workspace_format(root: &Path) -> Result<(), KiokuError> {
     let Some(tag) = workspace_tag(root) else {
         return Ok(());
     };
-    let current = Format::Workspace.current();
-    if tag.is_newer(current) {
-        return Err(KiokuError::invalid(format::newer_message(
+    if tag.is_newer() {
+        return Err(KiokuError::invalid(format_words::newer(
             "This workspace",
-            Format::Workspace,
+            Family::Workspace,
             tag.version,
         )));
     }
@@ -1598,9 +1600,9 @@ fn check_workspace_format(root: &Path) -> Result<(), KiokuError> {
 }
 
 /// The tag of the workspace's `kioku.yaml`, `None` without the file or for one that doesn't read as YAML
-fn workspace_tag(root: &Path) -> Option<format::Tag> {
+fn workspace_tag(root: &Path) -> Option<Tag> {
     let text = std::fs::read_to_string(root.join(SETTINGS_FILE)).ok()?;
-    return format::read_text(&text, Format::Workspace);
+    return Tag::read(&text, Family::Workspace);
 }
 
 /// A rename or move that left the page where it is
@@ -1900,7 +1902,7 @@ fn set_favorite(
     // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
     let text = current
         .clone()
-        .unwrap_or_else(|| Format::Workspace.tag_line());
+        .unwrap_or_else(|| Family::Workspace.tag_line());
     let unreadable = |_| {
         return KiokuError::invalid(
             "Favorites can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first.",
@@ -1969,7 +1971,7 @@ fn change_settings(
     // See "Format versions" in docs/workspace-format.md
     let text = current
         .clone()
-        .unwrap_or_else(|| Format::Workspace.tag_line());
+        .unwrap_or_else(|| Family::Workspace.tag_line());
     let next = change(&text).map_err(|_| {
         return KiokuError::invalid(format!(
             "{what} can't be changed, since kioku.yaml doesn't read as settings. Fix its YAML first."
@@ -2106,7 +2108,7 @@ fn frontmatter_refused(author: &Author, refusal: Refusal, path: &str) -> KiokuEr
         Author::You => stem_of(path),
         Author::Agent { .. } => path,
     };
-    return KiokuError::invalid(refusal.message(name));
+    return KiokuError::invalid(format_words::refusal(refusal, name));
 }
 
 /// A folder's delete refused for what Kioku doesn't list in it, which Changes couldn't bring back

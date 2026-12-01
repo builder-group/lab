@@ -28,8 +28,9 @@ Files, names, titles, frontmatter's keys, which page a link names and versions a
 
 It owns these rules, and everything else asks it:
 
+- where frontmatter ends, so the body starts (`frontmatter`); `kioku-format` reads the YAML inside it
 - the body's grammar: CommonMark and GFM, callouts, math, page links, highlights, date mentions, spans, underline, attributes, block anchors, the reserved forms, and the two envelopes of Kioku's blocks, containers and fenced blocks
-- what a reader also accepts, in `parse::compat` where it is a rule of its own: footnote references and the leading heading that titles a page without `title:`
+- what a reader also accepts, in `parse::compat` where it is a rule of its own: footnote references and the leading level-1 heading, which titles a page without `title:`
 - the options comrak reads a page with, and so how containers nest and close, and which input is which construct where two could match
 - the spec's vocabulary: the attribute registry and its order (`ATTRIBUTE_KEYS`, `canonical_entries`) and the versions of Kioku's fenced blocks (`FENCES`, `fence_version`)
 - the canonical form a written node takes, and the escaping that keeps text from reading as syntax
@@ -54,6 +55,7 @@ It isn't:
 ## API
 
 - `parse(text) -> Document`: the frontmatter and the blocks.
+- `frontmatter(text) -> Option<Frontmatter>`: where the frontmatter is and where the body starts, without parsing the body.
 - `extract(&Document) -> Extract`: page links, date mentions, headings, and the directives and fences used, each with its span.
 - `outline(&Document) -> Vec<Heading>`: the headings in page order at every depth, Markdown's and directives with a `level` attribute from 1 to 6, as a toggle heading is, by their titles.
 - `search_text(&Document) -> String`: the page as plain text for full-text search, one block per line: text without syntax, code and math as written, HTML without its tags, and no frontmatter or ` ```kioku-name ` fences.
@@ -84,7 +86,8 @@ Lists exist only through their items: consecutive items with the same `list.span
 - **Containers** have `name`, the identity as written (`toggle`, `acme-quiz@1`), `fence`, the colons, and `closed`. A closing line closes the outermost open container with as many colons or fewer, and everything open inside it, code and comments included; else it is text.
 - **Depth:** a quote, callout or inline node more than 100 levels deep is kept as its source, an `html` block or a text node; comrak opens no list or container that deep.
 - **Fenced blocks** have `name`, the family after `kioku-` or a third party's whole identity, and `version`, the `@N` as written; without one it reads as the current version. A `~~~` fence is always code.
-- **The title:** `Document.title` is the body's leading level-1 heading when the frontmatter has no `title:`. The heading stays `blocks[0]`, so a caller that shows the title doesn't show it as a block.
+- **Frontmatter** is a first line `---`, after a byte order mark, and the next line that is `---`, with any line ending, also when nothing is between them.
+- **The title:** `Document.title` is the body's leading level-1 heading. It titles the page when the frontmatter has no `title:`, which `kioku-format` decides. The heading stays `blocks[0]`, so a caller that shows the title doesn't show it as a block.
 - **Inline:** comments in a line, `%%…%%`, and footnote references, `[^1]`, are `comment` and `footnote` nodes kept as written. Inline math follows section 5.2: a `$` pairs with the next `$`.
 
 ## Writing

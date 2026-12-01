@@ -14,9 +14,41 @@
 //! such as a document that isn't a block mapping, is a conflict too.
 
 use std::collections::HashSet;
+use std::fmt;
 
-/// `ours` and `theirs` merged from `base`, `None` when they change the same thing in different ways
-pub fn merge_mapping(base: &str, ours: &str, theirs: &str) -> Option<String> {
+/// Both sides changed the same thing in different ways, or a text isn't YAML this merge takes apart: the person
+/// decides
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Conflict;
+
+impl fmt::Display for Conflict {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("both sides changed the same entry in different ways")
+    }
+}
+
+impl std::error::Error for Conflict {}
+
+/// `ours` and `theirs` merged from `base`, each a YAML block mapping's text
+///
+/// ```
+/// use kioku_format::yaml_merge::merge_mapping;
+///
+/// let base = "order: [Lisbon, Porto]\n";
+/// let ours = "order: [Lisbon, Porto, Faro]\n";
+/// let theirs = "order: [Madeira, Lisbon, Porto]\n";
+/// assert_eq!(merge_mapping(base, ours, theirs).unwrap(), "order: [Madeira, Lisbon, Porto, Faro]\n");
+/// assert!(merge_mapping("a: 1\n", "a: 2\n", "a: 3\n").is_err());
+/// ```
+///
+/// # Errors
+///
+/// [`Conflict`] when both change the same thing in different ways, or a text isn't a block mapping.
+pub fn merge_mapping(base: &str, ours: &str, theirs: &str) -> Result<String, Conflict> {
+    mapping(base, ours, theirs).ok_or(Conflict)
+}
+
+fn mapping(base: &str, ours: &str, theirs: &str) -> Option<String> {
     let base = Mapping::read(base)?;
     let ours_map = Mapping::read(ours)?;
     let theirs_map = Mapping::read(theirs)?;
@@ -186,7 +218,7 @@ fn merge_value(base: Option<&str>, ours: &str, theirs: &str) -> Option<String> {
                 None => String::new(),
                 Some(_) => return None,
             };
-            let merged = merge_mapping(&b, &o, &t)?;
+            let merged = mapping(&b, &o, &t)?;
             let first_line = ours.split_inclusive('\n').next().unwrap_or(ours);
             Some(format!("{first_line}{}", indented(&merged, indent)))
         }
@@ -396,7 +428,7 @@ fn merge_named_items(
             Some(b) => as_mapping(b)?,
             None => String::new(),
         };
-        let merged = merge_mapping(&b, &as_mapping(o.as_deref()?)?, &as_mapping(t.as_deref()?)?)?;
+        let merged = mapping(&b, &as_mapping(o.as_deref()?)?, &as_mapping(t.as_deref()?)?)?;
         out.push(dashed(&indented(&merged, indent + 2), indent));
     }
     Some(out)
@@ -454,7 +486,7 @@ fn ensure_line_end(text: &mut String) {
 /// either side removed is gone. The order is ours, unless only theirs reordered what both kept, and each key one
 /// side added goes before the key after it on that side, or last when it was last there. `None` when both
 /// reordered what they kept differently.
-pub fn merge_sequence(base: &[String], ours: &[String], theirs: &[String]) -> Option<Vec<String>> {
+fn merge_sequence(base: &[String], ours: &[String], theirs: &[String]) -> Option<Vec<String>> {
     let has = |list: &[String], k: &String| list.contains(k);
     let kept: Vec<&String> = base
         .iter()
@@ -494,7 +526,7 @@ mod tests {
     use super::*;
 
     fn merged(base: &str, ours: &str, theirs: &str) -> Option<String> {
-        merge_mapping(base, ours, theirs)
+        merge_mapping(base, ours, theirs).ok()
     }
 
     #[test]

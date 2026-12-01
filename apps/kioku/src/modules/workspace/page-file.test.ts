@@ -31,6 +31,11 @@ describe('page files', () => {
 		});
 		expect(parsePageFile('---\nA: 1\n----\n---\nBody').body).toBe('Body');
 		expect(parsePageFile('---\nA: 1\n---').body).toBe('');
+		// A lone carriage return ends a line, as in the page's body
+		expect(parsePageFile('---\rA: 1\r---\rBody\r')).toMatchObject({
+			properties: { A: 1 },
+			body: 'Body\r'
+		});
 		expect(parsePageFile('---\nNot frontmatter\n').rawFrontmatter).toBeNull();
 		// A byte order mark, as Windows editors write it, belongs to the opening line
 		const bom = parsePageFile('\uFEFF---\nStatus: Done\n---\nBody\n');

@@ -36,9 +36,9 @@ use crate::stage::{
     database_head, page_text, relative_url, write_manifest, Files, Names, Progress, Staged,
     Summary, REPORT_TITLE,
 };
-use kioku_format::frontmatter;
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
+use kioku_format::yaml;
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
 use source::Export;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -1101,7 +1101,7 @@ impl<'a> Import<'a> {
     }
 
     fn view_yaml(&self, folder: &str, note: &ViewNote, current: Option<usize>) -> Vec<String> {
-        let mut lines = vec![format!("database: {}", frontmatter::string(folder, false))];
+        let mut lines = vec![format!("database: {}", yaml::string_scalar(folder, false))];
         let Some(&d) = self.database_by_folder.get(folder) else {
             return lines;
         };
@@ -1128,7 +1128,7 @@ impl<'a> Import<'a> {
             for name in &filters {
                 lines.push(format!(
                     "  - property: {}",
-                    frontmatter::string(name, false)
+                    yaml::string_scalar(name, false)
                 ));
                 lines.push("    contains: this".to_string());
             }
@@ -1168,7 +1168,7 @@ impl<'a> Import<'a> {
             if let Some(property) = property {
                 lines.push(format!(
                     "  - property: {}",
-                    frontmatter::string(&property, false)
+                    yaml::string_scalar(&property, false)
                 ));
                 lines.push(format!(
                     "    order: {}",
@@ -1189,7 +1189,7 @@ impl<'a> Import<'a> {
         out.push_str("properties:\n");
         let mut declared = 0;
         for prop in &database.properties {
-            let name = frontmatter::string(&prop.name, false);
+            let name = yaml::string_scalar(&prop.name, false);
             match &prop.kind {
                 Kind::Value(inferred) => {
                     out.push_str(&format!(
@@ -1202,7 +1202,7 @@ impl<'a> Import<'a> {
                             for option in options {
                                 out.push_str(&format!(
                                     "      - {}\n",
-                                    frontmatter::string(option, false)
+                                    yaml::string_scalar(option, false)
                                 ));
                             }
                         }
@@ -1218,12 +1218,12 @@ impl<'a> Import<'a> {
                 Kind::Relation { target, reverse } => {
                     out.push_str(&format!(
                         "  - name: {name}\n    type: relation\n    database: {}\n",
-                        frontmatter::string(&self.databases[*target].folder, false)
+                        yaml::string_scalar(&self.databases[*target].folder, false)
                     ));
                     if let Some(reverse) = reverse {
                         out.push_str(&format!(
                             "    reverse: {}\n",
-                            frontmatter::string(reverse, false)
+                            yaml::string_scalar(reverse, false)
                         ));
                     }
                 }
@@ -1271,7 +1271,7 @@ impl<'a> Import<'a> {
             return (!value.is_empty() && !values::is_notion_url(value)).then_some(value);
         };
         for prop in &self.databases[d].properties {
-            let key = frontmatter::string(&prop.name, false);
+            let key = yaml::string_scalar(&prop.name, false);
             match &prop.kind {
                 Kind::Value(inferred) => {
                     let Some(value) = raw(&prop.source) else {
@@ -1281,20 +1281,20 @@ impl<'a> Import<'a> {
                         Inferred::Checkbox => (value == "Yes").to_string(),
                         Inferred::Number { .. } => match values::parse_number(value) {
                             Some((number, _)) => values::yaml_number(number),
-                            None => frontmatter::string(value, false),
+                            None => yaml::string_scalar(value, false),
                         },
                         Inferred::Date => match values::parse_date(value) {
                             Some(date) => values::yaml_date(&date),
-                            None => frontmatter::string(value, false),
+                            None => yaml::string_scalar(value, false),
                         },
                         Inferred::MultiSelect(_) => {
                             let items: Vec<String> = value
                                 .split(", ")
-                                .map(|i| frontmatter::string(i.trim(), true))
+                                .map(|i| yaml::string_scalar(i.trim(), true))
                                 .collect();
                             format!("[{}]", items.join(", "))
                         }
-                        _ => frontmatter::string(value, false),
+                        _ => yaml::string_scalar(value, false),
                     };
                     out.push_str(&format!("{key}: {yaml}\n"));
                 }

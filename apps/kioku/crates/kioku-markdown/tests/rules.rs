@@ -1,7 +1,7 @@
 //! Rules of the grammar the index and editor rely on, stated one by one. The corpus covers the full trees.
 
 use kioku_markdown::{
-    extract, outline, parse, parse_inline, search_text, BlockKind, InlineKind, Span,
+    extract, frontmatter, outline, parse, parse_inline, search_text, BlockKind, InlineKind, Span,
 };
 
 #[test]
@@ -128,4 +128,45 @@ fn a_line_that_would_start_a_block_reads_as_text_inline() {
     assert_eq!(text, "1. Intro ");
     assert_eq!(content[0].span, Span(0, 9));
     assert!(matches!(content[1].kind, InlineKind::Emph { .. }));
+}
+
+#[test]
+fn frontmatter_ends_at_the_next_line_that_is_three_dashes_with_any_line_ending() {
+    let kinds = |text: &str| -> Vec<&'static str> {
+        parse(text)
+            .blocks
+            .iter()
+            .map(|block| match block.kind {
+                BlockKind::Heading { .. } => "heading",
+                BlockKind::Paragraph { .. } => "paragraph",
+                BlockKind::Rule => "rule",
+                _ => "other",
+            })
+            .collect()
+    };
+    // Empty frontmatter is frontmatter, not two dividers
+    let empty = "---\n---\n# Heading\n";
+    let front = frontmatter(empty).unwrap();
+    assert_eq!(
+        (front.yaml.of(empty), &empty[front.body(empty)..]),
+        ("", "# Heading\n")
+    );
+    assert_eq!(parse(empty).frontmatter, Some(front));
+    assert_eq!(kinds(empty), ["heading"]);
+    // A lone `\r` ends a line here as everywhere
+    let cr = "---\rA: 1\r---\rBody\r";
+    let front = frontmatter(cr).unwrap();
+    assert_eq!(
+        (front.yaml.of(cr), &cr[front.body(cr)..]),
+        ("A: 1\r", "Body\r")
+    );
+    assert_eq!(kinds(cr), ["paragraph"]);
+    assert_eq!(parse(cr).blocks[0].span.of(cr), "Body");
+    // After a byte order mark, and closed at the end of the text
+    let bom = "\u{feff}---\r\nA: 1\r\n---";
+    assert_eq!(frontmatter(bom).unwrap().yaml.of(bom), "A: 1\r\n");
+    // No closing line, or an opening line with more on it, is no frontmatter
+    assert_eq!(frontmatter("---\nA: 1\n"), None);
+    assert_eq!(frontmatter("--- \nA: 1\n---\n"), None);
+    assert_eq!(kinds("---\nA: 1\n"), ["rule", "paragraph"]);
 }

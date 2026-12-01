@@ -20,9 +20,9 @@ import { BlockPortals } from '../view/BlockPortals';
  */
 export async function openEditor(
 	text: string,
-	options: { host: TMarkdownHost; registry: BlockRegistry }
+	options: { host: TMarkdownHost; registry: BlockRegistry; hasTitleKey?: () => boolean }
 ): Promise<TTestEditor> {
-	const { host, registry } = options;
+	const { host, registry, hasTitleKey } = options;
 	const portals = new BlockPortals();
 	const slash = new SlashMenuCx(registry, new MenuCatalog(registry, BUILT_IN_INLINES));
 	const search = new LinkSearch();
@@ -33,6 +33,7 @@ export async function openEditor(
 		label: 'Page text',
 		plugins: [search.plugin(), slash.plugin()],
 		isReadOnly: () => false,
+		hasTitleKey,
 		onChange: () => undefined,
 		onError: (error) => {
 			throw error;

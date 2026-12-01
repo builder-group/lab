@@ -195,7 +195,7 @@ test.describe('templates', () => {
 		await expect.poll(() => playground.exists('daily/2026-11-28.md')).toBe(true);
 		const today = await playground.read('daily/2026-11-28.md');
 		expect(today).toMatch(
-			/^---\ntitle: 2026-11-28\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/
+			/^---\ntitle: "2026-11-28"\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/
 		);
 		// The week from Monday to Sunday, not made up for the weeks before
 		await expect.poll(() => playground.exists('weekly-reviews/2026-w48.md')).toBe(true);
@@ -300,7 +300,7 @@ test.describe('templates', () => {
 		).toBeVisible();
 		// The day links its week by the week page's file name, the slug of its title
 		expect(await workspace.read('Daily/2026-11-28.md')).toBe(
-			'---\ntitle: 2026-11-28\nWeek: "[[Weekly/23-11-29-11]]"\nDate: 2026-11-28\n---\nNotes\n'
+			'---\ntitle: "2026-11-28"\nWeek: "[[Weekly/23-11-29-11]]"\nDate: 2026-11-28\n---\nNotes\n'
 		);
 		expect(await workspace.read('Weekly/23-11-29-11.md')).toBe(
 			'---\ntitle: 23.11 - 29.11\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n## Wins\n'
@@ -338,7 +338,7 @@ test.describe('templates', () => {
 		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('Journal/2026-11-28.md').catch(() => ''))
-			.toBe('---\ntitle: 2026-11-28\nicon: ☀️\nDate: 2026-11-28\n---\n\n- [ ] Plan the day\n');
+			.toBe('---\ntitle: "2026-11-28"\nicon: ☀️\nDate: 2026-11-28\n---\n\n- [ ] Plan the day\n');
 
 		// New from an @Today template that doesn't repeat names and dates its page by the day too
 		await sidebar(page).getByRole('treeitem', { name: 'Log', exact: true }).click();

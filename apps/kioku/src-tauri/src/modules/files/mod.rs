@@ -7,7 +7,7 @@ pub mod watcher;
 pub use media::{is_image, read_media, Media, Part};
 
 use crate::environment::git;
-use kioku_format::names::{companion, is_hidden, is_page, join, name_of, parent};
+use kioku_format::names::{companion, is_page, join, name_of, parent};
 use serde::Serialize;
 use std::fs;
 use std::io::Write;
@@ -24,7 +24,7 @@ pub struct FileEntry {
     /// What belongs with a page or folder, whether it is there or not: a page's folder of subpages, `Trips` for
     /// `Trips.md`, or a folder's page, `Trips.md` for `Trips`. Nothing for an attachment.
     pub companion: Option<String>,
-    /// A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `names::is_hidden`
+    /// A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `HIDDEN_AT_ROOT`
     pub is_hidden: bool,
 }
 
@@ -59,6 +59,15 @@ impl FileEntry {
             kind,
         };
     }
+}
+
+/// Files at the workspace's root that are for its tools, such as agents' instructions, rather than pages people
+/// browse: the sidebar doesn't list them
+const HIDDEN_AT_ROOT: &[&str] = &["AGENTS.md", "README.md", "CLAUDE.md"];
+
+/// Whether `path` is one of the files at the root the sidebar doesn't list, see `HIDDEN_AT_ROOT`
+fn is_hidden(path: &str) -> bool {
+    return HIDDEN_AT_ROOT.contains(&path);
 }
 
 /// Files of a workspace that changed: written by this process through `pages::apply`, or seen by the workspace's

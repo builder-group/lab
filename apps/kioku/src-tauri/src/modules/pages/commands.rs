@@ -2,7 +2,7 @@
 //! file, removing, renaming or moving with what belongs to them and what points at them, resolving links, and
 //! changing properties. Changes go through `pages::apply`.
 
-use crate::common::KiokuError;
+use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
 use crate::modules::files;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
@@ -453,7 +453,9 @@ fn is_same(a: &Value, b: &Value) -> bool {
 #[tauri::command(async)]
 #[specta::specta]
 pub fn with_properties(text: String, changes: PropertyChanges) -> Result<String, KiokuError> {
-    let refused = |refusal: frontmatter::Refusal| KiokuError::invalid(refusal.message("the page"));
+    let refused = |refusal: frontmatter::Refusal| {
+        KiokuError::invalid(format_words::refusal(refusal, "the page"))
+    };
     let mut text = text;
     for PropertyRename { from, to } in &changes.rename {
         text = frontmatter::rename_key(&text, from, to).map_err(refused)?;

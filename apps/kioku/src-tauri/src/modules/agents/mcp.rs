@@ -5,6 +5,7 @@
 //! person sees them in the app's Changes under the agent's avatar, and discards them or lets them become a version.
 //! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
 
+use crate::common::format_words;
 use crate::environment::configs::app;
 use crate::modules::agents::{checks, seen};
 use crate::modules::database::definition;
@@ -17,10 +18,10 @@ use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
-use kioku_format::format::{self, Format};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_of, is_database_file, is_page, NameStyle};
 use kioku_format::title;
+use kioku_format::versions::{Family, TAG_KEY};
 use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -33,7 +34,6 @@ use serde_json::{json, Map, Value};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use yaml_rust2::{Yaml, YamlLoader};
 
 const INSTRUCTIONS: &str = "Kioku is the person's notes app: Markdown pages and databases in a git repository. \
 Call get_guide first. The write tools change the workspace's files at once, and Kioku shows each change as yours, \
@@ -516,7 +516,8 @@ fn with_properties(
     text: &str,
     properties: &Map<String, Value>,
 ) -> Result<String, String> {
-    return frontmatter::set(text, properties, &[]).map_err(|refusal| refusal.message(path));
+    return frontmatter::set(text, properties, &[])
+        .map_err(|refusal| format_words::refusal(refusal, path));
 }
 
 /// What a write did, for the agent
@@ -633,8 +634,7 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
 
 /// The first YAML document of `text`, as JSON. `None` when it doesn't parse.
 fn yaml_json(text: &str) -> Option<Value> {
-    let doc = YamlLoader::load_from_str(text).ok()?.into_iter().next();
-    return Some(yaml::to_json(doc.unwrap_or(Yaml::Null)));
+    return yaml::to_json(text).ok();
 }
 
 /// The YAML inside each ```kioku-view block of a page, at any depth, as `kioku_markdown` reads them
@@ -673,16 +673,16 @@ fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), St
 /// A new `database.yaml` or `kioku.yaml` starts with its format's tag, as the app writes them, unless the agent
 /// wrote one
 fn with_format_tag(path: &str, body: String) -> String {
-    let format = if is_database_file(path) {
-        Format::Database
+    let family = if is_database_file(path) {
+        Family::Database
     } else {
-        Format::Workspace
+        Family::Workspace
     };
-    let is_tagged = yaml_json(&body).is_some_and(|doc| doc.get(format::TAG_KEY).is_some());
+    let is_tagged = yaml_json(&body).is_some_and(|doc| doc.get(TAG_KEY).is_some());
     return if is_tagged {
         body
     } else {
-        format!("{}{body}", format.tag_line())
+        format!("{}{body}", family.tag_line())
     };
 }
 
@@ -765,9 +765,8 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
     };
     // A page made for a title has it as `title:`, its first key
     let text = match (&args.path, &args.title) {
-        (None, Some(title)) => {
-            title::with_title(&text, title, true).map_err(|refusal| refusal.message(&path))?
-        }
+        (None, Some(title)) => title::with_title(&text, title, true)
+            .map_err(|refusal| format_words::refusal(refusal, &path))?,
         _ => text,
     };
     checks::check_markdown(&path, "", &text)?;
@@ -2133,7 +2132,7 @@ mod tests {
         assert!(reply.starts_with(&format!("Made {path}.")), "{reply}");
         assert_eq!(
             fs_read(root, &path),
-            format!("---\ntitle: {today}\nMood: Calm\nDate: {today}\n---\nStarted @{today}.\n")
+            format!("---\ntitle: \"{today}\"\nMood: Calm\nDate: {today}\n---\nStarted @{today}.\n")
         );
         let by = agent_edits::attribution(root)
             .unwrap()

@@ -19,6 +19,7 @@ use std::path::Path;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum LinkTarget {
+    /// A page's path, or a database's folder, which the window opens alike
     Page {
         path: String,
     },
@@ -33,9 +34,9 @@ pub enum LinkTarget {
 impl From<Resolved> for LinkTarget {
     fn from(resolved: Resolved) -> LinkTarget {
         return match resolved {
-            Resolved::Page(path) => LinkTarget::Page { path },
+            Resolved::Page(path) | Resolved::Database(path) => LinkTarget::Page { path },
             Resolved::Ambiguous(paths) => LinkTarget::Ambiguous { paths },
-            Resolved::Missing => LinkTarget::Missing,
+            _ => LinkTarget::Missing,
         };
     }
 }
@@ -151,7 +152,10 @@ pub fn backlinks(root: &Path, path: &str) -> Result<Vec<Backlink>, String> {
             if hidden.contains(&source) {
                 continue;
             }
-            let names_page = resolve(&pages, &source, &target) == Resolved::Page(path.to_string());
+            let names_page = matches!(
+                resolve(&pages, &source, &target),
+                Resolved::Page(named) | Resolved::Database(named) if named == path
+            );
             if !names_page {
                 continue;
             }

@@ -186,7 +186,7 @@ pub fn draft(root: &Path, conflict: &Conflict) -> Result<String, String> {
         let (o_yaml, o_body) = page_parts(&ours);
         let (t_yaml, t_body) = page_parts(&theirs);
         let body = merge_file(&top, &conflict.path, b_body, o_body, t_body, true)?.0;
-        let yaml = yaml_merge::merge_mapping(b_yaml, o_yaml, t_yaml);
+        let yaml = yaml_merge::merge_mapping(b_yaml, o_yaml, t_yaml).ok();
         return Ok(match yaml {
             Some(yaml) => join_page(&ours, &theirs, &yaml, &body),
             None => merge_file(&top, &conflict.path, &base, &ours, &theirs, true)?.0,
@@ -214,13 +214,13 @@ fn merge_structured(top: &Path, conflict: &Conflict) -> Result<Option<String>, S
     };
     let base = base.unwrap_or_default();
     if is_yaml {
-        let merged = yaml_merge::merge_mapping(&base, &ours, &theirs);
+        let merged = yaml_merge::merge_mapping(&base, &ours, &theirs).ok();
         return Ok(merged.filter(|text| reads_as_mapping(text)));
     }
     let (b_yaml, b_body) = page_parts(&base);
     let (o_yaml, o_body) = page_parts(&ours);
     let (t_yaml, t_body) = page_parts(&theirs);
-    let Some(yaml) = yaml_merge::merge_mapping(b_yaml, o_yaml, t_yaml) else {
+    let Ok(yaml) = yaml_merge::merge_mapping(b_yaml, o_yaml, t_yaml) else {
         return Ok(None);
     };
     let (body, is_clean) = merge_file(top, &conflict.path, b_body, o_body, t_body, false)?;

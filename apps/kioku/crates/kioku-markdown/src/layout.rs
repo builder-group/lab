@@ -206,7 +206,7 @@ pub(crate) fn split_ending(line: &str) -> (&str, &str) {
 }
 
 /// The length of the line ending at the start of `bytes`, 0 when there is none
-fn ending_len(bytes: &[u8]) -> usize {
+pub(crate) fn ending_len(bytes: &[u8]) -> usize {
     match bytes {
         [b'\r', b'\n', ..] => 2,
         [b'\r' | b'\n', ..] => 1,
