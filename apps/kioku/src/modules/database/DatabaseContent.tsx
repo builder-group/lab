@@ -36,6 +36,7 @@ import { rowItems, withEdits, type TCellEdit } from './row-window';
 import { RowMenu, useRowMenu } from './RowMenu';
 import { createRow, groupValue, setRowValue } from './rows';
 import { TABLE_FRAME_END, TableView } from './TableView';
+import { useBreakOut } from './use-break-out';
 import { EMBED_LIMITS, rowSections, type useViewRows } from './use-database';
 import { useOpenRow } from './use-open-row';
 
@@ -85,6 +86,14 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 			: (open) => views.updateView((v) => ({ ...v, open }))
 	);
 	const items = React.useMemo(() => rowItems(groups, count, collapsed), [groups, count, collapsed]);
+	// A full-page database's table runs to the window's edge, as Notion's does, so wide tables show more columns.
+	// Measured once its rows show, since the content isn't drawn while they load.
+	const contentRef = React.useRef<HTMLDivElement>(null);
+	const breakOut = useBreakOut(
+		contentRef,
+		controls != null && (view.type ?? 'table') === 'table' && page != null,
+		0
+	);
 	// Rows picked by their checkboxes or a cell range, which bulk actions and the row menu act on
 	const [selected, setSelected] = React.useState<ReadonlySet<string>>(NO_ROWS);
 	const rowMenu = useRowMenu();
@@ -185,7 +194,10 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 
 	return (
 		<div
-			className={cn('transition-opacity', isStale && 'opacity-70')}
+			ref={contentRef}
+			style={type === 'table' ? breakOut : undefined}
+			data-break-out={type === 'table' && breakOut != null ? '' : undefined}
+			className={cn('group/content transition-opacity', isStale && 'opacity-70')}
 			onContextMenu={onContextMenu}
 		>
 			{menu}

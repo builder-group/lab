@@ -32,6 +32,7 @@ import { RowProperties } from './ListView';
 import { optionColor, optionStyle } from './option-colors';
 import type { TViews } from './PropertyMenu';
 import { createRow, groupValue, setRowValue, groupLabel as valueLabel } from './rows';
+import { useBreakOut } from './use-break-out';
 import { useRowQueries } from './use-database';
 import { carriedStyle, dropTarget, usePointerDrag } from './use-pointer-drag';
 
@@ -477,46 +478,6 @@ interface TBoardViewProps {
 	/** The words typed in the view's search */
 	search: string;
 }
-
-/**
- * A board in a page runs past the text column to the page's right edge, as Notion's does, so more of its columns
- * show while its first stays in line with the text. One in a column of the page stays inside it. Answers the
- * board's style.
- */
-function useBreakOut(
-	ref: React.RefObject<HTMLElement | null>,
-	isInPage: boolean
-): React.CSSProperties | undefined {
-	const [room, setRoom] = React.useState(0);
-	React.useLayoutEffect(() => {
-		const board = ref.current;
-		// Note: a page's columns are blocks of the editor's `column` kind
-		if (!isInPage || board == null || board.closest('[data-kind="column"]') != null) {
-			return;
-		}
-		let area = board.parentElement;
-		while (area != null && !['auto', 'scroll'].includes(getComputedStyle(area).overflowY)) {
-			area = area.parentElement;
-		}
-		const parent = board.parentElement;
-		if (area == null || parent == null) {
-			return;
-		}
-		const measure = (): void => {
-			const right = area.getBoundingClientRect().left + area.clientWidth;
-			setRoom(Math.max(0, Math.floor(right - parent.getBoundingClientRect().right)));
-		};
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(area);
-		observer.observe(parent);
-		return () => observer.disconnect();
-	}, [ref, isInPage]);
-	return room > 0 ? { marginRight: -room, paddingRight: BREAK_OUT_END } : undefined;
-}
-
-// The room a board that runs to the page's edge leaves after its last column
-const BREAK_OUT_END = 24;
 
 // The key of the column of rows without a value
 const NO_VALUE = groupKey(null);

@@ -39,9 +39,17 @@ const HEADER_ROW =
  * header stays outside it: the header's band at its top, the rows between its sides, and `TABLE_FRAME_END` from
  * DatabaseContent under them. The frame is drawn around the parts that scroll sideways, so their fade leaves it whole.
  */
-const FRAME_SIDES = 'border-base-content/13 border-x-[0.5px]';
-const FRAME_TOP = cn(FRAME_SIDES, 'overflow-hidden rounded-t-(--radius-card) border-t-[0.5px]');
-export const TABLE_FRAME_END = cn(FRAME_SIDES, 'rounded-b-(--radius-card) border-b-[0.5px]');
+// A full-page database's table meets the edge of the area that scrolls, open and square there, as Notion's
+const FRAME_SIDES =
+	'border-base-content/13 border-x-[0.5px] group-data-break-out/content:border-r-0';
+const FRAME_TOP = cn(
+	FRAME_SIDES,
+	'overflow-hidden rounded-t-(--radius-card) border-t-[0.5px] group-data-break-out/content:rounded-tr-none'
+);
+export const TABLE_FRAME_END = cn(
+	FRAME_SIDES,
+	'rounded-b-(--radius-card) border-b-[0.5px] group-data-break-out/content:rounded-br-none'
+);
 // A hover fill laid over the panel, opaque for the same reason
 const BODY_ROW =
 	'group [&>td]:bg-base-200 [&>td]:border-base-content/9 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color:color-mix(in_oklch,var(--base-content)_4%,var(--base-200))]';

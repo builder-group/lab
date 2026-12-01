@@ -126,6 +126,26 @@ test.describe('databases', () => {
 		await expect(page.getByRole('textbox', { name: 'New property name' })).toBeVisible();
 	});
 
+	test('should run a full-page database’s table to the window’s edge, as Notion’s, with its toolbar in the column', async ({
+		page,
+		lifeos
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 800 });
+		await lifeos.open(page);
+		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
+		const grid = page.getByRole('grid', { name: 'Pages' });
+		await expect(grid.getByRole('columnheader', { name: 'Name' })).toBeVisible();
+		const [table, toolbar, title] = await Promise.all([
+			grid.locator('[data-slot="table-scroll"]').boundingBox(),
+			page.getByRole('button', { name: 'Add a view' }).boundingBox(),
+			page.getByRole('heading', { name: 'Projects' }).boundingBox()
+		]);
+		// The table starts with the title and ends near the window's edge, past the toolbar's column
+		expect(Math.abs((table?.x ?? 0) - (title?.x ?? 0))).toBeLessThan(40);
+		expect((table?.x ?? 0) + (table?.width ?? 0)).toBeGreaterThan(1440 - 20);
+		expect((toolbar?.x ?? 0) + (toolbar?.width ?? 0)).toBeLessThan(1440 - 100);
+	});
+
 	test('should fit the Projects columns at a 1280px window without scrolling', async ({
 		page,
 		lifeos
