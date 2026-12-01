@@ -289,12 +289,21 @@ pub fn backlinks(root_path: String, path: String) -> Result<Vec<Backlink>, Kioku
     return Ok(resolve::backlinks(&root, &path)?);
 }
 
-/// `text` with the links whose target is `link`'s pointed at the page at `path` as `[[Folder/Title]]`, for picking
-/// the page an ambiguous link means
+/// `text`, the page at `from`, with the links whose target is `link`'s pointed at the page at `path` in the form a
+/// writer writes, `[[ideas/garden-plan]]`, for picking the page an ambiguous link means
 #[tauri::command(async)]
 #[specta::specta]
-pub fn with_link_pointed(text: String, link: String, path: String) -> Result<String, KiokuError> {
-    return Ok(resolve::with_link_pointed(&text, &link, &path));
+pub fn with_link_pointed(
+    root_path: String,
+    from: String,
+    text: String,
+    link: String,
+    path: String,
+) -> Result<String, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(resolve::with_link_pointed(
+        &root, &from, &text, &link, &path,
+    )?);
 }
 
 /// Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
@@ -497,12 +506,12 @@ mod tests {
         assert_eq!(star("Garden.md", true).unwrap(), ["Garden.md"]);
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "kioku: workspace@1\nfavorites:\n  - Garden.md\n"
+            "$kioku: workspace@1\nfavorites:\n  - Garden.md\n"
         );
         assert_eq!(star("Books", true).unwrap(), ["Garden.md", "Books"]);
         assert_eq!(star("Garden.md", false).unwrap(), ["Books"]);
         assert_eq!(star("Books", false).unwrap(), Vec::<String>::new());
-        assert_eq!(read(&dir, "kioku.yaml"), "kioku: workspace@1\n");
+        assert_eq!(read(&dir, "kioku.yaml"), "$kioku: workspace@1\n");
         assert_eq!(origin_of(&root, "kioku.yaml"), Some(trust::Origin::You));
 
         // Written by hand, half done
@@ -732,9 +741,10 @@ mod tests {
             read("Goals/Squat.md"),
             "---\nPillar: \"[[Body]]\"\nTerm: Short\n---\nFor [[Body#Strength]].\n"
         );
+        // A link with its folder gets the shortest end of the new path that names only the page
         assert_eq!(
             read("Journal.md"),
-            "Felt good, see [[Pillars/Body|my health]] and [[Body]].\n"
+            "Felt good, see [[Body|my health]] and [[Body]].\n"
         );
         // The rewritten files are the app's own edits, not changes waiting for review
         let outside: Vec<String> = changes(root.clone())
@@ -762,10 +772,12 @@ mod tests {
         )
         .unwrap();
         let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
+        // A relation's link names a row of its database, so it follows the row
         assert!(read("Goals/Squat.md").starts_with("---\nPillar: \"[[Body]]\""));
+        // A link two pages fit names neither, so it stays as written
         assert_eq!(
             read("Journal.md"),
-            "Felt good, see [[Pillars/Body|my health]] and [[Health]].\n"
+            "Felt good, see [[Body|my health]] and [[Health]].\n"
         );
     }
 
@@ -787,7 +799,7 @@ mod tests {
         assert_eq!(moved.unwrap_err().kind, ErrorKind::OutsideChanged);
         assert_eq!(
             read_text(root.clone(), "Journal.md".into()).unwrap(),
-            "Felt good, see [[Pillars/Body|my health]] and [[Body]]. Agent was here.\n"
+            "Felt good, see [[Body|my health]] and [[Body]]. Agent was here.\n"
         );
         assert_eq!(origin_of(&root, "Journal.md"), Some(trust::Origin::Outside));
         assert_eq!(origin_of(&root, "Goals/Squat.md"), Some(trust::Origin::You));
@@ -803,14 +815,15 @@ mod tests {
         rename_path(root.clone(), "Pillars".into(), "Life/Areas".into()).unwrap();
 
         let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
-        assert!(read("Goals/database.yaml").contains("    database: Areas\n"));
+        // A database is named by its folder's path
+        assert!(read("Goals/database.yaml").contains("    database: Life/Areas\n"));
         assert_eq!(
             read("Home.md"),
-            "# Home\n\n```kioku-view\ndatabase: Areas # all of them\nview: All\n```\n"
+            "# Home\n\n```kioku-view\ndatabase: Life/Areas # all of them\nview: All\n```\n"
         );
         assert_eq!(
             read("Journal.md"),
-            "Felt good, see [[Life/Areas/Health|my health]] and [[Health]].\n"
+            "Felt good, see [[Health|my health]] and [[Health]].\n"
         );
         // A link by title still names the moved page, so it stays as written
         assert!(read("Goals/Squat.md").contains("Pillar: \"[[Health]]\""));
@@ -913,21 +926,21 @@ mod tests {
             "pho/to.PNG".into(),
             b"a".to_vec(),
         );
-        assert_eq!(first.unwrap(), "Trip/pho to.png");
+        assert_eq!(first.unwrap(), "Trip/pho-to.png");
         let second = add_file(
             root.clone(),
             "Trip".into(),
             "pho to.png".into(),
             b"b".to_vec(),
         );
-        assert_eq!(second.unwrap(), "Trip/pho to 2.png");
+        assert_eq!(second.unwrap(), "Trip/pho-to-2.png");
         assert_eq!(
-            std::fs::read(dir.path().join("Trip/pho to 2.png")).unwrap(),
+            std::fs::read(dir.path().join("Trip/pho-to-2.png")).unwrap(),
             b"b"
         );
         // The app wrote it, so it is the person's change, not one to review
         assert_eq!(
-            origin_of(&root, "Trip/pho to.png"),
+            origin_of(&root, "Trip/pho-to.png"),
             Some(trust::Origin::You)
         );
         // Any file a file block uploads, but never a page or settings, which would be read as one

@@ -11,11 +11,12 @@ use crate::modules::database::dates;
 use crate::modules::database::definition::{Definition, Period, PropertyType, Repeat};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files::names::free_path;
+use crate::modules::pages::titles;
 use crate::modules::templates::periods::{self, Occurrence};
 use crate::modules::templates::{self as templates, NewPage};
 use chrono::NaiveDate;
 use kioku_format::frontmatter;
-use kioku_format::names::{self, file_name, title_of};
+use kioku_format::names::{self, file_name, stem_of, NameStyle};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
@@ -40,7 +41,7 @@ pub fn find(
     occurrence: &Occurrence,
 ) -> Found {
     let (start, _) = periods::range(every, occurrence.day);
-    let name = format!("{}.md", file_name(&occurrence.title));
+    let name = format!("{}.md", file_name(&occurrence.title, NameStyle::Slug));
     let path = format!("{folder}/{name}");
     let starts_on = |path: &str| -> Option<bool> {
         let value = head_properties(&root.join(path)).remove(date_property?)?;
@@ -110,6 +111,7 @@ pub fn period_page(
     }
     let text = if repeat.template.is_empty() {
         frontmatter::set("", &set, &[])
+            .and_then(|text| titles::with_title(&text, &occurrence.title, true))
             .map_err(|refusal| KiokuError::invalid(refusal.message(folder)))?
     } else {
         // Its own links name their pages without making them, so databases linking each other's periods never loop
@@ -119,7 +121,7 @@ pub fn period_page(
             folder,
             &repeat.template,
             day,
-            &found.path,
+            &occurrence.title,
             &set,
             false,
         )?;
@@ -165,7 +167,7 @@ pub fn resolve(
                 continue;
             }
             let (found, page) = period_page(root, schemas, &target, every, day, make)?;
-            titles.insert(variable, title_of(&found.path).to_string());
+            titles.insert(variable, stem_of(&found.path).to_string());
             pages.extend(page);
         }
     }
@@ -253,7 +255,7 @@ mod tests {
             "---\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n",
         );
         write(
-            "Weeks/30.11 - 06.12.md",
+            "Weeks/30-11-06-12.md",
             "---\nSpan: { start: 2020-11-30, end: 2020-12-06 }\n---\n",
         );
         write("Weeks/Undated.md", "Long notes\n");
@@ -285,7 +287,7 @@ mod tests {
         assert_eq!(
             this_week,
             Found {
-                path: "Weeks/30.11 - 06.12 2.md".to_string(),
+                path: "Weeks/30-11-06-12-2.md".to_string(),
                 is_there: false
             }
         );

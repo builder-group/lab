@@ -1,15 +1,14 @@
-//! Renaming or moving a page or folder as one change, with what belongs to it and what points at it. Only
-//! `pages::apply` calls it, holding the workspace's lock.
+//! Renaming or moving a page or folder as one change, with what belongs to it and what points at it, and a page's
+//! or database's new title, which its file name follows. Only `pages::apply` calls it, holding the workspace's lock.
 //!
-//! What moves with it:
-//!
-//! - its companion: a page's folder of the same name beside it, which holds its subpages and images
-//!   (`Trips/Lisbon.md` and `Trips/Lisbon/`), or a folder's page of the same name beside it;
-//! - a database's templates, `Templates/<database name>/`, when the database's folder takes another name.
+//! What moves with it: its companion, a page's folder of the same name beside it, which holds its subpages and
+//! images (`trips/lisbon.md` and `trips/lisbon/`), or a folder's page of the same name beside it. A database's
+//! templates are in its folder, so they move with it.
 //!
 //! What follows it:
 //!
-//! - links to every page that moved, in frontmatter and in text;
+//! - every link that named a page that moved or was retitled, and every link that would now name another page or
+//!   more than one, rewritten in the form a writer writes (`keep_links`);
 //! - what the moved pages link by relative path, images and attachments, and an image `icon` or `cover`;
 //! - `database:` in `database.yaml` files and ` ```kioku-view ` blocks, for the databases that moved;
 //! - a renamed template's name in its database's `templates:`;
@@ -23,19 +22,20 @@
 use crate::common::KiokuError;
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
-use crate::modules::files::names::is_database;
 use crate::modules::index;
-use crate::modules::pages::{favorites, images, links, order};
-use crate::modules::templates;
-use kioku_format::layout::{SETTINGS_FILE, TEMPLATE_FOLDER};
-use kioku_format::names::{database_file, fold, is_page, parent, strip_md, title_of};
-use serde_json::Value;
-use std::collections::{BTreeMap, HashMap};
+use crate::modules::pages::resolve::IndexPages;
+use crate::modules::pages::{favorites, images, links, order, titles};
+use kioku_format::layout::{self, SETTINGS_FILE};
+use kioku_format::links::{file_form, resolve, Changed, Entry, Pages, Resolved};
+use kioku_format::names::{database_file, fold, is_page, name_of, parent, stem_of, strip_md};
+use kioku_format::title::{Source, TITLE_KEY};
+use serde_json::{Map, Value};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 /// A rename worked out, with nothing changed yet
 pub struct Plan {
-    /// What moves as a whole, from and to: the page or folder first, then its companion and a database's templates
+    /// What moves as a whole, from and to: the page or folder first, then its companion
     pub moves: Vec<(String, String)>,
     /// Every file below the moves, from and to
     pub files: Vec<(String, String)>,
@@ -54,10 +54,31 @@ pub struct Rewrite {
 }
 
 /// Works out moving `from` to `to`, a page or a folder, with what belongs to it and the new text of every file that
-/// names it. The caller checked that `from` is there, `to` is free and `to` isn't inside `from`.
-pub fn plan(root: &Path, from: &str, to: &str) -> Result<Plan, KiokuError> {
+/// names it. With `title`, the page, or the database in the folder, gets that title too, in the same change; `to`
+/// may then be `from`. The caller checked that `from` is there, `to` is free and `to` isn't inside `from`.
+pub fn plan(root: &Path, from: &str, to: &str, title: Option<&str>) -> Result<Plan, KiokuError> {
+    return plan_as(root, from, to, title, false);
+}
+
+/// `plan` for a copy at `to`, which leaves `from` where it is: the copy's own texts point inside the copy, read as
+/// the workspace is with both
+pub fn plan_copy(root: &Path, from: &str, to: &str) -> Result<Plan, KiokuError> {
+    return plan_as(root, from, to, None, true);
+}
+
+fn plan_as(
+    root: &Path,
+    from: &str,
+    to: &str,
+    title: Option<&str>,
+    is_copy: bool,
+) -> Result<Plan, KiokuError> {
     let schemas = Schemas::load(root)?;
-    let moves = moves(root, from, to, &schemas)?;
+    let moves = if from == to {
+        Vec::new()
+    } else {
+        moves(root, from, to)?
+    };
     let mut moved_files = Vec::new();
     for (a, b) in &moves {
         for file in files::files_below(root, a)? {
@@ -68,30 +89,56 @@ pub fn plan(root: &Path, from: &str, to: &str) -> Result<Plan, KiokuError> {
     let moved_to = |path: &str| new_path(&moves, path);
     let mut texts = Texts::new(root);
 
-    // Links to the moved pages and databases, then what the moved pages link by relative path
+    // The new title, in the page's frontmatter or the database's file
+    let titled = title.map(|title| {
+        let file = if is_page(from) {
+            from.to_string()
+        } else {
+            database_file(from)
+        };
+        return (file, title.to_string());
+    });
+    if let Some((file, title)) = &titled {
+        texts.edit(file, |text| {
+            let written = if is_page(file) {
+                titles::with_title(text, title, false)
+            } else {
+                let mut set = Map::new();
+                set.insert(TITLE_KEY.to_string(), Value::String(title.clone()));
+                favorites::with_settings(text, &set)
+            };
+            return written
+                .map(Some)
+                .map_err(|refusal| KiokuError::invalid(refusal.message(stem_of(file))));
+        })?;
+    }
+
     let pages: Vec<(String, String)> = moved_files
         .iter()
         .filter(|(file, _)| is_page(file))
         .cloned()
         .collect();
-    // A database is linked by its folder, as `/database` full page links it
-    let mut linked = pages.clone();
-    linked.extend(
-        moves
-            .iter()
-            .filter(|(a, _)| !is_page(a) && is_database(root, a))
-            .cloned(),
-    );
-    rewrite_links(root, &mut texts, &linked, &schemas)?;
+    keep_links(
+        root,
+        &mut texts,
+        &schemas,
+        &Change {
+            moves: &moves,
+            pages: &pages,
+            title: title.map(|title| (from.to_string(), title.to_string())),
+            aliases: None,
+            is_copy,
+        },
+    )?;
     let exists = |path: &str| root.join(path).is_file();
     for (before, after) in &pages {
         texts.edit(before, |text| {
             return images::follow(text, before, after, &moved_to, &exists)
-                .map_err(|refusal| KiokuError::invalid(refusal.message(title_of(before))));
+                .map_err(|refusal| KiokuError::invalid(refusal.message(stem_of(before))));
         })?;
     }
     rewrite_database_names(root, &mut texts, &moves, &schemas)?;
-    rewrite_template_settings(&mut texts, from, to, &schemas)?;
+    rewrite_template_settings(&mut texts, from, to)?;
     rewrite_favorites(&mut texts, &moves)?;
     rewrite_orders(root, &mut texts, &moves)?;
 
@@ -213,44 +260,10 @@ pub fn is_case_change(from: &str, to: &str) -> bool {
     return from != to && from.to_lowercase() == to.to_lowercase();
 }
 
-/// The page of a database that has the title of the page at `path`, without case or accents, other than `path`
-/// itself and `except`. `None` when its folder isn't a database or no other row has the title. Titles are unique
-/// within a database, since links name rows by title.
-pub fn title_taken(root: &Path, path: &str, except: Option<&str>) -> Option<String> {
-    let folder = parent(path);
-    if !is_page(path) || !is_database(root, folder) {
-        return None;
-    }
-    let key = fold(title_of(path));
-    let entries = std::fs::read_dir(root.join(folder)).ok()?;
-    return entries
-        .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|t| t.is_file()))
-        .map(|entry| entry.file_name().to_string_lossy().to_string())
-        .filter(|name| !name.starts_with('.') && is_page(name))
-        .map(|name| format!("{folder}/{name}"))
-        .filter(|row| row != path && Some(row.as_str()) != except)
-        .find(|row| fold(title_of(row)) == key);
-}
-
-/// The refusal of a title a database already has, naming the database and the page that has it
-pub fn title_taken_error(path: &str, existing: &str) -> KiokuError {
-    let database = links::title(parent(path));
-    return KiokuError::invalid(format!(
-        "{database} already has a page called {}. Titles in a database are unique, without case or accents, so choose another name.",
-        title_of(existing)
-    ));
-}
-
 // MARK: - Moves
 
-/// The page or folder, its companion, and the templates of a database whose name changes
-fn moves(
-    root: &Path,
-    from: &str,
-    to: &str,
-    schemas: &Schemas,
-) -> Result<Vec<(String, String)>, KiokuError> {
+/// The page or folder and its companion
+fn moves(root: &Path, from: &str, to: &str) -> Result<Vec<(String, String)>, KiokuError> {
     let is_page_move = is_page(from) && root.join(from).is_file();
     let mut moves = vec![(from.to_string(), to.to_string())];
     let companion = if !is_page_move {
@@ -270,9 +283,9 @@ fn moves(
         if is_there {
             if root.join(&next).exists() && !is_case_change(&companion, &next) {
                 let what = if is_page_move {
-                    format!("{}'s folder of subpages and images", title_of(from))
+                    format!("{}'s folder of subpages and images", stem_of(from))
                 } else {
-                    format!("The page {}", links::title(&companion))
+                    format!("The page {}", name_of(&companion))
                 };
                 return Err(KiokuError::invalid(format!(
                     "{what} can't move with it, since {next} is already there. Choose another name."
@@ -280,37 +293,6 @@ fn moves(
             }
             moves.push((companion, next));
         }
-    }
-    for (a, b) in moves.clone() {
-        if is_page(&a) {
-            if let Some(existing) = title_taken(root, &b, Some(&a)) {
-                return Err(title_taken_error(&b, &existing));
-            }
-            continue;
-        }
-        let (old_name, new_name) = (links::title(&a), links::title(&b));
-        if !is_database(root, &a) || old_name == new_name {
-            continue;
-        }
-        let folder = templates::template_folder(&a);
-        if !root.join(&folder).is_dir() {
-            continue;
-        }
-        // Another database of that name shares the templates, so they stay
-        let is_shared = schemas
-            .folders()
-            .iter()
-            .any(|other| other != &a && links::title(other) == old_name);
-        if is_shared {
-            continue;
-        }
-        let next = templates::template_folder(&b);
-        if root.join(&next).exists() && !is_case_change(&folder, &next) {
-            return Err(KiokuError::invalid(format!(
-                "{old_name}'s templates can't move to {next}, since it is already there. Choose another name, or move those templates first."
-            )));
-        }
-        moves.push((folder, next));
     }
     return Ok(moves);
 }
@@ -381,65 +363,205 @@ impl<'a> Texts<'a> {
     }
 }
 
-/// Points links to moved pages at their new places, in every page that links to one. `pages` are pairs of old and
-/// new paths. A link that still names its page, such as by title when the page moved with its folder, stays as
-/// written. A link by title alone is changed only when no other page has that title, or when it is in a database
-/// whose relations point at the page's old folder; a link with a path is always changed.
-fn rewrite_links(
+/// What a change does to the pages links name, for `keep_links`
+pub struct Change<'a> {
+    /// What moves as a whole, from and to
+    pub moves: &'a [(String, String)],
+    /// Every page below the moves, from and to
+    pub pages: &'a [(String, String)],
+    /// A page or database whose title changes, by its path before the moves, and its new title
+    pub title: Option<(String, String)>,
+    /// A page whose `aliases:` change, and its aliases after
+    pub aliases: Option<(String, Vec<String>)>,
+    /// The moves make copies, so what they copy stays where it is
+    pub is_copy: bool,
+}
+
+/// Keeps every link naming what it named, SPEC 7.1: a link that named a page or database the change moves or
+/// retitles, or another one it would now name differently, by a path's end, a title or more than one page, is
+/// rewritten in the form a writer writes (`file_form`), keeping its `#heading` and `|label`. A link that still names
+/// its page after the change stays as written, and so does one that named nothing or more than one page.
+fn keep_links(
     root: &Path,
     texts: &mut Texts,
-    pages: &[(String, String)],
     schemas: &Schemas,
+    change: &Change,
 ) -> Result<(), KiokuError> {
-    if pages.is_empty() {
-        return Ok(());
-    }
-    let found = index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
-        return pages
-            .iter()
-            .map(|(from, _)| index::linking_pages(conn, title_of(from), from))
-            .collect::<Result<Vec<_>, String>>();
-    })?;
-    // Each linking file is read once, for all the pages it links to
-    let mut by_source: BTreeMap<String, Vec<usize>> = BTreeMap::new();
-    for (i, (sources, _)) in found.iter().enumerate() {
-        for source in sources {
-            by_source.entry(source.clone()).or_default().push(i);
-        }
-    }
-    for (source, moved) in by_source {
-        let folder = parent(&source);
-        let relates_to = |old_folder: &str| {
-            return schemas.get(folder).is_some_and(|schema| {
-                return schema.properties.iter().any(
-                    |p| matches!(&p.kind, Kind::Relation { database, .. } if database == old_folder),
-                );
-            });
-        };
+    let rewrites = links_to_keep(root, schemas, change)?;
+    for (source, targets) in rewrites {
         texts.edit(&source, |text| {
-            return Ok(links::rewrite(text, |link| {
-                let i = *moved.iter().find(|&&i| links::names(link, &pages[i].0))?;
-                let (from, to) = &pages[i];
-                let (old_page, new_page) = (strip_md(from), strip_md(to));
-                let is_same_title = links::title(old_page) == links::title(new_page);
-                if is_same_title && links::names(link, to) {
-                    return None;
-                }
-                if link.contains('/') {
-                    return Some(new_page.to_string());
-                }
-                let is_ambiguous = found[i].1;
-                return (!is_ambiguous || relates_to(parent(old_page)))
-                    .then(|| links::title(new_page).to_string());
+            return Ok(links::rewrite(text, |target| {
+                targets.get(&fold(target)).cloned()
             }));
         })?;
     }
     return Ok(());
 }
 
-/// Points `database:` in `database.yaml` files and ` ```kioku-view ` blocks at the databases that moved. A name stays
-/// a name while it is still unique, else it becomes the folder's path.
+/// The links `keep_links` rewrites: by the file they are in, before the change, each target as names compare with
+/// the target it gets
+pub fn links_to_keep(
+    root: &Path,
+    schemas: &Schemas,
+    change: &Change,
+) -> Result<BTreeMap<String, HashMap<String, String>>, String> {
+    let moved_databases: Vec<(String, String)> = schemas
+        .folders()
+        .into_iter()
+        .filter_map(|folder| Some((new_path(change.moves, &folder)?, folder)))
+        .map(|(to, from)| (from, to))
+        .collect();
+    let is_unchanged =
+        change.pages.is_empty() && change.title.is_none() && change.aliases.is_none();
+    if is_unchanged && moved_databases.is_empty() {
+        return Ok(BTreeMap::new());
+    }
+    return index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        let base = IndexPages::new(conn, schemas);
+        let mut entries: Vec<(String, String)> = change.pages.to_vec();
+        let retitled = change.title.as_ref().filter(|(path, _)| is_page(path));
+        for page in retitled
+            .map(|(page, _)| page)
+            .into_iter()
+            .chain(change.aliases.as_ref().map(|(page, _)| page))
+        {
+            if !entries.iter().any(|(from, _)| from == page) {
+                entries.push((page.clone(), page.clone()));
+            }
+        }
+        // The names, titles and aliases a link to what changes may use, before and after
+        let (mut names, mut keys) = (Vec::new(), Vec::new());
+        let mut removed = HashSet::new();
+        let mut added = Vec::new();
+        for (from, to) in &entries {
+            let (title, aliases) = index::title_and_aliases(conn, from)?
+                .unwrap_or_else(|| (stem_of(from).to_string(), Vec::new()));
+            // A page without `title:` takes its title from its file name, which the move may change
+            let is_from_name = files::read(root, from)
+                .is_ok_and(|text| titles::read(from, &text).source == Source::FileName);
+            let title_after = match &change.title {
+                Some((page, title)) if page == from => title.clone(),
+                _ if is_from_name => stem_of(to).to_string(),
+                _ => title.clone(),
+            };
+            let aliases_after = match &change.aliases {
+                Some((page, aliases)) if page == from => aliases.clone(),
+                _ => aliases.clone(),
+            };
+            names.extend([stem_of(from).to_string(), stem_of(to).to_string()]);
+            keys.extend([title, title_after.clone()]);
+            keys.extend(aliases.iter().chain(&aliases_after).cloned());
+            if !change.is_copy {
+                removed.insert(from.clone());
+            }
+            added.push(Entry {
+                path: to.clone(),
+                title: title_after,
+                aliases: aliases_after,
+            });
+        }
+        let mut database_titles = Vec::new();
+        for (from, to) in &moved_databases {
+            names.extend([name_of(from).to_string(), name_of(to).to_string()]);
+            keys.extend([from.clone(), to.clone()]);
+            if let Some(schema) = schemas.get(from) {
+                keys.push(schema.title.clone());
+            }
+        }
+        if let Some((folder, title)) = change.title.as_ref().filter(|(path, _)| !is_page(path)) {
+            let after = new_path(change.moves, folder).unwrap_or_else(|| folder.clone());
+            names.push(name_of(folder).to_string());
+            keys.extend([folder.clone(), title.clone()]);
+            if let Some(schema) = schemas.get(folder) {
+                keys.push(schema.title.clone());
+            }
+            database_titles.push((after, title.clone()));
+        }
+        // A copy leaves what it copies, so links outside it name what they named
+        let moves = if change.is_copy {
+            Vec::new()
+        } else {
+            change.moves.to_vec()
+        };
+        let after = Changed {
+            base: &base,
+            removed,
+            added,
+            moves,
+            database_titles,
+        };
+        let mut candidates = index::links_to(conn, &names, &keys)?;
+        // The moved pages' own links, which may name a row of their database by its file name
+        for (from, _) in change.pages {
+            for (property, target) in index::links_in(conn, from)? {
+                candidates.push((from.clone(), property, target));
+            }
+        }
+        let mut rewrites: BTreeMap<String, HashMap<String, String>> = BTreeMap::new();
+        for (source, property, target) in candidates {
+            // A copy changes only its own texts
+            if change.is_copy && !change.pages.iter().any(|(from, _)| *from == source) {
+                continue;
+            }
+            let related = relation_database(schemas, &source, property.as_deref());
+            let Resolved::Page(named) = resolve_in(&base, &source, related.as_deref(), &target)
+            else {
+                continue;
+            };
+            let expected = new_path(change.moves, &named).unwrap_or(named);
+            let source_after = new_path(change.moves, &source).unwrap_or_else(|| source.clone());
+            let related_after = related
+                .as_deref()
+                .map(|folder| new_path(change.moves, folder).unwrap_or_else(|| folder.to_string()));
+            let still = resolve_in(&after, &source_after, related_after.as_deref(), &target);
+            if still == Resolved::Page(expected.clone()) {
+                continue;
+            }
+            let form = file_form(&after, &source_after, &expected);
+            rewrites
+                .entry(source)
+                .or_default()
+                .insert(fold(&target), form);
+        }
+        return base.checked(rewrites);
+    });
+}
+
+/// The database a relation property of the row at `source` relates to, `None` for a link in text or in another
+/// property
+fn relation_database(schemas: &Schemas, source: &str, property: Option<&str>) -> Option<String> {
+    let property = schemas.get(parent(source))?.property(property?)?;
+    return match &property.kind {
+        Kind::Relation { database, .. } => Some(database.clone()),
+        _ => None,
+    };
+}
+
+/// What `target`, written at `source`, names: in a relation to the database at `related`, a row of that database by
+/// its file name or title first, as `database::compute` reads a relation, else by `kioku_format::links`
+fn resolve_in(pages: &impl Pages, source: &str, related: Option<&str>, target: &str) -> Resolved {
+    if let Some(folder) = related {
+        let is_row = |path: &String| parent(path) == folder;
+        let by_name: Vec<String> = pages
+            .named(links::last_part(target))
+            .into_iter()
+            .filter(|path| is_row(path) && links::names_by_path(target, path))
+            .collect();
+        let rows = if by_name.is_empty() {
+            pages.titled(target).into_iter().filter(is_row).collect()
+        } else {
+            by_name
+        };
+        if let [row] = rows.as_slice() {
+            return Resolved::Page(row.clone());
+        }
+    }
+    return resolve(pages, source, target);
+}
+
+/// Points `database:` in `database.yaml` files and ` ```kioku-view ` blocks at the databases that moved, by their
+/// folder's path, as writers name a database. A value that still names its database stays as written.
 fn rewrite_database_names(
     root: &Path,
     texts: &mut Texts,
@@ -463,10 +585,6 @@ fn rewrite_database_names(
         let target = moved.get(&find_folder(&old, value)?)?;
         if find_folder(&new, value).as_ref() == Some(target) {
             return None;
-        }
-        let name = links::title(target);
-        if !value.contains('/') && find_folder(&new, name).as_ref() == Some(target) {
-            return Some(name.to_string());
         }
         return Some(target.clone());
     };
@@ -493,43 +611,32 @@ fn rewrite_database_names(
     return Ok(());
 }
 
-/// A database folder by its path, or by its name when only one database has it, as `Schemas::find_folder` reads
-/// `database:`
+/// A database folder by its path, or by its folder's name when only one database has it, as `Schemas::find_folder`
+/// reads `database:`
 fn find_folder(folders: &[String], name: &str) -> Option<String> {
     let name = name.trim_matches('/');
-    if folders.iter().any(|folder| folder == name) {
-        return Some(name.to_string());
+    if let Some(folder) = folders.iter().find(|folder| fold(folder) == fold(name)) {
+        return Some(folder.clone());
     }
-    let mut matches = folders.iter().filter(|folder| links::title(folder) == name);
+    let mut matches = folders
+        .iter()
+        .filter(|folder| fold(name_of(folder)) == fold(name));
     let first = matches.next()?;
     return matches.next().is_none().then(|| first.clone());
 }
 
-/// A template renamed in its folder `Templates/<database name>/` stays its database's default and keeps repeating
-fn rewrite_template_settings(
-    texts: &mut Texts,
-    from: &str,
-    to: &str,
-    schemas: &Schemas,
-) -> Result<(), KiokuError> {
-    let parts: Vec<&str> = from.split('/').collect();
-    let is_template = parts.len() == 3 && parts[0] == TEMPLATE_FOLDER && is_page(from);
-    if !is_template || parent(from) != parent(to) {
+/// A template renamed in its database's `_templates/` stays its database's default and keeps repeating
+fn rewrite_template_settings(texts: &mut Texts, from: &str, to: &str) -> Result<(), KiokuError> {
+    let Some(database) = layout::template_database(from) else {
+        return Ok(());
+    };
+    let (old_name, new_name) = (stem_of(from), stem_of(to));
+    if parent(from) != parent(to) || old_name == new_name {
         return Ok(());
     }
-    let (old_name, new_name) = (title_of(from), title_of(to));
-    if old_name == new_name {
-        return Ok(());
-    }
-    for folder in schemas.folders() {
-        if links::title(&folder) != parts[1] {
-            continue;
-        }
-        texts.edit(&database_file(&folder), |text| {
-            return Ok(links::rewrite_template_names(text, old_name, new_name));
-        })?;
-    }
-    return Ok(());
+    return texts.edit(&database_file(database), |text| {
+        return Ok(links::rewrite_template_names(text, old_name, new_name));
+    });
 }
 
 /// Favorites follow what moved, also those inside a moved folder. `favorites:` changes only in the lines of the
@@ -560,8 +667,8 @@ fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<()
 
 /// A page or folder renamed in its parent keeps its place in the parent's `order:`, and one that moves to another
 /// parent leaves the old one's list, which goes once what is left is the order by title; the new parent lists it
-/// after its listed pages until it is dragged. A list
-/// that can't be changed line by line stays as it is, since a stale name is only skipped.
+/// after its listed pages until it is dragged. A list that can't be changed line by line stays as it is, since a
+/// stale name is only skipped.
 fn rewrite_orders(
     root: &Path,
     texts: &mut Texts,
@@ -571,7 +678,7 @@ fn rewrite_orders(
         let Some(holder) = order::holder(root, parent(from)) else {
             continue;
         };
-        let (old, new) = (title_of(from).to_string(), title_of(to).to_string());
+        let (old, new) = (stem_of(from).to_string(), stem_of(to).to_string());
         let is_rename = parent(from) == parent(to);
         texts.edit(&holder, |text| {
             let Ok(list) = order::read(&holder, text) else {
@@ -591,7 +698,7 @@ fn rewrite_orders(
 #[cfg(test)]
 mod tests {
     use crate::common::ErrorKind;
-    use crate::modules::agents::mcp::{self, CreatePageArgs, MovePageArgs};
+    use crate::modules::agents::mcp::{self, MovePageArgs};
     use crate::modules::files::trust;
     use crate::modules::history::agent_edits;
     use crate::modules::history::commands::make_version;
@@ -631,7 +738,7 @@ mod tests {
                 ),
                 (
                     "kioku.yaml",
-                    "kioku: workspace@1\n# pinned\nfavorites:\n  - Trips/Lisbon.md # first\n  - \"Trips/Lisbon/Day 1.md\"\n  - Plans.md\n",
+                    "$kioku: workspace@1\n# pinned\nfavorites:\n  - Trips/Lisbon.md # first\n  - \"Trips/Lisbon/Day 1.md\"\n  - Plans.md\n",
                 ),
             ],
         );
@@ -667,16 +774,16 @@ mod tests {
         // Its icon and images follow the folder's new name, keeping how they were written
         assert_eq!(
             read(&dir, "Trips/Porto.md"),
-            "---\nicon: Porto/icon.png\n---\n![Beach](Porto/beach%20day.png) and [the map](../Maps/city.pdf)\n\n[[Trips/Porto/Day 1]]\n"
+            "---\nicon: Porto/icon.png\n---\n![Beach](Porto/beach%20day.png) and [the map](../Maps/city.pdf)\n\n[[Day 1]]\n"
         );
         assert_eq!(read(&dir, "Trips/Porto/Day 1.md"), "![Tram](tram.png)\n");
         assert_eq!(
             read(&dir, "Plans.md"),
-            "Off to [[Porto]], day [[Trips/Porto/Day 1|one]].\n"
+            "Off to [[Porto]], day [[Day 1|one]].\n"
         );
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "kioku: workspace@1\n# pinned\nfavorites:\n  - Trips/Porto.md # first\n  - \"Trips/Porto/Day 1.md\"\n  - Plans.md\n"
+            "$kioku: workspace@1\n# pinned\nfavorites:\n  - Trips/Porto.md # first\n  - \"Trips/Porto/Day 1.md\"\n  - Plans.md\n"
         );
         assert_eq!(relocated.rewritten, ["Plans.md", "kioku.yaml"]);
         assert_eq!(origin_of(&root, "kioku.yaml"), Some(trust::Origin::You));
@@ -747,10 +854,10 @@ mod tests {
             others,
             Some(1),
         );
-        assert_eq!(placed.unwrap().path, "Trips/Porto 2.md");
+        assert_eq!(placed.unwrap().path, "Trips/Porto-2.md");
         assert_eq!(
             read(&dir, "Trips.md"),
-            "---\nicon: \"🌍\"\norder:\n  - Porto\n  - Porto 2\n---\nAll trips\n"
+            "---\nicon: \"🌍\"\norder:\n  - Porto\n  - Porto-2\n---\nAll trips\n"
         );
 
         // The top level keeps its order in kioku.yaml, once it isn't the order by title
@@ -774,13 +881,13 @@ mod tests {
         .unwrap();
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "kioku: workspace@1\norder:\n  - Trips\n"
+            "$kioku: workspace@1\norder:\n  - Trips\n"
         );
         assert_eq!(
             crate::modules::pages::order::all(dir.path())
                 .get("Trips")
                 .cloned(),
-            Some(vec!["Porto".into(), "Porto 2".into()])
+            Some(vec!["Porto".into(), "Porto-2".into()])
         );
     }
 
@@ -889,14 +996,14 @@ mod tests {
         .unwrap();
         assert_eq!(
             read(&dir, "Trips.md"),
-            "---\norder:\n  - Lisbon\n  - Porto\n  - Untitled\n---\nAll trips\n"
+            "---\norder:\n  - Lisbon\n  - Porto\n  - untitled\n---\nAll trips\n"
         );
 
-        // Its title renames the entry, so it stays last rather than sorting by title
+        // Its title renames the file and the entry, so it stays last rather than sorting by title
         retitle_page(root.clone(), made, "Algarve".into()).unwrap();
         assert_eq!(
             read(&dir, "Trips.md"),
-            "---\norder:\n  - Lisbon\n  - Porto\n  - Algarve\n---\nAll trips\n"
+            "---\norder:\n  - Lisbon\n  - Porto\n  - algarve\n---\nAll trips\n"
         );
 
         // The next one adds one line, at the top level in kioku.yaml
@@ -905,10 +1012,10 @@ mod tests {
             "Trips".into(),
             "Faro".into(),
             String::new(),
-            shown(&["Lisbon", "Porto", "Algarve"]),
+            shown(&["Lisbon", "Porto", "algarve"]),
         )
         .unwrap();
-        assert!(read(&dir, "Trips.md").contains("  - Algarve\n  - Faro\n---"));
+        assert!(read(&dir, "Trips.md").contains("  - algarve\n  - faro\n---"));
         create_page(
             root.clone(),
             String::new(),
@@ -919,7 +1026,7 @@ mod tests {
         .unwrap();
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "kioku: workspace@1\norder:\n  - Notes\n  - Trips\n  - Ideas\n"
+            "$kioku: workspace@1\norder:\n  - Notes\n  - Trips\n  - ideas\n"
         );
 
         // A plain folder has nowhere to keep an order, so its pages list by title
@@ -942,14 +1049,14 @@ mod tests {
             &root,
             &[
                 ("Goals/database.yaml", schema),
-                ("Templates/Goals/Weekly.md", "---\nTerm: Short\n---\n"),
+                ("Goals/_templates/Weekly.md", "---\nTerm: Short\n---\n"),
             ],
         );
 
         rename_path(
             root.clone(),
-            "Templates/Goals/Weekly.md".into(),
-            "Templates/Goals/Week ahead.md".into(),
+            "Goals/_templates/Weekly.md".into(),
+            "Goals/_templates/Week ahead.md".into(),
         )
         .unwrap();
 
@@ -957,7 +1064,7 @@ mod tests {
             read(&dir, "Goals/database.yaml"),
             schema.replace("Weekly", "Week ahead")
         );
-        assert!(exists(&dir, "Templates/Goals/Week ahead.md"));
+        assert!(exists(&dir, "Goals/_templates/Week ahead.md"));
     }
 
     #[test]
@@ -967,7 +1074,7 @@ mod tests {
             &root,
             &[
                 ("Pillars.md", "All the areas\n"),
-                ("Templates/Pillars/Area.md", "---\nicon: 🧭\n---\n"),
+                ("Pillars/_templates/Area.md", "---\nicon: 🧭\n---\n"),
                 ("kioku.yaml", "favorites:\n  - Pillars\n"),
             ],
         );
@@ -975,15 +1082,14 @@ mod tests {
         let relocated = rename_path(root.clone(), "Pillars".into(), "Areas".into()).unwrap();
 
         let moved: Vec<&str> = relocated.moves.iter().map(|m| m.to.as_str()).collect();
-        assert_eq!(moved, ["Areas", "Areas.md", "Templates/Areas"]);
+        assert_eq!(moved, ["Areas", "Areas.md"]);
         assert_eq!(read(&dir, "Areas.md"), "All the areas\n");
         assert!(exists(&dir, "Areas/Health.md"));
-        assert!(exists(&dir, "Templates/Areas/Area.md"));
-        assert!(!exists(&dir, "Templates/Pillars"));
+        assert!(exists(&dir, "Areas/_templates/Area.md"));
         assert!(read(&dir, "Goals/database.yaml").contains("    database: Areas\n"));
         assert_eq!(
             read(&dir, "Journal.md"),
-            "Felt good, see [[Areas/Health|my health]] and [[Health]].\n"
+            "Felt good, see [[Health|my health]] and [[Health]].\n"
         );
         assert_eq!(read(&dir, "kioku.yaml"), "favorites:\n  - Areas\n");
     }
@@ -994,22 +1100,15 @@ mod tests {
         trip(&root);
         saved(
             &root,
-            &[
-                ("Templates/Pillars/Area.md", "Area\n"),
-                ("Templates/Areas/Other.md", "Someone else's\n"),
-            ],
+            &[("Pillars.md", "Areas\n"), ("Areas.md", "Someone else's\n")],
         );
         let journal = read(&dir, "Journal.md");
         let goals = read(&dir, "Goals/database.yaml");
 
-        // The database's templates can't move where another folder of templates is
+        // The database's page can't move where another page of that name is
         let refused = rename_path(root.clone(), "Pillars".into(), "Areas".into()).unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid);
-        assert!(
-            refused.message.contains("Templates/Areas"),
-            "{}",
-            refused.message
-        );
+        assert!(refused.message.contains("Areas.md"), "{}", refused.message);
         assert!(exists(&dir, "Pillars/Health.md") && !exists(&dir, "Areas"));
         assert_eq!(read(&dir, "Journal.md"), journal);
         assert_eq!(read(&dir, "Goals/database.yaml"), goals);
@@ -1072,29 +1171,29 @@ mod tests {
         )
         .unwrap();
 
-        // The name is taken there, so it gets ` 2`, and its folder too
+        // The name is taken there, so it gets `-2`, and its folder too
         assert!(
             answer.starts_with(
-                "Moved to Archive/Lisbon 2.md. With it moved Trips/Lisbon to Archive/Lisbon 2."
+                "Moved to Archive/Lisbon-2.md. With it moved Trips/Lisbon to Archive/Lisbon-2."
             ),
             "{answer}"
         );
-        assert_eq!(read(&dir, "Archive/Lisbon 2/beach day.png"), "png");
-        let page = read(&dir, "Archive/Lisbon 2.md");
+        assert_eq!(read(&dir, "Archive/Lisbon-2/beach day.png"), "png");
+        let page = read(&dir, "Archive/Lisbon-2.md");
         assert!(
-            page.starts_with("---\nicon: Lisbon 2/icon.png\n---\n![Beach](Lisbon%202/beach%20day.png) and [the map](../Maps/city.pdf)\n"),
+            page.starts_with("---\nicon: Lisbon-2/icon.png\n---\n![Beach](Lisbon-2/beach%20day.png) and [the map](../Maps/city.pdf)\n"),
             "{page}"
         );
-        // Two pages had the title Lisbon, so a link by title alone may mean the other and stays as written
+        // Two pages were named Lisbon, so a link by that name alone named neither and stays as written
         assert_eq!(
             read(&dir, "Plans.md"),
-            "Off to [[Lisbon]], day [[Archive/Lisbon 2/Day 1|one]].\n"
+            "Off to [[Lisbon]], day [[Day 1|one]].\n"
         );
         let credited = agent_edits::attributed_paths(dir.path()).unwrap();
         for path in [
             "Trips/Lisbon.md",
-            "Archive/Lisbon 2.md",
-            "Archive/Lisbon 2/Day 1.md",
+            "Archive/Lisbon-2.md",
+            "Archive/Lisbon-2/Day 1.md",
             "Plans.md",
             "kioku.yaml",
         ] {
@@ -1110,7 +1209,7 @@ mod tests {
             &[
                 ("Archive/Health.md", "Old notes\n"),
                 ("Pillars/Wealth.md", "Money\n"),
-                ("Templates/Pillars/Focus.md", "A template\n"),
+                ("Pillars/_templates/Focus.md", "A template\n"),
             ],
         );
         let resolve = |from: &str, link: &str| {
@@ -1130,9 +1229,11 @@ mod tests {
             }
         );
         assert_eq!(
-            resolve("Pillars/Wealth.md", "héalth"),
+            resolve("Pillars/Wealth.md", "HEALTH"),
             page("Pillars/Health.md")
         );
+        // Names compare without case, never without accents
+        assert_eq!(resolve("Pillars/Wealth.md", "héalth"), LinkTarget::Missing);
         assert_eq!(
             resolve("Journal.md", "pillars/health"),
             page("Pillars/Health.md")
@@ -1143,7 +1244,7 @@ mod tests {
         );
         assert_eq!(
             resolve("Journal.md", "Focus"),
-            page("Templates/Pillars/Focus.md")
+            page("Pillars/_templates/Focus.md")
         );
         assert_eq!(resolve("Journal.md", "Nowhere"), LinkTarget::Missing);
         assert_eq!(resolve("Journal.md", "Other/Health"), LinkTarget::Missing);
@@ -1154,54 +1255,222 @@ mod tests {
         // Picking one writes the link with its folder, keeping its heading and label
         assert_eq!(
             with_link_pointed(
+                dir.path(),
+                "Journal.md",
                 "See [[health#Sleep|my health]], `[[Health]]` and [[Wealth]].\n",
                 "Health",
                 "Archive/Health.md"
-            ),
+            )
+            .unwrap(),
             "See [[Archive/Health#Sleep|my health]], `[[Health]]` and [[Wealth]].\n"
         );
     }
 
     #[test]
-    fn titles_are_unique_in_a_database() {
+    fn a_new_title_renames_the_file_to_its_slug_and_keeps_every_link() {
         let (dir, root) = workspace();
-        saved(&root, &[("Inbox/Squat.md", "Elsewhere\n")]);
+        make_version(root.clone(), Some("Start".into())).unwrap();
 
-        // Another page with the title, without case or accents, is refused in a database, not outside one
-        let refused = write_text(root.clone(), "Goals/squät.md".into(), "x\n".into()).unwrap_err();
-        assert_eq!(refused.kind, ErrorKind::Invalid);
-        assert_eq!(
-            refused.message,
-            "Goals already has a page called Squat. Titles in a database are unique, without case or accents, so choose another name."
-        );
-        let refused =
-            rename_path(root.clone(), "Goals/Run.md".into(), "Goals/SQUÁT.md".into()).unwrap_err();
-        assert_eq!(refused.kind, ErrorKind::Invalid);
-        assert!(exists(&dir, "Goals/Run.md"));
-        write_text(root.clone(), "Archive/Squat.md".into(), "x\n".into()).unwrap();
-        // A case change of the same row is no clash
-        rename_path(root.clone(), "Goals/Run.md".into(), "Goals/run.md".into()).unwrap();
-        // Moving a row in under a taken title gives it ` 2`
-        let moved = move_path(root.clone(), "Inbox/Squat.md".into(), "Goals".into()).unwrap();
-        assert_eq!(moved.path, "Goals/Squat 2.md");
-        // An agent is refused the same way
-        let refused = mcp::create_page(
-            dir.path(),
-            &agent("s1"),
-            CreatePageArgs {
-                path: None,
-                database: Some("Goals".into()),
-                title: Some("Squät".into()),
-                properties: None,
-                body: None,
-                reason: "Add it".into(),
-                summary: None,
-            },
+        // Pillars/Health.md has no `title:`, so its title is its file name until it changes
+        let relocated = retitle_page(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            "Body & Mind".into(),
         )
-        .unwrap_err();
-        assert!(
-            refused.contains("Goals already has a page called Squat"),
-            "{refused}"
+        .unwrap();
+        assert_eq!(relocated.path, "Pillars/body-mind.md");
+        assert_eq!(
+            read(&dir, "Pillars/body-mind.md"),
+            "---\ntitle: Body & Mind\n---\nBody and mind\n"
+        );
+        assert_eq!(
+            read(&dir, "Journal.md"),
+            "Felt good, see [[body-mind|my health]] and [[body-mind]].\n"
+        );
+        assert_eq!(
+            read(&dir, "Goals/Squat.md"),
+            "---\nPillar: \"[[body-mind]]\"\nTerm: Short\n---\nFor [[body-mind#Strength]].\n"
+        );
+
+        // A title whose slug is the page's own name changes only `title:`, and links by name stay
+        let same =
+            retitle_page(root.clone(), relocated.path.clone(), "Body & mind".into()).unwrap();
+        assert_eq!(same.path, "Pillars/body-mind.md");
+        assert!(same.moves.is_empty());
+        assert!(read(&dir, "Pillars/body-mind.md").starts_with("---\ntitle: Body & mind\n"));
+        assert!(read(&dir, "Journal.md").contains("[[body-mind]]"));
+
+        // The same title again changes nothing
+        let again = retitle_page(root.clone(), same.path, "Body & mind".into()).unwrap();
+        assert!(again.moves.is_empty() && again.rewritten.is_empty());
+
+        // A file renamed outside Kioku keeps its name until its title next changes
+        std::fs::rename(
+            dir.path().join("Pillars/body-mind.md"),
+            dir.path().join("Pillars/Wellbeing notes.md"),
+        )
+        .unwrap();
+        let kept = retitle_page(
+            root.clone(),
+            "Pillars/Wellbeing notes.md".into(),
+            "Body & mind".into(),
+        )
+        .unwrap();
+        assert_eq!(kept.path, "Pillars/Wellbeing notes.md");
+    }
+
+    #[test]
+    fn an_empty_title_names_a_page_untitled_beside_another() {
+        let (dir, root) = workspace();
+        let first = create_page(root.clone(), "".into(), "".into(), "".into(), None).unwrap();
+        let second = create_page(root.clone(), "".into(), "".into(), "One\n".into(), None).unwrap();
+        assert_eq!(
+            (first.as_str(), second.as_str()),
+            ("untitled.md", "untitled-2.md")
+        );
+        assert_eq!(read(&dir, "untitled.md"), "---\ntitle: \"\"\n---\n");
+        assert_eq!(read(&dir, "untitled-2.md"), "---\ntitle: \"\"\n---\nOne\n");
+        // Titled, it takes its slug, and untitled again it takes the first free untitled name
+        let titled = retitle_page(root.clone(), second, "Q1: plan".into()).unwrap();
+        assert_eq!(titled.path, "q1-plan.md");
+        assert_eq!(
+            read(&dir, "q1-plan.md"),
+            "---\ntitle: \"Q1: plan\"\n---\nOne\n"
+        );
+        let untitled = retitle_page(root.clone(), titled.path, "".into()).unwrap();
+        assert_eq!(untitled.path, "untitled-2.md");
+        // A Windows device name is no name
+        let con = create_page(root.clone(), "".into(), "CON".into(), "".into(), None).unwrap();
+        assert_eq!(con, "con-2.md");
+    }
+
+    #[test]
+    fn a_link_that_a_change_would_point_elsewhere_is_written_by_its_path() {
+        let (dir, root) = workspace();
+        saved(
+            &root,
+            &[
+                (
+                    "Ideas/garden-plan.md",
+                    "---\ntitle: Garden plan\n---\nBeds\n",
+                ),
+                ("Notes.md", "See [[Garden plan]] and [[ideas]].\n"),
+                ("Allotment.md", "---\ntitle: Allotment\n---\nPlot 4\n"),
+            ],
+        );
+        let resolve = |from: &str, link: &str| {
+            return resolve_links(dir.path(), from, &[link.to_string()])
+                .unwrap()
+                .remove(0);
+        };
+        assert_eq!(
+            resolve("Notes.md", "Garden plan"),
+            LinkTarget::Page {
+                path: "Ideas/garden-plan.md".into()
+            }
+        );
+
+        // A second page titled Garden plan would make the link by title name two, so it gets the first one's path
+        let made = retitle_page(root.clone(), "Allotment.md".into(), "Garden plan".into()).unwrap();
+        assert_eq!(made.path, "garden-plan.md");
+        assert_eq!(made.rewritten, ["Notes.md"]);
+        assert_eq!(
+            read(&dir, "Notes.md"),
+            "See [[Ideas/garden-plan]] and [[ideas]].\n"
+        );
+
+        // Another tool's change of a title makes a link by name and one by title disagree: ambiguous
+        std::fs::write(
+            dir.path().join("Ideas/garden-plan.md"),
+            "---\ntitle: Herbs\n---\nBeds\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("Herbs.md"),
+            "---\ntitle: Garden plan old\n---\n",
+        )
+        .unwrap();
+        assert_eq!(
+            resolve("Notes.md", "herbs"),
+            LinkTarget::Ambiguous {
+                paths: vec!["Herbs.md".into(), "Ideas/garden-plan.md".into()]
+            }
+        );
+    }
+
+    #[test]
+    fn new_aliases_keep_the_links_they_would_take_over() {
+        use crate::modules::pages::commands::{set_properties, PropertyChanges, SeenValues};
+        let (dir, root) = workspace();
+        saved(
+            &root,
+            &[
+                ("Ideas/allotment.md", "---\ntitle: Plot\n---\nBeds\n"),
+                ("Notes.md", "See [[Plot]].\n"),
+            ],
+        );
+        let mut set = serde_json::Map::new();
+        set.insert("aliases".into(), serde_json::json!(["Plot", "Wellness"]));
+        set_properties(
+            root.clone(),
+            "Pillars/Health.md".into(),
+            PropertyChanges {
+                set,
+                ..PropertyChanges::default()
+            },
+            SeenValues::default(),
+        )
+        .unwrap();
+        // The alias would make the link by title name two pages, so it gets the one's file name
+        assert_eq!(read(&dir, "Notes.md"), "See [[allotment]].\n");
+        // A link by an alias names its page
+        let target = resolve_links(dir.path(), "Journal.md", &["wellness".to_string()]).unwrap();
+        assert_eq!(
+            target[0],
+            LinkTarget::Page {
+                path: "Pillars/Health.md".into()
+            }
+        );
+    }
+
+    #[test]
+    fn a_database_is_a_slug_folder_whose_title_is_in_its_file_and_its_views_follow_it() {
+        use crate::modules::pages::commands::create_database;
+        let (dir, root) = workspace();
+        let made = create_database(root.clone(), "".into(), "Reading list".into(), None).unwrap();
+        assert_eq!(made, "reading-list");
+        assert_eq!(
+            read(&dir, "reading-list/database.yaml"),
+            "$kioku: database@1\ntitle: Reading list\nviews:\n  - name: Table\n    type: table\n"
+        );
+        std::fs::create_dir_all(dir.path().join("reading-list/_templates")).unwrap();
+        saved(
+            &root,
+            &[
+                ("reading-list/_templates/review.md", "---\ntitle: Review\n---\nVerdict:\n"),
+                ("reading-list/dune.md", "---\ntitle: Dune\n---\n"),
+                (
+                    "Home.md",
+                    "```kioku-view\ndatabase: reading-list\n```\n\nSee [[Reading list]] and [[dune]].\n",
+                ),
+            ],
+        );
+        // Its title names it in links too, and its templates are no rows
+        let target = resolve_links(dir.path(), "Home.md", &["Reading list".to_string()]).unwrap();
+        assert_eq!(
+            target[0],
+            LinkTarget::Page {
+                path: "reading-list".into()
+            }
+        );
+
+        let relocated = retitle_page(root.clone(), made, "Books".into()).unwrap();
+        assert_eq!(relocated.path, "books");
+        assert!(read(&dir, "books/database.yaml").contains("\ntitle: Books\n"));
+        assert!(exists(&dir, "books/_templates/review.md"));
+        assert_eq!(
+            read(&dir, "Home.md"),
+            "```kioku-view\ndatabase: books\n```\n\nSee [[books]] and [[dune]].\n"
         );
     }
 }

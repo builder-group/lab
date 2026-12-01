@@ -1,0 +1,5 @@
+# An older version than this build writes, which reads and waits for the update step
+$kioku: database@0
+properties:
+  - name: Date
+    type: date

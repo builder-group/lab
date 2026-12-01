@@ -304,7 +304,7 @@ fn title_from_href(href: &str) -> Option<String> {
     let file = decoded.rsplit('/').next()?;
     let stem = file.strip_suffix(".md")?;
     let (name, _) = super::names::split_id(stem);
-    let title = kioku_format::names::file_name(name);
+    let title = super::names::file_name(name);
     return (!name.trim().is_empty()).then_some(title);
 }
 

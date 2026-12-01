@@ -239,13 +239,13 @@ fn a_conflict_resolved_with_both_keeps_the_other_as_a_copy() {
     let d = conflicting_plan();
     let resolved = resolve_with_copies(&d, ConflictKeep::Both);
     assert_eq!(resolved.result, synced(true));
-    assert_eq!(resolved.copies, vec!["Plan (other device).md".to_string()]);
+    assert_eq!(resolved.copies, vec!["Plan-other-device.md".to_string()]);
     assert_eq!(
         read(&d.here, "Plan.md"),
         "# Plan\n\nFirst, here\n\nSecond\n"
     );
     assert_eq!(
-        read(&d.here, "Plan (other device).md"),
+        read(&d.here, "Plan-other-device.md"),
         "# Plan\n\nFirst, there\n\nSecond\n"
     );
 }

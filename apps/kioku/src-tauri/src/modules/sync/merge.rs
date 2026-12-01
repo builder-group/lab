@@ -434,7 +434,7 @@ fn copy_path(
         .split('\0')
         .filter(|name| !name.is_empty())
         .chain(added)
-        .map(names::fold)
+        .map(names::name_key)
         .collect();
     let name = names::copy_name(names::name_of(path), "other device", |key| {
         taken.contains(key)

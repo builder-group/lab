@@ -25,7 +25,7 @@ pub fn create_from_template(root_path: String, args: FromTemplate) -> Result<Mad
 pub struct StartFromTemplate {
     /// The database's folder
     pub database: String,
-    /// The template's name in `Templates/<database name>/`
+    /// The template's name in the database's `_templates/`
     pub template: String,
     /// The page, a row of the database
     pub path: String,
@@ -51,7 +51,7 @@ pub fn start_from_template(
         .ok_or_else(|| KiokuError::not_found(format!("{} is not a database", args.database)))?;
     let template = templates::template_path(&folder, &args.template);
     let source = crate::modules::files::read(&root, &template)?;
-    let title = kioku_format::names::title_of(&args.path);
+    let title = kioku_format::names::stem_of(&args.path);
     let (vars, linked) = templates::template_vars(
         &root,
         &schemas,

@@ -60,20 +60,20 @@ fn keeps_a_bookmarks_image_and_icon_beside_the_page() {
     );
     assert_eq!(
         preview.image.as_deref(),
-        Some("Journal/127.0.0.1 tide-tables.png")
+        Some("Journal/127-0-0-1-tide-tables.png")
     );
-    assert_eq!(preview.icon.as_deref(), Some("Journal/127.0.0.1.png"));
+    assert_eq!(preview.icon.as_deref(), Some("Journal/127-0-0-1.png"));
     assert_eq!(
-        std::fs::read(dir.path().join("Journal/127.0.0.1.png")).unwrap(),
+        std::fs::read(dir.path().join("Journal/127-0-0-1.png")).unwrap(),
         png()
     );
 
     // A second bookmark to the site shares its icon and gets an image of its own
     let again = super::preview(dir.path(), "Journal", &url, PreviewFor::Bookmark, None).unwrap();
-    assert_eq!(again.icon.as_deref(), Some("Journal/127.0.0.1.png"));
+    assert_eq!(again.icon.as_deref(), Some("Journal/127-0-0-1.png"));
     assert_eq!(
         again.image.as_deref(),
-        Some("Journal/127.0.0.1 tide-tables 2.png")
+        Some("Journal/127-0-0-1-tide-tables-2.png")
     );
 }
 
@@ -129,7 +129,7 @@ fn a_refresh_keeps_the_same_image_and_replaces_a_changed_one() {
     assert_eq!(same.image.as_deref(), Some(image.as_str()));
     assert!(!dir
         .path()
-        .join("Journal/127.0.0.1 tide-tables 2.png")
+        .join("Journal/127-0-0-1-tide-tables-2.png")
         .exists());
 
     // Changed bytes: a new file, and the old one gone

@@ -3,7 +3,7 @@
 //! - **Layout.** A page is `Name.md`, its subpages, databases and files in `Name/` beside it. A database is a folder
 //!   with `database.yaml` and a row per page. A page whose only child is a database becomes that database's
 //!   folder, with its own text as `Name.md` beside it. A database with several data sources is a folder holding a
-//!   database for each. Templates go to `Templates/<database>/`, with their subpages and databases beside them.
+//!   database for each. Templates go to the database's `_templates/`, with their subpages and databases beside them.
 //!   A page's subpages and databases keep the order of its content, Notion's sidebar order, as its `order:` where
 //!   that isn't their order by title.
 //! - **Pages** are written through `kioku-markdown`'s writer and checked by its write guard, from the edit tree
@@ -208,7 +208,7 @@ impl<'a> Build<'a> {
                 }
             }
         }
-        return names::file_name(&Self::title(page));
+        return super::super::names::file_name(&Self::title(page));
     }
 
     fn database_name(title: &str) -> String {
@@ -217,7 +217,7 @@ impl<'a> Build<'a> {
             .strip_suffix(" (DB)")
             .filter(|t| !t.trim().is_empty())
             .unwrap_or(title);
-        return names::file_name(title);
+        return super::super::names::file_name(title);
     }
 
     /// Which data sources each database owns: a linked view's database holds another's
@@ -285,7 +285,7 @@ impl<'a> Build<'a> {
                 .and_then(|b| self.model.block_page.get(&b).cloned().or(Some(b))),
             _ => None,
         };
-        // A template's subpages and databases go with it into `Templates/`, as Notion keeps them in the template
+        // A template's subpages and databases go with it into `_templates/`, as Notion keeps them in the template
         return match target {
             Some(page) if self.model.pages.contains_key(&page) => Place::Page(page),
             _ => Place::Root,
@@ -487,8 +487,7 @@ impl<'a> Build<'a> {
             self.path.insert(row.clone(), path.clone());
             self.place_children(children, &Place::Page(row), &path);
         }
-        let database_name = names::name_of(folder).to_string();
-        let templates_folder = format!("{}/{database_name}", kioku_format::layout::TEMPLATE_FOLDER);
+        let templates_folder = kioku_format::layout::template_folder(folder);
         for (template, _) in self
             .model
             .templates_of
@@ -499,7 +498,7 @@ impl<'a> Build<'a> {
             let Some(object) = self.model.pages.get(&template) else {
                 continue;
             };
-            let name = names::file_name(&Self::title(object));
+            let name = super::super::names::file_name(&Self::title(object));
             let name = self.names.claim_page(&templates_folder, &name);
             let path = join(&templates_folder, &name);
             self.path.insert(template.clone(), path.clone());
@@ -1192,7 +1191,7 @@ impl<'a> Build<'a> {
     fn copy_into(&mut self, key: &str, name: &str, folder: &str) -> Option<String> {
         let source = self.api.store.file_path(key);
         let bytes = fs::read(&source).ok()?;
-        let name = with_extension(&names::asset_name(name), &bytes);
+        let name = with_extension(&super::super::names::asset_name(name), &bytes);
         let name = self.names.claim_file(folder, &name);
         let target = join(folder, &name);
         let dest = self.staged(&target).ok()?;
@@ -1542,7 +1541,7 @@ fn is_titled_today(page: &Value) -> bool {
 struct TodayRepeat {
     /// The template's Notion id
     template: String,
-    /// Its name in `Templates/<database>/`
+    /// Its name in its database's `_templates/`
     name: String,
     every: &'static str,
     /// `title:`, when new pages are named like the database's rows

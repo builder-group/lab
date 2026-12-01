@@ -9,7 +9,7 @@ use crate::modules::files::names::free_path;
 use crate::modules::files::trust::Origin;
 use crate::modules::history::agent_edits;
 use crate::modules::pages::apply::{self, Author, Op, Revert};
-use kioku_format::names::{name_of, parent, strip_md, title_of};
+use kioku_format::names::{name_of, parent, stem_of, strip_md};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
@@ -226,7 +226,7 @@ fn find(root: &Path, path: &str, version: Option<&str>) -> Result<Group, KiokuEr
         .ok_or_else(|| {
             KiokuError::new(
                 ErrorKind::NotFound,
-                format!("{} isn't in Trash any more", title_of(path)),
+                format!("{} isn't in Trash any more", stem_of(path)),
             )
         });
 }

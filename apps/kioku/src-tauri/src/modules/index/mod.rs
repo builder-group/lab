@@ -13,13 +13,16 @@ pub mod commands;
 pub mod folders;
 pub mod fresh;
 
+use crate::common::text;
 use crate::environment::{events, workspace};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::pages::links;
+use crate::modules::pages::titles;
 use fresh::Reader;
 use kioku_format::frontmatter;
-use kioku_format::names::{self, fold, folded, is_page, title_of};
+use kioku_format::names::{self, fold, is_page, stem_of};
+use kioku_format::title::aliases;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, TransactionBehavior};
@@ -33,7 +36,7 @@ use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 
 /// Bump when the tables or what goes into them change, so existing indexes are rebuilt
-const VERSION: i64 = 7;
+const VERSION: i64 = 8;
 
 // Marks around matched words in search snippets, characters no page contains
 const MATCH_START: &str = "\u{2}";
@@ -100,13 +103,16 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              DROP TABLE IF EXISTS links;
              DROP TABLE IF EXISTS headings;
              DROP TABLE IF EXISTS dates;
+             DROP TABLE IF EXISTS aliases;
              CREATE TABLE pages (
                  id INTEGER PRIMARY KEY,
                  path TEXT NOT NULL UNIQUE,
                  folder TEXT NOT NULL,
                  title TEXT NOT NULL,
-                 -- The title without case or accents, which links name pages by
+                 -- The title as names compare, which links name pages by after their file names
                  key TEXT NOT NULL,
+                 -- The file name without `.md` as names compare, which links name pages by first
+                 name TEXT NOT NULL,
                  properties TEXT NOT NULL,
                  modified INTEGER NOT NULL,
                  changed INTEGER NOT NULL,
@@ -114,15 +120,27 @@ pub fn open(root: &Path) -> Result<Connection, String> {
              );
              CREATE INDEX pages_folder ON pages(folder);
              CREATE INDEX pages_key ON pages(key);
+             CREATE INDEX pages_name ON pages(name);
+             -- A page's `aliases:` as names compare, which links match as they match titles
+             CREATE TABLE aliases (
+                 source INTEGER NOT NULL,
+                 key TEXT NOT NULL
+             );
+             CREATE INDEX aliases_source ON aliases(source);
+             CREATE INDEX aliases_key ON aliases(key);
              -- Wikilinks from frontmatter properties, and from page text with no property
              CREATE TABLE links (
                  source INTEGER NOT NULL,
                  property TEXT,
                  target TEXT NOT NULL,
-                 key TEXT NOT NULL
+                 -- The whole target as names compare, as a title or an alias matches it
+                 key TEXT NOT NULL,
+                 -- The target's last part as names compare, as a file name matches it
+                 name TEXT NOT NULL
              );
              CREATE INDEX links_source ON links(source, property);
              CREATE INDEX links_key ON links(key);
+             CREATE INDEX links_name ON links(name);
              -- Headings and toggle headings in page order, for `[[Page#Heading]]`
              CREATE TABLE headings (
                  source INTEGER NOT NULL,
@@ -154,13 +172,14 @@ pub fn open(root: &Path) -> Result<Connection, String> {
     return Ok(conn);
 }
 
-/// `fold(x)` compares text without case or accents for filters, and the `fold` collation sorts that way.
+/// `fold(x)` compares text without case or accents for filters, and the `fold` collation sorts that way, see
+/// `common::text`.
 /// SQLite's own `lower` and `NOCASE` only know ASCII, so `Ödön` would sort after `Zola`.
 fn register_functions(conn: &Connection) -> Result<(), String> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;
     conn.create_scalar_function("fold", 1, flags, |ctx| {
         return Ok(match ctx.get_raw(0) {
-            ValueRef::Text(t) => Some(fold(&String::from_utf8_lossy(t))),
+            ValueRef::Text(t) => Some(text::fold(&String::from_utf8_lossy(t))),
             ValueRef::Integer(i) => Some(i.to_string()),
             ValueRef::Real(f) => Some(f.to_string()),
             ValueRef::Null | ValueRef::Blob(_) => None,
@@ -169,7 +188,7 @@ fn register_functions(conn: &Connection) -> Result<(), String> {
     .map_err(sql)?;
     conn.create_collation("fold", |a: &str, b: &str| {
         // Accents only break ties, so `Ödön` sits next to `Odon` and still has a stable place
-        return folded(a).cmp(folded(b)).then_with(|| {
+        return text::folded(a).cmp(text::folded(b)).then_with(|| {
             return a
                 .chars()
                 .flat_map(char::to_lowercase)
@@ -507,6 +526,8 @@ struct PageEntry {
     folder: String,
     title: String,
     key: String,
+    name: String,
+    aliases: Vec<String>,
     /// The frontmatter as JSON
     properties: String,
     property_text: String,
@@ -531,13 +552,15 @@ impl PageEntry {
     }
 
     fn titled(path: &str, stamp: Stamp) -> PageEntry {
-        let title = title_of(path);
+        let title = stem_of(path);
         return PageEntry {
             path: path.to_string(),
             stamp,
             folder: names::parent(path).to_string(),
             title: title.to_string(),
             key: fold(title),
+            name: fold(stem_of(path)),
+            aliases: Vec::new(),
             properties: "{}".to_string(),
             property_text: String::new(),
             headings: Vec::new(),
@@ -553,7 +576,7 @@ impl PageEntry {
             panic!("A page the Markdown engine fails on");
         }
         let (properties, body) = frontmatter::parse(text);
-        let title = title_of(path);
+        let title = titles::of(&properties, body, path).text;
         // The body through the Markdown engine, so links, headings and dates in code don't count
         let document = kioku_markdown::parse(body);
         let facts = kioku_markdown::extract(&document);
@@ -583,8 +606,13 @@ impl PageEntry {
             path: path.to_string(),
             stamp,
             folder: names::parent(path).to_string(),
-            key: fold(title),
-            title: title.to_string(),
+            key: fold(&title),
+            name: fold(stem_of(path)),
+            aliases: aliases(&properties)
+                .iter()
+                .map(|alias| fold(alias))
+                .collect(),
+            title,
             property_text: property_text(&properties),
             properties: Value::Object(properties).to_string(),
             headings: kioku_markdown::outline(&document)
@@ -605,6 +633,7 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         folder,
         title,
         key,
+        name,
         properties: json,
         ..
     } = page;
@@ -616,11 +645,11 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         Some(id) => {
             conn.prepare_cached(
                 "UPDATE pages SET folder = ?2, title = ?3, properties = ?4, modified = ?5, changed = ?6,
-                 size = ?7, key = ?8 WHERE id = ?1",
+                 size = ?7, key = ?8, name = ?9 WHERE id = ?1",
             )
             .and_then(|mut s| {
                 s.execute(params![
-                    id, folder, title, json, stamp.0, stamp.1, stamp.2, key
+                    id, folder, title, json, stamp.0, stamp.1, stamp.2, key, name
                 ])
             })
             .map_err(sql)?;
@@ -632,12 +661,12 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
         }
         None => {
             conn.prepare_cached(
-                "INSERT INTO pages (path, folder, title, properties, modified, changed, size, key)
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                "INSERT INTO pages (path, folder, title, properties, modified, changed, size, key, name)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             )
             .and_then(|mut s| {
                 s.execute(params![
-                    path, folder, title, json, stamp.0, stamp.1, stamp.2, key
+                    path, folder, title, json, stamp.0, stamp.1, stamp.2, key, name
                 ])
             })
             .map_err(sql)?;
@@ -668,12 +697,26 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
             .map_err(sql)?;
     }
     let mut insert = conn
-        .prepare_cached("INSERT INTO links (source, property, target, key) VALUES (?1, ?2, ?3, ?4)")
+        .prepare_cached(
+            "INSERT INTO links (source, property, target, key, name) VALUES (?1, ?2, ?3, ?4, ?5)",
+        )
         .map_err(sql)?;
     for (property, target) in &page.links {
         insert
-            .execute(params![id, property, target, links::key(target)])
+            .execute(params![
+                id,
+                property,
+                target,
+                fold(target),
+                links::name_key(target)
+            ])
             .map_err(sql)?;
+    }
+    let mut insert = conn
+        .prepare_cached("INSERT INTO aliases (source, key) VALUES (?1, ?2)")
+        .map_err(sql)?;
+    for alias in &page.aliases {
+        insert.execute(params![id, alias]).map_err(sql)?;
     }
     let mut insert = conn
         .prepare_cached("INSERT INTO headings (source, level, text, key) VALUES (?1, ?2, ?3, ?4)")
@@ -693,7 +736,7 @@ fn write_page(conn: &Connection, page: &PageEntry) -> Result<(), String> {
 }
 
 // Tables of what a page holds, by the page's id as `source`
-const PAGE_FACTS: [&str; 3] = ["links", "headings", "dates"];
+const PAGE_FACTS: [&str; 4] = ["links", "headings", "dates", "aliases"];
 
 /// The `YYYY-MM-DD` a mention's start or end begins with
 fn day_of(value: &str) -> Option<&str> {
@@ -754,45 +797,117 @@ fn link_text(text: &str) -> String {
     return target.rsplit('/').next().unwrap_or(target).to_string();
 }
 
-/// Pages with a link whose title is `title`, and whether a page other than `except` still has that title,
-/// so a link by title alone may mean it. Run `refresh` first, once for many calls.
-pub fn linking_pages(
-    conn: &mut Connection,
-    title: &str,
-    except: &str,
-) -> Result<(Vec<String>, bool), String> {
-    let mut statement = conn
-        .prepare(
-            "SELECT DISTINCT pages.path FROM links JOIN pages ON pages.id = links.source
-             WHERE links.key = ?1",
-        )
-        .map_err(sql)?;
-    let paths = statement
-        .query_map(params![fold(title)], |r| r.get(0))
-        .map_err(sql)?
-        .collect::<Result<Vec<String>, _>>()
-        .map_err(sql)?;
-    let others: u32 = conn
-        .query_row(
-            "SELECT count(*) FROM pages WHERE path != ?1 AND key = ?2",
-            params![except, fold(title)],
-            |r| r.get(0),
-        )
-        .map_err(sql)?;
-    return Ok((paths, others > 0));
+/// Every link whose last part is one of `names` or whose whole target is one of `keys`, compared as names, as
+/// `(source, property, target)`, the property `None` for a link in the page's text: the links that may name a page
+/// with such a file name, title or alias. Run `refresh` first.
+pub fn links_to(
+    conn: &Connection,
+    names: &[String],
+    keys: &[String],
+) -> Result<Vec<(String, Option<String>, String)>, String> {
+    let mut found = Vec::new();
+    for (column, values) in [("name", names), ("key", keys)] {
+        let mut statement = conn
+            .prepare_cached(&format!(
+                "SELECT pages.path, links.property, links.target FROM links JOIN pages ON pages.id = links.source
+                 WHERE links.{column} = ?1"
+            ))
+            .map_err(sql)?;
+        for value in values {
+            let rows = statement
+                .query_map(params![fold(value)], |r| {
+                    Ok((r.get(0)?, r.get(1)?, r.get(2)?))
+                })
+                .map_err(sql)?;
+            for row in rows {
+                found.push(row.map_err(sql)?);
+            }
+        }
+    }
+    found.sort();
+    found.dedup();
+    return Ok(found);
 }
 
-/// The pages titled `title`, without case or accents, sorted by path. Run `refresh` first.
-pub fn titled(conn: &mut Connection, title: &str) -> Result<Vec<String>, String> {
+/// Every link in the page at `path` as `(property, target)`, each once
+pub fn links_in(conn: &Connection, path: &str) -> Result<Vec<(Option<String>, String)>, String> {
     let mut statement = conn
-        .prepare_cached("SELECT path FROM pages WHERE key = ?1 ORDER BY path")
+        .prepare_cached(
+            "SELECT DISTINCT links.property, links.target FROM links JOIN pages ON pages.id = links.source
+             WHERE pages.path = ?1",
+        )
         .map_err(sql)?;
+    let targets = statement
+        .query_map(params![path], |r| Ok((r.get(0)?, r.get(1)?)))
+        .map_err(sql)?
+        .collect::<Result<Vec<(Option<String>, String)>, _>>()
+        .map_err(sql)?;
+    return Ok(targets);
+}
+
+/// The pages whose file name without `.md` is `name`, compared as names, sorted by path. Run `refresh` first.
+pub fn named(conn: &Connection, name: &str) -> Result<Vec<String>, String> {
+    return paths_where(
+        conn,
+        "SELECT path FROM pages WHERE name = ?1 ORDER BY path",
+        name,
+    );
+}
+
+/// The pages whose title or one of whose aliases is `title`, compared as names, sorted by path. Run `refresh` first.
+pub fn titled(conn: &Connection, title: &str) -> Result<Vec<String>, String> {
+    return paths_where(
+        conn,
+        "SELECT path FROM pages WHERE key = ?1
+         UNION SELECT pages.path FROM aliases JOIN pages ON pages.id = aliases.source WHERE aliases.key = ?1
+         ORDER BY 1",
+        title,
+    );
+}
+
+fn paths_where(conn: &Connection, query: &str, value: &str) -> Result<Vec<String>, String> {
+    let mut statement = conn.prepare_cached(query).map_err(sql)?;
     let paths = statement
-        .query_map(params![fold(title)], |r| r.get(0))
+        .query_map(params![fold(value)], |r| r.get(0))
         .map_err(sql)?
         .collect::<Result<Vec<String>, _>>()
         .map_err(sql)?;
     return Ok(paths);
+}
+
+/// A page's title and aliases as the index read them, `None` for a page it doesn't have. Run `refresh` first.
+pub fn title_and_aliases(
+    conn: &Connection,
+    path: &str,
+) -> Result<Option<(String, Vec<String>)>, String> {
+    let found: Option<(String, String)> = conn
+        .prepare_cached("SELECT title, properties FROM pages WHERE path = ?1")
+        .and_then(|mut s| {
+            s.query_row(params![path], |r| Ok((r.get(0)?, r.get(1)?)))
+                .optional()
+        })
+        .map_err(sql)?;
+    return Ok(found.map(|(title, properties)| {
+        let properties: Map<String, Value> = serde_json::from_str(&properties).unwrap_or_default();
+        return (title, aliases(&properties));
+    }));
+}
+
+/// Titles by path: every page's, as `titles::read` reads it, and every database's, keyed by its folder. The
+/// sidebar, tabs, links and ⌘K show them, so one call returns all of them.
+pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, String>, String> {
+    refresh(conn, root, None)?;
+    let mut statement = conn.prepare("SELECT path, title FROM pages").map_err(sql)?;
+    let mut titles: HashMap<String, String> = statement
+        .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+        .map_err(sql)?
+        .collect::<Result<_, _>>()
+        .map_err(sql)?;
+    drop(statement);
+    for (folder, schema) in Schemas::load(root)?.databases {
+        titles.insert(folder, schema.title);
+    }
+    return Ok(titles);
 }
 
 /// Icons by path: `icon:` in a page's frontmatter, and in a database's `database.yaml` keyed by its folder.

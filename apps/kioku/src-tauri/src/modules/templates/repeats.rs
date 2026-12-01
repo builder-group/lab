@@ -74,7 +74,7 @@ impl DatabaseRepeat {
             &self.folder,
             &self.repeat.template,
             occurrence.day,
-            path,
+            &occurrence.title,
             &set,
             make,
         )?;
@@ -277,14 +277,14 @@ mod tests {
             "properties:\n  - name: Date\n    type: date\n\ntemplates:\n  repeat:\n    - template: Daily\n      every: day\n      at: '08:00'\n",
         );
         write(
-            "Templates/Journal/Daily.md",
+            "Journal/_templates/Daily.md",
             "---\nArchived: false\n---\n## {{date}}\n",
         );
         write(
             "Reviews/database.yaml",
             "properties:\n  - name: Span\n    type: date\n\ntemplates:\n  repeat:\n    - template: Weekly\n      every: week\n      on: [monday]\n    - template: Missing\n      every: day\n",
         );
-        write("Templates/Reviews/Weekly.md", "## Wins\n");
+        write("Reviews/_templates/Weekly.md", "## Wins\n");
         return (dir, root);
     }
 
@@ -299,31 +299,31 @@ mod tests {
 
         // Saturday before 08:00: the week's page, not yet the day's, and never last week's
         let run = run_repeats(root, at("2026-11-28T07:30")).unwrap();
-        assert_eq!(run.made, vec!["Reviews/2026-W48.md".to_string()]);
+        assert_eq!(run.made, vec!["Reviews/2026-w48.md".to_string()]);
         assert_eq!(run.next_due.as_deref(), Some("2026-11-28T08:00"));
         assert_eq!(run.today.as_deref(), Some("Journal/2026-11-28.md"));
         assert_eq!(
-            read(&dir, "Reviews/2026-W48.md"),
-            "---\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n## Wins\n"
+            read(&dir, "Reviews/2026-w48.md"),
+            "---\ntitle: 2026-W48\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n## Wins\n"
         );
-        assert!(!exists(&dir, "Reviews/2026-W47.md"));
+        assert!(!exists(&dir, "Reviews/2026-w47.md"));
 
         let run = run_repeats(root, at("2026-11-28T08:00")).unwrap();
         assert_eq!(run.made, vec!["Journal/2026-11-28.md".to_string()]);
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\nArchived: false\nDate: 2026-11-28\n---\n## 28 November 2026\n"
+            "---\ntitle: 2026-11-28\nArchived: false\nDate: 2026-11-28\n---\n## 28 November 2026\n"
         );
         assert_eq!(run.next_due.as_deref(), Some("2026-11-29T08:00"));
 
         // Deleted after it was made, a page stays deleted, and nothing is due twice
-        std::fs::remove_file(dir.path().join("Reviews/2026-W48.md")).unwrap();
+        std::fs::remove_file(dir.path().join("Reviews/2026-w48.md")).unwrap();
         assert!(due_repeats(root, at("2026-11-28T12:00"))
             .unwrap()
             .is_empty());
         let run = run_repeats(root, at("2026-11-28T12:00")).unwrap();
         assert!(run.made.is_empty());
-        assert!(!exists(&dir, "Reviews/2026-W48.md"));
+        assert!(!exists(&dir, "Reviews/2026-w48.md"));
     }
 
     #[test]
@@ -341,7 +341,7 @@ mod tests {
             due,
             vec![
                 "Journal/2026-11-30.md".to_string(),
-                "Reviews/2026-W49.md".to_string()
+                "Reviews/2026-w49.md".to_string()
             ]
         );
         run_repeats(root, at("2026-11-30T09:00")).unwrap();
@@ -357,7 +357,7 @@ mod tests {
         write_text(root.clone(), "Journal/2026-11-28.md".into(), synced.into()).unwrap();
         let root = Path::new(&root);
         let run = run_repeats(root, at("2026-11-28T09:00")).unwrap();
-        assert_eq!(run.made, vec!["Reviews/2026-W48.md".to_string()]);
+        assert_eq!(run.made, vec!["Reviews/2026-w48.md".to_string()]);
         assert_eq!(read(&dir, "Journal/2026-11-28.md"), synced);
         std::fs::remove_file(dir.path().join("Journal/2026-11-28.md")).unwrap();
         assert!(run_repeats(root, at("2026-11-28T10:00"))
@@ -371,16 +371,16 @@ mod tests {
         let (dir, root) = journal();
         write_text(
             root.clone(),
-            "Templates/Journal/Daily.md".into(),
+            "Journal/_templates/Daily.md".into(),
             "---\nArchived: [open\n---\n".into(),
         )
         .unwrap();
         let path = Path::new(&root);
         let run = run_repeats(path, at("2026-11-28T09:00")).unwrap();
-        assert_eq!(run.made, vec!["Reviews/2026-W48.md".to_string()]);
+        assert_eq!(run.made, vec!["Reviews/2026-w48.md".to_string()]);
         write_text(
             root.clone(),
-            "Templates/Journal/Daily.md".into(),
+            "Journal/_templates/Daily.md".into(),
             "Fixed\n".into(),
         )
         .unwrap();
@@ -388,7 +388,7 @@ mod tests {
         assert_eq!(run.made, vec!["Journal/2026-11-28.md".to_string()]);
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\nDate: 2026-11-28\n---\nFixed\n"
+            "---\ntitle: 2026-11-28\nDate: 2026-11-28\n---\nFixed\n"
         );
     }
 
@@ -401,7 +401,7 @@ mod tests {
         assert_eq!(page.path, "Journal/2026-11-28.md");
         assert!(page
             .text
-            .starts_with("---\nArchived: false\nDate: 2026-11-28\n---\n"));
+            .starts_with("---\ntitle: 2026-11-28\nArchived: false\nDate: 2026-11-28\n---\n"));
         assert!(!exists(&dir, &page.path));
     }
 
@@ -418,7 +418,7 @@ mod tests {
             "properties:\n  - name: Date\n    type: date\n  - name: Week\n    type: relation\n    database: Weekly\n\ntemplates:\n  repeat:\n    - template: Day\n      every: day\n",
         );
         write(
-            "Templates/Daily/Day.md",
+            "Daily/_templates/Day.md",
             "---\nWeek: \"[[{{week:title}}]]\"\n---\nToday\n",
         );
         write(
@@ -427,7 +427,7 @@ mod tests {
         );
         // A week linking back to its first day: the page a link makes names its own links' pages, never looping
         write(
-            "Templates/Weekly/New week.md",
+            "Weekly/_templates/New week.md",
             "---\nFocus: \"\"\nOpened: \"[[{{day:title}}]]\"\n---\n## Wins\n",
         );
         write(
@@ -444,22 +444,22 @@ mod tests {
         assert_eq!(friday.made, vec!["Daily/2026-11-27.md".to_string()]);
         assert_eq!(
             read(&dir, "Daily/2026-11-27.md"),
-            "---\nWeek: \"[[23.11 - 29.11 <<]]\"\nDate: 2026-11-27\n---\nToday\n"
+            "---\ntitle: 2026-11-27\nWeek: \"[[23.11 - 29.11 <<]]\"\nDate: 2026-11-27\n---\nToday\n"
         );
         assert_eq!(
             wednesday.made,
             vec![
-                "Weekly/30.11 - 06.12.md".to_string(),
+                "Weekly/30-11-06-12.md".to_string(),
                 "Daily/2026-12-02.md".to_string()
             ]
         );
         assert_eq!(
             read(&dir, "Daily/2026-12-02.md"),
-            "---\nWeek: \"[[30.11 - 06.12]]\"\nDate: 2026-12-02\n---\nToday\n"
+            "---\ntitle: 2026-12-02\nWeek: \"[[30-11-06-12]]\"\nDate: 2026-12-02\n---\nToday\n"
         );
         assert_eq!(
-            read(&dir, "Weekly/30.11 - 06.12.md"),
-            "---\nFocus: \"\"\nOpened: \"[[2026-12-02]]\"\nSpan: { start: 2026-11-30, end: 2026-12-06 }\n---\n## Wins\n"
+            read(&dir, "Weekly/30-11-06-12.md"),
+            "---\ntitle: 30.11 - 06.12\nFocus: \"\"\nOpened: \"[[2026-12-02]]\"\nSpan: { start: 2026-11-30, end: 2026-12-06 }\n---\n## Wins\n"
         );
         // Sunday's repeat finds the week's page by its date and leaves it as it is
         let sunday = run_repeats(root, at("2026-12-06T09:00")).unwrap();

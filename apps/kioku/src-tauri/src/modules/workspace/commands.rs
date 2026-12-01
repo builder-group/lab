@@ -1,8 +1,93 @@
-//! The app's commands for opening a workspace
+//! The app's commands for opening a workspace and updating its files' format
 
 use crate::common::KiokuError;
+use crate::environment::workspace::root;
 use crate::modules::agents;
+use crate::modules::files::trust;
+use crate::modules::history::commands::make_version;
+use crate::modules::pages::apply::{self, Author, Op};
 use crate::modules::workspace::{self, WorkspaceInfo};
+use kioku_format::format::Format;
+use kioku_format::update::Chain;
+use serde::Serialize;
+
+/// Whether this build writes the workspace's format, `$kioku: workspace@N` of its `kioku.yaml`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum FormatState {
+    /// The version this build writes, or no tag
+    Current,
+    /// An older version: read-only until "Update this workspace's files" runs
+    Older,
+    /// A newer version: read-only until Kioku is updated
+    Newer,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FormatStatus {
+    pub state: FormatState,
+    /// The workspace's tag, such as `workspace@1`
+    pub tag: String,
+}
+
+/// The workspace's format against this build's, see `pages::apply::check_workspace_format`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn workspace_format(root_path: String) -> Result<FormatStatus, KiokuError> {
+    return Ok(format_status(&root(&root_path)?));
+}
+
+pub fn format_status(root: &std::path::Path) -> FormatStatus {
+    let current = Format::Workspace.current();
+    let version = apply::workspace_tag(root)
+        .map(|tag| tag.version)
+        .unwrap_or(current);
+    let state = if version < current {
+        FormatState::Older
+    } else if version > current {
+        FormatState::Newer
+    } else {
+        FormatState::Current
+    };
+    return FormatStatus {
+        state,
+        tag: Format::Workspace.tag(version),
+    };
+}
+
+/// "Update this workspace's files": the update step as one version. Changes made outside Kioku are reviewed first,
+/// since the update would record them as the person's; edits not in a version yet become one before it, so the
+/// update's version holds only the update.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn update_workspace_format(root_path: String) -> Result<(), KiokuError> {
+    let root = root(&root_path)?;
+    if format_status(&root).state != FormatState::Older {
+        return Ok(());
+    }
+    let has_outside = trust::changes(&root)?
+        .iter()
+        .any(|change| change.origin == trust::Origin::Outside);
+    if has_outside {
+        return Err(KiokuError::invalid(
+            "Some files changed outside Kioku. Review them in Changes before updating this workspace's files.",
+        ));
+    }
+    make_version(root_path.clone(), None)?;
+    let from = Format::Workspace.tag(
+        apply::workspace_tag(&root)
+            .map(|tag| tag.version)
+            .unwrap_or(1),
+    );
+    apply::apply_one(&root, &Author::You, Op::UpdateFormat)?;
+    let to = Format::Workspace.tag(Chain::kioku().current(Format::Workspace));
+    make_version(
+        root_path,
+        Some(format!("Updated files from Kioku's format {from} to {to}")),
+    )?;
+    return Ok(());
+}
 
 /// Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp`
 #[tauri::command(async)]

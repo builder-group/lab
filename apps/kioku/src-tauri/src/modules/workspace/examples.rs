@@ -90,7 +90,7 @@ fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<
         }
     }
     // Templates' links fill in when a page is made from them
-    if path.starts_with("Templates/") {
+    if kioku_format::layout::template_database(path).is_some() {
         return out;
     }
     let links: Vec<String> = extract(&document)

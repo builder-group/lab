@@ -842,13 +842,15 @@ impl Plan<'_> {
             ));
         };
         let page = names::strip_md(target).to_string();
-        let key = self.bind(links::key(&page));
+        let name = self.bind(links::name_key(&page));
+        let path = self.bind(target.to_string());
         let page = self.bind(page);
-        // A link with a folder must name the page's folder too
+        // By the row's file name, where a link with a folder must name the row's folder too, or by its title
         return Some(format!(
             "EXISTS (SELECT 1 FROM links WHERE links.source = pages.id AND links.property = {property}
-             AND links.key = {key} AND (instr(links.target, '/') = 0 OR fold({page}) = fold(links.target)
-             OR fold({page}) LIKE '%/' || fold(links.target)))"
+             AND ((links.name = {name} AND (instr(links.target, '/') = 0 OR fold({page}) = fold(links.target)
+             OR fold({page}) LIKE '%/' || fold(links.target)))
+             OR links.key = (SELECT row.key FROM pages AS row WHERE row.path = {path})))"
         ));
     }
 
@@ -952,7 +954,9 @@ fn order_groups(
     };
     for option in options.unwrap_or_default() {
         let matches = |v: &Value| match (v, &option) {
-            (Value::String(a), Value::String(b)) => names::fold(a) == names::fold(b),
+            (Value::String(a), Value::String(b)) => {
+                crate::common::text::fold(a) == crate::common::text::fold(b)
+            }
             (Value::Number(n), Value::Bool(b)) => (n.as_i64() == Some(1)) == *b,
             _ => false,
         };
@@ -977,7 +981,7 @@ fn order_groups(
     if let Some(descending) = descending {
         let text = |g: &RowGroup| -> String {
             return match &g.value {
-                Value::String(s) => names::fold(s),
+                Value::String(s) => crate::common::text::fold(s),
                 other => other.to_string(),
             };
         };

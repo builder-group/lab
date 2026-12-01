@@ -1,7 +1,8 @@
-//! Wikilinks: `[[Title]]`, `[[Folder/Title]]`, with an optional `#heading` or `|label`. Relations store
-//! them in frontmatter and pages write them in text. Edits here change only the link text or the one
-//! frontmatter property, so the rest of a file stays byte-identical. Page text is read through `kioku_markdown`, so
-//! a link in code is text, here as in the index.
+//! Page links: `[[garden-plan]]`, `[[ideas/garden-plan]]` or `[[Garden plan]]`, with an optional `#heading` or
+//! `|label`. Relations store them in frontmatter and pages write them in text. Which page a link names is
+//! `kioku_format::links`; this module finds and rewrites links in a file. Edits here change only the link text or
+//! the one frontmatter property, so the rest of a file stays byte-identical. Page text is read through
+//! `kioku_markdown`, so a link in code is text, here as in the index.
 
 use kioku_format::names::{fold, strip_md};
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind, Span};
@@ -40,27 +41,20 @@ pub fn in_value(value: &Value) -> Vec<String> {
     };
 }
 
-/// The title part of a target, which is what the index matches links by
-pub fn title(target: &str) -> &str {
+/// The last part of a target or path, which a file name matches
+pub fn last_part(target: &str) -> &str {
     return target.rsplit('/').next().unwrap_or(target);
 }
 
-/// Folded title, the key links are stored under in the index
-pub fn key(target: &str) -> String {
-    return fold(title(target));
+/// A target's last part as names compare, the key the index finds links by file name under
+pub fn name_key(target: &str) -> String {
+    return fold(last_part(target));
 }
 
-/// Whether a link target names the page at `path`: by title, and by folder too when it has one
-pub fn names(target: &str, path: &str) -> bool {
-    let page = strip_md(path);
-    let (target_title, page_title) = (title(target), title(page));
-    if fold(target_title) != fold(page_title) {
-        return false;
-    }
-    if !target.contains('/') {
-        return true;
-    }
-    let (target, page) = (fold(target), fold(page));
+/// Whether a target names the page at `path` by its path: the whole path or an end of it after a `/`, without `.md`,
+/// compared as names
+pub fn names_by_path(target: &str, path: &str) -> bool {
+    let (target, page) = (fold(target.trim_matches('/')), fold(strip_md(path)));
     return page == target || page.ends_with(&format!("/{target}"));
 }
 
@@ -474,9 +468,10 @@ mod tests {
             Some("Pillars/Health")
         );
         assert_eq!(parse_value("see [[Health]]"), None);
-        assert!(names("Health", "Pillars/Health.md"));
-        assert!(names("Pillars/health", "PPV/Pillars/Health.md"));
-        assert!(!names("Areas/Health", "Pillars/Health.md"));
+        assert!(names_by_path("health", "pillars/health.md"));
+        assert!(names_by_path("Pillars/Health", "ppv/pillars/health.md"));
+        assert!(!names_by_path("areas/health", "pillars/health.md"));
+        assert!(!names_by_path("alth", "pillars/health.md"));
     }
 
     #[test]
