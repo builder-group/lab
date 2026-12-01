@@ -74,7 +74,7 @@ async function writePages(root: string): Promise<void> {
  */
 async function rankTitles(page: Page): Promise<number> {
 	return page.evaluate(async (count) => {
-		const url = '/src/modules/shell/palette-pages.ts';
+		const url = '/src/modules/shell/palette/palette-pages.ts';
 		const { rankPages } = (await import(/* @vite-ignore */ url)) as {
 			rankPages: (
 				pages: { path: string; title: string }[],

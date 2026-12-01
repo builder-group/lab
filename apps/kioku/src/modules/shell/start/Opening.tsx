@@ -2,7 +2,7 @@ import React from 'react';
 import { Button, cardVariants, FolderOpenIcon, LoaderCircleIcon } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
 import { cn, count } from '@/lib';
-import { SIDEBAR_WIDTH } from './ShellCx';
+import { SIDEBAR_WIDTH } from '../ShellCx';
 
 /**
  * The window while a workspace opens: the shell's outline and the folder's name, so it is never blank. A big

@@ -3,10 +3,10 @@ import React from 'react';
 import { CheckIcon, Tooltip } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
 import { cn, count, counted } from '@/lib';
-import { ActorMark } from '../source-control';
-import { ownerPath, pageTitle, useWorkspace, type WorkspaceCx } from '../workspace';
-import type { TAgentBurst } from './AgentActivityCx';
-import type { ShellCx } from './ShellCx';
+import { ActorMark } from '../../source-control';
+import { ownerPath, pageTitle, useWorkspace, type WorkspaceCx } from '../../workspace';
+import type { TAgentBurst } from '../agents/AgentActivityCx';
+import type { ShellCx } from '../ShellCx';
 
 /**
  * A small status card just above the sidebar's bottom bar, in the slot of the setup card, only while

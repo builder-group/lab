@@ -10,8 +10,8 @@ import {
 	type TIcon
 } from '@/components';
 import { cn, shortAge, useNow } from '@/lib';
-import { useWorkspace, type WorkspaceCx } from '../workspace';
-import type { ShellCx } from './ShellCx';
+import { useWorkspace, type WorkspaceCx } from '../../workspace';
+import type { ShellCx } from '../ShellCx';
 import { syncLabel, type TSyncView } from './sync-view';
 import { useSyncView } from './use-sync-view';
 

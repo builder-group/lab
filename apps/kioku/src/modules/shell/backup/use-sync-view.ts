@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import { useNow } from '@/lib';
-import { useWorkspace } from '../workspace';
+import { useWorkspace } from '../../workspace';
 import { syncView, type TSyncView } from './sync-view';
 
 /** Where syncing stands, for the footer, the workspace menu and Settings: `null` without a backup */

@@ -2,9 +2,9 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Button, CloudIcon, Input, tellError } from '@/components';
 import { cn, errorMessage, fileSize } from '@/lib';
-import { useWorkspace, type TUpload } from '../workspace';
+import { useWorkspace, type TUpload } from '../../workspace';
+import type { ShellCx } from '../ShellCx';
 import { actOnSyncNeed } from './BackupBadge';
-import type { ShellCx } from './ShellCx';
 import { syncLabel } from './sync-view';
 import { useSyncView } from './use-sync-view';
 

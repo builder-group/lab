@@ -27,9 +27,9 @@ import {
 	type PageCx,
 	type TPageSettings,
 	type WorkspaceCx
-} from '../workspace';
+} from '../../workspace';
+import type { ShellCx } from '../ShellCx';
 import { PAGE_KEYS } from './page-keys';
-import type { ShellCx } from './ShellCx';
 
 /**
  * The actions on a page or database, one list for every page menu, so the same page offers the same things from
@@ -114,9 +114,7 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 						label: 'Duplicate',
 						icon: CopyIcon,
 						run: () =>
-							void tryOrTell(`Couldn't duplicate the ${kind}`, () =>
-								workspace.duplicate(path)
-							)
+							void tryOrTell(`Couldn't duplicate the ${kind}`, () => workspace.duplicate(path))
 					}
 				]
 			: []),

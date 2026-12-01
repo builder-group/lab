@@ -1,7 +1,7 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
 import { clearSelection, holdSelection } from '@/lib';
-import { orderName, type TTreeNode } from '../workspace';
+import { orderName, type TTreeNode } from '../../workspace';
 
 /*
  * Dragging rows of the sidebar, like Notion's: between two rows a line shows where the page goes, on a row that can

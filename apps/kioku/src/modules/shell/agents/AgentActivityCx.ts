@@ -1,6 +1,6 @@
 import { createState } from 'feature-state';
 import type { FileChange } from '@/environment';
-import type { VersionsCx } from '../workspace';
+import type { VersionsCx } from '../../workspace';
 
 /**
  * An agent's writes through `kioku mcp` as one activity: agents write in quick bursts, so writes close together are

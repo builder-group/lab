@@ -18,8 +18,8 @@ import {
 } from '@/components';
 import { DATABASE_FILE, type TrashItem } from '@/environment';
 import { rankMatch, relativeTime, useNow } from '@/lib';
-import { parentPath, shownTitle, useWorkspace } from '../workspace';
-import type { ShellCx } from './ShellCx';
+import { parentPath, shownTitle, useWorkspace } from '../../workspace';
+import type { ShellCx } from '../ShellCx';
 
 /**
  * Notion's Trash: a popover beside the sidebar's foot, opened from the workspace menu or ⌘K, with a search field and

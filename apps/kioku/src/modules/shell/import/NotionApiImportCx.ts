@@ -1,7 +1,7 @@
 import { createState } from 'feature-state';
 import { commands, onImportProgress, type ImportSummary } from '@/environment';
 import { errorMessage } from '@/lib';
-import type { WorkspaceCx } from '../workspace';
+import type { WorkspaceCx } from '../../workspace';
 
 /**
  * An import through Notion's API, which keeps running while its dialog is closed, its phase and count shown by the

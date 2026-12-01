@@ -2,7 +2,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import { toasts } from '@/components';
 import { onImportProgress, type ImportSummary } from '@/environment';
 import { counted, errorMessage } from '@/lib';
-import type { WorkspaceCx } from '../workspace';
+import type { WorkspaceCx } from '../../workspace';
 
 /**
  * Asks for a Notion export (Settings → Export → Markdown & CSV, with subpages) and imports it, showing

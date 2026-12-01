@@ -38,8 +38,8 @@ import {
 } from '@/components';
 import { appConfig, commands, isNative } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
-import { newRowInTab } from '../database';
-import { outsideCount, useReviewItems, VersionsTab } from '../source-control';
+import { newRowInTab } from '../../database';
+import { outsideCount, useReviewItems, VersionsTab } from '../../source-control';
 import {
 	IconGlyph,
 	isPeekClick,
@@ -58,18 +58,18 @@ import {
 	type TTabMode,
 	type TTreeNode,
 	type WorkspaceCx
-} from '../workspace';
+} from '../../workspace';
+import { BackupBadge, BranchChip, STATE_DOT } from '../backup/BackupBadge';
+import { syncLabel } from '../backup/sync-view';
+import { useSyncView } from '../backup/use-sync-view';
+import { pageActions, type TPageAction } from '../page-menu/page-actions';
+import { SettingsNav } from '../settings/SettingsView';
+import { SetupCard } from '../setup/SetupCard';
+import { SIDEBAR_WIDTH, type ShellCx } from '../ShellCx';
 import { BackgroundWork } from './BackgroundWork';
-import { BackupBadge, BranchChip, STATE_DOT } from './BackupBadge';
-import { pageActions, type TPageAction } from './page-actions';
 import { SEARCH_PLACEHOLDERS } from './search-modes';
-import { SettingsNav } from './SettingsView';
-import { SetupCard } from './SetupCard';
-import { SIDEBAR_WIDTH, type ShellCx } from './ShellCx';
-import { syncLabel } from './sync-view';
 import { Trash } from './Trash';
 import { childrenOf, treeRowProps, useTreeDrag, type TTreeDrag } from './tree-drag';
-import { useSyncView } from './use-sync-view';
 
 export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const { shell, onSwitch, onNewSample, onClose } = props;

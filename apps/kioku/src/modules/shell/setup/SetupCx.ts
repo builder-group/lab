@@ -1,6 +1,6 @@
 import { createComputed, createState } from 'feature-state';
 import { commands, deviceRecord, isBoolean, isObject, type TDeviceRecord } from '@/environment';
-import type { WorkspaceCx } from '../workspace';
+import type { WorkspaceCx } from '../../workspace';
 import { isImportReport, setupState, type TSetupState } from './setup-steps';
 
 /**

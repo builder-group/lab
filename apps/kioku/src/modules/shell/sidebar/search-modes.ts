@@ -1,4 +1,4 @@
-import type { TTabMode } from '../workspace';
+import type { TTabMode } from '../../workspace';
 
 /**
  * What the sidebar's search field and ⌘K say in each mode. Results are always the whole workspace's; the mode only

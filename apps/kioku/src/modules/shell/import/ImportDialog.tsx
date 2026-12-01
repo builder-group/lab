@@ -14,10 +14,10 @@ import {
 } from '@/components';
 import { commands, openLink } from '@/environment';
 import { count, counted } from '@/lib';
-import { useWorkspace } from '../workspace';
+import { useWorkspace } from '../../workspace';
+import type { ShellCx } from '../ShellCx';
 import { importedCounts, importFromNotion } from './import-notion';
 import type { NotionApiImportCx, TNotionApiState } from './NotionApiImportCx';
-import type { ShellCx } from './ShellCx';
 
 const INTEGRATIONS_URL = 'https://www.notion.so/profile/integrations';
 

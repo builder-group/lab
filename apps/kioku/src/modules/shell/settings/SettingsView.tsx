@@ -29,11 +29,16 @@ import {
 	useEmbedLoading,
 	useSmartQuotes,
 	type TEmbedLoading
-} from '../editor';
-import { IDLE_MINUTES, useWorkspace, type TIdleMinutes, type TSettingsSection } from '../workspace';
-import type { ShellCx } from './ShellCx';
-import { useOpenOnStart, type TOpenOnStart } from './start-folders';
-import { SyncSettings } from './SyncSettings';
+} from '../../editor';
+import {
+	IDLE_MINUTES,
+	useWorkspace,
+	type TIdleMinutes,
+	type TSettingsSection
+} from '../../workspace';
+import { SyncSettings } from '../backup/SyncSettings';
+import type { ShellCx } from '../ShellCx';
+import { useOpenOnStart, type TOpenOnStart } from '../start/start-folders';
 
 /** The sections of Settings, listed in its sidebar under their group, the person's before the workspace's as in Notion */
 export const SETTINGS_SECTIONS: {

@@ -8,8 +8,8 @@ import {
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
-import { PageIcon, pageTitle, parentPath, useWorkspace, type TTreeNode } from '../workspace';
-import type { ShellCx } from './ShellCx';
+import { PageIcon, pageTitle, parentPath, useWorkspace, type TTreeNode } from '../../workspace';
+import type { ShellCx } from '../ShellCx';
 
 /**
  * "Move to…": picks a page or database to put a page or database inside, or the top level, like Notion's. A page

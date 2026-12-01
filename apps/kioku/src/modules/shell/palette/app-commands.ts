@@ -26,9 +26,9 @@ import {
 	type TTheme
 } from '@/components';
 import { commands as host, isNative, MENU_SHORTCUTS, type AppMenu } from '@/environment';
-import { LAYOUTS } from '../database';
-import type { WorkspaceCx } from '../workspace';
-import type { ShellCx } from './ShellCx';
+import { LAYOUTS } from '../../database';
+import type { WorkspaceCx } from '../../workspace';
+import type { ShellCx } from '../ShellCx';
 
 /**
  * The commands ⌘K runs, in one list, like Notion's and VS Code's. One that is also an app menu item runs through

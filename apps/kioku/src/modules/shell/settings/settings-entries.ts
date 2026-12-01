@@ -1,4 +1,4 @@
-import type { TSettingsSection } from '../workspace';
+import type { TSettingsSection } from '../../workspace';
 
 /**
  * Every setting by its row in Settings, so ⌘K finds it by its name or what it is about, "dark", "week" or "backup",

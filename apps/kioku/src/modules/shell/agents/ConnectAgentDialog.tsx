@@ -17,8 +17,8 @@ import {
 } from '@/components';
 import { commands, type AgentSetup } from '@/environment';
 import { errorMessage } from '@/lib';
-import { useWorkspace } from '../workspace';
-import type { ShellCx } from './ShellCx';
+import { useWorkspace } from '../../workspace';
+import type { ShellCx } from '../ShellCx';
 
 /** Adds Kioku to Claude Code, or gives the setup for other apps such as the Claude desktop app */
 export const ConnectAgentDialog: React.FC<{ shell: ShellCx }> = (props) => {

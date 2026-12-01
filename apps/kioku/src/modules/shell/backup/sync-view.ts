@@ -1,6 +1,6 @@
 import type { SyncStatus } from '@/environment';
 import { relativeTime } from '@/lib';
-import { ownerPath, pageTitle, type TSyncState } from '../workspace';
+import { ownerPath, pageTitle, type TSyncState } from '../../workspace';
 
 /**
  * How syncing stands, in the words History's backup badge, the workspace menu and Settings › Backup use: backed up,

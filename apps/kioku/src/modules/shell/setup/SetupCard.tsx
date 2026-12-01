@@ -16,9 +16,9 @@ import {
 	tryOrTell,
 	XIcon
 } from '@/components';
-import { pageTitle, useWorkspace } from '../workspace';
+import { pageTitle, useWorkspace } from '../../workspace';
+import type { ShellCx } from '../ShellCx';
 import { SETUP_LABELS, type TSetupStep } from './setup-steps';
-import type { ShellCx } from './ShellCx';
 
 /**
  * The "Finish setting up" card above the sidebar's bottom bar, with Kioku's steps in Notion's words. It lists the

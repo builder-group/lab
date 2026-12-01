@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SyncStatus } from '@/environment';
-import type { TSyncState } from '../workspace';
+import type { TSyncState } from '../../workspace';
 import { syncView } from './sync-view';
 
 const STATUS: SyncStatus = {

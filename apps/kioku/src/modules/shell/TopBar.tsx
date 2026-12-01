@@ -21,14 +21,14 @@ import {
 	openTargetOf,
 	pageAncestors,
 	PageIcon,
-	pageTitle,
 	pageName,
+	pageTitle,
 	useShownTitle,
 	useTabPage,
 	useWorkspace,
 	type TTreeKind
 } from '../workspace';
-import { PageMenu } from './PageMenu';
+import { PageMenu } from './page-menu/PageMenu';
 import type { ShellCx, TPanelTarget } from './ShellCx';
 
 /**

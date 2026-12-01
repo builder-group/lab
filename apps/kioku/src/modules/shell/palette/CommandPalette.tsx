@@ -17,7 +17,7 @@ import {
 } from '@/components';
 import { commands as host, type SearchHit, type Version } from '@/environment';
 import { cn, foldText, rankMatch, relativeTime, useNow } from '@/lib';
-import { useHistory, useReviewItems } from '../source-control';
+import { useHistory, useReviewItems } from '../../source-control';
 import {
 	IconGlyph,
 	isPeekClick,
@@ -28,12 +28,12 @@ import {
 	useWorkspace,
 	type TAncestor,
 	type TTabMode
-} from '../workspace';
+} from '../../workspace';
+import { SETTINGS_ENTRIES } from '../settings/settings-entries';
+import { SETTINGS_SECTIONS } from '../settings/SettingsView';
+import type { ShellCx } from '../ShellCx';
 import { APP_COMMANDS, menuShortcut, runAppCommand, type TCommandContext } from './app-commands';
 import { IMPORT_REPORT, palettePages, rankPages } from './palette-pages';
-import { SETTINGS_ENTRIES } from './settings-entries';
-import { SETTINGS_SECTIONS } from './SettingsView';
-import type { ShellCx } from './ShellCx';
 import { snippetText } from './snippet-text';
 
 /** ⌘K: jump to any page, search page text or run a command by typing a few letters */

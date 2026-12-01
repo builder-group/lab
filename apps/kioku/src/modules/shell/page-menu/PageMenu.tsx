@@ -13,10 +13,10 @@ import {
 } from '@/components';
 import { OVERLAY_ROW, OVERLAY_SEPARATOR } from '@/components/overlay';
 import { cn, foldText, fullTime, rankMatch, scrollIntoList } from '@/lib';
-import { $isMarkdownMode, editAuthor, toggleMarkdownMode, useLastEdit } from '../page';
-import { nodeOf, useTabPage, useWorkspace } from '../workspace';
+import { $isMarkdownMode, editAuthor, toggleMarkdownMode, useLastEdit } from '../../page';
+import { nodeOf, useTabPage, useWorkspace } from '../../workspace';
+import type { ShellCx } from '../ShellCx';
 import { pageActions, type TPageAction } from './page-actions';
-import type { ShellCx } from './ShellCx';
 
 /**
  * The page's or database's actions behind "…", like Notion's: a "Search actions…" field over the actions every page

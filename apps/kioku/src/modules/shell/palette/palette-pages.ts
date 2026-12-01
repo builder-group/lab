@@ -1,6 +1,6 @@
 import type { FileEntry } from '@/environment';
 import { foldText, MATCH_KINDS, rankMatch } from '@/lib';
-import { isTemplatePath, pageTitle, parentPath } from '../workspace';
+import { isTemplatePath, pageTitle, parentPath } from '../../workspace';
 
 /** The report a Notion import writes, which is about the import rather than the person's notes */
 export const IMPORT_REPORT = 'imported-from-notion.md';
