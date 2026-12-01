@@ -275,7 +275,7 @@ fn strip_block(block: &mut EditBlock) {
             children,
             ..
         }
-        | EditKind::Directive {
+        | EditKind::Container {
             title,
             attrs,
             children,
@@ -287,7 +287,7 @@ fn strip_block(block: &mut EditBlock) {
             strip_attrs(attrs);
             children.iter_mut().for_each(strip_block);
         }
-        EditKind::Fence { attrs, .. } => strip_attrs(attrs),
+        EditKind::FencedBlock { attrs, .. } => strip_attrs(attrs),
         EditKind::Table { rows, .. } => {
             for row in rows {
                 if let EditRow::Row { span, cells } = row {
@@ -461,7 +461,7 @@ impl TreeParser<'_> {
 fn describe(document: &Document) -> Vec<Node> {
     let mut out = Vec::new();
     let mut blocks = document.blocks.as_slice();
-    if let Some(title) = &document.title {
+    if let Some(title) = &document.leading_heading {
         let mut node = Node::new("title");
         node.title = Some(title.text.clone());
         out.push(node);
@@ -527,7 +527,7 @@ fn describe_block(block: &Block) -> Node {
             node.children = Some(describe_blocks(children));
             node
         }
-        BlockKind::Directive {
+        BlockKind::Container {
             name,
             title,
             children,
@@ -539,7 +539,7 @@ fn describe_block(block: &Block) -> Node {
             node
         }
         BlockKind::Code { .. } => Node::new("code"),
-        BlockKind::Fence { name, .. } => Node::new(&format!("fence {name}")),
+        BlockKind::FencedBlock { name, .. } => Node::new(&format!("fence {name}")),
         BlockKind::Math { .. } => Node::new("math"),
         BlockKind::Table { .. } => Node::new("table"),
         BlockKind::Rule => Node::new("divider"),
@@ -548,6 +548,7 @@ fn describe_block(block: &Block) -> Node {
         BlockKind::Footnote { .. } => Node::new("footnote definition"),
         BlockKind::Definition { .. } => Node::new("link reference definition"),
         BlockKind::AnchorLine { .. } => Node::new("anchor line"),
+        other => panic!("a block the spec's trees don't name: {other:?}"),
     };
     let (attrs, anchor) = match &block.kind {
         BlockKind::Paragraph { attrs, anchor, .. }
@@ -555,9 +556,9 @@ fn describe_block(block: &Block) -> Node {
         | BlockKind::Item { attrs, anchor, .. }
         | BlockKind::Quote { attrs, anchor, .. }
         | BlockKind::Callout { attrs, anchor, .. }
-        | BlockKind::Directive { attrs, anchor, .. }
+        | BlockKind::Container { attrs, anchor, .. }
         | BlockKind::Code { attrs, anchor, .. }
-        | BlockKind::Fence { attrs, anchor, .. } => (attrs.as_ref(), anchor.as_ref()),
+        | BlockKind::FencedBlock { attrs, anchor, .. } => (attrs.as_ref(), anchor.as_ref()),
         _ => (None, None),
     };
     node.attrs = attrs.map(render_attrs);
@@ -594,6 +595,7 @@ fn describe_inlines(nodes: &[Inline]) -> Vec<Node> {
             InlineKind::Strike { .. } => Node::new("strikethrough"),
             InlineKind::Underline { .. } => Node::new("underline"),
             InlineKind::Highlight { .. } => Node::new("highlight"),
+            other => panic!("an inline node the spec's trees don't name: {other:?}"),
         };
         out.push(node);
     }

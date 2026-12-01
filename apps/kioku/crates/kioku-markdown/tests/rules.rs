@@ -58,7 +58,7 @@ fn extract_finds_links_at_every_depth() {
         .map(|link| link.target.as_str())
         .collect();
     assert_eq!(targets, ["Title link", "In a title", "Cell"]);
-    assert_eq!(found.directives[0].name, "toggle");
+    assert_eq!(found.containers[0].name, "toggle");
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn spans_are_bytes_in_the_original_text() {
 #[test]
 fn a_directive_title_is_inline_markdown_with_colons() {
     let text = ":::toggle Day 1: **Arrival** {level=2}\nBody\n:::\n";
-    let BlockKind::Directive {
+    let BlockKind::Container {
         name,
         title,
         attrs,

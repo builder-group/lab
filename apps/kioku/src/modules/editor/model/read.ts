@@ -116,7 +116,7 @@ export function readBlock(
 				isLine ? rest : block.children
 			);
 		}
-		case 'directive':
+		case 'container':
 			return make(
 				{ ...attrsOf(spec, {}, block.attrs), form: { closed: block.closed }, lineFrom: 'title' },
 				block.title != null ? titleLine(block.title) : emptyLine(),
@@ -149,7 +149,7 @@ export function readBlock(
 			}
 			return make({ data: withDefaults(spec), md: block }, tableOf(block.align, rows), []);
 		}
-		case 'fence':
+		case 'fenced_block':
 			return make(
 				{ ...attrsOf(spec, {}, block.attrs), form: { version: block.version } },
 				nodeType('atom').create({ text: block.text }),

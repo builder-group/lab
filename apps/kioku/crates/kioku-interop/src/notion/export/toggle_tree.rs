@@ -18,7 +18,7 @@ pub fn toggle(
 ) -> EditBlock {
     return EditBlock::Node(Box::new(EditNode {
         span: None,
-        kind: EditKind::Directive {
+        kind: EditKind::Container {
             name: "toggle".to_string(),
             title: (!title.is_empty()).then_some(title),
             attrs,
@@ -31,12 +31,12 @@ pub fn toggle(
 
 /// `block` with other children, keeping its own fields; `None` for a block that holds no blocks
 pub fn with_children(block: &Block, children: Vec<EditBlock>) -> Option<EditBlock> {
-    let mut node = EditNode::from_block(block, &EditBlock::keep);
+    let mut node = EditNode::from_block(block, EditBlock::keep);
     match &mut node.kind {
         EditKind::Item { children: c, .. }
         | EditKind::Quote { children: c, .. }
         | EditKind::Callout { children: c, .. }
-        | EditKind::Directive { children: c, .. } => *c = children,
+        | EditKind::Container { children: c, .. } => *c = children,
         _ => return None,
     }
     return Some(EditBlock::Node(Box::new(node)));
@@ -56,6 +56,5 @@ pub fn write(
         blocks,
     };
     let output = kioku_markdown::serialize(&edit, original).map_err(|e| e.to_string())?;
-    kioku_markdown::check(original, &output.text, &output.changes).map_err(|e| e.to_string())?;
     return Ok(output.text);
 }

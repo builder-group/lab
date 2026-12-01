@@ -13,7 +13,7 @@
           60
         ],
         "text": "database: Projects\nviews:\n  - name: Active\n",
-        "type": "fence"
+        "type": "fenced_block"
       },
       {
         "attrs": {
@@ -39,7 +39,7 @@
           108
         ],
         "text": "source: Habits\n",
-        "type": "fence"
+        "type": "fenced_block"
       },
       {
         "fenced": true,
@@ -140,7 +140,7 @@
               351
             ],
             "text": "database: Tasks\n",
-            "type": "fence"
+            "type": "fenced_block"
           },
           {
             "source": [
@@ -233,8 +233,8 @@
     ]
   },
   "extract": {
+    "containers": [],
     "dates": [],
-    "directives": [],
     "fences": [
       {
         "name": "view",

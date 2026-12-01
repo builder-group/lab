@@ -654,8 +654,8 @@
     ]
   },
   "extract": {
+    "containers": [],
     "dates": [],
-    "directives": [],
     "fences": [],
     "headings": [],
     "links": []

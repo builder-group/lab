@@ -41,10 +41,11 @@
 //! name, never by syntax: a `:::name` container or a ```` ```kioku-name@1 ```` fenced block becomes a generic node,
 //! and the crate gives no meaning to a name beyond the spec's vocabulary in [`ATTRIBUTE_KEYS`] and [`FENCES`].
 
-pub mod ast;
+mod ast;
 mod attrs;
 mod date;
-pub mod edit;
+mod edit;
+mod error;
 mod extract;
 mod guard;
 mod layout;
@@ -53,11 +54,18 @@ mod registry;
 mod serialize;
 mod text;
 
-pub use ast::*;
-pub use edit::*;
-pub use extract::{extract, plain_text, DateMention, Extract, Heading, Named, PageLink};
-pub use guard::{check, GuardError};
+pub use ast::{
+    walk, Align, Anchor, Attr, Attrs, Block, BlockKind, BlockName, Cell, Document, Frontmatter,
+    Inline, InlineKind, LeadingHeading, Line, List, ListKind, Row, Span, SpanError, Task, Walk,
+};
+pub use edit::{
+    EditAttrs, EditBlock, EditCell, EditDocument, EditFrontmatter, EditInline, EditInlineKind,
+    EditInlineNode, EditKind, EditNode, EditRow, Keep,
+};
+pub use error::{GuardError, GuardErrorKind, NodeKind, SaveError, SerializeError, Unwritable};
+pub use extract::{extract, plain_text, DateMention, Extract, Heading, NamedBlock, PageLink};
+pub use guard::check;
 pub use parse::{frontmatter, parse, parse_inline};
 pub use registry::{canonical_entries, fence_version, ATTRIBUTE_KEYS, COLORS, FENCES};
-pub use serialize::{serialize, Change, Output, Placed, SerializeError};
+pub use serialize::{serialize, serialize_unchecked, Change, Output, Placed};
 pub use text::{outline, search_text};

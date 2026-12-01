@@ -32,7 +32,7 @@ export class PageSource {
 
 	read(document: TMdDocument, text: string): Node {
 		const blocks = shownBlocks(document);
-		this.next(text, document.frontmatter?.span ?? null, blocks, document.title?.span ?? null);
+		this.next(text, document.frontmatter?.span ?? null, blocks, document.leading_heading?.span ?? null);
 		const doc = readDocument({ ...document, blocks }, text, this.registry, this.rev);
 		this.rememberAll(doc);
 		return doc;
@@ -178,5 +178,5 @@ export interface TSave {
  * has no `title:` (the format's COMPATIBILITY, "Titles"), which the page shows as its title instead
  */
 export function shownBlocks(document: TMdDocument): TMdBlock[] {
-	return document.title != null ? document.blocks.slice(1) : document.blocks;
+	return document.leading_heading != null ? document.blocks.slice(1) : document.blocks;
 }

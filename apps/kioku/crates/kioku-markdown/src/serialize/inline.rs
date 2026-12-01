@@ -6,7 +6,7 @@
 
 use super::index::Carried;
 use super::{
-    attrs_out, attrs_text, escape, BlockCtx, Lead, Placed, Result, SerializeError, Writer,
+    attrs_out, attrs_text, escape, BlockCtx, Lead, NodeKind, Placed, Result, Unwritable, Writer,
 };
 use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, UNDERLINE};
 use crate::date;
@@ -246,10 +246,7 @@ impl<'d> Writer<'d> {
         ctx: &BlockCtx,
     ) -> Result<()> {
         if !(1..=6).contains(&level) {
-            return Err(SerializeError::Unwritable {
-                what: "heading",
-                reason: format!("level {level} isn't 1 to 6"),
-            });
+            return Err(Unwritable::HeadingLevel { level }.into());
         }
         let setext = setext && level <= 2 && !content.is_empty();
         let (layout, tail) = match origin {
@@ -432,10 +429,7 @@ impl<'d> Writer<'d> {
                     Some(span) => self.copy(span.start, span.end),
                     None => {
                         if !crate::parse::is_anchor_id(id) {
-                            return Err(SerializeError::Unwritable {
-                                what: "anchor",
-                                reason: format!("{id:?} isn't an anchor's id"),
-                            });
+                            return Err(Unwritable::AnchorId { id: id.to_string() }.into());
                         }
                         self.push("^");
                         self.push(id);
@@ -510,7 +504,7 @@ impl<'d> Writer<'d> {
                 let info = self
                     .ix
                     .inline(keep.span)
-                    .ok_or_else(|| Self::unknown("inline node", keep.span))?;
+                    .ok_or_else(|| Self::unknown(NodeKind::Inline, keep.span))?;
                 // Moved to a line's start, where it may read as block syntax: written again with escapes
                 if at.line_start
                     && (!info.line_start
@@ -676,10 +670,10 @@ impl<'d> Writer<'d> {
                     || target.contains('#')
                     || heading.as_deref().is_some_and(bad)
                 {
-                    return Err(SerializeError::Unwritable {
-                        what: "page link",
-                        reason: format!("{target:?} can't stand in `[[…]]`"),
-                    });
+                    return Err(Unwritable::PageLinkTarget {
+                        target: target.clone(),
+                    }
+                    .into());
                 }
                 let same = matches!(origin_node.map(|o| &o.kind), Some(InlineKind::WikiLink { target: t, heading: h, embed: e, .. }) if t == target && h == heading && e == embed);
                 let mut open = String::from(if *embed { "![[" } else { "[[" });
@@ -713,10 +707,10 @@ impl<'d> Writer<'d> {
                     self.out.chars().next_back()
                 };
                 if !whole || date::mention_at(&mention, 0, before).is_none() {
-                    return Err(SerializeError::Unwritable {
-                        what: "date mention",
-                        reason: format!("{mention:?} doesn't read as a mention after {before:?}"),
-                    });
+                    return Err(Unwritable::DateMention {
+                        value: value.clone(),
+                    }
+                    .into());
                 }
                 self.push(&mention);
             }
@@ -743,18 +737,18 @@ impl<'d> Writer<'d> {
                         || !(math.starts_with(char::is_whitespace)
                             || math.ends_with(char::is_whitespace)));
                 if !ok {
-                    return Err(SerializeError::Unwritable {
-                        what: "math",
-                        reason: format!("{math:?} can't stand between `$`s"),
-                    });
+                    return Err(Unwritable::InlineMath {
+                        text: math.to_string(),
+                    }
+                    .into());
                 }
                 // Math may run over lines of a paragraph, each after the paragraph's prefix
                 let lines: Vec<&str> = layout::lines(math).collect();
                 if lines.len() > 1 && !ictx.lines {
-                    return Err(SerializeError::Unwritable {
-                        what: "math",
-                        reason: format!("{math:?} runs over lines where only one fits"),
-                    });
+                    return Err(Unwritable::InlineMathLines {
+                        text: math.to_string(),
+                    }
+                    .into());
                 }
                 let delim = if *display { "$$" } else { "$" };
                 self.push(delim);
@@ -1038,12 +1032,8 @@ pub(super) fn table(
     origin: Option<&Block>,
     ctx: &BlockCtx,
 ) -> Result<Vec<Placed>> {
-    let unwritable = |reason: &str| SerializeError::Unwritable {
-        what: "table",
-        reason: reason.into(),
-    };
     if rows.is_empty() || align.is_empty() {
-        return Err(unwritable("it needs a header row and a column"));
+        return Err(Unwritable::TableWithoutHeader.into());
     }
     let (orig_align, orig_rows) = match origin {
         Some(Block {
@@ -1090,7 +1080,7 @@ pub(super) fn table(
         let origin_span = row_origin(row);
         let found = orig_row(origin_span);
         if let (EditRow::Keep(keep), None) = (row, found) {
-            return Err(Writer::unknown("table row", keep.span));
+            return Err(Writer::unknown(NodeKind::TableRow, keep.span));
         }
         let here = found.map(|(k, r)| (k, r.span));
         if i == 1 {
@@ -1146,7 +1136,11 @@ pub(super) fn table(
                 cells: edit_cells, ..
             } => {
                 if edit_cells.len() > align.len() {
-                    return Err(unwritable("a row has more cells than the header"));
+                    return Err(Unwritable::TableRowTooWide {
+                        cells: edit_cells.len(),
+                        columns: align.len(),
+                    }
+                    .into());
                 }
                 let orig = found.map(|(_, r)| r);
                 let layout = orig.map(|r| Layout {

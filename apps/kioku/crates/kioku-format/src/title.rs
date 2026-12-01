@@ -60,7 +60,7 @@ pub fn of(properties: &Map<String, Value>, markdown: &Document, path: &str) -> T
             source: Source::Key,
         };
     }
-    if let Some(heading) = &markdown.title {
+    if let Some(heading) = &markdown.leading_heading {
         return Title {
             text: heading.text.clone(),
             source: Source::Heading,
@@ -117,7 +117,7 @@ fn text_of(value: &Value) -> String {
 pub fn with_title(text: &str, title: &str, is_new: bool) -> Result<String, Refusal> {
     let has_key = frontmatter::read(text)?.contains_key(TITLE_KEY);
     let document = kioku_markdown::parse(text);
-    let Some(heading) = document.title.filter(|_| !is_new && !has_key) else {
+    let Some(heading) = document.leading_heading.filter(|_| !is_new && !has_key) else {
         return with_key(text, title, is_new);
     };
     let mut end = heading.span.end;

@@ -162,7 +162,7 @@ fn destinations(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
             BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } => {
                 push_inline_destinations(text, content, &mut out)
             }
-            BlockKind::Callout { title, .. } | BlockKind::Directive { title, .. } => {
+            BlockKind::Callout { title, .. } | BlockKind::Container { title, .. } => {
                 if let Some(title) = title {
                     push_inline_destinations(text, &title.content, &mut out);
                 }

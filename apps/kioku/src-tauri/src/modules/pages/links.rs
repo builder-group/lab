@@ -133,7 +133,7 @@ fn leaves(blocks: &[Block]) -> Vec<Leaf<'_>> {
                     content,
                 })
             }
-            BlockKind::Callout { title, .. } | BlockKind::Directive { title, .. } => {
+            BlockKind::Callout { title, .. } | BlockKind::Container { title, .. } => {
                 if let Some(title) = title {
                     out.push(Leaf {
                         span: title.span,
@@ -213,7 +213,7 @@ pub fn rewrite_view_databases(
 ) -> Option<String> {
     let document = kioku_markdown::parse(text);
     let sources = walk(&document.blocks).filter_map(|block| match &block.kind {
-        BlockKind::Fence {
+        BlockKind::FencedBlock {
             name, source, text, ..
         } if name == "view" => Some((*source, text)),
         _ => None,
@@ -266,7 +266,7 @@ pub fn rewrite_fence_keys(
 ) -> Option<String> {
     let document = kioku_markdown::parse(text);
     let sources = walk(&document.blocks).filter_map(|block| match &block.kind {
-        BlockKind::Fence {
+        BlockKind::FencedBlock {
             name, source, text, ..
         } if fences.contains(&name.as_str()) => Some((*source, text)),
         _ => None,

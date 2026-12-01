@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::ast::{walk, BlockKind, Document, Inline, InlineKind, Line, Span};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
 pub struct Extract {
     /// `[[…]]` page links in text, in page order
     pub links: Vec<PageLink>,
@@ -13,9 +14,9 @@ pub struct Extract {
     /// Markdown headings, for `[[Page#Heading]]`
     pub headings: Vec<Heading>,
     /// Containers, `:::name`, outer ones first
-    pub directives: Vec<Named>,
+    pub containers: Vec<NamedBlock>,
     /// Fenced blocks, ```` ```kioku-name@1 ````, by family
-    pub fences: Vec<Named>,
+    pub fences: Vec<NamedBlock>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -50,7 +51,7 @@ pub struct Heading {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Named {
+pub struct NamedBlock {
     pub span: Span,
     pub name: String,
 }
@@ -70,14 +71,14 @@ pub fn extract(document: &Document) -> Extract {
                 inlines(content, &mut out);
             }
             BlockKind::Callout { title, .. } => line(title.as_ref(), &mut out),
-            BlockKind::Directive { name, title, .. } => {
-                out.directives.push(Named {
+            BlockKind::Container { name, title, .. } => {
+                out.containers.push(NamedBlock {
                     span: block.span,
                     name: name.clone(),
                 });
                 line(title.as_ref(), &mut out);
             }
-            BlockKind::Fence { name, .. } => out.fences.push(Named {
+            BlockKind::FencedBlock { name, .. } => out.fences.push(NamedBlock {
                 span: block.span,
                 name: name.clone(),
             }),

@@ -25,9 +25,9 @@
 mod support;
 
 use kioku_markdown::{
-    extract, outline, parse, search_text, serialize, Block, BlockKind, Document, EditBlock,
-    EditDocument, EditFrontmatter, EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode,
-    Inline, InlineKind, Span,
+    extract, outline, parse, search_text, serialize_unchecked, Block, BlockKind, Document,
+    EditBlock, EditDocument, EditFrontmatter, EditInline, EditInlineKind, EditInlineNode, EditKind,
+    EditNode, Inline, InlineKind, Span,
 };
 use serde_json::Value;
 use support::{save, untouched, written};
@@ -106,7 +106,7 @@ fn lone_carriage_returns_end_lines() {
     let document = parse(":::toggle A\rText\r:::\rAfter\r");
     assert!(matches!(
         &document.blocks[0].kind,
-        BlockKind::Directive { closed: true, children, .. } if children.len() == 1
+        BlockKind::Container { closed: true, children, .. } if children.len() == 1
     ));
     assert_eq!(document.blocks.len(), 2);
 }
@@ -195,12 +195,12 @@ fn kept_untouched_and_written(text: &str) -> Result<Outcome, String> {
     if kept.text != text {
         return Err(format!("kept, it changed:\n--- written\n{:?}", kept.text));
     }
-    match std::panic::catch_unwind(|| serialize(&written(&document), text))
+    match std::panic::catch_unwind(|| serialize_unchecked(&written(&document), text))
         .map_err(|_| "written with origins: panicked".to_string())?
     {
         Ok(output) => kioku_markdown::check(text, &output.text, &output.changes)
             .map_err(|e| format!("written with origins: guard: {e}"))?,
-        Err(kioku_markdown::SerializeError::Unwritable { .. }) => return Ok(Outcome::Unwritable),
+        Err(kioku_markdown::SerializeError::Unwritable(_)) => return Ok(Outcome::Unwritable),
         Err(error) => return Err(format!("written with origins: {error}")),
     }
     Ok(Outcome::Checked)
@@ -244,7 +244,7 @@ fn spans_in(text: &str, document: &Document) -> Result<(), String> {
             BlockKind::Callout {
                 title: Some(title), ..
             }
-            | BlockKind::Directive {
+            | BlockKind::Container {
                 title: Some(title), ..
             } => inlines(text, &title.content)?,
             BlockKind::Table { rows, .. } => {
@@ -261,9 +261,9 @@ fn spans_in(text: &str, document: &Document) -> Result<(), String> {
 fn written_new(text: &str) -> Result<Outcome, String> {
     let document = parse(text);
     let fresh = canonical(&document, text);
-    let output = match serialize(&fresh, "") {
+    let output = match serialize_unchecked(&fresh, "") {
         Ok(output) => output,
-        Err(kioku_markdown::SerializeError::Unwritable { .. }) => return Ok(Outcome::Unwritable),
+        Err(kioku_markdown::SerializeError::Unwritable(_)) => return Ok(Outcome::Unwritable),
         Err(error) => return Err(format!("written new: {error}")),
     };
     let again = parse(&output.text);
@@ -304,7 +304,7 @@ fn edit_one(document: &Document, text: &str) -> Result<(), String> {
                     return EditBlock::keep(block);
                 }
                 if path.len() == 1 {
-                    let mut node = EditNode::from_block(block, &EditBlock::keep);
+                    let mut node = EditNode::from_block(block, EditBlock::keep);
                     if let EditKind::Paragraph { content, .. } = &mut node.kind {
                         content.push(EditInline::Node(Box::new(EditInlineNode {
                             span: None,
@@ -315,13 +315,13 @@ fn edit_one(document: &Document, text: &str) -> Result<(), String> {
                     }
                     return EditBlock::Node(Box::new(node));
                 }
-                let mut node = EditNode::from_block(block, &EditBlock::keep);
+                let mut node = EditNode::from_block(block, EditBlock::keep);
                 let children = rebuild(block.children(), &path[1..]);
                 match &mut node.kind {
                     EditKind::Item { children: c, .. }
                     | EditKind::Quote { children: c, .. }
                     | EditKind::Callout { children: c, .. }
-                    | EditKind::Directive { children: c, .. } => *c = children,
+                    | EditKind::Container { children: c, .. } => *c = children,
                     _ => {}
                 }
                 EditBlock::Node(Box::new(node))
@@ -334,9 +334,9 @@ fn edit_one(document: &Document, text: &str) -> Result<(), String> {
     }
     let mut edit = untouched(document);
     edit.blocks = rebuild(&document.blocks, &path);
-    let output = match serialize(&edit, text) {
+    let output = match serialize_unchecked(&edit, text) {
         Ok(output) => output,
-        Err(kioku_markdown::SerializeError::Unwritable { .. }) => return Ok(()),
+        Err(kioku_markdown::SerializeError::Unwritable(_)) => return Ok(()),
         Err(error) => return Err(format!("edited: {error}")),
     };
     kioku_markdown::check(text, &output.text, &output.changes).map_err(|e| {

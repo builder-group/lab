@@ -13,7 +13,7 @@ pub fn outline(document: &Document) -> Vec<Heading> {
                 level: *level,
                 text: plain_text(content),
             }),
-            BlockKind::Directive { title, attrs, .. } => {
+            BlockKind::Container { title, attrs, .. } => {
                 let level = attrs
                     .as_ref()
                     .and_then(|attrs| attrs.get("level"))
@@ -43,7 +43,7 @@ pub fn search_text(document: &Document) -> String {
             BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } => {
                 push_line(&mut out, &plain_text(content))
             }
-            BlockKind::Callout { title, .. } | BlockKind::Directive { title, .. } => {
+            BlockKind::Callout { title, .. } | BlockKind::Container { title, .. } => {
                 push_title(&mut out, title.as_ref())
             }
             BlockKind::Table { rows, .. } => {
@@ -62,7 +62,7 @@ pub fn search_text(document: &Document) -> String {
             BlockKind::Html { text } => push_line(&mut out, &without_tags(text)),
             BlockKind::Item { .. }
             | BlockKind::Quote { .. }
-            | BlockKind::Fence { .. }
+            | BlockKind::FencedBlock { .. }
             | BlockKind::Rule
             | BlockKind::Comment { .. }
             | BlockKind::Footnote { .. }

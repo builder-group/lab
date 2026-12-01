@@ -205,7 +205,7 @@ mod tests {
         );
         let parsed = kioku_markdown::parse(&written);
         let names: Vec<String> = kioku_markdown::extract(&parsed)
-            .directives
+            .containers
             .into_iter()
             .map(|d| d.name)
             .collect();

@@ -125,7 +125,7 @@ impl Checker<'_> {
             BlockKind::Callout {
                 title, children, ..
             }
-            | BlockKind::Directive {
+            | BlockKind::Container {
                 title, children, ..
             } => {
                 if let Some(title) = title {
@@ -149,16 +149,12 @@ impl Checker<'_> {
                 }
             }
             BlockKind::Code { source, .. }
-            | BlockKind::Fence { source, .. }
+            | BlockKind::FencedBlock { source, .. }
             | BlockKind::Math { source, .. } => {
                 self.bounds("code source", *source, block.span);
             }
-            BlockKind::Rule
-            | BlockKind::Html { .. }
-            | BlockKind::Comment { .. }
-            | BlockKind::Footnote { .. }
-            | BlockKind::Definition { .. }
-            | BlockKind::AnchorLine { .. } => {}
+            // The other blocks hold no nodes
+            _ => {}
         }
     }
 

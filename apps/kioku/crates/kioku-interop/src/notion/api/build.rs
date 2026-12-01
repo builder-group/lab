@@ -1460,7 +1460,7 @@ impl<'a> Build<'a> {
 fn view_fence(yaml: String) -> EditBlock {
     return EditBlock::Node(Box::new(EditNode {
         span: None,
-        kind: EditKind::Fence {
+        kind: EditKind::FencedBlock {
             name: "view".to_string(),
             version: None,
             attrs: None,
@@ -1473,7 +1473,6 @@ fn view_fence(yaml: String) -> EditBlock {
 
 fn write_checked(edit: &EditDocument) -> Result<String, String> {
     let output = kioku_markdown::serialize(edit, "").map_err(|e| e.to_string())?;
-    kioku_markdown::check("", &output.text, &output.changes).map_err(|e| e.to_string())?;
     return Ok(output.text);
 }
 

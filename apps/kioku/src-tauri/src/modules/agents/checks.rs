@@ -99,7 +99,7 @@ fn problems(text: &str) -> Vec<Problem> {
         let opening = first_line(text, start);
         let line = line_of(text, start);
         match &block.kind {
-            BlockKind::Directive { closed: false, .. } => found.push(Problem {
+            BlockKind::Container { closed: false, .. } => found.push(Problem {
                 kind: Kind::UnclosedContainer,
                 line,
                 key: opening.to_string(),
@@ -112,7 +112,7 @@ fn problems(text: &str) -> Vec<Problem> {
                 closed: false,
                 ..
             }
-            | BlockKind::Fence { closed: false, .. } => found.push(Problem {
+            | BlockKind::FencedBlock { closed: false, .. } => found.push(Problem {
                 kind: Kind::UnclosedFence,
                 line,
                 key: opening.to_string(),

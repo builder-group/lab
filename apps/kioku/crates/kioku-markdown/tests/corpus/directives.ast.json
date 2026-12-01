@@ -119,7 +119,7 @@
             22
           ]
         },
-        "type": "directive"
+        "type": "container"
       },
       {
         "attrs": {
@@ -176,7 +176,7 @@
             71
           ]
         },
-        "type": "directive"
+        "type": "container"
       },
       {
         "children": [],
@@ -203,7 +203,7 @@
             129
           ]
         },
-        "type": "directive"
+        "type": "container"
       },
       {
         "children": [
@@ -291,7 +291,7 @@
             187
           ]
         },
-        "type": "directive"
+        "type": "container"
       },
       {
         "attrs": {
@@ -332,7 +332,7 @@
           198,
           254
         ],
-        "type": "directive"
+        "type": "container"
       },
       {
         "children": [
@@ -379,7 +379,7 @@
                 288
               ]
             },
-            "type": "directive"
+            "type": "container"
           },
           {
             "content": [
@@ -422,7 +422,7 @@
             272
           ]
         },
-        "type": "directive"
+        "type": "container"
       },
       {
         "children": [
@@ -471,7 +471,7 @@
                     402
                   ]
                 },
-                "type": "directive"
+                "type": "container"
               }
             ],
             "closed": true,
@@ -497,7 +497,7 @@
                 388
               ]
             },
-            "type": "directive"
+            "type": "container"
           }
         ],
         "closed": true,
@@ -523,7 +523,7 @@
             373
           ]
         },
-        "type": "directive"
+        "type": "container"
       },
       {
         "children": [
@@ -587,7 +587,7 @@
                 474
               ]
             },
-            "type": "directive"
+            "type": "container"
           }
         ],
         "indent": 2,
@@ -695,7 +695,7 @@
                 524
               ]
             },
-            "type": "directive"
+            "type": "container"
           }
         ],
         "span": [
@@ -747,7 +747,7 @@
             573
           ]
         },
-        "type": "directive"
+        "type": "container"
       },
       {
         "children": [
@@ -792,7 +792,7 @@
             615
           ]
         },
-        "type": "directive"
+        "type": "container"
       },
       {
         "attrs": {
@@ -835,7 +835,7 @@
               672,
               690
             ],
-            "type": "directive"
+            "type": "container"
           },
           {
             "attrs": {
@@ -876,7 +876,7 @@
               691,
               720
             ],
-            "type": "directive"
+            "type": "container"
           }
         ],
         "closed": true,
@@ -886,7 +886,7 @@
           653,
           725
         ],
-        "type": "directive"
+        "type": "container"
       },
       {
         "children": [
@@ -931,7 +931,7 @@
             753
           ]
         },
-        "type": "directive"
+        "type": "container"
       },
       {
         "attrs": {
@@ -988,22 +988,12 @@
             794
           ]
         },
-        "type": "directive"
+        "type": "container"
       }
     ]
   },
   "extract": {
-    "dates": [
-      {
-        "span": [
-          176,
-          187
-        ],
-        "start": "2026-12-02",
-        "value": "2026-12-02"
-      }
-    ],
-    "directives": [
+    "containers": [
       {
         "name": "toggle",
         "span": [
@@ -1136,6 +1126,16 @@
           768,
           828
         ]
+      }
+    ],
+    "dates": [
+      {
+        "span": [
+          176,
+          187
+        ],
+        "start": "2026-12-02",
+        "value": "2026-12-02"
       }
     ],
     "fences": [],

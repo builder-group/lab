@@ -14,7 +14,7 @@ use std::path::Path;
 use kioku_format::links::{resolve, target_for, Pages, Resolved};
 use kioku_format::names::{self, same, stem_of, NameStyle};
 use kioku_format::{frontmatter, title};
-use kioku_markdown::{check, parse, serialize, BlockKind, EditBlock, EditDocument};
+use kioku_markdown::{parse, serialize, BlockKind, EditBlock, EditDocument};
 use serde_json::{Map, Value};
 
 struct Example {
@@ -347,7 +347,6 @@ fn paragraph_edited(before: &str, after: &str) -> Result<String, String> {
     }
     edit.blocks[position] = node;
     let output = serialize(&edit, before).map_err(|e| format!("{e:?}"))?;
-    check(before, &output.text, &output.changes).map_err(|e| format!("{e:?}"))?;
     if title::read("page.md", &output.text) != title::read("page.md", before) {
         return Err("the edit changed the title".into());
     }

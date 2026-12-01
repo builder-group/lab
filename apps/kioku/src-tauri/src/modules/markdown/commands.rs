@@ -2,7 +2,7 @@
 //! view reads and saves through `files`, and these only turn text into the tree and back.
 
 use crate::common::KiokuError;
-use kioku_markdown::{EditDocument, Output};
+use kioku_markdown::{EditDocument, Output, SaveError};
 
 /// The text as `kioku_markdown::Document`, as JSON: frontmatter, then blocks and inline nodes with their byte spans
 #[tauri::command(async)]
@@ -40,14 +40,12 @@ fn answered(run: impl FnOnce() -> Result<String, KiokuError>) -> Result<String, 
 fn serialize(edit: &str, original: &str) -> Result<Output, KiokuError> {
     let edit: EditDocument = serde_json::from_str(edit)
         .map_err(|e| KiokuError::invalid(format!("The editor's tree doesn't read: {e}")))?;
-    let output = kioku_markdown::serialize(&edit, original)
-        .map_err(|e| KiokuError::invalid(e.to_string()))?;
-    kioku_markdown::check(original, &output.text, &output.changes).map_err(|e| {
-        KiokuError::invalid(format!(
+    return kioku_markdown::serialize(&edit, original).map_err(|e| match e {
+        SaveError::Refused(e) => KiokuError::invalid(format!(
             "The save was refused, since it would change text you didn't edit: {e}"
-        ))
-    })?;
-    return Ok(output);
+        )),
+        e => KiokuError::invalid(e.to_string()),
+    });
 }
 
 #[cfg(test)]

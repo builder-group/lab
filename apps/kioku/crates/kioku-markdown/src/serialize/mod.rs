@@ -13,26 +13,29 @@ mod escape;
 mod index;
 mod inline;
 
-use std::fmt;
-
 use serde::{Deserialize, Serialize};
 
-use crate::ast::{Attr, Attrs, Block, BlockKind, ListKind, Span};
+use crate::ast::{Attr, Attrs, Block, BlockKind, Document, ListKind, Span};
 use crate::edit::{
     EditAttrs, EditBlock, EditDocument, EditFrontmatter, EditInline, EditKind, EditNode, EditRow,
 };
+use crate::error::{NodeKind, SaveError, SerializeError, Unwritable};
+use crate::guard::check_parsed;
 use crate::layout::{self, Chain, Seg};
 use crate::parse::parse;
 
 use index::{BlockInfo, Carried, Index};
 
-/// What `serialize` wrote
+/// What [`serialize`] wrote
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Output {
+    /// The new page
     pub text: String,
+    /// The frontmatter's span in `text`, when it has one
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frontmatter: Option<Span>,
-    /// Each block's span in `text`, in the shape of the edit tree, so the editor can keep its references
+    /// Each block's span in `text`, in the shape of the edit tree, so the editor can keep its references. They
+    /// equal what [`parse`](crate::parse) reads from `text`.
     pub blocks: Vec<Placed>,
     /// Ranges of the original replaced by ranges of `text`, in order. Every byte outside them is the same byte in
     /// the same order. [`check`](crate::check) takes them.
@@ -42,50 +45,69 @@ pub struct Output {
 /// A block's span in the output, and its child blocks' (a table's rows', and a written row's cells')
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Placed {
+    /// The block's span in [`Output::text`]
     pub span: Span,
+    /// Its child blocks', in the shape of the edit tree
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Placed>,
 }
 
+/// A range of the original page replaced by a range of the output
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Change {
+    /// The bytes of the original that were replaced
     pub original: Span,
+    /// The bytes of the output that replace them
     pub output: Span,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SerializeError {
-    /// A kept node or an origin isn't a node of the original page
-    UnknownSpan { what: &'static str, span: Span },
-    /// The node can't be written so that it reads back as itself
-    Unwritable { what: &'static str, reason: String },
-}
-
-impl fmt::Display for SerializeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            SerializeError::UnknownSpan { what, span } => write!(
-                f,
-                "the {what} at {}..{} isn't a node of the page as it was read",
-                span.start, span.end
-            ),
-            SerializeError::Unwritable { what, reason } => {
-                write!(f, "can't write the {what}: {reason}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for SerializeError {}
-
 type Result<T> = std::result::Result<T, SerializeError>;
 
-/// Writes `edit` over `original`, the page as the editor read it. Untouched nodes and the bytes around them are
-/// copied; changed nodes are written in Kioku's form.
-pub fn serialize(edit: &EditDocument, original: &str) -> Result<Output> {
+/// Writes `edit` over `original`, the page as the editor read it, and runs the write guard on the result. Untouched
+/// nodes and the bytes around them are copied; changed nodes are written in Kioku's form. Nothing is returned that
+/// would change a block nobody changed.
+///
+/// ```
+/// use kioku_markdown::{parse, serialize, EditDocument};
+///
+/// let original = "# Plans\n\n- Tent\n- Stove\n";
+/// let mut edit = EditDocument::untouched(&parse(original));
+/// // The person added a to-do after the list
+/// edit.blocks.push(serde_json::from_str(
+///     r#"{"type": "item", "list": "bullet", "task": false,
+///         "children": [{"type": "paragraph", "content": [{"type": "text", "text": "Matches"}]}]}"#,
+/// )?);
+/// let output = serialize(&edit, original)?;
+/// assert_eq!(output.text, "# Plans\n\n- Tent\n- Stove\n- [ ] Matches\n");
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// # Errors
+///
+/// [`SaveError::Serialize`] when a kept span isn't a node of `original` or a node can't be written so that it
+/// reads back as itself, and [`SaveError::Refused`] when the write guard refuses the output, which is a bug of the
+/// writer.
+pub fn serialize(edit: &EditDocument, original: &str) -> std::result::Result<Output, SaveError> {
     let document = parse(original);
+    let output = write(edit, original, &document)?;
+    check_parsed(original, &document, &output.text, &output.changes)?;
+    Ok(output)
+}
+
+/// [`serialize`] without the write guard, for a caller that checks the output another way or wants to see what a
+/// refused write would have been. Run [`check`](crate::check) before saving what it returns.
+///
+/// # Errors
+///
+/// A [`SerializeError`] when a kept span isn't a node of `original` or a node can't be written so that it reads
+/// back as itself.
+pub fn serialize_unchecked(edit: &EditDocument, original: &str) -> Result<Output> {
+    write(edit, original, &parse(original))
+}
+
+fn write(edit: &EditDocument, original: &str, document: &Document) -> Result<Output> {
     let mut writer = Writer {
-        ix: Index::new(original, &document),
+        ix: Index::new(original, document),
         out: String::with_capacity(original.len() + 64),
         runs: Vec::new(),
         last_in_container: false,
@@ -159,11 +181,7 @@ impl Lead {
         match (self.is_empty(), inner.is_empty()) {
             (_, true) => Ok(self),
             (true, false) => Ok(inner),
-            (false, false) => Err(SerializeError::Unwritable {
-                what: "attributes",
-                reason: "a list item or quote and the first block in it can't both have their own"
-                    .into(),
-            }),
+            (false, false) => Err(Unwritable::LeadOnHolderAndChild.into()),
         }
     }
 }
@@ -186,7 +204,7 @@ enum Holder {
     Root,
     Item,
     Quote,
-    Directive,
+    Container,
 }
 
 /// The block written before, for the gap after it
@@ -279,8 +297,8 @@ impl<'d> Writer<'d> {
         anchors
     }
 
-    fn unknown(what: &'static str, span: Span) -> SerializeError {
-        SerializeError::UnknownSpan { what, span }
+    fn unknown(node: NodeKind, span: Span) -> SerializeError {
+        SerializeError::UnknownSpan { node, span }
     }
 
     // MARK: - The page
@@ -292,7 +310,7 @@ impl<'d> Writer<'d> {
         let front_origin = match &edit.frontmatter {
             Some(EditFrontmatter::Keep(keep)) => {
                 if self.ix.doc.frontmatter.as_ref().map(|f| f.span) != Some(keep.span) {
-                    return Err(Self::unknown("frontmatter", keep.span));
+                    return Err(Self::unknown(NodeKind::Frontmatter, keep.span));
                 }
                 Some(Some(keep.span))
             }
@@ -396,7 +414,7 @@ impl<'d> Writer<'d> {
         };
         match self.ix.block(span) {
             Some(info) if info.block.is_some() => Ok(Some((span, info.clone()))),
-            _ => Err(Self::unknown("block", span)),
+            _ => Err(Self::unknown(NodeKind::Block, span)),
         }
     }
 
@@ -457,11 +475,7 @@ impl<'d> Writer<'d> {
             first = false;
         }
         if !pending.is_empty() {
-            return Err(SerializeError::Unwritable {
-                what: "attributes",
-                reason: "a list item or quote without a first paragraph has no lead text for them"
-                    .into(),
-            });
+            return Err(Unwritable::LeadWithoutParagraph.into());
         }
         Ok((placed, prev))
     }
@@ -487,17 +501,17 @@ impl<'d> Writer<'d> {
                     let info = self
                         .ix
                         .block(keep.span)
-                        .ok_or_else(|| Self::unknown("block", keep.span))?;
+                        .ok_or_else(|| Self::unknown(NodeKind::Block, keep.span))?;
                     counts.push(info.colons);
                     kept.push(Some(info.parent) == parent_id);
                 }
                 EditBlock::Node(node) => match &node.kind {
-                    EditKind::Directive { children, .. } => {
+                    EditKind::Container { children, .. } => {
                         let origin = node
                             .span
                             .and_then(|s| self.ix.block(s))
                             .and_then(|i| i.block.map(|b| (b, i.parent, i.colons)))
-                            .filter(|(b, ..)| matches!(b.kind, BlockKind::Directive { .. }));
+                            .filter(|(b, ..)| matches!(b.kind, BlockKind::Container { .. }));
                         let own = self.own_count(
                             node,
                             children,
@@ -517,7 +531,7 @@ impl<'d> Writer<'d> {
         if parent_name == Some("columns") {
             let column = |edit: &EditBlock| match edit {
                 EditBlock::Node(node) => {
-                    matches!(&node.kind, EditKind::Directive { name, .. } if name == "column")
+                    matches!(&node.kind, EditKind::Container { name, .. } if name == "column")
                 }
                 EditBlock::Keep(_) => false,
             };
@@ -539,7 +553,7 @@ impl<'d> Writer<'d> {
         origin: Option<(&'d Block, usize)>,
     ) -> Result<usize> {
         let name = match &node.kind {
-            EditKind::Directive { name, .. } => Some(name.as_str()),
+            EditKind::Container { name, .. } => Some(name.as_str()),
             _ => None,
         };
         let inner = self.counts(children, origin.map(|o| o.0), name)?;
@@ -595,13 +609,13 @@ impl<'d> Writer<'d> {
             EditBlock::Node(node) => node,
         };
         Ok(match &node.kind {
-            EditKind::Item { children, .. } | EditKind::Directive { children, .. } => {
+            EditKind::Item { children, .. } | EditKind::Container { children, .. } => {
                 let origin = node
                     .span
                     .and_then(|s| self.ix.block(s))
                     .and_then(|i| i.block);
                 let name = match &node.kind {
-                    EditKind::Directive { name, .. } => Some(name.as_str()),
+                    EditKind::Container { name, .. } => Some(name.as_str()),
                     _ => None,
                 };
                 let inner = self.counts(children, origin, name)?;
@@ -623,7 +637,7 @@ impl<'d> Writer<'d> {
                 .max()
                 .unwrap_or(0),
             EditKind::Code { text, .. }
-            | EditKind::Fence { text, .. }
+            | EditKind::FencedBlock { text, .. }
             | EditKind::Math { text, .. }
             | EditKind::Html { text }
             | EditKind::Comment { text }
@@ -640,10 +654,10 @@ impl<'d> Writer<'d> {
     /// `floor` of a block as the page had it
     fn read_floor(&self, block: &Block) -> usize {
         match &block.kind {
-            BlockKind::Item { children, .. } | BlockKind::Directive { children, .. } => children
+            BlockKind::Item { children, .. } | BlockKind::Container { children, .. } => children
                 .iter()
                 .map(|child| match &child.kind {
-                    BlockKind::Directive { fence, .. } => *fence,
+                    BlockKind::Container { fence, .. } => *fence,
                     _ => self.read_floor(child),
                 })
                 .max()
@@ -654,7 +668,7 @@ impl<'d> Writer<'d> {
                 .max()
                 .unwrap_or(0),
             BlockKind::Code { text, .. }
-            | BlockKind::Fence { text, .. }
+            | BlockKind::FencedBlock { text, .. }
             | BlockKind::Math { text, .. }
             | BlockKind::Html { text }
             | BlockKind::Comment { text, .. }
@@ -824,7 +838,7 @@ impl<'d> Writer<'d> {
         // A kept block whose lead text carries attributes or an anchor other than its holder's now is written out
         if let EditBlock::Keep(keep) = edit {
             if !holder.matches(self.ix.carried(keep.span)) {
-                let (_, info) = origin.ok_or_else(|| Self::unknown("block", keep.span))?;
+                let (_, info) = origin.ok_or_else(|| Self::unknown(NodeKind::Block, keep.span))?;
                 let block = info.block.expect("blocks have a block");
                 let written = EditBlock::written(block);
                 return self.block(&written, origin, chain, lead, style, holder);
@@ -854,7 +868,7 @@ impl<'d> Writer<'d> {
         }
         let node = match edit {
             EditBlock::Keep(keep) => {
-                let (_, info) = origin.ok_or_else(|| Self::unknown("block", keep.span))?;
+                let (_, info) = origin.ok_or_else(|| Self::unknown(NodeKind::Block, keep.span))?;
                 let block = info.block.expect("blocks have a block");
                 let from = info.chain.with(Seg::Space(info.lead));
                 let to = chain.with(Seg::Space(lead));
@@ -879,10 +893,7 @@ impl<'d> Writer<'d> {
             EditKind::Paragraph { .. } | EditKind::Item { .. } | EditKind::Quote { .. }
         );
         if !takes_lead && !holder_lead.is_empty() {
-            return Err(SerializeError::Unwritable {
-                what: "attributes",
-                reason: "a list item's or quote's first block isn't a paragraph, so they have no lead text".into(),
-            });
+            return Err(Unwritable::LeadWithoutParagraph.into());
         }
         let own_anchor = block.and_then(block_anchor);
         let start = self.out.len();
@@ -943,7 +954,7 @@ impl<'d> Writer<'d> {
                 self.quote(children, block, &ctx)?
             }
             EditKind::Callout { children, .. } => self.callout(node, children, block, &ctx)?,
-            EditKind::Directive { children, .. } => self.directive(node, children, block, &ctx)?,
+            EditKind::Container { children, .. } => self.directive(node, children, block, &ctx)?,
             EditKind::Code { info, text, closed } => {
                 match block {
                     // Indented code stays indented while its text is the same
@@ -963,7 +974,7 @@ impl<'d> Writer<'d> {
                 }
                 Vec::new()
             }
-            EditKind::Fence {
+            EditKind::FencedBlock {
                 name,
                 version,
                 attrs,
@@ -1019,7 +1030,7 @@ impl<'d> Writer<'d> {
             EditKind::Item { .. }
                 | EditKind::Quote { .. }
                 | EditKind::Callout { .. }
-                | EditKind::Directive { .. }
+                | EditKind::Container { .. }
         ) {
             self.written.push(span);
         }
@@ -1374,7 +1385,7 @@ impl<'d> Writer<'d> {
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
     ) -> Result<Vec<Placed>> {
-        let EditKind::Directive {
+        let EditKind::Container {
             name,
             title,
             attrs,
@@ -1391,10 +1402,10 @@ impl<'d> Writer<'d> {
             Some(crate::parse::ColonLine::Open { identity: (3, end), .. }) if end == opening.len()
         );
         if !is_identity {
-            return Err(SerializeError::Unwritable {
-                what: "container",
-                reason: format!("{name:?} isn't a container's identity"),
-            });
+            return Err(Unwritable::ContainerName {
+                name: name.to_string(),
+            }
+            .into());
         }
         let text = self.text();
         let last_in_container = self.last_in_container;
@@ -1402,7 +1413,7 @@ impl<'d> Writer<'d> {
             Some(Block {
                 span,
                 kind:
-                    BlockKind::Directive {
+                    BlockKind::Container {
                         name: n,
                         fence,
                         title: t,
@@ -1487,7 +1498,7 @@ impl<'d> Writer<'d> {
         }
         let container = Container {
             chain: chain.clone(),
-            kind: Holder::Directive,
+            kind: Holder::Container,
             first_lead,
             origin,
             name: Some(name.as_str()),
@@ -1535,8 +1546,8 @@ impl<'d> Writer<'d> {
                 .ix
                 .block(keep.span)
                 .and_then(|i| i.block)
-                .is_some_and(|b| matches!(b.kind, BlockKind::Directive { .. })),
-            EditBlock::Node(node) => matches!(node.kind, EditKind::Directive { .. }),
+                .is_some_and(|b| matches!(b.kind, BlockKind::Container { .. })),
+            EditBlock::Node(node) => matches!(node.kind, EditKind::Container { .. }),
         }
     }
 
@@ -1551,10 +1562,7 @@ impl<'d> Writer<'d> {
         ctx: &BlockCtx,
     ) -> Result<()> {
         if layout::has_ending(info) {
-            return Err(SerializeError::Unwritable {
-                what: "code block",
-                reason: "its info string holds a line ending".into(),
-            });
+            return Err(Unwritable::CodeInfoLineEnding.into());
         }
         let original = self.text();
         // A fence longer than any run of its character that starts a line inside
@@ -1582,7 +1590,7 @@ impl<'d> Writer<'d> {
                         text: t,
                         ..
                     }
-                    | BlockKind::Fence {
+                    | BlockKind::FencedBlock {
                         info: i,
                         closed: c,
                         source,
@@ -1701,10 +1709,7 @@ impl<'d> Writer<'d> {
     ) -> Result<()> {
         let same_text = matches!(origin, Some(Block { kind: BlockKind::Math { text: t, .. }, .. }) if t == text);
         if !same_text && layout::lines(text).any(|l| l.trim() == "$$") {
-            return Err(SerializeError::Unwritable {
-                what: "math block",
-                reason: "a line inside it is `$$`".into(),
-            });
+            return Err(Unwritable::MathBlockFence.into());
         }
         if let Some(Block {
             span,
@@ -1823,8 +1828,8 @@ fn block_anchor(block: &Block) -> Option<String> {
         | BlockKind::Item { anchor, .. }
         | BlockKind::Quote { anchor, .. }
         | BlockKind::Callout { anchor, .. }
-        | BlockKind::Directive { anchor, .. }
-        | BlockKind::Fence { anchor, .. } => anchor.as_ref().map(|a| a.id.clone()),
+        | BlockKind::Container { anchor, .. }
+        | BlockKind::FencedBlock { anchor, .. } => anchor.as_ref().map(|a| a.id.clone()),
         _ => None,
     }
 }
@@ -1840,7 +1845,7 @@ fn fence_info(
 ) -> Result<String> {
     if let Some(Block {
         kind:
-            BlockKind::Fence {
+            BlockKind::FencedBlock {
                 name: n,
                 version: v,
                 attrs: a,
@@ -1869,10 +1874,10 @@ fn fence_info(
         if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
             || !name.as_bytes()[0].is_ascii_alphabetic()
         {
-            return Err(SerializeError::Unwritable {
-                what: "fenced block",
-                reason: format!("{name:?} isn't a block's family"),
-            });
+            return Err(Unwritable::FencedBlockName {
+                name: name.to_string(),
+            }
+            .into());
         }
         match version.or_else(|| crate::fence_version(name)) {
             Some(v) => format!("kioku-{name}@{v}"),
@@ -1899,9 +1904,9 @@ fn same_kind(block: &BlockKind, edit: &EditKind) -> bool {
             | (BlockKind::Item { .. }, EditKind::Item { .. })
             | (BlockKind::Quote { .. }, EditKind::Quote { .. })
             | (BlockKind::Callout { .. }, EditKind::Callout { .. })
-            | (BlockKind::Directive { .. }, EditKind::Directive { .. })
+            | (BlockKind::Container { .. }, EditKind::Container { .. })
             | (BlockKind::Code { .. }, EditKind::Code { .. })
-            | (BlockKind::Fence { .. }, EditKind::Fence { .. })
+            | (BlockKind::FencedBlock { .. }, EditKind::FencedBlock { .. })
             | (BlockKind::Math { .. }, EditKind::Math { .. })
             | (BlockKind::Table { .. }, EditKind::Table { .. })
             | (BlockKind::Rule, EditKind::Rule)
@@ -1936,7 +1941,7 @@ fn placed_original(block: &Block, map: &dyn Fn(usize) -> usize) -> Placed {
         BlockKind::Item { children, .. }
         | BlockKind::Quote { children, .. }
         | BlockKind::Callout { children, .. }
-        | BlockKind::Directive { children, .. } => {
+        | BlockKind::Container { children, .. } => {
             children.iter().map(|c| placed_original(c, map)).collect()
         }
         BlockKind::Table { rows, .. } => rows
@@ -2014,10 +2019,6 @@ fn changes(runs: &[Run], original_len: usize, output_len: usize) -> Vec<Change> 
 
 /// Attributes as a writer writes them, in the registry's order, see [`canonical_entries`](crate::canonical_entries)
 pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
-    let unwritable = |reason: String| SerializeError::Unwritable {
-        what: "attributes",
-        reason,
-    };
     let identifier = |s: &str| {
         s.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
             && s.chars()
@@ -2025,19 +2026,17 @@ pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
     };
     let sorted = crate::registry::canonical_entries(entries);
     if sorted.is_empty() {
-        return Err(unwritable("there are none".into()));
+        return Err(Unwritable::EmptyAttributes.into());
     }
     let mut parts = Vec::with_capacity(sorted.len());
     for entry in &sorted {
         parts.push(match entry {
             Attr::Pair { key, value } => {
                 if !identifier(key) {
-                    return Err(unwritable(format!("{key:?} isn't a key")));
+                    return Err(Unwritable::AttributeKey { key: key.clone() }.into());
                 }
                 if value.contains(['{', '}', '\n', '\r']) {
-                    return Err(unwritable(format!(
-                        "the value of {key} holds a brace or a line ending"
-                    )));
+                    return Err(Unwritable::AttributeValue { key: key.clone() }.into());
                 }
                 let bare = !value.is_empty()
                     && !value.contains(|c: char| c.is_whitespace() || matches!(c, '"' | '\''));
@@ -2051,7 +2050,7 @@ pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
             Attr::Id { id } if identifier(id) => format!("#{id}"),
             Attr::Class { class } if identifier(class) => format!(".{class}"),
             Attr::Id { id: name } | Attr::Class { class: name } => {
-                return Err(unwritable(format!("{name:?} isn't a name")))
+                return Err(Unwritable::AttributeName { name: name.clone() }.into())
             }
         });
     }

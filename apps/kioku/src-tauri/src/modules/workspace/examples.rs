@@ -64,7 +64,7 @@ fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<
         Err(error) => out.push(format!("{path}: doesn't save untouched, {error:?}")),
     }
     for block in walk(&document.blocks) {
-        if let BlockKind::Fence { name, text, .. } = &block.kind {
+        if let BlockKind::FencedBlock { name, text, .. } = &block.kind {
             if name == "view" {
                 if let Err(error) = definition::check_block(schemas, text) {
                     out.push(format!("{path}: {error}"));

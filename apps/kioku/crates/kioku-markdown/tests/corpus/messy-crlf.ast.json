@@ -319,7 +319,7 @@
             227
           ]
         },
-        "type": "directive"
+        "type": "container"
       },
       {
         "info": "kioku-view",
@@ -333,7 +333,7 @@
           276
         ],
         "text": "database: X\n",
-        "type": "fence"
+        "type": "fenced_block"
       },
       {
         "align": [
@@ -478,7 +478,7 @@
         26
       ]
     },
-    "title": {
+    "leading_heading": {
       "span": [
         31,
         50
@@ -487,6 +487,15 @@
     }
   },
   "extract": {
+    "containers": [
+      {
+        "name": "toggle",
+        "span": [
+          211,
+          241
+        ]
+      }
+    ],
     "dates": [
       {
         "span": [
@@ -495,15 +504,6 @@
         ],
         "start": "2026-12-02",
         "value": "2026-12-02"
-      }
-    ],
-    "directives": [
-      {
-        "name": "toggle",
-        "span": [
-          211,
-          241
-        ]
       }
     ],
     "fences": [

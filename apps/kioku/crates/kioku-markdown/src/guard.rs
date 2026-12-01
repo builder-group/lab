@@ -1,17 +1,7 @@
 //! The write guard: [`check`] refuses a save that would change any block the person didn't change.
 //!
-//! The save path calls it on every write, after [`serialize`](crate::serialize) and before the file is written:
-//!
-//! ```
-//! # let original = "# Plans\n\nPack the tent\n";
-//! # let edit = kioku_markdown::EditDocument::untouched(&kioku_markdown::parse(original));
-//! let output = kioku_markdown::serialize(&edit, original)?;
-//! kioku_markdown::check(original, &output.text, &output.changes)?;
-//! // Only now write `output.text`
-//! # Ok::<(), Box<dyn std::error::Error>>(())
-//! ```
-//!
-//! It trusts nothing the serializer says beyond the changed ranges, and checks those too:
+//! [`serialize`](crate::serialize) runs it on what it writes, so a caller that saves through it is guarded. It
+//! trusts nothing the serializer says beyond the changed ranges, and checks those too:
 //!
 //! 1. Every byte outside the changed ranges must be the same byte, in the same order.
 //! 2. Both texts are parsed. Every block of the original, at any depth, that no changed range touches must
@@ -25,48 +15,58 @@
 //! the longest pages.
 
 use std::collections::HashMap;
-use std::fmt;
 
-use crate::ast::{Block, BlockKind, Inline, InlineKind, Span};
+use crate::ast::{Block, BlockKind, Document, Inline, InlineKind, Span};
+use crate::error::{GuardError, GuardErrorKind};
 use crate::parse::parse;
 use crate::serialize::Change;
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct GuardError {
-    /// The original bytes that would change
-    pub span: Span,
-    /// Their 1-based line in the original
-    pub line: usize,
-    pub message: String,
-}
-
-impl fmt::Display for GuardError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "refused to save, line {}: {}", self.line, self.message)
-    }
-}
-
-impl std::error::Error for GuardError {}
-
-/// Checks that `output` changes `original` only within `changes`; see the module documentation
+/// Checks that `output` changes `original` only within `changes`: every other byte is the same, and every block
+/// no change touches reads as the same block at the same bytes. [`serialize`](crate::serialize) runs it already;
+/// call it on output from [`serialize_unchecked`](crate::serialize_unchecked) or from a writer of your own.
+///
+/// ```
+/// use kioku_markdown::{check, BlockName, Change, GuardErrorKind, Span};
+///
+/// let original = "Pack the tent\n\nBuy matches\n";
+/// // The first paragraph changed, at bytes 0..13 of both texts
+/// let changes = [Change { original: Span::new(0, 13), output: Span::new(0, 14) }];
+/// assert!(check(original, "Pack the stove\n\nBuy matches\n", &changes).is_ok());
+///
+/// // A change that opens a code block around the untouched paragraph is refused
+/// let changes = [Change { original: Span::new(0, 13), output: Span::new(0, 17) }];
+/// let error = check(original, "Pack the tent\n```\n\nBuy matches\n", &changes).unwrap_err();
+/// assert_eq!(error.kind, GuardErrorKind::BlockJoined { block: BlockName::Paragraph });
+/// assert_eq!(error.line, 3);
+/// ```
+///
+/// # Errors
+///
+/// A [`GuardError`] with the first original bytes that would change and why.
 pub fn check(original: &str, output: &str, changes: &[Change]) -> Result<(), GuardError> {
+    check_parsed(original, &parse(original), output, changes)
+}
+
+/// [`check`] with `original` parsed already, as `serialize` has it
+pub(crate) fn check_parsed(
+    original: &str,
+    before: &Document,
+    output: &str,
+    changes: &[Change],
+) -> Result<(), GuardError> {
     // Counted on bytes, since a broken serializer's span may fall inside a character
-    let error = |span: Span, message: String| GuardError {
-        span,
-        line: {
-            let before = &original.as_bytes()[..span.start.min(original.len())];
-            // `\n`, and `\r` not before `\n`, end lines
-            before
-                .iter()
-                .enumerate()
-                .filter(|&(i, &byte)| {
-                    byte == b'\n'
-                        || (byte == b'\r' && original.as_bytes().get(i + 1) != Some(&b'\n'))
-                })
-                .count()
-                + 1
-        },
-        message,
+    let error = |span: Span, kind: GuardErrorKind| {
+        let before = &original.as_bytes()[..span.start.min(original.len())];
+        // `\n`, and `\r` not before `\n`, end lines
+        let line = before
+            .iter()
+            .enumerate()
+            .filter(|&(i, &byte)| {
+                byte == b'\n' || (byte == b'\r' && original.as_bytes().get(i + 1) != Some(&b'\n'))
+            })
+            .count()
+            + 1;
+        GuardError { span, line, kind }
     };
     // 1. The bytes outside the changes
     let (mut o, mut p) = (0, 0);
@@ -85,107 +85,105 @@ pub fn check(original: &str, output: &str, changes: &[Change]) -> Result<(), Gua
             || a.end > original.len()
             || b.end > output.len()
         {
-            return Err(error(
-                a,
-                "the changed ranges are out of order or out of bounds".into(),
-            ));
+            return Err(error(a, GuardErrorKind::InvalidChanges));
         }
         if a.start - o != b.start - p
             || original.as_bytes()[o..a.start] != output.as_bytes()[p..b.start]
         {
-            return Err(error(
-                Span::new(o, a.start),
-                "bytes outside the changed ranges differ".into(),
-            ));
+            return Err(error(Span::new(o, a.start), GuardErrorKind::BytesChanged));
         }
         o = a.end;
         p = b.end;
     }
 
     // 2. The blocks outside the changes
-    let before = parse(original);
     let after = parse(output);
     let mut found: HashMap<Span, Vec<&Block>> = HashMap::new();
     index(&after.blocks, &mut found);
-    let map = |at: usize| {
-        let mut delta: isize = 0;
-        for change in changes {
-            if change.original.end <= at {
-                delta = change.output.end as isize - change.original.end as isize;
-            } else {
-                break;
-            }
-        }
-        (at as isize + delta) as usize
+    let guard = Guard {
+        changes,
+        found: &found,
     };
-    compare(&before.blocks, changes, &found, &map, &|span, message| {
-        error(span, message)
-    })?;
+    if let Some((span, kind)) = guard.compare(&before.blocks) {
+        return Err(error(span, kind));
+    }
 
     // 3. The frontmatter
     if let Some(front) = &before.frontmatter {
-        let touched = changes
-            .iter()
-            .any(|c| touches(c.original, front.span, false));
-        let mapped = Span::new(
-            map(front.span.start),
-            map(front.span.start) + front.span.len(),
-        );
-        if !touched && after.frontmatter.as_ref().map(|f| f.span) != Some(mapped) {
-            return Err(error(
-                front.span,
-                "the frontmatter no longer reads as frontmatter".into(),
-            ));
-        }
-    }
-    Ok(())
-}
-
-fn compare(
-    blocks: &[Block],
-    changes: &[Change],
-    found: &HashMap<Span, Vec<&Block>>,
-    map: &dyn Fn(usize) -> usize,
-    error: &dyn Fn(Span, String) -> GuardError,
-) -> Result<(), GuardError> {
-    for block in blocks {
-        if block.span.is_empty() {
-            continue;
-        }
-        let children = children(block);
-        if changes
-            .iter()
-            .any(|c| touches(c.original, block.span, children.is_some()))
+        let start = guard.map(front.span.start);
+        let mapped = Span::new(start, start + front.span.len());
+        if !guard.touched(front.span, false)
+            && after.frontmatter.as_ref().map(|f| f.span) != Some(mapped)
         {
-            if let Some(children) = children {
-                compare(children, changes, found, map, error)?;
-            }
-            continue;
-        }
-        let start = map(block.span.start);
-        let span = Span::new(start, start + block.span.len());
-        let expected = normalized(block);
-        let same = found
-            .get(&span)
-            .is_some_and(|candidates| candidates.iter().any(|b| normalized(b) == expected));
-        if !same {
-            let what = kind_name(&block.kind);
-            let message = match found.get(&span) {
-                Some(candidates) => format!(
-                    "the {what} the person didn't change would read as a different {}",
-                    kind_name(&candidates[0].kind)
-                ),
-                None => format!(
-                    "the {what} the person didn't change would join or split with what's around it"
-                ),
-            };
-            return Err(error(block.span, message));
+            return Err(error(front.span, GuardErrorKind::FrontmatterLost));
         }
     }
     Ok(())
 }
 
-/// Whether a change touches a block: overlaps it, inserts inside it, or for a container starts at its end
+/// The changes, which are in order and don't overlap, and the output's blocks by span
+struct Guard<'a> {
+    changes: &'a [Change],
+    found: &'a HashMap<Span, Vec<&'a Block>>,
+}
+
+impl Guard<'_> {
+    /// The first block that no change touches and that doesn't read the same in the output, with why
+    fn compare(&self, blocks: &[Block]) -> Option<(Span, GuardErrorKind)> {
+        for block in blocks {
+            if block.span.is_empty() {
+                continue;
+            }
+            let holds = has_children(block);
+            if self.touched(block.span, holds) {
+                if let Some(found) = self.compare(block.children()) {
+                    return Some(found);
+                }
+                continue;
+            }
+            let start = self.map(block.span.start);
+            let span = Span::new(start, start + block.span.len());
+            let expected = normalized(block);
+            let candidates = self.found.get(&span);
+            if candidates
+                .is_some_and(|candidates| candidates.iter().any(|b| normalized(b) == expected))
+            {
+                continue;
+            }
+            let was = block.kind.name();
+            let kind = match candidates {
+                Some(candidates) => GuardErrorKind::BlockChanged {
+                    was,
+                    now: candidates[0].kind.name(),
+                },
+                None => GuardErrorKind::BlockJoined { block: was },
+            };
+            return Some((block.span, kind));
+        }
+        None
+    }
+
+    /// Where an original byte offset outside the changes is in the output
+    fn map(&self, at: usize) -> usize {
+        let before = self.changes.partition_point(|c| c.original.end <= at);
+        match before.checked_sub(1).map(|i| self.changes[i]) {
+            Some(change) => at - change.original.end + change.output.end,
+            None => at,
+        }
+    }
+
+    /// Whether a change touches a block: overlaps it, inserts inside it, or for a container starts at its end
+    fn touched(&self, block: Span, container: bool) -> bool {
+        let first = self
+            .changes
+            .partition_point(|c| c.original.end < block.start);
+        self.changes[first..]
+            .iter()
+            .take_while(|c| c.original.start <= block.end)
+            .any(|c| touches(c.original, block, container))
+    }
+}
+
 fn touches(change: Span, block: Span, container: bool) -> bool {
     let overlaps = if change.start == change.end {
         block.start < change.start && change.start < block.end
@@ -195,43 +193,21 @@ fn touches(change: Span, block: Span, container: bool) -> bool {
     overlaps || (container && change.start == block.end)
 }
 
-fn children(block: &Block) -> Option<&[Block]> {
-    match &block.kind {
-        BlockKind::Item { children, .. }
-        | BlockKind::Quote { children, .. }
-        | BlockKind::Callout { children, .. }
-        | BlockKind::Directive { children, .. } => Some(children),
-        _ => None,
-    }
+/// Whether a block holds blocks: an item, a quote, a callout or a container, also when it holds none now
+fn has_children(block: &Block) -> bool {
+    matches!(
+        block.kind,
+        BlockKind::Item { .. }
+            | BlockKind::Quote { .. }
+            | BlockKind::Callout { .. }
+            | BlockKind::Container { .. }
+    )
 }
 
 fn index<'a>(blocks: &'a [Block], out: &mut HashMap<Span, Vec<&'a Block>>) {
     for block in blocks {
         out.entry(block.span).or_default().push(block);
-        if let Some(children) = children(block) {
-            index(children, out);
-        }
-    }
-}
-
-fn kind_name(kind: &BlockKind) -> &'static str {
-    match kind {
-        BlockKind::Paragraph { .. } => "paragraph",
-        BlockKind::Heading { .. } => "heading",
-        BlockKind::Item { .. } => "list item",
-        BlockKind::Quote { .. } => "quote",
-        BlockKind::Callout { .. } => "callout",
-        BlockKind::Directive { .. } => "container",
-        BlockKind::Code { .. } => "code block",
-        BlockKind::Fence { .. } => "fence",
-        BlockKind::Math { .. } => "math block",
-        BlockKind::Table { .. } => "table",
-        BlockKind::Rule => "divider",
-        BlockKind::Html { .. } => "HTML block",
-        BlockKind::Comment { .. } => "comment",
-        BlockKind::Footnote { .. } => "footnote definition",
-        BlockKind::Definition { .. } => "link reference definition",
-        BlockKind::AnchorLine { .. } => "anchor line",
+        index(block.children(), out);
     }
 }
 
@@ -296,7 +272,7 @@ fn strip_block(block: &mut Block) {
             children,
             ..
         }
-        | BlockKind::Directive {
+        | BlockKind::Container {
             title,
             attrs,
             anchor,
@@ -316,7 +292,7 @@ fn strip_block(block: &mut Block) {
             anchor,
             ..
         }
-        | BlockKind::Fence {
+        | BlockKind::FencedBlock {
             source,
             attrs,
             anchor,

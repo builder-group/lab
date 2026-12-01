@@ -150,7 +150,7 @@ impl<'d> Index<'d> {
                     let inner_chain = chain.with(Seg::Space(lead)).with(Seg::Quote);
                     self.add_blocks(children, id, 0, &inner_chain, next);
                 }
-                BlockKind::Directive {
+                BlockKind::Container {
                     title,
                     children,
                     fence,

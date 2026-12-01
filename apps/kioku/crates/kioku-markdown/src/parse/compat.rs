@@ -6,7 +6,7 @@
 
 use super::inline::{literal, piece};
 use super::Ctx;
-use crate::ast::{Block, BlockKind, Inline, InlineKind, Span, Title};
+use crate::ast::{Block, BlockKind, Inline, InlineKind, LeadingHeading, Span};
 use crate::extract::plain_text;
 
 impl Ctx<'_> {
@@ -67,14 +67,14 @@ fn footnote_label(text: &str) -> Option<usize> {
 }
 
 /// The heading a page without `title:` takes its title from: the body's first block when it is a level-1 heading
-pub(super) fn leading_title(blocks: &[Block]) -> Option<Title> {
+pub(super) fn leading_heading(blocks: &[Block]) -> Option<LeadingHeading> {
     match blocks.first() {
         Some(Block {
             span,
             kind: BlockKind::Heading {
                 level: 1, content, ..
             },
-        }) => Some(Title {
+        }) => Some(LeadingHeading {
             span: *span,
             text: plain_text(content).trim().to_string(),
         }),

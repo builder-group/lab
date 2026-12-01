@@ -108,17 +108,17 @@ impl std::error::Error for SpanError {}
 pub struct Document {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frontmatter: Option<Frontmatter>,
-    /// The body's leading level-1 heading, when its first block is one, which titles a page without a `title:` key
-    /// in its frontmatter. Whether the page has one is the workspace format's to read, so this is the heading either
-    /// way. The heading stays `blocks[0]`; a caller that shows it as the title doesn't show it as a block.
+    /// The body's first block when it is a level-1 heading. A page without `title:` in its frontmatter takes its
+    /// title from it, which the workspace format decides, so this is the heading either way. The heading stays
+    /// `blocks[0]`; a caller that shows it as the title doesn't show it as a block.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<Title>,
+    pub leading_heading: Option<LeadingHeading>,
     pub blocks: Vec<Block>,
 }
 
-/// A title read from the body's leading level-1 heading
+/// The body's leading level-1 heading, see [`Document::leading_heading`]
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Title {
+pub struct LeadingHeading {
     /// The heading's span, `blocks[0].span`
     pub span: Span,
     /// The heading's text without inline syntax or attributes
@@ -155,7 +155,7 @@ impl Block {
             BlockKind::Item { children, .. }
             | BlockKind::Quote { children, .. }
             | BlockKind::Callout { children, .. }
-            | BlockKind::Directive { children, .. } => children,
+            | BlockKind::Container { children, .. } => children,
             _ => &[],
         }
     }
@@ -194,6 +194,7 @@ impl<'a> Iterator for Walk<'a> {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum BlockKind {
     Paragraph {
         content: Vec<Inline>,
@@ -268,7 +269,7 @@ pub enum BlockKind {
         children: Vec<Block>,
     },
     /// A container, `:::name Title {attrs}` … `:::`: a block holding Markdown
-    Directive {
+    Container {
         /// The identity as written: `toggle`, or a third party's `acme-quiz@1`
         name: String,
         /// The number of colons on the opening line
@@ -305,7 +306,7 @@ pub enum BlockKind {
         text: String,
     },
     /// A fenced block, ```` ```kioku-name@1 ```` with YAML inside: a block configured by settings only
-    Fence {
+    FencedBlock {
         /// The family after `kioku-`, such as `view`, empty for a bare `kioku`; a third party's whole identity, such
         /// as `acme-chart@2`
         name: String,
@@ -365,9 +366,32 @@ pub enum BlockKind {
 }
 
 impl BlockKind {
+    /// What kind of block it is, as the write guard names it
+    #[must_use]
+    pub fn name(&self) -> BlockName {
+        match self {
+            BlockKind::Paragraph { .. } => BlockName::Paragraph,
+            BlockKind::Heading { .. } => BlockName::Heading,
+            BlockKind::Item { .. } => BlockName::Item,
+            BlockKind::Quote { .. } => BlockName::Quote,
+            BlockKind::Callout { .. } => BlockName::Callout,
+            BlockKind::Container { .. } => BlockName::Container,
+            BlockKind::Code { .. } => BlockName::Code,
+            BlockKind::FencedBlock { .. } => BlockName::FencedBlock,
+            BlockKind::Math { .. } => BlockName::Math,
+            BlockKind::Table { .. } => BlockName::Table,
+            BlockKind::Rule => BlockName::Rule,
+            BlockKind::Html { .. } => BlockName::Html,
+            BlockKind::Comment { .. } => BlockName::Comment,
+            BlockKind::Footnote { .. } => BlockName::Footnote,
+            BlockKind::Definition { .. } => BlockName::Definition,
+            BlockKind::AnchorLine { .. } => BlockName::AnchorLine,
+        }
+    }
+
     /// The source of a block kept as written without being read, HTML and the reserved blocks, without container
     /// prefixes
-    pub fn raw_text(&self) -> Option<&str> {
+    pub(crate) fn raw_text(&self) -> Option<&str> {
         match self {
             BlockKind::Html { text }
             | BlockKind::Comment { text, .. }
@@ -376,6 +400,68 @@ impl BlockKind {
             | BlockKind::AnchorLine { text, .. } => Some(text),
             _ => None,
         }
+    }
+}
+
+/// A block's kind without its fields, as [`BlockKind::name`] gives it. Its `Display` is the block's name in
+/// English, as `list item` or `fenced block`.
+#[non_exhaustive]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BlockName {
+    /// [`BlockKind::Paragraph`]
+    Paragraph,
+    /// [`BlockKind::Heading`]
+    Heading,
+    /// [`BlockKind::Item`]
+    Item,
+    /// [`BlockKind::Quote`]
+    Quote,
+    /// [`BlockKind::Callout`]
+    Callout,
+    /// [`BlockKind::Container`]
+    Container,
+    /// [`BlockKind::Code`]
+    Code,
+    /// [`BlockKind::FencedBlock`]
+    FencedBlock,
+    /// [`BlockKind::Math`]
+    Math,
+    /// [`BlockKind::Table`]
+    Table,
+    /// [`BlockKind::Rule`]
+    Rule,
+    /// [`BlockKind::Html`]
+    Html,
+    /// [`BlockKind::Comment`]
+    Comment,
+    /// [`BlockKind::Footnote`]
+    Footnote,
+    /// [`BlockKind::Definition`]
+    Definition,
+    /// [`BlockKind::AnchorLine`]
+    AnchorLine,
+}
+
+impl std::fmt::Display for BlockName {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            BlockName::Paragraph => "paragraph",
+            BlockName::Heading => "heading",
+            BlockName::Item => "list item",
+            BlockName::Quote => "quote",
+            BlockName::Callout => "callout",
+            BlockName::Container => "container",
+            BlockName::Code => "code block",
+            BlockName::FencedBlock => "fenced block",
+            BlockName::Math => "math block",
+            BlockName::Table => "table",
+            BlockName::Rule => "divider",
+            BlockName::Html => "HTML block",
+            BlockName::Comment => "comment",
+            BlockName::Footnote => "footnote definition",
+            BlockName::Definition => "link reference definition",
+            BlockName::AnchorLine => "anchor line",
+        })
     }
 }
 
@@ -475,7 +561,7 @@ pub enum Attr {
 
 /// The tags an underline is written between. Markdown has none, so Kioku writes HTML's `<u>`, which Obsidian, GitHub
 /// and Pandoc read too.
-pub const UNDERLINE: (&str, &str) = ("<u>", "</u>");
+pub(crate) const UNDERLINE: (&str, &str) = ("<u>", "</u>");
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Inline {
@@ -486,6 +572,7 @@ pub struct Inline {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum InlineKind {
     Text {
         text: String,
@@ -572,18 +659,20 @@ pub enum InlineKind {
     },
 }
 
-fn is_false(value: &bool) -> bool {
+// MARK: - Serde defaults, shared with the edit tree
+
+pub(crate) fn is_false(value: &bool) -> bool {
     !*value
 }
 
-fn is_zero(value: &usize) -> bool {
+pub(crate) fn is_zero(value: &usize) -> bool {
     *value == 0
 }
 
-fn is_true(value: &bool) -> bool {
+pub(crate) fn is_true(value: &bool) -> bool {
     *value
 }
 
-fn yes() -> bool {
+pub(crate) fn yes() -> bool {
     true
 }

@@ -802,7 +802,7 @@
         "type": "paragraph"
       }
     ],
-    "title": {
+    "leading_heading": {
       "span": [
         0,
         13
@@ -811,8 +811,8 @@
     }
   },
   "extract": {
+    "containers": [],
     "dates": [],
-    "directives": [],
     "fences": [],
     "headings": [
       {

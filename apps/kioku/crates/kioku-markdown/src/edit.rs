@@ -12,7 +12,10 @@ use serde::de::Error as _;
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::Value;
 
-use crate::ast::{Align, Attr, Block, BlockKind, Document, Inline, InlineKind, ListKind, Span};
+use crate::ast::{
+    is_false, is_true, yes, Align, Attr, Block, BlockKind, Document, Inline, InlineKind, ListKind,
+    Span,
+};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct EditDocument {
@@ -57,6 +60,7 @@ pub struct EditNode {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum EditKind {
     Paragraph {
         content: Vec<EditInline>,
@@ -120,7 +124,7 @@ pub enum EditKind {
         children: Vec<EditBlock>,
     },
     /// A container, `:::name Title {attrs}` … `:::`, its colons counted by section 9.4 of the spec
-    Directive {
+    Container {
         /// The identity, `toggle` or a third party's `acme-quiz@1`
         name: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -144,7 +148,7 @@ pub enum EditKind {
         closed: bool,
     },
     /// A fenced block, ```` ```kioku-name@1 {attrs} ```` and its YAML
-    Fence {
+    FencedBlock {
         /// The family after `kioku-`, empty for a bare `kioku`, or a third party's whole identity
         name: String,
         /// The `@N` to write; without one, the family's current version, see [`fence_version`](crate::fence_version)
@@ -235,6 +239,7 @@ pub struct EditInlineNode {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
+#[non_exhaustive]
 pub enum EditInlineKind {
     /// Written with the escapes it needs to read back as this text
     Text {
@@ -396,16 +401,14 @@ impl EditBlock {
 
     /// The block written out in full, down to its text, with every node naming its origin
     pub fn written(block: &Block) -> EditBlock {
-        EditBlock::Node(Box::new(EditNode::from_block(block, &|b| {
-            EditBlock::written(b)
-        })))
+        EditBlock::Node(Box::new(EditNode::from_block(block, EditBlock::written)))
     }
 }
 
 impl EditNode {
     /// The block written out, its own inline content in full, its child blocks made by `child`
-    pub fn from_block(block: &Block, child: &dyn Fn(&Block) -> EditBlock) -> EditNode {
-        let children = |blocks: &[Block]| blocks.iter().map(child).collect::<Vec<_>>();
+    pub fn from_block(block: &Block, child: impl Fn(&Block) -> EditBlock) -> EditNode {
+        let children = |blocks: &[Block]| blocks.iter().map(&child).collect::<Vec<_>>();
         let attrs = |attrs: &Option<crate::ast::Attrs>| attrs.as_ref().map(EditAttrs::from);
         let anchor = |anchor: &Option<crate::ast::Anchor>| anchor.as_ref().map(|a| a.id.clone());
         let kind = match &block.kind {
@@ -473,7 +476,7 @@ impl EditNode {
                 anchor: anchor(n),
                 children: children(c),
             },
-            BlockKind::Directive {
+            BlockKind::Container {
                 name,
                 title,
                 attrs: a,
@@ -481,7 +484,7 @@ impl EditNode {
                 closed,
                 children: c,
                 ..
-            } => EditKind::Directive {
+            } => EditKind::Container {
                 name: name.clone(),
                 title: title.as_ref().map(|t| EditInline::written_all(&t.content)),
                 attrs: attrs(a),
@@ -496,7 +499,7 @@ impl EditNode {
                 text: text.clone(),
                 closed: *closed,
             },
-            BlockKind::Fence {
+            BlockKind::FencedBlock {
                 name,
                 version,
                 attrs: a,
@@ -504,7 +507,7 @@ impl EditNode {
                 text,
                 closed,
                 ..
-            } => EditKind::Fence {
+            } => EditKind::FencedBlock {
                 name: name.clone(),
                 version: *version,
                 attrs: attrs(a),
@@ -639,16 +642,4 @@ impl EditInline {
             kind,
         }))
     }
-}
-
-fn is_false(value: &bool) -> bool {
-    !*value
-}
-
-fn is_true(value: &bool) -> bool {
-    *value
-}
-
-fn yes() -> bool {
-    true
 }

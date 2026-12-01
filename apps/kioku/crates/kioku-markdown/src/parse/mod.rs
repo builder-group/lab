@@ -248,10 +248,10 @@ impl<'t> Ctx<'t> {
             .as_ref()
             .map_or(0, |f| self.line_of(f.body(self.text).max(1) - 1) + 1);
         let blocks = self.blocks(root, &Chain::default(), (body, self.lines.len()));
-        let title = compat::leading_title(&blocks);
+        let leading_heading = compat::leading_heading(&blocks);
         Document {
             frontmatter,
-            title,
+            leading_heading,
             blocks,
         }
     }
@@ -443,7 +443,7 @@ impl<'t> Ctx<'t> {
         };
         Block {
             span: Span::new(span.start, end),
-            kind: BlockKind::Directive {
+            kind: BlockKind::Container {
                 name: head.name,
                 fence: head.colons,
                 title: head.title,
@@ -800,7 +800,7 @@ impl<'t> Ctx<'t> {
             FenceWord::Code
         };
         match word_kind {
-            FenceWord::Kioku { name, version } => BlockKind::Fence {
+            FenceWord::Kioku { name, version } => BlockKind::FencedBlock {
                 name,
                 version,
                 attrs,
@@ -810,7 +810,7 @@ impl<'t> Ctx<'t> {
                 source,
                 text,
             },
-            FenceWord::Party(identity) => BlockKind::Fence {
+            FenceWord::Party(identity) => BlockKind::FencedBlock {
                 name: identity,
                 version: None,
                 attrs,
