@@ -9,7 +9,7 @@ import { useWorkspace } from './WorkspaceProvider';
 export function useTabPage(path: string, isPeek = false): PageCx | null {
 	const workspace = useWorkspace();
 	return useCompute(
-		workspace.$pages,
+		workspace.openPages.$pages,
 		(pages) => pages.find((page) => page.isTab !== isPeek && page.path === path) ?? null,
 		[path, isPeek]
 	);

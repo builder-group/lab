@@ -37,6 +37,7 @@ import { KeyHold } from './key-hold';
 import { LinkResolver, linkTarget } from './LinkResolver';
 import { assetFolder, imagePath, relativeImagePath } from './media-path';
 import type { TOpenTarget } from './open-target';
+import { OpenPages } from './OpenPages';
 import {
 	appendBlocks,
 	baseName,
@@ -47,7 +48,7 @@ import {
 	titleOf
 } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
-import { movedPath, PathFollower } from './PathFollower';
+import { PathFollower } from './PathFollower';
 import type { TPeekTarget } from './peek';
 import { RepeatsCx } from './RepeatsCx';
 import { SyncCx } from './SyncCx';
@@ -131,10 +132,8 @@ export class WorkspaceCx {
 	 * rows show them as they are typed, as Notion does. See `showTitle`.
 	 */
 	readonly $titles = createState<Readonly<Record<string, string>>>({});
-	/** The pages open in a tab or the peek, see `openPage` */
-	readonly $pages = createState<readonly PageCx[]>([]);
-	// Pages just closed, with the flush writing their last typing, see `addOpenPage`
-	private readonly closing = new Map<PageCx, Promise<void>>();
+	/** The pages open in a tab or the peek, and their typing on its way to disk, see `openPage` and `OpenPages` */
+	readonly openPages = new OpenPages();
 
 	/*
 	 * Pages opened but not written yet, by path: today's page that ⌘J opens before its repeat made it stays in
@@ -172,7 +171,7 @@ export class WorkspaceCx {
 		this.versions = new VersionsCx(
 			info.path,
 			async (paths) => {
-				await Promise.all(paths.map((path) => this.flushBelow(path)));
+				await Promise.all(paths.map((path) => this.openPages.flushBelow(path)));
 			},
 			info.isWatched
 		);
@@ -242,7 +241,7 @@ export class WorkspaceCx {
 	private filesChanged(change: FilesChanged): void {
 		if (change.external) {
 			this.tree.refreshSoon();
-			this.reloadPages(change.paths, null);
+			this.openPages.reload(change.paths, null);
 		}
 		for (const listener of this.fileListeners) {
 			listener(change);
@@ -707,7 +706,7 @@ export class WorkspaceCx {
 		const run = previous
 			.catch(() => {})
 			.then(async () => {
-				await this.flushBelow(path);
+				await this.openPages.flushBelow(path);
 				await this.writeDraft(path);
 				const text = await commands.setProperties(this.root, path, changes, seen);
 				await this.afterWrite([path], { by });
@@ -755,7 +754,10 @@ export class WorkspaceCx {
 	): Promise<void> {
 		const run = (async () => {
 			// Its templates are renamed too
-			await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
+			await Promise.all([
+				this.openPages.flushBelow(database),
+				this.openPages.flushBelow(templateFolder(database))
+			]);
 			await commands.renameProperty(this.root, database, from, to, schema);
 			await this.afterWrite([database]);
 		})();
@@ -783,7 +785,10 @@ export class WorkspaceCx {
 		schema: SchemaEdit
 	): Promise<void> {
 		const run = (async () => {
-			await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
+			await Promise.all([
+				this.openPages.flushBelow(database),
+				this.openPages.flushBelow(templateFolder(database))
+			]);
 			await commands.renameOption(this.root, database, property, from, to, schema);
 			await this.afterWrite([database]);
 		})();
@@ -875,7 +880,7 @@ export class WorkspaceCx {
 			this.drafts.delete(path);
 		}
 		this.versions.noteEdit();
-		this.reloadPages(reload, by);
+		this.openPages.reload(reload, by);
 		if (isTreeChanged) {
 			await this.refreshFiles();
 		} else if (!isTyping) {
@@ -883,19 +888,6 @@ export class WorkspaceCx {
 		}
 		if (!isTyping) {
 			this.versions.refreshSoon();
-		}
-	}
-
-	/**
-	 * Has the open pages whose file one of `paths` names read it again, but `by`, whose own write it was; `''` names
-	 * every file. For writes made outside `afterWrite`, such as the pages a run of repeats made.
-	 */
-	reloadPages(paths: readonly string[], by: PageCx | null = null): void {
-		for (const page of this.$pages.get()) {
-			const path = page.path;
-			if (page !== by && paths.some((p) => p === '' || p === path || path.startsWith(`${p}/`))) {
-				page.reload();
-			}
 		}
 	}
 
@@ -930,12 +922,12 @@ export class WorkspaceCx {
 	): Promise<{ undo: () => Promise<void>; redo: () => Promise<void> }> {
 		const append = async (): Promise<() => Promise<void>> => {
 			const target = await this.paths.pathAfterMoves(path);
-			await this.flushBelow(target);
+			await this.openPages.flushBelow(target);
 			const before = await this.read(target);
 			const after = appendBlocks(before, markdown);
 			await this.write(target, after, before);
 			return async () => {
-				await this.flushBelow(target);
+				await this.openPages.flushBelow(target);
 				if ((await this.read(target)) !== after) {
 					throw new Error(`${pageTitle(target)} changed since, so the blocks stay there too.`);
 				}
@@ -1055,7 +1047,7 @@ export class WorkspaceCx {
 		const shown = (folder === '' ? tree : (parent?.children ?? [])).map(orderName);
 		const holder = parent?.kind === 'page' ? parent.path : null;
 		if (holder != null) {
-			await this.flushBelow(holder);
+			await this.openPages.flushBelow(holder);
 		}
 		const path = await this.dropHoldOnError(make(shown));
 		this.tree.knowTitle(path, title);
@@ -1078,7 +1070,7 @@ export class WorkspaceCx {
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const open = (path: string): void => {
 			place(linkValue(path));
-			void this.flushBelow(parent).finally(() => this.tabs.open(path));
+			void this.openPages.flushBelow(parent).finally(() => this.tabs.open(path));
 		};
 		return kind === 'database'
 			? this.createDatabase(folder, '', open)
@@ -1201,10 +1193,10 @@ export class WorkspaceCx {
 		target: string,
 		linked: boolean
 	): Promise<void> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		await this.writeDraft(path);
 		await this.writeDraft(target);
-		await this.flushBelow(target);
+		await this.openPages.flushBelow(target);
 		await commands.linkRow(this.root, { database: folder, path, property, target, linked });
 		await this.afterWrite([path, target]);
 	}
@@ -1294,7 +1286,7 @@ export class WorkspaceCx {
 	 * path, `[[ideas/garden-plan]]`, for an ambiguous link the person picked a page for. The open page reloads.
 	 */
 	async pointLink(path: string, value: string, target: string): Promise<void> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		const text = await this.read(path);
 		const next = await commands.withLinkPointed(text, value, target);
 		if (next !== text) {
@@ -1321,25 +1313,6 @@ export class WorkspaceCx {
 	 */
 	openPage(path: string, options: TPageOptions): PageCx {
 		return new PageCx(this, path, options);
-	}
-
-	/**
-	 * Adds a page to the open pages until the returned function is called with the flush that writes its last typing,
-	 * see `PageCx.mount`. Until that flush is done, a command that writes the typing of the open pages first waits for
-	 * it too, see `flushBelow`.
-	 */
-	addOpenPage(page: PageCx): (flushing: Promise<void>) => void {
-		this.$pages.set([...this.$pages.get(), page]);
-		return (flushing) => {
-			this.$pages.set(this.$pages.get().filter((p) => p !== page));
-			this.closing.set(page, flushing);
-			const done = (): void => {
-				if (this.closing.get(page) === flushing) {
-					this.closing.delete(page);
-				}
-			};
-			void flushing.then(done, done);
-		};
 	}
 
 	/**
@@ -1423,7 +1396,7 @@ export class WorkspaceCx {
 	private async placeNow(path: string, to: TPlace): Promise<string> {
 		const holder = to.folder === '' ? null : `${to.folder}.md`;
 		if (holder != null) {
-			await this.flushBelow(holder);
+			await this.openPages.flushBelow(holder);
 		}
 		return this.relocate(path, () =>
 			commands.placePath(this.root, path, to.folder, to.others, to.index)
@@ -1451,7 +1424,7 @@ export class WorkspaceCx {
 	 */
 	async duplicate(path: string, isOpened = true): Promise<string> {
 		const run = (async () => {
-			await this.flushBelow(path);
+			await this.openPages.flushBelow(path);
 			const next = await commands.duplicatePath(this.root, path);
 			await this.afterWrite([next], { isTreeChanged: true });
 			if (isOpened) {
@@ -1501,7 +1474,7 @@ export class WorkspaceCx {
 		try {
 			// Every open page's typing first, not only the moved pages': the move rewrites links and views in pages that
 			// name it, as they are on disk, so a link just typed and not written yet would keep the old name
-			await this.flushBelow('');
+			await this.openPages.flushBelow('');
 			// The open page keeps its editor while its file moves, so typing goes on there. Its saves meanwhile wait for
 			// the move and go to the new path, see `savePage`.
 			settle = this.paths.startRelocating(path);
@@ -1519,13 +1492,7 @@ export class WorkspaceCx {
 			this.tabs.followRename(from, to);
 			this.followRenameInPeek(from, to);
 		}
-		// Open pages keep their editor and go on saving and reading at their new path
-		for (const page of this.$pages.get()) {
-			const moved = movedPath(page.path, relocated.moves);
-			if (moved !== page.path) {
-				page.follow(moved);
-			}
-		}
+		this.openPages.follow(relocated.moves);
 		this.paths.keepOld(
 			old,
 			relocated.moves.map((move) => move.to),
@@ -1587,7 +1554,7 @@ export class WorkspaceCx {
 	}
 
 	private async removeNow(path: string): Promise<() => Promise<void>> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		const open = this.tabs.$path.get();
 		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
 		// The files Undo brings back are those Rust deleted, also one an agent added since the tree was read
@@ -1650,7 +1617,7 @@ export class WorkspaceCx {
 	/** Puts a changed file back to its last version, the person's edits and agents' alike */
 	async revert(path: string): Promise<void> {
 		// Typing still waiting to save would otherwise land after the revert
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		// Byte for byte, so images and PDFs come back intact too
 		await commands.revertChange(this.root, path);
 		await this.afterWrite([path], { isTreeChanged: true });
@@ -1661,7 +1628,7 @@ export class WorkspaceCx {
 	 * only the person changed, all of it. See `commands::discard_change`.
 	 */
 	async discard(path: string): Promise<Discarded> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		const discarded = await commands.discardChange(this.root, path);
 		await this.afterWrite([path], { isTreeChanged: true });
 		return discarded;
@@ -1672,7 +1639,7 @@ export class WorkspaceCx {
 	 * `commands::discard_parts`.
 	 */
 	async discardParts(path: string, seen: string, ids: string[]): Promise<void> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		try {
 			await commands.discardParts(this.root, path, seen, ids);
 		} finally {
@@ -1683,27 +1650,8 @@ export class WorkspaceCx {
 
 	/** Writes `content` as the person's edit, from `base`, the text the caller last saw, `null` for no file */
 	async restore(path: string, content: string, base: string | null): Promise<void> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		await this.write(path, content, base);
-	}
-
-	/** Writes every open page's typing, such as before the window closes */
-	flushAll(): Promise<void> {
-		return this.flushBelow('');
-	}
-
-	// Writes the typing of the open pages at or below `path`, `''` the whole workspace, and of those just closed there
-	private async flushBelow(path: string): Promise<void> {
-		const isMatching = (page: PageCx): boolean =>
-			path === '' || page.path === path || page.path.startsWith(`${path}/`);
-		const open = this.$pages
-			.get()
-			.filter(isMatching)
-			.map((page) => page.flush());
-		const closing = [...this.closing]
-			.filter(([page]) => isMatching(page))
-			.map(([, flushing]) => flushing.catch(() => undefined));
-		await Promise.all([...open, ...closing]);
 	}
 }
 

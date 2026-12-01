@@ -112,7 +112,7 @@ export class PageCx {
 	/** Reads the file and joins the workspace's open pages; unmounting writes the typing */
 	mount(): () => void {
 		this.isMounted = true;
-		const leave = this.workspace.addOpenPage(this);
+		const leave = this.workspace.openPages.add(this);
 		this.reload();
 		return () => {
 			this.isMounted = false;

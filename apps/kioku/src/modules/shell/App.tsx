@@ -30,7 +30,10 @@ export const App: React.FC = () => {
 		workspaceRef.current = workspace;
 	}, [workspace]);
 	// Closing the window or quitting writes the open pages' typing first, also without a workspace open
-	React.useEffect(() => onAppClosing(async () => workspaceRef.current?.flushAll()), []);
+	React.useEffect(
+		() => onAppClosing(async () => workspaceRef.current?.openPages.flushBelow('')),
+		[]
+	);
 
 	const openPath = React.useCallback(async (path: string): Promise<WorkspaceCx | null> => {
 		const attempt = ++attemptRef.current;
