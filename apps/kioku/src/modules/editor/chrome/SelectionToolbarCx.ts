@@ -6,7 +6,7 @@ import { blockAttrs, isTextLine, markType, nodeType } from '../model/schema';
 import { blockAround, selectionRange } from '../ops/blocks';
 import { clearFormatting, colorText } from '../ops/marks';
 import { linkAttrs } from '../view/inline-views';
-import type { BlockChromeCx } from './BlockChromeCx';
+import type { BlockChromeCx } from './block/BlockChromeCx';
 import type { MenuCatalog, TMenuEntry } from './catalog';
 import type { TColor, TColorAttrs } from './colors';
 import { contentBounds, type TBox } from './placement';
@@ -143,7 +143,7 @@ export class SelectionToolbarCx {
 		const { from, to } = view.state.selection;
 		const range = selectionRange(view.state.doc, from, to);
 		if (range != null) {
-			this.blocks.turnInto(range, spec);
+			this.blocks.actions.turnInto(range, spec);
 		}
 	}
 
@@ -221,7 +221,7 @@ export class SelectionToolbarCx {
 			!isFocused ||
 			this.isPressed ||
 			!isText ||
-			this.blocks.selected() != null
+			this.blocks.selection.selected() != null
 		) {
 			if (this.$toolbar.get() != null) {
 				this.$toolbar.set(null);
@@ -263,7 +263,8 @@ export class SelectionToolbarCx {
 						}
 					: null,
 			block: attrs != null ? this.menus.entryOf(attrs.kind, attrs.data) : null,
-			targets: range != null ? this.blocks.turnIntoTargets(range) : this.menus.turnIntoTargets()
+			targets:
+				range != null ? this.blocks.actions.turnIntoTargets(range) : this.menus.turnIntoTargets()
 		});
 	}
 }

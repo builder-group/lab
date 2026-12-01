@@ -24,18 +24,19 @@ import {
 	OVERLAY_TRAILING
 } from '@/components/overlay';
 import { cn, focusOnMount, relativeTime } from '@/lib';
-import type { TBlockRange } from '../ops/blocks';
-import type { BlockChromeCx, TBlockMenu } from './BlockChromeCx';
-import type { TMenuEntry } from './catalog';
-import type { TBlockEdit } from './chrome-host';
+import type { TBlockRange } from '../../ops/blocks';
+import type { TMenuEntry } from '../catalog';
+import type { TBlockEdit } from '../chrome-host';
 import {
 	COLOR_ROWS,
 	COLOR_SECTIONS,
 	ColorSwatch,
 	isCurrentColor,
 	useLastColorRow
-} from './ColorSwatch';
-import { BLOCK_MENU, fitsLeftOf, POPOVER_EDGE } from './placement';
+} from '../ColorSwatch';
+import { BLOCK_MENU, fitsLeftOf, POPOVER_EDGE } from '../placement';
+import type { BlockChromeCx } from './BlockChromeCx';
+import type { TBlockMenu } from './BlockMenuCx';
 
 /**
  * The block menu, from a click or right-click on the handle, ⌘/ or a block toolbar's ⋯: a search over its actions,
@@ -51,13 +52,13 @@ import { BLOCK_MENU, fitsLeftOf, POPOVER_EDGE } from './placement';
  */
 export const BlockMenu: React.FC<TBlockMenuProps> = (props) => {
 	const { chrome } = props;
-	const menu = useFeatureState(chrome.$menu);
+	const menu = useFeatureState(chrome.menu.$menu);
 	return (
 		<PopoverPrimitive.Root
 			open={menu != null}
 			onOpenChange={(open) => {
 				if (!open) {
-					chrome.closeMenu();
+					chrome.menu.close();
 				}
 			}}
 		>
@@ -83,16 +84,16 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 
 	// What the menu acts on, read once when it opens
 	const [info] = React.useState(() => {
-		const blocks = chrome.describe(range);
+		const blocks = chrome.actions.describe(range);
 		const first = blocks[0];
 		return {
 			label: blocks.length === 1 ? (first?.spec?.label ?? 'Block') : `${blocks.length} blocks`,
 			current: blocks.length === 1 ? (first?.spec?.id ?? null) : null,
-			targets: chrome.turnIntoTargets(range),
+			targets: chrome.actions.turnIntoTargets(range),
 			// The block's own rows, such as an image's Caption
-			own: chrome.actionsOf(range),
+			own: chrome.actions.actionsOf(range),
 			// `null` when none of the blocks takes a color, such as code
-			color: chrome.colorOf(range)
+			color: chrome.actions.colorOf(range)
 		};
 	});
 	// Left of the handle, or else below or above the blocks from the handle on, read once like the blocks' place
@@ -132,10 +133,10 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	});
 
 	const run = (action: () => void): void => {
-		chrome.closeMenu();
+		chrome.menu.close();
 		action();
 	};
-	const turnInto = (spec: TMenuEntry): void => run(() => chrome.turnInto(range, spec));
+	const turnInto = (spec: TMenuEntry): void => run(() => chrome.actions.turnInto(range, spec));
 	const subRows = (kind: TSubmenu): TSubRow[] =>
 		kind === 'turn'
 			? info.targets.map((spec) => ({
@@ -156,7 +157,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 									section: 'Last used',
 									shortcut: '⇧⌘H',
 									isCurrent: false,
-									run: () => run(() => chrome.setColor(range, lastColor.key, lastColor.color))
+									run: () =>
+										run(() => chrome.actions.setColor(range, lastColor.key, lastColor.color))
 								}
 							]
 						: []),
@@ -166,13 +168,13 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 						icon: <ColorSwatch row={row} />,
 						section: COLOR_ROWS[index - 1]?.key !== row.key ? COLOR_SECTIONS[row.key] : undefined,
 						isCurrent: isCurrentColor(row, info.color),
-						run: () => run(() => chrome.setColor(range, row.key, row.color))
+						run: () => run(() => chrome.actions.setColor(range, row.key, row.color))
 					}))
 				];
 	// From a search, such as "turn", the query clears so the submenu shows beside its row
 	const openSubmenu = (kind: TSubmenu): void => {
 		if (query !== '') {
-			chrome.setMenuQuery('');
+			chrome.menu.setQuery('');
 			setHighlight(actions.findIndex((action) => action.submenu === kind));
 		}
 		setSubmenu({
@@ -189,7 +191,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			label: action.label,
 			icon: action.icon,
 			shortcut: action.hint,
-			run: () => run(() => chrome.runAction(range, action.id))
+			run: () => run(() => chrome.actions.runAction(range, action.id))
 		})),
 		...(info.targets.length > 0
 			? [
@@ -217,14 +219,14 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			id: 'copy',
 			label: 'Copy as Markdown',
 			icon: FileCodeIcon,
-			run: () => run(() => chrome.copyAsMarkdown(range))
+			run: () => run(() => chrome.actions.copyAsMarkdown(range))
 		},
 		{
 			id: 'duplicate',
 			label: 'Duplicate',
 			icon: CopyIcon,
 			shortcut: '⌘D',
-			run: () => run(() => chrome.duplicate(range))
+			run: () => run(() => chrome.actions.duplicate(range))
 		},
 		{
 			id: 'move',
@@ -238,14 +240,14 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			label: 'Move up',
 			icon: ArrowUpIcon,
 			shortcut: '⇧⌘↑',
-			run: () => run(() => chrome.shift(range, -1))
+			run: () => run(() => chrome.actions.shift(range, -1))
 		},
 		{
 			id: 'down',
 			label: 'Move down',
 			icon: ArrowDownIcon,
 			shortcut: '⇧⌘↓',
-			run: () => run(() => chrome.shift(range, 1))
+			run: () => run(() => chrome.actions.shift(range, 1))
 		},
 		{
 			id: 'delete',
@@ -253,7 +255,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			icon: TrashIcon,
 			shortcut: 'Del',
 			isDanger: true,
-			run: () => run(() => chrome.remove(range))
+			run: () => run(() => chrome.actions.remove(range))
 		}
 	];
 	const needle = query.trim().toLowerCase();
@@ -278,7 +280,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 							label: row.label,
 							detail: 'Color',
 							icon: () => <ColorSwatch row={row} className="-mx-0.5" />,
-							run: () => run(() => chrome.setColor(range, row.key, row.color))
+							run: () => run(() => chrome.actions.setColor(range, row.key, row.color))
 						}))
 				];
 	// Typing highlights the best match, as the / menu does
@@ -367,7 +369,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					{isMoving ? (
 						<div className="-m-1 flex max-h-[min(var(--h-menu-blocks),var(--available-height))] flex-col">
 							<chrome.host.PagePicker
-								onPick={(path) => run(() => void chrome.moveTo(range, path))}
+								onPick={(path) => run(() => void chrome.actions.moveTo(range, path))}
 							/>
 						</div>
 					) : (
@@ -376,7 +378,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 								ref={focusOnMount}
 								value={query}
 								onChange={(e) => {
-									chrome.setMenuQuery(e.target.value);
+									chrome.menu.setQuery(e.target.value);
 									setHighlight(null);
 									setSubmenu(null);
 								}}
@@ -463,11 +465,11 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 const BlockFooter: React.FC<{ chrome: BlockChromeCx; range: TBlockRange }> = (props) => {
 	const { chrome, range } = props;
 	const [edit, setEdit] = React.useState<TBlockEdit | null>(null);
-	const [count] = React.useState(() => chrome.count(range));
+	const [count] = React.useState(() => chrome.actions.count(range));
 
 	React.useEffect(() => {
 		let isCurrent = true;
-		chrome.lastEdit(range).then(
+		chrome.actions.lastEdit(range).then(
 			(next) => {
 				if (isCurrent) {
 					setEdit(next);

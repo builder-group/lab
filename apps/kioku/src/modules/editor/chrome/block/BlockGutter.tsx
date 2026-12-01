@@ -3,7 +3,8 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { GripVerticalIcon, PlusIcon, Tooltip } from '@/components';
 import { cn } from '@/lib';
-import { GUTTER_HEIGHT, type BlockChromeCx } from './BlockChromeCx';
+import { GUTTER_HEIGHT } from './block-layout';
+import type { BlockChromeCx } from './BlockChromeCx';
 
 /**
  * The hovered block's `+` and drag handle, the drop line while dragging blocks or files, the dragged text following the
@@ -11,10 +12,10 @@ import { GUTTER_HEIGHT, type BlockChromeCx } from './BlockChromeCx';
  */
 export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 	const { chrome } = props;
-	const gutter = useFeatureState(chrome.$gutter);
-	const drag = useFeatureState(chrome.$drag);
-	const marquee = useFeatureState(chrome.$marquee);
-	const fileDrop = useFeatureState(chrome.$fileDrop);
+	const gutter = useFeatureState(chrome.gutter.$gutter);
+	const drag = useFeatureState(chrome.drag.$drag);
+	const marquee = useFeatureState(chrome.press.$marquee);
+	const fileDrop = useFeatureState(chrome.drag.$fileDrop);
 	const line = drag?.line ?? fileDrop;
 
 	return (
