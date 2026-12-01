@@ -1189,15 +1189,17 @@ export class WorkspaceCx {
 		const node = findNode(this.$pageTree.get(), parent);
 		const folder = node != null ? childFolder(node) : parent.replace(/\.md$/i, '');
 		const path = await this.createPage(folder, title, content, false);
-		let restore: (() => Promise<void>) | null = null;
+		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
+		let removing: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
 		return {
 			link: path.replace(/\.md$/i, ''),
 			undo: async () => {
-				restore = await this.removeWhole(await this.pathAfterMoves(path));
+				removing = this.pathAfterMoves(path).then((now) => this.removeWhole(now));
+				await removing;
 			},
 			redo: async () => {
-				const back = restore;
-				restore = null;
+				const back = await removing;
+				removing = Promise.resolve(null);
 				await back?.();
 			}
 		};
