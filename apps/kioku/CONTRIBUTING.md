@@ -60,7 +60,7 @@ A block, a property type, a command and a setting are the four things made to be
 - Rust follows the [Rust app structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-rust.md): `app` → `modules` → `environment` → `common`, see [layers](docs/architecture.md#layers).
 - A new kind of change of files is a new op of `pages::apply`, never a command that writes on its own, see [adding a change](docs/architecture.md#adding-a-change). A new command follows the steps under [errors](docs/architecture.md#errors) in architecture.
 - Comments explain what isn't obvious from the code: a constraint, a reason, a contract. Docs describe how Kioku works now, in plain present-tense sentences, not how it came to be.
-- UI text follows [writing the UI](docs/writing-ui.md), and sizes, radii and widths come from the scales in `src/styles.css`, which `pnpm lint` checks.
+- UI text follows [writing the UI](docs/writing-ui.md), and sizes, radii, widths and layers come from the scales in `src/styles.css`, which `pnpm lint` checks in the class names and the CSS files.
 
 ## Commits and pull requests
 
