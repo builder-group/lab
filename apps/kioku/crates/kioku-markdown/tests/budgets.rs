@@ -12,8 +12,8 @@ mod support;
 use std::time::{Duration, Instant};
 
 use kioku_markdown::{
-    check, extract, parse, serialize, EditBlock, EditDocument, EditInline, EditInlineKind,
-    EditInlineNode, EditKind, EditNode,
+    check, extract, parse, serialize, serialize_unchecked, EditBlock, EditDocument, EditInline,
+    EditInlineKind, EditInlineNode, EditKind, EditNode,
 };
 
 const BLOCKS: usize = 5000;
@@ -78,8 +78,9 @@ fn a_long_page_parses_and_saves_within_its_budgets() {
         let document = parse(&text);
         let _ = extract(&document);
     });
+    // The writer alone, then the guard that `serialize` runs after it
     let serialize_time = median(21, || {
-        serialize(&edit, &text).expect("serializes");
+        serialize_unchecked(&edit, &text).expect("serializes");
     });
     let output = serialize(&edit, &text).expect("serializes");
     let guard_time = median(21, || {
@@ -107,8 +108,8 @@ fn a_long_page_parses_and_saves_within_its_budgets() {
 }
 
 /// Pages that once took time quadratic in what they hold: thousands of `[text]{attrs}` spans in one paragraph or
-/// one per line, and entities beside them. Each saves in a few milliseconds; the budget is a generous bound that a
-/// quadratic pass breaks by far.
+/// one per line, entities beside them, and `&`s that aren't entities. Each saves in a few milliseconds; the budget
+/// is a generous bound that a quadratic pass breaks by far.
 #[test]
 #[ignore = "a timing budget, run in a release build"]
 fn many_spans_parse_and_save_in_linear_time() {
@@ -116,13 +117,13 @@ fn many_spans_parse_and_save_in_linear_time() {
         format!("{}\n", "[a]{.x} ".repeat(2000)),
         "[a]{.x}\n".repeat(2000),
         format!("{}\n", "&amp; [a]{.x} &copy; ".repeat(2000)),
+        format!("[a]{{.x}} {}\n", "& ".repeat(20_000)),
     ];
     for text in pages {
         let document = parse(&text);
         let edit = EditDocument::untouched(&document);
         let save_time = median(5, || {
-            let output = serialize(&edit, &text).expect("serializes");
-            check(&text, &output.text, &output.changes).expect("passes the guard");
+            serialize(&edit, &text).expect("saves");
         });
         println!(
             "kioku-markdown, {} bytes of spans: save {save_time:?}",

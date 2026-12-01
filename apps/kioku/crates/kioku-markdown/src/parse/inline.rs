@@ -632,8 +632,9 @@ fn align(source: &str, value: &str) -> Option<Vec<usize>> {
 /// The entity at the start of `text`, `&amp;` or `&#35;`, with its length and what it stands for
 fn entity(text: &str) -> Option<(usize, String)> {
     let body = &text[1..];
-    let len = body.find(';')?;
-    if len == 0 || len > 32 {
+    // An entity's name is at most 32 bytes, so the `;` is looked for only that far
+    let len = body.bytes().take(33).position(|b| b == b';')?;
+    if len == 0 {
         return None;
     }
     let name = &body[..len];
