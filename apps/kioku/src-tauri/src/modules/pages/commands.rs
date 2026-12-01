@@ -187,6 +187,18 @@ pub fn create_database(
     };
 }
 
+/// Copies the database `path` beside it, named like it with ` 2` added, and returns the copy's folder, see
+/// `Op::DuplicateDatabase`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn duplicate_database(root_path: String, path: String) -> Result<String, KiokuError> {
+    let op = Op::DuplicateDatabase { path };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Added(path) => Ok(path),
+        _ => Err(KiokuError::from("The database wasn't copied")),
+    };
+}
+
 /// Renames a page or database for a new title, see `Op::Retitle`, refused like `rename_path`
 #[tauri::command(async)]
 #[specta::specta]

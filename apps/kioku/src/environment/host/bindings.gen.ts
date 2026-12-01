@@ -70,6 +70,11 @@ export const commands = {
 	 */
 	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
 	/**
+	 *  Copies the database `path` beside it, named like it with ` 2` added, and returns the copy's folder, see
+	 *  `Op::DuplicateDatabase`
+	 */
+	duplicateDatabase: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("duplicate_database", { rootPath, path })),
+	/**
 	 *  Deletes a page or folder with everything in it, and answers the files it deleted, which the window's Undo brings
 	 *  back (`bring_back`)
 	 */

@@ -35,8 +35,9 @@ import type { ShellCx } from './ShellCx';
  * The actions on a page or database, one list for every page menu, so the same page offers the same things from
  * wherever its menu opens, as Notion's do: the sidebar row's ⋯ and right-click, the open page's ⋯ and the peek's.
  * Each place adds only what belongs there: the sidebar its Open in side peek, New page inside and Rename, a page and
- * a peek their settings, Version history and Find in page, and the open page Edit as Markdown. A row's shortcut
- * shows where its key works.
+ * a peek their settings, Version history and Find in page, and the open page Edit as Markdown. A database gets every
+ * action that applies to it, Duplicate and Open in new tab among them, from this same list. A row's shortcut shows
+ * where its key works.
  */
 export function pageActions(input: TPageActionInput): TPageAction[][] {
 	const { workspace, shell, path, place, kind, isFavorite, page, settings, isMarkdownMode } = input;
@@ -58,17 +59,14 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 					}
 				]
 			: []),
-		...(place !== 'page'
-			? [
-					{
-						id: 'new-tab',
-						label: 'Open in new tab',
-						icon: PanelTopOpenIcon,
-						shortcut: '⇧⌘-click',
-						run: () => workspace.tabs.open(path, 'new-tab')
-					}
-				]
-			: []),
+		// Every menu, the open page's too, so a page and a database offer the same list wherever it opens
+		{
+			id: 'new-tab',
+			label: 'Open in new tab',
+			icon: PanelTopOpenIcon,
+			shortcut: '⇧⌘-click',
+			run: () => workspace.tabs.open(path, 'new-tab')
+		},
 		...(sidebar.newPageInside != null
 			? [{ id: 'new-page', label: 'New page inside', icon: PlusIcon, run: sidebar.newPageInside }]
 			: []),
@@ -109,14 +107,16 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 					}
 				]
 			: []),
-		...(isPage
+		...(isPage || kind === 'database'
 			? [
 					{
 						id: 'duplicate',
 						label: 'Duplicate',
 						icon: CopyIcon,
 						run: () =>
-							void tryOrTell("Couldn't duplicate the page", () => workspace.duplicate(path))
+							void tryOrTell(`Couldn't duplicate the ${kind}`, () =>
+								isPage ? workspace.duplicate(path) : workspace.duplicateDatabase(path)
+							)
 					}
 				]
 			: []),
