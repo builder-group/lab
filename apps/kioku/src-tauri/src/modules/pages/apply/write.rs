@@ -1,0 +1,372 @@
+//! The ops that write a file's text or add one: `Write` with its merge and checks, `Create`, `CreateDatabase`
+//! and `Add`
+
+use super::relocate::put_last;
+use super::{refused, resolve, style, Author, Base, Done, Merge, Step, Touched, Wrote};
+use crate::common::{format_words, ErrorKind, KiokuError};
+use crate::environment::git;
+use crate::modules::database::definition;
+use crate::modules::files::names::free_path;
+use crate::modules::files::{self, trust};
+use crate::modules::history::agent_edits;
+use kioku_format::frontmatter;
+use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::names::{self, database_file, database_of, is_database_file, stem_of};
+use kioku_format::title;
+use kioku_format::versions::{self, Family};
+use kioku_format::yaml;
+use std::path::Path;
+
+pub(super) fn write(
+    root: &Path,
+    author: &Author,
+    path: String,
+    text: String,
+    base: Base,
+    merge: Merge,
+) -> Result<Step, KiokuError> {
+    let file = resolve(root, &path)?;
+    if trust::has_outside_change(root, &path)? {
+        return Err(refused(author, ErrorKind::OutsideChanged, &path));
+    }
+    let current = if file.is_file() {
+        Some(std::fs::read(&file).map_err(|e| format!("Can't read {path}: {e}"))?)
+    } else {
+        None
+    };
+    let found = match (author, &current) {
+        (Author::Agent { .. }, Some(bytes)) => Some(agent_edits::store_bytes(root, bytes)?),
+        _ => None,
+    };
+    let base = match base {
+        Base::New => None,
+        Base::Text(text) => Some(text.into_bytes()),
+        Base::Blob(id) => Some(git::read_blob_bytes(root, &id)?.ok_or_else(|| {
+            KiokuError::invalid(format!("Unknown base {id:?}. Read {path} again."))
+        })?),
+    };
+    let (content, wrote) = match (base, &current) {
+        (None, None) => (text.into_bytes(), Wrote::Written),
+        (None, Some(_)) => return Err(refused(author, ErrorKind::CreatedMeanwhile, &path)),
+        (Some(_), None) => return Err(refused(author, ErrorKind::DeletedSinceRead, &path)),
+        (Some(base), Some(current)) if *current == base => (text.into_bytes(), Wrote::Written),
+        // Already what the write wants, whatever changed since its base
+        (Some(_), Some(current)) if *current == text.as_bytes() => {
+            (text.into_bytes(), Wrote::Unchanged)
+        }
+        (Some(base), Some(current)) => merged(root, author, &path, current, &base, &text, merge)?,
+    };
+    if current.as_deref() == Some(content.as_slice()) {
+        return Ok(Step {
+            done: Done::Wrote(Wrote::Unchanged),
+            touched: Vec::new(),
+        });
+    }
+    check_config(root, author, &path, current.as_deref(), &content)?;
+    files::write_bytes(root, &path, &content)?;
+    return Ok(Step {
+        done: Done::Wrote(wrote),
+        touched: vec![Touched {
+            path,
+            found,
+            record: true,
+            kept: None,
+            written: Some(content),
+        }],
+    });
+}
+
+/// Keeps the YAML files Kioku reads readable. A `database.yaml` or `kioku.yaml` in a newer format than this build
+/// is never written, nor one that doesn't read as YAML. A `database.yaml` an agent writes must also add no problem
+/// its reader would list, such as a view naming a property the database doesn't have, which it is refused with so
+/// it can fix it. The person's editors make a view stale only through another change, such as a property's new
+/// type, and the view then says so in its place.
+pub(super) fn check_config(
+    root: &Path,
+    author: &Author,
+    path: &str,
+    current: Option<&[u8]>,
+    content: &[u8],
+) -> Result<(), KiokuError> {
+    let current = current.map(String::from_utf8_lossy);
+    let text = String::from_utf8_lossy(content);
+    check_format(path, current.as_deref(), &text)?;
+    let Some(folder) = database_of(path) else {
+        return Ok(());
+    };
+    let added =
+        definition::check(root, folder, current.as_deref(), &text).map_err(KiokuError::invalid)?;
+    if let (Author::Agent { .. }, Some(first)) = (author, added.first()) {
+        return Err(KiokuError::invalid(definition::refusal(path, first)));
+    }
+    return Ok(());
+}
+
+/// The format check of `check_config` alone: a `database.yaml` or `kioku.yaml` in a newer format than this build is
+/// never written, nor one that doesn't read as YAML. A rename's rewrites are checked only so, since they change
+/// names of folders that don't exist yet while it is worked out.
+pub(super) fn check_format(
+    path: &str,
+    current: Option<&str>,
+    text: &str,
+) -> Result<(), KiokuError> {
+    let family = if is_database_file(path) {
+        Family::Database
+    } else if path == SETTINGS_FILE {
+        Family::Workspace
+    } else {
+        return Ok(());
+    };
+    return versions::check_write(family, current, text).map_err(|error| {
+        return KiokuError::invalid(format_words::write_refusal(path, family, &error));
+    });
+}
+
+/// `text`, made from `base`, merged three ways with `current`, the file as it is now
+pub(super) fn merged(
+    root: &Path,
+    author: &Author,
+    path: &str,
+    current: &[u8],
+    base: &[u8],
+    text: &str,
+    merge: Merge,
+) -> Result<(Vec<u8>, Wrote), KiokuError> {
+    if merge == Merge::Never {
+        return Err(refused(author, ErrorKind::ChangedSinceRead, path));
+    }
+    if let Some(text) = merged_by_parts(root, current, base, text)? {
+        return Ok((text.into_bytes(), Wrote::Merged));
+    }
+    let current = agent_edits::store_bytes(root, current)?;
+    let base = agent_edits::store_bytes(root, base)?;
+    let proposed = agent_edits::store_text(root, text)?;
+    if let Some(bytes) = agent_edits::merge(root, &current, &base, &proposed)? {
+        return Ok((bytes, Wrote::Merged));
+    }
+    if merge == Merge::KeepNew {
+        let bytes = agent_edits::merge_keeping_proposed(root, &current, &base, &proposed)?;
+        return Ok((bytes, Wrote::Replaced));
+    }
+    return Err(refused(author, ErrorKind::ChangedSinceRead, path));
+}
+
+/// `merged` for a page whose frontmatter changed on one side only, such as by a retitle while its text was typed:
+/// the frontmatter of the side that changed it, and the text merged on its own, so a new first line and a new
+/// `title:` above it don't count as touching the same lines. `None` when both changed the frontmatter, or the texts
+/// don't merge.
+pub(super) fn merged_by_parts(
+    root: &Path,
+    current: &[u8],
+    base: &[u8],
+    text: &str,
+) -> Result<Option<String>, KiokuError> {
+    let (Ok(current), Ok(base)) = (std::str::from_utf8(current), std::str::from_utf8(base)) else {
+        return Ok(None);
+    };
+    let parts = |text: &str| -> (String, String) {
+        return match frontmatter::split(text) {
+            Some(split) => (
+                format!("{}{}{}", split.open, split.yaml, split.close),
+                split.body.to_string(),
+            ),
+            None => (String::new(), text.to_string()),
+        };
+    };
+    // `split` reads past a byte order mark, which stays first
+    let mark = |text: &str| {
+        if text.starts_with('\u{feff}') {
+            "\u{feff}"
+        } else {
+            ""
+        }
+    };
+    let (current_head, current_body) = parts(current);
+    let (base_head, base_body) = parts(base);
+    let (proposed_head, proposed_body) = parts(text);
+    let head = if proposed_head == base_head {
+        current_head
+    } else if current_head == base_head {
+        proposed_head
+    } else {
+        return Ok(None);
+    };
+    let body = if current_body == base_body {
+        proposed_body
+    } else if proposed_body == base_body {
+        current_body
+    } else {
+        let stored = |text: &str| agent_edits::store_text(root, text);
+        let merged = agent_edits::merge(
+            root,
+            &stored(&current_body)?,
+            &stored(&base_body)?,
+            &stored(&proposed_body)?,
+        )?;
+        match merged.map(String::from_utf8) {
+            Some(Ok(body)) => body,
+            _ => return Ok(None),
+        }
+    };
+    let mark = if head.is_empty() { "" } else { mark(text) };
+    return Ok(Some(format!("{mark}{head}{body}")));
+}
+
+pub(super) fn add(
+    root: &Path,
+    folder: String,
+    name: String,
+    bytes: Vec<u8>,
+) -> Result<Step, KiokuError> {
+    let name = names::asset_name(&name, style(root));
+    // A page or a settings file added this way would be read as one
+    let extension = name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase());
+    if matches!(extension.as_deref(), Some("md" | "yaml" | "yml")) || name.starts_with('.') {
+        return Err(KiokuError::invalid(format!(
+            "{name} can't be added as a file. Import Markdown pages instead."
+        )));
+    }
+    let path = free_path(root, folder.trim_matches('/'), &name, false);
+    resolve(root, &path)?;
+    files::write_bytes(root, &path, &bytes)?;
+    return Ok(Step {
+        done: Done::Added(path.clone()),
+        touched: vec![Touched {
+            path,
+            found: None,
+            record: true,
+            kept: None,
+            written: Some(bytes),
+        }],
+    });
+}
+
+/// A new database's `database.yaml`: its format's tag and one table view, with the title as its only property
+/// A new database's file: its tag, its title and one table view
+pub(super) fn new_database(title: &str) -> String {
+    return format!(
+        "{}{}: {}\nviews:\n  - name: Table\n    type: table\n",
+        Family::Database.tag_line(),
+        kioku_format::title::TITLE_KEY,
+        yaml::string_scalar(title, false)
+    );
+}
+
+/// `Op::Create`: a page titled `title` in `folder`, named by its title under a free name, and listed last in the
+/// order when `last_among` says the folder keeps one
+pub(super) fn create(
+    root: &Path,
+    author: &Author,
+    folder: &str,
+    title: &str,
+    text: &str,
+    last_among: Option<Vec<String>>,
+) -> Result<Step, KiokuError> {
+    let folder = folder.trim_matches('/');
+    let name = format!("{}.md", names::file_name(title, style(root)));
+    let path = free_path(root, folder, &name, false);
+    let text = title::with_title(text, title, true)
+        .map_err(|refusal| KiokuError::invalid(format_words::refusal(refusal, title)))?;
+    let mut touched = write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
+    if let Some(others) = last_among {
+        touched.extend(put_last(root, author, folder, others, stem_of(&path)));
+    }
+    return Ok(Step {
+        done: Done::Added(path),
+        touched,
+    });
+}
+
+/// `Op::CreateDatabase`: a database titled `title` in `folder`, with a table view, as `create` makes a page
+pub(super) fn create_database(
+    root: &Path,
+    author: &Author,
+    folder: &str,
+    title: &str,
+    last_among: Option<Vec<String>>,
+) -> Result<Step, KiokuError> {
+    let folder = folder.trim_matches('/');
+    let path = free_path(root, folder, &names::file_name(title, style(root)), true);
+    let file = database_file(&path);
+    let mut touched = write(
+        root,
+        author,
+        file,
+        new_database(title),
+        Base::New,
+        Merge::Refuse,
+    )?
+    .touched;
+    if let Some(others) = last_among {
+        touched.extend(put_last(
+            root,
+            author,
+            folder,
+            others,
+            names::name_of(&path),
+        ));
+    }
+    return Ok(Step {
+        done: Done::Added(path),
+        touched,
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modules::pages::commands::write_text;
+    use crate::modules::testing::{origin_of, read, workspace};
+
+    #[test]
+    fn a_new_database_reads_as_one_with_a_table_view_and_takes_a_title() {
+        use crate::modules::database::commands::read_database;
+        use crate::modules::pages::commands::{create_database, retitle_page};
+        let (dir, root) = workspace();
+        // Inside a page, in its folder of subpages, and under a free name
+        let first = create_database(root.clone(), "Journal".into(), "".into(), None).unwrap();
+        let second = create_database(root.clone(), "Journal".into(), "".into(), None).unwrap();
+        assert_eq!(first, "Journal/untitled");
+        assert_eq!(second, "Journal/untitled-2");
+        let database = read_database(root.clone(), first.clone()).unwrap();
+        assert!(database.properties.is_empty());
+        assert_eq!(database.views.len(), 1);
+        assert_eq!(database.views[0].name, "Table");
+        assert!(database.diagnostics.is_empty());
+        assert_eq!(
+            origin_of(&root, "Journal/untitled/database.yaml"),
+            Some(trust::Origin::You)
+        );
+        assert_eq!(
+            read(&dir, "Journal/untitled/database.yaml"),
+            "$kioku: database@1\ntitle: \"\"\nviews:\n  - name: Table\n    type: table\n"
+        );
+        // Its title goes into its file and renames the folder and the link line that names it, and the title it has
+        // leaves it as it is
+        let journal = read(&dir, "Journal.md");
+        let linked = format!("{journal}\n[[Journal/untitled]]\n");
+        write_text(
+            root.clone(),
+            "Journal.md".into(),
+            linked,
+            Some(journal.clone()),
+        )
+        .unwrap();
+        let renamed = retitle_page(root.clone(), first, "Reading list".into()).unwrap();
+        assert_eq!(renamed.path, "Journal/reading-list");
+        assert_eq!(
+            read(&dir, "Journal.md"),
+            format!("{journal}\n[[Journal/reading-list]]\n")
+        );
+        assert!(
+            read(&dir, "Journal/reading-list/database.yaml").contains("\ntitle: Reading list\n")
+        );
+        let moved = read_database(root.clone(), renamed.path).unwrap();
+        assert_eq!(moved.views[0].name, "Table");
+        let kept = retitle_page(root.clone(), second.clone(), "".into()).unwrap();
+        assert_eq!(kept.path, second);
+        // A plain folder isn't retitled
+        std::fs::create_dir(dir.path().join("Plain")).unwrap();
+        assert!(retitle_page(root, "Plain".into(), "Other".into()).is_err());
+    }
+}
