@@ -102,7 +102,7 @@ Writes: its title and properties, one key at a time
 
 These rules hold for frontmatter, Kioku's YAML files and the YAML of fenced blocks.
 
-- **Types.** A value of a key whose type is a number, a date or a checkbox, by its property or by the block's schema, is written plain: `Due: 2026-12-04`, `Rating: 4`, `Done: true`. A value of a list type, such as a relation, is always a list, also with one item. Every other value is a string. A reader goes by the key's type, so `Done: "true"` on a checkbox property is checked, and a string-typed key reads its scalar's source text, so `title: 1.50` is "1.50".
+- **Types.** A value of a key whose type is a number, a date or a checkbox, by its property or by the block's schema, is written plain: `Due: 2026-12-04`, `Rating: 4`, `Done: true`. A property without a type takes it from its value, so its date is written plain too. A value of a list type, such as a relation, is always a list, also with one item. Every other value is a string, and the page's own keys `title`, `icon`, `cover`, `aliases` and `order` hold strings. A reader goes by the key's type, so `Done: "true"` on a checkbox property is checked, and a string-typed key reads its scalar's source text, so `title: 1.50` is "1.50".
 - **Strings** are written plain unless YAML 1.1 or 1.2 would read them as something else, or not at all. Then they are written in double quotes. Such strings include:
   - a page link, `"[[ana]]"`, which would otherwise read as a list
   - a string starting with `@`, `` ` ``, `!`, `&`, `*`, `|`, `>`, `%`, `{`, `}`, `[`, `]`, `,`, `'`, `"`, `#`, or `-`, `?` or `:` before a space
@@ -116,6 +116,25 @@ These rules hold for frontmatter, Kioku's YAML files and the YAML of fenced bloc
 - **Lists.** A list of page links is written one item per line. Any other list, `aliases` and `order` included, is written `[a, b]`.
 - A key without a value is written `Due:`.
 - **Paths** in YAML, such as `icon`, `cover` or a block's `image`, are written as they are, never URL-escaped.
+
+<a id="ex-yaml-values"></a>
+
+```md
+---
+title: "2026-11-30"
+Due: 2026-12-04
+Rating: 4
+Done: true
+Answer: "yes"
+Start: "10:30"
+Note: "Plan: Q4"
+Tags: [garden, "b, c"]
+Owner: "[[people/ana]]"
+Empty: ""
+---
+```
+
+Writes: its title and properties, one key at a time
 
 ## 7. Databases and templates
 

@@ -1,10 +1,15 @@
 [package]
 name = "kioku-format"
 version = "0.0.1"
-description = "The rules of Kioku's workspace format: file names, titles, links, layout, format versions, frontmatter and YAML merge"
+description = "The rules of Kioku's workspace format: file names, titles, links, frontmatter, YAML values and merge, and format versions"
 authors = ["builder.group"]
 license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["kioku", "markdown", "frontmatter", "yaml", "notes"]
+categories = ["text-processing", "parser-implementations"]
 edition = "2021"
+# comrak, which kioku-markdown builds on, needs 1.89
+rust-version = "1.89"
 publish = false
 
 [dependencies]
