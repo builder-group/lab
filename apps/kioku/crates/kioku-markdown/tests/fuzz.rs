@@ -209,10 +209,10 @@ fn kept_untouched_and_written(text: &str) -> Result<Outcome, String> {
 /// Every span of the tree within the text and on character boundaries
 fn spans_in(text: &str, document: &Document) -> Result<(), String> {
     fn span(text: &str, span: Span, what: &str) -> Result<(), String> {
-        let fits = span.0 <= span.1
-            && span.1 <= text.len()
-            && text.is_char_boundary(span.0)
-            && text.is_char_boundary(span.1);
+        let fits = span.start <= span.end
+            && span.end <= text.len()
+            && text.is_char_boundary(span.start)
+            && text.is_char_boundary(span.end);
         fits.then_some(())
             .ok_or_else(|| format!("{what} at {span:?} isn't in the text"))
     }

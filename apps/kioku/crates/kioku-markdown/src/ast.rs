@@ -1,37 +1,108 @@
 //! The page tree `parse` returns. Every node carries a `span`: byte offsets `[start, end)` into the text that was
-//! parsed, so `&text[span.0..span.1]` is the node's own Markdown. Spans exclude the line ending after a node's last
+//! parsed, so `&text[span.start..span.end]` is the node's own Markdown. Spans exclude the line ending after a node's last
 //! line. Values such as `text` hold what the Markdown means (escapes and entities resolved); spans hold where it is.
 
 use serde::{Deserialize, Serialize};
 
-/// Byte offsets `[start, end)` into the parsed text, written as a two-number array
+/// Byte offsets `[start, end)` into the parsed text. In JSON it's a two-number array, `[start, end]`, and one whose
+/// start is after its end doesn't read.
+///
+/// ```
+/// use kioku_markdown::Span;
+///
+/// let text = "Pack the tent";
+/// let span = Span::new(5, 8);
+/// assert_eq!(span.of(text), "the");
+/// assert_eq!(span.len(), 3);
+/// assert_eq!(Span::new(5, 20).get(text), None);
+/// ```
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
 )]
-pub struct Span(pub usize, pub usize);
+#[serde(try_from = "(usize, usize)", into = "(usize, usize)")]
+pub struct Span {
+    /// The first byte
+    pub start: usize,
+    /// The byte after the last
+    pub end: usize,
+}
 
 impl Span {
-    pub fn start(self) -> usize {
-        self.0
+    /// The span from `start` to `end`, which must not be before `start`
+    #[must_use]
+    pub const fn new(start: usize, end: usize) -> Span {
+        debug_assert!(start <= end, "a span ends before it starts");
+        Span { start, end }
     }
 
-    pub fn end(self) -> usize {
-        self.1
+    /// Its length in bytes, 0 for a span whose end is before its start
+    #[must_use]
+    pub const fn len(self) -> usize {
+        self.end.saturating_sub(self.start)
     }
 
-    pub fn len(self) -> usize {
-        self.1 - self.0
-    }
-
-    pub fn is_empty(self) -> bool {
-        self.0 == self.1
+    /// Whether it covers no byte
+    #[must_use]
+    pub const fn is_empty(self) -> bool {
+        self.len() == 0
     }
 
     /// The bytes of `text` this span covers
+    ///
+    /// # Panics
+    ///
+    /// When the span isn't within `text` or doesn't start and end on character boundaries, as slicing panics. A
+    /// span of the document `text` was parsed into never does; [`get`](Span::get) checks first.
+    #[must_use]
     pub fn of(self, text: &str) -> &str {
-        &text[self.0..self.1]
+        &text[self.start..self.end]
+    }
+
+    /// The bytes of `text` this span covers, `None` when it isn't within `text` on character boundaries
+    #[must_use]
+    pub fn get(self, text: &str) -> Option<&str> {
+        text.get(self.start..self.end)
     }
 }
+
+impl TryFrom<(usize, usize)> for Span {
+    type Error = SpanError;
+
+    fn try_from((start, end): (usize, usize)) -> Result<Span, SpanError> {
+        if start <= end {
+            Ok(Span { start, end })
+        } else {
+            Err(SpanError { start, end })
+        }
+    }
+}
+
+impl From<Span> for (usize, usize) {
+    fn from(span: Span) -> (usize, usize) {
+        (span.start, span.end)
+    }
+}
+
+/// A span read from `[start, end]` whose start is after its end
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpanError {
+    /// The start as given
+    pub start: usize,
+    /// The end as given, before `start`
+    pub end: usize,
+}
+
+impl std::fmt::Display for SpanError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "the span [{}, {}] ends before it starts",
+            self.start, self.end
+        )
+    }
+}
+
+impl std::error::Error for SpanError {}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Document {
@@ -66,7 +137,7 @@ pub struct Frontmatter {
 impl Frontmatter {
     /// Where the body starts in `text`, the page this frontmatter was read from: after the closing line's ending
     pub fn body(&self, text: &str) -> usize {
-        self.span.1 + crate::layout::ending_len(&text.as_bytes()[self.span.1..])
+        self.span.end + crate::layout::ending_len(&text.as_bytes()[self.span.end..])
     }
 }
 

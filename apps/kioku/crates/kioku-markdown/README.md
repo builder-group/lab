@@ -9,7 +9,7 @@ let facts = kioku_markdown::extract(&document);
 
 assert_eq!(facts.links[0].target, "Lisbon");
 let span = facts.dates[0].span;
-assert_eq!(&text[span.0..span.1], "@2026-12-02");
+assert_eq!(&text[span.start..span.end], "@2026-12-02");
 ```
 
 It's built on [comrak](https://github.com/kivikakk/comrak), in two layers:

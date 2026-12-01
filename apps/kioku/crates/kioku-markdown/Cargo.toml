@@ -11,6 +11,8 @@ publish = false
 # Without default features: no CLI and no syntax highlighting, so the crate stays small
 comrak = { version = "1.2", default-features = false }
 serde = { version = "1.0.229", features = ["derive"] }
+# The edit payload's nodes are told apart by their keys, read through `serde_json::Value`
+serde_json = "1.0.154"
 
 [dev-dependencies]
 serde_json = "1.0.154"

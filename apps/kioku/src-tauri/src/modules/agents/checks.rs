@@ -95,7 +95,7 @@ fn problems(text: &str) -> Vec<Problem> {
     }
     let document = kioku_markdown::parse(text);
     for block in walk(&document.blocks) {
-        let start = block.span.0;
+        let start = block.span.start;
         let opening = first_line(text, start);
         let line = line_of(text, start);
         match &block.kind {
@@ -120,7 +120,7 @@ fn problems(text: &str) -> Vec<Problem> {
                     "the fence {opening} is never closed, so the rest of the page reads as code. Add a closing fence after it."
                 ),
             }),
-            BlockKind::Paragraph { .. } => found.extend(stray_closers(text, block.span.0, block.span.1)),
+            BlockKind::Paragraph { .. } => found.extend(stray_closers(text, block.span.start, block.span.end)),
             _ => {}
         }
     }
@@ -290,7 +290,10 @@ mod tests {
         );
         // A code sample's colon line closes the toggle around it, so the code is cut short
         let sample = refusal("", ":::toggle Tip\n\n```md\n:::\n```\n\n:::\n");
-        assert!(sample.contains("the fence ```md is never closed"), "{sample}");
+        assert!(
+            sample.contains("the fence ```md is never closed"),
+            "{sample}"
+        );
         let raised = ":::::toggle Tip\n\n```md\n::::\n```\n\n:::::\n";
         assert_eq!(check_markdown("Plan.md", "", raised), Ok(()));
     }

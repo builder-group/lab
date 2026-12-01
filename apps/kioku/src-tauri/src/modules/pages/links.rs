@@ -179,17 +179,17 @@ fn collect_inlines(nodes: &[Inline], read: &mut Vec<String>, skip: &mut Vec<Span
 /// The target ranges of `[[…]]` in `span` of `text` on one line, outside `skip` and not after a backslash
 fn scan(text: &str, span: Span, skip: &[Span]) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
-    let mut at = span.0;
-    while let Some(found) = text[at..span.1].find("[[") {
+    let mut at = span.start;
+    while let Some(found) = text[at..span.end].find("[[") {
         let start = at + found;
         let inner_start = start + 2;
-        let Some(length) = text[inner_start..span.1].find("]]") else {
+        let Some(length) = text[inner_start..span.end].find("]]") else {
             break;
         };
         let inner_end = inner_start + length;
         at = inner_end + 2;
         let inner = &text[inner_start..inner_end];
-        let is_skipped = skip.iter().any(|s| s.0 <= start && start < s.1);
+        let is_skipped = skip.iter().any(|s| s.start <= start && start < s.end);
         let backslashes = text[..start]
             .bytes()
             .rev()
@@ -222,9 +222,9 @@ pub fn rewrite_view_databases(
     let mut copied = 0;
     for (source, yaml) in sources {
         // The source's lines are the YAML's with their containers' prefixes, `> ` or an item's indent
-        let mut at = source.0;
+        let mut at = source.start;
         let mut tabs = TabKeys::default();
-        for (line, yaml_line) in text[source.0..source.1]
+        for (line, yaml_line) in text[source.start..source.end]
             .split_inclusive('\n')
             .zip(yaml.split_inclusive('\n'))
         {
@@ -274,8 +274,8 @@ pub fn rewrite_fence_keys(
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
     for (source, yaml) in sources {
-        let mut at = source.0;
-        for (line, yaml_line) in text[source.0..source.1]
+        let mut at = source.start;
+        for (line, yaml_line) in text[source.start..source.end]
             .split_inclusive('\n')
             .zip(yaml.split_inclusive('\n'))
         {

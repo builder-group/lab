@@ -731,6 +731,20 @@ fn the_payload_reads_from_json() {
         ])
     );
     check(original, &output.text, &output.changes).expect("passes the guard");
+    // A span that ends before it starts doesn't read
+    let error = serde_json::from_str::<EditDocument>(r#"{"blocks": [{"span": [7, 0]}]}"#)
+        .expect_err("a backwards span");
+    assert!(
+        error.to_string().contains("ends before it starts"),
+        "{error}"
+    );
+    // A written node's error names what's wrong with it
+    let error = serde_json::from_str::<EditDocument>(r#"{"blocks": [{"type": "paragraph"}]}"#)
+        .expect_err("a paragraph without content");
+    assert!(
+        error.to_string().contains("missing field `content`"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -767,8 +781,8 @@ fn the_guard_refuses_what_a_broken_serializer_writes() {
     let changes = |output: &str| {
         let inserted = output.len() - original.len();
         vec![Change {
-            original: Span(17, 17),
-            output: Span(17, 17 + inserted),
+            original: Span::new(17, 17),
+            output: Span::new(17, 17 + inserted),
         }]
     };
     check(original, good, &changes(good)).expect("a good save passes");
@@ -789,8 +803,8 @@ fn the_guard_refuses_what_a_broken_serializer_writes() {
     let lost = original.replace("[ref]:", "New\n[ref]:");
     let at = original.find("[ref]:").expect("the definition");
     let lost_changes = vec![Change {
-        original: Span(at, at),
-        output: Span(at, at + 4),
+        original: Span::new(at, at),
+        output: Span::new(at, at + 4),
     }];
     assert!(check(original, &lost, &lost_changes).is_err(), "{lost}");
 }
@@ -801,11 +815,11 @@ fn the_guard_refuses_a_change_that_ends_inside_a_character() {
     let original = "Grüße\n\nZwei\n";
     let output = "Grüße\n\nDrei\n";
     let broken = vec![Change {
-        original: Span(0, 3),
-        output: Span(0, 3),
+        original: Span::new(0, 3),
+        output: Span::new(0, 3),
     }];
     let error = check(original, output, &broken).expect_err("is refused, not a panic");
-    assert_eq!((error.span.0, error.line), (3, 1));
+    assert_eq!((error.span.start, error.line), (3, 1));
 }
 
 #[test]

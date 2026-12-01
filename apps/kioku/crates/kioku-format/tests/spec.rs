@@ -320,8 +320,8 @@ fn links_written(example: &Example, paths: &[String]) -> Result<String, String> 
         if resolve(&pages, "", &link.target) != Resolved::Page(path.clone()) {
             return Err(format!("[[{}]] doesn't name {path}", link.target));
         }
-        let source = &example.text[link.span.0..link.span.1];
-        let at = link.span.0 + source.find(&link.target).ok_or("the target in its link")?;
+        let source = &example.text[link.span.start..link.span.end];
+        let at = link.span.start + source.find(&link.target).ok_or("the target in its link")?;
         written.push_str(&example.text[last..at]);
         written.push_str(&target_for(path));
         last = at + link.target.len();

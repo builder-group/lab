@@ -54,7 +54,7 @@ pub fn check(original: &str, output: &str, changes: &[Change]) -> Result<(), Gua
     let error = |span: Span, message: String| GuardError {
         span,
         line: {
-            let before = &original.as_bytes()[..span.0.min(original.len())];
+            let before = &original.as_bytes()[..span.start.min(original.len())];
             // `\n`, and `\r` not before `\n`, end lines
             before
                 .iter()
@@ -71,33 +71,35 @@ pub fn check(original: &str, output: &str, changes: &[Change]) -> Result<(), Gua
     // 1. The bytes outside the changes
     let (mut o, mut p) = (0, 0);
     for change in changes.iter().chain(std::iter::once(&Change {
-        original: Span(original.len(), original.len()),
-        output: Span(output.len(), output.len()),
+        original: Span::new(original.len(), original.len()),
+        output: Span::new(output.len(), output.len()),
     })) {
         let Change {
             original: a,
             output: b,
         } = *change;
-        if a.0 < o
-            || b.0 < p
-            || a.1 < a.0
-            || b.1 < b.0
-            || a.1 > original.len()
-            || b.1 > output.len()
+        if a.start < o
+            || b.start < p
+            || a.end < a.start
+            || b.end < b.start
+            || a.end > original.len()
+            || b.end > output.len()
         {
             return Err(error(
                 a,
                 "the changed ranges are out of order or out of bounds".into(),
             ));
         }
-        if a.0 - o != b.0 - p || original.as_bytes()[o..a.0] != output.as_bytes()[p..b.0] {
+        if a.start - o != b.start - p
+            || original.as_bytes()[o..a.start] != output.as_bytes()[p..b.start]
+        {
             return Err(error(
-                Span(o, a.0),
+                Span::new(o, a.start),
                 "bytes outside the changed ranges differ".into(),
             ));
         }
-        o = a.1;
-        p = b.1;
+        o = a.end;
+        p = b.end;
     }
 
     // 2. The blocks outside the changes
@@ -108,8 +110,8 @@ pub fn check(original: &str, output: &str, changes: &[Change]) -> Result<(), Gua
     let map = |at: usize| {
         let mut delta: isize = 0;
         for change in changes {
-            if change.original.1 <= at {
-                delta = change.output.1 as isize - change.original.1 as isize;
+            if change.original.end <= at {
+                delta = change.output.end as isize - change.original.end as isize;
             } else {
                 break;
             }
@@ -125,7 +127,10 @@ pub fn check(original: &str, output: &str, changes: &[Change]) -> Result<(), Gua
         let touched = changes
             .iter()
             .any(|c| touches(c.original, front.span, false));
-        let mapped = Span(map(front.span.0), map(front.span.0) + front.span.len());
+        let mapped = Span::new(
+            map(front.span.start),
+            map(front.span.start) + front.span.len(),
+        );
         if !touched && after.frontmatter.as_ref().map(|f| f.span) != Some(mapped) {
             return Err(error(
                 front.span,
@@ -157,8 +162,8 @@ fn compare(
             }
             continue;
         }
-        let start = map(block.span.0);
-        let span = Span(start, start + block.span.len());
+        let start = map(block.span.start);
+        let span = Span::new(start, start + block.span.len());
         let expected = normalized(block);
         let same = found
             .get(&span)
@@ -182,12 +187,12 @@ fn compare(
 
 /// Whether a change touches a block: overlaps it, inserts inside it, or for a container starts at its end
 fn touches(change: Span, block: Span, container: bool) -> bool {
-    let overlaps = if change.0 == change.1 {
-        block.0 < change.0 && change.0 < block.1
+    let overlaps = if change.start == change.end {
+        block.start < change.start && change.start < block.end
     } else {
-        change.0 < block.1 && change.1 > block.0
+        change.start < block.end && change.end > block.start
     };
-    overlaps || (container && change.0 == block.1)
+    overlaps || (container && change.start == block.end)
 }
 
 fn children(block: &Block) -> Option<&[Block]> {

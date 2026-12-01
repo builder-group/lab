@@ -16,7 +16,7 @@
 //!
 //! assert_eq!(facts.links[0].target, "Lisbon");
 //! let span = facts.dates[0].span;
-//! assert_eq!(&text[span.0..span.1], "@2026-12-02");
+//! assert_eq!(&text[span.start..span.end], "@2026-12-02");
 //! ```
 //!
 //! Saving, as the save path does it:

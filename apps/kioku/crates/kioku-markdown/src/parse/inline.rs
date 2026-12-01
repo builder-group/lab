@@ -125,12 +125,12 @@ impl Ctx<'_> {
         let Some(bar) = source.find('|') else {
             return Vec::new();
         };
-        let end = span.0 + source.trim_end_matches(']').len();
-        let start = span.0 + bar + 1;
+        let end = span.start + source.trim_end_matches(']').len();
+        let start = span.start + bar + 1;
         if start >= end {
             return Vec::new();
         }
-        line(self.text, Span(start, end))
+        line(self.text, Span::new(start, end))
     }
 
     // MARK: - `[text]{attrs}`
@@ -195,12 +195,15 @@ impl Ctx<'_> {
                             unreachable!("an opener is a `[` part");
                         };
                         let open_map = maps[oi].as_ref().expect("a node with an opener has a map");
-                        let base = node.span.0;
+                        let base = node.span.start;
                         out.push(Part::Made(Inline {
-                            span: Span(nodes[oi].span.0 + open_map[ok], base + map[end]),
+                            span: Span::new(nodes[oi].span.start + open_map[ok], base + map[end]),
                             kind: InlineKind::Span {
                                 attrs: Attrs {
-                                    span: Span(base + map[found.span.0], base + map[found.span.1]),
+                                    span: Span::new(
+                                        base + map[found.span.start],
+                                        base + map[found.span.end],
+                                    ),
                                     ..found
                                 },
                                 children,
@@ -260,7 +263,7 @@ impl Ctx<'_> {
             }
             let before = match text[..k].chars().next_back() {
                 Some(c) => Some(c),
-                None => self.text[..node.span.0].chars().next_back(),
+                None => self.text[..node.span.start].chars().next_back(),
             };
             let Some(mention) = date::mention_at(text, k, before) else {
                 continue;
@@ -269,7 +272,10 @@ impl Ctx<'_> {
                 continue;
             }
             out.extend(piece(&node, &map, last, k));
-            let span = Span(node.span.0 + map[k], node.span.0 + map[k + mention.len]);
+            let span = Span::new(
+                node.span.start + map[k],
+                node.span.start + map[k + mention.len],
+            );
             let kind = InlineKind::Date {
                 value: mention.value,
                 start: mention.start,
@@ -300,14 +306,14 @@ impl Ctx<'_> {
         let Some(map) = self.map(node) else {
             return (None, None);
         };
-        let base = node.span.0;
+        let base = node.span.start;
         let at = |k: usize| base + map[k];
         let mut cut = text.len();
         let mut anchor = None;
         if let Some((caret, id_end, text_end)) = syntax::trailing_anchor(text) {
             if literal(&map, caret, id_end) {
                 anchor = Some(Anchor {
-                    span: Span(at(caret), at(id_end)),
+                    span: Span::new(at(caret), at(id_end)),
                     id: text[caret + 1..id_end].to_string(),
                 });
                 cut = text_end;
@@ -316,9 +322,9 @@ impl Ctx<'_> {
         let head = &text[..cut];
         let mut attrs = None;
         if let Some((found, text_end)) = attrs::split_trailing(head) {
-            if literal(&map, text_end, found.span.1) {
+            if literal(&map, text_end, found.span.end) {
                 attrs = Some(Attrs {
-                    span: Span(at(found.span.0), at(found.span.1)),
+                    span: Span::new(at(found.span.start), at(found.span.end)),
                     ..found
                 });
                 cut = text_end;
@@ -328,7 +334,7 @@ impl Ctx<'_> {
             if let Some((found, end)) = attrs::parse_braced(head, lead) {
                 if end == head.trim_end_matches([' ', '\t']).len() && literal(&map, lead, end) {
                     attrs = Some(Attrs {
-                        span: Span(at(found.span.0), at(found.span.1)),
+                        span: Span::new(at(found.span.start), at(found.span.end)),
                         ..found
                     });
                     cut = 0;
@@ -351,7 +357,7 @@ impl Ctx<'_> {
         let InlineKind::Text { text } = &node.kind else {
             return None;
         };
-        align(&self.text[node.span.0..node.span.1], text)
+        align(&self.text[node.span.start..node.span.end], text)
     }
 }
 
@@ -449,7 +455,7 @@ fn underlines(nodes: Vec<Inline>, room: usize) -> Vec<Inline> {
                 let children = out.split_off(start + 1);
                 let opener = out.pop().expect("the opening tag is at `start`");
                 out.push(Inline {
-                    span: Span(opener.span.0, node.span.1),
+                    span: Span::new(opener.span.start, node.span.end),
                     kind: InlineKind::Underline { children },
                 });
             }
@@ -483,9 +489,9 @@ fn nesting(nodes: &[Inline]) -> usize {
 /// its own, so a title that would start a block there, such as `1. Intro` or `# Plans`, is read with its first
 /// marker character escaped.
 pub(crate) fn line(text: &str, span: Span) -> Vec<Inline> {
-    let source = &text[span.0..span.1];
+    let source = &text[span.start..span.end];
     if let Some(mut content) = parse_line(source) {
-        shift(&mut content, &|at| span.0 + at);
+        shift(&mut content, &|at| span.start + at);
         return content;
     }
     let digits = source.bytes().take_while(u8::is_ascii_digit).count();
@@ -497,7 +503,7 @@ pub(crate) fn line(text: &str, span: Span) -> Vec<Inline> {
         let escaped = format!("{}\\{}", &source[..k], &source[k..]);
         if let Some(mut content) = parse_line(&escaped) {
             shift(&mut content, &|at| {
-                span.0 + if at > k { at - 1 } else { at }
+                span.start + if at > k { at - 1 } else { at }
             });
             return content;
         }
@@ -529,10 +535,10 @@ fn rest_is_blank(node: &Inline) -> bool {
 
 fn shift(nodes: &mut [Inline], f: &dyn Fn(usize) -> usize) {
     for node in nodes {
-        node.span = Span(f(node.span.0), f(node.span.1));
+        node.span = Span::new(f(node.span.start), f(node.span.end));
         match &mut node.kind {
             InlineKind::Span { attrs, children } => {
-                attrs.span = Span(f(attrs.span.0), f(attrs.span.1));
+                attrs.span = Span::new(f(attrs.span.start), f(attrs.span.end));
                 shift(children, f);
             }
             InlineKind::Emph { children }
@@ -563,7 +569,7 @@ pub(super) fn piece(node: &Inline, map: &[usize], from: usize, to: usize) -> Opt
     if from >= to {
         return None;
     }
-    let span = Span(node.span.0 + map[from], node.span.0 + map[to]);
+    let span = Span::new(node.span.start + map[from], node.span.start + map[to]);
     Some(Inline {
         span,
         kind: InlineKind::Text {

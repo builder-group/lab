@@ -41,7 +41,7 @@ impl Ctx<'_> {
                     continue;
                 };
                 out.extend(piece(&node, &map, last, k));
-                let span = Span(node.span.0 + map[k], node.span.0 + map[end]);
+                let span = Span::new(node.span.start + map[k], node.span.start + map[end]);
                 let source = span.of(self.text).to_string();
                 out.push(Inline {
                     span,

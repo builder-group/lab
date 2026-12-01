@@ -8,7 +8,9 @@
 //! In JSON a kept node is `{"span": [start, end]}` and nothing else. A written node has a `type` and the fields
 //! below, with an optional `span`.
 
-use serde::{Deserialize, Serialize};
+use serde::de::Error as _;
+use serde::{Deserialize, Deserializer, Serialize};
+use serde_json::Value;
 
 use crate::ast::{Align, Attr, Block, BlockKind, Document, Inline, InlineKind, ListKind, Span};
 
@@ -20,7 +22,7 @@ pub struct EditDocument {
     pub blocks: Vec<EditBlock>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum EditFrontmatter {
     /// The frontmatter as it was, by its span
@@ -37,7 +39,7 @@ pub struct Keep {
     pub span: Span,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum EditBlock {
     Keep(Keep),
@@ -187,7 +189,7 @@ pub enum EditKind {
     },
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum EditRow {
     Keep(Keep),
@@ -215,7 +217,7 @@ pub struct EditAttrs {
     pub entries: Vec<Attr>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum EditInline {
     Keep(Keep),
@@ -302,6 +304,74 @@ pub enum EditInlineKind {
     Footnote {
         text: String,
     },
+}
+
+// MARK: - Reading the payload
+
+// A kept node and a written one differ by a key, `type` for nodes, `yaml` for frontmatter and `cells` for a row, so
+// each reads as the one its keys say and reports that one's error, such as a missing field, rather than serde's
+// "did not match any variant" of an untagged enum.
+
+impl<'de> Deserialize<'de> for EditFrontmatter {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Yaml {
+            yaml: String,
+        }
+        let value = Value::deserialize(deserializer)?;
+        if value.get("yaml").is_some() {
+            Yaml::deserialize(value).map(|y| EditFrontmatter::Yaml { yaml: y.yaml })
+        } else {
+            Keep::deserialize(value).map(EditFrontmatter::Keep)
+        }
+        .map_err(D::Error::custom)
+    }
+}
+
+impl<'de> Deserialize<'de> for EditBlock {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        if value.get("type").is_some() {
+            EditNode::deserialize(value).map(|node| EditBlock::Node(Box::new(node)))
+        } else {
+            Keep::deserialize(value).map(EditBlock::Keep)
+        }
+        .map_err(D::Error::custom)
+    }
+}
+
+impl<'de> Deserialize<'de> for EditRow {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        struct Row {
+            #[serde(default)]
+            span: Option<Span>,
+            cells: Vec<EditCell>,
+        }
+        let value = Value::deserialize(deserializer)?;
+        if value.get("cells").is_some() {
+            Row::deserialize(value).map(|row| EditRow::Row {
+                span: row.span,
+                cells: row.cells,
+            })
+        } else {
+            Keep::deserialize(value).map(EditRow::Keep)
+        }
+        .map_err(D::Error::custom)
+    }
+}
+
+impl<'de> Deserialize<'de> for EditInline {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let value = Value::deserialize(deserializer)?;
+        if value.get("type").is_some() {
+            EditInlineNode::deserialize(value).map(|node| EditInline::Node(Box::new(node)))
+        } else {
+            Keep::deserialize(value).map(EditInline::Keep)
+        }
+        .map_err(D::Error::custom)
+    }
 }
 
 // MARK: - From a parsed page

@@ -120,7 +120,7 @@ pub fn with_title(text: &str, title: &str, is_new: bool) -> Result<String, Refus
     let Some(heading) = document.title.filter(|_| !is_new && !has_key) else {
         return with_key(text, title, is_new);
     };
-    let mut end = heading.span.1;
+    let mut end = heading.span.end;
     while let Some(rest) = text.get(end..) {
         let line = rest.find('\n').map_or(rest, |at| &rest[..=at]);
         if line.is_empty() || !line.trim().is_empty() {
@@ -128,7 +128,7 @@ pub fn with_title(text: &str, title: &str, is_new: bool) -> Result<String, Refus
         }
         end += line.len();
     }
-    let without = format!("{}{}", &text[..heading.span.0], &text[end..]);
+    let without = format!("{}{}", &text[..heading.span.start], &text[end..]);
     let written = with_key(&without, title, false)?;
     if read("", &written).source != Source::Key {
         return Err(Refusal::Unsafe);

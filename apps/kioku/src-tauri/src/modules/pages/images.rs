@@ -188,11 +188,11 @@ fn push_inline_destinations(text: &str, nodes: &[Inline], out: &mut Vec<(usize, 
                 autolink: false,
                 ..
             } => {
-                let source = &text[node.span.0..node.span.1];
+                let source = &text[node.span.start..node.span.end];
                 if let Some((start, end)) = destination(source) {
                     // Only where the source reads as the crate read it, such as not a reference link
                     if decode(&source[start..end]) == decode(url) {
-                        out.push((node.span.0 + start, node.span.0 + end));
+                        out.push((node.span.start + start, node.span.start + end));
                     }
                 }
                 push_inline_destinations(text, children, out);

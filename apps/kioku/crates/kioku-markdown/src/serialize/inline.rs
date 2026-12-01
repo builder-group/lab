@@ -51,8 +51,8 @@ impl Layout {
     fn of(span: Span, nodes: &[Inline]) -> Layout {
         Layout {
             spans: nodes.iter().map(|n| n.span).collect(),
-            start: span.0,
-            end: span.1,
+            start: span.start,
+            end: span.end,
             start_ok: true,
             end_ok: true,
         }
@@ -71,16 +71,19 @@ impl Layout {
     fn between(&self, a: Edge, b: Edge) -> Option<Span> {
         match (a, b) {
             (Edge::Start, Edge::End) => (self.spans.is_empty() && self.start_ok && self.end_ok)
-                .then_some(Span(self.start, self.end)),
-            (Edge::Start, Edge::At(b)) => {
-                (self.start_ok && self.spans.first() == Some(&b)).then_some(Span(self.start, b.0))
-            }
+                .then(|| Span::new(self.start, self.end)),
+            (Edge::Start, Edge::At(b)) => (self.start_ok && self.spans.first() == Some(&b))
+                .then(|| Span::new(self.start, b.start)),
             (Edge::At(a), Edge::End) => {
-                (self.end_ok && self.spans.last() == Some(&a)).then_some(Span(a.1, self.end))
+                (self.end_ok && self.spans.last() == Some(&a)).then(|| Span::new(a.end, self.end))
             }
             (Edge::At(a), Edge::At(b)) => {
-                let i = self.spans.binary_search_by_key(&a.0, |s| s.0).ok()?;
-                (self.spans[i] == a && self.spans.get(i + 1) == Some(&b)).then_some(Span(a.1, b.0))
+                let i = self
+                    .spans
+                    .binary_search_by_key(&a.start, |s| s.start)
+                    .ok()?;
+                (self.spans[i] == a && self.spans.get(i + 1) == Some(&b))
+                    .then(|| Span::new(a.end, b.start))
             }
             _ => None,
         }
@@ -418,7 +421,7 @@ impl<'d> Writer<'d> {
                     (Some(span), Some(orig))
                         if orig.span == span && orig.entries == attrs.entries =>
                     {
-                        self.copy(span.0, span.1)
+                        self.copy(span.start, span.end)
                     }
                     _ => {
                         let text = attrs_text(&attrs.entries)?;
@@ -426,7 +429,7 @@ impl<'d> Writer<'d> {
                     }
                 },
                 Piece::Anchor(id, origin) => match origin {
-                    Some(span) => self.copy(span.0, span.1),
+                    Some(span) => self.copy(span.start, span.end),
                     None => {
                         if !crate::parse::is_anchor_id(id) {
                             return Err(SerializeError::Unwritable {
@@ -478,7 +481,7 @@ impl<'d> Writer<'d> {
             Piece::Attrs(_) => return Some('{'),
             Piece::Anchor(..) => return Some('^'),
             Piece::Inline(EditInline::Keep(keep)) => {
-                return self.ix.text.get(keep.span.0..)?.chars().next()
+                return self.ix.text.get(keep.span.start..)?.chars().next()
             }
             Piece::Inline(EditInline::Node(node)) => node,
         };
@@ -1019,11 +1022,13 @@ fn destination(url: &str, title: &str) -> String {
 
 /// A cell's span as `parse` reads it: an empty cell sits at the `|` that ends it, after its spaces
 fn cell_span(out: &str, span: Span) -> Span {
-    if span.0 != span.1 {
+    if span.start != span.end {
         return span;
     }
-    let at = out[span.0..].find('|').map_or(span.0, |i| span.0 + i);
-    Span(at, at)
+    let at = out[span.start..]
+        .find('|')
+        .map_or(span.start, |i| span.start + i);
+    Span::new(at, at)
 }
 
 pub(super) fn table(
@@ -1090,18 +1095,20 @@ pub(super) fn table(
         let here = found.map(|(k, r)| (k, r.span));
         if i == 1 {
             // The original delimiter row while the header still stands before it, whatever row follows
-            let delimiter_end = orig_rows.and_then(|rows| rows.get(1)).map(|r| r.span.0);
+            let delimiter_end = orig_rows.and_then(|rows| rows.get(1)).map(|r| r.span.start);
             let header_only_end = match orig_rows {
-                Some([_]) => origin.map(|o| o.span.1),
+                Some([_]) => origin.map(|o| o.span.end),
                 _ => None,
             };
             match (prev, here, same_align, delimiter_end, header_only_end) {
                 (Some((0, a)), Some((1, b)), true, _, _) => {
-                    w.copy_line_bytes(Span(a.1, b.0), &ictx)
+                    w.copy_line_bytes(Span::new(a.end, b.start), &ictx)
                 }
-                (Some((0, a)), _, true, Some(end), _) => w.copy_line_bytes(Span(a.1, end), &ictx),
+                (Some((0, a)), _, true, Some(end), _) => {
+                    w.copy_line_bytes(Span::new(a.end, end), &ictx)
+                }
                 (Some((0, a)), _, true, None, Some(end)) => {
-                    w.copy_line_bytes(Span(a.1, end), &ictx);
+                    w.copy_line_bytes(Span::new(a.end, end), &ictx);
                     let nl = w.nl();
                     let prefix = ictx.prefix.render();
                     w.push(nl);
@@ -1121,7 +1128,7 @@ pub(super) fn table(
         } else if i > 1 {
             match (prev, here) {
                 (Some((a, a_span)), Some((b, b_span))) if a + 1 == b => {
-                    w.copy_line_bytes(Span(a_span.1, b_span.0), &ictx)
+                    w.copy_line_bytes(Span::new(a_span.end, b_span.start), &ictx)
                 }
                 _ => {
                     let nl = w.nl();
@@ -1144,8 +1151,8 @@ pub(super) fn table(
                 let orig = found.map(|(_, r)| r);
                 let layout = orig.map(|r| Layout {
                     spans: r.cells.iter().map(|c| c.span).collect(),
-                    start: r.span.0,
-                    end: r.span.1,
+                    start: r.span.start,
+                    end: r.span.end,
                     start_ok: true,
                     end_ok: r.cells.len() == align.len() && edit_cells.len() == align.len(),
                 });
@@ -1173,7 +1180,7 @@ pub(super) fn table(
                         let pieces: Vec<Piece> = cell.content.iter().map(Piece::Inline).collect();
                         w.sequence(&pieces, cell_layout.as_ref(), "", "", &ictx, false, None)?;
                     }
-                    cells.push(Span(cell_start, w.out.len()));
+                    cells.push(Span::new(cell_start, w.out.len()));
                 }
                 let last = Writer::edge(edit_cells.get(n - 1).and_then(|c| c.span));
                 match between(last, Edge::End) {
@@ -1191,15 +1198,17 @@ pub(super) fn table(
             })
             .collect();
         placed.push(Placed {
-            span: Span(row_start, w.out.len()),
+            span: Span::new(row_start, w.out.len()),
             children,
         });
         prev = here;
     }
     if rows.len() == 1 {
-        let end = origin.map(|o| o.span.1);
+        let end = origin.map(|o| o.span.end);
         match (prev, orig_rows, end, same_align) {
-            (Some((0, a)), Some([_]), Some(end), true) => w.copy_line_bytes(Span(a.1, end), &ictx),
+            (Some((0, a)), Some([_]), Some(end), true) => {
+                w.copy_line_bytes(Span::new(a.end, end), &ictx)
+            }
             _ => {
                 let nl = w.nl();
                 let prefix = ictx.prefix.render();

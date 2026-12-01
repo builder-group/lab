@@ -265,7 +265,7 @@ fn writes_every_block_mention_and_database_as_the_golden_files() {
             let document = kioku_markdown::parse(&text);
             if text.starts_with("---\n") {
                 let span = document.frontmatter.as_ref().expect(name).yaml;
-                let yaml = &text[span.0..span.1];
+                let yaml = &text[span.start..span.end];
                 assert!(
                     yaml_rust2::YamlLoader::load_from_str(yaml).is_ok(),
                     "{name}'s frontmatter"

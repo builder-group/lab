@@ -67,7 +67,7 @@ impl fmt::Display for SerializeError {
             SerializeError::UnknownSpan { what, span } => write!(
                 f,
                 "the {what} at {}..{} isn't a node of the page as it was read",
-                span.0, span.1
+                span.start, span.end
             ),
             SerializeError::Unwritable { what, reason } => {
                 write!(f, "can't write the {what}: {reason}")
@@ -246,15 +246,15 @@ impl<'d> Writer<'d> {
     /// Copies original bytes whose lines after the first carry `from`, writing `to` instead. Returns where each
     /// line's content landed: `(original, output)` offsets.
     fn copy_moved(&mut self, span: Span, from: &Chain, to: &Chain) -> Vec<(usize, usize)> {
-        if from == to || !layout::has_ending(&self.ix.text[span.0..span.1]) {
+        if from == to || !layout::has_ending(&self.ix.text[span.start..span.end]) {
             let at = self.out.len();
-            self.copy(span.0, span.1);
-            return vec![(span.0, at)];
+            self.copy(span.start, span.end);
+            return vec![(span.start, at)];
         }
         let mut anchors = Vec::new();
         let text = self.ix.text;
-        let mut offset = span.0;
-        for (i, line) in layout::lines_inclusive(&text[span.0..span.1]).enumerate() {
+        let mut offset = span.start;
+        for (i, line) in layout::lines_inclusive(&text[span.start..span.end]).enumerate() {
             let (body, ending) = layout::split_ending(line);
             if i == 0 {
                 anchors.push((offset, self.out.len()));
@@ -319,7 +319,7 @@ impl<'d> Writer<'d> {
                 .blocks
                 .iter()
                 .map(|_| Placed {
-                    span: Span(at, at),
+                    span: Span::new(at, at),
                     children: Vec::new(),
                 })
                 .collect();
@@ -328,7 +328,7 @@ impl<'d> Writer<'d> {
         let mut first_lead = 0;
         match (first_origin, root.first()) {
             (Some(origin), Some(&first)) if origin == first => {
-                self.copy(0, first.0);
+                self.copy(0, first.start);
                 if let Some(info) = self.ix.block(first) {
                     first_lead = info.lead;
                 }
@@ -340,7 +340,7 @@ impl<'d> Writer<'d> {
         if let Some(edit_front) = &edit.frontmatter {
             let start = self.out.len();
             match edit_front {
-                EditFrontmatter::Keep(keep) => self.copy(keep.span.0, keep.span.1),
+                EditFrontmatter::Keep(keep) => self.copy(keep.span.start, keep.span.end),
                 EditFrontmatter::Yaml { yaml } => {
                     let nl = self.nl();
                     self.push("---");
@@ -352,7 +352,7 @@ impl<'d> Writer<'d> {
                     self.push("---");
                 }
             }
-            frontmatter = Some(Span(start, self.out.len()));
+            frontmatter = Some(Span::new(start, self.out.len()));
             prev = Some(Prev {
                 origin: front_origin.flatten(),
                 item: None,
@@ -374,7 +374,7 @@ impl<'d> Writer<'d> {
         let (blocks, last) = self.children(&edit.blocks, &container, prev)?;
         let last_origin = last.and_then(|p| p.origin);
         match (last_origin, root.last()) {
-            (Some(origin), Some(&end)) if origin == end => self.copy(end.1, text.len()),
+            (Some(origin), Some(&end)) if origin == end => self.copy(end.end, text.len()),
             _ => {
                 if text.is_empty() || text.ends_with('\n') {
                     let nl = self.nl();
@@ -419,7 +419,7 @@ impl<'d> Writer<'d> {
             if is_empty_paragraph(edit) && !(first && !pending.is_empty()) {
                 let at = self.out.len();
                 placed.push(Placed {
-                    span: Span(at, at),
+                    span: Span::new(at, at),
                     children: Vec::new(),
                 });
                 continue;
@@ -692,19 +692,20 @@ impl<'d> Writer<'d> {
                     let prev_lead = if prev.on_marker { 0 } else { prev.lead };
                     (info.lead + prev_lead).saturating_sub(prev.orig_lead)
                 };
-                let line_start = layout::line_start(self.text(), b.0);
-                if lead == info.lead || line_start <= a.1 {
-                    self.copy_moved(Span(a.1, b.0), &info.chain, &container.chain);
+                let line_start = layout::line_start(self.text(), b.start);
+                if lead == info.lead || line_start <= a.end {
+                    self.copy_moved(Span::new(a.end, b.start), &info.chain, &container.chain);
                     // A block starting its line, as one moved in from the top level, has no prefix in the gap for
                     // copying to rewrite, so it gets the new one here
-                    if line_start == b.0 && line_start > a.1 && info.chain != container.chain {
+                    if line_start == b.start && line_start > a.end && info.chain != container.chain
+                    {
                         let prefix = container.chain.render();
                         self.push(&prefix);
                         self.out.extend(std::iter::repeat_n(' ', info.lead));
                     }
                     return info.lead;
                 }
-                self.copy_moved(Span(a.1, line_start), &info.chain, &container.chain);
+                self.copy_moved(Span::new(a.end, line_start), &info.chain, &container.chain);
                 let prefix = container.chain.render();
                 self.push(&prefix);
                 self.out.extend(std::iter::repeat_n(' ', lead));
@@ -840,13 +841,14 @@ impl<'d> Writer<'d> {
         };
         let stayed_first =
             origin.is_some() && origin.map(|(span, _)| *span) == self.ix.root.first().copied();
-        let dashes = origin.is_none_or(|(span, _)| self.text()[span.0..span.1].starts_with('-'));
+        let dashes =
+            origin.is_none_or(|(span, _)| self.text()[span.start..span.end].starts_with('-'));
         if is_rule && dashes && !stayed_first && self.out.trim_start_matches('\u{feff}').is_empty()
         {
             let start = self.out.len();
             self.push("***");
             return Ok(Placed {
-                span: Span(start, self.out.len()),
+                span: Span::new(start, self.out.len()),
                 children: Vec::new(),
             });
         }
@@ -1011,7 +1013,7 @@ impl<'d> Writer<'d> {
                 Vec::new()
             }
         };
-        let span = Span(start, self.out.len());
+        let span = Span::new(start, self.out.len());
         if !matches!(
             node.kind,
             EditKind::Item { .. }
@@ -1075,7 +1077,7 @@ impl<'d> Writer<'d> {
         {
             let same_marker = orig_marker.of(text) == marker;
             let same_task = orig_task.is_some() == task.is_some();
-            let end = orig_children.first().map_or(span.1, |c| c.span.0);
+            let end = orig_children.first().map_or(span.end, |c| c.span.start);
             // A head running onto the next line, `-` alone before its first block, fits only that block
             let first_same = match (children.first(), orig_children.first()) {
                 (Some(EditBlock::Keep(k)), Some(f)) => k.span == f.span,
@@ -1088,11 +1090,11 @@ impl<'d> Writer<'d> {
             });
             if same_marker
                 && same_task
-                && (first_same || !layout::has_ending(&text[span.0..end]))
+                && (first_same || !layout::has_ending(&text[span.start..end]))
                 && (orig_task.is_none() || first_is_paragraph || first_same)
                 && (children.is_empty() == orig_children.is_empty())
             {
-                head = Some((span.0, end, *indent, orig_task.clone()));
+                head = Some((span.start, end, *indent, orig_task.clone()));
             }
         }
         // The item's blocks are indented under its marker
@@ -1102,13 +1104,13 @@ impl<'d> Writer<'d> {
         match head {
             Some((start, end, indent, orig_task)) => match (orig_task, task) {
                 (Some(t), Some(checked)) if t.checked != checked => {
-                    self.copy(start, t.span.0);
+                    self.copy(start, t.span.start);
                     self.push(if checked { "x" } else { " " });
-                    self.copy(t.span.1, end);
+                    self.copy(t.span.end, end);
                 }
                 _ => {
                     let from = self.orig_inner(ctx, Seg::Space(indent));
-                    self.copy_moved(Span(start, end), &from, &chain);
+                    self.copy_moved(Span::new(start, end), &from, &chain);
                 }
             },
             None => {
@@ -1203,12 +1205,12 @@ impl<'d> Writer<'d> {
         if let (Some(block), Some(orig), Some((span, info))) = (origin, orig_children, first) {
             if orig.first().map(|b| b.span) == Some(span) {
                 let from = self.orig_inner(ctx, Seg::Quote);
-                self.copy_moved(Span(block.span.0, span.0), &from, chain);
+                self.copy_moved(Span::new(block.span.start, span.start), &from, chain);
                 return Ok(info.lead);
             }
         }
         if let (Some(block), Some([]), true) = (origin, orig_children, children.is_empty()) {
-            self.copy(block.span.0, block.span.1);
+            self.copy(block.span.start, block.span.end);
             return Ok(0);
         }
         if !children.is_empty() {
@@ -1235,9 +1237,9 @@ impl<'d> Writer<'d> {
             }),
         ) = (origin, orig_children, last)
         {
-            if orig.last().map(|b| b.span) == Some(span) && span.1 < block.span.1 {
+            if orig.last().map(|b| b.span) == Some(span) && span.end < block.span.end {
                 let from = self.orig_inner(ctx, Seg::Quote);
-                self.copy_moved(Span(span.1, block.span.1), &from, chain);
+                self.copy_moved(Span::new(span.end, block.span.end), &from, chain);
             }
         }
     }
@@ -1303,8 +1305,8 @@ impl<'d> Writer<'d> {
             spans.extend(x.as_ref().map(|x| x.span));
             inline::Layout {
                 spans,
-                start: span.0,
-                end: line_end(span.0),
+                start: span.start,
+                end: line_end(span.start),
                 start_ok: k == kind && m == metadata && f == fold,
                 end_ok: true,
             }
@@ -1338,7 +1340,11 @@ impl<'d> Writer<'d> {
         {
             if orig.first().map(|b| b.span) == Some(*first_span) {
                 let from = self.orig_inner(ctx, Seg::Quote);
-                self.copy_moved(Span(line_end(span.0), first_span.0), &from, &chain);
+                self.copy_moved(
+                    Span::new(line_end(span.start), first_span.start),
+                    &from,
+                    &chain,
+                );
                 first_lead = info.lead;
                 copied = true;
             }
@@ -1421,8 +1427,8 @@ impl<'d> Writer<'d> {
             spans.extend(x.as_ref().map(|x| x.span));
             inline::Layout {
                 spans,
-                start: span.0,
-                end: line_end(span.0),
+                start: span.start,
+                end: line_end(span.start),
                 start_ok: n == name && f == fence,
                 end_ok: true,
             }
@@ -1456,7 +1462,11 @@ impl<'d> Writer<'d> {
         {
             if orig_c.first().map(|b| b.span) == Some(*first_span) {
                 let from = ctx.from_parent.clone().unwrap_or_else(|| chain.clone());
-                self.copy_moved(Span(line_end(span.0), first_span.0), &from, &chain);
+                self.copy_moved(
+                    Span::new(line_end(span.start), first_span.start),
+                    &from,
+                    &chain,
+                );
                 first_lead = info.lead;
                 copied = true;
             }
@@ -1491,14 +1501,14 @@ impl<'d> Writer<'d> {
         let last_origin = last.and_then(|p| p.origin);
         let orig_close = orig.and_then(|(span, _, f, _, _, c, ch, _)| {
             let from = match ch.last() {
-                Some(b) => b.span.1,
-                None => line_end(span.0),
+                Some(b) => b.span.end,
+                None => line_end(span.start),
             };
             let last_same = match ch.last() {
                 Some(b) => last_origin == Some(b.span) || first_written.is_some(),
                 None => first_written.is_none(),
             };
-            (c && f == fence && last_same && from < span.1).then_some(Span(from, span.1))
+            (c && f == fence && last_same && from < span.end).then(|| Span::new(from, span.end))
         });
         if let Some(close) = orig_close {
             let from = ctx.from_parent.clone().unwrap_or_else(|| chain.clone());
@@ -1584,13 +1594,13 @@ impl<'d> Writer<'d> {
         };
         let own = ctx.own.clone();
         if let Some((span, i, c, source, t)) = orig {
-            let open = &original[span.0..source.0];
+            let open = &original[span.start..source.start];
             let open_char = open.chars().next().unwrap_or('`');
             let open_len = open.chars().take_while(|&ch| ch == open_char).count();
             let needed = fence_needed(text, open_char);
             if i == info && open_len >= needed && !(open_char == '`' && info.contains('`')) {
                 let from = ctx.from.clone().unwrap_or_else(|| own.clone());
-                self.copy_moved(Span(span.0, source.0), &from, &own);
+                self.copy_moved(Span::new(span.start, source.start), &from, &own);
                 if !open.ends_with(['\n', '\r']) {
                     // An unclosed fence on the page's last line
                     let nl = self.nl();
@@ -1602,7 +1612,7 @@ impl<'d> Writer<'d> {
                     self.code_lines(text, &own);
                 }
                 if c && closed {
-                    self.copy_moved_lines(Span(source.1, span.1), &from, &own);
+                    self.copy_moved_lines(Span::new(source.end, span.end), &from, &own);
                 } else if closed || !self.last_in_container {
                     let prefix = own.render();
                     self.push(&prefix);
@@ -1629,16 +1639,16 @@ impl<'d> Writer<'d> {
 
     /// Original lines that each start at a line start, such as a code block's source, with `from` stripped
     fn copy_moved_lines(&mut self, span: Span, from: &Chain, to: &Chain) {
-        if span.0 >= span.1 {
+        if span.start >= span.end {
             return;
         }
         if from == to {
-            self.copy(span.0, span.1);
+            self.copy(span.start, span.end);
             return;
         }
         let text = self.ix.text;
-        let mut offset = span.0;
-        for line in layout::lines_inclusive(&text[span.0..span.1]) {
+        let mut offset = span.start;
+        for line in layout::lines_inclusive(&text[span.start..span.end]) {
             let (body, _) = layout::split_ending(line);
             let stripped = layout::strip(body, from, false);
             let rest = &body[stripped.pos..];
@@ -1708,14 +1718,14 @@ impl<'d> Writer<'d> {
         {
             let to = ctx.own.clone();
             let from = ctx.from.clone().unwrap_or_else(|| to.clone());
-            self.copy_moved(Span(span.0, source.0), &from, &to);
+            self.copy_moved(Span::new(span.start, source.start), &from, &to);
             if t == text {
                 self.copy_moved_lines(*source, &from, &to);
             } else {
                 self.code_lines(text, &to);
             }
             if *c && closed {
-                self.copy_moved_lines(Span(source.1, span.1), &from, &to);
+                self.copy_moved_lines(Span::new(source.end, span.end), &from, &to);
             } else if closed || !self.last_in_container {
                 let prefix = to.render();
                 self.push(&prefix);
@@ -1921,7 +1931,7 @@ fn map_through(anchors: &[(usize, usize)], at: usize) -> usize {
 
 /// A kept block's places, its children's mapped the same way
 fn placed_original(block: &Block, map: &dyn Fn(usize) -> usize) -> Placed {
-    let span = Span(map(block.span.0), map(block.span.1));
+    let span = Span::new(map(block.span.start), map(block.span.end));
     let children = match &block.kind {
         BlockKind::Item { children, .. }
         | BlockKind::Quote { children, .. }
@@ -1932,7 +1942,7 @@ fn placed_original(block: &Block, map: &dyn Fn(usize) -> usize) -> Placed {
         BlockKind::Table { rows, .. } => rows
             .iter()
             .map(|r| Placed {
-                span: Span(map(r.span.0), map(r.span.1)),
+                span: Span::new(map(r.span.start), map(r.span.end)),
                 children: Vec::new(),
             })
             .collect(),
@@ -1947,12 +1957,12 @@ fn cut(runs: &[Run], written: &[Span]) -> Vec<Run> {
     let mut w = 0;
     for &(start, end, at) in runs {
         let mut pieces = vec![(start, end, at)];
-        while w < written.len() && written[w].1 <= at {
+        while w < written.len() && written[w].end <= at {
             w += 1;
         }
         let mut k = w;
-        while k < written.len() && written[k].0 < at + (end - start) {
-            let Span(ws, we) = written[k];
+        while k < written.len() && written[k].start < at + (end - start) {
+            let Span { start: ws, end: we } = written[k];
             let mut next = Vec::new();
             for (s, e, a) in pieces {
                 let (lo, hi) = (a, a + (e - s));
@@ -1986,8 +1996,8 @@ fn changes(runs: &[Run], original_len: usize, output_len: usize) -> Vec<Change> 
         }
         if start > o || at > p {
             out.push(Change {
-                original: Span(o, start),
-                output: Span(p, at),
+                original: Span::new(o, start),
+                output: Span::new(p, at),
             });
         }
         o = end;
@@ -1995,8 +2005,8 @@ fn changes(runs: &[Run], original_len: usize, output_len: usize) -> Vec<Change> 
     }
     if o < original_len || p < output_len {
         out.push(Change {
-            original: Span(o, original_len),
-            output: Span(p, output_len),
+            original: Span::new(o, original_len),
+            output: Span::new(p, output_len),
         });
     }
     out
