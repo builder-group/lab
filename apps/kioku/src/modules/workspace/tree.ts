@@ -120,10 +120,18 @@ export function sortChildren(children: TTreeNode[], order: string[]): TTreeNode[
 		if (placeA != null || placeB != null) {
 			return (placeA ?? Infinity) - (placeB ?? Infinity);
 		}
-		// Journal-style folders list newest first, everything else alphabetically
-		const isDated = /^\d{4}-/.test(a.path.split('/').pop() ?? '');
+		// Dated pages, such as a journal's, come first and newest first, everything else alphabetically, as
+		// `kioku_format::order` reads title order
+		const isDated = isDatedNode(a);
+		if (isDated !== isDatedNode(b)) {
+			return isDated ? -1 : 1;
+		}
 		return isDated ? b.path.localeCompare(a.path) : a.title.localeCompare(b.title);
 	});
+}
+
+function isDatedNode(node: TTreeNode): boolean {
+	return /^\d{4}-/.test(node.path.split('/').pop() ?? '');
 }
 
 /** A node's name in its parent's `order:`: the name of the folder holding its children, which a page shares */
