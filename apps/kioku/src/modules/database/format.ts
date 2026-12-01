@@ -1,32 +1,11 @@
-import { addDays, isoDay } from '@/components';
 import type { DateFormat } from '@/environment';
+import { currency, dateText, percent, type TDateRange } from '@/lib';
 import { isDateType, type TProperty } from './database';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const FULL_MONTHS = [
-	'January',
-	'February',
-	'March',
-	'April',
-	'May',
-	'June',
-	'July',
-	'August',
-	'September',
-	'October',
-	'November',
-	'December'
-];
 const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/;
 
-/** A stored date or range, `null` when the value isn't one */
-export interface TDateValue {
-	start: string;
-	end: string | null;
-}
-
-/** Reads `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM` or `{ start, end }` */
-export function readDate(value: unknown): TDateValue | null {
+/** Reads `YYYY-MM-DD`, `YYYY-MM-DDTHH:MM` or `{ start, end }`, `null` when the value isn't a date */
+export function readDate(value: unknown): TDateRange | null {
 	if (typeof value === 'string' && DATE.test(value)) {
 		return { start: value, end: null };
 	}
@@ -41,62 +20,13 @@ export function readDate(value: unknown): TDateValue | null {
 }
 
 /** The stored form of a date or range: a string for one day, `{ start, end }` for a range */
-export function writeDate(date: TDateValue | null): unknown {
+export function writeDate(date: TDateRange | null): unknown {
 	if (date == null) {
 		return null;
 	}
 	return date.end == null || date.end === date.start
 		? date.start
 		: { start: date.start, end: date.end };
-}
-
-/**
- * A day in a property's Date format, with its time after it: "12 Oct 2026 14:30" by default, "12 October 2026"
- * full, "12/10/2026" short, "2026-10-12" ISO, and Today, Tomorrow or Yesterday relative on those days. Without the
- * year when `withYear` is false, which only the default leaves out.
- */
-export function formatDay(
-	text: string,
-	withYear = true,
-	format: DateFormat | null = null,
-	today: string = isoDay(new Date())
-): string {
-	const match = DATE.exec(text);
-	if (match == null) {
-		return text;
-	}
-	const [, year = '', month = '', day = '', hours, minutes] = match;
-	const time = hours != null ? ` ${hours}:${minutes}` : '';
-	const index = Number(month) - 1;
-	const near =
-		format === 'relative'
-			? NEAR_DAYS.find((d) => addDays(today, d.offset) === text.slice(0, 10))
-			: null;
-	switch (format) {
-		case 'full':
-			return `${Number(day)} ${FULL_MONTHS[index] ?? month} ${year}${time}`;
-		case 'short':
-			return `${day}/${month}/${year}${time}`;
-		case 'iso':
-			return `${year}-${month}-${day}${time}`;
-		default:
-			if (near != null) {
-				return `${near.label}${time}`;
-			}
-			return `${Number(day)} ${MONTHS[index] ?? month}${withYear ? ` ${year}` : ''}${time}`;
-	}
-}
-
-/**
- * A day or a range in words, like Notion: "1 Jul → 30 Sep 2026", "28 Dec 2026 → 3 Jan 2027", in the property's Date
- * format
- */
-export function formatDate(date: TDateValue, format: DateFormat | null = null): string {
-	if (date.end == null) {
-		return formatDay(date.start, true, format);
-	}
-	const sameYear = date.start.slice(0, 4) === date.end.slice(0, 4);
-	return `${formatDay(date.start, !sameYear, format)} → ${formatDay(date.end, true, format)}`;
 }
 
 /** Notion's Date format choices, as `format:` names them on a date property; `default` writes none */
@@ -108,30 +38,16 @@ export const DATE_FORMATS: readonly { value: DateFormat | 'default'; label: stri
 	{ value: 'relative', label: 'Relative' }
 ];
 
-const NEAR_DAYS = [
-	{ offset: -1, label: 'Yesterday' },
-	{ offset: 0, label: 'Today' },
-	{ offset: 1, label: 'Tomorrow' }
-];
-
 /** A number in the property's format; rollup averages would otherwise show every digit */
 export function formatNumber(
 	value: number,
 	property?: Pick<TProperty, 'format' | 'currency'>
 ): string {
 	if (property?.format === 'percent') {
-		return `${Math.round(value * 1000) / 10}%`;
+		return percent(value, 1);
 	}
 	if (property?.format === 'currency') {
-		try {
-			return new Intl.NumberFormat('en-US', {
-				style: 'currency',
-				currency: property.currency ?? 'USD'
-			}).format(value);
-		} catch {
-			// An unknown currency code in database.yaml
-			return `${property.currency ?? ''} ${Math.round(value * 100) / 100}`.trim();
-		}
+		return currency(value, property.currency ?? 'USD');
 	}
 	return String(Math.round(value * 100) / 100);
 }
@@ -166,7 +82,7 @@ export function formatValue(value: unknown, property?: TProperty): string {
 	}
 	const date = readDate(value);
 	if (date != null && (property == null || isDateType(property.type) || object != null)) {
-		return formatDate(date, property?.dateFormat ?? null);
+		return dateText(date, property?.dateFormat ?? null);
 	}
 	if (object != null) {
 		return JSON.stringify(value);

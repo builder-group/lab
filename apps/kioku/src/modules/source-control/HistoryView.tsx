@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { ChevronRightIcon, EmptyState } from '@/components';
 import type { Version } from '@/environment';
-import { cn, fullTime, useNow } from '@/lib';
+import { clock, cn, counted, fullTime, useNow } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
 import { ActorMark } from './ActorMark';
 import { versionActivity, versionAuthors, versionByline, type TAuthor } from './authors';
@@ -152,7 +152,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 				<span className={cn('text-subtle flex min-w-0 items-center gap-1.5 text-xs', UNDER_MARK)}>
 					{times != null ? (
 						<span className="text-faint tabular-nums">
-							{clock(times.from)} – {clock(times.to)}
+							{clock(times.from * 1000)} – {clock(times.to * 1000)}
 						</span>
 					) : null}
 				</span>
@@ -189,7 +189,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 				data-tree-row
 				data-level={level}
 				aria-expanded={isOpen}
-				aria-label={`${version.message}, ${who}, ${clock(version.time)}`}
+				aria-label={`${version.message}, ${who}, ${clock(version.time * 1000)}`}
 				title={`${version.message}\n${versionByline(version, user)} · ${when}`}
 				onClick={() => setIsOpen(!isOpen)}
 				style={{ paddingLeft: 8 + level * NEST }}
@@ -215,7 +215,7 @@ const VersionRow: React.FC<TVersionRowProps> = (props) => {
 				</span>
 				<span className={cn('text-subtle flex min-w-0 items-center gap-1.5 text-xs', UNDER_MARK)}>
 					{did == null ? <span className="min-w-0 truncate">{who}</span> : null}
-					<span className="text-faint shrink-0 tabular-nums">{clock(version.time)}</span>
+					<span className="text-faint shrink-0 tabular-nums">{clock(version.time * 1000)}</span>
 					<FileCounts version={version} />
 				</span>
 			</button>
@@ -237,13 +237,13 @@ interface TVersionRowProps {
  */
 const FileCounts: React.FC<{ version: Version }> = (props) => {
 	const { version } = props;
-	const count = version.pageCount;
-	if (count === 0) {
+	const pages = version.pageCount;
+	if (pages === 0) {
 		return null;
 	}
 	return (
 		<span className="text-subtle text-2xs ml-auto shrink-0 tabular-nums">
-			{`${count.toLocaleString('en-GB')} ${count === 1 ? 'page' : 'pages'}`}
+			{counted(pages, 'page', 'pages')}
 		</span>
 	);
 };
@@ -356,14 +356,6 @@ const ROW =
 	'hover:bg-base-content/7 focus-visible:outline-ring-inset flex w-full min-w-0 shrink-0 items-center rounded px-2 text-left transition-colors duration-100 outline-none';
 
 const VERSION_ROW = 'min-h-11 flex-col items-stretch justify-center gap-0.5 py-1.5';
-
-/** "14:02" */
-function clock(seconds: number): string {
-	return new Date(seconds * 1000).toLocaleTimeString('en-GB', {
-		hour: '2-digit',
-		minute: '2-digit'
-	});
-}
 
 function versionTarget(version: Version, path: string | null): TReviewTarget {
 	return { kind: 'version', id: version.id, path, message: version.message };

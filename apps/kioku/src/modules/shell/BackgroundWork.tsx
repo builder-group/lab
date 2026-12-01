@@ -2,7 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { CheckIcon, Tooltip } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
-import { cn } from '@/lib';
+import { cn, count, counted } from '@/lib';
 import { ActorMark } from '../source-control';
 import { ownerPath, pageTitle, useWorkspace, type WorkspaceCx } from '../workspace';
 import type { TAgentBurst } from './AgentActivityCx';
@@ -118,18 +118,18 @@ function useActivities(shell: ShellCx): TActivity[] {
 	const list: TActivity[] = [];
 
 	if (notionApi.kind === 'running') {
-		const counted =
+		const progress =
 			notionApi.total > 0
-				? `${COUNT.format(notionApi.done)} of ${COUNT.format(notionApi.total)}`
+				? `${count(notionApi.done)} of ${count(notionApi.total)}`
 				: notionApi.requests > 0
-					? `${COUNT.format(notionApi.requests)} requests`
+					? counted(notionApi.requests, 'request', 'requests')
 					: null;
 		list.push({
 			key: 'import',
 			label: notionApi.isStopping ? 'Stopping the import' : 'Importing from Notion',
-			detail: notionApi.isStopping ? null : counted,
+			detail: notionApi.isStopping ? null : progress,
 			share: notionApi.total > 0 ? notionApi.done / notionApi.total : undefined,
-			tooltip: `${notionApi.phase}${counted != null ? ` · ${counted}` : ''}`,
+			tooltip: `${notionApi.phase}${progress != null ? ` · ${progress}` : ''}`,
 			run: () => shell.$isImportOpen.set(true)
 		});
 	}
@@ -146,8 +146,8 @@ function useActivities(shell: ShellCx): TActivity[] {
 	if (reading != null) {
 		list.push({
 			key: 'index',
-			label: `Reading ${COUNT.format(reading.total)} pages…`,
-			detail: `${COUNT.format(reading.done)} done`,
+			label: `Reading ${count(reading.total)} pages…`,
+			detail: `${count(reading.done)} done`,
 			share: reading.done / Math.max(1, reading.total),
 			run: () => {}
 		});
@@ -263,5 +263,3 @@ export const DotGrid: React.FC<{ className?: string }> = (props) => {
 const DOTS = [2, 6, 10].flatMap((y) =>
 	[2, 6, 10].map((x) => ({ x, y, ring: (x === 6 ? 0 : 1) + (y === 6 ? 0 : 1) }))
 );
-
-const COUNT = new Intl.NumberFormat('en-GB');

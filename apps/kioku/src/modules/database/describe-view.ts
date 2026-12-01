@@ -1,3 +1,4 @@
+import { dateText, NEAR_DAYS } from '@/lib';
 import {
 	conditionsFor,
 	DEFAULT_VIEW,
@@ -23,7 +24,6 @@ import {
 	needsValue,
 	RELATIVE_DATES
 } from './filters';
-import { formatDay } from './format';
 import { describeRepeat } from './repeat';
 import type { TRepeat } from './template-settings';
 
@@ -142,7 +142,7 @@ export function filterValueText(
 		return STATUS_GROUPS.find((g) => g.group === value)?.label ?? String(value ?? '');
 	}
 	const day = (text: string): string =>
-		isSentence && RELATIVE_DAYS.has(text) ? text : dayLabel(text);
+		isSentence && RELATIVE_DAYS.has(text) ? text : filterDay(text);
 	if (isDaySpan(value)) {
 		return `${day(value.start)}${isSentence ? ' and ' : ' → '}${day(value.end)}`;
 	}
@@ -171,10 +171,10 @@ function sameSet(a: string[], b: string[]): boolean {
 }
 
 /** A filter's day: "Today" for a relative day, "27 Nov 2026" for a date */
-export function dayLabel(value: string): string {
-	return RELATIVE_DAYS.has(value)
-		? `${value[0]?.toUpperCase()}${value.slice(1)}`
-		: formatDay(value);
+export function filterDay(value: string): string {
+	const offset = RELATIVE_DAYS.get(value);
+	const near = NEAR_DAYS.find((day) => day.offset === offset)?.label;
+	return near ?? dateText({ start: value, end: null });
 }
 
 /** "Date, newest first", in words that fit the property's type */

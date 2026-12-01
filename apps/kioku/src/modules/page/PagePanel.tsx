@@ -7,7 +7,7 @@ import {
 	type LastEdit,
 	type PropertyChanges
 } from '@/environment';
-import { cn, fullDay, fullTime } from '@/lib';
+import { cn, count, fullDay, fullTime } from '@/lib';
 import { plainNames, PlainPropertyList } from '../database';
 import type { TKernelEditorHandle } from '../editor';
 import { PageHistory } from '../source-control';
@@ -152,7 +152,7 @@ const InfoSection: React.FC<{
 		<Section label="Info" isFirst={isFirst}>
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
 			<InfoRow label="Created">{created != null ? editLine(created, user, false) : null}</InfoRow>
-			<InfoRow label="Words">{words != null ? words.toLocaleString('en-GB') : null}</InfoRow>
+			<InfoRow label="Words">{words != null ? count(words) : null}</InfoRow>
 			<div className="flex h-7 items-center gap-2 pr-0.5 pl-2">
 				<span className="text-subtle w-16 shrink-0 text-xs">Path</span>
 				<Tooltip content={path}>
@@ -212,7 +212,7 @@ const InfoRow: React.FC<{ label: string; children: React.ReactNode }> = (props) 
 	);
 };
 
-/** "29 Nov 2026, 14:02 · Claude", with "Not in a version yet" under it while it isn't */
+/** "29 Nov 2026 at 14:02 · Claude", with "Not in a version yet" under it while it isn't */
 function editLine(edit: LastEdit, user: string, hasTime: boolean): React.ReactNode {
 	return (
 		<>

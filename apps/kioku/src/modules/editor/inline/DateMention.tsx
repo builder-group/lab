@@ -1,6 +1,6 @@
 import React from 'react';
-import { dateLabel, DatePicker, isoDay, Popover, PopoverContent } from '@/components';
-import { useNow } from '@/lib';
+import { DatePicker, Popover, PopoverContent } from '@/components';
+import { dateText, isoDay, useNow } from '@/lib';
 import type { TPortalContext } from '../view/BlockPortals';
 import { readDateMention, TEMPLATE_TODAY, writeDateMention } from './mention-value';
 
@@ -15,7 +15,7 @@ export const DateMention: React.FC<TDateMentionProps> = (props) => {
 	const today = isoDay(new Date(useNow(60_000)));
 	const isTemplate = value === TEMPLATE_TODAY;
 	const date = isTemplate ? { start: today, end: null } : readDateMention(value);
-	const label = isTemplate ? 'Today' : date != null ? dateLabel(date, today) : value;
+	const label = isTemplate ? 'Today' : date != null ? dateText(date, 'relative', today) : value;
 
 	const close = (): void => {
 		setIsOpen(false);

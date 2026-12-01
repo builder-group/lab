@@ -1,5 +1,5 @@
-import { formatDay } from '@/components';
 import type { PartAuthor, Piece } from '@/environment';
+import { dateText } from '@/lib';
 import { pageTitle, parsePageFile } from '../workspace';
 import type { TAuthor } from './authors';
 
@@ -168,5 +168,5 @@ function itemText(item: unknown): string {
 	if (date?.[1] == null) {
 		return text;
 	}
-	return date[2] != null ? `${formatDay(date[1])} ${date[2]}` : formatDay(date[1]);
+	return dateText({ start: date[2] != null ? `${date[1]}T${date[2]}` : date[1], end: null });
 }

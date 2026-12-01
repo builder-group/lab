@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-	formatDate,
-	formatDay,
 	formatNumber,
 	formatValue,
 	linksInFolder,
@@ -13,24 +11,15 @@ import {
 } from './format';
 
 describe('formatting', () => {
-	it('should write dates and ranges in words', () => {
-		expect(formatDate({ start: '2026-10-12', end: null })).toBe('12 Oct 2026');
-		expect(formatDate({ start: '2026-07-01', end: '2026-09-30' })).toBe('1 Jul → 30 Sep 2026');
-		expect(formatDate({ start: '2026-12-28', end: '2027-01-03' })).toBe('28 Dec 2026 → 3 Jan 2027');
-		expect(formatDate({ start: '2026-10-12T09:30', end: null })).toBe('12 Oct 2026 09:30');
-	});
-
-	it('should write a day in the property’s date format', () => {
-		const day = '2026-10-02T09:30';
-		expect(formatDay(day, true, 'full')).toBe('2 October 2026 09:30');
-		expect(formatDay(day, true, 'short')).toBe('02/10/2026 09:30');
-		expect(formatDay(day, true, 'iso')).toBe('2026-10-02 09:30');
-		expect(formatDay('2026-10-02', true, 'relative', '2026-10-01')).toBe('Tomorrow');
-		expect(formatDay('2026-10-02', true, 'relative', '2026-10-02')).toBe('Today');
-		expect(formatDay('2026-10-02', true, 'relative', '2026-11-02')).toBe('2 Oct 2026');
-		expect(formatDate({ start: '2026-07-01', end: '2026-09-30' }, 'iso')).toBe(
-			'2026-07-01 → 2026-09-30'
+	it('should write a date property in its Date format', () => {
+		const due = { name: 'Due', type: 'date' } as const;
+		expect(formatValue('2026-10-12T09:30', due)).toBe('12 Oct 2026 09:30');
+		expect(formatValue('2026-10-02T09:30', { ...due, dateFormat: 'full' })).toBe(
+			'2 October 2026 09:30'
 		);
+		expect(
+			formatValue({ start: '2026-07-01', end: '2026-09-30' }, { ...due, dateFormat: 'iso' })
+		).toBe('2026-07-01 → 2026-09-30');
 	});
 
 	it('should read and write stored dates', () => {

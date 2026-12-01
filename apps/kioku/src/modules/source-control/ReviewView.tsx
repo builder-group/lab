@@ -9,7 +9,7 @@ import {
 	Undo2Icon
 } from '@/components';
 import type { Version, VersionFile } from '@/environment';
-import { fullTime, relativeTime } from '@/lib';
+import { fullTime, recentTime, relativeTime } from '@/lib';
 import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
 import {
 	authorWords,
@@ -24,7 +24,6 @@ import { CompareWith } from './CompareWith';
 import { ConflictReview } from './ConflictReview';
 import { FileChange } from './FileChange';
 import { FileLine, VersionFileList } from './FileLine';
-import { versionWhen } from './history-days';
 import { changeCount, partIds, partsText, type TPart } from './parts';
 import { discardChange, isText, keepOutside, useReviewKeys } from './review-actions';
 import { findItem, type TReviewItem } from './review-items';
@@ -244,7 +243,7 @@ const VersionReview: React.FC<TVersionReviewProps> = (props) => {
 					: {
 							who: versionActivity(version, workspace.info.user).who,
 							did: 'saved a version',
-							when: versionWhen(version.time)
+							when: recentTime(version.time * 1000)
 						}
 			}
 			details={
@@ -323,7 +322,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 				who: versionActivity(version, workspace.info.user).who,
 				did: changeVerb(file.from != null ? 'renamed' : file.state),
 				page: file.path,
-				when: versionWhen(version.time)
+				when: recentTime(version.time * 1000)
 			}}
 			details={<AuthorDetails lines={versionLines(version, workspace.info.user)} />}
 			settings={settings}

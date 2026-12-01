@@ -10,11 +10,10 @@ import {
 	DialogTitle,
 	firstWeekday,
 	Input,
-	isoDay,
 	Select
 } from '@/components';
 import { commands } from '@/environment';
-import { cn } from '@/lib';
+import { cn, isoDay } from '@/lib';
 import type { TPeriod } from '../workspace';
 import { describeRepeat } from './repeat';
 import { WEEKDAYS, type TRepeat, type TWeekday } from './template-settings';

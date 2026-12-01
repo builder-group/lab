@@ -1,7 +1,7 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import { toasts } from '@/components';
 import { onImportProgress, type ImportSummary } from '@/environment';
-import { errorMessage } from '@/lib';
+import { counted, errorMessage } from '@/lib';
 import type { WorkspaceCx } from '../workspace';
 
 /**
@@ -43,9 +43,5 @@ export async function importFromNotion(workspace: WorkspaceCx): Promise<void> {
 
 /** What an import made, as its dialog and toasts say it: "552 pages, 222 databases and 6,942 rows" */
 export function importedCounts(summary: ImportSummary): string {
-	const count = (n: number, one: string, many: string): string =>
-		`${COUNT.format(n)} ${n === 1 ? one : many}`;
-	return `${count(summary.pages, 'page', 'pages')}, ${count(summary.databases, 'database', 'databases')} and ${count(summary.rows, 'row', 'rows')}`;
+	return `${counted(summary.pages, 'page', 'pages')}, ${counted(summary.databases, 'database', 'databases')} and ${counted(summary.rows, 'row', 'rows')}`;
 }
-
-const COUNT = new Intl.NumberFormat('en-US');

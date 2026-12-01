@@ -24,12 +24,11 @@ import {
 	XIcon
 } from '@/components';
 import { openLink } from '@/environment';
-import { cn } from '@/lib';
+import { cn, dateText } from '@/lib';
 import { PageIcon, pageTitle } from '../workspace';
 import type { TProperty, TPropertyType } from './database';
 import { FilesValue } from './FilesField';
 import {
-	formatDate,
 	formatNumber,
 	formatValue,
 	readDate,
@@ -127,7 +126,7 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 			const date = readDate(value);
 			return date == null ? null : (
 				<span className={cn('text-base-content text-sm', clip, className)}>
-					{formatDate(date, property.dateFormat ?? null)}
+					{dateText(date, property.dateFormat ?? null)}
 				</span>
 			);
 		}

@@ -1,17 +1,18 @@
 import React from 'react';
-import { cn, focusOnMount } from '@/lib';
-import { Switch } from '../input/Switch';
-import { OVERLAY_BUTTON_ROW, OVERLAY_ROW, OVERLAY_SEPARATOR } from '../overlay';
-import { Calendar } from './Calendar';
 import {
-	formatDay,
+	cn,
+	focusOnMount,
+	fullDay,
 	isoDay,
 	parseDateText,
 	parseTimeText,
 	timeOf,
 	withTime,
 	type TDateRange
-} from './dates';
+} from '@/lib';
+import { Switch } from '../input/Switch';
+import { OVERLAY_BUTTON_ROW, OVERLAY_ROW, OVERLAY_SEPARATOR } from '../overlay';
+import { Calendar } from './Calendar';
 
 /**
  * Notion's date picker, the one way Kioku picks a date: a field that reads typed dates, a calendar, End date for a
@@ -206,7 +207,7 @@ const DateField: React.FC<{
 	onEnter: () => void;
 }> = (props) => {
 	const { label, value, today, isTimed, autoFocus, onFocus, onDay, onTime, onEnter } = props;
-	const shown = value != null ? formatDay(value) : '';
+	const shown = value != null ? fullDay(value) : '';
 	const shownTime = value != null ? (timeOf(value) ?? '') : '';
 	const [draft, setDraft] = React.useState<string | null>(null);
 	const [timeDraft, setTimeDraft] = React.useState<string | null>(null);

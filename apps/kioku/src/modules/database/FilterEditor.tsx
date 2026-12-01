@@ -38,7 +38,7 @@ import {
 	type TFilterNode,
 	type TProperty
 } from './database';
-import { dayLabel, filterValueText } from './describe-view';
+import { filterDay, filterValueText } from './describe-view';
 import {
 	advancedRoot,
 	filterType,
@@ -418,7 +418,7 @@ const DayValue: React.FC<{
 							onDone();
 						}}
 					>
-						{dayLabel(relative)}
+						{filterDay(relative)}
 					</Button>
 				))}
 			</div>

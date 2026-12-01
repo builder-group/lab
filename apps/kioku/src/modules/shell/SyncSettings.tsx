@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Button, CloudIcon, Input, tellError } from '@/components';
-import { cn, errorMessage } from '@/lib';
+import { cn, errorMessage, fileSize } from '@/lib';
 import { useWorkspace, type TUpload } from '../workspace';
 import { actOnSyncNeed } from './BackupBadge';
 import type { ShellCx } from './ShellCx';
@@ -120,28 +120,11 @@ function uploadWords(upload: TUpload | null): string {
 	if (upload == null) {
 		return 'Checking the repository…';
 	}
-	const size = formatBytes(upload.bytes);
+	const size = fileSize(upload.bytes);
 	if (upload.percent == null) {
 		return `Getting ${size} ready to upload…`;
 	}
 	return `Uploading ${size}… ${upload.percent}%`;
-}
-
-/** A size as people read it, "3.1 GB" or "820 KB" */
-function formatBytes(bytes: number): string {
-	const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const;
-	let value = bytes;
-	let unit = 0;
-	while (value >= 1000 && unit < units.length - 1) {
-		value /= 1000;
-		unit++;
-	}
-	return new Intl.NumberFormat('en-GB', {
-		style: 'unit',
-		unit: units[unit],
-		unitDisplay: 'short',
-		maximumFractionDigits: value < 10 && unit > 0 ? 1 : 0
-	}).format(value);
 }
 
 const Connected: React.FC<{ remote: string; shell: ShellCx }> = (props) => {

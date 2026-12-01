@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { isoDay } from '@/components';
+import { isoDay } from '@/lib';
 import {
 	DEFAULT_VIEW,
 	layoutView,

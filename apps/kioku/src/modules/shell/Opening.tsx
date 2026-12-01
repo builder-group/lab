@@ -1,7 +1,7 @@
 import React from 'react';
 import { Button, cardVariants, FolderOpenIcon, LoaderCircleIcon } from '@/components';
 import { onIndexProgress, type IndexProgress } from '@/environment';
-import { cn } from '@/lib';
+import { cn, count } from '@/lib';
 import { SIDEBAR_WIDTH } from './ShellCx';
 
 /**
@@ -51,7 +51,7 @@ export const Opening: React.FC<TOpeningProps> = (props) => {
 								className="text-faint size-(--icon-sm) shrink-0 animate-spin"
 							/>
 							{isReading
-								? `Reading ${COUNT.format(reading.total)} pages… ${COUNT.format(reading.done)} done`
+								? `Reading ${count(reading.total)} pages… ${count(reading.done)} done`
 								: name == null
 									? 'Opening…'
 									: `Opening ${name}…`}
@@ -97,5 +97,3 @@ interface TOpeningProps {
 
 // Opening a big workspace takes a moment; this long without a step forward, something waits
 const SLOW_MS = 8000;
-
-const COUNT = new Intl.NumberFormat('en');

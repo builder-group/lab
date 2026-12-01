@@ -1,8 +1,8 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
-import { isoDay, tryOrTell } from '@/components';
+import { tryOrTell } from '@/components';
 import { DATABASE_FILE, type Row, type RowGroup, type RowPage, type RowQuery } from '@/environment';
-import { errorMessage, MATCH_KINDS, rankMatch } from '@/lib';
+import { errorMessage, isoDay, MATCH_KINDS, rankMatch } from '@/lib';
 import { baseName, joinPath, pageTitle, useWorkspace, type WorkspaceCx } from '../workspace';
 import {
 	allProperties,
@@ -552,15 +552,17 @@ export function useRowSearch(folder: string | null, query: string): TFoundRow[] 
 		if (text === '') {
 			return rows.slice(0, SEARCH_RESULTS);
 		}
-		return rows
-			.flatMap((row, at) => {
-				const match = rankMatch(row.title, text) ?? rankMatch(baseName(row.path), text);
-				return match != null ? [{ row, at, kind: MATCH_KINDS.indexOf(match.kind) }] : [];
-			})
-			// The better kind of match first, then the newest, so "29 November" lists this year's first
-			.sort((a, b) => a.kind - b.kind || a.at - b.at)
-			.slice(0, SEARCH_RESULTS)
-			.map((found) => found.row);
+		return (
+			rows
+				.flatMap((row, at) => {
+					const match = rankMatch(row.title, text) ?? rankMatch(baseName(row.path), text);
+					return match != null ? [{ row, at, kind: MATCH_KINDS.indexOf(match.kind) }] : [];
+				})
+				// The better kind of match first, then the newest, so "29 November" lists this year's first
+				.sort((a, b) => a.kind - b.kind || a.at - b.at)
+				.slice(0, SEARCH_RESULTS)
+				.map((found) => found.row)
+		);
 	}, [rows, query]);
 }
 
