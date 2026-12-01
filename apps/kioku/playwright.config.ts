@@ -16,8 +16,9 @@ export default defineConfig({
 	snapshotPathTemplate: '{testDir}/{testFilePath}-snapshots/{arg}-webkit-{platform}{ext}',
 	reporter: 'line',
 	fullyParallel: true,
-	// Each worker runs its own WebKit, two keep the machine responsive
-	workers: 2,
+	// Each worker runs its own WebKit, two keep the machine responsive; KIOKU_E2E_WORKERS sets another number
+	// eslint-disable-next-line turbo/no-undeclared-env-vars
+	workers: Number(process.env['KIOKU_E2E_WORKERS'] ?? '2'),
 	// Generous, since the suites share one debug build of the Rust side and Vite's unbundled dev build, and run
 	// beside other work. A test that needs longer, such as one writing a thousand pages, says so with `test.slow()`.
 	timeout: 60_000,
