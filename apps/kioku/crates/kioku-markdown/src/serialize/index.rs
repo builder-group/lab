@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use crate::ast::{Block, BlockKind, Document, Inline, InlineKind, Span};
+use crate::ast::{Anchor, Attrs, Block, BlockKind, Document, Inline, InlineKind, Span};
 use crate::layout::{self, Chain, Seg};
 
 pub(super) struct Index<'d> {
@@ -11,25 +11,36 @@ pub(super) struct Index<'d> {
     pub doc: &'d Document,
     blocks: HashMap<Span, BlockInfo<'d>>,
     inlines: HashMap<Span, InlineInfo<'d>>,
+    /// The attributes and anchor at the end of a block's lead text that belong to a list item or quote around it,
+    /// by the block's span: an item's first paragraph carries the item's
+    carried: HashMap<Span, Carried<'d>>,
     /// The root's pieces, the frontmatter first: `(span, index)`
     pub root: Vec<Span>,
     /// The line ending new lines get: the page's first one
     pub nl: &'static str,
 }
 
+/// A holder's attributes and anchor, written at the end of its lead text
+#[derive(Clone, Copy, Default, PartialEq)]
+pub(super) struct Carried<'d> {
+    pub attrs: Option<&'d Attrs>,
+    pub anchor: Option<&'d Anchor>,
+}
+
 #[derive(Clone)]
 pub(super) struct BlockInfo<'d> {
     /// `None` for the frontmatter
     pub block: Option<&'d Block>,
-    /// The container it stands in, `0` for the page, and its place there
+    /// Its own id, and the container it stands in, `0` for the page, and its place there
+    pub id: usize,
     pub parent: usize,
     pub index: usize,
     /// Its container's line prefix
     pub chain: Chain,
     /// Columns of spaces before it beyond `chain`
     pub lead: usize,
-    /// The longest closing directive fence in it, itself included; `0` when it holds none
-    pub fence: usize,
+    /// Its colons, for a container
+    pub colons: Option<usize>,
     /// Whether it's a list item's first block on the marker's line, where `lead` is the marker's width
     pub on_marker: bool,
 }
@@ -52,6 +63,7 @@ impl<'d> Index<'d> {
             doc,
             blocks: HashMap::new(),
             inlines: HashMap::new(),
+            carried: HashMap::new(),
             root: Vec::new(),
             nl,
         };
@@ -62,11 +74,12 @@ impl<'d> Index<'d> {
                 frontmatter.span,
                 BlockInfo {
                     block: None,
+                    id: 0,
                     parent: 0,
                     index: 0,
                     chain: Chain::default(),
                     lead: 0,
-                    fence: 0,
+                    colons: None,
                     on_marker: false,
                 },
             );
@@ -84,13 +97,12 @@ impl<'d> Index<'d> {
         offset: usize,
         chain: &Chain,
         next: &mut usize,
-    ) -> usize {
-        let mut fence = 0;
+    ) {
         for (i, block) in blocks.iter().enumerate() {
             let lead = lead(self.text, block.span.0, chain);
             let id = *next;
             *next += 1;
-            let mut inner = 0;
+            let mut colons = None;
             match &block.kind {
                 BlockKind::Paragraph { content, .. } => self.add_inlines(content, true),
                 BlockKind::Heading {
@@ -99,11 +111,14 @@ impl<'d> Index<'d> {
                 BlockKind::Item {
                     indent,
                     lead: item_lead,
+                    attrs,
+                    anchor,
                     children,
                     ..
                 } => {
+                    self.carry(children, attrs.as_ref(), anchor.as_ref());
                     let inner_chain = chain.with(Seg::Space(item_lead + indent));
-                    inner = self.add_blocks(children, id, 0, &inner_chain, next);
+                    self.add_blocks(children, id, 0, &inner_chain, next);
                     if let Some(first) = children.first() {
                         if !self.text[block.span.0..first.span.0].contains('\n') {
                             if let Some(info) = self.blocks.get_mut(&first.span) {
@@ -112,9 +127,14 @@ impl<'d> Index<'d> {
                         }
                     }
                 }
-                BlockKind::Quote { children } => {
+                BlockKind::Quote {
+                    attrs,
+                    anchor,
+                    children,
+                } => {
+                    self.carry(children, attrs.as_ref(), anchor.as_ref());
                     let inner_chain = chain.with(Seg::Space(lead)).with(Seg::Quote);
-                    inner = self.add_blocks(children, id, 0, &inner_chain, next);
+                    self.add_blocks(children, id, 0, &inner_chain, next);
                 }
                 BlockKind::Callout {
                     title, children, ..
@@ -123,24 +143,20 @@ impl<'d> Index<'d> {
                         self.add_inlines(&title.content, false);
                     }
                     let inner_chain = chain.with(Seg::Space(lead)).with(Seg::Quote);
-                    inner = self.add_blocks(children, id, 0, &inner_chain, next);
+                    self.add_blocks(children, id, 0, &inner_chain, next);
                 }
                 BlockKind::Directive {
                     title,
                     children,
-                    fence: own,
-                    closed,
+                    fence,
                     ..
                 } => {
                     if let Some(title) = title {
                         self.add_inlines(&title.content, false);
                     }
-                    let inner_chain = chain.with(Seg::Space(lead));
-                    // Only closing fences close directives around them, so an unclosed one doesn't count
-                    let own = if *closed { *own } else { 0 };
-                    inner = self
-                        .add_blocks(children, id, 0, &inner_chain, next)
-                        .max(own);
+                    colons = Some(*fence);
+                    // A container adds no prefix: its blocks' lines carry its parent's
+                    self.add_blocks(children, id, 0, chain, next);
                 }
                 BlockKind::Table { rows, .. } => {
                     for row in rows {
@@ -151,22 +167,51 @@ impl<'d> Index<'d> {
                 }
                 _ => {}
             }
-            fence = fence.max(inner);
             // An outer block wins over an inner one with the same span
             self.blocks.insert(
                 block.span,
                 BlockInfo {
                     block: Some(block),
+                    id,
                     parent,
                     index: offset + i,
                     chain: chain.clone(),
                     lead,
-                    fence: inner,
+                    colons,
                     on_marker: false,
                 },
             );
         }
-        fence
+    }
+
+    /// Records a holder's attributes and anchor on the blocks whose lead text carries them: its first block, and
+    /// that block's first while it is a list item or quote, down to a paragraph
+    fn carry(
+        &mut self,
+        children: &'d [Block],
+        attrs: Option<&'d Attrs>,
+        anchor: Option<&'d Anchor>,
+    ) {
+        if attrs.is_none() && anchor.is_none() {
+            return;
+        }
+        let mut next = children.first();
+        while let Some(block) = next {
+            self.carried
+                .entry(block.span)
+                .or_insert(Carried { attrs, anchor });
+            next = match &block.kind {
+                BlockKind::Item { children, .. } | BlockKind::Quote { children, .. } => {
+                    children.first()
+                }
+                _ => None,
+            };
+        }
+    }
+
+    /// The holder's attributes and anchor a block's lead text carries, see `carry`
+    pub fn carried(&self, span: Span) -> Carried<'d> {
+        self.carried.get(&span).copied().unwrap_or_default()
     }
 
     /// `lines`: a paragraph's or setext heading's content, where nodes after a break start lines.

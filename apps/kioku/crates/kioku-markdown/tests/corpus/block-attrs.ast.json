@@ -31,25 +31,13 @@
         "type": "paragraph"
       },
       {
-        "attrs": {
-          "entries": [
-            {
-              "key": "background",
-              "value": "gray"
-            }
-          ],
-          "span": [
-            34,
-            51
-          ]
-        },
         "content": [
           {
             "span": [
               21,
-              33
+              51
             ],
-            "text": "A first line",
+            "text": "A first line {background=gray}",
             "type": "text"
           },
           {
@@ -75,6 +63,18 @@
         "type": "paragraph"
       },
       {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "red"
+            }
+          ],
+          "span": [
+            113,
+            124
+          ]
+        },
         "content": [
           {
             "span": [
@@ -94,9 +94,9 @@
           {
             "span": [
               84,
-              124
+              112
             ],
-            "text": "and attributes on the second {color=red}",
+            "text": "and attributes on the second",
             "type": "text"
           }
         ],
@@ -168,20 +168,20 @@
         "type": "heading"
       },
       {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "green"
+            }
+          ],
+          "span": [
+            236,
+            249
+          ]
+        },
         "children": [
           {
-            "attrs": {
-              "entries": [
-                {
-                  "key": "color",
-                  "value": "green"
-                }
-              ],
-              "span": [
-                236,
-                249
-              ]
-            },
             "content": [
               {
                 "span": [
@@ -220,20 +220,20 @@
         "type": "item"
       },
       {
+        "attrs": {
+          "entries": [
+            {
+              "key": "background",
+              "value": "yellow"
+            }
+          ],
+          "span": [
+            262,
+            281
+          ]
+        },
         "children": [
           {
-            "attrs": {
-              "entries": [
-                {
-                  "key": "background",
-                  "value": "yellow"
-                }
-              ],
-              "span": [
-                262,
-                281
-              ]
-            },
             "content": [
               {
                 "span": [
@@ -279,20 +279,20 @@
         "type": "item"
       },
       {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "gray"
+            }
+          ],
+          "span": [
+            292,
+            304
+          ]
+        },
         "children": [
           {
-            "attrs": {
-              "entries": [
-                {
-                  "key": "color",
-                  "value": "gray"
-                }
-              ],
-              "span": [
-                292,
-                304
-              ]
-            },
             "content": [
               {
                 "span": [

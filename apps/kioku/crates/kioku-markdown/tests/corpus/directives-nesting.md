@@ -1,8 +1,7 @@
-Directives nest when each outer fence is longer than the fences inside it, as code fences do. A closing fence
-closes the outermost open directive whose opening fence is no longer than it, with everything inside.
+Containers nest by their colons. A closing line closes the innermost open container with exactly as many colons,
+with everything open inside it, else the outermost with fewer.
 
-Same length: the first `:::` closes A and B with it, so "More of A" lands after A, and the second `:::` names no
-directive and stays text.
+Same count: the first `:::` closes B, so "More of A" stays in A, and the second `:::` closes A.
 
 :::toggle A
 :::toggle B
@@ -13,7 +12,7 @@ More of A
 
 After
 
-The inner fence longer than the outer one: `::::` closes the outer `:::columns` too, and the last `:::` is text.
+The inner line longer than the outer one: `::::` closes the column and `:::` the columns.
 
 :::columns
 ::::column
@@ -21,7 +20,7 @@ Left
 ::::
 :::
 
-A fence without a name is text, not a directive:
+One space between the colons and the identity is read too, so this is a container `not` titled "a name":
 
 ::: not a name
 

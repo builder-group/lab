@@ -12,9 +12,9 @@ pub struct Extract {
     pub dates: Vec<DateMention>,
     /// Markdown headings, for `[[Page#Heading]]`
     pub headings: Vec<Heading>,
-    /// `:::name` directives, outer ones first
+    /// Containers, `:::name`, outer ones first
     pub directives: Vec<Named>,
-    /// ```` ```kioku-name ```` fences
+    /// Fenced blocks, ```` ```kioku-name@1 ````, by family
     pub fences: Vec<Named>,
 }
 
@@ -91,7 +91,11 @@ pub fn extract(document: &Document) -> Extract {
             | BlockKind::Code { .. }
             | BlockKind::Math { .. }
             | BlockKind::Rule
-            | BlockKind::Html { .. } => {}
+            | BlockKind::Html { .. }
+            | BlockKind::Comment { .. }
+            | BlockKind::Footnote { .. }
+            | BlockKind::Definition { .. }
+            | BlockKind::AnchorLine { .. } => {}
         }
     }
     out
@@ -179,7 +183,7 @@ fn push_plain(nodes: &[Inline], out: &mut String) {
             | InlineKind::Link { children, .. }
             | InlineKind::Image { children, .. }
             | InlineKind::Span { children, .. } => push_plain(children, out),
-            InlineKind::Html { .. } => {}
+            InlineKind::Html { .. } | InlineKind::Comment { .. } | InlineKind::Footnote { .. } => {}
         }
     }
 }

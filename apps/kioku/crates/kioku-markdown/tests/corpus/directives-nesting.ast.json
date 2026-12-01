@@ -6,30 +6,30 @@
           {
             "span": [
               0,
-              109
+              112
             ],
-            "text": "Directives nest when each outer fence is longer than the fences inside it, as code fences do. A closing fence",
+            "text": "Containers nest by their colons. A closing line closes the innermost open container with exactly as many colons,",
             "type": "text"
           },
           {
             "span": [
-              109,
-              110
+              112,
+              113
             ],
             "type": "soft_break"
           },
           {
             "span": [
-              110,
-              211
+              113,
+              175
             ],
-            "text": "closes the outermost open directive whose opening fence is no longer than it, with everything inside.",
+            "text": "with everything open inside it, else the outermost with fewer.",
             "type": "text"
           }
         ],
         "span": [
           0,
-          211
+          175
         ],
         "type": "paragraph"
       },
@@ -37,63 +37,48 @@
         "content": [
           {
             "span": [
-              213,
-              236
+              177,
+              199
             ],
-            "text": "Same length: the first ",
+            "text": "Same count: the first ",
             "type": "text"
           },
           {
             "span": [
-              236,
-              241
+              199,
+              204
             ],
             "text": ":::",
             "type": "code"
           },
           {
             "span": [
-              241,
-              311
+              204,
+              257
             ],
-            "text": " closes A and B with it, so \"More of A\" lands after A, and the second ",
+            "text": " closes B, so \"More of A\" stays in A, and the second ",
             "type": "text"
           },
           {
             "span": [
-              311,
-              316
+              257,
+              262
             ],
             "text": ":::",
             "type": "code"
           },
           {
             "span": [
-              316,
-              325
+              262,
+              272
             ],
-            "text": " names no",
-            "type": "text"
-          },
-          {
-            "span": [
-              325,
-              326
-            ],
-            "type": "soft_break"
-          },
-          {
-            "span": [
-              326,
-              351
-            ],
-            "text": "directive and stays text.",
+            "text": " closes A.",
             "type": "text"
           }
         ],
         "span": [
-          213,
-          351
+          177,
+          272
         ],
         "type": "paragraph"
       },
@@ -105,67 +90,84 @@
                 "content": [
                   {
                     "span": [
-                      377,
-                      381
+                      298,
+                      302
                     ],
                     "text": "Deep",
                     "type": "text"
                   }
                 ],
                 "span": [
-                  377,
-                  381
+                  298,
+                  302
                 ],
                 "type": "paragraph"
               }
             ],
-            "closed": false,
+            "closed": true,
             "fence": 3,
             "name": "toggle",
             "span": [
-              365,
-              381
+              286,
+              306
             ],
             "title": {
               "content": [
                 {
                   "span": [
-                    375,
-                    376
+                    296,
+                    297
                   ],
                   "text": "B",
                   "type": "text"
                 }
               ],
               "span": [
-                375,
-                376
+                296,
+                297
               ]
             },
             "type": "directive"
+          },
+          {
+            "content": [
+              {
+                "span": [
+                  307,
+                  316
+                ],
+                "text": "More of A",
+                "type": "text"
+              }
+            ],
+            "span": [
+              307,
+              316
+            ],
+            "type": "paragraph"
           }
         ],
         "closed": true,
         "fence": 3,
         "name": "toggle",
         "span": [
-          353,
-          385
+          274,
+          320
         ],
         "title": {
           "content": [
             {
               "span": [
-                363,
-                364
+                284,
+                285
               ],
               "text": "A",
               "type": "text"
             }
           ],
           "span": [
-            363,
-            364
+            284,
+            285
           ]
         },
         "type": "directive"
@@ -174,48 +176,16 @@
         "content": [
           {
             "span": [
-              386,
-              395
-            ],
-            "text": "More of A",
-            "type": "text"
-          },
-          {
-            "span": [
-              395,
-              396
-            ],
-            "type": "soft_break"
-          },
-          {
-            "span": [
-              396,
-              399
-            ],
-            "text": ":::",
-            "type": "text"
-          }
-        ],
-        "span": [
-          386,
-          399
-        ],
-        "type": "paragraph"
-      },
-      {
-        "content": [
-          {
-            "span": [
-              401,
-              406
+              322,
+              327
             ],
             "text": "After",
             "type": "text"
           }
         ],
         "span": [
-          401,
-          406
+          322,
+          327
         ],
         "type": "paragraph"
       },
@@ -223,64 +193,48 @@
         "content": [
           {
             "span": [
-              408,
-              451
+              329,
+              371
             ],
-            "text": "The inner fence longer than the outer one: ",
+            "text": "The inner line longer than the outer one: ",
             "type": "text"
           },
           {
             "span": [
-              451,
-              457
+              371,
+              377
             ],
             "text": "::::",
             "type": "code"
           },
           {
             "span": [
-              457,
-              475
+              377,
+              400
             ],
-            "text": " closes the outer ",
+            "text": " closes the column and ",
             "type": "text"
           },
           {
             "span": [
-              475,
-              487
-            ],
-            "text": ":::columns",
-            "type": "code"
-          },
-          {
-            "span": [
-              487,
-              506
-            ],
-            "text": " too, and the last ",
-            "type": "text"
-          },
-          {
-            "span": [
-              506,
-              511
+              400,
+              405
             ],
             "text": ":::",
             "type": "code"
           },
           {
             "span": [
-              511,
-              520
+              405,
+              418
             ],
-            "text": " is text.",
+            "text": " the columns.",
             "type": "text"
           }
         ],
         "span": [
-          408,
-          520
+          329,
+          418
         ],
         "type": "paragraph"
       },
@@ -292,26 +246,26 @@
                 "content": [
                   {
                     "span": [
-                      544,
-                      548
+                      442,
+                      446
                     ],
                     "text": "Left",
                     "type": "text"
                   }
                 ],
                 "span": [
-                  544,
-                  548
+                  442,
+                  446
                 ],
                 "type": "paragraph"
               }
             ],
-            "closed": false,
+            "closed": true,
             "fence": 4,
             "name": "column",
             "span": [
-              533,
-              548
+              431,
+              451
             ],
             "type": "directive"
           }
@@ -320,8 +274,8 @@
         "fence": 3,
         "name": "columns",
         "span": [
-          522,
-          553
+          420,
+          455
         ],
         "type": "directive"
       },
@@ -329,69 +283,61 @@
         "content": [
           {
             "span": [
-              554,
-              557
+              457,
+              539
             ],
-            "text": ":::",
+            "text": "One space between the colons and the identity is read too, so this is a container ",
+            "type": "text"
+          },
+          {
+            "span": [
+              539,
+              544
+            ],
+            "text": "not",
+            "type": "code"
+          },
+          {
+            "span": [
+              544,
+              561
+            ],
+            "text": " titled \"a name\":",
             "type": "text"
           }
         ],
         "span": [
-          554,
-          557
+          457,
+          561
         ],
         "type": "paragraph"
       },
       {
-        "content": [
-          {
-            "span": [
-              559,
-              607
-            ],
-            "text": "A fence without a name is text, not a directive:",
-            "type": "text"
-          }
-        ],
+        "children": [],
+        "closed": true,
+        "fence": 3,
+        "name": "not",
         "span": [
-          559,
-          607
+          563,
+          582
         ],
-        "type": "paragraph"
-      },
-      {
-        "content": [
-          {
-            "span": [
-              609,
-              623
-            ],
-            "text": "::: not a name",
-            "type": "text"
-          }
-        ],
-        "span": [
-          609,
-          623
-        ],
-        "type": "paragraph"
-      },
-      {
-        "content": [
-          {
-            "span": [
-              625,
-              628
-            ],
-            "text": ":::",
-            "type": "text"
-          }
-        ],
-        "span": [
-          625,
-          628
-        ],
-        "type": "paragraph"
+        "title": {
+          "content": [
+            {
+              "span": [
+                571,
+                577
+              ],
+              "text": "a name",
+              "type": "text"
+            }
+          ],
+          "span": [
+            571,
+            577
+          ]
+        },
+        "type": "directive"
       },
       {
         "children": [
@@ -399,16 +345,16 @@
             "content": [
               {
                 "span": [
-                  660,
-                  687
+                  614,
+                  641
                 ],
                 "text": "runs to the end of the page",
                 "type": "text"
               }
             ],
             "span": [
-              660,
-              687
+              614,
+              641
             ],
             "type": "paragraph"
           }
@@ -417,23 +363,23 @@
         "fence": 3,
         "name": "toggle",
         "span": [
-          630,
-          687
+          584,
+          641
         ],
         "title": {
           "content": [
             {
               "span": [
-                640,
-                659
+                594,
+                613
               ],
               "text": "Unclosed at the end",
               "type": "text"
             }
           ],
           "span": [
-            640,
-            659
+            594,
+            613
           ]
         },
         "type": "directive"
@@ -446,36 +392,43 @@
       {
         "name": "toggle",
         "span": [
-          353,
-          385
+          274,
+          320
         ]
       },
       {
         "name": "toggle",
         "span": [
-          365,
-          381
+          286,
+          306
         ]
       },
       {
         "name": "columns",
         "span": [
-          522,
-          553
+          420,
+          455
         ]
       },
       {
         "name": "column",
         "span": [
-          533,
-          548
+          431,
+          451
+        ]
+      },
+      {
+        "name": "not",
+        "span": [
+          563,
+          582
         ]
       },
       {
         "name": "toggle",
         "span": [
-          630,
-          687
+          584,
+          641
         ]
       }
     ],

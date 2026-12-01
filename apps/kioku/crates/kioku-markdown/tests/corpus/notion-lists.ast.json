@@ -417,7 +417,14 @@
         ],
         "type": "paragraph"
       }
-    ]
+    ],
+    "title": {
+      "span": [
+        0,
+        9
+      ],
+      "text": "Packing"
+    }
   },
   "extract": {
     "dates": [],

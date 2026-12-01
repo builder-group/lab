@@ -37,7 +37,20 @@ impl Span {
 pub struct Document {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frontmatter: Option<Frontmatter>,
+    /// The page's title when a level-1 heading gives it: the body's first block is that heading and the frontmatter
+    /// has no `title:` key. The heading stays `blocks[0]`; a caller that shows the title doesn't show it as a block.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<Title>,
     pub blocks: Vec<Block>,
+}
+
+/// A title read from the body's leading level-1 heading
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Title {
+    /// The heading's span, `blocks[0].span`
+    pub span: Span,
+    /// The heading's text without inline syntax or attributes
+    pub text: String,
 }
 
 /// YAML frontmatter between `---` lines at the start of the page
@@ -57,11 +70,11 @@ pub struct Block {
 }
 
 impl Block {
-    /// The blocks this one holds: an item's, a quote's, a callout's or a directive's, none for the other kinds
+    /// The blocks this one holds: an item's, a quote's, a callout's or a container's, none for the other kinds
     pub fn children(&self) -> &[Block] {
         match &self.kind {
             BlockKind::Item { children, .. }
-            | BlockKind::Quote { children }
+            | BlockKind::Quote { children, .. }
             | BlockKind::Callout { children, .. }
             | BlockKind::Directive { children, .. } => children,
             _ => &[],
@@ -105,9 +118,12 @@ impl<'a> Iterator for Walk<'a> {
 pub enum BlockKind {
     Paragraph {
         content: Vec<Inline>,
-        /// `{…}` ending the first line
+        /// `{…}` ending the last line. The first paragraph of a list item or quote carries its holder's, which are
+        /// the holder's here.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<Anchor>,
     },
     Heading {
         level: u8,
@@ -117,6 +133,8 @@ pub enum BlockKind {
         content: Vec<Inline>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<Anchor>,
     },
     /// A list item. Lists exist only through their items: consecutive items with the same `list.span` form one list.
     /// The item's first line, if it has one, is its first child block.
@@ -136,9 +154,19 @@ pub enum BlockKind {
         /// under `- `
         #[serde(default, skip_serializing_if = "is_zero")]
         lead: usize,
+        /// The attributes ending its first paragraph's last line
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<Attrs>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<Anchor>,
         children: Vec<Block>,
     },
     Quote {
+        /// The attributes ending its first paragraph's last line
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<Attrs>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<Anchor>,
         children: Vec<Block>,
     },
     /// `> [!kind|metadata]± Title {attrs}`, GitHub's alerts and Obsidian's callouts
@@ -156,29 +184,39 @@ pub enum BlockKind {
         title: Option<Line>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<Anchor>,
         children: Vec<Block>,
     },
-    /// `:::name Title {attrs}` … `:::`, a block holding Markdown
+    /// A container, `:::name Title {attrs}` … `:::`: a block holding Markdown
     Directive {
+        /// The identity as written: `toggle`, or a third party's `acme-quiz@1`
         name: String,
-        /// The number of colons in the opening fence. A closing fence needs at least as many.
+        /// The number of colons on the opening line
         fence: usize,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         title: Option<Line>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
-        /// Whether a closing fence ends it; an unclosed directive runs to the end of its container
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<Anchor>,
+        /// Whether a closing line ends it; an unclosed container runs to the end of its parent
         closed: bool,
         children: Vec<Block>,
     },
     /// Fenced or indented code. A ```` ```mermaid ```` fence is code with `lang` `mermaid`.
     Code {
-        /// The whole info string after the opening fence
+        /// The whole info string after the opening fence, as written
         #[serde(default, skip_serializing_if = "String::is_empty")]
         info: String,
         /// The info string's first word
         #[serde(default, skip_serializing_if = "Option::is_none")]
         lang: Option<String>,
+        /// The rest of the info string, when it reads as attributes
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<Attrs>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<Anchor>,
         fenced: bool,
         #[serde(default = "yes", skip_serializing_if = "is_true")]
         closed: bool,
@@ -187,10 +225,19 @@ pub enum BlockKind {
         /// The code without fences and container prefixes
         text: String,
     },
-    /// ```` ```kioku-name ```` with YAML inside, a block configured by settings only
+    /// A fenced block, ```` ```kioku-name@1 ```` with YAML inside: a block configured by settings only
     Fence {
-        /// The name after `kioku-`
+        /// The family after `kioku-`, such as `view`, empty for a bare `kioku`; a third party's whole identity, such
+        /// as `acme-chart@2`
         name: String,
+        /// The `@N` written after a Kioku family; without one it reads as the current version
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        version: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<Attrs>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<Anchor>,
+        /// The whole info string, as written
         #[serde(default, skip_serializing_if = "String::is_empty")]
         info: String,
         #[serde(default = "yes", skip_serializing_if = "is_true")]
@@ -214,6 +261,51 @@ pub enum BlockKind {
     Html {
         text: String,
     },
+    /// A block comment, from a line starting with `%%` to the next line ending with `%%`: reserved, kept as written
+    Comment {
+        /// Its lines without container prefixes
+        text: String,
+        /// Whether a line ending with `%%` ends it; an unclosed one ends at a container's closing line
+        #[serde(default = "yes", skip_serializing_if = "is_true")]
+        closed: bool,
+    },
+    /// A footnote definition, `[^1]: …` with its lines indented four spaces: reserved, kept as written
+    Footnote {
+        label: String,
+        text: String,
+    },
+    /// A link reference definition, `[label]: url`, which Kioku never changes
+    Definition {
+        text: String,
+    },
+    /// A line holding only `^id` after a blank line: reserved, kept as written
+    AnchorLine {
+        id: String,
+        text: String,
+    },
+}
+
+impl BlockKind {
+    /// The source of a block kept as written without being read, HTML and the reserved blocks, without container
+    /// prefixes
+    pub fn raw_text(&self) -> Option<&str> {
+        match self {
+            BlockKind::Html { text }
+            | BlockKind::Comment { text, .. }
+            | BlockKind::Footnote { text, .. }
+            | BlockKind::Definition { text }
+            | BlockKind::AnchorLine { text, .. } => Some(text),
+            _ => None,
+        }
+    }
+}
+
+/// A block anchor, ` ^id` ending the line a block's attributes go on: reserved for block links, kept and not shown
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Anchor {
+    /// From `^` to the end of the id
+    pub span: Span,
+    pub id: String,
 }
 
 /// The list an item belongs to
@@ -389,6 +481,14 @@ pub enum InlineKind {
         display: bool,
     },
     Html {
+        text: String,
+    },
+    /// An Obsidian comment in a line, `%%…%%`: reserved, kept as written
+    Comment {
+        text: String,
+    },
+    /// A footnote reference, `[^1]`: reserved, kept as written
+    Footnote {
         text: String,
     },
 }

@@ -3,8 +3,8 @@
 use crate::ast::{walk, BlockKind, Document, Line};
 use crate::extract::{plain_text, Heading};
 
-/// The page's headings in page order, at every depth: Markdown headings, and directives with a `level` attribute
-/// from 1 to 6, as a toggle heading `:::toggle Plans {level=2}` is. A directive's title is its text.
+/// The page's headings in page order, at every depth: Markdown headings, and containers with a `level` attribute
+/// from 1 to 6, as a toggle heading `:::toggle Plans {level=2}` is. A container's title is its text.
 pub fn outline(document: &Document) -> Vec<Heading> {
     walk(&document.blocks)
         .filter_map(|block| match &block.kind {
@@ -34,8 +34,8 @@ pub fn outline(document: &Document) -> Vec<Heading> {
 }
 
 /// The page as plain text, one block per line: the text of paragraphs, headings, titles and table cells, code and
-/// math as written, and HTML without its tags. ```` ```kioku-name ```` fences are settings, so they're left out,
-/// as is the frontmatter.
+/// math as written, and HTML without its tags. Fenced blocks are settings, and comments and the other reserved forms
+/// aren't read, so they're left out, as is the frontmatter.
 pub fn search_text(document: &Document) -> String {
     let mut out = String::new();
     for block in walk(&document.blocks) {
@@ -63,7 +63,11 @@ pub fn search_text(document: &Document) -> String {
             BlockKind::Item { .. }
             | BlockKind::Quote { .. }
             | BlockKind::Fence { .. }
-            | BlockKind::Rule => {}
+            | BlockKind::Rule
+            | BlockKind::Comment { .. }
+            | BlockKind::Footnote { .. }
+            | BlockKind::Definition { .. }
+            | BlockKind::AnchorLine { .. } => {}
         }
     }
     out

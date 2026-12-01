@@ -24,7 +24,7 @@ use crate::edit::{
 use crate::layout::{self, Chain, Seg};
 use crate::parse::parse;
 
-use index::{BlockInfo, Index};
+use index::{BlockInfo, Carried, Index};
 
 /// What `serialize` wrote
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -92,6 +92,8 @@ pub fn serialize(edit: &EditDocument, original: &str) -> Result<Output> {
         item_start: false,
         item_head: 0,
         written: Vec::new(),
+        pending: Lead::default(),
+        colons: None,
     };
     let (frontmatter, blocks) = writer.document(edit)?;
     let runs = cut(&writer.runs, &writer.written);
@@ -120,15 +122,59 @@ pub(crate) struct Writer<'d> {
     /// Where written blocks without children landed in the output. They count as changed even where their
     /// bytes were copied, so the write guard doesn't hold them to their old text.
     written: Vec<Span>,
+    /// A list item's or quote's attributes and anchor, for the end of the lead text its first block writes
+    pending: Lead,
+    /// The colons of the container about to be written, as its parent worked them out
+    colons: Option<usize>,
+}
+
+/// Attributes and an anchor that end a lead text
+#[derive(Debug, Clone, Default, PartialEq)]
+pub(crate) struct Lead {
+    pub attrs: Option<EditAttrs>,
+    pub anchor: Option<String>,
+}
+
+impl Lead {
+    fn is_empty(&self) -> bool {
+        self.attrs.is_none() && self.anchor.is_none()
+    }
+
+    /// Whether a kept block's lead text already ends with these, as `carried` says it does
+    fn matches(&self, carried: Carried) -> bool {
+        let attrs = match (&self.attrs, carried.attrs) {
+            (None, None) => true,
+            (Some(a), Some(c)) => a.span == Some(c.span) && a.entries == c.entries,
+            _ => false,
+        };
+        attrs && self.anchor.as_deref() == carried.anchor.map(|a| a.id.as_str())
+    }
+
+    /// An outer holder's lead and an inner one's: the outer's, since both can't stand at the end of one lead text
+    fn outer(self, inner: Lead) -> Result<Lead> {
+        match (self.is_empty(), inner.is_empty()) {
+            (_, true) => Ok(self),
+            (true, false) => Ok(inner),
+            (false, false) => Err(SerializeError::Unwritable {
+                what: "attributes",
+                reason: "a list item or quote and the first block in it can't both have their own"
+                    .into(),
+            }),
+        }
+    }
 }
 
 /// Where a block's children are written
-struct Container {
+struct Container<'d> {
     /// The prefix of the children's lines after the first
     chain: Chain,
     kind: Holder,
     /// The lead the container's head gives its first child
     first_lead: usize,
+    /// The block the children were read in, which decides which of them are new there
+    origin: Option<&'d Block>,
+    /// A container's identity, for its columns' colons
+    name: Option<&'d str>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -152,6 +198,8 @@ struct Prev {
     orig_lead: usize,
     /// Whether it's on its list item's marker line now
     on_marker: bool,
+    /// Whether it's the frontmatter, after which the body starts on the next line
+    frontmatter: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -309,12 +357,15 @@ impl<'d> Writer<'d> {
                 lead: 0,
                 orig_lead: 0,
                 on_marker: false,
+                frontmatter: true,
             });
         }
         let container = Container {
             chain: Chain::default(),
             kind: Holder::Root,
             first_lead,
+            origin: None,
+            name: None,
         };
         let (blocks, last) = self.children(&edit.blocks, &container, prev)?;
         let last_origin = last.and_then(|p| p.origin);
@@ -357,8 +408,11 @@ impl<'d> Writer<'d> {
     ) -> Result<(Vec<Placed>, Option<Prev>)> {
         let mut placed = Vec::with_capacity(edits.len());
         let mut first = prev.is_none();
+        let counts = self.counts(edits, container.origin, container.name)?;
+        // The holder's lead goes to the first block written
+        let mut pending = std::mem::take(&mut self.pending);
         for (i, edit) in edits.iter().enumerate() {
-            if is_empty_paragraph(edit) {
+            if is_empty_paragraph(edit) && !(first && !pending.is_empty()) {
                 let at = self.out.len();
                 placed.push(Placed {
                     span: Span(at, at),
@@ -374,8 +428,10 @@ impl<'d> Writer<'d> {
             };
             self.last_in_container = edits[i + 1..].iter().all(is_empty_paragraph);
             self.item_start = container.kind == Holder::Item && prev.is_none();
+            self.colons = counts[i];
             let on_marker = self.item_start && !self.out[self.item_head..].contains('\n');
-            let place = self.block(edit, origin.as_ref(), &container.chain, lead, style)?;
+            let holder = std::mem::take(&mut pending);
+            let place = self.block(edit, origin.as_ref(), &container.chain, lead, style, holder)?;
             placed.push(place);
             prev =
                 Some(Prev {
@@ -392,10 +448,124 @@ impl<'d> Writer<'d> {
                         }
                     }),
                     on_marker,
+                    frontmatter: false,
                 });
             first = false;
         }
+        if !pending.is_empty() {
+            return Err(SerializeError::Unwritable {
+                what: "attributes",
+                reason: "a list item or quote without a first paragraph has no lead text for them"
+                    .into(),
+            });
+        }
         Ok((placed, prev))
+    }
+
+    /// The colons each of a container's children is written with, by section 10.4 of the spec: a container that
+    /// holds none gets three, one that holds others one more than the most they have. A container read before keeps
+    /// its count, unless a container that wasn't inside it before, or one that had to grow, has as many or more. A
+    /// new column of a row of columns gets the most colons of the columns beside it, or more when it needs more.
+    fn counts(
+        &self,
+        edits: &[EditBlock],
+        parent: Option<&'d Block>,
+        parent_name: Option<&str>,
+    ) -> Result<Vec<Option<usize>>> {
+        let parent_id = parent.and_then(|p| self.ix.block(p.span)).map(|i| i.id);
+        let mut counts = Vec::with_capacity(edits.len());
+        // Whether each count is the one the page had, for a container that was in this parent before
+        let mut kept = Vec::with_capacity(edits.len());
+        for edit in edits {
+            match edit {
+                EditBlock::Keep(keep) => {
+                    let info = self
+                        .ix
+                        .block(keep.span)
+                        .ok_or_else(|| Self::unknown("block", keep.span))?;
+                    counts.push(info.colons);
+                    kept.push(Some(info.parent) == parent_id);
+                }
+                EditBlock::Node(node) => match &node.kind {
+                    EditKind::Directive { children, .. } => {
+                        let origin = node
+                            .span
+                            .and_then(|s| self.ix.block(s))
+                            .and_then(|i| i.block.map(|b| (b, i.parent, i.colons)))
+                            .filter(|(b, ..)| matches!(b.kind, BlockKind::Directive { .. }));
+                        let own = self.own_count(
+                            node,
+                            children,
+                            origin.map(|o| (o.0, o.2.unwrap_or(3))),
+                        )?;
+                        let was_here = origin.is_some_and(|o| Some(o.1) == parent_id);
+                        kept.push(was_here && origin.and_then(|o| o.2) == Some(own));
+                        counts.push(Some(own));
+                    }
+                    _ => {
+                        counts.push(None);
+                        kept.push(false);
+                    }
+                },
+            }
+        }
+        if parent_name == Some("columns") {
+            let column = |edit: &EditBlock| match edit {
+                EditBlock::Node(node) => {
+                    matches!(&node.kind, EditKind::Directive { name, .. } if name == "column")
+                }
+                EditBlock::Keep(_) => false,
+            };
+            let widest = counts.iter().flatten().copied().max();
+            for (i, edit) in edits.iter().enumerate() {
+                if column(edit) && !kept[i] {
+                    counts[i] = counts[i].max(widest);
+                }
+            }
+        }
+        Ok(counts)
+    }
+
+    /// A written container's own colons, from its children's
+    fn own_count(
+        &self,
+        node: &EditNode,
+        children: &[EditBlock],
+        origin: Option<(&'d Block, usize)>,
+    ) -> Result<usize> {
+        let name = match &node.kind {
+            EditKind::Directive { name, .. } => Some(name.as_str()),
+            _ => None,
+        };
+        let inner = self.counts(children, origin.map(|o| o.0), name)?;
+        let parent_id = origin.and_then(|o| self.ix.block(o.0.span)).map(|i| i.id);
+        let most = inner.iter().flatten().copied().max();
+        let Some((_, read)) = origin else {
+            return Ok(most.map_or(3, |m| m + 1));
+        };
+        // Containers that were inside it with the count they had don't make it grow
+        let growing = children
+            .iter()
+            .zip(&inner)
+            .filter_map(|(child, count)| {
+                let count = (*count)?;
+                let unchanged = match child {
+                    EditBlock::Keep(keep) => self
+                        .ix
+                        .block(keep.span)
+                        .is_some_and(|i| Some(i.parent) == parent_id),
+                    EditBlock::Node(n) => n
+                        .span
+                        .and_then(|s| self.ix.block(s))
+                        .is_some_and(|i| Some(i.parent) == parent_id && i.colons == Some(count)),
+                };
+                (!unchanged).then_some(count)
+            })
+            .max();
+        Ok(match growing {
+            Some(count) if count >= read => count + 1,
+            _ => read,
+        })
     }
 
     /// Writes the bytes between two blocks and returns the lead it gave the second
@@ -443,6 +613,8 @@ impl<'d> Writer<'d> {
         }
         let blank = match (prev.item, style) {
             (Some(a), Some(b)) => !(same_list(a, b) && a.tight),
+            // The body starts on the line after the frontmatter
+            _ if prev.frontmatter => false,
             (None, Some(b)) => {
                 let interrupts = b.kind == ListKind::Bullet || b.number == 1;
                 !(container.kind == Holder::Item && prev.first && prev.paragraph && interrupts)
@@ -540,7 +712,18 @@ impl<'d> Writer<'d> {
         chain: &Chain,
         lead: usize,
         style: Option<ItemStyle>,
+        holder: Lead,
     ) -> Result<Placed> {
+        // A kept block whose lead text carries attributes or an anchor other than its holder's now is written out
+        if let EditBlock::Keep(keep) = edit {
+            if !holder.matches(self.ix.carried(keep.span)) {
+                let (_, info) = origin.ok_or_else(|| Self::unknown("block", keep.span))?;
+                let block = info.block.expect("blocks have a block");
+                let written = EditBlock::written(block);
+                return self.block(&written, origin, chain, lead, style, holder);
+            }
+        }
+        let holder_lead = holder;
         // A divider that becomes the page's first block is `***`: a `---` line there opens frontmatter once another
         // one follows
         let is_rule = match edit {
@@ -579,12 +762,35 @@ impl<'d> Writer<'d> {
         let ctx = BlockCtx {
             own: chain.with(Seg::Space(lead)),
             from: info.map(|i| i.chain.with(Seg::Space(i.lead))),
+            parent: chain.clone(),
+            from_parent: info.map(|i| i.chain.clone()),
         };
+        // Only a paragraph, or a list item or quote passing it on, has the lead text a holder's lead goes on
+        let takes_lead = matches!(
+            node.kind,
+            EditKind::Paragraph { .. } | EditKind::Item { .. } | EditKind::Quote { .. }
+        );
+        if !takes_lead && !holder_lead.is_empty() {
+            return Err(SerializeError::Unwritable {
+                what: "attributes",
+                reason: "a list item's or quote's first block isn't a paragraph, so they have no lead text".into(),
+            });
+        }
+        let own_anchor = block.and_then(block_anchor);
         let start = self.out.len();
         let children = match &node.kind {
-            EditKind::Paragraph { content, attrs } => {
+            EditKind::Paragraph {
+                content,
+                attrs,
+                anchor,
+            } => {
                 let item_start = self.item_start;
-                self.paragraph(content, attrs.as_ref(), block, &ctx, item_start)?;
+                let own = Lead {
+                    attrs: attrs.clone(),
+                    anchor: anchor.clone().or(own_anchor),
+                };
+                let lead = holder_lead.outer(own)?;
+                self.paragraph(content, &lead, block, &ctx, item_start)?;
                 Vec::new()
             }
             EditKind::Heading {
@@ -592,15 +798,42 @@ impl<'d> Writer<'d> {
                 setext,
                 content,
                 attrs,
+                anchor,
             } => {
-                self.heading(*level, *setext, content, attrs.as_ref(), block, &ctx)?;
+                let lead = Lead {
+                    attrs: attrs.clone(),
+                    anchor: anchor.clone().or(own_anchor),
+                };
+                self.heading(*level, *setext, content, &lead, block, &ctx)?;
                 Vec::new()
             }
-            EditKind::Item { task, children, .. } => {
+            EditKind::Item {
+                task,
+                attrs,
+                anchor,
+                children,
+                ..
+            } => {
                 let style = style.expect("items have a style");
+                let own = Lead {
+                    attrs: attrs.clone(),
+                    anchor: anchor.clone().or(own_anchor),
+                };
+                self.pending = holder_lead.outer(own)?;
                 self.item(*task, children, style, block, &ctx)?
             }
-            EditKind::Quote { children } => self.quote(children, block, &ctx)?,
+            EditKind::Quote {
+                attrs,
+                anchor,
+                children,
+            } => {
+                let own = Lead {
+                    attrs: attrs.clone(),
+                    anchor: anchor.clone().or(own_anchor),
+                };
+                self.pending = holder_lead.outer(own)?;
+                self.quote(children, block, &ctx)?
+            }
             EditKind::Callout { children, .. } => self.callout(node, children, block, &ctx)?,
             EditKind::Directive { children, .. } => self.directive(node, children, block, &ctx)?,
             EditKind::Code { info, text, closed } => {
@@ -624,15 +857,14 @@ impl<'d> Writer<'d> {
             }
             EditKind::Fence {
                 name,
-                info,
+                version,
+                attrs,
+                anchor,
                 text,
                 closed,
             } => {
-                let info = if info.is_empty() {
-                    format!("kioku-{name}")
-                } else {
-                    info.clone()
-                };
+                let anchor = anchor.clone().or(own_anchor);
+                let info = fence_info(name, *version, attrs.as_ref(), anchor.as_deref(), block)?;
                 self.code(&info, text, *closed, block, &ctx)?;
                 Vec::new()
             }
@@ -651,9 +883,13 @@ impl<'d> Writer<'d> {
                 }
                 Vec::new()
             }
-            EditKind::Html { text } => {
+            EditKind::Html { text }
+            | EditKind::Comment { text }
+            | EditKind::Footnote { text }
+            | EditKind::Definition { text }
+            | EditKind::AnchorLine { text } => {
                 match block {
-                    Some(b) if matches!(&b.kind, BlockKind::Html { text: t } if t == text) => {
+                    Some(b) if b.kind.raw_text() == Some(text.as_str()) => {
                         let from = ctx.from.clone().unwrap_or_else(|| ctx.own.clone());
                         self.copy_moved(b.span, &from, &ctx.own);
                     }
@@ -701,6 +937,10 @@ impl<'d> Writer<'d> {
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
     ) -> Result<Vec<Placed>> {
+        // An item without blocks but with attributes writes them as its lead text, `- {color=red}`
+        let lead_only = children.is_empty() && !self.pending.is_empty();
+        let empty = [empty_paragraph()];
+        let children: &[EditBlock] = if lead_only { &empty } else { children };
         let text = self.text();
         self.item_head = self.out.len();
         let marker = match style.kind {
@@ -793,9 +1033,11 @@ impl<'d> Writer<'d> {
             chain,
             kind: Holder::Item,
             first_lead,
+            origin,
+            name: None,
         };
         let (placed, _) = self.children(children, &container, None)?;
-        Ok(placed)
+        Ok(if lead_only { Vec::new() } else { placed })
     }
 
     fn quote(
@@ -804,10 +1046,13 @@ impl<'d> Writer<'d> {
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
     ) -> Result<Vec<Placed>> {
+        let lead_only = children.is_empty() && !self.pending.is_empty();
+        let empty = [empty_paragraph()];
+        let children: &[EditBlock] = if lead_only { &empty } else { children };
         let chain = ctx.own.with(Seg::Quote);
         let orig_children = match origin {
             Some(Block {
-                kind: BlockKind::Quote { children },
+                kind: BlockKind::Quote { children, .. },
                 ..
             }) => Some(children.as_slice()),
             _ => None,
@@ -817,13 +1062,15 @@ impl<'d> Writer<'d> {
             chain: chain.clone(),
             kind: Holder::Quote,
             first_lead,
+            origin,
+            name: None,
         };
         let (placed, last) = self.children(children, &container, None)?;
         self.tail(origin, orig_children, last, ctx, &chain);
         if children.is_empty() && origin.is_none() {
             self.push(">");
         }
-        Ok(placed)
+        Ok(if lead_only { Vec::new() } else { placed })
     }
 
     /// A quote's head: the original bytes before its first child when that child is still first, else `canonical`.
@@ -901,6 +1148,7 @@ impl<'d> Writer<'d> {
             fold,
             title,
             attrs,
+            anchor,
             ..
         } = &node.kind
         else {
@@ -918,9 +1166,10 @@ impl<'d> Writer<'d> {
                         fold: f,
                         title: t,
                         attrs: a,
+                        anchor: x,
                         children: c,
                     },
-            }) => Some((*span, k, m, f, t, a, c)),
+            }) => Some((*span, k, m, f, t, a, c, x)),
             _ => None,
         };
         let line_end = |at: usize| {
@@ -940,12 +1189,13 @@ impl<'d> Writer<'d> {
         if let Some(fold) = fold {
             canonical.push(*fold);
         }
-        let layout = orig.map(|(span, k, m, f, t, a, _)| {
+        let layout = orig.map(|(span, k, m, f, t, a, _, x)| {
             let mut spans: Vec<Span> = t
                 .as_ref()
                 .map(|t| t.content.iter().map(|n| n.span).collect())
                 .unwrap_or_default();
             spans.extend(a.as_ref().map(|a| a.span));
+            spans.extend(x.as_ref().map(|x| x.span));
             inline::Layout {
                 spans,
                 start: span.0,
@@ -954,21 +1204,21 @@ impl<'d> Writer<'d> {
                 end_ok: true,
             }
         });
-        let orig_attrs = orig.and_then(|o| o.5.as_ref());
+        let tail = Carried {
+            attrs: orig.and_then(|o| o.5.as_ref()),
+            anchor: orig.and_then(|o| o.7.as_ref()),
+        };
+        let lead = Lead {
+            attrs: attrs.clone(),
+            anchor: anchor.clone().or(tail.anchor.map(|a| a.id.clone())),
+        };
         let title = title.as_deref().unwrap_or(&[]);
-        let open = if title.is_empty() && attrs.is_none() {
+        let open = if title.is_empty() && lead.is_empty() {
             canonical
         } else {
             canonical + " "
         };
-        self.line(
-            title,
-            attrs.as_ref(),
-            orig_attrs,
-            layout.as_ref(),
-            &open,
-            ctx,
-        )?;
+        self.line(title, &lead, tail, layout.as_ref(), &open, ctx)?;
         // The first child goes on the next line, after the original bytes between when it was first before too
         let orig_children = orig.map(|o| o.6.as_slice());
         let first = match children.first() {
@@ -997,6 +1247,8 @@ impl<'d> Writer<'d> {
             chain: chain.clone(),
             kind: Holder::Quote,
             first_lead,
+            origin,
+            name: None,
         };
         let (placed, last) = self.children(children, &container, None)?;
         self.tail(origin, orig_children, last, ctx, &chain);
@@ -1014,21 +1266,22 @@ impl<'d> Writer<'d> {
             name,
             title,
             attrs,
+            anchor,
             closed,
             ..
         } = &node.kind
         else {
-            unreachable!("a directive");
+            unreachable!("a container");
         };
-        if name.is_empty()
-            || !name.starts_with(|c: char| c.is_ascii_alphabetic())
-            || !name
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
-        {
+        let opening = format!(":::{name}");
+        let is_identity = matches!(
+            crate::parse::colon_line(&opening),
+            Some(crate::parse::ColonLine::Open { identity: (3, end), .. }) if end == opening.len()
+        );
+        if !is_identity {
             return Err(SerializeError::Unwritable {
-                what: "directive",
-                reason: format!("{name:?} isn't a directive name"),
+                what: "container",
+                reason: format!("{name:?} isn't a container's identity"),
             });
         }
         let text = self.text();
@@ -1042,14 +1295,15 @@ impl<'d> Writer<'d> {
                         fence,
                         title: t,
                         attrs: a,
+                        anchor: x,
                         closed: c,
                         children: ch,
                     },
-            }) => Some((*span, n, *fence, t, a, *c, ch)),
+            }) => Some((*span, n, *fence, t, a, *c, ch, x)),
             _ => None,
         };
-        let inner = self.fence_inside(children)?;
-        let fence = orig.map_or(3, |o| o.2).max(inner + 1).max(3);
+        // The colons its parent worked out for it, see `counts`
+        let fence = self.colons.take().unwrap_or(3);
         let colons = ":".repeat(fence);
         let line_end = |at: usize| {
             let end = text[at..].find('\n').map_or(text.len(), |i| at + i);
@@ -1059,12 +1313,13 @@ impl<'d> Writer<'d> {
                 end
             }
         };
-        let layout = orig.map(|(span, n, f, t, a, ..)| {
+        let layout = orig.map(|(span, n, f, t, a, _, _, x)| {
             let mut spans: Vec<Span> = t
                 .as_ref()
                 .map(|t| t.content.iter().map(|n| n.span).collect())
                 .unwrap_or_default();
             spans.extend(a.as_ref().map(|a| a.span));
+            spans.extend(x.as_ref().map(|x| x.span));
             inline::Layout {
                 spans,
                 start: span.0,
@@ -1073,22 +1328,23 @@ impl<'d> Writer<'d> {
                 end_ok: true,
             }
         });
-        let orig_attrs = orig.and_then(|o| o.4.as_ref());
+        let tail = Carried {
+            attrs: orig.and_then(|o| o.4.as_ref()),
+            anchor: orig.and_then(|o| o.7.as_ref()),
+        };
+        let lead = Lead {
+            attrs: attrs.clone(),
+            anchor: anchor.clone().or(tail.anchor.map(|a| a.id.clone())),
+        };
         let title = title.as_deref().unwrap_or(&[]);
-        let open = if title.is_empty() {
+        let open = if title.is_empty() && lead.is_empty() {
             format!("{colons}{name}")
         } else {
             format!("{colons}{name} ")
         };
-        self.line(
-            title,
-            attrs.as_ref(),
-            orig_attrs,
-            layout.as_ref(),
-            &open,
-            ctx,
-        )?;
-        let chain = ctx.own.clone();
+        self.line(title, &lead, tail, layout.as_ref(), &open, ctx)?;
+        // A container adds no prefix: its blocks' lines carry its parent's
+        let chain = ctx.parent.clone();
         let orig_children = orig.map(|o| o.6.as_slice());
         let first = match children.first() {
             Some(first) => self.origin(first)?,
@@ -1100,15 +1356,21 @@ impl<'d> Writer<'d> {
             (orig, orig_children, &first)
         {
             if orig_c.first().map(|b| b.span) == Some(*first_span) {
-                let from = self.orig_inner(ctx, Seg::Space(0));
+                let from = ctx.from_parent.clone().unwrap_or_else(|| chain.clone());
                 self.copy_moved(Span(line_end(span.0), first_span.0), &from, &chain);
                 first_lead = info.lead;
                 copied = true;
             }
         }
+        let nl = self.nl();
         if !copied && !children.is_empty() {
-            let nl = self.nl();
             self.push(nl);
+            // A blank line between a container's line and Markdown next to it, none between two container lines
+            if !self.is_container(&children[0]) {
+                let blank = chain.render_blank();
+                self.push(&blank);
+                self.push(nl);
+            }
             let prefix = chain.render();
             self.push(&prefix);
         }
@@ -1116,27 +1378,35 @@ impl<'d> Writer<'d> {
             chain: chain.clone(),
             kind: Holder::Directive,
             first_lead,
+            origin,
+            name: Some(name.as_str()),
         };
         let (placed, last) = self.children(children, &container, None)?;
-        // The closing fence: as written when it still closes this directive, else Kioku's
+        // The closing line and the separator before it, as written while its count is the same: a holder's own
+        // lines stay when only its blocks changed. A container that was empty gets the canonical one.
         let last_origin = last.and_then(|p| p.origin);
-        let orig_close = orig.and_then(|(span, _, f, _, _, c, ch)| {
+        let orig_close = orig.and_then(|(span, _, f, _, _, c, ch, _)| {
             let from = match ch.last() {
                 Some(b) => b.span.1,
                 None => line_end(span.0),
             };
             let last_same = match ch.last() {
-                Some(b) => last_origin == Some(b.span),
+                Some(b) => last_origin == Some(b.span) || !children.is_empty(),
                 None => children.is_empty(),
             };
             (c && f == fence && last_same && from < span.1).then_some(Span(from, span.1))
         });
         if let Some(close) = orig_close {
-            let from = self.orig_inner(ctx, Seg::Space(0));
+            let from = ctx.from_parent.clone().unwrap_or_else(|| chain.clone());
             self.copy_moved(close, &from, &chain);
         } else if *closed || !last_in_container {
-            let nl = self.nl();
             self.push(nl);
+            let last_written = children.iter().rev().find(|c| !is_empty_paragraph(c));
+            if last_written.is_some_and(|c| !self.is_container(c)) {
+                let blank = chain.render_blank();
+                self.push(&blank);
+                self.push(nl);
+            }
             let prefix = chain.render();
             self.push(&prefix);
             self.push(&colons);
@@ -1144,47 +1414,16 @@ impl<'d> Writer<'d> {
         Ok(placed)
     }
 
-    /// The longest closing directive fence among `children` and their blocks, as they'll be written
-    fn fence_inside(&self, children: &[EditBlock]) -> Result<usize> {
-        let mut longest = 0;
-        let last = children.iter().rposition(|c| !is_empty_paragraph(c));
-        for (i, child) in children.iter().enumerate() {
-            let fence = match child {
-                EditBlock::Keep(keep) => {
-                    self.ix
-                        .block(keep.span)
-                        .ok_or_else(|| Self::unknown("block", keep.span))?
-                        .fence
-                }
-                EditBlock::Node(node) => match &node.kind {
-                    EditKind::Directive {
-                        children, closed, ..
-                    } => {
-                        let orig = node
-                            .span
-                            .and_then(|s| self.ix.block(s))
-                            .and_then(|i| i.block)
-                            .and_then(|b| match &b.kind {
-                                BlockKind::Directive { fence, .. } => Some(*fence),
-                                _ => None,
-                            });
-                        let inside = self.fence_inside(children)?;
-                        let fence = orig.unwrap_or(3).max(inside + 1).max(3);
-                        if *closed || Some(i) != last {
-                            fence
-                        } else {
-                            inside
-                        }
-                    }
-                    EditKind::Item { children, .. }
-                    | EditKind::Quote { children }
-                    | EditKind::Callout { children, .. } => self.fence_inside(children)?,
-                    _ => 0,
-                },
-            };
-            longest = longest.max(fence);
+    /// Whether a block is a container, whose line needs no blank line next to another container's
+    fn is_container(&self, edit: &EditBlock) -> bool {
+        match edit {
+            EditBlock::Keep(keep) => self
+                .ix
+                .block(keep.span)
+                .and_then(|i| i.block)
+                .is_some_and(|b| matches!(b.kind, BlockKind::Directive { .. })),
+            EditBlock::Node(node) => matches!(node.kind, EditKind::Directive { .. }),
         }
-        Ok(longest)
     }
 
     fn code(
@@ -1388,6 +1627,10 @@ pub(crate) struct BlockCtx {
     own: Chain,
     /// Its origin's `own`, if it has an origin
     from: Option<Chain>,
+    /// Its container's prefix, which a container's blocks carry
+    parent: Chain,
+    /// Its origin's container's prefix
+    from_parent: Option<Chain>,
 }
 
 /// The shortest fence of `ch` that no line of `text` would close: longer than every line that is only that
@@ -1407,8 +1650,19 @@ fn fence_needed(text: &str, ch: char) -> usize {
     (longest + 1).max(3)
 }
 
+fn empty_paragraph() -> EditBlock {
+    EditBlock::Node(Box::new(EditNode {
+        span: None,
+        kind: EditKind::Paragraph {
+            content: Vec::new(),
+            attrs: None,
+            anchor: None,
+        },
+    }))
+}
+
 fn is_empty_paragraph(edit: &EditBlock) -> bool {
-    matches!(edit, EditBlock::Node(node) if matches!(&node.kind, EditKind::Paragraph { content, attrs } if content.is_empty() && attrs.is_none()))
+    matches!(edit, EditBlock::Node(node) if matches!(&node.kind, EditKind::Paragraph { content, attrs, anchor } if content.is_empty() && attrs.is_none() && anchor.is_none()))
 }
 
 fn is_paragraph(edit: &EditBlock, ix: &Index) -> bool {
@@ -1425,6 +1679,82 @@ fn same_list(a: ItemStyle, b: ItemStyle) -> bool {
     a.kind == b.kind && a.delimiter == b.delimiter
 }
 
+/// A block's own anchor, which a written node with it as its origin keeps
+fn block_anchor(block: &Block) -> Option<String> {
+    match &block.kind {
+        BlockKind::Paragraph { anchor, .. }
+        | BlockKind::Heading { anchor, .. }
+        | BlockKind::Item { anchor, .. }
+        | BlockKind::Quote { anchor, .. }
+        | BlockKind::Callout { anchor, .. }
+        | BlockKind::Directive { anchor, .. }
+        | BlockKind::Fence { anchor, .. } => anchor.as_ref().map(|a| a.id.clone()),
+        _ => None,
+    }
+}
+
+/// A fenced block's info string: its origin's when the identity, attributes and anchor are the same, else
+/// `kioku-name@N {attrs} ^anchor`, with the family's current version when none is given
+fn fence_info(
+    name: &str,
+    version: Option<u32>,
+    attrs: Option<&EditAttrs>,
+    anchor: Option<&str>,
+    origin: Option<&Block>,
+) -> Result<String> {
+    if let Some(Block {
+        kind:
+            BlockKind::Fence {
+                name: n,
+                version: v,
+                attrs: a,
+                anchor: x,
+                info,
+                ..
+            },
+        ..
+    }) = origin
+    {
+        let same_attrs = match (attrs, a) {
+            (None, None) => true,
+            (Some(e), Some(a)) => e.entries == a.entries,
+            _ => false,
+        };
+        let same_version = version.is_none() || version == *v;
+        if n == name && same_version && same_attrs && x.as_ref().map(|x| x.id.as_str()) == anchor {
+            return Ok(info.clone());
+        }
+    }
+    let identity = if crate::parse::is_party_identity(name) {
+        name.to_string()
+    } else if name.is_empty() {
+        "kioku".to_string()
+    } else {
+        if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+            || !name.as_bytes()[0].is_ascii_alphabetic()
+        {
+            return Err(SerializeError::Unwritable {
+                what: "fenced block",
+                reason: format!("{name:?} isn't a block's family"),
+            });
+        }
+        match version.or_else(|| crate::fence_version(name)) {
+            Some(v) => format!("kioku-{name}@{v}"),
+            None => format!("kioku-{name}"),
+        }
+    };
+    let mut info = identity;
+    if let Some(attrs) = attrs.filter(|a| !a.entries.is_empty()) {
+        info.push(' ');
+        info.push_str(&attrs_text(&attrs.entries)?);
+    }
+    if let Some(anchor) = anchor {
+        info.push_str(" ^");
+        info.push_str(anchor);
+    }
+    Ok(info)
+}
+
 fn same_kind(block: &BlockKind, edit: &EditKind) -> bool {
     matches!(
         (block, edit),
@@ -1439,7 +1769,18 @@ fn same_kind(block: &BlockKind, edit: &EditKind) -> bool {
             | (BlockKind::Math { .. }, EditKind::Math { .. })
             | (BlockKind::Table { .. }, EditKind::Table { .. })
             | (BlockKind::Rule, EditKind::Rule)
-            | (BlockKind::Html { .. }, EditKind::Html { .. })
+            | (
+                BlockKind::Html { .. }
+                    | BlockKind::Comment { .. }
+                    | BlockKind::Footnote { .. }
+                    | BlockKind::Definition { .. }
+                    | BlockKind::AnchorLine { .. },
+                EditKind::Html { .. }
+                    | EditKind::Comment { .. }
+                    | EditKind::Footnote { .. }
+                    | EditKind::Definition { .. }
+                    | EditKind::AnchorLine { .. }
+            )
     )
 }
 
@@ -1457,7 +1798,7 @@ fn placed_original(block: &Block, map: &dyn Fn(usize) -> usize) -> Placed {
     let span = Span(map(block.span.0), map(block.span.1));
     let children = match &block.kind {
         BlockKind::Item { children, .. }
-        | BlockKind::Quote { children }
+        | BlockKind::Quote { children, .. }
         | BlockKind::Callout { children, .. }
         | BlockKind::Directive { children, .. } => {
             children.iter().map(|c| placed_original(c, map)).collect()
@@ -1535,7 +1876,7 @@ fn changes(runs: &[Run], original_len: usize, output_len: usize) -> Vec<Change> 
     out
 }
 
-/// Attributes as Kioku writes them: `color` and `background` first, then other keys, ids and classes
+/// Attributes as a writer writes them, in the registry's order, see [`canonical_entries`](crate::canonical_entries)
 pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
     let unwritable = |reason: String| SerializeError::Unwritable {
         what: "attributes",
@@ -1546,20 +1887,12 @@ pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
             && s.chars()
                 .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
     };
-    if entries.is_empty() {
+    let sorted = crate::registry::canonical_entries(entries);
+    if sorted.is_empty() {
         return Err(unwritable("there are none".into()));
     }
-    let rank = |entry: &Attr| match entry {
-        Attr::Pair { key, .. } if key == "color" => 0,
-        Attr::Pair { key, .. } if key == "background" => 1,
-        Attr::Pair { .. } => 2,
-        Attr::Id { .. } => 3,
-        Attr::Class { .. } => 4,
-    };
-    let mut sorted: Vec<&Attr> = entries.iter().collect();
-    sorted.sort_by_key(|e| rank(e));
     let mut parts = Vec::with_capacity(sorted.len());
-    for entry in sorted {
+    for entry in &sorted {
         parts.push(match entry {
             Attr::Pair { key, value } => {
                 if !identifier(key) {
@@ -1571,8 +1904,7 @@ pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
                     )));
                 }
                 let bare = !value.is_empty()
-                    && !value
-                        .contains(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '\\'));
+                    && !value.contains(|c: char| c.is_whitespace() || matches!(c, '"' | '\''));
                 if bare {
                     format!("{key}={value}")
                 } else {

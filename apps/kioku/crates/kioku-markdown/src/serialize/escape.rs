@@ -24,6 +24,8 @@ pub(super) struct Context {
     pub before: Option<char>,
     /// The first character after the text, as far as it's known
     pub after: Option<char>,
+    /// Whether what follows on the line may hold a `$` that closes math, such as an equation
+    pub dollar_after: bool,
 }
 
 /// `text` with the escapes it needs in `ctx`. A text can't keep spaces at the start of a line or before a line
@@ -37,7 +39,7 @@ pub(super) fn text(text: &str, ctx: Context) -> String {
         text = text.trim_end_matches([' ', '\t']);
     }
     let chars: Vec<(usize, char)> = text.char_indices().collect();
-    let math = has_math(text);
+    let math = math_openers(text, ctx.dollar_after);
     let tildes = text.matches('~').count() > 1;
     let equals = text.matches("==").count() > 1;
     let mut escape = vec![false; chars.len()];
@@ -80,13 +82,23 @@ pub(super) fn text(text: &str, ctx: Context) -> String {
             '!' => next == Some('['),
             '<' => next.is_some_and(|n| n.is_ascii_alphabetic() || matches!(n, '/' | '!' | '?')),
             '&' => entity_like(&text[i..]),
-            '$' => math,
+            '$' => math.contains(&i),
             '@' => date::mention_at(text, i, prev).is_some(),
+            // Braces ending a lead text after a space, or that are all of it, would read as its attributes
             '{' => {
-                prev.is_some_and(|p| p == ' ' || p == '\t')
+                (prev.is_some_and(|p| p == ' ' || p == '\t') || (k == 0 && ctx.before.is_none()))
+                    && ctx.after.is_none()
                     && attrs::parse_braced(text, i)
                         .is_some_and(|(_, end)| text[end..].trim().is_empty())
             }
+            // ` ^id` ending a lead text would read as its anchor
+            '^' => {
+                prev.is_some_and(|p| p == ' ' || p == '\t')
+                    && ctx.after.is_none()
+                    && crate::parse::is_anchor_id(text[i + 1..].trim_end())
+            }
+            // `%%` would open a comment
+            '%' => next == Some('%') && prev != Some('%'),
             '|' => ctx.cell,
             _ => false,
         };
@@ -201,28 +213,32 @@ fn entity_like(text: &str) -> bool {
 
 /// Whether `$…$` in the text would read as math by Pandoc's rules: no space after the opening `$`, none before
 /// the closing one, and no digit after it
-fn has_math(text: &str) -> bool {
+///
+/// Returns the `$`s that would open math, by their byte offsets: one with no whitespace after it and a closer
+/// later on the line, a `$` with no whitespace before it and no digit after it, in the text or, when
+/// `dollar_after`, after it. Escaping an opener leaves the `$`s after it to be judged in turn. Two `$$` would read
+/// as display math, so then every `$` is escaped.
+fn math_openers(text: &str, dollar_after: bool) -> Vec<usize> {
     let bytes = text.as_bytes();
-    let mut open = None;
-    for (i, &b) in bytes.iter().enumerate() {
-        if b != b'$' {
+    if text.matches("$$").count() > 1 {
+        return (0..bytes.len()).filter(|&i| bytes[i] == b'$').collect();
+    }
+    let space = |b: u8| matches!(b, b' ' | b'\t' | b'\n');
+    let mut out = Vec::new();
+    for i in 0..bytes.len() {
+        if bytes[i] != b'$' || bytes.get(i + 1).is_none_or(|&n| space(n) || n == b'$') {
             continue;
         }
-        let next = bytes.get(i + 1).copied();
-        let prev = i.checked_sub(1).map(|p| bytes[p]);
-        if let Some(start) = open {
-            let closes = i > start + 1
-                && !prev.is_some_and(|p| p == b' ' || p == b'\t')
-                && !next.is_some_and(|n| n.is_ascii_digit());
-            if closes {
-                return true;
-            }
-        }
-        if next.is_some_and(|n| n != b' ' && n != b'\t' && n != b'$') {
-            open = Some(i);
+        let closer = (i + 2..bytes.len()).any(|j| {
+            bytes[j] == b'$'
+                && !space(bytes[j - 1])
+                && !bytes.get(j + 1).is_some_and(u8::is_ascii_digit)
+        });
+        if closer || dollar_after {
+            out.push(i);
         }
     }
-    text.matches("$$").count() > 1
+    out
 }
 
 #[cfg(test)]
@@ -264,7 +280,12 @@ mod tests {
         assert_eq!(plain("[x]{color=red}"), "\\[x\\]{color=red}");
         assert_eq!(plain("on @2026-12-02"), "on \\@2026-12-02");
         assert_eq!(plain("==hi=="), "\\==hi\\==");
-        assert_eq!(plain("$x$"), "\\$x\\$");
+        // Only the `$` that would open math, by section 6.2 of the spec
+        assert_eq!(plain("$x$"), "\\$x$");
+        assert_eq!(plain("$SRC/$DST."), "\\$SRC/$DST.");
+        assert_eq!(plain("ends with ^fuses"), "ends with \\^fuses");
+        assert_eq!(plain("50%% off"), "50\\%% off");
+        assert_eq!(plain("{color=red}"), "\\{color=red}");
         assert_eq!(plain("a &amp; b"), "a \\&amp; b");
         assert_eq!(plain("Plans {color=red}"), "Plans \\{color=red}");
     }

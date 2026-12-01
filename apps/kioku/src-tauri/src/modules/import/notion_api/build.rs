@@ -1469,7 +1469,9 @@ fn view_fence(yaml: String) -> EditBlock {
         span: None,
         kind: EditKind::Fence {
             name: "view".to_string(),
-            info: String::new(),
+            version: None,
+            attrs: None,
+            anchor: None,
             text: yaml,
             closed: true,
         },
@@ -1496,6 +1498,7 @@ fn plain_block(block: &EditBlock) -> EditBlock {
         kind: EditKind::Paragraph {
             content: vec![blocks::text_node(&text)],
             attrs: None,
+            anchor: None,
         },
     }));
 }
