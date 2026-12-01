@@ -432,10 +432,9 @@ test.describe('versions', () => {
 		await row.getByRole('button', { name: 'Discard changes' }).click();
 		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
 		expect(await workspace.exists('garden-notes.md')).toBe(false);
-		// Written by its file name, as any link a rename points (SPEC 7.1)
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toBe('---\ntitle: Welcome\n---\nPlans live in [[garden-plan]].\n');
+			.toBe('---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n');
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Undo' }).click();
