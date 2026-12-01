@@ -215,7 +215,9 @@ describe('KernelEditorCx class', () => {
 
 	it('should list headings and toggle headings as typed, and count words', async () => {
 		// Prepare
-		const page = '# Plan\n\nSome words here\n\n:::toggle Details {level=2}\n### Inside\n:::\n';
+		// With `title:`, a leading level-1 heading is an ordinary heading, not the title
+		const page =
+			'---\ntitle: Notes\n---\n# Plan\n\nSome words here\n\n:::toggle Details {level=2}\n### Inside\n:::\n';
 		const { editor, view } = await mount(page);
 
 		// Act
