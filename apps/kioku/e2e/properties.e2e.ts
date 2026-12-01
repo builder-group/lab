@@ -13,7 +13,7 @@ test.describe('property menu', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await header(page, 'Status').click();
 		await page.getByRole('button', { name: 'Edit property' }).click();
 
@@ -45,7 +45,7 @@ test.describe('property menu', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const cell = page
 			.getByRole('row')
 			.filter({ hasText: 'Piranesi' })
@@ -85,7 +85,7 @@ test.describe('property menu', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await header(page, 'Rating').click();
 		await page.getByRole('button', { name: /^Calculate/ }).click();
 		await page.getByRole('button', { name: 'Sum' }).click();
@@ -115,7 +115,7 @@ test.describe('property menu', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const yaml = (): Promise<string> => workspace.read(SCHEMA);
 
 		await header(page, 'Author').click();
@@ -151,7 +151,7 @@ test.describe('property menu', () => {
 	}) => {
 		const piranesi = 'Reading list/Piranesi.md';
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page
 			.getByRole('row')
 			.filter({ hasText: 'Piranesi' })
@@ -188,7 +188,7 @@ test.describe('property menu', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.getByRole('button', { name: 'Add a property' }).click();
 		await page.getByRole('textbox', { name: 'New property name' }).fill('Date');
 		await page.keyboard.press('Enter');

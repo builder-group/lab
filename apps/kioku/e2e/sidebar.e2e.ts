@@ -45,7 +45,7 @@ test.describe('sidebar', () => {
 		expect(home.workspace.y + home.workspace.height).toBeGreaterThan(
 			home.sidebar.y + home.sidebar.height - 48
 		);
-		await expect(sidebar(page).getByRole('group', { name: 'Pages' })).toBeVisible();
+		await expect(sidebar(page).getByRole('tree', { name: 'Pages' })).toBeVisible();
 		// The modes are icons, named with their shortcut on hover, Versions with what waits there
 		await sidebarTab(page, 'Versions').hover();
 		await expect(page.locator('[data-slot="tooltip"]')).toHaveText(
@@ -54,7 +54,7 @@ test.describe('sidebar', () => {
 
 		await sidebarTab(page, 'Versions').click();
 		await expect(changesList(page)).toBeVisible();
-		await expect(sidebar(page).getByRole('group', { name: 'Pages' })).toBeHidden();
+		await expect(sidebar(page).getByRole('tree', { name: 'Pages' })).toBeHidden();
 		const versions = await frame(page);
 		expect(versions.search).toEqual(home.search);
 		expect(versions.tabs).toEqual(home.tabs);
@@ -66,7 +66,74 @@ test.describe('sidebar', () => {
 		await page.keyboard.press('Escape');
 
 		await sidebarTab(page, 'Home').click();
-		await expect(sidebar(page).getByRole('group', { name: 'Pages' })).toBeVisible();
+		await expect(sidebar(page).getByRole('tree', { name: 'Pages' })).toBeVisible();
+	});
+
+	test('should move through the pages as a tree from one Tab stop, with arrows, Enter and Shift+F10', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Garden plan/Seeds.md', 'Beans by the fence.\n');
+		await workspace.open(page);
+		const tree = sidebar(page).getByRole('tree', { name: 'Pages' });
+		const row = (name: string): Locator => tree.getByRole('treeitem', { name, exact: true });
+		const names = (await tree.getByRole('treeitem').allInnerTexts()).map((t) => t.trim());
+		// One Tab stop for the whole tree, its first row until another is focused
+		await expect(tree.locator('[tabindex="0"]')).toHaveCount(1);
+		await expect(tree.locator('[tabindex="0"]')).toHaveAccessibleName(names[0] ?? '');
+
+		await row('Garden plan').focus();
+		await expect(tree.locator('[tabindex="0"]')).toHaveAccessibleName('Garden plan');
+		const at = names.indexOf('Garden plan');
+		await page.keyboard.press('ArrowDown');
+		await expect(row(names[at + 1] ?? '')).toBeFocused();
+		await page.keyboard.press('ArrowUp');
+		await expect(row('Garden plan')).toBeFocused();
+
+		// → opens a row, then goes to its first row inside; ← goes back to the parent, then closes it
+		await expect(row('Garden plan')).toHaveAttribute('aria-expanded', 'false');
+		await page.keyboard.press('ArrowRight');
+		await expect(row('Garden plan')).toHaveAttribute('aria-expanded', 'true');
+		await page.keyboard.press('ArrowRight');
+		await expect(row('Seeds')).toBeFocused();
+		await expect(row('Seeds')).toHaveAttribute('aria-level', '2');
+		await page.keyboard.press('ArrowLeft');
+		await expect(row('Garden plan')).toBeFocused();
+		await page.keyboard.press('ArrowLeft');
+		await expect(row('Seeds')).toBeHidden();
+
+		// Shift+F10 opens the row's menu, Escape gives the keys back to the row, and Enter opens the page
+		await page.keyboard.press('Shift+F10');
+		await expect(page.getByRole('menuitem', { name: 'Move to Trash' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('menu')).toBeHidden();
+		await row('Garden plan').focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+	});
+
+	test('should fold Pages and Favorites from their headings, kept after a reload', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('kioku.yaml', 'kioku: workspace@1\nfavorites:\n  - Garden plan.md\n');
+		await workspace.open(page);
+		const bar = sidebar(page);
+		await bar.getByRole('button', { name: 'Pages', exact: true }).click();
+		await expect(bar.getByRole('tree', { name: 'Pages' })).toBeHidden();
+		await expect(bar.getByRole('button', { name: 'Pages', exact: true })).toHaveAttribute(
+			'aria-expanded',
+			'false'
+		);
+		await bar.getByRole('button', { name: 'Favorites', exact: true }).click();
+		await expect(bar.getByRole('tree', { name: 'Favorites' })).toBeHidden();
+
+		await page.reload();
+		await expect(bar.getByRole('button', { name: 'Favorites', exact: true })).toBeVisible();
+		await expect(bar.getByRole('tree', { name: 'Favorites' })).toBeHidden();
+		await expect(bar.getByRole('tree', { name: 'Pages' })).toBeHidden();
+		await bar.getByRole('button', { name: 'Pages', exact: true }).click();
+		await expect(bar.getByRole('tree', { name: 'Pages' })).toBeVisible();
 	});
 
 	test('should fold the breadcrumb into "…" and keep it clear of the controls', async ({

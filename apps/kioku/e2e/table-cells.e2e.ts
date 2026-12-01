@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, sidebar, test } from './test';
 
 async function openDatabase(page: Page, name: string): Promise<void> {
-	await sidebar(page).getByRole('button', { name, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
 	await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
@@ -128,6 +128,38 @@ test.describe('table cells', () => {
 			.toMatch(/Mentor[\s\S]*Friend/);
 	});
 
+	test('should fill the cells below from the selected cell’s handle, and take the fill back with one ⌘Z', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		await selectCell(page, 'Ada Example', 'Organization');
+		const handle = page.locator('[data-fill-handle]');
+		await expect(handle).toHaveCount(1);
+
+		// Dragged down over two rows, as Notion's handle is, the cells it passed take the value
+		const from = await handle.boundingBox();
+		const to = await (await cell(page, 'Cleo Writer', 'Organization')).boundingBox();
+		await page.mouse.move((from?.x ?? 0) + 4, (from?.y ?? 0) + 4);
+		await page.mouse.down();
+		await page.mouse.move((to?.x ?? 0) + 20, (to?.y ?? 0) + 16, { steps: 6 });
+		await page.mouse.up();
+		await expect
+			.poll(() => playground.read('People/Bo Sample.md'))
+			.toContain('Organization: Example Labs');
+		await expect
+			.poll(() => playground.read('People/Cleo Writer.md'))
+			.toContain('Organization: Example Labs');
+
+		// One step back restores both
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.read('People/Bo Sample.md')).not.toContain('Organization');
+		await expect
+			.poll(() => playground.read('People/Cleo Writer.md'))
+			.toContain('Organization: Imaginary Press');
+	});
+
 	test('should turn a range into selected rows with Escape, set a property on them and move them to Trash', async ({
 		page,
 		playground
@@ -158,5 +190,41 @@ test.describe('table cells', () => {
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => playground.exists('People/Ada Example.md')).toBe(true);
 		await expect.poll(() => playground.exists('People/Bo Sample.md')).toBe(true);
+	});
+
+	test('should keep what was typed when Escape leaves a cell or a peek’s field, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+
+		// A cell, its text selected as it opens: Escape ends editing with the text kept, back on the cell, and ⌘Z takes it back
+		await (await cell(page, 'Piranesi', 'Author')).click();
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.type(' zz');
+		await page.keyboard.press('Escape');
+		await expect
+			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.toContain('Author: Susanna Clarke zz\n');
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
+		await page.keyboard.press('Meta+z');
+		await expect
+			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.toContain('Author: Susanna Clarke\n');
+
+		// A property in the side peek: Escape keeps the text and leaves the peek open
+		const row = page.getByRole('row').filter({ hasText: 'Four Thousand Weeks' });
+		await row.hover();
+		await row.getByRole('button', { name: 'Open', exact: true }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await peek.locator('[data-property="Author"]').click();
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.type(' zz');
+		await page.keyboard.press('Escape');
+		await expect
+			.poll(() => workspace.read('Reading list/Four Thousand Weeks.md'))
+			.toContain('Author: Oliver Burkeman zz\n');
+		await expect(peek).toBeVisible();
 	});
 });

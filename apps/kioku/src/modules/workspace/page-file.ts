@@ -160,3 +160,8 @@ export function pageTitle(path: string): string {
 export function isUntitledName(name: string): boolean {
 	return /^Untitled(?: \d+)?$/.test(name);
 }
+
+/** How the sidebar, a tab and the breadcrumb name a page without a title: "New page", as Notion's do */
+export function pageName(title: string): string {
+	return isUntitledName(title) ? 'New page' : title;
+}

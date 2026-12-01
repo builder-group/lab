@@ -4,17 +4,17 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, settled, sidebar, test, type TWorkspace } from './test';
 
 function pages(page: Page): Locator {
-	return sidebar(page).getByRole('group', { name: 'Pages' });
+	return sidebar(page).getByRole('tree', { name: 'Pages' });
 }
 
 function row(group: Locator, title: string): Locator {
-	return group.locator(`:scope > [role="button"][aria-label="${title}"]`);
+	return group.locator(`:scope > [role="treeitem"][aria-label="${title}"]`);
 }
 
 /** The titles of the rows in `group`, top to bottom, nested ones included */
 async function titles(group: Locator): Promise<string[]> {
 	return group
-		.locator(':scope > [role="button"]')
+		.locator(':scope > [role="treeitem"]')
 		.evaluateAll((rows) => rows.map((r) => r.getAttribute('aria-label') ?? ''));
 }
 
@@ -201,7 +201,7 @@ test.describe('sidebar drag', () => {
 		await workspace.write('kioku.yaml', 'kioku: workspace@1\nfavorites:\n  - Garden plan.md\n');
 		workspace.commit('Pin the garden');
 		await workspace.open(page);
-		const favorites = sidebar(page).getByRole('group', { name: 'Favorites' });
+		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
 
 		await drag(page, row(pages(page), 'Welcome'), row(favorites, 'Garden plan'), 'before');
 		await expect.poll(() => titles(favorites)).toEqual(['Welcome', 'Garden plan']);

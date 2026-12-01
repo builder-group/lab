@@ -18,6 +18,7 @@ import {
 	MenuTrigger,
 	ResizeRail
 } from '@/components';
+import { cn } from '@/lib';
 import { PageView } from '../page';
 import {
 	OPEN_MODES,
@@ -35,6 +36,10 @@ import { PageActions } from './TopBar';
  * current tab's or over it, with Notion's bar: close, open as a full page, the way the view opens its rows, and the
  * rows before and after, then the page's own actions on the right, as the tab's top bar has them. Its page info opens
  * inside the peek. Escape closes it and ↑ and ↓ move between rows while the keys aren't in its text.
+ *
+ * It moves as the shell's other surfaces do: the center peek fades and scales in as ⌘K does, and the side peek's width
+ * eases open from nothing as the page panel's does, so the page makes room as it comes in. Each leaves the same way
+ * faster, showing its last page until it is gone; without motion, under `prefers-reduced-motion`, it goes at once.
  */
 export const RowPeek: React.FC<{ shell: ShellCx; reserved?: number }> = (props) => {
 	const { shell, reserved = 0 } = props;
@@ -44,29 +49,66 @@ export const RowPeek: React.FC<{ shell: ShellCx; reserved?: number }> = (props) 
 		(next: TPeekTarget | null) => workspace.peek(next),
 		[workspace]
 	);
-	if (target == null) {
+	// The page shown, which stays while the peek leaves
+	const [shown, setShown] = React.useState(target);
+	if (target != null && target !== shown) {
+		setShown(target);
+	}
+	const isLeaving = target == null && shown != null;
+	if (isLeaving && prefersReducedMotion()) {
+		setShown(null);
+	}
+	const left = React.useCallback(() => setShown(null), []);
+	if (shown == null) {
 		return null;
 	}
-	if (target.mode === 'center_peek') {
+	if (shown.mode === 'center_peek') {
 		return (
-			<DialogPrimitive.Root open onOpenChange={(isOpen) => !isOpen && setTarget(null)}>
+			<DialogPrimitive.Root
+				open={!isLeaving}
+				onOpenChange={(isOpen) => !isOpen && setTarget(null)}
+				onOpenChangeComplete={(isOpen) => !isOpen && left()}
+			>
 				<DialogPrimitive.Portal>
-					<DialogPrimitive.Backdrop className="fixed inset-0 z-(--z-dialog) bg-black/40" />
+					<DialogPrimitive.Backdrop className={BACKDROP_MOTION} />
 					{/* Notion's size: 72px from the window's top and bottom, at most 1000px wide */}
 					<DialogPrimitive.Viewport className="pointer-events-none fixed inset-0 z-(--z-dialog) flex items-center justify-center px-12 py-18">
 						<DialogPrimitive.Popup
 							aria-label="Center peek"
-							className="bg-base-200 text-base-content border-base-content/13 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none"
+							aria-hidden={isLeaving || undefined}
+							className={cn(
+								'bg-base-200 text-base-content border-base-content/13 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
+								POPUP_MOTION
+							)}
 						>
-							<PeekBody shell={shell} target={target} setTarget={setTarget} />
+							<PeekBody shell={shell} target={shown} setTarget={setTarget} />
 						</DialogPrimitive.Popup>
 					</DialogPrimitive.Viewport>
 				</DialogPrimitive.Portal>
 			</DialogPrimitive.Root>
 		);
 	}
-	return <SidePeek shell={shell} target={target} setTarget={setTarget} reserved={reserved} />;
+	return (
+		<SidePeek
+			shell={shell}
+			target={shown}
+			setTarget={setTarget}
+			reserved={reserved}
+			isLeaving={isLeaving}
+			onLeft={left}
+		/>
+	);
 };
+
+// ⌘K's motion, `Dialog`'s: the backdrop fades, the peek fades and scales from 96%, out faster than in
+const BACKDROP_MOTION =
+	'fixed inset-0 z-(--z-dialog) bg-black/40 duration-base data-ending-style:duration-fast transition-opacity ease-out data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none';
+const POPUP_MOTION =
+	'duration-base ease-out-quint data-ending-style:duration-fast transition-[opacity,scale] data-ending-style:scale-96 data-ending-style:opacity-0 data-starting-style:scale-96 data-starting-style:opacity-0 motion-reduce:transition-none';
+
+function prefersReducedMotion(): boolean {
+	return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
 
 /**
  * The side peek as a panel of its own beside the page's, like it in rounding and shadow, with the window's
@@ -80,9 +122,21 @@ const SidePeek: React.FC<{
 	setTarget: (target: TPeekTarget | null) => void;
 	/** Width the page's card keeps beside its page, the page panel's while it shows */
 	reserved: number;
+	/** Closed, easing shut before it goes, `onLeft` */
+	isLeaving: boolean;
+	onLeft: () => void;
 }> = (props) => {
-	const { shell, target, setTarget, reserved } = props;
+	const { shell, target, setTarget, reserved, isLeaving, onLeft } = props;
 	const [width, setWidth] = React.useState(readPeekWidth);
+	const [isResizing, setIsResizing] = React.useState(false);
+	// Gone after its motion, also where the width's transition doesn't run to its end
+	React.useEffect(() => {
+		if (!isLeaving) {
+			return;
+		}
+		const timer = window.setTimeout(onLeft, LEAVE_MS);
+		return () => window.clearTimeout(timer);
+	}, [isLeaving, onLeft]);
 	const isPanelOpen = useFeatureState(shell.$peekPanel).isOpen;
 	const panelWidth = useFeatureState(shell.$pagePanel).width;
 	// The panel's width on top of the peek's own while it is open, so the peeked page keeps its room
@@ -113,8 +167,25 @@ const SidePeek: React.FC<{
 		<aside
 			ref={ref}
 			aria-label="Side peek"
-			style={{ width: shown }}
-			className="relative ml-2 flex shrink-0"
+			// Leaving, it is out of reach and out of the accessibility tree, so the page it opened as is the only one
+			inert={isLeaving}
+			aria-hidden={isLeaving || undefined}
+			style={{ width: isLeaving ? 0 : shown }}
+			onTransitionEnd={(e) => {
+				if (isLeaving && e.target === e.currentTarget && e.propertyName === 'width') {
+					onLeft();
+				}
+			}}
+			// Its width eases open from nothing, as the page panel's does, so the page makes room as it comes in
+			className={cn(
+				'relative ml-2 flex shrink-0 starting:w-0!',
+				isResizing
+					? 'transition-none'
+					: cn(
+							'ease-out-quint transition-[width] motion-reduce:transition-none',
+							isLeaving ? 'duration-fast' : 'duration-base'
+						)
+			)}
 		>
 			<ResizeRail
 				edge="left"
@@ -122,21 +193,40 @@ const SidePeek: React.FC<{
 				size={shown}
 				min={PEEK_MIN + extra}
 				max={max}
-				onResize={(next) => setWidth(next - extra)}
+				onResize={(next) => {
+					setIsResizing(true);
+					setWidth(next - extra);
+				}}
 				onResizeEnd={(next) => {
+					setIsResizing(false);
 					setWidth(next - extra);
 					savePeekWidth(next - extra);
 				}}
 				// The whole gap between the panels is the handle
 				className="-left-2 w-2"
 			/>
-			<Card variant="panel" className="@container min-w-0 flex-1">
-				<PeekBody shell={shell} target={target} setTarget={setTarget} />
-			</Card>
+			{/* The card keeps its width while the peek's eases, so its page doesn't reflow; the clip leaves room for its
+			    shadow */}
+			<div className="-my-2 -mr-2 flex min-w-0 flex-1 overflow-hidden py-2 pr-2">
+				<Card
+					variant="panel"
+					style={{ width: shown }}
+					className={cn(
+						'@container shrink-0 transition-[opacity,translate] motion-reduce:transition-none',
+						isLeaving
+							? 'translate-x-4 opacity-0 duration-[120ms]'
+							: 'ease-out-quint duration-base delay-[40ms] starting:translate-x-4 starting:opacity-0'
+					)}
+				>
+					<PeekBody shell={shell} target={target} setTarget={setTarget} />
+				</Card>
+			</div>
 		</aside>
 	);
 };
 
+// A little longer than `duration-fast`, the side peek's motion out
+const LEAVE_MS = 250;
 const PEEK_MIN = 360;
 const PEEK_MAX = 860;
 const PAGE_MIN = 420;

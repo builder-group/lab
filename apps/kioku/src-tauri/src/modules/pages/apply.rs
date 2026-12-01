@@ -84,6 +84,10 @@ pub enum Op {
         title: String,
         last_among: Option<Vec<String>>,
     },
+    /// A copy of the database `path` beside it, named like it with ` 2` added, the first free, as Notion's Duplicate
+    /// makes one: its folder with every file in it, its views, rows and their files, written as `Restore` writes
+    /// them, all or nothing. A page is copied as a new page with its text, `Create`.
+    DuplicateDatabase { path: String },
     /// Adds a file under its own name in `folder`, with ` 2` added when that is taken; never a page or YAML
     Add {
         folder: String,
@@ -436,6 +440,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
                 touched,
             })
         }
+        Op::DuplicateDatabase { path } => Ok(duplicate_database(root, author, &path)?),
         Op::Add {
             folder,
             name,
@@ -546,7 +551,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         }
         Op::Rename { from, to } => vec![from, to],
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
-        Op::Retitle { from, .. } => vec![from],
+        Op::Retitle { from, .. } | Op::DuplicateDatabase { path: from } => vec![from],
         Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
         Op::SetSettings { .. } | Op::SetPropertyType { .. } => Vec::new(),
         Op::Restore { files } => files.iter().map(|(path, _)| path).collect(),
@@ -940,6 +945,30 @@ fn restore(
     return Ok(Step {
         done: Done::Wrote(Wrote::Written),
         touched,
+    });
+}
+
+/// `Op::DuplicateDatabase`: the files below the database's folder, read as they are now, written under the copy's
+/// folder by `restore`, so a write that fails takes the copy away again
+fn duplicate_database(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuError> {
+    let path = path.trim_matches('/');
+    if !resolve(root, path)?.join(DATABASE_FILE).is_file() {
+        return Err(KiokuError::invalid(format!("{path} isn't a database")));
+    }
+    let to = names::free_path(root, parent(path), names::name_of(path), true);
+    let mut copies = Vec::new();
+    for file in files::files_below(root, path)? {
+        let bytes = std::fs::read(resolve(root, &file)?).map_err(|e| e.to_string())?;
+        let inside = file
+            .strip_prefix(path)
+            .unwrap_or(&file)
+            .trim_start_matches('/');
+        copies.push((names::join(&to, inside), bytes));
+    }
+    let step = restore(root, author, copies)?;
+    return Ok(Step {
+        done: Done::Added(to),
+        touched: step.touched,
     });
 }
 
@@ -2359,6 +2388,30 @@ mod tests {
         // A plain folder isn't retitled
         std::fs::create_dir(dir.path().join("Plain")).unwrap();
         assert!(retitle_page(root, "Plain".into(), "Other".into()).is_err());
+    }
+
+    #[test]
+    fn a_duplicated_database_copies_its_files_under_a_free_name_and_refuses_a_page() {
+        use crate::modules::pages::commands::{create_database, duplicate_database};
+        let (dir, root) = workspace();
+        let books = create_database(root.clone(), "".into(), "Books".into(), None).unwrap();
+        std::fs::write(dir.path().join("Books/Piranesi.md"), "Halls.\n").unwrap();
+        std::fs::create_dir(dir.path().join("Books/Piranesi")).unwrap();
+        std::fs::write(dir.path().join("Books/Piranesi/cover.png"), [1u8, 2, 3]).unwrap();
+        let copy = duplicate_database(root.clone(), books.clone()).unwrap();
+        assert_eq!(copy, "Books 2");
+        assert_eq!(read(&dir, "Books 2/Piranesi.md"), "Halls.\n");
+        assert_eq!(
+            read(&dir, "Books 2/database.yaml"),
+            read(&dir, "Books/database.yaml")
+        );
+        assert_eq!(
+            std::fs::read(dir.path().join("Books 2/Piranesi/cover.png")).unwrap(),
+            vec![1u8, 2, 3]
+        );
+        assert_eq!(duplicate_database(root.clone(), books).unwrap(), "Books 3");
+        std::fs::write(dir.path().join("Plain.md"), "a\n").unwrap();
+        assert!(duplicate_database(root, "Plain.md".into()).is_err());
     }
 
     fn set_mode(path: &Path, mode: u32) {

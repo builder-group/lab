@@ -6,7 +6,7 @@ test.describe('databases', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
 		await expect
@@ -46,7 +46,7 @@ test.describe('databases', () => {
 		const file = 'Reading list/database.yaml';
 		const before = await workspace.read(file);
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
 
 		const edge = page.getByRole('separator', { name: 'Resize Author' });
@@ -100,7 +100,7 @@ test.describe('databases', () => {
 	}) => {
 		await page.setViewportSize({ width: 1000, height: 720 });
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		const name = grid.getByRole('columnheader', { name: 'Name' });
 		const stage = grid.getByRole('columnheader', { name: 'Stage' });
@@ -132,7 +132,7 @@ test.describe('databases', () => {
 	}) => {
 		await page.setViewportSize({ width: 1440, height: 800 });
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		await expect(grid.getByRole('columnheader', { name: 'Name' })).toBeVisible();
 		const [table, toolbar, title] = await Promise.all([
@@ -152,7 +152,7 @@ test.describe('databases', () => {
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 720 });
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		await expect(grid.getByRole('columnheader')).toHaveText([
 			'Name',
@@ -175,7 +175,7 @@ test.describe('databases', () => {
 
 	test('should give two options of a property different colors', async ({ page, playground }) => {
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
 		const newsletter = page.getByRole('row').filter({ hasText: 'Newsletter' });
 		const fill = (name: string): Promise<string> =>
 			newsletter
@@ -205,7 +205,7 @@ test.describe('frontmatter', () => {
 		await workspace.write(ROW, DISPOSSESSED);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 
 		const row = page.getByRole('row').filter({ hasText: 'The Dispossessed' });
 		await row.locator('[data-property="Author"]').click();
@@ -243,7 +243,7 @@ test.describe('frontmatter', () => {
 		const before = await Promise.all(rows.map((path) => workspace.read(path)));
 		const now = (): Promise<string[]> => Promise.all(rows.map((path) => workspace.read(path)));
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 
 		await page.getByRole('columnheader', { name: 'Status' }).getByRole('button').click();
 		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Stage');
@@ -280,7 +280,7 @@ test.describe('frontmatter', () => {
 		const rows = ['Ada Example', 'Bo Sample', 'Cleo Writer'].map((name) => `People/${name}.md`);
 		const before = await Promise.all(rows.map((path) => playground.read(path)));
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'People', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'People', exact: true }).click();
 		await page.getByRole('columnheader', { name: 'Tags' }).getByRole('button').click();
 		await page.getByRole('button', { name: 'Edit property' }).click();
 		await page.getByRole('button', { name: 'Edit Mentor' }).click();

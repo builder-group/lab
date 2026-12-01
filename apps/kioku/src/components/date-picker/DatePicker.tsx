@@ -191,8 +191,8 @@ export interface TDatePickerProps {
 const DEFAULT_TIME = '09:00';
 
 /**
- * The text field on top: the date in words, selected on open so typing replaces it. Enter or leaving the field
- * reads what was typed; text that isn't a date goes back to the date.
+ * The text field on top: the date in words, selected on open so typing replaces it. Enter, Escape or leaving the
+ * field reads what was typed, so Escape closing the popover keeps it; text that isn't a date goes back to the date.
  */
 const DateField: React.FC<{
 	label: string;
@@ -249,6 +249,8 @@ const DateField: React.FC<{
 						if (commitDay()) {
 							onEnter();
 						}
+					} else if (event.key === 'Escape') {
+						commitDay();
 					}
 				}}
 				className={FIELD}
@@ -266,6 +268,8 @@ const DateField: React.FC<{
 						if (event.key === 'Enter') {
 							event.preventDefault();
 							commitTime();
+						} else if (event.key === 'Escape') {
+							commitTime();
 						}
 					}}
 					className={cn(FIELD, 'w-16 flex-none tabular-nums')}
@@ -276,7 +280,7 @@ const DateField: React.FC<{
 };
 
 const FIELD =
-	'bg-base-100 border-base-content/13 focus:outline-ring-inset text-base-content placeholder:text-faint selection:bg-primary/20 h-(--h-control-sm) w-full min-w-0 flex-1 rounded border-[0.5px] px-2 text-sm outline-none disabled:opacity-55';
+	'bg-base-100 border-base-content/13 focus:outline-field text-base-content placeholder:text-faint selection:bg-primary/20 h-(--h-control-sm) w-full min-w-0 flex-1 rounded border-[0.5px] px-2 text-sm outline-none disabled:opacity-55';
 
 /** A row with a switch at its end, like Notion's End date and Include time */
 const SwitchRow: React.FC<{

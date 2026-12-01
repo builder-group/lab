@@ -30,6 +30,7 @@ import {
 	pageTitle,
 	parseReviewPlace,
 	reviewTitle,
+	pageName,
 	useShownTitle,
 	useWorkspace,
 	type TabsCx,
@@ -197,7 +198,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 	);
 	const review = parseReviewPlace(tab.path);
 	const mode = modeOf(tab.path);
-	const pageName = useShownTitle(
+	const shownName = useShownTitle(
 		mode === 'home' ? tab.path : null,
 		tab.path == null ? '' : pageTitle(tab.path)
 	);
@@ -207,7 +208,7 @@ const StripTab: React.FC<TStripTabProps> = (props) => {
 			: review != null
 				? reviewTitle(review)
 				: mode === 'home'
-					? pageName
+					? pageName(shownName)
 					: MODE_TITLES[mode];
 
 	const copyPath = (): void => {

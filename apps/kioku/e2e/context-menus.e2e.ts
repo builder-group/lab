@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { editor, expect, sidebar, test } from './test';
 
 async function openDatabase(page: Page, name: string): Promise<void> {
-	await sidebar(page).getByRole('button', { name, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
 	await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
@@ -12,7 +12,7 @@ test.describe('right-click menus', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await editor(page).getByText('The pantry still has one jar of marmalade.').hover();
 		await page
 			.getByRole('button', { name: 'Drag to move, click for block actions' })
@@ -20,7 +20,7 @@ test.describe('right-click menus', () => {
 		await expect(page.getByRole('option', { name: 'Turn into' })).toBeVisible();
 		await page.keyboard.press('Escape');
 
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click({ button: 'right' });
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click({ button: 'right' });
 		await expect(page.getByRole('menuitem', { name: 'New page inside' })).toBeVisible();
 		await page.getByRole('menuitem', { name: 'Add to Favorites' }).click();
 		await expect

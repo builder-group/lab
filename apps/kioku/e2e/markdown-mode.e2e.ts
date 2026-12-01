@@ -17,7 +17,7 @@ function panel(page: Page): Locator {
 
 async function openPage(page: Page, workspace: TWorkspace, title: string): Promise<void> {
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: title, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
 	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(title);
 }
 
@@ -167,7 +167,7 @@ test.describe('markdown mode', () => {
 		// Kept on this device, for every page tab
 		await page.reload();
 		await expect(markdownText(page)).toContainText('Tomatoes along the fence.');
-		await sidebar(page).getByRole('button', { name: 'Welcome', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
 		await expect(markdownText(page)).toContainText('Pages save as you type');
 
 		await page.keyboard.press('Meta+Backslash');

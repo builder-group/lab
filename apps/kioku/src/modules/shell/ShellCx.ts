@@ -29,6 +29,8 @@ const OPEN_KEY = 'kioku:sidebar-open';
 const WIDTH_KEY = 'kioku:sidebar-width';
 const CHANGES_OPEN_KEY = 'kioku:changes-open';
 const HISTORY_OPEN_KEY = 'kioku:history-open';
+const PAGES_OPEN_KEY = 'kioku:pages-open';
+const FAVORITES_OPEN_KEY = 'kioku:favorites-open';
 const CHANGES_HEIGHT_KEY = 'kioku:changes-height';
 
 /**
@@ -44,6 +46,9 @@ export class ShellCx {
 	readonly $isChangesOpen = createState(readStored(CHANGES_OPEN_KEY) !== 'false');
 	/** Whether the Versions sidebar's History section is expanded, kept per device */
 	readonly $isHistoryOpen = createState(readStored(HISTORY_OPEN_KEY) !== 'false');
+	/** Whether Home's Pages and Favorites sections show their rows, folded from their headings and kept per device */
+	readonly $isPagesOpen = createState(readStored(PAGES_OPEN_KEY) !== 'false');
+	readonly $isFavoritesOpen = createState(readStored(FAVORITES_OPEN_KEY) !== 'false');
 	/**
 	 * The most the Versions sidebar's Changes takes above History while both are expanded, dragged on the edge between
 	 * them and kept per device; `null` for about half the sidebar
@@ -216,6 +221,16 @@ export class ShellCx {
 	}
 
 	/** Expands or collapses the Versions sidebar's History, kept on this device */
+	setPagesOpen(isOpen: boolean): void {
+		writeStored(PAGES_OPEN_KEY, String(isOpen));
+		this.$isPagesOpen.set(isOpen);
+	}
+
+	setFavoritesOpen(isOpen: boolean): void {
+		writeStored(FAVORITES_OPEN_KEY, String(isOpen));
+		this.$isFavoritesOpen.set(isOpen);
+	}
+
 	setHistoryOpen(isOpen: boolean): void {
 		writeStored(HISTORY_OPEN_KEY, String(isOpen));
 		this.$isHistoryOpen.set(isOpen);

@@ -46,7 +46,7 @@ test.describe('import from Notion', () => {
 
 		// Notion's `<aside>` is a callout, written as the editor writes one, so an edit inside changes only that
 		const cafe = await workspace.read('Café Notes.md');
-		await nav.getByRole('button', { name: 'Café Notes' }).click();
+		await nav.getByRole('treeitem', { name: 'Café Notes' }).click();
 		await editor(page).locator('.kioku-callout').getByText('oat milk').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' please');

@@ -3,7 +3,7 @@ import { expect, sidebar, test, type TWorkspace } from './test';
 
 /** Opens a database from the sidebar */
 async function openDatabase(page: Page, name: string): Promise<void> {
-	await sidebar(page).getByRole('button', { name, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
 	await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
@@ -59,7 +59,7 @@ test.describe('board', () => {
 		await workspace.write('Shelf.md', board(''));
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Shelf' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
 		const columns = page.locator('[data-board-column]');
 		await expect(columns).toHaveCount(3);
 		expect(
@@ -89,7 +89,7 @@ test.describe('board', () => {
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Project board', exact: true }).click();
 		const board = page.getByRole('list', { name: 'Board' });
 		await expect(board.locator('[data-board-column]').first()).toBeVisible();
 		const text = await page.locator('.kioku-kernel .ProseMirror').boundingBox();
@@ -120,7 +120,22 @@ test.describe('board', () => {
 		await expect(column(page, 'Idea')).toContainText('Balcony garden');
 		await expect(column(page, 'Idea')).toContainText('1');
 
-		await drag(page, page.getByRole('link', { name: 'Balcony garden' }), column(page, 'Backlog'));
+		// While carried, the column under it makes room of the card's height, so the card never hangs past its foot
+		const card = page.getByRole('link', { name: 'Balcony garden' });
+		const from = await card.boundingBox();
+		const to = await column(page, 'Backlog').boundingBox();
+		await page.mouse.move((from?.x ?? 0) + 20, (from?.y ?? 0) + 10);
+		await page.mouse.down();
+		await page.mouse.move((to?.x ?? 0) + 40, (to?.y ?? 0) + (to?.height ?? 0) - 6, { steps: 8 });
+		const slot = column(page, 'Backlog').locator('[data-drop-slot]');
+		await expect(slot).toBeVisible();
+		expect(Math.round((await slot.boundingBox())?.height ?? 0)).toBe(Math.round(from?.height ?? 0));
+		const lifted = await page.locator('[data-board-card][tabindex="-1"]').boundingBox();
+		const grown = await column(page, 'Backlog').boundingBox();
+		expect((grown?.y ?? 0) + (grown?.height ?? 0)).toBeGreaterThan(
+			(lifted?.y ?? 0) + (lifted?.height ?? 0)
+		);
+		await page.mouse.up();
 		await expect
 			.poll(() => playground.read('Projects/Balcony garden.md'))
 			.toContain('Stage: Backlog');
@@ -275,7 +290,7 @@ test.describe('board', () => {
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Project board', exact: true }).click();
 		await expect(column(page, 'Building')).toContainText('Gym routine v2');
 
 		await drag(page, page.getByRole('link', { name: 'Balcony garden' }), column(page, 'Building'));
@@ -301,7 +316,7 @@ test.describe('board', () => {
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Project board', exact: true }).click();
 		const columns = page.getByRole('list', { name: 'Board' });
 		await expect(column(page, 'Building')).toBeVisible();
 

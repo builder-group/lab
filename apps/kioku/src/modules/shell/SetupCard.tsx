@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	Button,
+	ChevronRightIcon,
 	CircleDashedIcon,
 	Dialog,
 	DialogBody,
@@ -21,8 +22,8 @@ import type { ShellCx } from './ShellCx';
 
 /**
  * The "Finish setting up" card above the sidebar's bottom bar, with Kioku's steps in Notion's words. It lists the
- * open steps only, while its bar and count cover all of them; its button runs the first open step and each row opens
- * its own. It goes once every step is done, and × puts it away until the workspace menu's "Finish setting up".
+ * open steps only, while its bar and count cover all of them, and each row opens its own step, the one place for it.
+ * It goes once every step is done, and × puts it away until the workspace menu's "Finish setting up".
  */
 export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
@@ -34,7 +35,6 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 		return null;
 	}
 	const total = state.steps.length;
-	const first = state.open[0];
 	const run = (step: TSetupStep): void => {
 		switch (step) {
 			case 'import':
@@ -95,7 +95,7 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 							<button
 								type="button"
 								onClick={() => run(step)}
-								className="hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-6 w-full min-w-0 cursor-pointer items-center gap-2 rounded px-1 text-left text-xs transition-colors duration-100 outline-none select-none"
+								className="group/step hover:bg-base-content/7 focus-visible:outline-ring-inset flex h-6 w-full min-w-0 cursor-pointer items-center gap-2 rounded px-1 text-left text-xs transition-colors duration-100 outline-none select-none"
 							>
 								<CircleDashedIcon
 									aria-label="To do"
@@ -104,15 +104,11 @@ export const SetupCard: React.FC<{ shell: ShellCx }> = (props) => {
 								<span className="text-base-content label-fade flex-1 font-medium">
 									{SETUP_LABELS[step]}
 								</span>
+								<ChevronRightIcon className="text-faint group-hover/step:text-muted size-(--icon-xs) shrink-0 transition-colors duration-100" />
 							</button>
 						</li>
 					))}
 				</ul>
-				{first != null ? (
-					<Button size="sm" onClick={() => run(first)} className="mt-2 w-full">
-						{SETUP_LABELS[first]}
-					</Button>
-				) : null}
 			</section>
 			<StarDialog isOpen={isStarring} onOpenChange={setIsStarring} />
 		</div>
@@ -131,18 +127,18 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 	const openPath = useFeatureState(workspace.tabs.$path);
 	return (
 		<Dialog open={isOpen} onOpenChange={onOpenChange}>
-			<DialogContent aria-label="Star your favorites">
+			<DialogContent aria-label="Add a favorite">
 				<DialogHeader>
-					<DialogTitle>Star your favorites</DialogTitle>
+					<DialogTitle>Add a favorite</DialogTitle>
 					<DialogDescription>
-						Pages and databases you star show under Favorites at the top of the sidebar, on every
-						device with this workspace.
+						Pages and databases you add to Favorites show at the top of the sidebar, on every device
+						with this workspace.
 					</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
 					<p className="text-muted text-sm">
-						Star a page with <StarIcon className="inline size-(--icon-sm) align-[-2px]" /> at the
-						top right of the page, or drag its row into Favorites.
+						Add a page with <StarIcon className="inline size-(--icon-sm) align-[-2px]" /> at the top
+						right of the page, or drag its row into Favorites.
 					</p>
 				</DialogBody>
 				<DialogFooter>
@@ -159,7 +155,7 @@ const StarDialog: React.FC<{ isOpen: boolean; onOpenChange: (isOpen: boolean) =>
 								);
 							}}
 						>
-							Star “{pageTitle(openPath)}”
+							Add “{pageTitle(openPath)}” to Favorites
 						</Button>
 					) : null}
 				</DialogFooter>

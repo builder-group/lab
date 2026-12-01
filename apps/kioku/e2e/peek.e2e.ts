@@ -13,7 +13,7 @@ test.describe('row peek', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.getByRole('columnheader', { name: 'Rating' }).getByRole('button').click();
 		await page.getByRole('button', { name: 'Sort descending' }).click();
 
@@ -62,7 +62,7 @@ test.describe('row peek', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 
 		// No waits, as a person types right after New
 		await page.getByRole('button', { name: 'New page in Reading list' }).click();
@@ -89,7 +89,7 @@ test.describe('row peek', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.getByRole('button', { name: 'New page in Reading list' }).click();
 		await page.keyboard.type('Kindred');
 		// The row names the title as it is typed, before the title's Enter renames the file
@@ -117,7 +117,7 @@ test.describe('row peek', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const open = page
 			.getByRole('row')
 			.filter({ hasText: 'Piranesi' })
@@ -146,7 +146,7 @@ test.describe('row peek', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 
 		await openRow(page, 'Piranesi');
 		await page.getByRole('button', { name: 'Switch peek mode' }).click();
@@ -183,7 +183,7 @@ test.describe('row peek', () => {
 	}) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await openRow(page, 'Piranesi');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
@@ -243,7 +243,7 @@ test.describe('row peek', () => {
 		await workspace.write('Welcome.md', 'Read the [[Garden plan]] first.\n');
 		workspace.commit('Link the plan');
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await page
 			.getByRole('textbox', { name: 'Page text' })
 			.getByText('Garden plan')
@@ -260,7 +260,7 @@ test.describe('row peek', () => {
 		await expect(peek).toBeHidden();
 
 		await sidebar(page)
-			.getByRole('button', { name: 'Garden plan' })
+			.getByRole('treeitem', { name: 'Garden plan' })
 			.click({ modifiers: ['Alt'] });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
 		await expect(page.getByRole('tab', { name: 'Welcome' })).toHaveAttribute(
@@ -274,7 +274,7 @@ test.describe('row peek', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await openRow(page, 'Piranesi');
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		const title = peek.getByRole('textbox', { name: 'Page title' });

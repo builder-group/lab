@@ -25,9 +25,9 @@ function tab(page: Page, name: string): Locator {
 
 /** Opens Welcome in the current tab and Garden plan in a tab behind it */
 async function openTwoTabs(page: Page): Promise<void> {
-	await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+	await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 	await sidebar(page)
-		.getByRole('button', { name: 'Garden plan' })
+		.getByRole('treeitem', { name: 'Garden plan' })
 		.click({ modifiers: ['Meta'] });
 	await expect(windowTabs(page)).toHaveCount(2);
 }
@@ -83,7 +83,7 @@ test.describe('tabs and modes', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		const bar = sidebar(page).getByRole('tablist', { name: 'Sidebar tabs' });
 		await expect(bar.getByRole('tab')).toHaveCount(3);
 		// The current mode shows its name beside its icon, the others their icon alone
@@ -116,7 +116,7 @@ test.describe('tabs and modes', () => {
 	}) => {
 		await workspace.open(page);
 		await workspace.agent().edit('Garden plan.md', 'Tomatoes by the wall.\n', 'Sunnier');
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await showChanges(page);
 		await expect(windowTabs(page)).toHaveCount(2);
 		await expect(page.getByRole('main').getByText(/Choose a change or a version/)).toBeVisible();
@@ -177,7 +177,7 @@ test.describe('tabs and modes', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await page.keyboard.press('Meta+Comma');
 		await sidebar(page)
 			.getByRole('navigation', { name: 'Settings sections' })
@@ -199,7 +199,7 @@ test.describe('tabs and modes', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		const ring = sidebar(page).locator(':focus-visible');
 
 		await openTrash(page);

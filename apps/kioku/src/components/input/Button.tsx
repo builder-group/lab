@@ -27,7 +27,7 @@ export const buttonVariants = cva(
 		'relative inline-flex w-fit shrink-0 items-center justify-center rounded whitespace-nowrap [text-box-trim:trim-both]',
 		'border-[0.5px] border-transparent font-medium',
 		'transition-colors duration-100 outline-none select-none',
-		'focus-visible:outline-ring-inset',
+		'focus-visible:outline-ring',
 		'disabled:pointer-events-none disabled:opacity-55 data-disabled:pointer-events-none data-disabled:opacity-55',
 		'[&_svg]:pointer-events-none [&_svg]:shrink-0',
 		'data-selected:bg-base-content/7 data-selected:text-base-content',
@@ -38,7 +38,7 @@ export const buttonVariants = cva(
 			variant: {
 				// Disabled, a neutral fill whatever the intent, so it never reads as a soft or pressed accent
 				solid:
-					'disabled:bg-base-content/7 data-disabled:bg-base-content/7 disabled:text-subtle data-disabled:text-subtle border-[color:var(--intent-border-solid,var(--intent-border,color-mix(in_oklab,var(--base-content)_13%,transparent)))] bg-[var(--intent-bg,var(--base-100))] text-[var(--intent-text-on-bg,var(--base-content))] shadow-[inset_0_1px_var(--intent-highlight,var(--sh-highlight)),var(--sh-plate)] [--focus-ring:var(--intent-text-on-bg,var(--primary))] hover:bg-[color:var(--intent-bg-solid-hover,color-mix(in_oklab,var(--base-content)_4%,var(--base-100)))] active:shadow-none active:brightness-97 disabled:border-transparent disabled:opacity-100 disabled:shadow-none data-disabled:border-transparent data-disabled:opacity-100 data-disabled:shadow-none data-popup-open:bg-[color:var(--intent-bg-solid-hover,color-mix(in_oklab,var(--base-content)_4%,var(--base-100)))]',
+					'disabled:bg-base-content/7 data-disabled:bg-base-content/7 disabled:text-subtle data-disabled:text-subtle border-[color:var(--intent-border-solid,var(--intent-border,color-mix(in_oklab,var(--base-content)_13%,transparent)))] bg-[var(--intent-bg,var(--base-100))] text-[var(--intent-text-on-bg,var(--base-content))] shadow-[inset_0_1px_var(--intent-highlight,var(--sh-highlight)),var(--sh-plate)] hover:bg-[color:var(--intent-bg-solid-hover,color-mix(in_oklab,var(--base-content)_4%,var(--base-100)))] active:shadow-none active:brightness-97 disabled:border-transparent disabled:opacity-100 disabled:shadow-none data-disabled:border-transparent data-disabled:opacity-100 data-disabled:shadow-none data-popup-open:bg-[color:var(--intent-bg-solid-hover,color-mix(in_oklab,var(--base-content)_4%,var(--base-100)))]',
 				soft: 'bg-[color:var(--intent-bg-soft,color-mix(in_oklab,var(--base-content)_7%,transparent))] text-[var(--intent-text,var(--base-content))] hover:bg-[color:var(--intent-bg-soft-hover,color-mix(in_oklab,var(--base-content)_10%,transparent))] active:brightness-97',
 				ghost:
 					'inactive:data-selected:bg-base-content/3.5 inactive:data-selected:text-muted bg-transparent text-[var(--intent-text,var(--muted))] hover:bg-[color:var(--intent-bg-hover,color-mix(in_oklab,var(--base-content)_7%,transparent))] hover:text-[var(--intent-text-hover,var(--base-content))] active:brightness-97 data-popup-open:bg-[color:var(--intent-bg-hover,color-mix(in_oklab,var(--base-content)_7%,transparent))] data-popup-open:text-[var(--intent-text-hover,var(--base-content))]',

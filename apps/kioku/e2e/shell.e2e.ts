@@ -16,24 +16,38 @@ test.describe('shell', () => {
 		await workspace.open(page);
 		const card = sidebar(page).getByRole('region', { name: 'Finish setting up' });
 		const steps = card.getByRole('progressbar', { name: 'Steps done' });
-		// The fixture has pages of its own, so there is nothing to import; the card lists the open steps only
+		// Pages of its own, or one made by hand, don't count as an import; each step has one place, its row
+		await expect(steps).toHaveAttribute('aria-valuenow', '0');
+		await page.keyboard.press('Meta+n');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await expect(steps).toHaveAttribute('aria-valuenow', '0');
+		await expect(card.getByRole('listitem')).toHaveText([
+			'Import from Notion',
+			'Back up',
+			'Connect an agent',
+			'Add a favorite'
+		]);
+		await expect(card.getByRole('button', { name: 'Import from Notion' })).toHaveCount(1);
+
+		// An import's report ticks off the import, as only an import leaves one
+		await workspace.write('Imported from Notion.md', '# Imported from Notion\n');
 		await expect(steps).toHaveAttribute('aria-valuenow', '1');
 		await expect(card.getByRole('listitem')).toHaveText([
 			'Back up',
 			'Connect an agent',
-			'Star your favorites'
+			'Add a favorite'
 		]);
 
 		// An agent's first call through kioku mcp ticks off Connect an agent
 		await workspace.agent().call('list_pages', {});
 		await workspace.agent().edit('Welcome.md', '# Welcome\n\nHello.\n', 'Say hello');
 		await expect(steps).toHaveAttribute('aria-valuenow', '2');
-		await expect(card.getByRole('listitem')).toHaveText(['Back up', 'Star your favorites']);
+		await expect(card.getByRole('listitem')).toHaveText(['Back up', 'Add a favorite']);
 
-		// A row opens its step: starring the open page ticks off the favorites
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await card.getByRole('button', { name: 'Star your favorites' }).click();
-		await page.getByRole('button', { name: 'Star “Garden plan”' }).click();
+		// A row opens its step: adding the open page ticks off the favorites
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		await card.getByRole('button', { name: 'Add a favorite' }).click();
+		await page.getByRole('button', { name: 'Add “Garden plan” to Favorites' }).click();
 		await expect(steps).toHaveAttribute('aria-valuenow', '3');
 		await expect(card.getByRole('listitem')).toHaveText(['Back up']);
 
@@ -41,23 +55,23 @@ test.describe('shell', () => {
 		await card.getByRole('button', { name: 'Dismiss setup' }).click();
 		await expect(card).toBeHidden();
 		await page.reload();
-		await expect(sidebar(page).getByRole('group', { name: 'Favorites' })).toBeVisible();
+		await expect(sidebar(page).getByRole('tree', { name: 'Favorites' })).toBeVisible();
 		await expect(card).toBeHidden();
 		await sidebar(page)
 			.getByRole('button', { name: /kioku-e2e-/ })
 			.click();
 		await page.getByRole('menuitem', { name: 'Finish setting up' }).click();
 		await expect(card).toBeVisible();
-		await expect(card.getByRole('button', { name: 'Back up' }).last()).toBeVisible();
+		await expect(card.getByRole('button', { name: 'Back up' })).toBeVisible();
 	});
 
 	test('should star a page into Favorites and kioku.yaml', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await page.getByRole('button', { name: 'Add to Favorites' }).click();
 
-		const favorites = sidebar(page).getByRole('group', { name: 'Favorites' });
-		await expect(favorites.getByRole('button', { name: 'Garden plan' })).toBeVisible();
+		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
+		await expect(favorites.getByRole('treeitem', { name: 'Garden plan' })).toBeVisible();
 		// A new kioku.yaml starts with its format's tag
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
@@ -65,10 +79,10 @@ test.describe('shell', () => {
 
 		// From a favorite, like from its row under Pages
 		await sidebar(page)
-			.getByRole('group', { name: 'Pages' })
-			.getByRole('button', { name: 'Welcome' })
+			.getByRole('tree', { name: 'Pages' })
+			.getByRole('treeitem', { name: 'Welcome' })
 			.click();
-		await favorites.getByRole('button', { name: 'Garden plan' }).click();
+		await favorites.getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
 
 		await page.getByRole('button', { name: 'Remove from Favorites' }).click();
@@ -78,7 +92,7 @@ test.describe('shell', () => {
 
 	test('should open a parent from the breadcrumb', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page
 			.getByRole('grid', { name: 'Pages' })
 			.getByRole('button', { name: 'Piranesi' })
@@ -100,7 +114,7 @@ test.describe('shell', () => {
 
 	test('should name the agent that made the last edit', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(page.getByText('Edited just now by you')).toBeVisible();
 		await workspace
 			.agent()
@@ -135,7 +149,7 @@ test.describe('shell', () => {
 
 	test('should upload an image as a page icon', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await page.getByRole('textbox', { name: 'Page title' }).hover();
 		await page.getByRole('button', { name: 'Add icon' }).click();
 		await page.getByRole('tab', { name: 'Upload' }).click();
@@ -151,7 +165,7 @@ test.describe('shell', () => {
 		// Shown as an image in the header and the sidebar
 		await expect(page.getByRole('button', { name: 'Change icon' }).locator('img')).toBeVisible();
 		await expect(
-			sidebar(page).getByRole('button', { name: 'Garden plan' }).locator('img')
+			sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).locator('img')
 		).toBeVisible();
 	});
 
@@ -174,7 +188,7 @@ test.describe('shell', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
-		await expect(sidebar(page).getByRole('button', { name: 'Today', exact: true })).toBeHidden();
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Today', exact: true })).toBeHidden();
 
 		await page.keyboard.press('Meta+j');
 		await expect(page.getByRole('heading', { level: 1 })).toContainText(String(now.getFullYear()));
@@ -192,7 +206,7 @@ test.describe('shell', () => {
 		await workspace.write('Trips/Lisbon.md', 'Pastéis at Belém.\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Trips' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Trips' }).click();
 		await expect(page.getByRole('heading', { name: 'Trips' })).toBeVisible();
 		await page.getByRole('list', { name: 'Pages in this folder' }).getByText('Lisbon').click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Lisbon');

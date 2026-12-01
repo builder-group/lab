@@ -31,7 +31,12 @@ test.describe('dates', () => {
 		await expect(field).toBeHidden();
 		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-02\n/);
 
-		// Typed text reads as a day
+		// Typed text reads as a day, also when Escape closes the picker, as Notion keeps it
+		await date.click();
+		await field.fill('3 Dec');
+		await field.press('Escape');
+		await expect(field).toBeHidden();
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-03\n/);
 		await date.click();
 		await field.fill('next fri');
 		await field.press('Enter');
@@ -55,7 +60,7 @@ test.describe('dates', () => {
 
 	test("should set a weekly review's week as a range", async ({ page, playground }) => {
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Weekly reviews', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews', exact: true }).click();
 		const row = page.getByRole('row').filter({ hasText: 'Week 45, 2026' });
 		await row.locator('[data-property="Date"]').click();
 		await expect(page.getByRole('textbox', { name: 'Start date' })).toHaveValue('2 Nov 2026');
@@ -226,7 +231,7 @@ test.describe('dates', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
 		const finished = page
 			.getByRole('complementary', { name: 'Side peek' })

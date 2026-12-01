@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import {
 	Button,
+	Card,
 	CloudIcon,
 	copyText,
 	FolderIcon,
@@ -418,14 +419,13 @@ const SectionTitle: React.FC<{ title: string; description: string }> = (props) =
 	);
 };
 
-/** Rows under a section's title, divided by hairlines like Notion's, with a heading of their own when given */
+/**
+ * Rows under a section's title on a card, divided by hairlines, as Capy's settings group them, with a heading of their
+ * own above the card when given
+ */
 const SettingsGroup: React.FC<{ title?: string; children: React.ReactNode }> = (props) => {
 	const { title, children } = props;
-	const rows = (
-		<div className="border-base-content/9 divide-base-content/9 flex flex-col divide-y-[0.5px] border-t-[0.5px]">
-			{children}
-		</div>
-	);
+	const rows = <Card variant="rows">{children}</Card>;
 	if (title == null) {
 		return rows;
 	}
@@ -446,7 +446,7 @@ const SettingRow: React.FC<TSettingRowProps> = (props) => {
 			data-setting={id}
 			data-highlighted={isHighlighted ? '' : undefined}
 			className={cn(
-				'-mx-2 flex gap-x-6 gap-y-2 rounded px-2 py-4 transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
+				'flex gap-x-6 gap-y-2 px-3 py-3 transition-colors duration-300 data-highlighted:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
 				isStacked ? 'flex-col' : 'items-center justify-between'
 			)}
 		>

@@ -24,7 +24,7 @@ test.describe('gallery', () => {
 		await playground.write('People/Bo Sample.md', `${bo}\n# Notes\n\nMet at the **conference**.\n`);
 		playground.commit();
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'People', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'People', exact: true }).click();
 		await page.getByRole('button', { name: 'Add a view' }).click();
 		await page.getByRole('menuitem', { name: 'Gallery' }).click();
 		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
@@ -59,10 +59,12 @@ test.describe('gallery', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const card = (name: string) => page.getByRole('link', { name, exact: true });
 		await expect(card('Piranesi')).toBeVisible();
-		await expect(card('The Dispossessed')).toContainText('The ansible chapter is the one to reread.');
+		await expect(card('The Dispossessed')).toContainText(
+			'The ansible chapter is the one to reread.'
+		);
 		// Matches Notion: a row without a picture or text has the band empty, so its title is level with its neighbors'
 		await settled(page);
 		const titleTop = async (name: string): Promise<number> =>

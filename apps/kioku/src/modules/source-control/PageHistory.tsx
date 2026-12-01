@@ -82,8 +82,13 @@ export const PageHistory: React.FC<TPageHistoryProps> = (props) => {
 				{/* The line the dots sit on, from the first dot to the last */}
 				<span
 					aria-hidden
-					// eslint-disable-next-line design/no-raw-px -- the timeline runs through the middle of the 28px marks
-					className="bg-base-content/13 pointer-events-none absolute top-3.5 bottom-3.5 left-[13.5px] w-px"
+					className={cn(
+						// eslint-disable-next-line design/no-raw-px -- the timeline runs through the middle of the 28px marks
+						'bg-base-content/13 pointer-events-none absolute left-[13.5px] w-px',
+						// From the middle of the first row to the last's: a version's row is 40px, the edit's 28px
+						rows[0]?.version != null ? 'top-5' : 'top-3.5',
+						rows.at(-1)?.version != null ? 'bottom-5' : 'bottom-3.5'
+					)}
 				/>
 				{rows.map((row) => (
 					<HistoryRow
@@ -153,13 +158,16 @@ const HistoryRow: React.FC<{
 }> = (props) => {
 	const { row, user, now, waitingSince, isSelected, onOpen } = props;
 	const { version } = row;
+	// What the version did to this page, so a person finds their change, over the version's own name, which tells
+	// what else it held
+	const change = version != null ? pageChange(version) : null;
 	const label =
 		version != null
-			? version.message
+			? `${change} · ${version.message}`
 			: `Not in a version yet${waitingSince != null ? ` · ${relativeTime(waitingSince, now)}` : ''}`;
 	const title =
 		version != null
-			? `${version.message}\n${versionByline(version, user)} · ${fullTime(version.time * 1000)}`
+			? `${change}\n${version.message}\n${versionByline(version, user)} · ${fullTime(version.time * 1000)}`
 			: label;
 	return (
 		<div role="listitem" aria-label={label} className="list-row">
@@ -172,7 +180,8 @@ const HistoryRow: React.FC<{
 				title={title}
 				onClick={onOpen}
 				className={cn(
-					'focus-visible:outline-ring-inset flex h-7 w-full min-w-0 items-center gap-2 rounded pr-2 pl-1 text-left text-sm transition-colors duration-100 outline-none',
+					'focus-visible:outline-ring-inset flex w-full min-w-0 items-center gap-2 rounded pr-2 pl-1 text-left text-sm transition-colors duration-100 outline-none',
+					version != null ? 'h-10' : 'h-7',
 					isSelected
 						? 'bg-base-content/7 text-base-content'
 						: 'text-muted hover:bg-base-content/7 hover:text-base-content'
@@ -186,12 +195,19 @@ const HistoryRow: React.FC<{
 						</span>
 					) : null}
 				</span>
-				<span className="min-w-0 flex-1 truncate">{label}</span>
 				{version != null ? (
-					<span className="text-faint shrink-0 text-xs tabular-nums">
-						{shortAge(version.time * 1000, now)}
-					</span>
-				) : null}
+					<>
+						<span className="flex min-w-0 flex-1 flex-col">
+							<span className="truncate">{change}</span>
+							<span className="text-subtle truncate text-xs">{version.message}</span>
+						</span>
+						<span className="text-faint shrink-0 self-start pt-1 text-xs tabular-nums">
+							{shortAge(version.time * 1000, now)}
+						</span>
+					</>
+				) : (
+					<span className="min-w-0 flex-1 truncate">{label}</span>
+				)}
 			</button>
 		</div>
 	);
@@ -261,6 +277,28 @@ function usePageVersions(path: string): {
 		hasMore: current?.hasMore ?? false,
 		showAll: () => setIsAll(true)
 	};
+}
+
+/**
+ * What a version of a page's history did to the page: its history lists the page alone, by the path it had then, so
+ * its one file says whether the version made it, edited, renamed, moved or deleted it
+ */
+export function pageChange(version: Version): string {
+	const file = version.files[0];
+	if (file == null) {
+		return 'Edited';
+	}
+	if (file.state === 'added') {
+		return 'Created';
+	}
+	if (file.state === 'deleted') {
+		return 'Deleted';
+	}
+	if (file.from != null) {
+		const folder = (path: string): string => path.split('/').slice(0, -1).join('/');
+		return folder(file.from) === folder(file.path) ? 'Renamed' : 'Moved';
+	}
+	return 'Edited';
 }
 
 function versionTarget(version: Version, path: string): TReviewTarget {

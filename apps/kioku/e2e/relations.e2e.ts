@@ -32,7 +32,7 @@ test.describe('relations', () => {
 		// The Recent view shows weeks of the past 30 days, so the browser's day is inside the fixture
 		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Weekly reviews' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
 		await expect(page.getByRole('heading', { name: 'Weekly reviews' })).toBeVisible();
 		await expect(page.getByLabel('5 of 9 pages', { exact: true })).toBeVisible();
 		// A row named by its week shows as the week, as its page does
@@ -46,7 +46,7 @@ test.describe('relations', () => {
 
 	test('should show related pages as chips that open the page', async ({ page, playground }) => {
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'LifeOS', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'LifeOS', exact: true }).click();
 		// The pillar cards roll up their habits by name, as pages
 		const health = page.getByRole('link', { name: 'Health' });
 		await expect(health.getByRole('button', { name: 'Meditate' })).toBeVisible();
@@ -54,7 +54,7 @@ test.describe('relations', () => {
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Workout');
 
 		// In a table, a relation's chip opens its page rather than the picker
-		await sidebar(page).getByRole('button', { name: 'Goal Outcomes' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Goal Outcomes' }).click();
 		await page.getByRole('button', { name: 'Planning' }).click();
 		const squat = page.getByRole('row').filter({ hasText: 'Squat 100 kg' });
 		await squat.getByRole('button', { name: 'Health' }).click();

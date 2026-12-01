@@ -13,9 +13,9 @@ function tab(page: Page, name: string): Locator {
 
 /** Opens Welcome in the current tab and Garden plan in a tab behind it */
 async function openTwoTabs(page: Page): Promise<void> {
-	await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+	await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 	await sidebar(page)
-		.getByRole('button', { name: 'Garden plan' })
+		.getByRole('treeitem', { name: 'Garden plan' })
 		.click({ modifiers: ['Meta'] });
 	await expect(tabs(page)).toHaveCount(2);
 }
@@ -75,8 +75,8 @@ test.describe('tabs', () => {
 
 	test('should open a new tab with ⌘T without creating a file', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		// Outside .git, where the index and git's own files change as they please
 		const files = async (): Promise<string[]> =>
 			(await fs.readdir(workspace.root, { recursive: true })).filter((p) => !p.startsWith('.git'));
@@ -104,8 +104,8 @@ test.describe('tabs', () => {
 
 	test('should go back and forward within a tab', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(tabs(page)).toHaveCount(1);
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
@@ -119,7 +119,7 @@ test.describe('tabs', () => {
 		// Opening another page drops what was ahead
 		const forward = page.getByRole('button', { name: 'Forward', exact: true });
 		await expect(forward).toBeEnabled();
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await expect(tab(page, 'Reading list')).toBeVisible();
 		await expect(forward).toBeDisabled();
 	});
@@ -131,7 +131,7 @@ test.describe('tabs', () => {
 		await workspace.open(page);
 		await openTwoTabs(page);
 		await sidebar(page)
-			.getByRole('button', { name: 'Reading list' })
+			.getByRole('treeitem', { name: 'Reading list' })
 			.click({ modifiers: ['Meta'] });
 		await tab(page, 'Garden plan').click();
 		await expect(tabs(page)).toHaveCount(3);
@@ -154,7 +154,7 @@ test.describe('tabs', () => {
 		await openTwoTabs(page);
 
 		// Renamed while in the tab behind
-		const row = sidebar(page).getByRole('button', { name: 'Garden plan' });
+		const row = sidebar(page).getByRole('treeitem', { name: 'Garden plan' });
 		await row.hover();
 		await row.getByRole('button', { name: 'More' }).click();
 		await page.getByRole('menuitem', { name: 'Rename' }).click();
@@ -172,8 +172,8 @@ test.describe('tabs', () => {
 		await expect(tab(page, 'Hello')).toHaveAttribute('aria-selected', 'true');
 
 		// The sidebar sorts the renamed page into place, which can move the row from under the pointer
-		await expect(sidebar(page).getByRole('button', { name: 'Hello' })).toBeVisible();
-		const item = sidebar(page).getByRole('button', { name: 'Vegetable plan' });
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Hello' })).toBeVisible();
+		const item = sidebar(page).getByRole('treeitem', { name: 'Vegetable plan' });
 		await clickOnHover(item, item.getByRole('button', { name: 'More' }));
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect(tabs(page)).toHaveCount(1);

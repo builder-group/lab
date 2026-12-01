@@ -15,7 +15,7 @@ import {
 
 /** Types at the end of a page's first paragraph, and waits until it is on disk */
 async function typeOn(page: Page, title: string, first: string, text: string): Promise<void> {
-	await sidebar(page).getByRole('button', { name: title, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
 	await editor(page).getByText(first).click();
 	await page.keyboard.press('End');
 	await page.keyboard.type(text);
@@ -309,7 +309,7 @@ test.describe('versions', () => {
 		await workspace.write('kioku.yaml', 'kioku: workspace@1\norder: [Welcome, Garden plan]\n');
 		workspace.commit('Order the sidebar');
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		await page.getByRole('button', { name: 'Add to Favorites' }).click();
 
 		await showChanges(page);
@@ -338,7 +338,7 @@ test.describe('versions', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		for (const setting of ['Full width', 'Lock page']) {
 			await page.getByRole('button', { name: 'Page actions' }).click();
 			await page.getByRole('menuitemcheckbox', { name: setting }).click();
@@ -461,7 +461,7 @@ test.describe('versions', () => {
 		await workspace.write('Welcome.md', 'Plans live in [[Garden plan]].\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await title.fill('Garden notes');
 		await title.press('Enter');

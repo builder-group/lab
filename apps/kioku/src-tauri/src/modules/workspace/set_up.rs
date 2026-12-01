@@ -95,6 +95,10 @@ pub(super) const SEED: &[(&str, &str)] = &[
 /// bookmark and the poster its embed keep beside the page, so the tour shows them offline
 pub(super) const SEED_FILES: &[(&str, &[u8])] = &[
     (
+        "Welcome to Kioku/Images and files/Lake at dawn.svg",
+        include_bytes!("seed/Welcome to Kioku/Images and files/Lake at dawn.svg"),
+    ),
+    (
         "Welcome to Kioku/Images and files/Packing list.pdf",
         include_bytes!("seed/Welcome to Kioku/Images and files/Packing list.pdf"),
     ),

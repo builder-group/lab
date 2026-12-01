@@ -25,7 +25,7 @@ test.describe('page ops', () => {
 		workspace.commit();
 		await workspace.open(page);
 
-		await sidebar(page).getByRole('button', { name: 'Lisbon', exact: true }).first().click();
+		await sidebar(page).getByRole('treeitem', { name: 'Lisbon', exact: true }).first().click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveValue('Lisbon');
 		await title.fill('Porto');
@@ -42,12 +42,12 @@ test.describe('page ops', () => {
 		expect(await workspace.read('kioku.yaml')).toBe(
 			'kioku: workspace@1\nfavorites:\n  - Porto.md\n'
 		);
-		const favorites = sidebar(page).getByRole('group', { name: 'Favorites' });
-		await expect(favorites.getByRole('button', { name: 'Porto' })).toBeVisible();
+		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
+		await expect(favorites.getByRole('treeitem', { name: 'Porto' })).toBeVisible();
 		await expect(editor(page)).toContainText('Day 1');
 
 		// A renamed template stays its database's default
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: 'More for Book' }).click();
 		await page.getByRole('menuitem', { name: 'Edit' }).click();
@@ -65,7 +65,7 @@ test.describe('page ops', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -78,7 +78,7 @@ test.describe('page ops', () => {
 		await page.getByRole('option', { name: 'Garden plan' }).click();
 
 		// Renamed before the page's save of the link: the rename waits for it, so the link follows
-		const row = sidebar(page).getByRole('button', { name: 'Garden plan' });
+		const row = sidebar(page).getByRole('treeitem', { name: 'Garden plan' });
 		await row.hover();
 		await row.getByRole('button', { name: 'More' }).click();
 		await page.getByRole('menuitem', { name: 'Rename' }).click();
@@ -101,7 +101,7 @@ test.describe('page ops', () => {
 		await workspace.write('Notes.md', 'Compare with [[Piranesi]] first.\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Notes' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Notes' }).click();
 
 		const link = editor(page).locator('a[data-type="wikilink"]');
 		await expect(link).toHaveAttribute('data-ambiguous', '2');
@@ -124,7 +124,7 @@ test.describe('page ops', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page
 			.getByRole('grid', { name: 'Pages' })
 			.getByRole('button', { name: 'Piranesi' })

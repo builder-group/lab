@@ -23,7 +23,7 @@ test.describe('database schemas', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const note = page.getByRole('note');
 
 		// The views that fit show none
@@ -62,7 +62,7 @@ test.describe('database schemas', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
 
 		// A new property
@@ -116,7 +116,7 @@ test.describe('database schemas', () => {
 	}) => {
 		const row = 'Reading list/The Dispossessed.md';
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const renameReading = async (to: string): Promise<void> => {
 			await page.getByRole('columnheader', { name: 'Status' }).getByRole('button').click();
 			await page.getByRole('button', { name: 'Edit property' }).click();

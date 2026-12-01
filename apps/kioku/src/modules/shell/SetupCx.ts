@@ -1,7 +1,7 @@
 import { createComputed, createState } from 'feature-state';
 import { commands } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
-import { setupState, type TSetupState } from './setup-steps';
+import { isImportReport, setupState, type TSetupState } from './setup-steps';
 
 /**
  * "Finish setting up": which steps the workspace has done, read from its pages, backup, agents and favorites, and
@@ -15,6 +15,8 @@ export class SetupCx {
 	readonly $agents = createState<string[]>([]);
 	/** Whether Connect an agent added Kioku to Claude Code from this window, before the agent's first call */
 	readonly $hasConnected: ReturnType<typeof createState<boolean>>;
+	/** Whether an import's report was seen here, so the step stays done once the report is moved or deleted */
+	readonly $hasImported: ReturnType<typeof createState<boolean>>;
 	readonly $state: ReturnType<typeof computeState>;
 
 	private readonly workspace: WorkspaceCx;
@@ -26,7 +28,8 @@ export class SetupCx {
 		const stored = readRecord(this.key);
 		this.$isDismissed = createState(stored.isDismissed === true);
 		this.$hasConnected = createState(stored.hasConnected === true);
-		this.$state = computeState(workspace, this.$agents, this.$hasConnected);
+		this.$hasImported = createState(stored.hasImported === true);
+		this.$state = computeState(workspace, this.$agents, this.$hasConnected, this.$hasImported);
 	}
 
 	/**
@@ -47,9 +50,18 @@ export class SetupCx {
 				this.$agents.set([agent]);
 			}
 		});
+		const noteImport = (tree: readonly { title: string }[]): void => {
+			if (!this.$hasImported.get() && tree.some((node) => isImportReport(node.title))) {
+				this.$hasImported.set(true);
+				this.save();
+			}
+		};
+		noteImport(this.workspace.$pageTree.get());
+		const unlistenTree = this.workspace.$pageTree.listen(({ value }) => noteImport(value));
 		return () => {
 			window.removeEventListener('focus', read);
 			unlisten();
+			unlistenTree();
 		};
 	}
 
@@ -88,7 +100,8 @@ export class SetupCx {
 	private save(): void {
 		const record: TSetupRecord = {
 			isDismissed: this.$isDismissed.get(),
-			hasConnected: this.$hasConnected.get()
+			hasConnected: this.$hasConnected.get(),
+			hasImported: this.$hasImported.get()
 		};
 		try {
 			localStorage.setItem(this.key, JSON.stringify(record));
@@ -101,13 +114,22 @@ export class SetupCx {
 function computeState(
 	workspace: WorkspaceCx,
 	$agents: SetupCx['$agents'],
-	$hasConnected: SetupCx['$hasConnected']
+	$hasConnected: SetupCx['$hasConnected'],
+	$hasImported: SetupCx['$hasImported']
 ) {
 	return createComputed(
-		[workspace.$pageTree, workspace.versions.$sync, workspace.$favorites, $agents, $hasConnected],
-		([tree, sync, favorites, agents, hasConnected]): TSetupState =>
+		[
+			workspace.$pageTree,
+			workspace.versions.$sync,
+			workspace.$favorites,
+			$agents,
+			$hasConnected,
+			$hasImported
+		],
+		([tree, sync, favorites, agents, hasConnected, hasImported]): TSetupState =>
 			setupState({
 				topTitles: tree.map((node) => node.title),
+				hasImported,
 				hasRemote: sync.remote != null,
 				agents: hasConnected ? [...agents, 'Claude Code'] : agents,
 				favorites
@@ -118,6 +140,7 @@ function computeState(
 interface TSetupRecord {
 	isDismissed?: boolean;
 	hasConnected?: boolean;
+	hasImported?: boolean;
 }
 
 function readRecord(key: string): TSetupRecord {

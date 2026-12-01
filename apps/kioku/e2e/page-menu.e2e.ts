@@ -118,7 +118,7 @@ test.describe('page menu', () => {
 		const link = await page.evaluate(() => (window as unknown as { copied: string[] }).copied[0]);
 		expect(link).toBe(`file://${encodeURI(`${workspace.root}/Garden notes.md`)}`);
 
-		await sidebar(page).getByRole('button', { name: 'Plans' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Plans' }).click();
 		await editor(page).getByText('Next spring:').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' ');
@@ -137,22 +137,28 @@ test.describe('page menu', () => {
 		workspace
 	}) => {
 		await openPage(page, workspace, 'Garden notes', 'Beds.\n');
-		const shared = ['Copy link', 'Move to…', 'Move to Trash'];
+		const shared = [
+			'Copy link',
+			'Duplicate',
+			'Open in new tab',
+			'Move to…',
+			'Version history',
+			'Move to Trash'
+		];
 
 		// The open page's ⋯
 		await page.getByRole('button', { name: 'Page actions' }).click();
-		for (const name of [...shared, 'Duplicate', 'Version history']) {
+		for (const name of shared) {
 			await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
 		}
 		await expect(page.getByRole('menuitem', { name: /^Move to…/ })).toContainText('⇧⌘P');
 		await page.keyboard.press('Escape');
 
 		// The sidebar row's ⋯ adds its own, with Notion's keys
-		const row = sidebar(page).getByRole('button', { name: 'Garden notes', exact: true });
+		const row = sidebar(page).getByRole('treeitem', { name: 'Garden notes', exact: true });
 		await clickOnHover(row, row.getByRole('button', { name: 'More' }));
 		for (const name of [
-			...shared,
-			'Duplicate',
+			...shared.filter((n) => n !== 'Version history'),
 			'Rename',
 			'Open in side peek',
 			'Add to Favorites'
@@ -162,13 +168,21 @@ test.describe('page menu', () => {
 		await expect(page.getByRole('menuitem', { name: /^Rename/ })).toContainText('⇧⌘R');
 		await page.keyboard.press('Escape');
 
-		// A database's ⋯ says Copy link too, not Copy path
-		await sidebar(page).getByRole('button', { name: 'Reading list', exact: true }).click();
+		// A database's ⋯ is the same list, Copy link rather than Copy path, and Duplicate copies its views and rows
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true }).click();
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		for (const name of shared) {
 			await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
 		}
 		await expect(page.getByRole('menuitem', { name: /^Copy path/ })).toHaveCount(0);
+		await page.getByRole('menuitem', { name: /^Duplicate/ }).click();
+		await expect(page.getByRole('heading', { name: 'Reading list 2' })).toBeVisible();
+		await expect
+			.poll(() => workspace.read('Reading list 2/Piranesi.md'))
+			.toBe(await workspace.read('Reading list/Piranesi.md'));
+		expect(await workspace.read('Reading list 2/database.yaml')).toBe(
+			await workspace.read('Reading list/database.yaml')
+		);
 	});
 
 	test('should search with ⌘P, move with ⌘⇧P, rename with ⌘⇧R and open the parent with ⌘⇧U, as in Notion', async ({
@@ -243,7 +257,7 @@ test.describe('page menu', () => {
 		workspace
 	}) => {
 		await openPage(page, workspace, 'Garden notes', 'Beds by the fence.\n');
-		const row = sidebar(page).getByRole('button', { name: 'Garden notes', exact: true });
+		const row = sidebar(page).getByRole('treeitem', { name: 'Garden notes', exact: true });
 		const trigger = page.getByRole('button', { name: 'Page actions' });
 		const hasRing = (locator: Locator): Promise<boolean> =>
 			locator.evaluate((element) => element.matches(':focus-visible'));
@@ -279,7 +293,7 @@ async function openPage(
 	await workspace.write(`${title}.md`, text);
 	workspace.commit();
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: title, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
 	await expect(editor(page)).toBeVisible();
 }
 

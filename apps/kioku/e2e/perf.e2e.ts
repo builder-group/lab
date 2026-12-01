@@ -82,7 +82,7 @@ test.describe('performance', { tag: '@perf' }, () => {
 		await workspace.write('Long.md', text);
 		workspace.commit();
 		await workspace.open(page);
-		const button = sidebar(page).getByRole('button', { name: 'Long', exact: true });
+		const button = sidebar(page).getByRole('treeitem', { name: 'Long', exact: true });
 		await expect(button).toBeVisible();
 
 		// Open: from the click to the first block shown, and to an editable page holding every block

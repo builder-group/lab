@@ -3,6 +3,7 @@ import { setupState, type TSetupFacts } from './setup-steps';
 
 const EXAMPLE: TSetupFacts = {
 	topTitles: ['Welcome to Kioku', 'Journal', 'Reviews', 'Templates', 'Reading list'],
+	hasImported: false,
 	hasRemote: false,
 	agents: [],
 	favorites: []
@@ -19,6 +20,7 @@ describe('setupState function', () => {
 	it('should tick each step off by what the workspace holds', () => {
 		const state = setupState({
 			topTitles: [...EXAMPLE.topTitles, 'Imported from Notion'],
+			hasImported: false,
 			hasRemote: true,
 			agents: ['Claude Code'],
 			favorites: ['Journal']
@@ -28,10 +30,11 @@ describe('setupState function', () => {
 		expect(state.done).toBe(4);
 	});
 
-	it('should count the import done for a workspace that started with pages of its own', () => {
-		const state = setupState({ ...EXAMPLE, topTitles: ['Projects', 'Areas'] });
+	it('should leave the import open for pages made by hand, and keep it done once an import was seen', () => {
+		const made = setupState({ ...EXAMPLE, topTitles: [...EXAMPLE.topTitles, 'Projects'] });
+		const seen = setupState({ ...EXAMPLE, hasImported: true });
 
-		expect(state.steps.find((s) => s.step === 'import')?.isDone).toBe(true);
-		expect(state.open).toEqual(['backup', 'agent', 'favorites']);
+		expect(made.open[0]).toBe('import');
+		expect(seen.open).toEqual(['backup', 'agent', 'favorites']);
 	});
 });

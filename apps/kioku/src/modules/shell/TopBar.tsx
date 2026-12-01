@@ -22,6 +22,7 @@ import {
 	pageAncestors,
 	PageIcon,
 	pageTitle,
+	pageName,
 	useShownTitle,
 	useTabPage,
 	useWorkspace,
@@ -43,7 +44,7 @@ export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props)
 	const { path, trailing } = props;
 	const workspace = useWorkspace();
 	const tree = useFeatureState(workspace.$tree);
-	const title = useShownTitle(path, pageTitle(path));
+	const title = pageName(useShownTitle(path, pageTitle(path)));
 	const ancestors = pageAncestors(path, tree, (p) => workspace.exists(p));
 	const kind: TTreeKind =
 		findNode(tree, path)?.kind ?? (path.endsWith('.md') ? 'page' : 'database');

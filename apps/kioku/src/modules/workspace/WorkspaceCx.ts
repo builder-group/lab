@@ -1479,6 +1479,15 @@ export class WorkspaceCx {
 		return this.relocate(path, () => commands.renamePath(this.root, path, to));
 	}
 
+	/** A copy of a database next to it, its views, rows and files, named like it with ` 2`, opened in the current tab */
+	async duplicateDatabase(path: string): Promise<string> {
+		await this.flushBelow(path);
+		const next = await commands.duplicateDatabase(this.root, path);
+		await this.afterWrite([next], { isTreeChanged: true });
+		this.tabs.open(next);
+		return next;
+	}
+
 	/**
 	 * A copy of a page next to it, named like it with ` 2`, opened in the current tab unless `isOpened` is false, as
 	 * for a row duplicated from its view, which shows it in place

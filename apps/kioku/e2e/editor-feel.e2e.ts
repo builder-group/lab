@@ -34,7 +34,7 @@ test.describe('editor feel', () => {
 			await page.keyboard.press('Meta+,');
 			await page.getByRole('switch', { name: 'Smart quotes' }).click();
 			await sidebarTab(page, 'Home').click();
-			await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
+			await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
 			await caretAtEnd(page, "Said “so” it's");
 			await page.keyboard.type(' "now"');
 			await expect.poll(() => read(workspace)).toBe('Said “so” it\'s "now"\n');
@@ -212,8 +212,8 @@ test.describe('editor feel', () => {
 			await page.keyboard.press('Meta+Shift+ArrowUp');
 			await expect(editor(page).getByText('Inside')).toBeVisible();
 			// Another page and back, in the same session
-			await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
-			await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
+			await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+			await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
 			await expect(editor(page).getByText('Inside')).toBeVisible();
 			expect(await read(workspace)).not.toContain('open');
 		});
@@ -237,7 +237,7 @@ test.describe('editor feel', () => {
 				.poll(() => page.evaluate(() => localStorage.getItem('kioku.openToggles') ?? ''))
 				.toContain('Packing');
 			await page.reload();
-			await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
+			await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
 			await expect(editor(page).getByText('Socks')).toBeVisible();
 			await expect(toggleButton(page, 'Later')).toHaveAttribute('aria-expanded', 'false');
 			expect(await read(workspace)).toBe(text);
@@ -706,7 +706,7 @@ async function openPage(page: Page, workspace: TWorkspace, text: string): Promis
 	await workspace.write('Blocks.md', text);
 	workspace.commit();
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
+	await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
 	await expect(editor(page)).toBeVisible();
 }
 

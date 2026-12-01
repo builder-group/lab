@@ -18,7 +18,7 @@ test.describe('pages', () => {
 	test('should leave the file unchanged when opening a page', async ({ page, workspace }) => {
 		const before = await workspace.read('Welcome.md');
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await expect(editor(page)).toContainText('one jar of marmalade');
 
 		// A save the open made would have been made by now
@@ -32,7 +32,7 @@ test.describe('pages', () => {
 
 	test('should save typing to disk and into a version', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans by the shed.');
@@ -52,7 +52,7 @@ test.describe('pages', () => {
 		// Back at the pages, the page's row no longer has a dot
 		await sidebarTab(page, 'Home').click();
 		await expect(
-			sidebar(page).getByRole('button', { name: 'Garden plan' }).locator('[data-state]')
+			sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).locator('[data-state]')
 		).toBeHidden();
 	});
 
@@ -67,7 +67,7 @@ test.describe('pages', () => {
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
 		expect(await workspace.exists('Untitled.md')).toBe(false);
-		const item = sidebar(page).getByRole('button', { name: 'Shopping list' });
+		const item = sidebar(page).getByRole('treeitem', { name: 'Shopping list' });
 		await expect(item).toBeVisible();
 
 		// Moving to Trash happens at once, as in Notion: "Moved to Trash", and the toast's Restore brings the page back
@@ -112,7 +112,7 @@ test.describe('pages', () => {
 		await title.press('Enter');
 		const long = 'Ä'.repeat(100);
 		await expect.poll(() => workspace.exists(`${long}.md`)).toBe(true);
-		await expect(sidebar(page).getByRole('button', { name: long, exact: true })).toBeVisible();
+		await expect(sidebar(page).getByRole('treeitem', { name: long, exact: true })).toBeVisible();
 
 		// A copy, and a new page beside an untitled one, get ` 2`
 		await page.getByRole('button', { name: 'Page actions' }).click();
@@ -169,11 +169,14 @@ test.describe('pages', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		// Like Notion: no title yet, "Untitled" as the placeholder, and the caret in it
+		// Like Notion: no title yet, "New page" as the placeholder and as its name in the sidebar and its tab, and the
+		// caret in it
 		await expect(title).toHaveValue('');
-		await expect(title).toHaveAttribute('placeholder', 'Untitled');
+		await expect(title).toHaveAttribute('placeholder', 'New page');
 		await expect(title).toBeFocused();
 		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'New page' })).toBeVisible();
+		await expect(windowTabs(page).filter({ hasText: 'New page' })).toHaveCount(1);
 
 		await page.keyboard.type('Packing list');
 		await page.keyboard.press('Enter');
@@ -202,7 +205,7 @@ test.describe('pages', () => {
 	}) => {
 		const before = await workspace.read('Garden plan.md');
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 
@@ -227,7 +230,7 @@ test.describe('pages', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 
 		// No waits, as a person types on through the title's Enter, which renames the page
 		await page.keyboard.press('Meta+n');
@@ -257,15 +260,15 @@ test.describe('pages', () => {
 
 		// The title still has the caret, so the file is still Untitled, as Notion names it everywhere at once
 		await expect(windowTabs(page).filter({ hasText: 'Packing list' })).toHaveCount(1);
-		await expect(sidebar(page).getByRole('button', { name: 'Packing list' })).toBeVisible();
-		await expect(windowTabs(page).filter({ hasText: 'Untitled' })).toHaveCount(0);
-		await expect(sidebar(page).getByRole('button', { name: 'Untitled' })).toHaveCount(0);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Packing list' })).toBeVisible();
+		await expect(windowTabs(page).filter({ hasText: 'New page' })).toHaveCount(0);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'New page' })).toHaveCount(0);
 		expect(await workspace.exists('Untitled.md')).toBe(true);
 
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('Packing list.md')).toBe(true);
-		await expect(sidebar(page).getByRole('button', { name: 'Packing list' })).toBeVisible();
-		await expect(sidebar(page).getByRole('button', { name: 'Untitled' })).toHaveCount(0);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Packing list' })).toBeVisible();
+		await expect(sidebar(page).getByRole('treeitem', { name: 'New page' })).toHaveCount(0);
 	});
 
 	test('should rename a page with its panel open without an error', async ({ page, workspace }) => {
@@ -281,7 +284,7 @@ test.describe('pages', () => {
 			}
 		});
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await page.keyboard.press('Meta+Shift+i');
 		await expect(page.getByRole('complementary', { name: 'Page panel' })).toBeVisible();
 
@@ -325,7 +328,7 @@ test.describe('pages', () => {
 		await workspace.open(page);
 		await expect.poll(() => workspace.exists(today)).toBe(true);
 		const before = await workspace.read(today);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 
 		// No waits, as a person types right after ⌘J
@@ -368,7 +371,7 @@ test.describe('pages', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await title.fill('Allotment');
 		await editor(page).getByText('Tomatoes along the fence.').click();
@@ -384,7 +387,7 @@ test.describe('pages', () => {
 
 	test('should give a page an icon and a cover in its frontmatter', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await page.getByRole('textbox', { name: 'Page title' }).hover();
 		await page.getByRole('button', { name: 'Add icon' }).click();
 		await expect.poll(() => workspace.read('Garden plan.md')).toMatch(/^---\nicon: .+\n---\n/);
@@ -397,7 +400,7 @@ test.describe('pages', () => {
 			.poll(() => workspace.read('Garden plan.md'))
 			.toBe('---\nicon: 🌱\n---\nTomatoes along the fence.\n');
 		// The sidebar and the breadcrumb show it too
-		await expect(sidebar(page).getByRole('button', { name: 'Garden plan' })).toContainText('🌱');
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden plan' })).toContainText('🌱');
 
 		await page.getByRole('textbox', { name: 'Page title' }).hover();
 		await page.getByRole('button', { name: 'Add cover' }).click();
@@ -436,7 +439,7 @@ test.describe('pages', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		const cover = page.locator('.group\\/cover');
 
 		// Matches Notion: Reposition, then Save position; ↑ and ↓ move it as a drag does

@@ -12,7 +12,7 @@ test.describe('templates', () => {
 		playground.commit();
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
+		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 
 		const menu = page.getByRole('menu');
@@ -37,7 +37,7 @@ test.describe('templates', () => {
 	test('should set how a template repeats', async ({ page, playground }) => {
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Weekly reviews' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: 'More for Weekly review' }).click();
 		await page.getByRole('menuitem', { name: /^Repeat/ }).hover();
@@ -61,7 +61,7 @@ test.describe('templates', () => {
 	}) => {
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
+		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: 'More for Today' }).click();
 		await page.getByRole('menuitem', { name: 'Edit' }).click();
@@ -90,8 +90,10 @@ test.describe('templates', () => {
 		playground.commit();
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
-		await expect(sidebar(page).getByRole('button', { name: 'Daily', exact: true })).toHaveCount(1);
-		await expect(sidebar(page).getByRole('button', { name: 'Templates' })).toHaveCount(0);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true })).toHaveCount(
+			1
+		);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Templates' })).toHaveCount(0);
 
 		// Like Notion's search, ⌘K finds neither a template's title nor its text
 		await page.keyboard.press('Meta+k');
@@ -103,7 +105,7 @@ test.describe('templates', () => {
 		await expect(palette.getByText('No matches')).toBeVisible();
 		await page.keyboard.press('Escape');
 
-		await sidebar(page).getByRole('button', { name: 'Template links' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Template links' }).click();
 		await editor(page).getByRole('link', { name: 'the daily template' }).click();
 		const banner = page.getByRole('status').filter({ hasText: 'editing a template' });
 		await expect(banner).toHaveText(/You're editing a template in Daily/);
@@ -115,7 +117,7 @@ test.describe('templates', () => {
 	}) => {
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
+		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
 		// New starts from the default template, Today
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
@@ -136,7 +138,7 @@ test.describe('templates', () => {
 	test('should start an empty row from a template', async ({ page, playground }) => {
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
+		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: /^Empty page/ }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
@@ -157,7 +159,7 @@ test.describe('templates', () => {
 	}) => {
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
+		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: /^Empty page/ }).click();
 		const picker = page.getByRole('region', { name: 'Start from a template' });
@@ -210,7 +212,7 @@ test.describe('templates', () => {
 		await fs.rm(path.join(playground.root, 'Weekly reviews/2026-W44.md'));
 		playground.commit();
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Weekly reviews' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
 		await page.getByRole('button', { name: 'Week 44, 2026', exact: true }).click();
 
 		await expect(page.getByRole('heading', { name: 'Week 44, 2026' })).toBeVisible();
@@ -233,9 +235,9 @@ test.describe('templates', () => {
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
 		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
-		await expect(sidebar(page).getByRole('button', { name: 'Today', exact: true })).toBeHidden();
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Today', exact: true })).toBeHidden();
 
-		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Projects' }).click();
 		await page.keyboard.press('Meta+j');
 		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
 
@@ -257,7 +259,7 @@ test.describe('templates', () => {
 		playground.commit();
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Weekly reviews' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
 		await page.getByRole('columnheader', { name: 'Focus' }).getByRole('button').click();
 		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Theme');
 		await page.keyboard.press('Enter');
@@ -309,7 +311,7 @@ test.describe('templates', () => {
 		expect(await workspace.read('Weekly/23.11 - 29.11.md')).toBe(
 			'---\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n## Wins\n'
 		);
-		await sidebar(page).getByRole('button', { name: 'Weekly', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Weekly', exact: true }).click();
 		await expect(page.getByRole('button', { name: '23.11 - 29.11', exact: true })).toBeVisible();
 		await expect(page.getByRole('button', { name: '16.11 - 22.11', exact: true })).toBeVisible();
 	});
@@ -345,7 +347,7 @@ test.describe('templates', () => {
 			.toBe('---\nicon: ☀️\nDate: 2026-11-28\n---\n\n- [ ] Plan the day\n');
 
 		// New from an @Today template that doesn't repeat names and dates its page by the day too
-		await sidebar(page).getByRole('button', { name: 'Log', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Log', exact: true }).click();
 		await page.getByRole('button', { name: 'New page in Log' }).click();
 		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
 		await expect

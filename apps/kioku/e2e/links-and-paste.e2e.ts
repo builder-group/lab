@@ -312,9 +312,9 @@ test.describe('sub-pages', () => {
 			.toBe('---\norder:\n  - Packing\n---\nIntro\n\n[[Trip/Packing]]\n');
 
 		// The sidebar shows it inside its parent, not at the top level
-		const pages = sidebar(page).getByRole('group', { name: 'Pages' });
-		await expect(pages.getByRole('button', { name: 'Packing', exact: true })).toBeVisible();
-		await expect(pages.getByRole('button', { name: 'Packing', exact: true })).toHaveAttribute(
+		const pages = sidebar(page).getByRole('tree', { name: 'Pages' });
+		await expect(pages.getByRole('treeitem', { name: 'Packing', exact: true })).toBeVisible();
+		await expect(pages.getByRole('treeitem', { name: 'Packing', exact: true })).toHaveAttribute(
 			'data-tree-parent',
 			'Trip'
 		);
@@ -330,7 +330,7 @@ async function openPage(
 	await workspace.write(`${title}.md`, text);
 	workspace.commit();
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: title, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
 	await expect(editor(page)).toBeVisible();
 }
 

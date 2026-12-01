@@ -380,7 +380,8 @@ const PropertyMenu: React.FC<
 						aria-label="Property name"
 						onBlur={(e) => void rename(e.currentTarget.value)}
 						onKeyDown={(e) => {
-							if (e.key === 'Enter') {
+							// Escape closes the menu keeping the typed name, as Enter does
+							if (e.key === 'Enter' || e.key === 'Escape') {
 								e.currentTarget.blur();
 							}
 						}}
@@ -617,7 +618,7 @@ const PropertySettings: React.FC<{
 					aria-label="Formula"
 					onBlur={(e) => set({ formula: e.currentTarget.value })}
 					onKeyDown={(e) => {
-						if (e.key === 'Enter') {
+						if (e.key === 'Enter' || e.key === 'Escape') {
 							e.currentTarget.blur();
 						}
 					}}
@@ -918,7 +919,7 @@ export const OptionMenu: React.FC<{
 					aria-label="Option name"
 					onBlur={(e) => void rename(e.currentTarget.value)}
 					onKeyDown={(e) => {
-						if (e.key === 'Enter') {
+						if (e.key === 'Enter' || e.key === 'Escape') {
 							e.currentTarget.blur();
 						}
 					}}

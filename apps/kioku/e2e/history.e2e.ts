@@ -21,7 +21,7 @@ async function openGardenPlan(page: Page, workspace: TWorkspace): Promise<void> 
 	await workspace.write('Welcome.md', 'Hello.\n');
 	workspace.commit('Greet');
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+	await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 }
 
 /** A version's row in History, by its message */
@@ -101,10 +101,9 @@ test.describe('page history', () => {
 		const history = page
 			.getByRole('complementary', { name: 'Page panel' })
 			.getByRole('list', { name: 'Page history' });
-		await expect(history.getByRole('button', { name: /^Move the tomatoes/ })).toHaveAttribute(
-			'aria-current',
-			'true'
-		);
+		await expect(
+			history.getByRole('button', { name: /^Edited · Move the tomatoes/ })
+		).toHaveAttribute('aria-current', 'true');
 		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
 	});
 

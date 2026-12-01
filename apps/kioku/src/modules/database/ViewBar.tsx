@@ -661,11 +661,9 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 								setRenaming(null);
 							}}
 							onKeyDown={(e) => {
-								if (e.key === 'Enter') {
+								// Escape keeps the typed name too, as every inline field does
+								if (e.key === 'Enter' || e.key === 'Escape') {
 									e.currentTarget.blur();
-								}
-								if (e.key === 'Escape') {
-									setRenaming(null);
 								}
 							}}
 							data-selected=""

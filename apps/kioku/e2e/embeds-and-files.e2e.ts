@@ -342,7 +342,7 @@ test.describe('embeds', () => {
 		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
 		await settings.getByRole('button', { name: 'On click' }).click();
 		await page.reload();
-		await sidebar(page).getByRole('button', { name: 'Content' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
 		await expect(song.locator('iframe')).toHaveCount(0);
 		await song.getByRole('button', { name: 'Load embed' }).click();
 		await expect(song.locator('iframe')).toBeVisible();
@@ -464,7 +464,7 @@ async function openPage(page: Page, workspace: TWorkspace, text: string): Promis
 	await workspace.write('Content.md', text);
 	workspace.commit();
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: 'Content' }).click();
+	await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
 	await expect(editor(page)).toBeVisible();
 }
 

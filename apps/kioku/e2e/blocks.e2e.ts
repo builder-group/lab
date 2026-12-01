@@ -8,7 +8,7 @@ test.describe('blocks', () => {
 		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
 		const before = await playground.read('LifeOS.md');
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'LifeOS' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'LifeOS' }).click();
 
 		const pillars = page.getByRole('region', { name: 'Pillars · Active' });
 		await expect(pillars.getByText('Health', { exact: true })).toBeVisible();
@@ -82,7 +82,7 @@ test.describe('blocks', () => {
 				: route.continue()
 		);
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Dashboard' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Dashboard' }).click();
 
 		const views = page.getByRole('region', { name: 'Daily Tracking · All' });
 		const first = views.first();
@@ -114,7 +114,7 @@ test.describe('blocks', () => {
 		await workspace.write('Trip & Notes.md', text);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Trip & Notes' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Trip & Notes' }).click();
 
 		const image = editor(page).locator('img').first();
 		await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1);
@@ -128,7 +128,7 @@ test.describe('blocks', () => {
 		await workspace.write('Media.md', 'Before\n\n![]()\n\nAfter\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Media' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Media' }).click();
 		const image = editor(page).locator('.kk-block[data-kind="image"]');
 		await image.getByRole('button', { name: 'Add an image' }).click();
 		const popover = page.getByRole('dialog', { name: 'Add an image' });
@@ -149,7 +149,7 @@ test.describe('blocks', () => {
 	}) => {
 		// No fixed clock: the editor's change events are debounced by the time
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'LifeOS' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'LifeOS' }).click();
 		// The page that opened first may show the same embed until LifeOS replaces it
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('LifeOS');
 		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
@@ -173,7 +173,7 @@ test.describe('blocks', () => {
 		playground
 	}) => {
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'LifeOS' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'LifeOS' }).click();
 		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
 		await inbox.scrollIntoViewIfNeeded();
 		await expect(editor(page).getByText('Loading pages…')).toHaveCount(0);
@@ -187,7 +187,7 @@ test.describe('blocks', () => {
 		await workspace.write('Books.md', 'Shelf:\n\n```kioku-view\ndatabase: Reading list\n```\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
 		const embed = page.getByRole('region', { name: 'Reading list · All' });
 		// Shown without hovering, like the database's own page
 		await expect(embed.getByRole('button', { name: 'Filter' })).toBeVisible();
@@ -219,7 +219,7 @@ test.describe('blocks', () => {
 		await workspace.write('Books.md', `Shelf:\n\n${block}\n`);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
 		const finished = page.getByRole('region', { name: 'Reading list · Finished' });
 		await expect(finished.getByText('Piranesi')).toBeVisible();
 		// The block's own tabs, not the database's saved views
@@ -248,7 +248,7 @@ test.describe('blocks', () => {
 		await workspace.write('Allotment.md', text);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Allotment' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Allotment' }).click();
 		const contents = page.getByRole('navigation', { name: 'Table of contents' });
 		await expect(contents.getByRole('button')).toHaveText(['Plan', 'Beds', 'Paths']);
 
@@ -279,7 +279,7 @@ test.describe('blocks', () => {
 		await playground.write('Days.md', 'Every day:\n\n```kioku-view\ndatabase: Daily\n```\n');
 		playground.commit();
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Days' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Days' }).click();
 		const days = page.getByRole('region', { name: 'Daily · All' });
 		const shownRows = days.locator('[data-row-title]');
 		await expect(shownRows).toHaveCount(10);
@@ -307,7 +307,7 @@ test.describe('blocks', () => {
 		);
 		playground.commit();
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Days' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Days' }).click();
 		const days = page.getByRole('region', { name: 'Daily · All' });
 		const lastRow = days
 			.getByRole('row')
@@ -341,7 +341,7 @@ test.describe('blocks', () => {
 		workspace.commit();
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Shelf' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
 		const embed = page.getByRole('region', { name: 'Reading list · All books' });
 		await expect(embed.getByText('Piranesi')).toBeVisible();
 
@@ -381,7 +381,7 @@ test.describe('blocks', () => {
 		workspace.commit();
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Focus' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Focus' }).click();
 		const embed = page.getByRole('region', { name: 'Reading list · Finished' });
 		// A list's row shows its own icon, as Notion's do
 		await expect(embed.getByRole('link', { name: 'Piranesi' })).toContainText('📗');
@@ -422,7 +422,7 @@ test.describe('blocks', () => {
 		workspace.commit();
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Shelf' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
 		const embed = page.getByRole('region', { name: 'Packing for trips · All' });
 		await expect(embed.getByText('Rome')).toBeVisible();
 
@@ -453,7 +453,7 @@ test.describe('blocks', () => {
 		await workspace.write('Books.md', `Shelf:\n\n${block}\n`);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
 		const embed = page.getByRole('region', { name: 'Reading list · All books' });
 		await expect(embed.getByLabel('1 page', { exact: true })).toBeVisible();
 		await expect(embed.getByRole('toolbar', { name: 'Filters and sorts' })).toHaveCount(0);
@@ -483,7 +483,7 @@ test.describe('blocks', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
 		const embed = page.getByRole('region', { name: 'Reading list · All books' });
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeVisible();
 		await expect(embed.getByRole('columnheader', { name: 'Rating' })).toBeHidden();
@@ -512,7 +512,7 @@ test.describe('blocks', () => {
 		playground
 	}) => {
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
+		await sidebar(page).getByRole('treeitem', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await expect(page.getByRole('menuitem', { name: /^Today/ })).toContainText('Default');
 		await page.getByRole('menuitem', { name: /^Today/ }).click();
@@ -526,7 +526,7 @@ test.describe('blocks', () => {
 		await workspace.write('Lists.md', '1. One\n2. Two\n\nBetween\n\n3. Three\n4. Four\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Lists' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Lists' }).click();
 
 		await expect(editor(page).locator('.kk-block[data-kind="numbered"]')).toHaveCount(4);
 		for (const [index, number] of [1, 2, 3, 4].entries()) {
@@ -540,7 +540,7 @@ test.describe('blocks', () => {
 		await workspace.write('Notes.md', 'Intro\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Notes' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Notes' }).click();
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -557,7 +557,7 @@ test.describe('blocks', () => {
 		await workspace.write('Notes.md', `Intro\n\n${toggle('Details', 'Hidden text')}\n\nEnd\n`);
 		workspace.commit();
 		await page.reload();
-		await sidebar(page).getByRole('button', { name: 'Notes' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Notes' }).click();
 		await editor(page).getByText('End', { exact: true }).click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -573,7 +573,7 @@ test.describe('blocks', () => {
 		// Notion does.
 		const before = await workspace.read('Notes.md');
 		await page.reload();
-		await sidebar(page).getByRole('button', { name: 'Notes' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Notes' }).click();
 		await expect(editor(page).locator('.kioku-callout')).toContainText('Water at dawn');
 		await expect(editor(page).getByText('Hidden text')).toBeVisible();
 		await editor(page).getByRole('button', { name: 'Close toggle' }).click();
@@ -588,11 +588,11 @@ test.describe('blocks', () => {
 		await workspace.write('Links.md', 'See [[Garden plan]] for beds.\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Links' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Links' }).click();
 		await editor(page).getByRole('link', { name: 'Garden plan' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
 
-		await sidebar(page).getByRole('button', { name: 'Links' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Links' }).click();
 		await editor(page).getByText('for beds.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Also [[Welc');
@@ -612,7 +612,7 @@ test.describe('blocks', () => {
 		await workspace.write('Links.md', 'Read\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Links' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Links' }).click();
 		await editor(page).getByText('Read').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' [[Readi');
@@ -643,7 +643,7 @@ test.describe('blocks', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Links' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Links' }).click();
 
 		const icon = (name: string) =>
 			editor(page).getByRole('link', { name }).locator('.kioku-wikilink-icon');
@@ -689,7 +689,7 @@ test.describe('blocks', () => {
 		await workspace.write('Mixed.md', original);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Mixed' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Mixed' }).click();
 		await editor(page).getByText('Edit me here.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Done');
@@ -705,7 +705,7 @@ test.describe('block chrome', () => {
 		await workspace.write('Blocks.md', text);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();
 		await expect(editor(page)).toBeVisible();
 	}
 

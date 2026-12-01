@@ -453,9 +453,7 @@ const PaletteRow: React.FC<TPaletteRowProps> = (props) => {
 					{item.ancestors != null && item.ancestors.length > 0 ? (
 						<PathTrail ancestors={item.ancestors} depth={item.trailDepth} />
 					) : item.trail != null ? (
-						<span className="text-subtle mask-fade-r min-w-0 overflow-hidden text-xs whitespace-nowrap">
-							{item.trail}
-						</span>
+						<span className="text-subtle label-fade text-xs">{item.trail}</span>
 					) : null}
 				</span>
 				{item.snippet != null ? <Snippet text={item.snippet} /> : null}
@@ -477,7 +475,7 @@ const PathTrail: React.FC<{ ancestors: TAncestor[]; depth?: number }> = (props) 
 	return (
 		<span
 			title={ancestors.map((ancestor) => ancestor.title).join(' / ')}
-			className="text-subtle mask-fade-r min-w-0 overflow-hidden text-xs whitespace-nowrap"
+			className="text-subtle label-fade text-xs"
 		>
 			{trail}
 		</span>

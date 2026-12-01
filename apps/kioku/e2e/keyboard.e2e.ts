@@ -214,7 +214,7 @@ function caseName(item: TCase): string {
 }
 
 async function openCase(page: Page, name: string): Promise<void> {
-	await sidebar(page).getByRole('button', { name, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
 	await expect(title(page)).toHaveValue(name);
 	await expect(editor(page)).toBeVisible();
 }
