@@ -1,8 +1,8 @@
 import type React from 'react';
 import type { Row, RowGroup, RowPage } from '@/environment';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
-import type { TDatabaseControls, TViews } from '../PropertyMenu';
-import type { TRowItem } from '../row-window';
+import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
+import type { TRowItem } from '../rows/row-window';
 
 /**
  * A layout a database's view shows its rows in, such as a table or a board: one folder under `layouts/`, listed in

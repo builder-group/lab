@@ -1,13 +1,13 @@
 import React from 'react';
 import type { TDatabaseSchema } from './database';
 import { DatabaseContent } from './DatabaseContent';
-import { openFilterChip, useChipBar } from './FilterBar';
-import { NewRowButton } from './NewRowButton';
-import type { TDatabaseControls } from './PropertyMenu';
+import { openFilterChip, useChipBar } from './filters/FilterBar';
+import type { TDatabaseControls } from './properties/PropertyMenu';
+import { NewRowButton } from './rows/NewRowButton';
+import { useViewRows } from './rows/use-view-rows';
 import { useDatabaseSchemas, type TDatabaseSchemaState } from './use-database';
-import { useViewRows } from './use-view-rows';
-import { useViews } from './use-views';
-import { ViewBar } from './ViewBar';
+import { useViews } from './views/use-views';
+import { ViewBar } from './views/ViewBar';
 
 /**
  * A database's page below its title: the saved views, the shown view's toolbar and its rows. The page module puts

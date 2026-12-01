@@ -15,7 +15,6 @@ import {
 	type TOpenMode,
 	type TOpenPagesIn
 } from '../../../workspace';
-import { columnWidth, END_CELL, nameWidth } from '../../column-widths';
 import {
 	calculatedText,
 	CALCULATIONS,
@@ -24,15 +23,20 @@ import {
 	type TDatabaseSchema,
 	type TProperty
 } from '../../database';
-import { GroupHeader } from '../../GroupHeader';
-import { NewRow } from '../../NewRow';
-import { PropertyField } from '../../PropertyField';
-import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from '../../PropertyMenu';
-import { rowAt, type TRowItem } from '../../row-window';
-import { groupLabel } from '../../rows';
-import { SelectionBar } from '../../SelectionBar';
+import { PropertyField } from '../../properties/PropertyField';
+import {
+	AddPropertyButton,
+	ColumnHeader,
+	type TDatabaseControls
+} from '../../properties/PropertyMenu';
+import { GroupHeader } from '../../rows/GroupHeader';
+import { NewRow } from '../../rows/NewRow';
+import { rowAt, type TRowItem } from '../../rows/row-window';
+import { groupLabel } from '../../rows/rows';
+import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
 import { usePointerDrag } from '../../use-pointer-drag';
-import { useShownRows, useVirtualRows } from '../../use-virtual-rows';
+import { columnWidth, END_CELL, nameWidth } from './column-widths';
+import { SelectionBar } from './SelectionBar';
 import { TableGridCx, type TCell, type TCellWrite, type TEditing } from './TableGridCx';
 
 // Notion-style cell editing keeps hairline column edges to aim at, with row hairlines like the page's Markdown

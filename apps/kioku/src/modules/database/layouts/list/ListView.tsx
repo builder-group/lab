@@ -2,11 +2,11 @@ import React from 'react';
 import type { Row, RowGroup, RowPage } from '@/environment';
 import { PageIcon, pageTitle, ShownTitle } from '../../../workspace';
 import type { TProperty } from '../../database';
-import { GroupHeader } from '../../GroupHeader';
-import { NewRow } from '../../NewRow';
-import { rowAt, type TRowItem } from '../../row-window';
-import { groupLabel } from '../../rows';
-import { useShownRows, useVirtualRows } from '../../use-virtual-rows';
+import { GroupHeader } from '../../rows/GroupHeader';
+import { NewRow } from '../../rows/NewRow';
+import { rowAt, type TRowItem } from '../../rows/row-window';
+import { groupLabel } from '../../rows/rows';
+import { useShownRows, useVirtualRows } from '../../rows/use-virtual-rows';
 import { RowProperties } from '../parts/RowProperties';
 
 /**

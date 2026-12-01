@@ -8,7 +8,7 @@ import {
 	withPropertyRemoved,
 	withPropertyRenamed
 } from './schema-edit';
-import { withRepeat } from './template-settings';
+import { withRepeat } from './templates/template-settings';
 
 // A database.yaml as the Notion importer writes it, with a one-line `columns:` list
 const FILE = `$kioku: database@1

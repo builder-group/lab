@@ -1,9 +1,9 @@
 import { createState } from 'feature-state';
 import type { Row, RowPage } from '@/environment';
-import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from '../../cell-clipboard';
 import type { TProperty } from '../../database';
-import { isEditable, isTextType } from '../../PropertyField';
-import { rowAt, rowIndex, type TRowItem } from '../../row-window';
+import { isEditable, isTextType } from '../../properties/PropertyField';
+import { rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
+import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from './cell-clipboard';
 
 /**
  * A table's cells as Notion's grid: a cursor on one cell, a range spanned from it with Shift, the cell being edited,

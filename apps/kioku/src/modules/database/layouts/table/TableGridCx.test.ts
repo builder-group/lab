@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Row, RowPage } from '@/environment';
 import type { TProperty } from '../../database';
-import { rowItems } from '../../row-window';
+import { rowItems } from '../../rows/row-window';
 import { TableGridCx, type TCellWrite, type TGridKey, type TTableGridInput } from './TableGridCx';
 
 const STATUS: TProperty = { name: 'Status', type: 'status', options: ['Todo', 'Done'] };

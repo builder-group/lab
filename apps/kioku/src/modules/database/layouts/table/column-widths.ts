@@ -1,0 +1,45 @@
+import type { TPropertyType } from '../../database';
+
+/**
+ * A column's width in px by its property's type, so values read without wasting the row: checkboxes and numbers
+ * narrow, options and dates medium, text and related pages wider. URLs show their host, so they stay medium.
+ */
+export function columnWidth(type: TPropertyType): number {
+	switch (type) {
+		case 'checkbox':
+			return 72;
+		case 'number':
+			return 88;
+		case 'select':
+		case 'status':
+		case 'phone':
+		case 'formula':
+			return 140;
+		case 'date':
+		case 'created':
+		case 'edited':
+		case 'url':
+		case 'rollup':
+		case 'multi_select':
+		case 'files':
+			return 160;
+		case 'email':
+			return 180;
+		case 'text':
+		case 'relation':
+			return 220;
+	}
+}
+
+/** The title column fits its longest title, `measure` giving a title's width in px, between 160 and 320 */
+export function nameWidth(titles: readonly string[], measure: (text: string) => number): number {
+	const longest = titles.reduce((max, title) => Math.max(max, measure(title)), 0);
+	// The cell's padding and its fade at the right edge
+	return Math.round(Math.min(NAME_MAX, Math.max(NAME_MIN, longest + 32)));
+}
+
+const NAME_MIN = 160;
+const NAME_MAX = 320;
+
+/** The header's last cell, which holds Add a property, at its narrowest */
+export const END_CELL = 40;

@@ -5,9 +5,9 @@ import { commands, type CardPreview, type CardSize, type Row, type RowGroup } fr
 import { cn } from '@/lib';
 import { coverStyle, imagePath, pageTitle, ShownTitle, useWorkspace } from '../../../workspace';
 import type { TProperty } from '../../database';
-import { isImageFile } from '../../FilesField';
-import { readList } from '../../format';
-import { GroupHeader, groupKey } from '../../GroupHeader';
+import { isImageFile } from '../../properties/FilesField';
+import { readList } from '../../properties/format';
+import { GroupHeader, groupKey } from '../../rows/GroupHeader';
 import type { TRowSection } from '../../use-database';
 import { NewCard } from '../parts/NewCard';
 import { RowProperties } from '../parts/RowProperties';

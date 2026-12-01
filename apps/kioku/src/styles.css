@@ -10,7 +10,7 @@
 /* The editor's look and the page's colors, after the layer order it fills; see the file for its own order */
 @import './modules/editor/kernel.css';
 /* A database option's colors */
-@import './modules/database/option-colors.css';
+@import './modules/database/properties/option-colors.css';
 
 /* `.dark` on <html> is set by index.html before the first paint and kept current by ThemeProvider */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -772,7 +772,7 @@
 	}
 }
 
-/* A row page's properties at the content's property size, their values included, see database/PropertyList.tsx */
+/* A row page's properties at the content's property size, their values included, see database/properties/PropertyList.tsx */
 .kioku-properties,
 .kioku-properties .text-sm {
 	font-size: var(--content-property);
