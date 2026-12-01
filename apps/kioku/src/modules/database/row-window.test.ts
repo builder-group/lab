@@ -46,7 +46,7 @@ describe('rowItems function', () => {
 		]);
 	});
 
-	it('should put each group header before its rows and skip collapsed ones', () => {
+	it('should put each group header before its rows and its New page after them, and skip collapsed ones', () => {
 		const groups = [
 			{ value: 'Todo', count: 2 },
 			{ value: 'Done', count: 3 },
@@ -57,13 +57,15 @@ describe('rowItems function', () => {
 			groupKey('Todo'),
 			0,
 			1,
+			`new:${groupKey('Todo')}`,
 			groupKey('Done'),
 			groupKey(null),
-			5
+			5,
+			`new:${groupKey(null)}`
 		]);
 	});
 
-	it('should keep every group header but only the first rows when the view caps them', () => {
+	it('should keep every group header but only the first rows, and a New page only under a whole group, when the view caps them', () => {
 		const groups = [
 			{ value: 'Todo', count: 2 },
 			{ value: 'Done', count: 3 }
@@ -73,6 +75,7 @@ describe('rowItems function', () => {
 			groupKey('Todo'),
 			0,
 			1,
+			`new:${groupKey('Todo')}`,
 			groupKey('Done'),
 			2
 		]);

@@ -2,7 +2,7 @@ import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { BotIcon, Button } from '@/components';
-import type { Row, RowPage } from '@/environment';
+import type { Row, RowGroup, RowPage } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { writeClipboard } from '../editor';
 import {
@@ -19,9 +19,11 @@ import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from './cell-clipb
 import { columnWidth, END_CELL, nameWidth } from './column-widths';
 import { COMPUTED_TYPES, TITLE, type TDatabaseSchema, type TProperty } from './database';
 import { GroupHeader } from './GroupHeader';
+import { NewRow } from './NewRow';
 import { isEditable, isTextType, PropertyField } from './PropertyField';
 import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './PropertyMenu';
 import { rowAt, rowIndex, type TRowItem } from './row-window';
+import { groupLabel } from './rows';
 import { SelectionBar } from './SelectionBar';
 import { useShownRows, useVirtualRows } from './use-virtual-rows';
 
@@ -91,7 +93,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onSetValue,
 		onRename,
 		selected,
-		onSelectRows
+		onSelectRows,
+		onCreateIn
 	} = props;
 	const workspace = useWorkspace();
 	// The hidden field a paste goes to, since WebKit pastes only where text can be typed
@@ -651,6 +654,18 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 										</tr>
 									);
 								}
+								if (item.kind === 'new') {
+									return (
+										<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
+											<td colSpan={columnCount + 1} className="p-0">
+												<NewRow
+													label={`New page in ${groupLabel(item.group.value, groupName)}`}
+													onCreate={(title) => onCreateIn(item.group, title)}
+												/>
+											</td>
+										</tr>
+									);
+								}
 								const row = rowAt(page, item.index);
 								if (row == null) {
 									// A row whose window is still on its way, after a jump down the table
@@ -921,6 +936,8 @@ interface TTableViewProps {
 	page: RowPage;
 	/** Every line the table shows, see `rowItems` */
 	items: TRowItem[];
+	/** Adds a row named `title` in `group`, from its "New page" */
+	onCreateIn: (group: RowGroup, title: string) => Promise<void>;
 	/** The shown properties, in order */
 	columns: TProperty[];
 	/** Every property, for the header menus */

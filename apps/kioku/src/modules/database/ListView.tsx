@@ -1,12 +1,14 @@
 import React from 'react';
-import type { Row, RowPage } from '@/environment';
+import type { Row, RowGroup, RowPage } from '@/environment';
 import { cn } from '@/lib';
 import { PageIcon, pageTitle, ShownTitle, useWorkspace } from '../workspace';
 import type { TProperty, TPropertyType } from './database';
 import { readList } from './format';
 import { GroupHeader } from './GroupHeader';
+import { NewRow } from './NewRow';
 import { PropertyValue } from './PropertyValue';
 import { rowAt, type TRowItem } from './row-window';
+import { groupLabel } from './rows';
 import { useShownRows, useVirtualRows } from './use-virtual-rows';
 
 /**
@@ -14,8 +16,17 @@ import { useShownRows, useVirtualRows } from './use-virtual-rows';
  * the lines near the visible part render.
  */
 export const ListView: React.FC<TListViewProps> = (props) => {
-	const { page, items, columns, groupProperty, groupName, onShowRows, onToggleGroup, onOpenRow } =
-		props;
+	const {
+		page,
+		items,
+		columns,
+		groupProperty,
+		groupName,
+		onShowRows,
+		onToggleGroup,
+		onOpenRow,
+		onCreateIn
+	} = props;
 	const boxRef = React.useRef<HTMLDivElement>(null);
 	const virtual = useVirtualRows(boxRef, items.length, (i) =>
 		items[i]?.kind === 'group' ? GROUP_HEIGHT : ROW_HEIGHT
@@ -54,6 +65,16 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 							</div>
 						);
 					}
+					if (item.kind === 'new') {
+						return (
+							<div key={item.key} ref={measureElement} data-index={line.index}>
+								<NewRow
+									label={`New page in ${groupLabel(item.group.value, groupName)}`}
+									onCreate={(title) => onCreateIn(item.group, title)}
+								/>
+							</div>
+						);
+					}
 					const row = rowAt(page, item.index);
 					return row == null ? (
 						<div
@@ -83,6 +104,8 @@ interface TListViewProps {
 	page: RowPage;
 	/** Every line the list shows, see `rowItems` */
 	items: TRowItem[];
+	/** Adds a row named `title` in `group`, from its "New page" */
+	onCreateIn: (group: RowGroup, title: string) => Promise<void>;
 	columns: TProperty[];
 	groupProperty: TProperty | undefined;
 	groupName: string;

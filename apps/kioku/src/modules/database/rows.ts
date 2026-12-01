@@ -1,7 +1,7 @@
 import { isoDay } from '@/components';
 import type { Row } from '@/environment';
 import { propertyChange, templatePath, type WorkspaceCx } from '../workspace';
-import type { TDatabaseSchema } from './database';
+import type { TDatabaseSchema, TProperty } from './database';
 
 /**
  * Creates a row in `folder` with `properties` and returns its path. The row starts from a template in
@@ -62,4 +62,29 @@ export async function setRowValue(
 	value: unknown
 ): Promise<void> {
 	await workspace.setProperties(row.path, propertyChange(name, value), row.properties);
+}
+
+/**
+ * The value a new page in the group of `value` gets, as a board's column's New and a grouped table's "New page"
+ * give it: `null` in the group without a value, a list for multi-select and relation
+ */
+export function groupValue(property: TProperty, value: unknown): unknown {
+	if (value == null || value === '') {
+		return null;
+	}
+	if (property.type === 'checkbox') {
+		return value === true || value === 1;
+	}
+	return property.type === 'multi_select' || property.type === 'relation' ? [value] : value;
+}
+
+/** A group's name, as its header and its "New page" say it: `No Status` for the one without a value */
+export function groupLabel(value: unknown, name: string): string {
+	if (value == null || value === '') {
+		return `No ${name}`;
+	}
+	if (typeof value === 'boolean') {
+		return value ? 'Checked' : 'Unchecked';
+	}
+	return String(value);
 }

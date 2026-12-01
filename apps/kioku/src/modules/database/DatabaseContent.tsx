@@ -13,11 +13,10 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuTrigger,
-	PlusIcon,
 	TriangleAlertIcon,
 	tryOrTell
 } from '@/components';
-import type { Row } from '@/environment';
+import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import { baseName, useWorkspace } from '../workspace';
 import { BoardView } from './BoardView';
@@ -31,10 +30,11 @@ import {
 } from './database';
 import { GalleryView } from './GalleryView';
 import { ListView } from './ListView';
+import { NewRow } from './NewRow';
 import type { TDatabaseControls, TViews } from './PropertyMenu';
 import { rowItems, withEdits, type TCellEdit } from './row-window';
 import { RowMenu, useRowMenu } from './RowMenu';
-import { createRow, setRowValue } from './rows';
+import { createRow, groupValue, setRowValue } from './rows';
 import { TABLE_FRAME_END, TableView } from './TableView';
 import { EMBED_LIMITS, rowSections, type useViewRows } from './use-database';
 import { useOpenRow } from './use-open-row';
@@ -141,6 +141,25 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
 	const type = view.type ?? 'table';
+	// A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
+	// board's column's New gives it
+	const createIn = async (group: RowGroup | null, title: string): Promise<void> => {
+		const full = { ...schema, properties };
+		const thisTitle = thisPath == null ? null : baseName(thisPath);
+		const preset = newRowProperties(full, view, thisTitle);
+		const value =
+			group != null && groupProperty != null ? groupValue(groupProperty, group.value) : null;
+		await tryOrTell("Couldn't add the page", () =>
+			createRow(
+				workspace,
+				folder,
+				full,
+				title,
+				value == null ? preset : { ...preset, [groupName]: value }
+			)
+		);
+		reload();
+	};
 	if (type === 'board') {
 		return (
 			<div onContextMenu={onContextMenu}>
@@ -199,6 +218,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					onRename={onRename}
 					selected={selected}
 					onSelectRows={setSelected}
+					onCreateIn={createIn}
 				/>
 			) : type === 'list' ? (
 				<ListView
@@ -210,6 +230,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					onShowRows={showRows}
 					onToggleGroup={onToggleGroup}
 					onOpenRow={openRow}
+					onCreateIn={createIn}
 				/>
 			) : (
 				<GalleryView
@@ -239,16 +260,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 						{loadLimit != null ? <LoadLimitMenu {...loadLimit} /> : null}
 					</div>
 				) : null}
-				<NewRow
-					onCreate={async (title) => {
-						const full = { ...schema, properties };
-						const thisTitle = thisPath == null ? null : baseName(thisPath);
-						await tryOrTell("Couldn't add the page", () =>
-							createRow(workspace, folder, full, title, newRowProperties(full, view, thisTitle))
-						);
-						reload();
-					}}
-				/>
+				{/* A grouped table or list has a "New page" in each group instead, as Notion's */}
+				{groups == null ? <NewRow onCreate={(title) => createIn(null, title)} /> : null}
 			</div>
 		</div>
 	);
@@ -332,31 +345,6 @@ const ViewProblems: React.FC<{ messages: string[] }> = (props) => {
 					<span>{message}</span>
 				</p>
 			))}
-		</div>
-	);
-};
-
-/** "New page" at the end: type a title and press Enter to add a row and stay in the view */
-const NewRow: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props) => {
-	const { onCreate } = props;
-	const [title, setTitle] = React.useState('');
-	return (
-		<div className="text-faint flex h-8 items-center gap-1.5 px-2">
-			<PlusIcon className="size-(--icon-sm)" />
-			<input
-				value={title}
-				onChange={(e) => setTitle(e.target.value)}
-				onKeyDown={(e) => {
-					const next = title.trim();
-					if (e.key === 'Enter' && next !== '') {
-						setTitle('');
-						void onCreate(next);
-					}
-				}}
-				placeholder="New page"
-				aria-label="New page"
-				className="text-base-content placeholder:text-faint flex-1 bg-transparent text-sm outline-none"
-			/>
 		</div>
 	);
 };

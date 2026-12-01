@@ -35,6 +35,7 @@ import { AddPropertyPopover } from './AddProperty';
 import {
 	freeName,
 	GROUP_TYPES,
+	hidesEmptyGroups,
 	shownProperties,
 	STATUS_GROUPS,
 	TITLE,
@@ -399,7 +400,10 @@ const PropertyMenu: React.FC<
 							onClick={() => {
 								viewControls.views.updateView((v) => ({
 									...v,
-									groupBy: { property: name, hideEmpty: v.groupBy?.hideEmpty ?? false }
+									groupBy: {
+										property: name,
+										hideEmpty: v.groupBy?.hideEmpty ?? hidesEmptyGroups(v)
+									}
 								}));
 								onDone();
 							}}

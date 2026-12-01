@@ -52,6 +52,7 @@ import { OPEN_MODES, type TOpenPagesIn } from '../workspace';
 import {
 	DEFAULT_VIEW,
 	GROUP_TYPES,
+	hidesEmptyGroups,
 	layoutView,
 	shownProperties,
 	type TProperty,
@@ -860,7 +861,7 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 							}
 							return {
 								...v,
-								groupBy: { property: name, hideEmpty: v.groupBy?.hideEmpty ?? false }
+								groupBy: { property: name, hideEmpty: v.groupBy?.hideEmpty ?? hidesEmptyGroups(v) }
 							};
 						})
 					}

@@ -582,3 +582,11 @@ export function freeName(taken: readonly string[], name: string): string {
 	}
 	return `${name} ${n}`;
 }
+
+/**
+ * Whether a view grouped for the first time hides its empty groups: a table's and a list's do, as Notion's, so a
+ * grouping shows only groups with pages; a board shows every column, since cards are dragged into empty ones
+ */
+export function hidesEmptyGroups(view: TView): boolean {
+	return (view.type ?? 'table') !== 'board';
+}
