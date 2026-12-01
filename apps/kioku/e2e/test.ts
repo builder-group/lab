@@ -259,6 +259,8 @@ export async function createWorkspace(
 	await fs.cp(await template(fixture, inventory), root, { recursive: true });
 	const git = (...args: string[]): string =>
 		execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+	// The version is made now, as the app shows when a page was edited
+	git('-c', 'commit.gpgsign=false', 'commit', '-q', '--amend', '--no-edit', '--reset-author');
 
 	const resolve = (file: string): string => path.join(root, file);
 	return {

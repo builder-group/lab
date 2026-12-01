@@ -155,6 +155,11 @@ const CASES: TCase[] = [
 	{ id: 'SEL14', does: '⌘Enter checks the selected to-do', md: '- [ ] Task\n', at: { line: 'Task' }, keys: ['Escape', `${MOD}+Enter`, 'Enter'], expect: '- [x] TaskX\n' }
 ];
 
+// Playwright traces every window open in a worker during each of its tests, screencasting it, so a shared window
+// in a worker that runs other suites too slows every case more the longer the worker runs. An option of their own
+// gives these cases workers of their own, and a trace without screenshots keeps WebKit from encoding its frames.
+test.use({ trace: { mode: 'retain-on-failure', screenshots: false } });
+
 /** One workspace and window per worker, for the cases that leave the title alone */
 const shared = test.extend<object, { blocks: { page: Page; workspace: TWorkspace } }>({
 	blocks: [
