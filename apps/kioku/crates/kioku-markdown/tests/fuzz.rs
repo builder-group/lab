@@ -8,6 +8,11 @@
 //! - one block edited, the guard passes, which holds every other block to its bytes, and the edit reads back
 //! - its tree written new, as a writer writes new blocks, reads back as the same tree (`written_new`)
 //!
+//! Arbitrary text, pieces of syntax with lone `\r`s, control characters and nestings thousands deep, never panics or
+//! overflows the stack, every span is in the text, kept it comes back byte for byte, and written with origins it
+//! passes the write guard (`arbitrary_text`). A few hundred cases run with the crate's tests, and more in
+//! `check:release`.
+//!
 //! The first two run in a release build in `check:release`. Writing new trees still fails for some nestings of the
 //! reserved forms, see the crate's README, so that test runs on its own:
 //!
@@ -17,13 +22,15 @@
 //! KIOKU_FUZZ_CASES=20000 KIOKU_FUZZ_SEED=7 cargo test --release -p kioku-markdown --test fuzz -- --ignored
 //! ```
 //!
-//! A failure prints its case's seed, so `KIOKU_FUZZ_SEED` and `KIOKU_FUZZ_CASES=1` run it alone.
+//! A failure prints its case's seed, so `KIOKU_FUZZ_SEED` and `KIOKU_FUZZ_CASES=1` run it alone. A run stops after
+//! `KIOKU_FUZZ_MAX_FAILURES` failures, 10 by default, and `KIOKU_FUZZ_DUMP` names a file to write them all to.
 
 mod support;
 
 use kioku_markdown::{
-    parse, serialize, Block, BlockKind, Document, EditBlock, EditDocument, EditFrontmatter,
-    EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode,
+    extract, outline, parse, search_text, serialize, Block, BlockKind, Document, EditBlock,
+    EditDocument, EditFrontmatter, EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode,
+    Inline, InlineKind, Span,
 };
 use serde_json::Value;
 use support::{save, untouched, written};
@@ -40,25 +47,101 @@ fn random_pages_written_new_read_back_as_the_same_tree() {
     run(written_new);
 }
 
+#[test]
+fn arbitrary_pages_never_panic() {
+    run_on(arbitrary, 300, kept_untouched_and_written);
+}
+
+#[test]
+#[ignore = "thousands of pages; runs in check:release"]
+fn arbitrary_pages_keep_their_bytes() {
+    run_on(arbitrary, 3000, kept_untouched_and_written);
+}
+
+/// The nestings the crate review found to overflow the stack, on a thread with a spawned thread's 2 MiB of stack
+#[test]
+fn deep_nesting_stays_within_the_stack() {
+    let pages = [
+        format!("{} x\n", ">".repeat(10_000)),
+        format!("{}x{}\n", "*".repeat(10_000), "*".repeat(10_000)),
+        format!("{}x{}\n", "_".repeat(5_000), "_".repeat(5_000)),
+        format!("{}x{}\n", "[".repeat(5_000), "]{.a}".repeat(5_000)),
+        format!("{}x{}\n", "<u>".repeat(5_000), "</u>".repeat(5_000)),
+        format!("{}x{}\n", "[".repeat(5_000), "](u)".repeat(5_000)),
+        format!("{}x\n", "- ".repeat(5_000)),
+        format!("{}x\n", "> - ".repeat(3_000)),
+        format!("{}x\n", "> [!note]\n".repeat(3_000)),
+        ":::toggle\n".repeat(5_000),
+        (1..2_000)
+            .rev()
+            .map(|n| format!("{}toggle\n", ":".repeat(n + 2)))
+            .collect(),
+    ];
+    for page in pages {
+        let head: String = page.chars().take(12).collect();
+        std::thread::Builder::new()
+            .stack_size(2 << 20)
+            .spawn(move || kept_untouched_and_written(&page))
+            .expect("a thread")
+            .join()
+            .unwrap_or_else(|_| panic!("{head:?}…: panicked"))
+            .unwrap_or_else(|error| panic!("{head:?}…: {error}"));
+    }
+}
+
+/// The inputs the crate review found to panic, with lone `\r` line endings
+#[test]
+fn lone_carriage_returns_end_lines() {
+    for text in [
+        "a\rb\r```\rcode\r```\r",
+        "- a\r  - b\r",
+        ":::toggle A\rText\r:::\r",
+        "# T\r\r> q\r> [!note] t\r> x\r\r| a |\r| - |\r| 1 |\r",
+        "a\r\nb\rc\nd",
+    ] {
+        kept_untouched_and_written(text).unwrap_or_else(|error| panic!("{text:?}: {error}"));
+    }
+    let document = parse(":::toggle A\rText\r:::\rAfter\r");
+    assert!(matches!(
+        &document.blocks[0].kind,
+        BlockKind::Directive { closed: true, children, .. } if children.len() == 1
+    ));
+    assert_eq!(document.blocks.len(), 2);
+}
+
 fn run(check_page: fn(&str) -> Result<Outcome, String>) {
-    let cases: u64 = env("KIOKU_FUZZ_CASES", 3000);
+    run_on(|seed| Page::new(seed).text(), 3000, check_page);
+}
+
+fn run_on(
+    page: fn(u64) -> String,
+    default_cases: u64,
+    check_page: fn(&str) -> Result<Outcome, String>,
+) {
+    let cases: u64 = env("KIOKU_FUZZ_CASES", default_cases);
     let first: u64 = env("KIOKU_FUZZ_SEED", 1);
     let mut failures = Vec::new();
     let mut unwritable = 0;
     for seed in first..first + cases {
-        let text = Page::new(seed).text();
+        let text = page(seed);
         match check_page(&text) {
             Ok(Outcome::Checked) => {}
             Ok(Outcome::Unwritable) => unwritable += 1,
             Err(error) => {
                 failures.push(format!("seed {seed}: {error}\n--- page\n{text}---"));
-                if failures.len() >= 10 {
+                if failures.len() as u64 >= env("KIOKU_FUZZ_MAX_FAILURES", 10) {
                     break;
                 }
             }
         }
     }
-    println!("{cases} pages from seed {first}; {unwritable} with a tree the writer refuses");
+    println!(
+        "{cases} pages from seed {first}; {unwritable} with a tree the writer refuses; {} failures",
+        failures.len()
+    );
+    if let Ok(path) = std::env::var("KIOKU_FUZZ_DUMP") {
+        std::fs::write(path, failures.join("\n\n")).expect("the dump is written");
+    }
     assert!(
         failures.is_empty(),
         "{} failures:\n\n{}",
@@ -93,6 +176,84 @@ fn kept_and_edited(text: &str) -> Result<Outcome, String> {
     }
     edit_one(&document, text)?;
     Ok(Outcome::Checked)
+}
+
+/// Parses arbitrary text and checks every span. Kept, it comes back byte for byte; written with origins, it passes
+/// the write guard, though a node read from such text may be written in another form.
+fn kept_untouched_and_written(text: &str) -> Result<Outcome, String> {
+    let document =
+        std::panic::catch_unwind(|| parse(text)).map_err(|_| "parse panicked".to_string())?;
+    spans_in(text, &document)?;
+    let _ = (
+        extract(&document),
+        outline(&document),
+        search_text(&document),
+    );
+    let kept = save(&untouched(&document), text).map_err(|e| format!("kept: {e}"))?;
+    if kept.text != text {
+        return Err(format!("kept, it changed:\n--- written\n{:?}", kept.text));
+    }
+    match std::panic::catch_unwind(|| serialize(&written(&document), text))
+        .map_err(|_| "written with origins: panicked".to_string())?
+    {
+        Ok(output) => kioku_markdown::check(text, &output.text, &output.changes)
+            .map_err(|e| format!("written with origins: guard: {e}"))?,
+        Err(kioku_markdown::SerializeError::Unwritable { .. }) => return Ok(Outcome::Unwritable),
+        Err(error) => return Err(format!("written with origins: {error}")),
+    }
+    Ok(Outcome::Checked)
+}
+
+/// Every span of the tree within the text and on character boundaries
+fn spans_in(text: &str, document: &Document) -> Result<(), String> {
+    fn span(text: &str, span: Span, what: &str) -> Result<(), String> {
+        let fits = span.0 <= span.1
+            && span.1 <= text.len()
+            && text.is_char_boundary(span.0)
+            && text.is_char_boundary(span.1);
+        fits.then_some(())
+            .ok_or_else(|| format!("{what} at {span:?} isn't in the text"))
+    }
+    fn inlines(text: &str, nodes: &[Inline]) -> Result<(), String> {
+        let mut stack: Vec<&Inline> = nodes.iter().collect();
+        while let Some(node) = stack.pop() {
+            span(text, node.span, "an inline node")?;
+            if let InlineKind::Emph { children }
+            | InlineKind::Strong { children }
+            | InlineKind::Strike { children }
+            | InlineKind::Underline { children }
+            | InlineKind::Highlight { children }
+            | InlineKind::Span { children, .. }
+            | InlineKind::Link { children, .. }
+            | InlineKind::Image { children, .. }
+            | InlineKind::WikiLink { children, .. } = &node.kind
+            {
+                stack.extend(children);
+            }
+        }
+        Ok(())
+    }
+    for block in kioku_markdown::walk(&document.blocks) {
+        span(text, block.span, "a block")?;
+        match &block.kind {
+            BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } => {
+                inlines(text, content)?
+            }
+            BlockKind::Callout {
+                title: Some(title), ..
+            }
+            | BlockKind::Directive {
+                title: Some(title), ..
+            } => inlines(text, &title.content)?,
+            BlockKind::Table { rows, .. } => {
+                for cell in rows.iter().flat_map(|row| &row.cells) {
+                    inlines(text, &cell.content)?;
+                }
+            }
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 fn written_new(text: &str) -> Result<Outcome, String> {
@@ -268,6 +429,99 @@ fn shape(document: &Document) -> Value {
         }
     }
     clean(&serde_json::to_value(&document.blocks).expect("blocks serialize"))
+}
+
+// MARK: - Arbitrary text
+
+/// Pieces of syntax put together in any order, with every line ending, control characters and multi-byte
+/// characters, and now and then a piece repeated thousands of times
+fn arbitrary(seed: u64) -> String {
+    const PIECES: &[&str] = &[
+        "\r",
+        "\r",
+        "\n",
+        "\r\n",
+        "\n\n",
+        "> ",
+        "- ",
+        "* ",
+        "1. ",
+        "- [ ] ",
+        "  ",
+        "    ",
+        "\t",
+        ":::toggle A",
+        ":::toggle Q1: 10:30",
+        ":::",
+        "::::",
+        "::: x",
+        ":::toggle_x",
+        "```",
+        "~~~",
+        "```kioku-view@1",
+        "$$",
+        "$",
+        "%%",
+        "*",
+        "**",
+        "_",
+        "~~",
+        "==",
+        "[",
+        "]",
+        "(",
+        ")",
+        "{color=red}",
+        "{",
+        "}",
+        " ^id",
+        "^id",
+        "`",
+        "<u>",
+        "</u>",
+        "<!--",
+        "-->",
+        "<div>",
+        "|",
+        "| --- |",
+        "---",
+        "***",
+        "#",
+        "# ",
+        "@2026-12-02",
+        "[[a]]",
+        "[[a|b]]",
+        "[^1]",
+        "[^1]: x",
+        "[ref]: /u",
+        "&amp;",
+        "&#35;",
+        "\\",
+        "é",
+        "🙂",
+        "\u{feff}",
+        "\u{0}",
+        "\u{2028}",
+        "\u{85}",
+        "\u{a0}",
+        "[x]{a=b}",
+        "text",
+        "x",
+        "> [!note] T",
+        "+++",
+        "=",
+    ];
+    let mut rng = Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1);
+    let mut out = String::new();
+    for _ in 0..1 + rng.below(60) {
+        let piece = rng.pick(PIECES);
+        if rng.chance(2) {
+            out.push_str(&piece.repeat(1 + rng.below(3000)));
+        } else {
+            out.push_str(piece);
+        }
+    }
+    out
 }
 
 // MARK: - Pages
