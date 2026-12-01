@@ -236,8 +236,10 @@
 :root {
 	/*
 	 * Page content's type scale, Notion's sizes: a page's title, also in a peek, body, headings, code (blocks, and
-	 * inline code at 0.9em), tables, property rows, and captions and muted meta. The editor, read-only parts of review
-	 * and history, and properties all read these.
+	 * inline code at 0.9em), tables, property rows, a block's smaller text (a caption, a bookmark's title, Contents'
+	 * rows), and muted meta with its line (a file's size, a bookmark's address, a note under a block). The editor,
+	 * read-only parts of review and history, and properties all read these. Controls drawn inside a block, such as
+	 * a code block's language or an empty image's bar, use the app's `--text-*` scale instead.
 	 */
 	--content-body: 16px;
 	--content-line: 1.5;
@@ -249,10 +251,17 @@
 	--content-code: 14px;
 	--content-table: 14px;
 	--content-property: 14px;
+	--content-caption: 14px;
 	--content-meta: 12px;
+	--content-meta-line: 16px;
 	/* A property row under a page's title, and its name column, Notion's */
 	--content-property-row: 34px;
 	--content-property-name: 154px;
+	/*
+	 * A block's lead, the box left of its line that holds a bullet, a number, a to-do's check box, a toggle's triangle
+	 * or a callout's emoji
+	 */
+	--content-lead: 24px;
 
 	/*
 	 * Radii, density and layers, as plain variables for `rounded-(--radius-card)`, `h-(--h-control-sm)` and the like.
@@ -522,7 +531,7 @@
 	}
 
 	&::-webkit-scrollbar-thumb {
-		border-radius: 3px;
+		border-radius: calc(infinity * 1px);
 		background: transparent;
 	}
 
@@ -708,7 +717,7 @@
 		background: var(--base-300);
 		color: var(--base-content);
 		font-family: var(--font-sans);
-		font-size: 14px;
+		font-size: var(--text-base);
 		font-weight: 450;
 		-webkit-font-smoothing: antialiased;
 		user-select: none;

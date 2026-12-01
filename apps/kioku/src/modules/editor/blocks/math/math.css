@@ -32,7 +32,7 @@
 
 /*
  * An equation, Notion's: centered on an 8px-padded box at rest, the pointer saying it opens. Its TeX is edited in a
- * 400px popover under it, a monospace field on the tinted surface with Done on the right, while the box takes the
+ * popover under it, a monospace field on the tinted surface with Done on the right, while the box takes the
  * hover tint and the equation follows the typing.
  */
 .kioku-kernel .kioku-source[data-source='popover'] {
@@ -75,7 +75,7 @@
 	position: absolute;
 	top: calc(100% - 4px);
 	left: 0;
-	width: min(400px, 100%);
+	width: min(var(--w-popover), 100%);
 	padding: 8px 84px 8px 10px;
 	border: 0.5px solid color-mix(in oklab, var(--base-content) 13%, transparent);
 	border-radius: var(--radius-overlay);
@@ -94,14 +94,15 @@
 }
 
 .kioku-kernel .ProseMirror .kioku-source[data-source='popover'] .kioku-source-code code {
-	font-size: 14px;
+	font-size: var(--content-code);
 	white-space: pre-wrap;
 }
 
+/* Done sits inside the popover's right padding, on the field's first line */
 .kioku-kernel .kioku-source-done {
 	position: absolute;
 	top: calc(100% - 4px + 10px);
-	left: calc(min(400px, 100%) - 76px);
+	left: calc(min(var(--w-popover), 100%) - 76px);
 	z-index: 1;
 	display: none;
 }

@@ -59,18 +59,18 @@
 	counter-reset: kk-number;
 }
 
-/* Every block without a lead indents its nested blocks the width of a lead */
+/* Every block without a lead indents its nested blocks the width of a lead and the row's gap */
 .kioku-kernel .kk-block:not(:has(> .kk-lead)) > .kk-content > .kk-group {
-	padding-left: 26px;
+	padding-left: calc(var(--content-lead) + 2px);
 }
 
-/* Leads: 24px boxes centered on the first line */
+/* Leads: boxes centered on the first line */
 .kioku-kernel .kk-lead {
 	display: flex;
 	flex-shrink: 0;
 	align-items: center;
 	justify-content: center;
-	width: 24px;
+	width: var(--content-lead);
 	height: 1lh;
 	margin-top: 2px;
 	color: var(--base-content);

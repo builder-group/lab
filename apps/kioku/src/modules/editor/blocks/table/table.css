@@ -5,6 +5,7 @@
  */
 .kioku-kernel .kk-table-frame {
 	position: relative;
+	/* Room right of and under the table for the `+` bars */
 	padding: 0 22px 22px 0;
 	margin: 4px 0 calc(var(--block-gap) - 18px);
 }
@@ -27,7 +28,7 @@
 	border-spacing: 0;
 	border: 0.5px solid var(--content-table-frame);
 	border-radius: var(--radius-card);
-	font-size: var(--content-table, 14px);
+	font-size: var(--content-table);
 }
 
 .kioku-kernel .kioku-table :is(th, td) {
@@ -69,7 +70,7 @@
 .kioku-kernel .kioku-table th,
 .kioku-kernel .kk-table-frame tr:first-child > td {
 	background: var(--content-table-header-bg);
-	font-weight: 500;
+	font-weight: var(--font-weight-medium);
 }
 
 .kioku-kernel .kk-table-frame td {
@@ -86,7 +87,7 @@
 .kioku-kernel .kioku-table-note {
 	margin: 4px 0 0;
 	color: var(--subtle);
-	font-size: 12px;
+	font-size: var(--content-meta);
 }
 
 .kioku-kernel .kk-table-handles {

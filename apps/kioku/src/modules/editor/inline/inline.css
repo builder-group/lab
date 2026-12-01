@@ -3,7 +3,7 @@
 /* `[[Page]]` links in text read like Notion's page mentions: the page's emoji, then its title underlined in the text color */
 .kioku-kernel .ProseMirror a.kioku-wikilink {
 	color: var(--base-content);
-	font-weight: 500;
+	font-weight: var(--font-weight-medium);
 	text-decoration: underline;
 	text-decoration-color: color-mix(in oklab, var(--base-content) 17%, transparent);
 	text-decoration-thickness: 0.8px;
