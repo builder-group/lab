@@ -35,7 +35,7 @@ test.describe('sidebar', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
+		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes by the wall.\n');
 		await workspace.open(page);
 		const home = await frame(page);
 		// Search on top, and the bar at the bottom: the workspace, then the modes beside it

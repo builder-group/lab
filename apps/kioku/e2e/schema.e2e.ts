@@ -5,7 +5,7 @@ import { expect, invoke, rowTitles, sidebar, test } from './test';
 // agree: a view Rust can't fully read says why in its place, an agent is refused with the same reason, and what
 // the app writes reads back without a problem.
 
-const SCHEMA = 'Reading list/database.yaml';
+const SCHEMA = 'reading-list/database.yaml';
 
 test.describe('database schemas', () => {
 	test('should show a bad view’s problem in the view and refuse an agent with the same reason', async ({
@@ -84,7 +84,7 @@ test.describe('database schemas', () => {
 		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Stage');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.read(SCHEMA)).toContain('- name: Stage');
-		await expect.poll(() => workspace.read('Reading list/Piranesi.md')).toContain('Stage: Done');
+		await expect.poll(() => workspace.read('reading-list/piranesi.md')).toContain('Stage: Done');
 		await page.keyboard.press('Escape');
 
 		const text = await workspace.read(SCHEMA);
@@ -114,7 +114,7 @@ test.describe('database schemas', () => {
 		page,
 		workspace
 	}) => {
-		const row = 'Reading list/The Dispossessed.md';
+		const row = 'reading-list/the-dispossessed.md';
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const renameReading = async (to: string): Promise<void> => {

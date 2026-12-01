@@ -6,7 +6,7 @@ import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from 
 test.describe('blocks', () => {
 	test('should show the dashboard embedded views with their rows', async ({ page, playground }) => {
 		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
-		const before = await playground.read('LifeOS.md');
+		const before = await playground.read('lifeos.md');
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'LifeOS' }).click();
 
@@ -26,7 +26,7 @@ test.describe('blocks', () => {
 		await pillars.hover();
 		await pillars.getByRole('button', { name: 'Open Pillars' }).click();
 		await expect(page.getByRole('heading', { name: 'Pillars' })).toBeVisible();
-		expect(await playground.read('LifeOS.md')).toBe(before);
+		expect(await playground.read('lifeos.md')).toBe(before);
 	});
 
 	test('should scroll a wide imported database sideways in an embed and say why a view fails', async ({
@@ -160,10 +160,10 @@ test.describe('blocks', () => {
 		await inbox.getByRole('button', { name: 'All', exact: true }).click();
 		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
 		await expect
-			.poll(() => playground.read('LifeOS.md'))
+			.poll(() => playground.read('lifeos.md'))
 			.toContain('## Inbox\n\n```kioku-view\ndatabase: Notes\n```\n');
 		// Every other block stays as written
-		expect(await playground.read('LifeOS.md')).toContain(
+		expect(await playground.read('lifeos.md')).toContain(
 			'> [!note] Pillars, pipelines and vaults\n> Everything links up to a pillar.\n\n## Pillars'
 		);
 	});
@@ -244,7 +244,7 @@ test.describe('blocks', () => {
 		workspace
 	}) => {
 		const text =
-			'# Plan\n\n```kioku-contents\n```\n\n## Beds\n\nSoil\n\n:::toggle Paths {level=2}\nGravel\n:::\n';
+			'---\ntitle: Allotment\n---\n# Plan\n\n```kioku-contents\n```\n\n## Beds\n\nSoil\n\n:::toggle Paths {level=2}\nGravel\n:::\n';
 		await workspace.write('Allotment.md', text);
 		workspace.commit();
 		await workspace.open(page);
@@ -376,8 +376,8 @@ test.describe('blocks', () => {
 			'Focus.md',
 			`::::columns\n:::column\n${view('Finished')}\n:::\n\n:::column\n${view('All books')}\n:::\n\n:::column\nRight\n:::\n::::\n`
 		);
-		const book = await workspace.read('Reading list/Piranesi.md');
-		await workspace.write('Reading list/Piranesi.md', book.replace('---\n', '---\nicon: 📗\n'));
+		const book = await workspace.read('reading-list/piranesi.md');
+		await workspace.write('reading-list/piranesi.md', book.replace('---\n', '---\nicon: 📗\n'));
 		workspace.commit();
 		await page.setViewportSize({ width: 1280, height: 800 });
 		await workspace.open(page);
@@ -518,8 +518,8 @@ test.describe('blocks', () => {
 		await page.getByRole('menuitem', { name: /^Today/ }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
 		await expect
-			.poll(() => playground.read('Daily/Untitled.md'))
-			.toMatch(/^---\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
+			.poll(() => playground.read('daily/untitled.md'))
+			.toMatch(/^---\ntitle: ""\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
 	});
 
 	test('should number a list from the number it is written with', async ({ page, workspace }) => {
@@ -605,10 +605,10 @@ test.describe('blocks', () => {
 		await expect(search).toBeHidden();
 		await expect
 			.poll(() => workspace.read('Links.md'))
-			.toBe('See [[Garden plan]] for beds. Also [[Welcome]] \n');
+			.toBe('See [[Garden plan]] for beds. Also [[welcome]] \n');
 	});
 
-	test('should offer a database in the [[ search, as Notion does, and link it by its name', async ({
+	test('should offer a database in the [[ search, as Notion does, and link it by its folder', async ({
 		page,
 		workspace
 	}) => {
@@ -622,7 +622,7 @@ test.describe('blocks', () => {
 		const search = page.getByRole('listbox', { name: 'Link to page' });
 		await expect(search.getByRole('option', { name: 'Reading list' })).toBeVisible();
 		await page.keyboard.press('Enter');
-		await expect.poll(() => workspace.read('Links.md')).toBe('Read [[Reading list]] \n');
+		await expect.poll(() => workspace.read('Links.md')).toBe('Read [[reading-list]] \n');
 		await editor(page).getByRole('link', { name: 'Reading list' }).click();
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
@@ -641,8 +641,8 @@ test.describe('blocks', () => {
 			'[[Notes|Jottings]]\n\n[[Books|Library]]\n\n[[Garden plan]]\n\n[[Welcome|👋 Welcome]]\n\n[[Welcome|🌱 Start here]]\n\n⭕ [[Welcome|Today]]\n\nSee [[Welcome|the welcome]]\n'
 		);
 		await workspace.write(
-			'Welcome.md',
-			`---\nicon: 👋\n---\n${await workspace.read('Welcome.md')}`
+			'welcome.md',
+			`---\nicon: 👋\n---\n${await workspace.read('welcome.md')}`
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -934,7 +934,7 @@ test.describe('block chrome', () => {
 	});
 
 	test('should move a block to another page, with Undo', async ({ page, workspace }) => {
-		const garden = await workspace.read('Garden plan.md');
+		const garden = await workspace.read('garden-plan.md');
 		await openPage(page, workspace, 'One\n\n> [!note]\n> Two\n\nThree\n');
 		await editor(page).getByText('Two').hover();
 		await handle(page).click();
@@ -943,12 +943,12 @@ test.describe('block chrome', () => {
 		await page.getByRole('option', { name: 'Garden plan' }).click();
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\nThree\n');
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
+			.poll(() => workspace.read('garden-plan.md'))
 			.toBe(`${garden.trimEnd()}\n\n> [!note]\n> Two\n`);
 
 		const toast = page.getByRole('dialog').filter({ hasText: 'Moved to Garden plan' });
 		await toast.getByRole('button', { name: 'Undo' }).click();
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(garden);
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(garden);
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\n> [!note]\n> Two\n\nThree\n');
 	});
 

@@ -33,11 +33,11 @@ test.describe('table cells', () => {
 		await openDatabase(page, 'People');
 		await selectCell(page, 'Ada Example', 'Organization');
 		await page.keyboard.press('Backspace');
-		await expect.poll(() => playground.read('People/Ada Example.md')).not.toContain('Organization');
+		await expect.poll(() => playground.read('people/ada-example.md')).not.toContain('Organization');
 		await expect(await cell(page, 'Ada Example', 'Organization')).toHaveText('');
 		await page.keyboard.press('Meta+z');
 		await expect
-			.poll(() => playground.read('People/Ada Example.md'))
+			.poll(() => playground.read('people/ada-example.md'))
 			.toContain('Organization: Example Labs');
 		// A cell acts on the value it shows, so the next step waits for the table to show the value back
 		await expect(await cell(page, 'Ada Example', 'Organization')).toHaveText('Example Labs');
@@ -47,11 +47,11 @@ test.describe('table cells', () => {
 		await page.keyboard.press('Shift+ArrowRight');
 		await page.keyboard.press('Delete');
 		await expect
-			.poll(() => playground.read('People/Ada Example.md'))
-			.toBe('---\nEmail: ada@example.com\nPhone: "+1 555 0100"\n---\n');
+			.poll(() => playground.read('people/ada-example.md'))
+			.toBe('---\ntitle: Ada Example\nEmail: ada@example.com\nPhone: "+1 555 0100"\n---\n');
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => playground.read('People/Ada Example.md')).toContain('Mentor');
-		await expect.poll(() => playground.read('People/Ada Example.md')).toContain('Example Labs');
+		await expect.poll(() => playground.read('people/ada-example.md')).toContain('Mentor');
+		await expect.poll(() => playground.read('people/ada-example.md')).toContain('Example Labs');
 	});
 
 	test('should copy cells as tab-separated text and paste them into other cells, typed', async ({
@@ -95,10 +95,10 @@ test.describe('table cells', () => {
 			);
 		});
 		await expect
-			.poll(() => playground.read('People/Cleo Writer.md'))
+			.poll(() => playground.read('people/cleo-writer.md'))
 			.toContain('Organization: Quill Press');
 		await expect
-			.poll(() => playground.read('People/Cleo Writer.md'))
+			.poll(() => playground.read('people/cleo-writer.md'))
 			.toMatch(/Mentor[\s\S]*Friend/);
 	});
 
@@ -120,17 +120,17 @@ test.describe('table cells', () => {
 		await page.mouse.move((to?.x ?? 0) + 20, (to?.y ?? 0) + 16, { steps: 6 });
 		await page.mouse.up();
 		await expect
-			.poll(() => playground.read('People/Bo Sample.md'))
+			.poll(() => playground.read('people/bo-sample.md'))
 			.toContain('Organization: Example Labs');
 		await expect
-			.poll(() => playground.read('People/Cleo Writer.md'))
+			.poll(() => playground.read('people/cleo-writer.md'))
 			.toContain('Organization: Example Labs');
 
 		// One step back restores both
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => playground.read('People/Bo Sample.md')).not.toContain('Organization');
+		await expect.poll(() => playground.read('people/bo-sample.md')).not.toContain('Organization');
 		await expect
-			.poll(() => playground.read('People/Cleo Writer.md'))
+			.poll(() => playground.read('people/cleo-writer.md'))
 			.toContain('Organization: Imaginary Press');
 	});
 
@@ -154,19 +154,19 @@ test.describe('table cells', () => {
 		await page.keyboard.type('Acme');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => playground.read('People/Ada Example.md'))
+			.poll(() => playground.read('people/ada-example.md'))
 			.toContain('Organization: Acme');
-		await expect.poll(() => playground.read('People/Bo Sample.md')).toContain('Organization: Acme');
+		await expect.poll(() => playground.read('people/bo-sample.md')).toContain('Organization: Acme');
 
 		await bar.getByRole('button', { name: 'Move to Trash' }).click();
-		await expect.poll(() => playground.exists('People/Ada Example.md')).toBe(false);
-		await expect.poll(() => playground.exists('People/Bo Sample.md')).toBe(false);
+		await expect.poll(() => playground.exists('people/ada-example.md')).toBe(false);
+		await expect.poll(() => playground.exists('people/bo-sample.md')).toBe(false);
 		await expect(bar).toBeHidden();
 		// Both come back as one step
 		await page.getByRole('grid', { name: 'Pages' }).focus();
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => playground.exists('People/Ada Example.md')).toBe(true);
-		await expect.poll(() => playground.exists('People/Bo Sample.md')).toBe(true);
+		await expect.poll(() => playground.exists('people/ada-example.md')).toBe(true);
+		await expect.poll(() => playground.exists('people/bo-sample.md')).toBe(true);
 	});
 
 	test('should tick rows from the checkbox left of a hovered row, Shift ticking a run, as Notion does', async ({
@@ -223,12 +223,12 @@ test.describe('table cells', () => {
 		await page.keyboard.type(' zz');
 		await page.keyboard.press('Escape');
 		await expect
-			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.poll(() => workspace.read('reading-list/piranesi.md'))
 			.toContain('Author: Susanna Clarke zz\n');
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
 		await page.keyboard.press('Meta+z');
 		await expect
-			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.poll(() => workspace.read('reading-list/piranesi.md'))
 			.toContain('Author: Susanna Clarke\n');
 
 		// A property in the side peek: Escape keeps the text and leaves the peek open
@@ -241,7 +241,7 @@ test.describe('table cells', () => {
 		await page.keyboard.type(' zz');
 		await page.keyboard.press('Escape');
 		await expect
-			.poll(() => workspace.read('Reading list/Four Thousand Weeks.md'))
+			.poll(() => workspace.read('reading-list/four-thousand-weeks.md'))
 			.toContain('Author: Oliver Burkeman zz\n');
 		await expect(peek).toBeVisible();
 	});

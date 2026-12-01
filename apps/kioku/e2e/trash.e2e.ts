@@ -17,7 +17,7 @@ test.describe('trash', () => {
 
 		// Deleted from the sidebar, it is in Trash at once and after its version
 		await deleteFromSidebar(page, 'Garden plan');
-		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(false);
+		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(false);
 		const trash = await openTrash(page);
 		await expect(trashRow(trash, 'Garden plan')).toBeVisible();
 		await page.keyboard.press('Escape');
@@ -35,7 +35,7 @@ test.describe('trash', () => {
 
 		// Restore brings the file back as it was and opens it
 		await trashRow(trash, 'Garden plan').getByRole('button', { name: 'Restore' }).click();
-		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden plan' })).toBeVisible();
 

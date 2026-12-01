@@ -25,8 +25,8 @@ test.describe('database views', () => {
 	}) => {
 		// Nobody is reading anything, so the Reading group is empty
 		await workspace.write(
-			'Reading list/The Dispossessed.md',
-			'---\nStatus: Done\nAuthor: Ursula K. Le Guin\nRating: 4\n---\n'
+			'reading-list/the-dispossessed.md',
+			'---\ntitle: The Dispossessed\nStatus: Done\nAuthor: Ursula K. Le Guin\nRating: 4\n---\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -35,7 +35,7 @@ test.describe('database views', () => {
 		await page.getByRole('combobox', { name: 'Group by' }).click();
 		await page.getByRole('option', { name: 'Status' }).click();
 		await expect
-			.poll(() => workspace.read('Reading list/database.yaml'))
+			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toContain('group_by:\n      property: Status\n      hide_empty: true\n');
 		await page.keyboard.press('Escape');
 
@@ -61,7 +61,7 @@ test.describe('database views', () => {
 		await page.getByRole('textbox', { name: 'Link a page from Pillars' }).fill('care');
 		await page.getByRole('option', { name: 'Career' }).click();
 		await expect
-			.poll(() => playground.read('Goal Outcomes/Squat 100 kg.md'))
+			.poll(() => playground.read('goal-outcomes/squat-100-kg.md'))
 			.toContain('"[[Career]]"');
 		await page.keyboard.press('Escape');
 		await expect(await cell(page, 'Squat 100 kg', 'Pillar')).toContainText('Career');
@@ -80,7 +80,7 @@ test.describe('database views', () => {
 		await page.getByRole('textbox', { name: 'Link a page from Goal Outcomes' }).fill('date');
 		await page.getByRole('option', { name: 'Weekly date night' }).click();
 		await expect
-			.poll(() => playground.read('Goal Outcomes/Weekly date night.md'))
+			.poll(() => playground.read('goal-outcomes/weekly-date-night.md'))
 			.toContain('"[[Health]]"');
 		await page.keyboard.press('Escape');
 		await expect(outcomes).toContainText('Weekly date night');
@@ -137,10 +137,10 @@ test.describe('database views', () => {
 		await page.getByRole('textbox', { name: 'Search or create' }).fill('Neighbor');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => playground.read('People/database.yaml'))
+			.poll(() => playground.read('people/database.yaml'))
 			.toContain('options: [Friend, Mentor, Author, Colleague, Neighbor]');
 		await expect
-			.poll(() => playground.read('People/Bo Sample.md'))
+			.poll(() => playground.read('people/bo-sample.md'))
 			.toMatch(/Tags:\n {2}- Friend\n {2}- Neighbor/);
 		await page.keyboard.press('Escape');
 		await expect(await cell(page, 'Bo Sample', 'Tags')).toContainText('FriendNeighbor');
@@ -186,7 +186,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'Or' }).click();
 		await expect(page.getByLabel('5 of 6 pages', { exact: true })).toBeVisible();
 		await expect
-			.poll(() => playground.read('Projects/database.yaml'))
+			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(
 				/- name: Table\n\s+filter:\n\s+- any:\n\s+- property: Stage\n\s+in_group: done\n\s+- property: Stage\n\s+in_group: doing/
 			);
@@ -216,7 +216,7 @@ test.describe('database views', () => {
 		await page.getByRole('button', { name: 'Grouped by Bundle' }).click();
 		await page.getByRole('switch').click();
 		await expect
-			.poll(() => playground.read('Habits/database.yaml'))
+			.poll(() => playground.read('habits/database.yaml'))
 			.toMatch(/group_by:\n\s+property: Bundle\n(?!\s+hide_empty)/);
 		await page.keyboard.press('Escape');
 
@@ -242,16 +242,16 @@ test.describe('database views', () => {
 		await page.getByRole('textbox', { name: 'New property name' }).fill('Birthday');
 		await page.getByRole('button', { name: 'Date' }).click();
 		await expect
-			.poll(() => playground.read('People/database.yaml'))
+			.poll(() => playground.read('people/database.yaml'))
 			.toContain('  - name: Birthday\n    type: date\n');
 		await expect(page.getByRole('columnheader', { name: 'Birthday' })).toBeVisible();
 
 		await page.getByRole('columnheader', { name: 'Organization' }).getByRole('button').click();
 		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Company');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => playground.read('People/database.yaml')).toContain('- name: Company');
+		await expect.poll(() => playground.read('people/database.yaml')).toContain('- name: Company');
 		await expect
-			.poll(() => playground.read('People/Ada Example.md'))
+			.poll(() => playground.read('people/ada-example.md'))
 			.toContain('Company: Example Labs');
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('columnheader', { name: 'Company' })).toBeVisible();
@@ -260,11 +260,11 @@ test.describe('database views', () => {
 		await (await cell(page, 'Bo Sample', 'Company')).click();
 		await page.keyboard.type('Acme');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => playground.read('People/Bo Sample.md')).toContain('Company: Acme');
+		await expect.poll(() => playground.read('people/bo-sample.md')).toContain('Company: Acme');
 		await page.keyboard.press('ArrowDown');
 		await page.keyboard.type('Quill');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => playground.read('People/Cleo Writer.md')).toContain('Company: Quill');
+		await expect.poll(() => playground.read('people/cleo-writer.md')).toContain('Company: Quill');
 	});
 	test('should keep the keyboard in the table after a cell edit closes', async ({
 		page,
@@ -288,14 +288,14 @@ test.describe('database views', () => {
 		await page.keyboard.type('Zeta');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => playground.read('People/Ada Example.md'))
+			.poll(() => playground.read('people/ada-example.md'))
 			.toContain('Organization: Zeta');
 		await expect(grid).toBeFocused();
 		await page.keyboard.press('ArrowDown');
 		await page.keyboard.type('Quill');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => playground.read('People/Bo Sample.md'))
+			.poll(() => playground.read('people/bo-sample.md'))
 			.toContain('Organization: Quill');
 		await expect(grid).toBeFocused();
 	});
@@ -304,7 +304,7 @@ test.describe('database views', () => {
 		page,
 		workspace
 	}) => {
-		const before = await workspace.read('Reading list/Piranesi.md');
+		const before = await workspace.read('reading-list/piranesi.md');
 		await workspace.open(page);
 		await openDatabase(page, 'Reading list');
 		await page.getByRole('button', { name: 'Finished' }).click();
@@ -319,14 +319,14 @@ test.describe('database views', () => {
 		await expect(page.getByRole('listbox')).toBeVisible();
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('listbox')).toBeHidden();
-		expect(await workspace.read('Reading list/Piranesi.md')).toBe(before);
+		expect(await workspace.read('reading-list/piranesi.md')).toBe(before);
 
 		// Another option leaves the filtered view at once, as Notion's does
 		await page.keyboard.press('Enter');
 		await page.keyboard.press('ArrowUp');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.poll(() => workspace.read('reading-list/piranesi.md'))
 			.toContain('Status: Reading');
 		await expect(page.getByLabel('0 of 3 pages', { exact: true })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'Piranesi' })).toHaveCount(0);
@@ -336,7 +336,7 @@ test.describe('database views', () => {
 		page,
 		workspace
 	}) => {
-		const before = await workspace.read('Reading list/Piranesi.md');
+		const before = await workspace.read('reading-list/piranesi.md');
 		await workspace.open(page);
 		await openDatabase(page, 'Reading list');
 		await (await cell(page, 'Piranesi', 'Status')).click();
@@ -357,7 +357,7 @@ test.describe('database views', () => {
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('textbox', { name: 'Option name' })).toBeHidden();
 		await expect(page.getByRole('listbox')).toBeHidden();
-		expect(await workspace.read('Reading list/Piranesi.md')).toBe(before);
+		expect(await workspace.read('reading-list/piranesi.md')).toBe(before);
 	});
 
 	test('should tick a checkbox and type into a title on Space, never scrolling the page', async ({
@@ -374,9 +374,9 @@ test.describe('database views', () => {
 		};
 		const ticked = await archived();
 		// A table of every day first, so the page is long enough to scroll
-		const schema = await playground.read('Daily/database.yaml');
+		const schema = await playground.read('daily/database.yaml');
 		await playground.write(
-			'Daily/database.yaml',
+			'daily/database.yaml',
 			schema.replace('views:\n', 'views:\n  - name: All days\n')
 		);
 		playground.commit('Add a table');

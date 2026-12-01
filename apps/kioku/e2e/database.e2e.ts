@@ -35,7 +35,7 @@ test.describe('databases', () => {
 
 		// Views are saved in database.yaml, so they are versioned and agents can read them
 		await expect
-			.poll(() => workspace.read('Reading list/database.yaml'))
+			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toMatch(/- name: All books\n\s+sort:\n\s+- property: Rating\n\s+order: ascending/);
 	});
 
@@ -43,7 +43,7 @@ test.describe('databases', () => {
 		page,
 		workspace
 	}) => {
-		const file = 'Reading list/database.yaml';
+		const file = 'reading-list/database.yaml';
 		const before = await workspace.read(file);
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
@@ -98,7 +98,7 @@ test.describe('databases', () => {
 		page,
 		workspace
 	}) => {
-		const file = 'Reading list/database.yaml';
+		const file = 'reading-list/database.yaml';
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const headers = page.getByRole('columnheader');
@@ -238,7 +238,7 @@ test.describe('frontmatter', () => {
 	// Comments, an order of its own, quotes, a block list and a key no property names, which every edit keeps
 	const DISPOSSESSED =
 		'---\n# Picked up at the station\nRating: 4 # out of 5\nAuthor: "Ursula K. Le Guin"\nTags:\n  - Fiction # the genre\n  - Space\nStatus: Reading # since May\nsource: notion\n---\n\nThe ansible chapter is the one to reread.\n';
-	const ROW = 'Reading list/The Dispossessed.md';
+	const ROW = 'reading-list/the-dispossessed.md';
 
 	test('should keep comments and order byte for byte when a cell or a page property changes', async ({
 		page,
@@ -291,7 +291,7 @@ test.describe('frontmatter', () => {
 		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Stage');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => workspace.read('Reading list/database.yaml'))
+			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toContain('- name: Stage');
 		const renamed = before.map((text) => text.replace('\nStatus:', '\nStage:'));
 		await expect.poll(now).toEqual(renamed);
@@ -304,7 +304,7 @@ test.describe('frontmatter', () => {
 		await option.fill('Started');
 		await option.press('Enter');
 		await expect
-			.poll(() => workspace.read('Reading list/database.yaml'))
+			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toContain('options: [To read, Started, Done]');
 		await expect
 			.poll(now)

@@ -25,7 +25,7 @@ test.describe('right-click menus', () => {
 		await page.getByRole('menuitem', { name: 'Add to Favorites' }).click();
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toContain('Garden plan.md');
+			.toContain('garden-plan.md');
 	});
 
 	test('should open a row’s menu from a table row and a board card, as Notion’s', async ({

@@ -61,7 +61,7 @@ test.describe('changes on disk', () => {
 
 			await workspace
 				.agent()
-				.edit('Garden plan.md', 'Tomatoes along the fence.\n\nBasil between.\n', 'Add basil');
+				.edit('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nBasil between.\n', 'Add basil');
 			await expect(editor(page)).toContainText('Basil between.', budget(500));
 		}
 	);
@@ -93,8 +93,8 @@ test.describe('own writes', () => {
 		const calls = recordCalls(page);
 		await page.keyboard.type(' Beans by the shed.');
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
-			.toBe('Tomatoes along the fence. Beans by the shed.\n');
+			.poll(() => workspace.read('garden-plan.md'))
+			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans by the shed.\n');
 
 		// The change list follows the save, and the next version's name is read last
 		await expect.poll(() => calls().includes('version_message')).toBe(true);

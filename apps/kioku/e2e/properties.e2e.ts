@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, sidebar, test } from './test';
 
-const SCHEMA = 'Reading list/database.yaml';
+const SCHEMA = 'reading-list/database.yaml';
 
 function header(page: Page, name: string): ReturnType<Page['getByRole']> {
 	return page.getByRole('columnheader', { name, exact: true }).getByRole('button');
@@ -75,7 +75,7 @@ test.describe('property menu', () => {
 		await name.fill('Finished');
 		await name.press('Enter');
 		await expect
-			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.poll(() => workspace.read('reading-list/piranesi.md'))
 			.toContain('Status: Finished');
 		await page.getByRole('button', { name: 'Back from Status' }).click();
 	});
@@ -149,7 +149,7 @@ test.describe('property menu', () => {
 		page,
 		workspace
 	}) => {
-		const piranesi = 'Reading list/Piranesi.md';
+		const piranesi = 'reading-list/piranesi.md';
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page

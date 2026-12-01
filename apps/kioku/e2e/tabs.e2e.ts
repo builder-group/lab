@@ -123,7 +123,7 @@ test.describe('tabs', () => {
 		workspace
 	}) => {
 		const lines = Array.from({ length: 120 }, (_, i) => `Step ${String(i + 1)} of the season.`);
-		await workspace.write('Garden plan.md', `${lines.join('\n\n')}\n`);
+		await workspace.write('garden-plan.md', `${lines.join('\n\n')}\n`);
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
@@ -163,7 +163,7 @@ test.describe('tabs', () => {
 		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
-		await fs.rm(path.join(workspace.root, 'Welcome.md'));
+		await fs.rm(path.join(workspace.root, 'welcome.md'));
 		await page.reload();
 		await expect(tabs(page)).toHaveCount(2);
 		await expect(tab(page, 'Welcome')).toBeHidden();

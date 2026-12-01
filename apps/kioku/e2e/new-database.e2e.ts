@@ -25,7 +25,7 @@ test.describe('new databases', () => {
 		);
 		await expect(page.getByRole('region', { name: /^Pantry · / })).toBeVisible();
 		await expect
-			.poll(() => workspace.read('Welcome.md'))
+			.poll(() => workspace.read('welcome.md'))
 			.toContain('```kioku-view@1\ndatabase: Welcome/Pantry\n```');
 	});
 
@@ -56,7 +56,7 @@ test.describe('new databases', () => {
 		await expect.poll(() => workspace.exists('Welcome/Trips/database.yaml')).toBe(true);
 		await expect.poll(() => workspace.exists('Welcome/Untitled')).toBe(false);
 		await expect
-			.poll(() => workspace.read('Welcome.md'))
+			.poll(() => workspace.read('welcome.md'))
 			.toContain('```kioku-view@1\ndatabase: Welcome/Trips\n```');
 
 		const view = page.getByRole('region', { name: 'Trips · Table' });
@@ -110,14 +110,14 @@ test.describe('new databases', () => {
 		await expect(page.getByRole('heading', { name: 'Trips' })).toBeVisible();
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
 		// The page links it on a line of its own, as /page links a subpage, and the link follows the title
-		await expect.poll(() => workspace.read('Welcome.md')).toContain('\n\n[[Welcome/Trips]]\n');
+		await expect.poll(() => workspace.read('welcome.md')).toContain('\n\n[[Welcome/Trips]]\n');
 	});
 
 	test('should open a full-page database made in a database’s row, which the sidebar doesn’t list', async ({
 		page,
 		workspace
 	}) => {
-		await workspace.write('Reading list/Piranesi.md', '---\nStatus: Done\n---\nNotes\n');
+		await workspace.write('reading-list/piranesi.md', '---\ntitle: Piranesi\nStatus: Done\n---\nNotes\n');
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();

@@ -22,7 +22,7 @@ test.describe('undo in databases', () => {
 		page,
 		playground
 	}) => {
-		const ada = 'People/Ada Example.md';
+		const ada = 'people/ada-example.md';
 		await playground.open(page);
 		await openDatabase(page, 'People');
 
@@ -45,7 +45,7 @@ test.describe('undo in databases', () => {
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => playground.read(ada)).toContain('Organization: Zeta');
 		await expect
-			.poll(() => playground.read('People/database.yaml'))
+			.poll(() => playground.read('people/database.yaml'))
 			.toContain('- name: Organization\n');
 		await expect(page.getByRole('columnheader', { name: 'Organization' })).toBeVisible();
 		// Then the cell edit before it
@@ -57,13 +57,13 @@ test.describe('undo in databases', () => {
 		page,
 		playground
 	}) => {
-		const schema = await playground.read('Projects/database.yaml');
+		const schema = await playground.read('projects/database.yaml');
 		await playground.open(page);
 		await openDatabase(page, 'Projects');
 		await page.getByRole('button', { name: 'Add a view' }).click();
 		await page.getByRole('menuitem', { name: 'Board' }).click();
 		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
-		await expect.poll(() => playground.read('Projects/database.yaml')).toContain('type: board');
+		await expect.poll(() => playground.read('projects/database.yaml')).toContain('type: board');
 
 		const card = page.getByRole('link', { name: 'Balcony garden' });
 		const backlog = page.getByRole('listitem', { name: 'Backlog', exact: true });
@@ -78,14 +78,14 @@ test.describe('undo in databases', () => {
 		await page.mouse.move(to.x + to.width / 2, to.y + to.height - 6, { steps: 8 });
 		await page.mouse.up();
 		await expect
-			.poll(() => playground.read('Projects/Balcony garden.md'))
+			.poll(() => playground.read('projects/balcony-garden.md'))
 			.toContain('Stage: Backlog');
 		// The card's value and the column's order it wrote a moment later go back together
-		await expect.poll(() => playground.read('Projects/database.yaml')).toContain('order:');
+		await expect.poll(() => playground.read('projects/database.yaml')).toContain('order:');
 
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => playground.read('Projects/Balcony garden.md')).toContain('Stage: Idea');
-		await expect.poll(() => playground.read('Projects/database.yaml')).not.toContain('order:');
+		await expect.poll(() => playground.read('projects/balcony-garden.md')).toContain('Stage: Idea');
+		await expect.poll(() => playground.read('projects/database.yaml')).not.toContain('order:');
 		await expect(
 			page.getByRole('listitem', { name: 'Idea', exact: true }).getByRole('link', {
 				name: 'Balcony garden'
@@ -93,7 +93,7 @@ test.describe('undo in databases', () => {
 		).toBeVisible();
 
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => playground.read('Projects/database.yaml')).toBe(schema);
+		await expect.poll(() => playground.read('projects/database.yaml')).toBe(schema);
 	});
 
 	test('should leave ⌘Z to the page editor while its text has the keys', async ({
@@ -106,7 +106,7 @@ test.describe('undo in databases', () => {
 		await page.keyboard.type('Zeta');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => playground.read('People/Ada Example.md'))
+			.poll(() => playground.read('people/ada-example.md'))
 			.toContain('Organization: Zeta');
 
 		await page.getByRole('textbox', { name: 'Database title' }).click();
@@ -114,14 +114,14 @@ test.describe('undo in databases', () => {
 		await page.keyboard.type('!');
 		await page.keyboard.press('Meta+z');
 		await expect(page.getByRole('textbox', { name: 'Database title' })).toHaveValue('People');
-		expect(await playground.read('People/Ada Example.md')).toContain('Organization: Zeta');
+		expect(await playground.read('people/ada-example.md')).toContain('Organization: Zeta');
 	});
 
 	test('should leave a cell edit alone on ⌘Z while another page shows, and undo it once its database shows again, as Notion does', async ({
 		page,
 		playground
 	}) => {
-		const ada = 'People/Ada Example.md';
+		const ada = 'people/ada-example.md';
 		await playground.open(page);
 		await openDatabase(page, 'People');
 		await (await cell(page, 'Ada Example', 'Organization')).click();
@@ -147,7 +147,7 @@ test.describe('undo in databases', () => {
 		playground
 	}) => {
 		const template = 'Templates/Recipes/New recipe.md';
-		const schema = await playground.read('Recipes/database.yaml');
+		const schema = await playground.read('recipes/database.yaml');
 		await playground.open(page);
 		await openDatabase(page, 'Recipes');
 		const deleteTemplate = async (): Promise<void> => {
@@ -156,7 +156,7 @@ test.describe('undo in databases', () => {
 			await page.getByRole('menuitem', { name: 'Delete' }).click();
 			await expect.poll(() => playground.exists(template)).toBe(false);
 			await expect
-				.poll(() => playground.read('Recipes/database.yaml'))
+				.poll(() => playground.read('recipes/database.yaml'))
 				.not.toContain('default: New recipe');
 		};
 
@@ -166,18 +166,18 @@ test.describe('undo in databases', () => {
 		await expect(toast).toBeVisible();
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => playground.exists(template)).toBe(true);
-		await expect.poll(() => playground.read('Recipes/database.yaml')).toBe(schema);
+		await expect.poll(() => playground.read('recipes/database.yaml')).toBe(schema);
 		await expect(toast).toBeHidden();
 
 		// The toast's Undo takes the same step back, so ⌘Z after it finds nothing of the delete left
 		await deleteTemplate();
 		await toast.getByRole('button', { name: 'Undo' }).click();
 		await expect.poll(() => playground.exists(template)).toBe(true);
-		await expect.poll(() => playground.read('Recipes/database.yaml')).toBe(schema);
+		await expect.poll(() => playground.read('recipes/database.yaml')).toBe(schema);
 		await page.keyboard.press('Meta+z');
 		await settled(page);
 		await expect(page.getByRole('dialog').filter({ hasText: /Couldn.t/ })).toHaveCount(0);
 		expect(await playground.exists(template)).toBe(true);
-		expect(await playground.read('Recipes/database.yaml')).toBe(schema);
+		expect(await playground.read('recipes/database.yaml')).toBe(schema);
 	});
 });

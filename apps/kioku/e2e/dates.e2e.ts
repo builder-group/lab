@@ -78,7 +78,7 @@ test.describe('dates', () => {
 		).not.toHaveAttribute('data-in-band');
 		await page.getByRole('gridcell', { name: '15 Nov 2026', exact: true }).click();
 		await expect
-			.poll(() => playground.read('Weekly reviews/2026-W45.md'))
+			.poll(() => playground.read('weekly-reviews/2026-w45.md'))
 			.toMatch(/^---\nDate: \{ start: 2026-11-09, end: 2026-11-15 \}\nFocus: Sleep earlier\n/);
 		await expect(page.getByRole('gridcell', { name: '12 Nov 2026', exact: true })).toHaveAttribute(
 			'data-in-band'
@@ -216,17 +216,17 @@ test.describe('dates', () => {
 		page,
 		workspace
 	}) => {
-		const schema = await workspace.read('Reading list/database.yaml');
+		const schema = await workspace.read('reading-list/database.yaml');
 		await workspace.write(
-			'Reading list/database.yaml',
+			'reading-list/database.yaml',
 			schema.replace(
 				'  - name: Rating\n    type: number\n',
 				'  - name: Rating\n    type: number\n  - name: Finished\n    type: date\n'
 			)
 		);
-		const row = await workspace.read('Reading list/Piranesi.md');
+		const row = await workspace.read('reading-list/piranesi.md');
 		await workspace.write(
-			'Reading list/Piranesi.md',
+			'reading-list/piranesi.md',
 			row.replace('Rating: 5\n', 'Rating: 5\nFinished: 2026-11-28\n')
 		);
 		workspace.commit();
@@ -242,7 +242,7 @@ test.describe('dates', () => {
 		await page.getByRole('combobox', { name: 'Date format' }).click();
 		await page.getByRole('option', { name: 'Relative' }).click();
 		await expect
-			.poll(() => workspace.read('Reading list/database.yaml'))
+			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toContain('  - name: Finished\n    type: date\n    format: relative\n');
 		await page.keyboard.press('Escape');
 		await expect(finished).toContainText('Today');

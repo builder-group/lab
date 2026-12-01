@@ -8,7 +8,7 @@ test.describe('outside changes', () => {
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
 		const otherText = 'Tomatoes along the fence.\n\nAnother app added peppers.\n';
-		await workspace.write('Garden plan.md', otherText);
+		await workspace.write('garden-plan.md', otherText);
 		const bar = page.getByRole('toolbar', { name: 'Changed outside Kioku' });
 		await expect(bar).toBeVisible();
 		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
@@ -24,7 +24,7 @@ test.describe('outside changes', () => {
 			main.locator('header').getByRole('img', { name: 'Changed outside Kioku' })
 		).toBeVisible();
 		await main.getByRole('button', { name: 'Keep', exact: true }).click();
-		expect(await workspace.read('Garden plan.md')).toBe(otherText);
+		expect(await workspace.read('garden-plan.md')).toBe(otherText);
 
 		// Keeping leaves the review, and ⌘W goes back to the page, which can be edited again
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeHidden();
@@ -49,9 +49,9 @@ test.describe('outside changes', () => {
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans by the shed.');
 		const yourText = 'Tomatoes along the fence. Beans by the shed.\n';
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yourText);
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(yourText);
 
-		await workspace.write('Garden plan.md', 'Rewritten by another app.\n');
+		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nRewritten by another app.\n');
 		await page
 			.getByRole('toolbar', { name: 'Changed outside Kioku' })
 			.getByRole('button', { name: 'Open diff' })
@@ -59,7 +59,7 @@ test.describe('outside changes', () => {
 		await page.getByRole('main').getByRole('button', { name: 'Discard', exact: true }).click();
 
 		// Discard brings back the unsaved typing, not the last version, and leaves the review; ⌘W goes back to the page
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yourText);
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(yourText);
 		await page.keyboard.press('Meta+w');
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 		await expect(editor(page)).toContainText('Beans by the shed.');
@@ -72,8 +72,8 @@ test.describe('outside changes', () => {
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans by the shed.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
-		await workspace.write('Welcome.md', 'Rewritten by another app.\n');
+		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');
+		await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nRewritten by another app.\n');
 
 		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
 		await sidebarTab(page, 'Versions').click();
@@ -100,7 +100,7 @@ test.describe('review in the page', () => {
 	}) => {
 		const table = '| Bed | Crop |\n| --- | --- |\n| A | Peas |';
 		await workspace.write(
-			'Garden plan.md',
+			'garden-plan.md',
 			`Tomatoes along the fence.\n\n${table}\n\nWater on Sundays.\n`
 		);
 		workspace.commit();
@@ -108,7 +108,7 @@ test.describe('review in the page', () => {
 		await workspace
 			.agent()
 			.edit(
-				'Garden plan.md',
+				'garden-plan.md',
 				`Tomatoes along the sunny fence.\n\n${table}\n\nWater on Sundays.\n\nMulch in May.\n`,
 				'Garden notes'
 			);
@@ -126,8 +126,8 @@ test.describe('review in the page', () => {
 
 		await changes.nth(1).hover();
 		await changes.nth(1).getByRole('button', { name: 'Discard' }).click();
-		await expect.poll(() => workspace.read('Garden plan.md')).not.toContain('Mulch');
-		expect(await workspace.read('Garden plan.md')).toContain('sunny fence');
+		await expect.poll(() => workspace.read('garden-plan.md')).not.toContain('Mulch');
+		expect(await workspace.read('garden-plan.md')).toContain('sunny fence');
 		await expect(changes).toHaveCount(1);
 	});
 
@@ -136,14 +136,14 @@ test.describe('review in the page', () => {
 		workspace
 	}) => {
 		await workspace.write(
-			'Garden plan.md',
-			'- Called the van dealer\n  - Ask about the L2H3 prices\n- Book the test drive\n'
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\n- Called the van dealer\n  - Ask about the L2H3 prices\n- Book the test drive\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
 		await workspace
 			.agent()
-			.edit('Garden plan.md', '- Called the van dealer\n- Book the test drive\n', 'Tidy the list');
+			.edit('garden-plan.md', '---\ntitle: Garden plan\n---\n- Called the van dealer\n- Book the test drive\n', 'Tidy the list');
 		await showChanges(page);
 		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
 

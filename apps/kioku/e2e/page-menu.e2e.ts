@@ -179,9 +179,9 @@ test.describe('page menu', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list 2' })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('Reading list 2/Piranesi.md'))
-			.toBe(await workspace.read('Reading list/Piranesi.md'));
+			.toBe(await workspace.read('reading-list/piranesi.md'));
 		expect(await workspace.read('Reading list 2/database.yaml')).toBe(
-			await workspace.read('Reading list/database.yaml')
+			await workspace.read('reading-list/database.yaml')
 		);
 	});
 

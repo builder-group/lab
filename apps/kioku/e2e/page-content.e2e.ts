@@ -145,7 +145,7 @@ test.describe('page content', () => {
 		await add.click();
 		await page.getByRole('textbox', { name: 'New property name' }).fill('Shelf');
 		await page.getByRole('button', { name: 'Text' }).click();
-		await expect.poll(() => workspace.read('Reading list/database.yaml')).toContain('Shelf');
+		await expect.poll(() => workspace.read('reading-list/database.yaml')).toContain('Shelf');
 	});
 });
 
@@ -317,7 +317,7 @@ test.describe('text formatting', () => {
 		page,
 		workspace
 	}) => {
-		const garden = await workspace.read('Garden plan.md');
+		const garden = await workspace.read('garden-plan.md');
 		const moved = `${garden.trimEnd()}\n\nTwo\n`;
 		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
 		await editor(page).getByText('Two').hover();
@@ -326,13 +326,13 @@ test.describe('text formatting', () => {
 		await page.keyboard.type('gard');
 		await page.getByRole('option', { name: 'Garden plan' }).click();
 		await expect.poll(() => workspace.read('Content.md')).toBe('One\n\nThree\n');
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(moved);
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(moved);
 
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => workspace.read('Content.md')).toBe('One\n\nTwo\n\nThree\n');
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(garden);
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(garden);
 		await page.keyboard.press('Meta+Shift+z');
 		await expect.poll(() => workspace.read('Content.md')).toBe('One\n\nThree\n');
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(moved);
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(moved);
 	});
 });

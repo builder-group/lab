@@ -40,7 +40,7 @@ test.describe('shell', () => {
 
 		// An agent's first call through kioku mcp ticks off Connect an agent
 		await workspace.agent().call('list_pages', {});
-		await workspace.agent().edit('Welcome.md', '# Welcome\n\nHello.\n', 'Say hello');
+		await workspace.agent().edit('welcome.md', '---\ntitle: Welcome\n---\n# Welcome\n\nHello.\n', 'Say hello');
 		await expect(steps).toHaveAttribute('aria-valuenow', '2');
 		await expect(card.getByRole('listitem')).toHaveText(['Back up', 'Add a favorite']);
 
@@ -119,8 +119,8 @@ test.describe('shell', () => {
 		await workspace
 			.agent()
 			.edit(
-				'Garden plan.md',
-				'Tomatoes along the fence.\n\nPeppers by the shed.\n',
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeppers by the shed.\n',
 				'Add the peppers'
 			);
 		await expect(page.getByRole('button', { name: /^Edited .+ by Claude Code/ })).toBeVisible({
@@ -159,7 +159,7 @@ test.describe('shell', () => {
 			.setInputFiles({ name: 'sprout.png', mimeType: 'image/png', buffer: PNG });
 
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
+			.poll(() => workspace.read('garden-plan.md'))
 			.toContain('icon: Garden plan/sprout.png');
 		expect(await workspace.exists('Garden plan/sprout.png')).toBe(true);
 		// Shown as an image in the header and the sidebar

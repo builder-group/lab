@@ -27,7 +27,7 @@ test.describe('filters and sorts', () => {
 		await page.keyboard.press('Escape');
 		await expect(chips.getByRole('group', { name: 'Status is Reading, Done' })).toBeVisible();
 		await expect
-			.poll(() => workspace.read('Reading list/database.yaml'))
+			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toMatch(
 				/- name: All books\n\s+filter:\n\s+- property: Status\n\s+is:\n\s+- Reading\n\s+- Done/
 			);
@@ -42,7 +42,7 @@ test.describe('filters and sorts', () => {
 		await page.keyboard.press('Escape');
 		await expect(chips.getByRole('group', { name: 'Rating ≥ 5' })).toBeVisible();
 		await expect
-			.poll(() => workspace.read('Reading list/database.yaml'))
+			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toMatch(/- property: Rating\n\s+at_least: 5/);
 
 		// The toolbar's Filter hides the chips, which keep filtering, and shows them again
@@ -57,7 +57,7 @@ test.describe('filters and sorts', () => {
 		await page.getByRole('button', { name: 'Filter options' }).click();
 		await page.getByRole('menuitem', { name: 'Delete filter' }).click();
 		await expect(page.getByLabel('2 of 3 pages', { exact: true })).toBeVisible();
-		await expect.poll(() => workspace.read('Reading list/database.yaml')).not.toContain('at_least');
+		await expect.poll(() => workspace.read('reading-list/database.yaml')).not.toContain('at_least');
 
 		// A filter waiting for its value hides nothing and the view shows no problem for it
 		await chips.getByRole('button', { name: 'Add a filter' }).click();
@@ -75,7 +75,7 @@ test.describe('filters and sorts', () => {
 		await workspace.open(page);
 		await openReadingList(page);
 		const chips = page.getByRole('toolbar', { name: 'Filters and sorts' });
-		const yaml = (): Promise<string> => workspace.read('Reading list/database.yaml');
+		const yaml = (): Promise<string> => workspace.read('reading-list/database.yaml');
 
 		await page.getByRole('button', { name: 'Filter', exact: true }).click();
 		await page.getByRole('option', { name: 'Status' }).click();
@@ -143,7 +143,7 @@ test.describe('filters and sorts', () => {
 	}) => {
 		await workspace.open(page);
 		await openReadingList(page);
-		const yaml = (): Promise<string> => workspace.read('Reading list/database.yaml');
+		const yaml = (): Promise<string> => workspace.read('reading-list/database.yaml');
 
 		await page.getByRole('button', { name: 'Sort', exact: true }).click();
 		await page.getByRole('option', { name: 'Rating' }).click();

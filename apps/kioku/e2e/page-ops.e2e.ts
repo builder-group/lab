@@ -20,8 +20,8 @@ test.describe('page ops', () => {
 		await workspace.write('Plans.md', 'Off to [[Lisbon]] in spring.\n');
 		await workspace.write('kioku.yaml', '$kioku: workspace@1\nfavorites:\n  - Lisbon.md\n');
 		await workspace.write('Templates/Reading list/Book.md', '---\nStatus: To read\n---\n');
-		const schema = await workspace.read('Reading list/database.yaml');
-		await workspace.write('Reading list/database.yaml', `${schema}\ntemplates:\n  default: Book\n`);
+		const schema = await workspace.read('reading-list/database.yaml');
+		await workspace.write('reading-list/database.yaml', `${schema}\ntemplates:\n  default: Book\n`);
 		workspace.commit();
 		await workspace.open(page);
 
@@ -56,7 +56,7 @@ test.describe('page ops', () => {
 		await title.fill('Novel');
 		await title.press('Enter');
 		await expect
-			.poll(() => workspace.read('Reading list/database.yaml'))
+			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toContain('templates:\n  default: Novel\n');
 		expect(await workspace.exists('Templates/Reading list/Novel.md')).toBe(true);
 	});
@@ -87,10 +87,10 @@ test.describe('page ops', () => {
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('Vegetable plan.md')).toBe(true);
 		await expect
-			.poll(() => workspace.read('Welcome.md'))
+			.poll(() => workspace.read('welcome.md'))
 			.toContain('\n\n[[Vegetable plan|Beds]]\n');
 		await expect(editor(page).getByRole('link', { name: 'Beds' })).toBeVisible();
-		expect(await workspace.read('Welcome.md')).not.toContain('Garden plan');
+		expect(await workspace.read('welcome.md')).not.toContain('Garden plan');
 	});
 
 	test('should show a chip on a link more than one page fits, and point it at the page picked', async ({
@@ -141,7 +141,7 @@ test.describe('page ops', () => {
 			'Reading list already has a page called The Dispossessed. Titles in a database are unique, without case or accents, so choose another name.'
 		);
 		await expect(title).toHaveValue('Piranesi');
-		expect(await workspace.exists('Reading list/Piranesi.md')).toBe(true);
+		expect(await workspace.exists('reading-list/piranesi.md')).toBe(true);
 
 		await title.fill('Piranesi (2020)');
 		await expect(page.getByRole('alert')).toBeHidden();
@@ -205,7 +205,7 @@ test.describe('page ops', () => {
 		await moveTo('Welcome');
 		await expect.poll(() => workspace.exists('Welcome/Garden plan.md')).toBe(true);
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
 		expect(await workspace.exists('Welcome/Garden plan.md')).toBe(false);
 
 		// A database is a place to move to, and the page becomes one of its rows
@@ -216,11 +216,11 @@ test.describe('page ops', () => {
 			.getByRole('dialog', { name: 'Moved “Garden plan” to Reading list' })
 			.getByRole('button', { name: 'Undo' })
 			.click();
-		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
 		expect(await workspace.exists('Reading list/Garden plan.md')).toBe(false);
 		// The toast's Undo was the step's, so ⌘Z doesn't move it back a second time
 		await page.keyboard.press('Meta+z');
 		await settled(page);
-		expect(await workspace.exists('Garden plan.md')).toBe(true);
+		expect(await workspace.exists('garden-plan.md')).toBe(true);
 	});
 });

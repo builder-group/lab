@@ -83,7 +83,7 @@ test.describe('page panel', () => {
 		await page.clock.setSystemTime(new Date('2026-11-28T10:00:00'));
 		const body = 'Tomatoes along the fence.\n';
 		await workspace.write(
-			'Garden plan.md',
+			'garden-plan.md',
 			`---\nstatus: draft\ndue: 2026-12-02\nicon: 🍅\n---\n${body}`
 		);
 		workspace.commit('Plan the garden');
@@ -98,7 +98,7 @@ test.describe('page panel', () => {
 		await properties.locator('[data-property="due"]').click();
 		await page.getByRole('gridcell', { name: '9 Dec 2026', exact: true }).click();
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
+			.poll(() => workspace.read('garden-plan.md'))
 			.toBe(`---\nstatus: draft\ndue: 2026-12-09\nicon: 🍅\n---\n${body}`);
 
 		// A new one by type, then name, with no value yet: its type is the workspace's, for every page's "Planted"
@@ -109,7 +109,7 @@ test.describe('page panel', () => {
 		await name.fill('Planted');
 		await name.press('Enter');
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
+			.poll(() => workspace.read('garden-plan.md'))
 			.toBe(`---\nstatus: draft\ndue: 2026-12-09\nicon: 🍅\nPlanted:\n---\n${body}`);
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
@@ -119,7 +119,7 @@ test.describe('page panel', () => {
 		await properties.locator('[data-property="Planted"]').click();
 		await page.getByRole('gridcell', { name: '30 Nov 2026', exact: true }).click();
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
+			.poll(() => workspace.read('garden-plan.md'))
 			.toContain('icon: 🍅\nPlanted: 2026-11-30\n---');
 		await page.keyboard.press('Escape');
 
@@ -129,12 +129,12 @@ test.describe('page panel', () => {
 		await rename.fill('Stage');
 		await rename.press('Enter');
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
+			.poll(() => workspace.read('garden-plan.md'))
 			.toBe(`---\nStage: draft\ndue: 2026-12-09\nicon: 🍅\nPlanted: 2026-11-30\n---\n${body}`);
 		await properties.getByRole('button', { name: 'due property' }).click();
 		await page.getByRole('button', { name: 'Delete property' }).click();
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
+			.poll(() => workspace.read('garden-plan.md'))
 			.toBe(`---\nStage: draft\nicon: 🍅\nPlanted: 2026-11-30\n---\n${body}`);
 
 		// Another page reuses the name with its type, suggested as it is typed
@@ -142,7 +142,7 @@ test.describe('page panel', () => {
 		await panel(page).getByRole('button', { name: 'Add a property' }).click();
 		await page.getByRole('textbox', { name: 'New property name' }).fill('Pla');
 		await page.getByRole('button', { name: 'Planted', exact: true }).click();
-		await expect.poll(() => workspace.read('Welcome.md')).toMatch(/^---\nPlanted:\n---\n/);
+		await expect.poll(() => workspace.read('welcome.md')).toMatch(/^---\nPlanted:\n---\n/);
 		await expect(panel(page).locator('[data-property="Planted"]')).toContainText('Empty');
 	});
 
@@ -234,7 +234,7 @@ test.describe('page panel', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
+		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes by the wall.\n');
 		workspace.commit('Move the tomatoes');
 		await openPage(page, workspace, 'Garden plan');
 		await page.getByRole('button', { name: /^Edited / }).click();
@@ -253,7 +253,7 @@ test.describe('page panel', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
+		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes by the wall.\n');
 		workspace.commit('Move the tomatoes');
 		await openPage(page, workspace, 'Garden plan');
 		await page.keyboard.press('Meta+Shift+i');
@@ -291,7 +291,7 @@ test.describe('page panel', () => {
 		// Restore writes it as your edit and shows the page again
 		await older.click();
 		await version.getByRole('button', { name: 'Restore version' }).click();
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
 		await expect(version).toBeHidden();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 	});
@@ -330,7 +330,7 @@ test.describe('page panel', () => {
 		workspace
 	}) => {
 		await page.setViewportSize({ width: 1600, height: 900 });
-		await workspace.write('Garden plan.md', 'Tomatoes, see [[Welcome]].\n');
+		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes, see [[Welcome]].\n');
 		workspace.commit('Link');
 		await openPage(page, workspace, 'Garden plan');
 		const toggle = page.getByRole('button', { name: 'Page info' });
@@ -359,7 +359,7 @@ test.describe('page panel', () => {
 		workspace
 	}) => {
 		await page.setViewportSize({ width: 1100, height: 800 });
-		await workspace.write('Garden plan.md', 'Tomatoes, see [[Welcome]].\n');
+		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes, see [[Welcome]].\n');
 		workspace.commit('Link');
 		await openPage(page, workspace, 'Garden plan');
 		await page.getByRole('link', { name: 'Welcome' }).click({ modifiers: ['Alt'] });
@@ -375,7 +375,7 @@ test.describe('page panel', () => {
 		await peek.getByRole('button', { name: 'Page info' }).click();
 		await expect(peekPanel(page).getByRole('region', { name: 'Info' })).toBeVisible();
 		await expect(peek).toBeVisible();
-		await expect(peekPanel(page).getByRole('region', { name: 'Info' })).toContainText('Welcome.md');
+		await expect(peekPanel(page).getByRole('region', { name: 'Info' })).toContainText('welcome.md');
 	});
 
 	test('should open over the page in a narrow window and close on Escape', async ({

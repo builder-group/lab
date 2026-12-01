@@ -16,9 +16,9 @@ import {
 
 /** Two versions of Garden plan and one of Welcome after the fixture's first, with Garden plan open */
 async function openGardenPlan(page: Page, workspace: TWorkspace): Promise<void> {
-	await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
+	await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes by the wall.\n');
 	workspace.commit('Move the tomatoes');
-	await workspace.write('Welcome.md', 'Hello.\n');
+	await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nHello.\n');
 	workspace.commit('Greet');
 	await workspace.open(page);
 	await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
@@ -222,12 +222,12 @@ test.describe('page history', () => {
 		page,
 		workspace
 	}) => {
-		const original = await workspace.read('Garden plan.md');
+		const original = await workspace.read('garden-plan.md');
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
 		await page.getByRole('main').getByRole('button', { name: 'Restore version' }).click();
 
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(original);
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(original);
 		// Not a version yet: it shows as your change
 		expect(workspace.versions()).toEqual(['Greet', 'Move the tomatoes', 'Create workspace']);
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeVisible();
@@ -243,11 +243,11 @@ test.describe('page history', () => {
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
 		await page.getByRole('main').getByRole('button', { name: 'Restore version' }).click();
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
 
 		await page.getByRole('button', { name: 'Undo' }).click();
 
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes by the wall.\n');
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe('---\ntitle: Garden plan\n---\nTomatoes by the wall.\n');
 	});
 
 	test('should show a version’s properties as the page shows them, not its frontmatter', async ({
@@ -255,8 +255,8 @@ test.describe('page history', () => {
 		workspace
 	}) => {
 		await workspace.write(
-			'Reading list/Piranesi.md',
-			'---\nStatus: Reading\nAuthor: Susanna Clarke\nRating: 5\nStarted: 2026-11-30\n---\n'
+			'reading-list/piranesi.md',
+			'---\ntitle: Piranesi\nStatus: Reading\nAuthor: Susanna Clarke\nRating: 5\nStarted: 2026-11-30\n---\n'
 		);
 		workspace.commit('Start Piranesi');
 		await workspace.open(page);
@@ -279,7 +279,7 @@ test.describe('history', () => {
 		await workspace.open(page);
 		await workspace
 			.agent()
-			.edit('Welcome.md', 'No marmalade left.\n', 'You ate it', 'Finish the marmalade');
+			.edit('welcome.md', '---\ntitle: Welcome\n---\nNo marmalade left.\n', 'You ate it', 'Finish the marmalade');
 		await showChanges(page);
 		await expect(
 			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
@@ -327,7 +327,7 @@ test.describe('history', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await workspace.agent().edit('Welcome.md', 'Hello again.\n', 'Warmer', 'Greet again');
+		await workspace.agent().edit('welcome.md', '---\ntitle: Welcome\n---\nHello again.\n', 'Warmer', 'Greet again');
 		await showChanges(page);
 		await expect(
 			changesList(page).getByRole('button', { name: 'Welcome', exact: true })

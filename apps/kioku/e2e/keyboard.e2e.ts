@@ -68,11 +68,11 @@ const CASES: TCase[] = [
 	{ id: 'TX20', does: '~text~ strikes through', md: 'One\n', at: { line: 'One' }, keys: ['Space', '~', 's', '~'], expect: 'One ~~s~~X\n' },
 
 	// MARK: Headings
-	{ id: 'H1', does: 'Enter at the end of a heading starts text', md: '# Title\n', at: { line: 'Title' }, keys: ['Enter'], expect: '# Title\n\nX\n' },
-	{ id: 'H2 I?', does: 'Enter in a heading splits off text', md: '# Title\n', at: { line: 'Title', offset: 2 }, keys: ['Enter'], expect: '# Ti\n\nXtle\n' },
-	{ id: 'H3', does: 'Enter at the start pushes the heading down', md: '# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Enter'], expect: '# XTitle\n' },
-	{ id: 'H3', does: 'Enter at the start leaves text above', md: '# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'X\n\n# Title\n' },
-	{ id: 'H6', does: 'Backspace at the start turns a heading into text', md: '# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Backspace'], expect: 'XTitle\n' },
+	{ id: 'H1', does: 'Enter at the end of a heading starts text', md: 'One\n\n# Title\n', at: { line: 'Title' }, keys: ['Enter'], expect: 'One\n\n# Title\n\nX\n' },
+	{ id: 'H2 I?', does: 'Enter in a heading splits off text', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 2 }, keys: ['Enter'], expect: 'One\n\n# Ti\n\nXtle\n' },
+	{ id: 'H3', does: 'Enter at the start pushes the heading down', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Enter'], expect: 'One\n\n# XTitle\n' },
+	{ id: 'H3', does: 'Enter at the start leaves text above', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Enter', 'ArrowUp'], expect: 'One\n\nX\n\n# Title\n' },
+	{ id: 'H6', does: 'Backspace at the start turns a heading into text', md: 'One\n\n# Title\n', at: { line: 'Title', offset: 0 }, keys: ['Backspace'], expect: 'One\n\nXTitle\n' },
 
 	// MARK: Lists and to-dos
 	{ id: 'BL1', does: 'Enter at the end starts another bullet', md: '- One\n', at: { line: 'One' }, keys: ['Enter'], expect: '- One\n- X\n' },
@@ -252,15 +252,20 @@ async function runCase(
 		await expect(title(page)).toHaveValue(item.title);
 		await expect(title(page)).toBeFocused();
 	} else {
-		if (item.renamed != null) {
-			// The rename opens the page again under its new name, with the caret where it was
-			await expect.poll(() => workspace.exists(`${item.renamed}.md`)).toBe(true);
+		const renamed = item.renamed;
+		if (renamed != null) {
+			// The rename opens the page again under its new name, the title's slug, with the caret where it was
+			await expect.poll(() => workspace.exists(`${renamed.toLowerCase()}.md`)).toBe(true);
 			await expect(editor(page)).toBeFocused();
 		}
 		await page.keyboard.type('X');
 	}
-	const file = `${item.renamed ?? name}.md`;
-	await expect.poll(() => workspace.read(file).catch(() => null)).toBe(item.expect ?? item.md);
+	// A new title is written as `title:`, and the file takes its slug
+	const file = item.renamed == null ? `${name}.md` : `${item.renamed.toLowerCase()}.md`;
+	const titled = item.renamed == null ? '' : `---\ntitle: ${item.renamed}\n---\n`;
+	await expect
+		.poll(() => workspace.read(file).catch(() => null))
+		.toBe(`${titled}${item.expect ?? item.md}`);
 }
 
 function title(page: Page) {

@@ -194,7 +194,7 @@ test.describe('sync', () => {
 		await sidebarTab(page, 'Home').click();
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		await backup.other.save(
-			'Garden plan.md',
+			'garden-plan.md',
 			'Tomatoes along the fence.\n\nPeas from the other device.\n'
 		);
 
@@ -202,7 +202,7 @@ test.describe('sync', () => {
 
 		await sidebarTab(page, 'Home').click();
 		await expect(editor(page)).toContainText('Peas from the other device.');
-		expect(await workspace.read('Garden plan.md')).toContain('Peas from the other device.');
+		expect(await workspace.read('garden-plan.md')).toContain('Peas from the other device.');
 	});
 
 	test('should merge changes to different pages without asking', async ({
@@ -212,13 +212,13 @@ test.describe('sync', () => {
 	}) => {
 		await connect(page, workspace, backup);
 		backup.other.join();
-		await backup.other.save('Welcome.md', 'Welcome from the other device.\n');
+		await backup.other.save('welcome.md', 'Welcome from the other device.\n');
 
 		await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 
 		await expect.poll(() => backup.parents()).toBe(2);
-		expect(await workspace.read('Welcome.md')).toBe('Welcome from the other device.\n');
-		expect(await backup.other.read('Garden plan.md')).toContain('Beans by the shed.');
+		expect(await workspace.read('welcome.md')).toBe('---\ntitle: Welcome\n---\nWelcome from the other device.\n');
+		expect(await backup.other.read('garden-plan.md')).toContain('Beans by the shed.');
 		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
 	});
 
@@ -235,7 +235,7 @@ test.describe('sync', () => {
 		}) => {
 			await connect(page, workspace, backup);
 			backup.other.join();
-			await backup.other.save('Garden plan.md', 'Tomatoes along the fence, and peas.\n');
+			await backup.other.save('garden-plan.md', 'Tomatoes along the fence, and peas.\n');
 			await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 
 			await actOnBackup(page, /Needs you/, 'Choose');
@@ -247,7 +247,7 @@ test.describe('sync', () => {
 				.click();
 
 			await expect(await backupBadge(page, /Backed up/)).toBeVisible();
-			const text = await workspace.read('Garden plan.md');
+			const text = await workspace.read('garden-plan.md');
 			expect(text.includes('Beans by the shed.')).toBe(way.here);
 			expect(text.includes('and peas')).toBe(way.there);
 			expect(await workspace.exists('Garden plan (other device).md')).toBe(way.copy);
@@ -293,7 +293,7 @@ test.describe('sync', () => {
 	}) => {
 		await connect(page, workspace, backup);
 		backup.other.join();
-		await backup.other.save('Garden plan.md', 'Tomatoes along the fence, and peas.\n');
+		await backup.other.save('garden-plan.md', 'Tomatoes along the fence, and peas.\n');
 		await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await expect(await backupBadge(page, /Needs you/)).toBeVisible();
 
@@ -315,8 +315,8 @@ test.describe('sync', () => {
 		await both.getByRole('button', { name: 'Use this text' }).click();
 
 		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
-		expect(await workspace.read('Garden plan.md')).toBe('Tomatoes, beans and peas.\n');
-		expect(await backup.other.read('Garden plan.md')).toBe('Tomatoes, beans and peas.\n');
+		expect(await workspace.read('garden-plan.md')).toBe('---\ntitle: Garden plan\n---\nTomatoes, beans and peas.\n');
+		expect(await backup.other.read('garden-plan.md')).toBe('---\ntitle: Garden plan\n---\nTomatoes, beans and peas.\n');
 	});
 
 	test('should say it is offline, keep the version, and back it up once it can', async ({
@@ -349,20 +349,20 @@ test.describe('sync', () => {
 		await connect(page, workspace, backup);
 		backup.other.join();
 		await backup.other.save(
-			'Welcome.md',
-			(await workspace.read('Welcome.md')) + '\nA note from the other device.\n'
+			'welcome.md',
+			(await workspace.read('welcome.md')) + '\nA note from the other device.\n'
 		);
 		await sidebarTab(page, 'Home').click();
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
 		await editor(page).getByText('Everything here is a plain file').click();
 		await page.keyboard.press('Home');
 		await page.keyboard.type('Hello. ');
-		await expect.poll(() => workspace.read('Welcome.md')).toContain('Hello. ');
+		await expect.poll(() => workspace.read('welcome.md')).toContain('Hello. ');
 
 		await actOnBackup(page, /Backed up/, 'Sync now');
 
 		await expect.poll(() => backup.parents()).toBe(2);
-		const text = await workspace.read('Welcome.md');
+		const text = await workspace.read('welcome.md');
 		expect(text).toContain('Hello. Everything here');
 		expect(text).toContain('A note from the other device.');
 		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
@@ -377,7 +377,7 @@ test.describe('sync', () => {
 		await connect(page, workspace, backup);
 		backup.other.join();
 		await backup.other.save(
-			'Welcome.md',
+			'welcome.md',
 			'Everything here is a plain file in a folder you own.\n\n- Pages save as you type\n- Versions are commits\n\nThe pantry still has one jar of marmalade.\n\nA note from the other device.\n'
 		);
 		await sidebarTab(page, 'Home').click();
@@ -385,15 +385,15 @@ test.describe('sync', () => {
 		await editor(page).getByText('Everything here is a plain file').click();
 		await page.keyboard.press('Home');
 		await page.keyboard.type('Hello. ');
-		await expect.poll(() => workspace.read('Welcome.md')).toContain('Hello. ');
+		await expect.poll(() => workspace.read('welcome.md')).toContain('Hello. ');
 
 		await actOnBackup(page, /Backed up/, 'Sync now');
 
 		await expect(await backupBadge(page, /Needs you/)).toBeVisible();
-		expect(await workspace.read('Welcome.md')).not.toContain('A note from the other device.');
+		expect(await workspace.read('welcome.md')).not.toContain('A note from the other device.');
 		await actOnBackup(page, /Needs you/, 'Save version');
 		await expect(await backupBadge(page, /Backed up/)).toBeVisible();
-		const text = await workspace.read('Welcome.md');
+		const text = await workspace.read('welcome.md');
 		expect(text).toContain('Hello. Everything here');
 		expect(text).toContain('A note from the other device.');
 	});
