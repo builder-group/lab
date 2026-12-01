@@ -97,7 +97,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const stopNaming = React.useCallback(() => setIsNaming(false), []);
 	// Its database is on screen while it shows, so ⌘Z here takes back changes made to it
 	React.useEffect(
-		() => (folder != null ? workspace.showDatabase(folder) : undefined),
+		() => (folder != null ? workspace.places.showDatabase(folder) : undefined),
 		[workspace, folder]
 	);
 

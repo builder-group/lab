@@ -22,7 +22,7 @@ import { rowWindow, type TRowWindow } from './row-window';
 export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	const workspace = useWorkspace();
 	const schemaPath = joinPath(folder, DATABASE_FILE);
-	const exists = useCompute(workspace.$files, (files) => files.some((f) => f.path === schemaPath), [
+	const exists = useCompute(workspace.$files, () => workspace.entry(schemaPath) != null, [
 		schemaPath
 	]);
 	// Its rows aren't part of it, but the folder moving or going is

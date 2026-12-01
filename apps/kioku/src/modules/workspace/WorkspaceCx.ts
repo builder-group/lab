@@ -1,10 +1,8 @@
-import { createComputed, createState } from 'feature-state';
+import { createState } from 'feature-state';
 import { copyText, tellError, toasts, tryOrTell } from '@/components';
 import {
-	addFileBytes,
 	commands,
 	isErrorKind,
-	mediaUrl,
 	onFilesChanged,
 	SETTINGS_FILE,
 	type Database,
@@ -12,14 +10,10 @@ import {
 	type FileChange,
 	type FileEntry,
 	type FilesChanged,
-	type FileSize,
 	type FromTemplate,
 	type ImportSummary,
 	type LastEdit,
-	type LinkPreview,
-	type LinkTarget,
 	type NotionApiOutcome,
-	type PreviewFor,
 	type PropertyChanges,
 	type Relocated,
 	type RowPage,
@@ -31,12 +25,13 @@ import {
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
-import { blurActive, fileSize, isoDay } from '@/lib';
+import { blurActive, isoDay } from '@/lib';
 import { DataHistory, type TDataStep } from './DataHistory';
-import { readFavorites, readWorkspaceName } from './favorites';
-import { KeyHold } from './key-hold';
-import { assetFolder, imagePath, relativeImagePath } from './media-path';
+import { FileTree } from './FileTree';
+import { LinkResolver, linkTarget } from './LinkResolver';
+import { NewPageHold } from './NewPageHold';
 import type { TOpenTarget } from './open-target';
+import { OpenPages } from './OpenPages';
 import {
 	appendBlocks,
 	baseName,
@@ -44,29 +39,19 @@ import {
 	pageTitle,
 	parentPath,
 	parsePageFile,
-	setKnownTitles,
 	titleOf
 } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
+import { PathFollower } from './PathFollower';
 import type { TPeekTarget } from './peek';
 import { RepeatsCx } from './RepeatsCx';
+import { ScreenPlaces } from './ScreenPlaces';
 import { SyncCx } from './SyncCx';
 import { TabsCx } from './TabsCx';
 import { hasViewOfThis, isTemplatePath, templateFolder } from './templates';
-import { buildTree, findHolder, findNode, orderName, type TPageOrders } from './tree';
+import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
-
-// What an empty tab shows, as a place of `DataHistory`'s steps; no path is empty
-const EMPTY_TAB = '';
-
-/** An image to add to a workspace: a file picked in the app's dialog, or its bytes in the browser */
-export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array };
-
-/** A file a page links: its size in bytes, and what that means for the workspace's backup */
-export interface TFileInfo {
-	size: number;
-	note: FileSize;
-}
+import { WorkspaceMedia } from './WorkspaceMedia';
 
 /**
  * How a page just made opens, with the caret in its title: `true` in the current tab, a function opening it
@@ -84,19 +69,12 @@ export interface TPlace {
 	index: number | null;
 }
 
-/** What a `[[link]]` names, and that page's icon, see `WorkspaceCx.watchLink` */
-export interface TWatchedLink {
-	target: LinkTarget;
-	icon: string | null;
-	/** Whose icon it is: the page, or the database it introduces */
-	iconOwner: string | null;
-	/** Whether the link names a database, by its folder or the page that introduces it */
-	isDatabase: boolean;
-}
-
 /**
- * One open workspace folder: its files, its tabs, the page open in the current one and in the peek, and its versions.
- * Commands that change files go through here, see "Commands" under "Window" in docs/architecture.md.
+ * One open workspace folder. It coordinates the parts that each keep one concept of it: the files as Rust lists them
+ * (`FileTree`, whose states it shows as its own), what links name (`LinkResolver`), pages followed through renames
+ * (`PathFollower`), the open pages and their typing (`OpenPages`), what is on screen for ⌘Z (`ScreenPlaces`), the keys
+ * held for a new page (`NewPageHold`) and the files pages link (`WorkspaceMedia`), beside its tabs, versions, backup
+ * and repeats. Every write goes through here, see "Commands" under "Window" in docs/architecture.md.
  */
 export class WorkspaceCx {
 	readonly info: WorkspaceInfo;
@@ -104,114 +82,95 @@ export class WorkspaceCx {
 	readonly sync: SyncCx;
 	readonly tabs: TabsCx;
 	readonly repeats: RepeatsCx;
-	readonly $files = createState<FileEntry[]>([]);
-	/** The order the person put pages in, by folder, see `TPageOrders` */
-	readonly $orders = createState<TPageOrders>({});
-	/** Titles of pages and databases by path as Rust reads them, see `commands.pageTitles` and `titleOf` */
-	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
-	readonly $tree = createComputed(
-		[this.$files, this.$orders, this.$fileTitles],
-		([files, orders, titles]) => {
-			setKnownTitles(titles);
-			return buildTree(files, orders);
-		}
-	);
 
+	// The files as Rust last listed them, with their orders, titles, icons and kioku.yaml, whose states follow
+	private readonly tree: FileTree;
+	readonly $files: FileTree['$files'];
+	readonly $orders: FileTree['$orders'];
+	readonly $fileTitles: FileTree['$fileTitles'];
+	readonly $tree: FileTree['$tree'];
 	/**
 	 * The tree the sidebar shows. A database's templates are in its folder, whose pages the sidebar doesn't list:
 	 * like Notion's, templates open from a database's New menu.
 	 */
-	readonly $pageTree = this.$tree;
-	/** Every file and folder by path, see `entry` */
-	private readonly $entries = createComputed(
-		this.$files,
-		(files) => new Map(files.map((file) => [file.path, file]))
+	readonly $pageTree: FileTree['$tree'];
+	readonly $databases: FileTree['$databases'];
+	readonly $icons: FileTree['$icons'];
+	readonly $favorites: FileTree['$favorites'];
+	readonly $settings: FileTree['$settings'];
+	readonly $name: FileTree['$name'];
+
+	/** What `[[links]]` name, kept until pages or databases come, go or move, see `LinkResolver` */
+	readonly links: LinkResolver;
+	/** Follows pages through renames and moves in this window: who each page is and where it went, see `PathFollower` */
+	readonly paths = new PathFollower(
+		(path) => this.isOnDisk(path),
+		(path) => this.showTitle(path, null)
 	);
-	/** The folders of the workspace's databases, those holding a database.yaml */
-	readonly $databases = createComputed(
-		this.$files,
-		(files) => new Set(files.filter((f) => f.kind === 'database').map((f) => f.path))
+	/** The pages open in a tab or the peek, and their typing on its way to disk, see `openPage` and `OpenPages` */
+	readonly openPages = new OpenPages();
+	/** The places a data change shows in, and which are on screen, see `ScreenPlaces` */
+	readonly places = new ScreenPlaces(
+		() => this.tabs.$current.get().path,
+		() => this.$peek.get()?.path ?? null,
+		() => this.$databases.get(),
+		(path) => this.paths.latestPath(path)
 	);
-	/** Page and database icons by path, see `commands.pageIcons` */
-	readonly $icons = createState<Record<string, string>>({});
-	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
-	readonly $favorites = createState<string[]>([]);
-	/** kioku.yaml's text as last read, `""` without one, for settings the window reads such as property types */
-	readonly $settings = createState('');
-	/** The workspace's name: `name:` in kioku.yaml, else its folder's name */
-	readonly $name: ReturnType<typeof createState<string>>;
-	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
-	readonly $recent: ReturnType<typeof createState<string[]>>;
-	/** Bumped when pages or databases came, went or moved, so links resolve again, see `resolveLink` */
-	readonly $linkRevision = createState(0);
-	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
-	readonly $peek = createState<TPeekTarget | null>(null);
 	/**
-	 * ⌘Z and ⌘⇧Z for changes to data outside the page editor, taking back only what is on screen (`isShown`), see
-	 * `DataHistory`
+	 * ⌘Z and ⌘⇧Z for changes to data outside the page editor, taking back only what is on screen
+	 * (`ScreenPlaces.isShown`), see `DataHistory`
 	 */
 	readonly history = new DataHistory(
-		(place) => this.isShown(place),
-		() => this.screen()
+		(place) => this.places.isShown(place),
+		() => this.places.screen()
 	);
-	// The databases the views on screen show, by how many show each, see `showDatabase`
-	private readonly shownDatabases = new Map<string, number>();
+	/** Keys typed since a new page was asked for, until its title takes them, see `NewPageHold` */
+	readonly newPageHold = new NewPageHold();
+	/** The files pages link, such as images and PDFs, see `WorkspaceMedia` */
+	readonly media: WorkspaceMedia;
+
+	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
+	readonly $recent: ReturnType<typeof createState<string[]>>;
+	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
+	readonly $peek = createState<TPeekTarget | null>(null);
 	/**
 	 * Titles typed in a page's title but not yet its file's name, by path, so the tab, the sidebar and a database's
 	 * rows show them as they are typed, as Notion does. See `showTitle`.
 	 */
 	readonly $titles = createState<Readonly<Record<string, string>>>({});
-	/** The pages open in a tab or the peek, see `openPage` */
-	readonly $pages = createState<readonly PageCx[]>([]);
-	// Pages just closed, with the flush writing their last typing, see `addOpenPage`
-	private readonly closing = new Map<PageCx, Promise<void>>();
 
 	/*
 	 * Pages opened but not written yet, by path: today's page that ⌘J opens before its repeat made it stays in
 	 * memory until the first edit
 	 */
 	private readonly drafts = new Map<string, string>();
-	// The last property change of each file, queued through `setProperties`
-	private readonly updates = new Map<string, Promise<unknown>>();
-	// Pages and folders being renamed or moved, whose tabs stay while a refresh meanwhile no longer finds them
-	private readonly moving = new Set<string>();
-	// Renames and moves on their way in Rust, by the path moved, which saves of typing meanwhile wait for
-	private readonly relocating = new Map<string, Promise<Relocated | null>>();
-	// Pages renamed or moved in this window, from their old path to their new one, until a page is made at the old one
-	private readonly movedTo = new Map<string, string>();
-	// Who a page is across its renames in this window, see `pageKey`
-	private readonly pageKeys = new Map<string, string>();
-	private pageKeyCount = 0;
-	/*
-	 * Paths pages were renamed or moved from, with the refresh of the file tree after the move: their typed title,
-	 * `movedTo` and page key stay until the tree lists a file there again, see `forgetOldPaths`
-	 */
-	private readonly oldPaths = new Map<string, number>();
 	// Pages just written and opened, which exist before the tree read after them lists them
 	private readonly made = new Set<string>();
-	// Keys typed since a new page was asked for, until its title takes them, see `holdTyping`
-	private heldKeys: { path: string | null; hold: KeyHold } | null = null;
+	// The last property change of each file, queued through `setProperties`
+	private readonly updates = new Map<string, Promise<unknown>>();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
-	private refreshingFiles: Promise<void> | null = null;
-	private isFilesRefreshQueued = false;
-	// Reads of the file tree asked for and the latest applied, so an answer older than one applied is dropped
-	private filesAsked = 0;
-	private filesApplied = 0;
-	// What links name, by the linking page and the link, until pages or databases change, see `resolveLink`
-	private readonly linkTargets = new Map<string, Promise<LinkTarget>>();
-	private linkKey = '';
-	// Links asked for in the same moment, resolved in one call per linking page
-	private linkQueue: TLinkRequest[] = [];
 
 	constructor(info: WorkspaceInfo) {
 		this.info = info;
-		this.$name = createState(info.name);
+		this.tree = new FileTree(info.path, info.name, (read) => this.afterListed(read));
+		this.$files = this.tree.$files;
+		this.$orders = this.tree.$orders;
+		this.$fileTitles = this.tree.$fileTitles;
+		this.$tree = this.tree.$tree;
+		this.$pageTree = this.tree.$tree;
+		this.$databases = this.tree.$databases;
+		this.$icons = this.tree.$icons;
+		this.$favorites = this.tree.$favorites;
+		this.$settings = this.tree.$settings;
+		this.$name = this.tree.$name;
+		this.links = new LinkResolver(info.path, this.tree);
+		this.media = new WorkspaceMedia(info.path, (paths) => this.afterWrite(paths));
 		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
 		this.$recent = createState(readList(`kioku:recent:${info.path}`));
 		this.versions = new VersionsCx(
 			info.path,
 			async (paths) => {
-				await Promise.all(paths.map((path) => this.flushBelow(path)));
+				await Promise.all(paths.map((path) => this.openPages.flushBelow(path)));
 			},
 			info.isWatched
 		);
@@ -244,7 +203,7 @@ export class WorkspaceCx {
 		const unmountRepeats = this.repeats.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
 		const unlistenFiles = this.$files.listen(() =>
-			this.tabs.keepExisting((p) => this.exists(p) || this.isMoving(p))
+			this.tabs.keepExisting((p) => this.exists(p) || this.paths.isMoving(p))
 		);
 		const visit = (path: string | null): void => {
 			if (path != null) {
@@ -280,8 +239,8 @@ export class WorkspaceCx {
 	 */
 	private filesChanged(change: FilesChanged): void {
 		if (change.external) {
-			this.refreshFilesSoon();
-			this.reloadPages(change.paths, null);
+			this.tree.refreshSoon();
+			this.openPages.reload(change.paths, null);
 		}
 		for (const listener of this.fileListeners) {
 			listener(change);
@@ -319,96 +278,21 @@ export class WorkspaceCx {
 		return () => void this.fileListeners.delete(listener);
 	}
 
-	// Once more after a refresh in progress, so a burst of events costs at most two
-	private refreshFilesSoon(): void {
-		if (this.refreshingFiles != null) {
-			this.isFilesRefreshQueued = true;
-			return;
-		}
-		this.refreshingFiles = this.refreshFiles()
-			.catch((error: unknown) => console.error(error))
-			.finally(() => {
-				this.refreshingFiles = null;
-				if (this.isFilesRefreshQueued) {
-					this.isFilesRefreshQueued = false;
-					this.refreshFilesSoon();
-				}
-			});
+	/** Reads the file tree, icons, orders and kioku.yaml again, see `FileTree` */
+	refreshFiles(): Promise<void> {
+		return this.tree.refresh();
 	}
 
-	/**
-	 * Reads the file tree, icons, orders and kioku.yaml again. Reads can overlap, such as one after a write and one
-	 * after an outside change, and Rust answers them in any order, so an answer older than one applied is dropped
-	 * rather than taking the tree back in time. A part that can't be read keeps what was read before.
-	 */
-	async refreshFiles(): Promise<void> {
-		const asked = ++this.filesAsked;
-		// `null` for a read that failed
-		const readSettings = (): Promise<string | null> =>
-			commands.readText(this.root, SETTINGS_FILE).catch((): null => null);
-		// kioku.yaml is read beside the rest when the tree had it, and after the tree when it just came; a file that
-		// isn't there is never asked for
-		const wasListed = this.isOnDisk(SETTINGS_FILE);
-		const [files, icons, titles, orders, settingsRead] = await Promise.all([
-			commands.listFiles(this.root),
-			commands.pageIcons(this.root).catch(logged(null)),
-			commands.pageTitles(this.root).catch(logged(null)),
-			commands.pageOrders(this.root).catch(logged(null)),
-			wasListed ? readSettings() : undefined
-		]);
-		const isListed = files.some((f) => f.path === SETTINGS_FILE);
-		const settings = !isListed
-			? ''
-			: settingsRead !== undefined
-				? settingsRead
-				: await readSettings();
-		if (asked < this.filesApplied) {
-			return;
-		}
-		this.filesApplied = asked;
-		if (orders != null && JSON.stringify(orders) !== JSON.stringify(this.$orders.get())) {
-			this.$orders.set(orders);
-		}
-		if (JSON.stringify(files) !== JSON.stringify(this.$files.get())) {
-			this.$files.set(files);
-		}
+	// Once a read's file list is applied, before its icons, titles and settings
+	private afterListed(read: number): void {
 		// A page that waits in memory gives way to its file once one is made, by its repeat, `kioku mcp` or a pull
 		for (const path of this.drafts.keys()) {
 			if (this.isOnDisk(path)) {
 				this.drafts.delete(path);
 			}
 		}
-		this.forgetOldPaths(asked);
-		// What links name changes only with pages and databases that come, go or move
-		const linkKey = files
-			.filter((f) => f.kind === 'page' || f.kind === 'database')
-			.map((f) => f.path)
-			.join('\n');
-		if (linkKey !== this.linkKey) {
-			this.linkKey = linkKey;
-			this.linkTargets.clear();
-			this.$linkRevision.set((n) => n + 1);
-		}
-		if (icons != null && JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
-			this.$icons.set(icons);
-		}
-		if (titles != null && JSON.stringify(titles) !== JSON.stringify(this.$fileTitles.get())) {
-			setKnownTitles(titles);
-			this.$fileTitles.set(titles);
-		}
-
-		if (settings == null) {
-			console.error(`Couldn't read ${SETTINGS_FILE}, so its settings stay as they were`);
-		}
-		const settingsText = settings ?? this.$settings.get();
-		const favorites = readFavorites(settingsText);
-		if (JSON.stringify(favorites) !== JSON.stringify(this.$favorites.get())) {
-			this.$favorites.set(favorites);
-		}
-		this.$name.set(readWorkspaceName(settingsText) ?? this.info.name);
-		if (settingsText !== this.$settings.get()) {
-			this.$settings.set(settingsText);
-		}
+		this.paths.forgetListed(read);
+		this.links.filesListed();
 	}
 
 	/** Names the workspace in kioku.yaml; an empty name shows the folder's name again */
@@ -491,111 +375,9 @@ export class WorkspaceCx {
 		return commands.blockEdit(this.root, path, text, from, to);
 	}
 
-	/**
-	 * Adds an image for the page or database whose file is `base`, such as an uploaded icon or cover, in the
-	 * folder beside the page, and returns how its frontmatter names it
-	 */
-	async addImage(base: string, file: TAddedFile): Promise<string> {
-		const folder = assetFolder(base);
-		const path =
-			'source' in file
-				? await commands.copyFile(this.root, folder, file.source)
-				: await addFileBytes(this.root, folder, file.name, file.bytes);
-		await this.afterWrite([path]);
-		return relativeImagePath(base, path);
-	}
-
-	/**
-	 * Adds a file pasted, dropped or uploaded into the page whose file is `base`, in the folder beside it, and returns
-	 * how the page names it; `null` when it is refused, which a toast says. A large file is added with a note: over
-	 * 50 MB it slows every sync, and over GitHub's 100 MB it stays on this Mac, or, while GitHub is the backup, isn't
-	 * added at all, since it would stop the backup. See `sync::sizes`.
-	 */
-	async addFile(base: string, file: File): Promise<string | null> {
-		const name = `“${file.name}”`;
-		const size = fileSize(file.size);
-		const note = await commands.fileSizeForBackup(this.root, file.size);
-		if (note === 'tooLarge') {
-			toasts.add({
-				title: `Couldn't add ${name}`,
-				description: `It's ${size}, and GitHub, where this workspace is backed up, takes files up to 100 MB. Keep it outside the workspace, or make it smaller.`,
-				type: 'error'
-			});
-			return null;
-		}
-		const bytes = new Uint8Array(await file.arrayBuffer());
-		const path = await addFileBytes(this.root, assetFolder(base), file.name, bytes);
-		await this.afterWrite([path]);
-		if (note === 'onlyHere') {
-			toasts.add({
-				title: `${name} stays only on this Mac`,
-				description: `It's ${size}, and GitHub takes files up to 100 MB, so it can't go to a GitHub backup later.`,
-				type: 'warning'
-			});
-		} else if (note === 'large') {
-			toasts.add({
-				title: `${name} is ${size}`,
-				description: 'Large files make every sync slower.'
-			});
-		}
-		return relativeImagePath(base, path);
-	}
-
-	/**
-	 * What the page at `url` says about itself, for a bookmark, an embed or a mention on the page whose file is `base`,
-	 * with its image and icon kept beside the page and named as the page links them, see `links::preview`
-	 */
-	async linkPreview(
-		base: string,
-		url: string,
-		purpose: PreviewFor,
-		replacing?: string
-	): Promise<LinkPreview> {
-		const old = replacing != null ? imagePath(base, replacing) : null;
-		const preview = await commands.linkPreview(this.root, assetFolder(base), url, purpose, old);
-		const kept = [preview.image, preview.icon, old].filter((path): path is string => path != null);
-		if (kept.length > 0) {
-			await this.afterWrite(kept);
-		}
-		return {
-			...preview,
-			image: preview.image != null ? relativeImagePath(base, preview.image) : null,
-			icon: preview.icon != null ? relativeImagePath(base, preview.icon) : null
-		};
-	}
-
-	/**
-	 * The size of a file the page whose file is `base` links as `src`, and what it means for the backup; `null` for a
-	 * file that isn't there
-	 */
-	async fileInfo(base: string, src: string): Promise<TFileInfo | null> {
-		const path = imagePath(base, src);
-		if (path == null) {
-			return null;
-		}
-		try {
-			const size = await commands.fileSize(this.root, path);
-			return { size, note: await commands.fileSizeForBackup(this.root, size) };
-		} catch (error) {
-			if (isErrorKind(error, 'notFound')) {
-				return null;
-			}
-			throw error;
-		}
-	}
-
-	/** Opens a file the page whose file is `base` links as `src` in its default app, such as a PDF in Preview */
-	async openFile(base: string, src: string): Promise<void> {
-		const path = imagePath(base, src);
-		if (path != null) {
-			await commands.openFile(this.root, path);
-		}
-	}
-
 	/** Shows a new icon right away; the next refresh reads it back from the file */
 	showIcon(path: string, icon: string | null): void {
-		const { [path]: _previous, ...rest } = this.$icons.get();
-		this.$icons.set(icon == null ? rest : { ...rest, [path]: icon });
+		this.tree.showIcon(path, icon);
 	}
 
 	/**
@@ -616,76 +398,12 @@ export class WorkspaceCx {
 	}
 
 	private isOnDisk(path: string): boolean {
-		return this.$entries.get().has(path);
+		return this.tree.has(path);
 	}
 
 	/** The file or folder at `path` as Rust last listed it: what it is and what belongs with it */
 	entry(path: string): FileEntry | null {
-		return this.$entries.get().get(path) ?? null;
-	}
-
-	/**
-	 * Counts the database at `folder` as on screen while a view of it shows, such as one embedded in the open page,
-	 * so ⌘Z there takes back its changes. Answers how to stop counting it.
-	 */
-	showDatabase(folder: string): () => void {
-		this.shownDatabases.set(folder, (this.shownDatabases.get(folder) ?? 0) + 1);
-		return () => {
-			const count = (this.shownDatabases.get(folder) ?? 1) - 1;
-			if (count > 0) {
-				this.shownDatabases.set(folder, count);
-			} else {
-				this.shownDatabases.delete(folder);
-			}
-		};
-	}
-
-	/**
-	 * Whether `place`, a page, a database's folder or what a tab shows, is on screen: what the current tab shows, the
-	 * page in the peek, or a database a view there shows. A page renamed or moved since counts at its new path.
-	 */
-	private isShown(place: string): boolean {
-		const now = this.movedTo.get(place) ?? place;
-		return (
-			now === this.screen() ||
-			now === this.$peek.get()?.path ||
-			(this.shownDatabases.get(now) ?? 0) > 0
-		);
-	}
-
-	// What the current tab shows: a page, a database, a folder, a mode or a review, or an empty tab
-	private screen(): string {
-		return this.tabs.$current.get().path ?? EMPTY_TAB;
-	}
-
-	/**
-	 * Where a change to the pages and databases `targets` shows, for ⌘Z: those of them that are, and the place the
-	 * person made it on
-	 */
-	private placesOf(targets: readonly (string | null)[]): string[] {
-		return [
-			...targets.filter((target): target is string => target != null && target !== ''),
-			this.screen()
-		];
-	}
-
-	// The place that shows the page at `path` among others: its database for a row, else the page it is inside
-	private holderOf(path: string): string | null {
-		return this.placeOf(parentPath(path));
-	}
-
-	// The place that shows what is in `folder`: the database, or the page of the folder's name; none at the top level
-	private placeOf(folder: string): string | null {
-		if (folder === '') {
-			return null;
-		}
-		return this.$databases.get().has(folder) ? folder : `${folder}.md`;
-	}
-
-	// The database the page at `path` is a row of, else `null`
-	private databaseOfRow(path: string): string | null {
-		const folder = parentPath(path);
-		return this.$databases.get().has(folder) ? folder : null;
+		return this.tree.entry(path);
 	}
 
 	/** Shows a page in the peek, such as a row a view opened or the row after it; `null` closes the peek */
@@ -736,11 +454,6 @@ export class WorkspaceCx {
 		return commands.search(this.root, text, limit);
 	}
 
-	/** A URL for an image file in the workspace */
-	mediaUrl(path: string): string {
-		return mediaUrl(this.root, path);
-	}
-
 	read(path: string): Promise<string> {
 		const draft = this.drafts.get(path);
 		return draft != null ? Promise.resolve(draft) : commands.readText(this.root, path);
@@ -774,7 +487,7 @@ export class WorkspaceCx {
 
 	/**
 	 * Records a write as it is asked for, so ⌘Z pressed while it is on its way takes it back once it lands; one that
-	 * fails has nothing to take back. Its places are `targets` and the place it was asked on (`placesOf`), and with
+	 * fails has nothing to take back. Its places are `targets` and the place it was asked on (`ScreenPlaces.of`), and with
 	 * `isFollowed` also what the tab shows once it landed, for a change that opens or closes a page, such as a
 	 * duplicate the tab opens.
 	 */
@@ -788,14 +501,14 @@ export class WorkspaceCx {
 			() => true,
 			() => false
 		);
-		const places = this.placesOf(targets);
+		const places = this.places.of(targets);
 		this.history.record({
 			undo: async () => (await isWritten) && step.undo(),
 			redo: () => step.redo(),
 			places
 		});
 		if (isFollowed) {
-			void isWritten.then(() => places.push(this.screen()));
+			void isWritten.then(() => places.push(this.places.screen()));
 		}
 	}
 
@@ -822,7 +535,7 @@ export class WorkspaceCx {
 		const run = previous
 			.catch(() => {})
 			.then(async () => {
-				await this.flushBelow(path);
+				await this.openPages.flushBelow(path);
 				await this.writeDraft(path);
 				const text = await commands.setProperties(this.root, path, changes, seen);
 				await this.afterWrite([path], { by });
@@ -840,7 +553,7 @@ export class WorkspaceCx {
 					undo: () => this.setProperties(path, { set: seen }, after),
 					redo: () => this.setProperties(path, changes, shown)
 				},
-				[path, this.databaseOfRow(path)]
+				[path, this.places.databaseOfRow(path)]
 			);
 		}
 		try {
@@ -870,7 +583,10 @@ export class WorkspaceCx {
 	): Promise<void> {
 		const run = (async () => {
 			// Its templates are renamed too
-			await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
+			await Promise.all([
+				this.openPages.flushBelow(database),
+				this.openPages.flushBelow(templateFolder(database))
+			]);
 			await commands.renameProperty(this.root, database, from, to, schema);
 			await this.afterWrite([database]);
 		})();
@@ -898,7 +614,10 @@ export class WorkspaceCx {
 		schema: SchemaEdit
 	): Promise<void> {
 		const run = (async () => {
-			await Promise.all([this.flushBelow(database), this.flushBelow(templateFolder(database))]);
+			await Promise.all([
+				this.openPages.flushBelow(database),
+				this.openPages.flushBelow(templateFolder(database))
+			]);
 			await commands.renameOption(this.root, database, property, from, to, schema);
 			await this.afterWrite([database]);
 		})();
@@ -927,7 +646,7 @@ export class WorkspaceCx {
 	 */
 	async savePage(page: PageCx, content: string, base: string | null): Promise<Wrote> {
 		// Typing during a rename of its page, such as right after Enter leaves a new page's title, goes to the new name
-		const target = await this.pathAfterMoves(page.path);
+		const target = await this.paths.pathAfterMoves(page.path);
 		const wrote = await this.sendWrite(target, base, (from) =>
 			commands.savePage(this.root, target, content, from)
 		);
@@ -937,24 +656,9 @@ export class WorkspaceCx {
 			base == null ||
 			parsePageFile(content).rawFrontmatter !== parsePageFile(base).rawFrontmatter
 		) {
-			this.refreshFilesSoon();
+			this.tree.refreshSoon();
 		}
 		return wrote;
-	}
-
-	/**
-	 * The path the page at `path` has once the renames and moves on their way that take it along are done, also for
-	 * a view that still names its old path a moment after one, so its reads and saves never ask for a file just moved
-	 */
-	async pathAfterMoves(path: string): Promise<string> {
-		let current = path;
-		for (const [moving, pending] of this.relocating) {
-			if (isBelow(current, moving)) {
-				const relocated = await pending;
-				current = relocated == null ? current : movedPath(current, relocated.moves);
-			}
-		}
-		return this.movedTo.get(current) ?? current;
 	}
 
 	/*
@@ -1005,27 +709,14 @@ export class WorkspaceCx {
 			this.drafts.delete(path);
 		}
 		this.versions.noteEdit();
-		this.reloadPages(reload, by);
+		this.openPages.reload(reload, by);
 		if (isTreeChanged) {
 			await this.refreshFiles();
 		} else if (!isTyping) {
-			this.refreshFilesSoon();
+			this.tree.refreshSoon();
 		}
 		if (!isTyping) {
 			this.versions.refreshSoon();
-		}
-	}
-
-	/**
-	 * Has the open pages whose file one of `paths` names read it again, but `by`, whose own write it was; `''` names
-	 * every file. For writes made outside `afterWrite`, such as the pages a run of repeats made.
-	 */
-	reloadPages(paths: readonly string[], by: PageCx | null = null): void {
-		for (const page of this.$pages.get()) {
-			const path = page.path;
-			if (page !== by && paths.some((p) => p === '' || p === path || path.startsWith(`${p}/`))) {
-				page.reload();
-			}
 		}
 	}
 
@@ -1059,13 +750,13 @@ export class WorkspaceCx {
 		markdown: string
 	): Promise<{ undo: () => Promise<void>; redo: () => Promise<void> }> {
 		const append = async (): Promise<() => Promise<void>> => {
-			const target = await this.pathAfterMoves(path);
-			await this.flushBelow(target);
+			const target = await this.paths.pathAfterMoves(path);
+			await this.openPages.flushBelow(target);
 			const before = await this.read(target);
 			const after = appendBlocks(before, markdown);
 			await this.write(target, after, before);
 			return async () => {
-				await this.flushBelow(target);
+				await this.openPages.flushBelow(target);
 				if ((await this.read(target)) !== after) {
 					throw new Error(`${pageTitle(target)} changed since, so the blocks stay there too.`);
 				}
@@ -1112,9 +803,11 @@ export class WorkspaceCx {
 	 */
 	async createFromTemplate(args: FromTemplate, open: TOpenMade = false): Promise<string> {
 		if (open !== false) {
-			this.holdTyping();
+			this.newPageHold.hold();
 		}
-		const { path } = await this.dropHoldOnError(commands.createFromTemplate(this.root, args));
+		const { path } = await this.newPageHold.dropOnError(
+			commands.createFromTemplate(this.root, args)
+		);
 		await this.afterMade(path, open);
 		return path;
 	}
@@ -1167,16 +860,6 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Takes the title a page or database has at `path` now, as Kioku just wrote it, so it shows before the next read
-	 * of the files' titles
-	 */
-	private knowTitle(path: string, title: string): void {
-		const titles = { ...this.$fileTitles.get(), [path]: title };
-		setKnownTitles(titles);
-		this.$fileTitles.set(titles);
-	}
-
-	/**
 	 * Runs `make` for a new page or database in `folder`, given what the sidebar shows there for it to go last
 	 * among, then opens it as `open` says. The parent page keeps the order, so its typing is written first and it
 	 * reloads after.
@@ -1188,17 +871,17 @@ export class WorkspaceCx {
 		make: (shown: string[]) => Promise<string>
 	): Promise<string> {
 		if (open !== false) {
-			this.holdTyping();
+			this.newPageHold.hold();
 		}
 		const tree = this.$pageTree.get();
 		const parent = folder === '' ? null : findHolder(tree, folder);
 		const shown = (folder === '' ? tree : (parent?.children ?? [])).map(orderName);
 		const holder = parent?.kind === 'page' ? parent.path : null;
 		if (holder != null) {
-			await this.flushBelow(holder);
+			await this.openPages.flushBelow(holder);
 		}
-		const path = await this.dropHoldOnError(make(shown));
-		this.knowTitle(path, title);
+		const path = await this.newPageHold.dropOnError(make(shown));
+		this.tree.knowTitle(path, title);
 		await this.afterMade(path, open, holder);
 		return path;
 	}
@@ -1218,7 +901,7 @@ export class WorkspaceCx {
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const open = (path: string): void => {
 			place(linkValue(path));
-			void this.flushBelow(parent).finally(() => this.tabs.open(path));
+			void this.openPages.flushBelow(parent).finally(() => this.tabs.open(path));
 		};
 		return kind === 'database'
 			? this.createDatabase(folder, '', open)
@@ -1243,7 +926,7 @@ export class WorkspaceCx {
 		return {
 			link: linkValue(path),
 			undo: async () => {
-				removing = this.pathAfterMoves(path).then((now) => this.removeWhole(now));
+				removing = this.paths.pathAfterMoves(path).then((now) => this.removeWhole(now));
 				await removing;
 			},
 			redo: async () => {
@@ -1252,35 +935,6 @@ export class WorkspaceCx {
 				await back?.();
 			}
 		};
-	}
-
-	/**
-	 * Holds the keys typed from now until the new page about to open takes the caret in its title, which shows only
-	 * once its file is written. The page left gives up the caret at once, so neither keys nor a paste reach it. Asked
-	 * for by whatever makes a page to open, as early as it can.
-	 */
-	holdTyping(): void {
-		const held = this.heldKeys;
-		if (held?.path == null && held?.hold.isActive === true) {
-			return;
-		}
-		// Those of a page whose title never took them, such as one opened in Markdown mode
-		held?.hold.release();
-		blurActive();
-		this.heldKeys = { path: null, hold: new KeyHold() };
-	}
-
-	/**
-	 * The keys held for the page or database just made at `path`, once, which its title takes with the caret; `null`
-	 * for one opened any other way. The hold may have run out, and the title takes the caret all the same.
-	 */
-	takeHeldKeys(path: string): KeyHold | null {
-		const held = this.heldKeys;
-		if (held?.path !== path) {
-			return null;
-		}
-		this.heldKeys = null;
-		return held.hold;
 	}
 
 	/*
@@ -1294,11 +948,9 @@ export class WorkspaceCx {
 		holder: string | null = null
 	): Promise<void> {
 		// A page made where another was moved from is a page of its own
-		this.forgetOldPath(path);
+		this.paths.forget(path);
 		if (open !== false) {
-			if (this.heldKeys?.path === null) {
-				this.heldKeys = { ...this.heldKeys, path };
-			}
+			this.newPageHold.giveTo(path);
 			this.made.add(path);
 			if (open === true) {
 				this.tabs.open(path);
@@ -1315,22 +967,6 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * `pending`, a step towards a page `holdTyping` holds keys for. When it fails no page opens, so the keys held for
-	 * its title are dropped rather than sent to the page left.
-	 */
-	async dropHoldOnError<T>(pending: Promise<T>): Promise<T> {
-		try {
-			return await pending;
-		} catch (error) {
-			if (this.heldKeys?.path === null) {
-				this.heldKeys.hold.release();
-				this.heldKeys = null;
-			}
-			throw error;
-		}
-	}
-
-	/**
 	 * Links or unlinks two rows through a relation of `folder`'s database, or its reverse side. The link is
 	 * written in the row that holds the relation, so open pages write their typing first and reload after.
 	 */
@@ -1341,10 +977,10 @@ export class WorkspaceCx {
 		target: string,
 		linked: boolean
 	): Promise<void> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		await this.writeDraft(path);
 		await this.writeDraft(target);
-		await this.flushBelow(target);
+		await this.openPages.flushBelow(target);
 		await commands.linkRow(this.root, { database: folder, path, property, target, linked });
 		await this.afterWrite([path, target]);
 	}
@@ -1403,7 +1039,7 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Opens the page a `[[link]]` in the page at `from` names, see `resolveLink`. A link to no page creates it at the
+	 * Opens the page a `[[link]]` in the page at `from` names, see `LinkResolver`. A link to no page creates it at the
 	 * top level, like Obsidian. A link more than one page fits opens none: its chip in the page asks which one.
 	 */
 	async openLink(value: string, openIn: TOpenTarget = 'current-tab', from = ''): Promise<void> {
@@ -1412,7 +1048,7 @@ export class WorkspaceCx {
 			return;
 		}
 		const isStill = this.whileOnTab(openIn);
-		const found = await this.resolveLink(from, value);
+		const found = await this.links.resolve(from, value);
 		if (found.kind === 'page') {
 			if (isStill()) {
 				this.tabs.open(found.path, openIn);
@@ -1430,114 +1066,16 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * What a `[[link]]` in the page at `from` names, through Rust's one resolver: by path, then by title among the
-	 * rows of `from`'s database, then by title anywhere, without case or accents (`commands.resolveLinks`). Answers
-	 * are kept until pages or databases come, go or move, and links asked for in the same moment go in one call.
-	 */
-	resolveLink(from: string, value: string): Promise<LinkTarget> {
-		const key = `${from}\u0000${value}`;
-		const known = this.linkTargets.get(key);
-		if (known != null) {
-			return known;
-		}
-		const answer = new Promise<LinkTarget>((resolve, reject) => {
-			this.linkQueue.push({ from, value, resolve, reject });
-			if (this.linkQueue.length === 1) {
-				queueMicrotask(() => void this.resolveQueued());
-			}
-		});
-		this.linkTargets.set(key, answer);
-		answer.catch(() => this.linkTargets.delete(key));
-		return answer;
-	}
-
-	private async resolveQueued(): Promise<void> {
-		const queue = this.linkQueue;
-		this.linkQueue = [];
-		const byPage = new Map<string, TLinkRequest[]>();
-		for (const request of queue) {
-			byPage.set(request.from, [...(byPage.get(request.from) ?? []), request]);
-		}
-		await Promise.all(
-			[...byPage].map(async ([from, requests]) => {
-				try {
-					const values = requests.map((request) => request.value);
-					const targets = await commands.resolveLinks(this.root, from, values);
-					requests.forEach((request, i) => request.resolve(targets[i] ?? { kind: 'missing' }));
-				} catch (error) {
-					requests.forEach((request) => request.reject(error));
-				}
-			})
-		);
-	}
-
-	/**
-	 * Calls `onLink` with what a `[[link]]` in the page at `from` names and that page's icon, now and whenever
-	 * either changes, until the returned function is called
-	 */
-	watchLink(from: string, value: string, onLink: (link: TWatchedLink) => void): () => void {
-		let isWatching = true;
-		let last = '';
-		const emit = async (): Promise<void> => {
-			const target = await this.resolveLink(from, value).catch((): LinkTarget => ({
-				kind: 'missing'
-			}));
-			const path = target.kind === 'page' ? target.path : null;
-			// A database's page, such as `Daily.md` beside `Daily/`, takes the database's icon unless it has its own
-			const database = path == null ? null : this.databaseOf(path);
-			const icons = this.$icons.get();
-			const owner = path == null ? null : icons[path] != null || database == null ? path : database;
-			const icon = owner == null ? null : (icons[owner] ?? null);
-			const link = { target, icon, iconOwner: owner, isDatabase: database != null };
-			const key = JSON.stringify(link);
-			if (isWatching && key !== last) {
-				last = key;
-				onLink(link);
-			}
-		};
-		void emit();
-		const unlistenIcons = this.$icons.listen(() => void emit());
-		const unlistenLinks = this.$linkRevision.listen(() => void emit());
-		const unlistenFiles = this.$files.listen(() => void emit());
-		return () => {
-			isWatching = false;
-			unlistenIcons();
-			unlistenLinks();
-			unlistenFiles();
-		};
-	}
-
-	/** The database a link's target is, by its folder or the page beside it of its name, else `null` */
-	private databaseOf(path: string): string | null {
-		const entry = this.entry(path);
-		const folder = entry?.kind === 'page' ? entry.companion : path;
-		return folder != null && this.$databases.get().has(folder) ? folder : null;
-	}
-
-	/**
 	 * Points every link in the page at `path` whose target is `value`'s at the page at `target`, written by its full
 	 * path, `[[ideas/garden-plan]]`, for an ambiguous link the person picked a page for. The open page reloads.
 	 */
 	async pointLink(path: string, value: string, target: string): Promise<void> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		const text = await this.read(path);
 		const next = await commands.withLinkPointed(text, value, target);
 		if (next !== text) {
 			await this.write(path, next, text);
 		}
-	}
-
-	/**
-	 * Who the page at `path` is in this window, the same across its renames and moves in Kioku, so the view showing
-	 * it keys on this rather than the path and keeps its editor, caret and typing as the title renames the file
-	 */
-	pageKey(path: string): string {
-		let key = this.pageKeys.get(path);
-		if (key == null) {
-			key = `page-${++this.pageKeyCount}`;
-			this.pageKeys.set(path, key);
-		}
-		return key;
 	}
 
 	/**
@@ -1562,25 +1100,6 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Adds a page to the open pages until the returned function is called with the flush that writes its last typing,
-	 * see `PageCx.mount`. Until that flush is done, a command that writes the typing of the open pages first waits for
-	 * it too, see `flushBelow`.
-	 */
-	addOpenPage(page: PageCx): (flushing: Promise<void>) => void {
-		this.$pages.set([...this.$pages.get(), page]);
-		return (flushing) => {
-			this.$pages.set(this.$pages.get().filter((p) => p !== page));
-			this.closing.set(page, flushing);
-			const done = (): void => {
-				if (this.closing.get(page) === flushing) {
-					this.closing.delete(page);
-				}
-			};
-			void flushing.then(done, done);
-		};
-	}
-
-	/**
 	 * Gives a page or database a new title and returns its path then: Rust writes `title:` and renames the file to the
 	 * title's slug, `untitled` for an empty one, with every link that named it (`commands.retitlePage`). The title
 	 * keeps every character typed; only the file name drops what a slug can't hold.
@@ -1589,7 +1108,7 @@ export class WorkspaceCx {
 		const before = titleOf(path);
 		const run = this.relocate(path, async () => {
 			const relocated = await commands.retitlePage(this.root, path, title);
-			this.knowTitle(relocated.path, title);
+			this.tree.knowTitle(relocated.path, title);
 			// Its file holds the new title now, so an open page reads it again, keeping what is typed
 			return { ...relocated, rewritten: [...relocated.rewritten, relocated.path] };
 		});
@@ -1601,7 +1120,7 @@ export class WorkspaceCx {
 				undo: async () => (current = Promise.resolve(await this.rename(await current, before))),
 				redo: async () => (current = Promise.resolve(await this.rename(await current, title)))
 			},
-			[path, this.holderOf(path)],
+			[path, this.places.holderOf(path)],
 			true
 		);
 		return run;
@@ -1624,7 +1143,7 @@ export class WorkspaceCx {
 				undo: async () => (current = Promise.resolve(await this.renameTo(await current, path))),
 				redo: async () => (current = Promise.resolve(await this.moveNow(await current, folder)))
 			},
-			[path, this.holderOf(path), this.placeOf(folder)],
+			[path, this.places.holderOf(path), this.places.placeOf(folder)],
 			true
 		);
 		return run;
@@ -1652,7 +1171,7 @@ export class WorkspaceCx {
 				},
 				redo: async () => (current = Promise.resolve(await this.placeNow(await current, to)))
 			},
-			[path, this.holderOf(path), this.placeOf(to.folder)],
+			[path, this.places.holderOf(path), this.places.placeOf(to.folder)],
 			true
 		);
 		return run;
@@ -1661,7 +1180,7 @@ export class WorkspaceCx {
 	private async placeNow(path: string, to: TPlace): Promise<string> {
 		const holder = to.folder === '' ? null : `${to.folder}.md`;
 		if (holder != null) {
-			await this.flushBelow(holder);
+			await this.openPages.flushBelow(holder);
 		}
 		return this.relocate(path, () =>
 			commands.placePath(this.root, path, to.folder, to.others, to.index)
@@ -1689,7 +1208,7 @@ export class WorkspaceCx {
 	 */
 	async duplicate(path: string, isOpened = true): Promise<string> {
 		const run = (async () => {
-			await this.flushBelow(path);
+			await this.openPages.flushBelow(path);
 			const next = await commands.duplicatePath(this.root, path);
 			await this.afterWrite([next], { isTreeChanged: true });
 			if (isOpened) {
@@ -1702,7 +1221,7 @@ export class WorkspaceCx {
 			run,
 			{
 				undo: async () => {
-					restore = await this.removeWhole(await this.pathAfterMoves(await run));
+					restore = await this.removeWhole(await this.paths.pathAfterMoves(await run));
 				},
 				redo: async () => {
 					const back = restore;
@@ -1710,7 +1229,7 @@ export class WorkspaceCx {
 					await back?.();
 				}
 			},
-			[path, this.holderOf(path)],
+			[path, this.places.holderOf(path)],
 			true
 		);
 		return run;
@@ -1733,46 +1252,37 @@ export class WorkspaceCx {
 	 */
 	private async relocate(path: string, run: () => Promise<Relocated>): Promise<string> {
 		const companion = this.entry(path)?.companion ?? path;
+		const stopMoving = this.paths.startMoving([path, companion]);
 		let relocated: Relocated | null = null;
 		let settle = (_done: Relocated | null): void => {};
-		this.moving.add(path).add(companion);
 		try {
 			// Every open page's typing first, not only the moved pages': the move rewrites links and views in pages that
 			// name it, as they are on disk, so a link just typed and not written yet would keep the old name
-			await this.flushBelow('');
+			await this.openPages.flushBelow('');
 			// The open page keeps its editor while its file moves, so typing goes on there. Its saves meanwhile wait for
 			// the move and go to the new path, see `savePage`.
-			this.relocating.set(path, new Promise((resolve) => (settle = resolve)));
+			settle = this.paths.startRelocating(path);
 			relocated = await run();
 		} finally {
-			this.relocating.delete(path);
 			settle(relocated);
 			if (relocated == null) {
-				this.moving.delete(path);
-				this.moving.delete(companion);
+				stopMoving();
 			}
 		}
 		// Before the files refresh, which would close tabs on the old paths
 		const old: string[] = [];
 		for (const { from, to } of relocated.moves) {
-			this.followMovedTo(from, to);
-			old.push(from, ...this.followPageKeys(from, to));
+			old.push(...this.paths.follow(from, to));
 			this.tabs.followRename(from, to);
 			this.followRenameInPeek(from, to);
 		}
-		// Open pages keep their editor and go on saving and reading at their new path
-		for (const page of this.$pages.get()) {
-			const moved = movedPath(page.path, relocated.moves);
-			if (moved !== page.path) {
-				page.follow(moved);
-			}
-		}
-		this.keepOldPaths(
+		this.openPages.follow(relocated.moves);
+		this.paths.keepOld(
 			old,
-			relocated.moves.map((move) => move.to)
+			relocated.moves.map((move) => move.to),
+			this.tree.lastAsked
 		);
-		this.moving.delete(path);
-		this.moving.delete(companion);
+		stopMoving();
 		await this.afterWrite(
 			relocated.moves.map((move) => move.to),
 			{ isTreeChanged: true, reload: relocated.rewritten }
@@ -1782,76 +1292,6 @@ export class WorkspaceCx {
 			await this.repeats.run();
 		}
 		return relocated.path;
-	}
-
-	// Remembers where a page went, see `pathAfterMoves`; a page that takes its new path is no longer the one moved
-	private followMovedTo(from: string, to: string): void {
-		for (const [old, now] of this.movedTo) {
-			if (now === from) {
-				this.movedTo.set(old, to);
-			}
-		}
-		this.movedTo.delete(to);
-		this.movedTo.set(from, to);
-	}
-
-	/*
-	 * The pages below `from` keep who they are at their new paths. The old paths keep it too until every list shows
-	 * the new ones, such as the sidebar before its tree is read again, so their rows stay; answers those old paths.
-	 */
-	private followPageKeys(from: string, to: string): string[] {
-		const old: string[] = [];
-		for (const [path, key] of [...this.pageKeys]) {
-			if (isBelow(path, from)) {
-				this.pageKeys.set(movedPath(path, [{ from, to }]), key);
-				old.push(path);
-			}
-		}
-		return old;
-	}
-
-	/*
-	 * A title typed stays shown for its old path after the rename, `movedTo` leads from it and its page key stays, since
-	 * a list can still show the old path a while, such as a database's rows until they are read again. They go once a
-	 * read of the tree asked after the move lists a file there again, such as a page made there by an agent, or a page
-	 * is made there here (`afterMade`). A path moved back to is no longer old.
-	 */
-	private keepOldPaths(paths: readonly string[], movedTo: readonly string[]): void {
-		for (const path of this.oldPaths.keys()) {
-			if (movedTo.some((to) => path === to || path.startsWith(`${to}/`))) {
-				this.oldPaths.delete(path);
-				// Its file's name is its title again, such as after ⌘Z took a rename back, not what was typed before
-				this.showTitle(path, null);
-			}
-		}
-		for (const path of paths) {
-			this.oldPaths.set(path, this.filesAsked);
-		}
-	}
-
-	// See `keepOldPaths`; `asked` is the read of the tree just applied
-	private forgetOldPaths(asked: number): void {
-		for (const [path, since] of this.oldPaths) {
-			if (asked > since && this.isOnDisk(path)) {
-				this.forgetOldPath(path);
-			}
-		}
-	}
-
-	private forgetOldPath(path: string): void {
-		this.oldPaths.delete(path);
-		this.showTitle(path, null);
-		this.movedTo.delete(path);
-		this.pageKeys.delete(path);
-	}
-
-	private isMoving(path: string): boolean {
-		for (const moving of this.moving) {
-			if (path === moving || path.startsWith(`${moving}/`)) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	/**
@@ -1874,7 +1314,7 @@ export class WorkspaceCx {
 					restore = Promise.resolve(await this.removeNow(path));
 				}
 			},
-			[path, this.holderOf(path)],
+			[path, this.places.holderOf(path)],
 			true
 		);
 		return run;
@@ -1898,7 +1338,7 @@ export class WorkspaceCx {
 	}
 
 	private async removeNow(path: string): Promise<() => Promise<void>> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		const open = this.tabs.$path.get();
 		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
 		// The files Undo brings back are those Rust deleted, also one an agent added since the tree was read
@@ -1961,7 +1401,7 @@ export class WorkspaceCx {
 	/** Puts a changed file back to its last version, the person's edits and agents' alike */
 	async revert(path: string): Promise<void> {
 		// Typing still waiting to save would otherwise land after the revert
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		// Byte for byte, so images and PDFs come back intact too
 		await commands.revertChange(this.root, path);
 		await this.afterWrite([path], { isTreeChanged: true });
@@ -1972,7 +1412,7 @@ export class WorkspaceCx {
 	 * only the person changed, all of it. See `commands::discard_change`.
 	 */
 	async discard(path: string): Promise<Discarded> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		const discarded = await commands.discardChange(this.root, path);
 		await this.afterWrite([path], { isTreeChanged: true });
 		return discarded;
@@ -1983,7 +1423,7 @@ export class WorkspaceCx {
 	 * `commands::discard_parts`.
 	 */
 	async discardParts(path: string, seen: string, ids: string[]): Promise<void> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		try {
 			await commands.discardParts(this.root, path, seen, ids);
 		} finally {
@@ -1994,54 +1434,9 @@ export class WorkspaceCx {
 
 	/** Writes `content` as the person's edit, from `base`, the text the caller last saw, `null` for no file */
 	async restore(path: string, content: string, base: string | null): Promise<void> {
-		await this.flushBelow(path);
+		await this.openPages.flushBelow(path);
 		await this.write(path, content, base);
 	}
-
-	/** Writes every open page's typing, such as before the window closes */
-	flushAll(): Promise<void> {
-		return this.flushBelow('');
-	}
-
-	// Writes the typing of the open pages at or below `path`, `''` the whole workspace, and of those just closed there
-	private async flushBelow(path: string): Promise<void> {
-		const isMatching = (page: PageCx): boolean =>
-			path === '' || page.path === path || page.path.startsWith(`${path}/`);
-		const open = this.$pages
-			.get()
-			.filter(isMatching)
-			.map((page) => page.flush());
-		const closing = [...this.closing]
-			.filter(([page]) => isMatching(page))
-			.map(([, flushing]) => flushing.catch(() => undefined));
-		await Promise.all([...open, ...closing]);
-	}
-}
-
-/** Whether `path` is `folder`, below it, or its page beside it, which moves with it */
-function isBelow(path: string, folder: string): boolean {
-	return path === folder || path.startsWith(`${folder}/`) || path === `${folder}.md`;
-}
-
-/** Where `path` is after `moves`, each moving a page or folder with what is below it */
-function movedPath(path: string, moves: readonly { from: string; to: string }[]): string {
-	for (const { from, to } of moves) {
-		if (path === from) {
-			return to;
-		}
-		if (path.startsWith(`${from}/`)) {
-			return to + path.slice(from.length);
-		}
-	}
-	return path;
-}
-
-// For decoration a failed read can do without, such as icons: logs the error and answers `fallback`
-function logged<T>(fallback: T): (error: unknown) => T {
-	return (error) => {
-		console.error(error);
-		return fallback;
-	};
 }
 
 function readList(key: string): string[] {
@@ -2070,16 +1465,4 @@ interface TAfterWrite {
 	by?: PageCx | null;
 	/** The files whose open pages read them again, by default every written path */
 	reload?: readonly string[];
-}
-
-interface TLinkRequest {
-	from: string;
-	value: string;
-	resolve: (target: LinkTarget) => void;
-	reject: (error: unknown) => void;
-}
-
-/** The page part of a `[[link]]`, without heading and label */
-function linkTarget(value: string): string {
-	return (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
 }

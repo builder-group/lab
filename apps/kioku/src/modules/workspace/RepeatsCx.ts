@@ -59,7 +59,7 @@ export class RepeatsCx {
 			if (run.made.length > 0) {
 				await this.workspace.refreshFiles();
 				// Today's page may be open from its template, waiting in memory, and takes its file now
-				this.workspace.reloadPages(run.made);
+				this.workspace.openPages.reload(run.made);
 				// The change list follows on its own, so the pages show without waiting for it
 				this.workspace.versions.refresh().catch((error: unknown) => console.error(error));
 			}

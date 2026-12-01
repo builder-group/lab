@@ -106,11 +106,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const database = templateOf ?? parentPath(path);
 	const { schema, editSchema, reload: reloadSchema } = useDatabaseSchema(database);
 	// A page outside a database, whose properties its panel shows; known before the schema is read
-	const isPlain = useCompute(
-		workspace.$files,
-		(files) => !files.some((f) => f.path === database && f.kind === 'database'),
-		[database]
-	);
+	const isPlain = useCompute(workspace.$files, () => !workspace.$databases.get().has(database), [
+		database
+	]);
 	// The template choice of an empty row page, put aside once the person goes into its text, as Enter in Notion's
 	// title does
 	const [isPickerDismissed, setIsPickerDismissed] = React.useState(false);
@@ -198,7 +196,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const pickLinkTarget = (link: HTMLElement): void => {
 		const value = link.dataset['value'] ?? '';
 		void tryOrTell("Couldn't read the link", async () => {
-			const target = await workspace.resolveLink(path, value);
+			const target = await workspace.links.resolve(path, value);
 			if (target.kind === 'ambiguous') {
 				setLinkPick({ anchor: link, value, paths: target.paths });
 			}
@@ -382,7 +380,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								return focusTitle != null;
 							}}
 							watchLinkIcon={(value, onIcon) =>
-								workspace.watchLink(path, value, (link) =>
+								workspace.links.watch(path, value, (link) =>
 									onIcon(linkIcon(workspace, link), linkTitle(link))
 								)
 							}
@@ -393,21 +391,23 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							})}
 							imageUrl={(src) => {
 								const media = imagePath(path, src);
-								return media == null ? src : workspace.mediaUrl(media);
+								return media == null ? src : workspace.media.url(media);
 							}}
 							linkForUrl={(url) => pageLinkForUrl(workspace, url)}
 							addFile={async (file) => {
-								const added = await workspace.addFile(path, file);
+								const added = await workspace.media.addFile(path, file);
 								return added != null ? markdownPath(added) : null;
 							}}
 							openFile={
 								isNative
 									? (src) =>
-											void tryOrTell("Couldn't open the file", () => workspace.openFile(path, src))
+											void tryOrTell("Couldn't open the file", () =>
+												workspace.media.openFile(path, src)
+											)
 									: undefined
 							}
 							fileInfo={async (src) => {
-								const info = await workspace.fileInfo(path, src);
+								const info = await workspace.media.fileInfo(path, src);
 								return info != null
 									? {
 											size: info.size,
@@ -416,7 +416,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 									: null;
 							}}
 							linkPreview={(url, purpose, replacing) =>
-								workspace.linkPreview(path, url, purpose, replacing)
+								workspace.media.linkPreview(path, url, purpose, replacing)
 							}
 							videoPlayer={videoPlayerOrigin}
 							revealFile={
@@ -516,13 +516,13 @@ export const PagePart: React.FC<TPagePartProps> = (props) => {
 			onChange={() => {}}
 			onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
 			watchLinkIcon={(value, onIcon) =>
-				workspace.watchLink(path, value, (link) =>
+				workspace.links.watch(path, value, (link) =>
 					onIcon(linkIcon(workspace, link), linkTitle(link))
 				)
 			}
 			imageUrl={(src) => {
 				const media = imagePath(path, src);
-				return media == null ? src : workspace.mediaUrl(media);
+				return media == null ? src : workspace.media.url(media);
 			}}
 			DatabaseView={PageDatabaseView}
 			lastEdit={async () => null}
@@ -585,7 +585,7 @@ function peekLink(workspace: WorkspaceCx, from: string, e: React.MouseEvent): vo
 	e.preventDefault();
 	e.stopPropagation();
 	const value = link.dataset['value'] ?? '';
-	void workspace.resolveLink(from, value).then(
+	void workspace.links.resolve(from, value).then(
 		(found) => {
 			if (found.kind === 'page' && found.path.endsWith('.md')) {
 				workspace.peekPage(found.path);
@@ -629,7 +629,7 @@ function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null 
 		return { emoji: icon };
 	}
 	const file = iconOwner != null ? imagePath(iconBase(iconOwner), icon) : null;
-	return file != null ? { image: workspace.mediaUrl(file) } : null;
+	return file != null ? { image: workspace.media.url(file) } : null;
 }
 
 /**

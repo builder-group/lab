@@ -301,7 +301,7 @@ const PeekBody: React.FC<{
 
 	// The peek takes the keys when it opens or shows another page, so ↑, ↓ and Escape act on it rather than on the view
 	// behind; not when its page is renamed, such as as its title is left for the text, which keeps the caret
-	const shownPage = workspace.pageKey(target.path);
+	const shownPage = workspace.paths.pageKey(target.path);
 	React.useEffect(() => {
 		boxRef.current?.focus({ preventScroll: true });
 	}, [shownPage]);
@@ -401,7 +401,7 @@ const PeekBody: React.FC<{
 				<FloatingBarHost className="flex min-w-0 flex-1 flex-col">
 					<div data-page-scroll className="@container relative min-h-0 flex-1 overflow-y-auto">
 						<PageView
-							key={workspace.pageKey(target.path)}
+							key={workspace.paths.pageKey(target.path)}
 							path={target.path}
 							isPeek
 							panel={

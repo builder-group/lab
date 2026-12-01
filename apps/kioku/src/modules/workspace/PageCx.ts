@@ -112,7 +112,7 @@ export class PageCx {
 	/** Reads the file and joins the workspace's open pages; unmounting writes the typing */
 	mount(): () => void {
 		this.isMounted = true;
-		const leave = this.workspace.addOpenPage(this);
+		const leave = this.workspace.openPages.add(this);
 		this.reload();
 		return () => {
 			this.isMounted = false;
@@ -293,7 +293,7 @@ export class PageCx {
 			do {
 				await this.flush();
 				// A read as the page is renamed waits for the rename
-				const path = await this.workspace.pathAfterMoves(this.path);
+				const path = await this.workspace.paths.pathAfterMoves(this.path);
 				text = await this.workspace.read(path).catch(() => null);
 			} while (this.pending != null && this.isMounted);
 			if (!this.isMounted) {
@@ -474,7 +474,7 @@ export class PageCx {
 	 * opened any other way, and when the title can't be typed in, such as in Markdown mode, which drops the keys.
 	 */
 	takeTitleKeys(canType: boolean): { title: string; isGoingOn: boolean } | null {
-		const hold = this.workspace.takeHeldKeys(this.path);
+		const hold = this.workspace.newPageHold.take(this.path);
 		if (hold == null || !canType) {
 			hold?.release();
 			return null;
