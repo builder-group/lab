@@ -1,3 +1,4 @@
+title: Annual reviews
 properties:
   - name: Date
     type: date
@@ -8,4 +9,3 @@ properties:
     relation: Quarters
     property: Name
     function: count
-title: Annual reviews

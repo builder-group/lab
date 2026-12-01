@@ -1,3 +1,4 @@
+title: Knowledge Lab
 properties:
   - name: Pillar
     type: relation
@@ -13,4 +14,3 @@ properties:
     relation: Media
     property: Name
     function: count
-title: Knowledge Lab

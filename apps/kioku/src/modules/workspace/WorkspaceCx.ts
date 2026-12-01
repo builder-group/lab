@@ -1140,16 +1140,16 @@ export class WorkspaceCx {
 
 	/**
 	 * Makes a page in `folder` and resolves to its path, which Rust names for `title` as it names every page, with
-	 * ` 2` added when that is taken there. It goes last among what the sidebar shows there, as in Notion, kept in the
+	 * `-2` added when that is taken there; an empty title makes an untitled page, `untitled.md` with `title: ""`. It goes last among what the sidebar shows there, as in Notion, kept in the
 	 * parent's `order:` (`commands.createPage`), so its title doesn't move it. `open` opens it, see `TOpenMade`.
 	 */
 	async createPage(
 		folder: string,
-		title = 'Untitled',
+		title = '',
 		content = '',
 		open: TOpenMade = true
 	): Promise<string> {
-		return this.makeIn(folder, open, (shown) =>
+		return this.makeIn(folder, title, open, (shown) =>
 			commands.createPage(this.root, folder, title, content, shown)
 		);
 	}
@@ -1160,9 +1160,19 @@ export class WorkspaceCx {
 	 * goes last in the sidebar like `createPage`'s page, and `open` opens it with the caret in its title.
 	 */
 	async createDatabase(folder: string, title = '', open: TOpenMade = true): Promise<string> {
-		return this.makeIn(folder, open, (shown) =>
+		return this.makeIn(folder, title, open, (shown) =>
 			commands.createDatabase(this.root, folder, title, shown)
 		);
+	}
+
+	/**
+	 * Takes the title a page or database has at `path` now, as Kioku just wrote it, so it shows before the next read
+	 * of the files' titles
+	 */
+	private knowTitle(path: string, title: string): void {
+		const titles = { ...this.$fileTitles.get(), [path]: title };
+		setKnownTitles(titles);
+		this.$fileTitles.set(titles);
 	}
 
 	/**
@@ -1172,6 +1182,7 @@ export class WorkspaceCx {
 	 */
 	private async makeIn(
 		folder: string,
+		title: string,
 		open: TOpenMade,
 		make: (shown: string[]) => Promise<string>
 	): Promise<string> {
@@ -1186,6 +1197,7 @@ export class WorkspaceCx {
 			await this.flushBelow(holder);
 		}
 		const path = await this.dropHoldOnError(make(shown));
+		this.knowTitle(path, title);
 		await this.afterMade(path, open, holder);
 		return path;
 	}
@@ -1209,7 +1221,7 @@ export class WorkspaceCx {
 		};
 		return kind === 'database'
 			? this.createDatabase(folder, '', open)
-			: this.createPage(folder, 'Untitled', '', open);
+			: this.createPage(folder, '', '', open);
 	}
 
 	/**
@@ -1575,7 +1587,11 @@ export class WorkspaceCx {
 	 */
 	rename(path: string, title: string): Promise<string> {
 		const before = titleOf(path);
-		const run = this.relocate(path, () => commands.retitlePage(this.root, path, title));
+		const run = this.relocate(path, async () => {
+			const relocated = await commands.retitlePage(this.root, path, title);
+			this.knowTitle(relocated.path, title);
+			return relocated;
+		});
 		// Where the page is now, followed through the undo and redo
 		let current = run;
 		this.recordWrite(

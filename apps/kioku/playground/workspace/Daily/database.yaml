@@ -1,3 +1,4 @@
+title: Daily
 properties:
   - name: Date
     type: date
@@ -24,4 +25,3 @@ templates:
   repeat:
     - template: today
       every: day
-title: Daily

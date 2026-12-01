@@ -1,4 +1,5 @@
 $kioku: database@1
+title: Property types
 icon: 🧬
 # One property of every type, and views of every layout
 properties:
@@ -174,4 +175,3 @@ views:
     filter:
       - property: Size
         is_empty: true
-title: Property types

@@ -1,3 +1,4 @@
+title: Quarter reviews
 properties:
   - name: Date
     type: date
@@ -16,4 +17,3 @@ properties:
     relation: Goal Outcomes
     property: Status
     function: count_values
-title: Quarter reviews

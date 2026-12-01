@@ -1,4 +1,5 @@
 $kioku: database@1
+title: Recipes
 icon: 🍳
 properties:
   - name: Cuisine
@@ -62,4 +63,3 @@ views:
 
 templates:
   default: new-recipe
-title: Recipes

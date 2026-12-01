@@ -1,3 +1,4 @@
+title: Weekly reviews
 properties:
   - name: Date
     type: date
@@ -62,4 +63,3 @@ templates:
     - template: weekly-review
       every: week
       on: [monday]
-title: Weekly reviews

@@ -1,3 +1,4 @@
+title: Value Goals
 properties:
   - name: Category
     type: multi_select
@@ -25,4 +26,3 @@ views:
     sort:
       - property: Priority
         order: ascending
-title: Value Goals

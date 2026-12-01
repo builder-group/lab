@@ -1,3 +1,4 @@
+title: Projects
 properties:
   - name: Stage
     type: status
@@ -38,4 +39,3 @@ views:
     filter:
       - property: Stage
         in_group: done
-title: Projects

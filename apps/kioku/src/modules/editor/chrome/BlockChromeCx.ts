@@ -278,7 +278,7 @@ export class BlockChromeCx {
 				: [];
 		try {
 			const markdown = children.length > 0 ? await this.markdownOfBlocks(children) : '';
-			const made = await create(title !== '' ? title : 'Untitled', markdown);
+			const made = await create(title, markdown);
 			// The block may have moved while the page was written, or taken new spans from a save, but must hold the same
 			const at = this.editor === view ? sameBlockIn(view.state.doc, block) : null;
 			if (at == null) {

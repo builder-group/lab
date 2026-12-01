@@ -1,4 +1,5 @@
 $kioku: database@1
+title: Ingredients
 icon: 🧺
 properties:
   - name: Kind
@@ -28,4 +29,3 @@ views:
         is: false
     group_by:
       property: Kind
-title: Ingredients

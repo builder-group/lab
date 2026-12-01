@@ -1,4 +1,5 @@
 $kioku: database@1
+title: Journal
 icon: 📓
 properties:
   - name: Date
@@ -9,4 +10,3 @@ templates:
   repeat:
     - template: daily
       every: day
-title: Journal

@@ -12,11 +12,11 @@ import {
 import { withTemplateRemoved } from './template-settings';
 
 /*
- * What a database's New menu does with its templates, like Notion's: templates stay pages in
- * `Templates/<database name>/`, and which is the default and which repeat is `templates:` in database.yaml.
+ * What a database's New menu does with its templates, like Notion's: templates stay pages in the database's
+ * `_templates/`, and which is the default and which repeat is `templates:` in database.yaml, by their file names.
  */
 
-/** Names of the templates in `Templates/<database name>/`, for the menu next to New */
+/** File names of the templates in the database's `_templates/`, for the menu next to New, which shows their titles */
 export function rowTemplates(files: readonly FileEntry[], folder: string): string[] {
 	const templates = templateFolder(folder);
 	return files
@@ -28,7 +28,7 @@ export function rowTemplates(files: readonly FileEntry[], folder: string): strin
 /** A new, empty template, opened to edit */
 export async function newTemplate(workspace: WorkspaceCx, folder: string): Promise<void> {
 	await tryOrTell("Couldn't add the template", () =>
-		workspace.createPage(templateFolder(folder), 'Untitled')
+		workspace.createPage(templateFolder(folder), '')
 	);
 }
 

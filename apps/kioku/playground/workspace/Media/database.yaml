@@ -1,3 +1,4 @@
+title: Media
 properties:
   - name: Medium
     type: select
@@ -27,4 +28,3 @@ views:
     filter:
       - property: Status
         in_group: todo
-title: Media

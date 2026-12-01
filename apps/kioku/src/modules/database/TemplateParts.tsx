@@ -2,7 +2,7 @@ import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { ArrowLeftIcon, Button, FileIcon, FileTextIcon, PlusIcon } from '@/components';
 import { cn } from '@/lib';
-import { titleOf, useWorkspace } from '../workspace';
+import { templatePath, titleOf, useWorkspace } from '../workspace';
 import { newTemplate, rowTemplates } from './template-actions';
 
 /**
@@ -64,7 +64,12 @@ export const TemplatePicker: React.FC<TTemplatePickerProps> = (props) => {
 			</p>
 			<PickerRow icon={<FileIcon />} label="Empty page" onClick={onEmpty} />
 			{templates.map((name) => (
-				<PickerRow key={name} icon={<FileTextIcon />} label={name} onClick={() => onPick(name)} />
+				<PickerRow
+					key={name}
+					icon={<FileTextIcon />}
+					label={titleOf(templatePath(folder, name))}
+					onClick={() => onPick(name)}
+				/>
 			))}
 			<PickerRow
 				icon={<PlusIcon />}

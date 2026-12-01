@@ -1,3 +1,4 @@
+title: Actions
 properties:
   - name: Status
     type: status
@@ -26,4 +27,3 @@ views:
     sort:
       - property: Due
         order: ascending
-title: Actions

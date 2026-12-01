@@ -1,3 +1,4 @@
+title: Goal Outcomes
 properties:
   - name: Completed
     type: number
@@ -55,4 +56,3 @@ views:
         order: descending
   - name: Planning
     columns: [Status, Progress, Pillar, Quarter]
-title: Goal Outcomes

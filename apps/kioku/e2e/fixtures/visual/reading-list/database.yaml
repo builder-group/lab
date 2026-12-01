@@ -1,3 +1,4 @@
+title: Reading list
 properties:
   - name: Status
     type: select
@@ -29,4 +30,3 @@ views:
   - name: Gallery
     type: gallery
     columns: [Author, Tags]
-title: Reading list

@@ -1,3 +1,4 @@
+title: Pillars
 # The areas of life everything else serves
 properties:
   - name: Category
@@ -28,4 +29,3 @@ views:
         in_group: doing
     group_by:
       property: Category
-title: Pillars

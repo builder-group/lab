@@ -1,3 +1,4 @@
+title: People
 properties:
   - name: Email
     type: email
@@ -8,4 +9,3 @@ properties:
   - name: Tags
     type: multi_select
     options: [Friend, Mentor, Author, Colleague]
-title: People

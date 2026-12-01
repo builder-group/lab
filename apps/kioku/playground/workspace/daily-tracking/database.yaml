@@ -1,3 +1,4 @@
+title: Daily Tracking
 properties:
   - name: Date
     type: date
@@ -59,4 +60,3 @@ views:
     sort:
       - property: Steps
         order: descending
-title: Daily Tracking

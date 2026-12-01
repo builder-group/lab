@@ -1,4 +1,5 @@
 $kioku: database@1
+title: Reviews
 icon: 🗓️
 properties:
   - name: Date
@@ -10,4 +11,3 @@ templates:
     - template: weekly-review
       every: week
       on: [monday]
-title: Reviews
