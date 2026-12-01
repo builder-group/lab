@@ -289,6 +289,43 @@ test.describe('agent edits', () => {
 		).toBeVisible();
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 	});
+
+	test('should refuse an agent write that breaks the Markdown or drops most of a page unasked', async ({
+		page,
+		workspace
+	}) => {
+		const notes = 'Tomatoes along the fence, peppers by the shed, basil in pots on the sill.\n\n';
+		const garden = `---\ntitle: Garden plan\n---\n${notes.repeat(5)}`;
+		await workspace.write('garden-plan.md', garden);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		await expect(editor(page)).toContainText('peppers by the shed');
+		const agent = workspace.agent();
+
+		// A toggle left open is refused with its line, and the page stays as it was
+		await expect(
+			agent.edit('garden-plan.md', `${garden}:::toggle Later\n\nOnions.\n`, 'Plan the onions')
+		).rejects.toThrow('line 14: `:::toggle Later` is never closed');
+		const short = '---\ntitle: Garden plan\n---\nTomatoes along the fence.\n';
+		await expect(agent.edit('garden-plan.md', short, 'Shorten it')).rejects.toThrow(
+			'allow_removing: true'
+		);
+		expect(await workspace.read('garden-plan.md')).toBe(garden);
+
+		// Asked for, the removal is written
+		const read = JSON.parse(await agent.call('read_page', { path: 'garden-plan.md' })) as {
+			base_id: string;
+		};
+		await agent.call('edit_page', {
+			path: 'garden-plan.md',
+			base_id: read.base_id,
+			text: short,
+			allow_removing: true,
+			reason: 'You asked for just the tomatoes'
+		});
+		await expect(editor(page)).not.toContainText('peppers');
+	});
 });
 
 // The editor takes an agent's write into the open page in place, block by block
