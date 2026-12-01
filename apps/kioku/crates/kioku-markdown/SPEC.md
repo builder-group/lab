@@ -32,34 +32,42 @@ A page is built in layers, and a construct takes the lowest layer that can hold 
 
 ## 2. A page
 
-### 2.1 File and title
+### 2.1 File, title and file name
 
 - A page is a UTF-8 file whose name ends in `.md`, in any letter case. A reader accepts a byte order mark and `\r\n` line endings. A writer writes `\n`, except in a page whose first line ends in `\r\n`, where new lines get `\r\n` too.
 - A file or folder whose name starts with `.` isn't part of the workspace.
-- A writer makes a page's file name from its title in these steps:
-  1. Apply NFC.
-  2. Write `:` as `꞉` (U+A789) and `/` as `∕` (U+2215). They look the same, and every file system accepts them.
-  3. Turn `\ * ? " < > | # ^ [ ]` and control characters into spaces, then runs of spaces into one.
-  4. Drop leading dots and spaces and trailing dots and spaces, and cut the name to 200 bytes at a character boundary. A name left empty is `Untitled`.
-  5. When another file or folder in the same folder has the name, compared without case or accents, or Windows reserves it, such as `CON`, `NUL`, `COM1` or `LPT1`, add ` 2`, or ` 3` and so on, to the title and the name.
-- **The title** is the file name without `.md`, in NFC, with `꞉` read as `:` and `∕` as `/`. When steps 3 and 4 change a title, a writer also writes it as `title:` in the frontmatter, so it loses nothing. A reader takes the title from `title:` only when steps 1 to 4 turn it into the file name, and from the file name otherwise, as after a rename outside Kioku. A writer writes no `title:` that the file name already says.
+- **The title** is the page's name as people see it, and a database row's Name. A writer writes it as `title:` in the frontmatter of every page it writes, written by section 3, so `title: "Q1: plan"` is quoted. An untitled page has `title: ""`, which a reader shows as "Untitled".
+- **Reading the title.** A reader takes the first of these:
+  1. `title:`, when the key is present, even if it is empty
+  2. a `# ` heading that is the body's first block, which then isn't shown as a block
+  3. the file name without `.md`, as it is, so Obsidian's `Garden plan.md` reads as "Garden plan"
+- With `title:` present, a leading `# ` is an ordinary heading. A title read from a heading moves into `title:` the first time a writer writes the title, and the heading goes with it. That is a change of the title, not of a block (section 2.3).
+- **The file name** is a slug of the title, made when the page is made:
+  1. Apply NFC, then lowercase where letters have case.
+  2. Keep letters and digits of every script. Turn everything else into `-`, runs of `-` into one, and drop `-` at the ends.
+  3. Cut the name to 100 bytes at a character boundary, and drop `-` at its end. A name left empty is `untitled`.
+  4. When another file or folder in the same folder has the name, compared without case or accents, or Windows reserves it, such as `con`, `nul` or `com1`, add `-2`, or `-3` and so on.
+- **Renames.** While the file name is still the untitled name, such as `untitled` or `untitled-2`, it follows the title. Otherwise changing the title changes only the `title:` line: no file is renamed and no link rewritten. Renaming the file to match the title is a separate, explicit action, and rewrites the links to the page.
+- A page's subpages and attachments live in the folder of its file name, `garden-plan/` beside `garden-plan.md`, which moves with the file.
 
-| Title | File name | Frontmatter |
-| --- | --- | --- |
-| `Q1: plan` | `Q1꞉ plan.md` | |
-| `12V / 230V` | `12V ∕ 230V.md` | |
-| `C# notes` | `C notes.md` | `title: C# notes` |
-| `Why?` | `Why.md` | `title: Why?` |
-| `Garden plan`, when taken | `Garden plan 2.md` | |
+| Title | File name |
+| --- | --- |
+| `Garden plan` | `garden-plan.md` |
+| `Q1: plan` | `q1-plan.md` |
+| `C# notes` | `c-notes.md` |
+| `日本語のページ` | `日本語のページ.md` |
+| `2026-12-01` | `2026-12-01.md` |
+| `Garden plan`, when taken | `garden-plan-2.md` |
+| empty | `untitled.md` |
 
-**Elsewhere.** Obsidian and GitHub show the file name, so `꞉` and `∕` show as they look, like `:` and `/`, and a title kept in `title:` shows as its file name.
+**Elsewhere.** GitHub and Obsidian list the slugs. GitHub shows `title` in the frontmatter's table. Obsidian shows it as a property, and its inline title is the file name.
 
 ### 2.2 Frontmatter
 
 - A page MAY start with frontmatter: a first line `---`, YAML, and the next line that is `---`. A page without keys has none.
 - The YAML MUST be a mapping, written by section 3. A reader reads it as YAML 1.2 with the core schema. Frontmatter that isn't a mapping is kept, and none of its keys are read.
 - **The page's own keys** say how the page looks or sorts. They aren't properties:
-  - `title`: the page's title, only when its file name can't hold it (section 2.1)
+  - `title`: the page's title, on every page (section 2.1)
   - `icon`: an emoji, or an image's path relative to the page
   - `cover`: a built-in cover's name, an image's path relative to the page, or an `https:` address
   - `cover_position`: where an image cover is cut, from `0`, its top, to `1`, its bottom
@@ -68,7 +76,7 @@ A page is built in layers, and a construct takes the lowest layer that can hold 
   - `width`: `full` for the full width, left out otherwise
   - `locked`: `true` while the page is locked, left out otherwise
   - `aliases`: other names for the page, which page links match as they match its title, each a valid link target
-- In a database's row, a property of the database with one of these names takes the key instead. The [workspace format](../../docs/workspace-format.md#pages) says more about each.
+- `title` is always the page's own key: in a database it is the Name column, and no other property is called `title`. In a database's row, a property of the database with one of the other names takes the key instead. The [workspace format](../../docs/workspace-format.md#pages) says more about each.
 - **Properties** are every other key. A property's type comes from its database or from the workspace's `properties:`, else from its value.
 - `$kioku` is reserved and a page has none, since pages carry no version (section 15). A reader keeps a `$kioku` key in a page and reads nothing from it.
 - **Order.** A writer writing frontmatter whole writes the page's own keys in the order above, then properties in their database's order, then other keys. A key added to existing frontmatter goes at its end.
@@ -78,13 +86,14 @@ A page is built in layers, and a construct takes the lowest layer that can hold 
 
 ```md
 ---
+title: Garden plan
 icon: 🌱
 Status: Planning
 Due: 2026-12-04
 Tags: [garden, spring]
 Owner:
-  - "[[Ana]]"
-  - "[[Ben]]"
+  - "[[ana]]"
+  - "[[ben]]"
 Note: "Plan: Q4"
 ---
 Beds go in after the last frost.
@@ -103,6 +112,7 @@ Beds go in after the last frost.
   - of a list, or of an item: none in a tight list, one blank line in a loose one (section 4)
   - of a table: none
   - Section 10.5 adds the rule for a container's own lines.
+- **The title isn't a block.** Changing it rewrites only the `title:` line, or moves a leading title heading into it (section 2.1), and every other block keeps its bytes.
 - **A changed block** is one whose own text changed: a leaf's text, or a holder's own lines, such as an item's marker, a callout's first line or a container's opening and closing lines. A holder whose blocks changed hasn't changed itself.
 - A writer that changes a page:
   1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it.
@@ -117,7 +127,7 @@ These rules hold for frontmatter and for the YAML of fenced blocks.
 
 - **Types.** A value of a key whose type is a number, a date or a checkbox, by its property or by the block's schema, is written plain: `Due: 2026-12-04`, `Rating: 4`, `Done: true`. A value of a list type, such as a relation, is always a list, also with one item. Every other value is a string. A reader goes by the key's type, so `Done: "true"` on a checkbox property is checked.
 - **Strings** are written plain unless YAML 1.1 or 1.2 would read them as something else, or not at all. Then they are written in double quotes. Such strings include:
-  - a page link, `"[[Ana]]"`, which would otherwise read as a list
+  - a page link, `"[[ana]]"`, which would otherwise read as a list
   - a string starting with `@`, `` ` ``, `!`, `&`, `*`, `|`, `>`, `%`, `{`, `}`, `[`, `]`, `,`, `'`, `"`, `#`, or `-`, `?` or `:` before a space
   - a string starting or ending with a space, holding `: ` or ` #`, or ending in `:`
   - a string YAML reads as another type, such as `yes`, `n`, `off`, `null`, `~`, `4`, `010`, `0x1F`, `1_000`, `.inf`, `2026-12-04` or `10:30`
@@ -187,11 +197,11 @@ media-line = "![" , alt , "](" , path , [ " " , '"' , caption , '"' ] , ")" , [ 
 <a id="ex-media"></a>
 
 ```md
-![Beach at dawn](Trip/beach%20day.png "The first morning") {align=left width=420}
+![Beach at dawn](garden-plan/beach%20day.png "The first morning") {align=left width=420}
 
-![report.pdf](Trip/report.pdf) {height=600}
+![report.pdf](garden-plan/report.pdf) {height=600}
 
-[Tickets.zip](Trip/Tickets.zip "Both ways")
+[Tickets.zip](garden-plan/Tickets.zip "Both ways")
 ```
 
 **Elsewhere.** GitHub and Obsidian show images, with the attributes after them as text, and file blocks as links. What they show for video, audio and PDFs wasn't checked.
@@ -305,45 +315,44 @@ rsync -a ~/Notes /Volumes/Backup/Notes
 
 ```ebnf
 page-link = "[[" , target , [ "#" , heading ] , [ "|" , label ] , "]]" ;
-target    = ? a page's title, or its path from the workspace's root without ".md" ? ;
+target    = ? a page's file path from the workspace's root, or its end, without ".md"; or a page's title ? ;
 heading   = ? a heading's text in that page ? | "^" , anchor-id ;
 label     = ? inline Markdown ? ;
 ```
 
 - A target MUST NOT hold `]]`, `|`, `#` or a line ending.
-- **Writing.** A writer writes a page's title as people type it, with `:` and `/`, never `꞉` or `∕`: `[[Q1: plan]]`. It adds folders, `[[Van/Wiring]]`, only where the title alone would name more than one page. A page whose title holds `#`, `|`, `[` or `]` is linked by its file name, `[[C notes]]`. In a table cell, a page link's `|` is written `\|`.
-- **Matching.** A reader compares names in NFC, without case or accents, and with `꞉` read as `:` and `∕` as `/`.
-  - A target matches a page by its path: the whole path, or its end after a folder separator.
-  - In place of the path's last part, the page's title and each of its `aliases` match too.
-  - A `/` in a target is a folder separator first.
-  - So `[[12V / 230V]]` matches `12V ∕ 230V.md`, and `[[Wiring]]` matches `Van/Wiring.md` but not `Van∕Wiring.md`.
-- **Which page.** A reader looks in this order and takes the first that matches:
-  1. the page at that path, reading `/` as folders
-  2. in a database's row, the database's row with that title
-  3. any page that matches, where a template counts only when no other page does
+- **Writing.** A writer names the page's file without `.md`, `[[garden-plan]]`, and adds its folders, `[[ideas/garden-plan]]`, only where the file name alone would match more than one page. It writes a label only for text the person chose, since a link without one shows the page's title. In a table cell, a page link's `|` is written `\|`.
+- **Matching.** A reader compares names in NFC, without case or accents. It looks in this order and takes the first step that matches:
+  1. the page at that path from the workspace's root
+  2. in a database's row, the database's row with that file name
+  3. a page whose path ends with the target after a folder separator, where a template counts only when no other page does
+  4. a page whose title, or one of whose `aliases`, is the target
 - More than one page in the same step makes the link **ambiguous**. A reader says so and doesn't pick one. A target that matches no page but a database's folder links the database.
-- A writer that makes or renames a page so that an existing link would match another page, or become ambiguous, rewrites that link with the folder of the page it named, keeping its heading and label.
+- People and agents MAY link by title, `[[Garden plan]]`, which step 4 resolves. A writer writes the file form when it writes or edits a link.
+- A writer that makes a page, or renames a file, so that an existing link would match another page or become ambiguous, rewrites that link with the folder of the page it named, keeping its heading and label.
 - A link without a label shows its page's title, or its target as written when it matches nothing.
-- A Markdown link to a `.md` file, `[Wiring](Van/Wiring.md)`, its path relative to the page and percent-decoded, is a page link to that page, kept in its form.
-- After `#`, a part starting with `^` names a block's anchor, never a heading: `[[Van/Wiring#^fuses]]` (section 9.4).
+- A Markdown link to a `.md` file, `[Wiring](van/wiring.md)`, its path relative to the page and percent-decoded, is a page link to that page, kept in its form.
+- After `#`, a part starting with `^` names a block's anchor, never a heading: `[[van/wiring#^fuses]]` (section 9.4).
 - Obsidian's `![[Page]]` is reserved (section 1). Section 5 covers `![[photo.png]]`.
-- In frontmatter, a link is a quoted value, `"[[Ana]]"`.
+- In frontmatter, a link is a quoted value, `"[[ana]]"`.
 
 <a id="ex-page-links"></a>
 
 ```md
-Ask [[Ana]] about the [[Van/Wiring#Fuses|fuse list]], and see [[Q1: plan]].
+Ask [[ana]] about the [[van/wiring#Fuses|fuse list]], and see [[q1-plan]].
 ```
 
-<a id="read-page-link-lookalike"></a>
+Both of these name `garden-plan.md`, whose title is "Garden plan", while no other page has that file name or title:
+
+<a id="read-page-link-title"></a>
 
 ```md
-[[Q1꞉ plan]] and [[Q1: plan]]
+[[garden-plan]] and [[Garden plan]]
 ```
 
-Tree: `paragraph [page link to Q1꞉ plan.md, text, page link to Q1꞉ plan.md]`
+Tree: `paragraph [page link to garden-plan.md, text, page link to garden-plan.md]`
 
-**Elsewhere.** GitHub shows the brackets as text. Obsidian shows links, with headings and labels. A link written with `:` or `/` to a file whose name holds `꞉` or `∕` doesn't resolve in Obsidian, nor does one to a `title:` or an alias Obsidian doesn't read.
+**Elsewhere.** GitHub shows the brackets as text. Obsidian resolves links by file name and shows the target as written unless the link has a label. It doesn't resolve a link by `title:` or an alias it doesn't read.
 
 ### 7.2 Highlights
 
@@ -407,7 +416,7 @@ span = "[" , ? inline Markdown ? , "]" , attributes ;
 <a id="ex-span"></a>
 
 ```md
-Mostly plain, with a [red word]{color=red}, a [blue one]{background=blue} and [[[Ana]]]{color=purple}.
+Mostly plain, with a [red word]{color=red}, a [blue one]{background=blue} and [[[ana]]]{color=purple}.
 ```
 
 **Elsewhere.** GitHub and Obsidian show the brackets and braces as text.
@@ -1063,10 +1072,11 @@ owner          = letter , { letter | digit } ;
 
 ````md
 ---
+title: Lisbon trip
 icon: 🧳
 Status: Planning
 Owner:
-  - "[[Ana]]"
+  - "[[ana]]"
 ---
 ## Packing {background=gray}
 
@@ -1091,7 +1101,7 @@ A short trip, booked for @2026-12-09. {color=blue}
 
 ::::column
 
-Two nights in [[Lisbon]], then [[Trip/Coast|the coast]].
+Two nights in [[lisbon]], then [[coast|the coast]].
 
 ::::
 :::::
@@ -1111,7 +1121,7 @@ Text.
 ::::
 
 ```kioku-view@1
-database: Trip/Packing
+database: Packing
 view: Not packed
 ```
 ````
