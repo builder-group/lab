@@ -6,7 +6,7 @@ How Kioku's code is split between Rust and the window, how they talk, and how fi
 
 The window is React 19 under `src/`, the Rust side a Cargo workspace at the app's root with `target/` beside `package.json`.
 
-- `src/environment/`: the app's identity in `configs/`, the Rust commands, events and types as `bindings.gen.ts` generates them, typed command errors, the browser's route to the dev bridge, and the native window's helpers
+- `src/environment/`: the app's identity in `configs/`, the Rust commands, events and types as `bindings.gen.ts` generates them, typed command errors, the browser's route to the dev bridge, the native window's helpers, and `deviceRecord`, the one way the window keeps a value in its storage on this device
 - `src/components/`: the UI library on Base UI with the color roles and scales of `src/styles.css`, and the shared date picker
 - `src/lib/`: helpers without UI, such as relative times, error text (`errorMessage`) and how every search field matches (`rankMatch`)
 - `src/modules/workspace/`: `WorkspaceCx`, one open folder, coordinating its parts: its files, icons and favorites (`FileTree`), links (`LinkResolver`), pages followed through renames (`PathFollower`), open pages (`OpenPages`), templates and repeats, the page ops it asks Rust for, its tabs (`TabsCx`) and peek, its versions (`VersionsCx`) and its backup (`SyncCx`)
@@ -497,7 +497,7 @@ A paste is read in `KernelEditorCx.paste`, first match first: files become block
 
 ### View state
 
-Which toggles are open is a plugin's set of block positions, mapped through every transaction (`state/view-state.ts`). A new toggle opens, and the others show as they were last left on this device. A toggle an outside change replaced, such as one an agent wrote a line into, is found again by its key: per level, its kind, its first line's text and how many blocks before it in the same place have the same. The open ones are kept by those keys per page, by workspace and path, in memory and in localStorage (`kioku.openToggles`, the last 300 pages) a moment after they change and when the editor closes, so blocks added above them meanwhile don't open another. A part of a page in review keeps none. Nothing is written to the file.
+Which toggles are open is a plugin's set of block positions, mapped through every transaction (`state/view-state.ts`). A new toggle opens, and the others show as they were last left on this device. A toggle an outside change replaced, such as one an agent wrote a line into, is found again by its key: per level, its kind, its first line's text and how many blocks before it in the same place have the same. The open ones are kept by those keys per page, by workspace and path, in memory and in the device record `open-toggles` (the last 300 pages) a moment after they change and when the editor closes, so blocks added above them meanwhile don't open another. A part of a page in review keeps none. Nothing is written to the file.
 
 ### Chrome
 
