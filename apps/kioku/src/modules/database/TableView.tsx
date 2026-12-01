@@ -110,6 +110,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onRename,
 		selected,
 		onSelectRows,
+		hasRowBoxes,
 		onCreateIn
 	} = props;
 	const workspace = useWorkspace();
@@ -439,7 +440,7 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 
 	// Notion's row checkboxes, in the gutter left of the table: a hovered row's, and every row's while some are ticked.
 	// They tick rows into the selection the floating bar acts on; Shift-click ticks every row from the one ticked last.
-	const canTick = !isEmbedded;
+	const canTick = hasRowBoxes;
 	const [hoveredRow, setHoveredRow] = React.useState<string | null>(null);
 	const tickedLastRef = React.useRef<string | null>(null);
 	const loadedRows = (): Row[] => rowLines.flatMap((line) => rowOfLine(line) ?? []);
@@ -1276,6 +1277,8 @@ interface TTableViewProps {
 	/** Rows selected from a range, which the selection bar acts on */
 	selected: ReadonlySet<string>;
 	onSelectRows: (paths: ReadonlySet<string>) => void;
+	/** Whether rows show their checkboxes in the gutter left of the table, as on a database's own page */
+	hasRowBoxes: boolean;
 }
 
 // While the peek moves on, rows other than the peeked one drop their hover fill and Open, their cells still taking

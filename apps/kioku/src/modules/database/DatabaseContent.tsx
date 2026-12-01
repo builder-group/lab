@@ -56,7 +56,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		views = null,
 		loadLimit = null,
 		search = '',
-		onClearSearch
+		onClearSearch,
+		isInPage = false
 	} = props;
 	const { properties } = rows;
 	const view = React.useMemo(() => layoutView(props.view, properties), [props.view, properties]);
@@ -231,6 +232,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					onRename={onRename}
 					selected={selected}
 					onSelectRows={setSelected}
+					// Only a database's own page has room left of its table; an embedded view's is the page's block handles
+					hasRowBoxes={controls != null && !isInPage}
 					onCreateIn={createIn}
 				/>
 			) : type === 'list' ? (
@@ -311,6 +314,8 @@ interface TDatabaseContentProps {
 	search?: string;
 	/** Empties the view's search, which a view without matches offers */
 	onClearSearch?: () => void;
+	/** A view embedded in a page, whose left is the page's block handles rather than room for row checkboxes */
+	isInPage?: boolean;
 }
 
 /**
