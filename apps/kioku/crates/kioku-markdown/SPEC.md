@@ -62,14 +62,14 @@ Tree: title "Project", `paragraph`. After the paragraph is edited:
 Install with `make install`.
 ```
 
-- **Names.** Every file and folder a writer names is a slug, and the names people see are data: a page's title in its `title:`, a database's in its `database.yaml` (section 2.4). The slug of a title, or of an attachment's name without its extension, is made once, when the file or folder is made:
+- **Names.** Every file and folder a writer names is a slug, and the names people see are data: a page's title in its `title:`, a database's in its `database.yaml` (section 2.4). The slug of a title, or of an attachment's name without its extension, is made when the file or folder is made, and again when its title changes:
   1. Apply NFC and Unicode's simple lowercase mapping.
   2. Keep the characters of the general categories L, M and Nd. Turn every other character into `-` and runs of `-` into one, drop `-` at the ends, and apply NFC again.
   3. Cut the name to 100 bytes at a character boundary, and drop `-` at its end. A name left empty is `untitled`.
   4. When the name clashes, add `-2`, or `-3` and so on. A page's name is its file name without `.md`, and it holds the folder of that name too. So a name clashes with any file or folder in the same folder whose name, without `.md`, equals it, and with Windows' `con`, `prn`, `aux`, `nul`, `com0` to `com9` and `lpt0` to `lpt9`.
   5. An attachment's extension follows, lowercased: `beach-day.png`.
 - **Comparing names.** Two names are equal when they are equal after NFC and Unicode's simple case folding, wherever names are compared. Nothing folds accents, so `がっこう` and `かっこう` are two names.
-- **Renames.** While a page's file name is the untitled name it got while its title was empty, such as `untitled-2`, it follows the title. Otherwise changing the title changes only the `title:` line. Renaming the file to match the title is a separate, explicit action.
+- **The file name follows the title.** When a change of the title is made, not at each keystroke, the writer renames the page's file and folder to the slug of the new title, against which its own name doesn't clash, and in the same change rewrites every link and path that named them (Moves, below). A file renamed outside Kioku keeps its name until its title next changes.
 - **Moves.** A page's subpages, databases and attachments live in the folder of its file name, `garden-plan/` beside `garden-plan.md`. Moving or renaming a page's file, or any folder, moves that folder with it and rewrites every path that passes through it: page links, Markdown links, media and file blocks, `icon`, `cover` and paths in fenced blocks, views' `database`, and the parent's `order`. It also rewrites the moved page's own relative paths that lead outside it.
 - **A folder that is both.** A folder holding a `database.yaml` is a database. A page beside it with the same name is that database's page, shown with it, and has no subpages of its own.
 
@@ -148,7 +148,7 @@ Beds go in after the last frost.
 
 ### 2.4 Databases and templates
 
-- A database is a folder named by the slug of its title, holding a `database.yaml` with `$kioku: database@N`, its `title:`, its properties and its views. Its rows are the pages directly inside it. Renames follow the page rule of section 2.1: a title change edits `title:`, and renaming the folder is an explicit action that rewrites what names it. The [workspace format](../../docs/workspace-format.md#databases) describes the file.
+- A database is a folder named by the slug of its title, holding a `database.yaml` with `$kioku: database@N`, its `title:`, its properties and its views. Its rows are the pages directly inside it. Its folder follows its `title:` as a page's file does (section 2.1). The [workspace format](../../docs/workspace-format.md#databases) describes the file.
 - Its templates are pages in the `_templates/` folder inside it: `trip/packing/_templates/daily.md`. No slug starts with `_`, so the folder never clashes with a row, and it moves with the database.
 - **Naming a database,** as a view's `database:` does, uses its folder path from the workspace's root, `trip/packing`. A reader resolves it by the steps of section 7.1.
 
@@ -352,16 +352,16 @@ label     = ? inline Markdown ? ;
 ```
 
 - A target MUST NOT hold `]]`, `|`, `#` or a line ending. A link without a target names its own page: `[[#Fuses]]`.
-- **Writing.** A writer writes the shortest end of the page's path, without `.md`, that names only that page: `[[garden-plan]]`, or `[[ideas/garden-plan]]` when another `garden-plan` exists. People and agents SHOULD link so too. A writer writes a label only for text the person chose, since a link without one shows the page's title. In a table cell, a page link's `|` is written `\|`.
-- **Two forms.** A target in **file form** has no uppercase letter and holds only characters of the categories L, M and Nd, `-` and `/`. Any other target, such as `[[Garden plan]]`, is in **title form**.
-- **Matching** compares names as section 2.1 says. A file-form target matches by the first of these steps that finds a page:
+- **Writing.** A writer writes the shortest end of the page's path, without `.md`, that names only that page: `[[garden-plan]]`, or `[[ideas/garden-plan]]` when another `garden-plan` exists. A writer writes a label only for text the person chose, since a link without one shows the page's title. In a table cell, a page link's `|` is written `\|`.
+- **Matching** compares names as section 2.1 says, and takes the first of these steps that finds a page:
   1. the page at that path from the workspace's root
   2. in a database's row, a row of the same database with that file name
   3. a page whose path ends with the target after a folder separator, where a template counts only when no other page does
-- A title-form target matches a page whose title, or one of whose `aliases`, is the target. When none does, it matches as a file-form target, as other tools' links such as `[[Van/Wiring]]` need.
-- More than one page in the same step makes the link **ambiguous**. A reader says so and doesn't pick one. When no page matches, the same steps find a database by its folder path, its folder name or its title.
+  4. a page whose title, or one of whose `aliases`, is the target
+- People and agents SHOULD link by file name too, and MAY link by title, `[[Garden plan]]`. Other tools' links, such as Obsidian's `[[Van/Wiring]]`, resolve by the same steps.
+- The link is **ambiguous** when the deciding step finds more than one page, or when a path step finds one page and step 4 another, as after a title changed by another tool. A reader says so and doesn't pick one. When no page matches, the same steps find a database by its folder path, its folder name or its title.
 - A heading part names the first heading in the page whose plain text equals it, compared as names are. After `#`, a part starting with `^` names a block's anchor, never a heading: `[[van/wiring#^fuses]]` (section 9.4).
-- **Keeping links true.** A writer that makes a page, changes a title or `aliases`, or moves or renames a file, so that an existing link would name another page, no page, or more than one, rewrites that link in file form, keeping its heading and label.
+- **Keeping links true.** A writer that makes, retitles, moves or renames a page, or changes its `aliases`, rewrites every link that named it, and every link that would now name another page or more than one, in file form, keeping its heading and label.
 - A link without a label shows its page's title, or its target as written when it matches nothing.
 - A Markdown link to a `.md` file, `[Wiring](van/wiring.md)` or `[Fuses](van/wiring.md#fuses)`, its path relative to the page and percent-decoded, is a page link to that page, kept in its form.
 - Obsidian's `![[Page]]` is reserved (section 1). Section 5 covers `![[photo.png]]`.
@@ -383,15 +383,15 @@ Both of these name `garden-plan.md`, whose title is "Garden plan", while no othe
 
 Tree: `paragraph [page link to garden-plan.md, text, page link to garden-plan.md]`
 
-`meeting.md` was retitled "Standup", and a new page titled "Meeting" became `meeting-2.md`. A title-form link follows the title, and a file-form link the file:
+Another tool changed the `title:` of `meeting.md` to "Standup", and `notes.md` is titled "Meeting". The path step and the title step find different pages:
 
-<a id="read-page-link-renamed"></a>
+<a id="read-page-link-ambiguous"></a>
 
 ```md
-[[Meeting]] and [[meeting]]
+[[Meeting]]
 ```
 
-Tree: `paragraph [page link to meeting-2.md, text, page link to meeting.md]`
+Tree: `paragraph [ambiguous page link]`
 
 **Elsewhere.** GitHub shows the brackets as text. Obsidian resolves links by file name and shows the target as written unless the link has a label. It doesn't resolve a link by `title:` or an alias it doesn't read.
 
@@ -530,8 +530,6 @@ These keys are the whole vocabulary. A writer writes them in this order, then ot
 - `align`: `left` or `right`, centered by default. On an image, video or embed.
 - `width`: pixels, the page's width by default. On an image, video or embed.
 - `height`: pixels, the block's own by default. On a PDF or embed.
-
-Then:
 
 - A writer leaves out a key at its default, such as `ratio=1`.
 - A value a key doesn't take, such as `align=center`, reads as the default and is kept.
@@ -1097,9 +1095,7 @@ Where one input could read as two constructs:
 2. **Frontmatter against a divider:** a first line `---` with another `---` line later starts frontmatter, so a divider that is the first block of a page without frontmatter is `***`.
 3. **`@` mentions against `@N` versions:** an identity is never read as text, and a mention needs a whole day after a word boundary (8.1).
 4. **Span, link and page link:** `[[` opens a page link, but a `[` right before it opens a span (7.1, 8.2).
-5. **`^` against a block anchor:** a `^` is an anchor only after a space at the very end of the line its block's attributes go on, and a link's `#^` names an anchor, never a heading (9.4, 7.1).
-6. **Reserved forms against text:** footnotes, `%%…%%`, `<details>`, `![[Page]]` and anchor lines end where section 1 says, and are kept and shown as source (1).
-7. The others are stated where their constructs are: callout and quote in 6.1, `$` and currency in 6.2, container lines and text in 10.3 and 10.4, title and attributes in 10.3, block fences and code in 10.7, attributes and braces in 9, and media and inline in 5.
+5. The others are stated where their constructs are: reserved forms in 1, media and inline in 5, callout and quote in 6.1, `$` and currency in 6.2, attributes and braces in 9, `^` and anchors in 9.4, container lines and text in 10.3 and 10.4, title and attributes in 10.3, and block fences and code in 10.7.
 
 In a page without frontmatter:
 
