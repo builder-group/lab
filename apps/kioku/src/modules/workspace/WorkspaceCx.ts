@@ -17,7 +17,6 @@ import {
 	type ImportSummary,
 	type LastEdit,
 	type LinkPreview,
-	type LinkTarget,
 	type NotionApiOutcome,
 	type PreviewFor,
 	type PropertyChanges,
@@ -35,6 +34,7 @@ import { blurActive, fileSize, isoDay } from '@/lib';
 import { DataHistory, type TDataStep } from './DataHistory';
 import { FileTree } from './FileTree';
 import { KeyHold } from './key-hold';
+import { LinkResolver, linkTarget } from './LinkResolver';
 import { assetFolder, imagePath, relativeImagePath } from './media-path';
 import type { TOpenTarget } from './open-target';
 import {
@@ -84,16 +84,6 @@ export interface TPlace {
 	index: number | null;
 }
 
-/** What a `[[link]]` names, and that page's icon, see `WorkspaceCx.watchLink` */
-export interface TWatchedLink {
-	target: LinkTarget;
-	icon: string | null;
-	/** Whose icon it is: the page, or the database it introduces */
-	iconOwner: string | null;
-	/** Whether the link names a database, by its folder or the page that introduces it */
-	isDatabase: boolean;
-}
-
 /**
  * One open workspace folder: its files, its tabs, the page open in the current one and in the peek, and its versions.
  * Commands that change files go through here, see "Commands" under "Window" in docs/architecture.md.
@@ -120,10 +110,10 @@ export class WorkspaceCx {
 	readonly $favorites: FileTree['$favorites'];
 	readonly $settings: FileTree['$settings'];
 	readonly $name: FileTree['$name'];
+	/** What `[[links]]` name, kept until pages or databases come, go or move, see `LinkResolver` */
+	readonly links: LinkResolver;
 	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
 	readonly $recent: ReturnType<typeof createState<string[]>>;
-	/** Bumped when pages or databases came, went or moved, so links resolve again, see `resolveLink` */
-	readonly $linkRevision = createState(0);
 	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
 	readonly $peek = createState<TPeekTarget | null>(null);
 	/**
@@ -163,12 +153,6 @@ export class WorkspaceCx {
 	// Keys typed since a new page was asked for, until its title takes them, see `holdTyping`
 	private heldKeys: { path: string | null; hold: KeyHold } | null = null;
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
-	// What links name, by the linking page and the link, until pages or databases change, see `resolveLink`
-	private readonly linkTargets = new Map<string, Promise<LinkTarget>>();
-	private linkKey = '';
-	// Links asked for in the same moment, resolved in one call per linking page
-	private linkQueue: TLinkRequest[] = [];
-
 	constructor(info: WorkspaceInfo) {
 		this.info = info;
 		this.tree = new FileTree(info.path, info.name, (read) => this.afterListed(read));
@@ -182,6 +166,7 @@ export class WorkspaceCx {
 		this.$favorites = this.tree.$favorites;
 		this.$settings = this.tree.$settings;
 		this.$name = this.tree.$name;
+		this.links = new LinkResolver(info.path, this.tree);
 		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
 		this.$recent = createState(readList(`kioku:recent:${info.path}`));
 		this.versions = new VersionsCx(
@@ -309,17 +294,7 @@ export class WorkspaceCx {
 			}
 		}
 		this.paths.forgetListed(read);
-		// What links name changes only with pages and databases that come, go or move
-		const linkKey = this.$files
-			.get()
-			.filter((f) => f.kind === 'page' || f.kind === 'database')
-			.map((f) => f.path)
-			.join('\n');
-		if (linkKey !== this.linkKey) {
-			this.linkKey = linkKey;
-			this.linkTargets.clear();
-			this.$linkRevision.set((n) => n + 1);
-		}
+		this.links.filesListed();
 	}
 
 	/** Names the workspace in kioku.yaml; an empty name shows the folder's name again */
@@ -1288,7 +1263,7 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Opens the page a `[[link]]` in the page at `from` names, see `resolveLink`. A link to no page creates it at the
+	 * Opens the page a `[[link]]` in the page at `from` names, see `LinkResolver`. A link to no page creates it at the
 	 * top level, like Obsidian. A link more than one page fits opens none: its chip in the page asks which one.
 	 */
 	async openLink(value: string, openIn: TOpenTarget = 'current-tab', from = ''): Promise<void> {
@@ -1297,7 +1272,7 @@ export class WorkspaceCx {
 			return;
 		}
 		const isStill = this.whileOnTab(openIn);
-		const found = await this.resolveLink(from, value);
+		const found = await this.links.resolve(from, value);
 		if (found.kind === 'page') {
 			if (isStill()) {
 				this.tabs.open(found.path, openIn);
@@ -1312,91 +1287,6 @@ export class WorkspaceCx {
 			return;
 		}
 		this.tabs.open(await this.createPage(parentPath(target), baseName(target), '', false), openIn);
-	}
-
-	/**
-	 * What a `[[link]]` in the page at `from` names, through Rust's one resolver: by path, then by title among the
-	 * rows of `from`'s database, then by title anywhere, without case or accents (`commands.resolveLinks`). Answers
-	 * are kept until pages or databases come, go or move, and links asked for in the same moment go in one call.
-	 */
-	resolveLink(from: string, value: string): Promise<LinkTarget> {
-		const key = `${from}\u0000${value}`;
-		const known = this.linkTargets.get(key);
-		if (known != null) {
-			return known;
-		}
-		const answer = new Promise<LinkTarget>((resolve, reject) => {
-			this.linkQueue.push({ from, value, resolve, reject });
-			if (this.linkQueue.length === 1) {
-				queueMicrotask(() => void this.resolveQueued());
-			}
-		});
-		this.linkTargets.set(key, answer);
-		answer.catch(() => this.linkTargets.delete(key));
-		return answer;
-	}
-
-	private async resolveQueued(): Promise<void> {
-		const queue = this.linkQueue;
-		this.linkQueue = [];
-		const byPage = new Map<string, TLinkRequest[]>();
-		for (const request of queue) {
-			byPage.set(request.from, [...(byPage.get(request.from) ?? []), request]);
-		}
-		await Promise.all(
-			[...byPage].map(async ([from, requests]) => {
-				try {
-					const values = requests.map((request) => request.value);
-					const targets = await commands.resolveLinks(this.root, from, values);
-					requests.forEach((request, i) => request.resolve(targets[i] ?? { kind: 'missing' }));
-				} catch (error) {
-					requests.forEach((request) => request.reject(error));
-				}
-			})
-		);
-	}
-
-	/**
-	 * Calls `onLink` with what a `[[link]]` in the page at `from` names and that page's icon, now and whenever
-	 * either changes, until the returned function is called
-	 */
-	watchLink(from: string, value: string, onLink: (link: TWatchedLink) => void): () => void {
-		let isWatching = true;
-		let last = '';
-		const emit = async (): Promise<void> => {
-			const target = await this.resolveLink(from, value).catch((): LinkTarget => ({
-				kind: 'missing'
-			}));
-			const path = target.kind === 'page' ? target.path : null;
-			// A database's page, such as `Daily.md` beside `Daily/`, takes the database's icon unless it has its own
-			const database = path == null ? null : this.databaseOf(path);
-			const icons = this.$icons.get();
-			const owner = path == null ? null : icons[path] != null || database == null ? path : database;
-			const icon = owner == null ? null : (icons[owner] ?? null);
-			const link = { target, icon, iconOwner: owner, isDatabase: database != null };
-			const key = JSON.stringify(link);
-			if (isWatching && key !== last) {
-				last = key;
-				onLink(link);
-			}
-		};
-		void emit();
-		const unlistenIcons = this.$icons.listen(() => void emit());
-		const unlistenLinks = this.$linkRevision.listen(() => void emit());
-		const unlistenFiles = this.$files.listen(() => void emit());
-		return () => {
-			isWatching = false;
-			unlistenIcons();
-			unlistenLinks();
-			unlistenFiles();
-		};
-	}
-
-	/** The database a link's target is, by its folder or the page beside it of its name, else `null` */
-	private databaseOf(path: string): string | null {
-		const entry = this.entry(path);
-		const folder = entry?.kind === 'page' ? entry.companion : path;
-		return folder != null && this.$databases.get().has(folder) ? folder : null;
 	}
 
 	/**
@@ -1843,16 +1733,4 @@ interface TAfterWrite {
 	by?: PageCx | null;
 	/** The files whose open pages read them again, by default every written path */
 	reload?: readonly string[];
-}
-
-interface TLinkRequest {
-	from: string;
-	value: string;
-	resolve: (target: LinkTarget) => void;
-	reject: (error: unknown) => void;
-}
-
-/** The page part of a `[[link]]`, without heading and label */
-function linkTarget(value: string): string {
-	return (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
 }

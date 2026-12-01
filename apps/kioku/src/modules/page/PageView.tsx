@@ -198,7 +198,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const pickLinkTarget = (link: HTMLElement): void => {
 		const value = link.dataset['value'] ?? '';
 		void tryOrTell("Couldn't read the link", async () => {
-			const target = await workspace.resolveLink(path, value);
+			const target = await workspace.links.resolve(path, value);
 			if (target.kind === 'ambiguous') {
 				setLinkPick({ anchor: link, value, paths: target.paths });
 			}
@@ -382,7 +382,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								return focusTitle != null;
 							}}
 							watchLinkIcon={(value, onIcon) =>
-								workspace.watchLink(path, value, (link) =>
+								workspace.links.watch(path, value, (link) =>
 									onIcon(linkIcon(workspace, link), linkTitle(link))
 								)
 							}
@@ -516,7 +516,7 @@ export const PagePart: React.FC<TPagePartProps> = (props) => {
 			onChange={() => {}}
 			onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
 			watchLinkIcon={(value, onIcon) =>
-				workspace.watchLink(path, value, (link) =>
+				workspace.links.watch(path, value, (link) =>
 					onIcon(linkIcon(workspace, link), linkTitle(link))
 				)
 			}
@@ -585,7 +585,7 @@ function peekLink(workspace: WorkspaceCx, from: string, e: React.MouseEvent): vo
 	e.preventDefault();
 	e.stopPropagation();
 	const value = link.dataset['value'] ?? '';
-	void workspace.resolveLink(from, value).then(
+	void workspace.links.resolve(from, value).then(
 		(found) => {
 			if (found.kind === 'page' && found.path.endsWith('.md')) {
 				workspace.peekPage(found.path);
