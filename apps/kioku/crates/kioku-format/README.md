@@ -27,6 +27,8 @@ The crate lives in Kioku's repository and isn't published. Depend on it by path:
 kioku-format = { path = "../kioku-format" }
 ```
 
+The `specta` feature derives `serde::Serialize` and `specta::Type` on the types an app sends to a TypeScript window, such as `views::ViewType`, written as their names. It is off by default.
+
 ## What it owns
 
 - **Names** (`names`): what a path is, the slug a title gets, how names compare (NFC and simple case folding, accents kept), what they clash by, and the first free name. Callers say which names a folder holds through an `is_taken` callback.
@@ -35,6 +37,7 @@ kioku-format = { path = "../kioku-format" }
 - **Frontmatter** (`frontmatter`): a page's properties as JSON values, set, removed and renamed line by line. A change that wouldn't read back exactly as meant is refused with a `Refusal`.
 - **YAML** (`yaml`, `yaml_merge`): YAML 1.2 core schema read as JSON, strings written plain or quoted by the spec, and the three-way merge of YAML that two devices changed, entry by entry.
 - **Versions** (`versions`): the families `workspace`, `database` and `view`, the `$kioku:` tag, the refusal of a write in a newer version, and the migrations between versions.
+- **Views** (`views`): the layouts a database's view shows its rows in, `ViewType`, and the keys each layout reads.
 - **Layout and order** (`layout`, `order`): the names of the format's own files, and a folder's `order:` list.
 
 Errors are typed (`Refusal`, `WriteError`, `TagProblem`, `MigrateError`, `YamlError`, `Conflict`) with a neutral `Display`; the words a person reads belong to the app.
@@ -53,6 +56,10 @@ The rules are normative in two documents beside the crate, and `tests/spec.rs` r
 - [COMPATIBILITY.md](COMPATIBILITY.md): how a reader takes files from other tools
 
 A page's body is `kioku-markdown`'s [SPEC.md](../kioku-markdown/SPEC.md).
+
+Where the code doesn't match the spec yet:
+
+- **A string-typed key's source text** (SPEC section 6): `title: 1.50` should read as "1.50", but YAML values are read as JSON, so a number keeps only its value and the title reads as "1.5".
 
 ## Tests
 

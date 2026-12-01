@@ -12,10 +12,7 @@ import {
 	EyeOffIcon,
 	GripVerticalIcon,
 	IconButton,
-	ImageIcon,
-	LayoutGridIcon,
 	ListFilterIcon,
-	ListIcon,
 	Menu,
 	MenuContent,
 	MenuGroup,
@@ -24,9 +21,6 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuSeparator,
-	MenuSubContent,
-	MenuSubmenu,
-	MenuSubTrigger,
 	MenuTrigger,
 	PencilIcon,
 	PlusIcon,
@@ -39,21 +33,18 @@ import {
 	Select,
 	Settings2Icon,
 	SlidersHorizontalIcon,
-	SquareKanbanIcon,
 	Switch,
-	Table2Icon,
 	Trash2Icon,
 	TriangleAlertIcon,
 	XIcon
 } from '@/components';
-import type { CardSize, GroupSort } from '@/environment';
+import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
 import { OPEN_MODES, type TOpenPagesIn } from '../workspace';
 import {
 	DEFAULT_VIEW,
 	GROUP_TYPES,
-	hidesEmptyGroups,
-	layoutView,
+	groupedBy,
 	shownProperties,
 	type TProperty,
 	type TPropertyType,
@@ -62,6 +53,7 @@ import {
 } from './database';
 import { ChipRow, FilterSortButtons, hasRules, RulePicker, type TChipBar } from './FilterBar';
 import { countRules } from './filters';
+import { layoutOf, LAYOUTS, withLayout } from './layouts';
 import type { TViews } from './PropertyMenu';
 import { PropertyIcon } from './PropertyValue';
 
@@ -283,7 +275,8 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 	const [isOpen, setIsOpen] = React.useState(false);
 	const [section, setSection] = React.useState<TSettingsSection>('menu');
 	const filterCount = view.filters.length + countRules(view);
-	const shownCount = shownProperties(view, properties).length;
+	const { layout } = views;
+	const shownCount = shownProperties(view, properties, layout.shownProperties).length;
 	const isSet = filterCount > 0 || view.sorts.length > 0 || view.groupBy != null;
 	const close = (): void => setIsOpen(false);
 	const pickRules = (kind: 'filter' | 'sort'): void => {
@@ -295,14 +288,13 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 			setSection(kind);
 		}
 	};
-	const layout = LAYOUTS.find((l) => l.type === (view.type ?? 'table')) ?? LAYOUTS[0];
 	const rows: { section: TSettingsSection; icon: React.ReactNode; label: string; value: string }[] =
 		[
 			{
 				section: 'layout',
 				icon: <LayoutIcon view={view} />,
 				label: 'Layout',
-				value: layout?.label ?? ''
+				value: layout.label
 			},
 			{
 				section: 'filter',
@@ -395,16 +387,16 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 										key={choice.type}
 										type="button"
 										role="menuitemradio"
-										aria-checked={choice.type === layout?.type}
+										aria-checked={choice === layout}
 										onClick={() => {
-											views.updateView((v) => withLayout(v, choice.type, properties));
+											views.updateView((v) => withLayout(v, choice, properties));
 											close();
 										}}
 										className="hover:bg-base-content/6 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
 									>
 										<choice.icon className="text-faint" />
 										<span className="flex-1 text-left">{choice.label}</span>
-										{choice.type === layout?.type ? <CheckIcon className="text-faint" /> : null}
+										{choice === layout ? <CheckIcon className="text-faint" /> : null}
 									</button>
 								))}
 							</div>
@@ -448,100 +440,17 @@ interface TViewBarProps {
 // Tabs as ghost buttons, the shown one marked `data-selected`
 const TAB = buttonVariants({ variant: 'ghost', size: 'sm' });
 
-// In the order Notion offers them
-const LAYOUTS: { type: TViewType; label: string; icon: React.FC<{ className?: string }> }[] = [
-	{ type: 'table', label: 'Table', icon: Table2Icon },
-	{ type: 'board', label: 'Board', icon: SquareKanbanIcon },
-	{ type: 'list', label: 'List', icon: ListIcon },
-	{ type: 'gallery', label: 'Gallery', icon: LayoutGridIcon }
-];
-
 /**
- * `view` in another layout. A board gets its columns' property written, the one it shows by default, like
- * Notion's new board.
- */
-function withLayout(view: TView, type: TViewType, properties: TProperty[]): TView {
-	const next: TView = { ...view, type: type === 'table' ? undefined : type };
-	return type === 'board' ? layoutView(next, properties) : next;
-}
-
-/**
- * The shown view's layouts, which switch it, like the Layout part of Notion's view menu, and for a gallery its Card
- * preview and Card size
+ * The shown view's layouts, which switch it, like the Layout part of Notion's view menu, then the shown layout's own
+ * settings, such as a gallery's Card preview and Card size
  */
 const LayoutChoice: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
-	const isGallery = views.view.type === 'gallery';
+	const { Settings } = views.layout;
 	return (
 		<>
 			<LayoutRadio views={views} properties={properties} />
-			{isGallery ? <GallerySettings views={views} properties={properties} /> : null}
-		</>
-	);
-};
-
-// Notion's Card preview choices; a files property's name follows them
-const PREVIEWS: { value: string; label: string }[] = [
-	{ value: 'none', label: 'None' },
-	{ value: 'cover', label: 'Page cover' },
-	{ value: 'content', label: 'Page content' }
-];
-
-const SIZES: { value: CardSize; label: string }[] = [
-	{ value: 'small', label: 'Small' },
-	{ value: 'medium', label: 'Medium' },
-	{ value: 'large', label: 'Large' }
-];
-
-/** A gallery's Card preview, from the page or a files property, and its Card size, as in Notion's Layout */
-const GallerySettings: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
-	const { views, properties } = props;
-	const preview = views.view.preview ?? 'content';
-	const size = views.view.cardSize ?? 'medium';
-	const choices = [
-		...PREVIEWS,
-		...properties.filter((p) => p.type === 'files').map((p) => ({ value: p.name, label: p.name }))
-	];
-	return (
-		<>
-			<MenuSubmenu>
-				<MenuSubTrigger value={choices.find((c) => c.value === preview)?.label ?? preview}>
-					<ImageIcon />
-					Card preview
-				</MenuSubTrigger>
-				<MenuSubContent>
-					<MenuRadioGroup
-						value={preview}
-						onValueChange={(next: string) => views.updateView((v) => ({ ...v, preview: next }))}
-					>
-						{choices.map((choice) => (
-							<MenuRadioItem key={choice.value} value={choice.value} closeOnClick>
-								{choice.label}
-							</MenuRadioItem>
-						))}
-					</MenuRadioGroup>
-				</MenuSubContent>
-			</MenuSubmenu>
-			<MenuSubmenu>
-				<MenuSubTrigger value={SIZES.find((s) => s.value === size)?.label}>
-					<LayoutGridIcon />
-					Card size
-				</MenuSubTrigger>
-				<MenuSubContent>
-					<MenuRadioGroup
-						value={size}
-						onValueChange={(next: CardSize) =>
-							views.updateView((v) => ({ ...v, cardSize: next === 'medium' ? null : next }))
-						}
-					>
-						{SIZES.map((choice) => (
-							<MenuRadioItem key={choice.value} value={choice.value} closeOnClick>
-								{choice.label}
-							</MenuRadioItem>
-						))}
-					</MenuRadioGroup>
-				</MenuSubContent>
-			</MenuSubmenu>
+			{Settings != null ? <Settings views={views} properties={properties} /> : null}
 		</>
 	);
 };
@@ -552,10 +461,13 @@ const LayoutRadio: React.FC<{ views: TViews; properties: TProperty[] }> = (props
 		<MenuGroup>
 			<MenuLabel>Layout</MenuLabel>
 			<MenuRadioGroup
-				value={views.view.type ?? 'table'}
-				onValueChange={(type: TViewType) =>
-					views.updateView((v) => withLayout(v, type, properties))
-				}
+				value={views.layout.type}
+				onValueChange={(type: TViewType) => {
+					const layout = LAYOUTS.find((l) => l.type === type);
+					if (layout != null) {
+						views.updateView((v) => withLayout(v, layout, properties));
+					}
+				}}
 			>
 				{LAYOUTS.map((layout) => (
 					<MenuRadioItem key={layout.type} value={layout.type} closeOnClick>
@@ -569,7 +481,7 @@ const LayoutRadio: React.FC<{ views: TViews; properties: TProperty[] }> = (props
 };
 
 const LayoutIcon: React.FC<{ view: TView }> = (props) => {
-	const Icon = LAYOUTS.find((l) => l.type === (props.view.type ?? 'table'))?.icon ?? Table2Icon;
+	const Icon = layoutOf(props.view).icon;
 	return <Icon />;
 };
 
@@ -797,7 +709,7 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 									key={layout.type}
 									onClick={() => {
 										views.addView(
-											withLayout({ ...DEFAULT_VIEW, name: layout.label }, layout.type, properties)
+											withLayout({ ...DEFAULT_VIEW, name: layout.label }, layout, properties)
 										);
 										setRenaming(views.views.length);
 									}}
@@ -842,9 +754,7 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 	const { views, properties } = props;
 	const { groupBy } = views.view;
 	const options = properties.filter((p) => GROUP_TYPES.has(p.type));
-	// A board's columns are its groups, so it always groups by something
-	const isBoard = views.view.type === 'board';
-	const isCheckbox = properties.find((p) => p.name === groupBy?.property)?.type === 'checkbox';
+	const { groups, GroupSettings } = views.layout;
 	return (
 		<div className="flex flex-col gap-1">
 			<div className="flex items-center gap-2">
@@ -853,7 +763,8 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 					value={groupBy?.property ?? NO_GROUP}
 					label="Group by"
 					options={[
-						...(isBoard ? [] : [{ value: NO_GROUP, label: 'None' }]),
+						// A layout whose columns are its groups, as a board's, always groups by something
+						...(groups === 'columns' ? [] : [{ value: NO_GROUP, label: 'None' }]),
 						...options.map((p) => ({ value: p.name, label: p.name }))
 					]}
 					onValueChange={(name) =>
@@ -862,10 +773,7 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 								const { groupBy: _removed, ...rest } = v;
 								return rest;
 							}
-							return {
-								...v,
-								groupBy: { property: name, hideEmpty: v.groupBy?.hideEmpty ?? hidesEmptyGroups(v) }
-							};
+							return groupedBy(v, name, groups);
 						})
 					}
 					className="min-w-0 flex-1"
@@ -903,49 +811,7 @@ export const GroupEditor: React.FC<{ views: TViews; properties: TProperty[] }> =
 					}
 				/>
 			</label>
-			{isBoard ? (
-				<label
-					className={cn(
-						'text-base-content flex h-7 items-center gap-2 px-1 text-sm',
-						groupBy == null && 'opacity-55'
-					)}
-				>
-					<span className="flex-1">Color columns</span>
-					<Switch
-						checked={groupBy?.colors !== false}
-						disabled={groupBy == null}
-						onCheckedChange={(colors) =>
-							views.updateView((v) =>
-								v.groupBy == null
-									? v
-									: { ...v, groupBy: { ...v.groupBy, colors: colors ? null : false } }
-							)
-						}
-					/>
-				</label>
-			) : null}
-			{/* A board leaves out its column without a value while it is empty, unless this keeps it */}
-			{isBoard && groupBy != null && !isCheckbox ? (
-				<label
-					className={cn(
-						'text-base-content flex h-7 items-center gap-2 px-1 text-sm',
-						groupBy.hideEmpty && 'opacity-55'
-					)}
-				>
-					<span className="flex-1">Show “No {groupBy.property}” when empty</span>
-					<Switch
-						checked={groupBy.showNoValue === true && !groupBy.hideEmpty}
-						disabled={groupBy.hideEmpty}
-						onCheckedChange={(isShown) =>
-							views.updateView((v) =>
-								v.groupBy == null
-									? v
-									: { ...v, groupBy: { ...v.groupBy, showNoValue: isShown ? true : null } }
-							)
-						}
-					/>
-				</label>
-			) : null}
+			{GroupSettings != null ? <GroupSettings views={views} properties={properties} /> : null}
 		</div>
 	);
 };
@@ -971,7 +837,7 @@ const ROW_HEIGHT = 28;
  */
 export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
-	const shown = shownProperties(views.view, properties);
+	const shown = shownProperties(views.view, properties, views.layout.shownProperties);
 	const hidden = properties.filter((p) => !shown.includes(p));
 	const [drag, setDrag] = React.useState<{ from: number; to: number; startY: number } | null>(null);
 	const setColumns = (columns: string[]): void => views.updateView((v) => ({ ...v, columns }));

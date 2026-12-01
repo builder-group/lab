@@ -3,14 +3,14 @@ import React from 'react';
 import { PlusIcon } from '@/components';
 import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
 import { cn } from '@/lib';
-import { coverStyle, imagePath, pageTitle, ShownTitle, useWorkspace } from '../workspace';
-import { NewCard } from './BoardView';
-import type { TProperty } from './database';
-import { isImageFile } from './FilesField';
-import { readList } from './format';
-import { GroupHeader, groupKey } from './GroupHeader';
-import { RowProperties } from './ListView';
-import type { TRowSection } from './use-database';
+import { coverStyle, imagePath, pageTitle, ShownTitle, useWorkspace } from '../../../workspace';
+import type { TProperty } from '../../database';
+import { isImageFile } from '../../FilesField';
+import { readList } from '../../format';
+import { GroupHeader, groupKey } from '../../GroupHeader';
+import type { TRowSection } from '../../use-database';
+import { NewCard } from '../parts/NewCard';
+import { RowProperties } from '../parts/RowProperties';
 
 /**
  * Rows as cards with a preview, the title and the shown properties, like Notion's gallery. The preview is the view's

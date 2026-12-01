@@ -4,6 +4,7 @@
 use kioku_format::frontmatter::Refusal;
 use kioku_format::layout::{DATABASE_FILE, SETTINGS_FILE};
 use kioku_format::versions::{Family, TagProblem, WriteError, TAG_KEY};
+use kioku_format::views::ViewType;
 
 /// A frontmatter that can't be changed, naming the page by `name`
 pub fn refusal(refusal: Refusal, name: &str) -> String {
@@ -42,6 +43,16 @@ pub fn write_refusal(path: &str, family: Family, error: &WriteError) -> String {
     };
 }
 
+/// The layouts' names in words, "table, board, list or gallery", for messages and guides
+pub fn view_types() -> String {
+    let names: Vec<&str> = ViewType::ALL.iter().map(|kind| kind.name()).collect();
+    return match names.split_last() {
+        Some((last, [])) => last.to_string(),
+        Some((last, rest)) => format!("{} or {last}", rest.join(", ")),
+        None => String::new(),
+    };
+}
+
 /// A `$kioku:` tag that doesn't read as one of `family`'s, which then reads as the current version
 pub fn tag_problem(problem: &TagProblem, family: Family) -> String {
     let current = family.tag(family.current());
@@ -66,4 +77,17 @@ pub fn tag_problem(problem: &TagProblem, family: Family) -> String {
         ),
         _ => format!("{problem}; it reads as {current}"),
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_layouts_read_as_a_list_in_words() {
+        let words = view_types();
+        assert!(words.starts_with("table, board, "), "{words}");
+        let last = ViewType::ALL[ViewType::ALL.len() - 1].name();
+        assert!(words.ends_with(&format!(" or {last}")), "{words}");
+    }
 }

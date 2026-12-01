@@ -17,6 +17,7 @@ import {
 } from '@/environment';
 import { addDays, decimal, isoDay, percent } from '@/lib';
 import { titleOf } from '../workspace';
+import type { TLayout } from './layouts/types';
 import { editYaml, mergeValue } from './yaml-edit';
 
 /*
@@ -66,9 +67,6 @@ export function isDateType(type: TPropertyType | 'title' | undefined): boolean {
 export const TITLE = 'Name';
 
 export const DEFAULT_VIEW: TView = { name: 'All', filters: [], sorts: [] };
-
-/** The layouts as database.yaml names them, in the order Notion offers them */
-export const VIEW_TYPES: readonly TViewType[] = ['table', 'board', 'list', 'gallery'];
 
 /** The database's own properties, then the reverse sides other databases add */
 export function allProperties(schema: TDatabaseSchema): TProperty[] {
@@ -295,26 +293,20 @@ export function toRowQuery(
 			: []
 	);
 	const groupSort = view.groupBy?.sort;
-	// A board's multi-select columns count their own cards, so it hides empty ones itself, see BoardView
-	const isMultiBoard =
-		view.type === 'board' && find(view.groupBy?.property ?? '')?.type === 'multi_select';
 	const groupBy =
 		view.groupBy == null
 			? null
 			: {
 					property: property(view.groupBy.property),
-					hideEmpty: view.groupBy.hideEmpty && !isMultiBoard,
+					hideEmpty: view.groupBy.hideEmpty,
 					...(groupSort === 'ascending' || groupSort === 'descending'
 						? { descending: groupSort === 'descending' }
 						: {})
 				};
-	// A table's foot, worked out over every matching row
-	const calculate =
-		(view.type ?? 'table') === 'table'
-			? Object.entries(view.calculate ?? {}).flatMap(([name, fn]) =>
-					name === TITLE || find(name) != null ? [{ property: property(name), function: fn }] : []
-				)
-			: [];
+	// A table's foot, worked out over every matching row; other layouts' views have none, see `layoutView`
+	const calculate = Object.entries(view.calculate ?? {}).flatMap(([name, fn]) =>
+		name === TITLE || find(name) != null ? [{ property: property(name), function: fn }] : []
+	);
 	// A dragged order applies while the view has no sort, like Notion's manual order
 	const order =
 		sorts.length === 0 && view.order != null && view.order.length > 0 ? view.order : null;
@@ -550,35 +542,14 @@ export function parseInput(type: TPropertyType, input: string): unknown {
 }
 
 /**
- * The properties a view shows, in order: its `columns`, or by default every property in a table and the first
- * few in a list, board or gallery, which show one line or a small card per row
+ * The properties a view shows, in order: its `columns`, or the first `count`, how many its layout shows without
+ * them (`TLayout.shownProperties`): every property in a table, the first few where a row is one line or a small card
  */
-export function shownProperties(view: TView, properties: TProperty[]): TProperty[] {
+export function shownProperties(view: TView, properties: TProperty[], count: number): TProperty[] {
 	if (view.columns != null) {
 		return view.columns.flatMap((name) => properties.find((p) => p.name === name) ?? []);
 	}
-	const count =
-		view.type === 'list' || view.type === 'board'
-			? 3
-			: view.type === 'gallery'
-				? 4
-				: Number.POSITIVE_INFINITY;
 	return properties.slice(0, count);
-}
-
-/** Types a board makes its columns from first, like Notion, which offers a status, then a select */
-const BOARD_TYPES: TPropertyType[] = ['status', 'select'];
-
-/**
- * The view as its layout shows it: a board without `group_by` groups by the first status or select property,
- * as Notion picks one for a new board
- */
-export function layoutView(view: TView, properties: TProperty[]): TView {
-	if (view.type === 'board' && view.groupBy == null) {
-		const first = BOARD_TYPES.flatMap((type) => properties.filter((p) => p.type === type))[0];
-		return first == null ? view : { ...view, groupBy: { property: first.name, hideEmpty: false } };
-	}
-	return view;
 }
 
 /** Types a view can group by, like Notion's boards and grouped tables */
@@ -604,11 +575,14 @@ export function freeName(taken: readonly string[], name: string): string {
 }
 
 /**
- * Whether a view grouped for the first time hides its empty groups: a table's and a list's do, as Notion's, so a
- * grouping shows only groups with pages; a board shows every column, since cards are dragged into empty ones
+ * `view` grouped by `name`. A first grouping hides empty groups where the layout's groups are optional sections, as
+ * Notion's tables and lists do, and shows them where they are its columns, see `TLayout.groups`.
  */
-export function hidesEmptyGroups(view: TView): boolean {
-	return (view.type ?? 'table') !== 'board';
+export function groupedBy(view: TView, name: string, groups: TLayout['groups']): TView {
+	return {
+		...view,
+		groupBy: { property: name, hideEmpty: view.groupBy?.hideEmpty ?? groups === 'optional' }
+	};
 }
 
 /**

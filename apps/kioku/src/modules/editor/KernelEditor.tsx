@@ -6,9 +6,9 @@ import { toasts } from '@/components';
 import { openLink } from '@/environment';
 import { cn, errorMessage } from '@/lib';
 import { BUILT_IN_BLOCKS } from './blocks';
-import { BlockChromeCx } from './chrome/BlockChromeCx';
-import { BlockGutter } from './chrome/BlockGutter';
-import { BlockMenu } from './chrome/BlockMenu';
+import { BlockChromeCx } from './chrome/block/BlockChromeCx';
+import { BlockGutter } from './chrome/block/BlockGutter';
+import { BlockMenu } from './chrome/block/BlockMenu';
 import { MenuCatalog } from './chrome/catalog';
 import {
 	type TBlockChromeHost,
@@ -211,7 +211,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			label: before != null ? 'Changed text' : isPart ? 'Unchanged text' : 'Page text',
 			changes: before != null && markChanges != null ? { before, mark: markChanges } : undefined,
 			addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
-			dropTarget: (x, y) => chrome.fileDropAt(x, y)?.target ?? null,
+			dropTarget: (x, y) => chrome.drag.fileDropAt(x, y)?.target ?? null,
 			onPasteUrl: (from, to, url) => pasteMenu.open(from, to, url),
 			onFileError: (name, error) =>
 				toasts.add({

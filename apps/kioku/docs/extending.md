@@ -1,6 +1,6 @@
 # Extending Kioku
 
-Four things are made to be added: a block, a property type, a command and a setting. Each is described here by its concept, with one real example to copy from. The rules every change keeps, one write pipeline, files as the truth and personal state off the workspace, are in [AGENTS.md](../AGENTS.md#principles); the checks are in [testing](testing.md).
+Five things are made to be added: a block, a view layout, a property type, a command and a setting. Each is described here by its concept, with one real example to copy from. The rules every change keeps, one write pipeline, files as the truth and personal state off the workspace, are in [AGENTS.md](../AGENTS.md#principles); the checks are in [testing](testing.md).
 
 Whatever you add, give it a test of what a person sees and does, add its behavior to [behavior](behavior.md) with that test, and name what it shows as [writing the UI](writing-ui.md) says.
 
@@ -14,6 +14,17 @@ A block is data: a spec made with `defineBlock` and registered in the block regi
 4. Write its Markdown form into [workspace format](workspace-format.md#blocks-beyond-commonmark), with a unit test that reads, saves untouched and saves an edit.
 
 Example: the toggle, `src/modules/editor/blocks/toggle/`, a directive with a trait. [Blocks](blocks.md#adding-a-block) has every field and the steps in full; [a fixed grammar](decisions/fixed-grammar.md) has the reasons.
+
+## A view layout
+
+A layout, such as a table or a board, is how a database's view shows its rows. Rust's `ViewType` in `kioku-format` names the layouts, and everything that names one asks it: the reader of `database.yaml`, its checks, `kioku mcp`'s guide, the JSON schema and the importers. The window has a descriptor for each, a `TLayout` listed in `LAYOUTS`, and `DatabaseContent`, the view menu, the review's words and ⌘K ask it rather than the layout's name.
+
+1. **Rust.** Add a variant to `ViewType` with its name, and in `keys` any keys of a view only it reads. The bindings' `ViewType` and `VIEW_TYPES`, and the schema in `schemas/`, are written again by `test:rust`; commit them. A Notion view of the same name now imports as it.
+2. **Its folder.** Make `src/modules/database/layouts/<name>/` with its component and a `<name>.tsx` exporting its `TLayout`: its label and icon, the component drawn from the props every layout gets, how it fetches rows, whether its groups are optional sections or its columns, where New page goes, how many properties it shows by default, and its parts of the view menu. Build it from the shared parts in `layouts/parts/` and the database module, never from another layout.
+3. **The registry.** Add it to `LAYOUTS`, in `VIEW_TYPES`'s order; a unit test checks the two agree.
+4. **Its words.** Name it in [workspace format](workspace-format.md#views) and [behavior](behavior.md) with a test of what a person sees.
+
+These steps are the whole layout as long as it reads only the keys every view has. A key of its own, such as a calendar's date property, is a change of the format: read it in `definition::read_view` onto `DatabaseView`, describe it in the schema's `View`, and write it into the workspace format. Example: the gallery, `src/modules/database/layouts/gallery/`, with its Card preview and Card size as its part of the view menu.
 
 ## A property type
 

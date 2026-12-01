@@ -3,6 +3,7 @@
 //! so nothing is lost silently.
 
 use super::schema::{group_named, Kind, Schema};
+use kioku_format::views::ViewType;
 use kioku_format::yaml;
 use serde_json::Value;
 
@@ -123,17 +124,18 @@ pub fn convert(view: &Value, scope: &Scope) -> Result<View, String> {
         name,
         ..View::default()
     };
-    let kind = match notion_type {
-        "table" | "list" | "gallery" | "board" => notion_type,
-        "timeline" | "calendar" => {
+    // Notion names the layouts both have as Kioku does
+    let kind = match (ViewType::parse(notion_type), notion_type) {
+        (Some(kind), _) => kind,
+        (None, "timeline" | "calendar") => {
             out.notes
                 .push(format!("a {notion_type} in Notion, a table here"));
-            "table"
+            ViewType::Table
         }
-        other => return Err(format!("{other} views")),
+        (None, other) => return Err(format!("{other} views")),
     };
     out.entries
-        .push(("type".to_string(), Y::Scalar(kind.to_string())));
+        .push(("type".to_string(), Y::Scalar(kind.name().to_string())));
     let config = &view["configuration"];
 
     let mut filters = Vec::new();

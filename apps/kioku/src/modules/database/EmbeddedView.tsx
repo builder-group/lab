@@ -23,9 +23,11 @@ import {
 	type TEmbedTab
 } from './embed';
 import { openFilterChip, useChipBar } from './FilterBar';
+import { layoutOf } from './layouts';
 import { NewRowButton } from './NewRowButton';
 import type { TDatabaseControls, TViews } from './PropertyMenu';
-import { EMBED_ROWS, useDatabaseSchema, useDatabaseSchemas, useViewRows } from './use-database';
+import { EMBED_ROWS, useDatabaseSchema, useDatabaseSchemas } from './use-database';
+import { useViewRows } from './use-view-rows';
 import { ViewBar } from './ViewBar';
 
 /**
@@ -78,7 +80,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	// A block that changes the layout, such as a board of a database whose first view is a table, keeps its All
 	const allRows = React.useMemo(
 		() =>
-			views.find((v) => isAllRows(v) && (spec.type == null || (v.type ?? 'table') === spec.type)) ??
+			views.find((v) => isAllRows(v) && (spec.type == null || layoutOf(v).type === spec.type)) ??
 			null,
 		[views, spec.type]
 	);
@@ -158,6 +160,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const localViews: TViews = {
 		views: tabViews,
 		view: local,
+		layout: layoutOf(local),
 		activeIndex,
 		select: (name) => {
 			if (tabs != null) {

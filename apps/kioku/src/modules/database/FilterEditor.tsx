@@ -38,7 +38,7 @@ import {
 	type TFilterNode,
 	type TProperty
 } from './database';
-import { filterDay, filterValueText } from './describe-view';
+import { filterDay, filterValueText } from './filter-words';
 import {
 	advancedRoot,
 	filterType,

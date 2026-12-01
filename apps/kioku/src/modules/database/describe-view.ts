@@ -1,29 +1,18 @@
-import { dateText, NEAR_DAYS } from '@/lib';
 import {
 	conditionsFor,
 	DEFAULT_VIEW,
 	isDateType,
-	isDaySpan,
-	RELATIVE_DAYS,
-	STATUS_GROUPS,
 	TITLE,
 	type TDatabaseSchema,
-	type TFilter,
 	type TFilterNode,
 	type TProperty,
 	type TSort,
-	type TView,
-	type TViewType
+	type TView
 } from './database';
 import type { TEmbedSpec } from './embed';
-import {
-	filterRoot,
-	filterValues,
-	groupOf,
-	isCondition,
-	needsValue,
-	RELATIVE_DATES
-} from './filters';
+import { filterValueText, OPERATOR_WORDS } from './filter-words';
+import { filterRoot, groupOf, isCondition, needsValue } from './filters';
+import { layoutOf } from './layouts';
 import { describeRepeat } from './repeat';
 import type { TRepeat } from './template-settings';
 
@@ -31,28 +20,6 @@ import type { TRepeat } from './template-settings';
  * Views and database.yaml changes in words, for reviewing a change, such as an agent's, without reading YAML:
  * "Gallery · Date is within next 7 days · sorted by Date, newest first".
  */
-
-const LAYOUTS: Record<TViewType, string> = {
-	table: 'Table',
-	board: 'Board',
-	list: 'List',
-	gallery: 'Gallery'
-};
-
-// Operators a property's type doesn't offer in the filter editor, such as one written by hand
-const OPERATOR_WORDS: Record<string, string> = {
-	is: 'is',
-	is_not: 'is not',
-	contains: 'contains',
-	above: 'is above',
-	below: 'is below',
-	on_or_after: 'is on or after',
-	on_or_before: 'is on or before',
-	is_empty: 'is empty',
-	is_not_empty: 'is not empty',
-	in_group: 'is in group',
-	within: 'is within'
-};
 
 /** A filter or group in words: "Date is on or after today", "(Status is empty or Name contains <<)" */
 export function describeFilter(node: TFilterNode, properties: TProperty[]): string {
@@ -74,107 +41,6 @@ export function describeFilter(node: TFilterNode, properties: TProperty[]): stri
 	return needsValue(node.op)
 		? `${node.property} ${words} ${filterValueText(node, property, 'sentence')}`
 		: `${node.property} ${words}`;
-}
-
-/**
- * A filter chip's operator and value in Notion's words: "is" · "GREAT, OKAY", "≥" · "5", "is within" · "This week",
- * and "is empty" without a value. Three values or more read as their count, "3 options". `value` is `null` when the
- * filter needs none, or waits for one.
- */
-export function chipWords(
-	filter: TFilter,
-	property: TProperty | undefined
-): { operator: string; value: string | null } {
-	const type = filter.property === TITLE ? 'title' : (property?.type ?? 'text');
-	if (type === 'checkbox') {
-		return { operator: 'is', value: filterValueText(filter, property) };
-	}
-	const condition = conditionsFor(type).find((c) => c.op === filter.op);
-	const isNumber = type === 'number' || type === 'rollup' || type === 'formula';
-	// A status group and a relative date read as the value: "is Complete", "is within This week"
-	const operator =
-		filter.op === 'in_group'
-			? 'is'
-			: filter.op === 'within'
-				? 'is within'
-				: isNumber
-					? (condition?.label ?? OPERATOR_WORDS[filter.op] ?? filter.op)
-					: (condition?.label.toLowerCase() ??
-						OPERATOR_WORDS[filter.op] ??
-						filter.op.replaceAll('_', ' '));
-	const values = filterValues(filter.value);
-	if (!needsValue(filter.op) || !values.length) {
-		return { operator, value: null };
-	}
-	const text = filterValueText(filter, property);
-	if (values.length >= 3 && text.includes(', ')) {
-		return { operator, value: `${values.length} ${type === 'relation' ? 'pages' : 'options'}` };
-	}
-	return { operator, value: text };
-}
-
-/**
- * A filter's value in words. A chip and the filter editor's buttons list it, "Done, Doing", "This week",
- * "Today", "Checked", and read ticked options that make up a status group as the group. A sentence, as
- * `describeFilter` says a view, joins with "or" in lowercase words, "Done or Doing", "this week", "today", with
- * "…" for no value yet.
- */
-export function filterValueText(
-	filter: TFilter,
-	property: TProperty | undefined,
-	form: 'chip' | 'sentence' = 'chip'
-): string {
-	const { op, value } = filter;
-	const type = property?.type;
-	const isSentence = form === 'sentence';
-	const word = (label: string): string => (isSentence ? label.toLowerCase() : label);
-	if (type === 'checkbox') {
-		return word(value === true || value === 'true' ? 'Checked' : 'Unchecked');
-	}
-	if (isSentence && (value == null || value === '')) {
-		return '…';
-	}
-	if (op === 'within') {
-		const label = RELATIVE_DATES.find((d) => d.value === value)?.label;
-		return label != null ? word(label) : String(value ?? '');
-	}
-	if (op === 'in_group') {
-		return STATUS_GROUPS.find((g) => g.group === value)?.label ?? String(value ?? '');
-	}
-	const day = (text: string): string =>
-		isSentence && RELATIVE_DAYS.has(text) ? text : filterDay(text);
-	if (isDaySpan(value)) {
-		return `${day(value.start)}${isSentence ? ' and ' : ' → '}${day(value.end)}`;
-	}
-	const values = filterValues(value);
-	const joiner = isSentence ? ' or ' : ', ';
-	if (isDateType(type)) {
-		return values.map(day).join(joiner);
-	}
-	if (type === 'status' && !isSentence) {
-		// Every option of a group reads as the group, like Notion's status filter
-		const group = STATUS_GROUPS.find((g) => {
-			const options = (property?.options ?? []).filter((o) => property?.groups?.[o] === g.group);
-			return options.length > 0 && sameSet(options, values);
-		});
-		if (group != null) {
-			return group.label;
-		}
-	}
-	return values
-		.map((v) => (v === 'this' && type === 'relation' ? word('This page') : v))
-		.join(joiner);
-}
-
-function sameSet(a: string[], b: string[]): boolean {
-	return a.length === b.length && a.every((item) => b.includes(item));
-}
-
-/** A filter's day: "Today" for a relative day, "27 Nov 2026" for a date */
-export function filterDay(value: string): string {
-	const offset = RELATIVE_DAYS.get(value);
-	const near = NEAR_DAYS.find((day) => day.offset === offset)?.label;
-	return near ?? dateText({ start: value, end: null });
 }
 
 /** "Date, newest first", in words that fit the property's type */
@@ -203,7 +69,7 @@ export function viewParts(
 ): string[] {
 	const words: string[] = [];
 	if (parts.has('type')) {
-		words.push(LAYOUTS[view.type ?? 'table']);
+		words.push(layoutOf(view).label);
 	}
 	const root = filterRoot({ ...DEFAULT_VIEW, ...view });
 	if (parts.has('filter') && root.items.length > 0) {
@@ -482,7 +348,7 @@ function viewDetails(before: TView, after: TView, properties: TProperty[]): TSch
 			: null;
 	const groupWords = (view: TView): string | null =>
 		view.groupBy == null ? null : (viewParts(view, properties, GROUP_PART)[0] ?? null);
-	const layout = (view: TView): string => LAYOUTS[view.type ?? 'table'];
+	const layout = (view: TView): string => layoutOf(view).label;
 	details.push(
 		...changeOf('Sort', sortWords(before), sortWords(after)),
 		...changeOf('Grouping', groupWords(before), groupWords(after)),

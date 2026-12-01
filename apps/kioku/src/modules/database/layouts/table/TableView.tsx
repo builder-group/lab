@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { BotIcon, Button, Checkbox } from '@/components';
 import type { Row, RowGroup, RowPage, Total } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
-import { writeClipboard } from '../editor';
+import { writeClipboard } from '../../../editor';
 import {
 	moveToTrash,
 	nodeOf,
@@ -14,9 +14,9 @@ import {
 	useWorkspace,
 	type TOpenMode,
 	type TOpenPagesIn
-} from '../workspace';
-import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from './cell-clipboard';
-import { columnWidth, END_CELL, nameWidth } from './column-widths';
+} from '../../../workspace';
+import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from '../../cell-clipboard';
+import { columnWidth, END_CELL, nameWidth } from '../../column-widths';
 import {
 	calculatedText,
 	CALCULATIONS,
@@ -24,16 +24,16 @@ import {
 	TITLE,
 	type TDatabaseSchema,
 	type TProperty
-} from './database';
-import { GroupHeader } from './GroupHeader';
-import { NewRow } from './NewRow';
-import { isEditable, isTextType, PropertyField } from './PropertyField';
-import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './PropertyMenu';
-import { rowAt, rowIndex, type TRowItem } from './row-window';
-import { groupLabel } from './rows';
-import { SelectionBar } from './SelectionBar';
-import { usePointerDrag } from './use-pointer-drag';
-import { useShownRows, useVirtualRows } from './use-virtual-rows';
+} from '../../database';
+import { GroupHeader } from '../../GroupHeader';
+import { NewRow } from '../../NewRow';
+import { isEditable, isTextType, PropertyField } from '../../PropertyField';
+import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from '../../PropertyMenu';
+import { rowAt, rowIndex, type TRowItem } from '../../row-window';
+import { groupLabel } from '../../rows';
+import { SelectionBar } from '../../SelectionBar';
+import { usePointerDrag } from '../../use-pointer-drag';
+import { useShownRows, useVirtualRows } from '../../use-virtual-rows';
 
 // Notion-style cell editing keeps hairline column edges to aim at, with row hairlines like the page's Markdown
 // tables
@@ -44,8 +44,9 @@ const HEADER_ROW =
 	'text-muted text-left text-xs [&>th]:bg-(--base-300) [&>th]:border-base-content/9 [&>th]:border-b-[0.5px] [&>th+th]:border-l-[0.5px]';
 /*
  * One rounded hairline frame holds the header, the rows and "New page", in three parts so the selection bar above the
- * header stays outside it: the header's band at its top, the rows between its sides, and `TABLE_FRAME_END` from
- * DatabaseContent under them. The frame is drawn around the parts that scroll sideways, so their fade leaves it whole.
+ * header stays outside it: the header's band at its top, the rows between its sides, and `TABLE_FRAME_END` around
+ * the view's foot under them, see table.tsx. The frame is drawn around the parts that scroll sideways, so their fade
+ * leaves it whole.
  */
 // A full-page database's table meets the edge of the area that scrolls, open and square there, as Notion's
 const FRAME_SIDES =
@@ -1027,7 +1028,8 @@ const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 	});
 	const from = drag.dragging?.item ?? null;
 	// The line shows only where the column would move to
-	const line = from != null && dropAt != null && dropAt !== from && dropAt !== from + 1 ? dropAt : null;
+	const line =
+		from != null && dropAt != null && dropAt !== from && dropAt !== from + 1 ? dropAt : null;
 	// The right edge of each column, dragged to resize it like Notion's
 	const edge = (name: string, at: number): React.ReactNode =>
 		onResize == null ? null : (
@@ -1066,7 +1068,12 @@ const TableHead: React.FC<TTableHeadProps> = React.memo((props) => {
 										start: (event) => drag.start(i, event),
 										wasDropped: drag.wasDropped,
 										carried: from === i ? drag.dragging : null,
-										line: line === i ? 'left' : line === i + 1 && i === columns.length - 1 ? 'right' : null
+										line:
+											line === i
+												? 'left'
+												: line === i + 1 && i === columns.length - 1
+													? 'right'
+													: null
 									}
 						}
 					/>

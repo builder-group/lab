@@ -47,6 +47,12 @@ export function blockAround(doc: Node, pos: number): TBlock | null {
 	return after?.type.name === 'block' ? { pos: $pos.pos, node: after } : null;
 }
 
+/** The block starting at a position, `null` at any other position */
+export function blockAt(doc: Node, pos: number): TBlock | null {
+	const node = doc.nodeAt(pos);
+	return node != null && node.type.name === 'block' ? { pos, node } : null;
+}
+
 export function blockRange(block: TBlock): TBlockRange {
 	return { from: block.pos, to: block.pos + block.node.nodeSize };
 }

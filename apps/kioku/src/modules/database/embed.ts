@@ -1,11 +1,10 @@
 import { Document, isMap, isSeq, parse, parseDocument } from 'yaml';
-import { FILTER_OPERATORS } from '@/environment';
+import { FILTER_OPERATORS, VIEW_TYPES } from '@/environment';
 import {
 	DEFAULT_VIEW,
 	filtersToYaml,
 	groupByToYaml,
 	sortsToYaml,
-	VIEW_TYPES,
 	type TFilter,
 	type TFilterGroup,
 	type TFilterNode,
@@ -15,6 +14,7 @@ import {
 	type TView,
 	type TViewType
 } from './database';
+import { layoutOf } from './layouts';
 import { toText } from './yaml-edit';
 
 /**
@@ -305,9 +305,9 @@ export function embedChange(current: TView, next: TView, saved: TView): TEmbedCh
 		const own = Object.entries(next.widths ?? {}).filter(([name, w]) => saved.widths?.[name] !== w);
 		change.widths = own.length > 0 ? Object.fromEntries(own) : null;
 	}
-	if ((current.type ?? 'table') !== (next.type ?? 'table')) {
-		change.type =
-			(next.type ?? 'table') === (saved.type ?? 'table') ? null : (next.type ?? 'table');
+	const layout = layoutOf(next);
+	if (layoutOf(current) !== layout) {
+		change.type = layout === layoutOf(saved) ? null : layout.type;
 	}
 	return change;
 }

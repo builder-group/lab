@@ -7,12 +7,13 @@
 //! what a page's leading heading is.
 //!
 //! - [`names`]: what a path is, the name a title gets, how names compare and the first free name
-//! - [`title`]: a page's and a database's title, a page's aliases, and setting the title
+//! - [`title`]: a page's title, its aliases, and setting the title
 //! - [`links`]: which page a link names, and the form a writer writes it in
 //! - [`frontmatter`]: a page's properties, read and changed line by line
 //! - [`yaml`]: YAML values as JSON, and strings written as YAML
 //! - [`yaml_merge`]: the three-way merge of YAML entry by entry
 //! - [`versions`]: the format's families, the `$kioku:` tag and the migrations between versions
+//! - [`views`]: the layouts a database's view shows its rows in
 //! - [`layout`]: the names of the format's own files and folders
 //! - [`order`]: a folder's `order:` list
 //!
@@ -43,6 +44,7 @@ pub mod names;
 pub mod order;
 pub mod title;
 pub mod versions;
+pub mod views;
 pub mod yaml;
 pub mod yaml_merge;
 

@@ -26,6 +26,7 @@ import {
 	type TTheme
 } from '@/components';
 import { commands as host, isNative, MENU_SHORTCUTS, type AppMenu } from '@/environment';
+import { LAYOUTS } from '../database';
 import type { WorkspaceCx } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
@@ -47,7 +48,8 @@ export const APP_COMMANDS: TAppCommand[] = [
 		id: 'new-database',
 		icon: Table2Icon,
 		label: 'New database',
-		keywords: ['table', 'board', 'gallery', 'list'],
+		// Found by its layouts' names, as a person looking for a board would type
+		keywords: LAYOUTS.map((layout) => layout.type),
 		run: ({ workspace }) =>
 			void tryOrTell("Couldn't make the database", () => workspace.createDatabase(''))
 	},

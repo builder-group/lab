@@ -111,7 +111,7 @@ Views live in a database's database.yaml under `views:`, and a page shows one wi
 ```yaml
 views:
   - name: Upcoming
-    type: gallery # table, board, list or gallery
+    type: gallery # {layouts}
     filter:
       - property: Date
         on_or_after: today
@@ -383,8 +383,10 @@ pub fn get_guide(root: &Path, is_read_only: bool) -> Result<String, String> {
     } else {
         String::new()
     };
+    // The layouts are `ViewType`'s, named where the guide's example view writes `type:`
+    let rules = RULES.replace("{layouts}", &format_words::view_types());
     return Ok(format!(
-        "{read_only}{RULES}\nWorkspace: {}\n\n{agents}",
+        "{read_only}{rules}\nWorkspace: {}\n\n{agents}",
         root.display()
     ));
 }
@@ -1308,6 +1310,8 @@ mod tests {
         ] {
             assert!(guide.contains(taught), "{taught}");
         }
+        let layouts = format!("type: gallery # {}", format_words::view_types());
+        assert!(guide.contains(&layouts), "{layouts}");
     }
 
     #[test]
