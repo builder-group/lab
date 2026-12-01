@@ -1,19 +1,54 @@
 # Testing
 
-Kioku has four kinds of tests: unit tests of the window's code, Rust tests of the commands and the Markdown engine, e2e tests of the app in WebKit, and checks over real pages that stay outside the repository.
+Kioku's tests come in a few kinds, each for one purpose, and run in three tiers: `check` after every change, `check:full` before a merge and `check:release` before a release. Each tier is one script that runs the tier below it first, prints each step's time and stops at the first failure.
+
+| Kind                                         | What it holds                                                                                                                                       | When it runs                                                                        | Time on an idle Mac               |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------- |
+| Typecheck and lint                           | types, module boundaries and the design tokens                                                                                                      | every tier                                                                          | well under a minute               |
+| Unit tests, Vitest                           | core logic with a clear contract: parsing, merging, queries, filters, dates, ranking, tabs, diffs, and typing and block commands on the test editor | every tier                                                                          | well under a minute               |
+| Rust tests, `cargo test --workspace`         | the commands on a temporary workspace, the Markdown engine, the bindings                                                                            | `check` when something under `src-tauri/` or `crates/` changed; `check:full` always | about two minutes, plus compiling |
+| The Markdown crate, `test:markdown`          | the engine alone: its corpus, writing rules and guard                                                                                               | when the crate changes; in a release build in `check:release`                       | seconds                           |
+| e2e smoke, tagged `@smoke`                   | the core journeys: open, type and save, undo, the `/` menu, pages, databases, a board, versions, review, agents, search, Trash, the import          | `check`                                                                             | about a minute                    |
+| e2e, the `app` project                       | every behavior a person sees and does, in WebKit against the real Rust commands                                                                     | `check:full`                                                                        | about ten minutes                 |
+| Screenshots and budgets, `visual` and `perf` | the look, and timings on a quiet machine                                                                                                            | `check:release`                                                                     | a few minutes                     |
+| The native checklist                         | what WebKit can't reach in the packaged app, by hand                                                                                                | `check:release`                                                                     | a quarter of an hour              |
+| The dry run and real pages                   | the editor and the crate over a folder of real pages that stays outside the repository                                                              | by hand, after a change to saving                                                   | minutes                           |
 
 ```sh
+pnpm --filter @repo/kioku check                              # after every change
+pnpm --filter @repo/kioku check:full                         # before a merge
+pnpm --filter @repo/kioku check:release                      # before a release, then the native checklist
+
 pnpm --filter @repo/kioku test                               # unit tests, Vitest
 pnpm --filter @repo/kioku test:rust                          # cargo test --workspace
+pnpm --filter @repo/kioku test:markdown                      # the Markdown crate's tests alone
 pnpm --filter @repo/kioku e2e                                # every e2e suite
 pnpm --filter @repo/kioku e2e tabs versions                  # some suites, by file name
+pnpm --filter @repo/kioku e2e:smoke                          # the core journeys
 pnpm --filter @repo/kioku e2e:visual                         # the screenshots
 pnpm --filter @repo/kioku e2e:perf                           # the performance budgets
 ```
 
+`scripts/check.ts` runs the tiers; CI calls the same scripts. `KIOKU_E2E_WORKERS` sets how many WebKit windows the e2e tests run side by side, and `KIOKU_E2E_PORT` their ports.
+
 ## What goes where
 
-Core logic gets unit tests; behavior a person sees and does gets e2e tests. A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. Cover what matters, not every combination. The screenshots are the one exception to "no pixel sizes", since the look is what they hold.
+Cover the behavior that matters, not every line, component or combination. Core logic with a clear contract gets unit tests; behavior a person sees and does gets e2e tests, kept few and data-driven, such as one table of keys. Typing and editing that the test editor can drive, keys, Markdown shortcuts and the `/` menu, is a unit test; what needs the window, such as clicks, drags, block selection, menus and focus, is an e2e test. One behavior has one test: a second test of the same thing merges into the first.
+
+A test states a rule in the terms its callers use, so a refactor that keeps the behavior keeps the test as it is: no pixel sizes, popover coordinates, wording, timings or the arguments passed to a fake. A test that breaks in a refactor that keeps the behavior is a bad test. The screenshots are the one exception to "no pixel sizes", since the look is what they hold.
+
+The smoke tests are ordinary e2e tests whose name ends in `@smoke`: one per core journey, so `check` stays near two minutes. Tag a test only when it covers a journey the others don't; most tests stay untagged and run in `check:full`.
+
+## The native checklist
+
+WebKit in Playwright runs the window's code, not the packaged app. Before a release, build it (`pnpm --filter @repo/kioku build`), open a copy of a real workspace and check by hand what only the native app does:
+
+- **Files from Finder.** Dragging images, a PDF and another file onto a page makes a block for each, saved beside the page, where the drop line showed.
+- **A screenshot pasted.** ⌘V of a screenshot taken to the clipboard (⇧⌘⌃4) puts an image block at the caret, saved beside the page.
+- **The menus.** Each item of the app's menus runs its command, and the shortcut it shows works.
+- **YouTube.** An embedded video plays with sound and goes fullscreen.
+- **PDFs.** A PDF block shows its pages in the viewer and scrolls through them.
+- **Closing.** Closing the window and quitting with ⌘Q leave the workspace as the app promises, its edits saved or made a version as Preferences say, and the app opens it again as it was.
 
 A test is named by its observable behavior, `should …`, and says what it checks. A test of a Notion behavior says whether Kioku matches Notion, matches it as inferred, or differs from it on purpose, see [behavior](behavior.md#where-kioku-differs).
 
@@ -41,15 +76,15 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 
 The e2e tests in `e2e/` run in WebKit, like the app's WKWebView, against the real Rust commands through the dev bridge. Playwright builds the debug binary and starts the bridge and Vite. `KIOKU_E2E_PORT` sets Vite's port, 1462 by default; the bridge takes the next one and the Notion API stand-in the one after, so parallel checkouts each pick a free base. The first build takes a few minutes. Results and traces of failed tests go to `.local/e2e/results`.
 
-Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy of a fixture or the playground, made a git repository with one version. A test plays another app by writing files in the folder directly, and an agent through the real `kioku mcp`. `invoke` calls a Rust command through the bridge as the web build does. Vite serves the window under its development [content security policy](decisions/content-security-policy.md), and a test fails on anything the policy refuses.
+Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy of a fixture or the playground as a git repository with one version. Each worker makes that repository once per fixture and copies it, `.git` included, so no state passes between tests and none waits for git. A test plays another app by writing files in the folder directly, and an agent through the real `kioku mcp`. `invoke` calls a Rust command through the bridge as the web build does. Vite serves the window under its development [content security policy](decisions/content-security-policy.md), and a test fails on anything the policy refuses.
 
-| Fixture                      | What it is                                                                                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `e2e/fixtures/basic`         | a few pages, a reading list database and a daily template, for most suites                                                                       |
-| `e2e/fixtures/notion-export` | a small made-up export in Notion's format, for the importer's Rust and e2e tests                                                                 |
-| `e2e/fixtures/notion-api`    | a made-up workspace as Notion's API answers it, for the API import's Rust tests, whose output is `notion_api/golden/`, and its e2e test          |
-| `e2e/fixtures/visual`        | a page with one of each block and a database with a table, board, list and gallery, for the screenshots                                          |
-| `e2e/fixtures/paste`         | made-up text in the HTML a browser copies from a Wikipedia article and a GitHub README, for pasting from other apps                              |
+| Fixture                      | What it is                                                                                                                              |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2e/fixtures/basic`         | a few pages, a reading list database and a daily template, for most suites                                                              |
+| `e2e/fixtures/notion-export` | a small made-up export in Notion's format, for the importer's Rust and e2e tests                                                        |
+| `e2e/fixtures/notion-api`    | a made-up workspace as Notion's API answers it, for the API import's Rust tests, whose output is `notion_api/golden/`, and its e2e test |
+| `e2e/fixtures/visual`        | a page with one of each block and a database with a table, board, list and gallery, for the screenshots                                 |
+| `e2e/fixtures/paste`         | made-up text in the HTML a browser copies from a Wikipedia article and a GitHub README, for pasting from other apps                     |
 
 Fixtures are made up: no real notes, names, emails or recordings of a real Notion workspace.
 
@@ -67,7 +102,7 @@ Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `w
 
 ### Writing a sturdy e2e test
 
-The suites share one debug build of the Rust side and Vite's unbundled dev build, two at a time, often beside other work. So:
+The suites share one debug build of the Rust side and Vite's unbundled dev build, several windows at a time, often beside other work. So:
 
 - **Wait on what the person would see**, with Playwright's auto-waiting `expect` and `expect.poll` for files. The timeouts are generous in the config; a test that writes hundreds of files says so with `test.slow()`.
 - **No fixed sleeps.** To check that something was _not_ written, call `settled(page)` from `e2e/test.ts` first: a timer in the window longer than the editor's save delay, which fires after the window's own shorter timers however loaded the machine, then every call to Rust answered. A sleep passes early on a slow run.
@@ -78,10 +113,11 @@ The suites share one debug build of the Rust side and Vite's unbundled dev build
 
 ### The editor
 
-`e2e/editor-feel.e2e.ts` holds Notion's editor behavior, one test per item of the checklist. `e2e/keyboard.e2e.ts` holds the keys as a table: one case per block, key and caret position, each the page's text before, the keys, and the text after with `X` typed where the caret ended, or the block left selected, the title or the page that opened. A new key behavior is a row there, not a test of its own. Tests that write toggles use `toggle()` in `e2e/test.ts`, which writes `:::toggle Title` … `:::`. The editor behavior checklist runs with:
+The editor's typing behavior that needs no window, Enter, Backspace and Tab at a line's edges, the Markdown shortcuts and the turn-into keys, is unit tests on the test editor in `src/modules/editor/ops/typing.test.ts`. `e2e/editor-feel.e2e.ts` holds the rest of Notion's editor behavior, what needs clicks, drags, block selection or menus, by the checklist's ids. `e2e/keyboard.e2e.ts` holds the keys as a table: one case per block, key and caret position, each the page's text before, the keys, and the text after with `X` typed where the caret ended, or the block left selected, the title or the page that opened. A new key behavior is a row there, not a test of its own. Tests that write toggles use `toggle()` in `e2e/test.ts`, which writes `:::toggle Title` … `:::`. The editor behavior checklist runs with:
 
 ```sh
 pnpm e2e keyboard editor-feel blocks page-content content tables links-and-paste
+pnpm vitest run src/modules/editor
 ```
 
 ### Screenshots
