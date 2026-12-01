@@ -1,4 +1,12 @@
 import { createComputed, createState } from 'feature-state';
+import {
+	deviceRecord,
+	isListOf,
+	isNullOr,
+	isObject,
+	isString,
+	type TDeviceRecord
+} from '@/environment';
 import type { TOpenTarget } from './open-target';
 import {
 	isReviewPlace,
@@ -40,7 +48,7 @@ export class TabsCx {
 
 	// Tabs closed by the person, the latest last, for Reopen Closed Tab
 	private closed: TClosedTab[] = [];
-	private readonly storageKey: string;
+	private readonly saved: TDeviceRecord<TTabs | null>;
 	// The Home tab current last, which leaving a mode goes back to
 	private lastHomeId: string | null = null;
 	// What each mode's tab showed last, so the mode opens on it again
@@ -50,8 +58,9 @@ export class TabsCx {
 	// The tab and place Back or Forward went to last, until the view takes its scroll offset
 	private returnedTo: { id: string; path: string } | null = null;
 
-	constructor(storageKey: string) {
-		this.storageKey = storageKey;
+	/** `workspace` names the workspace whose tabs this device keeps */
+	constructor(workspace: string) {
+		this.saved = SAVED_TABS.at(workspace);
 	}
 
 	/**
@@ -60,7 +69,7 @@ export class TabsCx {
 	 */
 	load(isPage: (path: string) => boolean, fallback: string | null): void {
 		const exists = (place: string): boolean => !isModePlace(place) && isPage(place);
-		const saved = parseTabs(readStorage(this.storageKey));
+		const saved = this.saved.read();
 		const list = (saved?.list ?? []).flatMap((tab) =>
 			tab.path != null && !exists(tab.path) ? [] : [pruneHistory(withoutOpener(tab), exists)]
 		);
@@ -75,13 +84,7 @@ export class TabsCx {
 	}
 
 	mount(): () => void {
-		const save = (tabs: TTabs): void => {
-			try {
-				localStorage.setItem(this.storageKey, JSON.stringify(this.toSave(tabs)));
-			} catch {
-				// Storage can be full or blocked; the tabs then last until the window closes
-			}
-		};
+		const save = (tabs: TTabs): void => this.saved.write(this.toSave(tabs));
 		save(this.$tabs.get());
 		return this.$tabs.listen(({ value }) => save(value));
 	}
@@ -556,46 +559,25 @@ function pruneHistory(tab: TTab, exists: (path: string) => boolean): TTab {
 		: { ...tab, back, forward };
 }
 
-function readStorage(key: string): string | null {
-	try {
-		return localStorage.getItem(key);
-	} catch {
-		return null;
-	}
-}
+// The tabs of a workspace, kept on this device per workspace
+const SAVED_TABS = deviceRecord<TTabs | null>({
+	name: 'tabs',
+	version: 1,
+	is: isNullOr(isSavedTabs),
+	fallback: null
+});
 
-/** Saved tabs, or `null` when the text isn't tabs as `TabsCx` writes them */
-export function parseTabs(text: string | null): TTabs | null {
-	if (text == null) {
-		return null;
-	}
-	try {
-		const parsed: unknown = JSON.parse(text);
-		if (!isRecord(parsed) || !Array.isArray(parsed['list'])) {
-			return null;
-		}
-		const list = parsed['list'].filter(isTab);
-		const currentId = parsed['currentId'];
-		return typeof currentId === 'string' ? { list, currentId } : null;
-	} catch {
-		return null;
-	}
+/** Whether `value` is tabs as `TabsCx` saves them */
+export function isSavedTabs(value: unknown): value is TTabs {
+	return isObject(value) && isString(value['currentId']) && isListOf(isTab)(value['list']);
 }
 
 function isTab(value: unknown): value is TTab {
 	return (
-		isRecord(value) &&
-		typeof value['id'] === 'string' &&
-		(value['path'] === null || typeof value['path'] === 'string') &&
-		isStringList(value['back']) &&
-		isStringList(value['forward'])
+		isObject(value) &&
+		isString(value['id']) &&
+		isNullOr(isString)(value['path']) &&
+		isListOf(isString)(value['back']) &&
+		isListOf(isString)(value['forward'])
 	);
-}
-
-function isStringList(value: unknown): value is string[] {
-	return Array.isArray(value) && value.every((item) => typeof item === 'string');
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-	return typeof value === 'object' && value != null;
 }

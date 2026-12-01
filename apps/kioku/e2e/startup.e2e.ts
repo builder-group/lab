@@ -67,8 +67,14 @@ test.describe('startup', () => {
 		const gone = path.join(os.tmpdir(), 'kioku-e2e-gone', 'Notes');
 		// A folder moved away since, and a word a command line once left there
 		await page.addInitScript((folder) => {
-			localStorage.setItem('kioku:last-workspace', folder);
-			localStorage.setItem('kioku:recent-workspaces', JSON.stringify([folder, 'serve']));
+			localStorage.setItem(
+				'kioku:last-workspace',
+				JSON.stringify({ $schema: 'last-workspace@1', value: folder })
+			);
+			localStorage.setItem(
+				'kioku:recent-workspaces',
+				JSON.stringify({ $schema: 'recent-workspaces@1', value: [folder, 'serve'] })
+			);
 		}, gone);
 		await page.goto('/');
 

@@ -1,6 +1,7 @@
 import type { Node } from 'prosemirror-model';
 import { Plugin, PluginKey, type EditorState, type Transaction } from 'prosemirror-state';
 import { Decoration, DecorationSet } from 'prosemirror-view';
+import { deviceRecord, isListOf, isObject, isString } from '@/environment';
 import { blockAttrs } from '../model/schema';
 import { mapBlock } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
@@ -10,7 +11,7 @@ import type { BlockRegistry } from '../spec/registry';
  * shows open again when its page opens, and a new one opens to type into. Positions map through every transaction,
  * so a redraw or a move around a toggle never closes it. A toggle an outside change replaced, such as one an agent
  * wrote a line into, is found again by its key (`blockKey`). The open toggles are kept by their keys per page, in
- * memory and in localStorage a moment after they change and when the editor closes, so they come back after a
+ * memory and on the device a moment after they change and when the editor closes, so they come back after a
  * reload too, also after blocks were added above them meanwhile.
  */
 
@@ -28,7 +29,13 @@ const BY_KEY = 'kioku-kernel-open-by-key';
 // Open toggles of the pages seen this session, by the page's key, as block keys
 const SESSION = new Map<string, string[][]>();
 // The same per device, the pages opened last at the end
-const STORAGE_KEY = 'kioku.openToggles';
+const OPEN_TOGGLES = deviceRecord<Record<string, string[][]>>({
+	name: 'open-toggles',
+	version: 1,
+	is: (value): value is Record<string, string[][]> =>
+		isObject(value) && Object.values(value).every(isListOf(isListOf(isString))),
+	fallback: {}
+});
 const MAX_PAGES = 300;
 const SAVE_DELAY_MS = 500;
 
@@ -139,43 +146,17 @@ export function rememberOpen(page: string, state: EditorState): void {
 	}
 	const keys = [...open].map((pos) => blockKey(state.doc, pos));
 	SESSION.set(page, keys);
-	const stored = readStored();
-	if (stored == null) {
-		return;
-	}
 	// The page moves to the end, and the pages opened longest ago go past the limit
-	const pages = Object.entries(stored).filter(([name]) => name !== page);
+	const pages = Object.entries(OPEN_TOGGLES.read()).filter(([name]) => name !== page);
 	if (keys.length > 0) {
 		pages.push([page, keys]);
 	}
-	try {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.fromEntries(pages.slice(-MAX_PAGES))));
-	} catch {
-		// Such as storage that is full or turned off: the session still keeps them
-	}
+	// Without storage, such as in unit tests, the session still keeps them
+	OPEN_TOGGLES.write(Object.fromEntries(pages.slice(-MAX_PAGES)));
 }
 
 function openKeys(page: string): string[][] {
-	const known = SESSION.get(page);
-	if (known != null) {
-		return known;
-	}
-	return readStored()?.[page] ?? [];
-}
-
-/** The open toggles kept on this device, `null` where there is no storage, such as in unit tests */
-function readStored(): Record<string, string[][]> | null {
-	try {
-		if (typeof localStorage === 'undefined') {
-			return null;
-		}
-		const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}');
-		return parsed != null && typeof parsed === 'object' && !Array.isArray(parsed)
-			? (parsed as Record<string, string[][]>)
-			: {};
-	} catch {
-		return null;
-	}
+	return SESSION.get(page) ?? OPEN_TOGGLES.read()[page] ?? [];
 }
 
 export function isOpen(state: EditorState, pos: number): boolean {

@@ -1,11 +1,20 @@
 import React from 'react';
 import { tellError } from '@/components';
+import { deviceRecord, isNullOr, isString } from '@/environment';
 import { useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, freeName, type TDatabaseSchema, type TView } from './database';
 import { layoutOf, type TLayout } from './layouts';
 
 // Typing a filter value would otherwise write database.yaml on every key
 const SAVE_DELAY_MS = 400;
+
+// The name of the view shown last, per workspace and database
+const SHOWN_VIEW = deviceRecord<string | null>({
+	name: 'view',
+	version: 1,
+	is: isNullOr(isString),
+	fallback: null
+});
 
 /**
  * The views of a database and the one shown. Changes show at once and reach database.yaml shortly after, so they
@@ -17,9 +26,9 @@ export function useViews(
 	saveViews: (views: TView[]) => Promise<void>
 ): TViewsState {
 	const workspace = useWorkspace();
-	const storageKey = `kioku:view:${workspace.root}:${folder}`;
+	const shownView = SHOWN_VIEW.at(`${workspace.root}:${folder}`);
 	const [pending, setPending] = React.useState<TView[] | null>(null);
-	const [activeName, setActiveName] = React.useState(() => localStorage.getItem(storageKey));
+	const [activeName, setActiveName] = React.useState(shownView.read);
 	const unsavedRef = React.useRef<TView[] | null>(null);
 	const timerRef = React.useRef<number | undefined>(undefined);
 	const savingRef = React.useRef<Promise<void>>(Promise.resolve());
@@ -66,7 +75,7 @@ export function useViews(
 
 	const select = (name: string): void => {
 		setActiveName(name);
-		localStorage.setItem(storageKey, name);
+		shownView.write(name);
 	};
 
 	const view = views[activeIndex] ?? DEFAULT_VIEW;

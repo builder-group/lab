@@ -125,7 +125,7 @@ test.describe('editor feel', () => {
 			await expect(editor(page).getByText('Tent')).toBeHidden();
 			// Kept on this device, so a reload opens it again, and nothing goes into the file
 			await expect
-				.poll(() => page.evaluate(() => localStorage.getItem('kioku.openToggles') ?? ''))
+				.poll(() => page.evaluate(() => localStorage.getItem('kioku:open-toggles') ?? ''))
 				.toContain('Packing');
 			await page.reload();
 			await sidebar(page).getByRole('treeitem', { name: 'Blocks' }).click();

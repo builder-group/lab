@@ -18,6 +18,7 @@ import {
 	MenuTrigger,
 	ResizeRail
 } from '@/components';
+import { deviceRecord, isFiniteNumber } from '@/environment';
 import { cn } from '@/lib';
 import { PageView } from '../page';
 import {
@@ -127,7 +128,7 @@ const SidePeek: React.FC<{
 	onLeft: () => void;
 }> = (props) => {
 	const { shell, target, setTarget, reserved, isLeaving, onLeft } = props;
-	const [width, setWidth] = React.useState(readPeekWidth);
+	const [width, setWidth] = React.useState(PEEK_WIDTH.read);
 	const [isResizing, setIsResizing] = React.useState(false);
 	// Gone after its motion, also where the width's transition doesn't run to its end
 	React.useEffect(() => {
@@ -209,7 +210,7 @@ const SidePeek: React.FC<{
 				onResizeEnd={(next) => {
 					setIsResizing(false);
 					setWidth(next - extra);
-					savePeekWidth(next - extra);
+					PEEK_WIDTH.write(Math.round(next - extra));
 				}}
 				// The whole gap between the panels is the handle
 				className="-left-2 w-2"
@@ -253,24 +254,12 @@ const OVER_MARGIN = 48;
 export function hasRoomBesidePeek(width: number, panelWidth: number): boolean {
 	return width - PEEK_GAP - PAGE_MIN - panelWidth >= PEEK_MIN;
 }
-const PEEK_WIDTH_KEY = 'kioku:peek-width';
-
-function readPeekWidth(): number {
-	try {
-		const stored = Number(localStorage.getItem(PEEK_WIDTH_KEY));
-		return Number.isFinite(stored) && stored > 0 ? stored : 560;
-	} catch {
-		return 560;
-	}
-}
-
-function savePeekWidth(width: number): void {
-	try {
-		localStorage.setItem(PEEK_WIDTH_KEY, String(Math.round(width)));
-	} catch {
-		// Storage can be full or blocked; the width then lasts until the window closes
-	}
-}
+const PEEK_WIDTH = deviceRecord({
+	name: 'peek-width',
+	version: 1,
+	is: (value): value is number => isFiniteNumber(value) && value > 0,
+	fallback: 560
+});
 
 const PeekBody: React.FC<{
 	shell: ShellCx;

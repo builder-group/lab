@@ -1,11 +1,16 @@
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import React from 'react';
-import { isNative } from '@/environment';
+import { deviceRecord, isNative, isOneOf } from '@/environment';
 
 export type TTheme = 'system' | 'light' | 'dark';
 
-// Read by the script in index.html, which applies the theme before the first paint
-const THEME_KEY = 'kioku:theme';
+// Note: the script in index.html reads `kioku:theme` too, with its tag, to apply the theme before the first paint
+const THEME = deviceRecord<TTheme>({
+	name: 'theme',
+	version: 1,
+	is: isOneOf(['system', 'light', 'dark']),
+	fallback: 'system'
+});
 // The window background behind the page, see `--base-300` in styles.css and src-tauri/src/app/window.rs
 const WINDOW_BACKGROUND = { light: '#F2F2F4', dark: '#09090A' } as const;
 
@@ -19,7 +24,7 @@ interface TThemeContext {
 /** Keeps `.dark` on <html>, the native window theme and its background in step with the chosen theme */
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = (props) => {
 	const { children } = props;
-	const [theme, setTheme] = React.useState<TTheme>(readTheme);
+	const [theme, setTheme] = React.useState<TTheme>(THEME.read);
 
 	React.useEffect(() => {
 		const query = window.matchMedia('(prefers-color-scheme: dark)');
@@ -41,7 +46,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = (props) =>
 	}, [theme]);
 
 	const chooseTheme = React.useCallback((next: TTheme) => {
-		localStorage.setItem(THEME_KEY, next);
+		THEME.write(next);
 		setTheme(next);
 	}, []);
 
@@ -51,9 +56,4 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = (props) =>
 
 export function useTheme(): TThemeContext {
 	return React.use(ThemeContext);
-}
-
-function readTheme(): TTheme {
-	const stored = localStorage.getItem(THEME_KEY);
-	return stored === 'light' || stored === 'dark' ? stored : 'system';
 }

@@ -1,5 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
+import { deviceRecord, isBoolean } from '@/environment';
 
 /*
  * Whether code blocks wrap long lines: one setting for every code block on this device, which the
@@ -7,10 +8,10 @@ import { createState } from 'feature-state';
  * written to a file.
  */
 
-const CODE_WRAP_KEY = 'kioku:code-wrap';
+const CODE_WRAP = deviceRecord({ name: 'code-wrap', version: 1, is: isBoolean, fallback: false });
 
 /** Whether code blocks wrap long lines, for the editor's element */
-export const $codeWrap = createState(readCodeWrap());
+export const $codeWrap = createState(CODE_WRAP.read());
 
 /** Whether code blocks wrap and how to flip it, for a block's part such as the code toolbar */
 export function useCodeWrap(): { isWrapped: boolean; toggle: () => void } {
@@ -20,17 +21,5 @@ export function useCodeWrap(): { isWrapped: boolean; toggle: () => void } {
 function toggleCodeWrap(): void {
 	const next = !$codeWrap.get();
 	$codeWrap.set(next);
-	try {
-		localStorage.setItem(CODE_WRAP_KEY, next ? 'true' : 'false');
-	} catch {
-		// Not kept when storage is unavailable
-	}
-}
-
-function readCodeWrap(): boolean {
-	try {
-		return localStorage.getItem(CODE_WRAP_KEY) === 'true';
-	} catch {
-		return false;
-	}
+	CODE_WRAP.write(next);
 }

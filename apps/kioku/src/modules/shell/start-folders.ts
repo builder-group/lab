@@ -1,6 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
-import { commands } from '@/environment';
+import { commands, deviceRecord, isListOf, isNullOr, isOneOf, isString } from '@/environment';
 
 /*
  * The workspaces this device remembers: the last one opened, the five opened most recently for the open screen, and
@@ -8,14 +8,29 @@ import { commands } from '@/environment';
  * docs/decisions/personal-settings-on-the-device.md.
  */
 
-const LAST_KEY = 'kioku:last-workspace';
-const RECENT_KEY = 'kioku:recent-workspaces';
-const OPEN_ON_START_KEY = 'kioku:open-on-start';
-
 /** What opens when the app starts without a folder given: the last workspace, or the open screen to choose one */
 export type TOpenOnStart = 'last' | 'choose';
 
-export const $openOnStart = createState<TOpenOnStart>(readOpenOnStart());
+const LAST_WORKSPACE = deviceRecord<string | null>({
+	name: 'last-workspace',
+	version: 1,
+	is: isNullOr(isString),
+	fallback: null
+});
+const RECENT_WORKSPACES = deviceRecord<string[]>({
+	name: 'recent-workspaces',
+	version: 1,
+	is: isListOf(isString),
+	fallback: []
+});
+const OPEN_ON_START = deviceRecord<TOpenOnStart>({
+	name: 'open-on-start',
+	version: 1,
+	is: isOneOf(['last', 'choose']),
+	fallback: 'last'
+});
+
+export const $openOnStart = createState<TOpenOnStart>(OPEN_ON_START.read());
 
 export function useOpenOnStart(): { value: TOpenOnStart; set: (value: TOpenOnStart) => void } {
 	return { value: useFeatureState($openOnStart), set: setOpenOnStart };
@@ -23,37 +38,25 @@ export function useOpenOnStart(): { value: TOpenOnStart; set: (value: TOpenOnSta
 
 /** Remembers `path` as the last workspace and the first of the recent ones */
 export function rememberFolder(path: string): void {
-	write(LAST_KEY, path);
-	write(
-		RECENT_KEY,
-		JSON.stringify([path, ...recentFolders().filter((p) => p !== path)].slice(0, 5))
-	);
+	LAST_WORKSPACE.write(path);
+	RECENT_WORKSPACES.write([path, ...recentFolders().filter((p) => p !== path)].slice(0, 5));
 }
 
 /** Forgets the last workspace, as closing one does, so the next start shows the open screen */
 export function forgetLastFolder(): void {
-	try {
-		localStorage.removeItem(LAST_KEY);
-	} catch {
-		// Nothing kept to forget
-	}
+	LAST_WORKSPACE.remove();
 }
 
 /** Takes `path` off the remembered ones, for a folder that isn't there any more */
 export function forgetFolder(path: string): void {
-	if (read(LAST_KEY) === path) {
+	if (LAST_WORKSPACE.read() === path) {
 		forgetLastFolder();
 	}
-	write(RECENT_KEY, JSON.stringify(recentFolders().filter((p) => p !== path)));
+	RECENT_WORKSPACES.write(recentFolders().filter((p) => p !== path));
 }
 
 export function recentFolders(): string[] {
-	try {
-		const parsed: unknown = JSON.parse(read(RECENT_KEY) ?? '[]');
-		return Array.isArray(parsed) ? parsed.filter((p): p is string => typeof p === 'string') : [];
-	} catch {
-		return [];
-	}
+	return RECENT_WORKSPACES.read();
 }
 
 /**
@@ -61,7 +64,7 @@ export function recentFolders(): string[] {
  * that was moved or deleted, or a word that was never one, is forgotten, and the open screen shows instead.
  */
 export async function startFolder(): Promise<string | null> {
-	const last = read(LAST_KEY);
+	const last = LAST_WORKSPACE.read();
 	if (last == null || $openOnStart.get() !== 'last') {
 		return null;
 	}
@@ -74,25 +77,5 @@ export async function startFolder(): Promise<string | null> {
 
 function setOpenOnStart(value: TOpenOnStart): void {
 	$openOnStart.set(value);
-	write(OPEN_ON_START_KEY, value);
-}
-
-function readOpenOnStart(): TOpenOnStart {
-	return read(OPEN_ON_START_KEY) === 'choose' ? 'choose' : 'last';
-}
-
-function read(key: string): string | null {
-	try {
-		return localStorage.getItem(key);
-	} catch {
-		return null;
-	}
-}
-
-function write(key: string, value: string): void {
-	try {
-		localStorage.setItem(key, value);
-	} catch {
-		// Not kept when storage is unavailable
-	}
+	OPEN_ON_START.write(value);
 }

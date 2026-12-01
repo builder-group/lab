@@ -1,5 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
+import { deviceRecord, isBoolean } from '@/environment';
 
 /*
  * Whether weeks start on Monday or Sunday on this device, Notion's "Start week on Monday": the calendar's first
@@ -8,9 +9,14 @@ import { createState } from 'feature-state';
  * ISO weeks from Monday on every device.
  */
 
-const WEEK_START_KEY = 'kioku:week-starts-on-monday';
+const WEEK_STARTS_ON_MONDAY = deviceRecord({
+	name: 'week-starts-on-monday',
+	version: 1,
+	is: isBoolean,
+	fallback: true
+});
 
-export const $weekStartsOnMonday = createState(readWeekStart());
+export const $weekStartsOnMonday = createState(WEEK_STARTS_ON_MONDAY.read());
 
 /** Whether weeks start on Monday, and how to change it, for Settings */
 export function useWeekStart(): { isMonday: boolean; set: (isMonday: boolean) => void } {
@@ -24,17 +30,5 @@ export function firstWeekday(): 'monday' | 'sunday' {
 
 function setWeekStart(isMonday: boolean): void {
 	$weekStartsOnMonday.set(isMonday);
-	try {
-		localStorage.setItem(WEEK_START_KEY, isMonday ? 'true' : 'false');
-	} catch {
-		// Not kept when storage is unavailable
-	}
-}
-
-function readWeekStart(): boolean {
-	try {
-		return localStorage.getItem(WEEK_START_KEY) !== 'false';
-	} catch {
-		return true;
-	}
+	WEEK_STARTS_ON_MONDAY.write(isMonday);
 }

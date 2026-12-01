@@ -1,5 +1,6 @@
 import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
+import { deviceRecord, isOneOf } from '@/environment';
 
 /*
  * When embeds of live content, such as a map or a widget, load their frame: `auto` once they scroll into view, or
@@ -9,9 +10,14 @@ import { createState } from 'feature-state';
 
 export type TEmbedLoading = 'auto' | 'click';
 
-const EMBED_LOADING_KEY = 'kioku:embed-loading';
+const EMBED_LOADING = deviceRecord<TEmbedLoading>({
+	name: 'embed-loading',
+	version: 1,
+	is: isOneOf(['auto', 'click']),
+	fallback: 'auto'
+});
 
-export const $embedLoading = createState<TEmbedLoading>(readEmbedLoading());
+export const $embedLoading = createState<TEmbedLoading>(EMBED_LOADING.read());
 
 /** When live embeds load, for a block's part */
 export function useEmbedLoading(): TEmbedLoading {
@@ -20,17 +26,5 @@ export function useEmbedLoading(): TEmbedLoading {
 
 export function setEmbedLoading(next: TEmbedLoading): void {
 	$embedLoading.set(next);
-	try {
-		localStorage.setItem(EMBED_LOADING_KEY, next);
-	} catch {
-		// Not kept when storage is unavailable
-	}
-}
-
-function readEmbedLoading(): TEmbedLoading {
-	try {
-		return localStorage.getItem(EMBED_LOADING_KEY) === 'click' ? 'click' : 'auto';
-	} catch {
-		return 'auto';
-	}
+	EMBED_LOADING.write(next);
 }

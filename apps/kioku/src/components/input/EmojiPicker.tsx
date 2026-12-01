@@ -8,6 +8,7 @@ import {
 	type SkinTone
 } from 'frimousse';
 import React from 'react';
+import { deviceRecord, isListOf, isOneOf, isString } from '@/environment';
 import { cn } from '@/lib';
 import { Tooltip } from '../display';
 import { ShuffleIcon } from '../display/icons';
@@ -25,7 +26,7 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	const [query, setQuery] = React.useState('');
 	// Live, so a picker reopened before it finished closing shows the emoji just picked
 	const recent = useFeatureState($recentEmoji);
-	const [skinTone] = React.useState(readSkinTone);
+	const [skinTone] = React.useState(SKIN_TONE.read);
 	const onPick = (emoji: string): void => {
 		rememberEmoji(emoji);
 		onPickProp(emoji);
@@ -156,59 +157,31 @@ const TABS = [
 const COLUMNS = 10;
 
 // The emoji picked last on this device and the skin tone chosen, never written to a workspace
-const RECENT_KEY = 'kioku:recent-emoji';
-const SKIN_TONE_KEY = 'kioku:emoji-skin-tone';
-const SKIN_TONES: readonly SkinTone[] = [
-	'none',
-	'light',
-	'medium-light',
-	'medium',
-	'medium-dark',
-	'dark'
-];
+const RECENT_EMOJI = deviceRecord<string[]>({
+	name: 'recent-emoji',
+	version: 1,
+	is: isListOf(isString),
+	fallback: []
+});
+const SKIN_TONE = deviceRecord<SkinTone>({
+	name: 'emoji-skin-tone',
+	version: 1,
+	is: isOneOf(['none', 'light', 'medium-light', 'medium', 'medium-dark', 'dark']),
+	fallback: 'none'
+});
 
-function readRecentEmoji(): string[] {
-	try {
-		const list: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
-		return Array.isArray(list)
-			? list.filter((item): item is string => typeof item === 'string').slice(0, COLUMNS)
-			: [];
-	} catch {
-		return [];
-	}
-}
-
-const $recentEmoji = createState<readonly string[]>(readRecentEmoji());
+const $recentEmoji = createState<readonly string[]>(RECENT_EMOJI.read().slice(0, COLUMNS));
 
 function rememberEmoji(emoji: string): void {
 	const next = [emoji, ...$recentEmoji.get().filter((item) => item !== emoji)].slice(0, COLUMNS);
 	$recentEmoji.set(next);
-	try {
-		localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-	} catch {
-		// Not kept when storage is unavailable
-	}
-}
-
-function readSkinTone(): SkinTone {
-	try {
-		const stored = localStorage.getItem(SKIN_TONE_KEY);
-		return SKIN_TONES.find((tone) => tone === stored) ?? 'none';
-	} catch {
-		return 'none';
-	}
+	RECENT_EMOJI.write(next);
 }
 
 /** Keeps the skin tone the selector cycles to, for the next time the picker opens */
 const RememberSkinTone: React.FC<{ tone: SkinTone }> = (props) => {
 	const { tone } = props;
-	React.useEffect(() => {
-		try {
-			localStorage.setItem(SKIN_TONE_KEY, tone);
-		} catch {
-			// Not kept when storage is unavailable
-		}
-	}, [tone]);
+	React.useEffect(() => SKIN_TONE.write(tone), [tone]);
 	return null;
 };
 

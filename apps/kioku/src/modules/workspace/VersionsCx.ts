@@ -2,6 +2,9 @@ import { createComputed, createState } from 'feature-state';
 import { tellError } from '@/components';
 import {
 	commands,
+	deviceRecord,
+	isBoolean,
+	isObject,
 	onFilesChanged,
 	onVersionsChanged,
 	type FileChange,
@@ -354,26 +357,24 @@ export class VersionsCx {
 
 // MARK: - Settings
 
-function settingsKey(root: string): string {
-	return `kioku:versions:${root}`;
-}
+// Per workspace
+const VERSION_SETTINGS = deviceRecord<TVersionSettings>({
+	name: 'versions',
+	version: 1,
+	is: (value): value is TVersionSettings =>
+		isObject(value) &&
+		isBoolean(value['isAutomatic']) &&
+		IDLE_MINUTES.some((minutes) => minutes === value['idleMinutes']) &&
+		isBoolean(value['isBackupAfterVersion']),
+	fallback: DEFAULT_SETTINGS
+});
 
 function readSettings(root: string): TVersionSettings {
-	try {
-		const stored: unknown = JSON.parse(localStorage.getItem(settingsKey(root)) ?? '{}');
-		const value = typeof stored === 'object' && stored != null ? stored : {};
-		const settings = { ...DEFAULT_SETTINGS, ...value };
-		if (!IDLE_MINUTES.includes(settings.idleMinutes)) {
-			settings.idleMinutes = DEFAULT_SETTINGS.idleMinutes;
-		}
-		return settings;
-	} catch {
-		return DEFAULT_SETTINGS;
-	}
+	return VERSION_SETTINGS.at(root).read();
 }
 
 function writeSettings(root: string, settings: TVersionSettings): void {
-	localStorage.setItem(settingsKey(root), JSON.stringify(settings));
+	VERSION_SETTINGS.at(root).write(settings);
 }
 
 /** Breaks in milliseconds. The e2e tests shorten them with `window.kiokuVersionTimers` in a development build. */
