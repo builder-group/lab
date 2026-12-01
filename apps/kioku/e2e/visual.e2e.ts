@@ -18,7 +18,7 @@ async function open(page: Page, visual: TWorkspace, title: string): Promise<void
 	// The window's clock stays at the moment the workspace was made, so its pages read "Edited just now"
 	await page.clock.setFixedTime(new Date());
 	await visual.open(page);
-	await sidebar(page).getByRole('button', { name: title, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
 	await page.evaluate(() => document.fonts.ready);
 }
 
@@ -166,7 +166,7 @@ test.describe('visual', { tag: '@visual' }, () => {
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Edited.');
 		await sidebarTab(page, 'Versions').click();
-		await sidebar(page).getByRole('button', { name: 'Field notes', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Field notes', exact: true }).click();
 		await expect(page.getByRole('main').getByText('Edited.')).toBeVisible();
 		await expect(page).toHaveScreenshot('versions.png', { ...WINDOW, mask: changing(page) });
 	});

@@ -50,7 +50,7 @@ async function openDashboard(page: Page, workspace: TWorkspace): Promise<void> {
 	);
 	workspace.commit();
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: 'Dashboard' }).click();
+	await sidebar(page).getByRole('treeitem', { name: 'Dashboard' }).click();
 	await expect(page.getByRole('region', { name: 'Reading list · All' })).toContainText('Piranesi');
 	await expect(page.getByRole('region', { name: 'Tasks · All' })).toContainText('Water the beans');
 }

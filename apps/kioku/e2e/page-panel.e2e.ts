@@ -26,7 +26,7 @@ function peekPanel(page: Page): Locator {
 
 async function openPage(page: Page, workspace: TWorkspace, title: string): Promise<void> {
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: title, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
 	await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue(title);
 }
 
@@ -47,7 +47,7 @@ test.describe('page panel', () => {
 		// Open, it shows each tab's page
 		await page.keyboard.press('Meta+Shift+i');
 		await sidebar(page)
-			.getByRole('button', { name: 'Welcome', exact: true })
+			.getByRole('treeitem', { name: 'Welcome', exact: true })
 			.click({
 				modifiers: ['Meta', 'Shift']
 			});
@@ -138,7 +138,7 @@ test.describe('page panel', () => {
 			.toBe(`---\nStage: draft\nicon: 🍅\nPlanted: 2026-11-30\n---\n${body}`);
 
 		// Another page reuses the name with its type, suggested as it is typed
-		await sidebar(page).getByRole('button', { name: 'Welcome', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
 		await panel(page).getByRole('button', { name: 'Add a property' }).click();
 		await page.getByRole('textbox', { name: 'New property name' }).fill('Pla');
 		await page.getByRole('button', { name: 'Planted', exact: true }).click();
@@ -148,7 +148,7 @@ test.describe('page panel', () => {
 
 	test("should leave a row's properties under its title", async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page
 			.getByRole('row')
 			.filter({ hasText: 'Piranesi' })
@@ -204,7 +204,7 @@ test.describe('page panel', () => {
 		await expect(linked.getByRole('listitem', { name: 'Diary' })).toBeVisible();
 
 		// Garden plan's own panel leaves out the link that names the other Garden plan
-		await sidebar(page).getByRole('button', { name: 'Garden plan', exact: true }).first().click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).first().click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
 		await expect(linked).toContainText('No pages link here');
 	});
@@ -298,7 +298,7 @@ test.describe('page panel', () => {
 		await expect(history.getByRole('button', { name: /^Add routine day/ })).toBeVisible();
 		await expect(history.getByRole('button', { name: /routine template/ })).toHaveCount(0);
 
-		await sidebar(page).getByRole('button', { name: 'Old notes', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Old notes', exact: true }).click();
 		const info = panel(page).getByRole('region', { name: 'Info' });
 		await expect(info.getByRole('group', { name: 'Created' })).toContainText('26 Aug 2024');
 		// `created:` is the page's own, not a property
@@ -398,7 +398,7 @@ test.describe('page contents', () => {
 			'Autumn'
 		]);
 
-		await sidebar(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		await expect(panel(page)).toContainText('No headings yet');
 	});
 

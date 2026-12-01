@@ -24,7 +24,7 @@ test.describe('gallery', () => {
 		await playground.write('People/Bo Sample.md', `${bo}\n# Notes\n\nMet at the **conference**.\n`);
 		playground.commit();
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'People', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'People', exact: true }).click();
 		await page.getByRole('button', { name: 'Add a view' }).click();
 		await page.getByRole('menuitem', { name: 'Gallery' }).click();
 		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
@@ -57,7 +57,7 @@ test.describe('gallery', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const card = page.getByRole('link', { name: 'Piranesi', exact: true });
 		await expect(card).toBeVisible();
 		// Matches Notion: a row without a picture or text has no empty band above its title

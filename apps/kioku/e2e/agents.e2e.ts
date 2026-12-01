@@ -28,7 +28,7 @@ test.describe('agent edits', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
 		const answer = await workspace.agent().edit('Garden plan.md', PEPPERS, 'Add the peppers');
@@ -68,7 +68,7 @@ test.describe('agent edits', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await workspace
 			.agent()
 			.edit(
@@ -103,7 +103,7 @@ test.describe('agent edits', () => {
 	}) => {
 		await workspace.open(page);
 		await workspace.agent().edit('Garden plan.md', PEPPERS, 'Add the peppers you mentioned');
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await showChanges(page);
 		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
 
@@ -258,7 +258,7 @@ test.describe('agent edits', () => {
 			'Renamed to Garden notes.md. 1 other file now points at the new place.'
 		);
 		expect(await workspace.read('Welcome.md')).toBe('Plans live in [[Garden notes]].\n');
-		await expect(sidebar(page).getByRole('button', { name: 'Garden notes' })).toBeVisible();
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden notes' })).toBeVisible();
 
 		// The page that links to it is the agent's change too, not one made outside Kioku
 		await showChanges(page);
@@ -282,7 +282,7 @@ test.describe('agent edits', () => {
 		const read = JSON.parse(await agent.call('read_page', { path: 'Garden plan.md' })) as {
 			base_id: string;
 		};
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans too.');
@@ -312,7 +312,7 @@ test.describe('agent edits while you type', () => {
 			await workspace.write('Garden plan.md', GARDEN);
 			workspace.commit();
 			await workspace.open(page);
-			await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+			await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 			await editor(page).getByText('Tomatoes along the fence.').click();
 			await page.keyboard.press('End');
 			// The tint lasts a moment, which a loaded run can miss, so the window notes each block it lands on
@@ -378,7 +378,7 @@ test.describe('agent edits while you type', () => {
 		await workspace.write('Garden plan.md', GARDEN);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		// The typing reaches the file only after the agent wrote, as when the agent is quicker than the save
 		let release = (): void => undefined;
 		const held = new Promise<void>((resolve) => {
@@ -415,7 +415,7 @@ test.describe('agent edits while you type', () => {
 		await workspace.write('Garden plan.md', `Intro\n\n${toggle('Plans', 'Inside the toggle')}\n`);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByRole('button', { name: 'Open toggle' }).click();
 		await expect(editor(page).getByText('Inside the toggle')).toBeVisible();
 		const agent = workspace.agent();
@@ -438,9 +438,9 @@ test.describe('agent edits while you type', () => {
 		await expect(editor(page).getByText('Another line inside')).toBeVisible();
 
 		// Also when the blocks come while the page is closed
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await agent.replace('Garden plan.md', 'Intro', 'Top line\n\nIntro', 'Top');
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Top line');
 		await expect(editor(page).getByText('Another line inside')).toBeVisible();
 	});

@@ -37,7 +37,7 @@ test.describe('trash', () => {
 		await trashRow(trash, 'Garden plan').getByRole('button', { name: 'Restore' }).click();
 		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(true);
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
-		await expect(sidebar(page).getByRole('button', { name: 'Garden plan' })).toBeVisible();
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden plan' })).toBeVisible();
 
 		// Delete forever asks first, then takes it off the list, also after a version
 		await openTrash(page);
@@ -82,7 +82,7 @@ test.describe('trash', () => {
 		expect(await workspace.read('Lisbon.md')).toBe('Trams up the hill.\n');
 		expect(await workspace.exists('Trips')).toBe(false);
 		await expect(page.getByText('it is at the top level now')).toBeVisible();
-		await expect(sidebar(page).getByRole('button', { name: 'Lisbon' })).toBeVisible();
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Lisbon' })).toBeVisible();
 
 		// Trips is still there to restore, and Lisbon is no longer listed
 		await openTrash(page);
@@ -96,7 +96,7 @@ function trashRow(trash: Locator, title: string): Locator {
 }
 
 async function deleteFromSidebar(page: Page, title: string): Promise<void> {
-	const item = sidebar(page).getByRole('button', { name: title, exact: true }).first();
+	const item = sidebar(page).getByRole('treeitem', { name: title, exact: true }).first();
 	await item.hover();
 	await item.getByRole('button', { name: 'More' }).click();
 	await page.getByRole('menuitem', { name: 'Move to Trash' }).click();

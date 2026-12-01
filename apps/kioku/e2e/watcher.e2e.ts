@@ -35,7 +35,7 @@ test.describe('changes on disk', () => {
 		},
 		async ({ page, workspace }) => {
 			await workspace.open(page);
-			await expect(sidebar(page).getByRole('button', { name: 'Welcome' })).toBeVisible();
+			await expect(sidebar(page).getByRole('treeitem', { name: 'Welcome' })).toBeVisible();
 			await settled(page);
 			// Two seconds of the window's own time, in which a poll would ask
 			const changesCalls = countCalls(page, 'changes');
@@ -43,9 +43,9 @@ test.describe('changes on disk', () => {
 			expect(changesCalls()).toBe(0);
 
 			await workspace.write('Compost.md', 'Turn it weekly.\n');
-			await expect(sidebar(page).getByRole('button', { name: 'Compost', exact: true })).toBeVisible(
-				budget(500)
-			);
+			await expect(
+				sidebar(page).getByRole('treeitem', { name: 'Compost', exact: true })
+			).toBeVisible(budget(500));
 		}
 	);
 
@@ -56,7 +56,7 @@ test.describe('changes on disk', () => {
 		},
 		async ({ page, workspace }) => {
 			await workspace.open(page);
-			await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+			await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 			await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
 			await workspace
@@ -87,7 +87,7 @@ test.describe('own writes', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		const calls = recordCalls(page);
@@ -109,9 +109,9 @@ test.describe('own writes', () => {
 		await workspace.write('Compost.md', 'Turn it weekly.\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
-		const item = sidebar(page).getByRole('button', { name: 'Compost' });
+		const item = sidebar(page).getByRole('treeitem', { name: 'Compost' });
 		await item.hover();
 		await item.getByRole('button', { name: 'More' }).click();
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();

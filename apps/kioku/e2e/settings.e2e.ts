@@ -88,7 +88,7 @@ test.describe('settings', () => {
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
 			.toBe('kioku: workspace@1\n# By hand\nfavorites:\n  - Welcome.md\nname: Garden notes\n');
-		await expect(sidebar(page).getByRole('button', { name: 'Garden notes' })).toBeVisible();
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden notes' })).toBeVisible();
 	});
 
 	test('should find a setting with ⌘K first in Settings, below the pages in Home, and land on it', async ({

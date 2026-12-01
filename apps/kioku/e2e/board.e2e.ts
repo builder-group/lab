@@ -3,7 +3,7 @@ import { expect, sidebar, test, type TWorkspace } from './test';
 
 /** Opens a database from the sidebar */
 async function openDatabase(page: Page, name: string): Promise<void> {
-	await sidebar(page).getByRole('button', { name, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
 	await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 
@@ -59,7 +59,7 @@ test.describe('board', () => {
 		await workspace.write('Shelf.md', board(''));
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Shelf' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
 		const columns = page.locator('[data-board-column]');
 		await expect(columns).toHaveCount(3);
 		expect(
@@ -89,7 +89,7 @@ test.describe('board', () => {
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Project board', exact: true }).click();
 		const board = page.getByRole('list', { name: 'Board' });
 		await expect(board.locator('[data-board-column]').first()).toBeVisible();
 		const text = await page.locator('.kioku-kernel .ProseMirror').boundingBox();
@@ -275,7 +275,7 @@ test.describe('board', () => {
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Project board', exact: true }).click();
 		await expect(column(page, 'Building')).toContainText('Gym routine v2');
 
 		await drag(page, page.getByRole('link', { name: 'Balcony garden' }), column(page, 'Building'));
@@ -301,7 +301,7 @@ test.describe('board', () => {
 		);
 		playground.commit('Add the page');
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Project board', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Project board', exact: true }).click();
 		const columns = page.getByRole('list', { name: 'Board' });
 		await expect(column(page, 'Building')).toBeVisible();
 

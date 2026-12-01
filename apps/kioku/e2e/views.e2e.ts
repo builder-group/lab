@@ -5,7 +5,7 @@ import { expect, sidebar, test } from './test';
 
 /** Opens a database from the sidebar */
 async function openDatabase(page: Page, name: string): Promise<void> {
-	await sidebar(page).getByRole('button', { name, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name, exact: true }).click();
 	await expect(page.getByRole('heading', { name })).toBeVisible();
 }
 

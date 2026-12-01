@@ -75,6 +75,7 @@ export const RowPeek: React.FC<{ shell: ShellCx; reserved?: number }> = (props) 
 					<DialogPrimitive.Viewport className="pointer-events-none fixed inset-0 z-(--z-dialog) flex items-center justify-center px-12 py-18">
 						<DialogPrimitive.Popup
 							aria-label="Center peek"
+							aria-hidden={isLeaving || undefined}
 							className={cn(
 								'bg-base-200 text-base-content border-base-content/13 shadow-overlay pointer-events-auto flex h-full w-full max-w-250 flex-col overflow-hidden rounded-(--radius-panel) border-[0.5px] outline-none',
 								POPUP_MOTION
@@ -166,7 +167,9 @@ const SidePeek: React.FC<{
 		<aside
 			ref={ref}
 			aria-label="Side peek"
+			// Leaving, it is out of reach and out of the accessibility tree, so the page it opened as is the only one
 			inert={isLeaving}
+			aria-hidden={isLeaving || undefined}
 			style={{ width: isLeaving ? 0 : shown }}
 			onTransitionEnd={(e) => {
 				if (isLeaving && e.target === e.currentTarget && e.propertyName === 'width') {

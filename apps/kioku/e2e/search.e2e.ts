@@ -8,7 +8,7 @@ test.describe('command palette', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
 		const before = await workspace.read('Garden plan.md');
 		// Typed on without waiting for the palette, as a person does
@@ -127,7 +127,7 @@ test.describe('command palette', () => {
 		await expect(pages.first()).toHaveAccessibleName(/^Weekly review and retro/);
 		await pages.nth(1).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Weekly review DB');
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 
 		// Then the copy opened lately comes first. Before typing only Recent shows, as in Notion, without the page
 		// that is open
@@ -147,7 +147,7 @@ test.describe('command palette', () => {
 		await workspace.write('Changelog.md', 'What changed.\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
 		const groups = palette.getByRole('group');
@@ -241,7 +241,7 @@ test.describe('command palette', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
 		const commands = palette.getByRole('group', { name: 'Commands' });
@@ -272,7 +272,7 @@ test.describe('command palette', () => {
 		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
 		workspace.commit('Move the tomatoes');
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		const history = await showHistory(page);
 		await history.getByRole('button', { name: /^Create workspace/ }).click();
 		await history

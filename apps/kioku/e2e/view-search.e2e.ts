@@ -7,7 +7,7 @@ test.describe('search in a view', () => {
 	}) => {
 		const schema = await playground.read('People/database.yaml');
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'People', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'People', exact: true }).click();
 		await expect.poll(() => rowTitles(page)).toHaveLength(3);
 
 		await page.getByRole('button', { name: 'Search in view' }).click();
@@ -37,7 +37,7 @@ test.describe('search in a view', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await expect.poll(() => rowTitles(page)).toHaveLength(3);
 
 		// Matches Notion: an empty search says so, with Clear search

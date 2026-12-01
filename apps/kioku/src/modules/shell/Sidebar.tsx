@@ -84,6 +84,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	const settingsSection = useFeatureState(workspace.tabs.$settingsSection);
 	const isChangesOpen = useFeatureState(shell.$isChangesOpen);
 	const isHistoryOpen = useFeatureState(shell.$isHistoryOpen);
+	const isPagesOpen = useFeatureState(shell.$isPagesOpen);
 	const changesHeight = useFeatureState(shell.$changesHeight);
 	const openPath = useFeatureState(workspace.tabs.$path);
 	const tabsId = React.useId();
@@ -92,7 +93,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 	React.useEffect(() => {
 		const frame = requestAnimationFrame(() => {
 			treeRef.current
-				?.querySelector('[role="group"][aria-label="Pages"] [data-active]')
+				?.querySelector('[role="tree"][aria-label="Pages"] [data-active]')
 				?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 		});
 		return () => cancelAnimationFrame(frame);
@@ -184,10 +185,12 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				>
 					<OverdueContext value={isVersionOverdue}>
 						<TreeContext value={treeContext}>
-							<Favorites />
+							<Favorites shell={shell} />
 							<SidebarSection
 								label="Pages"
 								className="mt-1"
+								isOpen={isPagesOpen}
+								onToggle={(next) => shell.setPagesOpen(next)}
 								action={
 									<IconButton
 										label="New page"
@@ -199,11 +202,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 									</IconButton>
 								}
 							/>
-							<div role="group" aria-label="Pages" className="flex flex-col gap-px">
-								{rowKeys(workspace, tree).map(([key, node]) => (
-									<TreeItem key={key} node={node} depth={0} parent="" />
-								))}
-							</div>
+							{isPagesOpen ? <PageTree label="Pages" nodes={tree} /> : null}
 							{/* The space below the pages takes a page dragged there to the end of the top level */}
 							<div data-tree-zone="end" className="min-h-4 flex-1" />
 						</TreeContext>
@@ -592,10 +591,15 @@ interface TWorkspaceMenuProps {
 	onClose: () => void;
 }
 
-/** Notion's Favorites: starred pages and databases, from kioku.yaml, each like its row under Pages */
-const Favorites: React.FC = () => {
+/**
+ * Notion's Favorites: starred pages and databases, from kioku.yaml, each like its row under Pages. Its heading folds
+ * it, as Pages' does.
+ */
+const Favorites: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
 	const workspace = useWorkspace();
 	const favorites = useFeatureState(workspace.$favorites);
+	const isOpen = useFeatureState(shell.$isFavoritesOpen);
 	// Recomputed with the files, so a deleted favorite leaves and a restored one comes back
 	const files = useFeatureState(workspace.$files);
 	const nodes = React.useMemo(
@@ -612,16 +616,89 @@ const Favorites: React.FC = () => {
 	return (
 		<>
 			<div data-tree-zone="favorites" className="mt-3">
-				<SidebarSection label="Favorites" />
+				<SidebarSection
+					label="Favorites"
+					isOpen={isOpen}
+					onToggle={(next) => shell.setFavoritesOpen(next)}
+				/>
 			</div>
-			<div role="group" aria-label="Favorites" className="flex flex-col gap-px">
-				{rowKeys(workspace, nodes).map(([key, node]) => (
-					<TreeItem key={key} node={node} depth={0} parent="" isFavorite />
-				))}
-			</div>
+			{isOpen ? <PageTree label="Favorites" nodes={nodes} isFavorite /> : null}
 		</>
 	);
 };
+
+/**
+ * Pages or Favorites as ARIA's tree, one Tab stop with a roving focus: the row last focused, or the first row while
+ * none was or it went. Each row takes the keys of VS Code's explorer: ↑ and ↓ move, → opens a row or goes to its
+ * first row inside, ← closes it or goes to its parent, Home and End go to the ends, Enter opens the page, and Shift+F10
+ * or the context-menu key opens the row's menu.
+ */
+const PageTree: React.FC<{ label: string; nodes: TTreeNode[]; isFavorite?: boolean }> = (props) => {
+	const { label, nodes, isFavorite = false } = props;
+	const workspace = useWorkspace();
+	const { shell } = React.use(TreeContext);
+	const ref = React.useRef<HTMLDivElement>(null);
+	const [stop, setStop] = React.useState<string | null>(null);
+	// Rows fold and go with the tree and its expanded rows, so the stop goes back to the first row when its row does
+	const expanded = useFeatureState(shell.$expanded);
+	React.useEffect(() => {
+		if (
+			stop != null &&
+			ref.current?.querySelector(`[data-tree-key="${CSS.escape(stop)}"]`) == null
+		) {
+			setStop(null);
+		}
+	}, [stop, expanded, nodes]);
+	const value = React.useMemo(() => ({ stop, setStop }), [stop]);
+	return (
+		<TreeStopContext value={value}>
+			<div ref={ref} role="tree" aria-label={label} className="flex flex-col gap-px">
+				{rowKeys(workspace, nodes).map(([key, node], i) => (
+					<TreeItem
+						key={key}
+						node={node}
+						depth={0}
+						parent=""
+						isFavorite={isFavorite}
+						isFirst={i === 0}
+					/>
+				))}
+			</div>
+		</TreeStopContext>
+	);
+};
+
+/** The key of the tree's row that holds its Tab stop, `null` for its first row */
+const TreeStopContext = React.createContext<{
+	stop: string | null;
+	setStop: (key: string) => void;
+}>({ stop: null, setStop: () => {} });
+
+/** The row a key moves to from `row`, in the order the tree shows its rows */
+function treeTarget(row: HTMLElement, key: string): HTMLElement | undefined {
+	const rows = Array.from(
+		row.closest('[role="tree"]')?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? []
+	);
+	const at = rows.indexOf(row);
+	const level = (el: HTMLElement | undefined): number =>
+		Number(el?.getAttribute('aria-level') ?? 0);
+	switch (key) {
+		case 'ArrowDown':
+			return rows[at + 1];
+		case 'ArrowUp':
+			return rows[at - 1];
+		case 'Home':
+			return rows[0];
+		case 'End':
+			return rows.at(-1);
+		case 'child':
+			return level(rows[at + 1]) > level(row) ? rows[at + 1] : undefined;
+		case 'parent':
+			return rows.slice(0, at).findLast((el) => level(el) < level(row));
+		default:
+			return undefined;
+	}
+}
 
 /** The shell and the drag, for every row of the tree */
 const TreeContext = React.createContext<TTreeContext>(null as unknown as TTreeContext);
@@ -640,12 +717,15 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		depth,
 		parent,
 		isFavorite: isFavoriteRow = false,
-		inFavorites = isFavoriteRow
+		inFavorites = isFavoriteRow,
+		isFirst = false
 	} = props;
 	const workspace = useWorkspace();
 	const { shell, drag } = React.use(TreeContext);
+	const { stop, setStop } = React.use(TreeStopContext);
 	// Favorites and Pages expand their rows apart, as in Notion
 	const key = `${inFavorites ? 'f:' : ''}${node.path}`;
+	const isStop = stop === key || (stop == null && isFirst);
 	const isActive = useCompute(workspace.tabs.$path, (p) => p === node.path, [node.path]);
 	const marker = useCompute(
 		workspace.versions.$changes,
@@ -748,9 +828,43 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 
 	// Right-click opens the row's "…" menu at the pointer, as Notion's sidebar does
 	const [menuAt, setMenuAt] = React.useState<{ x: number; y: number } | null>(null);
-	const onContextMenu = (e: React.MouseEvent): void => {
+	const onContextMenu = (e: React.MouseEvent<HTMLElement>): void => {
 		e.preventDefault();
-		setMenuAt({ x: e.clientX, y: e.clientY });
+		// The context-menu key gives no pointer, so the menu opens under the row's label
+		const isFromKeys = e.clientX === 0 && e.clientY === 0;
+		setMenuAt(isFromKeys ? menuSpot(e.currentTarget) : { x: e.clientX, y: e.clientY });
+	};
+	const onKeyDown = (e: React.KeyboardEvent<HTMLElement>): void => {
+		// Keys in the row's own buttons and its rename field are theirs
+		if (isRenaming || e.target !== e.currentTarget || e.metaKey || e.altKey || e.ctrlKey) {
+			return;
+		}
+		const row = e.currentTarget;
+		const go = (to: string): void => treeTarget(row, to)?.focus();
+		if (e.key === 'ContextMenu' || (e.key === 'F10' && e.shiftKey)) {
+			setMenuAt(menuSpot(row));
+		} else if (e.shiftKey) {
+			return;
+		} else if (e.key === 'Enter') {
+			open('current-tab');
+		} else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+			go(e.key);
+		} else if (e.key === 'ArrowRight') {
+			if (canExpand && !isExpanded) {
+				setIsExpanded(true);
+			} else {
+				go('child');
+			}
+		} else if (e.key === 'ArrowLeft') {
+			if (canExpand && isExpanded) {
+				setIsExpanded(false);
+			} else {
+				go('parent');
+			}
+		} else {
+			return;
+		}
+		e.preventDefault();
 	};
 
 	// MARK: - UI
@@ -762,8 +876,22 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	return (
 		<>
 			<SidebarRow
-				render={<div role="button" tabIndex={0} aria-label={title} />}
+				render={
+					<div
+						role="treeitem"
+						tabIndex={isStop ? 0 : -1}
+						aria-label={title}
+						aria-level={depth + 1}
+						aria-expanded={canExpand ? isExpanded : undefined}
+						aria-selected={isActive}
+					/>
+				}
 				isActive={isActive}
+				onFocus={(e: React.FocusEvent<HTMLElement>) => {
+					if (e.target === e.currentTarget) {
+						setStop(key);
+					}
+				}}
 				{...treeRowProps({ key, node, parent, depth, isFavorite: isFavoriteRow, isOpen })}
 				onPointerDown={(e: React.PointerEvent<HTMLElement>) => {
 					if (!isRenaming) {
@@ -791,11 +919,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						open('background-tab');
 					}
 				}}
-				onKeyDown={(e: React.KeyboardEvent) => {
-					if (e.key === 'Enter' && !isRenaming) {
-						open('current-tab');
-					}
-				}}
+				onKeyDown={onKeyDown}
 				onContextMenu={isRenaming ? undefined : onContextMenu}
 				style={{ paddingLeft: 8 + depth * 12 }}
 				className={cn(
@@ -871,7 +995,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 				>
 					<TreeItemMenu actions={actions} />
 					{canHoldPages ? (
-						<IconButton label="New page inside" size="2xs" onClick={newPageInside}>
+						<IconButton label="New page inside" size="2xs" tabIndex={-1} onClick={newPageInside}>
 							<PlusIcon />
 						</IconButton>
 					) : null}
@@ -904,6 +1028,14 @@ interface TTreeItemProps {
 	isFavorite?: boolean;
 	/** Under Favorites, a favorite or a page inside one */
 	inFavorites?: boolean;
+	/** The tree's first row, its Tab stop while no other row has been focused */
+	isFirst?: boolean;
+}
+
+/** Where a row's menu opens from the keyboard: under its start, as a click there would put it */
+function menuSpot(row: HTMLElement): { x: number; y: number } {
+	const box = row.getBoundingClientRect();
+	return { x: box.left + 8, y: box.bottom };
 }
 
 /** The row's actions behind "…", the same as its right-click menu */
@@ -913,7 +1045,8 @@ const TreeItemMenu: React.FC<{ actions: TPageAction[][] }> = (props) => {
 		<Menu>
 			<MenuTrigger
 				render={
-					<IconButton label="More" size="2xs">
+					// Out of the Tab order, so the tree is one stop; Shift+F10 opens the same menu
+					<IconButton label="More" size="2xs" tabIndex={-1}>
 						<EllipsisIcon />
 					</IconButton>
 				}

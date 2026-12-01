@@ -49,7 +49,7 @@ test.describe('big databases', () => {
 		test.slow();
 		await writeBigDatabase(workspace);
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Big', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Big', exact: true }).click();
 		await expect(page.getByRole('heading', { name: 'Big' })).toBeVisible();
 		await expect(page.getByLabel(`${ROWS} pages`, { exact: true })).toBeVisible();
 		const grid = page.getByRole('grid', { name: 'Pages' });
@@ -103,7 +103,7 @@ test.describe('big databases', () => {
 		test.slow();
 		await writeBigDatabase(workspace);
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Big', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Big', exact: true }).click();
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		await expect(grid.getByRole('button', { name: 'Row 0001' })).toBeVisible();
 		const header = grid.getByRole('columnheader', { name: 'Steps' });
@@ -134,7 +134,7 @@ test.describe('big databases', () => {
 		test.slow();
 		await writeBigDatabase(workspace);
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Dashboard', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Dashboard', exact: true }).click();
 		const view = page.getByRole('region', { name: 'Big · All' });
 		await expect(view.getByRole('button', { name: 'Row 0001' })).toBeVisible();
 		// Notion's load limit: 10 rows, then as many more for each Load more

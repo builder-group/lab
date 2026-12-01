@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, rowTitles, sidebar, test } from './test';
 
 async function openReadingList(page: Page): Promise<void> {
-	await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+	await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 	await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
 }
@@ -203,7 +203,7 @@ test.describe('filters and sorts', () => {
 		await workspace.write('Books.md', 'Shelf:\n\n```kioku-view\ndatabase: Reading list\n```\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Books' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Books' }).click();
 		const embed = page.getByRole('region', { name: 'Reading list · All' });
 		await expect(embed.getByLabel('3 pages')).toBeVisible();
 

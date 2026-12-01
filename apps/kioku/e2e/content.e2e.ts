@@ -6,7 +6,7 @@ async function openPage(page: Page, workspace: TWorkspace, text: string): Promis
 	await workspace.write('Content.md', text);
 	workspace.commit();
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: 'Content' }).click();
+	await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
 	await expect(editor(page)).toBeVisible();
 }
 

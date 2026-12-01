@@ -20,7 +20,7 @@ async function photo(workspace: TWorkspace): Promise<Buffer | null> {
 }
 
 async function moveToTrash(page: Page, title: string): Promise<void> {
-	const item = sidebar(page).getByRole('button', { name: title, exact: true }).first();
+	const item = sidebar(page).getByRole('treeitem', { name: title, exact: true }).first();
 	await item.hover();
 	await item.getByRole('button', { name: 'More' }).click();
 	await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
@@ -44,7 +44,7 @@ test.describe('bringing back what was deleted', () => {
 		await expect.poll(() => workspace.read('Trips.md').catch(() => '')).toContain('Where to next.');
 		await expect.poll(() => photo(workspace)).toEqual(PHOTO);
 		expect(await workspace.read('Trips/Lisbon.md')).toBe('Trams up the hill.\n');
-		await expect(sidebar(page).getByRole('button', { name: 'Trips', exact: true })).toBeVisible();
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Trips', exact: true })).toBeVisible();
 	});
 
 	test('should restore an attachment from Trash under its own name after the version that deleted it', async ({

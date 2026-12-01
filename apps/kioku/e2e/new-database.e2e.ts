@@ -6,7 +6,7 @@ test.describe('new databases', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -34,7 +34,7 @@ test.describe('new databases', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -67,7 +67,7 @@ test.describe('new databases', () => {
 		await workspace.write('Shelf.md', 'Books\n\n```kioku-view\ndatabase: Reading list\n```\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Shelf' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
 		const edge = editor(page).getByRole('separator', { name: 'Resize Author' });
 		const width = Number(await edge.getAttribute('aria-valuenow'));
 		const at = await edge.boundingBox();
@@ -89,7 +89,7 @@ test.describe('new databases', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.press('Enter');
@@ -116,7 +116,7 @@ test.describe('new databases', () => {
 		await workspace.write('Reading list/Piranesi.md', '---\nStatus: Done\n---\nNotes\n');
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.getByRole('grid', { name: 'Pages' }).getByText('Piranesi').click();
 		await page.getByRole('button', { name: 'Open as full page' }).click();
 		await editor(page).getByText('Notes').click();
@@ -151,7 +151,7 @@ test.describe('new databases', () => {
 		await expect.poll(() => workspace.exists('Inbox/database.yaml')).toBe(true);
 
 		// Inside a page, in its folder of subpages
-		const item = sidebar(page).getByRole('button', { name: 'Garden plan' });
+		const item = sidebar(page).getByRole('treeitem', { name: 'Garden plan' });
 		await item.hover();
 		await item.getByRole('button', { name: 'More' }).click();
 		await page.getByRole('menuitem', { name: 'New database inside' }).click();

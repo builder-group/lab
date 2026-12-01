@@ -21,7 +21,7 @@ async function openGardenPlan(page: Page, workspace: TWorkspace): Promise<void> 
 	await workspace.write('Welcome.md', 'Hello.\n');
 	workspace.commit('Greet');
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+	await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 }
 
 /** A version's row in History, by its message */

@@ -38,7 +38,9 @@ test.describe('tour', () => {
 				await expect(title).toHaveValue(name);
 				await expect(editor(page)).not.toBeEmpty();
 				await expectLinksResolve(root, `Welcome to Kioku/${name}.md`);
-				await sidebar(page).getByRole('button', { name: 'Welcome to Kioku', exact: true }).click();
+				await sidebar(page)
+					.getByRole('treeitem', { name: 'Welcome to Kioku', exact: true })
+					.click();
 				await expect(title).toHaveValue('Welcome to Kioku');
 			}
 

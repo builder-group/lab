@@ -116,7 +116,7 @@ async function openBackUp(page: Page): Promise<void> {
 /** Types at the end of a page's text and saves a version with ⌘S, which backs it up */
 async function editAndSave(page: Page, title: string, first: string, text: string): Promise<void> {
 	await sidebarTab(page, 'Home').click();
-	await sidebar(page).getByRole('button', { name: title, exact: true }).click();
+	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
 	await editor(page).getByText(first).click();
 	await page.keyboard.press('End');
 	await page.keyboard.type(text);
@@ -186,7 +186,7 @@ test.describe('sync', () => {
 		await connect(page, workspace, backup);
 		backup.other.join();
 		await sidebarTab(page, 'Home').click();
-		await sidebar(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		await backup.other.save(
 			'Garden plan.md',
 			'Tomatoes along the fence.\n\nPeas from the other device.\n'
@@ -293,7 +293,7 @@ test.describe('sync', () => {
 
 		// The page says so in its floating bar, whose Choose opens both sides
 		await sidebarTab(page, 'Home').click();
-		await sidebar(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		const bar = page.getByRole('toolbar', { name: 'Changed on both devices' });
 		await bar.getByRole('button', { name: 'Choose' }).click();
 		await page
@@ -347,7 +347,7 @@ test.describe('sync', () => {
 			(await workspace.read('Welcome.md')) + '\nA note from the other device.\n'
 		);
 		await sidebarTab(page, 'Home').click();
-		await sidebar(page).getByRole('button', { name: 'Welcome', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
 		await editor(page).getByText('Everything here is a plain file').click();
 		await page.keyboard.press('Home');
 		await page.keyboard.type('Hello. ');
@@ -375,7 +375,7 @@ test.describe('sync', () => {
 			'Everything here is a plain file in a folder you own.\n\n- Pages save as you type\n- Versions are commits\n\nThe pantry still has one jar of marmalade.\n\nA note from the other device.\n'
 		);
 		await sidebarTab(page, 'Home').click();
-		await sidebar(page).getByRole('button', { name: 'Welcome', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome', exact: true }).click();
 		await editor(page).getByText('Everything here is a plain file').click();
 		await page.keyboard.press('Home');
 		await page.keyboard.type('Hello. ');

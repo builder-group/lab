@@ -4,7 +4,7 @@ import { changesList, editor, expect, showChanges, sidebar, sidebarTab, test } f
 test.describe('outside changes', () => {
 	test('should show an outside edit for review and keep it', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
 		const otherText = 'Tomatoes along the fence.\n\nAnother app added peppers.\n';
@@ -44,7 +44,7 @@ test.describe('outside changes', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans by the shed.');
@@ -68,7 +68,7 @@ test.describe('outside changes', () => {
 
 	test('should keep an outside edit out of a saved version', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans by the shed.');

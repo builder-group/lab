@@ -35,7 +35,7 @@ test.describe('data safety', () => {
 
 		try {
 			await page.goto(`/?workspace=${encodeURIComponent(root)}`);
-			await expect(sidebar(page).getByRole('button', { name: 'Notes' })).toBeVisible();
+			await expect(sidebar(page).getByRole('treeitem', { name: 'Notes' })).toBeVisible();
 			for (const [file, content] of Object.entries(files)) {
 				expect(await fs.readFile(path.join(root, file), 'utf8')).toBe(content);
 			}
@@ -64,7 +64,7 @@ test.describe('data safety', () => {
 		await workspace.write('Reading list/Piranesi.md', text);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page
 			.getByRole('grid', { name: 'Pages' })
 			.getByRole('button', { name: 'Piranesi' })
@@ -92,7 +92,7 @@ test.describe('data safety', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		// The agent writes while the typing still waits for its 300 ms save
@@ -119,7 +119,7 @@ test.describe('data safety', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const withNote =
 			'---\nStatus: Done\nAuthor: Susanna Clarke\nRating: 5\n---\nA house of tides.\n';
 		// The cell has read the row; the agent writes it before the cell's write reaches Rust
@@ -147,7 +147,7 @@ test.describe('data safety', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const status = page
 			.getByRole('row')
 			.filter({ hasText: 'Piranesi' })
@@ -180,7 +180,7 @@ test.describe('data safety', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await page.route(
 			'**/invoke/save_page',
 			async (route) => {
@@ -209,7 +209,7 @@ test.describe('data safety', () => {
 		workspace.commit();
 		await workspace.open(page);
 
-		const item = sidebar(page).getByRole('button', { name: 'Trip', exact: true });
+		const item = sidebar(page).getByRole('treeitem', { name: 'Trip', exact: true });
 		await item.hover();
 		await item.getByRole('button', { name: 'More' }).click();
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
@@ -229,7 +229,7 @@ test.describe('data safety', () => {
 	}) => {
 		await workspace.open(page);
 		const deleteFromSidebar = async (title: string): Promise<void> => {
-			const item = sidebar(page).getByRole('button', { name: title, exact: true });
+			const item = sidebar(page).getByRole('treeitem', { name: title, exact: true });
 			await item.hover();
 			await item.getByRole('button', { name: 'More' }).click();
 			await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
@@ -247,7 +247,7 @@ test.describe('data safety', () => {
 		await expect.poll(() => workspace.read('Shopping list.md').catch(() => '')).toContain('milk');
 		const made = await workspace.read('Shopping list.md');
 		// A page in the last version, with edits since
-		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
@@ -284,7 +284,7 @@ test.describe('data safety', () => {
 
 	test('should lock the cells of a row that changed outside Kioku', async ({ page, workspace }) => {
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const changed = '---\nStatus: Done\nAuthor: Susanna Clarke\nRating: 4\n---\n';
 		await workspace.write('Reading list/Piranesi.md', changed);
 

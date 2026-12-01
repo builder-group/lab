@@ -13,7 +13,7 @@ async function openPage(page: Page, workspace: TWorkspace, text: string): Promis
 	await workspace.write('Content.md', text);
 	workspace.commit();
 	await workspace.open(page);
-	await sidebar(page).getByRole('button', { name: 'Content' }).click();
+	await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
 	await expect(editor(page)).toBeVisible();
 }
 
@@ -100,7 +100,7 @@ test.describe('image controls', () => {
 
 		// It reads back from the file
 		await page.reload();
-		await sidebar(page).getByRole('button', { name: 'Content' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
 		await expect(block(page, 'image').getByRole('textbox', { name: 'Caption' })).toHaveText(
 			'From the "hill"'
 		);
@@ -364,7 +364,7 @@ test.describe('columns', () => {
 			.toBe('Before\n\n::::columns\n:::column\nLeft\n:::\n\n:::column\n\n:::\n::::\n');
 		// Read back, the empty column offers a line to write in
 		await page.reload();
-		await sidebar(page).getByRole('button', { name: 'Content' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
 		await editor(page).getByText('Empty column').click();
 		await page.keyboard.type('Right');
 		await expect

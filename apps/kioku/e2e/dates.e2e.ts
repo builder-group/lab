@@ -60,7 +60,7 @@ test.describe('dates', () => {
 
 	test("should set a weekly review's week as a range", async ({ page, playground }) => {
 		await playground.open(page);
-		await sidebar(page).getByRole('button', { name: 'Weekly reviews', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews', exact: true }).click();
 		const row = page.getByRole('row').filter({ hasText: 'Week 45, 2026' });
 		await row.locator('[data-property="Date"]').click();
 		await expect(page.getByRole('textbox', { name: 'Start date' })).toHaveValue('2 Nov 2026');
@@ -231,7 +231,7 @@ test.describe('dates', () => {
 		);
 		workspace.commit();
 		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
 		const finished = page
 			.getByRole('complementary', { name: 'Side peek' })
