@@ -48,6 +48,30 @@ export default [
 		}
 	},
 	{
+		// What the window keeps on the device goes through one versioned store, see src/environment/device-storage.ts
+		files: ['src/**/*.{ts,tsx}'],
+		ignores: ['src/environment/device-storage.ts', 'src/environment/device-storage.test.ts'],
+		rules: {
+			'no-restricted-globals': [
+				'error',
+				...['localStorage', 'sessionStorage'].map((name) => ({
+					name,
+					message: 'Keep it as a `deviceRecord` from @/environment.'
+				}))
+			],
+			'no-restricted-properties': [
+				'error',
+				...['window', 'globalThis', 'self'].flatMap((object) =>
+					['localStorage', 'sessionStorage'].map((property) => ({
+						object,
+						property,
+						message: 'Keep it as a `deviceRecord` from @/environment.'
+					}))
+				)
+			]
+		}
+	},
+	{
 		// Sizes come from the scales in src/styles.css, see eslint.design-tokens.js
 		files: ['src/**/*.{ts,tsx}'],
 		ignores: ['**/*.test.ts'],
