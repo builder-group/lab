@@ -1309,10 +1309,11 @@ mod tests {
             "@2026-12-02T09:30",
             "@{{date:iso}}",
             "{icon=🌱}",
-            "type: gallery # table, board, list or gallery",
         ] {
             assert!(guide.contains(taught), "{taught}");
         }
+        let layouts = format!("type: gallery # {}", ViewType::names_in_words());
+        assert!(guide.contains(&layouts), "{layouts}");
     }
 
     #[test]

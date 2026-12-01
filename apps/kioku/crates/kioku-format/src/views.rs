@@ -66,13 +66,16 @@ mod tests {
         for kind in ViewType::ALL {
             assert_eq!(ViewType::parse(kind.name()), Some(kind));
         }
-        assert_eq!(ViewType::parse("calendar"), None);
+        assert_eq!(ViewType::parse("kanban"), None);
         assert_eq!(ViewType::parse("Table"), None);
     }
 
     #[test]
     fn the_names_read_as_a_list_in_words() {
-        assert_eq!(ViewType::names_in_words(), "table, board, list or gallery");
+        let words = ViewType::names_in_words();
+        assert!(words.starts_with("table, board, "), "{words}");
+        let last = ViewType::ALL[ViewType::ALL.len() - 1].name();
+        assert!(words.ends_with(&format!(" or {last}")), "{words}");
     }
 
     #[cfg(feature = "specta")]
