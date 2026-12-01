@@ -172,8 +172,11 @@ test.describe('table cells', () => {
 		const bar = page.getByRole('toolbar', { name: 'Selected pages' });
 		await expect(bar).toContainText('2 selected');
 
+		// Set property searches its properties, one line each
 		await bar.getByRole('button', { name: 'Set property' }).click();
-		await page.getByRole('menuitem', { name: 'Organization' }).click();
+		await page.getByRole('textbox', { name: 'Search…' }).fill('organ');
+		await expect(page.getByRole('option')).toHaveText([/Organization/]);
+		await page.getByRole('option', { name: 'Organization' }).click();
 		await page.keyboard.type('Acme');
 		await page.keyboard.press('Enter');
 		await expect

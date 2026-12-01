@@ -16,8 +16,10 @@ test.describe('filters and sorts', () => {
 		await openReadingList(page);
 		const chips = page.getByRole('toolbar', { name: 'Filters and sorts' });
 
-		// Filter asks for the property first, then opens the new chip's editor
+		// Filter asks for the property first, listed in the view's column order as Notion's, then opens the new chip's
+		// editor
 		await page.getByRole('button', { name: 'Filter', exact: true }).click();
+		await expect(page.getByRole('option')).toHaveText([/Name/, /Status/, /Author/, /Rating/]);
 		await page.getByRole('option', { name: 'Status' }).click();
 		await page.getByRole('checkbox', { name: 'Reading' }).click();
 		await page.getByRole('checkbox', { name: 'Done' }).click();

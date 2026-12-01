@@ -5,16 +5,15 @@ import {
 	FloatingBar,
 	FloatingBarLead,
 	ListIcon,
-	Menu,
-	MenuContent,
-	MenuItem,
-	MenuTrigger,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 	Trash2Icon
 } from '@/components';
 import type { Row } from '@/environment';
 import type { TProperty } from './database';
+import { PropertyPicker } from './FilterBar';
 import { isEditable, PropertyField } from './PropertyField';
-import { PropertyIcon } from './PropertyValue';
 
 /**
  * The floating bar while rows are selected, Kioku's bar for a selection, as Linear's bulk actions: how many, Set
@@ -24,6 +23,7 @@ import { PropertyIcon } from './PropertyValue';
 export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 	const { folder, rows, count, properties, onSet, onTrash, onClear } = props;
 	const [setting, setSetting] = React.useState<TProperty | null>(null);
+	const [isPicking, setIsPicking] = React.useState(false);
 	// Relations link rows one by one, so they aren't set for several here
 	const settable = properties.filter((p) => isEditable(p) && p.type !== 'relation');
 	const [first] = rows;
@@ -55,8 +55,9 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 					/>
 				</div>
 			) : (
-				<Menu>
-					<MenuTrigger
+				// One line per property, its name ending in an ellipsis, and a search over them, as Notion's
+				<Popover open={isPicking} onOpenChange={setIsPicking}>
+					<PopoverTrigger
 						render={
 							<Button variant="ghost" size="xs" className="shrink-0">
 								<ListIcon />
@@ -64,15 +65,18 @@ export const SelectionBar: React.FC<TSelectionBarProps> = (props) => {
 							</Button>
 						}
 					/>
-					<MenuContent side="top" className="w-(--w-menu-sm)">
-						{settable.map((property) => (
-							<MenuItem key={property.name} onClick={() => setSetting(property)}>
-								<PropertyIcon property={property} />
-								{property.name}
-							</MenuItem>
-						))}
-					</MenuContent>
-				</Menu>
+					<PopoverContent side="top" className="flex w-(--w-menu) flex-col p-0">
+						<PropertyPicker
+							properties={settable}
+							view={null}
+							placeholder="Search…"
+							onPick={(name) => {
+								setIsPicking(false);
+								setSetting(settable.find((p) => p.name === name) ?? null);
+							}}
+						/>
+					</PopoverContent>
+				</Popover>
 			)}
 			<Button variant="ghost" size="xs" className="shrink-0" onClick={onTrash}>
 				<Trash2Icon />
