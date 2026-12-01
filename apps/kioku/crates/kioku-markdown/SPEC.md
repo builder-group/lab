@@ -51,7 +51,7 @@ A body is built in layers, and a construct takes the lowest layer that can hold 
   2. moves a block with its bytes, changing only its line prefixes, such as `> ` or an item's indent. An item that moves into another list takes that list's marker.
   3. writes a changed or new block in the forms its siblings and parent use, such as their bullet character, number delimiter and indent, and in canonical form where they don't decide. So an edited item of a `*` list stays `*`, and an edited callout of an unknown kind keeps its kind. In a changed leaf, the source of each inline construct the edit didn't touch is kept, and only new or edited ones take canonical form. An edited paragraph keeps its line breaks, and new text is one line per paragraph. A changed or new table row has no padding.
   4. keeps numbered items' numbers as written, except as follows. The first item's number is the list's start, and a reader counts from it. A new or moved item takes one more than the item before it, or the start when it goes first. Deleting or moving the first item gives the new first item the start. In a list whose items all have one number, a new item takes it too.
-  5. rewrites a holder's own lines only when they changed, when rule 4 renumbers an item, or when it puts a container inside another (section 9.4). It never corrects colon counts it finds.
+  5. rewrites a holder's own lines only when they changed, when rule 4 renumbers an item, or when something it puts inside a container needs more colons (section 9.4). It never corrects colon counts it finds.
 
 ## 3. The base: CommonMark and GFM
 
@@ -162,8 +162,8 @@ Tree: `quote [paragraph]`
 
 ### 5.2 Math
 
-- **Inline math** is `$…$`, in LaTeX. A `$` opens math when no whitespace follows it. A reader then takes the first `$` on the same line that has no whitespace before it and no digit after it as the closer. A `$` without a closer is text.
-- **Display math in a line** is `$$…$$`. A reader reads `$$` before `$`, and the next `$$` on the same line closes it, whitespace inside allowed.
+- **Inline math** is `$…$`, in LaTeX. A `$` opens math when no whitespace follows it, and pairs with the next `$`: that one closes it when it has no whitespace before it and no digit after it, and otherwise the opening `$` is text. A `$` escaped as `\$` pairs with nothing.
+- **Display math in a line** is `$$…$$`. A reader reads `$$` before `$`, and the next `$$` closes it, whitespace inside allowed.
 - Inline math binds like a code span: nothing inside it is read as other syntax.
 - **A block equation** is a line `$$`, the LaTeX, and a line `$$`. A paragraph holding only `$$…$$` on one line is a paragraph with display math.
 - A writer escapes a `$` as `\$` only where the text would otherwise read as math, and then escapes the opening `$`. So `$5 and $10` is written as typed.
@@ -184,7 +184,7 @@ $$
 It costs $5, and the area is $r^2$. Copy $SRC/$DST.
 ```
 
-Tree: `paragraph [text, math "5, and the area is $r^2", text, math "SRC/", text]`. A writer writes the text the person typed as:
+Tree: `paragraph [text, math "r^2", text, math "SRC/", text]`. The `$` of `$5` pairs with the `$` before `r`, which has a space before it, so it is text. A writer writes the text the person typed as:
 
 <a id="ex-math-escaped"></a>
 
@@ -474,9 +474,10 @@ title              = ? inline Markdown up to the attributes or anchor ? ;
 
 - Names are case-sensitive, so `:::Toggle` is an unknown block. An identity with `@N` is a third party's when it has the form of section 14. Any other, such as `toggle@1` or `kioku-x@1`, is an unknown block. Kioku avoids names other tools give a meaning, such as `tip`, `note` and `details`, unless it means the same.
 - An opening line is three or more colons with the identity right after them. A closing line is colons alone.
+- A reader opens a container on any line of three or more colons with a letter after them, after any spaces, whatever follows. Its identity is its first word, up to a space or `{`, and a word without an identity's form, such as `toggle_x`, names an unknown block (section 9.7).
 - An opening line, and a closing line that closes something, interrupt a paragraph and are never a lazy continuation line. A line of colons that closes nothing is text, and continues a paragraph before it.
 - Inside a list item or a quote, every line of the container carries the item's indent or the quote's `> `, as any block there does.
-- A code block or block equation inside a container ends at its own closing line, so colon lines inside it are code.
+- A closing line closes a container wherever it stands inside it, also inside a code block, HTML block, block equation or comment, which then ends there unclosed. So a writer gives a container more colons than any line of colons alone inside it (section 9.4).
 - **Title and attributes.** When the line ends in a space and `{…}` that reads as attributes, those are the attributes. The title is the text between the identity's space and the attributes, the anchor or the line's end. So:
   - A title is never quoted. A `"` in it is a quote mark.
   - A title that would end in a space and braces that read as attributes writes its `{` as `\{`.
@@ -505,7 +506,23 @@ Nothing yet.
 
 Tree: `toggle "Costs {5}" [paragraph]`
 
-A code sample holding colon lines stays code, in the toggle:
+A code sample holding colon lines takes a toggle with more colons than they have:
+
+<a id="ex-container-code-colons"></a>
+
+````md
+::::toggle How to write a tip
+
+```md
+::: tip
+Careful
+:::
+```
+
+::::
+````
+
+With as many colons, the sample's closing line closes the toggle, and the code ends there unclosed. The fence after it opens code that runs to the end of the page:
 
 <a id="read-container-code-colons"></a>
 
@@ -519,13 +536,11 @@ Careful
 ```
 
 :::
-
-## Next section
 ````
 
-Tree: `toggle "How to write a tip" [code], heading`
+Tree: `toggle "How to write a tip" [code], code`
 
-So does a colon line longer than any open count:
+An opening line inside code stays code, since only a closing line closes a container:
 
 <a id="read-container-code-long-colons"></a>
 
@@ -543,10 +558,11 @@ Tree: `toggle "Sample" [code]`
 
 ### 9.4 Nesting
 
-- **Reading.** A closing line closes the innermost open container with exactly as many colons, with everything open inside it. When none has as many, it closes the outermost open container with fewer. When none has fewer, it is text. Only containers open around the line count, up to the nearest list item or quote.
-- **Writing.** Count from the inside out. A container with no container inside it gets three colons. A container with others inside it gets one colon more than the most colons any of them has. Containers inside a list item or quote within it don't count.
+- **Reading.** A closing line closes the outermost open container with as many colons or fewer, with everything open inside it. When none has as few, it is text.
+- **In lists and quotes.** A closing line in a list item, indented as the item's content up to three spaces past the container's own lines, closes a container around the list too. A line in a quote starts with `>`, so it closes no container around the quote.
+- **Writing.** Count from the inside out. A container gets three colons, or one more than the most of any container inside it and of any line inside it of colons alone, such as one in a code block or comment. Those inside a list item within it count, and those inside a quote or callout within it don't.
 - **Columns.** A writer writing a columns container whole gives all its columns the count of the one that needs the most. A column added later gets the most colons of the columns beside it, or more when it needs more. So an edited row of columns may hold columns of different counts, which is as valid as the even form.
-- **Adding a level.** When a container goes inside one that has as many colons, the writer raises that one's opening and closing lines by one colon, and every container around it that then needs more. Every other container keeps its bytes, sibling columns too. This is the only time a writer changes a count.
+- **Adding a level.** When a container, or a line of colons alone, goes inside one that has as many colons, the writer raises that one's opening and closing lines by one colon, and every container around it that then needs more. Every other container keeps its bytes, sibling columns too. This is the only time a writer changes a count.
 
 Adding a toggle inside `ex-toggle` (section 10.1):
 
@@ -586,6 +602,54 @@ Columns, one of which holds a toggle:
 
 ::::
 :::::
+```
+
+Equal counts close together. The first closing line closes both toggles, so the text after it follows them, and the last line closes nothing:
+
+<a id="read-nesting-same-count"></a>
+
+```md
+:::toggle A
+:::toggle B
+Deep
+:::
+More of A
+:::
+```
+
+Tree: `toggle "A" [toggle "B" [paragraph]], paragraph`
+
+A closing line in a list item closes a toggle around the list it fits. With equal counts, the item's `:::` closes both toggles, and the last line closes nothing:
+
+<a id="read-nesting-list"></a>
+
+```md
+:::toggle A
+- An item
+  :::toggle B
+  Text
+  :::
+:::
+```
+
+Tree: `toggle "A" [list [item [paragraph, toggle "B" [paragraph]]]], paragraph`
+
+So the outer toggle needs more colons than the one in the item:
+
+<a id="ex-nesting-list"></a>
+
+```md
+::::toggle A
+
+- An item
+
+  :::toggle B
+
+  Text
+
+  :::
+
+::::
 ```
 
 <a id="read-stray-closer"></a>
@@ -817,7 +881,7 @@ These can't be written, so a writer refuses them or says them another way:
 
 Where one input could read as two constructs:
 
-1. **Code, math and the leaves COMPATIBILITY lists** come first: nothing in them is Kioku's syntax.
+1. **Code, math and the leaves COMPATIBILITY lists** come first: nothing in them is Kioku's syntax, but a line closing a container around them closes it (9.3).
 2. **Frontmatter against a divider:** a first line `---` with another `---` line later starts frontmatter, so a divider that is the first block of a page without frontmatter is `***`.
 3. **`@` mentions against `@N` versions:** an identity is never read as text, and a mention needs a whole day after a word boundary (7.1).
 4. **Span, link and page link:** `[[` opens a page link, but a `[` right before it opens a span (6.1, 7.2).
@@ -901,8 +965,8 @@ Two nights in [[lisbon]], then [[coast|the coast]].
 ::::
 :::::
 
-::::toggle Notes
-:::toggle How to add a toggle
+:::::toggle Notes
+::::toggle How to add a toggle
 
 ```md
 :::toggle Title
@@ -912,8 +976,8 @@ Text.
 :::
 ```
 
-:::
 ::::
+:::::
 
 ```kioku-view@1
 database: lisbon-trip/packing

@@ -92,7 +92,7 @@ Kioku makes each repeat's page for today or the current period when it is due, n
 
 # Toggles
 
-A toggle is `:::toggle Title` on a line, its blocks, then `:::`; `{level=2}` after the title makes a toggle heading (1 to 3). The outer of nested toggles takes the longer fence: `::::toggle Outer` around `:::toggle Inner`. Write toggles this way, never as HTML `<details>`, which pages show as raw HTML.
+A toggle is `:::toggle Title` on a line, its blocks, then `:::`; `{level=2}` after the title makes a toggle heading (1 to 3). The outer of nested toggles takes the longer fence: `::::toggle Outer` around `:::toggle Inner`, and a toggle holding a line of colons, as in a code sample, takes more colons than that line. Write toggles this way, never as HTML `<details>`, which pages show as raw HTML.
 
 # Colors and attributes
 

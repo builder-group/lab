@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ast::{Attr, Attrs, Block, BlockKind, ListKind, Span};
 use crate::edit::{
-    EditAttrs, EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode, EditRow,
+    EditAttrs, EditBlock, EditDocument, EditFrontmatter, EditInline, EditKind, EditNode, EditRow,
 };
 use crate::layout::{self, Chain, Seg};
 use crate::parse::parse;
@@ -246,7 +246,7 @@ impl<'d> Writer<'d> {
     /// Copies original bytes whose lines after the first carry `from`, writing `to` instead. Returns where each
     /// line's content landed: `(original, output)` offsets.
     fn copy_moved(&mut self, span: Span, from: &Chain, to: &Chain) -> Vec<(usize, usize)> {
-        if from == to || !self.ix.text[span.0..span.1].contains('\n') {
+        if from == to || !layout::has_ending(&self.ix.text[span.0..span.1]) {
             let at = self.out.len();
             self.copy(span.0, span.1);
             return vec![(span.0, at)];
@@ -254,7 +254,7 @@ impl<'d> Writer<'d> {
         let mut anchors = Vec::new();
         let text = self.ix.text;
         let mut offset = span.0;
-        for (i, line) in text[span.0..span.1].split_inclusive('\n').enumerate() {
+        for (i, line) in layout::lines_inclusive(&text[span.0..span.1]).enumerate() {
             let (body, ending) = layout::split_ending(line);
             if i == 0 {
                 anchors.push((offset, self.out.len()));
@@ -433,7 +433,7 @@ impl<'d> Writer<'d> {
             self.last_in_container = edits[i + 1..].iter().all(is_empty_paragraph);
             self.item_start = container.kind == Holder::Item && prev.is_none();
             self.colons = counts[i];
-            let on_marker = self.item_start && !self.out[self.item_head..].contains('\n');
+            let on_marker = self.item_start && !layout::has_ending(&self.out[self.item_head..]);
             let holder = std::mem::take(&mut pending);
             let place = self.block(edit, origin.as_ref(), &container.chain, lead, style, holder)?;
             placed.push(place);
@@ -466,10 +466,11 @@ impl<'d> Writer<'d> {
         Ok((placed, prev))
     }
 
-    /// The colons each of a container's children is written with, by section 9.4 of the spec: a container that
-    /// holds none gets three, one that holds others one more than the most they have. A container read before keeps
-    /// its count, unless a container that wasn't inside it before, or one that had to grow, has as many or more. A
-    /// new column of a row of columns gets the most colons of the columns beside it, or more when it needs more.
+    /// The colons each of a container's children is written with, by section 9.4 of the spec: a container gets
+    /// three, or one more than the most of any container in it outside a quote or callout and of any line in it of
+    /// colons alone, which would close it. A container read before keeps its count, unless something that wasn't
+    /// inside it before, or that changed or had to grow, needs as many or more. A new column of a row of columns gets
+    /// the most colons of the columns beside it, or more when it needs more.
     fn counts(
         &self,
         edits: &[EditBlock],
@@ -530,7 +531,7 @@ impl<'d> Writer<'d> {
         Ok(counts)
     }
 
-    /// A written container's own colons, from its children's
+    /// A written container's own colons, from what is inside it, see `counts`
     fn own_count(
         &self,
         node: &EditNode,
@@ -543,33 +544,128 @@ impl<'d> Writer<'d> {
         };
         let inner = self.counts(children, origin.map(|o| o.0), name)?;
         let parent_id = origin.and_then(|o| self.ix.block(o.0.span)).map(|i| i.id);
-        let most = inner.iter().flatten().copied().max();
+        let mut most = None;
+        // What needs as many colons as it has and wasn't inside it like this before
+        let mut growing = None;
+        for (child, count) in children.iter().zip(&inner) {
+            let need = match count {
+                Some(count) => *count,
+                None => self.floor(child)?,
+            };
+            if need == 0 {
+                continue;
+            }
+            most = most.max(Some(need));
+            let before = match child {
+                EditBlock::Keep(keep) => self.ix.block(keep.span),
+                EditBlock::Node(n) => n.span.and_then(|s| self.ix.block(s)),
+            }
+            .filter(|i| Some(i.parent) == parent_id);
+            let unchanged = match (child, before) {
+                (_, None) => false,
+                (EditBlock::Keep(_), Some(_)) => true,
+                (EditBlock::Node(_), Some(info)) => match count {
+                    Some(count) => info.colons == Some(*count),
+                    None => info.block.is_some_and(|b| need <= self.read_floor(b)),
+                },
+            };
+            if !unchanged {
+                growing = growing.max(Some(need));
+            }
+        }
         let Some((_, read)) = origin else {
-            return Ok(most.map_or(3, |m| m + 1));
+            return Ok(most.map_or(3, |m| m + 1).max(3));
         };
-        // Containers that were inside it with the count they had don't make it grow
-        let growing = children
-            .iter()
-            .zip(&inner)
-            .filter_map(|(child, count)| {
-                let count = (*count)?;
-                let unchanged = match child {
-                    EditBlock::Keep(keep) => self
-                        .ix
-                        .block(keep.span)
-                        .is_some_and(|i| Some(i.parent) == parent_id),
-                    EditBlock::Node(n) => n
-                        .span
-                        .and_then(|s| self.ix.block(s))
-                        .is_some_and(|i| Some(i.parent) == parent_id && i.colons == Some(count)),
-                };
-                (!unchanged).then_some(count)
-            })
-            .max();
         Ok(match growing {
             Some(count) if count >= read => count + 1,
             _ => read,
         })
+    }
+
+    /// The most colons of a line inside a block, as it's written, that could close a container around it: a line of
+    /// colons alone, or a container's closing line, outside a quote or callout. 0 when it has none.
+    fn floor(&self, edit: &EditBlock) -> Result<usize> {
+        let node = match edit {
+            EditBlock::Keep(keep) => {
+                return Ok(match self.ix.block(keep.span).and_then(|i| i.block) {
+                    Some(block) => self.read_floor(block),
+                    None => colon_floor(keep.span.of(self.text())),
+                })
+            }
+            EditBlock::Node(node) => node,
+        };
+        Ok(match &node.kind {
+            EditKind::Item { children, .. } | EditKind::Directive { children, .. } => {
+                let origin = node
+                    .span
+                    .and_then(|s| self.ix.block(s))
+                    .and_then(|i| i.block);
+                let name = match &node.kind {
+                    EditKind::Directive { name, .. } => Some(name.as_str()),
+                    _ => None,
+                };
+                let inner = self.counts(children, origin, name)?;
+                let mut most = 0;
+                for (child, count) in children.iter().zip(&inner) {
+                    most = most.max(match count {
+                        Some(count) => *count,
+                        None => self.floor(child)?,
+                    });
+                }
+                most
+            }
+            EditKind::Paragraph { content, .. } | EditKind::Heading { content, .. } => content
+                .iter()
+                .map(|inline| match inline {
+                    EditInline::Keep(keep) => colon_floor(keep.span.of(self.text())),
+                    EditInline::Node(_) => 0,
+                })
+                .max()
+                .unwrap_or(0),
+            EditKind::Code { text, .. }
+            | EditKind::Fence { text, .. }
+            | EditKind::Math { text, .. }
+            | EditKind::Html { text }
+            | EditKind::Comment { text }
+            | EditKind::Footnote { text }
+            | EditKind::Definition { text }
+            | EditKind::AnchorLine { text } => colon_floor(text),
+            EditKind::Quote { .. }
+            | EditKind::Callout { .. }
+            | EditKind::Table { .. }
+            | EditKind::Rule => 0,
+        })
+    }
+
+    /// `floor` of a block as the page had it
+    fn read_floor(&self, block: &Block) -> usize {
+        match &block.kind {
+            BlockKind::Item { children, .. } | BlockKind::Directive { children, .. } => children
+                .iter()
+                .map(|child| match &child.kind {
+                    BlockKind::Directive { fence, .. } => *fence,
+                    _ => self.read_floor(child),
+                })
+                .max()
+                .unwrap_or(0),
+            BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } => content
+                .iter()
+                .map(|inline| colon_floor(inline.span.of(self.text())))
+                .max()
+                .unwrap_or(0),
+            BlockKind::Code { text, .. }
+            | BlockKind::Fence { text, .. }
+            | BlockKind::Math { text, .. }
+            | BlockKind::Html { text }
+            | BlockKind::Comment { text, .. }
+            | BlockKind::Footnote { text, .. }
+            | BlockKind::Definition { text }
+            | BlockKind::AnchorLine { text, .. } => colon_floor(text),
+            BlockKind::Quote { .. }
+            | BlockKind::Callout { .. }
+            | BlockKind::Table { .. }
+            | BlockKind::Rule => 0,
+        }
     }
 
     /// Writes the bytes between two blocks and returns the lead it gave the second
@@ -596,7 +692,7 @@ impl<'d> Writer<'d> {
                     let prev_lead = if prev.on_marker { 0 } else { prev.lead };
                     (info.lead + prev_lead).saturating_sub(prev.orig_lead)
                 };
-                let line_start = self.text()[..b.0].rfind('\n').map_or(0, |i| i + 1);
+                let line_start = layout::line_start(self.text(), b.0);
                 if lead == info.lead || line_start <= a.1 {
                     self.copy_moved(Span(a.1, b.0), &info.chain, &container.chain);
                     // A block starting its line, as one moved in from the top level, has no prefix in the gap for
@@ -883,7 +979,14 @@ impl<'d> Writer<'d> {
                         let from = ctx.from.clone().unwrap_or_else(|| ctx.own.clone());
                         self.copy_moved(b.span, &from, &ctx.own);
                     }
-                    None => self.push("---"),
+                    None => {
+                        // On a list item's marker line, a divider of the marker's character reads as a divider
+                        // of the whole line
+                        let line = &self.out[layout::line_start(&self.out, self.out.len())..];
+                        let marker = line.trim_start_matches([' ', '>']).chars().next();
+                        let dashes = !(self.item_start && marker == Some('-'));
+                        self.push(if dashes { "---" } else { "***" });
+                    }
                 }
                 Vec::new()
             }
@@ -918,8 +1021,7 @@ impl<'d> Writer<'d> {
     /// Writes `text`'s lines, each after the first with `chain`'s prefix
     fn lines(&mut self, text: &str, chain: &Chain) {
         let nl = self.nl();
-        for (i, line) in text.split('\n').enumerate() {
-            let line = line.strip_suffix('\r').unwrap_or(line);
+        for (i, line) in layout::lines(text).enumerate() {
             if i > 0 {
                 self.push(nl);
                 let prefix = if line.is_empty() {
@@ -980,7 +1082,7 @@ impl<'d> Writer<'d> {
             });
             if same_marker
                 && same_task
-                && (first_same || !text[span.0..end].contains('\n'))
+                && (first_same || !layout::has_ending(&text[span.0..end]))
                 && (orig_task.is_none() || first_is_paragraph || first_same)
                 && (children.is_empty() == orig_children.is_empty())
             {
@@ -1029,7 +1131,7 @@ impl<'d> Writer<'d> {
                 }
             }
         }
-        let head_start = self.out.rfind('\n').map_or(0, |i| i + 1);
+        let head_start = layout::line_start(&self.out, self.out.len());
         let head_cols = layout::column(&self.out[head_start..], self.out.len() - head_start);
         let first_lead =
             head_cols.saturating_sub(layout::strip(&self.out[head_start..], &chain, true).col);
@@ -1176,14 +1278,7 @@ impl<'d> Writer<'d> {
             }) => Some((*span, k, m, f, t, a, c, x)),
             _ => None,
         };
-        let line_end = |at: usize| {
-            let end = text[at..].find('\n').map_or(text.len(), |i| at + i);
-            if end > at && text.as_bytes()[end - 1] == b'\r' {
-                end - 1
-            } else {
-                end
-            }
-        };
+        let line_end = |at: usize| layout::line_end(text, at);
         let mut canonical = format!("> [!{kind}");
         if let Some(metadata) = metadata {
             canonical.push('|');
@@ -1222,7 +1317,8 @@ impl<'d> Writer<'d> {
         } else {
             canonical + " "
         };
-        self.line(title, &lead, tail, layout.as_ref(), &open, ctx)?;
+        // A callout's title is read as blocks, so what would start one is escaped
+        self.line(title, &lead, tail, layout.as_ref(), &open, ctx, true)?;
         // The first child goes on the next line, after the original bytes between when it was first before too
         let orig_children = orig.map(|o| o.6.as_slice());
         let first = match children.first() {
@@ -1309,14 +1405,7 @@ impl<'d> Writer<'d> {
         // The colons its parent worked out for it, see `counts`
         let fence = self.colons.take().unwrap_or(3);
         let colons = ":".repeat(fence);
-        let line_end = |at: usize| {
-            let end = text[at..].find('\n').map_or(text.len(), |i| at + i);
-            if end > at && text.as_bytes()[end - 1] == b'\r' {
-                end - 1
-            } else {
-                end
-            }
-        };
+        let line_end = |at: usize| layout::line_end(text, at);
         let layout = orig.map(|(span, n, f, t, a, _, _, x)| {
             let mut spans: Vec<Span> = t
                 .as_ref()
@@ -1346,7 +1435,7 @@ impl<'d> Writer<'d> {
         } else {
             format!("{colons}{name} ")
         };
-        self.line(title, &lead, tail, layout.as_ref(), &open, ctx)?;
+        self.line(title, &lead, tail, layout.as_ref(), &open, ctx, false)?;
         // A container adds no prefix: its blocks' lines carry its parent's
         let chain = ctx.parent.clone();
         let orig_children = orig.map(|o| o.6.as_slice());
@@ -1445,7 +1534,7 @@ impl<'d> Writer<'d> {
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
     ) -> Result<()> {
-        if info.contains('\n') {
+        if layout::has_ending(info) {
             return Err(SerializeError::Unwritable {
                 what: "code block",
                 reason: "its info string holds a line ending".into(),
@@ -1496,7 +1585,7 @@ impl<'d> Writer<'d> {
             if i == info && open_len >= needed && !(open_char == '`' && info.contains('`')) {
                 let from = ctx.from.clone().unwrap_or_else(|| own.clone());
                 self.copy_moved(Span(span.0, source.0), &from, &own);
-                if !open.ends_with('\n') {
+                if !open.ends_with(['\n', '\r']) {
                     // An unclosed fence on the page's last line
                     let nl = self.nl();
                     self.push(nl);
@@ -1543,7 +1632,7 @@ impl<'d> Writer<'d> {
         }
         let text = self.ix.text;
         let mut offset = span.0;
-        for line in text[span.0..span.1].split_inclusive('\n') {
+        for line in layout::lines_inclusive(&text[span.0..span.1]) {
             let (body, _) = layout::split_ending(line);
             let stripped = layout::strip(body, from, false);
             let rest = &body[stripped.pos..];
@@ -1562,9 +1651,8 @@ impl<'d> Writer<'d> {
     /// Code lines, each with the prefix and a line ending
     fn code_lines(&mut self, text: &str, chain: &Chain) {
         let nl = self.nl();
-        for line in text.split_inclusive('\n') {
-            let line = line.strip_suffix('\n').unwrap_or(line);
-            let line = line.strip_suffix('\r').unwrap_or(line);
+        for line in layout::lines_inclusive(text) {
+            let (line, _) = layout::split_ending(line);
             let prefix = if line.is_empty() {
                 chain.render_blank()
             } else {
@@ -1583,6 +1671,8 @@ impl<'d> Writer<'d> {
             if self.out.ends_with('\r') {
                 self.out.pop();
             }
+        } else if self.out.ends_with('\r') {
+            self.out.pop();
         }
     }
 
@@ -1594,7 +1684,7 @@ impl<'d> Writer<'d> {
         ctx: &BlockCtx,
     ) -> Result<()> {
         let same_text = matches!(origin, Some(Block { kind: BlockKind::Math { text: t, .. }, .. }) if t == text);
-        if !same_text && text.lines().any(|l| l.trim() == "$$") {
+        if !same_text && layout::lines(text).any(|l| l.trim() == "$$") {
             return Err(SerializeError::Unwritable {
                 what: "math block",
                 reason: "a line inside it is `$$`".into(),
@@ -1657,11 +1747,19 @@ pub(crate) struct BlockCtx {
 
 /// The shortest fence of `ch` that no line of `text` would close: longer than every line that is only that
 /// character after up to three spaces, and at least three
+/// The most colons of a line of `text` that is colons alone, not in a quote, 0 when none is
+fn colon_floor(text: &str) -> usize {
+    layout::lines(text)
+        .map(|line| line.trim_matches([' ', '\t']))
+        .filter(|line| line.len() >= 3 && line.bytes().all(|b| b == b':'))
+        .map(str::len)
+        .max()
+        .unwrap_or(0)
+}
+
 fn fence_needed(text: &str, ch: char) -> usize {
-    let longest = text
-        .lines()
+    let longest = layout::lines(text)
         .filter_map(|line| {
-            let line = line.trim_end_matches('\r');
             let rest = line.trim_start_matches(' ');
             let run = rest.chars().take_while(|&c| c == ch).count();
             (line.len() - rest.len() <= 3 && run >= 3 && rest[run..].trim().is_empty())

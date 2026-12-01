@@ -53,11 +53,19 @@ pub fn check(original: &str, output: &str, changes: &[Change]) -> Result<(), Gua
     // Counted on bytes, since a broken serializer's span may fall inside a character
     let error = |span: Span, message: String| GuardError {
         span,
-        line: original.as_bytes()[..span.0.min(original.len())]
-            .iter()
-            .filter(|&&byte| byte == b'\n')
-            .count()
-            + 1,
+        line: {
+            let before = &original.as_bytes()[..span.0.min(original.len())];
+            // `\n`, and `\r` not before `\n`, end lines
+            before
+                .iter()
+                .enumerate()
+                .filter(|&(i, &byte)| {
+                    byte == b'\n'
+                        || (byte == b'\r' && original.as_bytes().get(i + 1) != Some(&b'\n'))
+                })
+                .count()
+                + 1
+        },
         message,
     };
     // 1. The bytes outside the changes

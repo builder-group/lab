@@ -204,12 +204,10 @@ impl<'d> Writer<'d> {
         let runs = self.runs.len();
         self.sequence(&pieces, layout.as_ref(), "", "", &ictx, true, orig_attrs)?;
         // A kept line of colons that closed nothing, such as a stray `:::`, would open a container once text joins it
-        let opens = self.out[start..]
-            .split('\n')
+        let opens = layout::lines(&self.out[start..])
             .skip(1)
-            .chain(self.out[start..].split('\n').take(1))
+            .chain(layout::lines(&self.out[start..]).take(1))
             .any(|line| {
-                let line = line.strip_suffix('\r').unwrap_or(line);
                 let rest = &line[layout::strip(line, &ictx.prefix, false).pos.min(line.len())..];
                 matches!(
                     crate::parse::colon_line(rest),
@@ -311,6 +309,7 @@ impl<'d> Writer<'d> {
     }
 
     /// A callout's or container's first line: `open`, the title, then `{attrs}` and an anchor
+    #[allow(clippy::too_many_arguments)]
     pub(super) fn line(
         &mut self,
         title: &[EditInline],
@@ -319,6 +318,7 @@ impl<'d> Writer<'d> {
         layout: Option<&Layout>,
         open: &str,
         ctx: &BlockCtx,
+        block_start: bool,
     ) -> Result<()> {
         let orig_attrs = tail.attrs;
         let mut pieces: Vec<Piece> = title.iter().map(Piece::Inline).collect();
@@ -334,7 +334,7 @@ impl<'d> Writer<'d> {
             stars: false,
             colons: false,
         };
-        self.sequence(&pieces, layout, open, "", &ictx, false, orig_attrs)
+        self.sequence(&pieces, layout, open, "", &ictx, block_start, orig_attrs)
     }
 
     /// Writes pieces between `open` and `close`, copying the original bytes between pieces that stood next to
@@ -745,9 +745,25 @@ impl<'d> Writer<'d> {
                         reason: format!("{math:?} can't stand between `$`s"),
                     });
                 }
+                // Math may run over lines of a paragraph, each after the paragraph's prefix
+                let lines: Vec<&str> = layout::lines(math).collect();
+                if lines.len() > 1 && !ictx.lines {
+                    return Err(SerializeError::Unwritable {
+                        what: "math",
+                        reason: format!("{math:?} runs over lines where only one fits"),
+                    });
+                }
                 let delim = if *display { "$$" } else { "$" };
                 self.push(delim);
-                self.push(math);
+                for (j, line) in lines.iter().enumerate() {
+                    if j > 0 {
+                        let nl = self.nl();
+                        self.push(nl);
+                        let prefix = ictx.prefix.render();
+                        self.push(&prefix);
+                    }
+                    self.push(line);
+                }
                 self.push(delim);
             }
             EditInlineKind::Html { text: html }
@@ -804,7 +820,7 @@ impl<'d> Writer<'d> {
     }
 
     fn text_node(&mut self, text: &str, ictx: &Ictx, at: At) {
-        let parts: Vec<&str> = text.split('\n').collect();
+        let parts: Vec<&str> = layout::lines(text).collect();
         for (j, part) in parts.iter().enumerate() {
             let last = j + 1 == parts.len();
             if j > 0 {
@@ -817,7 +833,7 @@ impl<'d> Writer<'d> {
                     self.push(" ");
                 }
             }
-            let line_start = ictx.lines && (at.line_start || j > 0);
+            let line_start = (at.line_start && j == 0) || (ictx.lines && j > 0);
             let ctx = escape::Context {
                 line_start,
                 item_start: ictx.item_start && at.line_start && j == 0,
