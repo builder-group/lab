@@ -1,8 +1,8 @@
 //! What a reader accepts beyond the body spec's canonical forms, by `COMPATIBILITY.md`, where it reads as a rule of
-//! its own: the reserved forms in a line, Obsidian's comments and GFM's footnote references, kept as written; and the
-//! leading level-1 heading that a file from another tool without `title:` takes its title from. Tolerance that is
-//! part of reading a core form stays with that form, such as `::: toggle` in `syntax::colon_line`, single-quoted
-//! attribute values in `attrs` and where a block comment ends in `plan`.
+//! its own: GFM's footnote references kept as written, and the leading level-1 heading that a file from another tool
+//! without `title:` takes its title from. Tolerance that is part of reading a core form stays with that form, such
+//! as `::: toggle` in `syntax::colon_line` and single-quoted attribute values in `attrs`. Obsidian's comments are
+//! comrak's.
 
 use super::inline::{literal, piece};
 use super::Ctx;
@@ -10,8 +10,7 @@ use crate::ast::{Block, BlockKind, Frontmatter, Inline, InlineKind, Span, Title}
 use crate::extract::plain_text;
 
 impl Ctx<'_> {
-    /// Splits comments in a line, `%%…%%`, and footnote references, `[^1]`, out of text nodes, kept as written. A
-    /// comment's inside was read with its punctuation replaced, so it is in one text node.
+    /// Splits footnote references, `[^1]`, whose definition is missing out of text nodes, kept as written
     pub(super) fn reserved(&self, nodes: Vec<Inline>) -> Vec<Inline> {
         let mut out = Vec::with_capacity(nodes.len());
         for node in nodes {
@@ -19,7 +18,7 @@ impl Ctx<'_> {
                 out.push(node);
                 continue;
             };
-            if !text.contains("%%") && !text.contains("[^") {
+            if !text.contains("[^") {
                 out.push(node);
                 continue;
             }
@@ -30,26 +29,14 @@ impl Ctx<'_> {
             let mut last = 0;
             let mut k = 0;
             while k < text.len() {
-                let found = if text[k..].starts_with("%%") && literal(&map, k, k + 2) {
-                    let inside = node.span.0 + map[k] + 2;
-                    self.plan
-                        .inline
-                        .iter()
-                        .find(|(from, _)| *from == inside)
-                        .and_then(|&(_, to)| {
-                            let close =
-                                (k + 2..text.len()).find(|&j| node.span.0 + map[j] == to)?;
-                            (text[close..].starts_with("%%") && literal(&map, close, close + 2))
-                                .then(|| (close + 2, true))
-                        })
-                } else if text[k..].starts_with("[^") && literal(&map, k, k + 2) {
+                let found = if text[k..].starts_with("[^") && literal(&map, k, k + 2) {
                     footnote_label(&text[k + 2..])
                         .filter(|len| literal(&map, k, k + 3 + len))
-                        .map(|len| (k + 3 + len, false))
+                        .map(|len| k + 3 + len)
                 } else {
                     None
                 };
-                let Some((end, comment)) = found else {
+                let Some(end) = found else {
                     k += text[k..].chars().next().map_or(1, char::len_utf8);
                     continue;
                 };
@@ -58,11 +45,7 @@ impl Ctx<'_> {
                 let source = span.of(self.text).to_string();
                 out.push(Inline {
                     span,
-                    kind: if comment {
-                        InlineKind::Comment { text: source }
-                    } else {
-                        InlineKind::Footnote { text: source }
-                    },
+                    kind: InlineKind::Footnote { text: source },
                 });
                 last = end;
                 k = end;

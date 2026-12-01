@@ -1,6 +1,8 @@
-//! Line prefixes. A nested block's lines start with its containers' prefixes: `> ` for quotes and callouts, a list
-//! item's indent, a directive's indent. A [`Chain`] lists them from the outside in, so parse can tell how far a
-//! block is indented within its container and serialize can move a block's lines from one container to another.
+//! Lines and their prefixes. A line ends with `\r\n`, `\n` or a lone `\r`, as in CommonMark and comrak, so every
+//! line index here matches comrak's line numbers. A nested block's lines start with its containers' prefixes: `> `
+//! for quotes and callouts, a list item's indent. A [`Chain`] lists them from the outside in, so parse can tell how
+//! far a block is indented within its container and serialize can move a block's lines from one container to
+//! another.
 //!
 //! Columns count tabs to the next multiple of four, as CommonMark does.
 
@@ -196,8 +198,94 @@ pub(crate) fn split_ending(line: &str) -> (&str, &str) {
         (body, "\r\n")
     } else if let Some(body) = line.strip_suffix('\n') {
         (body, "\n")
+    } else if let Some(body) = line.strip_suffix('\r') {
+        (body, "\r")
     } else {
         (line, "")
+    }
+}
+
+/// The length of the line ending at the start of `bytes`, 0 when there is none
+fn ending_len(bytes: &[u8]) -> usize {
+    match bytes {
+        [b'\r', b'\n', ..] => 2,
+        [b'\r' | b'\n', ..] => 1,
+        _ => 0,
+    }
+}
+
+/// The end of the line holding `at`, before its line ending
+pub(crate) fn line_end(text: &str, at: usize) -> usize {
+    text.as_bytes()[at..]
+        .iter()
+        .position(|&b| b == b'\n' || b == b'\r')
+        .map_or(text.len(), |i| at + i)
+}
+
+/// The start of the line holding `at`
+pub(crate) fn line_start(text: &str, at: usize) -> usize {
+    text.as_bytes()[..at]
+        .iter()
+        .rposition(|&b| b == b'\n' || b == b'\r')
+        .map_or(0, |i| i + 1)
+}
+
+/// Whether `text` holds a line ending
+pub(crate) fn has_ending(text: &str) -> bool {
+    text.contains(['\n', '\r'])
+}
+
+/// The lines of `text`, each with its line ending
+pub(crate) fn lines_inclusive(text: &str) -> impl Iterator<Item = &str> {
+    let mut rest = text;
+    std::iter::from_fn(move || {
+        if rest.is_empty() {
+            return None;
+        }
+        let end = line_end(rest, 0);
+        let len = end + ending_len(&rest.as_bytes()[end..]);
+        let (line, after) = rest.split_at(len);
+        rest = after;
+        Some(line)
+    })
+}
+
+/// The lines of `text` without their line endings, with an empty last one after a final line ending, as
+/// `str::split('\n')` gives them
+pub(crate) fn lines(text: &str) -> impl Iterator<Item = &str> {
+    let mut rest = Some(text);
+    std::iter::from_fn(move || {
+        let current = rest?;
+        let end = line_end(current, 0);
+        let len = ending_len(&current.as_bytes()[end..]);
+        rest = (len > 0).then(|| &current[end + len..]);
+        Some(&current[..end])
+    })
+}
+
+/// Where each line of `text` starts
+pub(crate) fn line_starts(text: &str) -> Vec<usize> {
+    let bytes = text.as_bytes();
+    let mut starts = vec![0];
+    let mut at = 0;
+    while at < bytes.len() {
+        match ending_len(&bytes[at..]) {
+            0 => at += 1,
+            len => {
+                at += len;
+                starts.push(at);
+            }
+        }
+    }
+    starts
+}
+
+/// The end of line `line`'s content, before its line ending, given where lines start
+pub(crate) fn content_end(text: &str, starts: &[usize], line: usize) -> usize {
+    let start = starts[line];
+    match starts.get(line + 1) {
+        Some(&next) => line_end(text, start).min(next),
+        None => text.len(),
     }
 }
 
@@ -218,6 +306,21 @@ mod tests {
         // A lazy line stops where its prefix ends
         assert_eq!(strip("text", &c, false).pos, 0);
         assert_eq!(strip("  text", &c, false).pos, 2);
+    }
+
+    #[test]
+    fn ends_lines_at_lone_carriage_returns() {
+        let text = "a\rb\r\nc\nd";
+        assert_eq!(line_starts(text), vec![0, 2, 5, 7]);
+        assert_eq!(content_end(text, &line_starts(text), 1), 3);
+        assert_eq!(lines(text).collect::<Vec<_>>(), ["a", "b", "c", "d"]);
+        assert_eq!(lines("a\r").collect::<Vec<_>>(), ["a", ""]);
+        assert_eq!(
+            lines_inclusive(text).collect::<Vec<_>>(),
+            ["a\r", "b\r\n", "c\n", "d"]
+        );
+        assert_eq!((line_start(text, 3), line_end(text, 3)), (2, 3));
+        assert_eq!(split_ending("x\r"), ("x", "\r"));
     }
 
     #[test]

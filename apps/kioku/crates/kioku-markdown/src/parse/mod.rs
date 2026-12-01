@@ -1,67 +1,47 @@
-//! `parse`: comrak builds the tree, with the extensions Kioku's grammar uses turned on, and this module turns it
-//! into Kioku's tree with byte spans. `inline.rs` adds the inline forms comrak doesn't know, `plan.rs` the block
-//! rules: containers, leaves that end at a container's closing line, and Obsidian's comments, and `compat.rs` what a
-//! reader accepts from other tools beyond the core forms.
+//! `parse`: comrak reads the page once, with the extensions Kioku's grammar uses turned on, and decides its whole
+//! block structure: where every block starts and ends, containers included, which are comrak's block directives.
+//! This module turns comrak's tree into Kioku's tree with byte spans, and only interprets nodes comrak made:
 //!
-//! comrak is used unpatched. Where Kioku's rules differ from what comrak reads, the page is parsed again from a copy
-//! with some bytes replaced, which keeps every offset, see `plan.rs`. Everything Kioku's own syntax holds, such as
-//! a container's title or a leaf it reads itself, is read from the original text.
+//! - a container's opening line: its identity, title, attributes and anchor, read from the line as written
+//! - a fence's info string: a Kioku or third-party block's identity and version, or code's language
+//! - attributes `{…}` and anchors `^id` ending a block's lead text, and anchor lines
+//! - the inline forms comrak doesn't know, in `inline.rs`, and the reserved forms and the leading title heading, in
+//!   `compat.rs`
+//!
+//! Link reference definitions are the one exception: comrak keeps no node for them, so the lines between blocks
+//! are scanned for them, see [`Ctx::definitions`]. The scan only labels lines comrak already consumed and moves no
+//! block's boundary.
 
 mod compat;
 mod inline;
-mod plan;
 mod syntax;
 
-use std::borrow::Cow;
+use std::cell::Cell;
 
 use comrak::nodes::{AstNode, ListType, NodeValue, Sourcepos, TableAlignment};
 use comrak::{parse_document, Arena, Options};
 
 use crate::ast::{
-    Align, Anchor, Attrs, Block, BlockKind, Cell, Document, Frontmatter, Inline, Line, List,
-    ListKind, Row, Span, Task,
+    Align, Anchor, Attrs, Block, BlockKind, Cell as TableCell, Document, Frontmatter, Inline, Line,
+    List, ListKind, Row, Span, Task,
 };
 use crate::attrs;
-use crate::layout::{self, Chain, Seg};
+use crate::layout::{self, content_end, line_starts, Chain, Seg};
 
-pub(crate) use plan::content_end;
-use plan::{Leaf, Mask, Plan, Role};
 pub(crate) use syntax::{
     colon_line, fence_word, is_anchor_id, is_party_identity, ColonLine, FenceWord,
 };
 
-/// How often the page may be parsed again; each pass decides every line the previous one could
-const MAX_PASSES: usize = 16;
+/// How deep Kioku's tree nests, in blocks and, within a block, in inline nodes. A block or inline node deeper than
+/// this is kept as its source, so no walk over the tree can run out of stack on a page nested thousands deep. comrak
+/// itself opens no list or container deeper than 100 levels.
+pub(crate) const MAX_DEPTH: usize = 100;
 
 /// Parses a page: its frontmatter and its blocks, with byte spans into `text` at every depth
 pub fn parse(text: &str) -> Document {
-    let options = options();
-    let lines = line_starts(text);
-    let mut plan = Plan::default();
-    for pass in 0..MAX_PASSES {
-        let (parsed, patches) = if plan.is_empty() {
-            (Cow::Borrowed(text), Vec::new())
-        } else {
-            let (parsed, patches) = plan.apply(text, &lines);
-            (Cow::Owned(parsed), patches)
-        };
-        let next = {
-            let arena = Arena::new();
-            let root = parse_document(&arena, &parsed, &options);
-            let ctx = Ctx::new(text, &parsed, &patches, &plan);
-            let next = if pass + 1 < MAX_PASSES {
-                ctx.scan(root, &plan)
-            } else {
-                plan.clone()
-            };
-            if next == plan {
-                return ctx.document(root);
-            }
-            next
-        };
-        plan = next;
-    }
-    unreachable!("the last pass returns")
+    let arena = Arena::new();
+    let root = parse_document(&arena, text, &options());
+    Ctx::new(text).document(root)
 }
 
 /// Inline Markdown for one line of text, as a container's title is read: spans are offsets into `text`. A line
@@ -70,8 +50,9 @@ pub fn parse_inline(text: &str) -> Vec<Inline> {
     inline::line(text, Span(0, text.len()))
 }
 
-/// comrak's options for Kioku's grammar. Footnotes are read so they are kept as written; superscripts and the
-/// other extensions stay off, so their syntax stays text.
+/// comrak's options for Kioku's grammar. Containers are block directives that need a name, so a title may hold
+/// colons and a stray `:::` is text. Comments are Obsidian's. Footnotes are read so they are kept as written;
+/// superscripts and the other extensions stay off, so their syntax stays text.
 pub(crate) fn options() -> Options<'static> {
     let mut options = Options::default();
     let extension = &mut options.extension;
@@ -81,6 +62,9 @@ pub(crate) fn options() -> Options<'static> {
     extension.autolink = true;
     extension.front_matter_delimiter = Some("---".to_string());
     extension.ofm_callouts = true;
+    extension.ofm_comments = true;
+    extension.block_directive = true;
+    extension.block_directive_require_name = true;
     extension.math_dollars = true;
     extension.math_dollars_block = true;
     extension.wikilinks_title_after_pipe = true;
@@ -90,25 +74,12 @@ pub(crate) fn options() -> Options<'static> {
     options
 }
 
-fn line_starts(text: &str) -> Vec<usize> {
-    let mut lines = vec![0];
-    lines.extend(
-        text.bytes()
-            .enumerate()
-            .filter(|(_, b)| *b == b'\n')
-            .map(|(i, _)| i + 1),
-    );
-    lines
-}
-
-/// What the conversion needs: the original text, the text comrak parsed (the same length, with `patches` replaced),
-/// where its lines start, and the plan it was parsed under
+/// What the conversion needs: the text, where its lines start, and how deep it is in blocks and inline nodes
 pub(crate) struct Ctx<'t> {
     text: &'t str,
-    parsed: &'t str,
-    patches: &'t [usize],
     lines: Vec<usize>,
-    plan: &'t Plan,
+    depth: Cell<usize>,
+    inline_depth: Cell<usize>,
 }
 
 /// A list item's marker and indents
@@ -120,33 +91,13 @@ struct ItemLayout {
     lead: usize,
 }
 
-/// A converted child before containers are folded
-enum Piece {
-    Block(Box<Block>),
-    Open { line: usize, span: Span },
-    Close { span: Span, opener: usize },
-}
-
-/// A container being folded: its opening line and the blocks so far
-struct Frame {
-    line: usize,
-    span: Span,
-    children: Vec<Block>,
-}
-
 impl<'t> Ctx<'t> {
-    pub(crate) fn new(
-        text: &'t str,
-        parsed: &'t str,
-        patches: &'t [usize],
-        plan: &'t Plan,
-    ) -> Self {
+    pub(crate) fn new(text: &'t str) -> Self {
         Ctx {
             text,
-            parsed,
-            patches,
             lines: line_starts(text),
-            plan,
+            depth: Cell::new(0),
+            inline_depth: Cell::new(0),
         }
     }
 
@@ -208,28 +159,33 @@ impl<'t> Ctx<'t> {
         self.lines.partition_point(|&start| start <= at) - 1
     }
 
+    /// The end of line `line`'s content, before its line ending
+    fn content_end(&self, line: usize) -> usize {
+        content_end(self.text, &self.lines, line)
+    }
+
     /// The start of the line holding `at`, and the end of its content before the line ending
     fn line_around(&self, at: usize) -> (usize, usize) {
         let index = self.line_of(at);
-        (
-            self.lines[index],
-            content_end(self.text, &self.lines, index),
-        )
+        (self.lines[index], self.content_end(index))
     }
 
     /// The content of line `line` after `chain`, `None` where the line doesn't carry it
     fn content(&self, line: usize, chain: &Chain) -> Option<(usize, &'t str)> {
         let start = self.lines[line];
-        let body = &self.text[start..content_end(self.text, &self.lines, line)];
+        let body = &self.text[start..self.content_end(line)];
         let stripped = layout::strip(body, chain, false);
         stripped
             .full
             .then(|| (start + stripped.pos, &body[stripped.pos.min(body.len())..]))
     }
 
-    fn patched(&self, span: Span) -> bool {
-        let first = self.patches.partition_point(|&at| at < span.0);
-        self.patches.get(first).is_some_and(|&at| at < span.1)
+    /// Runs `f` one block level deeper
+    fn nested<T>(&self, f: impl FnOnce() -> T) -> T {
+        self.depth.set(self.depth.get() + 1);
+        let out = f();
+        self.depth.set(self.depth.get() - 1);
+        out
     }
 
     // MARK: - Blocks
@@ -257,29 +213,31 @@ impl<'t> Ctx<'t> {
         if self.text[start..].starts_with('\u{feff}') {
             start += '\u{feff}'.len_utf8();
         }
-        let raw = &self.text[start..end];
-        let yaml_start = raw.find('\n').map_or(end, |i| start + i + 1);
-        let yaml_end = raw
-            .trim_end()
-            .rfind('\n')
-            .map_or(yaml_start, |i| start + i + 1)
-            .max(yaml_start);
+        // The YAML is the lines between the opening and the closing `---`
+        let first = self.line_of(start);
+        let last = self.line_of(end.saturating_sub(1).max(start));
+        let yaml_start = self.lines.get(first + 1).copied().unwrap_or(end).min(end);
+        let yaml_end = if last > first {
+            self.lines[last]
+        } else {
+            yaml_start
+        };
         Frontmatter {
             span: Span(start, end),
-            yaml: Span(yaml_start, yaml_end),
+            yaml: Span(yaml_start, yaml_end.max(yaml_start)),
         }
     }
 
-    /// The blocks inside a container, with each list's items in its place and Kioku's containers folded. `region`
-    /// is the lines its blocks stand on, from the first to the one after the last, where the link reference
-    /// definitions comrak reads without a node are found.
+    /// The blocks inside a container, with each list's items in its place. `region` is the lines its blocks stand
+    /// on, from the first to the one after the last, where the link reference definitions comrak reads without a
+    /// node are found.
     fn blocks<'a>(
         &self,
         parent: &'a AstNode<'a>,
         chain: &Chain,
         region: (usize, usize),
     ) -> Vec<Block> {
-        let mut flat: Vec<Piece> = Vec::new();
+        let mut out: Vec<Block> = Vec::new();
         // The line after the last child, for the definitions in the gaps
         let mut gap = Some(region.0);
         for child in parent.children() {
@@ -294,36 +252,23 @@ impl<'t> Ctx<'t> {
             let first = self.line_of(span.0);
             let last = self.line_of(span.1.saturating_sub(1).max(span.0));
             if let Some(from) = gap {
-                self.definitions(from, first, chain, &mut flat);
-            }
-            if let Some(mask) = self.plan.mask_at(first) {
-                if mask.first == first {
-                    flat.push(Piece::Block(Box::new(self.masked(mask))));
-                }
-                gap = Some(mask.last.max(last) + 1);
-                continue;
+                self.definitions(from, first, chain, &mut out);
             }
             gap = Some(last + 1);
-            if matches!(data.value, NodeValue::ThematicBreak(_)) {
-                match self.plan.roles.get(&first) {
-                    Some(Role::Open { .. }) => {
-                        flat.push(Piece::Open { line: first, span });
-                        continue;
-                    }
-                    Some(Role::Close { opener, .. }) => {
-                        flat.push(Piece::Close {
-                            span,
-                            opener: *opener,
-                        });
-                        continue;
-                    }
-                    None => {}
-                }
+            let holds = matches!(
+                data.value,
+                NodeValue::List(_)
+                    | NodeValue::BlockQuote
+                    | NodeValue::Callout(_)
+                    | NodeValue::BlockDirective(_)
+            );
+            if holds && self.depth.get() >= MAX_DEPTH {
+                out.push(self.raw(span, chain));
+                continue;
             }
             match &data.value {
                 NodeValue::List(list) => {
                     let ordered = list.list_type == ListType::Ordered;
-                    let span = self.block_span(data.sourcepos);
                     let info = List {
                         span,
                         kind: if ordered {
@@ -343,36 +288,51 @@ impl<'t> Ctx<'t> {
                         tight: list.tight,
                     };
                     drop(data);
-                    flat.extend(
-                        child
-                            .children()
-                            .map(|item| Piece::Block(Box::new(self.item(item, &info, chain)))),
-                    );
+                    for item in child.children() {
+                        let block = self.nested(|| self.item(item, &info, chain));
+                        out.push(block);
+                    }
+                }
+                NodeValue::BlockDirective(directive) => {
+                    let fence = directive.fence_length;
+                    drop(data);
+                    let closer = self.closer(child, fence, chain);
+                    // An unclosed container takes the definitions up to its parent's end
+                    gap = closer.map(|(line, _)| line + 1);
+                    let block =
+                        self.nested(|| self.container(child, span, closer, chain, region.1));
+                    out.push(block);
                 }
                 _ => {
                     drop(data);
-                    flat.push(Piece::Block(Box::new(self.block(child, chain))));
+                    let at_start = first == region.0;
+                    let block = if holds {
+                        self.nested(|| self.block(child, chain, at_start))
+                    } else {
+                        self.block(child, chain, at_start)
+                    };
+                    out.push(block);
                 }
             }
         }
         if let Some(from) = gap {
-            self.definitions(from, region.1, chain, &mut flat);
+            self.definitions(from, region.1, chain, &mut out);
         }
-        self.fold(flat, chain)
+        out
     }
 
     /// Link reference definitions in lines `from..to`, which comrak reads without a node: each from a line starting
     /// with `[` to the next blank line or definition
-    fn definitions(&self, from: usize, to: usize, chain: &Chain, out: &mut Vec<Piece>) {
+    fn definitions(&self, from: usize, to: usize, chain: &Chain, out: &mut Vec<Block>) {
         let mut current: Option<(usize, usize)> = None;
-        let flush = |current: &mut Option<(usize, usize)>, out: &mut Vec<Piece>| {
+        let flush = |current: &mut Option<(usize, usize)>, out: &mut Vec<Block>| {
             if let Some((start, end)) = current.take() {
-                out.push(Piece::Block(Box::new(Block {
+                out.push(Block {
                     span: Span(start, end),
                     kind: BlockKind::Definition {
                         text: self.unprefixed(Span(start, end), chain),
                     },
-                })));
+                });
             }
         };
         for line in from..to.min(self.lines.len()) {
@@ -381,7 +341,7 @@ impl<'t> Ctx<'t> {
                 continue;
             };
             let lead = content.len() - content.trim_start().len();
-            let end = content_end(self.text, &self.lines, line);
+            let end = self.content_end(line);
             if content.trim().is_empty() {
                 flush(&mut current, out);
             } else if content.trim_start().starts_with('[') {
@@ -394,66 +354,75 @@ impl<'t> Ctx<'t> {
         flush(&mut current, out);
     }
 
-    /// Folds the opening and closing lines of containers into the blocks between them, by the plan's decisions. A
-    /// container left open runs to the end of its parent.
-    fn fold(&self, flat: Vec<Piece>, chain: &Chain) -> Vec<Block> {
-        fn push(stack: &mut [Frame], out: &mut Vec<Block>, block: Block) {
-            match stack.last_mut() {
-                Some(frame) => frame.children.push(block),
-                None => out.push(block),
-            }
+    /// A block nested deeper than [`MAX_DEPTH`], kept as its source
+    fn raw(&self, span: Span, chain: &Chain) -> Block {
+        Block {
+            span,
+            kind: BlockKind::Html {
+                text: self.unprefixed(span, chain),
+            },
         }
-        let mut out = Vec::new();
-        let mut stack: Vec<Frame> = Vec::new();
-        for piece in flat {
-            match piece {
-                Piece::Block(block) => push(&mut stack, &mut out, *block),
-                Piece::Open { line, span } => stack.push(Frame {
-                    line,
-                    span,
-                    children: Vec::new(),
-                }),
-                Piece::Close { span, opener } => {
-                    let Some(i) = stack.iter().position(|f| f.line == opener) else {
-                        continue;
-                    };
-                    while stack.len() > i + 1 {
-                        let frame = stack.pop().expect("a frame above the closed one");
-                        let block = self.container(frame, None, chain);
-                        push(&mut stack, &mut out, block);
-                    }
-                    let frame = stack.pop().expect("the closed frame");
-                    let block = self.container(frame, Some(span), chain);
-                    push(&mut stack, &mut out, block);
-                }
-            }
-        }
-        while let Some(frame) = stack.pop() {
-            let block = self.container(frame, None, chain);
-            push(&mut stack, &mut out, block);
-        }
-        out
     }
 
-    /// A container from its opening line, its blocks and its closing line, if one closed it
-    fn container(&self, frame: Frame, close: Option<Span>, chain: &Chain) -> Block {
-        let end = match (close, frame.children.last()) {
-            (Some(close), _) => close.1,
+    /// A container's closing line, when comrak closed it with one: its last line, colons alone, as many as its
+    /// opening line's or more, after its first line and after its last block. Returns the line and the colons'
+    /// span. comrak keeps no flag for it, and its span ends at its last block's end when nothing closed it.
+    fn closer<'a>(
+        &self,
+        node: &'a AstNode<'a>,
+        fence: usize,
+        chain: &Chain,
+    ) -> Option<(usize, Span)> {
+        let span = self.block_span(node.data.borrow().sourcepos);
+        let first = self.line_of(span.0);
+        let last = self.line_of(span.1.saturating_sub(1).max(span.0));
+        if last == first {
+            return None;
+        }
+        if let Some(child) = node.last_child() {
+            let end = self.block_span(child.data.borrow().sourcepos).1;
+            if self.line_of(end.saturating_sub(1)) >= last {
+                return None;
+            }
+        }
+        let (at, content) = self.content(last, chain)?;
+        match colon_line(content) {
+            Some(ColonLine::Close { at: a, colons }) if colons >= fence => {
+                Some((last, Span(at + a, self.content_end(last))))
+            }
+            _ => None,
+        }
+    }
+
+    /// A container: comrak's block directive, its head read from its opening line as written. An unclosed one runs
+    /// to the end of its parent, `parent_end`.
+    fn container<'a>(
+        &self,
+        node: &'a AstNode<'a>,
+        span: Span,
+        closer: Option<(usize, Span)>,
+        chain: &Chain,
+        parent_end: usize,
+    ) -> Block {
+        let first = self.line_of(span.0);
+        let region_end = closer.map_or(parent_end, |(line, _)| line);
+        let children = self.blocks(node, chain, (first + 1, region_end));
+        let head = self.container_head(span.0);
+        let end = match (closer, children.last()) {
+            (Some((_, close)), _) => close.1,
             (None, Some(last)) => last.span.1,
-            (None, None) => frame.span.1,
+            (None, None) => self.content_end(first),
         };
-        let head = self.container_head(frame.span.0);
-        let _ = chain;
         Block {
-            span: Span(frame.span.0, end),
+            span: Span(span.0, end),
             kind: BlockKind::Directive {
                 name: head.name,
                 fence: head.colons,
                 title: head.title,
                 attrs: head.attrs,
                 anchor: head.anchor,
-                closed: close.is_some(),
-                children: frame.children,
+                closed: closer.is_some(),
+                children,
             },
         }
     }
@@ -607,14 +576,15 @@ impl<'t> Ctx<'t> {
         }
     }
 
-    fn block<'a>(&self, node: &'a AstNode<'a>, chain: &Chain) -> Block {
+    /// A block other than a list or container; `at_start` when it starts on its container's first line
+    fn block<'a>(&self, node: &'a AstNode<'a>, chain: &Chain, at_start: bool) -> Block {
         let data = node.data.borrow();
         let span = self.block_span(data.sourcepos);
         let pos = data.sourcepos;
         let kind = match &data.value {
             NodeValue::Paragraph => {
                 drop(data);
-                if let Some(kind) = self.anchor_line(span, chain) {
+                if let Some(kind) = self.anchor_line(span, chain).filter(|_| !at_start) {
                     return Block { span, kind };
                 }
                 let mut content = self.inlines(node);
@@ -708,6 +678,10 @@ impl<'t> Ctx<'t> {
                 label: footnote.name.clone(),
                 text: self.unprefixed(span, chain),
             },
+            NodeValue::MultilineComment(comment) => BlockKind::Comment {
+                text: self.unprefixed(span, chain),
+                closed: comment.closed,
+            },
             // Kioku's options produce nothing else; keep anything unexpected as written
             _ => BlockKind::Html {
                 text: span.of(self.text).to_string(),
@@ -716,7 +690,7 @@ impl<'t> Ctx<'t> {
         Block { span, kind }
     }
 
-    /// A paragraph that is a reserved anchor line: only `^id`, after a blank line
+    /// A paragraph that is a reserved anchor line: only `^id`, after a blank line in its container
     fn anchor_line(&self, span: Span, chain: &Chain) -> Option<BlockKind> {
         let source = span.of(self.text);
         let id = source.strip_prefix('^')?;
@@ -736,7 +710,7 @@ impl<'t> Ctx<'t> {
     }
 
     fn line_text(&self, line: usize) -> &'t str {
-        &self.text[self.lines[line]..content_end(self.text, &self.lines, line)]
+        &self.text[self.lines[line]..self.content_end(line)]
     }
 
     /// A fenced code block's kind by its first word: a Kioku or third-party block, or code with its language. Its
@@ -832,81 +806,10 @@ impl<'t> Ctx<'t> {
         }
     }
 
-    /// A leaf Kioku reads itself from its original lines, see `plan.rs`
-    fn masked(&self, mask: &Mask) -> Block {
-        // Blank lines before a closing line aren't the leaf's
-        let mut last = mask.last;
-        while last > mask.first
-            && self
-                .content(last, &mask.chain)
-                .is_none_or(|(_, c)| c.trim().is_empty())
-        {
-            last -= 1;
-        }
-        let end = content_end(self.text, &self.lines, last);
-        let span = Span(mask.start, end);
-        let first_line = &self.text[mask.start..content_end(self.text, &self.lines, mask.first)];
-        // The lines after the first without their prefixes
-        let body: Vec<&str> = (mask.first + 1..=last)
-            .map(|line| {
-                self.content(line, &mask.chain)
-                    .map_or_else(|| self.line_text(line), |(_, c)| c)
-            })
-            .collect();
-        let source = Span(
-            self.lines
-                .get(mask.first + 1)
-                .copied()
-                .unwrap_or(end)
-                .min(end),
-            end,
-        );
-        let kind = match mask.kind {
-            Leaf::Code => {
-                let fence_char = first_line.chars().next().unwrap_or('`');
-                let fence_len = first_line
-                    .bytes()
-                    .take_while(|&b| b == fence_char as u8)
-                    .count();
-                // CommonMark removes as many spaces from each line as the opening fence was indented
-                let (line_start, _) = self.line_around(mask.start);
-                let indent = layout::column(&self.text[line_start..], mask.start - line_start)
-                    .saturating_sub(layout::strip(&self.text[line_start..], &mask.chain, true).col);
-                let text = lines_text(&body, indent);
-                let info = first_line[fence_len..].trim().to_string();
-                self.fenced(span, info, false, source, text)
-            }
-            Leaf::Math => BlockKind::Math {
-                closed: false,
-                source,
-                text: lines_text(&body, 0),
-            },
-            Leaf::Html => BlockKind::Html {
-                text: html_text(&self.unprefixed(span, &mask.chain)),
-            },
-            Leaf::Comment => BlockKind::Comment {
-                text: self.unprefixed(span, &mask.chain),
-                closed: mask.closed,
-            },
-            Leaf::Footnote => {
-                let label = first_line
-                    .strip_prefix("[^")
-                    .and_then(|rest| rest.split_once(']'))
-                    .map_or("", |(label, _)| label);
-                BlockKind::Footnote {
-                    label: label.to_string(),
-                    text: self.unprefixed(span, &mask.chain),
-                }
-            }
-        };
-        Block { span, kind }
-    }
-
     /// A block's lines with `chain` removed from each after the first
     fn unprefixed(&self, span: Span, chain: &Chain) -> String {
         let mut out = String::with_capacity(span.len());
-        for (i, line) in span.of(self.text).split('\n').enumerate() {
-            let line = line.strip_suffix('\r').unwrap_or(line);
+        for (i, line) in layout::lines(span.of(self.text)).enumerate() {
             if i > 0 {
                 out.push('\n');
                 let stripped = layout::strip(line, chain, false);
@@ -926,10 +829,9 @@ impl<'t> Ctx<'t> {
             .copied()
             .unwrap_or(span.1)
             .min(span.1);
-        let end = if closed && pos.end.line > pos.start.line {
-            self.lines[pos.end.line - 1]
-        } else {
-            span.1
+        let end = match self.lines.get(pos.end.line - 1) {
+            Some(&end) if closed && pos.end.line > pos.start.line => end,
+            _ => span.1,
         };
         Span(start, end.max(start))
     }
@@ -992,7 +894,7 @@ impl<'t> Ctx<'t> {
                 let source = &self.text[raw.0..raw.1];
                 let start = raw.0 + (source.len() - source.trim_start_matches([' ', '\t']).len());
                 let end = (raw.0 + source.trim_end_matches([' ', '\t']).len()).max(start);
-                Cell {
+                TableCell {
                     span: Span(start, end),
                     content,
                 }
@@ -1033,18 +935,6 @@ fn hoist(children: &mut [Block]) -> (Option<Attrs>, Option<Anchor>) {
     }
 }
 
-/// Code lines without `indent` leading spaces each, each ending with a line ending, without the blank lines after
-/// the last line with content
-fn lines_text(lines: &[&str], indent: usize) -> String {
-    let mut out = String::new();
-    for line in lines {
-        let spaces = line.bytes().take(indent).take_while(|&b| b == b' ').count();
-        out.push_str(&line[spaces..]);
-        out.push('\n');
-    }
-    fenced_text(&out, false)
-}
-
 /// A fenced block's text. An unclosed one runs to the end of its container, and its span stops at its last line
 /// with content, so blank lines after it aren't its text.
 fn fenced_text(literal: &str, closed: bool) -> String {
@@ -1052,7 +942,11 @@ fn fenced_text(literal: &str, closed: bool) -> String {
         return literal.to_string();
     }
     let mut end = literal.len();
-    for line in literal.split_inclusive('\n').rev() {
+    for line in layout::lines_inclusive(literal)
+        .collect::<Vec<_>>()
+        .into_iter()
+        .rev()
+    {
         if !line.trim().is_empty() {
             break;
         }
@@ -1066,7 +960,7 @@ fn fenced_text(literal: &str, closed: bool) -> String {
 fn html_text(literal: &str) -> String {
     let indent = literal.len() - literal.trim_start_matches(' ').len();
     let mut out = String::with_capacity(literal.len());
-    for line in literal.trim_end_matches(['\n', '\r']).split_inclusive('\n') {
+    for line in layout::lines_inclusive(literal.trim_end_matches(['\n', '\r'])) {
         let strip = line.bytes().take(indent).take_while(|b| *b == b' ').count();
         out.push_str(&line[strip..]);
     }

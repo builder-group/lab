@@ -261,11 +261,11 @@ pub enum BlockKind {
     Html {
         text: String,
     },
-    /// A block comment, from a line starting with `%%` to the next line ending with `%%`: reserved, kept as written
+    /// A block comment, from a line starting with `%%` to the next `%%`: reserved, kept as written
     Comment {
         /// Its lines without container prefixes
         text: String,
-        /// Whether a line ending with `%%` ends it; an unclosed one ends at a container's closing line
+        /// Whether a `%%` ends it; an unclosed one runs to the end of its container
         #[serde(default = "yes", skip_serializing_if = "is_true")]
         closed: bool,
     },

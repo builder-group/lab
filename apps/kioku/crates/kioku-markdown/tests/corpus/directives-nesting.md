@@ -1,7 +1,7 @@
-Containers nest by their colons. A closing line closes the innermost open container with exactly as many colons,
-with everything open inside it, else the outermost with fewer.
+Containers nest by their colons. A closing line closes the outermost open container with as many colons or fewer,
+with everything open inside it.
 
-Same count: the first `:::` closes B, so "More of A" stays in A, and the second `:::` closes A.
+Same count: the first `:::` closes A and B, so "More of A" follows A, and the second `:::` closes nothing.
 
 :::toggle A
 :::toggle B
@@ -12,7 +12,7 @@ More of A
 
 After
 
-The inner line longer than the outer one: `::::` closes the column and `:::` the columns.
+The inner line longer than the outer one: `::::` closes the columns and the column, and `:::` closes nothing.
 
 :::columns
 ::::column

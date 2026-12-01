@@ -1,5 +1,6 @@
 //! Inline nodes: comrak's, plus the forms Kioku adds on top of its text: `[text]{attrs}`, date mentions, and
-//! `{attrs}` ending a block's first line.
+//! `{attrs}` ending a block's first line. Each is read from text nodes comrak made, so none moves a block's
+//! boundary.
 //!
 //! A text node's value can differ from its source, as with `\*` or `&amp;`. To split a text node at exact bytes, its
 //! value is aligned with its source first; Kioku's syntax only counts where value and source agree byte for byte, so
@@ -8,8 +9,7 @@
 use comrak::nodes::{AstNode, NodeValue};
 use comrak::{parse_document, Arena};
 
-use super::plan::Plan;
-use super::{options, syntax, Ctx};
+use super::{options, syntax, Ctx, MAX_DEPTH};
 use crate::ast::{Anchor, Attrs, Inline, InlineKind, Span, UNDERLINE};
 use crate::{attrs, date};
 
@@ -25,24 +25,38 @@ impl Ctx<'_> {
             .collect();
         let nodes = self.reserved(nodes);
         let nodes = self.bracket_spans(nodes);
-        let nodes = underlines(nodes);
+        let nodes = underlines(nodes, MAX_DEPTH.saturating_sub(self.inline_depth.get()));
         self.dates(nodes)
+    }
+
+    /// The inline nodes inside `node`, one level deeper
+    fn children<'a>(&self, node: &'a AstNode<'a>) -> Vec<Inline> {
+        self.inline_depth.set(self.inline_depth.get() + 1);
+        let children = self.inlines(node);
+        self.inline_depth.set(self.inline_depth.get() - 1);
+        children
     }
 
     fn inline<'a>(&self, node: &'a AstNode<'a>) -> Option<Inline> {
         let data = node.data.borrow();
         let span = self.span(data.sourcepos);
+        // A node nested deeper than the tree may be is kept as its source
+        if node.first_child().is_some() && self.inline_depth.get() >= MAX_DEPTH {
+            return Some(Inline {
+                span,
+                kind: InlineKind::Text {
+                    text: span.of(self.text).to_string(),
+                },
+            });
+        }
         let kind = match &data.value {
             NodeValue::Text(text) => {
                 if text.is_empty() {
                     return None;
                 }
-                let text = if self.patched(span) {
-                    self.restore(span, text)
-                } else {
-                    text.to_string()
-                };
-                InlineKind::Text { text }
+                InlineKind::Text {
+                    text: text.to_string(),
+                }
             }
             NodeValue::SoftBreak => InlineKind::SoftBreak,
             NodeValue::LineBreak => InlineKind::LineBreak,
@@ -50,27 +64,27 @@ impl Ctx<'_> {
                 text: code.literal.clone(),
             },
             NodeValue::Emph(_) => InlineKind::Emph {
-                children: self.inlines(node),
+                children: self.children(node),
             },
             NodeValue::Strong(_) => InlineKind::Strong {
-                children: self.inlines(node),
+                children: self.children(node),
             },
             NodeValue::Strikethrough(_) => InlineKind::Strike {
-                children: self.inlines(node),
+                children: self.children(node),
             },
             NodeValue::Highlight => InlineKind::Highlight {
-                children: self.inlines(node),
+                children: self.children(node),
             },
             NodeValue::Link(link) => InlineKind::Link {
                 url: link.url.clone(),
                 title: link.title.clone(),
                 autolink: !span.of(self.text).starts_with('['),
-                children: self.inlines(node),
+                children: self.children(node),
             },
             NodeValue::Image(link) => InlineKind::Image {
                 url: link.url.clone(),
                 title: link.title.clone(),
-                children: self.inlines(node),
+                children: self.children(node),
             },
             NodeValue::WikiLink(link) => {
                 let (target, heading) = match link.url.split_once('#') {
@@ -85,21 +99,14 @@ impl Ctx<'_> {
                     children,
                 }
             }
-            NodeValue::Math(math) => {
-                // `$`s inside were read with other bytes, see `plan.rs`
-                let delimiter = if math.display_math { 2 } else { 1 };
-                let source = span.of(self.text);
-                let text = if self.patched(span) && source.len() >= 2 * delimiter {
-                    source[delimiter..source.len() - delimiter].to_string()
-                } else {
-                    math.literal.clone()
-                };
-                InlineKind::Math {
-                    text,
-                    display: math.display_math,
-                }
-            }
+            NodeValue::Math(math) => InlineKind::Math {
+                text: math.literal.clone(),
+                display: math.display_math,
+            },
             NodeValue::HtmlInline(html) => InlineKind::Html { text: html.clone() },
+            NodeValue::CommentInline(_) => InlineKind::Comment {
+                text: span.of(self.text).to_string(),
+            },
             NodeValue::FootnoteReference(_) => InlineKind::Footnote {
                 text: span.of(self.text).to_string(),
             },
@@ -124,20 +131,6 @@ impl Ctx<'_> {
             return Vec::new();
         }
         line(self.text, Span(start, end))
-    }
-
-    /// A text value parsed from the adjusted text, with the original bytes put back
-    fn restore(&self, span: Span, value: &str) -> String {
-        let Some(map) = align(&self.parsed[span.0..span.1], value) else {
-            return value.to_string();
-        };
-        let mut bytes = value.as_bytes().to_vec();
-        for (j, &at) in map.iter().enumerate().take(bytes.len()) {
-            if at != INSIDE && self.patches.binary_search(&(span.0 + at)).is_ok() {
-                bytes[j] = self.text.as_bytes()[span.0 + at];
-            }
-        }
-        String::from_utf8(bytes).unwrap_or_else(|_| value.to_string())
     }
 
     // MARK: - `[text]{attrs}`
@@ -174,6 +167,10 @@ impl Ctx<'_> {
                             continue;
                         };
                         if !literal(&map, k + 1, end) {
+                            continue;
+                        }
+                        // A span nested deeper than the tree may be stays text
+                        if self.inline_depth.get() + nesting(&nodes[oi..=i]) >= MAX_DEPTH {
                             continue;
                         }
                         return Some(self.make_span(nodes, (oi, ok), (i, k), found, end, &map));
@@ -372,9 +369,9 @@ impl Ctx<'_> {
 // MARK: - `<u>text</u>`
 
 /// Siblings from a `<u>` to its `</u>` as an underline, as HTML pairs them: a `</u>` closes the latest open `<u>`.
-/// A tag without its pair stays HTML, kept as written. A span's children are paired too, since a span is made of
-/// nodes this pass hasn't seen.
-fn underlines(nodes: Vec<Inline>) -> Vec<Inline> {
+/// A tag without its pair stays HTML, kept as written, and so does a pair that would nest deeper than `room`
+/// levels. A span's children are paired too, since a span is made of nodes this pass hasn't seen.
+fn underlines(nodes: Vec<Inline>, room: usize) -> Vec<Inline> {
     let mut out: Vec<Inline> = Vec::with_capacity(nodes.len());
     let mut open: Vec<usize> = Vec::new();
     for node in nodes {
@@ -383,7 +380,7 @@ fn underlines(nodes: Vec<Inline>) -> Vec<Inline> {
                 span: node.span,
                 kind: InlineKind::Span {
                     attrs,
-                    children: underlines(children),
+                    children: underlines(children, room.saturating_sub(1)),
                 },
             },
             _ => node,
@@ -398,6 +395,10 @@ fn underlines(nodes: Vec<Inline>) -> Vec<Inline> {
                     out.push(node);
                     continue;
                 };
+                if nesting(&out[start + 1..]) >= room {
+                    out.push(node);
+                    continue;
+                }
                 let children = out.split_off(start + 1);
                 let opener = out.pop().expect("the opening tag is at `start`");
                 out.push(Inline {
@@ -409,6 +410,26 @@ fn underlines(nodes: Vec<Inline>) -> Vec<Inline> {
         }
     }
     out
+}
+
+/// How many levels deep `nodes` nest, 1 for nodes without children
+fn nesting(nodes: &[Inline]) -> usize {
+    nodes
+        .iter()
+        .map(|node| match &node.kind {
+            InlineKind::Emph { children }
+            | InlineKind::Strong { children }
+            | InlineKind::Strike { children }
+            | InlineKind::Underline { children }
+            | InlineKind::Highlight { children }
+            | InlineKind::Span { children, .. }
+            | InlineKind::Link { children, .. }
+            | InlineKind::Image { children, .. }
+            | InlineKind::WikiLink { children, .. } => 1 + nesting(children),
+            _ => 1,
+        })
+        .max()
+        .unwrap_or(0)
 }
 
 /// Inline Markdown for one line of a block's syntax, such as a directive's title at `span` in `text`. It's parsed on
@@ -451,8 +472,7 @@ fn parse_line(source: &str) -> Option<Vec<Inline>> {
     if children.next().is_some() || !matches!(paragraph.data.borrow().value, NodeValue::Paragraph) {
         return None;
     }
-    let plan = Plan::default();
-    Some(Ctx::new(source, source, &[], &plan).inlines(paragraph))
+    Some(Ctx::new(source).inlines(paragraph))
 }
 
 /// Whether a text node is only spaces, as the space before a block's attributes is

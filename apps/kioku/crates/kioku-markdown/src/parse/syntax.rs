@@ -4,7 +4,7 @@
 /// A container's opening or closing line, from the start of its content after the container prefixes
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ColonLine {
-    /// `:::name …`: the colons' offset, their count, and the identity's start and end, offsets into the line
+    /// `:::name …`: the colons' offset, their count, and the first word's start and end, offsets into the line
     Open {
         at: usize,
         colons: usize,
@@ -14,8 +14,10 @@ pub(crate) enum ColonLine {
     Close { at: usize, colons: usize },
 }
 
-/// Reads `line`, a line's content after its container prefixes, as a container line: up to three spaces, three or
-/// more colons, then an identity, optionally after spaces, or nothing but spaces
+/// Reads `line`, a line's content after its container prefixes, as a container line the way comrak's
+/// `block_directive_require_name` reads it: up to three spaces and three or more colons, then nothing but spaces and
+/// tabs, or a letter after optional spaces or tabs. An opening line's identity is its first word, up to whitespace
+/// or `{`. A word without an identity's form, such as `toggle_x`, names an unknown container.
 pub(crate) fn colon_line(line: &str) -> Option<ColonLine> {
     let spaces = line.bytes().take_while(|&b| b == b' ').count();
     if spaces > 3 {
@@ -31,35 +33,19 @@ pub(crate) fn colon_line(line: &str) -> Option<ColonLine> {
         return Some(ColonLine::Close { at, colons });
     }
     let gap = rest.len() - rest.trim_start_matches([' ', '\t']).len();
-    let len = identity_len(&rest[gap..])?;
-    let after = &rest[gap + len..];
-    if !(after.is_empty() || after.starts_with([' ', '\t', '{'])) {
+    let word = &rest[gap..];
+    if !word.as_bytes()[0].is_ascii_alphabetic() {
         return None;
     }
+    let len = word
+        .find(|c: char| c.is_whitespace() || c == '{')
+        .unwrap_or(word.len());
     let start = at + colons + gap;
     Some(ColonLine::Open {
         at,
         colons,
         identity: (start, start + len),
     })
-}
-
-/// The length of a container identity at the start of `text`: a name, `letter { letter | digit | "-" }`, and an
-/// optional `@` with a version
-fn identity_len(text: &str) -> Option<usize> {
-    let bytes = text.as_bytes();
-    if !bytes.first()?.is_ascii_alphabetic() {
-        return None;
-    }
-    let name = bytes
-        .iter()
-        .take_while(|b| b.is_ascii_alphanumeric() || **b == b'-')
-        .count();
-    if bytes.get(name) != Some(&b'@') {
-        return Some(name);
-    }
-    let version = version_len(&text[name + 1..])?;
-    Some(name + 1 + version)
 }
 
 /// `? a digit from 1 to 9 ? , { digit }`
@@ -69,14 +55,6 @@ fn version_len(text: &str) -> Option<usize> {
         return None;
     }
     Some(bytes.iter().take_while(|b| b.is_ascii_digit()).count())
-}
-
-/// Whether a closing line with `colons` closes one of `open`, the colon counts of the containers open around it
-/// from the outside in: the innermost with exactly as many, else the outermost with fewer
-pub(crate) fn closes(open: &[usize], colons: usize) -> Option<usize> {
-    open.iter()
-        .rposition(|&c| c == colons)
-        .or_else(|| open.iter().position(|&c| c < colons))
 }
 
 /// A block anchor ending `text`: ` ^id` after a space or tab, at the very end but for trailing spaces. Returns
@@ -185,38 +163,25 @@ mod tests {
                 identity: (4, 7)
             })
         );
-        assert!(matches!(
+        assert_eq!(
             colon_line(":::toggle{a=b}"),
-            Some(ColonLine::Open { .. })
-        ));
+            Some(ColonLine::Open {
+                at: 0,
+                colons: 3,
+                identity: (3, 9)
+            })
+        );
         assert!(matches!(
-            colon_line(":::acme-quiz@1 Q"),
+            colon_line(":::toggle Day 1: 10:30"),
             Some(ColonLine::Open { .. })
         ));
         assert_eq!(
             colon_line("  ::::  "),
             Some(ColonLine::Close { at: 2, colons: 4 })
         );
-        for text in [
-            ":: x",
-            "    :::",
-            ":::5",
-            ":::toggle_x",
-            ":::toggle@",
-            ":::toggle@0",
-            "::::{a=b}",
-        ] {
+        for text in [":: x", "    :::", ":::5", "::::{a=b}", "::: :::"] {
             assert_eq!(colon_line(text), None, "{text:?}");
         }
-    }
-
-    #[test]
-    fn closes_the_innermost_exact_else_the_outermost_with_fewer() {
-        assert_eq!(closes(&[3, 3], 3), Some(1));
-        assert_eq!(closes(&[4, 3], 4), Some(0));
-        assert_eq!(closes(&[4, 3], 5), Some(0));
-        assert_eq!(closes(&[5, 4], 3), None);
-        assert_eq!(closes(&[3, 5], 4), Some(0));
     }
 
     #[test]
