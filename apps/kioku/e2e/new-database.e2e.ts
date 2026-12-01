@@ -59,7 +59,10 @@ test.describe('new databases', () => {
 		await expect
 			.poll(() => workspace.read('welcome.md'))
 			.toContain('```kioku-view@1\ndatabase: welcome/trips\n```');
-		expect(await workspace.read('welcome/trips/database.yaml')).toContain('\ntitle: Trips\n');
+		// The title lands just after the link that names the database's folder
+		await expect
+			.poll(() => workspace.read('welcome/trips/database.yaml'))
+			.toContain('\ntitle: Trips\n');
 
 		const view = page.getByRole('region', { name: 'Trips · Table' });
 		await expect(view.getByRole('button', { name: 'Add a property' })).toBeVisible();
