@@ -1,4 +1,5 @@
 ---
+title: Blocks
 icon: 🧱
 order:
   - text-and-formatting
@@ -17,7 +18,6 @@ order:
   - links-and-mentions
   - embedded-views
   - long-page
-title: Blocks
 ---
 Each page below holds one kind of block in all its variants, as the editor reads and writes them.
 

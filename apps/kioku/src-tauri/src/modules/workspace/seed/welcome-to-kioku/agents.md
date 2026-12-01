@@ -1,6 +1,6 @@
 ---
-icon: 🤖
 title: Agents
+icon: 🤖
 ---
 An agent such as Claude Code can read and edit your pages. Choose **Connect an agent…** in the workspace menu at the bottom of the sidebar, then ask it something, for example:
 

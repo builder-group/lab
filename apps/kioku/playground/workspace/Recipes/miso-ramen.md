@@ -1,4 +1,5 @@
 ---
+title: Miso ramen
 icon: 🍜
 cover: ink
 Cuisine: Japanese
@@ -10,5 +11,4 @@ Ingredients:
   - "[[Noodles]]"
   - "[[Miso]]"
   - "[[Eggs]]"
-title: Miso ramen
 ---

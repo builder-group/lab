@@ -1,4 +1,5 @@
 ---
+title: Journal
 Frequency: Daily
 Time of Day: Evening
 Bundle: Wind down
@@ -7,5 +8,4 @@ Situation:
 Status: Active
 Trigger: After dinner
 Pillar: "[[Relationships]]"
-title: Journal
 ---

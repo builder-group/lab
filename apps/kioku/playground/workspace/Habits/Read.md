@@ -1,4 +1,5 @@
 ---
+title: Read
 Frequency: Daily
 Time of Day: Evening
 Bundle: Wind down
@@ -8,5 +9,4 @@ Situation:
 Status: Active
 Trigger: In bed
 Pillar: "[[Creativity]]"
-title: Read
 ---

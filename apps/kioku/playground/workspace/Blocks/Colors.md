@@ -1,6 +1,6 @@
 ---
-icon: 🎨
 title: Colors
+icon: 🎨
 ---
 ## Text colors
 

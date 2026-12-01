@@ -1,6 +1,6 @@
 ---
-icon: 🧱
 title: Pages and blocks
+icon: 🧱
 ---
 A page is a stack of blocks. Click anywhere and type, or press **/** on an empty line to add a heading, a to-do, a toggle and more.
 

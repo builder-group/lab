@@ -1,6 +1,6 @@
 ---
-icon: 🪟
 title: Embedded views
+icon: 🪟
 ---
 A saved view of one database:
 

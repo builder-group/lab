@@ -214,6 +214,11 @@ mod tests {
             "---\ntitle: Garden plan\n---\nBody\n"
         );
         assert_eq!(with_title("", "", true).unwrap(), "---\ntitle: \"\"\n---\n");
+        // An untitled page's quotes go once it has a title that needs none
+        assert_eq!(
+            with_title("---\ntitle: \"\"\n---\n", "Plan", false).unwrap(),
+            "---\ntitle: Plan\n---\n"
+        );
         assert_eq!(
             with_title("---\nStatus: Draft\n---\nBody\n", "Q1: plan", true).unwrap(),
             "---\ntitle: \"Q1: plan\"\nStatus: Draft\n---\nBody\n"

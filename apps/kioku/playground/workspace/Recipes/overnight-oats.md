@@ -1,4 +1,5 @@
 ---
+title: Overnight oats
 icon: 🥣
 cover: sky
 Cuisine: Breakfast
@@ -9,6 +10,5 @@ Diet: [Vegetarian]
 Ingredients:
   - "[[Oats]]"
   - "[[Milk]]"
-title: Overnight oats
 ---
 Make it the evening before.

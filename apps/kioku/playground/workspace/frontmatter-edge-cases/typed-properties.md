@@ -1,4 +1,5 @@
 ---
+title: Typed properties
 Due: 2026-12-24
 Effort: 5
 Mood: Okay
@@ -13,6 +14,5 @@ Untyped date: 2026-01-15
 Untyped check: false
 Untyped link: "[[Recipes]]"
 Untyped list: [a, b]
-title: Typed properties
 ---
 Typed by `properties:` in kioku.yaml, or by their values where it names none.

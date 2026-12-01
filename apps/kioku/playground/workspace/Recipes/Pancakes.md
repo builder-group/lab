@@ -1,4 +1,5 @@
 ---
+title: Pancakes
 icon: 🥞
 cover: sand
 Cuisine: Breakfast
@@ -11,6 +12,5 @@ Ingredients:
   - "[[Milk]]"
   - "[[Eggs]]"
   - "[[Butter]]"
-title: Pancakes
 ---
 Whisk, rest for ten minutes, then fry in a hot pan.

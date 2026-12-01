@@ -1,6 +1,6 @@
 ---
-icon: 🕰️
 title: Versions and history
+icon: 🕰️
 ---
 Kioku writes every edit to disk as you type. A version is a saved state of the whole workspace: Kioku saves one when you pause, and **⌘S** saves one now.
 

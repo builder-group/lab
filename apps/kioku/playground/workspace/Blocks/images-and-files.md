@@ -1,6 +1,6 @@
 ---
-icon: 🖼️
 title: Images and files
+icon: 🖼️
 ---
 ![A drawn sunrise](images-and-files/sunrise.svg "A caption under the image")
 

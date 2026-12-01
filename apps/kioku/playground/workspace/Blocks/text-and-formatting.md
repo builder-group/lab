@@ -1,6 +1,6 @@
 ---
-icon: ✍️
 title: Text and formatting
+icon: ✍️
 ---
 A plain paragraph of text, long enough to wrap onto a second line in a narrow window, so the line height and the measure of the page can be judged at a glance without any formatting getting in the way.
 

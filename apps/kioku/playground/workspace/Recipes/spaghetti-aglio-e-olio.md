@@ -1,4 +1,5 @@
 ---
+title: Spaghetti aglio e olio
 icon: 🍝
 cover: moss
 Cuisine: Italian
@@ -10,6 +11,5 @@ Ingredients:
   - "[[Pasta]]"
   - "[[Garlic]]"
   - "[[Olive oil]]"
-title: Spaghetti aglio e olio
 ---
 Keep a cup of the cooking water.

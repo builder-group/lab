@@ -1,4 +1,5 @@
 ---
+title: Workout
 Frequency: Daily
 Time of Day: Afternoon
 Bundle: Deep work
@@ -8,5 +9,4 @@ Situation:
 Status: Active
 Trigger: Lunch break
 Pillar: "[[Health]]"
-title: Workout
 ---

@@ -1,6 +1,6 @@
 ---
-Servings: 2
 title: New recipe
+Servings: 2
 ---
 ## Ingredients
 

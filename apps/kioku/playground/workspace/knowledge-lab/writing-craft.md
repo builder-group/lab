@@ -1,4 +1,4 @@
 ---
-Pillar: "[[Career]]"
 title: Writing craft
+Pillar: "[[Career]]"
 ---

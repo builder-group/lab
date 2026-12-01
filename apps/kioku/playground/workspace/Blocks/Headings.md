@@ -1,6 +1,6 @@
 ---
-icon: 🔠
 title: Headings
+icon: 🔠
 ---
 ```kioku-contents
 

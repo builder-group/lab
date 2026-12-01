@@ -1,4 +1,5 @@
 ---
+title: Bean tacos
 icon: 🌮
 cover: rose
 Cuisine: Mexican
@@ -10,5 +11,4 @@ Ingredients:
   - "[[Beans]]"
   - "[[Tortillas]]"
   - "[[Onions]]"
-title: Bean tacos
 ---

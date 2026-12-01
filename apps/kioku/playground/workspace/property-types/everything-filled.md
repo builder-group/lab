@@ -1,4 +1,5 @@
 ---
+title: Everything filled
 Notes: Every property of this row has a value.
 Count: 3
 Share: 0.42
@@ -16,6 +17,5 @@ Related:
   - "[[Long text]]"
 Ingredient: "[[Flour]]"
 Attachments: [Everything filled/swatch.svg, https://example.com/brochure.pdf]
-title: Everything filled
 ---
 This row has a value for every stored property, and its computed ones follow from them.

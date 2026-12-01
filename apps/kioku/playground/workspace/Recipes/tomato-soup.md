@@ -1,4 +1,5 @@
 ---
+title: Tomato soup
 icon: 🍅
 cover: dusk
 Cuisine: Soup
@@ -10,6 +11,5 @@ Ingredients:
   - "[[Tomatoes]]"
   - "[[Onions]]"
   - "[[Olive oil]]"
-title: Tomato soup
 ---
 Roast the tomatoes first for a deeper taste.

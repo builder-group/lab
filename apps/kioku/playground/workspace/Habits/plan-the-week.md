@@ -1,4 +1,5 @@
 ---
+title: Plan the week
 Frequency: Weekly
 Time of Day: Morning
 Bundle: Weekend
@@ -7,5 +8,4 @@ Situation:
 Status: Retired
 Trigger: Sunday breakfast
 Pillar: "[[Career]]"
-title: Plan the week
 ---

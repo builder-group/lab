@@ -1,4 +1,4 @@
 ---
-Pillar: "[[Finances]]"
 title: Personal finance
+Pillar: "[[Finances]]"
 ---

@@ -1,6 +1,6 @@
 ---
-icon: 🏛️
 title: Columns
+icon: 🏛️
 ---
 ## Two
 

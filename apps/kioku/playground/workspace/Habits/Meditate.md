@@ -1,4 +1,5 @@
 ---
+title: Meditate
 Frequency: Daily
 Time of Day: Morning
 Bundle: Wake up
@@ -8,5 +9,4 @@ Situation:
 Status: Active
 Trigger: After coffee
 Pillar: "[[Health]]"
-title: Meditate
 ---

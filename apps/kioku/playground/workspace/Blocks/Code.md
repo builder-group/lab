@@ -1,6 +1,6 @@
 ---
-icon: 💻
 title: Code
+icon: 💻
 ---
 ```ts
 export function greet(name: string): string {

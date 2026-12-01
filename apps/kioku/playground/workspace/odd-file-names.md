@@ -1,6 +1,6 @@
 ---
-icon: 🗂️
 title: Odd file names
+icon: 🗂️
 ---
 Pages with names that test file naming, links and sorting. Each link below names one by its path. “Resume” and “Résumé” are two names, since names keep their accents, and both have the alias “CV”, so [[CV]] fits two pages, on purpose.
 

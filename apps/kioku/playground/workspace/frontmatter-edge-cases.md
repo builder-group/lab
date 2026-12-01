@@ -1,6 +1,6 @@
 ---
-icon: 📑
 title: Frontmatter edge cases
+icon: 📑
 ---
 Pages whose frontmatter tests how Kioku reads and keeps YAML. [[not-a-mapping]] and [[unreadable]] can't be read on purpose.
 

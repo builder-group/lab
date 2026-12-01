@@ -1,6 +1,6 @@
 ---
-icon: 🔗
 title: Links and mentions
+icon: 🔗
 ---
 ## Page links
 

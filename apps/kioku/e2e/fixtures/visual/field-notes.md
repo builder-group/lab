@@ -1,6 +1,6 @@
 ---
-icon: 🌿
 title: Field notes
+icon: 🌿
 ---
 A page with one of each block, for the screenshot tests. Notes from a walk along the **river path**, with a link to [[Reading list]], some `inline code` and a date, @2025-03-14.
 

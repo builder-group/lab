@@ -1,6 +1,6 @@
 ---
-icon: 🔗
 title: Links and search
+icon: 🔗
 ---
 Type **[[** to link a page, or **@** to mention a page or a date. Links follow a page when it's renamed.
 

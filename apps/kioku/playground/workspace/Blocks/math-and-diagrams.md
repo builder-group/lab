@@ -1,6 +1,6 @@
 ---
-icon: 🧮
 title: Math and diagrams
+icon: 🧮
 ---
 Inline math: $a^2 + b^2 = c^2$, and $$\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$$ written with double signs.
 

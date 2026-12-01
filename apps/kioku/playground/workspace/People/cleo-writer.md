@@ -1,6 +1,6 @@
 ---
+title: Cleo Writer
 Organization: Imaginary Press
 Tags:
   - Author
-title: Cleo Writer
 ---

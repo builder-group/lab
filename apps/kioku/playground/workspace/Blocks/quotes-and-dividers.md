@@ -1,6 +1,6 @@
 ---
-icon: 🖋️
 title: Quotes and dividers
+icon: 🖋️
 ---
 > A quote, set apart from the text around it.
 

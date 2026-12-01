@@ -1,6 +1,6 @@
 ---
-icon: 💬
 title: Callouts
+icon: 💬
 ---
 ## Kinds
 

@@ -1,6 +1,6 @@
 ---
-icon: 📋
 title: Lists
+icon: 📋
 ---
 ## Bulleted
 

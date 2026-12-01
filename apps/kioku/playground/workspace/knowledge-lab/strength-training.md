@@ -1,4 +1,4 @@
 ---
-Pillar: "[[Health]]"
 title: Strength training
+Pillar: "[[Health]]"
 ---
