@@ -11,14 +11,14 @@ mod mentions;
 mod values;
 
 /// A database property's name from Notion's: without the " (DB)" some name their relations with, as databases are
-/// named, unless another column already has that name. "Name" is the title in Kioku.
+/// named, unless another column already has that name. "Name" is the title in Kioku, and `title` its key.
 fn property_name(source: &str, columns: &[String]) -> String {
     let stripped = source
         .strip_suffix(" (DB)")
         .filter(|s| !s.trim().is_empty())
         .filter(|s| !columns.iter().any(|c| c.eq_ignore_ascii_case(s)));
     let name = stripped.unwrap_or(source);
-    if name.eq_ignore_ascii_case("name") {
+    if name.eq_ignore_ascii_case("name") || name.eq_ignore_ascii_case("title") {
         return format!("{name} (Notion)");
     }
     return name.to_string();
@@ -38,6 +38,7 @@ mod tests {
         assert_eq!(property_name("*Week (DB)", &columns), "*Week");
         assert_eq!(property_name("Tags (DB)", &columns), "Tags (DB)");
         assert_eq!(property_name("Name (DB)", &columns), "Name (Notion)");
+        assert_eq!(property_name("Title", &columns), "Title (Notion)");
         assert_eq!(property_name(" (DB)", &columns), " (DB)");
     }
 }

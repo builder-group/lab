@@ -1,0 +1,5 @@
+---
+title: Garden
+created: 2026-01-01T10:00
+Median: 2
+---

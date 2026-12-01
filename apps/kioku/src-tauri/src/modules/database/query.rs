@@ -820,8 +820,8 @@ impl Plan<'_> {
         };
     }
 
-    /// The page path a relation filter means: `this` page, a path, or a row of the target database by its file name or
-    /// its title, as names compare
+    /// The page path a relation filter means: `this` page, a path, a row of the target database by its file name or its
+    /// title, as names compare, else a full path without `.md`, as a link writes it
     fn relation_target(&self, database: &str, value: &Value) -> Option<String> {
         let text = value_text(value)?;
         if text == "this" {
@@ -844,7 +844,10 @@ impl Plan<'_> {
             })
             .ok()
             .flatten();
-        return Some(row.unwrap_or_else(|| format!("{database}/{text}.md")));
+        return Some(row.unwrap_or_else(|| match text.contains('/') {
+            true => format!("{text}.md"),
+            false => format!("{database}/{text}.md"),
+        }));
     }
 
     /// A stored relation has a link, to `target` or to anything, looked up in the links table
@@ -1302,6 +1305,14 @@ mod tests {
             titles(&run(&mut conn, dir.path(), &this_day)),
             ["2026-09-08"]
         );
+        // A row by its full path, as the Notion import writes it, or by its file name, as the window does
+        for value in ["daily/2026-09-08", "2026-09-08"] {
+            let day = json!([{ "property": "Day", "op": "contains", "value": value }]);
+            assert_eq!(
+                titles(&run(&mut conn, dir.path(), &query("daily-tracking", day))),
+                ["2026-09-08"]
+            );
+        }
         let week = json!([{ "property": "Week", "op": "contains", "value": "this" }]);
         let mut this_week = query("daily-tracking", week);
         this_week.this = Some("weekly-reviews/2026-w37.md".into());

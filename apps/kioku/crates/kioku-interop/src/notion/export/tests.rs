@@ -89,76 +89,82 @@ fn imports_a_zipped_export_with_its_parts() {
     // The linked view's own CSV
     assert_eq!(summary.skipped, 1);
 
-    // Pages keep the hierarchy, without ids, and don't overwrite what was there
+    // Pages keep the hierarchy and their titles, named by their slugs, and don't overwrite what was there
     assert_eq!(read(root, "Home.md"), "Mine\n");
-    let home = read(root, "Home 2.md");
+    let home = read(root, "home-2.md");
     assert!(home.starts_with(
-        "Start at [[LifeOS]] or read [[Home 2/Ideas|Ideas?]] and [[Home 2/Order 12|Order #12]].\n\nMy focus is [[LifeOS/Pillars/Health]], see also [[Café Notes|my notes]] and [[Old page|an old page]].\n\n![](Home%202/Untitled.png)\n"
+        "---\ntitle: Home\n---\nStart at [[lifeos]] or read [[home-2/ideas]] and [[home-2/order-12]].\n\nMy focus is [[lifeos/pillars/health]], see also [[café-notes|my notes]] and [[Old page|an old page]].\n\n![](home-2/untitled.png)\n"
     ), "{home}");
     assert!(home.contains(
-        "```kioku-view\ndatabase: LifeOS/Goals\nsort:\n  - property: Due\n    order: ascending\n"
+        "```kioku-view\ndatabase: lifeos/goals\nsort:\n  - property: Due\n    order: ascending\n"
     ));
+    assert_eq!(read(root, "kioku.yaml"), "$kioku: workspace@1\n");
     // Links in code stay as written
     assert!(home.contains("```\n[Health](LifeOS/Pillars/Pillars%20(DB)/Health%201a000000000000000000000000000006.md)\n```"));
     // A callout's `<aside>`, with Notion's default emoji as a note's
     assert_eq!(
-        read(root, "Café Notes.md"),
-        "Notes from the café.\n\n> [!note]\n> Order the bowl for [[LifeOS/Pillars/Health]]\n>\n> - oat milk\n"
+        read(root, "café-notes.md"),
+        "---\ntitle: Café Notes\n---\nNotes from the café.\n\n> [!note]\n> Order the bowl for [[lifeos/pillars/health]]\n>\n> - oat milk\n"
     );
-    assert_eq!(read(root, "Home 2/Ideas.md"), "What if pages were files?\n");
     assert_eq!(
-        read(root, "Home 2/Order 12.md"),
-        "![receipt.png](Order%2012/receipt.png)\n"
+        read(root, "home-2/ideas.md"),
+        "---\ntitle: Ideas?\n---\nWhat if pages were files?\n"
     );
-    assert!(root.join("Home 2/Order 12/receipt.png").is_file());
-    assert!(root.join("Home 2/Untitled.png").is_file());
+    assert_eq!(
+        read(root, "home-2/order-12.md"),
+        "---\ntitle: \"Order #12\"\n---\n![receipt.png](order-12/receipt.png)\n"
+    );
+    assert!(root.join("home-2/order-12/receipt.png").is_file());
+    assert!(root.join("home-2/untitled.png").is_file());
 
     // A wrapper page with text stays beside its database; one with only the database doesn't
     assert_eq!(
-        read(root, "LifeOS/Pillars.md"),
-        "The areas of life that matter.\n\n```kioku-view\ndatabase: LifeOS/Pillars\n```\n"
+        read(root, "lifeos/pillars.md"),
+        "---\ntitle: Pillars\n---\nThe areas of life that matter.\n\n```kioku-view\ndatabase: lifeos/pillars\n```\n"
     );
-    assert!(!root.join("LifeOS/Goals.md").exists());
-    assert!(!root.join("LifeOS/Daily.md").exists());
+    assert!(!root.join("lifeos/goals.md").exists());
+    assert!(!root.join("lifeos/daily.md").exists());
 
     // The export names the relations `Pillar (DB)` and `Goals (DB)`, which lose the " (DB)" everywhere
-    let goals = read(root, "LifeOS/Goals/database.yaml");
+    let goals = read(root, "lifeos/goals/database.yaml");
     assert_eq!(
         goals,
-        "$kioku: database@1\nproperties:\n  - name: Status\n    type: select\n    options:\n      - Active\n      - Done\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options:\n      - Outdoor\n      - Reading\n      - Sport\n      - Work\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar\n    type: relation\n    database: LifeOS/Pillars\n    reverse: Goals\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
+        "$kioku: database@1\ntitle: Goals\nproperties:\n  - name: Status\n    type: select\n    options:\n      - Active\n      - Done\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options:\n      - Outdoor\n      - Reading\n      - Sport\n      - Work\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar\n    type: relation\n    database: lifeos/pillars\n    reverse: Goals\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
     );
     assert_eq!(
-        read(root, "LifeOS/Goals/Run a marathon.md"),
-        "---\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar: \"[[LifeOS/Pillars/Health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[LifeOS/Goals/Run a marathon/Training plan]].\n"
+        read(root, "lifeos/goals/run-a-marathon.md"),
+        "---\ntitle: Run a marathon\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar: \"[[lifeos/pillars/health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[lifeos/goals/run-a-marathon/training-plan]].\n"
     );
-    assert!(read(root, "LifeOS/Goals/Read 20 books.md")
+    assert!(read(root, "lifeos/goals/read-20-books.md")
         .contains("Due: { start: 2024-01-01, end: 2024-12-31 }\n"));
-    let ship = read(root, "LifeOS/Goals/Ship Kioku.md");
+    let ship = read(root, "lifeos/goals/ship-kioku.md");
     assert!(ship.contains("Due: 2026-11-27T09:30\n"));
     // A paragraph after the properties is page text, even when it looks like one
     assert!(ship.ends_with("---\nNote: this line is page text, not a property.\n"));
     assert!(root
-        .join("LifeOS/Goals/Run a marathon/Training plan.md")
+        .join("lifeos/goals/run-a-marathon/training-plan.md")
         .is_file());
 
     // The Notion link property is left out, and the relation is stored on one side only
-    let daily = read(root, "LifeOS/Daily/database.yaml");
+    let daily = read(root, "lifeos/daily/database.yaml");
     assert!(!daily.contains("_month"));
     assert!(daily.contains(
-        "  - name: Goal\n    type: relation\n    database: LifeOS/Goals\n    reverse: Days\n"
+        "  - name: Goal\n    type: relation\n    database: lifeos/goals\n    reverse: Days\n"
     ));
     assert!(!goals.contains("Days"));
     assert_eq!(
-        read(root, "LifeOS/Daily/17.06.md"),
-        "---\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal: \"[[LifeOS/Goals/Run a marathon]]\"\n---\n```kioku-view\ndatabase: LifeOS/Goals\nfilter:\n  - property: Days\n    contains: this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
+        read(root, "lifeos/daily/17-06.md"),
+        "---\ntitle: \"17.06\"\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal: \"[[lifeos/goals/run-a-marathon]]\"\n---\n```kioku-view\ndatabase: lifeos/goals\nfilter:\n  - property: Days\n    contains: this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
     );
 
     // The report is a page
-    let report = read(root, "Imported from Notion.md");
+    assert_eq!(summary.report, "imported-from-notion.md");
+    let report = read(root, &summary.report);
+    assert!(report.starts_with("---\ntitle: Imported from Notion\n---\n"));
     assert!(report.contains("| Databases | 3 |"));
-    assert!(report.contains("LifeOS/Daily → _month"));
+    assert!(report.contains("lifeos/daily → _month"));
     assert!(
-        report.contains("LifeOS/Goals → Status"),
+        report.contains("lifeos/goals → Status"),
         "a select that looks like a status"
     );
 }
@@ -167,7 +173,7 @@ fn imports_a_zipped_export_with_its_parts() {
 fn imports_an_extracted_folder() {
     let (_dir, root, summary) = import_into(&fixture());
     assert_eq!(summary.rows, 7);
-    assert!(root.join("LifeOS/Pillars/Health.md").is_file());
+    assert!(root.join("lifeos/pillars/health.md").is_file());
 }
 
 /// A made-up export folder with a database of codes, pages whose titles start with dots and a page with
@@ -220,24 +226,22 @@ fn keeps_values_that_yaml_or_numbers_would_change() {
     let export = crafted_export();
     let (_dir, root, _) = import_into(export.path());
     let root = root.as_path();
-    let schema = read(root, "Codes/database.yaml");
+    let schema = read(root, "codes/database.yaml");
+    assert!(schema.starts_with("$kioku: database@1\ntitle: Codes\n"));
     assert!(!schema.contains("type: number"), "{schema}");
     assert_eq!(
-        read(root, "Codes/A.md"),
-        "---\nZip: \"01067\"\nRef: \"12345678901234567890\"\nPrice: \"1.10\"\nCode: \"0x1F\"\n---\n"
+        read(root, "codes/a.md"),
+        "---\ntitle: A\nZip: \"01067\"\nRef: \"12345678901234567890\"\nPrice: \"1.10\"\nCode: \"0x1F\"\n---\n"
     );
 }
 
 #[test]
-fn imports_pages_whose_titles_start_with_a_dot() {
+fn keeps_titles_that_start_with_a_dot_or_name_nothing() {
     let export = crafted_export();
-    let (_dir, root, summary) = import_into(export.path());
+    let (_dir, root, _) = import_into(export.path());
     let root = root.as_path();
-    assert_eq!(read(root, "plan.md"), "Plans\n");
-    assert_eq!(read(root, "Untitled.md"), "Dots\n");
-    let report = read(root, &summary.report);
-    assert!(report.contains("- .plan is [[plan]]"), "{report}");
-    assert!(report.contains("- ... is [[Untitled]]"), "{report}");
+    assert_eq!(read(root, "plan.md"), "---\ntitle: .plan\n---\nPlans\n");
+    assert_eq!(read(root, "untitled.md"), "---\ntitle: ...\n---\nDots\n");
 }
 
 #[test]
@@ -248,7 +252,7 @@ fn moves_the_files_back_when_the_version_fails() {
 
     let staged = stage(&root, &local, export.path(), &|_| {}).unwrap();
     let failed = staged.move_in(&root, |moved| {
-        assert!(moved.contains(&"Codes".to_string()), "{moved:?}");
+        assert!(moved.contains(&"codes".to_string()), "{moved:?}");
         return Err("no version".to_string());
     });
     assert_eq!(failed, Err("no version".to_string()));
@@ -264,9 +268,9 @@ fn moves_the_files_back_when_the_version_fails() {
     // Trying again imports under the same names
     let staged = stage(&root, &local, export.path(), &|_| {}).unwrap();
     let summary = staged.move_in(&root, |_| Ok(())).unwrap();
-    assert_eq!(summary.report, "Imported from Notion.md");
-    assert!(root.join("Codes/A.md").is_file());
-    assert!(!root.join("Codes 2").exists());
+    assert_eq!(summary.report, "imported-from-notion.md");
+    assert!(root.join("codes/a.md").is_file());
+    assert!(!root.join("codes-2").exists());
 }
 
 #[test]
@@ -394,11 +398,11 @@ fn names_daily_pages_by_their_day_and_turns_mentions_into_dates() {
     let (_dir, root, _) = import_into(&zip_path);
     let root = root.as_path();
     assert_eq!(
-        read(root, "Daily/2023-12-30.md"),
-        "---\nDate: 2023-12-30\n---\nCall the bank @2024-01-04T09:30.\n"
+        read(root, "daily/2023-12-30.md"),
+        "---\ntitle: 2023-12-30\nDate: 2023-12-30\n---\nCall the bank @2024-01-04T09:30.\n"
     );
     assert_eq!(
-        read(root, "Daily/2026-08-31.md"),
-        "---\nDate: 2026-08-31\n---\nAs on [[Daily/2023-12-30]], back @2026-09-01.\n"
+        read(root, "daily/2026-08-31.md"),
+        "---\ntitle: 2026-08-31\nDate: 2026-08-31\n---\nAs on [[daily/2023-12-30]], back @2026-09-01.\n"
     );
 }

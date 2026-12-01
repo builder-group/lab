@@ -1,11 +1,11 @@
 //! Imports a Notion export (Settings → Export → Markdown & CSV, with subpages) into a workspace.
 //!
-//! - **Pages** keep the export's hierarchy without Notion's ids. A page with children is `Name.md` with
-//!   its children, and its attachments, in the folder `Name/` beside it.
+//! - **Pages** keep the export's hierarchy and their titles, named by their slugs. A page with children is
+//!   `name.md` with its children, and its attachments, in the folder `name/` beside it.
 //! - **Databases** become folders with a `database.yaml`. Each `… (DB) <id>_all.csv` and its folder of
 //!   row pages is one database, named without " (DB)". When a page holds nothing but one database, as
 //!   wrapper pages in a PPV setup do, the database takes the page's place and name, and the page's text
-//!   stays as `Name.md` beside the folder, like a page with children. A database page's own text does the
+//!   stays as `name.md` beside the folder, like a page with children. A database page's own text does the
 //!   same.
 //! - **Properties** come from the `Prop: value` block at the top of each row page, and their types are
 //!   inferred from all values, see `values.rs`. Values that are Notion links, which is how formulas and
@@ -17,8 +17,8 @@
 //! - **Date mentions** become `@2026-12-02`, and pages titled with only a mention of their day are named by
 //!   it, see `mentions.rs`. Callouts keep their emoji, see `callouts.rs`.
 //! - **Toggles** become `:::toggle`, where the export tells them from bullets, see `toggles.rs`.
-//! - **The report**, `Imported from Notion.md`, lists counts, inferred types and what couldn't be
-//!   imported. The import is saved as one version.
+//! - **The report**, `imported-from-notion.md`, lists counts, inferred types and what couldn't be
+//!   imported.
 
 mod markdown;
 mod report;
@@ -31,9 +31,11 @@ mod tests;
 
 use super::ids as names;
 use super::{mentions, property_name, values};
-use crate::stage::names::{asset_name, file_name};
-use crate::stage::{relative_url, Files, Names, Progress, Staged, Summary, REPORT_TITLE};
-use kioku_format::format::Format;
+use crate::stage::names::dangling;
+use crate::stage::{
+    database_head, page_text, relative_url, write_manifest, Files, Names, Progress, Staged,
+    Summary, REPORT_TITLE,
+};
 use kioku_format::frontmatter;
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
@@ -65,6 +67,7 @@ pub fn stage(
     import.read_databases(&mut export)?;
     import.pair_relations();
     import.write(&mut files, &mut export, progress)?;
+    write_manifest(root, &mut files)?;
     let source_name = source
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
@@ -133,6 +136,7 @@ impl Database {
             csv_rows: 0,
             title_column: None,
             folder: folder.to_string(),
+            title: folder.to_string(),
             properties: Vec::new(),
             views: Vec::new(),
             has_note: false,
@@ -159,6 +163,8 @@ struct Database {
     title_column: Option<String>,
     /// Folder in the workspace
     folder: String,
+    /// Its title, its page's without " (DB)", or the title of the page whose place it took
+    title: String,
     properties: Vec<Prop>,
     views: Vec<ViewNote>,
     /// Whether the database's text, or its wrapper page's, is written as `folder.md`
@@ -304,6 +310,7 @@ impl<'a> Import<'a> {
                         csv_rows: 0,
                         title_column: None,
                         folder: String::new(),
+                        title: String::new(),
                         properties: Vec::new(),
                         views: Vec::new(),
                         has_note: false,
@@ -468,7 +475,7 @@ impl<'a> Import<'a> {
             return out.clone();
         }
         let up = self.out_dir(parent(dir));
-        let name = self.names.claim_folder(&up, &file_name(name_of(dir)));
+        let name = self.names.claim_folder(&up, name_of(dir));
         let out = join(&up, &name);
         self.dir_map.insert(dir.to_string(), out.clone());
         return out;
@@ -510,14 +517,13 @@ impl<'a> Import<'a> {
                 let child = join(dir, &name);
                 let has_children = self.has_children(dir, &name);
                 let only = has_children.then(|| self.only_database(&child)).flatten();
-                let file_name = file_name(&title);
-                let claimed = self.names.claim_page(out, &file_name);
+                let claimed = self.names.claim_page(out, &title);
                 let path = join(out, &claimed);
                 match only {
                     Some(database) => {
                         self.databases[database].wrapper = Some(p);
                         self.dir_map.insert(child.clone(), path.clone());
-                        self.place_database(database, path);
+                        self.place_database(database, path, title);
                     }
                     None => {
                         self.pages[p].out = Some(path.clone());
@@ -537,21 +543,21 @@ impl<'a> Import<'a> {
                     None => self.databases[database].base.clone(),
                 };
                 let title = title.strip_suffix(" (DB)").unwrap_or(&title).to_string();
-                let claimed = self.names.claim_page(out, &file_name(&title));
-                self.place_database(database, join(out, &claimed));
+                let claimed = self.names.claim_page(out, &title);
+                self.place_database(database, join(out, &claimed), title);
             }
         }
         let mut subdirs = self.subdirs.get(dir).cloned().unwrap_or_default();
         subdirs.sort();
         for sub in subdirs {
             if !self.dir_map.contains_key(&sub) {
-                let name = self.names.claim_folder(out, &file_name(name_of(&sub)));
+                let name = self.names.claim_folder(out, name_of(&sub));
                 self.layout_dir(&sub, &join(out, &name));
             }
         }
     }
 
-    fn place_database(&mut self, database: usize, folder: String) {
+    fn place_database(&mut self, database: usize, folder: String, title: String) {
         let has_note = {
             let db = &self.databases[database];
             let text = |p: Option<usize>| p.is_some_and(|p| self.pages[p].has_text);
@@ -559,6 +565,7 @@ impl<'a> Import<'a> {
         };
         let db = &mut self.databases[database];
         db.folder = folder.clone();
+        db.title = title;
         db.has_note = has_note;
         self.database_by_folder.insert(folder.clone(), database);
         let rows_dir = db.rows_dir.clone();
@@ -571,7 +578,7 @@ impl<'a> Import<'a> {
         for p in rows {
             let (name, title) = (self.pages[p].name.clone(), self.pages[p].title.clone());
             let has_children = self.has_children(dir, &name);
-            let claimed = self.names.claim_page(out, &file_name(&title));
+            let claimed = self.names.claim_page(out, &title);
             let path = join(out, &claimed);
             self.pages[p].out = Some(path.clone());
             if has_children {
@@ -586,7 +593,7 @@ impl<'a> Import<'a> {
         for (entry, dir) in self.assets.clone() {
             let out_dir = self.out_dir(&dir);
             let path = &export.entries[entry].path;
-            let name = self.names.claim_file(&out_dir, &asset_name(name_of(path)));
+            let name = self.names.claim_file(&out_dir, name_of(path));
             let out = join(&out_dir, &name);
             self.asset_out_folded.insert(fold(path), out.clone());
             self.asset_out.insert(path.clone(), out);
@@ -912,7 +919,8 @@ impl<'a> Import<'a> {
             }
             let folder = self.databases[d].folder.clone();
             if self.databases[d].has_note && !note.is_empty() {
-                files.write(&format!("{folder}.md"), format!("{note}\n").as_bytes())?;
+                let text = page_text(&self.databases[d].title, "", &note);
+                files.write(&format!("{folder}.md"), text.as_bytes())?;
             }
             let yaml = self.database_yaml(d);
             files.write(&database_file(&folder), yaml.as_bytes())?;
@@ -927,7 +935,7 @@ impl<'a> Import<'a> {
             };
             let text = export.read_text(self.pages[p].entry)?;
             let split = markdown::split_page(&text);
-            let (frontmatter, body) = match self.pages[p].row_of {
+            let (properties, body) = match self.pages[p].row_of {
                 Some(d) if self.pages[p].properties.is_some() => {
                     (self.frontmatter(d, p), split.after_first_paragraph)
                 }
@@ -936,15 +944,8 @@ impl<'a> Import<'a> {
             };
             let (body, stats, _) = self.rewrite_body(p, body, None);
             self.add_stats(&stats);
-            let body = body.trim_end();
-            let content = match (frontmatter.is_empty(), body.is_empty()) {
-                (true, _) => format!("{body}\n"),
-                (false, true) => format!("---\n{frontmatter}---\n"),
-                (false, false) => format!("---\n{frontmatter}---\n{body}\n"),
-            };
-            let path = format!("{out}.md");
-            let content = crate::stage::with_heading_kept(&content, &path);
-            files.write(&path, content.as_bytes())?;
+            let content = page_text(&self.pages[p].title, &properties, &body);
+            files.write(&format!("{out}.md"), content.as_bytes())?;
         }
         let assets = self.assets.clone();
         for (n, (entry, _)) in assets.iter().enumerate() {
@@ -1073,7 +1074,7 @@ impl<'a> Import<'a> {
         if let Some(out) = &page.out {
             return Target::Page {
                 target: target_for(out),
-                title: name_of(out).to_string(),
+                title: page.title.clone(),
             };
         }
         if let Some(d) = self.databases.iter().position(|d| d.wrapper == Some(p)) {
@@ -1081,7 +1082,7 @@ impl<'a> Import<'a> {
             if database.has_note {
                 return Target::Page {
                     target: target_for(&database.folder),
-                    title: name_of(&database.folder).to_string(),
+                    title: database.title.clone(),
                 };
             }
             return Target::Database {
@@ -1184,7 +1185,8 @@ impl<'a> Import<'a> {
 
     fn database_yaml(&self, d: usize) -> String {
         let database = &self.databases[d];
-        let mut out = format!("{}properties:\n", Format::Database.tag_line());
+        let mut out = database_head(&database.title);
+        out.push_str("properties:\n");
         let mut declared = 0;
         for prop in &database.properties {
             let name = frontmatter::string(&prop.name, false);
@@ -1230,7 +1232,7 @@ impl<'a> Import<'a> {
             declared += 1;
         }
         if declared == 0 {
-            out = "properties: []\n".to_string();
+            out = format!("{}properties: []\n", database_head(&database.title));
         }
         let views: Vec<Vec<String>> = database
             .views
@@ -1307,8 +1309,8 @@ impl<'a> Import<'a> {
                                 .out
                                 .as_deref()
                                 .map(target_for)
-                                .unwrap_or_else(|| file_name(&self.pages[*row].title)),
-                            RelLink::Unresolved(title) => file_name(title),
+                                .unwrap_or_else(|| dangling(&self.pages[*row].title)),
+                            RelLink::Unresolved(title) => dangling(title),
                         };
                         if !targets.contains(&target) {
                             targets.push(target);
@@ -1382,7 +1384,11 @@ impl<'a> Import<'a> {
         let report_name = self.names.claim_page("", REPORT_TITLE);
         summary.report = format!("{report_name}.md");
         summary.seconds = started.elapsed().as_secs_f64();
-        let text = report::render(self, &summary, source_name);
+        let text = page_text(
+            REPORT_TITLE,
+            "",
+            &report::render(self, &summary, source_name),
+        );
         files.write(&summary.report, text.as_bytes())?;
         return Ok(summary);
     }

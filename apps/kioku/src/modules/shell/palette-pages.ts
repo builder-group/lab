@@ -3,7 +3,7 @@ import { foldText, MATCH_KINDS, rankMatch } from '@/lib';
 import { isTemplatePath, pageTitle, parentPath } from '../workspace';
 
 /** The report a Notion import writes, which is about the import rather than the person's notes */
-export const IMPORT_REPORT = 'Imported from Notion.md';
+export const IMPORT_REPORT = 'imported-from-notion.md';
 
 /** A page or database ⌘K can open, with its title as the query is matched against it */
 export interface TPalettePage {

@@ -4,8 +4,9 @@
 //! A title is read as runs of digits, letters and other characters. A run of digits or letters that one of the
 //! row's dates formats to, such as `29` for the end's `DD`, is that date's token, and every other run is kept as
 //! written, such as "KW" or " - ". Rows have one shape when their runs line up with the same text and tokens that
-//! can be the same. Naming habits change and the latest row may still be marked as open, such as
-//! "30.11 - 06.12 <<", so the shape more than half of the latest ten rows share is the one used.
+//! can be the same. Marks after the last letter or digit, such as the " <<" of a week still open, "30.11 - 06.12 <<",
+//! aren't part of the shape. Naming habits change, so the shape more than half of the latest ten rows share is the
+//! one used.
 
 use super::{Period, Rules};
 use chrono::NaiveDate;
@@ -54,7 +55,8 @@ pub fn pattern(rows: &[Row], every: Period, rules: &dyn Rules) -> Option<String>
 /// A run of a title: text kept as written, or a token one of the row's dates formats to, with each way it can
 fn shape(row: &Row, every: Period, rules: &dyn Rules) -> Option<Vec<Part>> {
     let mut parts = Vec::new();
-    let chars: Vec<char> = row.title.chars().collect();
+    let title = row.title.trim_end_matches(|c: char| !c.is_alphanumeric());
+    let chars: Vec<char> = title.chars().collect();
     let mut at = 0;
     while at < chars.len() {
         let kind = run_kind(chars[at]);
@@ -231,10 +233,10 @@ mod tests {
 
     #[test]
     fn reads_the_shape_most_of_the_latest_rows_share() {
-        // The latest week is still marked as open, and an old one was named another way
+        // The latest weeks are still marked as open, and an old one was named another way
         let weeks = [
             row("30.11 - 06.12 <<", "2026-11-30", "2026-12-06"),
-            row("23.11 - 29.11", "2026-11-23", "2026-11-29"),
+            row("23.11 - 29.11 <<", "2026-11-23", "2026-11-29"),
             row("16.11 - 22.11", "2026-11-16", "2026-11-22"),
             row("09.11 - 15.11", "2026-11-09", "2026-11-15"),
             row("01.12 - 07.12", "2025-12-01", "2025-12-07"),

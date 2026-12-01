@@ -211,7 +211,7 @@ pub(crate) fn tree(root: &Path) -> BTreeMap<String, Vec<u8>> {
     return out;
 }
 
-const REPORT_FILE: &str = "Imported from Notion.md";
+const REPORT_FILE: &str = "imported-from-notion.md";
 
 #[test]
 fn writes_every_block_mention_and_database_as_the_golden_files() {
@@ -228,7 +228,7 @@ fn writes_every_block_mention_and_database_as_the_golden_files() {
     assert_eq!((summary.pages, summary.databases, summary.rows), (4, 6, 10));
     assert_eq!(summary.unresolved_relation_links, 0);
     // A page's file keeps when it was last edited in Notion, which ⌘K ranks by
-    let modified = fs::metadata(root.join("LifeOS/Weekly reviews/16.11 - 22.11.md"))
+    let modified = fs::metadata(root.join("lifeos/weekly-reviews/16-11-22-11.md"))
         .unwrap()
         .modified()
         .unwrap();

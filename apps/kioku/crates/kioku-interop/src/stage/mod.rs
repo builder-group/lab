@@ -1,6 +1,10 @@
 //! What every import shares: the staging folder its files are written to, the names they get, how far it is, what it
 //! made, and moving the files into the workspace at once.
 //!
+//! Every import writes the workspace format: each page with its `title:` first, named by the title's slug through
+//! `kioku-format` (`Names`), a database's `database.yaml` with its tag and `title:`, links by full paths, attachments
+//! by their slugs, and `kioku.yaml` when the workspace has none.
+//!
 //! An import never writes into the workspace while it runs. It writes into a staging folder in the workspace's local
 //! folder, on the same disk, and claims its names against what the workspace holds when it starts. `Staged::move_in`
 //! then moves the files in and hands their paths to the caller, which saves them as one version; when that fails,
@@ -10,7 +14,10 @@ pub(crate) mod names;
 
 pub use names::Names;
 
+use kioku_format::format::Format;
+use kioku_format::frontmatter;
 use kioku_format::names::join;
+use kioku_format::title::TITLE_KEY;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -255,19 +262,39 @@ impl Files {
     }
 }
 
-/// An imported page's `text` at `path`, with `title:`, its file's name, when its text starts with a level-1 heading,
-/// which a page without the key would show as its title instead. In Notion that heading is part of the page's text,
-/// and the title is what names the file.
-pub(crate) fn with_heading_kept(text: &str, path: &str) -> String {
-    if kioku_markdown::parse(text).title.is_none() {
-        return text.to_string();
-    }
-    let name = kioku_format::names::stem_of(path);
-    return kioku_format::title::with_title(text, name, true).unwrap_or_else(|_| text.to_string());
+// MARK: - The format's forms
+
+/// The `title:` line every page and `database.yaml` an import writes holds, first among the page's own keys
+pub fn title_line(title: &str) -> String {
+    return format!("{TITLE_KEY}: {}\n", frontmatter::string(title, false));
 }
 
-/// A URL from the folder `from` to `to`, both in the workspace
-pub fn relative_url(from: &str, to: &str) -> String {
+/// A page titled `title` with the rest of its frontmatter, `keys`, each line ending in a line break, and its body
+pub fn page_text(title: &str, keys: &str, body: &str) -> String {
+    let body = body.trim_end();
+    let front = format!("---\n{}{keys}---\n", title_line(title));
+    return match body.is_empty() {
+        true => front,
+        false => format!("{front}{body}\n"),
+    };
+}
+
+/// The start of a `database.yaml`: its format's tag and its title
+pub fn database_head(title: &str) -> String {
+    return format!("{}{}", Format::Database.tag_line(), title_line(title));
+}
+
+/// `kioku.yaml` with the format's tag, written when the workspace at `root` has none
+pub(crate) fn write_manifest(root: &Path, files: &mut Files) -> Result<(), String> {
+    let file = Format::Workspace.file();
+    if root.join(file).exists() {
+        return Ok(());
+    }
+    return files.write(file, Format::Workspace.tag_line().as_bytes());
+}
+
+/// A path from the folder `from` to `to`, both in the workspace, as YAML holds it: as it is, never URL-escaped
+pub fn relative_path(from: &str, to: &str) -> String {
     let from: Vec<&str> = from.split('/').filter(|p| !p.is_empty()).collect();
     let to_parts: Vec<&str> = to.split('/').collect();
     let common = from
@@ -277,7 +304,13 @@ pub fn relative_url(from: &str, to: &str) -> String {
         .count();
     let mut parts: Vec<String> = vec!["..".to_string(); from.len() - common];
     parts.extend(to_parts[common..].iter().map(|p| p.to_string()));
-    return encode_url(&parts.join("/"));
+    return parts.join("/");
+}
+
+/// A link's destination from the folder `from` to `to` in Markdown: `relative_path` with what a destination can't
+/// hold escaped
+pub fn relative_url(from: &str, to: &str) -> String {
+    return encode_url(&relative_path(from, to));
 }
 
 /// Encodes what a Markdown link destination can't hold as is
@@ -306,10 +339,21 @@ mod tests {
     use super::*;
 
     #[test]
+    fn writes_the_title_first() {
+        assert_eq!(
+            page_text("Q1: plan", "icon: 🌱\n", "Text\n\n"),
+            "---\ntitle: \"Q1: plan\"\nicon: 🌱\n---\nText\n"
+        );
+        assert_eq!(page_text("", "", ""), "---\ntitle: \"\"\n---\n");
+        assert_eq!(database_head("Tasks"), "$kioku: database@1\ntitle: Tasks\n");
+    }
+
+    #[test]
     fn makes_relative_urls() {
         assert_eq!(relative_url("Home", "Home/Shot 1.png"), "Shot%201.png");
         assert_eq!(relative_url("A/B", "C/x.png"), "../../C/x.png");
         assert_eq!(relative_url("", "A/x.png"), "A/x.png");
+        assert_eq!(relative_path("home", "home/shot 1.png"), "shot 1.png");
         assert_eq!(
             encode_url("My page/Shot (1).png"),
             "My%20page/Shot%20%281%29.png"

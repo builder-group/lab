@@ -305,7 +305,7 @@ fn title_from_href(href: &str) -> Option<String> {
     let file = decoded.rsplit('/').next()?;
     let stem = file.strip_suffix(".md")?;
     let (name, _) = super::super::ids::split_id(stem);
-    let title = crate::stage::names::file_name(name);
+    let title = crate::stage::names::dangling(name);
     return (!name.trim().is_empty()).then_some(title);
 }
 

@@ -1,8 +1,8 @@
 //! What was read from Notion, written as a workspace's files in the staging folder.
 //!
-//! - **Layout.** A page is `Name.md`, its subpages, databases and files in `Name/` beside it. A database is a folder
-//!   with `database.yaml` and a row per page. A page whose only child is a database becomes that database's
-//!   folder, with its own text as `Name.md` beside it. A database with several data sources is a folder holding a
+//! - **Layout.** A page is `name.md`, named by its title's slug, its subpages, databases and files in `name/` beside
+//!   it. A database is a folder with `database.yaml` and a row per page. A page whose only child is a database
+//!   becomes that database's folder, with its own text as `name.md` beside it. A database with several data sources is a folder holding a
 //!   database for each. Templates go to the database's `_templates/`, with their subpages and databases beside them.
 //!   A page's subpages and databases keep the order of its content, Notion's sidebar order, as its `order:` where
 //!   that isn't their order by title.
@@ -19,13 +19,14 @@ use super::schema::{self, Kind, Schema, Stored};
 use super::store::{Api, Request};
 use super::views::{self, Scope};
 use super::{Period, Rules};
-use crate::stage::names::{asset_name, file_name};
-use crate::stage::{relative_url, Files, Names, Progress, Summary, REPORT_TITLE};
+use crate::stage::{
+    database_head, page_text, relative_path, relative_url, title_line, write_manifest, Files,
+    Names, Progress, Summary, REPORT_TITLE,
+};
 use kioku_format::format::Format;
 use kioku_format::frontmatter::{self, CREATED_KEY, LOCKED_KEY};
 use kioku_format::links::target_for;
-use kioku_format::names::{self, fold};
-use kioku_format::names::{join, parent};
+use kioku_format::names::{self, fold, join, parent};
 use kioku_format::order;
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
@@ -67,6 +68,10 @@ pub struct Build<'a> {
     rules: &'a dyn Rules,
     /// Each page's path without `.md`: pages, rows, wrappers and templates
     path: HashMap<String, String>,
+    /// Each page's title as written, by the same ids
+    titles: HashMap<String, String>,
+    /// Each imported data source's database title
+    source_title: HashMap<String, String>,
     /// Each imported data source's database folder
     source_folder: HashMap<String, String>,
     /// Each database's first data source, for the views of it in pages
@@ -112,6 +117,8 @@ impl<'a> Build<'a> {
             zone,
             rules,
             path: HashMap::new(),
+            titles: HashMap::new(),
+            source_title: HashMap::new(),
             source_folder: HashMap::new(),
             database_source: HashMap::new(),
             wrapper: HashMap::new(),
@@ -144,10 +151,7 @@ impl<'a> Build<'a> {
             }
             self.write_page(page)?;
         }
-        if !self.root.join(Format::Workspace.file()).exists() {
-            self.write_file(Format::Workspace.file(), &Format::Workspace.tag_line())?;
-        }
-        return Ok(());
+        return write_manifest(self.root, &mut self.files);
     }
 
     // MARK: - Layout
@@ -171,8 +175,8 @@ impl<'a> Build<'a> {
         return String::new();
     }
 
-    /// A page's file name: its title, or a day for a page titled with only a mention of it
-    fn page_name(&self, page: &Value) -> String {
+    /// A page's title: its text, or a day for a page titled with only a mention of it
+    fn page_title(&self, page: &Value) -> String {
         for property in page["properties"]
             .as_object()
             .into_iter()
@@ -203,16 +207,23 @@ impl<'a> Build<'a> {
                 }
             }
         }
-        return file_name(&Self::title(page));
+        return Self::title(page);
     }
 
-    fn database_name(title: &str) -> String {
+    /// A database's title, without the " (DB)" some end theirs with
+    fn database_title(title: &str) -> String {
         let title = title.trim();
         let title = title
             .strip_suffix(" (DB)")
             .filter(|t| !t.trim().is_empty())
             .unwrap_or(title);
-        return file_name(title);
+        return title.to_string();
+    }
+
+    /// A page's path and title, by its Notion id
+    fn place(&mut self, page: &str, path: &str, title: &str) {
+        self.path.insert(page.to_string(), path.to_string());
+        self.titles.insert(page.to_string(), title.to_string());
     }
 
     /// Which data sources each database owns: a linked view's database holds another's
@@ -395,30 +406,36 @@ impl<'a> Build<'a> {
         folder: &str,
     ) {
         let mut order = Vec::new();
+        let mut titles = Vec::new();
         for child in children.get(place).cloned().unwrap_or_default() {
             match child {
                 Child::Page(page) => {
-                    let name = self.page_name(&self.model.pages[&page]);
-                    let name = self.names.claim_page(folder, &name);
+                    let title = self.page_title(&self.model.pages[&page]);
+                    let name = self.names.claim_page(folder, &title);
                     let path = join(folder, &name);
                     order.push(name.clone());
-                    self.path.insert(page.clone(), path.clone());
+                    titles.push(title.clone());
+                    self.place(&page, &path, &title);
                     match self.wrapper.get(&page).cloned() {
-                        Some(database) => self.place_database(children, &database, &path),
+                        Some(database) => self.place_database(children, &database, &path, &title),
                         None => self.place_children(children, &Place::Page(page), &path),
                     }
                 }
                 Child::Database(database) => {
-                    let name = Self::database_name(&Self::title(&self.model.databases[&database]));
-                    let name = self.names.claim_folder(folder, &name);
+                    let title =
+                        Self::database_title(&Self::title(&self.model.databases[&database]));
+                    let name = self.names.claim_folder(folder, &title);
                     order.push(name.clone());
-                    self.place_database(children, &database, &join(folder, &name));
+                    titles.push(title.clone());
+                    self.place_database(children, &database, &join(folder, &name), &title);
                 }
                 Child::Source(source) => {
-                    let name = Self::database_name(&Self::title(&self.model.data_sources[&source]));
-                    let name = self.names.claim_folder(folder, &name);
+                    let title =
+                        Self::database_title(&Self::title(&self.model.data_sources[&source]));
+                    let name = self.names.claim_folder(folder, &title);
                     order.push(name.clone());
-                    self.place_source(children, &source, &join(folder, &name));
+                    titles.push(title.clone());
+                    self.place_source(children, &source, &join(folder, &name), &title);
                 }
             }
         }
@@ -428,7 +445,7 @@ impl<'a> Build<'a> {
             return;
         };
         let object = &self.model.pages[page];
-        if !order::is_by_title(&order)
+        if !order::is_by_title(&titles)
             && !self.is_row(object)
             && !self.model.templates.contains_key(page)
         {
@@ -441,15 +458,16 @@ impl<'a> Build<'a> {
         children: &HashMap<Place, Vec<Child>>,
         database: &str,
         folder: &str,
+        title: &str,
     ) {
         let sources = self.own_sources.get(database).cloned().unwrap_or_default();
         if let [only] = sources.as_slice() {
-            self.place_source(children, only, folder);
+            self.place_source(children, only, folder, title);
         } else {
             for source in &sources {
-                let name = Self::database_name(&Self::title(&self.model.data_sources[source]));
-                let name = self.names.claim_folder(folder, &name);
-                self.place_source(children, source, &join(folder, &name));
+                let title = Self::database_title(&Self::title(&self.model.data_sources[source]));
+                let name = self.names.claim_folder(folder, &title);
+                self.place_source(children, source, &join(folder, &name), &title);
             }
         }
         if let Some(first) = sources.first() {
@@ -458,9 +476,17 @@ impl<'a> Build<'a> {
         }
     }
 
-    fn place_source(&mut self, children: &HashMap<Place, Vec<Child>>, source: &str, folder: &str) {
+    fn place_source(
+        &mut self,
+        children: &HashMap<Place, Vec<Child>>,
+        source: &str,
+        folder: &str,
+        title: &str,
+    ) {
         self.source_folder
             .insert(source.to_string(), folder.to_string());
+        self.source_title
+            .insert(source.to_string(), title.to_string());
         let mut rows: Vec<String> = self
             .model
             .rows
@@ -472,10 +498,10 @@ impl<'a> Build<'a> {
             .collect();
         rows.sort_by_key(|r| (fold(&Self::title(&self.model.pages[r])), r.clone()));
         for row in rows {
-            let name = self.page_name(&self.model.pages[&row]);
-            let name = self.names.claim_page(folder, &name);
+            let title = self.page_title(&self.model.pages[&row]);
+            let name = self.names.claim_page(folder, &title);
             let path = join(folder, &name);
-            self.path.insert(row.clone(), path.clone());
+            self.place(&row, &path, &title);
             self.place_children(children, &Place::Page(row), &path);
         }
         let templates_folder = kioku_format::layout::template_folder(folder);
@@ -489,10 +515,10 @@ impl<'a> Build<'a> {
             let Some(object) = self.model.pages.get(&template) else {
                 continue;
             };
-            let name = file_name(&Self::title(object));
-            let name = self.names.claim_page(&templates_folder, &name);
+            let title = Self::title(object);
+            let name = self.names.claim_page(&templates_folder, &title);
             let path = join(&templates_folder, &name);
-            self.path.insert(template.clone(), path.clone());
+            self.place(&template, &path, &title);
             self.place_children(children, &Place::Page(template), &path);
         }
     }
@@ -580,7 +606,7 @@ impl<'a> Build<'a> {
             .cloned()
             .unwrap_or(Value::Null);
         let schema = self.schemas[source].clone();
-        let mut out = Format::Database.tag_line();
+        let mut out = database_head(&self.source_title[source]);
         // The database's icon and cover, else its data source's, else those of the page it took the place of
         let wrapper = self
             .wrapper
@@ -643,12 +669,12 @@ impl<'a> Build<'a> {
             if for_source.is_some_and(|s| s != source) {
                 continue;
             }
-            let title_of = |page: &str| self.row_title(page);
+            let row_ref = |page: &str| self.row_ref(page);
             let person_of = |user: &str| self.people.get(user).cloned();
             let scope = Scope {
                 schema: &schema,
                 this: None,
-                title_of: &title_of,
+                row_ref: &row_ref,
                 person_of: &person_of,
             };
             match views::convert(view, &scope) {
@@ -728,7 +754,7 @@ impl<'a> Build<'a> {
             let Some(folder) = self.source_folder.get(target).cloned() else {
                 continue;
             };
-            let database = names::name_of(&folder);
+            let database = &self.source_title[target];
             let every = period_named(database).filter(|every| length(every) > length(repeat.every));
             let has_date = self.schemas.get(target).is_some_and(|schema| {
                 return schema.props.iter().any(|p| p.kind == Kind::Value("date"));
@@ -750,13 +776,15 @@ impl<'a> Build<'a> {
                 continue;
             };
             let name = names::name_of(path).to_string();
+            let label = self.titles[&template].clone();
             let from = &self.source_folder[source];
             self.repeats.push(format!(
-                "`{folder}`: {name} every {every}, for the pages of `{from}` to link to"
+                "`{folder}`: {label} every {every}, for the pages of `{from}` to link to"
             ));
             let linked = TodayRepeat {
                 template,
                 name,
+                label,
                 every,
                 title: None,
             };
@@ -800,7 +828,7 @@ impl<'a> Build<'a> {
                 let value = &self.model.pages.get(row)?["properties"][&date]["date"];
                 let start = day(&value["start"])?;
                 return Some(period_titles::Row {
-                    title: self.row_title(row)?,
+                    title: self.titles.get(row)?.clone(),
                     start,
                     end: day(&value["end"]).unwrap_or(start),
                 });
@@ -844,6 +872,7 @@ impl<'a> Build<'a> {
         .clone();
         let path = self.path.get(&today)?;
         let name = names::name_of(path).to_string();
+        let label = self.titles.get(&today)?.clone();
         let folder = self.source_folder.get(source)?.clone();
         let has_date = self
             .schemas
@@ -851,17 +880,18 @@ impl<'a> Build<'a> {
             .props
             .iter()
             .any(|p| p.kind == Kind::Value("date"));
-        let database = names::name_of(&folder);
-        let every = period_named(database).or_else(|| period_named(&name));
+        let database = self.source_title.get(source)?;
+        let every = period_named(database).or_else(|| period_named(&label));
         let Some(every) = every.filter(|_| has_date) else {
             self.left_out_add("Templates titled @Today that don't repeat, since their database has no date property or its name says no period: New names their pages by the day");
             return None;
         };
         self.repeats
-            .push(format!("`{folder}`: {name} every {every}"));
+            .push(format!("`{folder}`: {label} every {every}"));
         return Some(TodayRepeat {
             template: today,
             name,
+            label,
             every,
             title: None,
         });
@@ -899,16 +929,15 @@ impl<'a> Build<'a> {
             let folder = self.source_folder[source].clone();
             self.repeats.push(format!(
                 "`{folder}`: {} links each page to the {every}'s page in `{}` through {}",
-                repeat.name, self.source_folder[target], prop.name
+                repeat.label, self.source_folder[target], prop.name
             ));
         }
         return out;
     }
 
-    /// A row's title as views' filters name it: its file name
-    fn row_title(&self, page: &str) -> Option<String> {
-        let path = self.path.get(page)?;
-        return Some(names::name_of(path).to_string());
+    /// A row as a view's filter names it: its full path, as a link to it names it
+    fn row_ref(&self, page: &str) -> Option<String> {
+        return Some(target_for(self.path.get(page)?));
     }
 
     /// A row as a relation's link names it: its full path, as writers write links
@@ -930,13 +959,17 @@ impl<'a> Build<'a> {
         let template_source = self.model.templates.get(page).cloned();
         let page_folder = parent(&path).to_string();
 
-        let mut frontmatter = String::new();
+        let mut frontmatter = title_line(&self.titles[page]);
         if wrapped.is_none() {
             for slot in ["icon", "cover"] {
                 if let Some(value) = self.icon_value(object, slot, &path, &page_folder) {
                     frontmatter.push_str(&format!("{slot}: {value}\n"));
                 }
             }
+        }
+        if let Some(order) = self.orders.get(page) {
+            let names: Vec<String> = order.iter().map(|n| frontmatter::string(n, true)).collect();
+            frontmatter.push_str(&format!("{}: [{}]\n", order::KEY, names.join(", ")));
         }
         // When the page was made in Notion, which the page's Info shows over the import's version. A template
         // has none, since a page made from it would take it, and neither has a row of a database with a property
@@ -964,12 +997,6 @@ impl<'a> Build<'a> {
         if object["is_locked"].as_bool() == Some(true) && !is_template && !is_lock_taken {
             frontmatter.push_str(&format!("{LOCKED_KEY}: true\n"));
         }
-        if let Some(order) = self.orders.get(page) {
-            frontmatter.push_str(&format!("{}:\n", order::KEY));
-            for name in order {
-                frontmatter.push_str(&format!("  - {}\n", frontmatter::string(name, false)));
-            }
-        }
         if let Some(source) = row_source.clone().or(template_source) {
             let presets = self.properties(page, &source, &path)?;
             let links = self.period_links(page, &source, &presets);
@@ -990,9 +1017,7 @@ impl<'a> Build<'a> {
         if self.bare_wrappers.contains(page) {
             return Ok(());
         }
-        let file = format!("{path}.md");
-        let text = crate::stage::with_heading_kept(&text, &file);
-        self.write_file(&file, &text)?;
+        self.write_file(&format!("{path}.md"), &text)?;
         if is_template {
             return Ok(());
         }
@@ -1123,7 +1148,8 @@ impl<'a> Build<'a> {
                         .iter()
                         .filter_map(|(key, url, name)| {
                             if self.api.store.has_file(key) {
-                                self.copy_file(key, name, path)
+                                let target = self.copy_into(key, name, path)?;
+                                Some(relative_path(parent(path), &target))
                             } else {
                                 Some(url.clone())
                             }
@@ -1174,21 +1200,14 @@ impl<'a> Build<'a> {
         }
         let name = format!("{slot}-{}", blocks::file_name_of(&url));
         let target = self.copy_into(&key, &name, folder)?;
-        return Some(frontmatter::string(&relative_url(from, &target), false));
-    }
-
-    /// Copies a downloaded file into the page's folder, returning its link from the page
-    fn copy_file(&mut self, key: &str, name: &str, page_path: &str) -> Option<String> {
-        let target = self.copy_into(key, name, page_path)?;
-        return Some(relative_url(parent(page_path), &target));
+        return Some(frontmatter::string(&relative_path(from, &target), false));
     }
 
     /// Copies a downloaded file into `folder` under a free name with the extension its bytes call for
     fn copy_into(&mut self, key: &str, name: &str, folder: &str) -> Option<String> {
         let source = self.api.store.file_path(key);
         let bytes = fs::read(&source).ok()?;
-        let name = with_extension(&asset_name(name), &bytes);
-        let name = self.names.claim_file(folder, &name);
+        let name = self.names.claim_file(folder, &with_extension(name, &bytes));
         let target = join(folder, &name);
         let dest = self.files.place(&target).ok()?;
         fs::write(&dest, &bytes).ok()?;
@@ -1241,12 +1260,12 @@ impl<'a> Build<'a> {
                 }
             }
             let schema = self.schemas.get(&source)?.clone();
-            let title_of = |p: &str| self.row_title(p);
+            let row_ref = |p: &str| self.row_ref(p);
             let person_of = |user: &str| self.people.get(user).cloned();
             let scope = Scope {
                 schema: &schema,
                 this: Some(page),
-                title_of: &title_of,
+                row_ref: &row_ref,
                 person_of: &person_of,
             };
             let view = views_of.first().map(|v| views::convert(v, &scope));
@@ -1280,12 +1299,12 @@ impl<'a> Build<'a> {
             let Some(schema) = self.schemas.get(&source).cloned() else {
                 continue;
             };
-            let title_of = |p: &str| self.row_title(p);
+            let row_ref = |p: &str| self.row_ref(p);
             let person_of = |user: &str| self.people.get(user).cloned();
             let scope = Scope {
                 schema: &schema,
                 this: Some(page),
-                title_of: &title_of,
+                row_ref: &row_ref,
                 person_of: &person_of,
             };
             match views::convert(notion_view, &scope) {
@@ -1323,7 +1342,7 @@ impl<'a> Build<'a> {
 
     // MARK: - Report
 
-    /// `Imported from Notion.md`: counts, what was left out and what the integration couldn't read
+    /// The report page: counts, what was left out and what the integration couldn't read
     pub fn report(
         &mut self,
         missing: &BTreeMap<String, Missing>,
@@ -1429,7 +1448,7 @@ impl<'a> Build<'a> {
             }
         }
         let path = format!("{name}.md");
-        self.write_file(&path, &out)?;
+        self.write_file(&path, &page_text(REPORT_TITLE, "", &out))?;
         self.summary.report = path.clone();
         return Ok(path);
     }
@@ -1523,6 +1542,8 @@ struct TodayRepeat {
     template: String,
     /// Its name in its database's `_templates/`
     name: String,
+    /// Its title, for the report
+    label: String,
     every: &'static str,
     /// `title:`, when new pages are named like the database's rows
     title: Option<String>,
@@ -1677,7 +1698,8 @@ impl Cx for PageCx<'_, '_> {
         if !self.build.api.store.has_file(key) {
             return None;
         }
-        return self.build.copy_file(key, name, &self.path.clone());
+        let target = self.build.copy_into(key, name, &self.path.clone())?;
+        return Some(relative_url(parent(&self.path), &target));
     }
 
     fn database_block(&mut self, database: &str) -> Option<EditBlock> {

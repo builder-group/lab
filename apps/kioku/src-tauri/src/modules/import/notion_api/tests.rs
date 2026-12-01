@@ -131,7 +131,7 @@ fn writes_the_golden_files_as_one_version_the_app_reads_without_problems() {
     }
 
     // Relations resolve to rows, and the other side is the index's
-    let projects = rows(root, "LifeOS/Projects");
+    let projects = rows(root, "lifeos/projects");
     let kioku = projects.iter().find(|r| r["title"] == "Kioku").unwrap();
     let tasks: Vec<&str> = kioku["properties"]["Tasks"]
         .as_array()

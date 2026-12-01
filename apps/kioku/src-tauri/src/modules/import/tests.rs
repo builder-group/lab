@@ -45,10 +45,10 @@ fn imports_an_export_as_one_version_whose_relations_resolve_both_ways() {
     let summary = import_notion(root, &fixture(), &|_| {}).unwrap();
     assert_eq!((summary.databases, summary.rows), (3, 7));
 
-    let pillars = rows(root, "LifeOS/Pillars");
+    let pillars = rows(root, "lifeos/pillars");
     let health = pillars.iter().find(|r| r["title"] == "Health").unwrap();
     assert_eq!(titles(health, "Goals"), ["Read 20 books", "Run a marathon"]);
-    let goal_rows = rows(root, "LifeOS/Goals");
+    let goal_rows = rows(root, "lifeos/goals");
     let marathon = goal_rows
         .iter()
         .find(|r| r["title"] == "Run a marathon")
@@ -105,7 +105,7 @@ fn leaves_the_workspace_as_it_was_when_an_import_fails() {
 
     // Trying again imports under the same names
     import_notion(root, export.path(), &|_| {}).unwrap();
-    assert!(root.join("Trip/photo.png").is_file());
+    assert!(root.join("trip/photo.png").is_file());
     let status = git::run_ok(root, &["status", "--porcelain"]).unwrap();
     assert_eq!(status.trim(), "?? Home.md");
 }

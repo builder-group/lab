@@ -104,8 +104,8 @@ pub struct View {
 pub struct Scope<'a> {
     pub schema: &'a Schema,
     pub this: Option<&'a str>,
-    /// A row's title for a relation filter naming a page
-    pub title_of: &'a dyn Fn(&str) -> Option<String>,
+    /// A row as a relation filter naming it holds it: its full path without `.md`, as links name pages
+    pub row_ref: &'a dyn Fn(&str) -> Option<String>,
     /// A person's name by their user id, for a filter on people, which Kioku keeps as names
     pub person_of: &'a dyn Fn(&str) -> Option<String>,
 }
@@ -338,8 +338,8 @@ fn condition(filter: &Value, scope: &Scope, notes: &mut Vec<String>) -> Option<Y
             if scope.this == Some(page.as_str()) {
                 ("contains", Y::Scalar("this".to_string()))
             } else {
-                match (scope.title_of)(&page) {
-                    Some(title) => ("contains", Y::text(&title)),
+                match (scope.row_ref)(&page) {
+                    Some(row) => ("contains", Y::text(&row)),
                     None => return fail(),
                 }
             }

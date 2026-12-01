@@ -1,4 +1,4 @@
-//! `Imported from Notion.md`: what the import made, the types it inferred and what it left out
+//! The report page: what the import made, the types it inferred and what it left out
 
 use super::super::values::{self, Inferred};
 use super::{Import, Kind, RelLink};
@@ -180,27 +180,6 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
         out.push('\n');
     }
 
-    // Kioku and Finder hide names starting with a dot, so those pages got a name without it
-    let renamed: Vec<String> = import
-        .pages
-        .iter()
-        .filter(|p| p.title.starts_with('.'))
-        .filter_map(|p| {
-            let out = p.out.as_deref()?;
-            return Some(format!("{} is [[{out}]]", cell(&p.title)));
-        })
-        .collect();
-    if !renamed.is_empty() {
-        out.push_str("## Renamed pages\n\nNames starting with a dot are hidden, so these pages have one without it.\n\n");
-        for line in renamed.iter().take(MAX_LISTED) {
-            out.push_str(&format!("- {line}\n"));
-        }
-        if renamed.len() > MAX_LISTED {
-            out.push_str(&format!("- and {} more\n", renamed.len() - MAX_LISTED));
-        }
-        out.push('\n');
-    }
-
     if !import.skipped.is_empty() {
         out.push_str("## Files left out\n\n");
         let mut by_reason: Vec<(&str, usize)> = Vec::new();
@@ -217,7 +196,7 @@ pub fn render(import: &Import, summary: &ImportSummary, source: &str) -> String 
     }
 
     out.push_str("## Good to know\n\n");
-    out.push_str("- A page with children is `Name.md` with its children and attachments in the folder `Name/` beside it. A page that held only a database became that database, with its text in `Name.md` beside the folder.\n");
+    out.push_str("- A page keeps its title as `title:` and is named by it in lower case with `-` between words: a page with subpages is `name.md`, with its subpages and attachments in the folder `name/` beside it. A page that held only a database became that database, with its text in `name.md` beside the folder.\n");
     out.push_str("- Two-way relations are stored on the side with fewer links per row; the other side is computed with `reverse:`.\n");
     out.push_str("- Embedded views (` ```kioku-view ` blocks) show the database Notion's linked view showed. Notion's export names the properties a view filtered by, but not how, so a filter is only added when it is a relation to the page showing the view.\n");
     out.push_str(
