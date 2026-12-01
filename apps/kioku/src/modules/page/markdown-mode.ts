@@ -1,4 +1,5 @@
 import { createState } from 'feature-state';
+import { deviceRecord, isOneOf } from '@/environment';
 
 /*
  * Whether a page tab shows its page or its file as Markdown text, one setting for every page tab on this device, like
@@ -6,10 +7,15 @@ import { createState } from 'feature-state';
  */
 
 // Declared before the state, which reads it as the module loads
-const MARKDOWN_MODE_KEY = 'kioku:page-mode';
+const PAGE_MODE = deviceRecord<'page' | 'markdown'>({
+	name: 'page-mode',
+	version: 1,
+	is: isOneOf(['page', 'markdown']),
+	fallback: 'page'
+});
 
 /** Whether page tabs show their file as Markdown text */
-export const $isMarkdownMode = createState(readMarkdownMode());
+export const $isMarkdownMode = createState(PAGE_MODE.read() === 'markdown');
 
 export function toggleMarkdownMode(): void {
 	setMarkdownMode(!$isMarkdownMode.get());
@@ -17,19 +23,7 @@ export function toggleMarkdownMode(): void {
 
 export function setMarkdownMode(isMarkdown: boolean): void {
 	$isMarkdownMode.set(isMarkdown);
-	try {
-		localStorage.setItem(MARKDOWN_MODE_KEY, isMarkdown ? 'markdown' : 'page');
-	} catch {
-		// Storage can be full or blocked; the mode then lasts until the window closes
-	}
-}
-
-function readMarkdownMode(): boolean {
-	try {
-		return localStorage.getItem(MARKDOWN_MODE_KEY) === 'markdown';
-	} catch {
-		return false;
-	}
+	PAGE_MODE.write(isMarkdown ? 'markdown' : 'page');
 }
 
 /**

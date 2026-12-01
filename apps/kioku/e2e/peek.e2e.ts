@@ -352,6 +352,6 @@ test.describe('row peek', () => {
 		await page.getByRole('button', { name: 'Skin tone' }).click();
 		await expect
 			.poll(() => page.evaluate(() => localStorage.getItem('kioku:emoji-skin-tone')))
-			.toBe('light');
+			.toBe(JSON.stringify({ $schema: 'emoji-skin-tone@1', value: 'light' }));
 	});
 });

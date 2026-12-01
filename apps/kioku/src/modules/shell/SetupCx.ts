@@ -1,5 +1,5 @@
 import { createComputed, createState } from 'feature-state';
-import { commands } from '@/environment';
+import { commands, deviceRecord, isBoolean, isObject, type TDeviceRecord } from '@/environment';
 import type { WorkspaceCx } from '../workspace';
 import { isImportReport, setupState, type TSetupState } from './setup-steps';
 
@@ -20,15 +20,15 @@ export class SetupCx {
 	readonly $state: ReturnType<typeof computeState>;
 
 	private readonly workspace: WorkspaceCx;
-	private readonly key: string;
+	private readonly stored: TDeviceRecord<TSetupRecord>;
 
 	constructor(workspace: WorkspaceCx) {
 		this.workspace = workspace;
-		this.key = `kioku:setup:${workspace.info.path}`;
-		const stored = readRecord(this.key);
-		this.$isDismissed = createState(stored.isDismissed === true);
-		this.$hasConnected = createState(stored.hasConnected === true);
-		this.$hasImported = createState(stored.hasImported === true);
+		this.stored = SETUP.at(workspace.info.path);
+		const stored = this.stored.read();
+		this.$isDismissed = createState(stored.isDismissed);
+		this.$hasConnected = createState(stored.hasConnected);
+		this.$hasImported = createState(stored.hasImported);
 		this.$state = computeState(workspace, this.$agents, this.$hasConnected, this.$hasImported);
 	}
 
@@ -98,16 +98,11 @@ export class SetupCx {
 	}
 
 	private save(): void {
-		const record: TSetupRecord = {
+		this.stored.write({
 			isDismissed: this.$isDismissed.get(),
 			hasConnected: this.$hasConnected.get(),
 			hasImported: this.$hasImported.get()
-		};
-		try {
-			localStorage.setItem(this.key, JSON.stringify(record));
-		} catch {
-			// Storage can be full or blocked; the card's state then lasts until the window closes
-		}
+		});
 	}
 }
 
@@ -138,16 +133,19 @@ function computeState(
 }
 
 interface TSetupRecord {
-	isDismissed?: boolean;
-	hasConnected?: boolean;
-	hasImported?: boolean;
+	isDismissed: boolean;
+	hasConnected: boolean;
+	hasImported: boolean;
 }
 
-function readRecord(key: string): TSetupRecord {
-	try {
-		const record: unknown = JSON.parse(localStorage.getItem(key) ?? '{}');
-		return typeof record === 'object' && record != null ? (record as TSetupRecord) : {};
-	} catch {
-		return {};
-	}
-}
+// Per workspace
+const SETUP = deviceRecord<TSetupRecord>({
+	name: 'setup',
+	version: 1,
+	is: (value): value is TSetupRecord =>
+		isObject(value) &&
+		isBoolean(value['isDismissed']) &&
+		isBoolean(value['hasConnected']) &&
+		isBoolean(value['hasImported']),
+	fallback: { isDismissed: false, hasConnected: false, hasImported: false }
+});

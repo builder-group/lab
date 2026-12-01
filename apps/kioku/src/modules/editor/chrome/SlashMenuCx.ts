@@ -3,6 +3,7 @@ import { Fragment } from 'prosemirror-model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts } from '@/components';
+import { deviceRecord, isListOf, isString } from '@/environment';
 import { blockAttrs, nodeType } from '../model/schema';
 import { blockAround, newBlock, turnInto } from '../ops/blocks';
 import { newColumns } from '../ops/columns';
@@ -14,11 +15,17 @@ import { filterBlocks, type MenuCatalog, type TMenuEntry } from './catalog';
 import type { TBlockChromeHost, TSubPageKind } from './chrome-host';
 import { contentBounds, type TBox } from './placement';
 
-/** The blocks last picked in the / menu on this device, newest first, which it suggests */
-export const $recentBlocks = createState<string[]>(readRecentBlocks());
-
-const RECENT_KEY = 'kioku:recent-blocks';
 const RECENT_COUNT = 4;
+// Declared before the state, which reads it as the module loads
+const RECENT_BLOCKS = deviceRecord<string[]>({
+	name: 'recent-blocks',
+	version: 1,
+	is: isListOf(isString),
+	fallback: []
+});
+
+/** The blocks last picked in the / menu on this device, newest first, which it suggests */
+export const $recentBlocks = createState<string[]>(RECENT_BLOCKS.read().slice(0, RECENT_COUNT));
 
 /**
  * The / menu's Suggested blocks: those used last, newest first, then common blocks up to `SUGGESTED_COUNT` in the
@@ -48,22 +55,7 @@ const SUGGESTED_COUNT = 6;
 function rememberBlock(id: string): void {
 	const next = [id, ...$recentBlocks.get().filter((other) => other !== id)].slice(0, RECENT_COUNT);
 	$recentBlocks.set(next);
-	try {
-		localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-	} catch {
-		// Not kept when storage is unavailable
-	}
-}
-
-function readRecentBlocks(): string[] {
-	try {
-		const stored: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
-		return Array.isArray(stored)
-			? stored.filter((id): id is string => typeof id === 'string').slice(0, RECENT_COUNT)
-			: [];
-	} catch {
-		return [];
-	}
+	RECENT_BLOCKS.write(next);
 }
 
 /**

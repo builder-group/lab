@@ -2,7 +2,10 @@ import { createState } from 'feature-state';
 import { copyText, tellError, toasts, tryOrTell } from '@/components';
 import {
 	commands,
+	deviceRecord,
 	isErrorKind,
+	isListOf,
+	isString,
 	onFilesChanged,
 	SETTINGS_FILE,
 	type Database,
@@ -165,8 +168,8 @@ export class WorkspaceCx {
 		this.$name = this.tree.$name;
 		this.links = new LinkResolver(info.path, this.tree);
 		this.media = new WorkspaceMedia(info.path, (paths) => this.afterWrite(paths));
-		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
-		this.$recent = createState(readList(`kioku:recent:${info.path}`));
+		this.tabs = new TabsCx(info.path);
+		this.$recent = createState(RECENT_PAGES.at(info.path).read());
 		this.versions = new VersionsCx(
 			info.path,
 			async (paths) => {
@@ -208,7 +211,7 @@ export class WorkspaceCx {
 		const visit = (path: string | null): void => {
 			if (path != null) {
 				this.$recent.set((list) => [path, ...list.filter((p) => p !== path)].slice(0, 20));
-				writeList(`kioku:recent:${this.root}`, this.$recent.get());
+				RECENT_PAGES.at(this.root).write(this.$recent.get());
 			}
 		};
 		visit(this.tabs.$path.get());
@@ -1439,22 +1442,13 @@ export class WorkspaceCx {
 	}
 }
 
-function readList(key: string): string[] {
-	try {
-		const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-		return Array.isArray(parsed) ? parsed.filter((p): p is string => typeof p === 'string') : [];
-	} catch {
-		return [];
-	}
-}
-
-function writeList(key: string, list: string[]): void {
-	try {
-		localStorage.setItem(key, JSON.stringify(list));
-	} catch {
-		// Storage can be full or blocked; the list then lasts until the window closes
-	}
-}
+// The pages visited last, per workspace, newest first
+const RECENT_PAGES = deviceRecord<string[]>({
+	name: 'recent',
+	version: 1,
+	is: isListOf(isString),
+	fallback: []
+});
 
 interface TAfterWrite {
 	/** Reads the tree again before the write resolves, by default when a written path is new to it */

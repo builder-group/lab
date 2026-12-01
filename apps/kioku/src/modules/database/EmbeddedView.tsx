@@ -9,6 +9,7 @@ import {
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
+import { deviceRecord } from '@/environment';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
 import { PageIcon, pageTitle, titleOf, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, resolveDatabase, type TDatabaseSchema, type TView } from './database';
@@ -373,35 +374,27 @@ function useShownTab(
 ): [number, (index: number) => void] {
 	const workspace = useWorkspace();
 	const names = tabs?.map((t) => t.name).join('\u0000') ?? null;
-	const key = names == null ? null : `kioku:embed-tab:${workspace.root}:${pagePath}:${names}`;
-	const [shown, setShown] = React.useState(() => ({ key, index: readTab(key) }));
-	const index = shown.key === key ? shown.index : readTab(key);
+	const key = names == null ? null : `${workspace.root}:${pagePath}:${names}`;
+	const readTab = (): number => (key == null ? 0 : SHOWN_TAB.at(key).read());
+	const [shown, setShown] = React.useState(() => ({ key, index: readTab() }));
+	const index = shown.key === key ? shown.index : readTab();
 	const count = tabs?.length ?? 0;
 	const select = (next: number): void => {
 		setShown({ key, index: next });
-		if (key == null) {
-			return;
-		}
-		try {
-			localStorage.setItem(key, String(next));
-		} catch {
-			// Without storage the tab stays shown until the page closes
+		if (key != null) {
+			SHOWN_TAB.at(key).write(next);
 		}
 	};
 	return [count > 0 ? Math.min(index, count - 1) : 0, select];
 }
 
-function readTab(key: string | null): number {
-	if (key == null) {
-		return 0;
-	}
-	try {
-		const stored = Number(localStorage.getItem(key));
-		return Number.isInteger(stored) && stored > 0 ? stored : 0;
-	} catch {
-		return 0;
-	}
-}
+// The tab a block with tabs shows, per workspace, page and the block's tab names
+const SHOWN_TAB = deviceRecord({
+	name: 'embed-tab',
+	version: 1,
+	is: (value): value is number => Number.isInteger(value) && (value as number) >= 0,
+	fallback: 0
+});
 
 // Note: React catches render errors only in class components
 class EmbedErrorBoundary extends React.Component<

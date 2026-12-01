@@ -1,4 +1,5 @@
 import React from 'react';
+import { deviceRecord, isOneOf } from '@/environment';
 import type { TCompareWith } from './CompareWith';
 
 /** How a review shows a change: the page with its changes highlighted, or the line diff of its Markdown */
@@ -20,51 +21,43 @@ export interface TReviewSettings {
  * the person picks another, kept per device like the code blocks' wrap
  */
 export function useReviewSettings(): TReviewSettings {
-	const [mode, setMode] = React.useState<TReviewMode>(() =>
-		read(MODE_KEY) === 'markdown' ? 'markdown' : 'page'
-	);
-	const [diffStyle, setDiffStyle] = React.useState<TDiffStyle>(() =>
-		read(STYLE_KEY) === 'split' ? 'split' : 'unified'
-	);
-	const [compareWith, setCompareWith] = React.useState<TCompareWith>(() => {
-		const stored = read(COMPARE_KEY);
-		return stored === 'now' || stored === 'nothing' ? stored : 'previous';
-	});
+	const [mode, setMode] = React.useState(REVIEW_MODE.read);
+	const [diffStyle, setDiffStyle] = React.useState(DIFF_STYLE.read);
+	const [compareWith, setCompareWith] = React.useState(COMPARE_WITH.read);
 	return {
 		mode,
 		diffStyle,
 		compareWith,
 		setMode: (next) => {
-			write(MODE_KEY, next);
+			REVIEW_MODE.write(next);
 			setMode(next);
 		},
 		setDiffStyle: (next) => {
-			write(STYLE_KEY, next);
+			DIFF_STYLE.write(next);
 			setDiffStyle(next);
 		},
 		setCompareWith: (next) => {
-			write(COMPARE_KEY, next);
+			COMPARE_WITH.write(next);
 			setCompareWith(next);
 		}
 	};
 }
 
-const MODE_KEY = 'kioku:review-mode';
-const STYLE_KEY = 'kioku:review-diff-style';
-const COMPARE_KEY = 'kioku:review-compare-with';
-
-function read(key: string): string | null {
-	try {
-		return localStorage.getItem(key);
-	} catch {
-		return null;
-	}
-}
-
-function write(key: string, value: string): void {
-	try {
-		localStorage.setItem(key, value);
-	} catch {
-		// Storage can be full or blocked; the choice then lasts until the window closes
-	}
-}
+const REVIEW_MODE = deviceRecord<TReviewMode>({
+	name: 'review-mode',
+	version: 1,
+	is: isOneOf(['page', 'markdown']),
+	fallback: 'page'
+});
+const DIFF_STYLE = deviceRecord<TDiffStyle>({
+	name: 'review-diff-style',
+	version: 1,
+	is: isOneOf(['unified', 'split']),
+	fallback: 'unified'
+});
+const COMPARE_WITH = deviceRecord<TCompareWith>({
+	name: 'review-compare-with',
+	version: 1,
+	is: isOneOf(['previous', 'now', 'nothing']),
+	fallback: 'previous'
+});

@@ -1,14 +1,20 @@
 import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
+import { deviceRecord, isBoolean } from '@/environment';
 
 /*
  * Whether typed quotes curl on this device, as Notion's do: "a" becomes “a” and it's becomes it’s. On unless the
  * person turned it off in Preferences. It is device state, never written to a file.
  */
 
-const SMART_QUOTES_KEY = 'kioku:smart-quotes';
+const SMART_QUOTES = deviceRecord({
+	name: 'smart-quotes',
+	version: 1,
+	is: isBoolean,
+	fallback: true
+});
 
-export const $smartQuotes = createState(readSmartQuotes());
+export const $smartQuotes = createState(SMART_QUOTES.read());
 
 /** Whether typed quotes curl, and how to change it, for Settings */
 export function useSmartQuotes(): { isOn: boolean; set: (isOn: boolean) => void } {
@@ -17,17 +23,5 @@ export function useSmartQuotes(): { isOn: boolean; set: (isOn: boolean) => void 
 
 function setSmartQuotes(isOn: boolean): void {
 	$smartQuotes.set(isOn);
-	try {
-		localStorage.setItem(SMART_QUOTES_KEY, isOn ? 'true' : 'false');
-	} catch {
-		// Not kept when storage is unavailable
-	}
-}
-
-function readSmartQuotes(): boolean {
-	try {
-		return localStorage.getItem(SMART_QUOTES_KEY) !== 'false';
-	} catch {
-		return true;
-	}
+	SMART_QUOTES.write(isOn);
 }

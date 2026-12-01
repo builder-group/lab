@@ -54,6 +54,6 @@ Examples: "New database", an entry that runs a workspace op itself, and "Save ve
 First decide whose it is.
 
 - **The workspace's**, which travels with it to other devices and to agents: a top-level key of `kioku.yaml`, written through the `SetSettings` op, so it merges and is recorded like any write, and documented under [settings](workspace-format.md#settings). Example: the workspace's name, `set_workspace_name`.
-- **The person's on this device**, such as the theme or the week's first day: a small owner in the window that reads and writes one key of the window's storage, read at once at start, and never in the workspace's files, see [personal settings stay in the window's storage](decisions/personal-settings-on-the-device.md). Example: the week's start, `src/components/date-picker/week-start.ts`.
+- **The person's on this device**, such as the theme or the week's first day: a small owner in the window that defines one `deviceRecord`, with a name, a version and a validator, and reads it at once at start, and never in the workspace's files, see [personal settings stay in the window's storage](decisions/personal-settings-on-the-device.md). Example: the week's start, `src/components/date-picker/week-start.ts`.
 
 Then show it: a row in Settings, in its section, whose id is an entry of `SETTINGS_ENTRIES` with keywords, so ⌘K finds it and lands on the row. A surface may also open its settings' section from where they apply, as Changes' ⋯ menu opens Versions in Settings.

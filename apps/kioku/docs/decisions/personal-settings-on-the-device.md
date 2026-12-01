@@ -1,7 +1,7 @@
 # Personal Settings Stay in the Window's Storage
 
 Date: 2026-11-30
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-01
 Status: provisional
 
 ## Context
@@ -35,13 +35,15 @@ This is the current fit.
 ## Decision
 
 - The person's settings stay keys in the window's storage, each read and written by the code that owns it: the theme by `ThemeProvider`, code wrapping by `editor/state/code-wrap.ts`, version settings by `VersionsCx`, the week's first day by `date-picker/week-start.ts`, and Open on start with the remembered workspaces by `shell/start-folders.ts`. Settings shows them and changes them through those owners, never by key.
+- Every value the window keeps in its storage, settings and view state alike, is a record of `src/environment/device-storage.ts`, defined once next to its owner with a name, a version and a validator. It is stored as `{"$schema": "<name>@<version>", "value": …}`, the tag of the owner's `versjon` library without depending on it. Reading runs the migrations of an older version and validates; a value from a newer build, one that doesn't validate or storage that is blocked reads as the record's default, never a crash. A change of a value's shape raises its version, with a migration when the old value is worth keeping. Lint allows `localStorage` and `sessionStorage` only in that module.
 - Start week on Monday changes only what the person sees and picks: the calendar's first column and a new weekly repeat's day. What the workspace stores stays the same on every device: `2026-W49` pages and the "this week" filter are ISO weeks from Monday, since two devices with different settings must name a week alike.
 - The name versions are saved under is git's own `user.name` in the repository's settings, which git keeps on this device and uses itself.
 - The workspace's settings are keys of `kioku.yaml`, written through `pages::apply`, such as `name:` by `Op::SetSettings`.
 
 ## Consequences
 
-- Settings needs no new storage, and the theme still applies before the first paint.
+- Settings needs no new storage, and the theme still applies before the first paint: `index.html` reads the theme's record and its tag itself, since it runs before any module.
+- The values kept before records had versions read as their defaults once, as Kioku has no release to migrate from.
 - A second Mac, or a cleared window storage, starts with the default theme and settings. Nothing of the workspace depends on them.
 - Moving to a settings file later means one reader and writer behind the owners above, and reading the old keys once on the first start. The keys stay named `kioku:<setting>`, so that reader can find them.
 - Revisit this when settings should follow a person across devices, or when a setting must be read without a window, such as by `kioku mcp`.

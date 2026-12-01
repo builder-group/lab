@@ -286,8 +286,10 @@ export async function createWorkspace(
 			git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', message);
 		},
 		saveVersionsByHand: async (page) => {
+			// The record `VersionsCx` keeps, see src/environment/device-storage.ts
 			await page.addInitScript((key) => {
-				localStorage.setItem(key, JSON.stringify({ isAutomatic: false }));
+				const value = { isAutomatic: false, idleMinutes: 15, isBackupAfterVersion: true };
+				localStorage.setItem(key, JSON.stringify({ $schema: 'versions@1', value }));
 			}, `kioku:versions:${root}`);
 		},
 		versions: () => git('log', '--format=%s').trim().split('\n'),

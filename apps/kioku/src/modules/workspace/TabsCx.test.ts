@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseReviewPlace, reviewPlace } from './review-place';
 import { modeOf, settingsPlace, VERSIONS_PLACE } from './tab-mode';
-import { parseTabs, TabsCx } from './TabsCx';
+import { isSavedTabs, TabsCx } from './TabsCx';
 
 /** Tabs on `paths`, the first current */
 function tabsOn(...paths: string[]): TabsCx {
@@ -271,24 +271,16 @@ describe('parseReviewPlace function', () => {
 	});
 });
 
-describe('parseTabs function', () => {
-	it('should read saved tabs and skip entries that are not tabs', () => {
-		const text = JSON.stringify({
-			list: [
-				{ id: 'a', path: 'A.md', back: [], forward: [] },
-				{ id: 'b', path: 3 }
-			],
-			currentId: 'a'
-		});
-		expect(parseTabs(text)).toEqual({
-			list: [{ id: 'a', path: 'A.md', back: [], forward: [] }],
-			currentId: 'a'
-		});
+describe('isSavedTabs function', () => {
+	it('should accept saved tabs', () => {
+		expect(
+			isSavedTabs({ list: [{ id: 'a', path: 'A.md', back: [], forward: [] }], currentId: 'a' })
+		).toBe(true);
 	});
 
-	it('should return null for text that is not saved tabs', () => {
-		expect(parseTabs('not json')).toBeNull();
-		expect(parseTabs('{"list": 1}')).toBeNull();
-		expect(parseTabs(null)).toBeNull();
+	it('should reject a value that is not saved tabs, or holds an entry that is not a tab', () => {
+		expect(isSavedTabs({ list: 1, currentId: 'a' })).toBe(false);
+		expect(isSavedTabs({ list: [{ id: 'b', path: 3 }], currentId: 'b' })).toBe(false);
+		expect(isSavedTabs(null)).toBe(false);
 	});
 });

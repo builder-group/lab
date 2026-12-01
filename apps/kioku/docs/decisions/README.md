@@ -25,7 +25,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 - [An import keeps when a page was made](created-from-the-source.md): `created:` in the frontmatter from Notion's record, not a version per page
 - [A page's subpages keep their order in the page](order-in-the-parent.md): `order:` in the parent page or `kioku.yaml`, absent until someone reorders
 - [Trash is read from history](trash-from-history.md): no trash folder, restore through `pages::apply`, Delete forever hides on this device
-- [Personal settings stay in the window's storage](personal-settings-on-the-device.md): `localStorage` for now, a dotfiles settings file once settings should follow a person
+- [Personal settings stay in the window's storage](personal-settings-on-the-device.md): `localStorage` for now through versioned device records, a dotfiles settings file once settings should follow a person
 - [A subpage is a link line in its parent](subpage-is-a-link-line.md): `/page` writes `[[Parent/Untitled]]` and makes the page in the parent's folder of subpages
 - [Bookmarks and embeds are fetched once, and YouTube plays through a local page](embeds-and-link-previews.md): fences with what the page said, previews kept beside the page, posters until a click, a `127.0.0.1` page for YouTube's Referer
 - [Copy link copies the page's file URL](copy-link-is-a-file-url.md): `file://`, which pastes back as a page link, until the app takes `kioku://` links

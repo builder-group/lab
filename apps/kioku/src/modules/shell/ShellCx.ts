@@ -1,7 +1,14 @@
 import { createState } from 'feature-state';
 import { toasts } from '@/components';
 import {
+	deviceRecord,
+	isBoolean,
+	isFiniteNumber,
+	isListOf,
 	isNative,
+	isNullOr,
+	isObject,
+	isString,
 	MENU_SHORTCUTS,
 	onAppMenu,
 	type AppMenu,
@@ -25,35 +32,72 @@ import { SetupCx } from './SetupCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
-const OPEN_KEY = 'kioku:sidebar-open';
-const WIDTH_KEY = 'kioku:sidebar-width';
-const CHANGES_OPEN_KEY = 'kioku:changes-open';
-const HISTORY_OPEN_KEY = 'kioku:history-open';
-const PAGES_OPEN_KEY = 'kioku:pages-open';
-const FAVORITES_OPEN_KEY = 'kioku:favorites-open';
-const CHANGES_HEIGHT_KEY = 'kioku:changes-height';
+const SIDEBAR_OPEN = deviceRecord({
+	name: 'sidebar-open',
+	version: 1,
+	is: isBoolean,
+	fallback: true
+});
+const SAVED_SIDEBAR_WIDTH = deviceRecord<number>({
+	name: 'sidebar-width',
+	version: 1,
+	is: isFiniteNumber,
+	fallback: SIDEBAR_WIDTH.initial
+});
+const CHANGES_OPEN = deviceRecord({
+	name: 'changes-open',
+	version: 1,
+	is: isBoolean,
+	fallback: true
+});
+const HISTORY_OPEN = deviceRecord({
+	name: 'history-open',
+	version: 1,
+	is: isBoolean,
+	fallback: true
+});
+const PAGES_OPEN = deviceRecord({ name: 'pages-open', version: 1, is: isBoolean, fallback: true });
+const FAVORITES_OPEN = deviceRecord({
+	name: 'favorites-open',
+	version: 1,
+	is: isBoolean,
+	fallback: true
+});
+const CHANGES_HEIGHT = deviceRecord<number | null>({
+	name: 'changes-height',
+	version: 1,
+	is: isNullOr((value): value is number => isFiniteNumber(value) && value > 0),
+	fallback: null
+});
+// The sidebar's expanded rows, per workspace, the most recently opened last
+const SIDEBAR_EXPANDED = deviceRecord<string[]>({
+	name: 'sidebar-expanded',
+	version: 1,
+	is: isListOf(isString),
+	fallback: []
+});
 
 /**
  * The window frame around a workspace: sidebar, tabs, command palette, and the shortcuts and menu items that
  * drive them
  */
 export class ShellCx {
-	readonly $isSidebarOpen = createState(localStorage.getItem(OPEN_KEY) !== 'false');
-	readonly $sidebarWidth = createState(readWidth());
+	readonly $isSidebarOpen = createState(SIDEBAR_OPEN.read());
+	readonly $sidebarWidth = createState(clampWidth(SAVED_SIDEBAR_WIDTH.read()));
 	/** While the sidebar's edge is dragged, so the frame follows it without easing */
 	readonly $isSidebarResizing = createState(false);
 	/** Whether the Versions sidebar's Changes section is expanded, kept per device */
-	readonly $isChangesOpen = createState(readStored(CHANGES_OPEN_KEY) !== 'false');
+	readonly $isChangesOpen = createState(CHANGES_OPEN.read());
 	/** Whether the Versions sidebar's History section is expanded, kept per device */
-	readonly $isHistoryOpen = createState(readStored(HISTORY_OPEN_KEY) !== 'false');
+	readonly $isHistoryOpen = createState(HISTORY_OPEN.read());
 	/** Whether Home's Pages and Favorites sections show their rows, folded from their headings and kept per device */
-	readonly $isPagesOpen = createState(readStored(PAGES_OPEN_KEY) !== 'false');
-	readonly $isFavoritesOpen = createState(readStored(FAVORITES_OPEN_KEY) !== 'false');
+	readonly $isPagesOpen = createState(PAGES_OPEN.read());
+	readonly $isFavoritesOpen = createState(FAVORITES_OPEN.read());
 	/**
 	 * The most the Versions sidebar's Changes takes above History while both are expanded, dragged on the edge between
 	 * them and kept per device; `null` for about half the sidebar
 	 */
-	readonly $changesHeight = createState<number | null>(readHeight(CHANGES_HEIGHT_KEY));
+	readonly $changesHeight = createState<number | null>(CHANGES_HEIGHT.read());
 	readonly $isPaletteOpen = createState(false);
 	readonly $isConnectOpen = createState(false);
 	readonly $isImportOpen = createState(false);
@@ -101,7 +145,7 @@ export class ShellCx {
 
 	constructor(workspace: WorkspaceCx) {
 		this.workspace = workspace;
-		this.$expanded = createState(readExpanded(expandedKey(workspace)));
+		this.$expanded = createState(SIDEBAR_EXPANDED.at(workspace.info.path).read());
 		this.notionApi = new NotionApiImportCx(workspace, (summary) => this.tellImported(summary));
 		this.agentActivity = new AgentActivityCx(workspace.versions);
 		this.setup = new SetupCx(workspace);
@@ -216,23 +260,23 @@ export class ShellCx {
 
 	/** Expands or collapses the Versions sidebar's Changes, kept on this device */
 	setChangesOpen(isOpen: boolean): void {
-		writeStored(CHANGES_OPEN_KEY, String(isOpen));
+		CHANGES_OPEN.write(isOpen);
 		this.$isChangesOpen.set(isOpen);
 	}
 
 	/** Expands or collapses the Versions sidebar's History, kept on this device */
 	setPagesOpen(isOpen: boolean): void {
-		writeStored(PAGES_OPEN_KEY, String(isOpen));
+		PAGES_OPEN.write(isOpen);
 		this.$isPagesOpen.set(isOpen);
 	}
 
 	setFavoritesOpen(isOpen: boolean): void {
-		writeStored(FAVORITES_OPEN_KEY, String(isOpen));
+		FAVORITES_OPEN.write(isOpen);
 		this.$isFavoritesOpen.set(isOpen);
 	}
 
 	setHistoryOpen(isOpen: boolean): void {
-		writeStored(HISTORY_OPEN_KEY, String(isOpen));
+		HISTORY_OPEN.write(isOpen);
 		this.$isHistoryOpen.set(isOpen);
 	}
 
@@ -240,7 +284,7 @@ export class ShellCx {
 	resizeChanges(height: number, isDone: boolean): void {
 		this.$changesHeight.set(Math.round(height));
 		if (isDone) {
-			writeStored(CHANGES_HEIGHT_KEY, String(Math.round(height)));
+			CHANGES_HEIGHT.write(Math.round(height));
 		}
 	}
 
@@ -389,7 +433,7 @@ export class ShellCx {
 
 	toggleSidebar(): void {
 		const next = !this.$isSidebarOpen.get();
-		localStorage.setItem(OPEN_KEY, String(next));
+		SIDEBAR_OPEN.write(next);
 		this.$isSidebarOpen.set(next);
 	}
 
@@ -414,16 +458,12 @@ export class ShellCx {
 		// The most recently opened last, so the oldest go first once the list is full
 		const next = isExpanded ? [...list, key].slice(-EXPANDED_LIMIT) : list;
 		this.$expanded.set(next);
-		try {
-			localStorage.setItem(expandedKey(this.workspace), JSON.stringify(next));
-		} catch {
-			// Not kept when storage is unavailable
-		}
+		SIDEBAR_EXPANDED.at(this.workspace.info.path).write(next);
 	}
 
 	saveSidebarWidth(): void {
 		this.$isSidebarResizing.set(false);
-		localStorage.setItem(WIDTH_KEY, String(this.$sidebarWidth.get()));
+		SAVED_SIDEBAR_WIDTH.write(this.$sidebarWidth.get());
 	}
 
 	/**
@@ -510,11 +550,7 @@ export class ShellCx {
 		if (!next.isOpen && this.$historyFocus.get().target === 'page') {
 			this.$historyFocus.set(NO_HISTORY_FOCUS);
 		}
-		try {
-			localStorage.setItem(PAGE_PANEL_KEY, JSON.stringify(next));
-		} catch {
-			// Storage can be full or blocked; the panel then stays as it is until the window closes
-		}
+		PAGE_PANEL.write(next);
 		this.$pagePanel.set(next);
 	}
 }
@@ -539,24 +575,20 @@ export interface TPagePanel {
 
 export const PAGE_PANEL_WIDTH = { min: 280, max: 440, initial: 320 } as const;
 
-const PAGE_PANEL_KEY = 'kioku:page-panel';
+const PAGE_PANEL = deviceRecord<TPagePanel>({
+	name: 'page-panel',
+	version: 1,
+	is: (value): value is TPagePanel =>
+		isObject(value) &&
+		isBoolean(value['isOpen']) &&
+		(value['view'] === 'info' || value['view'] === 'contents') &&
+		isFiniteNumber(value['width']),
+	fallback: { isOpen: false, view: 'info', width: PAGE_PANEL_WIDTH.initial }
+});
 
 function readPagePanel(): TPagePanel {
-	const fallback: TPagePanel = { isOpen: false, view: 'info', width: PAGE_PANEL_WIDTH.initial };
-	try {
-		const stored: unknown = JSON.parse(localStorage.getItem(PAGE_PANEL_KEY) ?? 'null');
-		if (stored == null || typeof stored !== 'object') {
-			return fallback;
-		}
-		const { isOpen, view, width } = stored as Partial<Record<keyof TPagePanel, unknown>>;
-		return {
-			isOpen: isOpen === true,
-			view: view === 'contents' ? 'contents' : 'info',
-			width: typeof width === 'number' ? clampPanelWidth(width) : fallback.width
-		};
-	} catch {
-		return fallback;
-	}
+	const panel = PAGE_PANEL.read();
+	return { ...panel, width: clampPanelWidth(panel.width) };
 }
 
 function clampPanelWidth(width: number): number {
@@ -598,49 +630,8 @@ function otherCommandOf(e: KeyboardEvent): TShellCommand | null {
 	return e.code === 'BracketLeft' ? 'back' : e.code === 'BracketRight' ? 'forward' : null;
 }
 
-function expandedKey(workspace: WorkspaceCx): string {
-	return `kioku:sidebar-expanded:${workspace.info.path}`;
-}
-
-function readExpanded(key: string): string[] {
-	try {
-		const list: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-		return Array.isArray(list)
-			? list.filter((item): item is string => typeof item === 'string')
-			: [];
-	} catch {
-		return [];
-	}
-}
-
 // Rows kept expanded per workspace; the oldest are forgotten first
 const EXPANDED_LIMIT = 500;
-
-function readStored(key: string): string | null {
-	try {
-		return localStorage.getItem(key);
-	} catch {
-		return null;
-	}
-}
-
-function writeStored(key: string, value: string): void {
-	try {
-		localStorage.setItem(key, value);
-	} catch {
-		// Storage can be full or blocked; the value then lasts until the window closes
-	}
-}
-
-function readHeight(key: string): number | null {
-	const stored = Number(readStored(key));
-	return Number.isFinite(stored) && stored > 0 ? stored : null;
-}
-
-function readWidth(): number {
-	const stored = Number(localStorage.getItem(WIDTH_KEY));
-	return Number.isFinite(stored) && stored > 0 ? clampWidth(stored) : SIDEBAR_WIDTH.initial;
-}
 
 function clampWidth(width: number): number {
 	return Math.round(Math.min(SIDEBAR_WIDTH.max, Math.max(SIDEBAR_WIDTH.min, width)));

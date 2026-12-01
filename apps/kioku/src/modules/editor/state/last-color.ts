@@ -1,4 +1,5 @@
 import { createState } from 'feature-state';
+import { deviceRecord, isNullOr, isObject } from '@/environment';
 import { isColor, type TColor } from '../chrome/colors';
 
 /*
@@ -6,14 +7,19 @@ import { isColor, type TColor } from '../chrome/colors';
  * selected text or blocks. Picking Default doesn't change it. It is device state, never written to a file.
  */
 
-const LAST_COLOR_KEY = 'kioku:last-color';
-
 export interface TLastColor {
 	key: 'color' | 'background';
 	color: Exclude<TColor, 'default'>;
 }
 
-export const $lastColor = createState<TLastColor | null>(readLastColor());
+const LAST_COLOR = deviceRecord<TLastColor | null>({
+	name: 'last-color',
+	version: 1,
+	is: isNullOr(isLastColor),
+	fallback: null
+});
+
+export const $lastColor = createState<TLastColor | null>(LAST_COLOR.read());
 
 /** Remembers a picked color, unless it is Default */
 export function rememberColor(key: 'color' | 'background', color: TColor): void {
@@ -25,21 +31,15 @@ export function rememberColor(key: 'color' | 'background', color: TColor): void 
 		return;
 	}
 	$lastColor.set({ key, color });
-	try {
-		localStorage.setItem(LAST_COLOR_KEY, `${key}:${color}`);
-	} catch {
-		// Not kept when storage is unavailable
-	}
+	LAST_COLOR.write({ key, color });
 }
 
-function readLastColor(): TLastColor | null {
-	try {
-		const [key, color] = (localStorage.getItem(LAST_COLOR_KEY) ?? '').split(':');
-		if ((key === 'color' || key === 'background') && color != null && isColor(color)) {
-			return color !== 'default' ? { key, color } : null;
-		}
-	} catch {
-		// Storage unavailable: nothing remembered
-	}
-	return null;
+function isLastColor(value: unknown): value is TLastColor {
+	return (
+		isObject(value) &&
+		(value['key'] === 'color' || value['key'] === 'background') &&
+		typeof value['color'] === 'string' &&
+		isColor(value['color']) &&
+		value['color'] !== 'default'
+	);
 }
