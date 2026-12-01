@@ -357,6 +357,8 @@ test.describe('pages', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
+		// The page shown before it may still hold the title field as the click lands
+		await expect(title).toHaveValue('Garden plan');
 		await title.fill('Allotment');
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await expect.poll(() => workspace.exists('Allotment.md')).toBe(true);

@@ -385,6 +385,7 @@ test.describe('versions', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('Garden plan');
 		await title.fill('Garden notes');
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('Garden notes.md')).toBe(true);
