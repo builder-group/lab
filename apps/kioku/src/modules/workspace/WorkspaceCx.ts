@@ -3,7 +3,6 @@ import { copyText, isoDay, tellError, toasts, tryOrTell } from '@/components';
 import {
 	addFileBytes,
 	commands,
-	DATABASE_FILE,
 	isErrorKind,
 	mediaUrl,
 	onFilesChanged,
@@ -53,7 +52,7 @@ import { RepeatsCx } from './RepeatsCx';
 import { SyncCx } from './SyncCx';
 import { TabsCx } from './TabsCx';
 import { hasViewOfThis, isTemplatePath, templateFolder } from './templates';
-import { buildTree, childFolder, findNode, orderName, type TPageOrders } from './tree';
+import { buildTree, findHolder, findNode, orderName, type TPageOrders } from './tree';
 import { VersionsCx } from './VersionsCx';
 
 // What an empty tab shows, as a place of `DataHistory`'s steps; no path is empty
@@ -114,17 +113,15 @@ export class WorkspaceCx {
 	readonly $pageTree = createComputed(this.$tree, (tree) =>
 		tree.filter((node) => node.path !== TEMPLATE_FOLDER)
 	);
+	/** Every file and folder by path, see `entry` */
+	private readonly $entries = createComputed(
+		this.$files,
+		(files) => new Map(files.map((file) => [file.path, file]))
+	);
 	/** The folders of the workspace's databases, those holding a database.yaml */
 	readonly $databases = createComputed(
 		this.$files,
-		(files) =>
-			new Set(
-				files
-					.filter(
-						(f) => !f.isDir && (f.path === DATABASE_FILE || f.path.endsWith(`/${DATABASE_FILE}`))
-					)
-					.map((f) => parentPath(f.path))
-			)
+		(files) => new Set(files.filter((f) => f.kind === 'database').map((f) => f.path))
 	);
 	/** Page and database icons by path, see `commands.pageIcons` */
 	readonly $icons = createState<Record<string, string>>({});
@@ -374,7 +371,7 @@ export class WorkspaceCx {
 		this.forgetOldPaths(asked);
 		// What links name changes only with pages and databases that come, go or move
 		const linkKey = files
-			.filter((f) => !f.isDir && (/\.md$/i.test(f.path) || f.path.endsWith(`/${DATABASE_FILE}`)))
+			.filter((f) => f.kind === 'page' || f.kind === 'database')
 			.map((f) => f.path)
 			.join('\n');
 		if (linkKey !== this.linkKey) {
@@ -604,7 +601,12 @@ export class WorkspaceCx {
 	}
 
 	private isOnDisk(path: string): boolean {
-		return this.$files.get().some((f) => f.path === path);
+		return this.$entries.get().has(path);
+	}
+
+	/** The file or folder at `path` as Rust last listed it: what it is and what belongs with it */
+	entry(path: string): FileEntry | null {
+		return this.$entries.get().get(path) ?? null;
 	}
 
 	/**
@@ -1157,11 +1159,8 @@ export class WorkspaceCx {
 			this.holdTyping();
 		}
 		const tree = this.$pageTree.get();
-		const parent =
-			folder === '' ? null : (findNode(tree, `${folder}.md`) ?? findNode(tree, folder));
-		const shown = (folder === '' ? tree : (parent?.children ?? [])).map((node) =>
-			orderName(node.path)
-		);
+		const parent = folder === '' ? null : findHolder(tree, folder);
+		const shown = (folder === '' ? tree : (parent?.children ?? [])).map(orderName);
 		const holder = parent?.kind === 'page' ? parent.path : null;
 		if (holder != null) {
 			await this.flushBelow(holder);
@@ -1183,7 +1182,7 @@ export class WorkspaceCx {
 		kind: 'page' | 'database' = 'page'
 	): Promise<string> {
 		const node = findNode(this.$pageTree.get(), parent);
-		const folder = node != null ? childFolder(node) : parent.replace(/\.md$/i, '');
+		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const open = (path: string): void => {
 			place(path.replace(/\.md$/i, ''));
 			void this.flushBelow(parent).finally(() => this.tabs.open(path));
@@ -1204,7 +1203,7 @@ export class WorkspaceCx {
 		content: string
 	): Promise<{ link: string; undo: () => Promise<void>; redo: () => Promise<void> }> {
 		const node = findNode(this.$pageTree.get(), parent);
-		const folder = node != null ? childFolder(node) : parent.replace(/\.md$/i, '');
+		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const path = await this.createPage(folder, title, content, false);
 		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
 		let removing: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
@@ -1477,8 +1476,9 @@ export class WorkspaceCx {
 
 	/** The database a link's target is, by its folder or the page beside it of its name, else `null` */
 	private databaseOf(path: string): string | null {
-		const folder = path.replace(/\.md$/i, '');
-		return this.$databases.get().has(folder) ? folder : null;
+		const entry = this.entry(path);
+		const folder = entry?.kind === 'page' ? entry.companion : path;
+		return folder != null && this.$databases.get().has(folder) ? folder : null;
 	}
 
 	/**
@@ -1694,7 +1694,7 @@ export class WorkspaceCx {
 	 * written first, the tabs follow, and an open page whose links changed reloads.
 	 */
 	private async relocate(path: string, run: () => Promise<Relocated>): Promise<string> {
-		const companion = /\.md$/i.test(path) ? path.slice(0, -3) : `${path}.md`;
+		const companion = this.entry(path)?.companion ?? path;
 		let relocated: Relocated | null = null;
 		let settle = (_done: Relocated | null): void => {};
 		this.moving.add(path).add(companion);
@@ -1847,9 +1847,9 @@ export class WorkspaceCx {
 	 * Trash does, and returns a function that puts them back
 	 */
 	private async removeWhole(path: string): Promise<() => Promise<void>> {
-		const companion = /\.md$/i.test(path) ? path.slice(0, -3) : `${path}.md`;
+		const companion = this.entry(path)?.companion;
 		const restores = [await this.removeNow(path)];
-		if (this.exists(companion)) {
+		if (companion != null && this.exists(companion)) {
 			restores.push(await this.removeNow(companion));
 		}
 		return async () => {

@@ -815,7 +815,22 @@ export type FileEntry = {
 	/**  Path relative to the workspace root, with `/` separators */
 	path: string,
 	isDir: boolean,
+	kind: FileKind,
+	/**
+	 *  What belongs with a page or folder, whether it is there or not: a page's folder of subpages, `Trips` for
+	 *  `Trips.md`, or a folder's page, `Trips.md` for `Trips`. Nothing for an attachment.
+	 */
+	companion: string | null,
+	/**  A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `names::is_hidden` */
+	isHidden: boolean,
 };
+
+/**  What a file or folder is to the workspace, by `kioku_format::names` */
+export type FileKind = "page" | "folder" | 
+/**  A folder holding a `database.yaml` */
+"database" | 
+/**  Any other file: an image, a PDF, or one of the format's own files such as a `database.yaml` */
+"attachment";
 
 /**  What a file of some size means for the backup */
 export type FileSize = 

@@ -2,19 +2,38 @@ import { describe, expect, it } from 'vitest';
 import type { FileEntry } from '@/environment';
 import { palettePages, rankPages } from './palette-pages';
 
-const file = (path: string): FileEntry => ({ path, isDir: false });
-const folder = (path: string): FileEntry => ({ path, isDir: true });
+const file = (path: string): FileEntry => ({
+	path,
+	isDir: false,
+	kind: 'attachment',
+	companion: null,
+	isHidden: false
+});
+const page = (path: string): FileEntry => ({
+	path,
+	isDir: false,
+	kind: 'page',
+	companion: path.slice(0, -3),
+	isHidden: false
+});
+const database = (path: string): FileEntry => ({
+	path,
+	isDir: true,
+	kind: 'database',
+	companion: `${path}.md`,
+	isHidden: false
+});
 
 describe('palettePages', () => {
 	it('should list a database before the page of its name and leave out templates and the import report', () => {
 		const pages = palettePages([
-			file('Imported from Notion.md'),
-			folder('Projects'),
-			file('Projects.md'),
+			page('Imported from Notion.md'),
+			database('Projects'),
+			page('Projects.md'),
 			file('Projects/database.yaml'),
-			file('Projects/Garden.md'),
-			file('Templates/Projects/Project.md'),
-			file('Notes.md')
+			page('Projects/Garden.md'),
+			page('Templates/Projects/Project.md'),
+			page('Notes.md')
 		]);
 		expect(pages.map((page) => page.path)).toEqual(['Projects', 'Projects/Garden.md', 'Notes.md']);
 	});

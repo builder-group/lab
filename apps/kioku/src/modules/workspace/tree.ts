@@ -1,6 +1,6 @@
-import { DATABASE_FILE, type FileEntry } from '@/environment';
+import type { FileEntry } from '@/environment';
 import { foldText } from '@/lib';
-import { pageTitle } from './page-file';
+import { baseName, pageTitle } from './page-file';
 
 export type TTreeKind = 'folder' | 'page' | 'database';
 
@@ -9,6 +9,8 @@ export interface TTreeNode {
 	path: string;
 	title: string;
 	children: TTreeNode[];
+	/** The folder holding its children: a page's folder of subpages, there or not, or a folder's own path */
+	folder: string;
 	/**
 	 * For a page with subpages, the folder next to it that holds them (`Trips.md` and `Trips/`). For a database,
 	 * a page next to its folder that introduces it, as Notion's wrapper pages do.
@@ -16,20 +18,13 @@ export interface TTreeNode {
 	companion?: string;
 }
 
-// Files that belong to the workspace but aren't pages people browse
-const HIDDEN_AT_ROOT = new Set(['AGENTS.md', 'README.md', 'CLAUDE.md']);
-
 /**
- * Builds the sidebar tree: folders, Markdown pages and databases (folders with a `database.yaml`), in the order
- * `orders` gives each folder, by folder path, `''` for the top level, see `sortChildren`
+ * Builds the sidebar tree from the files as Rust lists them: folders, pages and databases, without the files at the
+ * root that are for the workspace's tools, in the order `orders` gives each folder, by folder path, `''` for the top
+ * level, see `sortChildren`
  */
 export function buildTree(entries: FileEntry[], orders: TPageOrders = {}): TTreeNode[] {
-	const databases = new Set(
-		entries
-			.filter((e) => !e.isDir && e.path.endsWith(`/${DATABASE_FILE}`))
-			.map((e) => e.path.slice(0, -DATABASE_FILE.length - 1))
-	);
-	const root: TTreeNode = { kind: 'folder', path: '', title: '', children: [] };
+	const root: TTreeNode = { kind: 'folder', path: '', title: '', children: [], folder: '' };
 	const byPath = new Map<string, TTreeNode>([['', root]]);
 
 	for (const entry of entries) {
@@ -39,27 +34,27 @@ export function buildTree(entries: FileEntry[], orders: TPageOrders = {}): TTree
 		if (parentNode == null || parentNode.kind === 'database') {
 			continue;
 		}
-		if (entry.isDir) {
-			const kind = databases.has(entry.path) ? 'database' : 'folder';
+		if (entry.kind === 'folder' || entry.kind === 'database') {
 			const node: TTreeNode = {
-				kind,
+				kind: entry.kind,
 				path: entry.path,
 				title: pageTitle(entry.path),
-				children: []
+				children: [],
+				folder: entry.path
 			};
 			byPath.set(entry.path, node);
 			parentNode.children.push(node);
 			continue;
 		}
-		const isPage = entry.path.toLowerCase().endsWith('.md');
-		if (!isPage || (parent === '' && HIDDEN_AT_ROOT.has(entry.path))) {
+		if (entry.kind !== 'page' || entry.isHidden) {
 			continue;
 		}
 		parentNode.children.push({
 			kind: 'page',
 			path: entry.path,
 			title: pageTitle(entry.path),
-			children: []
+			children: [],
+			folder: entry.companion ?? entry.path
 		});
 	}
 
@@ -70,11 +65,6 @@ export function buildTree(entries: FileEntry[], orders: TPageOrders = {}): TTree
 
 /** The names each folder's pages were put in, by folder, as `order:` keeps them (`commands.pageOrders`) */
 export type TPageOrders = Partial<Record<string, string[]>>;
-
-/** The folder holding a node's children: a page's folder of subpages, or a folder's or database's own path */
-export function childFolder(node: TTreeNode): string {
-	return node.kind === 'page' ? (node.companion ?? node.path.replace(/\.md$/i, '')) : node.path;
-}
 
 /**
  * Shows a page and the folder of the same name as one row, like a Notion page with subpages, and a page next to a
@@ -87,7 +77,7 @@ function mergeCompanions(node: TTreeNode): void {
 		if (child.kind !== 'page') {
 			continue;
 		}
-		const sibling = byPath.get(child.path.replace(/\.md$/i, ''));
+		const sibling = byPath.get(child.folder);
 		if (sibling == null || sibling.kind === 'page') {
 			continue;
 		}
@@ -107,7 +97,7 @@ function mergeCompanions(node: TTreeNode): void {
 function sortTree(node: TTreeNode, folder: string, orders: TPageOrders): void {
 	node.children = sortChildren(node.children, orders[folder] ?? []);
 	for (const child of node.children) {
-		sortTree(child, childFolder(child), orders);
+		sortTree(child, child.folder, orders);
 	}
 }
 
@@ -125,8 +115,8 @@ export function sortChildren(children: TTreeNode[], order: string[]): TTreeNode[
 		}
 	});
 	return [...children].sort((a, b) => {
-		const placeA = place.get(foldText(orderName(a.path)));
-		const placeB = place.get(foldText(orderName(b.path)));
+		const placeA = place.get(foldText(orderName(a)));
+		const placeB = place.get(foldText(orderName(b)));
 		if (placeA != null || placeB != null) {
 			return (placeA ?? Infinity) - (placeB ?? Infinity);
 		}
@@ -136,9 +126,9 @@ export function sortChildren(children: TTreeNode[], order: string[]): TTreeNode[
 	});
 }
 
-/** A node's name in its parent's `order:`: a page's file name without `.md`, a folder's name */
-export function orderName(path: string): string {
-	return (path.split('/').pop() ?? path).replace(/\.md$/i, '');
+/** A node's name in its parent's `order:`: the name of the folder holding its children, which a page shares */
+export function orderName(node: TTreeNode): string {
+	return baseName(node.folder);
 }
 
 /**
@@ -146,23 +136,39 @@ export function orderName(path: string): string {
  * changed once built and a big workspace's breadcrumbs look up thousands of folders.
  */
 export function findNode(nodes: TTreeNode[], path: string): TTreeNode | null {
-	let index = indexes.get(nodes);
-	if (index == null) {
-		index = new Map();
-		indexNodes(nodes, index);
-		indexes.set(nodes, index);
-	}
-	return index.get(path) ?? null;
+	return indexOf(nodes, 'path').get(path) ?? null;
 }
 
-const indexes = new WeakMap<TTreeNode[], Map<string, TTreeNode>>();
+/** The node in `nodes` or below whose children are in `folder`: a page with its folder of subpages, a folder or a database */
+export function findHolder(nodes: TTreeNode[], folder: string): TTreeNode | null {
+	return indexOf(nodes, 'folder').get(folder) ?? null;
+}
 
-/** Every node by path, the first in tree order where two share one */
-function indexNodes(nodes: TTreeNode[], index: Map<string, TTreeNode>): void {
+const indexes = {
+	path: new WeakMap<TTreeNode[], Map<string, TTreeNode>>(),
+	folder: new WeakMap<TTreeNode[], Map<string, TTreeNode>>()
+};
+
+function indexOf(nodes: TTreeNode[], key: 'path' | 'folder'): Map<string, TTreeNode> {
+	let index = indexes[key].get(nodes);
+	if (index == null) {
+		index = new Map();
+		indexNodes(nodes, key, index);
+		indexes[key].set(nodes, index);
+	}
+	return index;
+}
+
+/** Every node by `key`, the first in tree order where two share one */
+function indexNodes(
+	nodes: TTreeNode[],
+	key: 'path' | 'folder',
+	index: Map<string, TTreeNode>
+): void {
 	for (const node of nodes) {
-		if (!index.has(node.path)) {
-			index.set(node.path, node);
+		if (!index.has(node[key])) {
+			index.set(node[key], node);
 		}
-		indexNodes(node.children, index);
+		indexNodes(node.children, key, index);
 	}
 }

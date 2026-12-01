@@ -2,7 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
-import { commands, DATABASE_FILE, isNative, videoPlayerOrigin } from '@/environment';
+import { commands, isNative, videoPlayerOrigin } from '@/environment';
 import { cn, errorMessage } from '@/lib';
 import {
 	EmbeddedView,
@@ -37,7 +37,6 @@ import {
 	isPeekClick,
 	isTemplatePath,
 	isUntitledName,
-	joinPath,
 	openTargetOf,
 	pageText,
 	pageTitle,
@@ -101,7 +100,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		(files) =>
 			templateDatabase(
 				path,
-				files.filter((f) => f.path.endsWith(`/${DATABASE_FILE}`)).map((f) => parentPath(f.path))
+				files.filter((f) => f.kind === 'database').map((f) => f.path)
 			),
 		[path]
 	);
@@ -110,7 +109,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// A page outside a database, whose properties its panel shows; known before the schema is read
 	const isPlain = useCompute(
 		workspace.$files,
-		(files) => !files.some((f) => f.path === joinPath(database, DATABASE_FILE)),
+		(files) => !files.some((f) => f.path === database && f.kind === 'database'),
 		[database]
 	);
 	// The template choice of an empty row page, put aside once the person goes into its text, as Enter in Notion's

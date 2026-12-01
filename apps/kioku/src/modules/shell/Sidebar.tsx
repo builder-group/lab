@@ -42,7 +42,6 @@ import { newRowInTab } from '../database';
 import { outsideCount, useReviewItems, VersionsTab } from '../source-control';
 import {
 	baseName,
-	childFolder,
 	IconGlyph,
 	isPeekClick,
 	nodeOf,
@@ -118,11 +117,9 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				);
 				return;
 			}
-			const shown = childrenOf(workspace.$pageTree.get(), drop.folder).map((c) =>
-				orderName(c.path)
-			);
+			const shown = childrenOf(workspace.$pageTree.get(), drop.folder).map(orderName);
 			const next = [...drop.others];
-			next.splice(drop.index, 0, orderName(path));
+			next.splice(drop.index, 0, orderName(item.node));
 			const isUnchanged = parentPath(path) === drop.folder && next.join('\n') === shown.join('\n');
 			if (isUnchanged) {
 				return;
@@ -132,8 +129,8 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			}
 			// Where it was, for ⌘Z
 			const folder = parentPath(path);
-			const siblings = childrenOf(workspace.$pageTree.get(), folder).map((c) => orderName(c.path));
-			const at = siblings.indexOf(orderName(path));
+			const siblings = childrenOf(workspace.$pageTree.get(), folder).map(orderName);
+			const at = siblings.indexOf(orderName(item.node));
 			const from = { folder, others: siblings.filter((_, i) => i !== at), index: at };
 			// Dropped onto a page, it goes after the pages that page lists, so the drop changes one line at most
 			const to = {
@@ -766,7 +763,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const [isRenaming, setIsRenaming] = React.useState(false);
 	const isFolder = node.kind === 'folder';
 	// Any page can hold subpages, kept in the folder of the same name next to it
-	const folderInside = childFolder(node);
+	const folderInside = node.folder;
 	const canHoldPages = node.kind !== 'database';
 	const canExpand = isFolder || node.children.length > 0;
 	// Journal and review pages are named by their date

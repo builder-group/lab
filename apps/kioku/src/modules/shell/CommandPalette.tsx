@@ -118,7 +118,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		const exists = (path: string): boolean => paths.has(path);
 		return (path: string, id = path): TItem => ({
 			id,
-			icon: path.endsWith('.md') ? FileTextIcon : Table2Icon,
+			icon: (workspace.entry(path)?.kind ?? 'page') === 'page' ? FileTextIcon : Table2Icon,
 			path,
 			pageIcon: icons[path],
 			ancestors: pageAncestors(path, tree, exists),

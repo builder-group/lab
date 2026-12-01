@@ -126,9 +126,7 @@ export function useDatabaseSchemas(): ReadonlyMap<string, TDatabaseSchema> {
 		workspace.$files,
 		(files) =>
 			files
-				.filter(
-					(f) => !f.isDir && (f.path === DATABASE_FILE || f.path.endsWith(`/${DATABASE_FILE}`))
-				)
+				.filter((f) => f.kind === 'database')
 				.map((f) => f.path)
 				.join('\n'),
 		[]

@@ -10,7 +10,7 @@
 //!   unique. A page's companion is the folder of the same name beside it, which holds its subpages and images, so a
 //!   free name for a page or folder needs its companion's name free too (`free_name`).
 
-use crate::layout::DATABASE_FILE;
+use crate::layout::{DATABASE_FILE, HIDDEN_AT_ROOT};
 use unicode_normalization::char::is_combining_mark;
 use unicode_normalization::UnicodeNormalization;
 
@@ -134,6 +134,11 @@ pub fn database_of(path: &str) -> Option<&str> {
 /// The file of the database in `folder`
 pub fn database_file(folder: &str) -> String {
     return join(folder, DATABASE_FILE);
+}
+
+/// Whether `path` is one of the files at the root the sidebar doesn't list, see `HIDDEN_AT_ROOT`
+pub fn is_hidden(path: &str) -> bool {
+    return HIDDEN_AT_ROOT.contains(&path);
 }
 
 /// A page's path without `.md`, which is also its companion folder's; other paths as they are

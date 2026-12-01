@@ -123,7 +123,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 						) : (
 							<PageIcon
 								path={option.path ?? ''}
-								kind={option.path?.endsWith('.md') === false ? 'database' : 'page'}
+								kind={workspace.entry(option.path ?? '')?.kind === 'database' ? 'database' : 'page'}
 							/>
 						)}
 						<span className="min-w-0 flex-1 truncate">

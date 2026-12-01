@@ -1,4 +1,4 @@
-import { DATABASE_FILE, type FileEntry } from '@/environment';
+import type { FileEntry } from '@/environment';
 import { foldText, MATCH_KINDS, rankMatch } from '@/lib';
 import { isTemplatePath, pageTitle, parentPath } from '../workspace';
 
@@ -17,14 +17,11 @@ export interface TPalettePage {
  * search; a database's New menu lists its templates. Worked out once per file list, not per key.
  */
 export function palettePages(files: FileEntry[]): TPalettePage[] {
-	const databases = files
-		.filter((f) => f.path.endsWith(`/${DATABASE_FILE}`))
-		.map((f) => parentPath(f.path));
 	const seen = new Set<string>();
 	const pages: TPalettePage[] = [];
 	const paths = [
-		...databases,
-		...files.filter((f) => !f.isDir && f.path.endsWith('.md')).map((f) => f.path)
+		...files.filter((f) => f.kind === 'database').map((f) => f.path),
+		...files.filter((f) => f.kind === 'page').map((f) => f.path)
 	];
 	for (const path of paths) {
 		const title = pageTitle(path);

@@ -9,15 +9,7 @@ import {
 	SunIcon,
 	type TIcon
 } from '@/components';
-import { DATABASE_FILE } from '@/environment';
-import {
-	openTargetOf,
-	pageAncestors,
-	PageIcon,
-	pageTitle,
-	parentPath,
-	useWorkspace
-} from '../workspace';
+import { openTargetOf, pageAncestors, PageIcon, pageTitle, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -32,9 +24,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 	const tree = useFeatureState(workspace.$tree);
 	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
 	const pages = React.useMemo(() => {
-		const exists = new Set(
-			files.map((f) => (f.path.endsWith(`/${DATABASE_FILE}`) ? parentPath(f.path) : f.path))
-		);
+		const exists = new Set(files.map((f) => f.path));
 		return recent.filter((path) => exists.has(path)).slice(0, RECENT_COUNT);
 	}, [recent, files]);
 
@@ -86,7 +76,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 								>
 									<PageIcon
 										path={path}
-										kind={path.endsWith('.md') ? 'page' : 'database'}
+										kind={workspace.entry(path)?.kind === 'page' ? 'page' : 'database'}
 										size="row"
 									/>
 									<span className="text-base-content shrink-0 truncate text-sm font-medium">
