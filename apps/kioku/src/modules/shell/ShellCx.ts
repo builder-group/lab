@@ -11,6 +11,7 @@ import { LINK_KEY_EVENT } from '../editor';
 import { toggleMarkdownMode, type TPagePanelView } from '../page';
 import { openLatestEdit } from '../source-control';
 import {
+	KeyHold,
 	pageAncestors,
 	type TSettingsSection,
 	type TTabMode,
@@ -89,6 +90,9 @@ export class ShellCx {
 	readonly setup: SetupCx;
 
 	private readonly workspace: WorkspaceCx;
+	/** Keys typed after ⌘K opened search, before its field shows to take them */
+	private paletteKeys: KeyHold | null = null;
+	private paletteTyped = '';
 
 	constructor(workspace: WorkspaceCx) {
 		this.workspace = workspace;
@@ -154,8 +158,17 @@ export class ShellCx {
 		const unmountActivity = this.agentActivity.mount();
 		const unmountImport = this.notionApi.mount();
 		const unmountSetup = this.setup.mount();
+		// Keys held for search end with it, so the next opening, by ⌘K or a click, starts empty
+		const unlistenPalette = this.$isPaletteOpen.listen(({ value }) => {
+			if (!value) {
+				this.paletteKeys?.release();
+				this.paletteKeys = null;
+				this.paletteTyped = '';
+			}
+		});
 		return () => {
 			window.removeEventListener('keydown', onKeyDown);
+			unlistenPalette();
 			unlistenMenu();
 			unlistenPath();
 			unlistenPeek();
@@ -248,7 +261,12 @@ export class ShellCx {
 			case 'search':
 				// ⌘K with text selected in a page links it instead, as in Notion
 				if (this.$isPaletteOpen.get() || !isClaimedByFocus(LINK_KEY_EVENT)) {
-					this.$isPaletteOpen.set((isOpen) => !isOpen);
+					const isOpening = !this.$isPaletteOpen.get();
+					// Typed on at once, as a person does, the keys wait for the field instead of reaching the page
+					this.paletteKeys?.release();
+					this.paletteKeys = isOpening ? new KeyHold() : null;
+					this.paletteTyped = '';
+					this.$isPaletteOpen.set(isOpening);
 				}
 				break;
 			case 'open_today':
@@ -288,6 +306,18 @@ export class ShellCx {
 				// ⌘1 to ⌘8 select a tab by its place, ⌘9 the last
 				tabs.selectAt(command.tab === 9 ? -1 : command.tab - 1);
 		}
+	}
+
+	/**
+	 * The text typed since ⌘K opened search, for its field as it shows, which stops holding keys; the same text until
+	 * the next ⌘K, since a render may ask twice. Enter isn't text there.
+	 */
+	takePaletteKeys(): string {
+		if (this.paletteKeys != null) {
+			this.paletteTyped = this.paletteKeys.release().replaceAll('\n', '');
+			this.paletteKeys = null;
+		}
+		return this.paletteTyped;
 	}
 
 	/**

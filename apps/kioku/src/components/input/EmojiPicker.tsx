@@ -1,3 +1,5 @@
+import { useFeatureState } from 'feature-react/state';
+import { createState } from 'feature-state';
 import {
 	EmojiPicker as Picker,
 	type EmojiData,
@@ -21,7 +23,8 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 	const { onPick: onPickProp, onRemove, upload, className } = props;
 	const [tab, setTab] = React.useState<'emoji' | 'upload'>('emoji');
 	const [query, setQuery] = React.useState('');
-	const [recent] = React.useState(readRecentEmoji);
+	// Live, so a picker reopened before it finished closing shows the emoji just picked
+	const recent = useFeatureState($recentEmoji);
 	const [skinTone] = React.useState(readSkinTone);
 	const onPick = (emoji: string): void => {
 		rememberEmoji(emoji);
@@ -175,8 +178,11 @@ function readRecentEmoji(): string[] {
 	}
 }
 
+const $recentEmoji = createState<readonly string[]>(readRecentEmoji());
+
 function rememberEmoji(emoji: string): void {
-	const next = [emoji, ...readRecentEmoji().filter((item) => item !== emoji)].slice(0, COLUMNS);
+	const next = [emoji, ...$recentEmoji.get().filter((item) => item !== emoji)].slice(0, COLUMNS);
+	$recentEmoji.set(next);
 	try {
 		localStorage.setItem(RECENT_KEY, JSON.stringify(next));
 	} catch {

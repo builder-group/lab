@@ -37,6 +37,14 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	} = props;
 	const top = isTight ? 'pt-2' : 'pt-4';
 	const [isPickingIcon, setIsPickingIcon] = React.useState(false);
+	// Each opening a fresh picker, with an empty filter and the recent emoji, also one reopened as it fades out
+	const [pickerKey, setPickerKey] = React.useState(0);
+	const showPicker = (isOpen: boolean): void => {
+		if (isOpen && !isPickingIcon) {
+			setPickerKey((key) => key + 1);
+		}
+		setIsPickingIcon(isOpen);
+	};
 	const hasIcon = icon != null;
 	const isInline = layout === 'inline';
 	const upload = useImageUpload(iconBase(owner), 'Upload icon', (value) => {
@@ -48,12 +56,12 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 	const addIcon = (): void => {
 		void randomEmoji().then((emoji) => {
 			onSet('icon', emoji);
-			setIsPickingIcon(true);
+			showPicker(true);
 		});
 	};
 
 	const iconPicker = hasIcon ? (
-		<Popover open={isPickingIcon} onOpenChange={setIsPickingIcon}>
+		<Popover open={isPickingIcon} onOpenChange={showPicker}>
 			<PopoverTrigger
 				disabled={readOnly}
 				aria-label="Change icon"
@@ -66,6 +74,7 @@ export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
 			</PopoverTrigger>
 			<PopoverContent className="p-0">
 				<EmojiPicker
+					key={pickerKey}
 					onPick={(emoji) => {
 						onSet('icon', emoji);
 						setIsPickingIcon(false);
