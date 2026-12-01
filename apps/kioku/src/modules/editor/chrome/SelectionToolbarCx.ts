@@ -143,7 +143,7 @@ export class SelectionToolbarCx {
 		const { from, to } = view.state.selection;
 		const range = selectionRange(view.state.doc, from, to);
 		if (range != null) {
-			this.blocks.turnInto(range, spec);
+			this.blocks.actions.turnInto(range, spec);
 		}
 	}
 
@@ -263,7 +263,8 @@ export class SelectionToolbarCx {
 						}
 					: null,
 			block: attrs != null ? this.menus.entryOf(attrs.kind, attrs.data) : null,
-			targets: range != null ? this.blocks.turnIntoTargets(range) : this.menus.turnIntoTargets()
+			targets:
+				range != null ? this.blocks.actions.turnIntoTargets(range) : this.menus.turnIntoTargets()
 		});
 	}
 }

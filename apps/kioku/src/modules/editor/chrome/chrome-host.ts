@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { TBlock } from '../ops/blocks';
 
 /** What the block chrome asks of the page it edits: opening and making page links, and moving blocks to another page */
 export interface TBlockChromeHost {
@@ -30,6 +31,17 @@ export interface TBlockChromeHost {
 	 * closes on it as Notion's peek closes on a second Escape. Left out, Escape only lets go of them.
 	 */
 	onEscapeOut?: () => void;
+}
+
+/** What the chrome needs of its editor: blocks' Markdown and who last edited them */
+export interface TBlockChromeEnv {
+	/** The blocks' bytes in the file when none changed since the last save, else `null` */
+	bytesOf: (blocks: readonly TBlock[]) => string | null;
+	/** The blocks written by the Markdown engine */
+	writeBlocks: (blocks: readonly TBlock[]) => Promise<string>;
+	lastEdit: (blocks: readonly TBlock[]) => Promise<TBlockEdit | null>;
+	/** Whether files dropped on the page are saved beside it, so a drag of files shows where they land */
+	acceptsFiles: () => boolean;
 }
 
 /**

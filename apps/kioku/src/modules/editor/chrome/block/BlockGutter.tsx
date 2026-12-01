@@ -12,9 +12,9 @@ import type { BlockChromeCx } from './BlockChromeCx';
  */
 export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 	const { chrome } = props;
-	const gutter = useFeatureState(chrome.$gutter);
+	const gutter = useFeatureState(chrome.gutter.$gutter);
 	const drag = useFeatureState(chrome.drag.$drag);
-	const marquee = useFeatureState(chrome.$marquee);
+	const marquee = useFeatureState(chrome.press.$marquee);
 	const fileDrop = useFeatureState(chrome.drag.$fileDrop);
 	const line = drag?.line ?? fileDrop;
 
