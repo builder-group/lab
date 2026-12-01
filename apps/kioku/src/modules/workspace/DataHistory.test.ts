@@ -196,4 +196,33 @@ describe('DataHistory class', () => {
 		expect(canRedoElsewhere).toBe(false);
 		expect(history.canRedo).toBe(true);
 	});
+
+	it('should redo a step on ⌘⇧Z pressed while its undo, which leaves its page, is on its way', async () => {
+		// Prepare: a duplicate shown in the tab, whose undo closes the tab before it is done
+		let shown = 'Van list 2.md';
+		const history = new DataHistory((place) => place === shown);
+		const log: string[] = [];
+		let finish = (): void => {};
+		history.record({
+			undo: async () => {
+				log.push('removed');
+				shown = '';
+				await new Promise<void>((resolve) => {
+					finish = resolve;
+				});
+			},
+			redo: () => Promise.resolve(log.push('back')),
+			places: ['Van list.md', 'Van list 2.md']
+		});
+
+		// Act
+		const undone = history.undo();
+		await vi.waitFor(() => expect(log).toEqual(['removed']));
+		const redone = history.redo();
+		finish();
+		await Promise.all([undone, redone]);
+
+		// Assert
+		expect(log).toEqual(['removed', 'back']);
+	});
 });
