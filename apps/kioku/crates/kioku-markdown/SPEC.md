@@ -619,7 +619,22 @@ More of A
 
 Tree: `toggle "A" [toggle "B" [paragraph]], paragraph`
 
-In a list, the outer toggle needs more colons than the one in the item:
+A closing line in a list item closes a toggle around the list it fits. With equal counts, the item's `:::` closes both toggles, and the last line closes nothing:
+
+<a id="read-nesting-list"></a>
+
+```md
+:::toggle A
+- An item
+  :::toggle B
+  Text
+  :::
+:::
+```
+
+Tree: `toggle "A" [list [item [paragraph, toggle "B" [paragraph]]]], paragraph`
+
+So the outer toggle needs more colons than the one in the item:
 
 <a id="ex-nesting-list"></a>
 
