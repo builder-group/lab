@@ -1229,6 +1229,8 @@ export type SearchHit = {
 	title: string,
 	/**  Text around the match, with matched words between `\u{2}` and `\u{3}` */
 	snippet: string,
+	/**  Whether the page matches only some of the words, found since none matched them all */
+	partial: boolean,
 };
 
 /**  The values the person saw of the properties a change sets or removes, by name, `null` for none */
