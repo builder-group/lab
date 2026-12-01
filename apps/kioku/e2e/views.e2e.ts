@@ -163,8 +163,13 @@ test.describe('database views', () => {
 		// The picker hands over to the advanced filter. While it fades out it is inert but still lists Stage, so
 		// the next lookup waits for it to go.
 		await expect(page.getByPlaceholder('Filter by…')).toBeHidden();
-		await page.getByRole('combobox', { name: 'Filter property' }).click();
-		await page.getByRole('option', { name: 'Stage', exact: true }).click();
+		// The advanced filter draws itself again as it settles in, which can take the field from under the click
+		const stage = page.getByRole('option', { name: 'Stage', exact: true });
+		await expect(async () => {
+			await page.getByRole('combobox', { name: 'Filter property' }).click({ timeout: 2000 });
+			await expect(stage).toBeVisible({ timeout: 2000 });
+		}).toPass();
+		await stage.click();
 		await page.getByRole('combobox', { name: 'Condition' }).click();
 		await page.getByRole('option', { name: 'Is in group' }).click();
 		await page.getByRole('button', { name: 'Filter value' }).click();
