@@ -173,15 +173,22 @@ mod tests {
     use specta_typescript::Typescript;
     use std::path::Path;
 
+    /// Written beside and compared first, so the file is touched only when it changes: Vite reloads every window
+    /// that imports it, which made e2e tests running beside `cargo test` fail at random
     #[test]
     fn export_bindings() {
         let path =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/environment/host/bindings.gen.ts");
-        let before = std::fs::read_to_string(&path).unwrap_or_default();
+        let fresh = std::env::temp_dir().join(format!("kioku-bindings-{}.ts", std::process::id()));
         super::builder()
-            .export(Typescript::default(), &path)
+            .export(Typescript::default(), &fresh)
             .expect("Exports the bindings");
-        let after = std::fs::read_to_string(&path).unwrap();
+        let after = std::fs::read_to_string(&fresh).unwrap();
+        let _ = std::fs::remove_file(&fresh);
+        let before = std::fs::read_to_string(&path).unwrap_or_default();
+        if before != after {
+            std::fs::write(&path, &after).unwrap();
+        }
         assert!(
             before == after,
             "src/environment/host/bindings.gen.ts was stale and is now written again; commit it"
