@@ -2,6 +2,8 @@
 	"extends": "@blgc/config/typescript/tanstack",
 	"compilerOptions": {
 		"noEmit": true,
+		// The window runs in macOS's WKWebView, which has ES2023's arrays, such as findLast
+		"lib": ["es2023", "dom", "dom.iterable"],
 		"paths": {
 			"@/*": ["./src/*"]
 		}
