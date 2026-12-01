@@ -234,16 +234,16 @@ test.describe('row peek', () => {
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
 
-		// Beside the page's panel with a gap, neither covering the other
+		// Beside the page's panel with a gap, neither covering the other, once the peek has eased open: both measured
+		// together, since the page narrows while the peek widens
 		const panel = page.getByRole('main').locator('[data-slot="card"]').first();
-		const pageBox = await panel.boundingBox();
-		const peekBox = await peek.boundingBox();
-		expect(pageBox).not.toBeNull();
-		expect(peekBox).not.toBeNull();
-		if (pageBox == null || peekBox == null) {
-			return;
-		}
-		expect(peekBox.x).toBeGreaterThanOrEqual(pageBox.x + pageBox.width + 4);
+		await expect
+			.poll(async () => {
+				const [pageBox, peekBox] = await Promise.all([panel.boundingBox(), peek.boundingBox()]);
+				return pageBox != null && peekBox != null ? peekBox.x - (pageBox.x + pageBox.width) : null;
+			})
+			.toBeGreaterThanOrEqual(4);
+		const besidePeek = (await panel.boundingBox())?.width ?? 0;
 
 		// The gap's handle resizes it, kept across a reload, never past the page's smallest width
 		const handle = page.getByRole('separator', { name: 'Resize side peek' });
@@ -279,7 +279,7 @@ test.describe('row peek', () => {
 		await peek.getByRole('button', { name: 'Close' }).click();
 		await expect(peek).toBeHidden();
 		const fullBox = await panel.boundingBox();
-		expect(fullBox?.width ?? 0).toBeGreaterThan(pageBox.width);
+		expect(fullBox?.width ?? 0).toBeGreaterThan(besidePeek);
 	});
 
 	test('should peek a page from a link and the sidebar with ⌥-click', async ({
