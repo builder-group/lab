@@ -106,11 +106,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const database = templateOf ?? parentPath(path);
 	const { schema, editSchema, reload: reloadSchema } = useDatabaseSchema(database);
 	// A page outside a database, whose properties its panel shows; known before the schema is read
-	const isPlain = useCompute(
-		workspace.$files,
-		(files) => !files.some((f) => f.path === database && f.kind === 'database'),
-		[database]
-	);
+	const isPlain = useCompute(workspace.$files, () => !workspace.$databases.get().has(database), [
+		database
+	]);
 	// The template choice of an empty row page, put aside once the person goes into its text, as Enter in Notion's
 	// title does
 	const [isPickerDismissed, setIsPickerDismissed] = React.useState(false);
