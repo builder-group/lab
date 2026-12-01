@@ -6,7 +6,7 @@ import { linkAttrs } from '../view/inline-views';
 import { findLinkQuery, type TLinkQuery, type TLinkSearch } from './link-query';
 
 /**
- * The page search typing `[[` opens, and the mention menu typing `@` opens. The page's popup lists pages and dates
+ * The page search typing `[[` opens, the mention menu typing `@` opens, and the emoji typing `:` and a name suggest. The page's popup lists pages and dates
  * through `TLinkSearch`; picking one replaces the typed text with a page link or a date mention. Arrow keys, Enter and
  * Escape reach the popup while it shows.
  */
@@ -45,6 +45,17 @@ export class LinkSearch implements TLinkSearch {
 		const tr = view.state.tr.replaceWith(query.from, query.to, made).insertText(' ');
 		view.dispatch(tr);
 		this.spaceEnd = tr.selection.from;
+		view.focus();
+		this.$query.set(null);
+	}
+
+	pickText(text: string): void {
+		const view = this.view;
+		const query = this.$query.get();
+		if (view == null || query == null) {
+			return;
+		}
+		view.dispatch(view.state.tr.insertText(text, query.from, query.to));
 		view.focus();
 		this.$query.set(null);
 	}

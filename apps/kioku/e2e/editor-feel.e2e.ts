@@ -1,5 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, settled, sidebar, sidebarTab, test, toggle, type TWorkspace } from './test';
+import {
+	editor,
+	expect,
+	settled,
+	sidebar,
+	sidebarTab,
+	test,
+	toggle,
+	type TWorkspace
+} from './test';
 
 /*
  * Notion's editor behavior as acceptance tests, one per item of the editor behavior checklist, whose ids are in
@@ -26,9 +35,29 @@ test.describe('editor feel', () => {
 			await page.getByRole('switch', { name: 'Smart quotes' }).click();
 			await sidebarTab(page, 'Home').click();
 			await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
-			await caretAtEnd(page, 'Said “so” it\'s');
+			await caretAtEnd(page, "Said “so” it's");
 			await page.keyboard.type(' "now"');
 			await expect.poll(() => read(workspace)).toBe('Said “so” it\'s "now"\n');
+		});
+
+		test('should suggest emoji for `:` and a name, as Notion does, and keep the text on Escape [K16]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Hi\n');
+			await caretAtEnd(page, 'Hi');
+			await page.keyboard.type(' :rocke');
+			const grid = page.getByRole('listbox', { name: 'Emoji' });
+			await expect(grid.getByRole('option', { name: 'Rocket' })).toBeVisible();
+			await page.keyboard.press('Enter');
+			await expect.poll(() => read(workspace)).toBe('Hi 🚀\n');
+
+			// Escape keeps what was typed, and a time such as 12:30 suggests nothing
+			await page.keyboard.type(' at 12:30 :smi');
+			await expect(grid).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(grid).toBeHidden();
+			await expect.poll(() => read(workspace)).toBe('Hi 🚀 at 12:30 :smi\n');
 		});
 
 		test('should start a text line below a quote on Enter, and break the line on Shift+Enter [K2]', async ({

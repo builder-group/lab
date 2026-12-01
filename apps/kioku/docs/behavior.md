@@ -60,6 +60,7 @@ At the start of a line, then a space.
 - **M8** Three backticks make a code block at the third: [editor-feel › should make a code block from three backticks [M8]](../e2e/editor-feel.e2e.ts)
 - **M9** `**b**`, `*i*` and `` `c` `` format inline: **untested**; `~~s~~` and `~s~` strike through: [keyboard › should match Notion: ~text~ strikes through [TX20]](../e2e/keyboard.e2e.ts)
 - **K15** Typed quotes curl as Notion's do, “so” and it’s, but never in code, a code block or an equation being typed; ⌘Z right after a curl, or any typed shortcut, gives back what was typed. Preferences › Smart quotes turns it off on this Mac: [editor-feel › should curl typed quotes, give the straight one back on ⌘Z, and keep them straight once turned off [K15]](../e2e/editor-feel.e2e.ts)
+- **K16** `:` and two letters of an emoji's name suggest matching emoji under the caret, from the icon picker's emoji, as Notion's `:smi` does: arrows move, Enter puts the emoji in place of the text, Escape keeps the text, and a space or a time such as 12:30 shows nothing: [editor-feel › should suggest emoji for `:` and a name, as Notion does, and keep the text on Escape [K16]](../e2e/editor-feel.e2e.ts)
 
 ## The / menu and Turn into
 

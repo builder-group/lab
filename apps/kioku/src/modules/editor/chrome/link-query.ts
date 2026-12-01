@@ -4,13 +4,13 @@ import type { EditorView } from 'prosemirror-view';
 import { contentBounds, type TBox } from './placement';
 
 /*
- * What typing `[[` or `@` asks for: the page search and the mention menu read the query from the text before the
- * caret, and the page's popup picks through `TLinkSearch`.
+ * What typing `[[`, `@` or `:` asks for: the page search, the mention menu and the emoji suggestions read the query
+ * from the text before the caret, and the page's popup picks through `TLinkSearch`.
  */
 
 export interface TLinkQuery {
-	/** `[[` for a page link, `@` for a mention of a page or a date */
-	trigger: '[[' | '@';
+	/** `[[` for a page link, `@` for a mention of a page or a date, `:` for an emoji by its name */
+	trigger: '[[' | '@' | ':';
 	/** Text typed after the trigger */
 	query: string;
 	from: number;
@@ -29,12 +29,16 @@ export interface TLinkSearch {
 	handleKeys: (onKey: (key: string) => boolean) => () => void;
 	/** Replaces the typed text with a page link or a date mention */
 	pick: (node: 'wiki_link' | 'date_mention', value: string) => void;
+	/** Replaces the typed text with `text`, such as the emoji `:smile` names; the page text has it, a title not */
+	pickText?: (text: string) => void;
 	close: () => void;
 }
 
 const OPEN_LINK = /\[\[([^[\]\n]*)$/;
 // An `@` starting a word, so an email doesn't open the menu, then up to 40 characters not starting with a space
 export const OPEN_MENTION = /(?:^|[\s([{"'“‘])@((?:[^\s@][^@\n]{0,39})?)$/;
+// A `:` starting a word and two letters or more of an emoji's name, as Notion's `:smi`, so "12:30" and "http:" don't
+const OPEN_EMOJI = /(?:^|[\s([{"'“‘]):([a-z][a-z0-9_+-]{1,29})$/i;
 
 /** The `[[` or `@` query the caret ends, `null` when there is none */
 export function findLinkQuery(state: EditorState, view: EditorView): TLinkQuery | null {
@@ -49,15 +53,17 @@ export function findLinkQuery(state: EditorState, view: EditorView): TLinkQuery 
 	const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
 	const link = OPEN_LINK.exec(before);
 	const mention = link == null ? OPEN_MENTION.exec(before) : null;
-	const match = link ?? mention;
+	const emoji = link == null && mention == null ? OPEN_EMOJI.exec(before) : null;
+	const match = link ?? mention ?? emoji;
 	if (match == null) {
 		return null;
 	}
-	// A mention's match starts with the character before the `@`
-	const from = $from.pos - (match[0].length - (mention != null ? match[0].indexOf('@') : 0));
+	// A mention's and an emoji's match start with the character before the `@` or `:`
+	const lead = mention != null ? match[0].indexOf('@') : emoji != null ? match[0].indexOf(':') : 0;
+	const from = $from.pos - (match[0].length - lead);
 	const coords = view.coordsAtPos(from);
 	return {
-		trigger: link != null ? '[[' : '@',
+		trigger: link != null ? '[[' : mention != null ? '@' : ':',
 		query: match[1] ?? '',
 		from,
 		to: $from.pos,
