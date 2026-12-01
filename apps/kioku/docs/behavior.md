@@ -216,6 +216,7 @@ At the start of a line, then a space.
 
 - **P1** A line holding only a page link shows the page's icon centered on its title, and the row opens the page with one click without selecting it: [editor-feel › should center a page link's icon on its text, in a link row and in text [P1]](../e2e/editor-feel.e2e.ts), [page-content › should open a link row from anywhere on it with one click, without selecting it](../e2e/page-content.e2e.ts)
 - **P2** `[[` searches pages and links one, and links open their page: [blocks › should follow wikilinks and link pages from a [[ search](../e2e/blocks.e2e.ts); `@` mentions are in `e2e/dates.e2e.ts`
+- **P2** `[[`, `@` and the link field offer databases beside pages, as Notion's search does: a database without a page of its own is linked by its folder's name and opens as the database: [blocks › should offer a database in the [[ search, as Notion does, and link it by its name](../e2e/blocks.e2e.ts)
 - The `[[` and `@` menus show each page with its icon and where it is, "in Daily", in a menu wide enough for long titles: **untested**
 - A page link takes the color of colored text or a colored block around it, such as a toggle's title, and a checked to-do grays and strikes its whole line, links too: **untested**, checked by screenshot
 - An image icon that doesn't load, such as a `.ico` the window can't decode or a file that is gone, shows the page glyph, never its path: **untested**

@@ -4,7 +4,7 @@ import { GlobeIcon, SearchList, Trash2Icon, type TSearchListItem } from '@/compo
 import { foldText } from '@/lib';
 import type { TLinkPickerProps } from '../editor';
 import { PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
-import { linkValue, matchPages } from './page-search';
+import { linkTargets, linkValue, matchPages } from './page-search';
 
 /**
  * The link field of selected text, as Notion's "Paste link or search pages": a web address typed or pasted links to
@@ -14,11 +14,7 @@ import { linkValue, matchPages } from './page-search';
 export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 	const { current, onPickUrl, onPickPage, onRemove, onClose } = props;
 	const workspace = useWorkspace();
-	const pages = useCompute(
-		workspace.$files,
-		(files) => files.filter((f) => !f.isDir && f.path.endsWith('.md')).map((f) => f.path),
-		[]
-	);
+	const pages = useCompute(workspace.$files, (files) => linkTargets(files), []);
 	const [query, setQuery] = React.useState(current);
 	const items = React.useMemo((): TSearchListItem<string>[] => {
 		const url = webUrl(query);
@@ -48,7 +44,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 			group: 'Link to page',
 			content: (
 				<>
-					<PageIcon path={path} />
+					<PageIcon path={path} kind={path.endsWith('.md') ? 'page' : 'database'} />
 					<span className="min-w-0 flex-1 truncate">{pageTitle(path)}</span>
 					{parentPath(path) !== '' ? (
 						<span className="text-faint max-w-36 shrink-0 truncate text-xs">

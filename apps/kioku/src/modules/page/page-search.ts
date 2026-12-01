@@ -1,5 +1,5 @@
 import { foldText, rankMatch } from '@/lib';
-import { baseName, pageTitle } from '../workspace';
+import { baseName, pageTitle, parentPath } from '../workspace';
 
 /**
  * Pages whose name or title matches `query`, best first as `rankMatch` ranks them, at most `limit`. Without a
@@ -29,4 +29,18 @@ export function linkValue(path: string, pages: readonly string[]): string {
 		(other) => other !== path && foldText(baseName(other)) === foldText(title)
 	);
 	return isShared ? path.replace(/\.md$/i, '') : title;
+}
+
+/**
+ * What `[[`, `@` and the link field link to: pages, and databases, as Notion's search offers them. A database whose page introduces
+ * it is that page; one without is its folder, which a link names as it names a page.
+ */
+export function linkTargets(files: readonly { path: string; isDir: boolean }[]): string[] {
+	const pages = files.filter((f) => !f.isDir && /\.md$/i.test(f.path)).map((f) => f.path);
+	const introduced = new Set(pages.map((path) => path.replace(/\.md$/i, '')));
+	const databases = files
+		.filter((f) => !f.isDir && /(^|\/)database\.yaml$/.test(f.path))
+		.map((f) => parentPath(f.path))
+		.filter((folder) => folder !== '' && !introduced.has(folder));
+	return [...pages, ...databases];
 }

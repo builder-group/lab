@@ -13,7 +13,7 @@ import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overla
 import { cn, foldText } from '@/lib';
 import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
 import { baseName, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
-import { linkValue, matchPages } from './page-search';
+import { linkTargets, linkValue, matchPages } from './page-search';
 
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
@@ -24,11 +24,7 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 	const { search, isTemplate } = props;
 	const workspace = useWorkspace();
 	const query = useFeatureState(search.$query);
-	const pages = useCompute(
-		workspace.$files,
-		(files) => files.filter((f) => !f.isDir && f.path.endsWith('.md')).map((f) => f.path),
-		[]
-	);
+	const pages = useCompute(workspace.$files, (files) => linkTargets(files), []);
 	const needle = foldText(query?.query.trim() ?? '');
 	// The highlight goes back to the first row whenever the search changes
 	const [highlightFor, setHighlightFor] = React.useState({ needle, index: 0 });
@@ -117,7 +113,10 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 						) : option.kind === 'date' ? (
 							<CalendarDaysIcon />
 						) : (
-							<PageIcon path={option.path ?? ''} />
+							<PageIcon
+								path={option.path ?? ''}
+								kind={option.path?.endsWith('.md') === false ? 'database' : 'page'}
+							/>
 						)}
 						<span className="min-w-0 flex-1 truncate">
 							{option.kind === 'new' ? `New page “${option.value}”` : option.label}
