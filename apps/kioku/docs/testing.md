@@ -41,7 +41,7 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 
 The e2e tests in `e2e/` run in WebKit, like the app's WKWebView, against the real Rust commands through the dev bridge. Playwright builds the debug binary and starts the bridge and Vite. `KIOKU_E2E_PORT` sets Vite's port, 1462 by default; the bridge takes the next one and the Notion API stand-in the one after, so parallel checkouts each pick a free base. The first build takes a few minutes. Results and traces of failed tests go to `.local/e2e/results`.
 
-Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy of a fixture, made a git repository with one version. A test plays another app by writing files in the folder directly, and an agent through the real `kioku mcp`. `invoke` calls a Rust command through the bridge as the web build does.
+Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy of a fixture, made a git repository with one version. A test plays another app by writing files in the folder directly, and an agent through the real `kioku mcp`. `invoke` calls a Rust command through the bridge as the web build does. Vite serves the window under its development [content security policy](decisions/content-security-policy.md), and a test fails on anything the policy refuses.
 
 | Fixture                      | What it is                                                                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |

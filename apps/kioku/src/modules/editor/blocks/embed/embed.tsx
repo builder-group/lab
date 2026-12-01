@@ -305,7 +305,9 @@ function useOnline(): boolean {
 
 /**
  * Every embed's frame: scripts and the site's own storage run, popups leave for the browser, and nothing navigates
- * the window
+ * the window. `allow-same-origin` keeps a site's own origin, which maps, players and Figma need for their storage;
+ * with scripts it would let a frame lift its own sandbox only if it were the window's origin, which the window's
+ * `frame-src` never allows, see docs/decisions/content-security-policy.md.
  */
 const FRAME_ATTRS = {
 	sandbox:

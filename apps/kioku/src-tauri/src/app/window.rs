@@ -38,3 +38,42 @@ pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
     window.show()?;
     return Ok(());
 }
+
+#[cfg(test)]
+mod tests {
+    /// A directive of a policy in `tauri.conf.json`, `csp` for the built app or `devCsp`, which Vite sends in
+    /// development, see docs/decisions/content-security-policy.md
+    fn sources(policy: &str, directive: &str) -> Vec<String> {
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../../tauri.conf.json")).unwrap();
+        return config["app"]["security"][policy][directive]
+            .as_str()
+            .unwrap_or_default()
+            .split_whitespace()
+            .map(str::to_string)
+            .collect();
+    }
+
+    #[test]
+    fn the_window_runs_only_its_own_scripts_and_frames_only_other_origins() {
+        // Tauri adds the hash of the inline theme script in index.html when it embeds the frontend
+        assert_eq!(sources("csp", "script-src"), ["'self'"]);
+        for policy in ["csp", "devCsp"] {
+            let script = sources(policy, "script-src");
+            assert!(!script.iter().any(|s| s.contains("eval")), "{policy}");
+            assert_eq!(sources(policy, "object-src"), ["'none'"], "{policy}");
+            assert_eq!(sources(policy, "base-uri"), ["'self'"], "{policy}");
+            assert_eq!(sources(policy, "form-action"), ["'none'"], "{policy}");
+            assert_eq!(sources(policy, "frame-ancestors"), ["'none'"], "{policy}");
+            // An embed's sandbox keeps `allow-same-origin`, which is safe only while no frame can load the window's
+            // own origin: `tauri://localhost`, or the dev server on `http://localhost`
+            let frames = sources(policy, "frame-src");
+            assert!(!frames.is_empty(), "{policy}");
+            for source in &frames {
+                let is_own = ["'self'", "*", "tauri:", "http:", "http://localhost:*"]
+                    .contains(&source.as_str());
+                assert!(!is_own, "{policy} frames {source}");
+            }
+        }
+    }
+}
