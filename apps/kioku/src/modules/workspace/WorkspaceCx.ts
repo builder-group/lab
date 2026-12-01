@@ -1679,8 +1679,16 @@ export class WorkspaceCx {
 	}
 
 	/** Renames or moves a page or folder to the path `to`, such as back to where it was, and returns its new path */
-	async renameTo(path: string, to: string): Promise<string> {
-		return this.relocate(path, () => commands.renamePath(this.root, path, to));
+	async renameTo(
+		path: string,
+		to: string,
+		onRewritten?: (paths: string[]) => void
+	): Promise<string> {
+		return this.relocate(path, async () => {
+			const relocated = await commands.renamePath(this.root, path, to);
+			onRewritten?.(relocated.rewritten);
+			return relocated;
+		});
 	}
 
 	/**

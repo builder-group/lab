@@ -153,12 +153,13 @@ test.describe('pages', () => {
 		await title.fill('Allotment');
 		await title.press('Enter');
 
-		// The file and its links follow the title in one change
+		// The file and its links follow the title in one change. Its files land one after another, the moved file
+		// before its new title, so each is waited for rather than read once after the first
 		await expect.poll(() => workspace.exists('allotment.md')).toBe(true);
 		expect(await workspace.exists('garden-plan.md')).toBe(false);
-		expect(await workspace.read('allotment.md')).toBe(
-			'---\ntitle: Allotment\n---\nTomatoes along the fence.\n'
-		);
+		await expect
+			.poll(() => workspace.read('allotment.md'))
+			.toBe('---\ntitle: Allotment\n---\nTomatoes along the fence.\n');
 		await expect
 			.poll(() => workspace.read('notes.md'))
 			.toBe('---\ntitle: Notes\n---\nSee [[allotment]] and [[allotment|the plan]].\n');
