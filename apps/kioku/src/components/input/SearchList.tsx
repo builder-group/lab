@@ -1,7 +1,12 @@
 import React from 'react';
 import { cn, focusOnMount, foldText, rankMatch, scrollIntoList } from '@/lib';
 import { CheckIcon, PlusIcon } from '../display/icons';
-import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SEARCH_BAR, OVERLAY_SEARCH_INPUT } from '../overlay';
+import {
+	OVERLAY_LABEL,
+	OVERLAY_ROW,
+	OVERLAY_SEARCH_BAR,
+	OVERLAY_SEARCH_INPUT
+} from '../overlay/classes';
 
 /**
  * A search field over a list of choices, for the inside of a popover, like Notion's option and relation pickers.

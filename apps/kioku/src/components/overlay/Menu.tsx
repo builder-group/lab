@@ -2,9 +2,9 @@ import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import React from 'react';
 import { cn } from '@/lib';
-import { RememberFocus, useFocusReturn } from '../display/focus-return';
 import { CheckIcon, ChevronRightIcon } from '../display/icons';
 import { Kbd } from '../display/Kbd';
+import { SwitchMark } from '../input/Switch';
 import {
 	CHECKBOX_BOX,
 	OVERLAY_FRAME,
@@ -16,8 +16,8 @@ import {
 	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE,
 	OVERLAY_TRAILING
-} from '../overlay';
-import { SwitchMark } from './Switch';
+} from './classes';
+import { RememberFocus, useFocusReturn } from './focus-return';
 
 /**
  * A dropdown menu. Compose it as

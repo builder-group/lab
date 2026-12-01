@@ -1,5 +1,5 @@
 import { useFeatureState } from 'feature-react/state';
-import { useNow } from '@/lib';
+import { useNow } from '@/hooks';
 import { useWorkspace } from '../../workspace';
 import { syncView, type TSyncView } from './sync-view';
 

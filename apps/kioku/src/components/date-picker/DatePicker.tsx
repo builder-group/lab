@@ -11,7 +11,7 @@ import {
 	type TDateRange
 } from '@/lib';
 import { Switch } from '../input/Switch';
-import { OVERLAY_BUTTON_ROW, OVERLAY_ROW, OVERLAY_SEPARATOR } from '../overlay';
+import { OVERLAY_BUTTON_ROW, OVERLAY_ROW, OVERLAY_SEPARATOR } from '../overlay/classes';
 import { Calendar } from './Calendar';
 
 /**

@@ -9,7 +9,8 @@ import {
 	Tooltip,
 	type TIcon
 } from '@/components';
-import { cn, shortAge, useNow } from '@/lib';
+import { useNow } from '@/hooks';
+import { cn, shortAge } from '@/lib';
 import { useWorkspace, type WorkspaceCx } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 import { syncLabel, type TSyncView } from './sync-view';

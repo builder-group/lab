@@ -2,9 +2,9 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
 import { cn } from '@/lib';
-import { RememberFocus, useFocusReturn } from '../display/focus-return';
 import { XIcon } from '../display/icons';
 import { IconButton } from '../input/Button';
+import { RememberFocus, useFocusReturn } from './focus-return';
 
 /** A modal window. Compose it as `<Dialog open onOpenChange><DialogContent>…</DialogContent></Dialog>`. */
 export const Dialog: React.FC<DialogPrimitive.Root.Props> = (props) => {

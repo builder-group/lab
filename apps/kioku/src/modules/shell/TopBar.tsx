@@ -14,7 +14,8 @@ import {
 	Tooltip,
 	tryOrTell
 } from '@/components';
-import { cn, fullTime, relativeTime, useNow } from '@/lib';
+import { useNow } from '@/hooks';
+import { cn, fullTime, relativeTime } from '@/lib';
 import { editAuthor, useLastEdit } from '../page';
 import {
 	findNode,

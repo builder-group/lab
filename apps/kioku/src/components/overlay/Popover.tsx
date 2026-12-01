@@ -8,7 +8,7 @@ import {
 	OVERLAY_ROW,
 	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE
-} from '../overlay';
+} from './classes';
 import { RememberFocus, useFocusReturn } from './focus-return';
 
 /** A floating panel opened by its trigger. Closes on a click outside or Escape. */

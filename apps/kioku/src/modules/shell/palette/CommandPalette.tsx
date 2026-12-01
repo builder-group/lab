@@ -16,7 +16,8 @@ import {
 	type TIcon
 } from '@/components';
 import { commands as host, type SearchHit, type Version } from '@/environment';
-import { cn, foldText, rankMatch, relativeTime, useNow } from '@/lib';
+import { useNow } from '@/hooks';
+import { cn, foldText, rankMatch, relativeTime } from '@/lib';
 import { useHistory, useReviewItems } from '../../source-control';
 import {
 	IconGlyph,

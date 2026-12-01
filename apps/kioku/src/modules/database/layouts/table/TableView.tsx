@@ -3,7 +3,8 @@ import React from 'react';
 import { flushSync } from 'react-dom';
 import { BotIcon, Button, Checkbox } from '@/components';
 import type { Row, RowGroup, RowPage, Total } from '@/environment';
-import { cn, useScrollEdges } from '@/lib';
+import { useScrollEdges } from '@/hooks';
+import { cn } from '@/lib';
 import { writeClipboard } from '../../../editor';
 import {
 	moveToTrash,

@@ -17,7 +17,8 @@ import {
 	Undo2Icon
 } from '@/components';
 import { DATABASE_FILE, type TrashItem } from '@/environment';
-import { rankMatch, relativeTime, useNow } from '@/lib';
+import { useNow } from '@/hooks';
+import { rankMatch, relativeTime } from '@/lib';
 import { parentPath, shownTitle, useWorkspace } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
 

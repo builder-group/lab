@@ -10,7 +10,8 @@ import {
 	tryOrTell
 } from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
-import { cn, useScrollEdges } from '@/lib';
+import { useScrollEdges } from '@/hooks';
+import { cn } from '@/lib';
 import {
 	baseName,
 	IconGlyph,

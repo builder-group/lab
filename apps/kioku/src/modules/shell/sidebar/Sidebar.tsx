@@ -37,7 +37,8 @@ import {
 	tryOrTell
 } from '@/components';
 import { appConfig, commands, isNative } from '@/environment';
-import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
+import { useNow, useScrollEdges } from '@/hooks';
+import { BUILD, cn } from '@/lib';
 import { newRowInTab } from '../../database';
 import { outsideCount, useReviewItems, VersionsTab } from '../../source-control';
 import {

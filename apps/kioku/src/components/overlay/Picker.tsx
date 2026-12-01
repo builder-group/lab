@@ -9,7 +9,7 @@ import {
 	OVERLAY_SEARCH_INPUT,
 	OVERLAY_SEPARATOR,
 	OVERLAY_SURFACE
-} from '../overlay';
+} from './classes';
 
 /**
  * A searchable list of options opened from any trigger, such as a select or multi-select table cell, like Notion's
