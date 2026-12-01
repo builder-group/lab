@@ -125,11 +125,11 @@ test.describe('pages', () => {
 		await expect.poll(() => workspace.exists(`${name}.md`)).toBe(true);
 		await expect(sidebar(page).getByRole('treeitem', { name: long, exact: true })).toBeVisible();
 
-		// A copy keeps the title, as Notion's does, under the name with `-2`, and so does a new page beside an untitled one
+		// A copy is named with `-2` and titled with the same number, and a new page beside an untitled one is named so
 		await page.getByRole('button', { name: 'Page actions' }).click();
 		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
 		await expect.poll(() => workspace.exists(`${name}-2.md`)).toBe(true);
-		await expect(title).toHaveValue(long);
+		await expect(title).toHaveValue(`${long} 2`);
 		await newPage();
 		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
 		await newPage();
