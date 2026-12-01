@@ -50,7 +50,6 @@ It isn't:
 - **Versions (SPEC 9.2):** a fenced block of a newer version than Kioku knows reads like the current one; making it read-only belongs to the update step.
 - **Inline blocks (SPEC 7.2):** a span whose first class is an identity reads as a span.
 - **Anchor lines (COMPATIBILITY 4):** only a `^id` line after a blank line in the same container is one; at the start of a container it is text.
-- **Writing new trees:** an anchor line that is the first block after frontmatter can read back as text once written new, see `tests/fuzz.rs`'s `written_new`. Kept and edited pages keep their bytes.
 
 ## API
 
@@ -201,7 +200,7 @@ The crate's tests run on their own, from the app's folder:
 ```sh
 pnpm --filter @repo/kioku test:markdown              # cargo test -p kioku-markdown
 cargo test -p kioku-markdown --test spec              # the specs' examples alone
-cargo test --release -p kioku-markdown --test fuzz -- --ignored keep_their_bytes   # random pages, as check:release runs them
+cargo test --release -p kioku-markdown --test fuzz -- --ignored   # thousands of random pages, as check:release runs them
 cargo clippy -p kioku-markdown --all-targets -- -D warnings
 cargo fmt -p kioku-markdown --check
 ```

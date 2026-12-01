@@ -10,15 +10,12 @@
 //!
 //! Arbitrary text, pieces of syntax with lone `\r`s, control characters and nestings thousands deep, never panics or
 //! overflows the stack, every span is in the text, kept it comes back byte for byte, and written with origins it
-//! passes the write guard (`arbitrary_text`). A few hundred cases run with the crate's tests, and more in
-//! `check:release`.
+//! passes the write guard (`arbitrary_text`).
 //!
-//! The first two run in a release build in `check:release`. Writing new trees still fails for some nestings of the
-//! reserved forms, see the crate's README, so that test runs on its own:
+//! A few hundred pages of each run with the crate's tests, and thousands in a release build in `check:release`:
 //!
 //! ```sh
-//! cargo test --release -p kioku-markdown --test fuzz -- --ignored keep_their_bytes
-//! cargo test --release -p kioku-markdown --test fuzz -- --ignored written_new
+//! cargo test --release -p kioku-markdown --test fuzz -- --ignored
 //! KIOKU_FUZZ_CASES=20000 KIOKU_FUZZ_SEED=7 cargo test --release -p kioku-markdown --test fuzz -- --ignored
 //! ```
 //!
@@ -42,8 +39,13 @@ fn random_pages_keep_their_bytes_and_edits_pass_the_guard() {
 }
 
 #[test]
-#[ignore = "thousands of pages; fails for some nestings of the reserved forms yet"]
 fn random_pages_written_new_read_back_as_the_same_tree() {
+    run_on(|seed| Page::new(seed).text(), 300, written_new);
+}
+
+#[test]
+#[ignore = "thousands of pages; runs in check:release"]
+fn random_pages_written_new_keep_their_tree() {
     run(written_new);
 }
 

@@ -713,8 +713,14 @@ impl<'d> Writer<'d> {
         }
         let blank = match (prev.item, style) {
             (Some(a), Some(b)) => !(same_list(a, b) && a.tight),
-            // The body starts on the line after the frontmatter
-            _ if prev.frontmatter => false,
+            // The body starts on the line after the frontmatter, but an anchor line is one only after a blank line
+            _ if prev.frontmatter => match edit {
+                EditBlock::Node(node) => matches!(node.kind, EditKind::AnchorLine { .. }),
+                EditBlock::Keep(_) => matches!(
+                    origin.and_then(|(_, info)| info.block).map(|b| &b.kind),
+                    Some(BlockKind::AnchorLine { .. })
+                ),
+            },
             (None, Some(b)) => {
                 let interrupts = b.kind == ListKind::Bullet || b.number == 1;
                 !(container.kind == Holder::Item && prev.first && prev.paragraph && interrupts)

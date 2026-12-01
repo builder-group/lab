@@ -646,6 +646,24 @@ fn a_divider_moved_to_the_top_is_not_read_as_frontmatter() {
 }
 
 #[test]
+fn an_anchor_line_first_after_frontmatter_keeps_its_blank_line() {
+    let edit = EditDocument {
+        frontmatter: Some(kioku_markdown::EditFrontmatter::Yaml {
+            yaml: "a: 1\n".into(),
+        }),
+        blocks: vec![node(EditKind::AnchorLine {
+            text: "^fuses".into(),
+        })],
+    };
+    let output = save(&edit, "").expect("saves");
+    assert_eq!(output.text, "---\na: 1\n---\n\n^fuses\n");
+    assert!(matches!(
+        parse(&output.text).blocks[0].kind,
+        BlockKind::AnchorLine { .. }
+    ));
+}
+
+#[test]
 fn a_new_item_matches_its_neighbors() {
     let original = "* One\n* Two\n\n3) Three\n";
     let document = parse(original);
