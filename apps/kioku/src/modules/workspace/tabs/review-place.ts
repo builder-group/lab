@@ -1,4 +1,4 @@
-import { ownerPath, pageTitle } from './page-file';
+import { ownerPath, pageTitle } from '../page-file';
 
 /**
  * A change shown in a review tab: a file's change not in a version yet, made in Kioku or by an agent, a file changed

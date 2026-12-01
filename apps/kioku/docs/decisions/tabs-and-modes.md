@@ -35,7 +35,7 @@ This is the current fit.
 
 ## Decision
 
-Every tab has a mode, read from its place (`modeOf` in `workspace/tab-mode.ts`), and the sidebar shows the current tab's mode. `TabsCx` holds the rules:
+Every tab has a mode, read from its place (`modeOf` in `workspace/tabs/tab-mode.ts`), and the sidebar shows the current tab's mode. `TabsCx` holds the rules:
 
 - **Selecting a tab** switches the sidebar to its mode.
 - **Choosing a mode** in the sidebar's bottom bar, by ⇧⌘G or by ⌘, and the app menu's Settings…, selects that mode's tab, or opens it after the current tab on what the mode showed last. Versions without a choice shows an empty tab that asks for one; Settings opens on Preferences.
