@@ -392,9 +392,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							openFile={
 								isNative
 									? (src) =>
-											void tryOrTell("Couldn't open the file", () =>
-												workspace.openFile(path, src)
-											)
+											void tryOrTell("Couldn't open the file", () => workspace.openFile(path, src))
 									: undefined
 							}
 							fileInfo={async (src) => {

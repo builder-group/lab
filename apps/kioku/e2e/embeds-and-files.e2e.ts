@@ -15,7 +15,8 @@ import { clickOnHover, editor, expect, settled, sidebar, test, type TWorkspace }
  */
 
 test.beforeEach(async ({ page }) => {
-	const offline = /(^|\.)(youtube\.com|ytimg\.com|googlevideo\.com|vimeo\.com|spotify\.com|example\.org)$/;
+	const offline =
+		/(^|\.)(youtube\.com|ytimg\.com|googlevideo\.com|vimeo\.com|spotify\.com|example\.org)$/;
 	await page.context().route(
 		(url) => offline.test(url.hostname),
 		(route) => route.abort()
