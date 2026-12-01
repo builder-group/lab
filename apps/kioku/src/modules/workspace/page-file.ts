@@ -1,6 +1,5 @@
 import { parse } from 'yaml';
 import { DATABASE_FILE, SETTINGS_FILE, type PropertyChanges } from '@/environment';
-import { foldText } from '@/lib';
 
 /**
  * A page's text as the window reads it. The window only reads properties; Rust writes them line by line, see
@@ -190,19 +189,15 @@ export function shownTitle(name: string): string {
 }
 
 /**
- * How a link to `path` is written between `[[` and `]]`: by its file name, with the folder only when another of
- * `pages` has the same file name, as writers write a link (SPEC 7.1). The `[[` search, the link field and the pages
- * made in a page, by `/page` or Turn into, write links this way.
+ * How a link to `path`, a page or a database's folder, is written between `[[` and `]]`: its path from the
+ * workspace's root without `.md`, as writers write a link (the workspace format's "Links and paths"). The `[[`
+ * search, the link field and the pages made in a page, by `/page` or Turn into, write links this way.
  */
-export function linkValue(path: string, pages: readonly string[]): string {
-	const name = baseName(path);
-	const isShared = pages.some(
-		(other) => other !== path && foldText(baseName(other)) === foldText(name)
-	);
-	return isShared ? path.replace(/\.md$/i, '') : name;
+export function linkValue(path: string): string {
+	return path.replace(/\.md$/i, '');
 }
 
-/** What an untitled page shows as its title, as `title: ""` reads (SPEC 2.1) */
+/** What an untitled page shows as its title, as `title: ""` reads (the workspace format's "Titles") */
 export const UNTITLED = 'Untitled';
 
 /** How the sidebar, a tab and the breadcrumb name a page without a title: "New page", as Notion's do */

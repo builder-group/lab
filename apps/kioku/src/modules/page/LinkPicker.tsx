@@ -39,7 +39,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 			url != null ? '' : foldText(query.trim()),
 			url != null ? 0 : 8
 		).map((path): TSearchListItem<string> => ({
-			value: `page:${linkValue(path, pages)}`,
+			value: `page:${linkValue(path)}`,
 			label: pageTitle(path),
 			group: 'Link to page',
 			content: (

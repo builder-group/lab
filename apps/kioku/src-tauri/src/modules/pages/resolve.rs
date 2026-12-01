@@ -7,7 +7,7 @@
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::index;
 use crate::modules::pages::links;
-use kioku_format::links::{file_form, resolve, Pages, Resolved};
+use kioku_format::links::{resolve, target_for, Pages, Resolved};
 use kioku_format::names::{fold, parent, stem_of};
 use rusqlite::Connection;
 use serde::Serialize;
@@ -209,26 +209,13 @@ fn linking(
     return Ok(rows);
 }
 
-/// `text`, a page at `from`, with every link whose target is `link`'s pointed at the page at `path` in its file
-/// form, keeping each link's `#heading` and `|label`, for an ambiguous link the person picked a page for. Links in
-/// code stay as written.
-pub fn with_link_pointed(
-    root: &Path,
-    from: &str,
-    text: &str,
-    link: &str,
-    path: &str,
-) -> Result<String, String> {
-    let schemas = Schemas::load(root)?;
-    let form = index::with_index(root, |conn| {
-        index::refresh(conn, root, None)?;
-        let pages = IndexPages::new(conn, &schemas);
-        let form = file_form(&pages, from, path);
-        return pages.checked(form);
-    })?;
+/// `text` with every link whose target is `link`'s pointed at the page at `path` by its full path, keeping each
+/// link's `#heading` and `|label`, for an ambiguous link the person picked a page for. Links in code stay as written.
+pub fn with_link_pointed(text: &str, link: &str, path: &str) -> String {
+    let form = target_for(path);
     let wanted = fold(links::target(link));
     let next = links::rewrite(text, |target| {
         return (fold(target) == wanted && target != form).then(|| form.clone());
     });
-    return Ok(next.unwrap_or_else(|| text.to_string()));
+    return next.unwrap_or_else(|| text.to_string());
 }

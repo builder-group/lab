@@ -2548,11 +2548,11 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Goals/Squat.md"),
-            "---\nPillar: \"[[Body]]\"\nTerm: Short\n---\nFor [[Body#Strength]].\n"
+            "---\nPillar: \"[[Pillars/Body]]\"\nTerm: Short\n---\nFor [[Pillars/Body#Strength]].\n"
         );
         assert_eq!(
             read(&dir, "Journal.md"),
-            "Felt good, see [[Body|my health]] and [[Body]].\n"
+            "Felt good, see [[Pillars/Body|my health]] and [[Pillars/Body]].\n"
         );
         // Every file the rename touched is the agent's change, none an outside one
         assert!(outside_paths(&root).is_empty());
@@ -2753,7 +2753,7 @@ mod tests {
         assert_eq!(renamed.path, "Journal/reading-list");
         assert_eq!(
             read(&dir, "Journal.md"),
-            format!("{journal}\n[[reading-list]]\n")
+            format!("{journal}\n[[Journal/reading-list]]\n")
         );
         assert!(
             read(&dir, "Journal/reading-list/database.yaml").contains("\ntitle: Reading list\n")
@@ -2852,9 +2852,15 @@ mod tests {
             copied.contains("![Wiring](Van%20list-2/wiring.png)"),
             "{copied}"
         );
-        // Its links into what it copied name the copies, by as much of their path as names only them
-        assert!(copied.contains("[[Van list-2/Inverter notes]]"), "{copied}");
-        assert!(copied.contains("[[Van list-2/Fuses|fuses]]"), "{copied}");
+        // Its links into what it copied name the copies, by their full path
+        assert!(
+            copied.contains("[[Projects/Van list-2/Inverter notes]]"),
+            "{copied}"
+        );
+        assert!(
+            copied.contains("[[Projects/Van list-2/Fuses|fuses]]"),
+            "{copied}"
+        );
         assert!(copied.contains("[[Elsewhere]]"), "{copied}");
         assert!(
             copied.contains("  - Fuses\n  - Inverter notes\n"),
@@ -2866,7 +2872,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Projects/Van list-2/Fuses.md"),
-            "Back to [[Van list-2]].\n"
+            "Back to [[Projects/Van list-2]].\n"
         );
         assert!(dir.path().join("Projects/Van list-2/wiring.png").is_file());
         // The original and the pages linking to it stay as they were

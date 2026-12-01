@@ -291,7 +291,7 @@ test.describe('text formatting', () => {
 		// The page goes last in this page's order, as any page made in the window does
 		await expect
 			.poll(() => workspace.read('content.md'))
-			.toBe('---\ntitle: Content\norder:\n  - seeds\n---\n[[seeds]]\n\nAfter\n');
+			.toBe('---\ntitle: Content\norder:\n  - seeds\n---\n[[content/seeds]]\n\nAfter\n');
 		await expect
 			.poll(() => workspace.read('content/seeds.md'))
 			.toMatch(/^---\ntitle: Seeds\n---\nTomatoes and basil\./);
@@ -327,7 +327,7 @@ test.describe('text formatting', () => {
 		await expect.poll(() => workspace.exists('content/seeds.md')).toBe(false);
 		await page.keyboard.press('Meta+Shift+z');
 		await expect.poll(() => workspace.exists('content/seeds.md')).toBe(true);
-		await expect.poll(() => workspace.read('content.md')).toContain('[[seeds]]');
+		await expect.poll(() => workspace.read('content.md')).toContain('[[content/seeds]]');
 	});
 
 	test('should take blocks moved to another page back from both pages with ⌘Z, and move them again with ⌘⇧Z, as one step', async ({

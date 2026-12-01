@@ -140,7 +140,7 @@ pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> 
             .into_iter()
             .filter(|t| kioku_format::links::resolve(&pages, &file, t) != named)
             .collect();
-        let form = kioku_format::links::file_form(&pages, &file, &other);
+        let form = kioku_format::links::target_for(&other);
         return pages.checked((kept, form));
     })?;
     if linked {
@@ -374,7 +374,10 @@ mod tests {
         };
         assert_eq!(link(true), "Goals/Run.md");
         let read = || read_text(root.clone(), "Goals/Run.md".into()).unwrap();
-        assert_eq!(read(), "---\nTerm: Long\nPillar: \"[[Health]]\"\n---\n");
+        assert_eq!(
+            read(),
+            "---\nTerm: Long\nPillar: \"[[Pillars/Health]]\"\n---\n"
+        );
         link(false);
         assert_eq!(read(), "---\nTerm: Long\n---\n");
         let error = link_row(

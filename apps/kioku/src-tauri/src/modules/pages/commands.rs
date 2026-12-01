@@ -289,21 +289,12 @@ pub fn backlinks(root_path: String, path: String) -> Result<Vec<Backlink>, Kioku
     return Ok(resolve::backlinks(&root, &path)?);
 }
 
-/// `text`, the page at `from`, with the links whose target is `link`'s pointed at the page at `path` in the form a
-/// writer writes, `[[ideas/garden-plan]]`, for picking the page an ambiguous link means
+/// `text` with the links whose target is `link`'s pointed at the page at `path` in the form a writer writes, its full
+/// path `[[ideas/garden-plan]]`, for picking the page an ambiguous link means
 #[tauri::command(async)]
 #[specta::specta]
-pub fn with_link_pointed(
-    root_path: String,
-    from: String,
-    text: String,
-    link: String,
-    path: String,
-) -> Result<String, KiokuError> {
-    let root = root(&root_path)?;
-    return Ok(resolve::with_link_pointed(
-        &root, &from, &text, &link, &path,
-    )?);
+pub fn with_link_pointed(text: String, link: String, path: String) -> Result<String, KiokuError> {
+    return Ok(resolve::with_link_pointed(&text, &link, &path));
 }
 
 /// Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
@@ -722,7 +713,7 @@ mod tests {
         let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
         assert_eq!(
             read("Notes.md"),
-            "See [[Body]], not `[[Health]]`.\n\n```md\n[[Health]]\n```\n"
+            "See [[Pillars/Body]], not `[[Health]]`.\n\n```md\n[[Health]]\n```\n"
         );
         assert_eq!(read("Help.md"), only_code);
     }
@@ -739,12 +730,12 @@ mod tests {
         let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
         assert_eq!(
             read("Goals/Squat.md"),
-            "---\nPillar: \"[[Body]]\"\nTerm: Short\n---\nFor [[Body#Strength]].\n"
+            "---\nPillar: \"[[Pillars/Body]]\"\nTerm: Short\n---\nFor [[Pillars/Body#Strength]].\n"
         );
         // A link with its folder gets the shortest end of the new path that names only the page
         assert_eq!(
             read("Journal.md"),
-            "Felt good, see [[Body|my health]] and [[Body]].\n"
+            "Felt good, see [[Pillars/Body|my health]] and [[Pillars/Body]].\n"
         );
         // The rewritten files are the app's own edits, not changes waiting for review
         let outside: Vec<String> = changes(root.clone())
@@ -773,11 +764,11 @@ mod tests {
         .unwrap();
         let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
         // A relation's link names a row of its database, so it follows the row
-        assert!(read("Goals/Squat.md").starts_with("---\nPillar: \"[[Body]]\""));
+        assert!(read("Goals/Squat.md").starts_with("---\nPillar: \"[[Pillars/Body]]\""));
         // A link two pages fit names neither, so it stays as written
         assert_eq!(
             read("Journal.md"),
-            "Felt good, see [[Body|my health]] and [[Health]].\n"
+            "Felt good, see [[Pillars/Body|my health]] and [[Health]].\n"
         );
     }
 
@@ -799,7 +790,7 @@ mod tests {
         assert_eq!(moved.unwrap_err().kind, ErrorKind::OutsideChanged);
         assert_eq!(
             read_text(root.clone(), "Journal.md".into()).unwrap(),
-            "Felt good, see [[Body|my health]] and [[Body]]. Agent was here.\n"
+            "Felt good, see [[Pillars/Body|my health]] and [[Pillars/Body]]. Agent was here.\n"
         );
         assert_eq!(origin_of(&root, "Journal.md"), Some(trust::Origin::Outside));
         assert_eq!(origin_of(&root, "Goals/Squat.md"), Some(trust::Origin::You));
@@ -823,7 +814,7 @@ mod tests {
         );
         assert_eq!(
             read("Journal.md"),
-            "Felt good, see [[Health|my health]] and [[Health]].\n"
+            "Felt good, see [[Life/Areas/Health|my health]] and [[Health]].\n"
         );
         // A link by title still names the moved page, so it stays as written
         assert!(read("Goals/Squat.md").contains("Pillar: \"[[Health]]\""));

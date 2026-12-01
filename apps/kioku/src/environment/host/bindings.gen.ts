@@ -106,10 +106,10 @@ export const commands = {
 	/**  The pages that link to the page at `path`, each once, for its panel's Linked from, see `resolve::backlinks` */
 	backlinks: (rootPath: string, path: string) => typedError<Backlink[], KiokuError>(__TAURI_INVOKE("backlinks", { rootPath, path })),
 	/**
-	 *  `text`, the page at `from`, with the links whose target is `link`'s pointed at the page at `path` in the form a
-	 *  writer writes, `[[ideas/garden-plan]]`, for picking the page an ambiguous link means
+	 *  `text` with the links whose target is `link`'s pointed at the page at `path` in the form a writer writes, its full
+	 *  path `[[ideas/garden-plan]]`, for picking the page an ambiguous link means
 	 */
-	withLinkPointed: (rootPath: string, from: string, text: string, link: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_link_pointed", { rootPath, from, text, link, path })),
+	withLinkPointed: (text: string, link: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_link_pointed", { text, link, path })),
 	/**
 	 *  Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `seen` holds the
 	 *  value the person saw of each property changed, `null` for none: one an agent changed since to another value is

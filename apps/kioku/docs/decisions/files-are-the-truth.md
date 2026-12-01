@@ -50,7 +50,7 @@ A workspace is a folder of plain files in a git repository, described in full in
 ## Consequences
 
 - Any change made outside Kioku is just a change of files. Kioku notices it and shows it for review, see [versions and sync](../versions-and-sync.md).
-- Because a page is its path, a rename, move or new title rewrites every link that would no longer name it in the same operation. Links name pages by file name first and by title or alias last, so they need a resolution rule and an ambiguity state.
+- Because a page is its path, a rename, move or new title rewrites every link that would no longer name it in the same operation. Kioku writes links by the page's full path, and reads other tools' links by file name, path end, title or alias, so they need a resolution rule and an ambiguity state.
 - The title is data, so it holds any character, and a database's Name is a frontmatter value like its other properties. The file name is a slug, which Finder and Obsidian show instead of the title.
 - An `id:` in every page would have made renames trivial, at the cost of noise in every file, ids that other tools and copies duplicate, and a rule every agent must keep. Block links aren't built; the attribute syntax already keeps `{#id}`, which is where a block's id would go when something refers to it.
 - A database of hundreds of thousands of rows without page text would be better as one CSV file, which the format doesn't support.

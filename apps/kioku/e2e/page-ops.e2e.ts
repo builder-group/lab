@@ -39,13 +39,13 @@ test.describe('page ops', () => {
 
 		// The page, its folder and what points at them move as one, the file named for the new title. The files
 		// land one after another, so each is waited for rather than read once after the first. A link that no longer
-		// finds the page is written by its shortest file name
+		// finds the page is written by its full path
 		await expect.poll(() => workspace.exists('porto/day-1.md')).toBe(true);
 		await expect.poll(() => workspace.exists('porto/beach.png')).toBe(true);
 		await expect.poll(() => workspace.exists('lisbon')).toBe(false);
 		await expect
 			.poll(() => workspace.read('porto.md'))
-			.toBe('---\ntitle: Porto\n---\n![Beach](porto/beach.png)\n\nSee [[day-1]].\n');
+			.toBe('---\ntitle: Porto\n---\n![Beach](porto/beach.png)\n\nSee [[porto/day-1]].\n');
 		await expect
 			.poll(() => workspace.read('plans.md'))
 			.toBe('---\ntitle: Plans\n---\nOff to [[porto]] in spring.\n');
