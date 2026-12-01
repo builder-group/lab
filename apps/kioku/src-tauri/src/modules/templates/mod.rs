@@ -25,11 +25,11 @@ use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::files::names::free_path;
 use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
-use crate::modules::pages::titles;
 use chrono::NaiveDate;
 use kioku_format::frontmatter;
 use kioku_format::layout;
 use kioku_format::names::{self, file_name, NameStyle};
+use kioku_format::title;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -198,7 +198,7 @@ pub fn made_text(
     let (vars, linked) = template_vars(root, schemas, folder, template, &text, day, title, make)?;
     let made = render::instantiate(&text, &vars).map_err(KiokuError::invalid)?;
     let made = frontmatter::set(&made, set, &[])
-        .and_then(|made| titles::with_title(&made, title, true))
+        .and_then(|made| title::with_title(&made, title, true))
         .map_err(|refusal| KiokuError::invalid(refusal.message(template)))?;
     return Ok((made, linked));
 }
@@ -305,7 +305,7 @@ fn is_today_template(root: &Path, folder: &str, name: &str) -> bool {
     }
     let path = template_path(folder, name);
     return files::read(root, &path)
-        .is_ok_and(|text| is_titled_today(&titles::read(&path, &text).text));
+        .is_ok_and(|text| is_titled_today(&title::read(&path, &text).text));
 }
 
 /// Whether a template is titled @Today, as Notion's daily templates are, with the ` 2` a taken name gets

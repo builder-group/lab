@@ -18,10 +18,10 @@ use crate::environment::{events, workspace};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::pages::links;
-use crate::modules::pages::titles;
 use fresh::Reader;
 use kioku_format::frontmatter;
 use kioku_format::names::{self, fold, is_page, stem_of};
+use kioku_format::title;
 use kioku_format::title::aliases;
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
@@ -578,8 +578,7 @@ impl PageEntry {
         let (properties, body) = frontmatter::parse(text);
         // The body through the Markdown engine, so links, headings and dates in code don't count
         let document = kioku_markdown::parse(body);
-        let heading = document.title.as_ref().map(|t| t.text.as_str());
-        let title = titles::of(&properties, heading, path).text;
+        let title = title::of(&properties, &document, path).text;
         let facts = kioku_markdown::extract(&document);
         let mut page_links: Vec<(Option<String>, String)> = Vec::new();
         for (name, value) in &properties {
@@ -894,7 +893,7 @@ pub fn title_and_aliases(
     }));
 }
 
-/// Titles by path: every page's, as `titles::read` reads it, and every database's, keyed by its folder. The
+/// Titles by path: every page's, as `kioku_format::title::read` reads it, and every database's, keyed by its folder. The
 /// sidebar, tabs, links and ⌘K show them, so one call returns all of them.
 pub fn titles(conn: &mut Connection, root: &Path) -> Result<HashMap<String, String>, String> {
     refresh(conn, root, None)?;

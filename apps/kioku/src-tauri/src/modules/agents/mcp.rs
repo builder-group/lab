@@ -15,12 +15,12 @@ use crate::modules::files::names::free_path;
 use crate::modules::files::names::is_database;
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
-use crate::modules::pages::titles;
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
 use kioku_format::format::{self, Format};
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{self, database_of, is_database_file, is_page, NameStyle};
+use kioku_format::title;
 use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -422,7 +422,7 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
     let (properties, _) = frontmatter::parse(&text);
     return Ok(to_json(&json!({
         "path": path,
-        "title": titles::read(&path, &text).text,
+        "title": title::read(&path, &text).text,
         "base_id": base_id,
         "properties": properties,
         "text": text,
@@ -747,7 +747,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
     // A page made for a title has it as `title:`, its first key
     let text = match (&args.path, &args.title) {
         (None, Some(title)) => {
-            titles::with_title(&text, title, true).map_err(|refusal| refusal.message(&path))?
+            title::with_title(&text, title, true).map_err(|refusal| refusal.message(&path))?
         }
         _ => text,
     };

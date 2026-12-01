@@ -10,8 +10,8 @@ use crate::modules::files::names::free_path;
 use crate::modules::files::trust::Origin;
 use crate::modules::history::agent_edits;
 use crate::modules::pages::apply::{self, Author, Op, Revert};
-use crate::modules::pages::titles;
 use kioku_format::names::{name_of, parent, stem_of, strip_md};
+use kioku_format::title;
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
@@ -56,7 +56,7 @@ fn title_when_gone(root: &Path, group: &Group) -> String {
             .title
             .unwrap_or_else(|| name_of(&group.path).to_string());
     }
-    return titles::read(&group.path, &text).text;
+    return title::read(&group.path, &text).text;
 }
 
 /// Where a restore put a page or database

@@ -24,11 +24,11 @@ use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::resolve::IndexPages;
-use crate::modules::pages::{favorites, images, links, order, titles};
+use crate::modules::pages::{favorites, images, links, order};
 use kioku_format::layout::{self, SETTINGS_FILE};
 use kioku_format::links::{resolve, target_for, Changed, Entry, Pages, Resolved};
 use kioku_format::names::{database_file, fold, is_page, name_of, parent, stem_of, strip_md};
-use kioku_format::title::{Source, TITLE_KEY};
+use kioku_format::title::{self, Source, TITLE_KEY};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -114,7 +114,7 @@ fn plan_as(
     if let Some((file, title)) = &titled {
         texts.edit(file, |text| {
             let written = if is_page(file) {
-                titles::with_title(text, title, false)
+                title::with_title(text, title, false)
             } else {
                 let mut set = Map::new();
                 set.insert(TITLE_KEY.to_string(), Value::String(title.clone()));
@@ -454,7 +454,7 @@ pub fn links_to_keep(
                 .unwrap_or_else(|| (stem_of(from).to_string(), Vec::new()));
             // A page without `title:` takes its title from its file name, which the move may change
             let is_from_name = files::read(root, from)
-                .is_ok_and(|text| titles::read(from, &text).source == Source::FileName);
+                .is_ok_and(|text| title::read(from, &text).source == Source::FileName);
             let title_after = match &change.title {
                 Some((page, title)) if page == from => title.clone(),
                 _ if is_from_name => stem_of(to).to_string(),

@@ -9,9 +9,9 @@ use crate::common::KiokuError;
 use crate::environment::git::{self, run, run_ok, run_with_env};
 use crate::environment::workspace;
 use crate::modules::history::git::identity_args;
-use crate::modules::pages::titles;
 use kioku_format::frontmatter;
 use kioku_format::names;
+use kioku_format::title;
 use kioku_format::yaml_merge;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -399,8 +399,8 @@ fn titled_copy(top: &Path, path: &str, copy: &str, blob: &str) -> Result<String,
     else {
         return Ok(blob.to_string());
     };
-    let title = format!("{} ({COPY_LABEL})", titles::read(path, &text).text);
-    return match titles::with_title(&text, title.trim(), false) {
+    let title = format!("{} ({COPY_LABEL})", title::read(path, &text).text);
+    return match title::with_title(&text, title.trim(), false) {
         Ok(titled) => store_text(top, copy, &titled),
         Err(_) => Ok(blob.to_string()),
     };

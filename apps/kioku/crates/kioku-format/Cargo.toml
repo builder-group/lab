@@ -8,6 +8,7 @@ edition = "2021"
 publish = false
 
 [dependencies]
+kioku-markdown = { path = "../kioku-markdown" }
 serde_json = "1.0.154"
 yaml-rust2 = "0.13"
 unicode-normalization = "0.1"
