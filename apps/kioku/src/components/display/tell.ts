@@ -29,6 +29,10 @@ export async function tryOrTell(title: string, action: () => Promise<unknown>): 
  * Restore. The action closes the toast and runs `undo`, and a failure is told under `failure`, such as "Couldn't undo
  * the move". It stays 20 seconds, as Notion's does, so there is time to react, and its timer pauses while it is
  * hovered. Answers the toast's id.
+ *
+ * `undo` is always a recorded step's undo, so the toast and ⌘Z take back the same thing once: features show it through
+ * `DataHistory.toast` for data, and the block chrome for an editor step tied to a change elsewhere. See
+ * `docs/decisions/data-undo.md`.
  */
 export function toastWithUndo(toast: TUndoToast): string {
 	const { title, description, type, label = 'Undo', undo, failure } = toast;

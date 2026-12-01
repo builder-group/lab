@@ -6,7 +6,7 @@ export interface TBlockChromeHost {
 	openLink: (value: string) => void;
 	/**
 	 * Adds Markdown to the end of the page at `path` through the workspace's normal write, which refuses a page with
-	 * an outside change waiting. Resolves to the page's title and a function that takes the blocks out again.
+	 * an outside change waiting. Resolves to the page's title and how to take the blocks out again and add them back.
 	 */
 	moveTo: (path: string, markdown: string) => Promise<TMoved>;
 	/** A page search for Move to, like the one `[[` opens */
@@ -32,12 +32,19 @@ export interface TBlockChromeHost {
 	onEscapeOut?: () => void;
 }
 
-export interface TMadePage {
-	link: string;
-	/** Deletes the page, wherever it went since */
+/**
+ * A change an action of the editor made outside its page, such as Move to's blocks added to another page, which the
+ * action's step of the editor's history takes back and does again
+ */
+export interface TChangeElsewhere {
 	undo: () => Promise<void>;
-	/** Brings the page deleted by `undo` back as it was */
+	/** Does again what `undo` took back */
 	redo: () => Promise<void>;
+}
+
+/** A page Turn into Page made: `undo` deletes it, wherever it went since, and `redo` brings it back as it was */
+export interface TMadePage extends TChangeElsewhere {
+	link: string;
 }
 
 /** What `/page` and the full-page `/database` make inside the page */
@@ -53,9 +60,10 @@ export interface TBlockEdit {
 	isUnsaved: boolean;
 }
 
-export interface TMoved {
+/** Blocks Move to added to another page: `undo` takes them out again, and `redo` adds them again */
+export interface TMoved extends TChangeElsewhere {
+	/** The page's title */
 	title: string;
-	undo: () => Promise<void>;
 }
 
 /** Offers every page but the one the blocks are on */
