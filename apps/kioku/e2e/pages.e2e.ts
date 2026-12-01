@@ -470,7 +470,11 @@ test.describe('pages', () => {
 			);
 			expect(atTop).toBe('Change icon');
 		}
-		await page.getByRole('button', { name: 'Remove' }).click({ force: true });
+		// The cover's own Remove, not the icon picker's while it closes
+		await page
+			.locator('.group\\/cover')
+			.getByRole('button', { name: 'Remove' })
+			.click({ force: true });
 		await expect
 			.poll(() => workspace.read('garden-plan.md'))
 			.toBe('---\ntitle: Garden plan\nicon: 🌱\n---\nTomatoes along the fence.\n');
