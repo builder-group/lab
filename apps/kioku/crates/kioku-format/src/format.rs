@@ -22,18 +22,18 @@ pub enum Format {
 
 impl Format {
     pub fn name(self) -> &'static str {
-        return match self {
+        match self {
             Format::Database => "database",
             Format::Workspace => "workspace",
-        };
+        }
     }
 
     /// The file that carries the family's tag
     pub fn file(self) -> &'static str {
-        return match self {
+        match self {
             Format::Database => DATABASE_FILE,
             Format::Workspace => SETTINGS_FILE,
-        };
+        }
     }
 
     /// The version this build reads and writes, from the family's migrations (`versions`)
@@ -42,17 +42,17 @@ impl Format {
             Format::Workspace => Family::Workspace,
             Format::Database => Family::Database,
         };
-        return versions::current(versions::MIGRATIONS, family);
+        versions::current(versions::MIGRATIONS, family)
     }
 
     /// The tag of `version`, such as `database@1`
     pub fn tag(self, version: u32) -> String {
-        return format!("{}@{version}", self.name());
+        format!("{}@{version}", self.name())
     }
 
     /// The line a new file of this family starts with, such as `$kioku: database@1`
     pub fn tag_line(self) -> String {
-        return format!("{TAG_KEY}: {}\n", self.tag(self.current()));
+        format!("{TAG_KEY}: {}\n", self.tag(self.current()))
     }
 }
 
@@ -68,7 +68,7 @@ pub struct Tag {
 impl Tag {
     /// A version newer than this build knows: read as well as it can be, never written
     pub fn is_newer(&self, current: u32) -> bool {
-        return self.version > current;
+        self.version > current
     }
 }
 
@@ -113,25 +113,25 @@ pub fn read(doc: &Yaml, format: Format) -> Tag {
             format.tag(format.current())
         ));
     };
-    return Tag {
+    Tag {
         version,
         problem: None,
-    };
+    }
 }
 
 /// The tag of a file's text: `None` for text that doesn't read as YAML, whose tag can't be known
 pub fn read_text(text: &str, format: Format) -> Option<Tag> {
     let docs = YamlLoader::load_from_str(text).ok()?;
     let doc = docs.into_iter().next().unwrap_or(Yaml::BadValue);
-    return Some(read(&doc, format));
+    Some(read(&doc, format))
 }
 
 /// Why a file in a newer format can't be changed, for the person and for agents
 pub fn newer_message(path: &str, format: Format, version: u32) -> String {
-    return format!(
+    format!(
         "{path} is in a newer format, {}, than this version of Kioku reads, so it can't be changed here. Update Kioku to change it.",
         format.tag(version)
-    );
+    )
 }
 
 /// Refuses a write of `text` to `path`, a file of `format`, that this build couldn't read back: the file as it is
@@ -144,9 +144,9 @@ pub fn check_write(
 ) -> Result<(), String> {
     let first = |text: &str| -> Result<Yaml, String> {
         let docs = YamlLoader::load_from_str(text).map_err(|e| {
-            return format!("{path} doesn't read as YAML ({e}), so it was not written. Check its indentation and quotes.");
+            format!("{path} doesn't read as YAML ({e}), so it was not written. Check its indentation and quotes.")
         })?;
-        return Ok(docs.into_iter().next().unwrap_or(Yaml::Null));
+        Ok(docs.into_iter().next().unwrap_or(Yaml::Null))
     };
     if let Some(current) = current {
         if let Ok(doc) = first(current) {
@@ -170,7 +170,7 @@ pub fn check_write(
     if tag.is_newer(format.current()) {
         return Err(newer_message(path, format, tag.version));
     }
-    return Ok(());
+    Ok(())
 }
 
 #[cfg(test)]
@@ -178,7 +178,7 @@ mod tests {
     use super::*;
 
     fn tag(text: &str) -> Tag {
-        return read_text(text, Format::Database).unwrap();
+        read_text(text, Format::Database).unwrap()
     }
 
     #[test]

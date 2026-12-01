@@ -17,19 +17,19 @@ pub const TEMPLATE_FOLDER: &str = "_templates";
 
 /// The folder of the templates of the database in `database`
 pub fn template_folder(database: &str) -> String {
-    return crate::names::join(database, TEMPLATE_FOLDER);
+    crate::names::join(database, TEMPLATE_FOLDER)
 }
 
 /// The database whose template `path` is, `trips` for `trips/_templates/daily.md`; `None` for any other path
 pub fn template_database(path: &str) -> Option<&str> {
     let folder = crate::names::parent(path);
     let database = folder.strip_suffix(TEMPLATE_FOLDER)?;
-    return match database {
+    match database {
         "" => None,
         database => database
             .strip_suffix('/')
             .filter(|_| crate::names::is_page(path)),
-    };
+    }
 }
 
 #[cfg(test)]

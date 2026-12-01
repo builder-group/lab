@@ -33,7 +33,7 @@ pub const MIGRATIONS: &[Migration] = &[];
 
 /// The version this build reads and writes of `family`: 1, and one more for each of its migrations in `migrations`
 pub fn current(migrations: &[Migration], family: Family) -> u32 {
-    return 1 + migrations.iter().filter(|m| m.family == family).count() as u32;
+    1 + migrations.iter().filter(|m| m.family == family).count() as u32
 }
 
 /// `text`, of `family` at version `from`, moved to the current version by each migration from `from` on, each
@@ -65,7 +65,7 @@ pub fn migrate(
             )
         })?;
     }
-    return Ok(now);
+    Ok(now)
 }
 
 #[cfg(test)]
@@ -74,19 +74,19 @@ mod tests {
 
     /// A made-up step of `view`, the format spec's example: `limit` renamed `page_size`
     fn page_size(text: &str) -> Result<String, String> {
-        return Ok(text.replace("limit:", "page_size:"));
+        Ok(text.replace("limit:", "page_size:"))
     }
 
     fn has_no_limit(text: &str) -> Result<(), String> {
-        return match text.contains("limit:") {
+        match text.contains("limit:") {
             true => Err("`limit` is gone in this version".to_string()),
             false => Ok(()),
-        };
+        }
     }
 
     /// A made-up step that leaves the old form, which its check catches
     fn forgets(text: &str) -> Result<String, String> {
-        return Ok(text.to_string());
+        Ok(text.to_string())
     }
 
     #[test]

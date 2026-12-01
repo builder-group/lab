@@ -4,9 +4,10 @@ import path from 'node:path';
 /**
  * Kioku's checks in three tiers, see docs/testing.md:
  *
- * - `check`, after every change: typecheck, lint and unit tests side by side, the Rust tests when something under
- *   `src-tauri/` or `crates/` differs from `HEAD`, then the e2e tests tagged `@smoke`
- * - `check:full`, before a merge: the same with the Rust tests always and every e2e test of the `app` project
+ * - `check`, after every change: typecheck, lint and unit tests side by side, the Rust tests and the crates' clippy
+ *   when something under `src-tauri/` or `crates/` differs from `HEAD`, then the e2e tests tagged `@smoke`
+ * - `check:full`, before a merge: the same with the Rust tests and clippy always and every e2e test of the `app`
+ *   project
  * - `check:release`, before a release: `check:full`, the screenshots, the budgets and the Markdown crate's tests in
  *   a release build with its random pages, then the native checklist to go through by hand
  *
@@ -31,6 +32,23 @@ const STATIC: TStep[] = [
 	{ name: 'unit', command: 'pnpm', args: ['exec', 'vitest', 'run', '--maxWorkers=2'] }
 ];
 const RUST: TStep = { name: 'rust', command: 'cargo', args: ['test', '--workspace', '--quiet'] };
+// The crates are written as idiomatic libraries; the app keeps its own style, so clippy holds only them
+const CLIPPY: TStep = {
+	name: 'clippy',
+	command: 'cargo',
+	args: [
+		'clippy',
+		'--quiet',
+		'-p',
+		'kioku-markdown',
+		'-p',
+		'kioku-format',
+		'--all-targets',
+		'--',
+		'-D',
+		'warnings'
+	]
+};
 
 const started = performance.now();
 const times: [string, number][] = [];
@@ -39,6 +57,7 @@ const times: [string, number][] = [];
 await Promise.all(STATIC.map(run));
 if (tier !== 'check' || rustChanged()) {
 	await run(RUST);
+	await run(CLIPPY);
 } else {
 	console.log('rust: skipped, nothing under src-tauri/ or crates/ differs from HEAD');
 }

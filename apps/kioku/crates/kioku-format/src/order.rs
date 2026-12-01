@@ -15,28 +15,28 @@ pub const KEY: &str = "order";
 pub fn kept(order: &[String], children: &[String]) -> Vec<String> {
     let by_fold: HashMap<String, &String> = children.iter().map(|c| (fold(c), c)).collect();
     let mut seen = HashSet::new();
-    return order
+    order
         .iter()
         .filter_map(|name| by_fold.get(&fold(name)).copied())
         .filter(|name| seen.insert(fold(name)))
         .cloned()
-        .collect();
+        .collect()
 }
 
 /// Whether the names are in the order the sidebar gives them without an `order:`: by title without case or accents,
 /// and newest first for dated names such as a journal's `2026-12-01`
 pub fn is_by_title(names: &[String]) -> bool {
-    return names.windows(2).all(|pair| {
+    names.windows(2).all(|pair| {
         if is_dated(&pair[0]) {
             return pair[0] >= pair[1];
         }
-        return fold(&pair[0]) <= fold(&pair[1]);
-    });
+        fold(&pair[0]) <= fold(&pair[1])
+    })
 }
 
 fn is_dated(name: &str) -> bool {
     let bytes = name.as_bytes();
-    return bytes.len() > 4 && bytes[..4].iter().all(u8::is_ascii_digit) && bytes[4] == b'-';
+    bytes.len() > 4 && bytes[..4].iter().all(u8::is_ascii_digit) && bytes[4] == b'-'
 }
 
 /// The shortest start of `shown`, a folder's names in the order the sidebar should show them, that gives that order
@@ -52,7 +52,7 @@ pub fn shortest<'a>(shown: &'a [String], listed: &[String]) -> &'a [String] {
     while !is_by_title(&shown[end..]) {
         end += 1;
     }
-    return &shown[..end];
+    &shown[..end]
 }
 
 /// The names of `children` that `listed` doesn't hold, other than `name`, in the order the sidebar gives them
@@ -68,7 +68,7 @@ pub fn unlisted(children: &[String], listed: &[String], name: &str) -> Vec<Strin
         true => b.cmp(a),
         false => fold(a).cmp(&fold(b)),
     });
-    return rest;
+    rest
 }
 
 /// `list` without `name`, and empty when what is left says nothing beyond title order among `children`, so a page
@@ -87,7 +87,7 @@ pub fn without(list: &[String], name: &str, children: &[String]) -> Option<Vec<S
     if is_by_title(&shown) {
         return Some(Vec::new());
     }
-    return Some(kept);
+    Some(kept)
 }
 
 /// `order` with `from` named `to`, `None` when it doesn't list `from`
@@ -96,7 +96,7 @@ pub fn renamed(order: &[String], from: &str, to: &str) -> Option<Vec<String>> {
     if !order.iter().any(|name| fold(name) == from) {
         return None;
     }
-    return Some(
+    Some(
         order
             .iter()
             .map(|name| {
@@ -107,7 +107,7 @@ pub fn renamed(order: &[String], from: &str, to: &str) -> Option<Vec<String>> {
                 }
             })
             .collect(),
-    );
+    )
 }
 
 #[cfg(test)]
@@ -115,7 +115,7 @@ mod tests {
     use super::*;
 
     fn names(list: &[&str]) -> Vec<String> {
-        return list.iter().map(|s| s.to_string()).collect();
+        list.iter().map(|s| s.to_string()).collect()
     }
 
     #[test]

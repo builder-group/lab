@@ -34,14 +34,14 @@ pub enum Refusal {
 impl Refusal {
     /// The refusal for the person or an agent, naming the page by `name`
     pub fn message(self, name: &str) -> String {
-        return match self {
+        match self {
             Refusal::Unreadable => format!(
                 "The frontmatter of {name} can't be read, so its properties can't be changed. Fix the YAML at the top of the page first."
             ),
             Refusal::Unsafe => format!(
                 "The properties of {name} can't be changed without changing more of its frontmatter. Change them in the file by hand."
             ),
-        };
+        }
     }
 }
 
@@ -80,39 +80,39 @@ pub fn split(text: &str) -> Option<Split<'_>> {
         }
         at = end;
     }
-    return None;
+    None
 }
 
 /// The byte order mark that starts `text`, as Windows editors write it, or `""`. It stays first, before a frontmatter.
 fn bom(text: &str) -> &'static str {
-    return if text.starts_with('\u{feff}') {
+    if text.starts_with('\u{feff}') {
         "\u{feff}"
     } else {
         ""
-    };
+    }
 }
 
 /// A page's properties and its body. Frontmatter that doesn't read as YAML properties reads as none.
 pub fn parse(text: &str) -> (Map<String, Value>, &str) {
-    return match split(text) {
+    match split(text) {
         Some(split) => (properties(split.yaml).unwrap_or_default(), split.body),
         None => (Map::new(), text),
-    };
+    }
 }
 
 /// The properties of a page's text, `Refusal::Unreadable` when its frontmatter doesn't read as YAML properties
 pub fn read(text: &str) -> Result<Map<String, Value>, Refusal> {
-    return match split(text) {
+    match split(text) {
         Some(split) => properties(split.yaml).ok_or(Refusal::Unreadable),
         None => Ok(Map::new()),
-    };
+    }
 }
 
 /// Sets each of `set` and removes each of `remove`, keeping every other byte. A `null` in `set` removes the
 /// property too. A property the page doesn't have yet is added at the end of its frontmatter, which is made when
 /// the page has none, and a frontmatter left with no lines is taken away.
 pub fn set(text: &str, set: &Map<String, Value>, remove: &[String]) -> Result<String, Refusal> {
-    return set_with_empty(text, set, remove, &[]);
+    set_with_empty(text, set, remove, &[])
 }
 
 /// `set`, and keeps each of `empty` as a property with no value, written `Name:` as Obsidian writes one: a property a
@@ -147,7 +147,7 @@ pub fn set_with_empty(
         expected.remove(key);
         doc.remove(key);
     }
-    return checked(text, doc.finish(), &expected);
+    checked(text, doc.finish(), &expected)
 }
 
 /// `set` of one list, which a property new to the text gets one item per line, like a list of links. An empty list
@@ -169,7 +169,7 @@ pub fn set_list(text: &str, key: &str, items: &[Value]) -> Result<String, Refusa
         }
         expected.insert(key.to_string(), value);
     }
-    return checked(text, doc.finish(), &expected);
+    checked(text, doc.finish(), &expected)
 }
 
 /// Sets the entry `name` of the mapping under the property `key` to `value`, `None` taking it out, such as one type in
@@ -202,7 +202,7 @@ pub fn set_entry(
             doc.set(key, &Value::Object(entries));
         }
     }
-    return checked(text, doc.finish(), &expected);
+    checked(text, doc.finish(), &expected)
 }
 
 /// Renames the property `from` to `to`, keeping its value's lines and how its key is quoted. A value already under
@@ -219,7 +219,7 @@ pub fn rename_key(text: &str, from: &str, to: &str) -> Result<String, Refusal> {
     let mut doc = Doc::new(text);
     doc.remove(to);
     doc.rename(from, to);
-    return checked(text, doc.finish(), &expected);
+    checked(text, doc.finish(), &expected)
 }
 
 /// Renames the option `from` of `property` to `to`, as its value or an item of its list; `None` removes it, and the
@@ -248,7 +248,7 @@ pub fn rename_option(
     };
     let mut change = Map::new();
     change.insert(property.to_string(), next.unwrap_or(Value::Null));
-    return set(text, &change, &[]);
+    set(text, &change, &[])
 }
 
 /// `after` when it reads as `expected` with the body of `before`, so no change ever writes more or less than it
@@ -262,7 +262,7 @@ fn checked(before: &str, after: String, expected: &Map<String, Value>) -> Result
     if !is_same_body || read(&after).as_ref() != Ok(expected) {
         return Err(Refusal::Unsafe);
     }
-    return Ok(after);
+    Ok(after)
 }
 
 // MARK: - Reading YAML
@@ -270,21 +270,21 @@ fn checked(before: &str, after: String, expected: &Map<String, Value>) -> Result
 /// The properties of a frontmatter's YAML, `None` when it isn't a mapping
 fn properties(yaml: &str) -> Option<Map<String, Value>> {
     let docs = YamlLoader::load_from_str(yaml).ok()?;
-    return match docs.into_iter().next() {
+    match docs.into_iter().next() {
         None | Some(Yaml::Null) => Some(Map::new()),
         Some(Yaml::Hash(hash)) => Some(
             hash.into_iter()
-                .filter_map(|(k, v)| return Some((yaml::key_text(k)?, yaml::to_json(v))))
+                .filter_map(|(k, v)| Some((yaml::key_text(k)?, yaml::to_json(v))))
                 .collect(),
         ),
         Some(_) => None,
-    };
+    }
 }
 
 /// One YAML value written on its own, such as a list item's text
 fn value_of(text: &str) -> Option<Value> {
     let doc = YamlLoader::load_from_str(text).ok()?.into_iter().next()?;
-    return Some(yaml::to_json(doc));
+    Some(yaml::to_json(doc))
 }
 
 // MARK: - Lines
@@ -308,18 +308,18 @@ impl<'a> Doc<'a> {
         let lines = split.as_ref().map_or(Vec::new(), |s| {
             s.yaml.split_inclusive('\n').map(str::to_string).collect()
         });
-        return Doc {
+        Doc {
             text,
             split,
             newline: if is_crlf { "\r\n" } else { "\n" },
             lines,
-        };
+        }
     }
 
     /// The text with the changed lines
     fn finish(self) -> String {
         let is_empty = self.lines.iter().all(|line| line.trim().is_empty());
-        return match self.split {
+        match self.split {
             // Taken away once its last property is, not when it had none to begin with
             Some(split) if is_empty && !split.yaml.trim().is_empty() => {
                 format!("{}{}", bom(split.open), split.body)
@@ -339,7 +339,7 @@ impl<'a> Doc<'a> {
                 bom = bom(self.text),
                 nl = self.newline
             ),
-        };
+        }
     }
 
     /// The lines of the first property named `name`: its key's line and the lines its value goes on to
@@ -356,7 +356,7 @@ impl<'a> Doc<'a> {
                 });
             }
         }
-        return None;
+        None
     }
 
     /// The end of the property starting at `start`: indented lines and list items below it, with blank lines and
@@ -374,7 +374,7 @@ impl<'a> Doc<'a> {
                 break;
             }
         }
-        return end;
+        end
     }
 
     fn set(&mut self, name: &str, value: &Value) {
@@ -417,7 +417,7 @@ impl<'a> Doc<'a> {
     fn set_entry(&mut self, key: &str, name: &str, value: Option<&Value>) -> bool {
         let line_of = |indent: &str, eol: &str, value: &Value| {
             let key = key_text(name, Quote::Plain);
-            return format!("{indent}{key}: {}{eol}", scalar(value, Quote::Plain, false));
+            format!("{indent}{key}: {}{eol}", scalar(value, Quote::Plain, false))
         };
         let Some(entry) = self.find(key) else {
             if let Some(value) = value {
@@ -435,7 +435,7 @@ impl<'a> Doc<'a> {
         let eol = eol_of(&self.lines[entry.start], self.newline).to_string();
         let is_entry_line = |line: &str| {
             let content = without_eol(line);
-            return !content.trim().is_empty() && !content.trim_start().starts_with('#');
+            !content.trim().is_empty() && !content.trim_start().starts_with('#')
         };
         let children = entry.start + 1..entry.end;
         let indent = self.lines[children.clone()]
@@ -443,8 +443,7 @@ impl<'a> Doc<'a> {
             .find(|line| is_entry_line(line))
             .map_or("  ".to_string(), |line| {
                 let content = without_eol(line);
-                return content[..content.len() - content.trim_start_matches(is_blank).len()]
-                    .to_string();
+                content[..content.len() - content.trim_start_matches(is_blank).len()].to_string()
             });
         // Each entry's first line, at the mapping's indent; anything else there, such as a list, is written whole
         let mut found = None;
@@ -489,7 +488,7 @@ impl<'a> Doc<'a> {
                 }
             }
         }
-        return true;
+        true
     }
 
     fn rename(&mut self, from: &str, to: &str) {
@@ -505,7 +504,7 @@ impl<'a> Doc<'a> {
         let line = &self.lines[entry.start];
         let eol = eol_of(line, self.newline);
         let lines = &self.lines[entry.start..entry.end];
-        return match (form_of(lines, entry), value) {
+        match (form_of(lines, entry), value) {
             (
                 Form::Scalar {
                     before,
@@ -535,7 +534,7 @@ impl<'a> Doc<'a> {
                 out
             }
             _ => fresh(&line[..entry.key.end], value, eol),
-        };
+        }
     }
 }
 
@@ -618,14 +617,14 @@ fn form_of(lines: &[String], entry: &Entry) -> Form {
             _ => Form::Other,
         };
     }
-    return match token(value) {
+    match token(value) {
         Some((quote, end)) => Form::Scalar {
             before: content[..start].to_string(),
             quote,
             after: format!("{}{eol}", &value[end..]),
         },
         None => Form::Other,
-    };
+    }
 }
 
 /// A block list below `head`, `None` when the lines are something else
@@ -658,11 +657,11 @@ fn block_of(head: &str, lines: &[String]) -> Option<Form> {
             after: line[start + end..].to_string(),
         });
     }
-    return Some(Form::Block {
+    Some(Form::Block {
         head: head.to_string(),
         indent: indent?,
         items,
-    });
+    })
 }
 
 /// The lines of a block list holding `values`: an item that stays keeps its line, a changed one takes the place
@@ -677,7 +676,7 @@ fn block_items(items: &[Item], values: &[Value], indent: &str, eol: &str) -> Vec
             if let Some(i) = found {
                 used[i] = true;
             }
-            return found;
+            found
         })
         .collect();
     let mut out = Vec::new();
@@ -702,18 +701,17 @@ fn block_items(items: &[Item], values: &[Value], indent: &str, eol: &str) -> Vec
             ));
         }
     }
-    return out;
+    out
 }
 
 /// A property written new: a list of links one per line, so each shows as its own line in a diff, and other
 /// values on the key's line
 fn fresh(key: &str, value: &Value, eol: &str) -> Vec<String> {
     let is_link = |item: &Value| {
-        return item
-            .as_str()
-            .is_some_and(|s| s.starts_with("[[") && s.ends_with("]]"));
+        item.as_str()
+            .is_some_and(|s| s.starts_with("[[") && s.ends_with("]]"))
     };
-    return match value {
+    match value {
         Value::Array(items) if !items.is_empty() && items.iter().all(is_link) => {
             block_list(key, items, eol)
         }
@@ -721,7 +719,7 @@ fn fresh(key: &str, value: &Value, eol: &str) -> Vec<String> {
             "{key}: {}{eol}",
             scalar(value, Quote::Plain, false)
         )],
-    };
+    }
 }
 
 /// A list property written new, one item per line
@@ -732,7 +730,7 @@ fn block_list(key: &str, items: &[Value], eol: &str) -> Vec<String> {
             .iter()
             .map(|item| format!("  - {}{eol}", scalar(item, Quote::Plain, false))),
     );
-    return lines;
+    lines
 }
 
 // MARK: - Writing YAML
@@ -741,13 +739,13 @@ fn block_list(key: &str, items: &[Value], eol: &str) -> Vec<String> {
 /// double-quoted, as this writer writes a new value. `in_flow` is for an item of a flow list or mapping, where `,`,
 /// `[`, `]`, `{` and `}` need quotes. The importers write their YAML with it, so imported files quote like the app.
 pub fn string(s: &str, in_flow: bool) -> String {
-    return scalar(&Value::String(s.to_string()), Quote::Plain, in_flow);
+    scalar(&Value::String(s.to_string()), Quote::Plain, in_flow)
 }
 
 /// A value as YAML on one line, in `quote` where a string can be written so. `in_flow` is for an item of a flow
 /// list or mapping, where `,`, `[`, `]`, `{` and `}` need quotes.
 fn scalar(value: &Value, quote: Quote, in_flow: bool) -> String {
-    return match value {
+    match value {
         Value::String(s) => match quote {
             Quote::Double => double(s),
             Quote::Single if !s.contains(|c: char| c.is_control()) => {
@@ -770,11 +768,11 @@ fn scalar(value: &Value, quote: Quote, in_flow: bool) -> String {
             // kioku.yaml `{ type, options }`
             let mut entries: Vec<(&String, &Value)> = map.iter().collect();
             entries.sort_by_key(|(k, _)| {
-                return (
+                (
                     k.as_str() != "start",
                     k.as_str() != "end",
                     k.as_str() != "type",
-                );
+                )
             });
             let entries: Vec<String> = entries
                 .into_iter()
@@ -784,32 +782,32 @@ fn scalar(value: &Value, quote: Quote, in_flow: bool) -> String {
         }
         Value::Null => "null".to_string(),
         other => other.to_string(),
-    };
+    }
 }
 
 fn scalar_key(name: &str) -> String {
-    return if is_plain(name, true) {
+    if is_plain(name, true) {
         name.to_string()
     } else {
         double(name)
-    };
+    }
 }
 
 /// A key as YAML, in `quote` where it was written so, else plain when that reads back as the same text
 fn key_text(name: &str, quote: Quote) -> String {
-    return match quote {
+    match quote {
         Quote::Double => double(name),
         Quote::Single if !name.contains(|c: char| c.is_control()) => {
             format!("'{}'", name.replace('\'', "''"))
         }
         _ if is_plain(name, false) => name.to_string(),
         _ => double(name),
-    };
+    }
 }
 
 /// JSON's double-quoted string, which YAML reads the same
 fn double(s: &str) -> String {
-    return Value::String(s.to_string()).to_string();
+    Value::String(s.to_string()).to_string()
 }
 
 /// Whether `s` written plain reads back as the same string, not as another type or with other text
@@ -818,7 +816,7 @@ fn is_plain(s: &str, in_flow: bool) -> bool {
     let reserved = [
         "true", "false", "null", "yes", "no", "on", "off", "y", "n", "~", "=", "<<",
     ];
-    return !s.is_empty()
+    !s.is_empty()
         && s.trim() == s
         && !s.contains(|c: char| c.is_control())
         && !s.contains(": ")
@@ -827,7 +825,7 @@ fn is_plain(s: &str, in_flow: bool) -> bool {
         && !s.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c))
         && !(in_flow && s.contains(|c: char| ",[]{}".contains(c)))
         && !reserved.contains(&s.to_lowercase().as_str())
-        && !reads_as_number(s);
+        && !reads_as_number(s)
 }
 
 /// Whether a YAML 1.1 or 1.2 reader would take `s`, written plain, as a number: `0x1F`, `0o17`, `017`,
@@ -853,7 +851,7 @@ fn reads_as_number(s: &str) -> bool {
         && body
             .chars()
             .all(|c| c.is_ascii_digit() || matches!(c, ':' | '.' | '_'));
-    return is_base_60;
+    is_base_60
 }
 
 // MARK: - Taking lines apart
@@ -898,12 +896,12 @@ fn key_of(line: &str) -> Option<Key> {
     if !content[after_colon..].is_empty() && !content[after_colon..].starts_with(is_blank) {
         return None;
     }
-    return Some(Key {
+    Some(Key {
         name,
         quote,
         end,
         after_colon,
-    });
+    })
 }
 
 /// A scalar at the start of `value`: its quotes and where it ends, `None` for anything else, such as a flow
@@ -923,7 +921,7 @@ fn token(value: &str) -> Option<(Quote, usize)> {
             (Quote::Plain, value[..end].trim_end().len())
         }
     };
-    return is_rest(&value[end..]).then_some((quote, end));
+    is_rest(&value[end..]).then_some((quote, end))
 }
 
 /// Where a flow list that starts `value` ends, after its `]`
@@ -952,13 +950,13 @@ fn flow_end(value: &str) -> Option<usize> {
             _ => {}
         }
     }
-    return None;
+    None
 }
 
 /// Whether what follows a value on its line is only blanks and a comment
 fn is_rest(rest: &str) -> bool {
     let trimmed = rest.trim_start_matches(is_blank);
-    return trimmed.is_empty() || (trimmed.starts_with('#') && trimmed.len() < rest.len());
+    trimmed.is_empty() || (trimmed.starts_with('#') && trimmed.len() < rest.len())
 }
 
 fn closing_double(text: &str) -> Option<usize> {
@@ -972,7 +970,7 @@ fn closing_double(text: &str) -> Option<usize> {
             _ => {}
         }
     }
-    return None;
+    None
 }
 
 fn closing_single(text: &str) -> Option<usize> {
@@ -986,21 +984,25 @@ fn closing_single(text: &str) -> Option<usize> {
             }
         }
     }
-    return None;
+    None
 }
 
 fn is_blank(c: char) -> bool {
-    return c == ' ' || c == '\t';
+    c == ' ' || c == '\t'
 }
 
 fn without_eol(line: &str) -> &str {
     let line = line.strip_suffix('\n').unwrap_or(line);
-    return line.strip_suffix('\r').unwrap_or(line);
+    line.strip_suffix('\r').unwrap_or(line)
 }
 
 fn eol_of<'b>(line: &'b str, default: &'b str) -> &'b str {
     let eol = &line[without_eol(line).len()..];
-    return if eol.is_empty() { default } else { eol };
+    if eol.is_empty() {
+        default
+    } else {
+        eol
+    }
 }
 
 #[cfg(test)]
@@ -1044,26 +1046,26 @@ mod tests {
     ];
 
     fn case(name: &str) -> &'static str {
-        return CORPUS.iter().find(|(n, _)| *n == name).unwrap().1;
+        CORPUS.iter().find(|(n, _)| *n == name).unwrap().1
     }
 
     fn set_one(text: &str, key: &str, value: Value) -> String {
         let set = Map::from_iter([(key.to_string(), value)]);
-        return set_text(text, &set);
+        set_text(text, &set)
     }
 
     fn set_text(text: &str, set: &Map<String, Value>) -> String {
-        return super::set(text, set, &[]).unwrap();
+        super::set(text, set, &[]).unwrap()
     }
 
     fn removed(text: &str, key: &str) -> String {
-        return super::set(text, &Map::new(), &[key.to_string()]).unwrap();
+        super::set(text, &Map::new(), &[key.to_string()]).unwrap()
     }
 
     #[test]
     fn an_empty_property_is_written_with_no_value_and_keeps_its_place() {
         let empty = |text: &str, key: &str| {
-            return set_with_empty(text, &Map::new(), &[], &[key.to_string()]).unwrap();
+            set_with_empty(text, &Map::new(), &[], &[key.to_string()]).unwrap()
         };
         // New at the end, as Obsidian writes a property without a value
         let text = "---\nStatus: Reading # since May\nRating: 4\n---\nBody\n";

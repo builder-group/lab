@@ -68,7 +68,7 @@ pub fn resolve(pages: &impl Pages, from: &str, target: &str) -> Resolved {
     if !by_title.is_empty() {
         return of(by_title);
     }
-    return database(pages, target);
+    database(pages, target)
 }
 
 /// Steps 1 to 3: the pages the target names by path
@@ -99,7 +99,7 @@ fn by_path(pages: &impl Pages, named: &[String], from: &str, target: &str) -> Ve
         .filter(|path| fold(strip_md(path)).ends_with(&ending))
         .cloned()
         .collect();
-    return without_templates(ends);
+    without_templates(ends)
 }
 
 /// The pages, without templates unless all are
@@ -108,10 +108,10 @@ fn without_templates(paths: Vec<String>) -> Vec<String> {
     if paths.iter().all(is_template) {
         return paths;
     }
-    return paths
+    paths
         .into_iter()
         .filter(|path| !is_template(path))
-        .collect();
+        .collect()
 }
 
 /// The database `target` names when no page does: by its folder's path, else by its folder's name or its title
@@ -126,26 +126,26 @@ fn database(pages: &impl Pages, target: &str) -> Resolved {
         .filter(|(folder, title)| same(name_of(folder), target) || same(title, target))
         .map(|(folder, _)| folder)
         .collect();
-    return match by_name.as_slice() {
+    match by_name.as_slice() {
         [one] => Resolved::Page((*one).clone()),
         _ => Resolved::Missing,
-    };
+    }
 }
 
 fn of(mut paths: Vec<String>) -> Resolved {
     paths.sort();
     paths.dedup();
-    return match paths.len() {
+    match paths.len() {
         0 => Resolved::Missing,
         1 => Resolved::Page(paths.remove(0)),
         _ => Resolved::Ambiguous(paths),
-    };
+    }
 }
 
 /// The target a writer writes for a link to the page or database at `path`: its path from the workspace's root,
 /// without `.md` for a page, `ideas/garden-plan` for `ideas/garden-plan.md`
 pub fn target_for(path: &str) -> String {
-    return strip_md(path).to_string();
+    strip_md(path).to_string()
 }
 
 /// A page as `Changed` knows it after an op
@@ -181,7 +181,7 @@ impl<P: Pages> Changed<'_, P> {
                 return format!("{from}/{rest}");
             }
         }
-        return path.to_string();
+        path.to_string()
     }
 
     /// Where `path` is after the moves
@@ -197,14 +197,14 @@ impl<P: Pages> Changed<'_, P> {
                 return format!("{to}/{rest}");
             }
         }
-        return path.to_string();
+        path.to_string()
     }
 
     fn kept(&self, paths: Vec<String>) -> Vec<String> {
-        return paths
+        paths
             .into_iter()
             .filter(|path| !self.removed.contains(path))
-            .collect();
+            .collect()
     }
 }
 
@@ -217,7 +217,7 @@ impl<P: Pages> Pages for Changed<'_, P> {
                 .filter(|entry| same(stem_of(&entry.path), name))
                 .map(|entry| entry.path.clone()),
         );
-        return found;
+        found
     }
 
     fn titled(&self, title: &str) -> Vec<String> {
@@ -226,17 +226,15 @@ impl<P: Pages> Pages for Changed<'_, P> {
             self.added
                 .iter()
                 .filter(|entry| {
-                    return same(&entry.title, title)
-                        || entry.aliases.iter().any(|a| same(a, title));
+                    same(&entry.title, title) || entry.aliases.iter().any(|a| same(a, title))
                 })
                 .map(|entry| entry.path.clone()),
         );
-        return found;
+        found
     }
 
     fn databases(&self) -> Vec<(String, String)> {
-        return self
-            .base
+        self.base
             .databases()
             .into_iter()
             .map(|(folder, title)| {
@@ -246,13 +244,13 @@ impl<P: Pages> Pages for Changed<'_, P> {
                     .iter()
                     .find(|(retitled, _)| *retitled == folder)
                     .map_or(title, |(_, title)| title.clone());
-                return (folder, title);
+                (folder, title)
             })
-            .collect();
+            .collect()
     }
 
     fn is_database(&self, folder: &str) -> bool {
-        return self.base.is_database(&self.before(folder));
+        self.base.is_database(&self.before(folder))
     }
 }
 
@@ -274,45 +272,43 @@ pub mod tests {
                 title: title.into(),
                 aliases: aliases.iter().map(|a| a.to_string()).collect(),
             });
-            return self;
+            self
         }
 
         pub fn database(mut self, folder: &str, title: &str) -> Memory {
             self.databases.push((folder.into(), title.into()));
-            return self;
+            self
         }
     }
 
     impl Pages for Memory {
         fn named(&self, name: &str) -> Vec<String> {
-            return self
-                .pages
+            self.pages
                 .iter()
                 .filter(|p| same(stem_of(&p.path), name))
                 .map(|p| p.path.clone())
-                .collect();
+                .collect()
         }
 
         fn titled(&self, title: &str) -> Vec<String> {
-            return self
-                .pages
+            self.pages
                 .iter()
                 .filter(|p| same(&p.title, title) || p.aliases.iter().any(|a| same(a, title)))
                 .map(|p| p.path.clone())
-                .collect();
+                .collect()
         }
 
         fn databases(&self) -> Vec<(String, String)> {
-            return self.databases.clone();
+            self.databases.clone()
         }
 
         fn is_database(&self, folder: &str) -> bool {
-            return self.databases.iter().any(|(f, _)| f == folder);
+            self.databases.iter().any(|(f, _)| f == folder)
         }
     }
 
     fn page(path: &str) -> Resolved {
-        return Resolved::Page(path.into());
+        Resolved::Page(path.into())
     }
 
     #[test]

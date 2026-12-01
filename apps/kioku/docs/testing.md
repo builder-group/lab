@@ -7,6 +7,7 @@ Kioku's tests come in a few kinds, each for one purpose, and run in three tiers:
 | Typecheck and lint                           | types, module boundaries and the design tokens                                                                                                      | every tier                                                                          | well under a minute            |
 | Unit tests, Vitest                           | core logic with a clear contract: parsing, merging, queries, filters, dates, ranking, tabs, diffs, and typing and block commands on the test editor | every tier                                                                          | well under a minute            |
 | Rust tests, `cargo test --workspace`         | the commands on a temporary workspace, the Markdown engine, the bindings                                                                            | `check` when something under `src-tauri/` or `crates/` changed; `check:full` always | under a minute, plus compiling |
+| The crates' clippy, `-D warnings`            | `kioku-markdown` and `kioku-format` as idiomatic libraries; the app keeps its own style                                                             | with the Rust tests                                                                 | seconds                        |
 | The Markdown crate, `test:markdown`          | the engine alone: its corpus, writing rules and guard                                                                                               | when the crate changes; in a release build in `check:release`                       | seconds                        |
 | e2e smoke, tagged `@smoke`                   | the core journeys: open, type and save, undo, the `/` menu, pages, databases, a board, versions, review, agents, search, Trash, the import          | `check`                                                                             | under a minute                 |
 | e2e, the `app` project                       | every behavior a person sees and does, in WebKit against the real Rust commands                                                                     | `check:full`                                                                        | about seven minutes            |
@@ -79,13 +80,13 @@ The e2e tests in `e2e/` run in WebKit, like the app's WKWebView, against the rea
 
 Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy of a fixture or the playground as a git repository with one version. Each worker makes that repository once per fixture and copies it, `.git` included, so no state passes between tests and none waits for git. A test plays another app by writing files in the folder directly, and an agent through the real `kioku mcp`. `invoke` calls a Rust command through the bridge as the web build does. Vite serves the window under its development [content security policy](decisions/content-security-policy.md), and a test fails on anything the policy refuses.
 
-| Fixture                      | What it is                                                                                                                              |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `e2e/fixtures/basic`         | a few pages, a reading list database and a daily template, for most suites                                                              |
-| `e2e/fixtures/notion-export` | a small made-up export in Notion's format, for the importer's Rust and e2e tests                                                        |
+| Fixture                      | What it is                                                                                                                                                |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `e2e/fixtures/basic`         | a few pages, a reading list database and a daily template, for most suites                                                                                |
+| `e2e/fixtures/notion-export` | a small made-up export in Notion's format, for the importer's Rust and e2e tests                                                                          |
 | `e2e/fixtures/notion-api`    | a made-up workspace as Notion's API answers it, for the API import's Rust tests, whose output is `kioku-interop`'s `notion/api/golden/`, and its e2e test |
-| `e2e/fixtures/visual`        | a page with one of each block and a database with a table, board, list and gallery, for the screenshots                                 |
-| `e2e/fixtures/paste`         | made-up text in the HTML a browser copies from a Wikipedia article and a GitHub README, for pasting from other apps                     |
+| `e2e/fixtures/visual`        | a page with one of each block and a database with a table, board, list and gallery, for the screenshots                                                   |
+| `e2e/fixtures/paste`         | made-up text in the HTML a browser copies from a Wikipedia article and a GitHub README, for pasting from other apps                                       |
 
 Fixtures are made up: no real notes, names, emails or recordings of a real Notion workspace.
 

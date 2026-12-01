@@ -37,7 +37,7 @@ pub struct Title {
 /// level-1 heading; else the file name without `.md`, as it is
 pub fn read(path: &str, text: &str) -> Title {
     let (properties, _) = frontmatter::parse(text);
-    return of(&properties, &kioku_markdown::parse(text), path);
+    of(&properties, &kioku_markdown::parse(text), path)
 }
 
 /// `read` for a page whose frontmatter and Markdown the caller parsed already: `properties` its frontmatter's, and
@@ -55,18 +55,18 @@ pub fn of(properties: &Map<String, Value>, markdown: &Document, path: &str) -> T
             source: Source::Heading,
         };
     }
-    return Title {
+    Title {
         text: names::stem_of(path).to_string(),
         source: Source::FileName,
-    };
+    }
 }
 
 /// A database's title: `title:` of its `database.yaml`, its properties as JSON, else its folder's name as it is
 pub fn of_database(settings: &Map<String, Value>, folder: &str) -> String {
-    return match settings.get(TITLE_KEY) {
+    match settings.get(TITLE_KEY) {
         Some(value) => text_of(value),
         None => names::name_of(folder).to_string(),
-    };
+    }
 }
 
 /// A page's `aliases:`, a list of names or one name, each trimmed, without empty ones
@@ -76,22 +76,22 @@ pub fn aliases(properties: &Map<String, Value>) -> Vec<String> {
         Some(Value::Null) | None => Vec::new(),
         Some(value) => vec![text_of(value)],
     };
-    return names
+    names
         .into_iter()
         .map(|name| name.trim().to_string())
         .filter(|name| !name.is_empty())
-        .collect();
+        .collect()
 }
 
 /// A string-typed key's text: a string as it is, a number or `true` as written, nothing for `null`
 fn text_of(value: &Value) -> String {
-    return match value {
+    match value {
         Value::String(text) => text.clone(),
         Value::Null => String::new(),
         Value::Number(number) => number.to_string(),
         Value::Bool(flag) => flag.to_string(),
         other => other.to_string(),
-    };
+    }
 }
 
 /// `text` with its title set to `title`: `title:` in place, or added, first in a page the writer makes (`is_new`). A
@@ -115,7 +115,7 @@ pub fn with_title(text: &str, title: &str, is_new: bool) -> Result<String, Refus
     if read("", &written).source != Source::Key {
         return Err(Refusal::Unsafe);
     }
-    return Ok(written);
+    Ok(written)
 }
 
 /// `text` with `title:` set to `title`, in its place when the page has the key. A page the writer makes gets it as
@@ -175,7 +175,7 @@ fn with_key(text: &str, title: &str, is_new: bool) -> Result<String, Refusal> {
     if read_back != expected || (frontmatter::split(text).is_some() && !is_same_body) {
         return Err(Refusal::Unsafe);
     }
-    return Ok(written);
+    Ok(written)
 }
 
 #[cfg(test)]
@@ -184,7 +184,7 @@ mod tests {
     use serde_json::json;
 
     fn properties(text: &str) -> Map<String, Value> {
-        return frontmatter::read(text).unwrap();
+        frontmatter::read(text).unwrap()
     }
 
     #[test]
