@@ -413,7 +413,26 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             text,
             base,
             merge,
-        } => Ok(write(root, author, path, text, base, merge)?),
+        } => {
+            // A new `title:` renames the page first, as the title field does, except while typing in Markdown mode,
+            // where the file follows the title once it is committed in the title field
+            let title = (merge != Merge::KeepNew)
+                .then(|| new_title(root, &path, &frontmatter::parse(&text).0))
+                .flatten();
+            let Some(title) = title else {
+                return Ok(write(root, author, path, text, base, merge)?);
+            };
+            // Renamed with the title the text holds, which its write then puts in place
+            let mut step = retitled(root, author, path, title, false)?;
+            let Done::Moved(relocated) = &step.done else {
+                return Ok(step);
+            };
+            let relocated = relocated.clone();
+            let wrote = write(root, author, relocated.path.clone(), text, base, merge)?;
+            step.touched = then(step.touched, wrote.touched);
+            step.done = Done::Moved(relocated);
+            Ok(step)
+        }
         Op::Create {
             folder,
             title,
@@ -497,14 +516,46 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
         },
         Op::SetProperties {
             path,
-            set,
+            mut set,
             remove,
             empty,
             rename,
             base,
-        } => Ok(set_properties(
-            root, author, path, set, remove, empty, rename, base,
-        )?),
+        } => {
+            // A new `title:` renames the page first, and the other properties are set at its new path
+            let Some(title) = new_title(root, &path, &set) else {
+                return Ok(set_properties(
+                    root, author, path, set, remove, empty, rename, base,
+                )?);
+            };
+            set.remove(kioku_format::title::TITLE_KEY);
+            let mut step = retitled(root, author, path, title, true)?;
+            let Done::Moved(relocated) = &step.done else {
+                return Ok(step);
+            };
+            let relocated = relocated.clone();
+            let has_more =
+                !set.is_empty() || !remove.is_empty() || !empty.is_empty() || !rename.is_empty();
+            if has_more {
+                let base = match base {
+                    Base::Blob(_) | Base::New => Base::Text(files::read(root, &relocated.path)?),
+                    base => base,
+                };
+                let more = set_properties(
+                    root,
+                    author,
+                    relocated.path.clone(),
+                    set,
+                    remove,
+                    empty,
+                    rename,
+                    base,
+                )?;
+                step.touched = then(step.touched, more.touched);
+            }
+            step.done = Done::Moved(relocated);
+            Ok(step)
+        }
         Op::RenameProperty {
             database,
             from,
@@ -1007,9 +1058,64 @@ fn put_after(root: &Path, author: &Author, original: &str, copy: &str) -> Vec<To
         .unwrap_or_default();
 }
 
+/// `retitle` as the first step of a write or property change that gives a page a new title: recorded at once, so the
+/// step after it writes the moved page as the author's, and its files kept in the step for the watcher and the event
+fn retitled(
+    root: &Path,
+    author: &Author,
+    path: String,
+    title: String,
+    is_written: bool,
+) -> Result<Step, KiokuError> {
+    let mut step = retitle_as(root, author, path, title, is_written)?;
+    record(root, author, &step.touched)?;
+    for touched in &mut step.touched {
+        touched.record = false;
+    }
+    return Ok(step);
+}
+
+/// The files two steps of one op touched, the later step's record of a file taking the place of the earlier's, since
+/// it holds the file's last bytes
+fn then(first: Vec<Touched>, second: Vec<Touched>) -> Vec<Touched> {
+    let later: HashSet<String> = second.iter().map(|t| t.path.clone()).collect();
+    let mut out: Vec<Touched> = first
+        .into_iter()
+        .filter(|t| !later.contains(&t.path))
+        .collect();
+    out.extend(second);
+    return out;
+}
+
+/// The new title `properties` give the existing page at `path` in `title:`, `None` when they give none or the one it
+/// has. A database's file isn't a page, so its title changes through `Op::Retitle`.
+fn new_title(root: &Path, path: &str, properties: &Map<String, Value>) -> Option<String> {
+    let title = match properties.get(kioku_format::title::TITLE_KEY)? {
+        Value::String(title) => title.clone(),
+        Value::Null => String::new(),
+        other => other.to_string(),
+    };
+    if !is_page(path) {
+        return None;
+    }
+    let current = files::read(root, path).ok()?;
+    return (titles::read(path, &current).text != title).then_some(title);
+}
+
 /// `Op::Retitle`: the new title and the name it gets, as one rename (`rename`), or only the title when the name
 /// stays. The page's own name and folder don't count as taken.
 fn retitle(root: &Path, author: &Author, from: String, title: String) -> Result<Step, KiokuError> {
+    return retitle_as(root, author, from, title, true);
+}
+
+/// `retitle`, writing the title into the file with `is_written`, else leaving it for the write that follows
+fn retitle_as(
+    root: &Path,
+    author: &Author,
+    from: String,
+    title: String,
+    is_written: bool,
+) -> Result<Step, KiokuError> {
     let is_database = is_database(root, &from);
     if !is_page(&from) && !is_database {
         return Err(KiokuError::invalid(format!(
@@ -1045,7 +1151,7 @@ fn retitle(root: &Path, author: &Author, from: String, title: String) -> Result<
             stem_of(&from),
         )
     };
-    return rename(root, author, from, to, Some(title));
+    return rename(root, author, from, to, Some((title, is_written)));
 }
 
 /// A rename or move as one change, with a new title when `title` says one: `rename::plan` works out every move and
@@ -1056,7 +1162,7 @@ fn rename(
     author: &Author,
     from: String,
     to: String,
-    title: Option<String>,
+    title: Option<(String, bool)>,
 ) -> Result<Step, KiokuError> {
     let source = resolve(root, &from)?;
     let target = resolve(root, &to)?;
@@ -1090,7 +1196,11 @@ fn rename(
             Author::Agent { .. } => format!("{from} is a page, so {to} must end in .md too"),
         }));
     }
-    let plan = rename::plan(root, &from, &to, title.as_deref())?;
+    let title = title.as_ref().map(|(text, is_written)| rename::NewTitle {
+        text,
+        is_written: *is_written,
+    });
+    let plan = rename::plan(root, &from, &to, title)?;
     // Moving a file with an outside change would record the moved content as the author's
     let outside: HashSet<String> = trust::changes(root)?
         .into_iter()

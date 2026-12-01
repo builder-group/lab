@@ -543,8 +543,21 @@ fn write(
     };
     return match apply::apply_one(root, author, op).map_err(|e| e.message)? {
         Done::Wrote(wrote) => Ok(reply(path, wrote)),
+        Done::Moved(relocated) => Ok(retitled(&relocated)),
         _ => Ok(reply(path, Wrote::Written)),
     };
+}
+
+/// The reply to an edit whose new title renamed the page
+fn retitled(relocated: &apply::Relocated) -> String {
+    let mut out = reply(&relocated.path, Wrote::Written);
+    if !relocated.moves.is_empty() {
+        out.push_str(&format!(
+            " Its new title renamed it to {}, and links to it follow.",
+            relocated.path
+        ));
+    }
+    return out;
 }
 
 fn require_reason(reason: &str) -> Result<String, String> {
@@ -582,6 +595,7 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
             };
             return match apply::apply_one(root, &author, op).map_err(|e| e.message)? {
                 Done::Properties { wrote, .. } => Ok(reply(&path, wrote)),
+                Done::Moved(relocated) => Ok(retitled(&relocated)),
                 _ => Ok(reply(&path, Wrote::Written)),
             };
         }

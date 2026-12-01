@@ -53,10 +53,23 @@ pub struct Rewrite {
     pub text: String,
 }
 
+/// A new title a rename gives its page or database
+#[derive(Debug, Clone, Copy)]
+pub struct NewTitle<'a> {
+    pub text: &'a str,
+    /// Whether the plan writes it into the page or database's file; else the caller writes a text holding it
+    pub is_written: bool,
+}
+
 /// Works out moving `from` to `to`, a page or a folder, with what belongs to it and the new text of every file that
 /// names it. With `title`, the page, or the database in the folder, gets that title too, in the same change; `to`
 /// may then be `from`. The caller checked that `from` is there, `to` is free and `to` isn't inside `from`.
-pub fn plan(root: &Path, from: &str, to: &str, title: Option<&str>) -> Result<Plan, KiokuError> {
+pub fn plan(
+    root: &Path,
+    from: &str,
+    to: &str,
+    title: Option<NewTitle<'_>>,
+) -> Result<Plan, KiokuError> {
     return plan_as(root, from, to, title, false);
 }
 
@@ -70,7 +83,7 @@ fn plan_as(
     root: &Path,
     from: &str,
     to: &str,
-    title: Option<&str>,
+    title: Option<NewTitle<'_>>,
     is_copy: bool,
 ) -> Result<Plan, KiokuError> {
     let schemas = Schemas::load(root)?;
@@ -90,13 +103,13 @@ fn plan_as(
     let mut texts = Texts::new(root);
 
     // The new title, in the page's frontmatter or the database's file
-    let titled = title.map(|title| {
+    let titled = title.filter(|t| t.is_written).map(|title| {
         let file = if is_page(from) {
             from.to_string()
         } else {
             database_file(from)
         };
-        return (file, title.to_string());
+        return (file, title.text.to_string());
     });
     if let Some((file, title)) = &titled {
         texts.edit(file, |text| {
@@ -125,7 +138,7 @@ fn plan_as(
         &Change {
             moves: &moves,
             pages: &pages,
-            title: title.map(|title| (from.to_string(), title.to_string())),
+            title: title.map(|title| (from.to_string(), title.text.to_string())),
             aliases: None,
             is_copy,
         },
@@ -1317,6 +1330,74 @@ mod tests {
         )
         .unwrap();
         assert_eq!(kept.path, "Pillars/Wellbeing notes.md");
+    }
+
+    #[test]
+    fn an_agents_new_title_in_the_text_or_the_properties_renames_the_page_as_the_title_field_does()
+    {
+        use crate::modules::agents::mcp::EditPageArgs;
+        use crate::modules::history::agent_edits::disk_blob;
+        let (dir, root) = workspace();
+        make_version(root.clone(), Some("Start".into())).unwrap();
+
+        // Through the whole text: `title:` written with another change of the body
+        let base = disk_blob(dir.path(), "Pillars/Health.md").unwrap().unwrap();
+        let answer = mcp::edit_page(
+            dir.path(),
+            &agent("s1"),
+            EditPageArgs {
+                path: "Pillars/Health.md".into(),
+                base_id: base,
+                edits: None,
+                text: Some("---\ntitle: Fitness\n---\nBody, mind and sleep\n".into()),
+                properties: None,
+                reason: "A clearer title".into(),
+                summary: None,
+            },
+        )
+        .unwrap();
+        assert!(
+            answer.contains("renamed it to Pillars/fitness.md"),
+            "{answer}"
+        );
+        assert!(!exists(&dir, "Pillars/Health.md"));
+        assert_eq!(
+            read(&dir, "Pillars/fitness.md"),
+            "---\ntitle: Fitness\n---\nBody, mind and sleep\n"
+        );
+        assert_eq!(
+            read(&dir, "Journal.md"),
+            "Felt good, see [[fitness|my health]] and [[fitness]].\n"
+        );
+
+        // Through the properties alone, with another property set beside it
+        let base = disk_blob(dir.path(), "Pillars/fitness.md")
+            .unwrap()
+            .unwrap();
+        let mut properties = serde_json::Map::new();
+        properties.insert("title".into(), serde_json::json!("Movement"));
+        properties.insert("Focus".into(), serde_json::json!("Daily"));
+        mcp::edit_page(
+            dir.path(),
+            &agent("s1"),
+            EditPageArgs {
+                path: "Pillars/fitness.md".into(),
+                base_id: base,
+                edits: None,
+                text: None,
+                properties: Some(properties),
+                reason: "Broader".into(),
+                summary: None,
+            },
+        )
+        .unwrap();
+        assert_eq!(
+            read(&dir, "Pillars/movement.md"),
+            "---\ntitle: Movement\nFocus: Daily\n---\nBody, mind and sleep\n"
+        );
+        assert!(read(&dir, "Goals/Squat.md").contains("Pillar: \"[[movement]]\""));
+        let credited = agent_edits::attributed_paths(dir.path()).unwrap();
+        assert!(credited.contains("Pillars/movement.md") && credited.contains("Journal.md"));
     }
 
     #[test]
