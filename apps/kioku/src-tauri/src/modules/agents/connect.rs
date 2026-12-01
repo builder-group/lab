@@ -51,21 +51,32 @@ fn shell_quote(value: &str) -> String {
     return format!("'{}'", value.replace('\'', "'\\''"));
 }
 
-pub fn setup(workspace: &str) -> Result<AgentSetup, String> {
+/// The arguments of `kioku mcp`: `--read-only` offers agents only the tools that read
+fn mcp_args(is_read_only: bool) -> Vec<&'static str> {
+    return if is_read_only {
+        vec!["mcp", "--read-only"]
+    } else {
+        vec!["mcp"]
+    };
+}
+
+pub fn setup(workspace: &str, is_read_only: bool) -> Result<AgentSetup, String> {
     let binary = binary()?;
+    let args = mcp_args(is_read_only);
     let json = json!({
         "mcpServers": {
             SERVER_NAME: {
                 "command": binary,
-                "args": ["mcp"],
+                "args": args,
                 "env": { "KIOKU_WORKSPACE": workspace },
             }
         }
     });
     return Ok(AgentSetup {
         command: format!(
-            "claude mcp add --scope user {SERVER_NAME} -- {} mcp",
-            shell_quote(&binary)
+            "claude mcp add --scope user {SERVER_NAME} -- {} {}",
+            shell_quote(&binary),
+            args.join(" ")
         ),
         json: serde_json::to_string_pretty(&json).map_err(|e| e.to_string())?,
     });
@@ -170,12 +181,13 @@ fn run(program: &Path, args: &[&str], home: &Path) -> Result<(bool, String), Str
     return Ok((output.status.success(), line.to_string()));
 }
 
-/// Adds Kioku to Claude Code for every project. An entry from a moved app is replaced.
-pub fn connect(workspace: &str) -> Result<ConnectResult, String> {
+/// Adds Kioku to Claude Code for every project, read-only when `is_read_only`. The entry there is replaced, such as
+/// one from a moved app or with the other mode.
+pub fn connect(workspace: &str, is_read_only: bool) -> Result<ConnectResult, String> {
     let home = home();
     let Some(claude) = locate_claude(&home) else {
         return Ok(ConnectResult::NotFound {
-            setup: setup(workspace)?,
+            setup: setup(workspace, is_read_only)?,
         });
     };
     let binary = binary()?;
@@ -184,20 +196,9 @@ pub fn connect(workspace: &str) -> Result<ConnectResult, String> {
         &["mcp", "remove", "--scope", "user", SERVER_NAME],
         &home,
     );
-    let (is_success, line) = run(
-        &claude,
-        &[
-            "mcp",
-            "add",
-            "--scope",
-            "user",
-            SERVER_NAME,
-            "--",
-            &binary,
-            "mcp",
-        ],
-        &home,
-    )?;
+    let mut args = vec!["mcp", "add", "--scope", "user", SERVER_NAME, "--", &binary];
+    args.extend(mcp_args(is_read_only));
+    let (is_success, line) = run(&claude, &args, &home)?;
     if !is_success {
         return Err(format!("Claude Code couldn't add Kioku: {line}"));
     }
@@ -210,7 +211,7 @@ mod tests {
 
     #[test]
     fn setup_names_this_binary_and_the_workspace() {
-        let setup = setup("/Users/me/Notes").unwrap();
+        let setup = setup("/Users/me/Notes", false).unwrap();
         assert!(setup
             .command
             .starts_with("claude mcp add --scope user kioku -- "));
@@ -220,6 +221,17 @@ mod tests {
         assert_eq!(
             json["mcpServers"]["kioku"]["env"]["KIOKU_WORKSPACE"],
             json!("/Users/me/Notes")
+        );
+    }
+
+    #[test]
+    fn read_only_setup_passes_the_option() {
+        let setup = setup("/Users/me/Notes", true).unwrap();
+        assert!(setup.command.ends_with(" mcp --read-only"));
+        let json: serde_json::Value = serde_json::from_str(&setup.json).unwrap();
+        assert_eq!(
+            json["mcpServers"]["kioku"]["args"],
+            json!(["mcp", "--read-only"])
         );
     }
 

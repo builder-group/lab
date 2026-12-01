@@ -211,8 +211,8 @@ fn routes(config: &Config) -> HashMap<String, Route> {
     // Leaves Claude Code's settings alone and answers with the setup to copy
     replace(
         "connect_agent",
-        self::call(|root_path: String| {
-            let setup = agents::commands::agent_setup(root_path)?;
+        self::call(|root_path: String, read_only: bool| {
+            let setup = agents::commands::agent_setup(root_path, read_only)?;
             return Ok::<_, KiokuError>(ConnectResult::NotFound { setup });
         }),
     );
@@ -431,7 +431,11 @@ mod tests {
             call("launch_workspace", json!({})),
             Ok(json!("/tmp/launch"))
         );
-        let connect = call("connect_agent", json!({ "rootPath": root })).unwrap();
+        let connect = call(
+            "connect_agent",
+            json!({ "rootPath": root, "readOnly": false }),
+        )
+        .unwrap();
         assert_eq!(connect["kind"], json!("notFound"));
 
         assert_eq!(invoke(&bridge, "nope", "").unwrap_err().0, 404);

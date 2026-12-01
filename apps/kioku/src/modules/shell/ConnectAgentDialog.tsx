@@ -12,10 +12,11 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	Spinner
+	Spinner,
+	Switch
 } from '@/components';
 import { commands, type AgentSetup } from '@/environment';
-import { cn, errorMessage } from '@/lib';
+import { errorMessage } from '@/lib';
 import { useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
@@ -44,15 +45,24 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 	const [state, setState] = React.useState<TState>({ kind: 'idle' });
 	const [setup, setSetup] = React.useState<AgentSetup | null>(null);
 	const [hasCopied, setHasCopied] = React.useState(false);
+	// Agents get only the tools that read, through `kioku mcp --read-only`
+	const [isReadOnly, setIsReadOnly] = React.useState(false);
 
 	React.useEffect(() => {
-		void commands.agentSetup(workspace.root).then(setSetup);
-	}, [workspace]);
+		void commands.agentSetup(workspace.root, isReadOnly).then(setSetup);
+	}, [workspace, isReadOnly]);
+
+	const changeReadOnly = (readOnly: boolean): void => {
+		setIsReadOnly(readOnly);
+		// What was connected or copied was the other mode
+		setState({ kind: 'idle' });
+		setHasCopied(false);
+	};
 
 	const connect = async (): Promise<void> => {
 		setState({ kind: 'connecting' });
 		try {
-			const result = await commands.connectAgent(workspace.root);
+			const result = await commands.connectAgent(workspace.root, isReadOnly);
 			if (result.kind === 'connected') {
 				setState({ kind: 'connected' });
 				shell.setup.noteConnected();
@@ -84,19 +94,28 @@ const ConnectBody: React.FC<{ shell: ShellCx }> = (props) => {
 					are in a version.
 				</DialogDescription>
 			</DialogHeader>
-			{state.kind === 'connected' || state.kind === 'failed' ? (
-				<DialogBody className="text-sm">
-					{state.kind === 'connected' ? (
-						<p className="text-base-content flex items-center gap-1.5">
-							<CheckIcon className="text-success size-(--icon-base)" />
-							Connected. Start a new Claude Code session to use Kioku.
-						</p>
-					) : (
-						<p className="text-accent break-words">{state.message}</p>
-					)}
-				</DialogBody>
-			) : null}
-			<DialogFooter className={cn(state.kind !== 'connected' && state.kind !== 'failed' && 'pt-5')}>
+			<DialogBody className="text-sm">
+				<label className="flex items-center gap-2">
+					<span className="flex flex-1 flex-col">
+						<span className="text-base-content">Read only</span>
+						<span className="text-subtle">Agents can read your pages but not change them.</span>
+					</span>
+					<Switch
+						checked={isReadOnly}
+						disabled={state.kind === 'connecting'}
+						onCheckedChange={changeReadOnly}
+					/>
+				</label>
+				{state.kind === 'connected' ? (
+					<p className="text-base-content flex items-center gap-1.5">
+						<CheckIcon className="text-success size-(--icon-base)" />
+						Connected. Start a new Claude Code session to use Kioku.
+					</p>
+				) : state.kind === 'failed' ? (
+					<p className="text-accent break-words">{state.message}</p>
+				) : null}
+			</DialogBody>
+			<DialogFooter>
 				<Button variant="ghost" disabled={setup == null} onClick={() => void copy()}>
 					{hasCopied ? <CheckIcon /> : <CopyIcon />}
 					{hasCopied ? 'Copied' : 'Copy setup for other apps'}
