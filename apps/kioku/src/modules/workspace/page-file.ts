@@ -130,16 +130,39 @@ const DAY_TITLE = new Intl.DateTimeFormat('en-GB', {
 });
 const ISO_WEEK = /^(\d{4})-W(\d{2})( \(.+\))?$/;
 
+// The titles Rust read for the open workspace's pages and databases, by path (`commands.pageTitles`)
+let knownTitles: Readonly<Record<string, string>> = {};
+
 /**
- * Title shown for a page, turning journal file names like `2026-11-27` into readable dates, and
- * `2026-11-27 (other device)` into "Friday, 27 November 2026 (other device)". The workspace's `kioku.yaml` is its
- * settings.
+ * Sets the titles `titleOf` and `pageTitle` answer, the open workspace's as Rust reads them: `title:` of a page or a
+ * database's file, else its file name. `WorkspaceCx` sets them whenever it reads the files, since one workspace is
+ * open in a window.
+ */
+export function setKnownTitles(titles: Readonly<Record<string, string>>): void {
+	knownTitles = titles;
+}
+
+/**
+ * A page's or database's title as written, `""` for an untitled one: what Rust read, else the file's name, as Rust
+ * reads a page without `title:`
+ */
+export function titleOf(path: string): string {
+	return knownTitles[path] ?? baseName(path);
+}
+
+/**
+ * Title shown for a page: its title, "Untitled" for an untitled one, and a journal title like `2026-11-27` as a
+ * readable date, `2026-11-27 (other device)` as "Friday, 27 November 2026 (other device)". The workspace's
+ * `kioku.yaml` is its settings.
  */
 export function pageTitle(path: string): string {
 	if (path === SETTINGS_FILE) {
 		return 'Workspace settings';
 	}
-	const name = baseName(path);
+	const name = titleOf(path);
+	if (name.trim() === '') {
+		return UNTITLED;
+	}
 	const date = ISO_DATE.exec(name);
 	if (date != null) {
 		const day = new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3]));
@@ -152,16 +175,10 @@ export function pageTitle(path: string): string {
 	return name;
 }
 
-/**
- * Whether a page's file name stands for a page without a title: `Untitled`, or `Untitled 2` beside another. Its title
- * shows empty with an "Untitled" placeholder, as Notion's does, and the name is what Rust names a page for an empty
- * title (`kioku_format::names`).
- */
-export function isUntitledName(name: string): boolean {
-	return /^Untitled(?: \d+)?$/.test(name);
-}
+/** What an untitled page shows as its title, as `title: ""` reads (SPEC 2.1) */
+export const UNTITLED = 'Untitled';
 
 /** How the sidebar, a tab and the breadcrumb name a page without a title: "New page", as Notion's do */
 export function pageName(title: string): string {
-	return isUntitledName(title) ? 'New page' : title;
+	return title === UNTITLED ? 'New page' : title;
 }

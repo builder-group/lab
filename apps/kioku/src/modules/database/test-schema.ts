@@ -8,6 +8,7 @@ export function testSchema(
 ): TDatabaseSchema {
 	return {
 		folder: 'Test',
+		title: 'Test',
 		properties,
 		reverse: [],
 		views,

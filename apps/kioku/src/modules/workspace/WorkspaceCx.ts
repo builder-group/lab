@@ -7,13 +7,13 @@ import {
 	mediaUrl,
 	onFilesChanged,
 	SETTINGS_FILE,
-	TEMPLATE_FOLDER,
 	type Database,
 	type Discarded,
 	type FileChange,
 	type FileEntry,
 	type FilesChanged,
 	type FileSize,
+	type FormatStatus,
 	type FromTemplate,
 	type ImportSummary,
 	type LastEdit,
@@ -41,10 +41,11 @@ import type { TOpenTarget } from './open-target';
 import {
 	appendBlocks,
 	baseName,
-	isUntitledName,
 	pageTitle,
 	parentPath,
-	parsePageFile
+	parsePageFile,
+	setKnownTitles,
+	titleOf
 } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
 import type { TPeekTarget } from './peek';
@@ -106,13 +107,22 @@ export class WorkspaceCx {
 	readonly $files = createState<FileEntry[]>([]);
 	/** The order the person put pages in, by folder, see `TPageOrders` */
 	readonly $orders = createState<TPageOrders>({});
-	readonly $tree = createComputed([this.$files, this.$orders], ([files, orders]) =>
-		buildTree(files, orders)
+	/** Titles of pages and databases by path as Rust reads them, see `commands.pageTitles` and `titleOf` */
+	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
+	readonly $tree = createComputed(
+		[this.$files, this.$orders, this.$fileTitles],
+		([files, orders, titles]) => {
+			setKnownTitles(titles);
+			return buildTree(files, orders);
+		}
 	);
-	/** The tree the sidebar shows, without `Templates/`: like Notion's, templates open from a database's New menu */
-	readonly $pageTree = createComputed(this.$tree, (tree) =>
-		tree.filter((node) => node.path !== TEMPLATE_FOLDER)
-	);
+	/** Whether this build writes the workspace's format, see `commands.workspaceFormat` */
+	readonly $format = createState<FormatStatus | null>(null);
+	/**
+	 * The tree the sidebar shows. A database's templates are in its folder, whose pages the sidebar doesn't list:
+	 * like Notion's, templates open from a database's New menu.
+	 */
+	readonly $pageTree = this.$tree;
 	/** Every file and folder by path, see `entry` */
 	private readonly $entries = createComputed(
 		this.$files,
@@ -340,9 +350,11 @@ export class WorkspaceCx {
 		// kioku.yaml is read beside the rest when the tree had it, and after the tree when it just came; a file that
 		// isn't there is never asked for
 		const wasListed = this.isOnDisk(SETTINGS_FILE);
-		const [files, icons, orders, settingsRead] = await Promise.all([
+		const [files, icons, titles, format, orders, settingsRead] = await Promise.all([
 			commands.listFiles(this.root),
 			commands.pageIcons(this.root).catch(logged(null)),
+			commands.pageTitles(this.root).catch(logged(null)),
+			commands.workspaceFormat(this.root).catch(logged(null)),
 			commands.pageOrders(this.root).catch(logged(null)),
 			wasListed ? readSettings() : undefined
 		]);
@@ -381,6 +393,13 @@ export class WorkspaceCx {
 		}
 		if (icons != null && JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
 			this.$icons.set(icons);
+		}
+		if (titles != null && JSON.stringify(titles) !== JSON.stringify(this.$fileTitles.get())) {
+			setKnownTitles(titles);
+			this.$fileTitles.set(titles);
+		}
+		if (format != null && JSON.stringify(format) !== JSON.stringify(this.$format.get())) {
+			this.$format.set(format);
 		}
 		if (settings == null) {
 			console.error(`Couldn't read ${SETTINGS_FILE}, so its settings stay as they were`);
@@ -648,7 +667,10 @@ export class WorkspaceCx {
 	 * person made it on
 	 */
 	private placesOf(targets: readonly (string | null)[]): string[] {
-		return [...targets.filter((target): target is string => target != null && target !== ''), this.screen()];
+		return [
+			...targets.filter((target): target is string => target != null && target !== ''),
+			this.screen()
+		];
 	}
 
 	// The place that shows the page at `path` among others: its database for a row, else the page it is inside
@@ -890,7 +912,10 @@ export class WorkspaceCx {
 				run,
 				{
 					undo: () =>
-						this.renameOption(database, property, to, from, { text: schema.base, base: schema.text }),
+						this.renameOption(database, property, to, from, {
+							text: schema.base,
+							base: schema.text
+						}),
 					redo: () => this.renameOption(database, property, from, to, schema)
 				},
 				[database]
@@ -1482,13 +1507,14 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Points every link in the page at `path` whose target is `value`'s at the page at `target`, written with its
-	 * folder, `[[Folder/Title]]`, for an ambiguous link the person picked a page for. The open page reloads.
+	 * Points every link in the page at `path` whose target is `value`'s at the page at `target`, written with as much
+	 * of its path as names only it, `[[ideas/garden-plan]]`, for an ambiguous link the person picked a page for. The
+	 * open page reloads.
 	 */
 	async pointLink(path: string, value: string, target: string): Promise<void> {
 		await this.flushBelow(path);
 		const text = await this.read(path);
-		const next = await commands.withLinkPointed(text, value, target);
+		const next = await commands.withLinkPointed(this.root, path, text, value, target);
 		if (next !== text) {
 			await this.write(path, next, text);
 		}
@@ -1548,21 +1574,23 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Renames a page or database from a new title and returns its new path, which Rust names as it names every page
-	 * (`commands.retitlePage`). A name a file has there, or a title its database has, is refused with a message for
-	 * the title field. An empty title names it `Untitled`, or `Untitled 2` beside another, see `isUntitledName`. A `:`
-	 * or `/` stays as a lookalike the name can hold; a character a name can't hold at all, such as `#`, becomes a space,
-	 * and a quiet note says so as it happens, so nothing typed goes without a word.
+	 * "Update this workspace's files": Rust moves every file in an older format to this build's as one version, after
+	 * a version of the edits not in one yet (`commands.updateWorkspaceFormat`). The workspace can be changed again
+	 * once it is done.
+	 */
+	async updateFormat(): Promise<void> {
+		await commands.updateWorkspaceFormat(this.root);
+		await this.refreshFiles();
+	}
+
+	/**
+	 * Gives a page or database a new title and returns its path then: Rust writes `title:` and renames the file to the
+	 * title's slug, `untitled` for an empty one, with every link that named it (`commands.retitlePage`). The title
+	 * keeps every character typed; only the file name drops what a slug can't hold.
 	 */
 	rename(path: string, title: string): Promise<string> {
-		const before = isUntitledName(baseName(path)) ? '' : baseName(path);
-		const run = this.relocate(path, async () => {
-			const relocated = await commands.retitlePage(this.root, path, title);
-			if (relocated.unkept.length > 0) {
-				toasts.add({ title: unkeptNote(relocated.unkept) });
-			}
-			return relocated;
-		});
+		const before = titleOf(path);
+		const run = this.relocate(path, () => commands.retitlePage(this.root, path, title));
 		// Where the page is now, followed through the undo and redo
 		let current = run;
 		this.recordWrite(
@@ -2044,13 +2072,4 @@ interface TLinkRequest {
 /** The page part of a `[[link]]`, without heading and label */
 function linkTarget(value: string): string {
 	return (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
-}
-
-/** The note for characters a title lost to its file name: "A title can't hold “#”, so it became a space" */
-function unkeptNote(unkept: readonly string[]): string {
-	const names = unkept.map((c) => `“${c}”`);
-	if (names.length === 1) {
-		return `A title can't hold ${names[0] ?? ''}, so it became a space`;
-	}
-	return `A title can't hold ${names.slice(0, -1).join(', ')} or ${names.at(-1) ?? ''}, so they became spaces`;
 }

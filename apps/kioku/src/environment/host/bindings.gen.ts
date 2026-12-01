@@ -19,6 +19,14 @@ export const commands = {
 	 *  `set_up::own_pages`
 	 */
 	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
+	/**  The workspace's format against this build's, see `pages::apply::check_workspace_format` */
+	workspaceFormat: (rootPath: string) => typedError<FormatStatus, KiokuError>(__TAURI_INVOKE("workspace_format", { rootPath })),
+	/**
+	 *  "Update this workspace's files": the update step as one version. Changes made outside Kioku are reviewed first,
+	 *  since the update would record them as the person's; edits not in a version yet become one before it, so the
+	 *  update's version holds only the update.
+	 */
+	updateWorkspaceFormat: (rootPath: string) => typedError<null, KiokuError>(__TAURI_INVOKE("update_workspace_format", { rootPath })),
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
@@ -106,10 +114,10 @@ export const commands = {
 	/**  The pages that link to the page at `path`, each once, for its panel's Linked from, see `resolve::backlinks` */
 	backlinks: (rootPath: string, path: string) => typedError<Backlink[], KiokuError>(__TAURI_INVOKE("backlinks", { rootPath, path })),
 	/**
-	 *  `text` with the links whose target is `link`'s pointed at the page at `path` as `[[Folder/Title]]`, for picking
-	 *  the page an ambiguous link means
+	 *  `text`, the page at `from`, with the links whose target is `link`'s pointed at the page at `path` in the form a
+	 *  writer writes, `[[ideas/garden-plan]]`, for picking the page an ambiguous link means
 	 */
-	withLinkPointed: (text: string, link: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_link_pointed", { text, link, path })),
+	withLinkPointed: (rootPath: string, from: string, text: string, link: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_link_pointed", { rootPath, from, text, link, path })),
 	/**
 	 *  Changes properties in a page's frontmatter, only their lines, and returns the page's text after. `seen` holds the
 	 *  value the person saw of each property changed, `null` for none: one an agent changed since to another value is
@@ -421,6 +429,8 @@ export const commands = {
 	search: (rootPath: string, text: string, limit: number) => typedError<SearchHit[], KiokuError>(__TAURI_INVOKE("search", { rootPath, text, limit })),
 	/**  Icons of pages and databases by path, see `index::icons` */
 	pageIcons: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_icons", { rootPath })),
+	/**  Titles of pages and databases by path, see `index::titles` */
+	pageTitles: (rootPath: string) => typedError<{ [key in string]: string }, KiokuError>(__TAURI_INVOKE("page_titles", { rootPath })),
 	/**  Pages and databases by when they were last edited, the latest first, see `index::by_edit` */
 	pagesByEdit: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("pages_by_edit", { rootPath })),
 	/**  Pages and databases put away as archived or deprecated, see `index::retired` */
@@ -497,7 +507,7 @@ export const RELATIVE_DAYS = [["today",0],["yesterday",-1],["tomorrow",1]] as co
 
 export const SETTINGS_FILE = "kioku.yaml" as const;
 
-export const TEMPLATE_FOLDER = "Templates" as const;
+export const TEMPLATE_FOLDER = "_templates" as const;
 
 export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year"] as const;
 
@@ -655,7 +665,9 @@ export type Database = {
 	reverse: DatabaseProperty[],
 	/**  Never empty: a database without saved views has one, All, that shows every row */
 	views: DatabaseView[],
-	/**  The template New starts from, by its name in `Templates/<database name>/` */
+	/**  `title:` of its `database.yaml`, else its folder's name, as `title::of_database` reads it */
+	title: string,
+	/**  The template New starts from, by its name in the database's `_templates/` */
 	defaultTemplate?: string | null,
 	/**  The templates that make a page every day, week, month, quarter or year */
 	repeats: Repeat[],
@@ -665,9 +677,9 @@ export type Database = {
 	cover?: string | null,
 	/**  Where the cover's image is cut, from 0 for its top to 1 for its bottom, from `cover_position:` */
 	coverPosition?: number | null,
-	/**  The format version from `kioku: database@N`, 1 without a tag */
+	/**  The format version from `$kioku: database@N`, the current one without a tag */
 	version: number,
-	/**  A newer format than this build reads: shown, never written */
+	/**  An older or newer format than this build writes: shown, not written until it is updated */
 	isReadOnly: boolean,
 	/**  Keys left out or kept unread and views that don't fit, in file order */
 	diagnostics: Diagnostic[],
@@ -762,7 +774,7 @@ export type Diagnostic = {
 export type DiagnosticKind = 
 /**  The file doesn't read as a YAML mapping, so it reads as an empty database */
 "syntax" | 
-/**  The `kioku:` tag names another kind of file or a newer version */
+/**  The `$kioku:` tag names another kind of file, or a version this build doesn't write */
 "format" | 
 /**  A key Kioku doesn't read, kept in the file as written */
 "unknownKey" | 
@@ -897,11 +909,26 @@ export type FilterOp =
 /**  Dates from a day to a day, both included: `{ start, end }` */
 "between";
 
+/**  Whether this build writes the workspace's format, `$kioku: workspace@N` of its `kioku.yaml` */
+export type FormatState = 
+/**  The version this build writes, or no tag */
+"current" | 
+/**  An older version: read-only until "Update this workspace's files" runs */
+"older" | 
+/**  A newer version: read-only until Kioku is updated */
+"newer";
+
+export type FormatStatus = {
+	state: FormatState,
+	/**  The workspace's tag, such as `workspace@1` */
+	tag: string,
+};
+
 /**  A new row from one of a database's templates */
 export type FromTemplate = {
 	/**  The database's folder, or its folder name when only one database has it */
 	database: string,
-	/**  The template's name in `Templates/<database name>/`; the database's default when left out */
+	/**  The template's name in the database's `_templates/`; the database's default when left out */
 	template?: string | null,
 	/**  The day the template's variables mean, `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`; today when left out */
 	at?: string | null,
@@ -1011,7 +1038,10 @@ export type LinkRow = {
 
 /**  What a link names */
 export type LinkTarget = { kind: "page"; path: string } | 
-/**  More than one page fits, sorted by path. Writing the link with its folder, `[[Folder/Title]]`, picks one. */
+/**
+ *  More than one page fits, sorted by path. Writing the link by more of its path, `[[ideas/garden-plan]]`, picks
+ *  one.
+ */
 { kind: "ambiguous"; paths: string[] } | { kind: "missing" };
 
 /**  The page `create_from_template` made, or found */
@@ -1115,13 +1145,11 @@ export type Relocated = {
 	moves: Moved[],
 	/**  Files that stayed where they are and whose text changed, such as pages whose links point at the new name */
 	rewritten: string[],
-	/**  For a new title, the characters of it the name couldn't keep and turned into spaces (`names::unkept`) */
-	unkept: string[],
 };
 
 /**  A template that makes a page every period, from `templates: repeat:` */
 export type Repeat = {
-	/**  The template's name in `Templates/<database name>/` */
+	/**  The template's name in the database's `_templates/` */
 	template: string,
 	every: Period,
 	/**  `on:` of a weekly repeat: the days a page is due, Monday when left out */
@@ -1261,7 +1289,7 @@ export type Sort = {
 export type StartFromTemplate = {
 	/**  The database's folder */
 	database: string,
-	/**  The template's name in `Templates/<database name>/` */
+	/**  The template's name in the database's `_templates/` */
 	template: string,
 	/**  The page, a row of the database */
 	path: string,

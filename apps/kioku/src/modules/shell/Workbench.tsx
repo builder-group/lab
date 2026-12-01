@@ -8,6 +8,7 @@ import { findNode, reviewPlace, useWorkspace, type TabsCx } from '../workspace';
 import { CommandPalette } from './CommandPalette';
 import { ConnectAgentDialog } from './ConnectAgentDialog';
 import { FolderView } from './FolderView';
+import { FormatBanner } from './FormatBanner';
 import { ImportDialog } from './ImportDialog';
 import { MoveDialog } from './MoveDialog';
 import { NewTab } from './NewTab';
@@ -91,6 +92,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	return (
 		<div className="bg-base-300 flex h-full flex-col">
 			<TabStrip shell={shell} />
+			<FormatBanner />
 			<div className="flex min-h-0 flex-1">
 				<Sidebar shell={shell} onSwitch={onSwitch} onNewSample={onNewSample} onClose={onClose} />
 				<main

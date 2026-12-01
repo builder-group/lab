@@ -3,17 +3,18 @@ import { hasViewOfThis, templateDatabase, templatePath } from './templates';
 
 // Rendering templates and their periods is Rust's, see src-tauri/src/modules/templates/
 describe('templates', () => {
-	it('should find a database’s templates in its folder under Templates', () => {
-		expect(templatePath('Areas/Weekly reviews', 'Weekly review')).toBe(
-			'Templates/Weekly reviews/Weekly review.md'
+	it('should find a database’s templates in its own _templates folder', () => {
+		expect(templatePath('areas/weekly-reviews', 'weekly-review')).toBe(
+			'areas/weekly-reviews/_templates/weekly-review.md'
 		);
 	});
 
 	it('should find the database a template belongs to', () => {
-		const databases = ['Areas/Daily', 'Projects'];
-		expect(templateDatabase('Templates/Daily/Today.md', databases)).toBe('Areas/Daily');
-		expect(templateDatabase('Templates/Daily.md', databases)).toBeNull();
-		expect(templateDatabase('Templates/Other/Today.md', databases)).toBeNull();
+		const databases = ['areas/daily', 'projects'];
+		expect(templateDatabase('areas/daily/_templates/today.md', databases)).toBe('areas/daily');
+		expect(templateDatabase('_templates/today.md', databases)).toBeNull();
+		expect(templateDatabase('other/_templates/today.md', databases)).toBeNull();
+		expect(templateDatabase('areas/daily/today.md', databases)).toBeNull();
 	});
 });
 

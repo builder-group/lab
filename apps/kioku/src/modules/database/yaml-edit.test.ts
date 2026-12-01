@@ -11,7 +11,7 @@ import {
 import { withRepeat } from './template-settings';
 
 // A database.yaml as the Notion importer writes it, with a one-line `columns:` list
-const FILE = `kioku: database@1
+const FILE = `$kioku: database@1
 icon: "🎴"
 properties:
   - name: "*Date"
@@ -104,7 +104,7 @@ describe('database.yaml edits', () => {
 	});
 
 	it("should change only the changed view's key, leaving another view written its own way", () => {
-		const file = `kioku: database@1
+		const file = `$kioku: database@1
 properties:
   - name: Mood
     type: select

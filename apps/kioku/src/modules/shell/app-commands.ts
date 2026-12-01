@@ -52,6 +52,15 @@ export const APP_COMMANDS: TAppCommand[] = [
 			void tryOrTell("Couldn't make the database", () => workspace.createDatabase(''))
 	},
 	{ id: 'new-tab', icon: SquarePlusIcon, label: 'New tab', menu: 'new_tab', isSearchOnly: true },
+	{
+		id: 'update-format',
+		icon: FileCodeIcon,
+		label: "Update this workspace's files",
+		keywords: ['format', 'migrate', 'upgrade'],
+		isAvailable: ({ workspace }) => workspace.$format.get()?.state === 'older',
+		run: ({ workspace }) =>
+			void tryOrTell("Couldn't update this workspace's files", () => workspace.updateFormat())
+	},
 	{ id: 'save', icon: SaveIcon, label: 'Save version', menu: 'save_version', keywords: ['commit'] },
 	{
 		id: 'versions',

@@ -1,13 +1,13 @@
 import { parse } from 'yaml';
 import { TEMPLATE_FOLDER, type Period } from '@/environment';
-import { baseName, joinPath } from './page-file';
+import { joinPath } from './page-file';
 
 /** The stretches of time a repeating template makes a page for */
 export type TPeriod = Period;
 
-/** A database's templates live in `Templates/<database name>/` */
+/** A database's templates live in its `_templates/` folder */
 export function templateFolder(databaseFolder: string): string {
-	return joinPath(TEMPLATE_FOLDER, baseName(databaseFolder));
+	return joinPath(databaseFolder, TEMPLATE_FOLDER);
 }
 
 /**
@@ -18,9 +18,9 @@ export function isTodayTemplate(name: string): boolean {
 	return /^@today( \d+)?$/i.test(name.trim());
 }
 
-/** Files in `Templates/`, which are reached from a database's New menu rather than browsed, like Notion's */
+/** Files in a database's `_templates/`, which are reached from its New menu rather than browsed, like Notion's */
 export function isTemplatePath(path: string): boolean {
-	return path.startsWith(`${TEMPLATE_FOLDER}/`);
+	return path.split('/').slice(0, -1).includes(TEMPLATE_FOLDER);
 }
 
 export function templatePath(databaseFolder: string, name: string): string {
@@ -28,15 +28,17 @@ export function templatePath(databaseFolder: string, name: string): string {
 }
 
 /**
- * The database a template page belongs to, by its folder `Templates/<database name>/`, or `null` for a page that
- * isn't a database's template. `databases` are the database folders.
+ * The database a template page belongs to, the folder its `_templates/` is in, or `null` for a page that isn't a
+ * database's template. `databases` are the database folders.
  */
 export function templateDatabase(path: string, databases: readonly string[]): string | null {
 	const parts = path.split('/');
-	if (parts.length !== 3 || parts[0] !== TEMPLATE_FOLDER || !/\.md$/i.test(path)) {
+	const isTemplate = parts.length >= 3 && parts.at(-2) === TEMPLATE_FOLDER && /\.md$/i.test(path);
+	if (!isTemplate) {
 		return null;
 	}
-	return databases.find((folder) => baseName(folder) === parts[1]) ?? null;
+	const folder = parts.slice(0, -2).join('/');
+	return databases.includes(folder) ? folder : null;
 }
 
 /**
