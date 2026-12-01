@@ -35,7 +35,7 @@ export function useFileUrl(): (rowPath: string, file: string) => string {
 	return React.useCallback(
 		(rowPath: string, file: string): string => {
 			const path = imagePath(rowPath, file);
-			return path == null ? file : workspace.mediaUrl(path);
+			return path == null ? file : workspace.media.url(path);
 		},
 		[workspace]
 	);
@@ -118,7 +118,7 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 		file: { source: string } | { name: string; bytes: Uint8Array }
 	): Promise<void> => {
 		try {
-			set([...files, await workspace.addImage(rowPath, file)]);
+			set([...files, await workspace.media.addImage(rowPath, file)]);
 		} catch (error) {
 			tellError("Couldn't add the file", error);
 		}

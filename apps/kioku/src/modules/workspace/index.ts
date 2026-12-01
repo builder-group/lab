@@ -24,4 +24,5 @@ export * from './use-files-changed';
 export * from './use-tab-page';
 export * from './VersionsCx';
 export * from './WorkspaceCx';
+export * from './WorkspaceMedia';
 export * from './WorkspaceProvider';

@@ -188,7 +188,7 @@ export const PageCover: React.FC<TPageCoverProps> = (props) => {
 	const dragRef = React.useRef<{ y: number; from: number } | null>(null);
 	const file = imagePath(path, cover);
 	const preset = coverStyle(cover);
-	const src = preset != null ? null : file != null ? workspace.mediaUrl(file) : webImage(cover);
+	const src = preset != null ? null : file != null ? workspace.media.url(file) : webImage(cover);
 	const isRepositioning = draft != null;
 	const shown = draft ?? position ?? 0.5;
 	const upload = useImageUpload(path, 'Upload cover', (value) => {

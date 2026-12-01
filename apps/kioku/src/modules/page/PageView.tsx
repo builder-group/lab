@@ -393,21 +393,23 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							})}
 							imageUrl={(src) => {
 								const media = imagePath(path, src);
-								return media == null ? src : workspace.mediaUrl(media);
+								return media == null ? src : workspace.media.url(media);
 							}}
 							linkForUrl={(url) => pageLinkForUrl(workspace, url)}
 							addFile={async (file) => {
-								const added = await workspace.addFile(path, file);
+								const added = await workspace.media.addFile(path, file);
 								return added != null ? markdownPath(added) : null;
 							}}
 							openFile={
 								isNative
 									? (src) =>
-											void tryOrTell("Couldn't open the file", () => workspace.openFile(path, src))
+											void tryOrTell("Couldn't open the file", () =>
+												workspace.media.openFile(path, src)
+											)
 									: undefined
 							}
 							fileInfo={async (src) => {
-								const info = await workspace.fileInfo(path, src);
+								const info = await workspace.media.fileInfo(path, src);
 								return info != null
 									? {
 											size: info.size,
@@ -416,7 +418,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 									: null;
 							}}
 							linkPreview={(url, purpose, replacing) =>
-								workspace.linkPreview(path, url, purpose, replacing)
+								workspace.media.linkPreview(path, url, purpose, replacing)
 							}
 							videoPlayer={videoPlayerOrigin}
 							revealFile={
@@ -522,7 +524,7 @@ export const PagePart: React.FC<TPagePartProps> = (props) => {
 			}
 			imageUrl={(src) => {
 				const media = imagePath(path, src);
-				return media == null ? src : workspace.mediaUrl(media);
+				return media == null ? src : workspace.media.url(media);
 			}}
 			DatabaseView={PageDatabaseView}
 			lastEdit={async () => null}
@@ -629,7 +631,7 @@ function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null 
 		return { emoji: icon };
 	}
 	const file = iconOwner != null ? imagePath(iconBase(iconOwner), icon) : null;
-	return file != null ? { image: workspace.mediaUrl(file) } : null;
+	return file != null ? { image: workspace.media.url(file) } : null;
 }
 
 /**

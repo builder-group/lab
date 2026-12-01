@@ -76,7 +76,7 @@ export const IconGlyph: React.FC<TIconGlyphProps> = (props) => {
 		<span aria-hidden className={cn('icon-glyph', ICON_SIZES[size], className)}>
 			{file != null ? (
 				<img
-					src={workspace.mediaUrl(file)}
+					src={workspace.media.url(file)}
 					alt=""
 					draggable={false}
 					onError={() => setBrokenFile(file)}

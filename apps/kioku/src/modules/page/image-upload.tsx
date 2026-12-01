@@ -19,9 +19,9 @@ export function useImageUpload(
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
 
-	const add = async (file: Parameters<typeof workspace.addImage>[1]): Promise<void> => {
+	const add = async (file: Parameters<typeof workspace.media.addImage>[1]): Promise<void> => {
 		try {
-			onAdded(await workspace.addImage(base, file));
+			onAdded(await workspace.media.addImage(base, file));
 		} catch (error) {
 			tellError("Couldn't add the image", error);
 		}
