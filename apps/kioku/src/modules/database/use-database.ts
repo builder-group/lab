@@ -301,7 +301,8 @@ export function useDatabaseRows(query: RowQuery | null): TDatabaseRowsState {
 							groups: null,
 							reverse: [],
 							reads: [asked.folder],
-							readsVersions: false
+							readsVersions: false,
+							totals: []
 						},
 						error: errorMessage(error),
 						revision

@@ -12,7 +12,8 @@ function page(offset: number, titles: string[]): RowPage {
 		groups: null,
 		reverse: [],
 		reads: ['Books'],
-		readsVersions: false
+		readsVersions: false,
+		totals: []
 	};
 }
 

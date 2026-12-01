@@ -2,7 +2,7 @@
 //! index, with computed properties worked out by `compute.rs`. Computed properties that a filter, sort or group
 //! reads are worked out for every row first, into `temp.computed`; the others only for the rows returned.
 
-use crate::modules::database::compute::Engine;
+use crate::modules::database::compute::{self, Engine};
 use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
 use crate::modules::database::schema::{Kind, Schema, Schemas, StatusGroup};
@@ -46,6 +46,27 @@ pub struct RowQuery {
     /// Notion's search in a view finds rows; never saved in the view
     #[serde(default)]
     pub search: Option<String>,
+    /// Calculations over every matching row, not only those returned, for a table's foot
+    #[serde(default)]
+    pub calculate: Vec<Calculation>,
+}
+
+/// One calculation of a view's foot: `function` over `property`, `None` for the title
+#[derive(Debug, Clone, Deserialize, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Calculation {
+    pub property: Option<String>,
+    pub function: String,
+}
+
+/// A calculation's result, `null` when there is nothing to work it out from, such as an average of no numbers
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Total {
+    pub property: Option<String>,
+    pub function: String,
+    #[specta(type = specta_typescript::Unknown)]
+    pub value: Value,
 }
 
 #[derive(Debug, Clone, Deserialize, specta::Type)]
@@ -137,6 +158,8 @@ pub struct RowPage {
     pub reads: Vec<String>,
     /// Whether the answer holds created or edited times, which a version changes without a file changing
     pub reads_versions: bool,
+    /// The query's calculations, in its order
+    pub totals: Vec<Total>,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -279,6 +302,29 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         None => None,
     };
 
+    let totals = if query.calculate.is_empty() {
+        Vec::new()
+    } else {
+        let mut statement = conn
+            .prepare(&format!(
+                "SELECT pages.path, pages.title, pages.properties FROM {from} WHERE {where_clause}"
+            ))
+            .map_err(sql)?;
+        let all = statement
+            .query_map(params_from_iter(args[..where_args].iter()), |r| {
+                let properties: String = r.get(2)?;
+                return Ok((
+                    r.get::<_, String>(0)?,
+                    r.get::<_, String>(1)?,
+                    serde_json::from_str::<Value>(&properties).unwrap_or(Value::Null),
+                ));
+            })
+            .map_err(sql)?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(sql)?;
+        calculations(&mut engine, &schema, query, all)?
+    };
+
     args.push(Box::new(query.limit));
     args.push(Box::new(query.offset));
     let mut statement = conn
@@ -325,7 +371,55 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         reverse,
         reads,
         reads_versions,
+        totals,
     });
+}
+
+/// The query's calculations over `rows`, every matching row's path, title and frontmatter, with the computed
+/// values of the properties they name worked out
+fn calculations(
+    engine: &mut Engine,
+    schema: &Schema,
+    query: &RowQuery,
+    rows: Vec<(String, String, Value)>,
+) -> Result<Vec<Total>, String> {
+    let is_computed = |name: &str| {
+        return schema
+            .properties
+            .iter()
+            .any(|p| p.name == name && p.kind.is_computed());
+    };
+    let needs_computed = query
+        .calculate
+        .iter()
+        .any(|c| c.property.as_deref().is_some_and(is_computed));
+    let mut rows = rows;
+    if needs_computed {
+        for (path, _, properties) in &mut rows {
+            let computed = engine.display(&query.folder, path)?;
+            if let Value::Object(properties) = properties {
+                properties.extend(computed);
+            }
+        }
+    }
+    return Ok(query
+        .calculate
+        .iter()
+        .map(|c| {
+            let values: Vec<Value> = rows
+                .iter()
+                .map(|(_, title, properties)| match &c.property {
+                    None => Value::String(title.clone()),
+                    Some(name) => properties.get(name).cloned().unwrap_or(Value::Null),
+                })
+                .collect();
+            return Total {
+                property: c.property.clone(),
+                function: c.function.clone(),
+                value: compute::calculate(&c.function, &values).unwrap_or(Value::Null),
+            };
+        })
+        .collect());
 }
 
 /// The database and every database its relations, reverse sides and rollups read, so all are fresh
@@ -954,6 +1048,7 @@ mod tests {
             this: None,
             today: Some("2026-10-14".into()),
             search: None,
+            calculate: vec![],
         };
     }
 
@@ -1011,6 +1106,47 @@ mod tests {
             json!([{ "path": "Annual reviews/2026.md", "title": "2026" }])
         );
         assert_eq!(squat["Project hours"], json!(18));
+    }
+
+    #[test]
+    fn calculates_over_every_matching_row_not_only_those_returned() {
+        let (dir, mut conn) = lifeos();
+        let all = run(&mut conn, dir.path(), &query("Projects", json!([])));
+        let hours: Vec<f64> = all
+            .rows
+            .iter()
+            .filter_map(|r| r.properties.get("Hours").and_then(Value::as_f64))
+            .collect();
+        let mut calculated = query("Projects", json!([]));
+        calculated.limit = 2;
+        calculated.calculate = vec![
+            Calculation {
+                property: None,
+                function: "count".into(),
+            },
+            Calculation {
+                property: Some("Hours".into()),
+                function: "sum".into(),
+            },
+            Calculation {
+                property: Some("Hours".into()),
+                function: "empty".into(),
+            },
+            Calculation {
+                property: Some("Hours".into()),
+                function: "median".into(),
+            },
+        ];
+        let page = run(&mut conn, dir.path(), &calculated);
+        let values: Vec<Value> = page.totals.iter().map(|t| t.value.clone()).collect();
+        assert_eq!(page.rows.len(), 2);
+        assert_eq!(values[0].as_f64(), Some(all.matching as f64));
+        assert_eq!(values[1].as_f64(), Some(hours.iter().sum::<f64>()));
+        assert_eq!(
+            values[2].as_f64(),
+            Some((all.rows.len() - hours.len()) as f64)
+        );
+        assert_eq!(values[3], Value::Null);
     }
 
     #[test]

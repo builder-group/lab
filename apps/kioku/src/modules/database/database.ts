@@ -168,6 +168,9 @@ function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknow
 		...(view.wrap != null && view.wrap.length > 0 ? { wrap: view.wrap } : {}),
 		...(view.open != null && view.open !== 'side_peek' ? { open: view.open } : {}),
 		...(view.widths != null && Object.keys(view.widths).length > 0 ? { widths: view.widths } : {}),
+		...(view.calculate != null && Object.keys(view.calculate).length > 0
+			? { calculate: view.calculate }
+			: {}),
 		...(view.preview != null ? { preview: view.preview } : {}),
 		...(view.cardSize != null && view.cardSize !== 'medium' ? { card_size: view.cardSize } : {})
 	};
@@ -296,6 +299,13 @@ export function toRowQuery(
 						? { descending: groupSort === 'descending' }
 						: {})
 				};
+	// A table's foot, worked out over every matching row
+	const calculate =
+		(view.type ?? 'table') === 'table'
+			? Object.entries(view.calculate ?? {}).flatMap(([name, fn]) =>
+					name === TITLE || find(name) != null ? [{ property: property(name), function: fn }] : []
+				)
+			: [];
 	// A dragged order applies while the view has no sort, like Notion's manual order
 	const order =
 		sorts.length === 0 && view.order != null && view.order.length > 0 ? view.order : null;
@@ -308,6 +318,7 @@ export function toRowQuery(
 		limit,
 		this: thisPath,
 		today: isoDay(new Date()),
+		...(calculate.length > 0 ? { calculate } : {}),
 		...(search.trim() !== '' ? { search: search.trim() } : {})
 	};
 }
@@ -589,4 +600,48 @@ export function freeName(taken: readonly string[], name: string): string {
  */
 export function hidesEmptyGroups(view: TView): boolean {
 	return (view.type ?? 'table') !== 'board';
+}
+
+/**
+ * Notion's Calculate, the functions a table's foot shows under a column, `calculate:` in the view by property name.
+ * Every type counts; numbers add up and compare, and checkboxes count what is checked. Rust works them out over
+ * every matching row, see `compute::calculate`.
+ */
+export const CALCULATIONS: readonly TCalculation[] = [
+	{ id: 'count', label: 'Count all', short: 'Count' },
+	{ id: 'count_values', label: 'Count values', short: 'Values' },
+	{ id: 'empty', label: 'Count empty', short: 'Empty' },
+	{ id: 'not_empty', label: 'Count not empty', short: 'Not empty' },
+	{ id: 'sum', label: 'Sum', short: 'Sum', types: ['number'] },
+	{ id: 'average', label: 'Average', short: 'Average', types: ['number'] },
+	{ id: 'min', label: 'Min', short: 'Min', types: ['number'] },
+	{ id: 'max', label: 'Max', short: 'Max', types: ['number'] },
+	{ id: 'checked', label: 'Checked', short: 'Checked', types: ['checkbox'] },
+	{ id: 'unchecked', label: 'Unchecked', short: 'Unchecked', types: ['checkbox'] },
+	{ id: 'percent_checked', label: 'Percent checked', short: 'Checked', types: ['checkbox'] }
+];
+
+export interface TCalculation {
+	id: string;
+	label: string;
+	/** What the foot says before the value */
+	short: string;
+	/** The types it works on; every type when missing */
+	types?: readonly TPropertyType[];
+}
+
+/** The calculations a property offers, by its type; the title counts only */
+export function calculationsFor(type: TPropertyType | null): TCalculation[] {
+	return CALCULATIONS.filter((c) => c.types == null || (type != null && c.types.includes(type)));
+}
+
+/** A calculation's value as the foot shows it: a share as a percent, a number with at most two decimals */
+export function calculatedText(function_: string, value: unknown): string {
+	if (typeof value !== 'number') {
+		return '–';
+	}
+	if (function_ === 'percent_checked') {
+		return `${Math.round(value * 100)}%`;
+	}
+	return value.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }

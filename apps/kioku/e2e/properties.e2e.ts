@@ -80,6 +80,36 @@ test.describe('property menu', () => {
 		await page.getByRole('button', { name: 'Back from Status' }).click();
 	});
 
+	test('should calculate a column in the table’s foot from its menu, kept in the view, as Notion’s Calculate', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await header(page, 'Rating').click();
+		await page.getByRole('button', { name: /^Calculate/ }).click();
+		await page.getByRole('button', { name: 'Sum' }).click();
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('calculate:\n      Rating: sum\n');
+		const foot = page.getByRole('rowgroup', { name: 'Calculations' });
+		// 5 + 4 + the third book's rating, whatever it is, so read it from the files
+		const ratings = await Promise.all(
+			['Piranesi', 'The Dispossessed', 'Four Thousand Weeks'].map(async (title) =>
+				Number(/Rating: (\d+)/.exec(await workspace.read(`Reading list/${title}.md`))?.[1] ?? 0)
+			)
+		);
+		await expect(foot).toContainText(`Sum${ratings.reduce((a, b) => a + b, 0)}`);
+
+		// The title column counts
+		await header(page, 'Name').click();
+		await page.getByRole('button', { name: /^Calculate/ }).click();
+		await page.getByRole('button', { name: 'Count all' }).click();
+		await expect(foot).toContainText('Count3');
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('Name: count');
+		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+		await page.keyboard.press('Meta+z');
+		await expect(foot).not.toContainText('Count3');
+	});
+
 	test('should wrap, insert, duplicate, hide and delete from a column header', async ({
 		page,
 		workspace

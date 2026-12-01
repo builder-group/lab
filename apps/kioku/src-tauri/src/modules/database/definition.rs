@@ -236,6 +236,10 @@ pub struct DatabaseView {
     /// Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's
     #[specta(optional)]
     pub widths: Option<BTreeMap<String, u32>>,
+    /// What the table's foot shows under each property, Notion's Calculate, `calculate:`: a function by property
+    /// name, such as `Count: sum`, see `compute::calculate`
+    #[specta(optional)]
+    pub calculate: Option<BTreeMap<String, String>>,
     /// A gallery card's picture, Notion's Card preview, `preview:`: `cover`, `content` (the page's first image or
     /// its first lines), `none`, or the name of a files property; the page's content when missing, as in Notion
     #[specta(optional)]
@@ -319,6 +323,7 @@ impl DatabaseView {
             wrap: None,
             open: None,
             widths: None,
+            calculate: None,
             preview: None,
             card_size: None,
         };
@@ -541,6 +546,7 @@ const VIEW_KEYS: &[&str] = &[
     "wrap",
     "open",
     "widths",
+    "calculate",
     "preview",
     "card_size",
 ];
@@ -916,6 +922,13 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
             })
             .collect();
         view.widths = Some(widths).filter(|w| !w.is_empty());
+    }
+    if let Some(Value::Object(calculate)) = item.get("calculate") {
+        let calculate: BTreeMap<String, String> = calculate
+            .iter()
+            .filter_map(|(name, function)| Some((name.clone(), function.as_str()?.to_string())))
+            .collect();
+        view.calculate = Some(calculate).filter(|c| !c.is_empty());
     }
     view.preview = item
         .get("preview")

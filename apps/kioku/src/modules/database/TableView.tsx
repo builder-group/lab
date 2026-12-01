@@ -2,7 +2,7 @@ import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { BotIcon, Button } from '@/components';
-import type { Row, RowGroup, RowPage } from '@/environment';
+import type { Row, RowGroup, RowPage, Total } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { writeClipboard } from '../editor';
 import {
@@ -17,7 +17,14 @@ import {
 } from '../workspace';
 import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from './cell-clipboard';
 import { columnWidth, END_CELL, nameWidth } from './column-widths';
-import { COMPUTED_TYPES, TITLE, type TDatabaseSchema, type TProperty } from './database';
+import {
+	calculatedText,
+	CALCULATIONS,
+	COMPUTED_TYPES,
+	TITLE,
+	type TDatabaseSchema,
+	type TProperty
+} from './database';
 import { GroupHeader } from './GroupHeader';
 import { NewRow } from './NewRow';
 import { isEditable, isTextType, PropertyField } from './PropertyField';
@@ -723,10 +730,59 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 								<Spacer height={virtual.after} columns={columnCount + 1} />
 							) : null}
 						</tbody>
+						{page.totals.length > 0 ? (
+							<TableFoot
+								totals={page.totals}
+								columns={columns}
+								firstColumn={shownColumns.first}
+								lastColumn={shownColumns.last}
+							/>
+						) : null}
 					</table>
 				</div>
 			</div>
 		</div>
+	);
+};
+
+/**
+ * Notion's calculation foot under the rows: under each column its Calculate, such as "Sum 42", worked out over every
+ * matching row, so it holds while only the rows in view are fetched. Its columns follow the rows' windowing.
+ */
+const TableFoot: React.FC<{
+	totals: readonly Total[];
+	columns: TProperty[];
+	firstColumn: number;
+	lastColumn: number;
+}> = (props) => {
+	const { totals, columns, firstColumn, lastColumn } = props;
+	const shown = (property: string | null): React.ReactNode => {
+		const total = totals.find((t) => t.property === property);
+		const calculation = CALCULATIONS.find((c) => c.id === total?.function);
+		if (total == null || calculation == null) {
+			return null;
+		}
+		return (
+			<span className="flex h-8 items-center justify-end gap-1.5 px-2 text-xs whitespace-nowrap">
+				<span className="text-subtle">{calculation.short}</span>
+				<span className="text-base-content tabular-nums">
+					{calculatedText(total.function, total.value)}
+				</span>
+			</span>
+		);
+	};
+	return (
+		<tfoot aria-label="Calculations">
+			<tr className="[&>td]:bg-base-200 [&>td]:p-0">
+				<td className={PINNED}>{shown(null)}</td>
+				{firstColumn > 0 ? <td colSpan={firstColumn} /> : null}
+				{columns.slice(firstColumn, lastColumn + 1).map((property) => (
+					<td key={property.name}>{shown(property.name)}</td>
+				))}
+				{lastColumn < columns.length - 1 ? <td colSpan={columns.length - 1 - lastColumn} /> : null}
+				<td />
+			</tr>
+		</tfoot>
 	);
 };
 

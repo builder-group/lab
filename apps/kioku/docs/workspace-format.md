@@ -339,6 +339,8 @@ views:
     widths: # columns dragged to a width, in px
       Name: 280
       Pillar: 140
+    calculate: # the table's foot, by property
+      Name: count
   - name: Pipeline
     type: board
     group_by:
@@ -354,7 +356,7 @@ views:
     card_size: large # small, medium (default) or large
 ```
 
-`type` is the layout: a table, a board of cards in a column per group, a list with one line per row, or a gallery of cards. `columns` lists the shown properties in order, reverse sides included; in a board and a gallery they are the properties on each card. `wrap` lists the columns, `Name` for the title, whose text and options wrap onto more lines in a table. `open` is where a row opens from the view, Notion's "Open pages in": a side peek beside the view, a center peek over it, or the full page; ⌘-click opens the full page in a tab either way. `widths` keeps the width in px of each table column whose edge was dragged, `Name` for the title, as Notion keeps them per view; a column without one takes a width by its type, and dragging writes only that column's line. Without `columns` a table shows every property, a list or board the first three and a gallery the first four. A column naming no property doesn't show, and the view's Properties menu says which. Grouping works in every layout.
+`type` is the layout: a table, a board of cards in a column per group, a list with one line per row, or a gallery of cards. `columns` lists the shown properties in order, reverse sides included; in a board and a gallery they are the properties on each card. `wrap` lists the columns, `Name` for the title, whose text and options wrap onto more lines in a table. `open` is where a row opens from the view, Notion's "Open pages in": a side peek beside the view, a center peek over it, or the full page; ⌘-click opens the full page in a tab either way. `widths` keeps the width in px of each table column whose edge was dragged, `Name` for the title, as Notion keeps them per view; a column without one takes a width by its type, and dragging writes only that column's line. `calculate` is a table's foot, Notion's Calculate: a function by property name, `Name` for the title, such as `Hours: sum`, worked out over every row the view matches. `count`, `count_values`, `empty` and `not_empty` take any property, `sum`, `average`, `min` and `max` a number, and `checked`, `unchecked` and `percent_checked` a checkbox. Without `columns` a table shows every property, a list or board the first three and a gallery the first four. A column naming no property doesn't show, and the view's Properties menu says which. Grouping works in every layout.
 
 **Galleries.** `preview` is Notion's Card preview, the picture at the top of each card: `cover`, the row's `cover:`; `content`, the first image in the row's text, else its first lines; `none`; or the name of a `files` property, whose first image shows. Without it a card shows its cover where it has one and its content where not, since an import can't tell which Notion's view showed. `card_size` sets how wide the cards are and how tall their picture.
 
