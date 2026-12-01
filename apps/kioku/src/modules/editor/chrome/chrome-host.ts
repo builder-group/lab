@@ -19,6 +19,17 @@ export interface TBlockChromeHost {
 	 * Left out, neither can be made.
 	 */
 	createSubPage?: (place: (link: string) => void, kind: TSubPageKind) => void;
+	/**
+	 * Makes a page inside this one with `title` and `markdown` as its text, without opening it, as Turn into Page
+	 * does. Resolves to the link to it, as written between `[[` and `]]`, and a function that deletes it again. Left
+	 * out, Turn into has no Page.
+	 */
+	createPageFrom?: (title: string, markdown: string) => Promise<TMadePage>;
+}
+
+export interface TMadePage {
+	link: string;
+	undo: () => Promise<void>;
 }
 
 /** What `/page` and the full-page `/database` make inside the page */

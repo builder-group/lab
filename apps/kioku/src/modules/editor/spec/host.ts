@@ -32,9 +32,10 @@ export interface TBlockHost {
 	fileInfo?: (src: string) => Promise<TFileInfo | null>;
 	/**
 	 * What the page at `url` says about itself, fetched once as a bookmark, an embed or a mention is made, with a
-	 * bookmark's image and icon and an embed's poster kept beside the page; left out, blocks show the link's host
+	 * bookmark's image and icon and an embed's poster kept beside the page; left out, blocks show the link's host.
+	 * Refresh preview names the image the block had as `replacing`, which the new one takes the place of.
 	 */
-	linkPreview?: (url: string, purpose: TPreviewFor) => Promise<TLinkPreview>;
+	linkPreview?: (url: string, purpose: TPreviewFor, replacing?: string) => Promise<TLinkPreview>;
 	/**
 	 * Where the app serves the page that plays YouTube videos, `http://127.0.0.1:<port>`, or `null` when it isn't
 	 * running, so a video opens in the browser instead

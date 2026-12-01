@@ -86,7 +86,7 @@ export type TMdInline = { span: TSpan } & (
 	| { type: 'soft_break' }
 	| { type: 'line_break' }
 	| { type: 'code'; text: string }
-	| { type: 'emph' | 'strong' | 'strike' | 'highlight'; children: TMdInline[] }
+	| { type: 'emph' | 'strong' | 'strike' | 'underline' | 'highlight'; children: TMdInline[] }
 	| { type: 'link'; url: string; title?: string; autolink?: boolean; children: TMdInline[] }
 	| { type: 'image'; url: string; title?: string; children: TMdInline[] }
 	| { type: 'wiki_link'; target: string; heading?: string; embed?: boolean; children: TMdInline[] }
@@ -159,7 +159,7 @@ export type TEditInlineNode = { span?: TSpan } & (
 	| { type: 'soft_break' }
 	| { type: 'line_break' }
 	| { type: 'code'; text: string }
-	| { type: 'emph' | 'strong' | 'strike' | 'highlight'; children: TEditInline[] }
+	| { type: 'emph' | 'strong' | 'strike' | 'underline' | 'highlight'; children: TEditInline[] }
 	| { type: 'link'; url: string; title?: string; autolink?: boolean; children: TEditInline[] }
 	| { type: 'image'; url: string; title?: string; children: TEditInline[] }
 	| {
@@ -204,6 +204,7 @@ export function inlineToEdit(node: TMdInline): TEditInlineNode {
 		case 'emph':
 		case 'strong':
 		case 'strike':
+		case 'underline':
 		case 'highlight':
 			return { type: node.type, children: children(node.children) };
 		case 'link':

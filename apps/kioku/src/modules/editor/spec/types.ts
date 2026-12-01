@@ -219,6 +219,12 @@ export interface TBlockPartProps extends TPortalContext {
 	/** A block without a line's new settings, or a block's new code */
 	setSource: (source: string, options?: TSetSourceOptions) => void;
 	remove: () => void;
+	/**
+	 * Puts a block of `kind` made from a link in this one's place, as a pasted link's block is made, such as an embed
+	 * for a YouTube link given to a video; `false`, changing nothing, when `kind` doesn't offer itself for the link,
+	 * as the paste menu asks its `fromUrl.label`
+	 */
+	replaceFromUrl: (kind: string, url: string) => boolean;
 	/** Puts the caret at the end of the block's source, which shows it */
 	edit: () => void;
 	/** Selects the block in blue, as a click on a media block does */

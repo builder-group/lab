@@ -20,7 +20,7 @@ import { markType, nodeType, schema } from './schema';
  */
 
 // Marks that nest other content, outermost first, as the schema ranks them
-const WRAPS = ['color', 'link', 'strong', 'em', 'strike', 'highlight'] as const;
+const WRAPS = ['color', 'link', 'strong', 'em', 'strike', 'underline', 'highlight'] as const;
 
 /** A line's content from the tree, with origin marks relative to `lineStart` */
 export function readInlines(nodes: readonly TMdInline[], lineStart: number, key: number): Node[] {
@@ -59,6 +59,7 @@ function inlineNodes(node: TMdInline, marks: readonly Mark[]): Node[] {
 			return children(node.children, with_(markType('em').create()));
 		case 'strong':
 		case 'strike':
+		case 'underline':
 		case 'highlight':
 			return children(node.children, with_(markType(node.type).create()));
 		case 'link':
@@ -234,7 +235,7 @@ function wrapOf(mark: Mark, children: TEditInline[]): TEditInlineNode {
 			return { type: 'span', attrs: { entries }, children };
 		}
 		default:
-			return { type: mark.type.name as 'strong' | 'strike' | 'highlight', children };
+			return { type: mark.type.name as 'strong' | 'strike' | 'underline' | 'highlight', children };
 	}
 }
 

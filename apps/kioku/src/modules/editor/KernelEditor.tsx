@@ -14,6 +14,7 @@ import {
 	type TBlockChromeHost,
 	type TBlockEdit,
 	type TLinkPickerProps,
+	type TMadePage,
 	type TMoved,
 	type TPagePickerProps,
 	type TSubPageKind
@@ -72,7 +73,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		LinkSearchPopup = NoLinkSearchPopup,
 		PagePicker = NoPagePicker,
 		LinkPicker = NoLinkPicker,
-		createSubPage
+		createSubPage,
+		createPageFrom
 	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const frameRef = React.useRef<HTMLDivElement>(null);
@@ -89,6 +91,10 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleCreateSubPage = useEventCallback(
 		(place: (link: string) => void, kind: TSubPageKind) => createSubPage?.(place, kind)
 	);
+	const handleCreatePageFrom = useEventCallback(
+		(title: string, markdown: string): Promise<TMadePage> =>
+			createPageFrom?.(title, markdown) ?? Promise.reject(new Error('No pages here'))
+	);
 	const handleAddFile = useEventCallback(
 		(file: File): Promise<string | null> =>
 			addFile?.(file) ?? Promise.reject(new Error('No files here'))
@@ -98,8 +104,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		(src: string): Promise<TFileInfo | null> => fileInfo?.(src) ?? Promise.resolve(null)
 	);
 	const handleLinkPreview = useEventCallback(
-		(url: string, purpose: TPreviewFor): Promise<TLinkPreview> =>
-			linkPreview?.(url, purpose) ?? Promise.reject(new Error('No previews here'))
+		(url: string, purpose: TPreviewFor, replacing?: string): Promise<TLinkPreview> =>
+			linkPreview?.(url, purpose, replacing) ?? Promise.reject(new Error('No previews here'))
 	);
 	const [isReady, setIsReady] = React.useState(false);
 	const isCodeWrapped = useFeatureState($codeWrap);
@@ -119,7 +125,9 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		openFile: openFile != null ? (src) => handleOpenFile(src) : undefined,
 		fileInfo: fileInfo != null ? (src) => handleFileInfo(src) : undefined,
 		linkPreview:
-			linkPreview != null ? (url, purpose) => handleLinkPreview(url, purpose) : undefined,
+			linkPreview != null
+				? (url, purpose, replacing) => handleLinkPreview(url, purpose, replacing)
+				: undefined,
 		videoPlayer
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
@@ -145,7 +153,11 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 					PagePicker,
 					LinkPicker,
 					createSubPage:
-						createSubPage != null ? (place, kind) => handleCreateSubPage(place, kind) : undefined
+						createSubPage != null ? (place, kind) => handleCreateSubPage(place, kind) : undefined,
+					createPageFrom:
+						createPageFrom != null
+							? (title, markdown) => handleCreatePageFrom(title, markdown)
+							: undefined
 				},
 				REGISTRY,
 				MENUS,
@@ -334,7 +346,7 @@ export interface TKernelEditorProps {
 	/** See `TBlockHost.fileInfo` */
 	fileInfo?: (src: string) => Promise<TFileInfo | null>;
 	/** See `TBlockHost.linkPreview`; left out, pasted links offer no mention, bookmark or embed */
-	linkPreview?: (url: string, purpose: TPreviewFor) => Promise<TLinkPreview>;
+	linkPreview?: (url: string, purpose: TPreviewFor, replacing?: string) => Promise<TLinkPreview>;
 	/** See `TBlockHost.videoPlayer` */
 	videoPlayer?: () => Promise<string | null>;
 	/** See `TKernelEditorOptions.linkForUrl` */
@@ -356,6 +368,8 @@ export interface TKernelEditorProps {
 	LinkPicker?: React.FC<TLinkPickerProps>;
 	/** See `TBlockChromeHost.createSubPage`; left out, `/page` can't make a page */
 	createSubPage?: TBlockChromeHost['createSubPage'];
+	/** See `TBlockChromeHost.createPageFrom`; left out, Turn into has no Page */
+	createPageFrom?: TBlockChromeHost['createPageFrom'];
 }
 
 export interface TKernelEditorHandle {
