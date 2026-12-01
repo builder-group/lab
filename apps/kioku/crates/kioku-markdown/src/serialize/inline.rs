@@ -5,7 +5,7 @@
 //! was: its delimiters, escapes, a line's prefix after a soft break, the spaces before `{attrs}`.
 
 use super::{attrs_out, attrs_text, escape, BlockCtx, Placed, Result, SerializeError, Writer};
-use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span};
+use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, UNDERLINE};
 use crate::date;
 use crate::edit::{EditAttrs, EditInline, EditInlineKind, EditRow};
 use crate::layout::Chain;
@@ -371,6 +371,7 @@ impl<'d> Writer<'d> {
             EditInlineKind::Code { .. } => '`',
             EditInlineKind::Emph { .. } | EditInlineKind::Strong { .. } => '*',
             EditInlineKind::Strike { .. } => '~',
+            EditInlineKind::Underline { .. } => '<',
             EditInlineKind::Highlight { .. } => '=',
             EditInlineKind::Link { .. } | EditInlineKind::Span { .. } => '[',
             EditInlineKind::WikiLink { embed: false, .. } => '[',
@@ -479,6 +480,9 @@ impl<'d> Writer<'d> {
             }
             EditInlineKind::Strike { children } => {
                 self.container(children, origin_node, "~~", "~~", ictx, true)?
+            }
+            EditInlineKind::Underline { children } => {
+                self.container(children, origin_node, UNDERLINE.0, UNDERLINE.1, ictx, true)?
             }
             EditInlineKind::Highlight { children } => {
                 self.container(children, origin_node, "==", "==", ictx, true)?
@@ -652,6 +656,7 @@ impl<'d> Writer<'d> {
                 InlineKind::Emph { children }
                 | InlineKind::Strong { children }
                 | InlineKind::Strike { children }
+                | InlineKind::Underline { children }
                 | InlineKind::Highlight { children }
                 | InlineKind::Link { children, .. }
                 | InlineKind::Image { children, .. }

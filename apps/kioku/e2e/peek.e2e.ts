@@ -23,10 +23,11 @@ test.describe('row peek', () => {
 		const title = peek.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toHaveValue('Piranesi');
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
-		// The title sits close under the peek's bar, as in Notion's peek, and the bar has the page's own actions
+		// The title sits close under the peek's bar, below the line Add icon and Add cover show on, as in Notion's
+		// peek, and the bar has the page's own actions
 		const top = async (locator: typeof peek): Promise<number> =>
 			(await locator.boundingBox())?.y ?? 0;
-		expect((await top(title)) - (await top(peek))).toBeLessThan(70);
+		expect((await top(title)) - (await top(peek))).toBeLessThan(100);
 		await expect(peek.getByRole('button', { name: 'Page actions' })).toBeVisible();
 		await expect(peek.getByRole('button', { name: 'Add to Favorites' })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'Piranesi' })).toHaveAttribute(
@@ -266,5 +267,42 @@ test.describe('row peek', () => {
 			'aria-selected',
 			'true'
 		);
+	});
+
+	test('should show Add icon above the title in the peek, open the picker on the icon it adds, and keep recent emoji', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		const title = peek.getByRole('textbox', { name: 'Page title' });
+		await title.hover();
+		// Matches Notion: the row of Add icon and Add cover sits above the title, as on a full page
+		const addIcon = peek.getByRole('button', { name: 'Add icon' });
+		await expect(addIcon).toBeVisible();
+		const iconBox = await addIcon.boundingBox();
+		const titleBox = await title.boundingBox();
+		expect((iconBox?.y ?? 0) + (iconBox?.height ?? 0)).toBeLessThanOrEqual(titleBox?.y ?? 0);
+
+		// Matches Notion: Add icon picks one and opens the picker on it
+		await addIcon.click();
+		const filter = page.getByRole('searchbox', { name: 'Filter emoji' });
+		await expect(filter).toBeFocused();
+		await expect.poll(() => workspace.read('Reading list/Piranesi.md')).toMatch(/\nicon: /);
+		await filter.fill('seedling');
+		await page.locator('button', { hasText: '🌱' }).first().click();
+		await expect.poll(() => workspace.read('Reading list/Piranesi.md')).toContain('icon: 🌱');
+
+		// The emoji picked last on this Mac lead the picker, and the skin tone it cycles to stays
+		await peek.getByRole('button', { name: 'Change icon' }).click();
+		await expect(
+			page.getByRole('group', { name: 'Recent' }).getByRole('button', { name: '🌱' })
+		).toBeVisible();
+		await page.getByRole('button', { name: 'Skin tone' }).click();
+		await expect
+			.poll(() => page.evaluate(() => localStorage.getItem('kioku:emoji-skin-tone')))
+			.toBe('light');
 	});
 });

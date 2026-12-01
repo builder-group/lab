@@ -1,6 +1,6 @@
 import { createState } from 'feature-state';
 import { undoDepth } from 'prosemirror-history';
-import type { Node } from 'prosemirror-model';
+import { Fragment, type Node } from 'prosemirror-model';
 import {
 	NodeSelection,
 	Plugin,
@@ -16,7 +16,7 @@ import { errorMessage } from '@/lib';
 import { blocksHtml, writeClipboard } from '../clipboard/clipboard';
 import { PLACED } from '../model/page-source';
 import { emptyBlock } from '../model/read';
-import { blockAttrs, wikiValue } from '../model/schema';
+import { blockAttrs, nodeType, wikiValue } from '../model/schema';
 import {
 	blockAround,
 	blockRange,
@@ -54,9 +54,11 @@ import {
 	type TBlockAttrs,
 	type TBlockDefinition
 } from '../spec/types';
+import { $lastColor, rememberColor } from '../state/last-color';
 import { isOpen, setOpen, toggleOpen } from '../state/view-state';
 import { OPEN_MENU_EVENT, type TOpenMenu } from '../view/block-view';
 import { isLinkRow } from '../view/decorations';
+import { linkAttrs } from '../view/inline-views';
 import type { MenuCatalog, TMenuEntry } from './catalog';
 import type { TBlockChromeHost, TBlockEdit } from './chrome-host';
 import type { TColor, TColorAttrs } from './colors';
@@ -171,7 +173,15 @@ export class BlockChromeCx {
 		if (!isText) {
 			return [];
 		}
-		return this.menus.turnIntoTargets();
+		const targets = this.menus.turnIntoTargets();
+		// Notion's Page, after the headings, for one block on a page that can hold pages
+		const page = this.menus.entries.find((entry) => entry.id === TURN_INTO_PAGE);
+		if (blocks.length !== 1 || page == null || this.host.createPageFrom == null) {
+			return targets;
+		}
+		const headings = targets.filter((entry) => /^h\d$/.test(entry.id)).length;
+		const after = Math.max(1, targets.findIndex((entry) => /^h\d$/.test(entry.id)) + headings);
+		return [...targets.slice(0, after), page, ...targets.slice(after)];
 	}
 
 	colorOf(range: TBlockRange): TColorAttrs | null {
@@ -202,6 +212,7 @@ export class BlockChromeCx {
 				tr.setNodeMarkup(block.pos, undefined, { ...attrs, data });
 			}
 		});
+		rememberColor(key, color);
 	}
 
 	addBlock(isAbove: boolean): void {
@@ -227,9 +238,78 @@ export class BlockChromeCx {
 	}
 
 	turnInto(range: TBlockRange, spec: TMenuEntry): void {
+		if (spec.id === TURN_INTO_PAGE) {
+			void this.turnIntoPage(range);
+			return;
+		}
 		const found = this.registry.slash(spec.id);
 		if (found != null) {
 			this.turnBlocks(range, found.spec, found.attrs);
+		}
+	}
+
+	/**
+	 * Notion's Turn into Page: the block's text becomes a new page's title and its nested blocks the page's text, and
+	 * a link to the page takes the block's place. The page doesn't open. Undo in the toast deletes the page and puts
+	 * the block back.
+	 */
+	async turnIntoPage(range: TBlockRange): Promise<void> {
+		const view = this.editor;
+		const create = this.host.createPageFrom;
+		const block = this.blocksOf(range)[0];
+		if (view == null || create == null || block == null) {
+			return;
+		}
+		const line = block.node.firstChild;
+		const title = line?.type.name === 'line' ? line.textContent.trim() : '';
+		const group = groupOf(block);
+		const children =
+			group != null
+				? rangeBlocks(view.state.doc, {
+						from: group.pos + 1,
+						to: group.pos + group.node.nodeSize - 1
+					})
+				: [];
+		try {
+			const markdown = children.length > 0 ? await this.markdownOfBlocks(children) : '';
+			const made = await create(title !== '' ? title : 'Untitled', markdown);
+			// The block may have moved while the page was written, or taken new spans from a save, but must hold the same
+			const at = this.editor === view ? sameBlockIn(view.state.doc, block) : null;
+			if (at == null) {
+				await made.undo();
+				return;
+			}
+			const link = linkAttrs(made.link);
+			if (link == null) {
+				return;
+			}
+			const replacement = newBlock(
+				this.registry.require('text'),
+				{},
+				Fragment.from(nodeType('wiki_link').create(link))
+			);
+			const tr = view.state.tr.replaceWith(at, at + block.node.nodeSize, replacement);
+			tr.setSelection(Selection.near(tr.doc.resolve(at + replacement.nodeSize), -1));
+			view.dispatch(tr.setMeta(SELECTED_KEY, null).scrollIntoView());
+			toastWithUndo({
+				title: 'Turned into a page',
+				type: 'success',
+				undo: async () => {
+					await made.undo();
+					// The link's line, found again by its page, since a save gives its node new spans
+					const now = this.editor === view ? linkLineOf(view.state.doc, link.target) : null;
+					if (now != null) {
+						view.dispatch(view.state.tr.replaceWith(now.pos, now.pos + now.size, block.node));
+					}
+				},
+				failure: "Couldn't undo turning it into a page"
+			});
+		} catch (error) {
+			toasts.add({
+				title: "Couldn't turn it into a page",
+				description: errorMessage(error),
+				type: 'error'
+			});
 		}
 	}
 
@@ -359,6 +439,12 @@ export class BlockChromeCx {
 				type: 'error'
 			});
 		}
+	}
+
+	/** Blocks' Markdown: as the file has them, or written by the engine when they changed */
+	private markdownOfBlocks(blocks: readonly TBlock[]): Promise<string> {
+		const bytes = this.env.bytesOf(blocks);
+		return bytes != null ? Promise.resolve(bytes) : this.env.writeBlocks(blocks);
 	}
 
 	/** The blocks' Markdown: as the file has them, or written by the engine when they changed */
@@ -1200,6 +1286,14 @@ export class BlockChromeCx {
 			this.moveKeepingCaret(view, range, event.key === 'ArrowUp' ? -1 : 1, selected == null);
 			return true;
 		}
+		// The color picked last, as Notion's ⌘⇧H; on selected text the marks' keymap gives it
+		const last = $lastColor.get();
+		if (mod && event.shiftKey && event.code === 'KeyH' && selected != null && last != null) {
+			for (const run of this.selectedRuns()) {
+				this.setColor(run, last.key, last.color);
+			}
+			return true;
+		}
 		if (mod && !event.shiftKey && event.key.toLowerCase() === 'd' && range != null) {
 			this.duplicate(range);
 			return true;
@@ -1835,4 +1929,52 @@ function endOfRun(tr: Transaction, from: number, count: number): number {
 
 function isMac(): boolean {
 	return /Mac|iPhone|iPad/.test(navigator.platform);
+}
+
+/** The `/` menu's Page, which Turn into offers too */
+const TURN_INTO_PAGE = 'page';
+
+/** The block that is a line holding only a link to `target`, as Turn into Page leaves, `null` when there is none */
+function linkLineOf(doc: Node, target: string): { pos: number; size: number } | null {
+	let found: { pos: number; size: number } | null = null;
+	doc.descendants((child, pos) => {
+		if (found != null || child.isInline) {
+			return false;
+		}
+		const line = child.type.name === 'block' ? child.firstChild : null;
+		const only = line?.type.name === 'line' && line.childCount === 1 ? line.firstChild : null;
+		if (only?.type.name === 'wiki_link' && only.attrs['target'] === target) {
+			found = { pos, size: child.nodeSize };
+			return false;
+		}
+		return !child.isTextblock;
+	});
+	return found;
+}
+
+/**
+ * Where `block` stands in `doc` now: the same node, or at its old place a block of the same content, as a save leaves
+ * it with new spans; `null` once it is gone or changed
+ */
+function sameBlockIn(doc: Node, block: TBlock): number | null {
+	let found: number | null = null;
+	doc.descendants((child, pos) => {
+		if (found != null || child.isInline) {
+			return false;
+		}
+		if (child === block.node) {
+			found = pos;
+			return false;
+		}
+		return !child.isTextblock;
+	});
+	if (found != null) {
+		return found;
+	}
+	const there = block.pos < doc.content.size ? doc.nodeAt(block.pos) : null;
+	const isSame =
+		there?.type.name === 'block' &&
+		blockAttrs(there).kind === blockAttrs(block.node).kind &&
+		there.textContent === block.node.textContent;
+	return isSame ? block.pos : null;
 }

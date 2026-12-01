@@ -103,7 +103,8 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		path?.endsWith('.md') === true ? path : null
 	);
 	const isPanelOpen = useCompute(shell.$pagePanel, (panel) => panel.isOpen);
-	const [query, setQuery] = React.useState('');
+	// Keys typed between ⌘K and the field showing, which the shell held, start the query
+	const [query, setQuery] = React.useState(() => shell.takePaletteKeys());
 	// The field shows each key at once, and the results follow when React has time
 	const shownQuery = React.useDeferredValue(query);
 	const [index, setIndex] = React.useState(0);

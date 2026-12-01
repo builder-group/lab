@@ -302,6 +302,10 @@ pub enum Attr {
     Id { id: String },
 }
 
+/// The tags an underline is written between. Markdown has none, so Kioku writes HTML's `<u>`, which Obsidian, GitHub
+/// and Pandoc read too.
+pub const UNDERLINE: (&str, &str) = ("<u>", "</u>");
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Inline {
     pub span: Span,
@@ -328,6 +332,10 @@ pub enum InlineKind {
         children: Vec<Inline>,
     },
     Strike {
+        children: Vec<Inline>,
+    },
+    /// `<u>text</u>`: Markdown has no underline, so it's written as HTML, as Obsidian and GitHub read it
+    Underline {
         children: Vec<Inline>,
     },
     /// `==text==`

@@ -364,6 +364,102 @@ test.describe('embeds', () => {
 	});
 });
 
+test.describe('embeds', () => {
+	test('should make a video block given a YouTube link the embed of that video, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Intro\n');
+		await newLine(page, 'Intro');
+		await page.keyboard.type('/video');
+		await page.keyboard.press('Enter');
+		await page.getByRole('tab', { name: 'Link' }).click();
+		await page
+			.getByRole('textbox', { name: 'Paste in https://…' })
+			.fill('https://youtu.be/QEcGImetsBc');
+		await page.getByRole('button', { name: 'Embed video' }).click();
+
+		await expect(block(page, 'embed')).toBeVisible();
+		await expect(block(page, 'video')).toHaveCount(0);
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toContain('```kioku-embed\nurl: https://youtu.be/QEcGImetsBc\n');
+	});
+
+	test('should drag an embed’s width with the pills on its sides, kept centered', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(
+			page,
+			workspace,
+			[
+				'```kioku-embed',
+				'url: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
+				'title: A song',
+				'```',
+				''
+			].join('\n')
+		);
+		const embed = block(page, 'embed');
+		const frame = embed.locator('.kioku-media-frame');
+		const column = await box(embed);
+		await frame.hover();
+		const pill = await box(embed.getByRole('separator', { name: 'Resize from the right' }));
+		await page.mouse.move(pill.x + pill.width / 2, pill.y + pill.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(pill.x - 100, pill.y + pill.height / 2, { steps: 5 });
+		await page.mouse.up();
+
+		await expect.poll(() => workspace.read('Content.md')).toMatch(/\nwidth: \d+\n/);
+		const narrow = await box(frame);
+		expect(narrow.width).toBeLessThan(column.width);
+		// As much room on either side
+		const left = narrow.x - column.x;
+		const right = column.x + column.width - (narrow.x + narrow.width);
+		expect(Math.abs(left - right)).toBeLessThanOrEqual(2);
+	});
+
+	test('should keep a bookmark’s image on Refresh preview while it is the same, and replace its file once it changed', async ({
+		page,
+		workspace
+	}) => {
+		const site = await serveSite();
+		await openPage(page, workspace, 'Intro\n');
+		await newLine(page, 'Intro');
+		await paste(editor(page), { 'text/plain': site.page });
+		await page
+			.getByRole('listbox', { name: 'Paste as' })
+			.getByRole('option', { name: 'Bookmark' })
+			.click();
+		const host = new URL(site.page).hostname;
+		const first = `Content/${host} tide-tables.png`;
+		await expect.poll(() => workspace.read('Content.md')).toContain(`image: ${first}\n`);
+
+		const refresh = async (): Promise<void> => {
+			await clickOnHover(
+				block(page, 'bookmark'),
+				page.getByRole('button', { name: 'Drag to move, click for block actions' })
+			);
+			await page.getByRole('option', { name: 'Refresh preview' }).click();
+		};
+		// The same image: the same file, and no copy
+		await refresh();
+		await settled(page);
+		expect(await workspace.read('Content.md')).toContain(`image: ${first}\n`);
+		expect(await workspace.exists(`Content/${host} tide-tables 2.png`)).toBe(false);
+
+		// A new image: a file of its own, and the one it replaced gone
+		site.setImage(png(64, 36));
+		await refresh();
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toContain(`image: Content/${host} tide-tables 2.png\n`);
+		await expect.poll(() => workspace.exists(first)).toBe(false);
+		site.close();
+	});
+});
+
 async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
 	await workspace.write('Content.md', text);
 	workspace.commit();
@@ -406,9 +502,13 @@ async function paste(target: Locator, data: Record<string, string>): Promise<voi
 	}, data);
 }
 
-/** A site on this Mac with a page whose tags describe it, its image and its icon */
-async function serveSite(): Promise<{ page: string; close: () => void }> {
-	const image = png(48, 27);
+/** A site on this Mac with a page whose tags describe it, its image, which `setImage` changes, and its icon */
+async function serveSite(): Promise<{
+	page: string;
+	close: () => void;
+	setImage: (next: Buffer) => void;
+}> {
+	let image = png(48, 27);
 	const server = http.createServer((request, response) => {
 		if (request.url === '/blog/tide-tables/') {
 			response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -433,7 +533,10 @@ async function serveSite(): Promise<{ page: string; close: () => void }> {
 	const { port } = server.address() as AddressInfo;
 	return {
 		page: `http://127.0.0.1:${String(port)}/blog/tide-tables/`,
-		close: () => server.close()
+		close: () => server.close(),
+		setImage: (next) => {
+			image = next;
+		}
 	};
 }
 

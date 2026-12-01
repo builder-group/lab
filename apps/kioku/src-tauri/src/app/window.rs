@@ -1,6 +1,7 @@
 use crate::environment::configs::app::APP_NAME;
+use tauri::webview::NewWindowResponse;
 use tauri::window::Color;
-use tauri::{AppHandle, Theme, WebviewUrl, WebviewWindowBuilder};
+use tauri::{AppHandle, Theme, Url, WebviewUrl, WebviewWindowBuilder};
 
 #[cfg(target_os = "macos")]
 use tauri::{LogicalPosition, TitleBarStyle};
@@ -30,6 +31,20 @@ pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
         // Files dragged in from Finder reach the page as the web's drop events, with their bytes, as in the browser.
         // Tauri's own handler would take every drag from outside the window and leave the page none.
         .disable_drag_drop_handler()
+        // A page that asks for a new window, such as a link in an embed or the video player's "Watch on YouTube",
+        // gets it in the browser; the app never shows the web in a window of its own. Without a handler, WebKit
+        // drops the request and the click does nothing.
+        .on_new_window(|url, _features| {
+            if let Some(url) = in_browser(&url) {
+                // Off the main thread, which `open` would hold up while the browser starts
+                std::thread::spawn(move || {
+                    if let Err(error) = super::menu::open_url(url) {
+                        eprintln!("Couldn't open a link in the browser: {error:?}");
+                    }
+                });
+            }
+            return NewWindowResponse::Deny;
+        })
         // Shown once its background matches the system theme
         .visible(false);
 
@@ -50,8 +65,33 @@ pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
     return Ok(());
 }
 
+/// The address a new window asks for, when it is the web's, which the browser opens; anything else is dropped
+fn in_browser(url: &Url) -> Option<String> {
+    return matches!(url.scheme(), "http" | "https").then(|| url.to_string());
+}
+
 #[cfg(test)]
 mod tests {
+    use super::in_browser;
+    use tauri::Url;
+
+    #[test]
+    fn a_new_window_opens_web_addresses_in_the_browser_and_drops_the_rest() {
+        let url = |text: &str| Url::parse(text).unwrap();
+        assert_eq!(
+            in_browser(&url("https://www.youtube.com/watch?v=abc")).as_deref(),
+            Some("https://www.youtube.com/watch?v=abc")
+        );
+        assert!(in_browser(&url("http://example.com/")).is_some());
+        for refused in [
+            "tauri://localhost/",
+            "kioku-file://localhost/a.png",
+            "about:blank",
+        ] {
+            assert_eq!(in_browser(&url(refused)), None, "{refused}");
+        }
+    }
+
     /// A directive of a policy in `tauri.conf.json`, `csp` for the built app or `devCsp`, which Vite sends in
     /// development, see docs/decisions/content-security-policy.md
     fn sources(policy: &str, directive: &str) -> Vec<String> {

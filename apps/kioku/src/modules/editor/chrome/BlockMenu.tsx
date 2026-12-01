@@ -28,7 +28,13 @@ import type { TBlockRange } from '../ops/blocks';
 import type { BlockChromeCx, TBlockMenu } from './BlockChromeCx';
 import type { TMenuEntry } from './catalog';
 import type { TBlockEdit } from './chrome-host';
-import { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch, isCurrentColor } from './ColorSwatch';
+import {
+	COLOR_ROWS,
+	COLOR_SECTIONS,
+	ColorSwatch,
+	isCurrentColor,
+	useLastColorRow
+} from './ColorSwatch';
 import { BLOCK_MENU, fitsLeftOf, POPOVER_EDGE } from './placement';
 
 /**
@@ -73,6 +79,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	const [submenu, setSubmenu] = React.useState<{ kind: TSubmenu; index: number } | null>(null);
 	// Move to swaps the actions for a page search
 	const [isMoving, setIsMoving] = React.useState(menu.isMoving === true);
+	const lastColor = useLastColorRow();
 
 	// What the menu acts on, read once when it opens
 	const [info] = React.useState(() => {
@@ -138,14 +145,30 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 					isCurrent: spec.id === info.current,
 					run: () => turnInto(spec)
 				}))
-			: COLOR_ROWS.map((row, index) => ({
-					id: `${row.key}-${row.color}`,
-					label: row.label,
-					icon: <ColorSwatch row={row} />,
-					section: COLOR_ROWS[index - 1]?.key !== row.key ? COLOR_SECTIONS[row.key] : undefined,
-					isCurrent: isCurrentColor(row, info.color),
-					run: () => run(() => chrome.setColor(range, row.key, row.color))
-				}));
+			: [
+					...(lastColor != null
+						? [
+								{
+									id: 'last-color',
+									label: lastColor.label,
+									name: `Last used: ${lastColor.label}`,
+									icon: <ColorSwatch row={lastColor} />,
+									section: 'Last used',
+									shortcut: '⇧⌘H',
+									isCurrent: false,
+									run: () => run(() => chrome.setColor(range, lastColor.key, lastColor.color))
+								}
+							]
+						: []),
+					...COLOR_ROWS.map((row, index) => ({
+						id: `${row.key}-${row.color}`,
+						label: row.label,
+						icon: <ColorSwatch row={row} />,
+						section: COLOR_ROWS[index - 1]?.key !== row.key ? COLOR_SECTIONS[row.key] : undefined,
+						isCurrent: isCurrentColor(row, info.color),
+						run: () => run(() => chrome.setColor(range, row.key, row.color))
+					}))
+				];
 	// From a search, such as "turn", the query clears so the submenu shows beside its row
 	const openSubmenu = (kind: TSubmenu): void => {
 		if (query !== '') {
@@ -520,7 +543,7 @@ const Submenu: React.FC<{
 					<div
 						role="option"
 						aria-selected={row.isCurrent}
-						aria-label={row.label}
+						aria-label={row.name ?? row.label}
 						data-highlighted={index === highlight ? '' : undefined}
 						onPointerMove={() => onHighlight(index)}
 						onClick={row.run}
@@ -528,6 +551,7 @@ const Submenu: React.FC<{
 					>
 						{row.icon}
 						<span className="min-w-0 flex-1 truncate">{row.label}</span>
+						{row.shortcut != null ? <span className={OVERLAY_TRAILING}>{row.shortcut}</span> : null}
 						{row.isCurrent ? <CheckIcon className="text-base-content absolute right-2" /> : null}
 					</div>
 				</React.Fragment>
@@ -544,6 +568,9 @@ interface TSubRow {
 	icon: React.ReactNode;
 	/** A heading above the row, such as Color's "Background color" */
 	section?: string;
+	/** Its accessible name when it differs from the label, as Last used's */
+	name?: string;
+	shortcut?: string;
 	isCurrent: boolean;
 	run: () => void;
 }

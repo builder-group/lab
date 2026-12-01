@@ -127,6 +127,7 @@ fn inlines(nodes: &[Inline], out: &mut Extract) {
             InlineKind::Emph { children }
             | InlineKind::Strong { children }
             | InlineKind::Strike { children }
+            | InlineKind::Underline { children }
             | InlineKind::Highlight { children }
             | InlineKind::Link { children, .. }
             | InlineKind::Image { children, .. }
@@ -173,6 +174,7 @@ fn push_plain(nodes: &[Inline], out: &mut String) {
             InlineKind::Emph { children }
             | InlineKind::Strong { children }
             | InlineKind::Strike { children }
+            | InlineKind::Underline { children }
             | InlineKind::Highlight { children }
             | InlineKind::Link { children, .. }
             | InlineKind::Image { children, .. }

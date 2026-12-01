@@ -8,10 +8,12 @@ import {
 	Popover,
 	PopoverContent,
 	SearchList,
+	Select,
 	tryOrTell,
 	XIcon,
 	type TSearchListItem
 } from '@/components';
+import { OVERLAY_ROW } from '@/components/overlay';
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { joinPath, useWorkspace } from '../workspace';
@@ -24,10 +26,10 @@ import {
 	type TPropertyType
 } from './database';
 import { FilesEditor } from './FilesField';
-import { readDate, readLinks, readList, writeDate } from './format';
+import { DATE_FORMATS, readDate, readLinks, readList, writeDate } from './format';
 import { OptionMenu } from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
-import { withOptions } from './schema-edit';
+import { withOptions, withPropertyConfig } from './schema-edit';
 import { useRowSearch } from './use-database';
 
 /** Types edited as text in place; the others open a picker */
@@ -103,7 +105,14 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					)}
 				>
 					{property.type === 'date' ? (
-						<DateEditor value={value} onChange={onChange} onDone={close} />
+						<DateEditor
+							property={property}
+							value={value}
+							// A page outside a database has no database.yaml to keep a format in
+							folder={onCreateOption == null ? row.folder : null}
+							onChange={onChange}
+							onDone={close}
+						/>
 					) : property.type === 'files' ? (
 						<FilesEditor value={value} rowPath={row.path} onChange={onChange} />
 					) : property.type === 'relation' ? (
@@ -380,18 +389,52 @@ const OptionEditor: React.FC<{
 	);
 };
 
-/** A date property's value in the shared date picker, written as frontmatter stores dates */
+/**
+ * A date property's value in the shared date picker, written as frontmatter stores dates, with the property's Date
+ * format as Notion's picker has it when the row is in a database
+ */
 const DateEditor: React.FC<{
+	property: TProperty;
 	value: unknown;
+	/** The database's folder, `null` outside one */
+	folder: string | null;
 	onChange: (value: unknown) => void;
 	onDone: () => void;
 }> = (props) => {
-	const { value, onChange, onDone } = props;
+	const { property, value, folder, onChange, onDone } = props;
+	const workspace = useWorkspace();
+	const setFormat = (format: string): void => {
+		if (folder == null) {
+			return;
+		}
+		const path = joinPath(folder, DATABASE_FILE);
+		void tryOrTell(`Couldn't change ${property.name}`, async () => {
+			const text = await workspace.read(path);
+			const config = { format: format === 'default' ? null : format };
+			await workspace.write(path, withPropertyConfig(text, property.name, config), text);
+		});
+	};
 	return (
 		<DatePicker
 			value={readDate(value)}
 			onChange={(next) => onChange(writeDate(next))}
 			onDone={onDone}
+			settings={
+				folder != null ? (
+					<div className={cn(OVERLAY_ROW, 'pr-1')}>
+						<span className="flex-1">Date format</span>
+						<Select
+							value={property.dateFormat ?? 'default'}
+							options={DATE_FORMATS}
+							onValueChange={setFormat}
+							variant="ghost"
+							size="xs"
+							label="Date format"
+							className="text-muted"
+						/>
+					</div>
+				) : null
+			}
 		/>
 	);
 };

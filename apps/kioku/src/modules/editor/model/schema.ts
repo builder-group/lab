@@ -250,6 +250,8 @@ export const schema = new Schema({
 		strong: { toDOM: () => ['strong', 0] },
 		em: { toDOM: () => ['em', 0] },
 		strike: { toDOM: () => ['s', 0] },
+		// `<u>text</u>`, Markdown's only underline
+		underline: { toDOM: () => ['u', 0] },
 		highlight: { toDOM: () => ['mark', { class: 'kioku-highlight' }, 0] },
 		code: { excludes: '_', code: true, toDOM: () => ['code', 0] }
 	}

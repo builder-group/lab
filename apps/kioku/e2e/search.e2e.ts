@@ -1,8 +1,27 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { expect, showHistory, sidebar, sidebarTab, test, windowTabs } from './test';
+import { expect, settled, showHistory, sidebar, sidebarTab, test, windowTabs } from './test';
 
 test.describe('command palette', () => {
+	test('should keep the keys typed right after ⌘K for its field, never the page behind it', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
+		const before = await workspace.read('Garden plan.md');
+		// Typed on without waiting for the palette, as a person does
+		await page.keyboard.press('Meta+k');
+		await page.keyboard.type('welc');
+		const search = page
+			.getByRole('dialog', { name: 'Search' })
+			.getByRole('textbox', { name: 'Search pages or type a command' });
+		await expect(search).toHaveValue('welc');
+		await settled(page);
+		expect(await workspace.read('Garden plan.md')).toBe(before);
+	});
+
 	test('should find a page by its title and by text inside it', async ({ page, workspace }) => {
 		await workspace.open(page);
 		const title = page.getByRole('textbox', { name: 'Page title' });

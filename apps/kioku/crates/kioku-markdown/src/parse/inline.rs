@@ -9,7 +9,7 @@ use comrak::nodes::{AstNode, NodeValue};
 use comrak::{parse_document, Arena};
 
 use super::{options, Ctx};
-use crate::ast::{Attrs, Inline, InlineKind, Span};
+use crate::ast::{Attrs, Inline, InlineKind, Span, UNDERLINE};
 use crate::{attrs, date};
 
 /// Marks a value byte inside an escape or entity, where a text node can't be split
@@ -23,6 +23,7 @@ impl Ctx<'_> {
             .filter_map(|child| self.inline(child))
             .collect();
         let nodes = self.bracket_spans(nodes);
+        let nodes = underlines(nodes);
         self.dates(nodes)
     }
 
@@ -230,6 +231,13 @@ impl Ctx<'_> {
                         children: self.dates(children),
                     },
                 }),
+                // Its children are the line's own, which no pass has split yet
+                InlineKind::Underline { children } => out.push(Inline {
+                    span: node.span,
+                    kind: InlineKind::Underline {
+                        children: self.dates(children),
+                    },
+                }),
                 _ => out.push(node),
             }
         }
@@ -338,6 +346,48 @@ impl Ctx<'_> {
     }
 }
 
+// MARK: - `<u>text</u>`
+
+/// Siblings from a `<u>` to its `</u>` as an underline, as HTML pairs them: a `</u>` closes the latest open `<u>`.
+/// A tag without its pair stays HTML, kept as written. A span's children are paired too, since a span is made of
+/// nodes this pass hasn't seen.
+fn underlines(nodes: Vec<Inline>) -> Vec<Inline> {
+    let mut out: Vec<Inline> = Vec::with_capacity(nodes.len());
+    let mut open: Vec<usize> = Vec::new();
+    for node in nodes {
+        let node = match node.kind {
+            InlineKind::Span { attrs, children } => Inline {
+                span: node.span,
+                kind: InlineKind::Span {
+                    attrs,
+                    children: underlines(children),
+                },
+            },
+            _ => node,
+        };
+        match &node.kind {
+            InlineKind::Html { text } if text.eq_ignore_ascii_case(UNDERLINE.0) => {
+                open.push(out.len());
+                out.push(node);
+            }
+            InlineKind::Html { text } if text.eq_ignore_ascii_case(UNDERLINE.1) => {
+                let Some(start) = open.pop() else {
+                    out.push(node);
+                    continue;
+                };
+                let children = out.split_off(start + 1);
+                let opener = out.pop().expect("the opening tag is at `start`");
+                out.push(Inline {
+                    span: Span(opener.span.0, node.span.1),
+                    kind: InlineKind::Underline { children },
+                });
+            }
+            _ => out.push(node),
+        }
+    }
+    out
+}
+
 /// Inline Markdown for one line of a block's syntax, such as a directive's title at `span` in `text`. It's parsed on
 /// its own, so a title that would start a block there, such as `1. Intro` or `# Plans`, is read with its first
 /// marker character escaped.
@@ -392,6 +442,7 @@ fn shift(nodes: &mut [Inline], f: &dyn Fn(usize) -> usize) {
             InlineKind::Emph { children }
             | InlineKind::Strong { children }
             | InlineKind::Strike { children }
+            | InlineKind::Underline { children }
             | InlineKind::Highlight { children }
             | InlineKind::Link { children, .. }
             | InlineKind::Image { children, .. }

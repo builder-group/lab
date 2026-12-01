@@ -38,12 +38,15 @@ pub enum PreviewFor {
 
 /// Fetches what the page at `url` says about itself and, unless it is for a mention, keeps its image and icon in
 /// `folder`, through `pages::apply`. A page that can't be reached, or says nothing, gives an empty preview, which shows
-/// the link's host: nothing fails for a link that is merely offline.
+/// the link's host: nothing fails for a link that is merely offline. `replacing` is the image a refreshed preview had,
+/// by its workspace-relative path, which it keeps when the new one is the same and deletes once a new one replaced it,
+/// unless something else on the page names it.
 pub fn preview(
     root: &Path,
     folder: &str,
     url: &str,
     purpose: PreviewFor,
+    replacing: Option<&str>,
 ) -> Result<LinkPreview, KiokuError> {
     if !is_web(url) {
         return Err(KiokuError::invalid(format!("{url} isn't a web link")));
@@ -91,7 +94,15 @@ pub fn preview(
     preview.image = images
         .iter()
         .find_map(|image| download(&agent, image, MAX_IMAGE_BYTES))
-        .map(|(bytes, extension)| keep(root, folder, &format!("{stem}.{extension}"), bytes, false))
+        .map(|(bytes, extension)| {
+            replace(
+                root,
+                folder,
+                &format!("{stem}.{extension}"),
+                bytes,
+                replacing,
+            )
+        })
         .transpose()?;
     if purpose == PreviewFor::Bookmark {
         let mut icons: Vec<String> = found
@@ -277,6 +288,53 @@ fn keep(
         Done::Added(path) => Ok(path),
         _ => Err(KiokuError::from("The preview's image wasn't added")),
     };
+}
+
+/// A refreshed preview's image: the file it had while the bytes are the same, else a new file, with the one it had
+/// deleted when it is a file beside the page that only this preview's block names
+fn replace(
+    root: &Path,
+    folder: &str,
+    name: &str,
+    bytes: Vec<u8>,
+    replacing: Option<&str>,
+) -> Result<String, KiokuError> {
+    let folder = folder.trim_matches('/');
+    let old = replacing.filter(|old| {
+        let parent = old.rsplit_once('/').map_or("", |(parent, _)| parent);
+        parent == folder && root.join(old).is_file()
+    });
+    if let Some(old) = old {
+        if std::fs::read(root.join(old)).is_ok_and(|kept| kept == bytes) {
+            return Ok(old.to_string());
+        }
+    }
+    let kept = keep(root, folder, name, bytes, false)?;
+    if let Some(old) = old.filter(|old| !named_elsewhere(root, folder, old)) {
+        apply::apply_one(
+            root,
+            &Author::You,
+            Op::Delete {
+                path: old.to_string(),
+            },
+        )?;
+    }
+    return Ok(kept);
+}
+
+/// Whether the page of `folder` names the file `path` more than once, as a duplicated block does, so deleting it would
+/// break another. A page that can't be read counts as naming it.
+fn named_elsewhere(root: &Path, folder: &str, path: &str) -> bool {
+    let Ok(text) = std::fs::read_to_string(root.join(format!("{folder}.md"))) else {
+        return true;
+    };
+    let name = path.rsplit('/').next().unwrap_or(path);
+    let written = name.replace('%', "%25");
+    let mut count = text.matches(&written).count();
+    if written != name {
+        count += text.matches(name).count();
+    }
+    return count > 1;
 }
 
 /// A short name for a link's image from its last path segment, such as `rust-2024` for `…/blog/rust-2024/`

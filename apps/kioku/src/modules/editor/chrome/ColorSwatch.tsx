@@ -1,5 +1,7 @@
+import { useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { cn } from '@/lib';
+import { $lastColor } from '../state/last-color';
 import { COLORS, type TColor, type TColorAttrs } from './colors';
 
 /** A row of Notion's Color menu: a text color or a background */
@@ -17,6 +19,14 @@ export const COLOR_ROWS: readonly TColorRow[] = (['color', 'background'] as cons
 		label: `${color[0]?.toUpperCase()}${color.slice(1)} ${key === 'color' ? 'text' : 'background'}`
 	}))
 );
+
+/** The row of the color picked last on this device, Notion's "Last used", or `null` before any */
+export function useLastColorRow(): TColorRow | null {
+	const last = useFeatureState($lastColor);
+	return last != null
+		? (COLOR_ROWS.find((row) => row.key === last.key && row.color === last.color) ?? null)
+		: null;
+}
 
 export const COLOR_SECTIONS: Record<TColorRow['key'], string> = {
 	color: 'Text color',

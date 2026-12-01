@@ -1,8 +1,8 @@
 import type { Node } from 'prosemirror-model';
 import { NodeSelection, TextSelection } from 'prosemirror-state';
 import type { Decoration, EditorView, NodeView } from 'prosemirror-view';
-import { blockAttrs } from '../model/schema';
-import { flipCheck, removeRange } from '../ops/blocks';
+import { blockAttrs, nodeType } from '../model/schema';
+import { flipCheck, newBlock, removeRange } from '../ops/blocks';
 import type { BlockRegistry } from '../spec/registry';
 import {
 	isTable,
@@ -227,6 +227,7 @@ export class BlockView implements NodeView {
 			setAttrs: (change) => this.setAttrs(change),
 			setSource: (source, options) => this.setSource(source, options),
 			remove: () => this.remove(),
+			replaceFromUrl: (kind, url) => this.replaceFromUrl(kind, url),
 			edit: () => this.edit(),
 			select: () => this.select(),
 			openMenu: (anchor) => this.openMenu(anchor),
@@ -303,6 +304,21 @@ export class BlockView implements NodeView {
 		removeRange(tr, { from: pos, to: pos + this.node.nodeSize });
 		this.view.dispatch(tr);
 		this.view.focus();
+	}
+
+	private replaceFromUrl(kind: string, url: string): boolean {
+		const pos = this.getPos();
+		const spec = this.env.registry.get(kind);
+		if (pos == null || spec?.fromUrl?.label(url) == null || !this.view.editable) {
+			return false;
+		}
+		const made = newBlock(spec);
+		const atom = nodeType('atom').create({ text: spec.fromUrl.source(url) });
+		const block = made.copy(made.content.replaceChild(0, atom));
+		const tr = this.view.state.tr.replaceWith(pos, pos + this.node.nodeSize, block);
+		this.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)));
+		this.view.focus();
+		return true;
 	}
 
 	/** Puts the caret at the end of the block's code; a source edited in a popover is selected whole, as Notion's */

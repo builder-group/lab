@@ -61,7 +61,7 @@ import {
 	type TEditorCaret
 } from './markdown-mode';
 import { MarkdownMode } from './MarkdownMode';
-import { PageCover, PageHeader } from './PageHeader';
+import { coverPosition, PageCover, PageHeader, type THeaderKey } from './PageHeader';
 import { PagePanel, type TPagePanelSlot } from './PagePanel';
 import { PagePicker } from './PagePicker';
 import { titleLabel, TitleMentions } from './title-mentions';
@@ -187,10 +187,14 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	if (file == null) {
 		return null;
 	}
-	const setFrontmatter = (name: 'icon' | 'cover', value: string | null): void => {
-		page.setProperties(propertyChange(name, value));
+	const setFrontmatter = (name: THeaderKey, value: string | number | null): void => {
+		const change = propertyChange(name, value);
+		// Another cover, or none, starts from the middle again
+		page.setProperties(
+			name === 'cover' ? { ...change, remove: [...change.remove, 'cover_position'] } : change
+		);
 		if (name === 'icon') {
-			workspace.showIcon(path, value);
+			workspace.showIcon(path, typeof value === 'string' ? value : null);
 		}
 	};
 	const pickLinkTarget = (link: HTMLElement): void => {
@@ -250,7 +254,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 				{bar}
 				{findBar}
 				{cover != null ? (
-					<PageCover path={path} cover={cover} readOnly={isHeaderReadOnly} onSet={setFrontmatter} />
+					<PageCover
+						path={path}
+						cover={cover}
+						position={coverPosition(file.properties['cover_position'])}
+						readOnly={isHeaderReadOnly}
+						onSet={setFrontmatter}
+					/>
 				) : null}
 				<PageFrame
 					width={isFullWidth ? 'full' : 'page'}
@@ -404,7 +414,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 										}
 									: null;
 							}}
-							linkPreview={(url, purpose) => workspace.linkPreview(path, url, purpose)}
+							linkPreview={(url, purpose, replacing) =>
+								workspace.linkPreview(path, url, purpose, replacing)
+							}
 							videoPlayer={videoPlayerOrigin}
 							revealFile={
 								isNative
@@ -427,6 +439,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 									workspace.createSubPage(path, place, kind)
 								)
 							}
+							createPageFrom={(title, markdown) => workspace.createPageFrom(path, title, markdown)}
 						/>
 					</div>
 					{linkPick != null && !isOutside ? (

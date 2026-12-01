@@ -516,9 +516,15 @@ export class WorkspaceCx {
 	 * What the page at `url` says about itself, for a bookmark, an embed or a mention on the page whose file is `base`,
 	 * with its image and icon kept beside the page and named as the page links them, see `links::preview`
 	 */
-	async linkPreview(base: string, url: string, purpose: PreviewFor): Promise<LinkPreview> {
-		const preview = await commands.linkPreview(this.root, assetFolder(base), url, purpose);
-		const kept = [preview.image, preview.icon].filter((path): path is string => path != null);
+	async linkPreview(
+		base: string,
+		url: string,
+		purpose: PreviewFor,
+		replacing?: string
+	): Promise<LinkPreview> {
+		const old = replacing != null ? imagePath(base, replacing) : null;
+		const preview = await commands.linkPreview(this.root, assetFolder(base), url, purpose, old);
+		const kept = [preview.image, preview.icon, old].filter((path): path is string => path != null);
 		if (kept.length > 0) {
 			await this.afterWrite(kept);
 		}
@@ -1061,6 +1067,27 @@ export class WorkspaceCx {
 		return kind === 'database'
 			? this.createDatabase(folder, '', open)
 			: this.createPage(folder, 'Untitled', '', open);
+	}
+
+	/**
+	 * Makes a page with `title` and `content` inside the page at `parent`, in the folder of its subpages, without
+	 * opening it, as Notion's Turn into Page does. Resolves to the link to it, its path without `.md`, and a function
+	 * that deletes it again, for an Undo right after.
+	 */
+	async createPageFrom(
+		parent: string,
+		title: string,
+		content: string
+	): Promise<{ link: string; undo: () => Promise<void> }> {
+		const node = findNode(this.$pageTree.get(), parent);
+		const folder = node != null ? childFolder(node) : parent.replace(/\.md$/i, '');
+		const path = await this.createPage(folder, title, content, false);
+		return {
+			link: path.replace(/\.md$/i, ''),
+			undo: async () => {
+				await this.removeNow(path);
+			}
+		};
 	}
 
 	/**

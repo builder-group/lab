@@ -16,6 +16,7 @@ properties:
     format: number
   - name: Released
     type: date
+    format: relative
   - name: Director
     type: relation
     database: People

@@ -81,7 +81,7 @@ export const ListView: React.FC<TListViewProps> = (props) => {
 							key={`row:${item.index}`}
 							ref={measureElement}
 							data-index={line.index}
-							className="h-9"
+							className="h-8"
 						/>
 					) : (
 						<ListRow
@@ -116,7 +116,7 @@ interface TListViewProps {
 }
 
 // Heights before a line is measured
-const ROW_HEIGHT = 36;
+const ROW_HEIGHT = 32;
 const GROUP_HEIGHT = 40;
 
 const ListRow: React.FC<TListRowProps> = React.memo((props) => {
@@ -136,7 +136,7 @@ const ListRow: React.FC<TListRowProps> = React.memo((props) => {
 					onOpen(row.path);
 				}
 			}}
-			className="hover:bg-base-content/7 flex h-9 shrink-0 items-center gap-2 rounded px-2 text-left transition-colors duration-100"
+			className="hover:bg-base-content/7 flex h-8 shrink-0 items-center gap-2 rounded px-2 text-left transition-colors duration-100"
 		>
 			{/* The row's own icon, or the page glyph without one, as in Notion's lists */}
 			<PageIcon path={row.path} className="shrink-0" />
@@ -157,7 +157,8 @@ interface TListRowProps {
 	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 }
 
-const LABELED = new Set<TPropertyType>(['number', 'checkbox', 'rollup', 'formula']);
+// A checkbox says nothing without its name; other values show bare, as Notion's lists and cards show them
+const LABELED = new Set<TPropertyType>(['checkbox']);
 
 /** A row's non-empty shown properties side by side; empty ones leave no gap */
 export const RowProperties: React.FC<{
@@ -193,7 +194,6 @@ export const RowProperties: React.FC<{
 						isStacked ? 'items-start' : 'items-center'
 					)}
 				>
-					{/* A bare number or checkbox says nothing without its name */}
 					{LABELED.has(property.type) ? (
 						<span className="text-subtle shrink-0 text-xs leading-5">{property.name}</span>
 					) : null}

@@ -75,7 +75,8 @@ export function useTreeDrag(options: TTreeDragOptions): TTreeDrag {
 	const dropOf = useEventCallback((item: TTreeDragItem, x: number, y: number) =>
 		findDrop(item, x, y, options.tree(), options.favorites(), containerRef.current)
 	);
-	const droppedAtRef = React.useRef(0);
+	// No drop yet: a click right after the window loads is a click
+	const droppedAtRef = React.useRef(-Infinity);
 	const stopRef = React.useRef<(() => void) | null>(null);
 
 	React.useEffect(() => () => stopRef.current?.(), []);

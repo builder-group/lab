@@ -31,7 +31,15 @@ export type TPlainTypes = ReadonlyMap<string, TPlainType>;
  * Frontmatter keys a page uses for itself, which aren't its properties: its icon, cover, `created:` from an import,
  * the `order:` of its subpages, and its Full width and Lock page settings, `width:` and `locked:`
  */
-export const PAGE_KEYS = new Set(['icon', 'cover', 'created', 'order', 'width', 'locked']);
+export const PAGE_KEYS = new Set([
+	'icon',
+	'cover',
+	'cover_position',
+	'created',
+	'order',
+	'width',
+	'locked'
+]);
 
 /** The types a page outside a database offers, those that need no database: Notion's order */
 export const PLAIN_TYPES: TPropertyType[] = [

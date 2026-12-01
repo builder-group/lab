@@ -138,7 +138,6 @@ test.describe('shell', () => {
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
 		await page.getByRole('textbox', { name: 'Page title' }).hover();
 		await page.getByRole('button', { name: 'Add icon' }).click();
-		await page.getByRole('button', { name: 'Change icon' }).click();
 		await page.getByRole('tab', { name: 'Upload' }).click();
 		await expect(page.getByRole('button', { name: 'Upload an image' })).toBeVisible();
 		await page

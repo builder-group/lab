@@ -187,6 +187,7 @@ impl<'d> Index<'d> {
                 InlineKind::Emph { children }
                 | InlineKind::Strong { children }
                 | InlineKind::Strike { children }
+                | InlineKind::Underline { children }
                 | InlineKind::Highlight { children }
                 | InlineKind::Link { children, .. }
                 | InlineKind::Image { children, .. }

@@ -9,7 +9,8 @@ import { blurActive } from '@/lib';
  *
  * - Focus comes back with a ring only when it had one, so the popup was reached by keyboard.
  * - An action that took focus outside the popup, such as Find in page, keeps it.
- * - A popup opened by a press remembers what had focus before the press, which can give focus to the trigger.
+ * - A popup opened by a press remembers what had focus before the press, which can give focus to the trigger. The
+ *   press counts until a key is pressed, however long the popup takes to open on a busy machine.
  *
  * The content components call `remember` as the popup opens, through `RememberFocus`. `forget` leaves focus with
  * nothing on close, such as once ⌘K opened a page. A popup passes its own `finalFocus` to opt out, such as `false`
@@ -75,18 +76,23 @@ export interface TFocusedBefore {
 
 function focusedBeforeOpen(): TFocusedBefore | null {
 	const press = lastPress;
-	// A popup opens within moments of the press that opened it
-	const isPressed = press != null && performance.now() - press.at < PRESS_MS;
-	const active = isPressed ? press.focused : document.activeElement;
+	// A popup the last press opened, rather than a key since
+	const active = press != null ? press.focused : document.activeElement;
 	if (!(active instanceof HTMLElement) || active === document.body) {
 		return null;
 	}
-	return { element: active, hasRing: isPressed ? press.hasRing : active.matches(':focus-visible') };
+	return {
+		element: active,
+		hasRing: press != null ? press.hasRing : active.matches(':focus-visible')
+	};
 }
 
-// What had focus when the pointer was last pressed, before the press could give it to a trigger
-let lastPress: { focused: Element | null; hasRing: boolean; at: number } | null = null;
-const PRESS_MS = 500;
+/*
+ * What had focus when the pointer was last pressed, before the press could give it to a trigger, until a key is
+ * pressed. It isn't timed: a popup can open long after its press while the window is busy, and a timed press then
+ * gave focus back to the trigger rather than to what had it.
+ */
+let lastPress: { focused: Element | null; hasRing: boolean } | null = null;
 
 if (typeof document !== 'undefined') {
 	document.addEventListener(
@@ -95,9 +101,15 @@ if (typeof document !== 'undefined') {
 			const focused = document.activeElement;
 			lastPress = {
 				focused,
-				hasRing: focused instanceof HTMLElement && focused.matches(':focus-visible'),
-				at: performance.now()
+				hasRing: focused instanceof HTMLElement && focused.matches(':focus-visible')
 			};
+		},
+		true
+	);
+	document.addEventListener(
+		'keydown',
+		() => {
+			lastPress = null;
 		},
 		true
 	);

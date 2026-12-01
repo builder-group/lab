@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { expect, sidebar, test } from './test';
+import { expect, settled, sidebar, test } from './test';
 
 // A 1×1 PNG
 const PNG = Buffer.from(
@@ -44,5 +44,34 @@ test.describe('gallery', () => {
 		await page.getByRole('menuitem', { name: /Card size/ }).hover();
 		await page.getByRole('menuitemradio', { name: 'Large' }).click();
 		await expect.poll(() => playground.read('People/database.yaml')).toContain('card_size: large');
+	});
+
+	test('should show a card with nothing to preview as its text alone, and end the gallery with a New page card', async ({
+		page,
+		workspace
+	}) => {
+		const schema = await workspace.read('Reading list/database.yaml');
+		await workspace.write(
+			'Reading list/database.yaml',
+			schema.replace('views:\n', 'views:\n  - name: Cards\n    type: gallery\n')
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		const card = page.getByRole('link', { name: 'Piranesi', exact: true });
+		await expect(card).toBeVisible();
+		// Matches Notion: a row without a picture or text has no empty band above its title
+		await settled(page);
+		await expect(card.locator(':scope > [aria-hidden]')).toHaveCount(0);
+
+		// Matches Notion: New page is a card at the gallery's end, named in place
+		await page
+			.getByRole('list', { name: 'Pages' })
+			.getByRole('button', { name: 'New page', exact: true })
+			.click();
+		await page.getByRole('textbox', { name: 'New page name' }).fill('Middlemarch');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.exists('Reading list/Middlemarch.md')).toBe(true);
+		await expect(page.getByRole('link', { name: 'Middlemarch', exact: true })).toBeVisible();
 	});
 });

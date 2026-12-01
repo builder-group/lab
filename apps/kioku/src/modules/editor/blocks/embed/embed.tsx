@@ -18,6 +18,7 @@ import { useLinkPreview } from '../media/link-preview';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';
 import { writeSettings } from '../media/settings';
+import { useWidthDrag, WidthHandles } from '../media/WidthHandles';
 import { anyEmbed, hostOf, knownEmbed, type TEmbedTarget } from './providers';
 
 /**
@@ -25,7 +26,8 @@ import { anyEmbed, hostOf, knownEmbed, type TEmbedTarget } from './providers';
  * the page, and loads its player on a click; YouTube plays through the app's own page on `127.0.0.1`, which gives it
  * the Referer it asks for, and opens in the browser when that page isn't there. Anything else, a map, a playlist or
  * a page made with `/embed`, is live content: it loads as it scrolls into view, or on a click when Preferences say
- * so, in a sandboxed frame whose height the bar under it drags. Offline, the block keeps its poster and says so.
+ * so, in a sandboxed frame whose height the bar under it drags. The pills on its sides drag its width, centered, as an
+ * image's do. Offline, the block keeps its poster and says so.
  */
 const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 	const { host, readOnly, isNew, imageUrl, openMenu, select } = props;
@@ -40,6 +42,11 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 		return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 	};
 	const caption = text('caption');
+	const boxRef = React.useRef<HTMLDivElement>(null);
+	// Narrower than the page when dragged so, centered as Notion's
+	const drag = useWidthDrag(boxRef, true, MIN_WIDTH, (next) => preview.set({ width: next }));
+	const width = drag.width ?? (typeof settings['width'] === 'number' ? settings['width'] : null);
+	const handles = readOnly ? null : <WidthHandles onPointerDown={drag.start} />;
 
 	useBlockAction(rootRef, (id) => {
 		switch (id) {
@@ -95,7 +102,12 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 
 	return (
 		<div ref={rootRef} className="kioku-media">
-			<div className="kioku-media-box kioku-embed-box">
+			<div
+				ref={boxRef}
+				className="kioku-media-box kioku-embed-box"
+				style={width != null ? { width } : undefined}
+				data-resizing={drag.width != null ? '' : undefined}
+			>
 				{target == null ? (
 					<button type="button" className="kioku-embed-card" onClick={() => host.openUrl(url)}>
 						<AppWindowIcon aria-hidden />
@@ -113,6 +125,7 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 						readOnly={readOnly}
 						openMenu={openMenu}
 						onCaption={() => setIsCaptioning(true)}
+						handles={handles}
 					/>
 				) : (
 					<LiveFrame
@@ -126,6 +139,7 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 						openMenu={openMenu}
 						onCaption={() => setIsCaptioning(true)}
 						onHeight={(height) => preview.set({ height })}
+						handles={handles}
 					/>
 				)}
 				<MediaCaption
@@ -147,7 +161,7 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 
 /** A video's poster with a play button, which loads the player in its place */
 const VideoFrame: React.FC<TFrameProps & { poster: string }> = (props) => {
-	const { target, url, title, poster, host, readOnly, openMenu, onCaption } = props;
+	const { target, url, title, poster, host, readOnly, openMenu, onCaption, handles } = props;
 	const isOnline = useOnline();
 	const [frame, setFrame] = React.useState<string | null>(null);
 	const [isOfflineNoted, setIsOfflineNoted] = React.useState(false);
@@ -193,6 +207,7 @@ const VideoFrame: React.FC<TFrameProps & { poster: string }> = (props) => {
 						</span>
 					</button>
 				)}
+				{handles}
 				<Toolbar
 					url={url}
 					host={host}
@@ -215,7 +230,8 @@ const VideoFrame: React.FC<TFrameProps & { poster: string }> = (props) => {
 const LiveFrame: React.FC<
 	TFrameProps & { height: number | null; onHeight: (height: number | undefined) => void }
 > = (props) => {
-	const { target, url, title, height, host, readOnly, openMenu, onCaption, onHeight } = props;
+	const { target, url, title, height, host, readOnly, openMenu, onCaption, onHeight, handles } =
+		props;
 	const loading = useEmbedLoading();
 	const isOnline = useOnline();
 	const [isAsked, setIsAsked] = React.useState(false);
@@ -249,6 +265,7 @@ const LiveFrame: React.FC<
 				</div>
 			)}
 			{!readOnly ? <HeightHandle onPointerDown={drag.start} /> : null}
+			{handles}
 			<Toolbar
 				url={url}
 				host={host}
@@ -268,6 +285,8 @@ interface TFrameProps {
 	readOnly: boolean;
 	openMenu: (anchor: HTMLElement) => void;
 	onCaption: () => void;
+	/** The pills that drag the embed's width */
+	handles: React.ReactNode;
 }
 
 const Toolbar: React.FC<
@@ -318,7 +337,9 @@ const FRAME_ATTRS = {
 } as const;
 
 // The order Kioku writes an embed's keys in
-const ORDER = ['url', 'title', 'image', 'caption', 'height'];
+const ORDER = ['url', 'title', 'image', 'caption', 'width', 'height'];
+
+const MIN_WIDTH = 160;
 
 const EMBED_KIND: TMediaKind = {
 	icon: AppWindowIcon,
@@ -334,7 +355,7 @@ const EMBED_KIND: TMediaKind = {
 /**
  * Embed: a ```` ```kioku-embed ```` fence with the link's `url:` as pasted, from which the frame is worked out, and
  * what was fetched as it was made, `title:` and a video's poster as `image:`, a file beside the page; with
- * `caption:` and, for a frame without a fixed shape, `height:`
+ * `caption:`, `width:` when narrower than the page and, for a frame without a fixed shape, `height:`
  */
 export const embed = defineBlock({
 	id: 'embed',

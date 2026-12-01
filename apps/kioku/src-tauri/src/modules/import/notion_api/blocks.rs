@@ -684,6 +684,7 @@ enum Leaf {
 struct Marks {
     link: Option<String>,
     color: Option<Attr>,
+    underline: bool,
     strike: bool,
     bold: bool,
     italic: bool,
@@ -703,6 +704,7 @@ pub fn rich_text(cx: &mut dyn Cx, rich: &Value) -> Vec<EditInline> {
         let mut marks = Marks {
             link: None,
             color: annotations["color"].as_str().and_then(color_attr),
+            underline: annotations["underline"].as_bool() == Some(true),
             strike: annotations["strikethrough"].as_bool() == Some(true),
             bold: annotations["bold"].as_bool() == Some(true),
             italic: annotations["italic"].as_bool() == Some(true),
@@ -846,16 +848,17 @@ fn merge(runs: Vec<Run>) -> Vec<Run> {
     return out;
 }
 
-/// Marks from the outside in: links, colors, strikes, bold, italic
-const MARKS: usize = 5;
+/// Marks from the outside in: links, colors, underlines, strikes, bold, italic
+const MARKS: usize = 6;
 
 fn mark_of(marks: &Marks, level: usize) -> Option<String> {
     return match level {
         0 => marks.link.clone(),
         1 => marks.color.as_ref().map(|a| format!("{a:?}")),
-        2 => marks.strike.then(String::new),
-        3 => marks.bold.then(String::new),
-        4 => marks.italic.then(String::new),
+        2 => marks.underline.then(String::new),
+        3 => marks.strike.then(String::new),
+        4 => marks.bold.then(String::new),
+        5 => marks.italic.then(String::new),
         _ => None,
     };
 }
@@ -945,8 +948,9 @@ fn wrap(marks: &Marks, level: usize, children: Vec<EditInline>) -> EditInline {
             },
             children,
         },
-        2 => EditInlineKind::Strike { children },
-        3 => EditInlineKind::Strong { children },
+        2 => EditInlineKind::Underline { children },
+        3 => EditInlineKind::Strike { children },
+        4 => EditInlineKind::Strong { children },
         _ => EditInlineKind::Emph { children },
     };
     return inline(kind);

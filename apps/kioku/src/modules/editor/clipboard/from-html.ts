@@ -1,7 +1,7 @@
 /**
  * A web page's copied HTML as Markdown in Kioku's grammar, so a paste keeps its structure as Notion's does:
  * headings, lists with their nesting and to-dos, quotes, code with its language, simple tables, rules, web images,
- * and bold, italic, strikethrough, code, highlights and web links in text. Everything else is read as its text:
+ * and bold, italic, strikethrough, underline, code, highlights and web links in text. Everything else is read as its text:
  * styles, classes, scripts, forms and embeds are never carried over, and only `http`, `https` and `mailto` links
  * are kept. The Markdown engine then reads the result as it reads any file, so a paste can't hold what a page can't.
  */
@@ -173,6 +173,9 @@ function inlineNode(node: ChildNode): string {
 		case 'del':
 		case 'strike':
 			return around(inner(), '~~');
+		case 'u':
+		case 'ins':
+			return underline(inner());
 		case 'mark':
 			return around(inner(), '==');
 		case 'code':
@@ -200,6 +203,10 @@ function inlineNode(node: ChildNode): string {
 			if (/text-decoration[^;]*line-through/.test(style)) {
 				text = around(text, '~~');
 			}
+			// A link's own underline isn't the text's
+			if (/text-decoration[^;]*underline/.test(style) && node.closest('a') == null) {
+				text = underline(text);
+			}
 			return text;
 		}
 	}
@@ -218,6 +225,13 @@ function around(text: string, delimiter: string): string {
 	const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
 	const [, before = '', inner = '', after = ''] = match ?? [];
 	return inner === '' ? text : `${before}${delimiter}${inner}${delimiter}${after}`;
+}
+
+// Markdown's underline, the `<u>` tag the crate reads, with spaces outside it as for emphasis
+function underline(text: string): string {
+	const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
+	const [, before = '', inner = '', after = ''] = match ?? [];
+	return inner === '' ? text : `${before}<u>${inner}</u>${after}`;
 }
 
 function codeSpan(code: string): string {

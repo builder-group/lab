@@ -63,6 +63,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 				controls={controls}
 				views={views}
 				search={search}
+				onClearSearch={() => setSearch('')}
 			/>
 		</>
 	);

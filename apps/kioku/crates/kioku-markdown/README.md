@@ -24,7 +24,7 @@ The grammar is fixed. Blocks extend it by name, never by syntax, and the crate g
 - Directives: `:::name Title {attrs}`, Markdown, then `:::`. The title is inline Markdown and may hold colons. `:::name{attrs}` works without a title. A toggle is `:::toggle Title`, and a toggle heading `:::toggle Title {level=2}`.
 - Fences: ` ```kioku-name ` with YAML inside, for blocks configured by settings only. Any other fence is code, ` ```mermaid ` included.
 - Math: `$…$` and `$$…$$` inline, by Pandoc's rules, so `$5 and $10` stays text; `$$` lines around a block.
-- Inline forms: `[text]{attrs}`, `==highlight==`, `[[Page]]`, `[[Folder/Page#Heading|label]]`, `![[embed]]`, and date mentions `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29` and a template's `@{{date:iso}}`.
+- Inline forms: `[text]{attrs}`, `==highlight==`, `<u>underline</u>`, `[[Page]]`, `[[Folder/Page#Heading|label]]`, `![[embed]]`, and date mentions `@2026-12-02`, `@2026-12-02T09:30`, `@2026-11-23/2026-11-29` and a template's `@{{date:iso}}`.
 - `{attrs}` after a space at the end of a paragraph's, heading's, callout's or directive's first line, with list items and quotes taking theirs from their first paragraph. Attributes are Pandoc's `key=value key="quoted" .class #id`; braces holding anything else, such as `{5}`, stay text.
 
 Kioku's syntax only counts where it's written as itself: `\[x]{color=red}` and `\@2026-12-02` stay text, and nothing in code, math or HTML is read.
@@ -134,7 +134,7 @@ An `EditDocument` is the whole page. Nodes the person didn't touch are `{"span":
 
 - `frontmatter` is `{"span"}` to keep it, `{"yaml": "…"}` to write new YAML, or absent for none.
 - Blocks: `paragraph {content, attrs?}`, `heading {level, setext?, content, attrs?}`, `item {list: "bullet" | "ordered", number?, task?: bool, children}`, `quote {children}`, `callout {kind, metadata?, fold?, title?, attrs?, children}`, `directive {name, title?, attrs?, closed?, children}`, `code {info?, text, closed?}`, `fence {name, info?, text, closed?}`, `math {text, closed?}`, `table {align, rows}` with rows `{"span"}` or `{span?, cells: [{span?, content}]}`, the header first, `rule`, `html {text}`.
-- Inline nodes: as `parse` returns them, without required spans: `text`, `soft_break`, `line_break`, `code`, `emph`, `strong`, `strike`, `highlight`, `link {url, title?, autolink?, children}`, `image`, `wiki_link {target, heading?, embed?, children}`, `date {value}`, `span {attrs, children}`, `math {text, display?}`, `html`.
+- Inline nodes: as `parse` returns them, without required spans: `text`, `soft_break`, `line_break`, `code`, `emph`, `strong`, `strike`, `underline`, `highlight`, `link {url, title?, autolink?, children}`, `image`, `wiki_link {target, heading?, embed?, children}`, `date {value}`, `span {attrs, children}`, `math {text, display?}`, `html`.
 - Attributes are `{span?, entries}`, entries as `parse` returns them. With a `span` naming unchanged attributes they're kept as written.
 - A list has no node: consecutive items of the same kind form one list. An ordered item without a `number` gets the one before it plus one.
 - Spans are always into the original page, also for nodes that moved. An empty `paragraph` writes nothing, since Markdown can't hold an empty paragraph; its `Output` span is empty.

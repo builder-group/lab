@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
 	changesList,
+	clickOnHover,
 	editor,
 	expect,
 	invoke,
@@ -388,7 +389,8 @@ test.describe('pages', () => {
 		await page.getByRole('button', { name: 'Add icon' }).click();
 		await expect.poll(() => workspace.read('Garden plan.md')).toMatch(/^---\nicon: .+\n---\n/);
 
-		await page.getByRole('button', { name: 'Change icon' }).click();
+		// Matches Notion: the picker opens on the icon Add icon picked, to choose another
+		await expect(page.getByRole('searchbox', { name: 'Filter emoji' })).toBeFocused();
 		await page.getByRole('searchbox', { name: 'Filter emoji' }).fill('seedling');
 		await page.getByRole('gridcell', { name: 'Seedling' }).click();
 		await expect
@@ -415,5 +417,50 @@ test.describe('pages', () => {
 		await expect
 			.poll(() => workspace.read('Garden plan.md'))
 			.toBe('---\nicon: 🌱\n---\nTomatoes along the fence.\n');
+	});
+
+	test('should reposition an image cover with the keys, and set a cover from an https link only', async ({
+		page,
+		workspace
+	}) => {
+		// A 1×1 PNG, so a cover's width shows only a slice of its height
+		const png = Buffer.from(
+			'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+			'base64'
+		);
+		await fs.mkdir(path.join(workspace.root, 'Garden plan'), { recursive: true });
+		await fs.writeFile(path.join(workspace.root, 'Garden plan/beds.png'), png);
+		await workspace.write(
+			'Garden plan.md',
+			'---\ncover: Garden plan/beds.png\n---\nTomatoes along the fence.\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
+		const cover = page.locator('.group\\/cover');
+
+		// Matches Notion: Reposition, then Save position; ↑ and ↓ move it as a drag does
+		await clickOnHover(cover, page.getByRole('button', { name: 'Reposition' }));
+		await expect(page.getByText('Drag image to reposition')).toBeVisible();
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowDown');
+		await page.getByRole('button', { name: 'Save position' }).click();
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toBe(
+				'---\ncover: Garden plan/beds.png\ncover_position: 0.4\n---\nTomatoes along the fence.\n'
+			);
+
+		// A link replaces the cover, and its place starts in the middle again; only https loads in the window
+		await clickOnHover(cover, page.getByRole('button', { name: 'Change cover' }));
+		const link = page.getByRole('textbox', { name: 'Image link' });
+		await link.fill('http://127.0.0.1:9/beds.png');
+		await page.getByRole('button', { name: 'Add', exact: true }).click();
+		await expect(page.getByText('Use a link that starts with https://')).toBeVisible();
+		await link.fill('https://127.0.0.1:9/beds.png');
+		await page.getByRole('button', { name: 'Add', exact: true }).click();
+		await expect
+			.poll(() => workspace.read('Garden plan.md'))
+			.toBe('---\ncover: https://127.0.0.1:9/beds.png\n---\nTomatoes along the fence.\n');
 	});
 });

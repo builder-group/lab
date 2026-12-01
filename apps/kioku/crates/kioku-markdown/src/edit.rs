@@ -206,6 +206,9 @@ pub enum EditInlineKind {
     Strike {
         children: Vec<EditInline>,
     },
+    Underline {
+        children: Vec<EditInline>,
+    },
     Highlight {
         children: Vec<EditInline>,
     },
@@ -424,6 +427,9 @@ impl EditInline {
                 children: children(c),
             },
             InlineKind::Strike { children: c } => EditInlineKind::Strike {
+                children: children(c),
+            },
+            InlineKind::Underline { children: c } => EditInlineKind::Underline {
                 children: children(c),
             },
             InlineKind::Highlight { children: c } => EditInlineKind::Highlight {

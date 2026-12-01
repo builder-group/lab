@@ -55,7 +55,8 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		controls = null,
 		views = null,
 		loadLimit = null,
-		search = ''
+		search = '',
+		onClearSearch
 	} = props;
 	const { properties } = rows;
 	const view = React.useMemo(() => layoutView(props.view, properties), [props.view, properties]);
@@ -256,12 +257,21 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					collapsed={collapsed}
 					onToggleGroup={onToggleGroup}
 					onOpenRow={openRow}
+					onCreateIn={createIn}
 				/>
 			)}
 			{/* A table's frame closes under "New page", its last row */}
 			<div className={cn(type === 'table' && TABLE_FRAME_END)}>
 				{page.matching === 0 && page.total > 0 ? (
-					<EmptyState title="No pages match the filters" />
+					<NoMatches
+						search={search}
+						onClearSearch={onClearSearch}
+						onClearFilters={
+							views != null && view.filters.length > 0
+								? () => views.updateView((v) => ({ ...v, filters: [] }))
+								: undefined
+						}
+					/>
 				) : null}
 				{page.matching > count ? (
 					<div className="flex h-8 items-center gap-0.5 px-1">
@@ -272,8 +282,10 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 						{loadLimit != null ? <LoadLimitMenu {...loadLimit} /> : null}
 					</div>
 				) : null}
-				{/* A grouped table or list has a "New page" in each group instead, as Notion's */}
-				{groups == null ? <NewRow onCreate={(title) => createIn(null, title)} /> : null}
+				{/* A grouped table or list has a "New page" in each group instead, and a gallery a card, as Notion's */}
+				{groups == null && type !== 'gallery' ? (
+					<NewRow onCreate={(title) => createIn(null, title)} />
+				) : null}
 			</div>
 		</div>
 	);
@@ -297,7 +309,37 @@ interface TDatabaseContentProps {
 	loadLimit?: TLoadLimit | null;
 	/** The words typed in the view's search, which a board queries its cards with too */
 	search?: string;
+	/** Empties the view's search, which a view without matches offers */
+	onClearSearch?: () => void;
 }
+
+/**
+ * A view without matching rows says why, the search or the filters, with the way out, as Notion's "Clear search".
+ * "New page" stays below it.
+ */
+const NoMatches: React.FC<{
+	search: string;
+	onClearSearch?: () => void;
+	onClearFilters?: () => void;
+}> = (props) => {
+	const { search, onClearSearch, onClearFilters } = props;
+	const isSearch = search.trim() !== '';
+	const clear = isSearch ? onClearSearch : onClearFilters;
+	return (
+		<div className="flex flex-col items-center gap-2 px-2 py-6">
+			<EmptyState
+				variant="list"
+				className="py-0"
+				title={isSearch ? `No pages match “${search.trim()}”` : 'No pages match the filters'}
+			/>
+			{clear != null ? (
+				<Button size="sm" onClick={clear}>
+					{isSearch ? 'Clear search' : 'Clear filters'}
+				</Button>
+			) : null}
+		</div>
+	);
+};
 
 interface TLoadLimit {
 	value: number;

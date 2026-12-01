@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { editor, expect, sidebar, test, type TWorkspace } from './test';
+import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
 
 /** Opens a page written with `text`, as the person's own */
 async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
@@ -146,5 +146,144 @@ test.describe('page content', () => {
 		await page.getByRole('textbox', { name: 'New property name' }).fill('Shelf');
 		await page.getByRole('button', { name: 'Text' }).click();
 		await expect.poll(() => workspace.read('Reading list/database.yaml')).toContain('Shelf');
+	});
+});
+
+test.describe('text formatting', () => {
+	test('should underline with ⌘U and the toolbar as <u>, as Obsidian writes it, and clear formatting with Undo', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Water the tomatoes early.\n');
+		const toolbar = page.getByRole('toolbar', { name: 'Format text' });
+		await editor(page)
+			.getByText('Water the tomatoes')
+			.dblclick({ position: { x: 90, y: 10 } });
+		await expect(toolbar).toBeVisible();
+
+		// Matches Notion: ⌘U underlines, and the toolbar's U shows it
+		await page.keyboard.press('Meta+u');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe('Water the <u>tomatoes</u> early.\n');
+		await expect(editor(page).locator('u')).toHaveText('tomatoes');
+		await expect(toolbar.getByRole('button', { name: 'Underline' })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await toolbar.getByRole('button', { name: 'Bold' }).click();
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe('Water the **<u>tomatoes</u>** early.\n');
+
+		// Notion's Tx takes every mark off, and Undo gives them back
+		await toolbar.getByRole('button', { name: 'Clear formatting' }).click();
+		await expect.poll(() => workspace.read('Content.md')).toBe('Water the tomatoes early.\n');
+		await page.keyboard.press('Meta+z');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe('Water the **<u>tomatoes</u>** early.\n');
+	});
+
+	test('should offer the color picked last first, and give it with ⇧⌘H to selected text and blocks', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Water the tomatoes early.\n\nFeed the roses.\n');
+		const toolbar = page.getByRole('toolbar', { name: 'Format text' });
+		await editor(page)
+			.getByText('Water the tomatoes')
+			.dblclick({ position: { x: 90, y: 10 } });
+		await toolbar.getByRole('button', { name: 'Color' }).click();
+		const colors = page.getByRole('listbox', { name: 'Color' });
+		// Nothing picked yet on this Mac, so nothing is offered as last used
+		await expect(colors.getByRole('option', { name: /^Last used/ })).toHaveCount(0);
+		await colors.getByRole('option', { name: 'Green background' }).click();
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe('Water the [tomatoes]{background=green} early.\n\nFeed the roses.\n');
+
+		// Matches Notion: ⇧⌘H gives it to other selected text
+		await editor(page)
+			.getByText('Water the')
+			.dblclick({ position: { x: 10, y: 10 } });
+		await expect(toolbar).toBeVisible();
+		await page.keyboard.press('Meta+Shift+h');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(
+				'[Water]{background=green} the [tomatoes]{background=green} early.\n\nFeed the roses.\n'
+			);
+		await toolbar.getByRole('button', { name: 'Color' }).click();
+		await expect(colors.getByRole('option', { name: 'Last used: Green background' })).toBeVisible();
+		await page.keyboard.press('Escape');
+
+		// And to selected blocks, where the block menu's Color offers it first too
+		await editor(page).getByText('Feed the roses.').click();
+		await page.keyboard.press('Escape');
+		await expect(editor(page).locator('.kioku-block-selected')).toHaveText('Feed the roses.');
+		await page.keyboard.press('Meta+Shift+h');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(
+				'[Water]{background=green} the [tomatoes]{background=green} early.\n\nFeed the roses. {background=green}\n'
+			);
+		await page.keyboard.press('Meta+/');
+		await page.getByRole('option', { name: 'Color' }).hover();
+		await expect(
+			page
+				.getByRole('listbox', { name: 'Color' })
+				.getByRole('option', { name: 'Last used: Green background' })
+		).toBeVisible();
+	});
+
+	test('should keep the toolbar off the selected text, under a wrapped line rather than over its next line', async ({
+		page,
+		workspace
+	}) => {
+		const long = 'Plant the seedlings out once the nights stay warm '.repeat(6).trim();
+		const filler = Array.from({ length: 30 }, (_, i) => `Line ${String(i + 1)}`).join('\n\n');
+		await openPage(page, workspace, `Intro\n\n${long}\n\n${filler}\n`);
+		const paragraph = editor(page).locator('.kk-block', { hasText: 'Plant the seedlings' });
+		const text = paragraph.locator('.kk-line');
+		// At the top of the page's scroll, so there is no room above it
+		await paragraph.evaluate((element) => element.scrollIntoView({ block: 'start' }));
+		await text.dblclick({ position: { x: 10, y: 10 } });
+		const toolbar = page.getByRole('toolbar', { name: 'Format text' });
+		await expect(toolbar).toBeVisible();
+		await expect
+			.poll(async () => {
+				const bar = await toolbar.boundingBox();
+				const lines = await text.boundingBox();
+				return bar != null && lines != null && bar.y >= lines.y + lines.height - 1;
+			})
+			.toBe(true);
+	});
+
+	test('should turn a toggle into a page holding its blocks, leaving a link, with Undo', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, `${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`);
+		await editor(page).getByText('Seeds').hover();
+		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
+		await page.getByRole('option', { name: 'Turn into' }).hover();
+		// Matches Notion: Page follows the headings
+		const targets = page.getByRole('listbox', { name: 'Turn into' }).getByRole('option');
+		await expect(targets.nth(4)).toHaveAccessibleName('Page');
+		await targets.filter({ hasText: /^Page$/ }).click();
+
+		// The page goes last in this page's order, as any page made in the window does
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe('---\norder:\n  - Seeds\n---\n[[Content/Seeds]]\n\nAfter\n');
+		await expect.poll(() => workspace.read('Content/Seeds.md')).toContain('Tomatoes and basil.');
+		await expect(editor(page).getByText('Seeds')).toBeVisible();
+
+		await page.getByRole('button', { name: 'Undo' }).click();
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toContain(`\n${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`);
+		await expect.poll(() => workspace.exists('Content/Seeds.md')).toBe(false);
 	});
 });

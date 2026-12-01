@@ -9,17 +9,32 @@ import {
 	IconButton,
 	ItalicIcon,
 	LinkIcon,
-	StrikethroughIcon
+	RemoveFormattingIcon,
+	StrikethroughIcon,
+	UnderlineIcon
 } from '@/components';
-import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
+import {
+	OVERLAY_LABEL,
+	OVERLAY_ROW,
+	OVERLAY_SURFACE,
+	OVERLAY_TRAILING
+} from '@/components/overlay';
 import { cn } from '@/lib';
 import type { TLinkPickerProps } from './chrome-host';
-import { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch, isCurrentColor } from './ColorSwatch';
+import {
+	COLOR_ROWS,
+	COLOR_SECTIONS,
+	ColorSwatch,
+	isCurrentColor,
+	useLastColorRow,
+	type TColorRow
+} from './ColorSwatch';
 import type { SelectionToolbarCx, TSelectionToolbar, TToolbarMark } from './SelectionToolbarCx';
 
 /**
- * Notion's toolbar over selected text, on the overlay surface: Turn into, then bold, italic, strikethrough and
- * code, a link and Color with Notion's text colors and backgrounds. It sits above the selection, or below it when
+ * Notion's toolbar over selected text, on the overlay surface: Turn into, then bold, italic, underline,
+ * strikethrough and code, a link, clear formatting, and Color with the color picked last and Notion's text colors and
+ * backgrounds. It sits above the selection, or below it when
  * there is no room above, inside the content area. The link button and ⌘K show the link field in its place, which
  * links a web address or a page.
  */
@@ -59,7 +74,9 @@ const ToolbarPopup: React.FC<{
 	const [place, setPlace] = React.useState<{ top: number; left: number } | null>(null);
 
 	// Above the selection, or below it without room above, kept inside the content area sideways. The link field goes
-	// below, as Notion's does, and above only without room below.
+	// below, as Notion's does, and above only without room below. Below means under the selected line of text, past
+	// its last wrapped line, so it never covers the text being formatted; under the selection itself only when that
+	// leaves the window.
 	React.useLayoutEffect(() => {
 		const element = ref.current;
 		if (element == null) {
@@ -69,7 +86,8 @@ const ToolbarPopup: React.FC<{
 		const height = element.offsetHeight;
 		const width = element.offsetWidth;
 		const above = line.top - GAP - height;
-		const below = line.bottom + GAP;
+		const underText = state.textBottom + GAP;
+		const below = underText + height <= bounds.bottom ? underText : line.bottom + GAP;
 		const isBelow = isLinkOpen
 			? below + height <= window.innerHeight || above < bounds.top
 			: above < bounds.top;
@@ -80,6 +98,11 @@ const ToolbarPopup: React.FC<{
 	}, [state, isLinkOpen]);
 
 	const toggle = (next: 'turn' | 'color'): void => setOpen(open === next ? null : next);
+	const lastColor = useLastColorRow();
+	const pickColor = (row: TColorRow): void => {
+		toolbar.setColor(row.key, row.color);
+		setOpen(null);
+	};
 	const colorRow = COLOR_ROWS.find(
 		(row) => row.color !== 'default' && isCurrentColor(row, state.color)
 	);
@@ -148,6 +171,13 @@ const ToolbarPopup: React.FC<{
 					>
 						<LinkIcon />
 					</IconButton>
+					<IconButton
+						label="Clear formatting"
+						onClick={() => toolbar.clearFormatting()}
+						className="text-base-content"
+					>
+						<RemoveFormattingIcon />
+					</IconButton>
 					<Divider />
 					<button
 						type="button"
@@ -183,33 +213,60 @@ const ToolbarPopup: React.FC<{
 			) : null}
 			{open === 'color' ? (
 				<Dropdown label="Color" isEnd>
+					{lastColor != null ? (
+						<>
+							<div className={OVERLAY_LABEL}>Last used</div>
+							<ColorOption
+								row={lastColor}
+								name={`Last used: ${lastColor.label}`}
+								shortcut="⇧⌘H"
+								isCurrent={false}
+								onPick={pickColor}
+							/>
+						</>
+					) : null}
 					{COLOR_ROWS.map((row, index) => (
 						<React.Fragment key={`${row.key}-${row.color}`}>
 							{COLOR_ROWS[index - 1]?.key !== row.key ? (
 								<div className={OVERLAY_LABEL}>{COLOR_SECTIONS[row.key]}</div>
 							) : null}
-							<button
-								type="button"
-								role="option"
-								aria-selected={isCurrentColor(row, state.color)}
-								aria-label={row.label}
-								onClick={() => {
-									toolbar.setColor(row.key, row.color);
-									setOpen(null);
-								}}
-								className={cn(OVERLAY_ROW, ROW_HOVER, 'pr-7')}
-							>
-								<ColorSwatch row={row} />
-								<span className="min-w-0 flex-1 truncate">{row.label}</span>
-								{isCurrentColor(row, state.color) ? (
-									<CheckIcon className="absolute right-2" />
-								) : null}
-							</button>
+							<ColorOption
+								row={row}
+								isCurrent={isCurrentColor(row, state.color)}
+								onPick={pickColor}
+							/>
 						</React.Fragment>
 					))}
 				</Dropdown>
 			) : null}
 		</div>
+	);
+};
+
+/** A row of the toolbar's Color list */
+const ColorOption: React.FC<{
+	row: TColorRow;
+	/** Its accessible name when it differs from the label, as Last used's */
+	name?: string;
+	shortcut?: string;
+	isCurrent: boolean;
+	onPick: (row: TColorRow) => void;
+}> = (props) => {
+	const { row, name, shortcut, isCurrent, onPick } = props;
+	return (
+		<button
+			type="button"
+			role="option"
+			aria-selected={isCurrent}
+			aria-label={name ?? row.label}
+			onClick={() => onPick(row)}
+			className={cn(OVERLAY_ROW, ROW_HOVER, 'pr-7')}
+		>
+			<ColorSwatch row={row} />
+			<span className="min-w-0 flex-1 truncate">{row.label}</span>
+			{shortcut != null ? <span className={OVERLAY_TRAILING}>{shortcut}</span> : null}
+			{isCurrent ? <CheckIcon className="absolute right-2" /> : null}
+		</button>
 	);
 };
 
@@ -250,6 +307,7 @@ const MARK_BUTTONS: {
 }[] = [
 	{ mark: 'strong', label: 'Bold', shortcut: '⌘B', icon: BoldIcon },
 	{ mark: 'em', label: 'Italic', shortcut: '⌘I', icon: ItalicIcon },
+	{ mark: 'underline', label: 'Underline', shortcut: '⌘U', icon: UnderlineIcon },
 	{ mark: 'strike', label: 'Strikethrough', shortcut: '⌘⌥X', icon: StrikethroughIcon },
 	{ mark: 'code', label: 'Code', shortcut: '⌘E', icon: CodeIcon }
 ];

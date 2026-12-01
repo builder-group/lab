@@ -13,7 +13,7 @@ Parts marked _planned_ are designed but not built.
 - Kioku keeps the bytes of every block the person didn't edit, at any depth, moved ones included. An edited block keeps its own formatting where it still fits, such as its list marker, and is otherwise written in Kioku's Markdown style (`-` bullets, `---` dividers, padded new tables); an edited table cell rewrites only its row. Opening a page never writes it. See the Markdown crate's [writing rules](../crates/kioku-markdown/README.md#writing).
 - Folders group pages. Names starting with `.` are ignored.
 - A page's subpages are the pages in the folder of its name beside it: `Trips/Lisbon.md`'s are in `Trips/Lisbon/`. `/page` makes one there and links it in the page's text as a line of its own, `[[Trips/Lisbon/Untitled]]`, which follows it as it is renamed, see [the decision](decisions/subpage-is-a-link-line.md).
-- `icon:` and `cover:` in the frontmatter give a page its icon and cover, as in Notion. `icon` is an emoji, or an image file's path relative to the page, such as `Lisbon/photo.png` or `Tools/favicon.ico`, shown wherever emoji icons show; a value with a `/` or a file extension is a path. An icon file that is gone or doesn't show as an image, in a format the window can't decode, shows the page glyph instead, never its path. `cover` is a built-in cover's name (`sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky`, `stone`) or an image path relative to the page, like an image in the text. Both are reserved: they aren't database properties.
+- `icon:` and `cover:` in the frontmatter give a page its icon and cover, as in Notion. `icon` is an emoji, or an image file's path relative to the page, such as `Lisbon/photo.png` or `Tools/favicon.ico`, shown wherever emoji icons show; a value with a `/` or a file extension is a path. An icon file that is gone or doesn't show as an image, in a format the window can't decode, shows the page glyph instead, never its path. `cover` is a built-in cover's name (`sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky`, `stone`), an image path relative to the page, like an image in the text, or an image's `https:` address, which the window's [content security policy](decisions/content-security-policy.md) loads where `http:` would be refused. `cover_position:` is where an image cover is cut, as Notion's Reposition sets it: a number from `0`, the image's top, to `1`, its bottom, the middle without it; another cover drops it. All three are reserved: they aren't database properties.
 - `order:` lists the names of the page's subpages, the titles of pages and the names of folders and databases in its folder, in the order the sidebar shows them; the top level's order is `order:` in `kioku.yaml`, see Settings. Listed ones come first, the rest after them by title, and a name that names nothing there is skipped. It is there once someone made a page there in Kioku or dragged one in the sidebar, or the Notion import kept Notion's order, and is the page's own like `icon:`, not a property. A drag lists only what its place needs: the names before it that the titles' order wouldn't put there, so the list stays absent while pages are in title order, and goes again once a page moved out leaves it saying nothing beyond that order. A page made in Kioku's window goes last in it, as in Notion; pages from agents, templates' repeats and other apps aren't added. A plain folder without a page of its name lists by title. See [the decision](decisions/order-in-the-parent.md).
 - `created:` says when the page was made, a local `2024-08-26T10:00` or a day, and the page's Info shows it in place of the version that added the file. An import writes it from the source's own record, such as Notion's, see [the decision](decisions/created-from-the-source.md); Kioku never writes it otherwise. It is the page's own like `icon:`, not a property.
 - `width: full` is Notion's Full width: the page's header and text take the panel's width, with Notion's even padding of 96px down to 48px, instead of the reading width. `locked: true` is Notion's Lock page: the app keeps the page's title, icon, cover, properties and text as they are, and the page's menu from deleting it, until it is unlocked; agents and other apps aren't held by it. Both are set from the page's ⋯ menu and left out when off, and a value Kioku doesn't write, such as `width: wide`, counts as off. Like `icon:`, they are the page's own, not properties; in a database, a property of the same name takes the key instead.
@@ -83,12 +83,14 @@ url: https://www.youtube.com/watch?v=aqz-KE-bpKQ&t=42
 title: Big Buck Bunny
 image: Trip/youtube.com aqz-KE-bpKQ.jpg
 caption: The opening
+width: 560
 height: 400
 ```
 ````
 
 - `title:`, `description:`, `image:` and `icon:` are what the page said: its Open Graph or Twitter tags, else its `<title>` and description, and its icon. `image:` and `icon:` are files beside the page, written as plain paths relative to it, and follow a rename as images do. The image is kept only when it is a raster image of at most 1 MB, and the icon is named after the host, so bookmarks to one site in a page share it. A YouTube link keeps YouTube's thumbnail. A bookmark without a title shows the link's host.
-- An embed keeps the link, never a frame's address: Kioku works out the frame from the link, so a file reads the same if that changes. Its `image:` is a video's poster. `height:` is the height of a frame without a fixed shape, such as a map, in pixels.
+- An embed keeps the link, never a frame's address: Kioku works out the frame from the link, so a file reads the same if that changes. Its `image:` is a video's poster. `width:` is its width in pixels when it is narrower than the page, centered, and `height:` the height of a frame without a fixed shape, such as a map.
+- Refresh preview keeps the `image:` file it had while the page's image is the same, and otherwise writes a new one and deletes the old, unless the page names that file more than once, as a duplicated block does.
 - Kioku writes the keys in this order and keeps keys it doesn't know and comments as written.
 
 ```md
@@ -137,6 +139,7 @@ Notion's text colors and backgrounds use Pandoc's attribute syntax, `{key=value}
 | ----------------------- | ----------------------------------------------------------------------------------------------- |
 | Text                    | `[some text]{color=red}` or `[some text]{background=yellow}`; the text keeps its formatting     |
 | Highlight               | `==some text==`, shown in Notion's yellow background                                            |
+| Underline               | `<u>some text</u>`, see below                                                                   |
 | Paragraph, heading      | `A line {color=blue}`, `## Plans {background=gray}`: after a space at the end of the first line |
 | List item, to-do, quote | `- Item {color=green}`, `> Quoted {color=gray}`: the end of the item's or quote's first line    |
 | Callout                 | `> [!note] Title {background=red icon=🌱}`, or `> [!note] {background=red}` without a title     |
@@ -149,6 +152,8 @@ Notion's text colors and backgrounds use Pandoc's attribute syntax, `{key=value}
 - Braces that aren't attributes stay text: `Costs {5}`, and `[text]` without `{…}` after it. Attributes after a link, `[link](url){.wide}`, stay text too.
 - As with every block, an unedited block keeps its text byte for byte, `.red` included; an edited one is written in Kioku's form.
 - Reserved for inline blocks, _planned_: a span whose first class names a registered inline kind is that kind, such as a status `[Done]{.status value=done}`. A span whose kind isn't registered, as every span is today, keeps its text, classes and keys as written.
+
+**Underline.** Markdown has no underline, so Kioku writes Notion's as HTML's `<u>…</u>`, which Obsidian, GitHub and Pandoc show the same. The Markdown crate reads a `<u>` and the `</u>` after it among the same text as one underline, holding any formatting, and the Notion import writes an underlined run the same way. A `<u>` without its `</u>`, or `<u>` and `</u>` that cross other formatting, such as `<u>**a</u>b**`, stay HTML, kept as written. A `</u>` typed as text is written `\</u>`.
 
 A single `$` reads as math only the way Pandoc reads it: no space after the opening `$`, no space before the closing one and no digit after it. So "$5 and $10" stays text, while `$x$` is math. Kioku writes math back as it was written and never escapes a `$` in text.
 
@@ -169,7 +174,7 @@ views:
     type: table
 ```
 
-A database's own `icon:` and `cover:` are top-level keys of its `database.yaml`, with image paths relative to the database folder. `kioku: database@1` names the file's format, see Format versions.
+A database's own `icon:`, `cover:` and `cover_position:` are top-level keys of its `database.yaml`, read as a page's are, with image paths relative to the database folder. `kioku: database@1` names the file's format, see Format versions.
 
 Changing a property, an option, a view or a template in the app rewrites only the lines of what changed: a new filter is its own few lines, and every other line, comments, key order, quotes and `[a, b]` or one-per-line lists included, stays as written. A new list is written one item per line.
 
@@ -210,7 +215,7 @@ templates:
 | `select`                | string, one of `options`; an option can be `{ name, color }`, see below                                                                            |
 | `multi_select`          | list of strings; a single string counts as a list of one                                                                                           |
 | `status`                | string; each option is `{ name, group }` with a `group` of `todo`, `doing` or `done`. `in_group: todo` also matches an empty status.               |
-| `date`                  | `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM`. A range is `{ start, end }`.                                                                                  |
+| `date`                  | `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM`. A range is `{ start, end }`. `format: full`, `short`, `relative` or `iso` sets how it shows, see below.       |
 | `checkbox`              | `true` / `false`; missing means unchecked                                                                                                          |
 | `url`, `email`, `phone` | string                                                                                                                                             |
 | `relation`              | a wikilink `"[[Title]]"` or a list of them                                                                                                         |
@@ -218,13 +223,15 @@ templates:
 | `created`, `edited`     | not stored; the first and last version that touched the file. A file with changes since its last version, or none yet, uses its modification time. |
 | `rollup`, `formula`     | not stored; computed. `format` works as for numbers.                                                                                               |
 
+**Date formats.** Notion's Date format, on a `date`, `created` or `edited` property: `full` shows "30 November 2026", `short` "30/11/2026", `iso` "2026-11-30", and `relative` Today, Tomorrow or Yesterday on those days and the day otherwise. Without `format:` a date shows as "30 Nov 2026". A time follows in each, "09:30". Another word shows the default, with a notice.
+
 **Files.** Uploading to a `files` property copies the file into the row's folder of subpages, as a pasted image is, under a free name. A path may be written with `%20` for spaces, as a Markdown link does, or plainly. A `files` property filters by whether it has files.
 
 **Option colors.** Select, multi-select and status options can name a color, as Notion's do. The app shows them with Notion's tag fills and text, in light and in dark:
 
 | `color:`  | Light fill / text  | Dark fill |
 | --------- | ------------------ | --------- |
-| `default` | 6% black / #32302C | #373737   |
+| `default` | 6% black / #32302C | 12% white |
 | `gray`    | #E3E2E0 / #32302C  | #5A5A5A   |
 | `brown`   | #EEE0DA / #442A1E  | #603B2C   |
 | `orange`  | #FADEC9 / #49290E  | #854C1D   |

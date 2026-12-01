@@ -2,20 +2,20 @@ import { createState } from 'feature-state';
 import type { MarkType } from 'prosemirror-model';
 import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
-import type { TMdAttr } from '../markdown/ast';
 import { blockAttrs, isTextLine, markType, nodeType } from '../model/schema';
 import { blockAround, selectionRange } from '../ops/blocks';
+import { clearFormatting, colorText } from '../ops/marks';
 import { linkAttrs } from '../view/inline-views';
 import type { BlockChromeCx } from './BlockChromeCx';
 import type { MenuCatalog, TMenuEntry } from './catalog';
-import { pickColor, type TColor, type TColorAttrs } from './colors';
+import type { TColor, TColorAttrs } from './colors';
 import { contentBounds, type TBox } from './placement';
 
 /**
- * Notion's toolbar over selected text: Turn into, bold, italic, strikethrough, code, link and color. The popup,
- * `SelectionToolbar`, reads `$toolbar` and acts through this class. It shows once the mouse is up, or at once for a
- * selection made with the keyboard, and hides while blocks are selected or the text is code. The editor keeps
- * focus, so the selection stays; only the link field takes it.
+ * Notion's toolbar over selected text: Turn into, bold, italic, underline, strikethrough, code, link, color and clear
+ * formatting. The popup, `SelectionToolbar`, reads `$toolbar` and acts through this class. It shows once the mouse is
+ * up, or at once for a selection made with the keyboard, and hides while blocks are selected or the text is code. The
+ * editor keeps focus, so the selection stays; only the link field takes it.
  */
 export class SelectionToolbarCx {
 	readonly $toolbar = createState<TSelectionToolbar | null>(null);
@@ -120,26 +120,18 @@ export class SelectionToolbarCx {
 		if (view == null) {
 			return;
 		}
-		const type = markType('color');
 		const { from, to } = view.state.selection;
-		const tr = view.state.tr.removeMark(from, to, markType('highlight'));
-		view.state.doc.nodesBetween(from, to, (node, pos) => {
-			if (!node.isText) {
-				return true;
-			}
-			const start = Math.max(from, pos);
-			const end = Math.min(to, pos + node.nodeSize);
-			const current = type.isInSet(node.marks)?.attrs;
-			const extra = (current?.['extra'] as TMdAttr[] | undefined) ?? [];
-			const attrs = { ...pickColor(key, color), extra };
-			if (attrs.color == null && attrs.background == null && extra.length === 0) {
-				tr.removeMark(start, end, type);
-			} else {
-				tr.addMark(start, end, type.create(attrs));
-			}
-			return false;
-		});
-		view.dispatch(tr);
+		view.dispatch(colorText(view.state.tr, from, to, key, color));
+	}
+
+	/** Notion's Tx: the selected text without its formatting and colors, keeping its links */
+	clearFormatting(): void {
+		const view = this.editor;
+		if (view == null) {
+			return;
+		}
+		const { from, to } = view.state.selection;
+		view.dispatch(clearFormatting(view.state.tr, from, to));
 	}
 
 	/** Turns the blocks the selection is in into `spec` */
@@ -238,11 +230,13 @@ export class SelectionToolbarCx {
 			return;
 		}
 		const { from, to } = selection;
+		const range = selectionRange(state.doc, from, to);
 		if (this.$toolbar.get()?.key !== `${from}:${to}`) {
 			this.$isLinkOpen.set(false);
 		}
 		const start = view.coordsAtPos(from);
 		const end = view.coordsAtPos(to, -1);
+		const lineEnd = view.coordsAtPos(selection.$to.end(), -1);
 		const block = blockAround(state.doc, from);
 		const attrs = block != null ? blockAttrs(block.node) : null;
 		const marks = {} as Record<TToolbarMark, boolean>;
@@ -257,6 +251,7 @@ export class SelectionToolbarCx {
 				bottom: Math.max(start.bottom, end.bottom),
 				left: start.left
 			},
+			textBottom: Math.max(start.bottom, end.bottom, lineEnd.bottom),
 			bounds: contentBounds(view.dom),
 			marks,
 			link: String(firstMark(state, markType('link'))?.['url'] ?? ''),
@@ -268,7 +263,7 @@ export class SelectionToolbarCx {
 						}
 					: null,
 			block: attrs != null ? this.menus.entryOf(attrs.kind, attrs.data) : null,
-			targets: this.menus.turnIntoTargets()
+			targets: range != null ? this.blocks.turnIntoTargets(range) : this.menus.turnIntoTargets()
 		});
 	}
 }
@@ -278,6 +273,8 @@ export interface TSelectionToolbar {
 	key: string;
 	/** The selected text's lines, in viewport coordinates */
 	line: { top: number; bottom: number; left: number };
+	/** The bottom of the line of text the selection ends in, below its last wrapped line */
+	textBottom: number;
 	bounds: TBox;
 	marks: Record<TToolbarMark, boolean>;
 	/** The selected text's link, empty without one */
@@ -298,7 +295,7 @@ export const LINK_KEY_EVENT = 'kioku-link-key';
 /** The marks the toolbar's buttons set, by the schema's names */
 export type TToolbarMark = (typeof TOOLBAR_MARKS)[number];
 
-const TOOLBAR_MARKS = ['strong', 'em', 'strike', 'code'] as const;
+const TOOLBAR_MARKS = ['strong', 'em', 'underline', 'strike', 'code'] as const;
 const TOOLBAR_KEY = new PluginKey('kioku-selection-toolbar');
 
 /** Whether all selected text has a mark */

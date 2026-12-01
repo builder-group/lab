@@ -166,6 +166,8 @@ function wrap(mark: Mark, html: string): string {
 			return `<em>${html}</em>`;
 		case 'strike':
 			return `<s>${html}</s>`;
+		case 'underline':
+			return `<u>${html}</u>`;
 		case 'code':
 			return `<code>${html}</code>`;
 		case 'highlight':

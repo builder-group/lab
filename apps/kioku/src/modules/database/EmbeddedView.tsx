@@ -248,6 +248,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				rows={rows}
 				thisPath={thisPath}
 				search={search}
+				onClearSearch={() => setSearch('')}
 				controls={controls}
 				views={readOnly ? null : localViews}
 				loadLimit={
