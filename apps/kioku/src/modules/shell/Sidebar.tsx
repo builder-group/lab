@@ -132,9 +132,18 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			if (drop.inside != null) {
 				shell.setExpanded(drop.inside, true);
 			}
-			void tryOrTell("Couldn't move the page", () =>
-				workspace.place(path, drop.folder, drop.others, drop.index)
-			);
+			// Where it was, for ⌘Z
+			const folder = parentPath(path);
+			const siblings = childrenOf(workspace.$pageTree.get(), folder).map((c) => orderName(c.path));
+			const at = siblings.indexOf(orderName(path));
+			const from = { folder, others: siblings.filter((_, i) => i !== at), index: at };
+			// Dropped onto a page, it goes after the pages that page lists, so the drop changes one line at most
+			const to = {
+				folder: drop.folder,
+				others: drop.others,
+				index: drop.inside != null ? null : drop.index
+			};
+			void tryOrTell("Couldn't move the page", () => workspace.place(path, to, from));
 		}
 	});
 	const { dragging } = drag;
@@ -272,7 +281,12 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					ref={footerRef}
 					className="border-base-content/9 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
 				>
-					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onNewSample={onNewSample} onClose={onClose} />
+					<WorkspaceMenu
+						shell={shell}
+						onSwitch={onSwitch}
+						onNewSample={onNewSample}
+						onClose={onClose}
+					/>
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
 				</footer>
 				{/* Opened from the workspace menu and ⌘K, beside the foot as Notion's opens beside its sidebar */}

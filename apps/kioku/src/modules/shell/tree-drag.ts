@@ -5,8 +5,8 @@ import { childFolder, orderName, type TTreeNode } from '../workspace';
 
 /*
  * Dragging rows of the sidebar, like Notion's: between two rows a line shows where the page goes, on a row that can
- * hold pages the row lights up and the page goes inside it, last. A collapsed row opens after the pointer rests on
- * it a moment. Escape cancels. A page never goes into itself or a page inside it, and a database's rows aren't in
+ * hold pages the row lights up and the page goes inside it, after the pages it lists. A collapsed row opens after
+ * the pointer rests on it a moment. Escape cancels. A page never goes into itself or a page inside it, and a database's rows aren't in
  * the sidebar, so they never leave it from here. Favorites reorder among themselves, and a page dropped among them
  * becomes one there.
  *

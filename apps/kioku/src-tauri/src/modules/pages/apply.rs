@@ -30,7 +30,7 @@ use crate::environment::{events, workspace};
 use crate::modules::database::definition::{self, PropertyType};
 use crate::modules::files::format::{self, Format};
 use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
-use crate::modules::files::names::{self, is_page, parent, strip_md, title_of};
+use crate::modules::files::names::{self, fold, is_page, parent, strip_md, title_of};
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::favorites::{self, TypeChange};
@@ -153,15 +153,16 @@ pub enum Op {
     /// `kioku.yaml`, changing only that entry's line (`pages::favorites`). A missing `kioku.yaml` is made.
     SetPropertyType { name: String, change: TypeChange },
     /// Puts a page, folder or database in `folder`, `""` for the top level, at `index` among `others`, the names of
-    /// the rest of what is in `folder` as the sidebar shows them. Moves it there first like `Move` when it is
-    /// elsewhere, and writes the list as the folder's `order:` (`pages::order`), naming it as the move named it. A
-    /// folder without a page of its name keeps no order, so there the op only moves, and a folder without an
-    /// `order:` gets none while the list is in title order.
+    /// the rest of what is in `folder` as the sidebar shows them, or without `index` after the pages the folder
+    /// lists, where its title puts it when it lists none. Moves it there first like `Move` when it is elsewhere,
+    /// and keeps the place in the folder's `order:` (`pages::order`), naming it as the move named it. The list
+    /// changes only as much as the place needs, see `order::shortest`. A folder without a page of its name keeps
+    /// no order, so there the op only moves.
     Place {
         from: String,
         folder: String,
         others: Vec<String>,
-        index: usize,
+        index: Option<usize>,
     },
 }
 
@@ -1094,7 +1095,7 @@ fn place(
     from: String,
     folder: String,
     others: Vec<String>,
-    index: usize,
+    index: Option<usize>,
 ) -> Result<Step, Failed> {
     let folder = folder.trim_matches('/').to_string();
     let holder = order::holder(root, &folder);
@@ -1149,20 +1150,21 @@ fn unwritable(author: &Author, refusal: Refusal, holder: &str) -> KiokuError {
     };
 }
 
-/// `Op::Place`'s order once the page moved: `holder` written with the moved page at `index` among `others`, `None`
-/// when the folder keeps no order and needs none
+/// `Op::Place`'s order once the page moved: `holder` written with the moved page at `index` among `others`, or after
+/// the listed pages without `index`. Only the place changes: the list keeps what it listed and grows only by the
+/// pages the drop passed, see `order::shortest`. `None` when the file stays as it is, such as for a page dropped
+/// where its title puts it in a folder that lists none.
 fn ordered(
     root: &Path,
     author: &Author,
     folder: &str,
     holder: &str,
     others: Vec<String>,
-    index: usize,
+    index: Option<usize>,
     relocated: &Relocated,
 ) -> Result<Option<Step>, KiokuError> {
-    let mut list = others;
-    list.insert(index.min(list.len()), title_of(&relocated.path).to_string());
-    let list = order::kept(&list, &order::children(root, folder));
+    let name = title_of(&relocated.path).to_string();
+    let children = order::children(root, folder);
     let current = root
         .join(holder)
         .is_file()
@@ -1172,13 +1174,31 @@ fn ordered(
     let text = current
         .clone()
         .unwrap_or_else(|| Format::Workspace.tag_line());
-    // A folder nobody ordered stays without `order:` while the page lands where its title puts it, such as one
-    // dropped into a page that held none
-    let is_unordered = order::read(holder, &text).is_ok_and(|kept| kept.is_empty());
-    if is_unordered && order::is_by_title(&list) {
+    let before = order::read(holder, &text).unwrap_or_default();
+    let listed: Vec<String> = order::kept(&before, &children)
+        .into_iter()
+        .filter(|listed| fold(listed) != fold(&name))
+        .collect();
+    let shown = match index {
+        Some(index) => {
+            let mut shown = others;
+            shown.insert(index.min(shown.len()), name);
+            order::kept(&shown, &children)
+        }
+        None if listed.is_empty() => return Ok(None),
+        None => {
+            let rest = order::unlisted(&children, &listed, &name);
+            listed.iter().cloned().chain([name]).chain(rest).collect()
+        }
+    };
+    let list = order::shortest(&shown, &listed);
+    if list.is_empty() && before.is_empty() {
         return Ok(None);
     }
-    let next = order::with_list(holder, &text, &list).map_err(|r| unwritable(author, r, holder))?;
+    let next = order::with_list(holder, &text, list).map_err(|r| unwritable(author, r, holder))?;
+    if current.as_deref() == Some(next.as_str()) {
+        return Ok(None);
+    }
     let base = current.map_or(Base::New, Base::Text);
     let wrote = write(root, author, holder.to_string(), next, base, Merge::Never)?;
     return Ok(Some(wrote));
@@ -2407,7 +2427,7 @@ mod tests {
             "Porto.md".into(),
             "Trips".into(),
             vec!["Lisbon".into()],
-            0,
+            Some(0),
         );
 
         set_mode(&holder, 0o644);

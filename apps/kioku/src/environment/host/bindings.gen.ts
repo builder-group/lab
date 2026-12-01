@@ -72,9 +72,10 @@ export const commands = {
 	/**
 	 *  Puts a page, folder or database the person dragged in the sidebar into `folder`, `""` for the top level, at
 	 *  `index` among `others`, the names of the rest of `folder` in the order the sidebar shows them, and keeps that
-	 *  order in the folder's page, see `Op::Place`
+	 *  order in the folder's page, see `Op::Place`. Without `index`, as for a page dropped onto another, it goes after
+	 *  the pages the folder lists.
 	 */
-	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
+	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number | null) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
 	/**  The order of every folder whose pages were put in one, by folder, `""` for the top level, see `pages::order` */
 	pageOrders: (rootPath: string) => typedError<{ [key in string]: string[] }, KiokuError>(__TAURI_INVOKE("page_orders", { rootPath })),
 	/**  What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve` */

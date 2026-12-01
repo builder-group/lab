@@ -61,6 +61,16 @@ export type TAddedFile = { source: string } | { name: string; bytes: Uint8Array 
  */
 export type TOpenMade = boolean | ((path: string) => void);
 
+/**
+ * A place in the sidebar: `folder`, `''` for the top level, at `index` among `others`, the names of the rest of the
+ * folder as the sidebar shows them, or `null` after the pages the folder lists, as for a page dropped onto another
+ */
+export interface TPlace {
+	folder: string;
+	others: string[];
+	index: number | null;
+}
+
 /** What a `[[link]]` names, and that page's icon, see `WorkspaceCx.watchLink` */
 export interface TWatchedLink {
 	target: LinkTarget;
@@ -1303,16 +1313,32 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Puts a page, folder or database dragged in the sidebar into `folder`, `''` for the top level, at `index` among
-	 * `others`, the names of the rest of the folder as the sidebar shows them, and returns its new path. The folder's
-	 * page keeps the order (`commands.placePath`), so its typing is written first.
+	 * Puts a page, folder or database dragged in the sidebar at `to` and returns its new path, as one step for ⌘Z,
+	 * which puts it back at `from`, where it was, under its old name. The folder's page keeps the order
+	 * (`commands.placePath`), changing only the lines the place needs, so the undo leaves both parents as they were.
 	 */
-	async place(path: string, folder: string, others: string[], index: number): Promise<string> {
-		const holder = folder === '' ? null : `${folder}.md`;
+	place(path: string, to: TPlace, from: TPlace): Promise<string> {
+		const run = this.placeNow(path, to);
+		// Where the page is now, followed through the undo and redo
+		let current = run;
+		this.recordWrite(run, {
+			undo: async () => {
+				const back = await this.placeNow(await current, from);
+				current = Promise.resolve(back === path ? back : await this.renameTo(back, path));
+			},
+			redo: async () => (current = Promise.resolve(await this.placeNow(await current, to)))
+		});
+		return run;
+	}
+
+	private async placeNow(path: string, to: TPlace): Promise<string> {
+		const holder = to.folder === '' ? null : `${to.folder}.md`;
 		if (holder != null) {
 			await this.flushBelow(holder);
 		}
-		return this.relocate(path, () => commands.placePath(this.root, path, folder, others, index));
+		return this.relocate(path, () =>
+			commands.placePath(this.root, path, to.folder, to.others, to.index)
+		);
 	}
 
 	/** Renames or moves a page or folder to the path `to`, such as back to where it was, and returns its new path */

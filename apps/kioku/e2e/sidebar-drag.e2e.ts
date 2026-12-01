@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { expect, sidebar, test, type TWorkspace } from './test';
+import { expect, settled, sidebar, test, type TWorkspace } from './test';
 
 function pages(page: Page): Locator {
 	return sidebar(page).getByRole('group', { name: 'Pages' });
@@ -102,7 +102,7 @@ test.describe('sidebar drag', () => {
 		await row(tree, 'Trips').getByRole('button', { name: 'Show pages inside' }).click();
 		await expect(row(tree, 'Lisbon')).toBeVisible();
 
-		// Between two rows: the page takes that place, and its parent keeps the order
+		// Between two rows: the page takes that place, and its parent lists only what the place needs
 		await drag(page, row(tree, 'Porto'), row(tree, 'Lisbon'), 'before');
 		await expect.poll(() => titles(tree)).toContain('Porto');
 		await expect
@@ -110,7 +110,7 @@ test.describe('sidebar drag', () => {
 			.toEqual(['Porto', 'Lisbon']);
 		await expect
 			.poll(() => workspace.read('Trips.md'))
-			.toBe('---\norder:\n  - Porto\n  - Lisbon\n---\nWhere we went.\n');
+			.toBe('---\norder:\n  - Porto\n---\nWhere we went.\n');
 
 		// On a page: it goes inside it
 		await drag(page, row(tree, 'Notes'), row(tree, 'Garden plan'), 'inside');
@@ -131,7 +131,7 @@ test.describe('sidebar drag', () => {
 			.toBe(1);
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toContain('order:\n  - Lisbon\n  - Garden plan\n');
+			.toContain('order:\n  - Lisbon\n');
 
 		// Never into itself or a page inside it
 		await drag(page, row(tree, 'Trips'), row(tree, 'Porto'), 'inside');
@@ -143,6 +143,55 @@ test.describe('sidebar drag', () => {
 		await expect(row(tree, 'Porto')).toBeVisible();
 		expect(await workspace.exists('Trips/Porto.md')).toBe(true);
 		expect(await workspace.exists('Welcome/Porto.md')).toBe(false);
+	});
+
+	test('should undo a drag with its parents as they were, and undo a Trash where it was trashed from', async ({
+		page,
+		workspace
+	}) => {
+		await trips(workspace);
+		await workspace.open(page);
+		const tree = pages(page);
+		const undo = async (keys = 'Meta+z'): Promise<void> => {
+			// ⌘Z on data, with the keys outside the page's text, which keeps its own undo
+			await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+			await page.keyboard.press(keys);
+		};
+
+		// Onto a page that lists none: its file stays as it was, and ⌘Z and ⌘⇧Z move it out and in again
+		await drag(page, row(tree, 'Notes'), row(tree, 'Trips'), 'inside');
+		await expect.poll(() => workspace.exists('Trips/Notes.md')).toBe(true);
+		await undo();
+		await expect.poll(() => workspace.exists('Notes.md')).toBe(true);
+		expect(await workspace.exists('Trips/Notes.md')).toBe(false);
+		await undo('Meta+Shift+z');
+		await expect.poll(() => workspace.exists('Trips/Notes.md')).toBe(true);
+		await undo();
+		await expect.poll(() => workspace.exists('Notes.md')).toBe(true);
+		await settled(page);
+		expect(await workspace.read('Trips.md')).toBe('Where we went.\n');
+		expect(await workspace.exists('kioku.yaml')).toBe(false);
+
+		// Moved to Trash after the undo, ⌘Z brings it back at the top level, where it was trashed from
+		await row(tree, 'Notes').hover();
+		await row(tree, 'Notes').getByRole('button', { name: 'More' }).click();
+		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
+		await expect.poll(() => workspace.exists('Notes.md')).toBe(false);
+		await undo();
+		await expect.poll(() => workspace.exists('Notes.md')).toBe(true);
+		await settled(page);
+		expect(await workspace.exists('Trips/Notes.md')).toBe(false);
+
+		// Between two pages: the parent lists only what the place needs, and ⌘Z leaves it byte for byte as it was.
+		// Trips is open since the first drop.
+		await expect(row(tree, 'Lisbon')).toBeVisible();
+		await drag(page, row(tree, 'Notes'), row(tree, 'Lisbon'), 'before');
+		await expect
+			.poll(() => workspace.read('Trips.md'))
+			.toBe('---\norder:\n  - Notes\n---\nWhere we went.\n');
+		await undo();
+		await expect.poll(() => workspace.exists('Notes.md')).toBe(true);
+		await expect.poll(() => workspace.read('Trips.md')).toBe('Where we went.\n');
 	});
 
 	test('should favorite a page dropped among Favorites, in that place', async ({

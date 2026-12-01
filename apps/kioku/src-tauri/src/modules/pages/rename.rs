@@ -559,7 +559,8 @@ fn rewrite_favorites(texts: &mut Texts, moves: &[(String, String)]) -> Result<()
 }
 
 /// A page or folder renamed in its parent keeps its place in the parent's `order:`, and one that moves to another
-/// parent leaves the old one's list; the new parent lists it after its listed pages until it is dragged. A list
+/// parent leaves the old one's list, which goes once what is left is the order by title; the new parent lists it
+/// after its listed pages until it is dragged. A list
 /// that can't be changed line by line stays as it is, since a stale name is only skipped.
 fn rewrite_orders(
     root: &Path,
@@ -579,12 +580,7 @@ fn rewrite_orders(
             let next = if is_rename {
                 order::renamed(&list, &old, &new)
             } else {
-                let kept: Vec<String> = list
-                    .iter()
-                    .filter(|name| fold(name) != fold(&old))
-                    .cloned()
-                    .collect();
-                (kept.len() != list.len()).then_some(kept)
+                order::without(&list, &old, &order::children(root, parent(from)))
             };
             return Ok(next.and_then(|next| order::with_list(&holder, text, &next).ok()));
         })?;
@@ -704,41 +700,57 @@ mod tests {
             ],
         );
 
-        // A drag within the folder writes its order in the folder's page
+        // A drag within the folder writes its order in the folder's page, only as far as the place needs
         let others = vec!["Faro".to_string(), "Lisbon".to_string()];
         let placed = place_path(
             root.clone(),
             "Trips/Porto.md".into(),
             "Trips".into(),
             others,
-            0,
+            Some(0),
         );
         assert_eq!(placed.unwrap().rewritten, ["Trips.md"]);
         assert_eq!(
             read(&dir, "Trips.md"),
-            "---\nicon: \"🌍\"\norder:\n  - Porto\n  - Faro\n  - Lisbon\n---\nAll trips\n"
+            "---\nicon: \"🌍\"\norder:\n  - Porto\n---\nAll trips\n"
         );
 
         // A rename keeps its place, and a move out leaves the list
         rename_path(
             root.clone(),
-            "Trips/Faro.md".into(),
-            "Trips/Lagos.md".into(),
+            "Trips/Porto.md".into(),
+            "Trips/Braga.md".into(),
+        )
+        .unwrap();
+        assert_eq!(
+            read(&dir, "Trips.md"),
+            "---\nicon: \"🌍\"\norder:\n  - Braga\n---\nAll trips\n"
+        );
+        rename_path(
+            root.clone(),
+            "Trips/Braga.md".into(),
+            "Trips/Porto.md".into(),
         )
         .unwrap();
         move_path(root.clone(), "Trips/Lisbon.md".into(), String::new()).unwrap();
         assert_eq!(
             read(&dir, "Trips.md"),
-            "---\nicon: \"🌍\"\norder:\n  - Porto\n  - Lagos\n---\nAll trips\n"
+            "---\nicon: \"🌍\"\norder:\n  - Porto\n---\nAll trips\n"
         );
 
         // A page dropped in from elsewhere is listed under the name the move gave it
-        let others = vec!["Porto".to_string(), "Lagos".to_string()];
-        let placed = place_path(root.clone(), "Porto.md".into(), "Trips".into(), others, 1);
+        let others = vec!["Porto".to_string(), "Faro".to_string()];
+        let placed = place_path(
+            root.clone(),
+            "Porto.md".into(),
+            "Trips".into(),
+            others,
+            Some(1),
+        );
         assert_eq!(placed.unwrap().path, "Trips/Porto 2.md");
         assert_eq!(
             read(&dir, "Trips.md"),
-            "---\nicon: \"🌍\"\norder:\n  - Porto\n  - Porto 2\n  - Lagos\n---\nAll trips\n"
+            "---\nicon: \"🌍\"\norder:\n  - Porto\n  - Porto 2\n---\nAll trips\n"
         );
 
         // The top level keeps its order in kioku.yaml, once it isn't the order by title
@@ -748,20 +760,107 @@ mod tests {
             "Lisbon.md".into(),
             String::new(),
             others.clone(),
-            0,
+            Some(0),
         )
         .unwrap();
         assert!(!exists(&dir, "kioku.yaml"));
-        place_path(root.clone(), "Lisbon.md".into(), String::new(), others, 1).unwrap();
+        place_path(
+            root.clone(),
+            "Lisbon.md".into(),
+            String::new(),
+            others,
+            Some(1),
+        )
+        .unwrap();
         assert_eq!(
             read(&dir, "kioku.yaml"),
-            "kioku: workspace@1\norder:\n  - Trips\n  - Lisbon\n"
+            "kioku: workspace@1\norder:\n  - Trips\n"
         );
         assert_eq!(
             crate::modules::pages::order::all(dir.path())
                 .get("Trips")
                 .cloned(),
-            Some(vec!["Porto".into(), "Porto 2".into(), "Lagos".into()])
+            Some(vec!["Porto".into(), "Porto 2".into()])
+        );
+    }
+
+    #[test]
+    fn a_drop_writes_only_the_page_and_the_pages_it_passed() {
+        let (dir, root) = workspace();
+        let names = ["Apples", "Bread", "Cheese", "Dates", "Eggs", "Figs"];
+        let mut files = vec![
+            ("Shop.md".to_string(), "List\n".to_string()),
+            ("Notes.md".to_string(), "Notes\n".to_string()),
+            (
+                "Plans.md".to_string(),
+                "---\norder:\n  - Zoo\n---\nPlans\n".to_string(),
+            ),
+            ("Plans/Zoo.md".to_string(), String::new()),
+            ("Plans/Apricots.md".to_string(), String::new()),
+        ];
+        files.extend(
+            names
+                .iter()
+                .map(|n| (format!("Shop/{n}.md"), String::new())),
+        );
+        let files: Vec<(&str, &str)> = files
+            .iter()
+            .map(|(p, t)| (p.as_str(), t.as_str()))
+            .collect();
+        saved(&root, &files);
+        let shown: Vec<String> = names.iter().map(|n| n.to_string()).collect();
+
+        // Onto a page that lists none: where its title puts it, and its page stays as it was
+        place_path(
+            root.clone(),
+            "Notes.md".into(),
+            "Shop".into(),
+            shown.clone(),
+            None,
+        )
+        .unwrap();
+        assert!(exists(&dir, "Shop/Notes.md"));
+        assert_eq!(read(&dir, "Shop.md"), "List\n");
+
+        // Between two pages: the pages before it and itself, not the pages after
+        let placed = place_path(
+            root.clone(),
+            "Shop/Notes.md".into(),
+            "Shop".into(),
+            shown,
+            Some(2),
+        );
+        assert_eq!(placed.unwrap().rewritten, ["Shop.md"]);
+        assert_eq!(
+            read(&dir, "Shop.md"),
+            "---\norder:\n  - Apples\n  - Bread\n  - Notes\n---\nList\n"
+        );
+
+        // Moved back out, as an undo does, the parent is byte for byte what it was
+        let top = vec!["Plans".to_string(), "Shop".to_string()];
+        place_path(
+            root.clone(),
+            "Shop/Notes.md".into(),
+            String::new(),
+            top,
+            Some(0),
+        )
+        .unwrap();
+        assert_eq!(read(&dir, "Shop.md"), "List\n");
+        assert!(!exists(&dir, "kioku.yaml"));
+
+        // Onto a page that keeps an order: one line, after what it lists
+        place_path(
+            root.clone(),
+            "Notes.md".into(),
+            "Plans".into(),
+            Vec::new(),
+            None,
+        )
+        .unwrap();
+        assert_eq!(
+            read(&dir, "Plans.md"),
+            "---\norder:\n  - Zoo\n  - Notes\n---\nPlans\n"
         );
     }
 
