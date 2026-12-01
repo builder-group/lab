@@ -4,7 +4,8 @@
 fn main() {
     // `kioku mcp` serves agents on stdin and stdout instead of opening a window, see modules/agents/mcp.rs
     if std::env::args().nth(1).as_deref() == Some("mcp") {
-        std::process::exit(kioku_lib::run_mcp());
+        let args: Vec<String> = std::env::args().skip(2).collect();
+        std::process::exit(kioku_lib::run_mcp(&args));
     }
     // `kioku import-notion <workspace> <export>` imports without a window, see modules/import/mod.rs
     if std::env::args().nth(1).as_deref() == Some("import-notion") {
