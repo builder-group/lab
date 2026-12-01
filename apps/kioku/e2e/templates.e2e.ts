@@ -300,7 +300,7 @@ test.describe('templates', () => {
 		).toBeVisible();
 		// The day links its week by the week page's file name, the slug of its title
 		expect(await workspace.read('Daily/2026-11-28.md')).toBe(
-			'---\ntitle: 2026-11-28\nWeek: "[[23-11-29-11]]"\nDate: 2026-11-28\n---\nNotes\n'
+			'---\ntitle: 2026-11-28\nWeek: "[[Weekly/23-11-29-11]]"\nDate: 2026-11-28\n---\nNotes\n'
 		);
 		expect(await workspace.read('Weekly/23-11-29-11.md')).toBe(
 			'---\ntitle: 23.11 - 29.11\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n## Wins\n'

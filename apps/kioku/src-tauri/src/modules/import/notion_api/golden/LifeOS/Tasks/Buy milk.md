@@ -7,7 +7,7 @@ Created: 2026-01-05T08:15
 Done: true
 Owner: [Ada]
 Project:
-  - "[[Kioku]]"
-  - "[[Garden]]"
+  - "[[LifeOS/Projects/Kioku]]"
+  - "[[LifeOS/Projects/Garden]]"
 Tags: [Home, Work]
 ---

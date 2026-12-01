@@ -14,7 +14,7 @@ order:
 ---
 # Dashboard {color=blue}
 
-Plan with **focus** and [*care*]{color=red}, see [[Weekly review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[Weekly review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and Untitled.
+Plan with **focus** and [*care*]{color=red}, see [[LifeOS/Weekly review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[LifeOS/Weekly review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and Untitled.
 
 > [!note] {background=green icon=🌱}
 > Grow daily
@@ -90,7 +90,7 @@ $$
 
 [Image not imported](https://www.notion.so/10000000000000000000000000000001#70000000000000000000000000000060) {color=gray}
 
-[[2026-11-30|Week plan]]
+[[LifeOS/Tasks/2026-11-30|Week plan]]
 
 [Plan.pdf](LifeOS/Plan.pdf)
 
@@ -126,9 +126,9 @@ Synced text
 | --- | --- |
 | **Tent** | 1 |
 
-[[Weekly review]]
+[[LifeOS/Weekly review]]
 
-[[Projects]]
+[[LifeOS/Projects]]
 
 ```kioku-view@1
 database: LifeOS/Archive
@@ -139,7 +139,7 @@ database: LifeOS/Tasks
 view: All tasks
 ```
 
-[[Weekly review]]
+[[LifeOS/Weekly review]]
 
 1. First
 2. Second

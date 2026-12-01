@@ -16,7 +16,8 @@ use crate::modules::templates::periods::{self, Occurrence};
 use crate::modules::templates::{self as templates, NewPage};
 use chrono::NaiveDate;
 use kioku_format::frontmatter;
-use kioku_format::names::{self, file_name, stem_of, NameStyle};
+use kioku_format::links::target_for;
+use kioku_format::names::{self, file_name, NameStyle};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
@@ -167,7 +168,7 @@ pub fn resolve(
                 continue;
             }
             let (found, page) = period_page(root, schemas, &target, every, day, make)?;
-            titles.insert(variable, stem_of(&found.path).to_string());
+            titles.insert(variable, target_for(&found.path));
             pages.extend(page);
         }
     }

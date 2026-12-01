@@ -24,6 +24,7 @@ use crate::modules::database::definition::Period;
 use crate::modules::templates::{periods, render};
 use kioku_format::format::Format;
 use kioku_format::frontmatter::{self, CREATED_KEY, LOCKED_KEY};
+use kioku_format::links::target_for;
 use kioku_format::names::{self, fold};
 use kioku_format::order;
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
@@ -78,7 +79,6 @@ pub struct Build<'a> {
     schemas: HashMap<String, Schema>,
     /// Saved views' names in each database, Notion's order
     view_names: HashMap<String, Vec<String>>,
-    titles: HashMap<String, usize>,
     /// People's names by user id, from the people properties of every page
     people: HashMap<String, String>,
     pub summary: ImportSummary,
@@ -118,7 +118,6 @@ impl<'a> Build<'a> {
             own_sources: HashMap::new(),
             schemas: HashMap::new(),
             view_names: HashMap::new(),
-            titles: HashMap::new(),
             people: people(model),
             summary: ImportSummary::default(),
             left_out: BTreeMap::new(),
@@ -391,10 +390,6 @@ impl<'a> Build<'a> {
     fn layout(&mut self) {
         let children = self.children();
         self.place_children(&children, &Place::Root, "");
-        for path in self.path.values() {
-            let stem = names::name_of(path);
-            *self.titles.entry(fold(stem)).or_default() += 1;
-        }
     }
 
     fn place_children(
@@ -916,10 +911,15 @@ impl<'a> Build<'a> {
         return out;
     }
 
-    /// A row's title as relations and links name it
+    /// A row's title as views' filters name it: its file name
     fn row_title(&self, page: &str) -> Option<String> {
         let path = self.path.get(page)?;
         return Some(names::name_of(path).to_string());
+    }
+
+    /// A row as a relation's link names it: its full path, as writers write links
+    fn row_link(&self, page: &str) -> Option<String> {
+        return Some(target_for(self.path.get(page)?));
     }
 
     // MARK: - Pages
@@ -1103,7 +1103,7 @@ impl<'a> Build<'a> {
                     }
                     let mut targets: Vec<String> = Vec::new();
                     for link in links {
-                        match self.row_title(&link) {
+                        match self.row_link(&link) {
                             Some(title) if !targets.contains(&title) => targets.push(title),
                             Some(_) => {}
                             None => self.summary.unresolved_relation_links += 1,
@@ -1304,17 +1304,12 @@ impl<'a> Build<'a> {
         return (!tabs.is_empty()).then(|| views::tabs_yaml(&tabs));
     }
 
-    /// A page's link target: its name when no other page has it, else its path
+    /// A page's link target: its full path, as writers write links
     fn link_to(&self, page: &str) -> Option<String> {
         if self.bare_wrappers.contains(page) {
             return None;
         }
-        let path = self.path.get(page)?;
-        let stem = names::name_of(path);
-        if self.titles.get(&fold(stem)).copied().unwrap_or(0) <= 1 {
-            return Some(stem.to_string());
-        }
-        return Some(path.clone());
+        return Some(target_for(self.path.get(page)?));
     }
 
     // MARK: - Files

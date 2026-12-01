@@ -444,7 +444,7 @@ mod tests {
         assert_eq!(friday.made, vec!["Daily/2026-11-27.md".to_string()]);
         assert_eq!(
             read(&dir, "Daily/2026-11-27.md"),
-            "---\ntitle: 2026-11-27\nWeek: \"[[23.11 - 29.11 <<]]\"\nDate: 2026-11-27\n---\nToday\n"
+            "---\ntitle: 2026-11-27\nWeek: \"[[Weekly/23.11 - 29.11 <<]]\"\nDate: 2026-11-27\n---\nToday\n"
         );
         assert_eq!(
             wednesday.made,
@@ -455,11 +455,11 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Daily/2026-12-02.md"),
-            "---\ntitle: 2026-12-02\nWeek: \"[[30-11-06-12]]\"\nDate: 2026-12-02\n---\nToday\n"
+            "---\ntitle: 2026-12-02\nWeek: \"[[Weekly/30-11-06-12]]\"\nDate: 2026-12-02\n---\nToday\n"
         );
         assert_eq!(
             read(&dir, "Weekly/30-11-06-12.md"),
-            "---\ntitle: 30.11 - 06.12\nFocus: \"\"\nOpened: \"[[2026-12-02]]\"\nSpan: { start: 2026-11-30, end: 2026-12-06 }\n---\n## Wins\n"
+            "---\ntitle: 30.11 - 06.12\nFocus: \"\"\nOpened: \"[[Daily/2026-12-02]]\"\nSpan: { start: 2026-11-30, end: 2026-12-06 }\n---\n## Wins\n"
         );
         // Sunday's repeat finds the week's page by its date and leaves it as it is
         let sunday = run_repeats(root, at("2026-12-06T09:00")).unwrap();
