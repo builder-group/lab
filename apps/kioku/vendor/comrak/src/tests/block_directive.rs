@@ -310,3 +310,72 @@ fn sourcepos_unclosed_ends_with_its_contents() {
         ])
     );
 }
+
+#[test]
+fn require_name_allows_colons_in_the_info_string() {
+    html_opts!(
+        [
+            extension.block_directive,
+            extension.block_directive_require_name
+        ],
+        concat!(":::note Day 1: arrival at 10:30\n", "Paragraph\n", ":::\n"),
+        concat!(
+            "<div class=\"note Day 1: arrival at 10:30\">\n",
+            "<p>Paragraph</p>\n",
+            "</div>\n",
+        ),
+    );
+
+    html_opts!(
+        [
+            extension.block_directive,
+            extension.block_directive_require_name
+        ],
+        concat!("::: note\n", "Paragraph\n", ":::\n"),
+        concat!("<div class=\"note\">\n", "<p>Paragraph</p>\n", "</div>\n"),
+    );
+}
+
+#[test]
+fn require_name_keeps_unnamed_runs_as_text() {
+    html_opts!(
+        [
+            extension.block_directive,
+            extension.block_directive_require_name
+        ],
+        concat!("A paragraph.\n", ":::\n", "\n", ":::\n", "\n", "::: 1\n"),
+        concat!(
+            "<p>A paragraph.\n",
+            ":::</p>\n",
+            "<p>:::</p>\n",
+            "<p>::: 1</p>\n"
+        ),
+        no_roundtrip,
+    );
+
+    html_opts!(
+        [
+            extension.block_directive,
+            extension.block_directive_require_name
+        ],
+        concat!("::::note\n", "Inside\n", ":::\n", "::::\n", ":::\n"),
+        concat!(
+            "<div class=\"note\">\n",
+            "<p>Inside\n",
+            ":::</p>\n",
+            "</div>\n",
+            "<p>:::</p>\n",
+        ),
+        no_roundtrip,
+    );
+}
+
+#[test]
+fn without_require_name_a_bare_run_opens() {
+    html_opts!(
+        [extension.block_directive],
+        concat!(":::\n", "Inside\n", ":::\n"),
+        concat!("<div class=\"\">\n", "<p>Inside</p>\n", "</div>\n"),
+        no_roundtrip,
+    );
+}

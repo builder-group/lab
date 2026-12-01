@@ -1,6 +1,12 @@
 [workspace]
 members = ["src-tauri", "crates/kioku-format", "crates/kioku-markdown"]
 resolver = "2"
+exclude = ["vendor"]
+
+# comrak with one opt-in option, `block_directive_require_name`, until it lands upstream, see
+# `vendor/comrak/KIOKU-PATCH.md`
+[patch.crates-io]
+comrak = { path = "vendor/comrak" }
 
 # Kioku runs from source in debug builds (`start:dev`, `dev:web`), so the dependencies and the Markdown and format
 # crates are optimized there too: reading a big workspace's pages into the index is several times faster, and a

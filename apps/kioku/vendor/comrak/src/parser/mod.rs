@@ -196,6 +196,20 @@ fn ends_with_its_contents(value: &NodeValue) -> bool {
     }
 }
 
+/// The length of the colon run opening a named block directive: three or more colons, then a letter after optional
+/// spaces or tabs. The rest of the line may hold anything, colons included.
+fn named_block_directive_fence(line: &str) -> Option<usize> {
+    let bytes = line.as_bytes();
+    let colons = bytes.iter().take_while(|&&b| b == b':').count();
+    if colons < 3 {
+        return None;
+    }
+    let name = bytes[colons..]
+        .iter()
+        .position(|&b| !strings::is_space_or_tab(b))?;
+    bytes[colons + name].is_ascii_alphabetic().then_some(colons)
+}
+
 fn is_math_block_fence(line: &str) -> bool {
     let bytes = line.as_bytes();
     bytes.starts_with(b"$$")
@@ -1124,10 +1138,12 @@ where
     }
 
     fn detect_block_directive(&self, line: &str) -> Option<usize> {
-        if self.options.extension.block_directive {
-            scanners::open_block_directive_fence(&line[self.first_nonspace..])
-        } else {
+        if !self.options.extension.block_directive {
             None
+        } else if self.options.extension.block_directive_require_name {
+            named_block_directive_fence(&line[self.first_nonspace..])
+        } else {
+            scanners::open_block_directive_fence(&line[self.first_nonspace..])
         }
     }
 
