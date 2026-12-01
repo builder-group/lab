@@ -25,6 +25,7 @@ import {
 } from '@/components';
 import { OVERLAY_BUTTON_ROW, OVERLAY_LABEL, OVERLAY_ROW } from '@/components/overlay';
 import { cn, scrollIntoList } from '@/lib';
+import { baseName } from '../workspace';
 import {
 	conditionsFor,
 	isDateType,
@@ -362,7 +363,11 @@ const RowValue: React.FC<{
 	return (
 		<SearchList
 			className="max-h-72"
-			items={[...(isThis ? [page('this', 'This page')] : []), ...results.map((r) => page(r.title))]}
+			items={[
+				...(isThis ? [page('this', 'This page')] : []),
+				// Stored by its file's name, shown as tables show it
+				...results.map((r) => page(baseName(r.path), r.title))
+			]}
 			isFiltered
 			query={query}
 			onQueryChange={setQuery}

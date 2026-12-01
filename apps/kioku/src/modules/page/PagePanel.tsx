@@ -145,6 +145,9 @@ const InfoSection: React.FC<{
 	const words = useEditorValue(editor, (e) => e.words());
 	const folder = parentPath(path);
 	const name = path.slice(folder === '' ? 0 : folder.length + 1);
+	// The extension stays whole while the name before it gives way
+	const dot = name.lastIndexOf('.');
+	const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
 	return (
 		<Section label="Info" isFirst={isFirst}>
 			<InfoRow label="Edited">{edit != null ? editLine(edit, user, true) : null}</InfoRow>
@@ -153,13 +156,19 @@ const InfoSection: React.FC<{
 			<div className="flex h-7 items-center gap-2 pr-0.5 pl-2">
 				<span className="text-subtle w-16 shrink-0 text-xs">Path</span>
 				<Tooltip content={path}>
-					{/* The folder gives way first, so the file's name stays readable */}
+					{/*
+					 * The folder gives way first, so the file's name stays readable, then the name before its extension,
+					 * so a long one never runs under the buttons: "Folders/Pro… long name….md"
+					 */}
 					<span
 						aria-label={`Path ${path}`}
-						className="text-base-content flex min-w-0 flex-1 font-mono text-xs"
+						className="text-base-content flex min-w-0 flex-1 overflow-hidden font-mono text-xs whitespace-nowrap"
 					>
-						{folder !== '' ? <span className="min-w-0 truncate">{folder}/</span> : null}
-						<span className="min-w-0 shrink-0 truncate">{name}</span>
+						{folder !== '' ? (
+							<span className="min-w-[3ch] shrink-[1000] truncate">{folder}/</span>
+						) : null}
+						<span className="min-w-[3ch] truncate">{stem}</span>
+						<span className="shrink-0">{extension}</span>
 					</span>
 				</Tooltip>
 				{isNative ? (

@@ -3,13 +3,18 @@ import { DataHistory, type TDataStep } from './DataHistory';
 
 vi.mock('@/components', () => ({ tellError: vi.fn() }));
 
-/** A value written through the history, as `WorkspaceCx` writes a cell */
-function cell(history: DataHistory, log: string[]): (from: string, to: string) => void {
+/** A value written through the history on the page `place`, as `WorkspaceCx` writes a cell */
+function cell(
+	history: DataHistory,
+	log: string[],
+	place = 'Tasks'
+): (from: string, to: string) => void {
 	const set = (from: string, to: string): void => {
 		log.push(to);
 		const step: TDataStep = {
 			undo: () => Promise.resolve(set(to, from)),
-			redo: () => Promise.resolve(set(from, to))
+			redo: () => Promise.resolve(set(from, to)),
+			places: [place]
 		};
 		history.record(step);
 	};
@@ -67,7 +72,11 @@ describe('DataHistory class', () => {
 
 	it('should drop a step whose undo is refused', async () => {
 		const history = new DataHistory();
-		history.record({ undo: () => Promise.reject(new Error('Changed since')), redo: vi.fn() });
+		history.record({
+			undo: () => Promise.reject(new Error('Changed since')),
+			redo: vi.fn(),
+			places: ['Tasks']
+		});
 
 		await history.undo();
 
@@ -92,5 +101,31 @@ describe('DataHistory class', () => {
 		// Assert
 		expect(log).toEqual(['b', 'c', 'a', 'b']);
 		expect(history.canUndo).toBe(false);
+	});
+
+	it('should undo and redo only the steps whose place is on screen, the others waiting until it shows again', async () => {
+		// Prepare
+		let shown = 'Tasks';
+		const history = new DataHistory((place) => place === shown);
+		const log: string[] = [];
+		cell(history, log, 'Tasks')('a', 'b');
+		cell(history, log, 'Garden.md')('x', 'y');
+
+		// Act
+		shown = 'Tasks';
+		await history.undo();
+		const canUndoOnTasks = history.canUndo;
+		shown = 'Notes.md';
+		const canUndoElsewhere = history.canUndo;
+		const canRedoElsewhere = history.canRedo;
+		shown = 'Garden.md';
+		await history.undo();
+
+		// Assert
+		expect(log).toEqual(['b', 'y', 'a', 'x']);
+		expect(canUndoOnTasks).toBe(false);
+		expect(canUndoElsewhere).toBe(false);
+		expect(canRedoElsewhere).toBe(false);
+		expect(history.canRedo).toBe(true);
 	});
 });

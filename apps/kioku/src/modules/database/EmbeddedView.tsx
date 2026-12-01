@@ -95,6 +95,11 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	// A database made here takes the caret in its name, to be named as Notion's new one is
 	const [isNaming, setIsNaming] = React.useState(false);
 	const stopNaming = React.useCallback(() => setIsNaming(false), []);
+	// Its database is on screen while it shows, so ⌘Z here takes back changes made to it
+	React.useEffect(
+		() => (folder != null ? workspace.showDatabase(folder) : undefined),
+		[workspace, folder]
+	);
 
 	const change = (next: TEmbedChange): void =>
 		onSourceChange(withEmbed(source, next, rows.properties, tabs == null ? undefined : tabIndex));
@@ -249,6 +254,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				thisPath={thisPath}
 				search={search}
 				onClearSearch={() => setSearch('')}
+				isInPage
 				controls={controls}
 				views={readOnly ? null : localViews}
 				loadLimit={

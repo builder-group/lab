@@ -21,15 +21,23 @@ export interface TBlockChromeHost {
 	createSubPage?: (place: (link: string) => void, kind: TSubPageKind) => void;
 	/**
 	 * Makes a page inside this one with `title` and `markdown` as its text, without opening it, as Turn into Page
-	 * does. Resolves to the link to it, as written between `[[` and `]]`, and a function that deletes it again. Left
-	 * out, Turn into has no Page.
+	 * does. Resolves to the link to it, as written between `[[` and `]]`, and how to delete it again and bring it back.
+	 * Left out, Turn into has no Page.
 	 */
 	createPageFrom?: (title: string, markdown: string) => Promise<TMadePage>;
+	/**
+	 * Called when Escape lets go of selected blocks, for what holds the page to go too, such as the side peek, which
+	 * closes on it as Notion's peek closes on a second Escape. Left out, Escape only lets go of them.
+	 */
+	onEscapeOut?: () => void;
 }
 
 export interface TMadePage {
 	link: string;
+	/** Deletes the page, wherever it went since */
 	undo: () => Promise<void>;
+	/** Brings the page deleted by `undo` back as it was */
+	redo: () => Promise<void>;
 }
 
 /** What `/page` and the full-page `/database` make inside the page */

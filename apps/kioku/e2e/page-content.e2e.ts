@@ -286,4 +286,30 @@ test.describe('text formatting', () => {
 			.toContain(`\n${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`);
 		await expect.poll(() => workspace.exists('Content/Seeds.md')).toBe(false);
 	});
+
+	test('should take a turn into a page back with ⌘Z, deleting the page, and do it again with ⌘⇧Z, as one step', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, `${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`);
+		await editor(page).getByText('Seeds').hover();
+		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
+		await page.getByRole('option', { name: 'Turn into' }).hover();
+		await page
+			.getByRole('listbox', { name: 'Turn into' })
+			.getByRole('option')
+			.filter({ hasText: /^Page$/ })
+			.click();
+		await expect.poll(() => workspace.exists('Content/Seeds.md')).toBe(true);
+		await expect(editor(page).getByRole('link', { name: 'Seeds' })).toBeVisible();
+
+		await page.keyboard.press('Meta+z');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toContain(`${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`);
+		await expect.poll(() => workspace.exists('Content/Seeds.md')).toBe(false);
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => workspace.exists('Content/Seeds.md')).toBe(true);
+		await expect.poll(() => workspace.read('Content.md')).toContain('[[Content/Seeds]]');
+	});
 });

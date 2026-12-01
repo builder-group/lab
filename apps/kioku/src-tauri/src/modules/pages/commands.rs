@@ -187,12 +187,12 @@ pub fn create_database(
     };
 }
 
-/// Copies the database `path` beside it, named like it with ` 2` added, and returns the copy's folder, see
-/// `Op::DuplicateDatabase`
+/// Copies the page or database `path` beside it, named like it with ` 2` added, with its subpages, rows and files,
+/// and returns the copy's path, see `Op::Duplicate`
 #[tauri::command(async)]
 #[specta::specta]
-pub fn duplicate_database(root_path: String, path: String) -> Result<String, KiokuError> {
-    let op = Op::DuplicateDatabase { path };
+pub fn duplicate_path(root_path: String, path: String) -> Result<String, KiokuError> {
+    let op = Op::Duplicate { path };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
         Done::Added(path) => Ok(path),
         _ => Err(KiokuError::from("The database wasn't copied")),

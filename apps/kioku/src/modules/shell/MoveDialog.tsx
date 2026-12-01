@@ -5,20 +5,23 @@ import {
 	DialogContent,
 	HouseIcon,
 	SearchList,
-	toasts,
+	toastWithUndo,
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
 import { PageIcon, pageTitle, parentPath, useWorkspace, type TTreeNode } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
-/** "Move to…": picks a page to put a page or database inside, or the top level, like Notion's */
+/**
+ * "Move to…": picks a page or database to put a page or database inside, or the top level, like Notion's. A page
+ * moved into a database becomes one of its rows.
+ */
 export const MoveDialog: React.FC<{ shell: ShellCx }> = (props) => {
 	const { shell } = props;
 	const path = useFeatureState(shell.$movingPath);
 	return (
 		<Dialog open={path != null} onOpenChange={(open) => !open && shell.$movingPath.set(null)}>
-			<DialogContent size="palette" aria-label="Move to" className="h-[min(420px,60vh)]">
+			<DialogContent size="palette" aria-label="Move to" className="max-h-[min(420px,60vh)]">
 				{path != null ? <MoveList path={path} onDone={() => shell.$movingPath.set(null)} /> : null}
 			</DialogContent>
 		</Dialog>
@@ -68,10 +71,15 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 	const move = (folder: string): void => {
 		onDone();
 		void tryOrTell("Couldn't move the page", async () => {
-			await workspace.move(path, folder);
-			toasts.add({
+			const moved = workspace.move(path, folder);
+			// The move's step, recorded as it is asked for, which the toast's Undo takes back as ⌘Z does
+			const step = parentPath(path) !== folder ? workspace.history.latest : null;
+			await moved;
+			toastWithUndo({
 				title: `Moved “${pageTitle(path)}” to ${folder === '' ? 'the top level' : pageTitle(folder)}`,
-				type: 'success'
+				type: 'success',
+				undo: () => (step != null ? workspace.history.undoStep(step) : Promise.resolve()),
+				failure: "Couldn't move the page back"
 			});
 		});
 	};
@@ -84,16 +92,19 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 			onSelect={move}
 			placeholder={`Move “${pageTitle(path)}” to…`}
 			emptyText="No pages match"
-			className="h-full"
+			className="max-h-[inherit]"
 		/>
 	);
 };
 
-/** Pages and folders that can hold pages, each with the folder its pages go in, in sidebar order */
+/**
+ * Pages, folders and databases that can hold pages, each with the folder its pages go in, in sidebar order. A
+ * database's rows are its pages, which the sidebar leaves out.
+ */
 function destinations(nodes: TTreeNode[]): { node: TTreeNode; folder: string }[] {
 	return nodes.flatMap((node) => {
 		if (node.kind === 'database') {
-			return [];
+			return [{ node, folder: node.path }];
 		}
 		const folder = node.kind === 'page' ? (node.companion ?? node.path.slice(0, -3)) : node.path;
 		return [{ node, folder }, ...destinations(node.children)];

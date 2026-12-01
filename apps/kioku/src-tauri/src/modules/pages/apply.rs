@@ -84,10 +84,13 @@ pub enum Op {
         title: String,
         last_among: Option<Vec<String>>,
     },
-    /// A copy of the database `path` beside it, named like it with ` 2` added, the first free, as Notion's Duplicate
-    /// makes one: its folder with every file in it, its views, rows and their files, written as `Restore` writes
-    /// them, all or nothing. A page is copied as a new page with its text, `Create`.
-    DuplicateDatabase { path: String },
+    /// A copy of the page or database `path` beside it, named like it with ` 2` added, the first free, as Notion's
+    /// Duplicate makes one: a page with its folder of subpages and images, a database with every file in its folder,
+    /// its views, rows and their files, and its templates. The copy's links, relative paths and `database:` names
+    /// that point inside what is copied point at the copy, as a rename would point them (`pages::rename`), and the
+    /// files are written as `Restore` writes them, all or nothing. It goes right after the original in the parent's
+    /// `order:` when that lists the original.
+    Duplicate { path: String },
     /// Adds a file under its own name in `folder`, with ` 2` added when that is taken; never a page or YAML
     Add {
         folder: String,
@@ -262,6 +265,8 @@ pub struct Relocated {
     pub moves: Vec<Moved>,
     /// Files that stayed where they are and whose text changed, such as pages whose links point at the new name
     pub rewritten: Vec<String>,
+    /// For a new title, the characters of it the name couldn't keep and turned into spaces (`names::unkept`)
+    pub unkept: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -440,7 +445,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
                 touched,
             })
         }
-        Op::DuplicateDatabase { path } => Ok(duplicate_database(root, author, &path)?),
+        Op::Duplicate { path } => Ok(duplicate(root, author, &path)?),
         Op::Add {
             folder,
             name,
@@ -472,7 +477,14 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
                 let untitled = format!("Untitled{extension}");
                 names::free_path(root, parent(&from), &untitled, is_database)
             };
-            Ok(rename(root, author, from, to)?)
+            let mut step = rename(root, author, from, to)?;
+            if let Done::Moved(relocated) = &mut step.done {
+                relocated.unkept = names::unkept(&title)
+                    .into_iter()
+                    .map(String::from)
+                    .collect();
+            }
+            Ok(step)
         }
         Op::Delete { path } => {
             let step = delete(root, author, &path)?;
@@ -551,7 +563,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         }
         Op::Rename { from, to } => vec![from, to],
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
-        Op::Retitle { from, .. } | Op::DuplicateDatabase { path: from } => vec![from],
+        Op::Retitle { from, .. } | Op::Duplicate { path: from } => vec![from],
         Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
         Op::SetSettings { .. } | Op::SetPropertyType { .. } => Vec::new(),
         Op::Restore { files } => files.iter().map(|(path, _)| path).collect(),
@@ -948,28 +960,67 @@ fn restore(
     });
 }
 
-/// `Op::DuplicateDatabase`: the files below the database's folder, read as they are now, written under the copy's
-/// folder by `restore`, so a write that fails takes the copy away again
-fn duplicate_database(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuError> {
+/// `Op::Duplicate`: plans a rename of `path` to the copy's free name (`rename::plan`), which works out what moves with
+/// it and the new text of the files that point inside it, then writes every file the rename would move at its new
+/// path instead, by `restore`, leaving the original and every other file as they are. So a write that fails takes the
+/// copy away again.
+fn duplicate(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuError> {
     let path = path.trim_matches('/');
-    if !resolve(root, path)?.join(DATABASE_FILE).is_file() {
-        return Err(KiokuError::invalid(format!("{path} isn't a database")));
+    let source = resolve(root, path)?;
+    let is_database = source.join(DATABASE_FILE).is_file();
+    if !is_database && !(is_page(path) && source.is_file()) {
+        return Err(KiokuError::invalid(format!(
+            "{path} isn't a page or a database"
+        )));
     }
-    let to = names::free_path(root, parent(path), names::name_of(path), true);
+    let to = names::free_path(root, parent(path), names::name_of(path), is_database);
+    let plan = rename::plan(root, path, &to)?;
+    let texts: std::collections::HashMap<&str, &str> = plan
+        .rewrites
+        .iter()
+        .map(|rewrite| (rewrite.from.as_str(), rewrite.text.as_str()))
+        .collect();
     let mut copies = Vec::new();
-    for file in files::files_below(root, path)? {
-        let bytes = std::fs::read(resolve(root, &file)?).map_err(|e| e.to_string())?;
-        let inside = file
-            .strip_prefix(path)
-            .unwrap_or(&file)
-            .trim_start_matches('/');
-        copies.push((names::join(&to, inside), bytes));
+    for (from, copy) in &plan.files {
+        let bytes = match texts.get(from.as_str()) {
+            Some(text) => text.as_bytes().to_vec(),
+            None => std::fs::read(resolve(root, from)?).map_err(|e| e.to_string())?,
+        };
+        copies.push((copy.clone(), bytes));
     }
-    let step = restore(root, author, copies)?;
+    let mut touched = restore(root, author, copies)?.touched;
+    touched.extend(put_after(root, author, path, &to));
     return Ok(Step {
         done: Done::Added(to),
-        touched: step.touched,
+        touched,
     });
+}
+
+/// Puts `copy` right after `original` in their parent's `order:`, as Notion puts a duplicate below its page, when the
+/// order lists the original; one that doesn't keeps the copy after it by title. A list that can't be written stays.
+fn put_after(root: &Path, author: &Author, original: &str, copy: &str) -> Vec<Touched> {
+    let Some(holder) = order::holder(root, parent(original)) else {
+        return Vec::new();
+    };
+    if !root.join(&holder).is_file() || trust::has_outside_change(root, &holder).unwrap_or(true) {
+        return Vec::new();
+    }
+    let Ok(text) = files::read(root, &holder) else {
+        return Vec::new();
+    };
+    let Ok(mut list) = order::read(&holder, &text) else {
+        return Vec::new();
+    };
+    let Some(at) = list.iter().position(|name| name == title_of(original)) else {
+        return Vec::new();
+    };
+    list.insert(at + 1, title_of(copy).to_string());
+    let Ok(next) = order::with_list(&holder, &text, &list) else {
+        return Vec::new();
+    };
+    return write(root, author, holder, next, Base::Text(text), Merge::Never)
+        .map(|wrote| wrote.touched)
+        .unwrap_or_default();
 }
 
 /// A rename or move as one change: `rename::plan` works out every move and new text and refuses before anything
@@ -1083,6 +1134,7 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
             path: to,
             moves,
             rewritten,
+            unkept: Vec::new(),
         }),
         touched,
     });
@@ -1287,6 +1339,7 @@ fn unmoved(path: String) -> Relocated {
         path,
         moves: Vec::new(),
         rewritten: Vec::new(),
+        unkept: Vec::new(),
     };
 }
 
@@ -2391,14 +2444,16 @@ mod tests {
     }
 
     #[test]
-    fn a_duplicated_database_copies_its_files_under_a_free_name_and_refuses_a_page() {
-        use crate::modules::pages::commands::{create_database, duplicate_database};
+    fn a_duplicated_database_copies_its_files_and_templates_under_a_free_name() {
+        use crate::modules::pages::commands::{create_database, duplicate_path};
         let (dir, root) = workspace();
         let books = create_database(root.clone(), "".into(), "Books".into(), None).unwrap();
         std::fs::write(dir.path().join("Books/Piranesi.md"), "Halls.\n").unwrap();
         std::fs::create_dir(dir.path().join("Books/Piranesi")).unwrap();
         std::fs::write(dir.path().join("Books/Piranesi/cover.png"), [1u8, 2, 3]).unwrap();
-        let copy = duplicate_database(root.clone(), books.clone()).unwrap();
+        std::fs::create_dir_all(dir.path().join("Templates/Books")).unwrap();
+        std::fs::write(dir.path().join("Templates/Books/Review.md"), "Verdict:\n").unwrap();
+        let copy = duplicate_path(root.clone(), books.clone()).unwrap();
         assert_eq!(copy, "Books 2");
         assert_eq!(read(&dir, "Books 2/Piranesi.md"), "Halls.\n");
         assert_eq!(
@@ -2409,9 +2464,51 @@ mod tests {
             std::fs::read(dir.path().join("Books 2/Piranesi/cover.png")).unwrap(),
             vec![1u8, 2, 3]
         );
-        assert_eq!(duplicate_database(root.clone(), books).unwrap(), "Books 3");
-        std::fs::write(dir.path().join("Plain.md"), "a\n").unwrap();
-        assert!(duplicate_database(root, "Plain.md".into()).is_err());
+        assert_eq!(read(&dir, "Templates/Books 2/Review.md"), "Verdict:\n");
+        assert_eq!(read(&dir, "Templates/Books/Review.md"), "Verdict:\n");
+        assert_eq!(duplicate_path(root.clone(), books).unwrap(), "Books 3");
+        std::fs::create_dir(dir.path().join("Plain")).unwrap();
+        assert!(duplicate_path(root, "Plain".into()).is_err());
+    }
+
+    #[test]
+    fn a_duplicated_page_copies_its_subpages_and_points_its_links_and_order_at_them() {
+        use crate::modules::pages::commands::duplicate_path;
+        let (dir, root) = workspace();
+        let list = "---\norder:\n  - Fuses\n  - Inverter notes\n---\n![Wiring](Van%20list/wiring.png)\n\n[[Van list/Inverter notes]]\n\n[[Van list/Fuses|fuses]] and [[Elsewhere]]\n";
+        for (path, text) in [
+            ("Projects.md", "---\norder:\n  - Van list\n  - Garden\n---\n"),
+            ("Projects/Van list.md", list),
+            ("Projects/Van list/Inverter notes.md", "Pure sine.\n"),
+            ("Projects/Van list/Fuses.md", "Back to [[Projects/Van list]].\n"),
+            ("Projects/Van list/wiring.png", "png"),
+            ("Projects/Garden.md", "Beds.\n"),
+            ("Elsewhere.md", "See [[Projects/Van list/Fuses]].\n"),
+        ] {
+            write_text(root.clone(), path.into(), text.into(), None).unwrap();
+        }
+        let copy = duplicate_path(root.clone(), "Projects/Van list.md".into()).unwrap();
+        assert_eq!(copy, "Projects/Van list 2.md");
+        let copied = read(&dir, "Projects/Van list 2.md");
+        assert!(copied.contains("![Wiring](Van%20list%202/wiring.png)"), "{copied}");
+        assert!(copied.contains("[[Projects/Van list 2/Inverter notes]]"), "{copied}");
+        assert!(copied.contains("[[Projects/Van list 2/Fuses|fuses]]"), "{copied}");
+        assert!(copied.contains("[[Elsewhere]]"), "{copied}");
+        assert!(copied.contains("  - Fuses\n  - Inverter notes\n"), "{copied}");
+        assert_eq!(read(&dir, "Projects/Van list 2/Inverter notes.md"), "Pure sine.\n");
+        assert_eq!(
+            read(&dir, "Projects/Van list 2/Fuses.md"),
+            "Back to [[Projects/Van list 2]].\n"
+        );
+        assert!(dir.path().join("Projects/Van list 2/wiring.png").is_file());
+        // The original and the pages linking to it stay as they were
+        assert_eq!(read(&dir, "Projects/Van list.md"), list);
+        assert_eq!(read(&dir, "Elsewhere.md"), "See [[Projects/Van list/Fuses]].\n");
+        // Right after the original in the parent's order
+        assert_eq!(
+            read(&dir, "Projects.md"),
+            "---\norder:\n  - Van list\n  - Van list 2\n  - Garden\n---\n"
+        );
     }
 
     fn set_mode(path: &Path, mode: u32) {

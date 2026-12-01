@@ -28,6 +28,7 @@ import type { FilterOp } from '@/environment';
 import { cn } from '@/lib';
 import {
 	conditionsFor,
+	shownProperties,
 	TITLE,
 	type TFilter,
 	type TProperty,
@@ -185,6 +186,7 @@ export const RulePicker: React.FC<TRulePickerProps> = (props) => {
 		return (
 			<PropertyPicker
 				properties={properties}
+				view={view}
 				placeholder="Sort by…"
 				exclude={view.sorts.map((s) => s.property)}
 				onPick={(name) => {
@@ -202,6 +204,7 @@ export const RulePicker: React.FC<TRulePickerProps> = (props) => {
 	return (
 		<PropertyPicker
 			properties={properties}
+			view={view}
 			placeholder="Filter by…"
 			exclude={view.filters.map((f) => f.property)}
 			onPick={(name) => {
@@ -245,21 +248,24 @@ const AdvancedFooter: React.FC<{ onClick: () => void }> = (props) => (
 	</div>
 );
 
-/** A searchable list of the title and the properties with their type icons, like Notion's "Filter by…" */
-const PropertyPicker: React.FC<{
+/**
+ * A searchable list of the title and the properties with their type icons, like Notion's "Filter by…": in the
+ * view's column order, as Notion lists them, the hidden ones after. Without `view`, the properties in their order and
+ * without the title, as for Set property on selected rows.
+ */
+export const PropertyPicker: React.FC<{
 	properties: TProperty[];
+	view: TView | null;
 	placeholder: string;
-	exclude: string[];
+	exclude?: string[];
 	onPick: (name: string) => void;
 	footer?: React.ReactNode;
 }> = (props) => {
-	const { properties, placeholder, exclude, onPick, footer } = props;
+	const { properties, view, placeholder, exclude = [], onPick, footer } = props;
 	const [query, setQuery] = React.useState('');
-	// The title first, then the rest by name, as Notion lists them
-	const listed: (TProperty | null)[] = [
-		null,
-		...[...properties].sort((a, b) => a.name.localeCompare(b.name))
-	];
+	const shown = view != null ? shownProperties(view, properties) : properties;
+	const listed: (TProperty | null)[] =
+		view != null ? [null, ...shown, ...properties.filter((p) => !shown.includes(p))] : properties;
 	return (
 		<>
 			<SearchList
@@ -404,6 +410,7 @@ export const ChipRow: React.FC<TChipRowProps> = (props) => {
 				<PopoverContent className="flex w-(--w-menu) flex-col p-0">
 					<PropertyPicker
 						properties={properties}
+						view={view}
 						placeholder="Filter by…"
 						exclude={view.filters.map((f) => f.property)}
 						onPick={(name) => {
@@ -705,6 +712,7 @@ export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = 
 					<PopoverContent className="flex w-(--w-menu) flex-col p-0">
 						<PropertyPicker
 							properties={properties}
+							view={views.view}
 							placeholder="Search for a property…"
 							exclude={sorts.map((s) => s.property)}
 							onPick={(name) => {

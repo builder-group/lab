@@ -42,6 +42,32 @@ test.describe('command palette', () => {
 		await expect(title).toHaveValue('Welcome');
 	});
 
+	test('should fall back to the pages with most of the words when none has them all, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Solar panel.md', 'Two panels on the roof.\n');
+		await workspace.write('Cable list.md', 'Solar cable, 6 mm.\n');
+		await workspace.write('Panel mounts.md', 'Brackets.\n');
+		workspace.commit();
+		await workspace.open(page);
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
+
+		// Every word found: only those, no partial matches
+		await page.keyboard.press('Meta+k');
+		await search.fill('solar panel');
+		await expect(palette.getByRole('group', { name: 'Pages' }).getByRole('button')).toHaveCount(1);
+		await expect(palette.getByRole('group', { name: 'Partial matches' })).toHaveCount(0);
+
+		// One word more, in the plural: the pages with most of the words, those with two before the one with one
+		await search.fill('solar panel cables');
+		const partial = palette.getByRole('group', { name: 'Partial matches' }).getByRole('button');
+		await expect(partial).toHaveCount(3);
+		await expect(partial.nth(2)).toHaveAccessibleName(/^Panel mounts/);
+		await expect(palette.getByText('No matches')).toHaveCount(0);
+	});
+
 	test('should rank a title prefix above a word prefix and a substring', async ({
 		page,
 		workspace

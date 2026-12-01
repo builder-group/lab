@@ -3,7 +3,6 @@ import {
 	ArrowUpRightIcon,
 	DatePicker,
 	EllipsisIcon,
-	FileTextIcon,
 	IconButton,
 	Popover,
 	PopoverContent,
@@ -15,8 +14,8 @@ import {
 } from '@/components';
 import { OVERLAY_ROW } from '@/components/overlay';
 import { DATABASE_FILE } from '@/environment';
-import { cn } from '@/lib';
-import { joinPath, useWorkspace } from '../workspace';
+import { cn, rankMatch } from '@/lib';
+import { baseName, joinPath, PageIcon, pageTitle, useWorkspace } from '../workspace';
 import {
 	COMPUTED_TYPES,
 	isEditableRelation,
@@ -30,7 +29,7 @@ import { DATE_FORMATS, readDate, readLinks, readList, writeDate } from './format
 import { OptionMenu } from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 import { withOptions, withPropertyConfig } from './schema-edit';
-import { useRowSearch } from './use-database';
+import { useRowSearch, type TFoundRow } from './use-database';
 
 /** Types edited as text in place; the others open a picker */
 const TEXT_TYPES = new Set<TPropertyType>(['text', 'number', 'url', 'email', 'phone']);
@@ -457,27 +456,24 @@ const RelationEditor: React.FC<{
 	const { property, value, row, initialQuery } = props;
 	const workspace = useWorkspace();
 	const [query, setQuery] = React.useState(initialQuery);
-	const linked = readLinks(value).filter((l) => l.path != null) as {
-		path: string;
-		title: string;
-	}[];
+	// Each row by the title tables show it with, such as a day's page as the day
+	const linked = readLinks(value).flatMap((l) =>
+		l.path != null ? [{ path: l.path, title: pageTitle(l.path) }] : []
+	);
 	const target = property.databaseFolder ?? null;
 
 	const results = useRowSearch(target, query);
 
 	const linkedPaths = new Set(linked.map((l) => l.path));
-	const needle = query.trim().toLowerCase();
-	const toItem = (
-		link: { path: string; title: string },
-		group: string
-	): TSearchListItem<string> => ({
+	const needle = query.trim();
+	const toItem = (link: TFoundRow, group: string): TSearchListItem<string> => ({
 		value: link.path,
 		label: link.title,
 		group,
 		isSelected: linkedPaths.has(link.path),
 		content: (
 			<>
-				<FileTextIcon className="text-faint size-(--icon-sm)" />
+				<PageIcon path={link.path} />
 				<span className="truncate">{link.title}</span>
 				{linkedPaths.has(link.path) ? (
 					<button
@@ -498,7 +494,12 @@ const RelationEditor: React.FC<{
 	});
 	const items = [
 		...linked
-			.filter((l) => needle === '' || l.title.toLowerCase().includes(needle))
+			.filter(
+				(l) =>
+					needle === '' ||
+					rankMatch(l.title, needle) != null ||
+					rankMatch(baseName(l.path), needle) != null
+			)
 			.map((l) => toItem(l, 'Linked')),
 		...results
 			.filter((r) => !linkedPaths.has(r.path))
@@ -513,18 +514,38 @@ const RelationEditor: React.FC<{
 		);
 	}
 	return (
-		<SearchList
-			items={items}
-			isFiltered
-			query={query}
-			onQueryChange={setQuery}
-			onSelect={(path) =>
-				void tryOrTell(`Couldn't change ${property.name}`, () =>
-					workspace.linkRow(row.folder, row.path, property.name, path, !linkedPaths.has(path))
-				)
-			}
-			placeholder={`Link a page from ${target.split('/').pop() ?? target}`}
-			emptyText="No pages"
-		/>
+		// Never shorter than it was, so the picker stays on the side of the cell it opened on as typing narrows it
+		<div ref={keepHeight} className="flex min-h-0 flex-col">
+			<SearchList
+				items={items}
+				isFiltered
+				query={query}
+				onQueryChange={setQuery}
+				onSelect={(path) =>
+					void tryOrTell(`Couldn't change ${property.name}`, () =>
+						workspace.linkRow(row.folder, row.path, property.name, path, !linkedPaths.has(path))
+					)
+				}
+				placeholder={`Link a page from ${target.split('/').pop() ?? target}`}
+				emptyText="No pages"
+			/>
+		</div>
 	);
 };
+
+/** Keeps an element at the tallest it has been, so a popover holding it never shrinks and flips side */
+function keepHeight(element: HTMLDivElement | null): (() => void) | undefined {
+	if (element == null) {
+		return undefined;
+	}
+	let tallest = 0;
+	const observer = new ResizeObserver(() => {
+		const height = element.getBoundingClientRect().height;
+		if (height > tallest) {
+			tallest = height;
+			element.style.minHeight = `${String(height)}px`;
+		}
+	});
+	observer.observe(element);
+	return () => observer.disconnect();
+}

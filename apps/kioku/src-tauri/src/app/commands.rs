@@ -52,7 +52,7 @@ commands![
     links::commands::link_preview,
     links::commands::video_player_origin,
     pages::commands::create_database,
-    pages::commands::duplicate_database,
+    pages::commands::duplicate_path,
     pages::commands::remove_path,
     pages::commands::retitle_page,
     pages::commands::rename_path,

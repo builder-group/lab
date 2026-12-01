@@ -247,13 +247,19 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			isRetired
 		}).map(({ path, positions }): TItem => ({ ...pageItem(path), matches: positions }));
 		const shown = new Set(matchingPages.map((item) => item.id));
-		// Pages whose text matches come last, unless their name already matched, those put away after the rest
-		const byText = hits
+		// Pages whose text matches come last, unless their name already matched, those put away after the rest. When no
+		// page has every word, Rust answers the pages with most of them instead, which show as partial matches.
+		const textHits = hits
 			.filter(
 				(hit) => !shown.has(hit.path) && hit.path !== IMPORT_REPORT && !isTemplatePath(hit.path)
 			)
 			.sort((a, b) => Number(isRetired(a.path)) - Number(isRetired(b.path)))
-			.map((hit): TItem => ({ ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }));
+			.map((hit): { isPartial: boolean; item: TItem } => ({
+				isPartial: hit.partial,
+				item: { ...pageItem(hit.path, `text:${hit.path}`), snippet: hit.snippet }
+			}));
+		const byText = textHits.filter((hit) => !hit.isPartial).map((hit) => hit.item);
+		const partial = textHits.filter((hit) => hit.isPartial).map((hit) => hit.item);
 		const matchingCommands = rankCommands(commands, shownQuery);
 		const commandGroup: TGroup = { label: 'Commands', items: matchingCommands.items };
 		const settingsGroup: TGroup = {
@@ -270,7 +276,8 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 			...(matchingCommands.isNamed ? [] : [commandGroup]),
 			...(mode === 'settings' ? [] : [settingsGroup]),
 			...(mode === 'versions' ? [] : versionGroups),
-			{ label: 'In page text', items: toldApart(byText) }
+			{ label: 'In page text', items: toldApart(byText) },
+			{ label: 'Partial matches', items: toldApart(partial) }
 		];
 		// The current mode's kind ranks first, then everything else in Home's order
 		const all: TGroup[] =

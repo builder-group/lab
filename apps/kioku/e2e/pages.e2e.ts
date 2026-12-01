@@ -98,13 +98,15 @@ test.describe('pages', () => {
 			await expect(title).toBeFocused();
 		};
 
-		// Characters that break paths or links become spaces
+		// `:` and `/` stay as lookalikes a file name holds, so the title reads as typed; a character no name can hold
+		// becomes a space, and a quiet note says so rather than losing it without a word
 		await newPage();
 		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
 		await title.fill('Trip: Lisbon / Porto?');
 		await title.press('Enter');
-		await expect.poll(() => workspace.exists('Trip Lisbon Porto.md')).toBe(true);
-		await expect(title).toHaveValue('Trip Lisbon Porto');
+		await expect.poll(() => workspace.exists('Trip\uA789 Lisbon \u2215 Porto.md')).toBe(true);
+		await expect(title).toHaveValue('Trip\uA789 Lisbon \u2215 Porto');
+		await expect(page.getByText("A title can't hold “?”, so it became a space")).toBeVisible();
 
 		// A title too long for a file name is cut, at a whole character
 		await newPage();
@@ -465,5 +467,30 @@ test.describe('pages', () => {
 		await expect
 			.poll(() => workspace.read('Garden plan.md'))
 			.toBe('---\ncover: https://127.0.0.1:9/beds.png\n---\nTomatoes along the fence.\n');
+	});
+
+	test('should show the old title everywhere once ⌘Z takes a typed rename back', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toHaveValue('Garden plan');
+		await title.click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(': spring');
+		await page.keyboard.press('Escape');
+		await expect.poll(() => workspace.exists('Garden plan\uA789 spring.md')).toBe(true);
+
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(true);
+		await expect(title).toHaveValue('Garden plan');
+		await expect(windowTabs(page).filter({ hasText: 'Garden plan' })).toHaveText('Garden plan');
+		await expect(
+			page.getByRole('navigation', { name: 'Breadcrumb' }).getByText('Garden plan', { exact: true })
+		).toBeVisible();
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true })).toBeVisible();
+		await expect(page.getByText('spring')).toHaveCount(0);
 	});
 });

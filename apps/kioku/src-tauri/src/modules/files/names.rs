@@ -2,7 +2,9 @@
 //! the importers. Paths are workspace-relative with `/` separators.
 //!
 //! - A page is a file ending in `.md`, in any case, so `Notes.MD` is one too.
-//! - A page's title is its file name without `.md`, and `file_name` is the name a title gets.
+//! - A page's title is its file name without `.md`, and `file_name` is the name a title gets. A title's `:` and `/`,
+//!   common in titles such as "Q1: plan" or "12V / 230V", are kept as the lookalikes `꞉` and `∕`, which file names
+//!   and links can hold; the other characters that break paths or links become spaces (`unkept`).
 //! - Names compare without case or accents (`fold`), as macOS disks compare them and as a database's titles are
 //!   unique. A page's companion is the folder of the same name beside it, which holds its subpages and images, so a
 //!   free name for a page or folder needs its companion's name free too (`free_name`).
@@ -15,17 +17,16 @@ use unicode_normalization::UnicodeNormalization;
 /// Long titles are cut to this many bytes, leaving room for ` 2` and `.md` under the 255-byte limit
 const MAX_NAME_BYTES: usize = 200;
 
-/// A page's file name for its title, without `.md`: NFC, characters that break paths or wikilinks and control
-/// characters become spaces, runs of spaces one, no leading dots, cut to 200 bytes, and "Untitled" for nothing left
+/// `:` in a title, kept in a file name as the modifier letter colon, which reads the same
+pub const COLON: char = '\u{A789}';
+/// `/` in a title, kept in a file name as the division slash, which reads the same and isn't a path's separator
+pub const SLASH: char = '\u{2215}';
+
+/// A page's file name for its title, without `.md`: NFC, `:` and `/` as their lookalikes `COLON` and `SLASH`, other
+/// characters that break paths or wikilinks and control characters as spaces, runs of spaces one, no leading dots,
+/// cut to 200 bytes, and "Untitled" for nothing left
 pub fn file_name(title: &str) -> String {
-    let replaced: String = title
-        .nfc()
-        .map(|c| match c {
-            '\\' | '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|' | '#' | '^' | '[' | ']' => ' ',
-            c if c.is_control() => ' ',
-            c => c,
-        })
-        .collect();
+    let replaced: String = title.nfc().map(name_char).collect();
     let collapsed = replaced.split_whitespace().collect::<Vec<_>>().join(" ");
     let mut name = collapsed.trim_start_matches('.').trim().to_string();
     if name.len() > MAX_NAME_BYTES {
@@ -43,13 +44,37 @@ pub fn file_name(title: &str) -> String {
     };
 }
 
-/// An attachment's file name: its stem like `file_name`, its extension in lower case
+/// How `file_name` keeps a title's character
+fn name_char(c: char) -> char {
+    return match c {
+        ':' => COLON,
+        '/' => SLASH,
+        '\\' | '*' | '?' | '"' | '<' | '>' | '|' | '#' | '^' | '[' | ']' => ' ',
+        c if c.is_control() => ' ',
+        c => c,
+    };
+}
+
+/// The characters of `title` a file name can't hold, which `file_name` turns into spaces, each once in the order
+/// they come, so the window can say what didn't stay. Control characters, such as a pasted line break, aren't named.
+pub fn unkept(title: &str) -> Vec<char> {
+    let mut unkept = Vec::new();
+    for c in title.nfc() {
+        if !c.is_whitespace() && !c.is_control() && name_char(c) == ' ' && !unkept.contains(&c) {
+            unkept.push(c);
+        }
+    }
+    return unkept;
+}
+
+/// An attachment's file name: its stem like `file_name` but with `:` and `/` as spaces, since a file's name has no
+/// title to keep, and its extension in lower case
 pub fn asset_name(name: &str) -> String {
     let (stem, ext) = match name.rsplit_once('.') {
         Some((stem, ext)) if !stem.is_empty() && ext.len() <= 8 => (stem, Some(ext)),
         _ => (name, None),
     };
-    let stem = file_name(stem);
+    let stem = file_name(&stem.replace([':', '/'], " "));
     return match ext {
         Some(ext) => format!("{stem}.{}", ext.to_lowercase()),
         None => stem,
@@ -220,6 +245,15 @@ mod tests {
     use std::fs;
 
     #[test]
+    fn a_title_keeps_its_colon_and_slash_as_lookalikes_and_names_what_it_cant_keep() {
+        assert_eq!(super::file_name("Q1: plan"), "Q1\u{A789} plan");
+        assert_eq!(super::file_name("12V / 230V"), "12V \u{2215} 230V");
+        assert_eq!(super::file_name("Ideas #1 [draft]?"), "Ideas 1 draft");
+        assert_eq!(super::unkept("Ideas #1 [draft]? #2"), vec!['#', '[', ']', '?']);
+        assert!(super::unkept("Q1: 12V / 230V").is_empty());
+    }
+
+    #[test]
     fn a_copy_takes_a_name_free_in_any_case_with_its_companion() {
         let taken = |names: &[&str]| -> std::collections::HashSet<String> {
             return names.iter().map(|name| super::fold(name)).collect();
@@ -247,8 +281,8 @@ mod tests {
         return [
             ("Ame\u{301}lie", "Amélie"),
             ("Tab\there\u{7}bell", "Tab here bell"),
-            ("Q1/Q2 plan", "Q1 Q2 plan"),
-            ("Plan: Q4?", "Plan Q4"),
+            ("Q1/Q2 plan", "Q1\u{2215}Q2 plan"),
+            ("Plan: Q4?", "Plan\u{A789} Q4"),
             ("..[[Draft]] #1", "Draft 1"),
             (long.as_str(), &"é".repeat(100)),
             ("cafe", "cafe 2"),

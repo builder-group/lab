@@ -70,10 +70,10 @@ export const commands = {
 	 */
 	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
 	/**
-	 *  Copies the database `path` beside it, named like it with ` 2` added, and returns the copy's folder, see
-	 *  `Op::DuplicateDatabase`
+	 *  Copies the page or database `path` beside it, named like it with ` 2` added, with its subpages, rows and files,
+	 *  and returns the copy's path, see `Op::Duplicate`
 	 */
-	duplicateDatabase: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("duplicate_database", { rootPath, path })),
+	duplicatePath: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("duplicate_path", { rootPath, path })),
 	/**
 	 *  Deletes a page or folder with everything in it, and answers the files it deleted, which the window's Undo brings
 	 *  back (`bring_back`)
@@ -1100,6 +1100,8 @@ export type Relocated = {
 	moves: Moved[],
 	/**  Files that stayed where they are and whose text changed, such as pages whose links point at the new name */
 	rewritten: string[],
+	/**  For a new title, the characters of it the name couldn't keep and turned into spaces (`names::unkept`) */
+	unkept: string[],
 };
 
 /**  A template that makes a page every period, from `templates: repeat:` */
@@ -1227,6 +1229,8 @@ export type SearchHit = {
 	title: string,
 	/**  Text around the match, with matched words between `\u{2}` and `\u{3}` */
 	snippet: string,
+	/**  Whether the page matches only some of the words, found since none matched them all */
+	partial: boolean,
 };
 
 /**  The values the person saw of the properties a change sets or removes, by name, `null` for none */

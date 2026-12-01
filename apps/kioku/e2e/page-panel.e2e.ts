@@ -186,6 +186,27 @@ test.describe('page panel', () => {
 		await expect(page.getByRole('menuitem', { name: 'Copy path' })).toHaveCount(0);
 	});
 
+	test('should keep a long path clear of its buttons, eliding it before the extension', async ({
+		page,
+		workspace
+	}) => {
+		const title = 'Selling a sailboat abroad and the paperwork that follows it everywhere';
+		await workspace.write(`${title}.md`, 'Notes.\n');
+		workspace.commit('Long');
+		await openPage(page, workspace, title);
+		await page.keyboard.press('Meta+Shift+i');
+		const info = panel(page).getByRole('region', { name: 'Info' });
+		// Polled, since the panel eases open and its row is narrower than its parts until it has
+		await expect
+			.poll(async () => {
+				const shown = await info.getByLabel(`Path ${title}.md`).boundingBox();
+				const copy = await info.getByRole('button', { name: 'Copy path' }).boundingBox();
+				return (copy?.x ?? 0) - ((shown?.x ?? 0) + (shown?.width ?? 0));
+			})
+			.toBeGreaterThanOrEqual(0);
+		await expect(info.getByLabel(`Path ${title}.md`)).toContainText('.md');
+	});
+
 	test('should list the pages linking here, without links that name another page', async ({
 		page,
 		workspace

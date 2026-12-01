@@ -74,7 +74,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		PagePicker = NoPagePicker,
 		LinkPicker = NoLinkPicker,
 		createSubPage,
-		createPageFrom
+		createPageFrom,
+		onEscapeOut
 	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const frameRef = React.useRef<HTMLDivElement>(null);
@@ -91,6 +92,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const handleCreateSubPage = useEventCallback(
 		(place: (link: string) => void, kind: TSubPageKind) => createSubPage?.(place, kind)
 	);
+	const handleEscapeOut = useEventCallback(() => onEscapeOut?.());
 	const handleCreatePageFrom = useEventCallback(
 		(title: string, markdown: string): Promise<TMadePage> =>
 			createPageFrom?.(title, markdown) ?? Promise.reject(new Error('No pages here'))
@@ -157,7 +159,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 					createPageFrom:
 						createPageFrom != null
 							? (title, markdown) => handleCreatePageFrom(title, markdown)
-							: undefined
+							: undefined,
+					onEscapeOut: () => handleEscapeOut()
 				},
 				REGISTRY,
 				MENUS,
@@ -372,6 +375,8 @@ export interface TKernelEditorProps {
 	createSubPage?: TBlockChromeHost['createSubPage'];
 	/** See `TBlockChromeHost.createPageFrom`; left out, Turn into has no Page */
 	createPageFrom?: TBlockChromeHost['createPageFrom'];
+	/** See `TBlockChromeHost.onEscapeOut` */
+	onEscapeOut?: () => void;
 }
 
 export interface TKernelEditorHandle {

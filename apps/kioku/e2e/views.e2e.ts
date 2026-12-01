@@ -91,6 +91,45 @@ test.describe('database views', () => {
 		);
 	});
 
+	test('should list and find related rows by the titles tables show, with their icons, newest first', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Days/database.yaml', 'properties:\n  - name: Date\n    type: date\n');
+		for (const day of ['2026-11-28', '2026-11-29', '2026-11-30']) {
+			const icon = day === '2026-11-29' ? 'icon: 🌙\n' : '';
+			await workspace.write(`Days/${day}.md`, `---\n${icon}Date: ${day}\n---\n`);
+		}
+		await workspace.write(
+			'Weeks/database.yaml',
+			'properties:\n  - name: Days\n    type: relation\n    database: Days\n'
+		);
+		await workspace.write('Weeks/Week 48.md', '---\nDays:\n  - "[[2026-11-30]]"\n---\n');
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Weeks');
+		// Past the chip, which opens its page
+		const days = await cell(page, 'Week 48', 'Days');
+		const box = await days.boundingBox();
+		await days.click({ position: { x: (box?.width ?? 200) - 8, y: 8 } });
+
+		// Each day reads as tables show it, the linked one first, then the newest
+		const picker = page.getByRole('listbox');
+		await expect(picker.getByRole('option')).toHaveText([
+			/Monday, 30 November 2026$/,
+			/Sunday, 29 November 2026$/,
+			/Saturday, 28 November 2026$/
+		]);
+		await expect(
+			picker.getByRole('option', { name: 'Sunday, 29 November 2026' })
+		).toContainText('🌙');
+
+		// Found by the words it shows, not only by its file's name
+		await page.getByRole('textbox', { name: 'Link a page from Days' }).fill('29 November');
+		await picker.getByRole('option', { name: 'Sunday, 29 November 2026' }).click();
+		await expect.poll(() => workspace.read('Weeks/Week 48.md')).toContain('[[2026-11-29]]');
+	});
+
 	test('should create a multi-select option by typing it', async ({ page, playground }) => {
 		await playground.open(page);
 		await openDatabase(page, 'People');

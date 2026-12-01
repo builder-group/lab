@@ -124,6 +124,34 @@ test.describe('tabs', () => {
 		await expect(forward).toBeDisabled();
 	});
 
+	test('should come back with Back and Forward to where a long page was scrolled, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const lines = Array.from({ length: 120 }, (_, i) => `Step ${String(i + 1)} of the season.`);
+		await workspace.write('Garden plan.md', `${lines.join('\n\n')}\n`);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
+		await expect(editor(page)).toContainText('Step 120 of the season.');
+		const scroller = page.locator('[data-page-scroll]').first();
+		const scrolled = (): Promise<number> => scroller.evaluate((element) => element.scrollTop);
+		await scroller.evaluate((element) => element.scrollTo({ top: 1000 }));
+		await expect.poll(scrolled).toBeGreaterThan(990);
+
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await expect(tab(page, 'Welcome')).toBeVisible();
+		await page.keyboard.press('Meta+BracketLeft');
+		await expect(tab(page, 'Garden plan')).toBeVisible();
+		await expect.poll(scrolled).toBeGreaterThan(990);
+		await expect.poll(scrolled).toBeLessThan(1010);
+
+		// Forward comes back to the top of the short page, where it was left
+		await page.keyboard.press('Meta+BracketRight');
+		await expect(tab(page, 'Welcome')).toBeVisible();
+		await expect.poll(scrolled).toBe(0);
+	});
+
 	test('should keep tabs across a reload, without pages that are gone', async ({
 		page,
 		workspace

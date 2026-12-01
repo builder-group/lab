@@ -2,8 +2,8 @@ import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { isoDay, tryOrTell } from '@/components';
 import { DATABASE_FILE, type Row, type RowGroup, type RowPage, type RowQuery } from '@/environment';
-import { errorMessage } from '@/lib';
-import { joinPath, useWorkspace, type WorkspaceCx } from '../workspace';
+import { errorMessage, MATCH_KINDS, rankMatch } from '@/lib';
+import { baseName, joinPath, pageTitle, useWorkspace, type WorkspaceCx } from '../workspace';
 import {
 	allProperties,
 	layoutView,
@@ -504,45 +504,72 @@ function isSameView(a: RowQuery | null, b: RowQuery | null): boolean {
 // Search results shown at once; more narrow down by typing
 const SEARCH_RESULTS = 50;
 
-/** Rows of `folder` whose title contains `query`, by title, for relation pickers */
-export function useRowSearch(
-	folder: string | null,
-	query: string
-): { path: string; title: string }[] {
+// Rows a picker reads at once, so it searches by the titles it shows, as a big table holds them
+const SEARCH_ROWS = 10_000;
+
+/**
+ * Rows of `folder` for relation pickers, by the title a table shows them with, such as "Monday, 30 November 2026"
+ * for `2026-11-30`, newest first: by the database's first date property, else when they were edited or made. A
+ * query keeps the rows whose shown title or file name it matches, the best match first, as every search field
+ * matches (`rankMatch`).
+ */
+export function useRowSearch(folder: string | null, query: string): TFoundRow[] {
 	const workspace = useWorkspace();
-	const [results, setResults] = React.useState<{ path: string; title: string }[]>([]);
+	const [rows, setRows] = React.useState<TFoundRow[]>([]);
 	React.useEffect(() => {
 		if (folder == null) {
 			return;
 		}
 		let isCurrent = true;
-		const text = query.trim();
-		const timer = window.setTimeout(
-			() => {
-				void workspace
-					.queryRows({
-						folder,
-						filters: text === '' ? [] : [{ property: null, op: 'contains', value: text }],
-						sorts: [{ property: null, descending: false }],
-						groupBy: null,
-						limit: SEARCH_RESULTS,
-						this: null,
-						today: isoDay(new Date())
-					})
-					.then((page) => {
-						if (isCurrent) {
-							setResults(page.rows.map((r) => ({ path: r.path, title: r.title })));
-						}
-					});
-			},
-			text === '' ? 0 : 120
-		);
+		void (async () => {
+			const schema = await workspace.readDatabase(folder).catch(() => null);
+			const byType = (type: string): TProperty | undefined =>
+				schema?.properties.find((p) => p.type === type);
+			const newest = byType('date') ?? byType('edited') ?? byType('created');
+			const page = await workspace.queryRows({
+				folder,
+				filters: [],
+				sorts:
+					newest != null
+						? [
+								{ property: newest.name, descending: true },
+								{ property: null, descending: true }
+							]
+						: [{ property: null, descending: false }],
+				groupBy: null,
+				limit: SEARCH_ROWS,
+				this: null,
+				today: isoDay(new Date())
+			});
+			if (isCurrent) {
+				setRows(page.rows.map((r) => ({ path: r.path, title: pageTitle(r.path) })));
+			}
+		})().catch(() => {});
 		return () => {
 			isCurrent = false;
-			window.clearTimeout(timer);
 		};
-	}, [workspace, folder, query]);
-	return results;
+	}, [workspace, folder]);
+	return React.useMemo(() => {
+		const text = query.trim();
+		if (text === '') {
+			return rows.slice(0, SEARCH_RESULTS);
+		}
+		return rows
+			.flatMap((row, at) => {
+				const match = rankMatch(row.title, text) ?? rankMatch(baseName(row.path), text);
+				return match != null ? [{ row, at, kind: MATCH_KINDS.indexOf(match.kind) }] : [];
+			})
+			// The better kind of match first, then the newest, so "29 November" lists this year's first
+			.sort((a, b) => a.kind - b.kind || a.at - b.at)
+			.slice(0, SEARCH_RESULTS)
+			.map((found) => found.row);
+	}, [rows, query]);
+}
+
+/** A row a picker found, with the title tables show it by */
+export interface TFoundRow {
+	path: string;
+	title: string;
 }
 
 /**

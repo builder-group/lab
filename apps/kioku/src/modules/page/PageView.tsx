@@ -440,6 +440,8 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								)
 							}
 							createPageFrom={(title, markdown) => workspace.createPageFrom(path, title, markdown)}
+							// The peek closes on the Escape that lets go of selected blocks
+							onEscapeOut={isPeek ? () => workspace.peek(null) : undefined}
 						/>
 					</div>
 					{linkPick != null && !isOutside ? (
