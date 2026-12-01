@@ -57,6 +57,27 @@ test.describe('row peek', () => {
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
+	test('should close the peek on a second Escape once the caret was in its text, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await peek.getByRole('textbox', { name: 'Page text' }).click();
+		await page.keyboard.type('A house of tides.');
+
+		// The first Escape selects the block, as on a page, the second closes the peek
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+		await expect
+			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.toContain('A house of tides.');
+	});
+
 	test('should open a table’s new row in the side peek, with the keys typed at once in its title and text', async ({
 		page,
 		workspace

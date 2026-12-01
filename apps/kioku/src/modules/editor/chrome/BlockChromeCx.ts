@@ -1351,6 +1351,7 @@ export class BlockChromeCx {
 		switch (event.key) {
 			case 'Escape':
 				view.dispatch(view.state.tr.setMeta(SELECTED_KEY, null));
+				this.host.onEscapeOut?.();
 				return true;
 			case 'Backspace':
 			case 'Delete':

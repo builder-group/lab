@@ -25,6 +25,11 @@ export interface TBlockChromeHost {
 	 * Left out, Turn into has no Page.
 	 */
 	createPageFrom?: (title: string, markdown: string) => Promise<TMadePage>;
+	/**
+	 * Called when Escape lets go of selected blocks, for what holds the page to go too, such as the side peek, which
+	 * closes on it as Notion's peek closes on a second Escape. Left out, Escape only lets go of them.
+	 */
+	onEscapeOut?: () => void;
 }
 
 export interface TMadePage {
