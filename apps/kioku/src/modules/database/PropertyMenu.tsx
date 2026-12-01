@@ -813,7 +813,7 @@ const OptionRows: React.FC<{
 };
 
 /** One option, like Notion's: its name, Delete, a status's group, and Notion's ten colors */
-const OptionMenu: React.FC<{
+export const OptionMenu: React.FC<{
 	folder: string;
 	property: TProperty;
 	option: string;

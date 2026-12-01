@@ -40,6 +40,46 @@ test.describe('property menu', () => {
 			.toBe(true);
 	});
 
+	test('should open a select over its cell, recolor and rename an option from its ⋯, and preview a new one', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		const cell = page
+			.getByRole('row')
+			.filter({ hasText: 'Piranesi' })
+			.locator('[data-property="Status"]');
+		await cell.click();
+		const search = page.getByRole('textbox', { name: 'Search or create' });
+		await expect(search).toBeFocused();
+		// Over the cell, as Notion's: the picker's top is the cell's
+		const [cellBox, fieldBox] = await Promise.all([cell.boundingBox(), search.boundingBox()]);
+		expect(Math.abs((fieldBox?.y ?? 0) - (cellBox?.y ?? 0))).toBeLessThan(cellBox?.height ?? 32);
+		await expect(page.getByText('Select an option or create one')).toBeVisible();
+
+		// Typing a new name shows the chip it will be
+		await search.fill('Abandoned');
+		await expect(
+			page.getByRole('option').filter({ hasText: 'Create' }).locator('[data-slot="badge"]')
+		).toHaveText('Abandoned');
+		await search.fill('');
+
+		// ⋯ on an option opens its menu in place: a color, then a new name for the rows that have it
+		const option = page.getByRole('option', { name: 'Done' });
+		await option.hover();
+		await option.getByRole('button', { name: 'Edit Done' }).click();
+		await page.getByRole('button', { name: 'Green' }).click();
+		await expect.poll(() => workspace.read(SCHEMA)).toContain('{ name: Done, color: green }');
+		const name = page.getByRole('textbox', { name: 'Option name' });
+		await name.fill('Finished');
+		await name.press('Enter');
+		await expect
+			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.toContain('Status: Finished');
+		await page.getByRole('button', { name: 'Back from Status' }).click();
+	});
+
 	test('should wrap, insert, duplicate, hide and delete from a column header', async ({
 		page,
 		workspace
