@@ -209,8 +209,11 @@ test.describe('page ops', () => {
 		// A database is a place to move to, and the page becomes one of its rows
 		await moveTo('Reading list');
 		await expect.poll(() => workspace.exists('Reading list/Garden plan.md')).toBe(true);
-		await expect(page.getByText('Moved “Garden plan” to Reading list')).toBeVisible();
-		await page.getByRole('button', { name: 'Undo' }).last().click();
+		// The toast of this move, in front of the one before it
+		await page
+			.getByRole('dialog', { name: 'Moved “Garden plan” to Reading list' })
+			.getByRole('button', { name: 'Undo' })
+			.click();
 		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(true);
 		expect(await workspace.exists('Reading list/Garden plan.md')).toBe(false);
 		// The toast's Undo was the step's, so ⌘Z doesn't move it back a second time
