@@ -1,5 +1,5 @@
-//! Pandoc's attribute syntax, `{key=value key="quoted value" .class #id}`. The same rules as the app's
-//! `blocks/kit/attributes.ts`: braces whose inside isn't attributes, such as `{5}` or `{a b}`, stay text.
+//! Pandoc's attribute syntax, `{key=value key="quoted value" .class #id}`, by the spec's section 8.1: braces whose
+//! inside isn't attributes, such as `{5}` or `{a b}`, stay text.
 
 use crate::ast::{Attr, Attrs, Span};
 

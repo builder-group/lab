@@ -33,7 +33,23 @@ use crate::syntax::{self, colon_line, fence_word, is_anchor_id, ColonLine, Fence
 /// itself opens no list or container deeper than 100 levels.
 pub(crate) const MAX_DEPTH: usize = 100;
 
-/// Parses a page: its frontmatter and its blocks, with byte spans into `text` at every depth
+/// Parses a page: its frontmatter and its blocks, with byte spans into `text` at every depth. Any text is a page,
+/// so it never fails.
+///
+/// ```
+/// use kioku_markdown::{parse, BlockKind};
+///
+/// let page = ":::toggle Packing {color=green}\n\n- [x] Tent\n\n:::\n";
+/// let document = parse(page);
+/// let BlockKind::Container { name, title, attrs, children, .. } = &document.blocks[0].kind else {
+///     panic!("a container");
+/// };
+/// assert_eq!(name, "toggle");
+/// assert_eq!(title.as_ref().map(|t| t.span.of(page)), Some("Packing"));
+/// assert_eq!(attrs.as_ref().and_then(|a| a.get("color")), Some("green"));
+/// assert!(matches!(&children[0].kind, BlockKind::Item { task: Some(task), .. } if task.checked));
+/// ```
+#[must_use]
 pub fn parse(text: &str) -> Document {
     let arena = Arena::new();
     let front = frontmatter(text);
@@ -56,6 +72,7 @@ pub fn parse(text: &str) -> Document {
 /// assert!(kioku_markdown::frontmatter("---\n---\n").is_some());
 /// assert!(kioku_markdown::frontmatter("---\nNot closed\n").is_none());
 /// ```
+#[must_use]
 pub fn frontmatter(text: &str) -> Option<Frontmatter> {
     let start = if text.starts_with('\u{feff}') {
         '\u{feff}'.len_utf8()
@@ -96,6 +113,15 @@ fn blanked(text: &str, body: usize) -> String {
 
 /// Inline Markdown for one line of text, as a container's title is read: spans are offsets into `text`. A line
 /// that would start a block, such as `1. Intro`, is read as text there.
+///
+/// ```
+/// use kioku_markdown::{parse_inline, InlineKind};
+///
+/// let content = parse_inline("1. Intro *now*");
+/// assert!(matches!(&content[0].kind, InlineKind::Text { text } if text == "1. Intro "));
+/// assert!(matches!(content[1].kind, InlineKind::Emph { .. }));
+/// ```
+#[must_use]
 pub fn parse_inline(text: &str) -> Vec<Inline> {
     inline::line(text, Span::new(0, text.len()))
 }

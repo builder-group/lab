@@ -1,5 +1,5 @@
-//! The app's glue to `kioku-markdown`. See `crates/kioku-markdown/README.md` for the tree, the edit tree and the write
-//! guard.
+//! The app's glue to `kioku-markdown`. The crate's API docs describe the tree, the edit tree and the write guard,
+//! and its README how they fit together.
 //!
 //! - `commands`: the page editor's two calls, reading a page's body into the crate's tree and writing the editor's
 //!   tree back over it. The trees cross as JSON text: the crate keeps its own serde types without specta, so it

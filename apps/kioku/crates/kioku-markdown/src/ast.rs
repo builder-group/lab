@@ -104,8 +104,10 @@ impl std::fmt::Display for SpanError {
 
 impl std::error::Error for SpanError {}
 
+/// A parsed page: its frontmatter, then its body's blocks, each with its byte span in the page
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Document {
+    /// The YAML frontmatter, when the page starts with one
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frontmatter: Option<Frontmatter>,
     /// The body's first block when it is a level-1 heading. A page without `title:` in its frontmatter takes its
@@ -113,6 +115,7 @@ pub struct Document {
     /// `blocks[0]`; a caller that shows it as the title doesn't show it as a block.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leading_heading: Option<LeadingHeading>,
+    /// The body's top-level blocks, in page order
     pub blocks: Vec<Block>,
 }
 
@@ -136,20 +139,26 @@ pub struct Frontmatter {
 
 impl Frontmatter {
     /// Where the body starts in `text`, the page this frontmatter was read from: after the closing line's ending
+    #[must_use]
     pub fn body(&self, text: &str) -> usize {
         self.span.end + crate::layout::ending_len(&text.as_bytes()[self.span.end..])
     }
 }
 
+/// A block of the body: where it is, and what it is
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Block {
+    /// From the block's first byte, such as a list item's marker or a quote's `>`, to the end of its last line,
+    /// without the line ending
     pub span: Span,
+    /// What the block is, with its fields; in JSON they're the block's own, beside `type`
     #[serde(flatten)]
     pub kind: BlockKind,
 }
 
 impl Block {
     /// The blocks this one holds: an item's, a quote's, a callout's or a container's, none for the other kinds
+    #[must_use]
     pub fn children(&self) -> &[Block] {
         match &self.kind {
             BlockKind::Item { children, .. }
@@ -162,6 +171,15 @@ impl Block {
 }
 
 /// Every block of `blocks` and every block they hold, at any depth, in page order: each block before its children
+///
+/// ```
+/// use kioku_markdown::{parse, walk, BlockKind};
+///
+/// let page = "- Tent\n  > [!note]\n  > Pegs\n";
+/// let kinds: Vec<_> = walk(&parse(page).blocks).map(|b| b.kind.name().to_string()).collect();
+/// assert_eq!(kinds, ["list item", "paragraph", "callout", "paragraph"]);
+/// ```
+#[must_use]
 pub fn walk(blocks: &[Block]) -> Walk<'_> {
     Walk {
         stack: vec![blocks.iter()],
@@ -193,39 +211,50 @@ impl<'a> Iterator for Walk<'a> {
     }
 }
 
+/// What a block is. In JSON the variant is the block's `type`, in snake case, and its fields sit beside it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum BlockKind {
+    /// A paragraph of inline content
     Paragraph {
+        /// Its inline content
         content: Vec<Inline>,
         /// `{…}` ending the last line. The first paragraph of a list item or quote carries its holder's, which are
         /// the holder's here.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        /// The block anchor ` ^id` ending its lead text, see the spec's section 8.4
         #[serde(default, skip_serializing_if = "Option::is_none")]
         anchor: Option<Anchor>,
     },
+    /// An ATX heading, `# Title`, or a setext heading underlined with `===` or `---`
     Heading {
+        /// From 1 to 6
         level: u8,
         /// Underlined with `===` or `---` instead of starting with `#`
         #[serde(default, skip_serializing_if = "is_false")]
         setext: bool,
+        /// Its inline content, without the `#`s, attributes and anchor
         content: Vec<Inline>,
+        /// The attributes ending the heading
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        /// The block anchor ` ^id` ending its lead text, see the spec's section 8.4
         #[serde(default, skip_serializing_if = "Option::is_none")]
         anchor: Option<Anchor>,
     },
     /// A list item. Lists exist only through their items: consecutive items with the same `list.span` form one list.
     /// The item's first line, if it has one, is its first child block.
     Item {
+        /// The list the item belongs to
         list: List,
         /// The marker, `-` or `10.`, without the space after it
         marker: Span,
         /// The item's number, for ordered lists
         #[serde(default, skip_serializing_if = "Option::is_none")]
         number: Option<u64>,
+        /// The checkbox of a to-do
         #[serde(default, skip_serializing_if = "Option::is_none")]
         task: Option<Task>,
         /// Columns from the marker's start to where the item's blocks start: 2 for `- [ ] task`, 4 for `10. ` or
@@ -238,16 +267,21 @@ pub enum BlockKind {
         /// The attributes ending its first paragraph's last line
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        /// The block anchor ` ^id` ending its lead text, see the spec's section 8.4
         #[serde(default, skip_serializing_if = "Option::is_none")]
         anchor: Option<Anchor>,
+        /// The blocks it holds
         children: Vec<Block>,
     },
+    /// A block quote, `> …`, that isn't a callout
     Quote {
         /// The attributes ending its first paragraph's last line
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        /// The block anchor ` ^id` ending its lead text, see the spec's section 8.4
         #[serde(default, skip_serializing_if = "Option::is_none")]
         anchor: Option<Anchor>,
+        /// The blocks it holds
         children: Vec<Block>,
     },
     /// `> [!kind|metadata]± Title {attrs}`, GitHub's alerts and Obsidian's callouts
@@ -263,10 +297,13 @@ pub enum BlockKind {
         /// The text after the brackets on the first line
         #[serde(default, skip_serializing_if = "Option::is_none")]
         title: Option<Line>,
+        /// The attributes ending the callout's first line
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        /// The block anchor ` ^id` ending its lead text, see the spec's section 8.4
         #[serde(default, skip_serializing_if = "Option::is_none")]
         anchor: Option<Anchor>,
+        /// The blocks it holds
         children: Vec<Block>,
     },
     /// A container, `:::name Title {attrs}` … `:::`: a block holding Markdown
@@ -275,14 +312,18 @@ pub enum BlockKind {
         name: String,
         /// The number of colons on the opening line
         fence: usize,
+        /// The text after the identity on the opening line
         #[serde(default, skip_serializing_if = "Option::is_none")]
         title: Option<Line>,
+        /// The attributes ending the opening line
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        /// The block anchor ` ^id` ending its lead text, see the spec's section 8.4
         #[serde(default, skip_serializing_if = "Option::is_none")]
         anchor: Option<Anchor>,
         /// Whether a closing line ends it; an unclosed container runs to the end of its parent
         closed: bool,
+        /// The blocks it holds
         children: Vec<Block>,
     },
     /// Fenced or indented code. A ```` ```mermaid ```` fence is code with `lang` `mermaid`.
@@ -296,9 +337,12 @@ pub enum BlockKind {
         /// The rest of the info string, when it reads as attributes
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        /// The block anchor ` ^id` ending its lead text, see the spec's section 8.4
         #[serde(default, skip_serializing_if = "Option::is_none")]
         anchor: Option<Anchor>,
+        /// Whether it's fenced, ```` ``` ```` or `~~~`, rather than indented
         fenced: bool,
+        /// Whether a closing fence ends it; an unclosed one runs to the end of its container
         #[serde(default = "yes", skip_serializing_if = "is_true")]
         closed: bool,
         /// The lines between the fences, with any container prefixes
@@ -314,32 +358,45 @@ pub enum BlockKind {
         /// The `@N` written after a Kioku family; without one it reads as the current version
         #[serde(default, skip_serializing_if = "Option::is_none")]
         version: Option<u32>,
+        /// The attributes after the identity on the opening line
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<Attrs>,
+        /// The block anchor ` ^id` ending its lead text, see the spec's section 8.4
         #[serde(default, skip_serializing_if = "Option::is_none")]
         anchor: Option<Anchor>,
         /// The whole info string, as written
         #[serde(default, skip_serializing_if = "String::is_empty")]
         info: String,
+        /// Whether a closing fence ends it; an unclosed one runs to the end of its container
         #[serde(default = "yes", skip_serializing_if = "is_true")]
         closed: bool,
+        /// The lines between the fences, with any container prefixes
         source: Span,
+        /// The block's settings, the YAML between the fences without container prefixes
         text: String,
     },
     /// `$$` on a line, LaTeX, `$$` on a line
     Math {
+        /// Whether a closing `$$` ends it; an unclosed one runs to the end of its container
         #[serde(default = "yes", skip_serializing_if = "is_true")]
         closed: bool,
+        /// The lines between the `$$` lines, with any container prefixes
         source: Span,
+        /// The LaTeX without the `$$` lines and container prefixes
         text: String,
     },
+    /// A GFM table
     Table {
+        /// Each column's alignment, from the delimiter row
         align: Vec<Align>,
+        /// The rows, the header first
         rows: Vec<Row>,
     },
+    /// A thematic break, `---`, `***` or `___`, a divider
     Rule,
     /// Raw HTML, kept as written
     Html {
+        /// The HTML's lines without container prefixes
         text: String,
     },
     /// A block comment, from a line starting with `%%` to the next `%%`: reserved, kept as written
@@ -352,16 +409,21 @@ pub enum BlockKind {
     },
     /// A footnote definition, `[^1]: …` with its lines indented four spaces: reserved, kept as written
     Footnote {
+        /// The label between `[^` and `]:`
         label: String,
+        /// Its lines without container prefixes
         text: String,
     },
     /// A link reference definition, `[label]: url`, which Kioku never changes
     Definition {
+        /// Its lines without container prefixes
         text: String,
     },
     /// A line holding only `^id` after a blank line: reserved, kept as written
     AnchorLine {
+        /// The id after `^`
         id: String,
+        /// The line as written
         text: String,
     },
 }
@@ -471,13 +533,16 @@ impl std::fmt::Display for BlockName {
 pub struct Anchor {
     /// From `^` to the end of the id
     pub span: Span,
+    /// The id after `^`
     pub id: String,
 }
 
 /// The list an item belongs to
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct List {
+    /// From the first item's marker to the end of the last item; items with the same span form one list
     pub span: Span,
+    /// Bullets or numbers
     pub kind: ListKind,
     /// `-`, `*` or `+` for bullets, `.` or `)` for ordered lists
     pub delimiter: char,
@@ -488,10 +553,13 @@ pub struct List {
     pub tight: bool,
 }
 
+/// Whether a list has bullets or numbers
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ListKind {
+    /// `-`, `*` or `+` items
     Bullet,
+    /// `1.` or `1)` items
     Ordered,
 }
 
@@ -500,37 +568,51 @@ pub enum ListKind {
 pub struct Task {
     /// The character between the brackets
     pub span: Span,
+    /// Whether it's `[x]` or `[X]` rather than `[ ]`
     pub checked: bool,
 }
 
+/// A table column's alignment, from its delimiter row
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Align {
+    /// `---`
     None,
+    /// `:--`
     Left,
+    /// `:-:`
     Center,
+    /// `--:`
     Right,
 }
 
+/// A table's row
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Row {
+    /// The row's line, from its first byte to its last, without the line ending
     pub span: Span,
+    /// Whether it's the header row, above the delimiter row
     #[serde(default, skip_serializing_if = "is_false")]
     pub header: bool,
+    /// Its cells, as many as written
     pub cells: Vec<Cell>,
 }
 
+/// A table's cell
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Cell {
     /// The cell's content without the pipes and the spaces around it
     pub span: Span,
+    /// Its inline content
     pub content: Vec<Inline>,
 }
 
 /// A line of inline Markdown that is part of its block's syntax, such as a directive's or callout's title
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Line {
+    /// From the line's first byte of content to its last, without the line ending
     pub span: Span,
+    /// Its inline content
     pub content: Vec<Inline>,
 }
 
@@ -539,11 +621,13 @@ pub struct Line {
 pub struct Attrs {
     /// From `{` to `}`
     pub span: Span,
+    /// The entries, in the order written
     pub entries: Vec<Attr>,
 }
 
 impl Attrs {
     /// The value of the last `key=value` with this key
+    #[must_use]
     pub fn get(&self, key: &str) -> Option<&str> {
         self.entries.iter().rev().find_map(|entry| match entry {
             Attr::Pair { key: k, value } if k == key => Some(value.as_str()),
@@ -552,75 +636,119 @@ impl Attrs {
     }
 }
 
+/// One entry of attributes. In JSON it's `{key, value}`, `{class}` or `{id}`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum Attr {
-    Pair { key: String, value: String },
-    Class { class: String },
-    Id { id: String },
+    /// `key=value` or `key="a value"`
+    Pair {
+        /// The key before `=`
+        key: String,
+        /// The value after `=`, without quotes
+        value: String,
+    },
+    /// `.class`
+    Class {
+        /// The class after `.`
+        class: String,
+    },
+    /// `#id`
+    Id {
+        /// The id after `#`
+        id: String,
+    },
 }
 
 /// The tags an underline is written between. Markdown has none, so Kioku writes HTML's `<u>`, which Obsidian, GitHub
 /// and Pandoc read too.
 pub(crate) const UNDERLINE: (&str, &str) = ("<u>", "</u>");
 
+/// An inline node of a paragraph, heading, title or table cell: where it is, and what it is
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Inline {
+    /// The node's source, from its first byte to its last
     pub span: Span,
+    /// What the node is, with its fields; in JSON they're the node's own, beside `type`
     #[serde(flatten)]
     pub kind: InlineKind,
 }
 
+/// What an inline node is. In JSON the variant is the node's `type`, in snake case, and its fields sit beside
+/// it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 #[non_exhaustive]
 pub enum InlineKind {
+    /// Text, with escapes and entities read
     Text {
+        /// What the text says, which may differ from its source, as `*` for `\*`
         text: String,
     },
+    /// A line ending within a paragraph
     SoftBreak,
     /// Two spaces or a backslash at the end of a line
     LineBreak,
+    /// A code span, `` `code` ``
     Code {
+        /// The code between the backticks
         text: String,
     },
+    /// Emphasis, `*text*` or `_text_`
     Emph {
+        /// The emphasized text
         children: Vec<Inline>,
     },
+    /// Strong emphasis, `**text**` or `__text__`
     Strong {
+        /// The emphasized text
         children: Vec<Inline>,
     },
+    /// Strikethrough, `~~text~~`
     Strike {
+        /// The struck text
         children: Vec<Inline>,
     },
     /// `<u>text</u>`: Markdown has no underline, so it's written as HTML, as Obsidian and GitHub read it
     Underline {
+        /// The text between the tags
         children: Vec<Inline>,
     },
     /// `==text==`
     Highlight {
+        /// The text between the `==`s
         children: Vec<Inline>,
     },
+    /// A link, `[text](url "title")`, a reference link, or an autolink
     Link {
+        /// The destination
         url: String,
+        /// The title, empty without one
         #[serde(default, skip_serializing_if = "String::is_empty")]
         title: String,
         /// `<https://…>` or a bare `www.…` link
         #[serde(default, skip_serializing_if = "is_false")]
         autolink: bool,
+        /// The link's text
         children: Vec<Inline>,
     },
+    /// An image, `![alt](url "title")`
     Image {
+        /// The image's address
         url: String,
+        /// The title, empty without one
         #[serde(default, skip_serializing_if = "String::is_empty")]
         title: String,
+        /// The alt text
         children: Vec<Inline>,
     },
     /// `[[target#heading|label]]`, or `![[target]]` to embed
     WikiLink {
+        /// The page it names, before `#` or `|`
         target: String,
+        /// The heading after `#`
         #[serde(default, skip_serializing_if = "Option::is_none")]
         heading: Option<String>,
+        /// Whether it's an embed, `![[…]]`
         #[serde(default, skip_serializing_if = "is_false")]
         embed: bool,
         /// The label after `|`, empty without one
@@ -633,34 +761,49 @@ pub enum InlineKind {
         /// The first day, with its time; absent for a template's mention
         #[serde(default, skip_serializing_if = "Option::is_none")]
         start: Option<String>,
+        /// The last day of a range, with its time
         #[serde(default, skip_serializing_if = "Option::is_none")]
         end: Option<String>,
     },
     /// `[text]{attrs}`
     Span {
+        /// The attributes after the brackets
         attrs: Attrs,
+        /// The text between the brackets
         children: Vec<Inline>,
     },
     /// `$x$`, or `$$x$$` for display math
     Math {
+        /// The LaTeX between the `$`s
         text: String,
+        /// Whether it's `$$x$$`, display math
         #[serde(default, skip_serializing_if = "is_false")]
         display: bool,
     },
+    /// Inline HTML, a tag or comment, kept as written
     Html {
+        /// The HTML as written
         text: String,
     },
     /// An Obsidian comment in a line, `%%…%%`: reserved, kept as written
     Comment {
+        /// The comment as written, with its `%%`s
         text: String,
     },
     /// A footnote reference, `[^1]`: reserved, kept as written
     Footnote {
+        /// The reference as written
         text: String,
     },
 }
 
 /// Inline nodes as the text a reader sees: marks dropped, links as their label, breaks as spaces
+///
+/// ```
+/// let content = kioku_markdown::parse_inline("Pack the **tent** for [[Lisbon]] @2026-12-02");
+/// assert_eq!(kioku_markdown::plain_text(&content), "Pack the tent for Lisbon @2026-12-02");
+/// ```
+#[must_use]
 pub fn plain_text(nodes: &[Inline]) -> String {
     let mut out = String::new();
     push_plain(nodes, &mut out);

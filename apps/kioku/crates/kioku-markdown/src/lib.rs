@@ -1,45 +1,73 @@
-//! Kioku's Markdown engine. Everything in Kioku reads and writes pages through this crate: the index, MCP, link
-//! rewriting and the editor. It does no I/O and keeps no state.
+//! The grammar of a Kioku page's body: a page parsed into blocks and inline nodes with byte spans, and an edited
+//! tree written back so that only what the person changed changes. Everything in Kioku reads and writes pages
+//! through this crate: the index, `kioku mcp`, link rewriting and the editor. It does no I/O and keeps no state.
 //!
-//! - [`parse`] reads a page into a [`Document`]: frontmatter, then a tree of generic blocks and inline nodes, each
-//!   with its byte span in the page
-//! - [`extract`] collects what the index needs from a parsed page, and [`outline`] and [`search_text`] what a reader
-//!   sees of it
-//! - [`serialize`] writes the editor's tree, an [`EditDocument`], back over the page it was read from, copying the
-//!   bytes of everything the person didn't touch
-//! - [`check`], the write guard, refuses a save that would change a block the person didn't change
+//! - [`parse`] reads a page into a [`Document`]: its [`Frontmatter`], then a tree of [`Block`]s and [`Inline`]
+//!   nodes, each with its [`Span`] in the page. [`frontmatter`] finds where the body starts without parsing it.
+//! - [`extract`] collects a page's links, date mentions, headings and blocks by name, [`outline`] its headings
+//!   and [`search_text`] its text without syntax.
+//! - [`serialize`] writes the editor's tree, an [`EditDocument`], over the page it was read from, copying the bytes
+//!   of everything the person didn't touch, and runs the write guard, [`check`], before it returns.
 //!
 //! ```
-//! let text = "- [ ] Pack for [[Lisbon]] @2026-12-02\n";
-//! let document = kioku_markdown::parse(text);
-//! let facts = kioku_markdown::extract(&document);
+//! use kioku_markdown::{extract, parse, BlockKind};
 //!
+//! let page = "---\ntitle: Trip\n---\n- [ ] Pack for [[Lisbon]] @2026-12-02\n";
+//! let document = parse(page);
+//! assert!(matches!(document.blocks[0].kind, BlockKind::Item { .. }));
+//!
+//! let facts = extract(&document);
 //! assert_eq!(facts.links[0].target, "Lisbon");
-//! let span = facts.dates[0].span;
-//! assert_eq!(&text[span.start..span.end], "@2026-12-02");
+//! assert_eq!(facts.dates[0].span.of(page), "@2026-12-02");
 //! ```
 //!
-//! Saving, as the save path does it:
+//! Saving, as the editor does: blocks the person didn't touch are kept by their spans, and changed or new ones are
+//! written out.
 //!
 //! ```
+//! use kioku_markdown::{parse, serialize, EditDocument};
+//!
 //! let original = "# Plans\n\n- Tent\n- Stove\n";
-//! let document = kioku_markdown::parse(original);
-//! let mut edit = kioku_markdown::EditDocument::untouched(&document);
-//! // The person added a to-do after the list
+//! let mut edit = EditDocument::untouched(&parse(original));
 //! edit.blocks.push(serde_json::from_str(
 //!     r#"{"type": "item", "list": "bullet", "task": false,
 //!         "children": [{"type": "paragraph", "content": [{"type": "text", "text": "Matches"}]}]}"#,
 //! )?);
-//! let output = kioku_markdown::serialize(&edit, original)?;
-//! kioku_markdown::check(original, &output.text, &output.changes)?;
+//! let output = serialize(&edit, original)?;
 //! assert_eq!(output.text, "# Plans\n\n- Tent\n- Stove\n- [ ] Matches\n");
 //! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
-//! The grammar is fixed by the body spec, `SPEC.md`: CommonMark and GFM, plus Kioku's forms, and what a reader also
-//! accepts from other tools by `COMPATIBILITY.md`. Blocks extend it by
-//! name, never by syntax: a `:::name` container or a ```` ```kioku-name@1 ```` fenced block becomes a generic node,
-//! and the crate gives no meaning to a name beyond the spec's vocabulary in [`ATTRIBUTE_KEYS`] and [`FENCES`].
+//! # How a page is read
+//!
+//! comrak decides the block structure: one parse, with the extensions the grammar uses, decides where every block
+//! starts and ends, containers included, which are comrak's block directives. The crate interprets what comrak
+//! made, such as a container's opening line, a fence's info string, attributes and anchors ending a lead text,
+//! and the inline forms comrak doesn't know, and none of it moves a block's boundary.
+//!
+//! # Spans
+//!
+//! Spans are byte offsets `[start, end)` into the text as given, with a byte order mark, `\r\n` line endings and
+//! tabs left in place; a lone `\r` ends a line, as in CommonMark. A block's span runs from its first byte, such as
+//! a list item's marker or a quote's `>`, to the end of its last line, without the line ending, and its lines after
+//! the first hold their containers' prefixes. Values such as a text node's `text` hold what the Markdown means,
+//! with escapes and entities read; spans hold where it is. Bytes between sibling nodes, such as blank lines and
+//! link reference definitions, belong to no node, and [`serialize`] copies them from the original page.
+//!
+//! # Depth
+//!
+//! The tree nests at most 100 levels: a quote, callout or inline node deeper than that is kept as its source, an
+//! `html` block or a text node, and comrak opens no list or container that deep. So no walk over the tree runs out
+//! of stack, however deep a page nests.
+//!
+//! # The grammar
+//!
+//! The body spec, `SPEC.md`, and what a reader also accepts from other tools, `COMPATIBILITY.md`, both beside this
+//! crate, are normative. Blocks extend the grammar by name, never by syntax: a `:::name` container or a
+//! ```` ```kioku-name@1 ```` fenced block becomes a generic node, and the crate gives no meaning to a name beyond the
+//! spec's vocabulary in [`ATTRIBUTE_KEYS`] and [`FENCES`].
+
+#![warn(missing_docs)]
 
 mod ast;
 mod attrs;
@@ -73,3 +101,8 @@ pub use parse::{frontmatter, parse, parse_inline};
 pub use registry::{canonical_entries, fence_version, ATTRIBUTE_KEYS, COLORS, FENCES};
 pub use search::search_text;
 pub use serialize::{serialize, serialize_unchecked, Change, Output, Placed};
+
+/// The README's example, run as a doc test
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

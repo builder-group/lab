@@ -5,6 +5,13 @@ use crate::ast::{plain_text, walk, BlockKind, Document, Line};
 /// The page as plain text, one block per line: the text of paragraphs, headings, titles and table cells, code and
 /// math as written, and HTML without its tags. Fenced blocks are settings, and comments and the other reserved forms
 /// aren't read, so they're left out, as is the frontmatter.
+///
+/// ```
+/// let page = "# Plans\n\n- Pack the **tent** for [[Lisbon|the trip]]\n\n%% a note to self %%\n";
+/// let text = kioku_markdown::search_text(&kioku_markdown::parse(page));
+/// assert_eq!(text, "Plans\nPack the tent for the trip\n");
+/// ```
+#[must_use]
 pub fn search_text(document: &Document) -> String {
     let mut out = String::new();
     for block in walk(&document.blocks) {

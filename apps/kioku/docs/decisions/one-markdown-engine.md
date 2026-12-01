@@ -56,7 +56,7 @@ This is the current fit.
 - The editor calls it over Tauri IPC, `parse_page` when a page opens and `serialize_page` on a save, and never parses Markdown itself.
 - The crate does no I/O and keeps no state. Frontmatter has its own reader and writer in the `kioku-format` crate.
 
-The crate's [README](../../crates/kioku-markdown/README.md) holds the grammar, the payload and the guarantees.
+The crate's [spec](../../crates/kioku-markdown/SPEC.md) holds the grammar, and its [README](../../crates/kioku-markdown/README.md) and API docs the payload and the guarantees.
 
 ## Consequences
 
