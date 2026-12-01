@@ -12,7 +12,7 @@ use crate::modules::history::agent_edits;
 use crate::modules::history::git::Version;
 use crate::modules::history::versions;
 use crate::modules::index;
-use crate::modules::pages::frontmatter::{self, CREATED_KEY};
+use kioku_format::frontmatter::{self, CREATED_KEY};
 use serde::Serialize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};

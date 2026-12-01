@@ -155,9 +155,9 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("WINDOWS", database::dates::WINDOWS)
         .constant("RELATIVE_DAYS", database::dates::RELATIVE_DAYS)
         .constant("MENU_SHORTCUTS", menu::shortcuts())
-        .constant("DATABASE_FILE", files::layout::DATABASE_FILE)
-        .constant("SETTINGS_FILE", files::layout::SETTINGS_FILE)
-        .constant("TEMPLATE_FOLDER", files::layout::TEMPLATE_FOLDER)
+        .constant("DATABASE_FILE", kioku_format::layout::DATABASE_FILE)
+        .constant("SETTINGS_FILE", kioku_format::layout::SETTINGS_FILE)
+        .constant("TEMPLATE_FOLDER", kioku_format::layout::TEMPLATE_FOLDER)
         // Every command answers with a `Result` whose error is a `KiokuError`. The window's `typedError` turns it into
         // a thrown `CommandError`, see `src/environment/host/errors.ts`, the one place an error's shape meets the
         // window.

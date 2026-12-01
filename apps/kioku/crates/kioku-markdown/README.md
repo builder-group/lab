@@ -27,8 +27,8 @@ It owns these rules, and everything else asks it:
 
 It isn't:
 
-- **A file layer.** It does no I/O and keeps no state. File names and link resolution belong to `files::names` and `pages::resolve`, versions to the workspace.
-- **A YAML reader.** Frontmatter and fenced blocks' bodies come back as raw text. `pages::frontmatter` reads frontmatter, and each block reads its own body.
+- **A file layer.** It does no I/O and keeps no state. File names and link resolution belong to the `kioku-format` crate and `pages::resolve`, versions to the workspace.
+- **A YAML reader.** Frontmatter and fenced blocks' bodies come back as raw text. `kioku-format` reads frontmatter, and each block reads its own body.
 - **A block registry.** It reads `:::toggle` and ` ```kioku-view ` as a directive and a fence with a name, and gives no meaning to any name. The editor's blocks do.
 - **A renderer.** It returns a tree with spans; the window draws it.
 

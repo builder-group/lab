@@ -16,7 +16,7 @@
 
 use super::diff::{diff, Run};
 use crate::modules::files;
-use crate::modules::pages::frontmatter;
+use kioku_format::frontmatter;
 use serde::Serialize;
 
 /// Lines of a text, counted from 0, `end` not included

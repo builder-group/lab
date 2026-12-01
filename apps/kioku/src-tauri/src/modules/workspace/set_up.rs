@@ -13,9 +13,9 @@
 use crate::common::KiokuError;
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace;
-use crate::modules::files::layout::DATABASE_FILE;
 use crate::modules::files::{self, trust};
 use crate::modules::history;
+use kioku_format::layout::DATABASE_FILE;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -163,7 +163,7 @@ pub fn own_pages(root: &Path) -> Result<usize, KiokuError> {
         .filter(|entry| !entry.is_dir && entry.path.ends_with(".md") && entry.path != "AGENTS.md")
         .filter(|entry| !unchanged(&entry.path))
         .filter(|entry| {
-            let folder = files::names::parent(&entry.path);
+            let folder = kioku_format::names::parent(&entry.path);
             return !example_folders.contains(&folder);
         })
         .count();

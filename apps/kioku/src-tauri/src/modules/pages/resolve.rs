@@ -8,10 +8,10 @@
 //! The same reading answers the other way round: the pages whose links name a page, its backlinks.
 
 use crate::modules::database::schema::{Kind, Schemas};
-use crate::modules::files::layout::{DATABASE_FILE, TEMPLATE_FOLDER};
-use crate::modules::files::names::{fold, parent, strip_md, title_of};
 use crate::modules::index;
 use crate::modules::pages::links;
+use kioku_format::layout::{DATABASE_FILE, TEMPLATE_FOLDER};
+use kioku_format::names::{fold, parent, strip_md, title_of};
 use rusqlite::{params, Connection};
 use serde::Serialize;
 use std::collections::HashSet;

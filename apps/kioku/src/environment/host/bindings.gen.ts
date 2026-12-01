@@ -47,7 +47,7 @@ export const commands = {
 	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
 	/**
 	 *  Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
-	 *  (`files::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
+	 *  (`kioku_format::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
 	 *  taken there. Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
 	 *  `Op::Create`.
 	 */

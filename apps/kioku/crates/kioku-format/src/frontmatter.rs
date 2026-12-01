@@ -9,7 +9,7 @@
 //! Every change is read back before it is answered: the properties must be the old ones with only the change made,
 //! and the body must be the same, or the change is refused with `Refusal::Unsafe` rather than written.
 
-use crate::modules::pages::yaml;
+use crate::yaml;
 use serde_json::{Map, Value};
 use yaml_rust2::{Yaml, YamlLoader};
 

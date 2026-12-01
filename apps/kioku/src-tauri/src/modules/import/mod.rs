@@ -35,10 +35,10 @@ mod values;
 mod tests;
 
 use crate::modules::files;
-use crate::modules::files::format::Format;
-use crate::modules::files::names::{asset_name, file_name, fold, join, name_of, parent};
 use crate::modules::history;
-use crate::modules::pages::frontmatter;
+use kioku_format::format::Format;
+use kioku_format::frontmatter;
+use kioku_format::names::{asset_name, file_name, fold, join, name_of, parent};
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
 use names::Names;
 use serde::Serialize;
@@ -1066,7 +1066,7 @@ impl<'a> Import<'a> {
             }
             let yaml = self.database_yaml(d);
             self.write_file(
-                &format!("{folder}/{}", crate::modules::files::layout::DATABASE_FILE),
+                &format!("{folder}/{}", kioku_format::layout::DATABASE_FILE),
                 &yaml,
             )?;
         }

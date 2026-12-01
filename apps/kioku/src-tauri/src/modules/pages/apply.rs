@@ -10,7 +10,7 @@
 //!   reads, see `check_config`. No op changes a hidden path, see `refuse_hidden`.
 //! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
 //!   `pages::rename`), delete or revert,
-//!   or change properties line by line through `pages::frontmatter`: of one page, or a property's or option's name
+//!   or change properties line by line through `kioku_format::frontmatter`: of one page, or a property's or option's name
 //!   in every row of a database at once. A rename that fails partway, of a page or across a database, undoes the
 //!   steps before it.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
@@ -28,16 +28,17 @@ use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::{events, workspace};
 use crate::modules::database::definition::{self, PropertyType};
-use crate::modules::files::format::{self, Format};
-use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
-use crate::modules::files::names::{self, fold, is_page, parent, strip_md, title_of};
+use crate::modules::files::names::free_path;
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::favorites::{self, TypeChange};
-use crate::modules::pages::frontmatter::{self, Refusal};
 use crate::modules::pages::{order, rename};
 use crate::modules::templates::{self, render};
 use crate::modules::trash;
+use kioku_format::format::{self, Format};
+use kioku_format::frontmatter::{self, Refusal};
+use kioku_format::layout::{DATABASE_FILE, SETTINGS_FILE};
+use kioku_format::names::{self, fold, is_page, parent, strip_md, title_of};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -66,7 +67,7 @@ pub enum Op {
         base: Base,
         merge: Merge,
     },
-    /// A new page in `folder` with `text`, named for `title` (`files::names::file_name`), with ` 2` added when that
+    /// A new page in `folder` with `text`, named for `title` (`kioku_format::names::file_name`), with ` 2` added when that
     /// name, its folder of subpages or the title in a database is taken there. With `last_among`, the names of the
     /// rest of what is in `folder` as the sidebar shows them, it goes last in the folder's `order:`, as Notion puts a
     /// new page at the end; a folder that keeps no order lists it by title.
@@ -410,7 +411,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
         } => {
             let folder = folder.trim_matches('/');
             let name = format!("{}.md", names::file_name(&title));
-            let path = names::free_path(root, folder, &name, false);
+            let path = free_path(root, folder, &name, false);
             let mut touched =
                 write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
             if let Some(others) = last_among {
@@ -427,7 +428,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             last_among,
         } => {
             let folder = folder.trim_matches('/');
-            let path = names::free_path(root, folder, &names::file_name(&title), true);
+            let path = free_path(root, folder, &names::file_name(&title), true);
             let file = names::join(&path, DATABASE_FILE);
             let mut touched =
                 write(root, author, file, new_database(), Base::New, Merge::Refuse)?.touched;
@@ -475,7 +476,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
                 from.clone()
             } else {
                 let untitled = format!("Untitled{extension}");
-                names::free_path(root, parent(&from), &untitled, is_database)
+                free_path(root, parent(&from), &untitled, is_database)
             };
             let mut step = rename(root, author, from, to)?;
             if let Done::Moved(relocated) = &mut step.done {
@@ -892,7 +893,7 @@ fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step
             "{name} can't be added as a file. Import Markdown pages instead."
         )));
     }
-    let path = names::free_path(root, folder.trim_matches('/'), &name, false);
+    let path = free_path(root, folder.trim_matches('/'), &name, false);
     resolve(root, &path)?;
     files::write_bytes(root, &path, &bytes)?;
     return Ok(Step {
@@ -973,7 +974,7 @@ fn duplicate(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuErro
             "{path} isn't a page or a database"
         )));
     }
-    let to = names::free_path(root, parent(path), names::name_of(path), is_database);
+    let to = free_path(root, parent(path), names::name_of(path), is_database);
     let plan = rename::plan(root, path, &to)?;
     let texts: std::collections::HashMap<&str, &str> = plan
         .rewrites
@@ -1163,7 +1164,7 @@ fn move_into(
         });
     }
     let is_dir = root.join(&from).is_dir();
-    let to = names::free_path(root, &folder, names::name_of(&from), is_dir);
+    let to = free_path(root, &folder, names::name_of(&from), is_dir);
     return rename(root, author, from, to);
 }
 
@@ -2477,10 +2478,16 @@ mod tests {
         let (dir, root) = workspace();
         let list = "---\norder:\n  - Fuses\n  - Inverter notes\n---\n![Wiring](Van%20list/wiring.png)\n\n[[Van list/Inverter notes]]\n\n[[Van list/Fuses|fuses]] and [[Elsewhere]]\n";
         for (path, text) in [
-            ("Projects.md", "---\norder:\n  - Van list\n  - Garden\n---\n"),
+            (
+                "Projects.md",
+                "---\norder:\n  - Van list\n  - Garden\n---\n",
+            ),
             ("Projects/Van list.md", list),
             ("Projects/Van list/Inverter notes.md", "Pure sine.\n"),
-            ("Projects/Van list/Fuses.md", "Back to [[Projects/Van list]].\n"),
+            (
+                "Projects/Van list/Fuses.md",
+                "Back to [[Projects/Van list]].\n",
+            ),
             ("Projects/Van list/wiring.png", "png"),
             ("Projects/Garden.md", "Beds.\n"),
             ("Elsewhere.md", "See [[Projects/Van list/Fuses]].\n"),
@@ -2490,12 +2497,27 @@ mod tests {
         let copy = duplicate_path(root.clone(), "Projects/Van list.md".into()).unwrap();
         assert_eq!(copy, "Projects/Van list 2.md");
         let copied = read(&dir, "Projects/Van list 2.md");
-        assert!(copied.contains("![Wiring](Van%20list%202/wiring.png)"), "{copied}");
-        assert!(copied.contains("[[Projects/Van list 2/Inverter notes]]"), "{copied}");
-        assert!(copied.contains("[[Projects/Van list 2/Fuses|fuses]]"), "{copied}");
+        assert!(
+            copied.contains("![Wiring](Van%20list%202/wiring.png)"),
+            "{copied}"
+        );
+        assert!(
+            copied.contains("[[Projects/Van list 2/Inverter notes]]"),
+            "{copied}"
+        );
+        assert!(
+            copied.contains("[[Projects/Van list 2/Fuses|fuses]]"),
+            "{copied}"
+        );
         assert!(copied.contains("[[Elsewhere]]"), "{copied}");
-        assert!(copied.contains("  - Fuses\n  - Inverter notes\n"), "{copied}");
-        assert_eq!(read(&dir, "Projects/Van list 2/Inverter notes.md"), "Pure sine.\n");
+        assert!(
+            copied.contains("  - Fuses\n  - Inverter notes\n"),
+            "{copied}"
+        );
+        assert_eq!(
+            read(&dir, "Projects/Van list 2/Inverter notes.md"),
+            "Pure sine.\n"
+        );
         assert_eq!(
             read(&dir, "Projects/Van list 2/Fuses.md"),
             "Back to [[Projects/Van list 2]].\n"
@@ -2503,7 +2525,10 @@ mod tests {
         assert!(dir.path().join("Projects/Van list 2/wiring.png").is_file());
         // The original and the pages linking to it stay as they were
         assert_eq!(read(&dir, "Projects/Van list.md"), list);
-        assert_eq!(read(&dir, "Elsewhere.md"), "See [[Projects/Van list/Fuses]].\n");
+        assert_eq!(
+            read(&dir, "Elsewhere.md"),
+            "See [[Projects/Van list/Fuses]].\n"
+        );
         // Right after the original in the parent's order
         assert_eq!(
             read(&dir, "Projects.md"),

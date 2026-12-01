@@ -3,7 +3,7 @@
 //! a file without it is version 1, and a version newer than this build knows is read but never written. There
 //! are no migrations; see "Format versions" in `docs/workspace-format.md`.
 
-use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
+use crate::layout::{DATABASE_FILE, SETTINGS_FILE};
 use yaml_rust2::{Yaml, YamlLoader};
 
 /// The tag's key at the top of the file

@@ -14,9 +14,9 @@
 //! word, and its values are filled in after reading. Renames of a property in a template read it the same way.
 
 use crate::modules::database::dates;
-use crate::modules::pages::frontmatter::{self, Refusal};
 use crate::modules::templates::periods;
 use chrono::{Datelike, NaiveDate, NaiveTime};
+use kioku_format::frontmatter::{self, Refusal};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
@@ -309,7 +309,7 @@ fn same(read: &Value, filled: &Value) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::pages::frontmatter;
+    use kioku_format::frontmatter;
 
     fn day(text: &str) -> NaiveDate {
         return NaiveDate::parse_from_str(text, "%Y-%m-%d").unwrap();

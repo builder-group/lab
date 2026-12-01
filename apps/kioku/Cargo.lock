@@ -2025,6 +2025,7 @@ name = "kioku"
 version = "0.0.1"
 dependencies = [
  "chrono",
+ "kioku-format",
  "kioku-markdown",
  "libc",
  "notify",
@@ -2050,6 +2051,15 @@ dependencies = [
  "ureq",
  "yaml-rust2",
  "zip",
+]
+
+[[package]]
+name = "kioku-format"
+version = "0.0.1"
+dependencies = [
+ "serde_json",
+ "unicode-normalization",
+ "yaml-rust2",
 ]
 
 [[package]]

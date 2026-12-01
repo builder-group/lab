@@ -6,8 +6,8 @@
 //! first natural break: see `VersionsCx` in `src/modules/versions/` and `close_version` in `commands.rs` beside this file.
 
 use crate::environment::git::FileState;
-use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
-use crate::modules::files::names;
+use kioku_format::layout::{DATABASE_FILE, SETTINGS_FILE};
+use kioku_format::names;
 
 /// What a version did to a file, in the words Changes and History show beside it
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

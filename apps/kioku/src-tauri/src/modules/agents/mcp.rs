@@ -11,14 +11,14 @@ use crate::modules::database::definition;
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
 use crate::modules::database::schema::Schemas;
-use crate::modules::files::format::{self, Format};
-use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
-use crate::modules::files::names::{self, is_page, title_of};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
-use crate::modules::pages::{frontmatter, yaml};
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
+use kioku_format::format::{self, Format};
+use kioku_format::layout::{DATABASE_FILE, SETTINGS_FILE};
+use kioku_format::names::{self, is_page, title_of};
+use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -497,7 +497,7 @@ fn apply_edits(text: &str, edits: &[TextEdit]) -> Result<String, String> {
     return Ok(text);
 }
 
-/// `text` with `properties` set line by line, like the app's property edits, see `pages::frontmatter`
+/// `text` with `properties` set line by line, like the app's property edits, see `kioku_format::frontmatter`
 fn with_properties(
     path: &str,
     text: &str,

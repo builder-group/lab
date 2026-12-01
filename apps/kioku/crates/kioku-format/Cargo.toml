@@ -1,0 +1,13 @@
+[package]
+name = "kioku-format"
+version = "0.0.1"
+description = "The rules of Kioku's workspace format: file names, layout, format versions, frontmatter and YAML merge"
+authors = ["builder.group"]
+license = "AGPL-3.0-only"
+edition = "2021"
+publish = false
+
+[dependencies]
+serde_json = "1.0.154"
+yaml-rust2 = "0.13"
+unicode-normalization = "0.1"

@@ -4,7 +4,7 @@
 //! the file's other keys, comments, order and quotes stay as written. `Op::SetSettings` writes the file's other keys,
 //! such as `name:`, and `Op::SetPropertyType` the types of `properties:`, the same way.
 
-use crate::modules::pages::frontmatter::{self, Refusal};
+use kioku_format::frontmatter::{self, Refusal};
 use serde::Deserialize;
 use serde_json::{Map, Value};
 

@@ -3,9 +3,9 @@
 
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace;
-use crate::modules::files::layout::DATABASE_FILE;
-use crate::modules::files::names::{is_page, join, name_of, parent, strip_md};
 use crate::modules::files::trust::{self, Origin};
+use kioku_format::layout::DATABASE_FILE;
+use kioku_format::names::{is_page, join, name_of, parent, strip_md};
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};

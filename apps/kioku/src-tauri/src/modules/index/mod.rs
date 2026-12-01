@@ -16,9 +16,10 @@ pub mod fresh;
 use crate::environment::{events, workspace};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
-use crate::modules::files::names::{self, fold, folded, is_page, title_of};
-use crate::modules::pages::{frontmatter, links};
+use crate::modules::pages::links;
 use fresh::Reader;
+use kioku_format::frontmatter;
+use kioku_format::names::{self, fold, folded, is_page, title_of};
 use rusqlite::functions::FunctionFlags;
 use rusqlite::types::ValueRef;
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension, TransactionBehavior};
@@ -1043,11 +1044,17 @@ mod tests {
         write(root, "Groceries.md", "Bread\n");
         let found = |text: &str| -> Vec<(String, bool)> {
             let hits = with_index(root, |conn| search(conn, root, text, 10)).unwrap();
-            return hits.into_iter().map(|hit| (hit.path, hit.partial)).collect();
+            return hits
+                .into_iter()
+                .map(|hit| (hit.path, hit.partial))
+                .collect();
         };
 
         // Every word found: only those pages
-        assert_eq!(found("solar panel"), [("Solar panel.md".to_string(), false)]);
+        assert_eq!(
+            found("solar panel"),
+            [("Solar panel.md".to_string(), false)]
+        );
         // "cables" finds "cable", and the pages with two of the three words come before the one with one
         let partial = found("solar panel cables");
         assert!(partial.iter().all(|(_, is_partial)| *is_partial));

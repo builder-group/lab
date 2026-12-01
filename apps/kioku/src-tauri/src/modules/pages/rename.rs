@@ -23,11 +23,11 @@
 use crate::common::KiokuError;
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
-use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE, TEMPLATE_FOLDER};
-use crate::modules::files::names::{fold, is_page, parent, strip_md, title_of};
 use crate::modules::index;
 use crate::modules::pages::{favorites, images, links, order};
 use crate::modules::templates;
+use kioku_format::layout::{DATABASE_FILE, SETTINGS_FILE, TEMPLATE_FOLDER};
+use kioku_format::names::{fold, is_page, parent, strip_md, title_of};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
