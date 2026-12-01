@@ -72,7 +72,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	// Turn into's or Color's submenu while it shows, with its highlighted row
 	const [submenu, setSubmenu] = React.useState<{ kind: TSubmenu; index: number } | null>(null);
 	// Move to swaps the actions for a page search
-	const [isMoving, setIsMoving] = React.useState(false);
+	const [isMoving, setIsMoving] = React.useState(menu.isMoving === true);
 
 	// What the menu acts on, read once when it opens
 	const [info] = React.useState(() => {
@@ -207,6 +207,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			id: 'move',
 			label: 'Move to…',
 			icon: CornerUpRightIcon,
+			shortcut: '⌘⇧P',
 			run: () => setIsMoving(true)
 		},
 		{

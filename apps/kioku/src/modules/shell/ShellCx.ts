@@ -3,9 +3,15 @@ import { isNative, MENU_SHORTCUTS, onAppMenu, type AppMenu } from '@/environment
 import { LINK_KEY_EVENT } from '../editor';
 import { toggleMarkdownMode, type TPagePanelView } from '../page';
 import { openLatestEdit } from '../source-control';
-import type { TSettingsSection, TTabMode, WorkspaceCx } from '../workspace';
+import {
+	pageAncestors,
+	type TSettingsSection,
+	type TTabMode,
+	type WorkspaceCx
+} from '../workspace';
 import { AgentActivityCx } from './AgentActivityCx';
 import { NotionApiImportCx } from './NotionApiImportCx';
+import { pageKeyOf, type TPageKey } from './page-keys';
 import { SetupCx } from './SetupCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
@@ -43,6 +49,11 @@ export class ShellCx {
 	readonly $isTrashOpen = createState(false);
 	/** The page or database "Move to…" is choosing a place for */
 	readonly $movingPath = createState<string | null>(null);
+	/**
+	 * The page ⌘⇧R renames: its sidebar row takes it and renames in place, or else its title gets the keys with its
+	 * text selected, see `runPageKey`
+	 */
+	readonly $renamingPath = createState<string | null>(null);
 	/** The component gallery, in development builds only */
 	readonly $isDesignOpen = createState(false);
 	/** The page panel on the right of a page tab */
@@ -86,6 +97,11 @@ export class ShellCx {
 				return;
 			}
 			if (this.undoData(e)) {
+				e.preventDefault();
+				return;
+			}
+			const pageKey = pageKeyOf(e);
+			if (pageKey != null && this.runPageKey(pageKey)) {
 				e.preventDefault();
 				return;
 			}
@@ -242,6 +258,52 @@ export class ShellCx {
 				// ⌘1 to ⌘8 select a tab by its place, ⌘9 the last
 				tabs.selectAt(command.tab === 9 ? -1 : command.tab - 1);
 		}
+	}
+
+	/**
+	 * Runs a page shortcut, see `PAGE_KEYS`, on the page that has the keys: the peek's while it has them, else the
+	 * tab's. Answers whether the key was taken.
+	 */
+	private runPageKey(key: TPageKey): boolean {
+		if (key === 'search') {
+			this.run('search');
+			return true;
+		}
+		const peek = this.workspace.$peek.get();
+		const path =
+			this.panelTarget() === 'peek' && peek != null ? peek.path : this.workspace.tabs.$path.get();
+		if (path == null || !this.isPageTab()) {
+			return false;
+		}
+		if (key === 'parent') {
+			const ancestors = pageAncestors(path, this.workspace.$tree.get(), (p) =>
+				this.workspace.exists(p)
+			);
+			const parent = [...ancestors].reverse().find((ancestor) => ancestor.target != null)?.target;
+			if (parent != null) {
+				this.workspace.tabs.open(parent);
+			}
+			return true;
+		}
+		if (key === 'moveTo') {
+			this.$movingPath.set(path);
+			return true;
+		}
+		this.$renamingPath.set(path);
+		// No sidebar row showed to take it, such as with the sidebar closed: the title takes the keys instead
+		requestAnimationFrame(() => {
+			if (this.$renamingPath.get() !== path) {
+				return;
+			}
+			this.$renamingPath.set(null);
+			const scope = this.panelTarget() === 'peek' ? '[data-peek] ' : '';
+			const title = document.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+				`${scope}[aria-label="Page title"]`
+			);
+			title?.focus();
+			title?.select();
+		});
+		return true;
 	}
 
 	openSidebar(): void {

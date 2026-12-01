@@ -375,7 +375,7 @@ export class BlockChromeCx {
 
 	// MARK: - Block menu
 
-	openMenu(range: TBlockRange, anchor: TRect): void {
+	openMenu(range: TBlockRange, anchor: TRect, isMoving = false): void {
 		if (this.runsFor(range).length === 1) {
 			this.select(range);
 		}
@@ -385,7 +385,8 @@ export class BlockChromeCx {
 			anchor,
 			blocks: this.boxAround(range) ?? anchor,
 			bounds: belowHeader(this.frameEl),
-			query: ''
+			query: '',
+			isMoving
 		});
 	}
 
@@ -1185,6 +1186,11 @@ export class BlockChromeCx {
 			this.openMenu(range, this.anchorOf(range));
 			return true;
 		}
+		// Move to for the selected blocks, as Notion's ⌘⇧P; without a selection it moves the page, see `PAGE_KEYS`
+		if (mod && event.shiftKey && event.code === 'KeyP' && selected != null) {
+			this.openMenu(selected, this.anchorOf(selected), true);
+			return true;
+		}
 		if (
 			mod &&
 			event.shiftKey &&
@@ -1741,6 +1747,8 @@ export interface TBlockMenu {
 	bounds: TBox;
 	/** What its search holds, typed there or in the editor before the search had focus */
 	query: string;
+	/** Opens on Move to's page search, as ⌘⇧P does */
+	isMoving?: boolean;
 }
 
 export type TRect = Pick<

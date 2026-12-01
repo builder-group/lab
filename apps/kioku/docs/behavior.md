@@ -298,6 +298,9 @@ Page text reads as rendered Markdown with Notion's type scale, set once as `--co
 - Lock page, `locked: true`, keeps the page's title, properties and text from edits, and Move to Trash in its menu off, with "Locked" after the crumbs, which unlocks it, as in Notion: [page menu › should keep a locked page from edits until it is unlocked](../e2e/page-menu.e2e.ts)
 - ⌘F or Find in page finds text in the page, ignoring case and leaving out closed toggles: every match marked, Enter and ⇧Enter step through them with "2/5", Escape closes it and gives the caret back. Markdown mode has its text's own ⌘F: [page menu › should find text in the page and step through its matches](../e2e/page-menu.e2e.ts)
 
+- A page offers the same actions from its sidebar row, its ⋯ and the peek's, one list (`shell/page-actions.ts`): Copy link, Duplicate, Move to…, Move to Trash and the like, each place adding only its own, such as the sidebar's Open in side peek, Rename and New page inside, and a page's Full width, Lock page and Find in page. A database's ⋯ says Copy link too. Rows show their keys and clicks, as Notion's menus do: [page menu › should offer the same page actions from the sidebar, the page and a database, with their shortcuts](../e2e/page-menu.e2e.ts)
+- Notion's page keys: ⌘P searches as ⌘K does, ⌘⇧U opens the parent page or database, ⌘⇧P opens Move to for the page, or for the selected blocks in the editor, and ⌘⇧R renames the page in its sidebar row, or in its title while the row doesn't show: [page menu › should search with ⌘P, move with ⌘⇧P, rename with ⌘⇧R and open the parent with ⌘⇧U, as in Notion](../e2e/page-menu.e2e.ts)
+
 ## Page panel
 
 The right side of a page tab holds the page panel, the side peek, or both where the window has room. The panel has two views, Info and Contents, switched by the tabs in its header, each an icon and its name.
