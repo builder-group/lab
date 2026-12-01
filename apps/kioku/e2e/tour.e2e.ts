@@ -65,13 +65,13 @@ test.describe('tour', () => {
 			const media = await fs.readdir(path.join(root, 'welcome-to-kioku/images-and-files'));
 			expect(media.sort()).toEqual(
 				[
-					'Lake at dawn.svg',
-					'Morning chime.m4a',
-					'Packing list.pdf',
-					'Trip budget.csv',
-					'en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg',
-					'en.wikipedia.org.ico',
-					'youtube.com aqz-KE-bpKQ.jpg'
+					'lake-at-dawn.svg',
+					'morning-chime.m4a',
+					'packing-list.pdf',
+					'trip-budget.csv',
+					'en-wikipedia-org-the-great-wave-off-kanagawa.jpg',
+					'en-wikipedia-org.ico',
+					'youtube-com-aqz-ke-bpkq.jpg'
 				].sort()
 			);
 		} finally {

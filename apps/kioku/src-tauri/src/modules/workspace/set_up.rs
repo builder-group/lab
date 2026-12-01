@@ -95,32 +95,32 @@ pub(super) const SEED: &[(&str, &str)] = &[
 /// bookmark and the poster its embed keep beside the page, so the tour shows them offline
 pub(super) const SEED_FILES: &[(&str, &[u8])] = &[
     (
-        "welcome-to-kioku/images-and-files/Lake at dawn.svg",
-        include_bytes!("seed/welcome-to-kioku/images-and-files/Lake at dawn.svg"),
+        "welcome-to-kioku/images-and-files/lake-at-dawn.svg",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/lake-at-dawn.svg"),
     ),
     (
-        "welcome-to-kioku/images-and-files/Morning chime.m4a",
-        include_bytes!("seed/welcome-to-kioku/images-and-files/Morning chime.m4a"),
+        "welcome-to-kioku/images-and-files/morning-chime.m4a",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/morning-chime.m4a"),
     ),
     (
-        "welcome-to-kioku/images-and-files/Packing list.pdf",
-        include_bytes!("seed/welcome-to-kioku/images-and-files/Packing list.pdf"),
+        "welcome-to-kioku/images-and-files/packing-list.pdf",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/packing-list.pdf"),
     ),
     (
-        "welcome-to-kioku/images-and-files/Trip budget.csv",
-        include_bytes!("seed/welcome-to-kioku/images-and-files/Trip budget.csv"),
+        "welcome-to-kioku/images-and-files/trip-budget.csv",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/trip-budget.csv"),
     ),
     (
-        "welcome-to-kioku/images-and-files/en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg",
-        include_bytes!("seed/welcome-to-kioku/images-and-files/en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg"),
+        "welcome-to-kioku/images-and-files/en-wikipedia-org-the-great-wave-off-kanagawa.jpg",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/en-wikipedia-org-the-great-wave-off-kanagawa.jpg"),
     ),
     (
-        "welcome-to-kioku/images-and-files/en.wikipedia.org.ico",
-        include_bytes!("seed/welcome-to-kioku/images-and-files/en.wikipedia.org.ico"),
+        "welcome-to-kioku/images-and-files/en-wikipedia-org.ico",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/en-wikipedia-org.ico"),
     ),
     (
-        "welcome-to-kioku/images-and-files/youtube.com aqz-KE-bpKQ.jpg",
-        include_bytes!("seed/welcome-to-kioku/images-and-files/youtube.com aqz-KE-bpKQ.jpg"),
+        "welcome-to-kioku/images-and-files/youtube-com-aqz-ke-bpkq.jpg",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/youtube-com-aqz-ke-bpkq.jpg"),
     ),
 ];
 
