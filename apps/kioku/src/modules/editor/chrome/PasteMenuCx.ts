@@ -1,4 +1,5 @@
 import { createState } from 'feature-state';
+import { closeHistory } from 'prosemirror-history';
 import { Plugin, PluginKey, TextSelection, type EditorState } from 'prosemirror-state';
 import type { EditorView } from 'prosemirror-view';
 import { AtSignIcon, Link2Icon, type TIcon } from '@/components';
@@ -207,6 +208,7 @@ export class PasteMenuCx {
 			marks.some((mark) => mark.type === linkType && mark.attrs['url'] === url);
 		const text = title?.trim() ?? '';
 		if (isStill && text !== '') {
+			closeHistory(tr);
 			const kept = marks.filter((mark) => mark.type !== linkType);
 			tr.replaceWith(
 				link.from,
@@ -228,6 +230,8 @@ export class PasteMenuCx {
 		const atom = nodeType('atom').create({ text: spec.fromUrl.source(anchor.url) });
 		const block = made.copy(made.content.replaceChild(0, atom));
 		const after = line.pos + line.node.nodeSize;
+		// Its own step, so Undo gives the link back rather than the line before the paste
+		closeHistory(tr);
 		tr.replaceWith(line.pos, after, [block, newBlock(this.registry.require('text'))]);
 		const caret = line.pos + block.nodeSize + 2;
 		view.dispatch(tr.setSelection(TextSelection.create(tr.doc, caret)).scrollIntoView());

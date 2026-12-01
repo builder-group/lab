@@ -6,7 +6,7 @@
 	width: 100%;
 }
 
-.kioku-kernel .ProseMirror .kioku-bookmark {
+.kioku-kernel .ProseMirror a.kioku-bookmark {
 	display: flex;
 	align-items: stretch;
 	min-height: 58px;
@@ -20,11 +20,11 @@
 	transition: background-color 100ms;
 }
 
-.kioku-kernel .ProseMirror .kioku-bookmark:hover {
+.kioku-kernel .ProseMirror a.kioku-bookmark:hover {
 	background: color-mix(in oklab, var(--base-content) 3%, transparent);
 }
 
-.kioku-kernel .ProseMirror .kioku-bookmark:focus-visible {
+.kioku-kernel .ProseMirror a.kioku-bookmark:focus-visible {
 	outline: 2px solid var(--primary);
 	outline-offset: 1px;
 }

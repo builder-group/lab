@@ -91,6 +91,35 @@ pub(super) const SEED: &[(&str, &str)] = &[
     ),
 ];
 
+/// The example workspace's files that aren't text: the tour's PDF, recording and file, and the image and icon its
+/// bookmark and the poster its embed keep beside the page, so the tour shows them offline
+pub(super) const SEED_FILES: &[(&str, &[u8])] = &[
+    (
+        "Welcome to Kioku/Images and files/Packing list.pdf",
+        include_bytes!("seed/Welcome to Kioku/Images and files/Packing list.pdf"),
+    ),
+    (
+        "Welcome to Kioku/Images and files/Morning chime.m4a",
+        include_bytes!("seed/Welcome to Kioku/Images and files/Morning chime.m4a"),
+    ),
+    (
+        "Welcome to Kioku/Images and files/Trip budget.csv",
+        include_bytes!("seed/Welcome to Kioku/Images and files/Trip budget.csv"),
+    ),
+    (
+        "Welcome to Kioku/Images and files/en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg",
+        include_bytes!("seed/Welcome to Kioku/Images and files/en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg"),
+    ),
+    (
+        "Welcome to Kioku/Images and files/en.wikipedia.org.ico",
+        include_bytes!("seed/Welcome to Kioku/Images and files/en.wikipedia.org.ico"),
+    ),
+    (
+        "Welcome to Kioku/Images and files/youtube.com aqz-KE-bpKQ.jpg",
+        include_bytes!("seed/Welcome to Kioku/Images and files/youtube.com aqz-KE-bpKQ.jpg"),
+    ),
+];
+
 /// Sets up the folder at `root` as its first version, unless it has one by now
 pub fn set_up(root: &Path) -> Result<(), KiokuError> {
     return workspace::locked(root, || {
@@ -143,6 +172,12 @@ fn seed(root: &Path) -> Result<Vec<String>, String> {
     for (path, text) in SEED {
         if !is_there(root, path) {
             files::write(root, path, text)?;
+            written.push(path.to_string());
+        }
+    }
+    for (path, bytes) in SEED_FILES {
+        if !is_there(root, path) {
+            files::write_bytes(root, path, bytes)?;
             written.push(path.to_string());
         }
     }
@@ -240,7 +275,11 @@ mod tests {
         fs::write(root.join(".DS_Store"), "").unwrap();
         assert!(open(text(root)).unwrap().is_new);
 
-        let mut seeded: Vec<String> = SEED.iter().map(|(path, _)| path.to_string()).collect();
+        let mut seeded: Vec<String> = SEED
+            .iter()
+            .map(|(path, _)| path.to_string())
+            .chain(SEED_FILES.iter().map(|(path, _)| path.to_string()))
+            .collect();
         seeded.sort();
         assert_eq!(tracked(root), seeded);
         assert_eq!(versions(root), ["Create workspace"]);

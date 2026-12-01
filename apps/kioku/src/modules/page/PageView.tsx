@@ -389,8 +389,13 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								const added = await workspace.addFile(path, file);
 								return added != null ? markdownPath(added) : null;
 							}}
-							openFile={(src) =>
-								void tryOrTell("Couldn't open the file", () => workspace.openFile(path, src))
+							openFile={
+								isNative
+									? (src) =>
+											void tryOrTell("Couldn't open the file", () =>
+												workspace.openFile(path, src)
+											)
+									: undefined
 							}
 							fileInfo={async (src) => {
 								const info = await workspace.fileInfo(path, src);
