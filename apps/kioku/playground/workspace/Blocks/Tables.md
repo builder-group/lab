@@ -1,5 +1,6 @@
 ---
 icon: 🔢
+title: Tables
 ---
 | Fruit | Color | Count |
 | --- | --- | --- |

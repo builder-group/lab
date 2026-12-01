@@ -24,7 +24,7 @@ properties:
     type: url
   - name: Goal Outcome
     type: relation
-    database: Goal Outcomes
+    database: goal-outcomes
     reverse: Projects
 
 views:
@@ -38,3 +38,4 @@ views:
     filter:
       - property: Stage
         in_group: done
+title: Projects

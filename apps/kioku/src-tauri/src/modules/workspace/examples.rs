@@ -16,16 +16,14 @@ use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 
-/// What the playground gets wrong on purpose, each as `problems` words it. "Resume" and "Résumé" are one name
-/// without accents, so a link fits both, also by path.
+/// What the playground gets wrong on purpose, each as `problems` words it. "Resume" and "Résumé" share the alias "CV",
+/// so a link by it fits both.
 const PLAYGROUND_EXPECTED: &[&str] = &[
-    "Blocks/Links and mentions.md: [[A page nobody wrote]] names no page",
-    "Blocks/Links and mentions.md: [[Resume]] fits 2 pages",
-    "Frontmatter edge cases/Not a mapping.md: frontmatter doesn't read",
-    "Frontmatter edge cases/Unreadable.md: frontmatter doesn't read",
-    "Odd file names.md: [[Odd file names/Resume]] fits 2 pages",
-    "Odd file names.md: [[Odd file names/Résumé]] fits 2 pages",
-    "Odd file names.md: [[Resume]] fits 2 pages",
+    "blocks/links-and-mentions.md: [[A page nobody wrote]] names no page",
+    "blocks/links-and-mentions.md: [[CV]] fits 2 pages",
+    "frontmatter-edge-cases/not-a-mapping.md: frontmatter doesn't read",
+    "frontmatter-edge-cases/unreadable.md: frontmatter doesn't read",
+    "odd-file-names.md: [[CV]] fits 2 pages",
 ];
 
 /// Every way the workspace at `root` doesn't read as written, one line each

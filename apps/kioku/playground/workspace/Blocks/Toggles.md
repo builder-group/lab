@@ -1,5 +1,6 @@
 ---
 icon: ▶️
+title: Toggles
 ---
 :::toggle A toggle
 The text inside the toggle.

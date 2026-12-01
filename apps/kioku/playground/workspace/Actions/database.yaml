@@ -12,7 +12,7 @@ properties:
     type: date
   - name: Week
     type: relation
-    database: Weekly reviews
+    database: weekly-reviews
     reverse: Actions
 
 views:
@@ -26,3 +26,4 @@ views:
     sort:
       - property: Due
         order: ascending
+title: Actions

@@ -8,4 +8,5 @@ Situation:
 Status: Active
 Trigger: Lunch break
 Pillar: "[[Health]]"
+title: Workout
 ---

@@ -33,3 +33,4 @@ views:
     group_by:
       property: Bundle
       hide_empty: true
+title: Habits

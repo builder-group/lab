@@ -1,1 +1,4 @@
+---
+title: Daily
+---
 ## What happened

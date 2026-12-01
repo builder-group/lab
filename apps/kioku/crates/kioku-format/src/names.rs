@@ -174,10 +174,11 @@ pub fn is_reserved(name: &str) -> bool {
     return match stem.as_str() {
         "con" | "prn" | "aux" | "nul" => true,
         _ => {
-            let (device, digit) = stem.split_at(stem.len().min(3));
-            (device == "com" || device == "lpt")
-                && digit.len() == 1
-                && digit.bytes().all(|b| b.is_ascii_digit())
+            let device = stem
+                .strip_prefix("com")
+                .or_else(|| stem.strip_prefix("lpt"));
+            device
+                .is_some_and(|digit| digit.len() == 1 && digit.bytes().all(|b| b.is_ascii_digit()))
         }
     };
 }
@@ -423,6 +424,7 @@ mod tests {
         assert_eq!(free("aux.png", false, &[]), "aux-2.png");
         assert_eq!(free("com10.md", false, &[]), "com10.md");
         assert_eq!(free("console.md", false, &[]), "console.md");
+        assert_eq!(free("naïve.md", false, &[]), "naïve.md");
     }
 
     #[test]

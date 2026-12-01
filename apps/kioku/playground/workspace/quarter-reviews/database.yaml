@@ -1,0 +1,19 @@
+properties:
+  - name: Date
+    type: date
+  - name: Theme
+    type: text
+  - name: Year
+    type: relation
+    database: annual-reviews
+    match_date: Date
+    reverse: Quarters
+  - name: Is recent
+    type: formula
+    formula: dateBetween(today(), prop("Date"), "days") < 120
+  - name: Outcomes done
+    type: rollup
+    relation: Goal Outcomes
+    property: Status
+    function: count_values
+title: Quarter reviews

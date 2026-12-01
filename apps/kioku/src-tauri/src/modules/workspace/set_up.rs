@@ -26,68 +26,68 @@ pub(super) const SEED: &[(&str, &str)] = &[
     (".gitignore", ".DS_Store\n"),
     ("kioku.yaml", include_str!("seed/kioku.yaml")),
     (
-        "Welcome to Kioku.md",
-        include_str!("seed/Welcome to Kioku.md"),
+        "welcome-to-kioku.md",
+        include_str!("seed/welcome-to-kioku.md"),
     ),
     (
-        "Welcome to Kioku/Pages and blocks.md",
-        include_str!("seed/Welcome to Kioku/Pages and blocks.md"),
+        "journal/database.yaml",
+        include_str!("seed/journal/database.yaml"),
     ),
     (
-        "Welcome to Kioku/Databases and views.md",
-        include_str!("seed/Welcome to Kioku/Databases and views.md"),
+        "reading-list/database.yaml",
+        include_str!("seed/reading-list/database.yaml"),
     ),
     (
-        "Welcome to Kioku/Links and search.md",
-        include_str!("seed/Welcome to Kioku/Links and search.md"),
+        "reading-list/four-thousand-weeks.md",
+        include_str!("seed/reading-list/four-thousand-weeks.md"),
     ),
     (
-        "Welcome to Kioku/Images and files.md",
-        include_str!("seed/Welcome to Kioku/Images and files.md"),
+        "reading-list/piranesi.md",
+        include_str!("seed/reading-list/piranesi.md"),
     ),
     (
-        "Welcome to Kioku/Versions and history.md",
-        include_str!("seed/Welcome to Kioku/Versions and history.md"),
+        "reading-list/the-dispossessed.md",
+        include_str!("seed/reading-list/the-dispossessed.md"),
     ),
     (
-        "Welcome to Kioku/Agents.md",
-        include_str!("seed/Welcome to Kioku/Agents.md"),
+        "reviews/database.yaml",
+        include_str!("seed/reviews/database.yaml"),
     ),
     (
-        "Welcome to Kioku/Backup.md",
-        include_str!("seed/Welcome to Kioku/Backup.md"),
+        "welcome-to-kioku/agents.md",
+        include_str!("seed/welcome-to-kioku/agents.md"),
     ),
     (
-        "Journal/database.yaml",
-        include_str!("seed/Journal/database.yaml"),
+        "welcome-to-kioku/backup.md",
+        include_str!("seed/welcome-to-kioku/backup.md"),
     ),
     (
-        "Reviews/database.yaml",
-        include_str!("seed/Reviews/database.yaml"),
+        "welcome-to-kioku/databases-and-views.md",
+        include_str!("seed/welcome-to-kioku/databases-and-views.md"),
     ),
     (
-        "Templates/Journal/Daily.md",
-        include_str!("seed/Templates/Journal/Daily.md"),
+        "welcome-to-kioku/images-and-files.md",
+        include_str!("seed/welcome-to-kioku/images-and-files.md"),
     ),
     (
-        "Templates/Reviews/Weekly review.md",
-        include_str!("seed/Templates/Reviews/Weekly review.md"),
+        "welcome-to-kioku/links-and-search.md",
+        include_str!("seed/welcome-to-kioku/links-and-search.md"),
     ),
     (
-        "Reading list/database.yaml",
-        include_str!("seed/Reading list/database.yaml"),
+        "welcome-to-kioku/pages-and-blocks.md",
+        include_str!("seed/welcome-to-kioku/pages-and-blocks.md"),
     ),
     (
-        "Reading list/The Dispossessed.md",
-        include_str!("seed/Reading list/The Dispossessed.md"),
+        "welcome-to-kioku/versions-and-history.md",
+        include_str!("seed/welcome-to-kioku/versions-and-history.md"),
     ),
     (
-        "Reading list/Piranesi.md",
-        include_str!("seed/Reading list/Piranesi.md"),
+        "journal/_templates/daily.md",
+        include_str!("seed/journal/_templates/daily.md"),
     ),
     (
-        "Reading list/Four Thousand Weeks.md",
-        include_str!("seed/Reading list/Four Thousand Weeks.md"),
+        "reviews/_templates/weekly-review.md",
+        include_str!("seed/reviews/_templates/weekly-review.md"),
     ),
 ];
 
@@ -95,32 +95,32 @@ pub(super) const SEED: &[(&str, &str)] = &[
 /// bookmark and the poster its embed keep beside the page, so the tour shows them offline
 pub(super) const SEED_FILES: &[(&str, &[u8])] = &[
     (
-        "Welcome to Kioku/Images and files/Lake at dawn.svg",
-        include_bytes!("seed/Welcome to Kioku/Images and files/Lake at dawn.svg"),
+        "welcome-to-kioku/images-and-files/Lake at dawn.svg",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/Lake at dawn.svg"),
     ),
     (
-        "Welcome to Kioku/Images and files/Packing list.pdf",
-        include_bytes!("seed/Welcome to Kioku/Images and files/Packing list.pdf"),
+        "welcome-to-kioku/images-and-files/Morning chime.m4a",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/Morning chime.m4a"),
     ),
     (
-        "Welcome to Kioku/Images and files/Morning chime.m4a",
-        include_bytes!("seed/Welcome to Kioku/Images and files/Morning chime.m4a"),
+        "welcome-to-kioku/images-and-files/Packing list.pdf",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/Packing list.pdf"),
     ),
     (
-        "Welcome to Kioku/Images and files/Trip budget.csv",
-        include_bytes!("seed/Welcome to Kioku/Images and files/Trip budget.csv"),
+        "welcome-to-kioku/images-and-files/Trip budget.csv",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/Trip budget.csv"),
     ),
     (
-        "Welcome to Kioku/Images and files/en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg",
-        include_bytes!("seed/Welcome to Kioku/Images and files/en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg"),
+        "welcome-to-kioku/images-and-files/en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg"),
     ),
     (
-        "Welcome to Kioku/Images and files/en.wikipedia.org.ico",
-        include_bytes!("seed/Welcome to Kioku/Images and files/en.wikipedia.org.ico"),
+        "welcome-to-kioku/images-and-files/en.wikipedia.org.ico",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/en.wikipedia.org.ico"),
     ),
     (
-        "Welcome to Kioku/Images and files/youtube.com aqz-KE-bpKQ.jpg",
-        include_bytes!("seed/Welcome to Kioku/Images and files/youtube.com aqz-KE-bpKQ.jpg"),
+        "welcome-to-kioku/images-and-files/youtube.com aqz-KE-bpKQ.jpg",
+        include_bytes!("seed/welcome-to-kioku/images-and-files/youtube.com aqz-KE-bpKQ.jpg"),
     ),
 ];
 
@@ -260,10 +260,10 @@ mod tests {
         open(text(root)).unwrap();
         assert_eq!(own_pages(root).unwrap(), 0);
         // A day of the example's journal is the example's too
-        files::write(root, "Journal/2026-12-01.md", "Slept well\n").unwrap();
+        files::write(root, "journal/2026-12-01.md", "Slept well\n").unwrap();
         assert_eq!(own_pages(root).unwrap(), 0);
         files::write(root, "Plans.md", "Next year\n").unwrap();
-        files::write(root, "Welcome to Kioku.md", "Edited\n").unwrap();
+        files::write(root, "welcome-to-kioku.md", "Edited\n").unwrap();
         assert_eq!(own_pages(root).unwrap(), 2);
 
         let other = tempfile::tempdir().unwrap();

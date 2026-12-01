@@ -8,3 +8,4 @@ properties:
   - name: Tags
     type: multi_select
     options: [Friend, Mentor, Author, Colleague]
+title: People

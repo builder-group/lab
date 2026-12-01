@@ -5,8 +5,9 @@ properties:
     type: date
 
 templates:
-  default: Weekly review
+  default: weekly-review
   repeat:
-    - template: Weekly review
+    - template: weekly-review
       every: week
       on: [monday]
+title: Reviews

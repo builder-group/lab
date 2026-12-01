@@ -1,3 +1,6 @@
+---
+title: LifeOS
+---
 > [!note] Pillars, pipelines and vaults
 > Everything links up to a pillar.
 
@@ -11,7 +14,7 @@ view: Active
 ## In focus
 
 ```kioku-view
-database: Goal Outcomes
+database: goal-outcomes
 view: In focus
 ```
 
@@ -23,7 +26,7 @@ view: This week
 ```
 
 ```kioku-view
-database: Weekly reviews
+database: weekly-reviews
 view: Recent
 type: list
 ```

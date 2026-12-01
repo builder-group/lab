@@ -1,0 +1,16 @@
+properties:
+  - name: Status
+    type: select
+    options: [To read, Reading, Done]
+  - name: Author
+    type: text
+  - name: Rating
+    type: number
+
+views:
+  - name: All books
+  - name: Finished
+    filter:
+      - property: Status
+        is: Done
+title: reading-list

@@ -8,4 +8,5 @@ Situation:
 Status: Active
 Trigger: In bed
 Pillar: "[[Creativity]]"
+title: Read
 ---

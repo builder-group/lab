@@ -1,5 +1,6 @@
 ---
 icon: ✅
+title: To-dos
 ---
 - [ ] An open to-do
 - [x] A checked to-do

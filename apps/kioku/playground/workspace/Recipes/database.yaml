@@ -61,4 +61,5 @@ views:
     columns: [Rating, Cuisine]
 
 templates:
-  default: New recipe
+  default: new-recipe
+title: Recipes

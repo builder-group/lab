@@ -7,4 +7,5 @@ Situation:
 Status: Active
 Trigger: After dinner
 Pillar: "[[Relationships]]"
+title: Journal
 ---

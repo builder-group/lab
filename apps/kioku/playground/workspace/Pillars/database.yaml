@@ -28,3 +28,4 @@ views:
         in_group: doing
     group_by:
       property: Category
+title: Pillars

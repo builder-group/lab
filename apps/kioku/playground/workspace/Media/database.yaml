@@ -19,7 +19,7 @@ properties:
     reverse: Media
   - name: Knowledge Lab
     type: relation
-    database: Knowledge Lab
+    database: knowledge-lab
     reverse: Media
 
 views:
@@ -27,3 +27,4 @@ views:
     filter:
       - property: Status
         in_group: todo
+title: Media

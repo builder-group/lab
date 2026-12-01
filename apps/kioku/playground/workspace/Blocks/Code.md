@@ -1,5 +1,6 @@
 ---
 icon: 💻
+title: Code
 ---
 ```ts
 export function greet(name: string): string {

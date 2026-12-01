@@ -5,7 +5,8 @@ properties:
     type: date
 
 templates:
-  default: Daily
+  default: daily
   repeat:
-    - template: Daily
+    - template: daily
       every: day
+title: Journal

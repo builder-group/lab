@@ -1,26 +1,27 @@
 ---
 icon: 🧱
 order:
-  - Text and formatting
-  - Headings
-  - Lists
-  - To-dos
-  - Toggles
-  - Callouts
-  - Quotes and dividers
-  - Colors
-  - Columns
-  - Code
-  - Math and diagrams
-  - Tables
-  - Images and files
-  - Links and mentions
-  - Embedded views
-  - Long page
+  - text-and-formatting
+  - headings
+  - lists
+  - to-dos
+  - toggles
+  - callouts
+  - quotes-and-dividers
+  - colors
+  - columns
+  - code
+  - math-and-diagrams
+  - tables
+  - images-and-files
+  - links-and-mentions
+  - embedded-views
+  - long-page
+title: Blocks
 ---
 Each page below holds one kind of block in all its variants, as the editor reads and writes them.
 
-[[Blocks/Text and formatting]]
+[[text-and-formatting]]
 
 [[Blocks/Headings]]
 
@@ -32,7 +33,7 @@ Each page below holds one kind of block in all its variants, as the editor reads
 
 [[Blocks/Callouts]]
 
-[[Blocks/Quotes and dividers]]
+[[quotes-and-dividers]]
 
 [[Blocks/Colors]]
 
@@ -40,14 +41,14 @@ Each page below holds one kind of block in all its variants, as the editor reads
 
 [[Blocks/Code]]
 
-[[Blocks/Math and diagrams]]
+[[math-and-diagrams]]
 
 [[Blocks/Tables]]
 
-[[Blocks/Images and files]]
+[[images-and-files]]
 
-[[Blocks/Links and mentions]]
+[[links-and-mentions]]
 
-[[Blocks/Embedded views]]
+[[embedded-views]]
 
-[[Blocks/Long page]]
+[[long-page]]

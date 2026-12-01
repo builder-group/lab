@@ -11,7 +11,7 @@ use crate::modules::pages::links;
 use chrono::{Local, NaiveDate};
 use kioku_format::names;
 use rusqlite::types::{ToSql, ValueRef};
-use rusqlite::{params, params_from_iter, Connection};
+use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::path::Path;
@@ -205,6 +205,7 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         .and_then(|t| NaiveDate::parse_from_str(t, "%Y-%m-%d").ok())
         .unwrap_or(now.date());
     let mut plan = Plan {
+        conn,
         schema: &schema,
         query,
         today,
@@ -522,6 +523,7 @@ impl Field {
 }
 
 struct Plan<'q> {
+    conn: &'q Connection,
     schema: &'q Schema,
     query: &'q RowQuery,
     today: NaiveDate,
@@ -818,7 +820,8 @@ impl Plan<'_> {
         };
     }
 
-    /// The page path a relation filter means: `this` page, a path, or a title in the target database
+    /// The page path a relation filter means: `this` page, a path, or a row of the target database by its file name or
+    /// its title, as names compare
     fn relation_target(&self, database: &str, value: &Value) -> Option<String> {
         let text = value_text(value)?;
         if text == "this" {
@@ -827,7 +830,21 @@ impl Plan<'_> {
         if names::is_page(&text) {
             return Some(text);
         }
-        return Some(format!("{database}/{text}.md"));
+        let row: Option<String> = self
+            .conn
+            .prepare_cached(
+                "SELECT path FROM pages WHERE folder = ?1 AND (name = ?2 OR key = ?2)
+                 ORDER BY name != ?2, path LIMIT 1",
+            )
+            .and_then(|mut s| {
+                s.query_row(rusqlite::params![database, names::fold(&text)], |r| {
+                    r.get(0)
+                })
+                .optional()
+            })
+            .ok()
+            .flatten();
+        return Some(row.unwrap_or_else(|| format!("{database}/{text}.md")));
     }
 
     /// A stored relation has a link, to `target` or to anything, looked up in the links table
@@ -1018,11 +1035,11 @@ mod tests {
     use serde_json::json;
     use std::fs;
 
-    /// A copy of the playground workspace without `Inventory/`, its 1,500 rows, which no query here reads
+    /// A copy of the playground workspace without `inventory/`, its 1,500 rows, which no query here reads
     fn playground() -> (tempfile::TempDir, Connection) {
         let dir = tempfile::tempdir().unwrap();
         let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../playground/workspace");
-        copy(&workspace, dir.path(), &workspace.join("Inventory"));
+        copy(&workspace, dir.path(), &workspace.join("inventory"));
         fs::create_dir_all(dir.path().join(".git")).unwrap();
         let conn = open(dir.path()).unwrap();
         return (dir, conn);
@@ -1080,13 +1097,13 @@ mod tests {
     #[test]
     fn relations_show_on_both_sides() {
         let (dir, mut conn) = playground();
-        let pillars = run(&mut conn, dir.path(), &query("Pillars", json!([])));
+        let pillars = run(&mut conn, dir.path(), &query("pillars", json!([])));
         let health = row(&pillars, "Health");
         assert_eq!(
             health["Goal Outcomes"],
             json!([
-                { "path": "Goal Outcomes/Squat 100 kg.md", "title": "Squat 100 kg" },
-                { "path": "Goal Outcomes/Sub-four marathon.md", "title": "Sub-four marathon" }
+                { "path": "goal-outcomes/squat-100-kg.md", "title": "Squat 100 kg" },
+                { "path": "goal-outcomes/sub-four-marathon.md", "title": "Sub-four marathon" }
             ])
         );
         assert_eq!(health["Outcomes"], json!(2));
@@ -1094,24 +1111,24 @@ mod tests {
         assert_eq!(
             health["Routines"],
             json!([
-                { "path": "Habits/Meditate.md", "title": "Meditate" },
-                { "path": "Habits/Workout.md", "title": "Workout" }
+                { "path": "habits/meditate.md", "title": "Meditate" },
+                { "path": "habits/workout.md", "title": "Workout" }
             ])
         );
         let mut reverse = pillars.reverse.clone();
         reverse.sort();
         assert_eq!(reverse, ["Goal Outcomes", "Habits", "Knowledge Lab"]);
 
-        let outcomes = run(&mut conn, dir.path(), &query("Goal Outcomes", json!([])));
+        let outcomes = run(&mut conn, dir.path(), &query("goal-outcomes", json!([])));
         let squat = row(&outcomes, "Squat 100 kg");
         assert_eq!(
             squat["Pillar"],
-            json!([{ "path": "Pillars/Health.md", "title": "Health" }])
+            json!([{ "path": "pillars/health.md", "title": "Health" }])
         );
         // A rollup through a relation whose target is itself date-matched
         assert_eq!(
             squat["Year"],
-            json!([{ "path": "Annual reviews/2026.md", "title": "2026" }])
+            json!([{ "path": "annual-reviews/2026.md", "title": "2026" }])
         );
         assert_eq!(squat["Project hours"], json!(18));
     }
@@ -1119,13 +1136,13 @@ mod tests {
     #[test]
     fn calculates_over_every_matching_row_not_only_those_returned() {
         let (dir, mut conn) = playground();
-        let all = run(&mut conn, dir.path(), &query("Projects", json!([])));
+        let all = run(&mut conn, dir.path(), &query("projects", json!([])));
         let hours: Vec<f64> = all
             .rows
             .iter()
             .filter_map(|r| r.properties.get("Hours").and_then(Value::as_f64))
             .collect();
-        let mut calculated = query("Projects", json!([]));
+        let mut calculated = query("projects", json!([]));
         calculated.limit = 2;
         calculated.calculate = vec![
             Calculation {
@@ -1164,7 +1181,7 @@ mod tests {
             { "property": "Date", "op": "above", "value": "2026-09-06" },
             { "property": "Date", "op": "below", "value": "2026-09-14" }
         ]);
-        let tracking = run(&mut conn, dir.path(), &query("Daily Tracking", first_week));
+        let tracking = run(&mut conn, dir.path(), &query("daily-tracking", first_week));
         let steps: Vec<f64> = tracking
             .rows
             .iter()
@@ -1173,7 +1190,7 @@ mod tests {
         assert_eq!(steps.len(), 7);
         let average = steps.iter().sum::<f64>() / 7.0;
 
-        let weeks = run(&mut conn, dir.path(), &query("Weekly reviews", json!([])));
+        let weeks = run(&mut conn, dir.path(), &query("weekly-reviews", json!([])));
         assert_eq!(weeks.total, 9);
         let first = row(&weeks, "2026-W37");
         assert!((first["Average steps"].as_f64().unwrap() - average).abs() < 1e-9);
@@ -1182,7 +1199,7 @@ mod tests {
         assert_eq!(first["Workouts"], json!(3));
         assert_eq!(
             first["Month"],
-            json!([{ "path": "Monthly reviews/2026-09.md", "title": "2026-09" }])
+            json!([{ "path": "monthly-reviews/2026-09.md", "title": "2026-09" }])
         );
         assert_eq!(first["Quarter"][0]["title"], json!("2026-Q3"));
         assert_eq!(row(&weeks, "2026-W45")["Days tracked"], json!(4));
@@ -1192,7 +1209,7 @@ mod tests {
         );
 
         // A rollup of a rollup: September's weeks start on 7, 14, 21 and 28 September
-        let months = run(&mut conn, dir.path(), &query("Monthly reviews", json!([])));
+        let months = run(&mut conn, dir.path(), &query("monthly-reviews", json!([])));
         let september: f64 = ["2026-W37", "2026-W38", "2026-W39", "2026-W40"]
             .iter()
             .map(|w| row(&weeks, w)["Average steps"].as_f64().unwrap())
@@ -1200,7 +1217,7 @@ mod tests {
             / 4.0;
         let found = row(&months, "2026-09")["Average steps"].as_f64().unwrap();
         assert!((found - september).abs() < 1e-9);
-        let years = run(&mut conn, dir.path(), &query("Annual reviews", json!([])));
+        let years = run(&mut conn, dir.path(), &query("annual-reviews", json!([])));
         assert_eq!(row(&years, "2026")["Quarter count"], json!(2));
     }
 
@@ -1208,7 +1225,7 @@ mod tests {
     fn formulas_compute_sort_and_filter() {
         let (dir, mut conn) = playground();
         let above = json!([{ "property": "Progress", "op": "above", "value": 0.5 }]);
-        let mut by_progress = query("Goal Outcomes", above);
+        let mut by_progress = query("goal-outcomes", above);
         by_progress.sorts = vec![Sort {
             property: Some("Progress".into()),
             descending: true,
@@ -1221,10 +1238,10 @@ mod tests {
         assert_eq!(row(&page, "Squat 100 kg")["Progress"], json!(0.8));
 
         let mondays = json!([{ "property": "Weekday", "op": "is", "value": "monday" }]);
-        let tracking = run(&mut conn, dir.path(), &query("Daily Tracking", mondays));
+        let tracking = run(&mut conn, dir.path(), &query("daily-tracking", mondays));
         assert_eq!(tracking.matching, 9);
         assert_eq!(row(&tracking, "2026-09-07")["Weekday"], json!("Monday"));
-        let quarters = run(&mut conn, dir.path(), &query("Quarter reviews", json!([])));
+        let quarters = run(&mut conn, dir.path(), &query("quarter-reviews", json!([])));
         assert_eq!(row(&quarters, "2026-Q4")["Is recent"], json!(true));
         assert_eq!(row(&quarters, "2026-Q3")["Is recent"], json!(false));
     }
@@ -1237,7 +1254,7 @@ mod tests {
             { "property": "Knowledge Lab", "op": "is_empty" },
             { "property": null, "op": "contains", "value": "<<" }
         ] }]);
-        let page = run(&mut conn, dir.path(), &query("Notes", inbox));
+        let page = run(&mut conn, dir.path(), &query("notes", inbox));
         assert_eq!(
             titles(&page),
             ["Idea for a short story <<", "Stretching routine"]
@@ -1248,19 +1265,19 @@ mod tests {
             { "property": "Stage", "op": "in_group", "value": "doing" }
         ] }]);
         assert_eq!(
-            run(&mut conn, dir.path(), &query("Projects", open)).matching,
+            run(&mut conn, dir.path(), &query("projects", open)).matching,
             4
         );
 
         // 14 October 2026 is a Wednesday, and weeks start on Monday
         let this_week = json!([{ "property": "Date", "op": "within", "value": "this_week" }]);
-        let page = run(&mut conn, dir.path(), &query("Daily", this_week));
+        let page = run(&mut conn, dir.path(), &query("daily", this_week));
         assert_eq!(page.matching, 7);
         assert_eq!(titles(&page)[0], "2026-10-12");
 
         // Daily runs from 7 September to 5 November 2026
         let count = |conn: &mut Connection, filters: Value| -> u32 {
-            return run(conn, dir.path(), &query("Daily", filters)).matching;
+            return run(conn, dir.path(), &query("daily", filters)).matching;
         };
         let quarter = json!([{ "property": "Date", "op": "within", "value": "this_quarter" }]);
         assert_eq!(count(&mut conn, quarter), 36);
@@ -1274,36 +1291,36 @@ mod tests {
         assert_eq!(count(&mut conn, until), 37);
         let today = json!([{ "property": "Date", "op": "is", "value": "today" }]);
         assert_eq!(
-            titles(&run(&mut conn, dir.path(), &query("Daily", today))),
+            titles(&run(&mut conn, dir.path(), &query("daily", today))),
             ["2026-10-14"]
         );
 
         let day = json!([{ "property": "Day", "op": "contains", "value": "this" }]);
-        let mut this_day = query("Daily Tracking", day);
-        this_day.this = Some("Daily/2026-09-08.md".into());
+        let mut this_day = query("daily-tracking", day);
+        this_day.this = Some("daily/2026-09-08.md".into());
         assert_eq!(
             titles(&run(&mut conn, dir.path(), &this_day)),
             ["2026-09-08"]
         );
         let week = json!([{ "property": "Week", "op": "contains", "value": "this" }]);
-        let mut this_week = query("Daily Tracking", week);
-        this_week.this = Some("Weekly reviews/2026-W37.md".into());
+        let mut this_week = query("daily-tracking", week);
+        this_week.this = Some("weekly-reviews/2026-w37.md".into());
         assert_eq!(run(&mut conn, dir.path(), &this_week).matching, 7);
 
         let money = json!([{ "property": "Category", "op": "contains", "value": "money" }]);
         assert_eq!(
-            run(&mut conn, dir.path(), &query("Projects", money)).matching,
+            run(&mut conn, dir.path(), &query("projects", money)).matching,
             2
         );
         let reverse =
             json!([{ "property": "Goal Outcomes", "op": "contains", "value": "Squat 100 kg" }]);
         assert_eq!(
-            titles(&run(&mut conn, dir.path(), &query("Pillars", reverse))),
+            titles(&run(&mut conn, dir.path(), &query("pillars", reverse))),
             ["Health"]
         );
         let rollup = json!([{ "property": "Workouts", "op": "above", "value": 2 }]);
         assert_eq!(
-            run(&mut conn, dir.path(), &query("Weekly reviews", rollup)).matching,
+            run(&mut conn, dir.path(), &query("weekly-reviews", rollup)).matching,
             8
         );
     }
@@ -1329,7 +1346,7 @@ mod tests {
         // Several ticked options match any of them, and a negative operator none of them
         let one = |conn: &mut Connection, stage: &str| -> u32 {
             let filter = json!([{ "property": "Stage", "op": "is", "value": stage }]);
-            return run(conn, dir.path(), &query("Projects", filter)).matching;
+            return run(conn, dir.path(), &query("projects", filter)).matching;
         };
         let (shipped, building) = (one(&mut conn, "Shipped"), one(&mut conn, "Building"));
         let mut count = |folder: &str, filters: Value| -> u32 {
@@ -1343,22 +1360,22 @@ mod tests {
 
         let starts = json!([{ "property": null, "op": "starts_with", "value": "idea FOR" }]);
         let ends = json!([{ "property": null, "op": "ends_with", "value": "<<" }]);
-        let page = run(&mut conn, dir.path(), &query("Notes", starts));
+        let page = run(&mut conn, dir.path(), &query("notes", starts));
         assert_eq!(titles(&page), ["Idea for a short story <<"]);
-        let page = run(&mut conn, dir.path(), &query("Notes", ends));
+        let page = run(&mut conn, dir.path(), &query("notes", ends));
         assert_eq!(titles(&page), ["Idea for a short story <<"]);
 
         // 14 October 2026 is today in these queries; both days are included
         let span = json!([{ "property": "Date", "op": "between",
             "value": { "start": "2026-10-12", "end": "today" } }]);
-        let page = run(&mut conn, dir.path(), &query("Daily", span));
+        let page = run(&mut conn, dir.path(), &query("daily", span));
         assert_eq!(titles(&page), ["2026-10-12", "2026-10-13", "2026-10-14"]);
     }
 
     #[test]
     fn sorted_groups_go_by_their_text_with_empty_ones_last() {
         let (dir, mut conn) = playground();
-        let mut projects = query("Projects", json!([]));
+        let mut projects = query("projects", json!([]));
         projects.group_by = Some(GroupBy {
             property: Some("Stage".into()),
             hide_empty: true,
@@ -1391,7 +1408,7 @@ mod tests {
     fn groups_follow_option_order_and_can_hide_empty_ones() {
         let (dir, mut conn) = playground();
         let office = json!([{ "property": "Situation", "op": "contains", "value": "Office" }]);
-        let mut office = query("Habits", office);
+        let mut office = query("habits", office);
         office.group_by = Some(GroupBy {
             property: Some("Bundle".into()),
             hide_empty: false,
@@ -1415,7 +1432,7 @@ mod tests {
         );
 
         let home = json!([{ "property": "Situation", "op": "contains", "value": "Home" }]);
-        let mut home = query("Habits", home);
+        let mut home = query("habits", home);
         home.group_by = Some(GroupBy {
             property: Some("Bundle".into()),
             hide_empty: true,
@@ -1459,7 +1476,7 @@ mod tests {
     #[test]
     fn a_dragged_order_comes_first_in_each_group() {
         let (dir, mut conn) = playground();
-        let mut projects = query("Projects", json!([]));
+        let mut projects = query("projects", json!([]));
         projects.group_by = Some(GroupBy {
             property: Some("Stage".into()),
             hide_empty: true,
@@ -1496,16 +1513,16 @@ mod tests {
     fn a_cycle_is_an_error_value() {
         let (dir, mut conn) = playground();
         fs::write(
-            dir.path().join("People/database.yaml"),
+            dir.path().join("people/database.yaml"),
             "properties:\n  - name: A\n    type: formula\n    formula: prop(\"B\") + 1\n  - name: B\n    type: formula\n    formula: prop(\"A\")\n  - name: Broken\n    type: formula\n    formula: prop(\"A\"\n",
         )
         .unwrap();
         let above = json!([{ "property": "A", "op": "above", "value": 1 }]);
         assert_eq!(
-            run(&mut conn, dir.path(), &query("People", above)).matching,
+            run(&mut conn, dir.path(), &query("people", above)).matching,
             0
         );
-        let page = run(&mut conn, dir.path(), &query("People", json!([])));
+        let page = run(&mut conn, dir.path(), &query("people", json!([])));
         assert!(page.rows[0].properties["A"]["error"].is_string());
         assert!(page.rows[0].properties["Broken"]["error"].is_string());
     }
@@ -1514,17 +1531,17 @@ mod tests {
     fn filters_by_a_name_with_quotes() {
         let (dir, mut conn) = playground();
         fs::write(
-            dir.path().join("People/database.yaml"),
+            dir.path().join("people/database.yaml"),
             "properties:\n  - name: 'Say \"hi\"'\n    type: text\n",
         )
         .unwrap();
         fs::write(
-            dir.path().join("People/Ada.md"),
-            "---\n'Say \"hi\"': hello\n---\n",
+            dir.path().join("people/ada.md"),
+            "---\ntitle: Ada\n'Say \"hi\"': hello\n---\n",
         )
         .unwrap();
         let filter = json!([{ "property": "Say \"hi\"", "op": "contains", "value": "hell" }]);
-        let page = run(&mut conn, dir.path(), &query("People", filter));
+        let page = run(&mut conn, dir.path(), &query("people", filter));
         assert_eq!(titles(&page), ["Ada"]);
         assert_eq!(json_key("a.\"b"), None);
     }
@@ -1533,7 +1550,7 @@ mod tests {
     fn a_search_finds_rows_by_the_starts_of_words_in_titles_and_values() {
         let (dir, mut conn) = playground();
         let search = |conn: &mut Connection, text: &str| -> Vec<String> {
-            let mut found = query("People", json!([]));
+            let mut found = query("people", json!([]));
             found.search = Some(text.into());
             let page = run(conn, dir.path(), &found);
             return titles(&page).into_iter().map(String::from).collect();

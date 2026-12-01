@@ -11,5 +11,6 @@ Ingredients:
   - "[[Milk]]"
   - "[[Eggs]]"
   - "[[Butter]]"
+title: Pancakes
 ---
 Whisk, rest for ten minutes, then fry in a hot pan.

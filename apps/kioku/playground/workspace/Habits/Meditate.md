@@ -8,4 +8,5 @@ Situation:
 Status: Active
 Trigger: After coffee
 Pillar: "[[Health]]"
+title: Meditate
 ---

@@ -28,3 +28,4 @@ views:
         is: false
     group_by:
       property: Kind
+title: Ingredients

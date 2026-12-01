@@ -5,7 +5,7 @@ properties:
     type: checkbox
   - name: Week
     type: relation
-    database: Weekly reviews
+    database: weekly-reviews
     match_date: Date
     reverse: Days
 
@@ -20,7 +20,8 @@ views:
         order: descending
 
 templates:
-  default: Today
+  default: today
   repeat:
-    - template: Today
+    - template: today
       every: day
+title: Daily

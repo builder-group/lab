@@ -10,7 +10,7 @@ properties:
     type: edited
   - name: Knowledge Lab
     type: relation
-    database: Knowledge Lab
+    database: knowledge-lab
     reverse: Notes
   - name: Project
     type: relation
@@ -36,3 +36,4 @@ views:
     filter:
       - property: Status
         is: Pinned
+title: Notes
