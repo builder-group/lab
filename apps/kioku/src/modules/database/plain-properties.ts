@@ -29,7 +29,7 @@ export type TPlainTypes = ReadonlyMap<string, TPlainType>;
 
 /**
  * Frontmatter keys a page uses for itself, which aren't its properties: its icon, cover, `created:` from an import,
- * the `order:` of its subpages, and its Full width and Lock page settings, `width:` and `locked:`
+ * the `order:` of its subpages, and its Full width and Lock page settings, `full_width:` and `locked:`
  */
 export const PAGE_KEYS = new Set([
 	'icon',
@@ -37,7 +37,7 @@ export const PAGE_KEYS = new Set([
 	'cover_position',
 	'created',
 	'order',
-	'width',
+	'full_width',
 	'locked'
 ]);
 

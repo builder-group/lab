@@ -18,7 +18,7 @@ test.describe('page menu', () => {
 		await page.getByRole('menuitemcheckbox', { name: 'Full width' }).click();
 		await expect
 			.poll(() => workspace.read('Garden notes.md'))
-			.toBe('---\nicon: 🌿\nwidth: full\n---\nBeds by the fence.\n');
+			.toBe('---\nicon: 🌿\nfull_width: true\n---\nBeds by the fence.\n');
 		await page.keyboard.press('Escape');
 		await expect.poll(() => widthOf(page)).toBeGreaterThan(narrow + 100);
 
@@ -243,7 +243,7 @@ test.describe('page menu', () => {
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('Garden notes.md'))
-			.toBe(`---\nwidth: full\n---\n${text}`);
+			.toBe(`---\nfull_width: true\n---\n${text}`);
 		await expect(page.getByRole('menuitemcheckbox', { name: 'Full width' })).toHaveAttribute(
 			'aria-checked',
 			'true'

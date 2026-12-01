@@ -43,7 +43,7 @@ Notion's API, version 2026-03-11, has no:
 
 - repeating schedules of templates, which the import sets for @Today templates by their database's name; change them with a template's ⋯ › Repeat or `repeat:` in `database.yaml`, see [templates](workspace-format.md#templates)
 - automations, such as one that adds a tracking row for each new daily: when the tracking database's own template is titled @Today, its repeat makes the day's row instead, and the daily's template links to it. A daily's link to its week, which Notion's template leaves empty for an automation or the person to fill, links each day to its week's page, made when it's missing, see [imports](workspace-format.md#imports)
-- comments, page history, full-width and small-text settings, page fonts, and whether a toggle was open. A page shown full width in Notion, such as a dashboard, needs ⋯ › Full width again in Kioku, which writes `width: full` in its frontmatter
+- comments, page history, full-width and small-text settings, page fonts, and whether a toggle was open. A page shown full width in Notion, such as a dashboard, needs ⋯ › Full width again in Kioku, which writes `full_width: true` in its frontmatter
 - your Favorites: star them again in Kioku, or drag their rows into Favorites once there is one
 - the order of the pages at the top of your workspace, which lists by title until you drag them; pages inside them keep Notion's order
 - the content of buttons, forms, AI blocks and other blocks it calls `unsupported`, and of meeting notes. Links to pages it can't name, such as to a page in another workspace, are `unsupported` blocks of the type `alias`, Notion's own name for a link to page, without their target; the report counts them.

@@ -79,14 +79,12 @@ describe('propertyChanges', () => {
 		const summaries = (before: string, after: string): (string | undefined)[] =>
 			propertyChanges(before, after).map((change) => change.summary);
 
-		expect(summaries('', '---\nwidth: full\nlocked: true\ncover: Images/van.jpg\n---\n')).toEqual([
-			'Full width on',
-			'Locked',
-			'Cover added'
-		]);
+		expect(
+			summaries('', '---\nfull_width: true\nlocked: true\ncover: Images/van.jpg\n---\n')
+		).toEqual(['Full width on', 'Locked', 'Cover added']);
 		expect(
 			summaries(
-				'---\nwidth: full\nlocked: true\ncover: Images/van.jpg\n---\n',
+				'---\nfull_width: true\nlocked: true\ncover: Images/van.jpg\n---\n',
 				'---\ncover: Images/sea.jpg\n---\n'
 			)
 		).toEqual(['Full width off', 'Unlocked', 'Cover changed']);
