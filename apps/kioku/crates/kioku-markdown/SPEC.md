@@ -16,13 +16,12 @@ A page is built in layers, and a construct takes the lowest layer that can hold 
 - A **writer** is anything that writes a page. Every construct has one **canonical form**. A tool that writes pages, such as Kioku, an importer or an agent, MUST write it, and a person SHOULD.
 - A **reader** is anything that reads a page by this spec, Kioku among them. A reader accepts every canonical form and the other inputs this spec names under each construct. It reads anything else as CommonMark does.
 - **Unknown things are kept.** A reader keeps what it doesn't know, such as a block, an attribute key, a frontmatter key or a key in a block's YAML, as written. A writer that changes the page MUST NOT drop it.
-- **Reserved forms are kept, not yet read.** Some forms other tools give a meaning are reserved, so a later version may read them without giving an old form a new meaning. A reader keeps them byte for byte and shows them as their source, and a writer writes none and keeps them in their form, also in a block that is edited. They are:
-  - footnotes, `[^1]` and their definitions `[^1]: …`
-  - Obsidian's comments, `%%…%%`
-  - `<details>`, which is HTML (section 12)
+- **Reserved forms are kept, not yet read.** Some forms other tools give a meaning are reserved, so a later version may read them without giving an old form a new meaning. A reader knows where each ends, keeps it byte for byte and shows it as its source. A writer writes none and keeps them in their form. They are:
+  - a footnote reference, `[^1]`, and a footnote definition: a line starting `[^1]: `, with the lines after it indented four spaces, as GFM reads it
+  - Obsidian's comments: in a line, from `%%` to the next `%%` on it; as a block, from a line starting with `%%` to the next line ending with `%%`. An unpaired `%%` is text.
+  - the tags `<details>` and `<summary>`, which are HTML; the Markdown between them is read (section 12)
   - Obsidian's embeds of a page, `![[Page]]`; an embedded file is a media block (section 5)
-  - an id in attributes, `{#id}`
-  - a line holding only a block anchor, `^id`, after a block (section 9.4)
+  - an anchor line: a line holding only `^` and an anchor id, after a blank line (section 9.4)
 - **Unedited blocks keep their bytes,** by the rules of section 2.3.
 - **Examples.** Each example is a fenced `md` block after an anchor, so a test can extract it:
   - `ex-…` marks canonical text. A reader reads it as the text around it says, and a writer writing the same blocks writes it byte for byte.
@@ -34,21 +33,45 @@ A page is built in layers, and a construct takes the lowest layer that can hold 
 
 ### 2.1 File, title and file name
 
-- A page is a UTF-8 file whose name ends in `.md`, in any letter case. A reader accepts a byte order mark and `\r\n` line endings. A writer writes `\n`, except in a page whose first line ends in `\r\n`, where new lines get `\r\n` too.
+- A page is a UTF-8 file whose name ends in `.md`, in any letter case. A reader accepts a byte order mark and `\r\n` line endings. A writer writes `\n`, except in a page whose first line ends in `\r\n`, where new lines get `\r\n` too. It keeps a byte order mark, and changes the page's final line ending only with its last block.
 - A file or folder whose name starts with `.` isn't part of the workspace.
-- **The title** is the page's name as people see it, and a database row's Name. A writer writes it as `title:` in the frontmatter of every page it writes, written by section 3, so `title: "Q1: plan"` is quoted. An untitled page has `title: ""`, which a reader shows as "Untitled".
+- **The title** is the page's name as people see it, and a database row's Name. It is plain text. A writer writes it as `title:` in every page it makes, by section 3, so `title: "Q1: plan"` is quoted. In a page whose title comes from a heading or its file name, it writes `title:` only when the title changes. An untitled page has `title: ""`, which a reader shows as "Untitled".
 - **Reading the title.** A reader takes the first of these:
   1. `title:`, when the key is present, even if it is empty
-  2. a `# ` heading that is the body's first block, which then isn't shown as a block
+  2. a level-1 heading, ATX or setext, that is the body's first block, which then isn't shown as a block
   3. the file name without `.md`, as it is, so Obsidian's `Garden plan.md` reads as "Garden plan"
-- With `title:` present, a leading `# ` is an ordinary heading. A title read from a heading moves into `title:` the first time a writer writes the title, and the heading goes with it. That is a change of the title, not of a block (section 2.3).
-- **Names.** Every file and folder a writer names is a slug, and the names people see are data: a page's title in its `title:`, a database's in its `database.yaml` (section 2.4). **The slug** of a page's title, a database's title or an attachment's name, made once when the file or folder is made:
-  1. Apply NFC, then lowercase where letters have case.
-  2. Keep letters and digits of every script. Turn everything else into `-`, runs of `-` into one, and drop `-` at the ends.
-  3. Cut the name to 100 bytes at a character boundary, and drop `-` at its end. A name left empty is `untitled`. An attachment keeps its extension, lowercased: `beach-day.png`.
-  4. When another file or folder in the same folder has the name, compared without case or accents, or Windows reserves it, such as `con`, `nul` or `com1`, add `-2`, or `-3` and so on.
-- **Renames.** While the file name is still the untitled name, such as `untitled` or `untitled-2`, it follows the title. Otherwise changing the title changes only the `title:` line: no file is renamed and no link rewritten. Renaming the file to match the title is a separate, explicit action, and rewrites the links to the page.
-- A page's subpages, databases and attachments live in the folder of its file name, `garden-plan/` beside `garden-plan.md`, which moves with the file.
+- With `title:` present, a leading heading is an ordinary heading. When a title read from a heading changes, the heading moves into `title:`, as its text without inline syntax or attributes. That is a change of the title, not of a block (section 2.3).
+
+A README from another tool keeps its heading and gets no frontmatter when only its text is edited:
+
+<a id="read-title-heading"></a>
+
+```md
+# Project
+
+Install with `make`.
+```
+
+Tree: title "Project", `paragraph`. After the paragraph is edited:
+
+<a id="ex-title-heading-edited"></a>
+
+```md
+# Project
+
+Install with `make install`.
+```
+
+- **Names.** Every file and folder a writer names is a slug, and the names people see are data: a page's title in its `title:`, a database's in its `database.yaml` (section 2.4). The slug of a title, or of an attachment's name without its extension, is made once, when the file or folder is made:
+  1. Apply NFC and Unicode's simple lowercase mapping.
+  2. Keep the characters of the general categories L, M and Nd. Turn every other character into `-` and runs of `-` into one, drop `-` at the ends, and apply NFC again.
+  3. Cut the name to 100 bytes at a character boundary, and drop `-` at its end. A name left empty is `untitled`.
+  4. When the name clashes, add `-2`, or `-3` and so on. A page's name is its file name without `.md`, and it holds the folder of that name too. So a name clashes with any file or folder in the same folder whose name, without `.md`, equals it, and with Windows' `con`, `prn`, `aux`, `nul`, `com0` to `com9` and `lpt0` to `lpt9`.
+  5. An attachment's extension follows, lowercased: `beach-day.png`.
+- **Comparing names.** Two names are equal when they are equal after NFC and Unicode's simple case folding, wherever names are compared. Nothing folds accents, so `がっこう` and `かっこう` are two names.
+- **Renames.** While a page's file name is the untitled name it got while its title was empty, such as `untitled-2`, it follows the title. Otherwise changing the title changes only the `title:` line. Renaming the file to match the title is a separate, explicit action.
+- **Moves.** A page's subpages, databases and attachments live in the folder of its file name, `garden-plan/` beside `garden-plan.md`. Moving or renaming a page's file, or any folder, moves that folder with it and rewrites every path that passes through it: page links, Markdown links, media and file blocks, `icon`, `cover` and paths in fenced blocks, views' `database`, and the parent's `order`. It also rewrites the moved page's own relative paths that lead outside it.
+- **A folder that is both.** A folder holding a `database.yaml` is a database. A page beside it with the same name is that database's page, shown with it, and has no subpages of its own.
 
 | Title | File name |
 | --- | --- |
@@ -56,8 +79,10 @@ A page is built in layers, and a construct takes the lowest layer that can hold 
 | `Q1: plan` | `q1-plan.md` |
 | `C# notes` | `c-notes.md` |
 | `日本語のページ` | `日本語のページ.md` |
+| `हिन्दी` | `हिन्दी.md` |
+| `İstanbul` | `istanbul.md` |
 | `2026-12-01` | `2026-12-01.md` |
-| `Garden plan`, when taken | `garden-plan-2.md` |
+| `Garden plan`, when `garden-plan.md` or `garden-plan/` is taken | `garden-plan-2.md` |
 | empty | `untitled.md` |
 
 **Elsewhere.** GitHub and Obsidian list the slugs. GitHub shows `title` in the frontmatter's table. Obsidian shows it as a property, and its inline title is the file name.
@@ -71,7 +96,7 @@ A page is built in layers, and a construct takes the lowest layer that can hold 
   - `icon`: an emoji, or an image's path relative to the page
   - `cover`: a built-in cover's name, an image's path relative to the page, or an `https:` address
   - `cover_position`: where an image cover is cut, from `0`, its top, to `1`, its bottom
-  - `order`: the names of the page's subpages, in the order the sidebar shows them
+  - `order`: the file names of the page's subpages, without `.md`, in the order the sidebar shows them
   - `created`: when the page was made, a day `2026-11-27` or a local time `2026-11-27T10:00`
   - `width`: `full` for the full width, left out otherwise
   - `locked`: `true` while the page is locked, left out otherwise
@@ -104,7 +129,7 @@ Beds go in after the last frost.
 ### 2.3 Blocks
 
 - **The block tree.** A block is a leaf or holds blocks:
-  - Leaves: a paragraph, heading, divider, code block, fenced block, block equation, HTML block, link reference definition, media block, file block, and a table's row.
+  - Leaves: a paragraph, heading, divider, code block, fenced block, block equation, HTML block, link reference definition, footnote definition, block comment, anchor line, media block, file block, and a table's row.
   - Holders: a list holds items, and a table holds rows. An item, a quote, a callout and a container hold blocks.
   - Frontmatter isn't a block, so a page's first block is the first one after it.
 - **Separators.** The body starts on the line after the frontmatter's closing `---`, and the page ends with one line ending. Between blocks:
@@ -115,33 +140,33 @@ Beds go in after the last frost.
 - **The title isn't a block.** Changing it rewrites only the `title:` line, or moves a leading title heading into it (section 2.1), and every other block keeps its bytes.
 - **A changed block** is one whose own text changed: a leaf's text, or a holder's own lines, such as an item's marker, a callout's first line or a container's opening and closing lines. A holder whose blocks changed hasn't changed itself.
 - A writer that changes a page:
-  1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it.
+  1. keeps the bytes of every unchanged block and of the separators next to it. A new block takes the separator its siblings use, and deleting a block keeps the separator before it, or after it when it is first.
   2. moves a block with its bytes, changing only its line prefixes, such as `> ` or an item's indent. An item that moves into another list takes that list's marker.
-  3. writes a changed or new block in the forms its siblings and parent use, such as their bullet character, number delimiter and indent, and in canonical form where they don't decide. So an edited item of a `*` list stays `*`, and an edited callout of an unknown kind keeps its kind. An edited paragraph keeps its line breaks, and new text is one line per paragraph. A changed or new table row has no padding.
-  4. keeps numbered items' numbers as written. A new or moved item takes one more than the item before it, or the list's first number when it goes first.
-  5. rewrites a holder's own lines only when they changed, or when it puts a container inside another (section 10.4). It never corrects colon counts it finds.
+  3. writes a changed or new block in the forms its siblings and parent use, such as their bullet character, number delimiter and indent, and in canonical form where they don't decide. So an edited item of a `*` list stays `*`, and an edited callout of an unknown kind keeps its kind. In a changed leaf, the source of each inline construct the edit didn't touch is kept, and only new or edited ones take canonical form. An edited paragraph keeps its line breaks, and new text is one line per paragraph. A changed or new table row has no padding.
+  4. keeps numbered items' numbers as written, except as follows. The first item's number is the list's start, and a reader counts from it. A new or moved item takes one more than the item before it, or the start when it goes first. Deleting or moving the first item gives the new first item the start. In a list whose items all have one number, a new item takes it too.
+  5. rewrites a holder's own lines only when they changed, when rule 4 renumbers an item, or when it puts a container inside another (section 10.4). It never corrects colon counts it finds.
 
 ### 2.4 Databases and templates
 
 - A database is a folder named by the slug of its title, holding a `database.yaml` with `$kioku: database@N`, its `title:`, its properties and its views. Its rows are the pages directly inside it. Renames follow the page rule of section 2.1: a title change edits `title:`, and renaming the folder is an explicit action that rewrites what names it. The [workspace format](../../docs/workspace-format.md#databases) describes the file.
-- Its templates are pages in `templates/` at the workspace's root, under the database's folder path: `templates/trip/packing/daily.md` for `trip/packing`. They move when the database's folder is renamed.
-- **Naming a database,** as a view's `database:` does, uses the folder path from the workspace's root, `trip/packing`. A reader resolves it as a page link (section 7.1): the path first, then a unique folder name, then a unique title. More than one match is ambiguous.
+- Its templates are pages in the `_templates/` folder inside it: `trip/packing/_templates/daily.md`. No slug starts with `_`, so the folder never clashes with a row, and it moves with the database.
+- **Naming a database,** as a view's `database:` does, uses its folder path from the workspace's root, `trip/packing`. A reader resolves it by the steps of section 7.1.
 
 ## 3. YAML values
 
 These rules hold for frontmatter and for the YAML of fenced blocks.
 
-- **Types.** A value of a key whose type is a number, a date or a checkbox, by its property or by the block's schema, is written plain: `Due: 2026-12-04`, `Rating: 4`, `Done: true`. A value of a list type, such as a relation, is always a list, also with one item. Every other value is a string. A reader goes by the key's type, so `Done: "true"` on a checkbox property is checked.
+- **Types.** A value of a key whose type is a number, a date or a checkbox, by its property or by the block's schema, is written plain: `Due: 2026-12-04`, `Rating: 4`, `Done: true`. A value of a list type, such as a relation, is always a list, also with one item. Every other value is a string. A reader goes by the key's type, so `Done: "true"` on a checkbox property is checked, and a string-typed key reads its scalar's source text, so `title: 1.50` is "1.50".
 - **Strings** are written plain unless YAML 1.1 or 1.2 would read them as something else, or not at all. Then they are written in double quotes. Such strings include:
   - a page link, `"[[ana]]"`, which would otherwise read as a list
   - a string starting with `@`, `` ` ``, `!`, `&`, `*`, `|`, `>`, `%`, `{`, `}`, `[`, `]`, `,`, `'`, `"`, `#`, or `-`, `?` or `:` before a space
-  - a string starting or ending with a space, holding `: ` or ` #`, or ending in `:`
+  - a string starting or ending with a space, holding `: `, ` #`, U+0085, U+2028 or U+2029, or ending in `:`
   - a string YAML reads as another type, such as `yes`, `n`, `off`, `null`, `~`, `4`, `010`, `0x1F`, `1_000`, `.inf`, `2026-12-04` or `10:30`
   - the empty string, `""`
   - in a list written `[a, b]`, also a string holding `,`, `[`, `]`, `{` or `}`
 - **Keys** follow the same rules: `"Due date: final": 2026-12-04`.
-- **In double quotes,** only `"`, `\` and control characters are escaped, as `\"`, `\\` and `\n`. Everything else, emoji and other scripts included, is written as itself.
-- **Text with line endings** is a block scalar, `|-`, or `|` when it ends in a line ending, with an indentation indicator, as `|2-`, when its first line starts with a space.
+- **In double quotes,** only `"`, `\`, control characters and U+0085, U+2028 and U+2029 are escaped: `\"`, `\\`, `\t`, `\n`, else `\xNN` or `\uNNNN`. Everything else, emoji and other scripts included, is written as itself.
+- **Text with line endings** is a block scalar: `|-`, `|` when it ends in one line ending, or `|+` when it ends in more, with an indentation indicator, as `|2-`, when its first line starts with a space.
 - **Lists.** A list of page links is written one item per line. Any other list, `aliases` and `order` included, is written `[a, b]`.
 - A key without a value is written `Due:`.
 - **Paths** in YAML, such as `icon`, `cover` or a block's `image`, are written as they are, never URL-escaped.
@@ -149,7 +174,7 @@ These rules hold for frontmatter and for the YAML of fenced blocks.
 ## 4. The base: CommonMark and GFM
 
 - The base is [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/) with GFM's tables, task list items, strikethrough and extended autolinks. Where this spec says nothing, CommonMark decides.
-- GFM's other extensions aren't part of the format. Footnotes are reserved (section 1). A link reference definition is a block Kioku never changes, and a reference link, `[text][ref]`, keeps its form when it is edited.
+- GFM's other extensions aren't part of the format. Footnotes are reserved (section 1). A link reference definition is a leaf Kioku never changes.
 
 The canonical forms:
 
@@ -158,7 +183,7 @@ The canonical forms:
 - **Items:** `- ` for a bullet, `- [ ] ` and `- [x] ` for a to-do, and `1. ` for a number, each one more than the one before. An item's blocks are indented to its content: 2 spaces under `- ` and `- [ ] `, 3 under `1. `, 4 under `10. `.
 - **Lists:** looseness means nothing in Kioku and is kept as written. A new list is tight, unless an item holds a container, which makes it loose.
 - **Quotes:** `> ` before every line, `>` alone on a blank one.
-- **Dividers:** `---`, or `***` when it is the page's first block, since `---` there would start frontmatter.
+- **Dividers:** `---`, or `***` when it is the first block of a page without frontmatter, since `---` there would start frontmatter.
 - **Links:** `[text](url "title")`. A web address that GFM reads back as the same link is written as itself, else `<url>`.
 - **Tables:** GFM's rows with one space around each cell, `| a | b |`, and a delimiter row `| --- | :-: |`, without padding.
 
@@ -186,18 +211,18 @@ A reader also accepts CommonMark's other forms, such as `*` and `+` bullets, `)`
 An **image block** is a paragraph holding only an image, optionally followed by a space and attributes:
 
 ```ebnf
-media-line = "![" , alt , "](" , path , [ " " , '"' , caption , '"' ] , ")" , [ " " , attributes ] ;
+media-line = "![" , alt , "](" , path , [ " " , '"' , caption , '"' ] , ")" , [ " " , attributes ] , [ anchor ] ;
 ```
 
 - **Paths** are relative to the page. In each segment, a space, `%`, `(`, `)`, `<`, `>`, `#`, `?` and control characters are percent-encoded, so a space is `%20`. Everything else, other scripts included, is written as itself. A media block MAY instead link an `https:` address.
-- A path's **extension** is the one to five letters or digits after its last `.`, at least one of them a letter, in any letter case. It says which block a media line is:
+- A path's **extension** is the one to five letters or digits after the last `.` of its part before any `?` or `#`, at least one of them a letter, in any letter case. It says which block a media line is:
   - video: `mp4`, `m4v`, `mov`, `webm`, `ogv`, which takes `align` and `width`
   - audio: `mp3`, `m4a`, `aac`, `wav`, `ogg`, `oga`, `opus`, `flac`, which takes no attributes
   - PDF: `pdf`, which takes `height`
   - image: any other, which takes `align` and `width`
 - The link's title is the caption. A block without a caption has no title. The alt text is kept as written, and a new block's alt is its file's name.
 - An empty image block is `![]()`.
-- A **file block** is a paragraph holding only a link to a relative path with an extension other than `.md`: `[name](path "caption")`. The link text is the name it shows, and the title is the caption. An empty one is `[]()`. A link to a path without an extension, ending in `/`, ending in `.md`, or to a web address is a link in text.
+- A **file block** is a paragraph holding only a link to a relative path with an extension other than `.md`: `[name](path "caption")`. The link text is the name it shows, and the title is the caption. The empty file block is `[]()`. Otherwise a link to a path without an extension, ending in `/`, ending in `.md`, or to a web address is a link in text.
 - A reader reads Obsidian's `![[photo.png|300]]`, whose target has an extension other than `.md`, as the media block of that file, with `|300` as `width=300`. A writer writes the forms above.
 
 <a id="ex-media"></a>
@@ -217,10 +242,10 @@ media-line = "![" , alt , "](" , path , [ " " , '"' , caption , '"' ] , ")" , [ 
 ### 6.1 Callouts
 
 ```ebnf
-callout-line = "> [!" , kind , [ "|" , metadata ] , "]" , [ "+" | "-" ] , [ " " , title ] , [ " " , attributes ] ;
+callout-line = "> [!" , kind , [ "|" , metadata ] , "]" , [ "+" | "-" ] , [ " " , title ] , [ " " , attributes ] , [ anchor ] ;
 kind         = letter , { letter | digit | "-" } ;
 metadata     = ? any text without "]" ? ;
-title        = ? inline Markdown up to the attributes ? ;
+title        = ? inline Markdown up to the attributes or anchor ? ;
 ```
 
 - A quote is a callout when its first line, after `>` and one optional space, is a `callout-line`. Anything else is a quote, such as `> [!note]text`, `> [!]`, `> \[!note]`, or `[!note]` on a later line.
@@ -293,10 +318,10 @@ It costs \$5, and the area is $r^2$. Copy \$SRC/$DST.
 ### 6.3 Code and diagrams
 
 ````ebnf
-code-open = fence , [ language , [ " " , info-rest ] ] ;
+code-open = fence , [ language , [ " " , info-rest ] ] , [ anchor ] ;
 fence     = "```" , { "`" } ;
 language  = ? the first word of the info string ? ;
-info-rest = attributes | ? any other text, kept as written ? ;
+info-rest = attributes | ? any other text up to the anchor, kept as written ? ;
 ````
 
 - The language is a [GitHub Linguist](https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml) name or alias, so `js` and `javascript` both work. A writer writes the language the person chose. Without a language, the code is plain text.
@@ -320,25 +345,25 @@ rsync -a ~/Notes /Volumes/Backup/Notes
 ### 7.1 Page links
 
 ```ebnf
-page-link = "[[" , target , [ "#" , heading ] , [ "|" , label ] , "]]" ;
-target    = ? a page's file path from the workspace's root, or its end, without ".md"; or a page's title ? ;
-heading   = ? a heading's text in that page ? | "^" , anchor-id ;
+page-link = "[[" , [ target ] , [ "#" , heading ] , [ "|" , label ] , "]]" ;
+target    = ? a page's file path from the workspace's root, or its end, without ".md"; or a title ? ;
+heading   = ? a heading's plain text in that page ? | "^" , anchor-id ;
 label     = ? inline Markdown ? ;
 ```
 
-- A target MUST NOT hold `]]`, `|`, `#` or a line ending.
-- **Writing.** A writer names the page's file without `.md`, `[[garden-plan]]`, and adds its folders, `[[ideas/garden-plan]]`, only where the file name alone would match more than one page. It writes a label only for text the person chose, since a link without one shows the page's title. In a table cell, a page link's `|` is written `\|`.
-- **Matching.** A reader compares names in NFC, without case or accents. It looks in this order and takes the first step that matches:
+- A target MUST NOT hold `]]`, `|`, `#` or a line ending. A link without a target names its own page: `[[#Fuses]]`.
+- **Writing.** A writer writes the shortest end of the page's path, without `.md`, that names only that page: `[[garden-plan]]`, or `[[ideas/garden-plan]]` when another `garden-plan` exists. People and agents SHOULD link so too. A writer writes a label only for text the person chose, since a link without one shows the page's title. In a table cell, a page link's `|` is written `\|`.
+- **Two forms.** A target in **file form** has no uppercase letter and holds only characters of the categories L, M and Nd, `-` and `/`. Any other target, such as `[[Garden plan]]`, is in **title form**.
+- **Matching** compares names as section 2.1 says. A file-form target matches by the first of these steps that finds a page:
   1. the page at that path from the workspace's root
-  2. in a database's row, the database's row with that file name
+  2. in a database's row, a row of the same database with that file name
   3. a page whose path ends with the target after a folder separator, where a template counts only when no other page does
-  4. a page whose title, or one of whose `aliases`, is the target
-- More than one page in the same step makes the link **ambiguous**. A reader says so and doesn't pick one. A target that matches no page but a database's folder links the database.
-- People and agents MAY link by title, `[[Garden plan]]`, which step 4 resolves. A writer writes the file form when it writes or edits a link.
-- A writer that makes a page, or renames a file, so that an existing link would match another page or become ambiguous, rewrites that link with the folder of the page it named, keeping its heading and label.
+- A title-form target matches a page whose title, or one of whose `aliases`, is the target. When none does, it matches as a file-form target, as other tools' links such as `[[Van/Wiring]]` need.
+- More than one page in the same step makes the link **ambiguous**. A reader says so and doesn't pick one. When no page matches, the same steps find a database by its folder path, its folder name or its title.
+- A heading part names the first heading in the page whose plain text equals it, compared as names are. After `#`, a part starting with `^` names a block's anchor, never a heading: `[[van/wiring#^fuses]]` (section 9.4).
+- **Keeping links true.** A writer that makes a page, changes a title or `aliases`, or moves or renames a file, so that an existing link would name another page, no page, or more than one, rewrites that link in file form, keeping its heading and label.
 - A link without a label shows its page's title, or its target as written when it matches nothing.
-- A Markdown link to a `.md` file, `[Wiring](van/wiring.md)`, its path relative to the page and percent-decoded, is a page link to that page, kept in its form.
-- After `#`, a part starting with `^` names a block's anchor, never a heading: `[[van/wiring#^fuses]]` (section 9.4).
+- A Markdown link to a `.md` file, `[Wiring](van/wiring.md)` or `[Fuses](van/wiring.md#fuses)`, its path relative to the page and percent-decoded, is a page link to that page, kept in its form.
 - Obsidian's `![[Page]]` is reserved (section 1). Section 5 covers `![[photo.png]]`.
 - In frontmatter, a link is a quoted value, `"[[ana]]"`.
 
@@ -357,6 +382,16 @@ Both of these name `garden-plan.md`, whose title is "Garden plan", while no othe
 ```
 
 Tree: `paragraph [page link to garden-plan.md, text, page link to garden-plan.md]`
+
+`meeting.md` was retitled "Standup", and a new page titled "Meeting" became `meeting-2.md`. A title-form link follows the title, and a file-form link the file:
+
+<a id="read-page-link-renamed"></a>
+
+```md
+[[Meeting]] and [[meeting]]
+```
+
+Tree: `paragraph [page link to meeting-2.md, text, page link to meeting.md]`
 
 **Elsewhere.** GitHub shows the brackets as text. Obsidian resolves links by file name and shows the target as written unless the link has a label. It doesn't resolve a link by `title:` or an alias it doesn't read.
 
@@ -500,7 +535,7 @@ Then:
 
 - A writer leaves out a key at its default, such as `ratio=1`.
 - A value a key doesn't take, such as `align=center`, reads as the default and is kept.
-- A key on a block that doesn't take it, an unknown key and a class are kept as written and mean nothing. An id is reserved (section 1).
+- A key on a block that doesn't take it, an unknown key and a class are kept as written and mean nothing. An id, `#intro`, is kept and not shown, means nothing yet, and a writer writes none. The other entries apply.
 - The registry's keys have no `-`. Keys with one are third parties' (section 17).
 
 <a id="ex-attributes"></a>
@@ -517,11 +552,19 @@ A calm paragraph. {color=blue}
 - {color=red}
 ```
 
+<a id="read-heading-id"></a>
+
+```md
+## Intro {color=red #intro}
+```
+
+Tree: `heading "Intro" {color=red #intro}`, red.
+
 **Elsewhere.** GitHub and Obsidian show attributes as text. On GitHub they also change a heading's anchor, `#plans-backgroundgray`.
 
 ### 9.4 Block anchors
 
-Reserved for block links and comments in a later version. Kioku writes no anchors yet.
+Reserved for block links and comments in a later version. Kioku writes no anchors yet, and keeps one it finds.
 
 ```ebnf
 anchor    = " ^" , anchor-id ;
@@ -529,8 +572,9 @@ anchor-id = ( letter | digit ) , { letter | digit | "-" } ;
 ```
 
 - An anchor names one block, so a link's `#^id` can point at it (section 7.1). It ends the line its attributes go on (section 9.2), after them: `text {color=red} ^fuses`. That is a paragraph's last line, as Obsidian and Foam write it, and the first line of most other blocks.
-- A writer adds an anchor only when something comes to refer to the block, and keeps it with the block when the block is edited, moved or turned into another kind.
-- `^id` is the one form. An id in attributes, `{#id}`, is reserved but isn't an anchor.
+- A reader keeps an anchor and doesn't show it, as Obsidian does. Titles and info strings end before it.
+- A writer adds an anchor only when something comes to refer to the block, and keeps it with the block when the block is edited or moved.
+- `^id` is the one form. An id in attributes, `{#id}`, isn't an anchor. A list, quote or table may instead be followed, after a blank line, by an anchor line, which is reserved (section 1).
 - A `^` is an anchor only there: after a space, at the very end of the line, followed by letters, digits and `-`. Anywhere else, as in `2^10` or `x ^y z`, it is text.
 
 <a id="ex-anchor"></a>
@@ -538,6 +582,18 @@ anchor-id = ( letter | digit ) , { letter | digit | "-" } ;
 ```md
 The fuse list is behind the seat. ^fuses
 ```
+
+<a id="read-toggle-anchor"></a>
+
+```md
+:::toggle Plan {color=red} ^plan
+
+Book the van.
+
+:::
+```
+
+Tree: `toggle "Plan" {color=red} ^plan [paragraph]`
 
 **Elsewhere.** Obsidian links to the anchor and hides it. GitHub shows it as text.
 
@@ -570,20 +626,20 @@ A block's **identity** names it, on its opening line. A Kioku container's identi
 ### 10.3 Containers
 
 ```ebnf
-container-open     = colons , container-identity , [ " " , title ] , [ " " , attributes ] ;
+container-open     = colons , container-identity , [ " " , title ] , [ " " , attributes ] , [ anchor ] ;
 container-close    = colons ;
 colons             = ":::" , { ":" } ;
 container-identity = name , [ "@" , version ] ;
 name               = letter , { letter | digit | "-" } ;
-title              = ? inline Markdown up to the attributes ? ;
+title              = ? inline Markdown up to the attributes or anchor ? ;
 ```
 
-- An identity with `@N` is a third party's when it has the form of section 17. Any other, such as `toggle@1` or `kioku-x@1`, is an unknown block.
+- Names are case-sensitive, so `:::Toggle` is an unknown block. An identity with `@N` is a third party's when it has the form of section 17. Any other, such as `toggle@1` or `kioku-x@1`, is an unknown block. Kioku avoids names other tools give a meaning, such as `tip`, `note` and `details`, unless it means the same.
 - An opening line is three or more colons with the identity right after them. A closing line is colons alone. A reader also accepts one space between the colons and the identity, `::: toggle`, attributes right after the identity, up to three spaces before either line, and spaces after it.
 - An opening line, and a closing line that closes something, interrupt a paragraph and are never a lazy continuation line. A line of colons that closes nothing is text, and continues a paragraph before it.
 - Inside a list item or a quote, every line of the container carries the item's indent or the quote's `> `, as any block there does.
-- A code block, HTML block or block equation inside a container ends at its own closing line. Only when none follows before the end of the container's parent does it end at the first line that closes the container, or a container around it.
-- **Title and attributes.** When the line ends in a space and `{…}` that reads as attributes, those are the attributes. The title is the text between the identity's space and the attributes, or the line's end. So:
+- A code block, HTML block, block comment or block equation inside a container ends at its own closing line. Only when none follows before the end of the nearest list item, quote or callout around it, or of the page, does it end at the first line that closes a container around it.
+- **Title and attributes.** When the line ends in a space and `{…}` that reads as attributes, those are the attributes. The title is the text between the identity's space and the attributes, the anchor or the line's end. So:
   - A title is never quoted. A `"` in it is a quote mark.
   - A title that would end in a space and braces that read as attributes writes its `{` as `\{`.
   - A title may hold colons, bold, links and page links.
@@ -650,6 +706,24 @@ Current plan.
 ```
 
 Tree: `toggle "Plan" [html, paragraph]`
+
+So does an Obsidian comment:
+
+<a id="read-container-percent-comment"></a>
+
+```md
+:::toggle Plan
+
+%%
+:::
+%%
+
+Current plan.
+
+:::
+```
+
+Tree: `toggle "Plan" [comment, paragraph]`
 
 So does a colon line longer than any open count:
 
@@ -792,7 +866,7 @@ Tree: `toggle "Before we leave" [list [item [paragraph]]]`. A writer writes it a
 ### 10.6 Fenced blocks
 
 ```ebnf
-fence-open     = fence , fence-identity , [ " " , attributes ] ;
+fence-open     = fence , fence-identity , [ " " , attributes ] , [ anchor ] ;
 fence-identity = "kioku-" , name , [ "@" , version ] | party-identity ;
 version        = ? a digit from 1 to 9 ? , { digit } ;
 ```
@@ -976,7 +1050,7 @@ The page's headings and toggle headings, at any depth, in page order and kept up
 
 ## 12. HTML
 
-- A writer writes no new HTML, except `<u>…</u>` for underline (section 8.3). HTML already in a page is kept as written, also in a block that is edited.
+- A writer writes no new HTML, except `<u>…</u>` for underline (section 8.3). HTML already in a page is kept, by section 2.3.
 - An HTML block is kept byte for byte and shown as its source. Nothing in it is read.
 - In text, only the tags are HTML: they are kept and shown as their source, and the text between them is Markdown, as in CommonMark.
 
@@ -1019,13 +1093,15 @@ These can't be written, so a writer refuses them or says them another way:
 
 Where one input could read as two constructs:
 
-1. **Code, math and HTML blocks** come first: nothing in them is Kioku's syntax. Only an unclosed one ends at a container's closing line (10.3).
-2. **Frontmatter against a divider:** a first line `---` with another `---` line later starts frontmatter, so a divider that is the page's first block is `***`.
+1. **Code, math, HTML blocks, block comments and footnote definitions** come first: nothing in them is Kioku's syntax. Only an unclosed one ends at a container's closing line (10.3).
+2. **Frontmatter against a divider:** a first line `---` with another `---` line later starts frontmatter, so a divider that is the first block of a page without frontmatter is `***`.
 3. **`@` mentions against `@N` versions:** an identity is never read as text, and a mention needs a whole day after a word boundary (8.1).
 4. **Span, link and page link:** `[[` opens a page link, but a `[` right before it opens a span (7.1, 8.2).
 5. **`^` against a block anchor:** a `^` is an anchor only after a space at the very end of the line its block's attributes go on, and a link's `#^` names an anchor, never a heading (9.4, 7.1).
-6. **Reserved forms against text:** footnotes, `%%…%%`, `<details>`, `![[Page]]`, `{#id}` and an anchor alone on a line are kept and shown as source, never read as text with another meaning (1).
+6. **Reserved forms against text:** footnotes, `%%…%%`, `<details>`, `![[Page]]` and anchor lines end where section 1 says, and are kept and shown as source (1).
 7. The others are stated where their constructs are: callout and quote in 6.1, `$` and currency in 6.2, container lines and text in 10.3 and 10.4, title and attributes in 10.3, block fences and code in 10.7, attributes and braces in 9, and media and inline in 5.
+
+In a page without frontmatter:
 
 <a id="ex-divider-first"></a>
 
@@ -1048,7 +1124,7 @@ The page starts with a divider.
 
 - **Frontmatter:** `$kioku`, which pages don't hold, and the page's own keys `title`, `icon`, `cover`, `cover_position`, `order`, `created`, `width`, `locked` and `aliases`.
 - **Kioku's YAML files:** `$kioku`, with the families `workspace` and `database`.
-- **Folders:** `templates` at the workspace's root.
+- **Folders:** `_templates` in a database's folder.
 - **Container names:** every name without a `-`, in use `toggle`, `columns` and `column`, and every name starting with `kioku-`.
 - **Fence words:** `kioku`, and every word starting with `kioku-`, in use `kioku-view`, `kioku-embed`, `kioku-bookmark` and `kioku-contents`.
 - **Attribute keys:** every key without a `-`, owned by the registry of section 9.3.
