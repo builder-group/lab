@@ -42,13 +42,13 @@ A page is built in layers, and a construct takes the lowest layer that can hold 
   2. a `# ` heading that is the body's first block, which then isn't shown as a block
   3. the file name without `.md`, as it is, so Obsidian's `Garden plan.md` reads as "Garden plan"
 - With `title:` present, a leading `# ` is an ordinary heading. A title read from a heading moves into `title:` the first time a writer writes the title, and the heading goes with it. That is a change of the title, not of a block (section 2.3).
-- **The file name** is a slug of the title, made when the page is made:
+- **Names.** Every file and folder a writer names is a slug, and the names people see are data: a page's title in its `title:`, a database's in its `database.yaml` (section 2.4). **The slug** of a page's title, a database's title or an attachment's name, made once when the file or folder is made:
   1. Apply NFC, then lowercase where letters have case.
   2. Keep letters and digits of every script. Turn everything else into `-`, runs of `-` into one, and drop `-` at the ends.
-  3. Cut the name to 100 bytes at a character boundary, and drop `-` at its end. A name left empty is `untitled`.
+  3. Cut the name to 100 bytes at a character boundary, and drop `-` at its end. A name left empty is `untitled`. An attachment keeps its extension, lowercased: `beach-day.png`.
   4. When another file or folder in the same folder has the name, compared without case or accents, or Windows reserves it, such as `con`, `nul` or `com1`, add `-2`, or `-3` and so on.
 - **Renames.** While the file name is still the untitled name, such as `untitled` or `untitled-2`, it follows the title. Otherwise changing the title changes only the `title:` line: no file is renamed and no link rewritten. Renaming the file to match the title is a separate, explicit action, and rewrites the links to the page.
-- A page's subpages and attachments live in the folder of its file name, `garden-plan/` beside `garden-plan.md`, which moves with the file.
+- A page's subpages, databases and attachments live in the folder of its file name, `garden-plan/` beside `garden-plan.md`, which moves with the file.
 
 | Title | File name |
 | --- | --- |
@@ -120,6 +120,12 @@ Beds go in after the last frost.
   3. writes a changed or new block in the forms its siblings and parent use, such as their bullet character, number delimiter and indent, and in canonical form where they don't decide. So an edited item of a `*` list stays `*`, and an edited callout of an unknown kind keeps its kind. An edited paragraph keeps its line breaks, and new text is one line per paragraph. A changed or new table row has no padding.
   4. keeps numbered items' numbers as written. A new or moved item takes one more than the item before it, or the list's first number when it goes first.
   5. rewrites a holder's own lines only when they changed, or when it puts a container inside another (section 10.4). It never corrects colon counts it finds.
+
+### 2.4 Databases and templates
+
+- A database is a folder named by the slug of its title, holding a `database.yaml` with `$kioku: database@N`, its `title:`, its properties and its views. Its rows are the pages directly inside it. Renames follow the page rule of section 2.1: a title change edits `title:`, and renaming the folder is an explicit action that rewrites what names it. The [workspace format](../../docs/workspace-format.md#databases) describes the file.
+- Its templates are pages in `templates/` at the workspace's root, under the database's folder path: `templates/trip/packing/daily.md` for `trip/packing`. They move when the database's folder is renamed.
+- **Naming a database,** as a view's `database:` does, uses the folder path from the workspace's root, `trip/packing`. A reader resolves it as a page link (section 7.1): the path first, then a unique folder name, then a unique title. More than one match is ambiguous.
 
 ## 3. YAML values
 
@@ -197,11 +203,11 @@ media-line = "![" , alt , "](" , path , [ " " , '"' , caption , '"' ] , ")" , [ 
 <a id="ex-media"></a>
 
 ```md
-![Beach at dawn](garden-plan/beach%20day.png "The first morning") {align=left width=420}
+![Beach at dawn](garden-plan/beach-day.png "The first morning") {align=left width=420}
 
 ![report.pdf](garden-plan/report.pdf) {height=600}
 
-[Tickets.zip](garden-plan/Tickets.zip "Both ways")
+[tickets.zip](garden-plan/tickets.zip "Both ways")
 ```
 
 **Elsewhere.** GitHub and Obsidian show images, with the attributes after them as text, and file blocks as links. What they show for video, audio and PDFs wasn't checked.
@@ -876,7 +882,7 @@ The narrow one.
 
 Rows of a database shown in a page, as Notion's linked view. It takes no attributes. Its body:
 
-- `database`, required: the database's folder path from the workspace's root. A reader also accepts the folder's name alone while only one database has it. When more have it, the block says the name is ambiguous and shows no rows.
+- `database`, required: the database's folder path from the workspace's root, resolved as section 2.4 says. When it is ambiguous, the block says so and shows no rows.
 - `view`: the name of one of the database's saved views. Without it, the block shows all rows, laid out as the database's first view that filters none out.
 - The keys of a saved view, except `name`, as in the [workspace format](../../docs/workspace-format.md#views), for this block only: `filter` adds to the saved view's filter, and the others replace the saved view's. `group_by: none` turns grouping off, and `columns: []` hides every property.
 - `limit`: how many rows show before "Load more". 10 without it.
@@ -888,7 +894,7 @@ Rows of a database shown in a page, as Notion's linked view. It takes no attribu
 
 ````md
 ```kioku-view@1
-database: Projects
+database: work/projects
 view: Active
 filter:
   - property: Owner
@@ -904,7 +910,7 @@ limit: 25
 
 ````md
 ```kioku-view@1
-database: Tasks
+database: tasks
 tabs:
   - name: Today
     view: Today
@@ -912,7 +918,7 @@ tabs:
     type: board
     group_by: Status
   - name: Reading
-    database: Reading list
+    database: reading-list
     filter:
       - property: Status
         is: Reading
@@ -1042,6 +1048,7 @@ The page starts with a divider.
 
 - **Frontmatter:** `$kioku`, which pages don't hold, and the page's own keys `title`, `icon`, `cover`, `cover_position`, `order`, `created`, `width`, `locked` and `aliases`.
 - **Kioku's YAML files:** `$kioku`, with the families `workspace` and `database`.
+- **Folders:** `templates` at the workspace's root.
 - **Container names:** every name without a `-`, in use `toggle`, `columns` and `column`, and every name starting with `kioku-`.
 - **Fence words:** `kioku`, and every word starting with `kioku-`, in use `kioku-view`, `kioku-embed`, `kioku-bookmark` and `kioku-contents`.
 - **Attribute keys:** every key without a `-`, owned by the registry of section 9.3.
@@ -1121,7 +1128,7 @@ Text.
 ::::
 
 ```kioku-view@1
-database: Packing
+database: lisbon-trip/packing
 view: Not packed
 ```
 ````
