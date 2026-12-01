@@ -16,6 +16,13 @@ A page is built in layers, and a construct takes the lowest layer that can hold 
 - A **writer** is anything that writes a page. Every construct has one **canonical form**. A tool that writes pages, such as Kioku, an importer or an agent, MUST write it, and a person SHOULD.
 - A **reader** is anything that reads a page by this spec, Kioku among them. A reader accepts every canonical form and the other inputs this spec names under each construct. It reads anything else as CommonMark does.
 - **Unknown things are kept.** A reader keeps what it doesn't know, such as a block, an attribute key, a frontmatter key or a key in a block's YAML, as written. A writer that changes the page MUST NOT drop it.
+- **Reserved forms are kept, not yet read.** Some forms other tools give a meaning are reserved, so a later version may read them without giving an old form a new meaning. A reader keeps them byte for byte and shows them as their source, and a writer writes none and keeps them in their form, also in a block that is edited. They are:
+  - footnotes, `[^1]` and their definitions `[^1]: …`
+  - Obsidian's comments, `%%…%%`
+  - `<details>`, which is HTML (section 12)
+  - Obsidian's embeds of a page, `![[Page]]`; an embedded file is a media block (section 5)
+  - an id in attributes, `{#id}`
+  - a line holding only a block anchor, `^id`, after a block (section 9.4)
 - **Unedited blocks keep their bytes,** by the rules of section 2.3.
 - **Examples.** Each example is a fenced `md` block after an anchor, so a test can extract it:
   - `ex-…` marks canonical text. A reader reads it as the text around it says, and a writer writing the same blocks writes it byte for byte.
@@ -126,7 +133,7 @@ These rules hold for frontmatter and for the YAML of fenced blocks.
 ## 4. The base: CommonMark and GFM
 
 - The base is [CommonMark 0.31.2](https://spec.commonmark.org/0.31.2/) with GFM's tables, task list items, strikethrough and extended autolinks. Where this spec says nothing, CommonMark decides.
-- GFM's other extensions aren't part of the format: a footnote such as `[^1]` is text. A link reference definition, `[^1]: https://example.com` included, is a block Kioku never changes, and a reference link, `[text][ref]`, keeps its form when it is edited.
+- GFM's other extensions aren't part of the format. Footnotes are reserved (section 1). A link reference definition is a block Kioku never changes, and a reference link, `[text][ref]`, keeps its form when it is edited.
 
 The canonical forms:
 
@@ -299,7 +306,7 @@ rsync -a ~/Notes /Volumes/Backup/Notes
 ```ebnf
 page-link = "[[" , target , [ "#" , heading ] , [ "|" , label ] , "]]" ;
 target    = ? a page's title, or its path from the workspace's root without ".md" ? ;
-heading   = ? a heading's text in that page ? ;
+heading   = ? a heading's text in that page ? | "^" , anchor-id ;
 label     = ? inline Markdown ? ;
 ```
 
@@ -318,7 +325,8 @@ label     = ? inline Markdown ? ;
 - A writer that makes or renames a page so that an existing link would match another page, or become ambiguous, rewrites that link with the folder of the page it named, keeping its heading and label.
 - A link without a label shows its page's title, or its target as written when it matches nothing.
 - A Markdown link to a `.md` file, `[Wiring](Van/Wiring.md)`, its path relative to the page and percent-decoded, is a page link to that page, kept in its form.
-- A reader reads Obsidian's `![[Page]]` as a link to the page, and a writer writes `[[Page]]`. Section 5 covers `![[photo.png]]`.
+- After `#`, a part starting with `^` names a block's anchor, never a heading: `[[Van/Wiring#^fuses]]` (section 9.4).
+- Obsidian's `![[Page]]` is reserved (section 1). Section 5 covers `![[photo.png]]`.
 - In frontmatter, a link is a quoted value, `"[[Ana]]"`.
 
 <a id="ex-page-links"></a>
@@ -441,7 +449,7 @@ ws         = ? spaces or tabs ? ;
 
 ### 9.2 Placement
 
-- **On a block:** after a space at the end of its lead text, on that text's last line:
+- **On a block:** after a space at the end of its lead text, on that text's last line, before an anchor if the block has one (section 9.4):
   - a paragraph's or heading's text
   - a list item's first paragraph, and the attributes are the item's
   - a quote's first paragraph, and the attributes are the quote's
@@ -477,7 +485,7 @@ Then:
 
 - A writer leaves out a key at its default, such as `ratio=1`.
 - A value a key doesn't take, such as `align=center`, reads as the default and is kept.
-- A key on a block that doesn't take it, an unknown key, an id and a class are kept as written and mean nothing.
+- A key on a block that doesn't take it, an unknown key and a class are kept as written and mean nothing. An id is reserved (section 1).
 - The registry's keys have no `-`. Keys with one are third parties' (section 17).
 
 <a id="ex-attributes"></a>
@@ -495,6 +503,28 @@ A calm paragraph. {color=blue}
 ```
 
 **Elsewhere.** GitHub and Obsidian show attributes as text. On GitHub they also change a heading's anchor, `#plans-backgroundgray`.
+
+### 9.4 Block anchors
+
+Reserved for block links and comments in a later version. Kioku writes no anchors yet.
+
+```ebnf
+anchor    = " ^" , anchor-id ;
+anchor-id = ( letter | digit ) , { letter | digit | "-" } ;
+```
+
+- An anchor names one block, so a link's `#^id` can point at it (section 7.1). It ends the line its attributes go on (section 9.2), after them: `text {color=red} ^fuses`. That is a paragraph's last line, as Obsidian and Foam write it, and the first line of most other blocks.
+- A writer adds an anchor only when something comes to refer to the block, and keeps it with the block when the block is edited, moved or turned into another kind.
+- `^id` is the one form. An id in attributes, `{#id}`, is reserved but isn't an anchor.
+- A `^` is an anchor only there: after a space, at the very end of the line, followed by letters, digits and `-`. Anywhere else, as in `2^10` or `x ^y z`, it is text.
+
+<a id="ex-anchor"></a>
+
+```md
+The fuse list is behind the seat. ^fuses
+```
+
+**Elsewhere.** Obsidian links to the anchor and hides it. GitHub shows it as text.
 
 ## 10. Kioku's blocks
 
@@ -958,6 +988,8 @@ A writer escapes a character with `\` only where the text would otherwise read a
 | `[` that would open a page link or a span | `\[` |
 | a space and braces ending a lead text, or braces that are all of it, that would read as attributes | ` \{…}`, `\{…}` |
 | `<u>` or `</u>` typed as text | `\<u>`, `\</u>` |
+| a `^` that would read as a block anchor | `\^` |
+| text that would read as a reserved form (section 1), such as `%%` or `[^` | `\%%`, `\[^` |
 
 These can't be written, so a writer refuses them or says them another way:
 
@@ -976,7 +1008,9 @@ Where one input could read as two constructs:
 2. **Frontmatter against a divider:** a first line `---` with another `---` line later starts frontmatter, so a divider that is the page's first block is `***`.
 3. **`@` mentions against `@N` versions:** an identity is never read as text, and a mention needs a whole day after a word boundary (8.1).
 4. **Span, link and page link:** `[[` opens a page link, but a `[` right before it opens a span (7.1, 8.2).
-5. The others are stated where their constructs are: callout and quote in 6.1, `$` and currency in 6.2, container lines and text in 10.3 and 10.4, title and attributes in 10.3, block fences and code in 10.7, attributes and braces in 9, and media and inline in 5.
+5. **`^` against a block anchor:** a `^` is an anchor only after a space at the very end of the line its block's attributes go on, and a link's `#^` names an anchor, never a heading (9.4, 7.1).
+6. **Reserved forms against text:** footnotes, `%%…%%`, `<details>`, `![[Page]]`, `{#id}` and an anchor alone on a line are kept and shown as source, never read as text with another meaning (1).
+7. The others are stated where their constructs are: callout and quote in 6.1, `$` and currency in 6.2, container lines and text in 10.3 and 10.4, title and attributes in 10.3, block fences and code in 10.7, attributes and braces in 9, and media and inline in 5.
 
 <a id="ex-divider-first"></a>
 
@@ -1005,6 +1039,8 @@ The page starts with a divider.
 - **Callout kinds:** `note`, `tip`, `important`, `warning` and `caution`.
 - **Span classes:** a first class `.kioku-…` or `.<owner>-<name>@N`, for inline blocks.
 - **Filter values:** `$this`.
+- **Anchors:** `^id` at the end of a block's line, and `#^` in a link (section 9.4).
+- **Forms kept, not yet read:** those listed in section 1.
 
 ## 17. Blocks from third parties
 
