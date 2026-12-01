@@ -4,7 +4,8 @@ import { DatabaseContent } from './DatabaseContent';
 import { openFilterChip, useChipBar } from './FilterBar';
 import { NewRowButton } from './NewRowButton';
 import type { TDatabaseControls } from './PropertyMenu';
-import { useDatabaseSchemas, useViewRows, type TDatabaseSchemaState } from './use-database';
+import { useDatabaseSchemas, type TDatabaseSchemaState } from './use-database';
+import { useViewRows } from './use-view-rows';
 import { useViews } from './use-views';
 import { ViewBar } from './ViewBar';
 

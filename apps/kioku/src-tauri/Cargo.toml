@@ -31,7 +31,7 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 percent-encoding = "2"
 # Notion's formula functions `test`, `match` and `replace`; already in the build through other crates
 regex = { version = "1", default-features = false, features = ["std", "unicode"] }
-kioku-format = { path = "../crates/kioku-format" }
+kioku-format = { path = "../crates/kioku-format", features = ["specta"] }
 kioku-interop = { path = "../crates/kioku-interop", features = ["notion-api"] }
 kioku-markdown = { path = "../crates/kioku-markdown" }
 # The typed contract with the window, see app/commands.rs. Pinned, since it is a release candidate, see docs/decisions/typed-commands.md

@@ -1,13 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { TProperty, TView } from './database';
-import {
-	chipWords,
-	describeEmbed,
-	describeFilter,
-	describeSchemaChange,
-	describeView
-} from './describe-view';
+import { describeEmbed, describeFilter, describeSchemaChange, describeView } from './describe-view';
 import { parseEmbed } from './embed';
+import { chipWords } from './filter-words';
 import { testSchema } from './test-schema';
 
 const PROPERTIES: TProperty[] = [

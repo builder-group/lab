@@ -501,6 +501,8 @@ export const SETTINGS_FILE = "kioku.yaml" as const;
 
 export const TEMPLATE_FOLDER = "_templates" as const;
 
+export const VIEW_TYPES = ["table","board","list","gallery"] as const;
+
 export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year"] as const;
 
 /* Types */
@@ -1442,6 +1444,7 @@ export type ViewSort = {
 	descending: boolean,
 };
 
+/**  A view's layout */
 export type ViewType = "table" | "board" | "list" | "gallery";
 
 export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";

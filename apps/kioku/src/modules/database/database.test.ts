@@ -3,7 +3,6 @@ import { parse } from 'yaml';
 import { isoDay } from '@/lib';
 import {
 	DEFAULT_VIEW,
-	layoutView,
 	newRowProperties,
 	parseInput,
 	relativeDay,
@@ -13,6 +12,7 @@ import {
 	type TView
 } from './database';
 import { formatValue } from './format';
+import { layoutView } from './layouts';
 import { testSchema } from './test-schema';
 
 // Note: Rust reads database.yaml (`definition.rs` and its corpus); these tests cover what the window does with a

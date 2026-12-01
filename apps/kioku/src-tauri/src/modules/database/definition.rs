@@ -8,6 +8,7 @@ use crate::modules::database::filter_input;
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Schema, Schemas, StatusGroup};
 use kioku_format::format::{self, Format};
+pub use kioku_format::views::ViewType;
 use kioku_format::yaml;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -350,27 +351,6 @@ impl DatabaseView {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
-#[serde(rename_all = "snake_case")]
-pub enum ViewType {
-    Table,
-    Board,
-    List,
-    Gallery,
-}
-
-impl ViewType {
-    pub fn parse(text: &str) -> Option<ViewType> {
-        return match text {
-            "table" => Some(ViewType::Table),
-            "board" => Some(ViewType::Board),
-            "list" => Some(ViewType::List),
-            "gallery" => Some(ViewType::Gallery),
-            _ => None,
-        };
-    }
-}
-
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 pub struct ViewFilter {
     /// A property name, or `Name` for the page title
@@ -564,21 +544,17 @@ const PROPERTY_KEYS: &[&str] = &[
     "formula",
 ];
 const OPTION_KEYS: &[&str] = &["name", "group", "color"];
+// The keys every view has; each layout adds its own, `ViewType::keys`
 const VIEW_KEYS: &[&str] = &[
-    "name",
-    "type",
-    "filter",
-    "sort",
-    "group_by",
-    "columns",
-    "order",
-    "wrap",
-    "open",
-    "widths",
-    "calculate",
-    "preview",
-    "card_size",
+    "name", "type", "filter", "sort", "group_by", "columns", "order", "open",
 ];
+
+/// The keys a view reads: every layout's, since a view keeps its settings of other layouts for when it switches back
+fn view_keys() -> Vec<&'static str> {
+    let own = ViewType::ALL.into_iter().flat_map(ViewType::keys);
+    return VIEW_KEYS.iter().copied().chain(own.copied()).collect();
+}
+
 const TEMPLATE_KEYS: &[&str] = &["default", "repeat"];
 const REPEAT_KEYS: &[&str] = &["template", "every", "on", "at", "title"];
 
@@ -661,7 +637,7 @@ pub fn parse(text: &str) -> Definition {
                 let mut kept = Vec::new();
                 unknown_keys(
                     hash,
-                    VIEW_KEYS,
+                    &view_keys(),
                     &format!("the view “{}”", view.name),
                     &mut kept,
                 );

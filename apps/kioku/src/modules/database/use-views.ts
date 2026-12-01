@@ -2,6 +2,7 @@ import React from 'react';
 import { tellError } from '@/components';
 import { useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, freeName, type TDatabaseSchema, type TView } from './database';
+import { layoutOf, type TLayout } from './layouts';
 
 // Typing a filter value would otherwise write database.yaml on every key
 const SAVE_DELAY_MS = 400;
@@ -68,9 +69,11 @@ export function useViews(
 		localStorage.setItem(storageKey, name);
 	};
 
+	const view = views[activeIndex] ?? DEFAULT_VIEW;
 	return {
 		views,
-		view: views[activeIndex] ?? DEFAULT_VIEW,
+		view,
+		layout: layoutOf(view),
 		activeIndex,
 		select,
 		change,
@@ -109,6 +112,8 @@ export function useViews(
 interface TViewsState {
 	views: TView[];
 	view: TView;
+	/** The shown view's layout, which the view menu and a table's column menus ask what differs by layout */
+	layout: TLayout;
 	activeIndex: number;
 	select: (name: string) => void;
 	change: (views: TView[]) => void;

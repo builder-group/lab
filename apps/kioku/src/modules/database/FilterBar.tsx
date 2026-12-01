@@ -35,7 +35,7 @@ import {
 	type TSort,
 	type TView
 } from './database';
-import { chipWords } from './describe-view';
+import { chipWords } from './filter-words';
 import { AdvancedFilterEditor, FilterValueEditor, OperatorSelect } from './FilterEditor';
 import {
 	advancedRoot,
@@ -263,7 +263,9 @@ export const PropertyPicker: React.FC<{
 }> = (props) => {
 	const { properties, view, placeholder, exclude = [], onPick, footer } = props;
 	const [query, setQuery] = React.useState('');
-	const shown = view != null ? shownProperties(view, properties) : properties;
+	// Without `columns:`, every layout shows the first properties, so their order lists them however many it shows
+	const shown =
+		view != null ? shownProperties(view, properties, Number.POSITIVE_INFINITY) : properties;
 	const listed: (TProperty | null)[] =
 		view != null ? [null, ...shown, ...properties.filter((p) => !shown.includes(p))] : properties;
 	return (
