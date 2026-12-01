@@ -162,7 +162,8 @@ test.describe('database views', () => {
 		await playground.open(page);
 		// At home is a list grouped by Bundle without empty groups
 		await openDatabase(page, 'Habits');
-		const groups = page.getByRole('button', { expanded: true });
+		// The view's groups, not the sidebar's sections, which fold too
+		const groups = page.getByRole('main').getByRole('button', { expanded: true });
 		await expect(groups).toHaveText(['Wake up1', 'Deep work1', 'Wind down2', 'Weekend1']);
 		await expect(page.getByRole('link', { name: 'Journal' })).toBeVisible();
 		await page.getByRole('button', { name: /^Wind down/ }).click();
