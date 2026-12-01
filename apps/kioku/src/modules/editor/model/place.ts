@@ -38,7 +38,10 @@ export function placeOutput(
 			return;
 		}
 		const old = nodeIn(saved, plan.pos);
-		const pos = old != null ? mapNode(mapping, now, plan.pos, old.nodeSize, 'block') : null;
+		if (old == null) {
+			return;
+		}
+		const pos = mapNode(mapping, now, plan.pos, old.nodeSize, 'block');
 		const node = nodeIn(now, pos);
 		if (pos == null || node == null) {
 			return;
@@ -54,7 +57,10 @@ export function placeOutput(
 			attrs.attrsOrigin != null && plan.isKeep
 				? { ...attrs.attrsOrigin, span: shifted(attrs.attrsOrigin.span, shift) }
 				: null;
-		updates.set(mapped.pos, { ...attrs, span: at.span, rev, read: attrs.kind, attrsOrigin });
+		// The span holds the block as it was saved, so a block turned into another kind meanwhile, such as by the `/`
+		// menu while the save was on its way, is still read as that kind and written in its new form next time
+		const read = blockAttrs(old).kind;
+		updates.set(mapped.pos, { ...attrs, span: at.span, rev, read, attrsOrigin });
 		const children = at.children ?? [];
 		let first = 0;
 		const line = plan.line;

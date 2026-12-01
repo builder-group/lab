@@ -6,11 +6,13 @@ import type { EditorView } from 'prosemirror-view';
 import { afterAll, describe, expect, it } from 'vitest';
 import { BUILT_IN_BLOCKS } from './blocks';
 import { KernelEditorCx } from './KernelEditorCx';
+import type { TMarkdownHost } from './markdown/host';
 import { emptyBlock } from './model/read';
 import { newBlock } from './ops/blocks';
 import { BlockRegistry } from './spec/registry';
 import { isOpen, setOpen } from './state/view-state';
 import { crateHost } from './testing/crate-host';
+import { openEditor } from './testing/test-editor';
 
 const host = crateHost();
 const registry = new BlockRegistry(BUILT_IN_BLOCKS);
@@ -168,6 +170,41 @@ describe('KernelEditorCx class', () => {
 
 		// Assert
 		expect(changes.at(-1)).toBe('One\n\nTwo!\n');
+	});
+
+	it('should save a line the / menu turned into a to-do while the line’s first save was on its way', async () => {
+		// Prepare: the first save's answer waits until the line is a to-do
+		let release = (): void => {};
+		const held = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		let saves = 0;
+		const slow: TMarkdownHost = {
+			parse: (text) => host.parse(text),
+			serialize: async (edit, original) => {
+				saves += 1;
+				if (saves === 1) {
+					await held;
+				}
+				return host.serialize(edit, original);
+			}
+		};
+		const page = await openEditor('Notes\n', { host: slow, registry });
+		page.caret('Notes');
+		page.press('Enter');
+		page.type('/todo');
+		const first = page.saved();
+		await until(() => saves === 1);
+
+		// Act: the empty to-do is saved before its text is typed
+		page.pick('todo');
+		release();
+		await first;
+		await page.saved();
+		page.type('Return it');
+
+		// Assert
+		expect(await page.saved()).toBe('Notes\n\n- [ ] Return it\n');
 	});
 
 	it('should give a block’s bytes after text beyond ASCII, whose spans count bytes', async () => {
