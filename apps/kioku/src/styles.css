@@ -349,11 +349,19 @@
 	--image-icon-scale: 0.86;
 	--sidebar-section-gap: 12px;
 	--sidebar-section-header: 28px;
+	/*
+	 * The window's layers, lowest first: the top bar, the sidebar, dialogs and the center peek, Base UI's popovers,
+	 * menus and selects, the editor's popups placed by hand over them (the `/` menu, page search, Paste as), toasts,
+	 * what the pointer carries (a dragged block, page or card, and the marquee), then tooltips. Stacking inside one
+	 * part, such as a gutter over its block, uses Tailwind's small `z-*` steps instead.
+	 */
 	--z-top-bar: 10;
 	--z-sidebar: 50;
 	--z-dialog: 500;
 	--z-overlay-content: 550;
+	--z-popup: 560;
 	--z-toast: 600;
+	--z-drag: 650;
 	--z-tooltip: 700;
 }
 

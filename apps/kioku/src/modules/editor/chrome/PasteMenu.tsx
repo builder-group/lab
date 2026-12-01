@@ -47,7 +47,7 @@ export const PasteMenu: React.FC<TPasteMenuProps> = (props) => {
 			data-paste-menu=""
 			className={cn(
 				OVERLAY_SURFACE,
-				'animate-popover-in fixed z-[560] flex flex-col p-1',
+				'animate-popover-in fixed z-(--z-popup) flex flex-col p-1',
 				place.isAbove ? 'origin-bottom-left' : 'origin-top-left'
 			)}
 			style={{ ...position, width: WIDTH }}

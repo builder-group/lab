@@ -151,7 +151,7 @@ export function carriedStyle(dragging: TDragging<unknown>): React.CSSProperties 
 		left: dragging.x - dragging.grabX,
 		top: dragging.y - dragging.grabY,
 		width: dragging.width,
-		zIndex: 50,
+		zIndex: 'var(--z-drag)',
 		pointerEvents: 'none'
 	};
 }

@@ -100,7 +100,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 			}
 			className={cn(
 				OVERLAY_SURFACE,
-				'fixed z-[560] w-(--w-menu-xl) overflow-y-auto overscroll-contain p-1'
+				'fixed z-(--z-popup) w-(--w-menu-xl) overflow-y-auto overscroll-contain p-1'
 			)}
 			onPointerDown={(e) => e.preventDefault()}
 		>
@@ -221,7 +221,7 @@ const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
 					? { left: place.left, bottom: window.innerHeight - place.edge }
 					: { left: place.left, top: place.edge }
 			}
-			className={cn(OVERLAY_SURFACE, 'fixed z-[560] grid grid-cols-10 gap-0.5 p-1.5')}
+			className={cn(OVERLAY_SURFACE, 'fixed z-(--z-popup) grid grid-cols-10 gap-0.5 p-1.5')}
 			onPointerDown={(e) => e.preventDefault()}
 		>
 			{emoji.map((item, index) => (

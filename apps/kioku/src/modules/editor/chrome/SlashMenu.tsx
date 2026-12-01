@@ -113,7 +113,7 @@ export const SlashMenu: React.FC<TSlashMenuProps> = (props) => {
 			data-slash-menu=""
 			className={cn(
 				OVERLAY_SURFACE,
-				'animate-popover-in fixed z-[560] flex w-(--w-menu-xl) flex-col overflow-hidden',
+				'animate-popover-in fixed z-(--z-popup) flex w-(--w-menu-xl) flex-col overflow-hidden',
 				place.isAbove ? 'origin-bottom-left' : 'origin-top-left'
 			)}
 			style={position}
