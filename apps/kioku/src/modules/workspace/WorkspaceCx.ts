@@ -1,4 +1,4 @@
-import { createComputed, createState } from 'feature-state';
+import { createState } from 'feature-state';
 import { copyText, tellError, toasts, tryOrTell } from '@/components';
 import {
 	addFileBytes,
@@ -33,7 +33,7 @@ import {
 } from '@/environment';
 import { blurActive, fileSize, isoDay } from '@/lib';
 import { DataHistory, type TDataStep } from './DataHistory';
-import { readFavorites, readWorkspaceName } from './favorites';
+import { FileTree } from './FileTree';
 import { KeyHold } from './key-hold';
 import { assetFolder, imagePath, relativeImagePath } from './media-path';
 import type { TOpenTarget } from './open-target';
@@ -44,7 +44,6 @@ import {
 	pageTitle,
 	parentPath,
 	parsePageFile,
-	setKnownTitles,
 	titleOf
 } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
@@ -53,7 +52,7 @@ import { RepeatsCx } from './RepeatsCx';
 import { SyncCx } from './SyncCx';
 import { TabsCx } from './TabsCx';
 import { hasViewOfThis, isTemplatePath, templateFolder } from './templates';
-import { buildTree, findHolder, findNode, orderName, type TPageOrders } from './tree';
+import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
 
 // What an empty tab shows, as a place of `DataHistory`'s steps; no path is empty
@@ -104,42 +103,22 @@ export class WorkspaceCx {
 	readonly sync: SyncCx;
 	readonly tabs: TabsCx;
 	readonly repeats: RepeatsCx;
-	readonly $files = createState<FileEntry[]>([]);
-	/** The order the person put pages in, by folder, see `TPageOrders` */
-	readonly $orders = createState<TPageOrders>({});
-	/** Titles of pages and databases by path as Rust reads them, see `commands.pageTitles` and `titleOf` */
-	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
-	readonly $tree = createComputed(
-		[this.$files, this.$orders, this.$fileTitles],
-		([files, orders, titles]) => {
-			setKnownTitles(titles);
-			return buildTree(files, orders);
-		}
-	);
-
+	// The files as Rust last listed them, with their orders, titles, icons and kioku.yaml, whose states follow
+	private readonly tree: FileTree;
+	readonly $files: FileTree['$files'];
+	readonly $orders: FileTree['$orders'];
+	readonly $fileTitles: FileTree['$fileTitles'];
+	readonly $tree: FileTree['$tree'];
 	/**
 	 * The tree the sidebar shows. A database's templates are in its folder, whose pages the sidebar doesn't list:
 	 * like Notion's, templates open from a database's New menu.
 	 */
-	readonly $pageTree = this.$tree;
-	/** Every file and folder by path, see `entry` */
-	private readonly $entries = createComputed(
-		this.$files,
-		(files) => new Map(files.map((file) => [file.path, file]))
-	);
-	/** The folders of the workspace's databases, those holding a database.yaml */
-	readonly $databases = createComputed(
-		this.$files,
-		(files) => new Set(files.filter((f) => f.kind === 'database').map((f) => f.path))
-	);
-	/** Page and database icons by path, see `commands.pageIcons` */
-	readonly $icons = createState<Record<string, string>>({});
-	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
-	readonly $favorites = createState<string[]>([]);
-	/** kioku.yaml's text as last read, `""` without one, for settings the window reads such as property types */
-	readonly $settings = createState('');
-	/** The workspace's name: `name:` in kioku.yaml, else its folder's name */
-	readonly $name: ReturnType<typeof createState<string>>;
+	readonly $pageTree: FileTree['$tree'];
+	readonly $databases: FileTree['$databases'];
+	readonly $icons: FileTree['$icons'];
+	readonly $favorites: FileTree['$favorites'];
+	readonly $settings: FileTree['$settings'];
+	readonly $name: FileTree['$name'];
 	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
 	readonly $recent: ReturnType<typeof createState<string[]>>;
 	/** Bumped when pages or databases came, went or moved, so links resolve again, see `resolveLink` */
@@ -192,11 +171,6 @@ export class WorkspaceCx {
 	// Keys typed since a new page was asked for, until its title takes them, see `holdTyping`
 	private heldKeys: { path: string | null; hold: KeyHold } | null = null;
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
-	private refreshingFiles: Promise<void> | null = null;
-	private isFilesRefreshQueued = false;
-	// Reads of the file tree asked for and the latest applied, so an answer older than one applied is dropped
-	private filesAsked = 0;
-	private filesApplied = 0;
 	// What links name, by the linking page and the link, until pages or databases change, see `resolveLink`
 	private readonly linkTargets = new Map<string, Promise<LinkTarget>>();
 	private linkKey = '';
@@ -205,7 +179,17 @@ export class WorkspaceCx {
 
 	constructor(info: WorkspaceInfo) {
 		this.info = info;
-		this.$name = createState(info.name);
+		this.tree = new FileTree(info.path, info.name, (read) => this.afterListed(read));
+		this.$files = this.tree.$files;
+		this.$orders = this.tree.$orders;
+		this.$fileTitles = this.tree.$fileTitles;
+		this.$tree = this.tree.$tree;
+		this.$pageTree = this.tree.$tree;
+		this.$databases = this.tree.$databases;
+		this.$icons = this.tree.$icons;
+		this.$favorites = this.tree.$favorites;
+		this.$settings = this.tree.$settings;
+		this.$name = this.tree.$name;
 		this.tabs = new TabsCx(`kioku:tabs:${info.path}`);
 		this.$recent = createState(readList(`kioku:recent:${info.path}`));
 		this.versions = new VersionsCx(
@@ -280,7 +264,7 @@ export class WorkspaceCx {
 	 */
 	private filesChanged(change: FilesChanged): void {
 		if (change.external) {
-			this.refreshFilesSoon();
+			this.tree.refreshSoon();
 			this.reloadPages(change.paths, null);
 		}
 		for (const listener of this.fileListeners) {
@@ -319,68 +303,23 @@ export class WorkspaceCx {
 		return () => void this.fileListeners.delete(listener);
 	}
 
-	// Once more after a refresh in progress, so a burst of events costs at most two
-	private refreshFilesSoon(): void {
-		if (this.refreshingFiles != null) {
-			this.isFilesRefreshQueued = true;
-			return;
-		}
-		this.refreshingFiles = this.refreshFiles()
-			.catch((error: unknown) => console.error(error))
-			.finally(() => {
-				this.refreshingFiles = null;
-				if (this.isFilesRefreshQueued) {
-					this.isFilesRefreshQueued = false;
-					this.refreshFilesSoon();
-				}
-			});
+	/** Reads the file tree, icons, orders and kioku.yaml again, see `FileTree` */
+	refreshFiles(): Promise<void> {
+		return this.tree.refresh();
 	}
 
-	/**
-	 * Reads the file tree, icons, orders and kioku.yaml again. Reads can overlap, such as one after a write and one
-	 * after an outside change, and Rust answers them in any order, so an answer older than one applied is dropped
-	 * rather than taking the tree back in time. A part that can't be read keeps what was read before.
-	 */
-	async refreshFiles(): Promise<void> {
-		const asked = ++this.filesAsked;
-		// `null` for a read that failed
-		const readSettings = (): Promise<string | null> =>
-			commands.readText(this.root, SETTINGS_FILE).catch((): null => null);
-		// kioku.yaml is read beside the rest when the tree had it, and after the tree when it just came; a file that
-		// isn't there is never asked for
-		const wasListed = this.isOnDisk(SETTINGS_FILE);
-		const [files, icons, titles, orders, settingsRead] = await Promise.all([
-			commands.listFiles(this.root),
-			commands.pageIcons(this.root).catch(logged(null)),
-			commands.pageTitles(this.root).catch(logged(null)),
-			commands.pageOrders(this.root).catch(logged(null)),
-			wasListed ? readSettings() : undefined
-		]);
-		const isListed = files.some((f) => f.path === SETTINGS_FILE);
-		const settings = !isListed
-			? ''
-			: settingsRead !== undefined
-				? settingsRead
-				: await readSettings();
-		if (asked < this.filesApplied) {
-			return;
-		}
-		this.filesApplied = asked;
-		if (orders != null && JSON.stringify(orders) !== JSON.stringify(this.$orders.get())) {
-			this.$orders.set(orders);
-		}
-		if (JSON.stringify(files) !== JSON.stringify(this.$files.get())) {
-			this.$files.set(files);
-		}
+	// Once a read's file list is applied, before its icons, titles and settings
+	private afterListed(read: number): void {
 		// A page that waits in memory gives way to its file once one is made, by its repeat, `kioku mcp` or a pull
 		for (const path of this.drafts.keys()) {
 			if (this.isOnDisk(path)) {
 				this.drafts.delete(path);
 			}
 		}
-		this.forgetOldPaths(asked);
+		this.forgetOldPaths(read);
 		// What links name changes only with pages and databases that come, go or move
-		const linkKey = files
+		const linkKey = this.$files
+			.get()
 			.filter((f) => f.kind === 'page' || f.kind === 'database')
 			.map((f) => f.path)
 			.join('\n');
@@ -388,26 +327,6 @@ export class WorkspaceCx {
 			this.linkKey = linkKey;
 			this.linkTargets.clear();
 			this.$linkRevision.set((n) => n + 1);
-		}
-		if (icons != null && JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
-			this.$icons.set(icons);
-		}
-		if (titles != null && JSON.stringify(titles) !== JSON.stringify(this.$fileTitles.get())) {
-			setKnownTitles(titles);
-			this.$fileTitles.set(titles);
-		}
-
-		if (settings == null) {
-			console.error(`Couldn't read ${SETTINGS_FILE}, so its settings stay as they were`);
-		}
-		const settingsText = settings ?? this.$settings.get();
-		const favorites = readFavorites(settingsText);
-		if (JSON.stringify(favorites) !== JSON.stringify(this.$favorites.get())) {
-			this.$favorites.set(favorites);
-		}
-		this.$name.set(readWorkspaceName(settingsText) ?? this.info.name);
-		if (settingsText !== this.$settings.get()) {
-			this.$settings.set(settingsText);
 		}
 	}
 
@@ -594,8 +513,7 @@ export class WorkspaceCx {
 
 	/** Shows a new icon right away; the next refresh reads it back from the file */
 	showIcon(path: string, icon: string | null): void {
-		const { [path]: _previous, ...rest } = this.$icons.get();
-		this.$icons.set(icon == null ? rest : { ...rest, [path]: icon });
+		this.tree.showIcon(path, icon);
 	}
 
 	/**
@@ -616,12 +534,12 @@ export class WorkspaceCx {
 	}
 
 	private isOnDisk(path: string): boolean {
-		return this.$entries.get().has(path);
+		return this.tree.has(path);
 	}
 
 	/** The file or folder at `path` as Rust last listed it: what it is and what belongs with it */
 	entry(path: string): FileEntry | null {
-		return this.$entries.get().get(path) ?? null;
+		return this.tree.entry(path);
 	}
 
 	/**
@@ -937,7 +855,7 @@ export class WorkspaceCx {
 			base == null ||
 			parsePageFile(content).rawFrontmatter !== parsePageFile(base).rawFrontmatter
 		) {
-			this.refreshFilesSoon();
+			this.tree.refreshSoon();
 		}
 		return wrote;
 	}
@@ -1009,7 +927,7 @@ export class WorkspaceCx {
 		if (isTreeChanged) {
 			await this.refreshFiles();
 		} else if (!isTyping) {
-			this.refreshFilesSoon();
+			this.tree.refreshSoon();
 		}
 		if (!isTyping) {
 			this.versions.refreshSoon();
@@ -1167,16 +1085,6 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Takes the title a page or database has at `path` now, as Kioku just wrote it, so it shows before the next read
-	 * of the files' titles
-	 */
-	private knowTitle(path: string, title: string): void {
-		const titles = { ...this.$fileTitles.get(), [path]: title };
-		setKnownTitles(titles);
-		this.$fileTitles.set(titles);
-	}
-
-	/**
 	 * Runs `make` for a new page or database in `folder`, given what the sidebar shows there for it to go last
 	 * among, then opens it as `open` says. The parent page keeps the order, so its typing is written first and it
 	 * reloads after.
@@ -1198,7 +1106,7 @@ export class WorkspaceCx {
 			await this.flushBelow(holder);
 		}
 		const path = await this.dropHoldOnError(make(shown));
-		this.knowTitle(path, title);
+		this.tree.knowTitle(path, title);
 		await this.afterMade(path, open, holder);
 		return path;
 	}
@@ -1589,7 +1497,7 @@ export class WorkspaceCx {
 		const before = titleOf(path);
 		const run = this.relocate(path, async () => {
 			const relocated = await commands.retitlePage(this.root, path, title);
-			this.knowTitle(relocated.path, title);
+			this.tree.knowTitle(relocated.path, title);
 			// Its file holds the new title now, so an open page reads it again, keeping what is typed
 			return { ...relocated, rewritten: [...relocated.rewritten, relocated.path] };
 		});
@@ -1825,7 +1733,7 @@ export class WorkspaceCx {
 			}
 		}
 		for (const path of paths) {
-			this.oldPaths.set(path, this.filesAsked);
+			this.oldPaths.set(path, this.tree.lastAsked);
 		}
 	}
 
@@ -2034,14 +1942,6 @@ function movedPath(path: string, moves: readonly { from: string; to: string }[])
 		}
 	}
 	return path;
-}
-
-// For decoration a failed read can do without, such as icons: logs the error and answers `fallback`
-function logged<T>(fallback: T): (error: unknown) => T {
-	return (error) => {
-		console.error(error);
-		return fallback;
-	};
 }
 
 function readList(key: string): string[] {
