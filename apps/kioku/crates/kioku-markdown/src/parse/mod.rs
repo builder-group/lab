@@ -196,6 +196,12 @@ impl<'t> Ctx<'t> {
         at
     }
 
+    /// The lines of a block's span, from `skip` lines after its first to the one after its last
+    fn region(&self, span: Span, skip: usize) -> (usize, usize) {
+        let last = self.line_of(span.1.saturating_sub(1).max(span.0));
+        (self.line_of(span.0) + skip, last + 1)
+    }
+
     /// The 0-based index of the line holding `at`
     fn line_of(&self, at: usize) -> usize {
         self.lines.partition_point(|&start| start <= at) - 1
@@ -236,7 +242,7 @@ impl<'t> Ctx<'t> {
         let body = frontmatter
             .as_ref()
             .map_or(0, |f| self.line_of(f.span.1) + 1);
-        let blocks = self.blocks(root, &Chain::default(), Some(body));
+        let blocks = self.blocks(root, &Chain::default(), (body, self.lines.len()));
         let title = match blocks.first() {
             Some(Block {
                 span,
@@ -280,17 +286,18 @@ impl<'t> Ctx<'t> {
         }
     }
 
-    /// The blocks inside a container, with each list's items in its place and Kioku's containers folded. `body` is
-    /// the page's first body line, for the definitions before its first block.
+    /// The blocks inside a container, with each list's items in its place and Kioku's containers folded. `region`
+    /// is the lines its blocks stand on, from the first to the one after the last, where the link reference
+    /// definitions comrak reads without a node are found.
     fn blocks<'a>(
         &self,
         parent: &'a AstNode<'a>,
         chain: &Chain,
-        body: Option<usize>,
+        region: (usize, usize),
     ) -> Vec<Block> {
         let mut flat: Vec<Piece> = Vec::new();
         // The line after the last child, for the definitions in the gaps
-        let mut gap = body;
+        let mut gap = Some(region.0);
         for child in parent.children() {
             let data = child.data.borrow();
             if matches!(
@@ -364,8 +371,8 @@ impl<'t> Ctx<'t> {
                 }
             }
         }
-        if let (Some(from), Some(_)) = (gap, body) {
-            self.definitions(from, self.lines.len(), chain, &mut flat);
+        if let Some(from) = gap {
+            self.definitions(from, region.1, chain, &mut flat);
         }
         self.fold(flat, chain)
     }
@@ -537,7 +544,7 @@ impl<'t> Ctx<'t> {
         let mut children = self.blocks(
             node,
             &chain.with(Seg::Space(layout.lead + layout.indent)),
-            None,
+            self.region(span, 0),
         );
         let (attrs, anchor) = hoist(&mut children);
         let kind = BlockKind::Item {
@@ -654,7 +661,7 @@ impl<'t> Ctx<'t> {
             }
             NodeValue::BlockQuote => {
                 drop(data);
-                let mut children = self.blocks(node, &chain.with(Seg::Quote), None);
+                let mut children = self.blocks(node, &chain.with(Seg::Quote), self.region(span, 0));
                 let (attrs, anchor) = hoist(&mut children);
                 BlockKind::Quote {
                     attrs,
@@ -974,7 +981,9 @@ impl<'t> Ctx<'t> {
                 });
             }
         }
-        let children = self.blocks(node, chain, None);
+        // The callout's first line is its title's
+        let span = self.block_span(node.data.borrow().sourcepos);
+        let children = self.blocks(node, chain, self.region(span, 1));
         BlockKind::Callout {
             kind,
             metadata,

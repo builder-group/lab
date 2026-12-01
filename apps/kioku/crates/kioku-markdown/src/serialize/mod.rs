@@ -94,6 +94,7 @@ pub fn serialize(edit: &EditDocument, original: &str) -> Result<Output> {
         written: Vec::new(),
         pending: Lead::default(),
         colons: None,
+        containers: 0,
     };
     let (frontmatter, blocks) = writer.document(edit)?;
     let runs = cut(&writer.runs, &writer.written);
@@ -126,6 +127,9 @@ pub(crate) struct Writer<'d> {
     pending: Lead,
     /// The colons of the container about to be written, as its parent worked them out
     colons: Option<usize>,
+    /// How many containers the block being written is in: a new code block or equation in one is always closed, so
+    /// no line of it closes a container around it
+    containers: usize,
 }
 
 /// Attributes and an anchor that end a lead text
@@ -851,7 +855,7 @@ impl<'d> Writer<'d> {
                         let from = ctx.from.clone().unwrap_or_else(|| ctx.own.clone());
                         self.copy_moved(*span, &from, &ctx.own);
                     }
-                    _ => self.code(info, text, *closed, block, &ctx)?,
+                    _ => self.code(info, text, *closed, true, block, &ctx)?,
                 }
                 Vec::new()
             }
@@ -865,7 +869,7 @@ impl<'d> Writer<'d> {
             } => {
                 let anchor = anchor.clone().or(own_anchor);
                 let info = fence_info(name, *version, attrs.as_ref(), anchor.as_deref(), block)?;
-                self.code(&info, text, *closed, block, &ctx)?;
+                self.code(&info, text, *closed, false, block, &ctx)?;
                 Vec::new()
             }
             EditKind::Math { text, closed } => {
@@ -977,7 +981,7 @@ impl<'d> Writer<'d> {
             if same_marker
                 && same_task
                 && (first_same || !text[span.0..end].contains('\n'))
-                && (orig_task.is_none() || first_is_paragraph)
+                && (orig_task.is_none() || first_is_paragraph || first_same)
                 && (children.is_empty() == orig_children.is_empty())
             {
                 head = Some((span.0, end, *indent, orig_task.clone()));
@@ -1363,10 +1367,12 @@ impl<'d> Writer<'d> {
             }
         }
         let nl = self.nl();
-        if !copied && !children.is_empty() {
+        // Empty paragraphs write nothing, so a container of only those is empty: its closing line follows at once
+        let first_written = children.iter().find(|c| !is_empty_paragraph(c));
+        if let (false, Some(first_written)) = (copied, first_written) {
             self.push(nl);
             // A blank line between a container's line and Markdown next to it, none between two container lines
-            if !self.is_container(&children[0]) {
+            if !self.is_container(first_written) {
                 let blank = chain.render_blank();
                 self.push(&blank);
                 self.push(nl);
@@ -1381,7 +1387,10 @@ impl<'d> Writer<'d> {
             origin,
             name: Some(name.as_str()),
         };
-        let (placed, last) = self.children(children, &container, None)?;
+        self.containers += 1;
+        let written = self.children(children, &container, None);
+        self.containers -= 1;
+        let (placed, last) = written?;
         // The closing line and the separator before it, as written while its count is the same: a holder's own
         // lines stay when only its blocks changed. A container that was empty gets the canonical one.
         let last_origin = last.and_then(|p| p.origin);
@@ -1391,8 +1400,8 @@ impl<'d> Writer<'d> {
                 None => line_end(span.0),
             };
             let last_same = match ch.last() {
-                Some(b) => last_origin == Some(b.span) || !children.is_empty(),
-                None => children.is_empty(),
+                Some(b) => last_origin == Some(b.span) || first_written.is_some(),
+                None => first_written.is_none(),
             };
             (c && f == fence && last_same && from < span.1).then_some(Span(from, span.1))
         });
@@ -1426,11 +1435,13 @@ impl<'d> Writer<'d> {
         }
     }
 
+    /// A fenced code block, or a fenced block when `is_code` is false
     fn code(
         &mut self,
         info: &str,
         text: &str,
         closed: bool,
+        is_code: bool,
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
     ) -> Result<()> {
@@ -1442,7 +1453,17 @@ impl<'d> Writer<'d> {
         }
         let original = self.text();
         // A fence longer than any run of its character that starts a line inside
-        let fence_char = if info.contains('`') { '~' } else { '`' };
+        // A backtick fence whose first word has a block's form would read as that block, so code takes tildes
+        let first_word = info.split_whitespace().next().unwrap_or("");
+        let is_block = !matches!(
+            crate::parse::fence_word(first_word),
+            crate::parse::FenceWord::Code
+        );
+        let fence_char = if info.contains('`') || (is_block && is_code) {
+            '~'
+        } else {
+            '`'
+        };
         let length = fence_needed(text, fence_char);
         let orig = match origin {
             Some(Block {
@@ -1502,7 +1523,7 @@ impl<'d> Writer<'d> {
         self.push(info);
         self.push(nl);
         self.code_lines(text, &own);
-        if closed || !self.last_in_container {
+        if closed || !self.last_in_container || self.containers > 0 {
             let prefix = own.render();
             self.push(&prefix);
             self.push(&fence);
@@ -1572,7 +1593,8 @@ impl<'d> Writer<'d> {
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
     ) -> Result<()> {
-        if text.lines().any(|l| l.trim() == "$$") {
+        let same_text = matches!(origin, Some(Block { kind: BlockKind::Math { text: t, .. }, .. }) if t == text);
+        if !same_text && text.lines().any(|l| l.trim() == "$$") {
             return Err(SerializeError::Unwritable {
                 what: "math block",
                 reason: "a line inside it is `$$`".into(),
@@ -1611,7 +1633,7 @@ impl<'d> Writer<'d> {
         self.push(nl);
         let to = ctx.own.clone();
         self.code_lines(text, &to);
-        if closed || !self.last_in_container {
+        if closed || !self.last_in_container || self.containers > 0 {
             let prefix = to.render();
             self.push(&prefix);
             self.push("$$");

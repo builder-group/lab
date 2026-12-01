@@ -11,7 +11,7 @@ use super::{
 use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, UNDERLINE};
 use crate::date;
 use crate::edit::{EditAttrs, EditInline, EditInlineKind, EditRow};
-use crate::layout::Chain;
+use crate::layout::{self, Chain};
 
 /// The attributes and anchor ending a lead text, after its inline pieces. Each is copied as written while it is
 /// the same as the one `tail` read.
@@ -126,6 +126,9 @@ struct Ictx {
     item_start: bool,
     /// Inside `*…*`, where emphasis is written with `_` so it doesn't join the stars around it
     stars: bool,
+    /// Text at a line's start whose source starts with colons is written again escaped, also where it stayed the
+    /// same, since the changed line it is on would otherwise open a container
+    colons: bool,
 }
 
 /// Where a piece stands in its line
@@ -186,7 +189,7 @@ impl<'d> Writer<'d> {
         let mut pieces: Vec<Piece> = content[..end].iter().map(Piece::Inline).collect();
         push_tail(&mut pieces, lead, tail);
         let orig_attrs = tail.attrs;
-        let ictx = Ictx {
+        let mut ictx = Ictx {
             prefix: ctx.own.clone(),
             from: ctx.from.clone(),
             lines: true,
@@ -195,8 +198,41 @@ impl<'d> Writer<'d> {
             bracket: false,
             item_start,
             stars: false,
+            colons: false,
         };
-        self.sequence(&pieces, layout.as_ref(), "", "", &ictx, true, orig_attrs)
+        let start = self.out.len();
+        let runs = self.runs.len();
+        self.sequence(&pieces, layout.as_ref(), "", "", &ictx, true, orig_attrs)?;
+        // A kept line of colons that closed nothing, such as a stray `:::`, would open a container once text joins it
+        let opens = self.out[start..]
+            .split('\n')
+            .skip(1)
+            .chain(self.out[start..].split('\n').take(1))
+            .any(|line| {
+                let line = line.strip_suffix('\r').unwrap_or(line);
+                let rest = &line[layout::strip(line, &ictx.prefix, false).pos.min(line.len())..];
+                matches!(
+                    crate::parse::colon_line(rest),
+                    Some(crate::parse::ColonLine::Open { .. })
+                )
+            });
+        // A paragraph written as it was read, as a to-do's `:::` text comrak reads as text, stays as it is
+        let unchanged = layout
+            .as_ref()
+            .is_some_and(|l| self.out[start..] == self.ix.text[l.start..l.end]);
+        if opens && !unchanged {
+            self.out.truncate(start);
+            self.runs.truncate(runs);
+            if let Some(last) = self.runs.last_mut() {
+                let end = last.2 + (last.1 - last.0);
+                if end > start {
+                    last.1 -= end - start;
+                }
+            }
+            ictx.colons = true;
+            self.sequence(&pieces, layout.as_ref(), "", "", &ictx, true, orig_attrs)?;
+        }
+        Ok(())
     }
 
     pub(super) fn heading(
@@ -261,6 +297,7 @@ impl<'d> Writer<'d> {
             bracket: false,
             item_start: false,
             stars: false,
+            colons: false,
         };
         self.sequence(
             &pieces,
@@ -295,6 +332,7 @@ impl<'d> Writer<'d> {
             bracket: false,
             item_start: false,
             stars: false,
+            colons: false,
         };
         self.sequence(&pieces, layout, open, "", &ictx, false, orig_attrs)
     }
@@ -471,7 +509,10 @@ impl<'d> Writer<'d> {
                     .inline(keep.span)
                     .ok_or_else(|| Self::unknown("inline node", keep.span))?;
                 // Moved to a line's start, where it may read as block syntax: written again with escapes
-                if at.line_start && !info.line_start {
+                if at.line_start
+                    && (!info.line_start
+                        || (ictx.colons && colon_start(keep.span.of(self.ix.text))))
+                {
                     return self.inline(&EditInline::written(info.node), ictx, at);
                 }
                 self.copy_line_bytes(keep.span, ictx);
@@ -485,7 +526,9 @@ impl<'d> Writer<'d> {
         if let Some(o) = origin {
             let same = match (&o.node.kind, &node.kind) {
                 (InlineKind::Text { text: a }, EditInlineKind::Text { text: b }) => {
-                    a == b && o.line_start == at.line_start
+                    a == b
+                        && o.line_start == at.line_start
+                        && !(at.line_start && ictx.colons && colon_start(o.node.span.of(text)))
                 }
                 (InlineKind::SoftBreak, EditInlineKind::SoftBreak)
                 | (InlineKind::LineBreak, EditInlineKind::LineBreak) => ictx.lines,
@@ -826,6 +869,12 @@ impl<'d> Writer<'d> {
     }
 }
 
+/// Whether a text's source starts with colons that a changed line could make a container's opening line, such
+/// as a stray `:::` that closed nothing, so it is written again escaped
+fn colon_start(source: &str) -> bool {
+    source.trim_start_matches(' ').starts_with(":::")
+}
+
 /// The text of inline nodes that are all text
 fn plain(children: &[EditInline]) -> Option<&str> {
     match children {
@@ -999,6 +1048,7 @@ pub(super) fn table(
         bracket: false,
         item_start: false,
         stars: false,
+        colons: false,
     };
     let mut placed = Vec::with_capacity(rows.len());
     let same_align = orig_align.map(Vec::as_slice) == Some(align);

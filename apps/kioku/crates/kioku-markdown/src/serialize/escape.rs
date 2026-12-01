@@ -92,8 +92,9 @@ pub(super) fn text(text: &str, ctx: Context) -> String {
                         .is_some_and(|(_, end)| text[end..].trim().is_empty())
             }
             // ` ^id` ending a lead text would read as its anchor
+            // ` ^id` ending a lead text would read as its anchor, and `^id` alone as an anchor line
             '^' => {
-                prev.is_some_and(|p| p == ' ' || p == '\t')
+                (prev.is_some_and(|p| p == ' ' || p == '\t') || (k == 0 && ctx.line_start))
                     && ctx.after.is_none()
                     && crate::parse::is_anchor_id(text[i + 1..].trim_end())
             }

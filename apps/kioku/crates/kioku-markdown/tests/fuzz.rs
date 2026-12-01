@@ -1,0 +1,611 @@
+//! Random pages from the page format's constructs, the ones read wrongly most easily put together: containers with
+//! every colon count, closed or not and with stray closing lines, code and comments that hold container lines,
+//! fenced blocks with attributes, anchors, the reserved forms, lists, quotes and callouts nested in each other.
+//!
+//! For each page:
+//!
+//! - kept, and written out with origins, it comes back byte for byte and passes the write guard
+//! - one block edited, the guard passes, which holds every other block to its bytes, and the edit reads back
+//! - its tree written new, as a writer writes new blocks, reads back as the same tree (`written_new`)
+//!
+//! The first two run in a release build in `check:release`. Writing new trees still fails for some nestings of the
+//! reserved forms, see the crate's README, so that test runs on its own:
+//!
+//! ```sh
+//! cargo test --release -p kioku-markdown --test fuzz -- --ignored keep_their_bytes
+//! cargo test --release -p kioku-markdown --test fuzz -- --ignored written_new
+//! KIOKU_FUZZ_CASES=20000 KIOKU_FUZZ_SEED=7 cargo test --release -p kioku-markdown --test fuzz -- --ignored
+//! ```
+//!
+//! A failure prints its case's seed, so `KIOKU_FUZZ_SEED` and `KIOKU_FUZZ_CASES=1` run it alone.
+
+mod support;
+
+use kioku_markdown::{
+    parse, serialize, Block, BlockKind, Document, EditBlock, EditDocument, EditFrontmatter,
+    EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode,
+};
+use serde_json::Value;
+use support::{save, untouched, written};
+
+#[test]
+#[ignore = "thousands of pages; runs in check:release"]
+fn random_pages_keep_their_bytes_and_edits_pass_the_guard() {
+    run(kept_and_edited);
+}
+
+#[test]
+#[ignore = "thousands of pages; fails for some nestings of the reserved forms yet"]
+fn random_pages_written_new_read_back_as_the_same_tree() {
+    run(written_new);
+}
+
+fn run(check_page: fn(&str) -> Result<Outcome, String>) {
+    let cases: u64 = env("KIOKU_FUZZ_CASES", 3000);
+    let first: u64 = env("KIOKU_FUZZ_SEED", 1);
+    let mut failures = Vec::new();
+    let mut unwritable = 0;
+    for seed in first..first + cases {
+        let text = Page::new(seed).text();
+        match check_page(&text) {
+            Ok(Outcome::Checked) => {}
+            Ok(Outcome::Unwritable) => unwritable += 1,
+            Err(error) => {
+                failures.push(format!("seed {seed}: {error}\n--- page\n{text}---"));
+                if failures.len() >= 10 {
+                    break;
+                }
+            }
+        }
+    }
+    println!("{cases} pages from seed {first}; {unwritable} with a tree the writer refuses");
+    assert!(
+        failures.is_empty(),
+        "{} failures:\n\n{}",
+        failures.len(),
+        failures.join("\n\n")
+    );
+}
+
+fn env(name: &str, default: u64) -> u64 {
+    std::env::var(name)
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(default)
+}
+
+enum Outcome {
+    Checked,
+    /// The tree holds a node a writer can't write new, such as a container title over lines
+    Unwritable,
+}
+
+fn kept_and_edited(text: &str) -> Result<Outcome, String> {
+    let document = parse(text);
+    for (how, edit) in [
+        ("kept", untouched(&document)),
+        ("written with origins", written(&document)),
+    ] {
+        let output = save(&edit, text).map_err(|e| format!("{how}: {e}"))?;
+        if output.text != text {
+            return Err(format!("{how} changed it:\n--- written\n{}", output.text));
+        }
+    }
+    edit_one(&document, text)?;
+    Ok(Outcome::Checked)
+}
+
+fn written_new(text: &str) -> Result<Outcome, String> {
+    let document = parse(text);
+    let fresh = canonical(&document, text);
+    let output = match serialize(&fresh, "") {
+        Ok(output) => output,
+        Err(kioku_markdown::SerializeError::Unwritable { .. }) => return Ok(Outcome::Unwritable),
+        Err(error) => return Err(format!("written new: {error}")),
+    };
+    let again = parse(&output.text);
+    let (a, b) = (shape(&document), shape(&again));
+    if a != b {
+        return Err(format!(
+            "written new, it reads as another tree:\n--- written\n{}--- read\n{}\n--- now\n{}",
+            output.text,
+            serde_json::to_string(&a).unwrap(),
+            serde_json::to_string(&b).unwrap()
+        ));
+    }
+    Ok(Outcome::Checked)
+}
+
+/// Appends a word to the first paragraph, at any depth, written out with its origin and the rest kept: the guard
+/// holds every other block to its bytes, and the word reads back in a paragraph
+fn edit_one(document: &Document, text: &str) -> Result<(), String> {
+    fn find(blocks: &[Block], path: &mut Vec<usize>) -> bool {
+        for (i, block) in blocks.iter().enumerate() {
+            path.push(i);
+            if matches!(&block.kind, BlockKind::Paragraph { content, .. } if !content.is_empty()) {
+                return true;
+            }
+            if find(block.children(), path) {
+                return true;
+            }
+            path.pop();
+        }
+        false
+    }
+    fn rebuild(blocks: &[Block], path: &[usize]) -> Vec<EditBlock> {
+        blocks
+            .iter()
+            .enumerate()
+            .map(|(i, block)| {
+                if i != path[0] {
+                    return EditBlock::keep(block);
+                }
+                if path.len() == 1 {
+                    let mut node = EditNode::from_block(block, &EditBlock::keep);
+                    if let EditKind::Paragraph { content, .. } = &mut node.kind {
+                        content.push(EditInline::Node(Box::new(EditInlineNode {
+                            span: None,
+                            kind: EditInlineKind::Text {
+                                text: " zebra".into(),
+                            },
+                        })));
+                    }
+                    return EditBlock::Node(Box::new(node));
+                }
+                let mut node = EditNode::from_block(block, &EditBlock::keep);
+                let children = rebuild(block.children(), &path[1..]);
+                match &mut node.kind {
+                    EditKind::Item { children: c, .. }
+                    | EditKind::Quote { children: c, .. }
+                    | EditKind::Callout { children: c, .. }
+                    | EditKind::Directive { children: c, .. } => *c = children,
+                    _ => {}
+                }
+                EditBlock::Node(Box::new(node))
+            })
+            .collect()
+    }
+    let mut path = Vec::new();
+    if !find(&document.blocks, &mut path) {
+        return Ok(());
+    }
+    let mut edit = untouched(document);
+    edit.blocks = rebuild(&document.blocks, &path);
+    let output = match serialize(&edit, text) {
+        Ok(output) => output,
+        Err(kioku_markdown::SerializeError::Unwritable { .. }) => return Ok(()),
+        Err(error) => return Err(format!("edited: {error}")),
+    };
+    kioku_markdown::check(text, &output.text, &output.changes).map_err(|e| {
+        format!(
+            "edited, the guard refuses it: {e}\n--- written\n{}",
+            output.text
+        )
+    })?;
+    let again = parse(&output.text);
+    let has_word = kioku_markdown::walk(&again.blocks).any(|b| {
+        matches!(&b.kind, BlockKind::Paragraph { content, .. }
+            if kioku_markdown::plain_text(content).ends_with("zebra"))
+    });
+    if !has_word {
+        return Err(format!(
+            "edited, the word doesn't read back:\n--- written\n{}",
+            output.text
+        ));
+    }
+    Ok(())
+}
+
+/// The tree written out without spans, so nothing is copied
+fn canonical(document: &Document, text: &str) -> EditDocument {
+    fn strip(value: &mut Value) {
+        match value {
+            Value::Object(map) => {
+                map.remove("span");
+                map.values_mut().for_each(strip);
+            }
+            Value::Array(items) => items.iter_mut().for_each(strip),
+            _ => {}
+        }
+    }
+    let mut edit = written(document);
+    edit.frontmatter = document
+        .frontmatter
+        .as_ref()
+        .map(|f| EditFrontmatter::Yaml {
+            yaml: f.yaml.of(text).to_string(),
+        });
+    let mut value = serde_json::to_value(&edit).expect("an edit tree serializes");
+    strip(&mut value);
+    serde_json::from_value(value).expect("an edit tree without spans reads")
+}
+
+/// What a page means, without what a writer is free to choose: spans, list markers, numbers and looseness, colon
+/// counts, a heading's underline, and which of neighboring text nodes holds a character
+fn shape(document: &Document) -> Value {
+    fn clean(value: &Value) -> Value {
+        match value {
+            Value::Object(map) => {
+                let mut out = serde_json::Map::new();
+                for (key, value) in map {
+                    match key.as_str() {
+                        "span" | "marker" | "source" | "yaml" | "lead" | "indent" | "list"
+                        | "number" | "fenced" | "version" | "fence" | "setext" | "closed"
+                        | "info" | "start" => {}
+                        _ => {
+                            out.insert(key.clone(), clean(value));
+                        }
+                    }
+                }
+                Value::Object(out)
+            }
+            Value::Array(items) => {
+                let mut out: Vec<Value> = Vec::new();
+                for item in items.iter().map(clean) {
+                    let is_text = |v: &Value| {
+                        matches!(
+                            v.get("type").and_then(Value::as_str),
+                            Some("text" | "soft_break" | "line_break")
+                        )
+                    };
+                    match out.last_mut() {
+                        Some(last) if is_text(last) && is_text(&item) => {
+                            let joined = format!("{}{}", text_of(last), text_of(&item));
+                            *last = serde_json::json!({ "type": "text", "text": joined });
+                        }
+                        _ => out.push(item),
+                    }
+                }
+                Value::Array(out)
+            }
+            _ => value.clone(),
+        }
+    }
+    fn text_of(value: &Value) -> String {
+        match value.get("type").and_then(Value::as_str) {
+            Some("text") => value["text"].as_str().unwrap_or_default().to_string(),
+            _ => " ".to_string(),
+        }
+    }
+    clean(&serde_json::to_value(&document.blocks).expect("blocks serialize"))
+}
+
+// MARK: - Pages
+
+/// xorshift64*: deterministic, so a seed names a page
+struct Rng(u64);
+
+impl Rng {
+    fn next(&mut self) -> u64 {
+        let mut x = self.0;
+        x ^= x >> 12;
+        x ^= x << 25;
+        x ^= x >> 27;
+        self.0 = x;
+        x.wrapping_mul(0x2545_f491_4f6c_dd1d)
+    }
+
+    fn below(&mut self, n: usize) -> usize {
+        (self.next() % n as u64) as usize
+    }
+
+    fn chance(&mut self, percent: usize) -> bool {
+        self.below(100) < percent
+    }
+
+    fn pick<'a>(&mut self, items: &[&'a str]) -> &'a str {
+        items[self.below(items.len())]
+    }
+}
+
+struct Page {
+    rng: Rng,
+}
+
+const WORDS: &[&str] = &[
+    "Plan",
+    "beds",
+    "the",
+    "tent",
+    "Lisbon",
+    "soil",
+    "5",
+    "and",
+    "x",
+    "snake_case",
+    "a ~ b",
+    "50%",
+];
+
+const INLINE: &[&str] = &[
+    "*soft*",
+    "**bold**",
+    "~~gone~~",
+    "==marked==",
+    "`code`",
+    "[[garden-plan]]",
+    "[[van/wiring#Fuses|fuses]]",
+    "@2026-12-02",
+    "@2026-11-23/2026-11-29",
+    "$r^2$",
+    "$5",
+    "$$x$$",
+    "[red]{color=red}",
+    "<u>under</u>",
+    "[link](https://example.com \"t\")",
+    "%% note %%",
+    "[^1]",
+    "<span>raw</span>",
+    "{5}",
+    "2^10",
+    "\\*",
+];
+
+const ATTRS: &[&str] = &[
+    "{color=red}",
+    "{background=gray}",
+    "{color=blue #intro}",
+    "{ratio=2}",
+    "{level=2}",
+    "{.wide}",
+    "{acme-x=1}",
+];
+
+impl Page {
+    fn new(seed: u64) -> Page {
+        Page {
+            rng: Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) | 1),
+        }
+    }
+
+    fn text(&mut self) -> String {
+        let mut out = String::new();
+        if self.rng.chance(15) {
+            out.push_str("---\ntitle: Garden\nTags: [a, b]\n---\n");
+        }
+        let blocks = 1 + self.rng.below(8);
+        let mut lines = Vec::new();
+        for _ in 0..blocks {
+            self.block(0, &mut lines);
+            if self.rng.chance(85) {
+                lines.push(String::new());
+            }
+        }
+        out.push_str(&lines.join("\n"));
+        if !out.ends_with('\n') {
+            out.push('\n');
+        }
+        if self.rng.chance(5) {
+            out = out.replace('\n', "\r\n");
+        }
+        out
+    }
+
+    fn words(&mut self, max: usize) -> String {
+        let n = 1 + self.rng.below(max);
+        let mut parts = Vec::with_capacity(n);
+        for _ in 0..n {
+            if self.rng.chance(25) {
+                parts.push(self.rng.pick(INLINE).to_string());
+            } else {
+                parts.push(self.rng.pick(WORDS).to_string());
+            }
+        }
+        parts.join(" ")
+    }
+
+    /// A lead text's ending: attributes, an anchor, both or neither
+    fn tail(&mut self) -> String {
+        let mut out = String::new();
+        if self.rng.chance(20) {
+            out.push(' ');
+            out.push_str(self.rng.pick(ATTRS));
+        }
+        if self.rng.chance(10) {
+            out.push_str(" ^");
+            out.push_str(self.rng.pick(&["fuses", "a1", "plan-b"]));
+        }
+        out
+    }
+
+    fn block(&mut self, depth: usize, lines: &mut Vec<String>) {
+        let deep = depth >= 3;
+        match self.rng.below(if deep { 6 } else { 16 }) {
+            0..=2 => {
+                let first = self.words(6);
+                if self.rng.chance(20) {
+                    let second = self.words(4);
+                    lines.push(first);
+                    lines.push(format!("{second}{}", self.tail()));
+                } else {
+                    lines.push(format!("{first}{}", self.tail()));
+                }
+            }
+            3 => {
+                let level = 1 + self.rng.below(3);
+                let words = self.words(4);
+                lines.push(format!("{} {words}{}", "#".repeat(level), self.tail()));
+            }
+            4 => lines.push(self.rng.pick(&["---", "***"]).to_string()),
+            5 => {
+                let fence = self.rng.pick(&["```", "````", "~~~"]);
+                let info = self.rng.pick(&[
+                    "",
+                    "js",
+                    "text {.x}",
+                    "md",
+                    "kioku-view@1",
+                    "kioku-embed {width=420}",
+                    "acme-chart@2",
+                    "kioku-contents",
+                ]);
+                lines.push(format!("{fence}{info}"));
+                for _ in 0..self.rng.below(3) {
+                    let line = self.rng.pick(&[
+                        "let x = 1",
+                        ":::",
+                        "::::toggle A",
+                        "database: work",
+                        "",
+                        "%%",
+                    ]);
+                    lines.push(line.to_string());
+                }
+                if self.rng.chance(85) {
+                    lines.push(fence.to_string());
+                }
+            }
+            6 => {
+                // A list
+                let marker = self.rng.pick(&["- ", "* ", "1. ", "- [ ] ", "- [x] "]);
+                let items = 1 + self.rng.below(3);
+                let loose = self.rng.chance(30);
+                for i in 0..items {
+                    let marker = marker.replace("1.", &format!("{}.", i + 1));
+                    let mut inner = Vec::new();
+                    self.lead_block(depth + 1, &mut inner);
+                    if self.rng.chance(25) {
+                        inner.push(String::new());
+                        self.block(depth + 1, &mut inner);
+                    }
+                    let indent = " ".repeat(marker.len());
+                    for (k, line) in inner.iter().enumerate() {
+                        if k == 0 {
+                            lines.push(format!("{marker}{line}"));
+                        } else if line.is_empty() {
+                            lines.push(String::new());
+                        } else {
+                            lines.push(format!("{indent}{line}"));
+                        }
+                    }
+                    if loose && i + 1 < items {
+                        lines.push(String::new());
+                    }
+                }
+            }
+            7 => {
+                // A quote or a callout
+                let mut inner = Vec::new();
+                if self.rng.chance(40) {
+                    let kind = self.rng.pick(&["note", "tip", "WARNING", "custom"]);
+                    let title = if self.rng.chance(60) {
+                        format!(" {}", self.words(3))
+                    } else {
+                        String::new()
+                    };
+                    inner.push(format!("[!{kind}]{title}{}", self.tail()));
+                    self.block(depth + 1, &mut inner);
+                } else {
+                    self.lead_block(depth + 1, &mut inner);
+                    if self.rng.chance(30) {
+                        inner.push(String::new());
+                        self.block(depth + 1, &mut inner);
+                    }
+                }
+                for line in inner {
+                    lines.push(if line.is_empty() {
+                        ">".to_string()
+                    } else {
+                        format!("> {line}")
+                    });
+                }
+            }
+            8..=10 => self.container(depth, lines),
+            11 => {
+                lines.push("$$".to_string());
+                lines.push("A = \\pi r^2".to_string());
+                if self.rng.chance(80) {
+                    lines.push("$$".to_string());
+                }
+            }
+            12 => {
+                lines.push("%%".to_string());
+                lines.push(
+                    self.rng
+                        .pick(&["hidden", ":::", ":::toggle Old"])
+                        .to_string(),
+                );
+                if self.rng.chance(70) {
+                    lines.push("%%".to_string());
+                }
+            }
+            13 => {
+                lines.push(
+                    self.rng
+                        .pick(&[
+                            "[^1]: A footnote",
+                            "[ref]: https://example.com",
+                            "<div>",
+                            "<!--\n:::\n-->",
+                            "^fuses",
+                        ])
+                        .to_string(),
+                );
+            }
+            14 => {
+                lines.push("| a | b |".to_string());
+                lines.push("| --- | :-: |".to_string());
+                lines.push(format!("| {} | 1 |", self.words(2).replace('|', "")));
+            }
+            _ => lines.push(
+                self.rng
+                    .pick(&[":::", "::::", "::: x", ":::toggle"])
+                    .to_string(),
+            ),
+        }
+    }
+
+    /// A block that can stand on a list item's or quote's first line
+    fn lead_block(&mut self, depth: usize, lines: &mut Vec<String>) {
+        if self.rng.chance(70) || depth >= 3 {
+            let words = self.words(4);
+            lines.push(format!("{words}{}", self.tail()));
+        } else {
+            self.block(depth, lines);
+        }
+    }
+
+    fn container(&mut self, depth: usize, lines: &mut Vec<String>) {
+        let colons = ":".repeat(3 + self.rng.below(3));
+        let name = self.rng.pick(&[
+            "toggle",
+            "toggle",
+            "columns",
+            "column",
+            "Toggle",
+            "acme-quiz@1",
+            "toggle@1",
+        ]);
+        let space = if self.rng.chance(10) { " " } else { "" };
+        let title = if self.rng.chance(50) {
+            format!(" {}", self.words(3))
+        } else {
+            String::new()
+        };
+        let attrs = if self.rng.chance(25) {
+            format!(" {}", self.rng.pick(ATTRS))
+        } else {
+            String::new()
+        };
+        lines.push(format!("{colons}{space}{name}{title}{attrs}"));
+        if self.rng.chance(60) {
+            lines.push(String::new());
+        }
+        let blocks = self.rng.below(3);
+        for _ in 0..blocks {
+            self.block(depth + 1, lines);
+            if self.rng.chance(60) {
+                lines.push(String::new());
+            }
+        }
+        if self.rng.chance(85) {
+            // Mostly its own count, sometimes another
+            let close = if self.rng.chance(80) {
+                colons.clone()
+            } else {
+                ":".repeat(3 + self.rng.below(3))
+            };
+            lines.push(close);
+        }
+    }
+}

@@ -72,6 +72,16 @@ pub(crate) enum Leaf {
 }
 
 impl Plan {
+    /// Adds a leaf Kioku reads itself. It takes its lines from the decisions an earlier parse made on them, which
+    /// read them as other blocks: masks it overlaps and container lines inside it go.
+    fn add_mask(&mut self, first: usize, mask: Mask) {
+        let last = mask.last;
+        self.masks
+            .retain(|_, other| other.last < first || other.first > last);
+        self.roles.retain(|&line, _| line < first || line > last);
+        self.masks.insert(first, mask);
+    }
+
     pub fn is_empty(&self) -> bool {
         self.roles.is_empty()
             && self.masks.is_empty()
@@ -88,11 +98,29 @@ impl Plan {
             .filter(|mask| line <= mask.last)
     }
 
+    fn apply_inline(&self, bytes: &mut [u8], patched: &mut Vec<usize>) {
+        for &(from, to) in &self.inline {
+            for (at, byte) in bytes.iter_mut().enumerate().take(to).skip(from) {
+                if byte.is_ascii_punctuation() {
+                    *byte = b'x';
+                    patched.push(at);
+                }
+            }
+        }
+        // Punctuation that means nothing in a line, so the flanking of emphasis around it stays the same
+        for &at in &self.dollars {
+            bytes[at] = b'\'';
+            patched.push(at);
+        }
+    }
+
     /// The page as comrak reads it under this plan, and the offsets of the bytes that differ
     pub fn apply(&self, text: &str, lines: &[usize]) -> (String, Vec<usize>) {
         let mut bytes = text.as_bytes().to_vec();
         let mut patched = Vec::new();
         let line_end = |line: usize| content_end(text, lines, line);
+        // Inline replacements go first: a line a container or a leaf takes is replaced whole after them
+        self.apply_inline(&mut bytes, &mut patched);
         for (&line, role) in &self.roles {
             fill(
                 text,
@@ -124,19 +152,6 @@ impl Plan {
                     fill(text, &mut bytes, &mut patched, start, from, end);
                 }
             }
-        }
-        for &(from, to) in &self.inline {
-            for (at, byte) in bytes.iter_mut().enumerate().take(to).skip(from) {
-                if byte.is_ascii_punctuation() {
-                    *byte = b'x';
-                    patched.push(at);
-                }
-            }
-        }
-        // Punctuation that means nothing in a line, so the flanking of emphasis around it stays the same
-        for &at in &self.dollars {
-            bytes[at] = b'\'';
-            patched.push(at);
         }
         patched.sort_unstable();
         patched.dedup();
@@ -297,7 +312,7 @@ impl Ctx<'_> {
                         self.first_closer(first + 1, Some(last), chain, &stacks[ctx])
                     {
                         let opener = stacks[ctx][i].0;
-                        next.masks.insert(
+                        next.add_mask(
                             first,
                             Mask {
                                 first,
@@ -316,7 +331,7 @@ impl Ctx<'_> {
                 Event::Comment { line, ctx, at } => {
                     let chain = contexts[ctx].chain.clone();
                     if let Some(end) = self.comment_end(line, &chain) {
-                        next.masks.insert(
+                        next.add_mask(
                             line,
                             Mask {
                                 first: line,
@@ -332,7 +347,7 @@ impl Ctx<'_> {
                         self.first_closer(line + 1, None, &chain, &stacks[ctx])
                     {
                         let opener = stacks[ctx][i].0;
-                        next.masks.insert(
+                        next.add_mask(
                             line,
                             Mask {
                                 first: line,
