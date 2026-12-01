@@ -1,5 +1,5 @@
 import React from 'react';
-import { tellError, toasts, toastWithUndo } from '@/components';
+import { tellError, toasts } from '@/components';
 import { commands, type Discarded } from '@/environment';
 import { pageTitle, type WorkspaceCx } from '../workspace';
 import type { TReviewItem } from './review-items';
@@ -64,7 +64,7 @@ export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): 
 		});
 		return false;
 	}
-	tellDiscarded(workspace, item.path, text, discarded.text);
+	tellDiscarded(workspace, item.path, text, discarded.text, () => workspace.discard(item.path));
 	return true;
 }
 
@@ -74,22 +74,31 @@ export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): 
  */
 async function discardRename(workspace: WorkspaceCx, path: string, from: string): Promise<boolean> {
 	const text = isText(path) ? await readText(workspace, path) : null;
-	try {
+	const discard = async (): Promise<void> => {
 		await workspace.renameTo(path, from);
 		await workspace.revert(from);
+	};
+	try {
+		await discard();
 	} catch (error) {
 		tellError("Couldn't discard the rename", error);
 		return false;
 	}
 	const now = await readText(workspace, from);
-	toastWithUndo({
-		title: `Discarded renaming ${pageTitle(from)}`,
+	// A step only the toast takes back, see `tellDiscarded`
+	const step = {
 		undo: async () => {
 			await workspace.renameTo(from, path);
 			if (text != null && text !== now) {
 				await workspace.restore(path, text, now);
 			}
 		},
+		redo: discard,
+		places: []
+	};
+	workspace.history.record(step);
+	workspace.history.toast(step, {
+		title: `Discarded renaming ${pageTitle(from)}`,
 		failure: "Couldn't bring the change back"
 	});
 	return true;
@@ -107,24 +116,32 @@ async function discardWhole(
 		tellError("Couldn't discard the change", error);
 		return;
 	}
-	tellDiscarded(workspace, path, text, await readText(workspace, path));
+	tellDiscarded(workspace, path, text, await readText(workspace, path), () =>
+		workspace.revert(path)
+	);
 }
 
-/** `text` is the file before the discard, `now` after it, from which Undo writes `text` back */
+/**
+ * Tells a discard done, with Undo when `text`, the file before it, is known: a step of the history that writes it back
+ * from `now`, the file after it, and `discard` does again. It has no places, so only the toast takes it back, not ⌘Z.
+ * Discard's own commands record no step.
+ */
 function tellDiscarded(
 	workspace: WorkspaceCx,
 	path: string,
 	text: string | null,
-	now: string | null
+	now: string | null,
+	discard: () => Promise<unknown>
 ): void {
-	const title = `Discarded changes to ${pageTitle(path)}`;
-	if (text == null) {
-		toasts.add({ title });
-		return;
+	const step =
+		text != null
+			? { undo: () => workspace.restore(path, text, now), redo: discard, places: [] }
+			: null;
+	if (step != null) {
+		workspace.history.record(step);
 	}
-	toastWithUndo({
-		title,
-		undo: () => workspace.restore(path, text, now),
+	workspace.history.toast(step, {
+		title: `Discarded changes to ${pageTitle(path)}`,
 		failure: "Couldn't bring the change back"
 	});
 }
