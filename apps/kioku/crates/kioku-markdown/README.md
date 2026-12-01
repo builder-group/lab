@@ -32,7 +32,7 @@ It isn't:
 - **A block registry.** It reads `:::toggle` and ` ```kioku-view ` as a directive and a fence with a name, and gives no meaning to any name. The editor's blocks do.
 - **A renderer.** It returns a tree with spans; the window draws it.
 
-The crate doesn't follow the spec yet in a few places: it reads a fence's `@N` as part of the block's name and takes no attributes on fence lines, reads a column's share from `width` rather than `ratio`, and writes no blank lines inside containers.
+The crate doesn't follow the spec yet in a few places: it reads a fence's `@N` as part of the block's name, takes no attributes on fence lines, and writes no blank lines inside containers.
 
 ## API
 

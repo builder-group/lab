@@ -61,6 +61,7 @@ A page is built in layers, and a construct takes the lowest layer that can hold 
 | `created`        | when the page was made: a day `2026-11-27` or a local time `2026-11-27T10:00`         |
 | `width`          | `full` for the full width; left out otherwise                                         |
 | `locked`         | `true` while the page is locked; left out otherwise                                   |
+| `aliases`        | a list of other names for the page, which page links match as they match its title    |
 
 - In a database's row, a property of the database with one of these names takes the key instead. The [workspace format](../../docs/workspace-format.md#pages) says more about each.
 - **Properties** are every other key. A property's type comes from its database or from the workspace's `properties:`, not from YAML.
@@ -237,7 +238,7 @@ language  = the first word of the info string ;
 ````
 
 - The language is a [GitHub Linguist](https://github.com/github-linguist/linguist/blob/main/lib/linguist/languages.yml) name or alias, so `js` and `javascript` both work. A writer writes the language the person chose. Without a language, the code is plain text.
-- A code block takes `line_numbers` and `wrap`. A code block with attributes MUST have a language, `text` if nothing else, since braces in first place break the language on GitHub.
+- A code block's opening line has a place for attributes after the language, though no key is registered for code yet. A code block with attributes MUST have a language, `text` if nothing else, since braces in first place break the language on GitHub.
 - A writer makes the fence longer than any run of backticks starting a line inside, and uses `~~~` when the info string holds a backtick.
 - A ` ```mermaid ` block is a Mermaid diagram.
 - A fence whose first word is a block's identity, such as `kioku-view@1`, is a block, not code (section 9.7).
@@ -245,12 +246,12 @@ language  = the first word of the info string ;
 <a id="ex-code"></a>
 
 ````md
-```bash {line_numbers=true wrap=true}
+```bash
 rsync -a ~/Notes /Volumes/Backup/Notes
 ```
 ````
 
-**Elsewhere.** GitHub and Obsidian highlight by the first word and don't show the attributes. Both render Mermaid.
+**Elsewhere.** GitHub and Obsidian highlight by the first word and don't show attributes after it. Both render Mermaid.
 
 ## 6. Obsidian's forms
 
@@ -264,7 +265,7 @@ label     = inline Markdown ;
 ```
 
 - **Writing.** A writer writes a page's title as people type it, with `:` and `/`, never `꞉` or `∕`: `[[Q1: plan]]`. It adds folders, `[[Van/Wiring]]`, only where the title alone would name more than one page.
-- **Matching.** A reader compares names in NFC, without case or accents, and with `꞉` read as `:` and `∕` as `/`. A target matches a page when it equals the page's path, or the end of the path after one of its folder separators. So `[[12V / 230V]]` matches `12V ∕ 230V.md`, and `[[Wiring]]` matches `Van/Wiring.md` but not `Van∕Wiring.md`.
+- **Matching.** A reader compares names in NFC, without case or accents, and with `꞉` read as `:` and `∕` as `/`. A target matches a page when it equals the page's path, or the end of the path after one of its folder separators. A name in the page's `aliases` matches as its title does, in the place of the path's last part. So `[[12V / 230V]]` matches `12V ∕ 230V.md`, and `[[Wiring]]` matches `Van/Wiring.md` but not `Van∕Wiring.md`.
 - **Which page.** A reader looks in this order and takes the first that matches:
   1. the page at that path
   2. in a database's row, the database's row with that title
@@ -389,18 +390,17 @@ quoted     = '"' , { any character but '"' and "\" | '\"' | "\\" } , '"' ;
 
 ### 8.3 The registry
 
-These keys are the whole vocabulary. A writer writes them in this order, then other keys as they were written, then ids, then classes.
+These keys are the whole vocabulary, each with the blocks that take it. A writer writes them in this order, then other keys as they were written, then ids, then classes. A key is added here once the app uses it, which doesn't change the version (section 14).
 
-| Key                    | Value                                                                         | Default          | Blocks                                                             |
-| ---------------------- | ----------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------ |
-| `color`, `background`  | `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `red` | none             | span, paragraph, heading, list item, to-do, quote, callout, toggle |
-| `icon`                 | an emoji                                                                      | the kind's       | callout                                                            |
-| `level`                | 1 to 6                                                                        | none             | toggle, which makes it a toggle heading                            |
-| `ratio`                | a number above 0                                                              | 1                | column                                                             |
-| `align`                | `left`, `right`                                                               | centered         | image, video, embed                                                |
-| `width`                | pixels                                                                        | the page's width | image, video, embed                                                |
-| `height`               | pixels                                                                        | the block's own  | PDF, embed, view                                                   |
-| `line_numbers`, `wrap` | `true`                                                                        | off              | code                                                               |
+| Key                   | Value                                                                         | Default          | Blocks                                                             |
+| --------------------- | ----------------------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------ |
+| `color`, `background` | `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink`, `red` | none             | span, paragraph, heading, list item, to-do, quote, callout, toggle |
+| `icon`                | an emoji                                                                      | the kind's       | callout                                                            |
+| `level`               | 1 to 6                                                                        | none             | toggle, which makes it a toggle heading                            |
+| `ratio`               | a number above 0                                                              | 1                | column                                                             |
+| `align`               | `left`, `right`                                                               | centered         | image, video, embed                                                |
+| `width`               | pixels                                                                        | the page's width | image, video, embed                                                |
+| `height`              | pixels                                                                        | the block's own  | PDF, embed                                                         |
 
 - A block has a `color` or a `background`, never both.
 - A writer leaves out a key at its default, such as `ratio=1` or a width as wide as the page. A reader reads `color=default` and `background=default` as no color.
@@ -488,7 +488,7 @@ The title is "Costs {5}", since `{5}` isn't attributes.
 ### 9.4 Nesting
 
 - **The plain reading:** a closing line closes the open container with the same number of colons.
-- **The colon count.** A container holding no container has three colons. A container around others has one more colon than the longest opening line inside it. The columns of one columns container all take the count of the longest among them.
+- **The colon count.** Count from the inside out. A container with no container inside it gets three colons. A container with others inside it gets one colon more than the most colons any of them has. The columns of one columns container all get the same count: the most that any one of them needs.
 - **Adding a level.** When a container goes inside one that has as many colons, raise the outer one's opening and closing lines by one colon, and every container around it that needs it, so each outer line stays longer than every line inside.
 - **The general rule,** which also reads counts no writer wrote: a closing line closes the outermost open container in the same parent whose opening line has no more colons than it, with everything inside that. A closing line that closes nothing is text.
 
@@ -682,7 +682,7 @@ The narrow one.
 
 ### 10.4 View
 
-Rows of a database shown in a page, as Notion's linked view. Its attribute is `height`, the block's height in pixels, with its rows scrolling inside. Its body, in the order Kioku writes it:
+Rows of a database shown in a page, as Notion's linked view. It takes no attributes. Its body, in the order Kioku writes it:
 
 - `database`, required: the database's folder path, or its folder name when only one database has it.
 - `view`: the name of one of the database's saved views. Without it, the block shows all rows, laid out as the database's first view that filters none out.
@@ -695,7 +695,7 @@ In a filter, the value `this` is the page holding the block. A relation to this 
 <a id="ex-view"></a>
 
 ````md
-```kioku-view@1 {height=400}
+```kioku-view@1
 database: Projects
 view: Active
 filter:
@@ -864,16 +864,16 @@ The page starts with a divider.
 
 ## 15. Reserved names
 
-| Where              | Reserved                                                                                                                          |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| Frontmatter        | `$kioku`, which pages don't hold; the page's own keys `icon`, `cover`, `cover_position`, `order`, `created`, `width` and `locked` |
-| Kioku's YAML files | `$kioku`, with the families `workspace` and `database`                                                                            |
-| Container names    | every name without a `-`, in use: `toggle`, `columns`, `column`; every name starting with `kioku-`                                |
-| Fence words        | `kioku`, and every word starting with `kioku-`, in use: `kioku-view`, `kioku-embed`, `kioku-bookmark`, `kioku-contents`           |
-| Block families     | `view`, `embed`, `bookmark`, `contents`, with versions `@1`                                                                       |
-| Attribute keys     | every key; the registry of section 8.3 owns the vocabulary                                                                        |
-| Callout kinds      | `note`, `tip`, `important`, `warning`, `caution`                                                                                  |
-| Span classes       | every class on a span, for inline blocks in a later version                                                                       |
+| Where              | Reserved                                                                                                                                     |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontmatter        | `$kioku`, which pages don't hold; the page's own keys `icon`, `cover`, `cover_position`, `order`, `created`, `width`, `locked` and `aliases` |
+| Kioku's YAML files | `$kioku`, with the families `workspace` and `database`                                                                                       |
+| Container names    | every name without a `-`, in use: `toggle`, `columns`, `column`; every name starting with `kioku-`                                           |
+| Fence words        | `kioku`, and every word starting with `kioku-`, in use: `kioku-view`, `kioku-embed`, `kioku-bookmark`, `kioku-contents`                      |
+| Block families     | `view`, `embed`, `bookmark`, `contents`, with versions `@1`                                                                                  |
+| Attribute keys     | every key; the registry of section 8.3 owns the vocabulary                                                                                   |
+| Callout kinds      | `note`, `tip`, `important`, `warning`, `caution`                                                                                             |
+| Span classes       | every class on a span, for inline blocks in a later version                                                                                  |
 
 ## 16. Blocks from third parties
 
