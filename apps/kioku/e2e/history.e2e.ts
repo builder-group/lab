@@ -101,10 +101,9 @@ test.describe('page history', () => {
 		const history = page
 			.getByRole('complementary', { name: 'Page panel' })
 			.getByRole('list', { name: 'Page history' });
-		await expect(history.getByRole('button', { name: /^Move the tomatoes/ })).toHaveAttribute(
-			'aria-current',
-			'true'
-		);
+		await expect(
+			history.getByRole('button', { name: /^Edited · Move the tomatoes/ })
+		).toHaveAttribute('aria-current', 'true');
 		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
 	});
 

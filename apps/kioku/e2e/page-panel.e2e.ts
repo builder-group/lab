@@ -219,13 +219,12 @@ test.describe('page panel', () => {
 		await page.getByRole('button', { name: /^Edited / }).click();
 
 		const history = panel(page).getByRole('list', { name: 'Page history' });
-		await expect(history.getByRole('button', { name: /^Move the tomatoes/ })).toHaveAttribute(
-			'aria-current',
-			'true'
-		);
+		await expect(
+			history.getByRole('button', { name: /^Edited · Move the tomatoes/ })
+		).toHaveAttribute('aria-current', 'true');
 		await expect(sidebarTab(page, 'Home')).toHaveAttribute('aria-selected', 'true');
 
-		await history.getByRole('button', { name: /^Create workspace/ }).click();
+		await history.getByRole('button', { name: /^Created · Create workspace/ }).click();
 		await expect(page.getByRole('main').getByRole('toolbar', { name: 'Version' })).toBeVisible();
 	});
 
@@ -238,7 +237,7 @@ test.describe('page panel', () => {
 		await openPage(page, workspace, 'Garden plan');
 		await page.keyboard.press('Meta+Shift+i');
 		const history = panel(page).getByRole('list', { name: 'Page history' });
-		const older = history.getByRole('button', { name: /^Create workspace/ });
+		const older = history.getByRole('button', { name: /^Created · Create workspace/ });
 		const version = page.getByRole('main').getByRole('toolbar', { name: 'Version' });
 
 		// The version shows in place of the page, with its changes, the panel open and no new tab, under the
@@ -262,7 +261,7 @@ test.describe('page panel', () => {
 		await expect(version).toBeHidden();
 		await expect(editor(page)).toContainText('Tomatoes by the wall.');
 		await older.click();
-		await history.getByRole('button', { name: /^Move the tomatoes/ }).click();
+		await history.getByRole('button', { name: /^Edited · Move the tomatoes/ }).click();
 		await expect(version).toBeHidden();
 		await older.click();
 		await version.getByRole('button', { name: 'Back to the page' }).click();
@@ -295,7 +294,7 @@ test.describe('page panel', () => {
 		await page.keyboard.press('Meta+Shift+i');
 
 		const history = panel(page).getByRole('list', { name: 'Page history' });
-		await expect(history.getByRole('button', { name: /^Add routine day/ })).toBeVisible();
+		await expect(history.getByRole('button', { name: /^Created · Add routine day/ })).toBeVisible();
 		await expect(history.getByRole('button', { name: /routine template/ })).toHaveCount(0);
 
 		await sidebar(page).getByRole('treeitem', { name: 'Old notes', exact: true }).click();
