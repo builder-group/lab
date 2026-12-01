@@ -12,8 +12,9 @@ The undo needs to:
 
 - take back one change at a time, in the order made, and redo it
 - never overwrite a change made since, such as an agent's edit of the same value
-- treat one action as one step, also when it writes twice, such as a card's new value and its column's order
+- treat one action as one step, also when it writes twice, such as a card's new value and its column's order, or changes a page's text and another file, such as a block's Move to
 - leave the editor's and text fields' own undo alone while they have the keys
+- give a toast's Undo and ⌘Z one step to take back, so they never both take an action back or disagree
 
 ## Options Considered
 
@@ -31,8 +32,20 @@ Each write the window makes through `WorkspaceCx` records how to take it back an
 
 ## Decision
 
+Every action that can be taken back is one recorded step, in one of two histories. Nothing else takes an action back: a toast's Undo runs the step its action recorded.
+
+| What changed                                                                                                              | Its step                                                                                           | ⌘Z and ⌘⇧Z                                      | The toast's Undo                                                        |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------- | ----------------------------------------------------------------------- |
+| Only the open page's text: typing, block actions, paste, formatting                                                       | the page editor's history                                                                          | in the editor, while it has the keys            | none                                                                    |
+| The open page's text and another file: a block's Move to, Turn into Page                                                  | one step of the page editor's history, tied to the change elsewhere (`BlockChromeCx.dispatchTied`) | in the editor, taking back and doing again both | the editor's undo of that step, offered while it is the editor's latest |
+| Data: properties, `.yaml` files, renames, a page's Move to, a sidebar drag, Duplicate, Move to Trash, a template's Delete | `DataHistory`                                                                                      | outside text, while a place of the step shows   | `DataHistory.undoStep` of the step (`DataHistory.toast`)                |
+| Review's Discard and Discard rename, History's Restore version                                                            | `DataHistory`, as a step without places (`recordAction` or `record`)                               | never                                           | `DataHistory.undoStep` of the step                                      |
+
 - `WorkspaceCx.history`, a `DataHistory`, keeps the last 100 steps of the window's data changes and the steps undone since. A new change drops what was undone.
-- These record a step: `setProperties` (cells and page properties, without a rename of a page's own property), `write` of a `.yaml` file (views, properties, options, templates and settings), `renameProperty`, `renameOption` other than a delete, `rename` (a page's or database's title), `place` (a sidebar drag), `move` (Move to), `duplicate` and `remove` (Move to Trash). Turn into Page is a step of the page editor's own history, which deletes the page made as it takes the link line out.
+- These record a step: `setProperties` (cells and page properties, without a rename of a page's own property), `write` of a `.yaml` file (views, properties, options, templates and settings), `renameProperty`, `renameOption` other than a delete, `rename` (a page's or database's title), `place` (a sidebar drag), `move` (Move to), `duplicate` and `remove` (Move to Trash).
+- An action that writes more than once is one step: `joined` and `action` make its writes one, as Move to Trash of several pages and a template's Delete with its settings do, and `recordAction` runs an action whose writes record nothing and records the step it answers, as Restore version does.
+- An action that changes the open page's text and another file, such as a block's Move to or Turn into Page, is one step of the page editor's history: the chrome marks the transaction, and the step's undo and redo take back and do again the change elsewhere, after the text's. ⌘Z there is where the person is, and the editor's history can't take back a step under later ones, so this step's toast closes once it is no longer the editor's latest, or the page closes.
+- Discard, Discard rename and Restore version are taken back only from their toast, as before ⌘Z for data existed. Their steps have no places, so ⌘Z and ⌘⇧Z never reach them.
 - ⌘Z takes back only what is on screen, as Notion leaves a database alone while another page shows. Each step names its places: the pages and database folders it changed, the place that lists a moved or deleted page, the place the current tab showed when it was asked for, and, for a page action that opens or closes a page, the place shown once it landed. `undo` and `redo` take the latest step with a place on screen: the current tab's place, the page in the peek, or a database a view there shows (`WorkspaceCx.showDatabase`). The others wait in the history until a place of theirs shows again. Where an undo or redo leaves the person becomes a place of its step, so ⌘⇧Z right after an undo that closed a page does it again.
 - A step is recorded when the change is asked for, and its undo waits for the change to land, so ⌘Z right after an edit takes that edit back. A change that fails has nothing to take back.
 - An undo or redo runs the inverse through the same op, so one that would overwrite another change is refused, told as "Couldn't undo", and dropped. While it runs, its own writes record nothing.
@@ -43,7 +56,8 @@ Each write the window makes through `WorkspaceCx` records how to take it back an
 
 - Undo is per window and lasts until it closes; another window's or an agent's changes aren't in it, and Discard stays the way to take back an agent's work.
 - ⌘Z never changes a page out of sight, so steps are taken back out of the order they were made in when they belong to different places. Since each runs through its op, which merges with what changed since, that is as safe as taking them back in order; steps of one place keep their order.
-- A toast's Undo takes its own step back wherever the person is.
+- A data step's toast takes it back wherever the person is, and a later ⌘Z doesn't take it back again. ⌘⇧Z does it again where the toast was used, unless the step has no places. Once ⌘Z takes the step back, its toast closes.
+- A tied editor step's toast offers Undo only while the step is the editor's latest: once the person types on or leaves the page, ⌘Z in the page is the way back.
 - A view's change is saved 400 ms after the last edit, so ⌘Z within that moment takes back the change before it.
 - A deleted option's values are gone from the rows, so deleting an option is not undone; renaming one is.
 - Changes made from the page editor, such as an embedded view's settings in its block, are the editor's text and undo there.
