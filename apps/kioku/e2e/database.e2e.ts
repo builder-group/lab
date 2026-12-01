@@ -96,10 +96,10 @@ test.describe('databases', () => {
 
 	test('should scroll a wide table sideways with the Name column pinned', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		await page.setViewportSize({ width: 1000, height: 720 });
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		const name = grid.getByRole('columnheader', { name: 'Name' });
@@ -128,10 +128,10 @@ test.describe('databases', () => {
 
 	test('should run a full-page database’s table to the window’s edge, as Notion’s, with its toolbar in the column', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		await page.setViewportSize({ width: 1440, height: 800 });
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		await expect(grid.getByRole('columnheader', { name: 'Name' })).toBeVisible();
@@ -148,10 +148,10 @@ test.describe('databases', () => {
 
 	test('should fit the Projects columns at a 1280px window without scrolling', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 720 });
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		await expect(grid.getByRole('columnheader')).toHaveText([
@@ -173,8 +173,8 @@ test.describe('databases', () => {
 		await expect(page.getByText('https://example.com/newsletter')).toBeVisible();
 	});
 
-	test('should give two options of a property different colors', async ({ page, lifeos }) => {
-		await lifeos.open(page);
+	test('should give two options of a property different colors', async ({ page, playground }) => {
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Projects' }).click();
 		const newsletter = page.getByRole('row').filter({ hasText: 'Newsletter' });
 		const fill = (name: string): Promise<string> =>
@@ -275,11 +275,11 @@ test.describe('frontmatter', () => {
 
 	test('should rename an option inside block lists, keeping the other items', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		const rows = ['Ada Example', 'Bo Sample', 'Cleo Writer'].map((name) => `People/${name}.md`);
-		const before = await Promise.all(rows.map((path) => lifeos.read(path)));
-		await lifeos.open(page);
+		const before = await Promise.all(rows.map((path) => playground.read(path)));
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'People', exact: true }).click();
 		await page.getByRole('columnheader', { name: 'Tags' }).getByRole('button').click();
 		await page.getByRole('button', { name: 'Edit property' }).click();
@@ -288,7 +288,7 @@ test.describe('frontmatter', () => {
 		await option.fill('Advisor');
 		await option.press('Enter');
 		await expect
-			.poll(() => Promise.all(rows.map((path) => lifeos.read(path))))
+			.poll(() => Promise.all(rows.map((path) => playground.read(path))))
 			.toEqual(before.map((text) => text.replace('  - Mentor\n', '  - Advisor\n')));
 		expect(before[0]).toContain('  - Mentor\n');
 	});

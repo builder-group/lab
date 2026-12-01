@@ -4,10 +4,10 @@ import type { Locator, Page } from '@playwright/test';
 import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from './test';
 
 test.describe('blocks', () => {
-	test('should show the dashboard embedded views with their rows', async ({ page, lifeos }) => {
+	test('should show the dashboard embedded views with their rows', async ({ page, playground }) => {
 		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
-		const before = await lifeos.read('LifeOS.md');
-		await lifeos.open(page);
+		const before = await playground.read('LifeOS.md');
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'LifeOS' }).click();
 
 		const pillars = page.getByRole('region', { name: 'Pillars · Active' });
@@ -26,7 +26,7 @@ test.describe('blocks', () => {
 		await pillars.hover();
 		await pillars.getByRole('button', { name: 'Open Pillars' }).click();
 		await expect(page.getByRole('heading', { name: 'Pillars' })).toBeVisible();
-		expect(await lifeos.read('LifeOS.md')).toBe(before);
+		expect(await playground.read('LifeOS.md')).toBe(before);
 	});
 
 	test('should scroll a wide imported database sideways in an embed and say why a view fails', async ({
@@ -143,9 +143,12 @@ test.describe('blocks', () => {
 			.toBe('Before\n\n![](Media/clip.mp4)\n\nAfter\n');
 	});
 
-	test('should write an embed’s view and filter back into its block', async ({ page, lifeos }) => {
+	test('should write an embed’s view and filter back into its block', async ({
+		page,
+		playground
+	}) => {
 		// No fixed clock: the editor's change events are debounced by the time
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'LifeOS' }).click();
 		// The page that opened first may show the same embed until LifeOS replaces it
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('LifeOS');
@@ -157,16 +160,19 @@ test.describe('blocks', () => {
 		await inbox.getByRole('button', { name: 'All', exact: true }).click();
 		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
 		await expect
-			.poll(() => lifeos.read('LifeOS.md'))
+			.poll(() => playground.read('LifeOS.md'))
 			.toContain('## Inbox\n\n```kioku-view\ndatabase: Notes\n```\n');
 		// Every other block stays as written
-		expect(await lifeos.read('LifeOS.md')).toContain(
+		expect(await playground.read('LifeOS.md')).toContain(
 			'> [!note] Pillars, pipelines and vaults\n> Everything links up to a pillar.\n\n## Pillars'
 		);
 	});
 
-	test('should keep a page scrolled down while the views above load', async ({ page, lifeos }) => {
-		await lifeos.open(page);
+	test('should keep a page scrolled down while the views above load', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'LifeOS' }).click();
 		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
 		await inbox.scrollIntoViewIfNeeded();
@@ -268,11 +274,11 @@ test.describe('blocks', () => {
 
 	test('should show a view’s first 10 rows in a page, load as many more and keep its load limit in the block', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.write('Days.md', 'Every day:\n\n```kioku-view\ndatabase: Daily\n```\n');
-		lifeos.commit();
-		await lifeos.open(page);
+		await playground.write('Days.md', 'Every day:\n\n```kioku-view\ndatabase: Daily\n```\n');
+		playground.commit();
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Days' }).click();
 		const days = page.getByRole('region', { name: 'Daily · All' });
 		const shownRows = days.locator('[data-row-title]');
@@ -285,22 +291,22 @@ test.describe('blocks', () => {
 		await days.getByRole('button', { name: 'Load limit' }).click();
 		await page.getByRole('menuitemradio', { name: '25 pages' }).click();
 		await expect
-			.poll(() => lifeos.read('Days.md'))
+			.poll(() => playground.read('Days.md'))
 			.toBe('Every day:\n\n```kioku-view\ndatabase: Daily\nlimit: 25\n```\n');
 		await expect(shownRows).toHaveCount(25);
 	});
 
 	test('should keep a view’s sticky header within its table, leaving with its last row', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		const lines = Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n\n');
-		await lifeos.write(
+		await playground.write(
 			'Days.md',
 			`Every day:\n\n\`\`\`kioku-view\ndatabase: Daily\n\`\`\`\n\n${lines}\n`
 		);
-		lifeos.commit();
-		await lifeos.open(page);
+		playground.commit();
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Days' }).click();
 		const days = page.getByRole('region', { name: 'Daily · All' });
 		const lastRow = days
@@ -501,15 +507,18 @@ test.describe('blocks', () => {
 		await expect(embed.getByRole('columnheader', { name: 'Author' })).toBeHidden();
 	});
 
-	test('should start a new row from a template chosen next to New', async ({ page, lifeos }) => {
-		await lifeos.open(page);
+	test('should start a new row from a template chosen next to New', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await expect(page.getByRole('menuitem', { name: /^Today/ })).toContainText('Default');
 		await page.getByRole('menuitem', { name: /^Today/ }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
 		await expect
-			.poll(() => lifeos.read('Daily/Untitled.md'))
+			.poll(() => playground.read('Daily/Untitled.md'))
 			.toMatch(/^---\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
 	});
 

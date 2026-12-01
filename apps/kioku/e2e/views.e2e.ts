@@ -51,8 +51,8 @@ test.describe('database views', () => {
 		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
 	});
 
-	test('should link relations from both sides', async ({ page, lifeos }) => {
-		await lifeos.open(page);
+	test('should link relations from both sides', async ({ page, playground }) => {
+		await playground.open(page);
 		await openDatabase(page, 'Goal Outcomes');
 		await page.getByRole('button', { name: 'Planning' }).click();
 
@@ -60,7 +60,9 @@ test.describe('database views', () => {
 		await (await cell(page, 'Squat 100 kg', 'Pillar')).click();
 		await page.getByRole('textbox', { name: 'Link a page from Pillars' }).fill('care');
 		await page.getByRole('option', { name: 'Career' }).click();
-		await expect.poll(() => lifeos.read('Goal Outcomes/Squat 100 kg.md')).toContain('"[[Career]]"');
+		await expect
+			.poll(() => playground.read('Goal Outcomes/Squat 100 kg.md'))
+			.toContain('"[[Career]]"');
 		await page.keyboard.press('Escape');
 		await expect(await cell(page, 'Squat 100 kg', 'Pillar')).toContainText('Career');
 
@@ -78,7 +80,7 @@ test.describe('database views', () => {
 		await page.getByRole('textbox', { name: 'Link a page from Goal Outcomes' }).fill('date');
 		await page.getByRole('option', { name: 'Weekly date night' }).click();
 		await expect
-			.poll(() => lifeos.read('Goal Outcomes/Weekly date night.md'))
+			.poll(() => playground.read('Goal Outcomes/Weekly date night.md'))
 			.toContain('"[[Health]]"');
 		await page.keyboard.press('Escape');
 		await expect(outcomes).toContainText('Weekly date night');
@@ -89,17 +91,17 @@ test.describe('database views', () => {
 		);
 	});
 
-	test('should create a multi-select option by typing it', async ({ page, lifeos }) => {
-		await lifeos.open(page);
+	test('should create a multi-select option by typing it', async ({ page, playground }) => {
+		await playground.open(page);
 		await openDatabase(page, 'People');
 		await (await cell(page, 'Bo Sample', 'Tags')).click();
 		await page.getByRole('textbox', { name: 'Search or create' }).fill('Neighbor');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => lifeos.read('People/database.yaml'))
+			.poll(() => playground.read('People/database.yaml'))
 			.toContain('options: [Friend, Mentor, Author, Colleague, Neighbor]');
 		await expect
-			.poll(() => lifeos.read('People/Bo Sample.md'))
+			.poll(() => playground.read('People/Bo Sample.md'))
 			.toMatch(/Tags:\n {2}- Friend\n {2}- Neighbor/);
 		await page.keyboard.press('Escape');
 		await expect(await cell(page, 'Bo Sample', 'Tags')).toContainText('FriendNeighbor');
@@ -107,9 +109,9 @@ test.describe('database views', () => {
 
 	test('should filter by status group with Or and add rows that match', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
+		await playground.open(page);
 		await openDatabase(page, 'Projects');
 		await page.getByRole('button', { name: 'Add a view' }).click();
 		await page.getByRole('menuitem', { name: 'Table' }).click();
@@ -140,7 +142,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'Or' }).click();
 		await expect(page.getByLabel('5 of 6 pages', { exact: true })).toBeVisible();
 		await expect
-			.poll(() => lifeos.read('Projects/database.yaml'))
+			.poll(() => playground.read('Projects/database.yaml'))
 			.toMatch(
 				/- name: Table\n\s+filter:\n\s+- any:\n\s+- property: Stage\n\s+in_group: done\n\s+- property: Stage\n\s+in_group: doing/
 			);
@@ -151,13 +153,13 @@ test.describe('database views', () => {
 		await page.getByRole('textbox', { name: 'New page' }).fill('Kiln');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => lifeos.read('Projects/Kiln.md').catch(() => ''))
+			.poll(() => playground.read('Projects/Kiln.md').catch(() => ''))
 			.toContain('Stage: Researching');
 		await expect(page.getByRole('row').filter({ hasText: 'Kiln' })).toBeVisible();
 	});
 
-	test('should show lists and galleries in groups', async ({ page, lifeos }) => {
-		await lifeos.open(page);
+	test('should show lists and galleries in groups', async ({ page, playground }) => {
+		await playground.open(page);
 		// At home is a list grouped by Bundle without empty groups
 		await openDatabase(page, 'Habits');
 		const groups = page.getByRole('button', { expanded: true });
@@ -169,7 +171,7 @@ test.describe('database views', () => {
 		await page.getByRole('button', { name: 'Grouped by Bundle' }).click();
 		await page.getByRole('switch').click();
 		await expect
-			.poll(() => lifeos.read('Habits/database.yaml'))
+			.poll(() => playground.read('Habits/database.yaml'))
 			.toMatch(/group_by:\n\s+property: Bundle\n(?!\s+hide_empty)/);
 		await page.keyboard.press('Escape');
 
@@ -186,25 +188,25 @@ test.describe('database views', () => {
 
 	test('should add and rename properties and edit cells with the keyboard', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
+		await playground.open(page);
 		await openDatabase(page, 'People');
 
 		await page.getByRole('button', { name: 'Add a property' }).click();
 		await page.getByRole('textbox', { name: 'New property name' }).fill('Birthday');
 		await page.getByRole('button', { name: 'Date' }).click();
 		await expect
-			.poll(() => lifeos.read('People/database.yaml'))
+			.poll(() => playground.read('People/database.yaml'))
 			.toContain('  - name: Birthday\n    type: date\n');
 		await expect(page.getByRole('columnheader', { name: 'Birthday' })).toBeVisible();
 
 		await page.getByRole('columnheader', { name: 'Organization' }).getByRole('button').click();
 		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Company');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => lifeos.read('People/database.yaml')).toContain('- name: Company');
+		await expect.poll(() => playground.read('People/database.yaml')).toContain('- name: Company');
 		await expect
-			.poll(() => lifeos.read('People/Ada Example.md'))
+			.poll(() => playground.read('People/Ada Example.md'))
 			.toContain('Company: Example Labs');
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('columnheader', { name: 'Company' })).toBeVisible();
@@ -213,17 +215,17 @@ test.describe('database views', () => {
 		await (await cell(page, 'Bo Sample', 'Company')).click();
 		await page.keyboard.type('Acme');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => lifeos.read('People/Bo Sample.md')).toContain('Company: Acme');
+		await expect.poll(() => playground.read('People/Bo Sample.md')).toContain('Company: Acme');
 		await page.keyboard.press('ArrowDown');
 		await page.keyboard.type('Quill');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => lifeos.read('People/Cleo Writer.md')).toContain('Company: Quill');
+		await expect.poll(() => playground.read('People/Cleo Writer.md')).toContain('Company: Quill');
 	});
 	test('should keep the keyboard in the table after a cell edit closes', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
+		await playground.open(page);
 		await openDatabase(page, 'People');
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		// A toolbar button has the focus last, so a closing popover must not hand the focus back to it
@@ -240,12 +242,16 @@ test.describe('database views', () => {
 		await page.keyboard.press('ArrowLeft');
 		await page.keyboard.type('Zeta');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => lifeos.read('People/Ada Example.md')).toContain('Organization: Zeta');
+		await expect
+			.poll(() => playground.read('People/Ada Example.md'))
+			.toContain('Organization: Zeta');
 		await expect(grid).toBeFocused();
 		await page.keyboard.press('ArrowDown');
 		await page.keyboard.type('Quill');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => lifeos.read('People/Bo Sample.md')).toContain('Organization: Quill');
+		await expect
+			.poll(() => playground.read('People/Bo Sample.md'))
+			.toContain('Organization: Quill');
 		await expect(grid).toBeFocused();
 	});
 
@@ -283,10 +289,10 @@ test.describe('database views', () => {
 
 	test('should tick a checkbox and type into a title on Space, never scrolling the page', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		const archived = async (): Promise<number> => {
-			const folder = path.join(lifeos.root, 'Daily');
+			const folder = path.join(playground.root, 'Daily');
 			const names = (await fs.readdir(folder)).filter((name) => name.endsWith('.md'));
 			const texts = await Promise.all(
 				names.map((name) => fs.readFile(path.join(folder, name), 'utf8'))
@@ -295,13 +301,13 @@ test.describe('database views', () => {
 		};
 		const ticked = await archived();
 		// A table of every day first, so the page is long enough to scroll
-		const schema = await lifeos.read('Daily/database.yaml');
-		await lifeos.write(
+		const schema = await playground.read('Daily/database.yaml');
+		await playground.write(
 			'Daily/database.yaml',
 			schema.replace('views:\n', 'views:\n  - name: All days\n')
 		);
-		lifeos.commit('Add a table');
-		await lifeos.open(page);
+		playground.commit('Add a table');
+		await playground.open(page);
 		await openDatabase(page, 'Daily');
 		const grid = page.getByRole('grid', { name: 'Pages' });
 		const scrollTop = (): Promise<number> =>

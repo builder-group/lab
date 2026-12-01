@@ -3,10 +3,10 @@ import { expect, rowTitles, sidebar, test } from './test';
 test.describe('search in a view', () => {
 	test('should filter the rows by words in titles and values as typed, without saving the view', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		const schema = await lifeos.read('People/database.yaml');
-		await lifeos.open(page);
+		const schema = await playground.read('People/database.yaml');
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'People', exact: true }).click();
 		await expect.poll(() => rowTitles(page)).toHaveLength(3);
 
@@ -23,7 +23,7 @@ test.describe('search in a view', () => {
 		await page.keyboard.press('Escape');
 		await expect(field).toBeHidden();
 		await expect.poll(() => rowTitles(page)).toHaveLength(3);
-		expect(await lifeos.read('People/database.yaml')).toBe(schema);
+		expect(await playground.read('People/database.yaml')).toBe(schema);
 	});
 
 	test('should say no page matches the search or the filters, with the way out of each', async ({

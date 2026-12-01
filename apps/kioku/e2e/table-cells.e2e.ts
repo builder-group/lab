@@ -53,17 +53,17 @@ test.describe('table cells', () => {
 
 	test('should clear a cell and a range with Backspace and Delete, and bring them back with ⌘Z', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
+		await playground.open(page);
 		await openDatabase(page, 'People');
 		await selectCell(page, 'Ada Example', 'Organization');
 		await page.keyboard.press('Backspace');
-		await expect.poll(() => lifeos.read('People/Ada Example.md')).not.toContain('Organization');
+		await expect.poll(() => playground.read('People/Ada Example.md')).not.toContain('Organization');
 		await expect(await cell(page, 'Ada Example', 'Organization')).toHaveText('');
 		await page.keyboard.press('Meta+z');
 		await expect
-			.poll(() => lifeos.read('People/Ada Example.md'))
+			.poll(() => playground.read('People/Ada Example.md'))
 			.toContain('Organization: Example Labs');
 		// A cell acts on the value it shows, so the next step waits for the table to show the value back
 		await expect(await cell(page, 'Ada Example', 'Organization')).toHaveText('Example Labs');
@@ -73,16 +73,16 @@ test.describe('table cells', () => {
 		await page.keyboard.press('Shift+ArrowRight');
 		await page.keyboard.press('Delete');
 		await expect
-			.poll(() => lifeos.read('People/Ada Example.md'))
+			.poll(() => playground.read('People/Ada Example.md'))
 			.toBe('---\nEmail: ada@example.com\nPhone: "+1 555 0100"\n---\n');
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => lifeos.read('People/Ada Example.md')).toContain('Mentor');
-		await expect.poll(() => lifeos.read('People/Ada Example.md')).toContain('Example Labs');
+		await expect.poll(() => playground.read('People/Ada Example.md')).toContain('Mentor');
+		await expect.poll(() => playground.read('People/Ada Example.md')).toContain('Example Labs');
 	});
 
 	test('should copy cells as tab-separated text and paste them into other cells, typed', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		await page.addInitScript(() => {
 			const copied: string[] = [];
@@ -100,7 +100,7 @@ test.describe('table cells', () => {
 		});
 		const copied = (): Promise<string[]> =>
 			page.evaluate(() => (window as unknown as { copied: string[] }).copied);
-		await lifeos.open(page);
+		await playground.open(page);
 		await openDatabase(page, 'People');
 
 		// A range of two rows by two columns, by Shift+click
@@ -121,16 +121,18 @@ test.describe('table cells', () => {
 			);
 		});
 		await expect
-			.poll(() => lifeos.read('People/Cleo Writer.md'))
+			.poll(() => playground.read('People/Cleo Writer.md'))
 			.toContain('Organization: Quill Press');
-		await expect.poll(() => lifeos.read('People/Cleo Writer.md')).toMatch(/Mentor[\s\S]*Friend/);
+		await expect
+			.poll(() => playground.read('People/Cleo Writer.md'))
+			.toMatch(/Mentor[\s\S]*Friend/);
 	});
 
 	test('should turn a range into selected rows with Escape, set a property on them and move them to Trash', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
+		await playground.open(page);
 		await openDatabase(page, 'People');
 		await selectCell(page, 'Ada Example', 'Organization');
 		await page.keyboard.press('Shift+ArrowDown');
@@ -142,17 +144,19 @@ test.describe('table cells', () => {
 		await page.getByRole('menuitem', { name: 'Organization' }).click();
 		await page.keyboard.type('Acme');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => lifeos.read('People/Ada Example.md')).toContain('Organization: Acme');
-		await expect.poll(() => lifeos.read('People/Bo Sample.md')).toContain('Organization: Acme');
+		await expect
+			.poll(() => playground.read('People/Ada Example.md'))
+			.toContain('Organization: Acme');
+		await expect.poll(() => playground.read('People/Bo Sample.md')).toContain('Organization: Acme');
 
 		await bar.getByRole('button', { name: 'Move to Trash' }).click();
-		await expect.poll(() => lifeos.exists('People/Ada Example.md')).toBe(false);
-		await expect.poll(() => lifeos.exists('People/Bo Sample.md')).toBe(false);
+		await expect.poll(() => playground.exists('People/Ada Example.md')).toBe(false);
+		await expect.poll(() => playground.exists('People/Bo Sample.md')).toBe(false);
 		await expect(bar).toBeHidden();
 		// Both come back as one step
 		await page.getByRole('grid', { name: 'Pages' }).focus();
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => lifeos.exists('People/Ada Example.md')).toBe(true);
-		await expect.poll(() => lifeos.exists('People/Bo Sample.md')).toBe(true);
+		await expect.poll(() => playground.exists('People/Ada Example.md')).toBe(true);
+		await expect.poll(() => playground.exists('People/Bo Sample.md')).toBe(true);
 	});
 });

@@ -8,10 +8,14 @@ import { test as base, expect, type Locator, type Page, type Request } from '@pl
 /**
  * Playwright's `test` with a fresh workspace per test: a temporary copy of `e2e/fixtures/basic`, made
  * a git repository with one version. The test plays another app by writing files in it directly, and an agent
- * through the real `kioku mcp`. `lifeos` is the same for `e2e/fixtures/lifeos`, a made-up Notion-style LifeOS, and
- * `visual` for `e2e/fixtures/visual`, a page with one of each block and a database with every layout.
+ * through the real `kioku mcp`. `playground` is the same for the [playground](../playground/README.md) without its
+ * big database, and `visual` for `e2e/fixtures/visual`, a page with one of each block and a database with every layout.
  */
-export const test = base.extend<{ workspace: TWorkspace; lifeos: TWorkspace; visual: TWorkspace }>({
+export const test = base.extend<{
+	workspace: TWorkspace;
+	playground: TWorkspace;
+	visual: TWorkspace;
+}>({
 	page: async ({ page }, provide) => {
 		trackCalls(page);
 		const violations = await watchPolicy(page);
@@ -21,8 +25,8 @@ export const test = base.extend<{ workspace: TWorkspace; lifeos: TWorkspace; vis
 	workspace: async ({ page }, provide) => {
 		await withWorkspace('basic', page, provide);
 	},
-	lifeos: async ({ page }, provide) => {
-		await withWorkspace('lifeos', page, provide);
+	playground: async ({ page }, provide) => {
+		await withWorkspace('playground', page, provide);
 	},
 	visual: async ({ page }, provide) => {
 		await withWorkspace('visual', page, provide);
@@ -237,11 +241,28 @@ export interface TAgent {
 	replace: (file: string, find: string, replace: string, reason: string) => Promise<string>;
 }
 
-/** A fresh workspace from `e2e/fixtures/<fixture>`, for a suite that shares one between its tests */
-export async function createWorkspace(fixture: string): Promise<TWorkspace> {
+const PLAYGROUND = path.join(import.meta.dirname, '..', 'playground', 'workspace');
+// The playground's database of 1,500 rows, which every test would otherwise copy, version and index
+const INVENTORY = path.join(PLAYGROUND, 'Inventory');
+
+/**
+ * A fresh workspace from `e2e/fixtures/<fixture>` or the playground, for a suite that shares one between its tests
+ * or needs more than the fixtures give. The playground comes without `Inventory/`, unless `inventory` asks for it.
+ */
+export async function createWorkspace(
+	fixture: string,
+	{ inventory = false }: { inventory?: boolean } = {}
+): Promise<TWorkspace> {
 	// Real path, since macOS links the temp folder and the app shows paths as git reports them
 	const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'kioku-e2e-')));
-	await fs.cp(path.join(import.meta.dirname, 'fixtures', fixture), root, { recursive: true });
+	if (fixture === 'playground') {
+		await fs.cp(PLAYGROUND, root, {
+			recursive: true,
+			filter: (source) => inventory || source !== INVENTORY
+		});
+	} else {
+		await fs.cp(path.join(import.meta.dirname, 'fixtures', fixture), root, { recursive: true });
+	}
 	const git = (...args: string[]): string =>
 		execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
 	git('init', '-q', '-b', 'main');

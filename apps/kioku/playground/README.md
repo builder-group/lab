@@ -1,6 +1,6 @@
 # Playground
 
-A Kioku workspace with one of everything Kioku reads: every block and its variants, every property type, every layout with filters, sorts and groups, a database of 1,500 rows, relations, rollups, formulas, templates, daily and weekly pages, odd file names and frontmatter edge cases. It is for trying a change by hand, and it is becoming the shared workspace of the tests. Its content is made up.
+A Kioku workspace with one of everything Kioku reads: every block and its variants, every property type, every layout with filters, sorts and groups, a database of 1,500 rows, relations, rollups, formulas, templates, daily and weekly pages, odd file names and frontmatter edge cases. It is for trying a change by hand, and it is the shared fixture of the e2e suites and the Rust query tests, see [testing](../docs/testing.md). Its content is made up.
 
 The tour a new workspace starts with is something else: it lives in `src-tauri/src/modules/workspace/seed/` and ships in the app.
 
@@ -37,29 +37,4 @@ Kioku has no calendar layout yet, so there is no calendar view. Video files aren
 - Pages and databases are edited by hand, in Kioku or as text. Keep the content made up.
 - `Inventory/` and `Blocks/Long page.md` are generated: change `generate.ts`, then run `node playground/generate.ts`. `generate.test.ts` fails when the files differ from what it writes.
 - The Rust test `workspace::examples` reads every page and `database.yaml` as Kioku does, and fails on anything that doesn't read, save byte for byte or resolve. The few edge cases that fail on purpose, such as unreadable frontmatter or an ambiguous link, are listed in it; a new one goes there too.
-- The tests use the LifeOS part by name and by path, see below. Keep its files as they are, and don't add a page whose title one of its pages or rows has, or that a test searches for, such as anything starting with "Pil" or "race", or "Today".
-
-## Moving the tests from the LifeOS fixture
-
-The playground holds every file of `e2e/fixtures/lifeos` at the same path, so the move is mechanical: the `lifeos` fixture in `e2e/test.ts` and `lifeos()` in `database/query.rs` copy `playground/workspace` in place of `e2e/fixtures/lifeos`, and the fixture folder goes. Every page and database each suite uses keeps its path:
-
-| Tests                     | What they use of the LifeOS                                                                                          |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `blocks`                  | `LifeOS.md` and its views of Pillars, Goal Outcomes, Daily, Weekly reviews and Notes; Daily and its Today template     |
-| `board`                   | Projects and its `database.yaml`                                                                                      |
-| `context-menus`           | People (Bo Sample) and Projects (Balcony garden)                                                                      |
-| `database-undo`           | People (Ada Example) and Projects (Balcony garden), with their `database.yaml`                                        |
-| `database`                | Projects and People                                                                                                   |
-| `dates`                   | Daily and today's page its repeat makes, Weekly reviews (2026-W45), Projects (Race plan)                              |
-| `files-property`, `gallery`, `table-cells`, `view-search` | People                                                                                   |
-| `lifeos`                  | `LifeOS.md`, Pillars, Goal Outcomes, Habits, Daily, Daily Tracking, Weekly reviews, Notes and Projects                 |
-| `search`                  | Pillars and Notes (Progressive overload)                                                                              |
-| `settings`                | Daily, through ⌘J                                                                                                     |
-| `templates`               | Daily, Weekly reviews, Daily Tracking and Projects, and `Templates/Daily/` and `Templates/Weekly reviews/`            |
-| `views`                   | Goal Outcomes, Pillars, People, Projects, Habits and Daily                                                            |
-| `database/query.rs`       | Pillars, Goal Outcomes, the four review databases, Daily, Daily Tracking, Notes, Projects, Habits and People           |
-
-Two things to check when moving:
-
-- **Time.** Each test copies its workspace and saves it as a version, and the first open indexes every page. The 1,500 rows of `Inventory/` would add that work to every LifeOS test, so the fixture should copy the playground without `Inventory/`, and a test of the big database ask for it.
-- **The rest of the workspace.** Tests that find a button by part of its name, such as `All` or `Date`, could also match a page of the playground once its row shows in the sidebar. The top-level names were picked to avoid that, and the pages below `Blocks/` stay folded until opened.
+- The tests use its pages by name and by path, the LifeOS part most. Keep the files they use as they are, and don't add a page whose title one of its pages or rows has, or that a test searches for, such as anything starting with "Pil" or "race", or "Today". The tests copy it without `Inventory/`, so a change there touches only a test that asks for it.
