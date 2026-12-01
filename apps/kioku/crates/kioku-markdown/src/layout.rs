@@ -54,6 +54,8 @@ pub(crate) struct Stripped {
     pub extra: usize,
     /// The column reached
     pub col: usize,
+    /// Whether every part of the chain was there, as it is on a line that isn't a lazy continuation line
+    pub full: bool,
 }
 
 /// Strips `chain` from the start of `line`. On a block's first line (`heads`), a container's marker fills its
@@ -66,12 +68,14 @@ pub(crate) fn strip(line: &str, chain: &Chain, heads: bool) -> Stripped {
         col: 0,
         tab_left: 0,
     };
+    let mut full = true;
     'segs: for seg in &chain.0 {
         match *seg {
             Seg::Space(n) => {
                 let target = cursor.col + n;
                 while cursor.col < target {
                     if !cursor.space() && !(heads && cursor.any()) {
+                        full = false;
                         break 'segs;
                     }
                 }
@@ -86,6 +90,7 @@ pub(crate) fn strip(line: &str, chain: &Chain, heads: bool) -> Stripped {
                 }
                 if cursor.tab_left > 0 || cursor.peek() != Some(b'>') {
                     cursor = start;
+                    full = false;
                     break 'segs;
                 }
                 cursor.pos += 1;
@@ -106,6 +111,7 @@ pub(crate) fn strip(line: &str, chain: &Chain, heads: bool) -> Stripped {
         pos,
         extra,
         col: cursor.col,
+        full,
     }
 }
 

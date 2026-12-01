@@ -110,7 +110,8 @@ test.describe('content blocks', () => {
 		page,
 		workspace
 	}) => {
-		const original = 'It costs $5 and $10, where $p = 1 - q$.\n\n$$\nE = mc^2\n$$\n\nAfter\n';
+		// A price before an equation on its line is escaped, or the equation's closing `$` would close its `$`
+		const original = 'It costs \\$5 and \\$10, where $p = 1 - q$.\n\n$$\nE = mc^2\n$$\n\nAfter\n';
 		await openPage(page, workspace, original);
 		const paragraph = editor(page).locator('.kk-line').first();
 		await expect(paragraph).toContainText('It costs $5 and $10, where');
@@ -171,7 +172,7 @@ test.describe('content blocks', () => {
 		workspace
 	}) => {
 		const original =
-			'Costs $5 and $10, or $x$.\n\n```   ts\nlet a\n```\n\n$$\n  x^2\n$$\n\n```mermaid\ngraph TD\n  A-->B\n```\n\n* star\n';
+			'Costs \\$5 and \\$10, or $x$.\n\n```   ts\nlet a\n```\n\n$$\n  x^2\n$$\n\n```mermaid\ngraph TD\n  A-->B\n```\n\n* star\n';
 		await openPage(page, workspace, original);
 		await expect(editor(page).locator('.kioku-math-inline .katex')).toBeVisible();
 		await expect(editor(page).locator('.kioku-mermaid-diagram svg')).toBeVisible({

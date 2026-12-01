@@ -24,6 +24,7 @@ pub fn check(text: &str, document: &Document) -> Report {
         definitions: definitions(text),
         cell: false,
         links: 0,
+        carrying: None,
         report: Report::default(),
     };
     if let Some(frontmatter) = &document.frontmatter {
@@ -42,6 +43,9 @@ struct Checker<'t> {
     cell: bool,
     /// How many links the node is inside of: a link's text can't hold another link, so it's parsed in one
     links: usize,
+    /// The span of a block whose lead text ends with its list item's or quote's attributes, which it reads as its
+    /// own when parsed alone
+    carrying: Option<Span>,
     report: Report,
 }
 
@@ -97,6 +101,15 @@ impl Checker<'_> {
 
     fn block(&mut self, block: &Block) {
         self.reparse_block(block);
+        let carries = match &block.kind {
+            BlockKind::Item { attrs, anchor, .. } | BlockKind::Quote { attrs, anchor, .. } => {
+                attrs.is_some() || anchor.is_some() || self.carrying == Some(block.span)
+            }
+            _ => false,
+        };
+        if carries {
+            self.carrying = block.children().first().map(|b| b.span);
+        }
         match &block.kind {
             BlockKind::Paragraph { content, .. } | BlockKind::Heading { content, .. } => {
                 self.inlines(content, block.span)
@@ -107,7 +120,7 @@ impl Checker<'_> {
                 self.bounds("item marker", *marker, block.span);
                 self.blocks(children, block.span);
             }
-            BlockKind::Quote { children } => self.blocks(children, block.span),
+            BlockKind::Quote { children, .. } => self.blocks(children, block.span),
             BlockKind::Callout {
                 title, children, ..
             }
@@ -139,7 +152,12 @@ impl Checker<'_> {
             | BlockKind::Math { source, .. } => {
                 self.bounds("code source", *source, block.span);
             }
-            BlockKind::Rule | BlockKind::Html { .. } => {}
+            BlockKind::Rule
+            | BlockKind::Html { .. }
+            | BlockKind::Comment { .. }
+            | BlockKind::Footnote { .. }
+            | BlockKind::Definition { .. }
+            | BlockKind::AnchorLine { .. } => {}
         }
     }
 
@@ -160,7 +178,13 @@ impl Checker<'_> {
             let Some(dedented) = dedent(self.text, block.span, lead) else {
                 break;
             };
-            let found = self.parse_block(&format!("{}{ending}", dedented.text), &expected);
+            let mut found = self.parse_block(&format!("{}{ending}", dedented.text), &expected);
+            if self.carrying == Some(block.span) {
+                if let Some(Value::Object(map)) = found.as_mut() {
+                    map.remove("attrs");
+                    map.remove("anchor");
+                }
+            }
             if found.as_ref().is_some_and(|b| shape(b, None) == expected) {
                 let spans = shape(&block_value(block), Some(block.span.0 as i64));
                 if lead == 0

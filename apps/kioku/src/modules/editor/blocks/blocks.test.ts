@@ -11,7 +11,7 @@ const registry = new BlockRegistry(BUILT_IN_BLOCKS);
 afterAll(() => host.close());
 
 const PAGE = [
-	'Costs $5 and $10, where $p = 1 - q$, on @2026-12-02 in [[Garden plan#Beds|beds]].',
+	'Costs \\$5 and \\$10, where $p = 1 - q$, on @2026-12-02 in [[Garden plan#Beds|beds]].',
 	'',
 	'Water [early]{color=red .note} and ==daily==.',
 	'',
@@ -238,12 +238,12 @@ describe('built-in blocks', () => {
 			[
 				'Intro',
 				'',
-				'|     |     |     |',
+				'|  |  |  |',
 				'| --- | --- | --- |',
-				'|     |     |     |',
-				'|     |     |     |',
+				'|  |  |  |',
+				'|  |  |  |',
 				'',
-				'```kioku-view',
+				'```kioku-view@1',
 				'database: Notes',
 				'```',
 				'',
@@ -355,7 +355,7 @@ describe('table of contents', () => {
 
 		// Assert
 		expect(page.kinds()).toContain('contents');
-		expect(await page.saved()).toContain('Intro\n\n```kioku-contents\n```\n');
+		expect(await page.saved()).toContain('Intro\n\n```kioku-contents@1\n```\n');
 	});
 });
 

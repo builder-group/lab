@@ -89,7 +89,7 @@ height: 400
 ````
 
 - `title:`, `description:`, `image:` and `icon:` are what the page said: its Open Graph or Twitter tags, else its `<title>` and description, and its icon. `image:` and `icon:` are files beside the page, written as plain paths relative to it, and follow a rename as images do. The image is kept only when it is a raster image of at most 1 MB, and the icon is named after the host, so bookmarks to one site in a page share it. A YouTube link keeps YouTube's thumbnail. A bookmark without a title shows the link's host.
-- An embed keeps the link, never a frame's address: Kioku works out the frame from the link, so a file reads the same if that changes. Its `image:` is a video's poster. `width:` is its width in pixels when it is narrower than the page, centered, and `height:` the height of a frame without a fixed shape, such as a map.
+- An embed keeps the link, never a frame's address: Kioku works out the frame from the link, so a file reads the same if that changes. Its `image:` is a video's poster. Its attributes, on the fence's opening line, are `width`, its width in pixels when it is narrower than the page, centered, and `height`, the height of a frame without a fixed shape, such as a map: ` ```kioku-embed@1 {width=560 height=315} `.
 - Refresh preview keeps the `image:` file it had while the page's image is the same, and otherwise writes a new one and deletes the old, unless the page names that file more than once, as a duplicated block does.
 - Kioku writes the keys in this order and keeps keys it doesn't know and comments as written.
 
@@ -97,7 +97,7 @@ height: 400
 ![Beach at dawn](Trip/beach.png 'The first morning') {align=left width=420}
 ```
 
-**Columns.** Notion's columns are directives without titles: `columns` holding a `column` for each, the outer fence longer as for any nested directive. A column's `{width=…}` is its share of the row, 1 when left out, so `2` beside a column without one takes two thirds. The Notion importer through the API writes them, and dropping a block on another's left or right edge in the app makes them. 2, 3 or 4 columns from the `/` menu make a row of empty columns. A column left without blocks by a drag goes, and columns left with one give their blocks back to the page; a column written without blocks shows "Empty column" to write in.
+**Columns.** Notion's columns are directives without titles: `columns` holding a `column` for each, the outer one with more colons. A column's `{ratio=…}` is its share of the row, 1 when left out, so `2` beside a column without one takes two thirds. The Notion importer through the API writes them, and dropping a block on another's left or right edge in the app makes them. 2, 3 or 4 columns from the `/` menu make a row of empty columns. A column left without blocks by a drag goes, and columns left with one give their blocks back to the page; a column written without blocks shows "Empty column" to write in.
 
 ```md
 ::::columns

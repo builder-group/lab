@@ -83,6 +83,7 @@ fn toggle_parts<'a>(
     let BlockKind::Item {
         list,
         task: None,
+        attrs: item_attrs,
         children,
         ..
     } = &block.kind
@@ -97,8 +98,9 @@ fn toggle_parts<'a>(
     if list.kind != ListKind::Bullet || !is_list_after_blank {
         return None;
     }
+    // The attributes ending a bullet's first paragraph are the bullet's
     let (content, attrs, level) = match &first.kind {
-        BlockKind::Paragraph { content, attrs } => (content, attrs, None),
+        BlockKind::Paragraph { content, .. } => (content, item_attrs, None),
         BlockKind::Heading {
             level,
             content,
@@ -156,6 +158,8 @@ fn without_lead((edit, block): (EditBlock, &Block)) -> EditBlock {
             number: *number,
             task: task.as_ref().map(|t| t.checked),
             children,
+            attrs: None,
+            anchor: None,
         },
     }));
 }
@@ -194,7 +198,7 @@ mod tests {
         assert_eq!(count, 3);
         assert_eq!(
             written,
-            ":::toggle 🔆 **Code of Conduct**\n- Be true\n- Be kind\n:::\n\n- Plain bullet\n    - Nested bullet\n\n::::toggle **Outer**\n:::toggle Inner {color=gray}\n- Deep\n:::\n\n- After inner\n::::\n\nText\n"
+            ":::toggle 🔆 **Code of Conduct**\n\n- Be true\n- Be kind\n\n:::\n\n- Plain bullet\n    - Nested bullet\n\n::::toggle **Outer**\n:::toggle Inner {color=gray}\n\n- Deep\n\n:::\n\n- After inner\n\n::::\n\nText\n"
         );
         let parsed = kioku_markdown::parse(&written);
         let names: Vec<String> = kioku_markdown::extract(&parsed)
@@ -222,7 +226,7 @@ mod tests {
             ..
         } = restore(text);
         assert_eq!(count, 1);
-        assert_eq!(written, ":::toggle Plans {level=2}\n- Tent\n:::\n");
+        assert_eq!(written, ":::toggle Plans {level=2}\n\n- Tent\n\n:::\n");
         let headings = kioku_markdown::outline(&kioku_markdown::parse(&written));
         assert_eq!(headings[0].level, 2);
     }

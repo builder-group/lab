@@ -146,9 +146,9 @@ export class BlockView implements NodeView {
 		setData(dom, 'empty', hasChildren ? null : '');
 		setData(dom, 'open', isOpen ? '' : null);
 		// A column's share of its row
-		const width = attrs.data['width'];
-		if (spec?.traits?.layout === 'column' && typeof width === 'number') {
-			dom.style.setProperty('--kk-width', String(width));
+		const ratio = attrs.data['ratio'];
+		if (spec?.traits?.layout === 'column' && typeof ratio === 'number') {
+			dom.style.setProperty('--kk-width', String(ratio));
 		} else {
 			dom.style.removeProperty('--kk-width');
 		}
@@ -377,7 +377,7 @@ export class BlockView implements NodeView {
 
 	/**
 	 * Dragging a column's left bar shares the two columns' room anew, as Notion's: both show their new widths while
-	 * dragged and are written as `{width=…}` shares when it ends, the pair's total kept
+	 * dragged and are written as `{ratio=…}` shares when it ends, the pair's total kept
 	 */
 	private resizeColumns(event: PointerEvent, handle: HTMLElement): void {
 		const pos = this.getPos();
@@ -399,7 +399,7 @@ export class BlockView implements NodeView {
 		event.stopPropagation();
 		handle.setPointerCapture(event.pointerId);
 		const share = (node: Node): number => {
-			const value = blockAttrs(node).data['width'];
+			const value = blockAttrs(node).data['ratio'];
 			return typeof value === 'number' && value > 0 ? value : 1;
 		};
 		const total = share(before) + share(this.node);
@@ -428,9 +428,9 @@ export class BlockView implements NodeView {
 			const tr = this.view.state.tr;
 			const set = (node: Node, nodePos: number, value: number): void => {
 				const attrs = blockAttrs(node);
-				// An even share is no width of its own
-				const width = Math.abs(value - 1) < 0.01 ? undefined : value;
-				tr.setNodeMarkup(nodePos, undefined, { ...attrs, data: { ...attrs.data, width } });
+				// An even share is no ratio of its own
+				const ratio = Math.abs(value - 1) < 0.01 ? undefined : value;
+				tr.setNodeMarkup(nodePos, undefined, { ...attrs, data: { ...attrs.data, ratio } });
 			};
 			set(before, at - before.nodeSize, first);
 			set(this.node, at, second);

@@ -25,6 +25,7 @@ fn paragraph(content: Vec<EditInline>) -> EditBlock {
     node(EditKind::Paragraph {
         content,
         attrs: None,
+        anchor: None,
     })
 }
 
@@ -213,7 +214,7 @@ fn table_cells_escape_pipes() {
     })]);
     assert_eq!(
         written,
-        "| a \\| b | Cost |\n| ------ | ---: |\n| `x\\|y` | 5    |\n"
+        "| a \\| b | Cost |\n| --- | --: |\n| `x\\|y` | 5 |\n"
     );
     let BlockKind::Table { rows, .. } = &document.blocks[0].kind else {
         panic!("a table");
@@ -268,7 +269,7 @@ fn an_edited_cell_rewrites_only_its_row() {
 }
 
 #[test]
-fn a_new_tables_cells_are_placed_inside_their_padding() {
+fn a_new_tables_rows_have_no_padding_and_place_their_cells() {
     let cell = |s: &str| kioku_markdown::EditCell {
         span: None,
         content: vec![text(s)],
@@ -282,10 +283,7 @@ fn a_new_tables_cells_are_placed_inside_their_padding() {
         ],
     })]);
     let output = save(&edit, "").expect("saves");
-    assert_eq!(
-        output.text,
-        "| Name |     |\n| ---- | --- |\n| Tent | 1   |\n"
-    );
+    assert_eq!(output.text, "| Name |  |\n| --- | --- |\n| Tent | 1 |\n");
     support::placed_match(&output).expect("rows and cells match the parse");
 }
 
@@ -332,17 +330,22 @@ fn kiokus_forms_are_written_canonically() {
                     display: false,
                 }),
             ])],
+            anchor: None,
         }),
         node(EditKind::Item {
             list: ListKind::Bullet,
             number: None,
             task: Some(true),
+            attrs: None,
+            anchor: None,
             children: vec![paragraph(vec![text("Done")])],
         }),
         node(EditKind::Item {
             list: ListKind::Bullet,
             number: None,
             task: Some(false),
+            attrs: None,
+            anchor: None,
             children: vec![paragraph(vec![text("Open")])],
         }),
         node(EditKind::Heading {
@@ -356,6 +359,7 @@ fn kiokus_forms_are_written_canonically() {
                 pair("title", "a \"b\""),
                 pair("color", "gray"),
             ])),
+            anchor: None,
         }),
         node(EditKind::Math {
             text: "E = mc^2\n".into(),
@@ -388,6 +392,7 @@ fn a_closing_sequence_typed_into_a_heading_is_escaped() {
         setext: false,
         content: vec![text("Plans #")],
         attrs: None,
+        anchor: None,
     })]);
     assert_eq!(written, "## Plans \\#\n");
     let BlockKind::Heading { content, .. } = &document.blocks[0].kind else {
@@ -405,6 +410,7 @@ fn nested_toggles_get_longer_outer_fences() {
             attrs: None,
             closed: true,
             children,
+            anchor: None,
         })
     };
     let (written, _) = write(vec![toggle(
@@ -413,7 +419,7 @@ fn nested_toggles_get_longer_outer_fences() {
     )]);
     assert_eq!(
         written,
-        "::::toggle Outer\n:::toggle Inner\nDeep\n:::\n::::\n"
+        "::::toggle Outer\n:::toggle Inner\n\nDeep\n\n:::\n::::\n"
     );
 }
 
@@ -575,6 +581,8 @@ fn a_to_do_without_text_puts_its_first_block_on_the_next_line() {
         list: ListKind::Bullet,
         number: None,
         task: Some(false),
+        attrs: None,
+        anchor: None,
         children: vec![EditBlock::keep(&children[0])],
     })]);
     let output = save(&edit, original).expect("saves");
@@ -603,6 +611,7 @@ fn a_block_turned_into_a_heading_keeps_the_indents_around_it() {
                 setext: false,
                 content: vec![text("Two")],
                 attrs: None,
+                anchor: None,
             },
         }));
     }
@@ -645,6 +654,8 @@ fn a_new_item_matches_its_neighbors() {
             list,
             number: None,
             task: None,
+            attrs: None,
+            anchor: None,
             children: vec![paragraph(vec![text("New")])],
         })
     };

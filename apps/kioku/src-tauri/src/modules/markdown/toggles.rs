@@ -24,6 +24,7 @@ pub fn toggle(
             attrs,
             closed: true,
             children,
+            anchor: None,
         },
     }));
 }
@@ -33,7 +34,7 @@ pub fn with_children(block: &Block, children: Vec<EditBlock>) -> Option<EditBloc
     let mut node = EditNode::from_block(block, &EditBlock::keep);
     match &mut node.kind {
         EditKind::Item { children: c, .. }
-        | EditKind::Quote { children: c }
+        | EditKind::Quote { children: c, .. }
         | EditKind::Callout { children: c, .. }
         | EditKind::Directive { children: c, .. } => *c = children,
         _ => return None,

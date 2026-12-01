@@ -96,25 +96,13 @@
         "type": "item"
       },
       {
-        "attrs": {
-          "entries": [
-            {
-              "key": "color",
-              "value": "red"
-            }
-          ],
-          "span": [
-            89,
-            100
-          ]
-        },
         "content": [
           {
             "span": [
               84,
-              88
+              100
             ],
-            "text": "Text",
+            "text": "Text\t{color=red}",
             "type": "text"
           },
           {

@@ -246,7 +246,7 @@ test.describe('paste menu and bookmarks', () => {
 				[
 					'Intro',
 					'',
-					'```kioku-bookmark',
+					'```kioku-bookmark@1',
 					`url: ${site.page}`,
 					'title: Tide tables & moons',
 					'description: When the sea comes in.',
@@ -426,7 +426,7 @@ test.describe('embeds', () => {
 		await expect(block(page, 'video')).toHaveCount(0);
 		await expect
 			.poll(() => workspace.read('Content.md'))
-			.toContain('```kioku-embed\nurl: https://youtu.be/QEcGImetsBc\n');
+			.toContain('```kioku-embed@1\nurl: https://youtu.be/QEcGImetsBc\n');
 	});
 
 	test('should drag an embed’s width with the pills on its sides, kept centered', async ({
@@ -454,7 +454,10 @@ test.describe('embeds', () => {
 		await page.mouse.move(pill.x - 100, pill.y + pill.height / 2, { steps: 5 });
 		await page.mouse.up();
 
-		await expect.poll(() => workspace.read('Content.md')).toMatch(/\nwidth: \d+\n/);
+		// The width is the block's attribute, on its opening line
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toMatch(/^```kioku-embed@1 \{width=\d+\}\nurl: /);
 		const narrow = await box(frame);
 		expect(narrow.width).toBeLessThan(column.width);
 		// As much room on either side

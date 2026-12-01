@@ -362,7 +362,7 @@ test.describe('columns', () => {
 		await page.keyboard.type('Left');
 		await expect
 			.poll(() => workspace.read('Content.md'))
-			.toBe('Before\n\n::::columns\n:::column\nLeft\n:::\n\n:::column\n\n:::\n::::\n');
+			.toBe('Before\n\n::::columns\n:::column\n\nLeft\n\n:::\n\n:::column\n:::\n::::\n');
 		// Read back, the empty column offers a line to write in
 		await page.reload();
 		await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
@@ -370,7 +370,7 @@ test.describe('columns', () => {
 		await page.keyboard.type('Right');
 		await expect
 			.poll(() => workspace.read('Content.md'))
-			.toBe('Before\n\n::::columns\n:::column\nLeft\n:::\n\n:::column\nRight\n:::\n::::\n');
+			.toBe('Before\n\n::::columns\n:::column\n\nLeft\n\n:::\n\n:::column\n\nRight\n\n:::\n::::\n');
 	});
 
 	test('should resize two columns by the bar between them', async ({ page, workspace }) => {
@@ -388,7 +388,7 @@ test.describe('columns', () => {
 		await expect
 			.poll(() => workspace.read('Content.md'))
 			.toMatch(
-				/^::::columns\n:::column\{width=1\.\d+\}\nLeft\n:::\n\n:::column\{width=0\.\d+\}\nRight/
+				/^::::columns\n:::column \{ratio=1\.\d+\}\nLeft\n:::\n\n:::column \{ratio=0\.\d+\}\nRight/
 			);
 		const left = await box(editor(page).locator('.kk-column').first());
 		const right = await box(editor(page).locator('.kk-column').last());
@@ -411,7 +411,7 @@ test.describe('columns', () => {
 		await page.mouse.up();
 		await expect
 			.poll(() => workspace.read('Content.md'))
-			.toBe('::::columns\n:::column\nOne\n:::\n\n:::column\nThree\n:::\n::::\n\nTwo\n');
+			.toBe('::::columns\n:::column\n\nOne\n\n:::\n\n:::column\n\nThree\n\n:::\n::::\n\nTwo\n');
 		const left = await box(editor(page).getByText('One', { exact: true }));
 		const right = await box(editor(page).getByText('Three', { exact: true }));
 		expect(right.x).toBeGreaterThan(left.x + 200);

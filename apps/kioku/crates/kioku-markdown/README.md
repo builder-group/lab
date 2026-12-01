@@ -20,8 +20,9 @@ It's built on [comrak](https://github.com/kivikakk/comrak), unpatched.
 
 It owns these rules, and everything else asks it:
 
-- the page's grammar: CommonMark and GFM, callouts, math, page links, highlights, date mentions, spans, underline, attributes, and the two envelopes of Kioku's blocks, containers and fenced blocks
-- how containers nest and close, and which input is which construct where two could match
+- the page's grammar: CommonMark and GFM, callouts, math, page links, highlights, date mentions, spans, underline, attributes, block anchors, the reserved forms, and the two envelopes of Kioku's blocks, containers and fenced blocks
+- how containers nest and close, how a leaf inside one ends, and which input is which construct where two could match
+- the spec's vocabulary: the attribute registry and its order (`ATTRIBUTE_KEYS`, `canonical_entries`) and the versions of Kioku's fenced blocks (`FENCES`, `fence_version`)
 - the canonical form a written node takes, and the escaping that keeps text from reading as syntax
 - the write guard, which refuses a save that changes a block nobody edited
 
@@ -29,10 +30,17 @@ It isn't:
 
 - **A file layer.** It does no I/O and keeps no state. File names and link resolution belong to the `kioku-format` crate and `pages::resolve`, versions to the workspace.
 - **A YAML reader.** Frontmatter and fenced blocks' bodies come back as raw text. `kioku-format` reads frontmatter, and each block reads its own body.
-- **A block registry.** It reads `:::toggle` and ` ```kioku-view ` as a directive and a fence with a name, and gives no meaning to any name. The editor's blocks do.
+- **A block registry.** It reads `:::toggle` and ` ```kioku-view@1 ` as a container and a fenced block with an identity, and gives no meaning to any name beyond the spec's vocabulary. The editor's blocks do.
+- **A YAML writer.** Fenced blocks' bodies come from their callers as text, so the YAML value rules of section 3 belong to them.
 - **A renderer.** It returns a tree with spans; the window draws it.
 
-The crate doesn't follow the spec everywhere yet. It reads a fence's `@N` as part of the block's name, takes no attributes on fence lines, closes equal-count containers by the outermost match, lets a container's closing line end code or HTML that closes later, reads attributes on a block's first line rather than its lead text's last, pads new tables, and writes no blank lines inside containers.
+`tests/spec.rs` checks every example of the spec by its anchor. Where the crate doesn't follow the spec yet:
+
+- **Media (5):** Obsidian's `![[photo.png|300]]` reads as a page link with `embed`, not as the media block of that file with `width=300`, and an embed of a page, `![[Page]]`, is kept as that page link rather than as a reserved form.
+- **Versions (10.2, 15):** a fenced block of a newer version than Kioku knows reads like the current one; making it read-only belongs to the update step.
+- **Inline blocks (8.2):** a span whose first class is an identity reads as a span.
+- **Anchor lines (1, 9.4):** only a `^id` line after a blank line in the same container is one; at the start of a container it is text.
+- **Writing new trees:** a tree whose unclosed comment or leaf stood before a container's closing line, or a to-do whose first block is a comment, can read back otherwise once written new, see `tests/fuzz.rs`'s `written_new`. Kept and edited pages keep their bytes.
 
 ## API
 
@@ -59,9 +67,15 @@ Spans are byte offsets `[start, end)` into the text as given, with a BOM, CRLF l
 
 ### Blocks
 
-`paragraph`, `heading`, `item`, `quote`, `callout`, `directive`, `code`, `fence`, `math`, `table`, `rule` and `html`.
+`paragraph`, `heading`, `item`, `quote`, `callout`, `directive` (a container), `code`, `fence` (a fenced block), `math`, `table`, `rule` and `html`, and the reserved blocks kept as written: `comment` (`%%` … `%%`), `footnote` (`[^1]: …`), `definition` (a link reference definition) and `anchor_line`.
 
 Lists exist only through their items: consecutive items with the same `list.span` form one list, so two adjacent lists that differ only by marker stay two. An item's first line is its first child block; a to-do has a `task`.
+
+- **Attributes and anchors** end a block's lead text, its last line: `attrs` and `anchor` on the block they belong to. A list item's or quote's first paragraph carries the item's or quote's, and when nested lead texts end at the same place they belong to the outermost, so `> - Sharpen {color=green}` gives the quote `attrs`. A fenced block's and a code block's are read from the opening line after the identity or language.
+- **Containers** have `name`, the identity as written (`toggle`, `acme-quiz@1`), `fence`, the colons, and `closed`. A closing line closes the innermost open container with exactly as many colons, else the outermost with fewer, else it is text; a code block, HTML block, equation, comment or footnote definition inside one ends at its own closing line, or at the first line closing a container around it when none follows.
+- **Fenced blocks** have `name`, the family after `kioku-` or a third party's whole identity, and `version`, the `@N` as written; without one it reads as the current version. A `~~~` fence is always code.
+- **The title:** `Document.title` is the body's leading level-1 heading when the frontmatter has no `title:`. The heading stays `blocks[0]`, so a caller that shows the title doesn't show it as a block.
+- **Inline:** comments in a line, `%%…%%`, and footnote references, `[^1]`, are `comment` and `footnote` nodes kept as written. Inline math follows section 6.2: the first `$` without whitespace before it and no digit after it closes.
 
 ## Writing
 
@@ -122,7 +136,8 @@ An `EditDocument` is the whole page. Nodes the person didn't touch are `{"span":
 ```
 
 - `frontmatter` is `{"span"}` to keep it, `{"yaml": "…"}` to write new YAML, or absent for none.
-- Blocks: `paragraph {content, attrs?}`, `heading {level, setext?, content, attrs?}`, `item {list: "bullet" | "ordered", number?, task?: bool, children}`, `quote {children}`, `callout {kind, metadata?, fold?, title?, attrs?, children}`, `directive {name, title?, attrs?, closed?, children}`, `code {info?, text, closed?}`, `fence {name, info?, text, closed?}`, `math {text, closed?}`, `table {align, rows}` with rows `{"span"}` or `{span?, cells: [{span?, content}]}`, the header first, `rule`, `html {text}`.
+- Blocks: `paragraph {content, attrs?, anchor?}`, `heading {level, setext?, content, attrs?, anchor?}`, `item {list: "bullet" | "ordered", number?, task?: bool, attrs?, anchor?, children}`, `quote {attrs?, anchor?, children}`, `callout {kind, metadata?, fold?, title?, attrs?, anchor?, children}`, `directive {name, title?, attrs?, anchor?, closed?, children}`, `code {info?, text, closed?}`, `fence {name, version?, attrs?, anchor?, text, closed?}`, `math {text, closed?}`, `table {align, rows}` with rows `{"span"}` or `{span?, cells: [{span?, content}]}`, the header first, `rule`, and `html`, `comment`, `footnote`, `definition` and `anchor_line` as `{text}`, written as their lines.
+- An `anchor` is the id; without one a written node keeps its origin's anchor, since a writer adds none. An item's or quote's `attrs` are written at the end of its first paragraph, which may carry them instead. A `fence` without `version` gets its family's current one.
 - Inline nodes: as `parse` returns them, without required spans: `text`, `soft_break`, `line_break`, `code`, `emph`, `strong`, `strike`, `underline`, `highlight`, `link {url, title?, autolink?, children}`, `image`, `wiki_link {target, heading?, embed?, children}`, `date {value}`, `span {attrs, children}`, `math {text, display?}`, `html`.
 - Attributes are `{span?, entries}`, entries as `parse` returns them. With a `span` naming unchanged attributes they're kept as written.
 - A list has no node: consecutive items of the same kind form one list. An ordered item without a `number` gets the one before it plus one.
@@ -134,16 +149,16 @@ An `EditDocument` is the whole page. Nodes the person didn't touch are `{"span":
 
 What a written node looks like where its origin doesn't decide:
 
-- Paragraphs and headings: `#` headings, `{attrs}` after a space at the end of the first line, `\` hard breaks. A setext heading stays setext.
+- Paragraphs and headings: `#` headings, `{attrs}` and then ` ^anchor` after a space at the end of the last line, `\` hard breaks. A setext heading stays setext.
 - Links: `[text](url "title")`. A new autolink, whose text is its address, is the bare address where GFM reads it back as the same link: an `http` or `https` address with a domain, apart from the text around it, without `*`, `_`, `~`, brackets, quotes or a closing `.` or `)`; else `<url>`.
 - Lists: `-` bullets, `1.` numbers, `- [ ] ` and `- [x] ` to-dos, one space after the marker, blocks indented under the marker's text. Items of a tight list are written without blank lines between them; a list after an item's first paragraph starts on the next line.
 - Quotes and callouts: `> ` on every line, `>` on blank ones; a callout's first line is `> [!kind|metadata]fold Title {attrs}`.
-- Directives: `:::name Title {attrs}` or `:::name{attrs}`, the blocks, then the closing fence. Each outer fence is longer than every closing fence inside it, so moving a toggle into another lengthens the outer one's fences; an unclosed directive inside doesn't count. A directive with `closed: false` stays unclosed only as the last block of its container.
-- Code, fences and math: ` ``` ` fences, longer when a line inside is a fence; `~~~` when the info string holds a backtick. Indented code stays indented while its text is unchanged.
-- Tables: `| a | b |` rows with a `| --- | :-: |` delimiter row. A new table is padded so its columns line up; an edited one keeps its rows' spacing.
-- Blocks are separated by a blank line, with the container's prefix on it.
+- Containers: `:::name Title {attrs}`, a blank line, the blocks, a blank line, then the closing line, with no blank line between two container lines and none inside an empty container. A new container holding none gets three colons, one holding others one more than the most they have, not counting those inside a list item or quote in it; the columns of a new row get the most any of them needs, and a new column the most of those beside it. A container read before keeps its count and its lines, unless a container that wasn't in it, or one that grew, has as many colons: then it grows by one, and so do those around it that then need more. A container with `closed: false` stays unclosed only as the last block of its parent.
+- Code, fenced blocks and math: ` ``` ` fences, longer when a line inside is a fence; `~~~` when the info string holds a backtick or code's language has a block's form. A fenced block is ` ```kioku-name@1 {attrs} `. Indented code stays indented while its text is unchanged; a new code block or equation inside a container is always closed.
+- Tables: `| a | b |` rows with a `| --- | :-: |` delimiter row, without padding; an edited one keeps its rows' spacing.
+- Blocks are separated by a blank line, with the container's prefix on it; the body starts on the line after the frontmatter.
 - A divider that becomes the page's first block is `***`, since a `---` line there would open frontmatter once another one follows. A page of only empty paragraphs, as an editor's empty page is, is written empty.
-- Attributes: `color` and `background` first, then other keys, ids and classes, values with spaces or quotes in `"…"`.
+- Attributes: the registry's keys in its order, `color`, `background`, `icon`, `level`, `ratio`, `align`, `width`, `height`, then other keys as given, ids and classes; a key at its default, `ratio=1`, is left out, and a value is bare unless it holds whitespace or quotes.
 - New lines get the page's line ending, `\r\n` in a page whose first line ends so.
 
 ### Escaping
@@ -151,7 +166,7 @@ What a written node looks like where its origin doesn't decide:
 Text is escaped with a backslash only where it would read as syntax, so ordinary prose such as `snake_case`, `5 * 3`, `$5 and $10`, `[note] here` or `a ~ b` is written as typed.
 
 - At the start of a paragraph's line: `#` before a space, `>`, `-` `+` `*` before a space, a line of only `-`, `*`, `_` or `=`, `1.` and `1)` before a space, ` ``` ` and `~~~`, `:::`, `$$`, a table's delimiter row, and `[ ]` at the start of a list item. Spaces at the start of a line, and at its end before a line break, can't be kept and are dropped; at the end of a paragraph they're kept as typed.
-- Anywhere: `\` before punctuation or at the end, every `` ` ``, `*` unless spaces stand on both sides, `_` unless letters or digits do, `~` when the text holds two, `==` when it holds two, `[` that opens a link, span, page link or definition, `]` before `(`, `[`, `{` or `:`, `!` before `[`, `<` before a letter, `/`, `!` or `?`, `&` that would read as an entity, `$` when the text holds a `$…$` that would read as math, `@` that would start a date mention, and `{attrs}` after a space at the end of a text.
+- Anywhere: `\` before punctuation or at the end, every `` ` ``, `*` unless spaces stand on both sides, `_` unless letters or digits do, `~` when the text holds two, `==` when it holds two, `[` that opens a link, span, page link, definition or footnote reference, `]` before `(`, `[`, `{` or `:`, `!` before `[`, `<` before a letter, `/`, `!` or `?`, `&` that would read as an entity, a `$` that would open math, also with a closer after the text, `@` that would start a date mention, `%%`, `{attrs}` after a space at the end of a lead text or as all of it, and ` ^id` ending it. Kept text starting with `:::` is written again escaped when its changed line would open a container.
 - In table cells `|`, in code spans too; inside `[…]` every bracket; in an ATX heading a closing sequence of `#`s.
 - Typed URLs and email addresses aren't escaped, so they read back as autolinks.
 - Not writable, so refused: a page link whose target holds `]]`, `|`, `#` or a line ending, a date mention right after a letter or digit, inline math with spaces at its ends or a `$`, a math block with a `$$` line, attribute values with braces or line endings, and a table row with more cells than the header.
@@ -168,11 +183,18 @@ It trusts nothing from the serializer but `changes`, and checks those against th
 
 ## Tests
 
+The crate's tests run on their own, from the app's folder:
+
 ```sh
-cargo test
-cargo clippy --all-targets -- -D warnings
-cargo fmt --check
+pnpm --filter @repo/kioku test:markdown              # cargo test -p kioku-markdown
+cargo test -p kioku-markdown --test spec              # the spec's examples alone
+cargo test --release -p kioku-markdown --test fuzz -- --ignored keep_their_bytes   # random pages, as check:release runs them
+cargo clippy -p kioku-markdown --all-targets -- -D warnings
+cargo fmt -p kioku-markdown --check
 ```
+
+- `tests/spec.rs` takes every example from `SPEC.md` by its anchor: an `ex-…` reads back byte for byte kept, written out with origins, and written from its tree alone as new blocks; a `read-…` reads as the tree its `Tree:` line states, and where the spec says "A writer writes it as" or "After the paragraph is edited", the next example is what writing gives.
+- `tests/fuzz.rs` makes random pages from the spec's constructs, a seed each: kept and written with origins they come back byte for byte, one paragraph edited passes the guard and reads back, and, in `written_new`, the tree written new reads back as the same tree. `KIOKU_FUZZ_CASES` and `KIOKU_FUZZ_SEED` choose the pages; a failure prints its seed.
 
 - `tests/corpus/*.md` parse to their `*.ast.json`, the tree and the extract. After a deliberate change, `KIOKU_UPDATE_CORPUS=1 cargo test --test corpus` rewrites them; review the diff.
 - Every node in the corpus passes the span check in `tests/common`: its bytes parse on their own to the same node.

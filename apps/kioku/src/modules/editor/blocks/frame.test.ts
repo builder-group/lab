@@ -99,7 +99,7 @@ describe('blocks declared beside the built-in ones', () => {
 
 		// Assert
 		expect(page.kinds()).toEqual(['text', 'chart', 'box']);
-		expect(await page.saved()).toBe('Intro\n\n```kioku-chart\n```\n\n:::box{tone=warm}\n:::\n');
+		expect(await page.saved()).toBe('Intro\n\n```kioku-chart\n```\n\n:::box {tone=warm}\n:::\n');
 	});
 
 	it('should refuse a spec whose Markdown form can’t save what it declares', () => {
@@ -108,16 +108,22 @@ describe('blocks declared beside the built-in ones', () => {
 			...change
 		});
 
-		// A directive saved without its line, a fence's settings as code, attributes and colors with no `{…}`
+		// A directive saved without its line, a fence's settings as code, attributes and colors with no `{…}`, as code
 		expect(() => defineBlock(spec({ markdown: { directive: 'kanban' } }))).toThrow(
 			'a directive holds line and blocks, not none'
 		);
 		expect(() => defineBlock(spec({ content: { code: true } }))).toThrow(
 			'a fence holds none, not code'
 		);
-		expect(() => defineBlock(spec({ attrs: { theme: { type: 'string' } } }))).toThrow(
-			'theme would never be written'
-		);
+		expect(() =>
+			defineBlock(
+				spec({
+					markdown: { code: 'chart' },
+					content: { code: true },
+					attrs: { theme: { type: 'string' } }
+				})
+			)
+		).toThrow('theme would never be written');
 		expect(() =>
 			defineBlock(spec({ markdown: { code: 'chart' }, content: { code: true }, colors: true }))
 		).toThrow('color, background would never be written');

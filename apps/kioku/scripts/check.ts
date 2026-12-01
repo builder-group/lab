@@ -8,7 +8,7 @@ import path from 'node:path';
  *   `src-tauri/` or `crates/` differs from `HEAD`, then the e2e tests tagged `@smoke`
  * - `check:full`, before a merge: the same with the Rust tests always and every e2e test of the `app` project
  * - `check:release`, before a release: `check:full`, the screenshots, the budgets and the Markdown crate's tests in
- *   a release build, then the native checklist to go through by hand
+ *   a release build with its random pages, then the native checklist to go through by hand
  *
  * Each step prints its time, and the run its total. The first failing step stops the run.
  */
@@ -54,6 +54,22 @@ if (tier === 'release') {
 		name: 'markdown release',
 		command: 'cargo',
 		args: ['test', '--release', '--quiet', '-p', 'kioku-markdown']
+	});
+	await run({
+		name: 'markdown fuzz',
+		command: 'cargo',
+		args: [
+			'test',
+			'--release',
+			'--quiet',
+			'-p',
+			'kioku-markdown',
+			'--test',
+			'fuzz',
+			'--',
+			'--ignored',
+			'keep_their_bytes'
+		]
 	});
 	await run({
 		name: 'markdown budgets',
