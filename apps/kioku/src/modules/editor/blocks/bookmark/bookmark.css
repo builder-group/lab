@@ -1,0 +1,108 @@
+/*
+ * A web bookmark, Notion's card: a hairline box as wide as the page, its text on the left, the title on one line,
+ * the description on two, then the site's icon and address, and the page's image flush right, tinted on hover
+ */
+.kioku-kernel .kioku-bookmark-box {
+	width: 100%;
+}
+
+.kioku-kernel .ProseMirror a.kioku-bookmark {
+	display: flex;
+	align-items: stretch;
+	min-height: 58px;
+	overflow: hidden;
+	border: 1px solid color-mix(in oklab, var(--base-content) 11%, transparent);
+	border-radius: var(--radius-card);
+	color: var(--base-content);
+	text-decoration: none;
+	cursor: pointer;
+	user-select: none;
+	transition: background-color 100ms;
+}
+
+.kioku-kernel .ProseMirror a.kioku-bookmark:hover {
+	background: color-mix(in oklab, var(--base-content) 3%, transparent);
+}
+
+.kioku-kernel .ProseMirror a.kioku-bookmark:focus-visible {
+	outline: 2px solid var(--primary);
+	outline-offset: 1px;
+}
+
+.kioku-kernel .kioku-bookmark-text {
+	display: flex;
+	flex: 1 1 0;
+	flex-direction: column;
+	justify-content: center;
+	gap: 2px;
+	min-width: 0;
+	padding: 12px 14px 14px;
+}
+
+.kioku-kernel .kioku-bookmark-title {
+	overflow: hidden;
+	font-size: 14px;
+	line-height: 20px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.kioku-kernel .kioku-bookmark[data-loading] .kioku-bookmark-title {
+	color: var(--subtle);
+}
+
+.kioku-kernel .kioku-bookmark-description {
+	display: -webkit-box;
+	overflow: hidden;
+	color: var(--subtle);
+	font-size: 12px;
+	line-height: 16px;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+}
+
+.kioku-kernel .kioku-bookmark-url {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	margin-top: 6px;
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.kioku-kernel .kioku-bookmark-url span {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.kioku-kernel .ProseMirror .kioku-bookmark-url :is(img, svg) {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+	border-radius: 2px;
+	color: var(--faint);
+	object-fit: contain;
+}
+
+.kioku-kernel .kioku-bookmark-image {
+	position: relative;
+	flex: 0 1 248px;
+	min-width: 80px;
+	max-width: 33%;
+}
+
+.kioku-kernel .ProseMirror .kioku-bookmark-image img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	border-radius: 0;
+	object-fit: cover;
+}
+
+.kioku-kernel .ProseMirror a.kioku-bookmark:has(.kioku-bookmark-image) {
+	min-height: 108px;
+}

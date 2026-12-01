@@ -21,7 +21,7 @@ The first open saves every file as the copy's first version and makes today's da
 | Where                                                     | What                                                                                                                  |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `Playground.md`                                           | the start page, linking every part                                                                                    |
-| `Blocks.md`, `Blocks/`                                    | a page per block family: text, headings, lists, to-dos, toggles, callouts in every kind and color, quotes, colors, columns, code in several languages, math and Mermaid, tables, images and files, links and mentions, embedded views, and a long page |
+| `Blocks.md`, `Blocks/`                                    | a page per block family: text, headings, lists, to-dos, toggles, callouts in every kind and color, quotes, colors, columns, code in several languages, math and Mermaid, tables, images, PDFs, audio, files, bookmarks and embeds, links and mentions, embedded views, and a long page |
 | `Property types/`                                         | one property of every type, rows with full, empty, cleared and odd values, and views of every layout and option       |
 | `Recipes/`, `Ingredients/`, `Templates/Recipes/`          | a relation both ways with rollups, galleries with covers, and templates with presets                                  |
 | `Inventory/`                                              | the big database, 1,500 rows written by `generate.ts`                                                                 |
@@ -30,7 +30,7 @@ The first open saves every file as the copy's first version and makes today's da
 | `LifeOS.md` and its databases, `Templates/Daily/`, `Templates/Weekly reviews/` | a made-up LifeOS in Notion's pillars, pipelines and vaults style: relations, rollups, formulas, date matches, daily and weekly pages from repeating templates |
 | `kioku.yaml`                                              | favorites, the top level's order, and the types of plain pages' properties                                            |
 
-Kioku has no calendar layout yet, so there is no calendar view. Videos aren't here either, to keep binary files out of the repository.
+Kioku has no calendar layout yet, so there is no calendar view. Video files aren't here either, to keep large files out of the repository; videos are embeds, with their posters beside the page.
 
 ## Changing it
 

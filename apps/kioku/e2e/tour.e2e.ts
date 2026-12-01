@@ -51,7 +51,21 @@ test.describe('tour', () => {
 			expect(errors).toEqual([]);
 			// Reading the tour writes nothing: no page made by a link, no page saved
 			const files = await fs.readdir(path.join(root, 'Welcome to Kioku'));
-			expect(files.sort()).toEqual(TOUR.map((name) => `${name}.md`).sort());
+			expect(files.sort()).toEqual(
+				[...TOUR.map((name) => `${name}.md`), 'Images and files'].sort()
+			);
+			// The media page's files are the tour's own: its bookmark and embed fetched nothing on open
+			const media = await fs.readdir(path.join(root, 'Welcome to Kioku/Images and files'));
+			expect(media.sort()).toEqual(
+				[
+					'Morning chime.m4a',
+					'Packing list.pdf',
+					'Trip budget.csv',
+					'en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg',
+					'en.wikipedia.org.ico',
+					'youtube.com aqz-KE-bpKQ.jpg'
+				].sort()
+			);
 		} finally {
 			await page.close();
 			await fs.rm(root, { recursive: true, force: true, maxRetries: 5 });

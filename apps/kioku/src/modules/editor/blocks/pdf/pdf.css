@@ -1,0 +1,26 @@
+/*
+ * A PDF, Notion's preview: the viewer in a framed box as wide as the page, its pages scrolling inside, with a bar
+ * along its bottom edge that drags its height on hover
+ */
+.kioku-kernel .kioku-pdf-box {
+	width: 100%;
+}
+
+.kioku-kernel .kioku-pdf-frame {
+	overflow: hidden;
+	border: 1px solid color-mix(in oklab, var(--base-content) 13%, transparent);
+	border-radius: var(--radius-card);
+	background: var(--base-300);
+}
+
+.kioku-kernel .kioku-pdf-frame iframe {
+	display: block;
+	width: 100%;
+	border: 0;
+	color-scheme: light;
+}
+
+/* The frame would take the pointer from the drag */
+.kioku-kernel .kioku-pdf-box[data-resizing] iframe {
+	pointer-events: none;
+}

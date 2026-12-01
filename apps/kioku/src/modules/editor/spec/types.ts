@@ -51,6 +51,19 @@ export interface TBlockDefinition {
 	view?: TBlockView;
 	/** The files a paste or a drop makes this block for, the first block accepting a file taking it */
 	files?: TBlockFiles;
+	/**
+	 * A row of the menu a web address pasted alone on an empty line opens, after Mention and URL, as a bookmark's
+	 * and an embed's
+	 */
+	fromUrl?: TBlockFromUrl;
+}
+
+/** How a pasted web address makes a block of a fence's form, configured by its settings */
+export interface TBlockFromUrl {
+	/** The row's label for `url`, such as "Embed YouTube video", or `null` when the block can't show it */
+	label: (url: string) => string | null;
+	/** The settings a block made from `url` starts with, such as `url: …` */
+	source: (url: string) => string;
 }
 
 /** Which pasted and dropped files make a block, saved beside the page first */
@@ -204,7 +217,7 @@ export interface TBlockPartProps extends TPortalContext {
 	isSelected: boolean;
 	setAttrs: (change: TBlockAttrs) => void;
 	/** A block without a line's new settings, or a block's new code */
-	setSource: (source: string) => void;
+	setSource: (source: string, options?: TSetSourceOptions) => void;
 	remove: () => void;
 	/** Puts the caret at the end of the block's source, which shows it */
 	edit: () => void;
@@ -218,6 +231,14 @@ export interface TBlockPartProps extends TPortalContext {
 	imageUrl: (src: string) => string;
 	/** The page's headings as the editor holds them, for a block that lists them, such as a table of contents */
 	outline: TPageOutline;
+}
+
+export interface TSetSourceOptions {
+	/**
+	 * `false` for what completes the change that made the block rather than a change of its own, such as a bookmark's
+	 * fetched title, which Undo takes back with the block. `true` when left out.
+	 */
+	isUndone?: boolean;
 }
 
 /** The page's headings, live, and a way to show one */

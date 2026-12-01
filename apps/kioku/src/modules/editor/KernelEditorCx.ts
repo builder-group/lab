@@ -464,7 +464,12 @@ export class KernelEditorCx {
 		const address = webAddress(text);
 		if (address != null) {
 			event.preventDefault();
+			const isEmptyLine = selection.empty && isOnlyLine(view.state);
+			const from = view.state.selection.from;
 			view.dispatch(pasteAddress(view.state, address).scrollIntoView());
+			if (isEmptyLine && /^https?:\/\//i.test(address)) {
+				this.options.onPasteUrl?.(from, view.state.selection.from, address);
+			}
 			return true;
 		}
 		// A cell holds one line: pasted text goes in as it reads, its lines joined by spaces
@@ -547,27 +552,35 @@ export class KernelEditorCx {
 		});
 	}
 
-	/** Saves files through `addFile` and inserts a block for each below the block at `pos` */
+	/**
+	 * Saves files through `addFile` and inserts a block for each below the block at `pos`, in their order. A file
+	 * refused, as one too large for the backup is, makes no block, and one that fails to save is told without
+	 * holding up the others.
+	 */
 	private async insertFiles(files: readonly TAcceptedFile[], pos: number): Promise<void> {
 		const addFile = this.options.addFile;
 		if (addFile == null) {
 			return;
 		}
-		try {
-			const sources = await Promise.all(files.map(({ file }) => addFile(file)));
-			const view = this.view;
-			if (view == null || this.isDisposed) {
-				return;
+		const saved = await Promise.allSettled(files.map(({ file }) => addFile(file)));
+		const view = this.view;
+		if (view == null || this.isDisposed) {
+			return;
+		}
+		const blocks = files.flatMap(({ spec }, i) => {
+			const result = saved[i];
+			if (result?.status === 'rejected') {
+				(this.options.onFileError ?? ((_, error) => this.options.onError(error)))(
+					files[i]?.file.name ?? 'the file',
+					result.reason
+				);
 			}
-			const blocks = files.map(({ spec }, i) =>
-				newBlock(spec, spec.files?.attrsFor(sources[i] ?? '') ?? {})
-			);
-			const tr = view.state.tr;
-			if (insertBlocks(tr, Math.min(pos, tr.doc.content.size), blocks)) {
-				view.dispatch(tr.scrollIntoView());
-			}
-		} catch (error) {
-			this.options.onError(error);
+			const src = result?.status === 'fulfilled' ? result.value : null;
+			return src != null ? [newBlock(spec, spec.files?.attrsFor(src) ?? {})] : [];
+		});
+		const tr = view.state.tr;
+		if (blocks.length > 0 && insertBlocks(tr, Math.min(pos, tr.doc.content.size), blocks)) {
+			view.dispatch(tr.scrollIntoView());
 		}
 	}
 
@@ -805,11 +818,18 @@ export interface TKernelEditorOptions {
 	onLeaveTop?: () => boolean;
 	onChange: (text: string) => void;
 	onError: (error: unknown) => void;
+	/** A file pasted or dropped into the page, called `name`, couldn't be saved */
+	onFileError?: (name: string, error: unknown) => void;
 	/**
 	 * Saves a file pasted or dropped into the page beside it and answers how the page links it, such as
 	 * `Trip/photo.png`; left out, files can't be pasted
 	 */
-	addFile?: (file: File) => Promise<string>;
+	addFile?: (file: File) => Promise<string | null>;
+	/**
+	 * A web address was pasted alone on an empty line and went in as a link from `from` to `to`, which the chrome's
+	 * paste menu offers to turn into a mention, a bookmark or an embed
+	 */
+	onPasteUrl?: (from: number, to: number, url: string) => void;
 	/**
 	 * The page link a pasted URL names, written as between `[[` and `]]`, such as a page's Copy link; `null` for a URL
 	 * that names no page, which pastes as text
@@ -855,7 +875,6 @@ interface TAcceptedFile {
 	spec: TBlockDefinition;
 }
 
-/** Whether `accept`, as an `<input>`'s, takes a file: `image/*`, `application/pdf`, `.pdf`, or `*` for any */
 /**
  * The files a paste or a drop carries, each with a name to save it under. An image copied from a screenshot or
  * another app may come only as an item, or without a name or extension, so it is named for its type, `image.png`,
@@ -883,6 +902,7 @@ function clipboardFiles(data: DataTransfer | null): File[] {
 	});
 }
 
+/** Whether `accept`, as an `<input>`'s, takes a file: `image/*`, `application/pdf`, `.pdf`, or `*` for any */
 function isAccepted(file: File, accept: string): boolean {
 	const name = file.name.toLowerCase();
 	const type = file.type.toLowerCase();
@@ -919,8 +939,8 @@ function insertBlocks(tr: Transaction, pos: number, blocks: readonly Node[]): bo
 
 /**
  * A web address pasted alone: over selected text in one line it links the text, as in Notion; elsewhere it goes in
- * as a link, written as the address itself. Notion also offers to paste it as a mention, bookmark or embed, which
- * Kioku has no blocks for.
+ * as a link, written as the address itself. On an empty line the chrome's paste menu then offers a mention, a
+ * bookmark or an embed, through `onPasteUrl`.
  */
 function pasteAddress(state: EditorState, address: string): Transaction {
 	const { selection } = state;
@@ -935,6 +955,19 @@ function pasteAddress(state: EditorState, address: string): Transaction {
 	return state.tr.replaceSelectionWith(
 		schema.text(address, [...marks, type.create({ url: address, autolink: true })]),
 		false
+	);
+}
+
+/** Whether the caret is in an empty line of a text block, which a pasted address may turn into a block of its own */
+function isOnlyLine(state: EditorState): boolean {
+	const { $from } = state.selection;
+	const block = blockAround(state.doc, $from.pos);
+	return (
+		block != null &&
+		blockAttrs(block.node).kind === 'text' &&
+		isTextLine($from.parent) &&
+		$from.parent.content.size === 0 &&
+		block.node.childCount === 1
 	);
 }
 

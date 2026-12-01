@@ -2,6 +2,7 @@ export * from './blur-active';
 export * from './build';
 export * from './cn';
 export * from './error-message';
+export * from './file-size';
 export * from './hold-selection';
 export * from './popup-scroll';
 export * from './rank-match';

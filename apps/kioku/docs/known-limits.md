@@ -29,7 +29,7 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 ## The editor
 
 - Adding or removing a table column rewrites the whole table; a table with a row holding more cells than its header is edited as its Markdown; inline code inside bold or italic text reads as code alone; and a link ending in a space at the end of a heading loses that space.
-- The caret moves into and out of page columns as the browser moves it. Embed and bookmark blocks aren't built, a file block links files in the workspace only, and an image's alt text is edited in its Markdown only, such as in Markdown mode. A file shows no size, and a click shows it in Finder rather than opening it.
+- The caret moves into and out of page columns as the browser moves it. A file block links files in the workspace only, and an image's alt text is edited in its Markdown only, such as in Markdown mode. A video link pasted into a video block's Link tab stays a video file's link rather than becoming an embed, and an embed's width follows the page. A bookmark's Refresh preview leaves the old image in the page's folder. The import from Notion fetches no previews, so its bookmarks show their host and its videos no poster until Refresh preview.
 - Code blocks have no in-block search and no line numbers.
 - Typing in Markdown mode isn't in the page's undo history once the mode is left, and its own history is gone then. Its highlighting is CodeMirror's grammar, so it can differ in places from a Markdown code block's.
 

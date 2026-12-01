@@ -21,3 +21,16 @@ pub fn read_text(root_path: String, path: String) -> Result<String, KiokuError> 
     }
     return Ok(files::read(&root, &path)?);
 }
+
+/// The size of a file of the workspace in bytes, as a file block shows it. `NotFound` when there is none.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn file_size(root_path: String, path: String) -> Result<u64, KiokuError> {
+    let root = root(&root_path)?;
+    let file = files::resolve(&root, &path).map_err(KiokuError::invalid)?;
+    let meta = std::fs::metadata(&file)
+        .ok()
+        .filter(|meta| meta.is_file())
+        .ok_or_else(|| KiokuError::not_found(format!("No file at {path}")))?;
+    return Ok(meta.len());
+}

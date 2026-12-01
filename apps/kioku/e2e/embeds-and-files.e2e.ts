@@ -1,0 +1,474 @@
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import path from 'node:path';
+import zlib from 'node:zlib';
+import type { Locator, Page } from '@playwright/test';
+import { clickOnHover, editor, expect, settled, sidebar, test, type TWorkspace } from './test';
+
+/*
+ * Files, bookmarks and embeds: what a drop or a paste of files makes, file rows with their size, the paste menu of a
+ * web address, bookmarks fetched once and kept beside the page, and embeds that wait for a click. Web pages come
+ * from a site the test serves on this Mac; requests to the real video and music sites are refused, so nothing here
+ * needs the internet.
+ */
+
+test.beforeEach(async ({ page }) => {
+	const offline =
+		/(^|\.)(youtube\.com|ytimg\.com|googlevideo\.com|vimeo\.com|spotify\.com|example\.org)$/;
+	await page.context().route(
+		(url) => offline.test(url.hostname),
+		(route) => route.abort()
+	);
+});
+
+test.describe('files', () => {
+	test('should make a block for each dropped file by its kind, in order', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Before\n\nAfter\n');
+		const after = await box(editor(page).getByText('After'));
+		// As from Finder: each file is saved beside the page, and the first block taking its kind makes its block
+		await editor(page).evaluate(
+			(element, { x, y, image }) => {
+				const data = new DataTransfer();
+				data.items.add(new File(['%PDF-1.4'], 'report.pdf', { type: 'application/pdf' }));
+				data.items.add(new File(['ID3'], 'memo.m4a', { type: 'audio/x-m4a' }));
+				data.items.add(new File(['PK zipped'], 'notes.zip', { type: 'application/zip' }));
+				data.items.add(new File([Uint8Array.from(image)], 'sunset.png', { type: 'image/png' }));
+				element.dispatchEvent(
+					new DragEvent('drop', {
+						dataTransfer: data,
+						clientX: x,
+						clientY: y,
+						bubbles: true,
+						cancelable: true
+					})
+				);
+			},
+			{ x: after.x + after.width / 2, y: after.y + after.height / 2, image: [...png(40, 20)] }
+		);
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(
+				[
+					'Before',
+					'',
+					'After',
+					'',
+					'![report.pdf](Content/report.pdf)',
+					'',
+					'![memo.m4a](Content/memo.m4a)',
+					'',
+					'[notes.zip](Content/notes.zip)',
+					'',
+					'![](Content/sunset.png)',
+					''
+				].join('\n')
+			);
+		await expect(block(page, 'pdf').locator('iframe')).toHaveAttribute('src', /report\.pdf$/);
+		await expect(block(page, 'audio').locator('audio')).toHaveAttribute('src', /memo\.m4a$/);
+		const row = block(page, 'file').getByRole('button', { name: 'notes.zip' });
+		await expect(row).toContainText('9 bytes');
+		await expect(block(page, 'image').locator('img')).toBeVisible();
+	});
+
+	test('should show a file’s size, and a quiet note on one too large for GitHub', async ({
+		page,
+		workspace
+	}) => {
+		await fs.mkdir(path.join(workspace.root, 'Content'), { recursive: true });
+		await fs.writeFile(path.join(workspace.root, 'Content/Prices.csv'), 'item,price\ntea,4\n');
+		// Sparse, so the test writes no 120 MB
+		const big = await fs.open(path.join(workspace.root, 'Content/Trip film.mov'), 'w');
+		await big.truncate(120 * 1024 * 1024);
+		await big.close();
+		await openPage(
+			page,
+			workspace,
+			'[Prices.csv](Content/Prices.csv "Last year")\n\n[Trip film.mov](Content/Trip%20film.mov)\n'
+		);
+
+		const prices = block(page, 'file').filter({ hasText: 'Prices.csv' });
+		await expect(prices.getByRole('button', { name: 'Prices.csv' })).toContainText('17 bytes');
+		await expect(prices.locator('figcaption')).toHaveText('Last year');
+		await expect(prices).not.toContainText('Only on this Mac');
+		const film = block(page, 'file').filter({ hasText: 'Trip film.mov' });
+		await expect(film).toContainText('126 MB');
+		await expect(film).toContainText('Only on this Mac · too large for GitHub backup');
+
+		// ⋯ on hover opens the block menu with the file's own rows
+		await clickOnHover(prices, prices.getByRole('button', { name: 'More actions' }));
+		const menu = page.getByRole('listbox', { name: 'Block actions' });
+		for (const row of ['Open', 'Reveal in Finder', 'Caption', 'Replace', 'Copy path']) {
+			await expect(menu.getByRole('option', { name: row, exact: true })).toBeVisible();
+		}
+		await menu.getByRole('option', { name: 'Caption', exact: true }).click();
+		const caption = prices.getByRole('textbox', { name: 'Caption' });
+		await expect(caption).toBeFocused();
+		await page.keyboard.press('Meta+a');
+		await page.keyboard.type('This year');
+		await page.keyboard.press('Enter');
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(
+				'[Prices.csv](Content/Prices.csv "This year")\n\n[Trip film.mov](Content/Trip%20film.mov)\n'
+			);
+	});
+
+	test('should refuse a file over 100 MB while GitHub is the backup, leaving the page as it was', async ({
+		page,
+		workspace
+	}) => {
+		execFileSync('git', [
+			'-C',
+			workspace.root,
+			'remote',
+			'add',
+			'origin',
+			'https://github.com/me/notes.git'
+		]);
+		await openPage(page, workspace, 'Before\n');
+		await editor(page)
+			.getByText('Before')
+			.evaluate((element) => {
+				const data = new DataTransfer();
+				data.items.add(
+					new File([new Uint8Array(101 * 1024 * 1024)], 'big.mov', { type: 'video/quicktime' })
+				);
+				element.dispatchEvent(
+					new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+				);
+			});
+		await expect(page.getByText("Couldn't add “big.mov”")).toBeVisible();
+		await settled(page);
+		expect(await workspace.read('Content.md')).toBe('Before\n');
+		expect(await workspace.exists('Content/big.mov')).toBe(false);
+	});
+});
+
+test.describe('paste menu and bookmarks', () => {
+	test('should offer Mention, URL and Bookmark for a pasted address, and keep the link on Escape', async ({
+		page,
+		workspace
+	}) => {
+		const site = await serveSite();
+		await openPage(page, workspace, 'Intro\n');
+		await newLine(page, 'Intro');
+		await paste(editor(page), { 'text/plain': site.page });
+
+		const menu = page.getByRole('listbox', { name: 'Paste as' });
+		await expect(menu.getByRole('option')).toHaveText(['Mention', 'URL', 'Bookmark']);
+		await expect(menu.getByRole('option', { name: 'Mention' })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await page.keyboard.press('Escape');
+		await expect(menu).toBeHidden();
+		await expect(editor(page).getByRole('link', { name: site.page })).toBeVisible();
+		await expect.poll(() => workspace.read('Content.md')).toBe(`Intro\n\n<${site.page}>\n`);
+		site.close();
+	});
+
+	test('should turn a pasted address into a bookmark card, kept beside the page, that Undo takes back', async ({
+		page,
+		workspace
+	}) => {
+		const site = await serveSite();
+		await openPage(page, workspace, 'Intro\n');
+		await newLine(page, 'Intro');
+		await paste(editor(page), { 'text/plain': site.page });
+		await page
+			.getByRole('listbox', { name: 'Paste as' })
+			.getByRole('option', { name: 'Bookmark' })
+			.click();
+
+		const card = block(page, 'bookmark').locator('.kioku-bookmark');
+		await expect(card).toContainText('Tide tables & moons');
+		await expect(card).toContainText('When the sea comes in.');
+		await expect(card).toContainText(site.page);
+		await expect
+			.poll(() =>
+				card
+					.locator('.kioku-bookmark-image img')
+					.evaluate((img: HTMLImageElement) => img.naturalWidth)
+			)
+			.toBe(48);
+		const host = new URL(site.page).hostname;
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(
+				[
+					'Intro',
+					'',
+					'```kioku-bookmark',
+					`url: ${site.page}`,
+					'title: Tide tables & moons',
+					'description: When the sea comes in.',
+					`image: Content/${host} tide-tables.png`,
+					`icon: Content/${host}.png`,
+					'```',
+					''
+				].join('\n')
+			);
+		expect(await workspace.exists(`Content/${host} tide-tables.png`)).toBe(true);
+
+		// The card and its fetched preview are one change
+		await page.keyboard.press('Meta+z');
+		await expect(block(page, 'bookmark')).toHaveCount(0);
+		await expect.poll(() => workspace.read('Content.md')).toBe(`Intro\n\n<${site.page}>\n`);
+		site.close();
+	});
+
+	test('should make a mention of a pasted address with its page’s title', async ({
+		page,
+		workspace
+	}) => {
+		const site = await serveSite();
+		await openPage(page, workspace, 'Intro\n');
+		await newLine(page, 'Intro');
+		await paste(editor(page), { 'text/plain': site.page });
+		await expect(page.getByRole('listbox', { name: 'Paste as' })).toBeVisible();
+		await page.keyboard.press('Enter');
+
+		await expect(editor(page).getByRole('link', { name: 'Tide tables & moons' })).toBeVisible();
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(`Intro\n\n[Tide tables & moons](${site.page})\n`);
+		site.close();
+	});
+
+	test('should not offer the menu for an address pasted into text', async ({ page, workspace }) => {
+		await openPage(page, workspace, 'See\n');
+		await editor(page).getByText('See').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' ');
+		await paste(editor(page), { 'text/plain': 'https://example.org/a' });
+		await settled(page);
+		await expect(page.getByRole('listbox', { name: 'Paste as' })).toBeHidden();
+	});
+});
+
+test.describe('embeds', () => {
+	test('should offer an embed for a YouTube address, and play a video’s poster through the app’s player page', async ({
+		page,
+		workspace
+	}) => {
+		await fs.mkdir(path.join(workspace.root, 'Content'), { recursive: true });
+		await fs.writeFile(
+			path.join(workspace.root, 'Content/youtube.com QEcGImetsBc.png'),
+			png(64, 36)
+		);
+		await openPage(
+			page,
+			workspace,
+			[
+				'Intro',
+				'',
+				'```kioku-embed',
+				'url: https://www.youtube.com/watch?v=QEcGImetsBc&t=42',
+				'title: A talk about painting',
+				'image: Content/youtube.com QEcGImetsBc.png',
+				'```',
+				''
+			].join('\n')
+		);
+		await newLine(page, 'Intro');
+		await paste(editor(page), { 'text/plain': 'https://youtu.be/QEcGImetsBc' });
+		const menu = page.getByRole('listbox', { name: 'Paste as' });
+		await expect(menu.getByRole('option')).toHaveText([
+			'Mention',
+			'URL',
+			'Bookmark',
+			'Embed YouTube video'
+		]);
+		await page.keyboard.press('Escape');
+
+		// The poster shows until a click, then the player loads through the app's page on 127.0.0.1
+		const video = block(page, 'embed');
+		await expect(video.locator('iframe')).toHaveCount(0);
+		await expect
+			.poll(() => video.locator('img').evaluate((img: HTMLImageElement) => img.naturalWidth))
+			.toBe(64);
+		await video.getByRole('button', { name: 'Play “A talk about painting”' }).click();
+		const frame = video.locator('iframe');
+		await expect(frame).toHaveAttribute(
+			'src',
+			/^http:\/\/127\.0\.0\.1:\d+\/youtube\?v=QEcGImetsBc&t=42$/
+		);
+		await expect(frame).toHaveAttribute('sandbox', /allow-scripts/);
+		// Only the app's window may frame the player page
+		const src = (await frame.getAttribute('src')) ?? '';
+		const answer = await page.request.get(src);
+		expect(answer.status()).toBe(200);
+		expect(answer.headers()['content-security-policy']).toContain(
+			`frame-ancestors ${new URL(page.url()).origin}`
+		);
+		expect((await page.request.get(src.replace('QEcGImetsBc', 'QEcGImetsB%22'))).status()).toBe(
+			404
+		);
+	});
+
+	test('should load live embeds on a click when Preferences say so, and say when a video can’t play offline', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(
+			page,
+			workspace,
+			[
+				'```kioku-embed',
+				'url: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
+				'title: A song',
+				'```',
+				'',
+				'```kioku-embed',
+				'url: https://vimeo.com/22439234',
+				'title: A short film',
+				'```',
+				''
+			].join('\n')
+		);
+		const song = block(page, 'embed').filter({ hasText: 'A song' });
+		// Automatically by default, as it scrolls into view
+		await expect(song.locator('iframe')).toHaveAttribute(
+			'src',
+			'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC'
+		);
+
+		await page.keyboard.press('Meta+Comma');
+		const settings = page.getByRole('main', { name: 'Settings: Preferences' });
+		await settings.getByRole('button', { name: 'On click' }).click();
+		await page.reload();
+		await sidebar(page).getByRole('button', { name: 'Content' }).click();
+		await expect(song.locator('iframe')).toHaveCount(0);
+		await song.getByRole('button', { name: 'Load embed' }).click();
+		await expect(song.locator('iframe')).toBeVisible();
+
+		// Offline, a video keeps its poster and says so
+		await page.evaluate(() => {
+			Object.defineProperty(Navigator.prototype, 'onLine', {
+				get: () => false,
+				configurable: true
+			});
+			window.dispatchEvent(new Event('offline'));
+		});
+		const film = block(page, 'embed').filter({ hasText: 'A short film' });
+		await film.getByRole('button', { name: 'Play “A short film”' }).click();
+		await expect(film.getByRole('status')).toHaveText(
+			"You're offline. The video plays when you're back online."
+		);
+		await expect(film.locator('iframe')).toHaveCount(0);
+	});
+});
+
+async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
+	await workspace.write('Content.md', text);
+	workspace.commit();
+	await workspace.open(page);
+	await sidebar(page).getByRole('button', { name: 'Content' }).click();
+	await expect(editor(page)).toBeVisible();
+}
+
+/** Puts the caret on a new empty line after the line reading `text` */
+async function newLine(page: Page, text: string): Promise<void> {
+	await editor(page).getByText(text, { exact: true }).click();
+	await page.keyboard.press('End');
+	await page.keyboard.press('Enter');
+}
+
+function block(page: Page, kind: string): Locator {
+	return editor(page).locator(`.kk-block[data-kind="${kind}"]`);
+}
+
+async function box(
+	locator: Locator
+): Promise<{ x: number; y: number; width: number; height: number }> {
+	const found = await locator.boundingBox();
+	if (found == null) {
+		throw new Error('Not on screen');
+	}
+	return found;
+}
+
+/** Pastes as another app's copy would, since WebKit's clipboard can't be written in tests */
+async function paste(target: Locator, data: Record<string, string>): Promise<void> {
+	await target.evaluate((element, entries) => {
+		const transfer = new DataTransfer();
+		for (const [type, value] of Object.entries(entries)) {
+			transfer.setData(type, value);
+		}
+		element.dispatchEvent(
+			new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
+		);
+	}, data);
+}
+
+/** A site on this Mac with a page whose tags describe it, its image and its icon */
+async function serveSite(): Promise<{ page: string; close: () => void }> {
+	const image = png(48, 27);
+	const server = http.createServer((request, response) => {
+		if (request.url === '/blog/tide-tables/') {
+			response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+			response.end(
+				'<html><head><title>Fallback</title>' +
+					'<meta property="og:title" content="Tide tables &amp; moons">' +
+					'<meta property="og:description" content="When the sea comes in.">' +
+					'<meta property="og:image" content="/img/tides.png">' +
+					'<link rel="icon" href="/favicon.png"></head><body></body></html>'
+			);
+			return;
+		}
+		if (request.url === '/img/tides.png' || request.url === '/favicon.png') {
+			response.writeHead(200, { 'Content-Type': 'image/png' });
+			response.end(request.url === '/favicon.png' ? png(16, 16) : image);
+			return;
+		}
+		response.writeHead(404);
+		response.end();
+	});
+	await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+	const { port } = server.address() as AddressInfo;
+	return {
+		page: `http://127.0.0.1:${String(port)}/blog/tide-tables/`,
+		close: () => server.close()
+	};
+}
+
+function png(width: number, height: number): Buffer {
+	const row = Buffer.alloc(width * 3 + 1, 160);
+	row[0] = 0;
+	const header = Buffer.alloc(13);
+	header.writeUInt32BE(width, 0);
+	header.writeUInt32BE(height, 4);
+	header[8] = 8;
+	header[9] = 2;
+	return Buffer.concat([
+		Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+		chunk('IHDR', header),
+		chunk('IDAT', zlib.deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
+		chunk('IEND', Buffer.alloc(0))
+	]);
+}
+
+function chunk(type: string, data: Buffer): Buffer {
+	const length = Buffer.alloc(4);
+	length.writeUInt32BE(data.length);
+	const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
+	const crc = Buffer.alloc(4);
+	crc.writeUInt32BE(crc32(body) >>> 0);
+	return Buffer.concat([length, body, crc]);
+}
+
+function crc32(bytes: Buffer): number {
+	let crc = -1;
+	for (const byte of bytes) {
+		crc ^= byte;
+		for (let k = 0; k < 8; k++) {
+			crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+		}
+	}
+	return ~crc;
+}

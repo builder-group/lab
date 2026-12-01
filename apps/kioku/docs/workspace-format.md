@@ -45,7 +45,11 @@ Most extra blocks use syntax that GitHub and Obsidian already render. Toggles ar
 | Mermaid diagram | a ` ```mermaid ` fence                                                                                |
 | Image           | `![alt](Page/photo.png "caption")` alone in a paragraph, `{width=320 align=left}` after it, see below |
 | Video           | an image's form naming a video file, `![alt](Page/clip.mp4 "caption")`                                |
-| File            | `[report.pdf](Page/report.pdf)` alone in a paragraph, a relative link to a file that isn't a page     |
+| Audio           | an image's form naming an audio file, `![memo.m4a](Page/memo.m4a "caption")`                          |
+| PDF             | an image's form naming a PDF, `![report.pdf](Page/report.pdf) {height=600}`                           |
+| File            | `[report.zip](Page/report.zip "caption")` alone in a paragraph, a relative link to a file that isn't a page |
+| Bookmark        | a ` ```kioku-bookmark ` fence with the link and what its page said, see below                         |
+| Embed           | a ` ```kioku-embed ` fence with the link, see below                                                   |
 | Table           | GFM's rows, `\| Item \| Qty \|`, a delimiter row, cells of inline Markdown with `\|` escaped          |
 | Page link       | `[[Page]]`, `[[Folder/Page]]`, `[[Page#Heading]]` or `[[Page\|label]]` in text                        |
 | Date mention    | `@2026-12-02`, `@2026-12-02T09:30` or `@2026-11-23/2026-11-29` in text, see below                     |
@@ -56,7 +60,36 @@ Images and other files pasted, dropped or uploaded into a page are saved in the 
 
 **Images and videos.** The link's title is the caption, edited under the image in the app, and the alt text stays as written; an image without a caption has no title. `{…}` after the image, after a space, holds its look: `width`, in pixels, and `align`, `left` or `right`, centered without it. Kioku writes them in that order, sorted by key, and drops a width as wide as the page. A link to a file ending in `.mp4`, `.m4v`, `.mov`, `.webm` or `.ogv` is a video, which takes the same caption, width and alignment. An empty image or video is `![]()`, which reads back as an empty image.
 
-**Files.** A paragraph holding only a link to a file beside the page, a relative path with an extension other than `.md`, is a file block, as Notion's export writes attachments: `[Report 2026.pdf](Trip/Report%202026.pdf)`. The link text is the name it shows. Links to pages, to folders and to the web stay links in text. An empty file block is `[]()`. Uploading saves any file but a page or YAML beside the page.
+**Audio and PDFs.** An image's form naming a file ending in `.mp3`, `.m4a`, `.aac`, `.wav`, `.ogg`, `.oga`, `.opus` or `.flac` is audio, shown as a player, and one ending in `.pdf` is a PDF, shown in the window's PDF viewer. Both take the caption as an image does, and a PDF its `{height=…}` in pixels, written only when it isn't the default. A plain link to either, `[report.pdf](…)`, is a file row instead. A pasted or dropped PDF or audio file becomes these blocks.
+
+**Files.** A paragraph holding only a link to a file beside the page, a relative path with an extension other than `.md`, is a file block, as Notion's export writes attachments: `[Report 2026.zip](Trip/Report%202026.zip "Q3 numbers")`. The link text is the name it shows and the link's title is the caption. Its size is read from the disk when it shows, never written. Links to pages, to folders and to the web stay links in text. An empty file block is `[]()`. Uploading saves any file but a page or YAML beside the page.
+
+**Large files.** GitHub warns about files over 50 MB and refuses a backup holding one over 100 MB. A file added over 50 MB is added with a note; one over 100 MB is refused while the backup is GitHub, and otherwise added with a note that it stays on this Mac, which its block keeps saying. A backup to another host takes what it takes.
+
+**Bookmarks and embeds.** Both are fences of YAML whose only required key is `url:`, the link as pasted, so an agent can write one by hand. What the link's page said is fetched once, when the block is made from a link or its link changes, and on Refresh preview; opening a page never fetches, so the block reads the same offline.
+
+````md
+```kioku-bookmark
+url: https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa
+title: The Great Wave off Kanagawa - Wikipedia
+description: A woodblock print by Hokusai.
+image: Trip/en.wikipedia.org The_Great_Wave_off_Kanagawa.jpg
+icon: Trip/en.wikipedia.org.ico
+caption: For the poster
+```
+
+```kioku-embed
+url: https://www.youtube.com/watch?v=aqz-KE-bpKQ&t=42
+title: Big Buck Bunny
+image: Trip/youtube.com aqz-KE-bpKQ.jpg
+caption: The opening
+height: 400
+```
+````
+
+- `title:`, `description:`, `image:` and `icon:` are what the page said: its Open Graph or Twitter tags, else its `<title>` and description, and its icon. `image:` and `icon:` are files beside the page, written as plain paths relative to it, and follow a rename as images do. The image is kept only when it is a raster image of at most 1 MB, and the icon is named after the host, so bookmarks to one site in a page share it. A YouTube link keeps YouTube's thumbnail. A bookmark without a title shows the link's host.
+- An embed keeps the link, never a frame's address: Kioku works out the frame from the link, so a file reads the same if that changes. Its `image:` is a video's poster. `height:` is the height of a frame without a fixed shape, such as a map, in pixels.
+- Kioku writes the keys in this order and keeps keys it doesn't know and comments as written.
 
 ```md
 ![Beach at dawn](Trip/beach.png 'The first morning') {align=left width=420}
@@ -498,6 +531,7 @@ Importers write the format above. The Notion importers (`src-tauri/src/modules/i
 - **Daily pages** titled with only a mention of their day, such as `@December 30, 2023`, are named by the day, `2023-12-30`, like the pages a daily template makes, and links to them follow.
 - **When pages were made.** The import through Notion's API writes each page's and row's `created:` from Notion's `created_time`, see Pages, except for templates and rows of a database with a property of that name.
 - **Daily templates.** Notion's API doesn't say when a template repeats. The import through it sets `repeat:` for a database whose default template, or only one, is titled @Today and that has a date property, by the first word of the database's or template's name that names a period: Daily, Day or Journal repeats every `day`, Weekly every `week`, Monthly every `month`, Quarter every `quarter`, Annual or Yearly every `year`. Names that say none get no repeat. A database such a one relates to whose name says a longer period and that has a date property repeats too, from its default template or its only one whatever its title, such as the weekly reviews a daily's `*Week` links to. A relation from a repeating @Today template's database to another that repeats by the same or a longer period is preset in the template to that period's page, `"[[{{day:title}}]]"` for a daily's tracking and `"[[{{week:title}}]]"` for its week, as Notion's automations or the person link them. A repeat's `title:` is read from the database's rows: when more than half of its latest ten rows by date share one shape of title, such as "23.11 - 29.11", new pages are named the same way, `{{start:DD.MM}} - {{end:DD.MM}}`; otherwise, and when the shape is Kioku's own such as `2026-11-30`, there is no `title:`. The report lists each repeat, link and title it set, and the repeats whose rows share no shape.
+- **Files, bookmarks and embeds.** The import through Notion's API writes a PDF, audio or uploaded video block as `![name](Page/file.pdf "caption")` when its file ends in an extension Kioku shows, and otherwise, like a file block, as a row, `[name](Page/file.zip "caption")`. A bookmark or link preview becomes a ` ```kioku-bookmark ` and an embed a ` ```kioku-embed `, each with `url:` and `caption:` only, since the import fetches nothing beyond Notion; a video Notion embeds from YouTube, Vimeo or another site that isn't a video file is a ` ```kioku-embed ` too.
 - **When pages were last edited.** The import through Notion's API sets each page's file modification time to Notion's `last_edited_time`, which ⌘K ranks by, until the page is edited.
 - **Option colors** aren't in Notion's export, neither in the CSV nor in the row pages, so imported options get colors picked from their names. Setting `color:` in `database.yaml` brings Notion's back.
 - **The report**, `Imported from Notion.md` at the root, lists counts, each database's inferred types, left-out properties and links that couldn't be resolved.

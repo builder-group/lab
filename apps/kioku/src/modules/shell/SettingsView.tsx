@@ -22,7 +22,7 @@ import {
 } from '@/components';
 import { appConfig, commands, openLink } from '@/environment';
 import { BUILD, cn } from '@/lib';
-import { useCodeWrap } from '../editor';
+import { setEmbedLoading, useCodeWrap, useEmbedLoading, type TEmbedLoading } from '../editor';
 import { IDLE_MINUTES, useWorkspace, type TIdleMinutes, type TSettingsSection } from '../workspace';
 import type { ShellCx } from './ShellCx';
 import { useOpenOnStart, type TOpenOnStart } from './start-folders';
@@ -113,6 +113,7 @@ const PreferencesSection: React.FC = () => {
 	const codeWrap = useCodeWrap();
 	const weekStart = useWeekStart();
 	const openOnStart = useOpenOnStart();
+	const embedLoading = useEmbedLoading();
 	return (
 		<>
 			<SectionTitle title="Preferences" description="How Kioku looks and behaves on this Mac" />
@@ -137,6 +138,22 @@ const PreferencesSection: React.FC = () => {
 						aria-label="Wrap code"
 						checked={codeWrap.isWrapped}
 						onCheckedChange={() => codeWrap.toggle()}
+					/>
+				</SettingRow>
+			</SettingsGroup>
+			<SettingsGroup title="Embeds">
+				<SettingRow
+					id="load-embeds"
+					label="Load embeds"
+					description="Maps, playlists and other pages load as they come into view, or on a click"
+				>
+					<SegmentedControl<TEmbedLoading>
+						value={embedLoading}
+						onValueChange={setEmbedLoading}
+						options={[
+							{ value: 'auto', label: 'Automatically' },
+							{ value: 'click', label: 'On click' }
+						]}
 					/>
 				</SettingRow>
 			</SettingsGroup>

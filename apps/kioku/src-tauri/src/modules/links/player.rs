@@ -1,0 +1,175 @@
+//! The page that plays a YouTube video in an embed block.
+//!
+//! YouTube refuses to play in a frame whose page sends no `Referer` ("Error 153"), and WebKit sends none from the
+//! app's `tauri://` page. So the embed block frames this page instead, served by Kioku on `127.0.0.1` at a port picked
+//! when it starts, and this page frames YouTube, which then sees an http Referer. It serves one page, built here from
+//! a checked video id, that only the app's window may frame. See `docs/decisions/youtube-through-a-local-page.md`.
+
+use super::youtube;
+use std::sync::OnceLock;
+
+/// Where the player's server listens, `http://127.0.0.1:<port>`, once it started
+static ORIGIN: OnceLock<String> = OnceLock::new();
+
+/// Starts the server on a free port of `127.0.0.1`, for pages framed by `ancestors`, such as `tauri://localhost`.
+/// A server that can't start leaves embeds to open their videos in the browser; nothing else depends on it.
+pub fn start(ancestors: Vec<String>) {
+    let Ok(server) = tiny_http::Server::http("127.0.0.1:0") else {
+        return;
+    };
+    let Some(address) = server.server_addr().to_ip() else {
+        return;
+    };
+    let host = address.to_string();
+    if ORIGIN.set(format!("http://{host}")).is_err() {
+        // Already serving
+        return;
+    }
+    std::thread::spawn(move || {
+        for request in server.incoming_requests() {
+            let host_header = request
+                .headers()
+                .iter()
+                .find(|h| h.field.equiv("Host"))
+                .map(|h| h.value.to_string());
+            // Only asked for by this address, so a web page can't reach it under another name
+            let answer = if host_header.as_deref() == Some(host.as_str()) {
+                answer(request.url(), &ancestors)
+            } else {
+                None
+            };
+            let response = match answer {
+                Some((html, headers)) => {
+                    let mut response = tiny_http::Response::from_string(html);
+                    for (name, value) in headers {
+                        if let Ok(header) = tiny_http::Header::from_bytes(name, value) {
+                            response = response.with_header(header);
+                        }
+                    }
+                    response
+                }
+                None => tiny_http::Response::from_string("Not found").with_status_code(404),
+            };
+            let _ = request.respond(response);
+        }
+    });
+}
+
+/// The server's origin, `None` while it isn't running
+pub fn origin() -> Option<String> {
+    return ORIGIN.get().cloned();
+}
+
+/// The page and its headers for a request's path, `/youtube?v=<id>&t=<seconds>`; `None` for anything else, such as an
+/// id that isn't one
+fn answer(url: &str, ancestors: &[String]) -> Option<(String, Vec<(&'static str, String)>)> {
+    let query = url.strip_prefix("/youtube?")?;
+    let value = |key: &str| {
+        query.split('&').find_map(|pair| {
+            let (name, value) = pair.split_once('=')?;
+            (name == key).then_some(value)
+        })
+    };
+    let id = value("v").filter(|id| youtube::is_video_id(id))?;
+    let start = match value("t") {
+        None => 0,
+        Some(t) => t.parse::<u32>().ok()?,
+    };
+    // Named as YouTube asks of apps, by the app's identifier, which this Referer can't carry
+    let identity = format!("https%3A%2F%2F{}", crate::environment::configs::app::APP_ID);
+    let src = format!(
+        "https://www.youtube.com/embed/{id}?autoplay=1&playsinline=1&rel=0&start={start}&widget_referrer={identity}"
+    );
+    let html = format!(
+        "<!doctype html><html><head><meta charset=\"utf-8\"><title>YouTube</title>\
+        <style>html,body{{margin:0;height:100%;background:#000;overflow:hidden}}\
+        iframe{{display:block;width:100%;height:100%;border:0}}</style></head><body>\
+        <iframe src=\"{src}\" title=\"YouTube video\" \
+        allow=\"autoplay; fullscreen; picture-in-picture; encrypted-media; clipboard-write\" \
+        allowfullscreen referrerpolicy=\"strict-origin-when-cross-origin\"></iframe></body></html>"
+    );
+    let policy = format!(
+        "default-src 'none'; style-src 'unsafe-inline'; frame-src https://www.youtube.com; frame-ancestors {}",
+        ancestors.join(" ")
+    );
+    let headers = vec![
+        ("Content-Type", "text/html; charset=utf-8".to_string()),
+        ("Content-Security-Policy", policy),
+        (
+            "Referrer-Policy",
+            "strict-origin-when-cross-origin".to_string(),
+        ),
+        ("X-Content-Type-Options", "nosniff".to_string()),
+        ("Cache-Control", "no-store".to_string()),
+    ];
+    return Some((html, headers));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ancestors() -> Vec<String> {
+        return vec!["tauri://localhost".to_string()];
+    }
+
+    #[test]
+    fn builds_the_player_from_a_checked_id_for_the_apps_window_only() {
+        let (html, headers) = answer("/youtube?v=QEcGImetsBc&t=42", &ancestors()).unwrap();
+        assert!(html.contains("src=\"https://www.youtube.com/embed/QEcGImetsBc?autoplay=1&playsinline=1&rel=0&start=42&widget_referrer=https%3A%2F%2Fcom.buildergroup.kioku\""));
+        let policy = &headers
+            .iter()
+            .find(|(name, _)| *name == "Content-Security-Policy")
+            .unwrap()
+            .1;
+        assert!(policy.ends_with("frame-ancestors tauri://localhost"));
+        assert!(policy.contains("frame-src https://www.youtube.com;"));
+        assert!(answer("/youtube?v=QEcGImetsBc", &ancestors())
+            .unwrap()
+            .0
+            .contains("start=0&"));
+    }
+
+    #[test]
+    fn refuses_anything_but_a_video_id_and_seconds() {
+        for url in [
+            "/youtube?v=QEcGImetsB%22%3E%3Cscript%3E",
+            "/youtube?v=\"><script>alert(1)</script>",
+            "/youtube?v=short",
+            "/youtube?v=QEcGImetsBc&t=1;alert(1)",
+            "/youtube?v=QEcGImetsBc&t=-1",
+            "/youtube",
+            "/other?v=QEcGImetsBc",
+            "/",
+        ] {
+            assert!(answer(url, &ancestors()).is_none(), "{url}");
+        }
+    }
+
+    #[test]
+    fn serves_the_page_only_by_its_own_address() {
+        start(ancestors());
+        let origin = origin().unwrap();
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .http_status_as_error(false)
+            .build()
+            .into();
+        let mut page = agent
+            .get(&format!("{origin}/youtube?v=QEcGImetsBc"))
+            .call()
+            .unwrap();
+        assert_eq!(page.status(), 200);
+        assert!(page
+            .body_mut()
+            .read_to_string()
+            .unwrap()
+            .contains("embed/QEcGImetsBc"));
+        // A web page reaching it under another name, as DNS rebinding would, gets nothing
+        let renamed = agent
+            .get(&format!("{origin}/youtube?v=QEcGImetsBc"))
+            .header("Host", "evil.example")
+            .call()
+            .unwrap();
+        assert_eq!(renamed.status(), 404);
+    }
+}

@@ -16,7 +16,7 @@ use super::commands;
 use crate::common::KiokuError;
 use crate::environment::events;
 use crate::modules::agents::{self, connect::ConnectResult};
-use crate::modules::workspace::{self, media::media_file};
+use crate::modules::workspace::{self, media};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{json, Map, Value};
@@ -37,6 +37,8 @@ pub fn serve(args: &[String]) -> Result<(), String> {
     let server = Server::http(&address).map_err(|e| format!("Can't listen on {address}: {e}"))?;
     println!("Kioku bridge on http://{address}, for {}", config.origin);
     events::connect(|name, payload| broadcast(name, payload));
+    // Embeds in the browser build play YouTube through the same page as the app's
+    crate::modules::links::player::start(vec![config.origin.clone()]);
     let bridge = Arc::new(Bridge {
         routes: routes(&config),
         config,
@@ -334,22 +336,21 @@ fn handle(mut request: Request, bridge: &Bridge) {
         }
         (Method::Get, None) if url == "/" => respond(request, 200, &json!("Kioku bridge"), config),
         (Method::Get, None) if url == "/events" => stream_events(request, config),
-        // Images in pages, like the app's `kioku-file:` protocol
+        // Media in pages, like the app's `kioku-file:` protocol
         (Method::Get, None) if url.starts_with("/file/") => {
             let encoded = &url["/file/".len()..];
             let file = percent_encoding::percent_decode_str(encoded).decode_utf8_lossy();
-            match media_file(&file) {
-                Ok((bytes, kind)) => {
-                    let response = Response::from_data(bytes)
-                        .with_header(make_header("Content-Type", kind))
-                        .with_header(make_header(
-                            "Content-Security-Policy",
-                            "default-src 'none'; style-src 'unsafe-inline'",
-                        ));
-                    let _ = request.respond(response);
-                }
-                Err(message) => respond(request, 404, &json!({ "error": message }), config),
+            let answer = media::answer(&file, header(&request, "Range").as_deref());
+            if answer.status == 404 {
+                let message = String::from_utf8_lossy(&answer.body).to_string();
+                respond(request, 404, &json!({ "error": message }), config);
+                return;
             }
+            let mut response = Response::from_data(answer.body).with_status_code(answer.status);
+            for (name, value) in answer.headers {
+                response = response.with_header(make_header(name, &value));
+            }
+            let _ = request.respond(response);
         }
         _ => respond(request, 404, &json!({ "error": "Not found" }), config),
     }

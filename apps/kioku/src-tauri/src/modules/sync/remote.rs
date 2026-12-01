@@ -422,7 +422,7 @@ fn push_reporting(
 }
 
 /// GitHub refuses a file over 100 MB
-const GITHUB_LARGEST_FILE: u64 = 100 * 1024 * 1024;
+pub const GITHUB_LARGEST_FILE: u64 = 100 * 1024 * 1024;
 
 /// GitHub refuses an upload over 2 GB, so larger backups go up in parts of at most 1 GB. `KIOKU_UPLOAD_PART_BYTES`
 /// sets another size, for tests.

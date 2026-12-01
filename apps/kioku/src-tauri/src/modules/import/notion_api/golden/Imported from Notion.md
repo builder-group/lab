@@ -8,7 +8,7 @@ Imported from Notion's API on DATE.
 | Relation links | 3 resolved, 0 to pages not imported |
 | Links between pages | 7 resolved, 2 to pages not imported |
 | Embedded views | 4 |
-| Files | 5 |
+| Files | 7 |
 | Files that couldn't be downloaded | 0 |
 | Pages and databases the integration couldn't read | 1 |
 

@@ -154,3 +154,35 @@
 	height: 2px;
 	background: var(--base-content);
 }
+
+/* The bar along a frame's bottom edge that drags its height, a PDF's or an embed's, dark on any content as the side pills */
+.kioku-kernel .kioku-height-handle {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 1;
+	height: 14px;
+	cursor: row-resize;
+	opacity: 0;
+	transition: opacity 120ms;
+	touch-action: none;
+}
+
+.kioku-kernel .kioku-height-handle::after {
+	content: '';
+	position: absolute;
+	bottom: 4px;
+	left: 50%;
+	width: 48px;
+	height: 6px;
+	border: 1px solid rgb(255 255 255 / 0.9);
+	border-radius: 20px;
+	background: rgb(15 15 15 / 0.6);
+	transform: translateX(-50%);
+}
+
+.kioku-kernel .kioku-media-frame:hover .kioku-height-handle,
+.kioku-kernel .kioku-media-box[data-resizing] .kioku-height-handle {
+	opacity: 1;
+}

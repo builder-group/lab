@@ -1,0 +1,148 @@
+/*
+ * An embed: a video at its shape with its poster and a play button until it plays, or a frame of live content at its
+ * height, both as wide as the page with Notion's 8px corners; before a frame loads, a quiet card with the site's
+ * name in its place
+ */
+.kioku-kernel .kioku-embed-box {
+	width: 100%;
+}
+
+.kioku-kernel .kioku-embed-frame {
+	overflow: hidden;
+	border-radius: var(--radius-card);
+	background: var(--base-300);
+}
+
+.kioku-kernel .kioku-embed-frame[data-video] {
+	background: #000;
+}
+
+.kioku-kernel .kioku-embed-frame iframe {
+	display: block;
+	width: 100%;
+	height: 100%;
+	border: 0;
+}
+
+.kioku-kernel .kioku-embed-frame[data-resizing] iframe {
+	pointer-events: none;
+}
+
+.kioku-kernel .ProseMirror .kioku-embed-poster {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	height: 100%;
+	background: var(--base-300);
+	cursor: pointer;
+}
+
+.kioku-kernel .ProseMirror .kioku-embed-poster img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	border-radius: 0;
+	object-fit: cover;
+}
+
+/* YouTube's own: a dark rounded button that turns red on hover */
+.kioku-kernel .kioku-embed-play {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 68px;
+	height: 48px;
+	border-radius: 14px;
+	background: rgb(15 15 15 / 0.75);
+	color: #fff;
+	transition: background-color 120ms;
+}
+
+.kioku-kernel .kioku-embed-poster:hover .kioku-embed-play,
+.kioku-kernel .kioku-embed-poster:focus-visible .kioku-embed-play {
+	background: #f03;
+}
+
+.kioku-kernel .kioku-embed-play svg {
+	width: 22px;
+	height: 22px;
+	fill: currentColor;
+}
+
+.kioku-kernel .ProseMirror .kioku-embed-card {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: 100%;
+	height: 100%;
+	min-height: 120px;
+	padding: 16px;
+	border-radius: var(--radius-card);
+	background: var(--base-300);
+	color: var(--muted);
+	font-size: 14px;
+	text-align: center;
+}
+
+.kioku-kernel .kioku-embed-card > svg {
+	width: 22px;
+	height: 22px;
+	color: var(--faint);
+	stroke-width: 1.5;
+}
+
+.kioku-kernel .kioku-embed-card-title {
+	max-width: 100%;
+	overflow: hidden;
+	color: var(--base-content);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.kioku-kernel .kioku-embed-poster .kioku-embed-card-title {
+	position: absolute;
+	top: 12px;
+	left: 14px;
+	max-width: calc(100% - 28px);
+	color: var(--muted);
+	font-size: 14px;
+}
+
+.kioku-kernel .kioku-embed-note {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin: 6px 0 0 2px;
+	color: var(--subtle);
+	font-size: 12px;
+	line-height: 16px;
+}
+
+.kioku-kernel .kioku-embed-note svg {
+	width: 13px;
+	height: 13px;
+	flex-shrink: 0;
+}
+
+.kioku-kernel .ProseMirror .kioku-embed-load {
+	height: 28px;
+	margin-top: 4px;
+	padding: 0 10px;
+	border: 1px solid color-mix(in oklab, var(--base-content) 13%, transparent);
+	border-radius: var(--radius-button);
+	background: var(--base-100);
+	color: var(--base-content);
+	font-size: 13px;
+	transition: background-color 100ms;
+}
+
+.kioku-kernel .ProseMirror .kioku-embed-load:hover {
+	background: color-mix(in oklab, var(--base-content) 4%, var(--base-100));
+}

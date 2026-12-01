@@ -12,10 +12,13 @@ export class NotionApiImportCx {
 	readonly $state = createState<TNotionApiState>({ kind: 'loading' });
 
 	private readonly workspace: WorkspaceCx;
+	private readonly onFinished: (summary: ImportSummary) => void;
 	private pollTimer: number | undefined;
 
-	constructor(workspace: WorkspaceCx) {
+	/** `onFinished` hears each import that ends with everything imported, once, also one followed after a reload */
+	constructor(workspace: WorkspaceCx, onFinished: (summary: ImportSummary) => void = () => {}) {
 		this.workspace = workspace;
+		this.onFinished = onFinished;
 	}
 
 	/** Follows the import's progress, and finds one that runs already, such as after a reload */
@@ -56,6 +59,13 @@ export class NotionApiImportCx {
 				});
 				window.clearTimeout(this.pollTimer);
 				this.pollTimer = window.setTimeout(() => void this.refresh(true), 2000);
+				return;
+			}
+			// An import followed by polling ended: done unless it was stopped
+			const wasFollowed = isPolling && this.$state.get().kind === 'running';
+			if (wasFollowed && status.stoppedAt == null && status.finished != null) {
+				this.$state.set({ kind: 'done', summary: status.finished });
+				this.onFinished(status.finished);
 				return;
 			}
 			this.$state.set({ kind: 'ready', hasSecret: status.hasSecret, stoppedAt: status.stoppedAt });
@@ -100,6 +110,7 @@ export class NotionApiImportCx {
 			const outcome = await this.workspace.importNotionApi();
 			if (outcome.summary != null) {
 				this.$state.set({ kind: 'done', summary: outcome.summary });
+				this.onFinished(outcome.summary);
 			} else {
 				await this.ready();
 			}
