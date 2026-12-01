@@ -45,7 +45,8 @@ const HEADER_ROW =
 /*
  * One rounded hairline frame holds the header, the rows and "New page", in three parts so the selection bar above the
  * header stays outside it: the header's band at its top, the rows between its sides, and `TABLE_FRAME_END` around
- * the view's foot under them, see table.tsx. The frame is drawn around the parts that scroll sideways, so their fade leaves it whole.
+ * the view's foot under them, see table.tsx. The frame is drawn around the parts that scroll sideways, so their fade
+ * leaves it whole.
  */
 // A full-page database's table meets the edge of the area that scrolls, open and square there, as Notion's
 const FRAME_SIDES =
