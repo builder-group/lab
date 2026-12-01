@@ -14,10 +14,11 @@ pub(crate) mod names;
 
 pub use names::Names;
 
-use kioku_format::format::Format;
-use kioku_format::frontmatter;
+use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::join;
 use kioku_format::title::TITLE_KEY;
+use kioku_format::versions::Family;
+use kioku_format::yaml;
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -266,7 +267,7 @@ impl Files {
 
 /// The `title:` line every page and `database.yaml` an import writes holds, first among the page's own keys
 pub fn title_line(title: &str) -> String {
-    return format!("{TITLE_KEY}: {}\n", frontmatter::string(title, false));
+    return format!("{TITLE_KEY}: {}\n", yaml::string_scalar(title, false));
 }
 
 /// A page titled `title` with the rest of its frontmatter, `keys`, each line ending in a line break, and its body
@@ -281,16 +282,16 @@ pub fn page_text(title: &str, keys: &str, body: &str) -> String {
 
 /// The start of a `database.yaml`: its format's tag and its title
 pub fn database_head(title: &str) -> String {
-    return format!("{}{}", Format::Database.tag_line(), title_line(title));
+    return format!("{}{}", Family::Database.tag_line(), title_line(title));
 }
 
 /// `kioku.yaml` with the format's tag, written when the workspace at `root` has none
 pub(crate) fn write_manifest(root: &Path, files: &mut Files) -> Result<(), String> {
-    let file = Format::Workspace.file();
+    let file = SETTINGS_FILE;
     if root.join(file).exists() {
         return Ok(());
     }
-    return files.write(file, Format::Workspace.tag_line().as_bytes());
+    return files.write(file, Family::Workspace.tag_line().as_bytes());
 }
 
 /// A path from the folder `from` to `to`, both in the workspace, as YAML holds it: as it is, never URL-escaped

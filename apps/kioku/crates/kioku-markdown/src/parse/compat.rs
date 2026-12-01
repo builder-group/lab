@@ -6,7 +6,7 @@
 
 use super::inline::{literal, piece};
 use super::Ctx;
-use crate::ast::{Block, BlockKind, Frontmatter, Inline, InlineKind, Span, Title};
+use crate::ast::{Block, BlockKind, Inline, InlineKind, Span, Title};
 use crate::extract::plain_text;
 
 impl Ctx<'_> {
@@ -66,15 +66,8 @@ fn footnote_label(text: &str) -> Option<usize> {
     (len > 0 && text[len..].starts_with(']')).then_some(len)
 }
 
-/// The title a page without `title:` takes from its body: the body's first block when it is a level-1 heading
-pub(super) fn leading_title(
-    text: &str,
-    frontmatter: Option<&Frontmatter>,
-    blocks: &[Block],
-) -> Option<Title> {
-    if frontmatter.is_some_and(|f| has_title_key(f.yaml.of(text))) {
-        return None;
-    }
+/// The heading a page without `title:` takes its title from: the body's first block when it is a level-1 heading
+pub(super) fn leading_title(blocks: &[Block]) -> Option<Title> {
     match blocks.first() {
         Some(Block {
             span,
@@ -87,17 +80,4 @@ pub(super) fn leading_title(
         }),
         _ => None,
     }
-}
-
-/// Whether frontmatter's YAML has a top-level `title` key
-fn has_title_key(yaml: &str) -> bool {
-    yaml.lines().any(|line| {
-        ["title", "\"title\"", "'title'"].iter().any(|key| {
-            line.strip_prefix(key).is_some_and(|rest| {
-                let rest = rest.trim_start_matches([' ', '\t']);
-                rest.strip_prefix(':')
-                    .is_some_and(|after| after.is_empty() || after.starts_with([' ', '\t']))
-            })
-        })
-    })
 }

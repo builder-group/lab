@@ -23,11 +23,12 @@ use crate::stage::{
     database_head, page_text, relative_path, relative_url, title_line, write_manifest, Files,
     Names, Progress, Summary, REPORT_TITLE,
 };
-use kioku_format::format::Format;
-use kioku_format::frontmatter::{self, CREATED_KEY, LOCKED_KEY};
+use kioku_format::frontmatter::{CREATED_KEY, LOCKED_KEY};
+use kioku_format::layout::DATABASE_FILE;
 use kioku_format::links::target_for;
 use kioku_format::names::{self, fold, join, parent};
 use kioku_format::order;
+use kioku_format::yaml;
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
 use std::cell::RefCell;
@@ -504,7 +505,7 @@ impl<'a> Build<'a> {
             self.place(&row, &path, &title);
             self.place_children(children, &Place::Page(row), &path);
         }
-        let templates_folder = kioku_format::layout::template_folder(folder);
+        let templates_folder = kioku_format::names::template_folder(folder);
         for (template, _) in self
             .model
             .templates_of
@@ -586,7 +587,7 @@ impl<'a> Build<'a> {
         for source in sources {
             let text = self.database_yaml(&source)?;
             let folder = self.source_folder[&source].clone();
-            self.write_file(&format!("{folder}/{}", Format::Database.file()), &text)?;
+            self.write_file(&format!("{folder}/{DATABASE_FILE}"), &text)?;
             self.summary.databases += 1;
         }
         return Ok(());
@@ -718,19 +719,19 @@ impl<'a> Build<'a> {
         if let Some(default) = default {
             out.push_str(&format!(
                 "  default: {}\n",
-                frontmatter::string(&default, false)
+                yaml::string_scalar(&default, false)
             ));
         }
         if let Some(repeat) = repeat {
             out.push_str(&format!(
                 "  repeat:\n    - template: {}\n      every: {}\n",
-                frontmatter::string(&repeat.name, false),
+                yaml::string_scalar(&repeat.name, false),
                 repeat.every
             ));
             if let Some(title) = &repeat.title {
                 out.push_str(&format!(
                     "      title: {}\n",
-                    frontmatter::string(title, false)
+                    yaml::string_scalar(title, false)
                 ));
             }
         }
@@ -918,7 +919,7 @@ impl<'a> Build<'a> {
                 .get(target)
                 .filter(|other| length(other.every) >= length(repeat.every) && target != source)
                 .map(|other| other.every);
-            let key = frontmatter::string(&prop.name, false);
+            let key = yaml::string_scalar(&prop.name, false);
             let is_preset = presets
                 .lines()
                 .any(|line| line.starts_with(&format!("{key}:")));
@@ -968,7 +969,7 @@ impl<'a> Build<'a> {
             }
         }
         if let Some(order) = self.orders.get(page) {
-            let names: Vec<String> = order.iter().map(|n| frontmatter::string(n, true)).collect();
+            let names: Vec<String> = order.iter().map(|n| yaml::string_scalar(n, true)).collect();
             frontmatter.push_str(&format!("{}: [{}]\n", order::KEY, names.join(", ")));
         }
         // When the page was made in Notion, which the page's Info shows over the import's version. A template
@@ -1113,7 +1114,7 @@ impl<'a> Build<'a> {
             if value.is_null() || (is_template && !is_preset) {
                 continue;
             }
-            let key = frontmatter::string(&prop.name, false);
+            let key = yaml::string_scalar(&prop.name, false);
             match schema::value(prop, value, page, &date) {
                 Stored::Yaml(yaml) => out.push_str(&format!("{key}: {yaml}\n")),
                 Stored::Links(mut links) => {
@@ -1159,14 +1160,14 @@ impl<'a> Build<'a> {
                     match copied.as_slice() {
                         [] => {}
                         [one] => {
-                            out.push_str(&format!("{key}: {}\n", frontmatter::string(one, false)))
+                            out.push_str(&format!("{key}: {}\n", yaml::string_scalar(one, false)))
                         }
                         many => {
                             out.push_str(&format!("{key}:\n"));
                             for file in many {
                                 out.push_str(&format!(
                                     "  - {}\n",
-                                    frontmatter::string(file, false)
+                                    yaml::string_scalar(file, false)
                                 ));
                             }
                         }
@@ -1190,7 +1191,7 @@ impl<'a> Build<'a> {
         if value["type"] == "emoji" {
             return value["emoji"]
                 .as_str()
-                .map(|s| frontmatter::string(s, false));
+                .map(|s| yaml::string_scalar(s, false));
         }
         let url = file_url(value)?;
         let key = file_key(object["id"].as_str()?, slot);
@@ -1200,7 +1201,7 @@ impl<'a> Build<'a> {
         }
         let name = format!("{slot}-{}", blocks::file_name_of(&url));
         let target = self.copy_into(&key, &name, folder)?;
-        return Some(frontmatter::string(&relative_path(from, &target), false));
+        return Some(yaml::string_scalar(&relative_path(from, &target), false));
     }
 
     /// Copies a downloaded file into `folder` under a free name with the extension its bytes call for

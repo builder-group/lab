@@ -269,7 +269,7 @@ pub fn view(schema: &Schema, folder: &str, view: &Value) -> Result<(), String> {
         if written.as_str().and_then(ViewType::parse).is_none() {
             return Err(format!(
                 "{written} isn't a view type. Use {}.",
-                ViewType::names_in_words()
+                crate::common::format_words::view_types()
             ));
         }
     }

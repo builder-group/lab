@@ -37,8 +37,9 @@ impl Span {
 pub struct Document {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frontmatter: Option<Frontmatter>,
-    /// The page's title when a level-1 heading gives it: the body's first block is that heading and the frontmatter
-    /// has no `title:` key. The heading stays `blocks[0]`; a caller that shows the title doesn't show it as a block.
+    /// The body's leading level-1 heading, when its first block is one, which titles a page without a `title:` key
+    /// in its frontmatter. Whether the page has one is the workspace format's to read, so this is the heading either
+    /// way. The heading stays `blocks[0]`; a caller that shows it as the title doesn't show it as a block.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub title: Option<Title>,
     pub blocks: Vec<Block>,
@@ -53,13 +54,20 @@ pub struct Title {
     pub text: String,
 }
 
-/// YAML frontmatter between `---` lines at the start of the page
+/// YAML frontmatter between `---` lines at the start of the page, see [`frontmatter`](crate::frontmatter)
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Frontmatter {
-    /// From the opening `---` to the end of the closing one
+    /// From the opening `---`, after a byte order mark, to the end of the closing one, without its line ending
     pub span: Span,
     /// The YAML between the fences, ending with its last line's line ending
     pub yaml: Span,
+}
+
+impl Frontmatter {
+    /// Where the body starts in `text`, the page this frontmatter was read from: after the closing line's ending
+    pub fn body(&self, text: &str) -> usize {
+        self.span.1 + crate::layout::ending_len(&text.as_bytes()[self.span.1..])
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

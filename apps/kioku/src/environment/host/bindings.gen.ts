@@ -659,7 +659,7 @@ export type Database = {
 	reverse: DatabaseProperty[],
 	/**  Never empty: a database without saved views has one, All, that shows every row */
 	views: DatabaseView[],
-	/**  `title:` of its `database.yaml`, else its folder's name, as `title::of_database` reads it */
+	/**  `title:` of its `database.yaml`, else its folder's name */
 	title: string,
 	/**  The template New starts from, by its name in the database's `_templates/` */
 	defaultTemplate?: string | null,
@@ -832,7 +832,7 @@ export type FileEntry = {
 	 *  `Trips.md`, or a folder's page, `Trips.md` for `Trips`. Nothing for an attachment.
 	 */
 	companion: string | null,
-	/**  A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `names::is_hidden` */
+	/**  A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `HIDDEN_AT_ROOT` */
 	isHidden: boolean,
 };
 
@@ -1021,7 +1021,9 @@ export type LinkRow = {
 };
 
 /**  What a link names */
-export type LinkTarget = { kind: "page"; path: string } | 
+export type LinkTarget = 
+/**  A page's path, or a database's folder, which the window opens alike */
+{ kind: "page"; path: string } | 
 /**
  *  More than one page fits, sorted by path. Writing the link by more of its path, `[[ideas/garden-plan]]`, picks
  *  one.
@@ -1445,7 +1447,15 @@ export type ViewSort = {
 };
 
 /**  A view's layout */
-export type ViewType = "table" | "board" | "list" | "gallery";
+export type ViewType = 
+/**  Rows as lines and properties as columns, `table`, also a view without `type:` */
+"table" | 
+/**  Rows as cards in columns by a property, `board` */
+"board" | 
+/**  Rows as lines with their title first, `list` */
+"list" | 
+/**  Rows as cards with a preview, `gallery` */
+"gallery";
 
 export type Weekday = "monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
 

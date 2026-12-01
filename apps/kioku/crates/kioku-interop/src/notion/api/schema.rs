@@ -6,7 +6,7 @@
 
 use super::Rules;
 use crate::notion::values::yaml_number;
-use kioku_format::frontmatter;
+use kioku_format::yaml;
 use serde_json::Value;
 use std::collections::HashMap;
 
@@ -392,10 +392,10 @@ pub fn declaration(
     folder_of: &dyn Fn(&str) -> Option<String>,
     stored_type: &str,
 ) -> Vec<String> {
-    let name = frontmatter::string(&prop.name, false);
+    let name = yaml::string_scalar(&prop.name, false);
     let mut out = vec![format!("  - name: {name}")];
     let option_line = |option: &Value, group: Option<&str>| -> Option<String> {
-        let name = frontmatter::string(option["name"].as_str()?, true);
+        let name = yaml::string_scalar(option["name"].as_str()?, true);
         let mut fields = vec![format!("name: {name}")];
         if let Some(group) = group {
             fields.push(format!("group: {group}"));
@@ -458,12 +458,12 @@ pub fn declaration(
             };
             out.push(format!(
                 "    database: {}",
-                frontmatter::string(&folder, false)
+                yaml::string_scalar(&folder, false)
             ));
             if let Some(reverse) = reverse {
                 out.push(format!(
                     "    reverse: {}",
-                    frontmatter::string(reverse, false)
+                    yaml::string_scalar(reverse, false)
                 ));
             }
         }
@@ -475,11 +475,11 @@ pub fn declaration(
             out.push("    type: rollup".to_string());
             out.push(format!(
                 "    relation: {}",
-                frontmatter::string(relation, false)
+                yaml::string_scalar(relation, false)
             ));
             out.push(format!(
                 "    property: {}",
-                frontmatter::string(property, false)
+                yaml::string_scalar(property, false)
             ));
             out.push(format!("    function: {function}"));
         }
@@ -487,7 +487,7 @@ pub fn declaration(
             out.push("    type: formula".to_string());
             out.push(format!(
                 "    formula: {}",
-                frontmatter::string(expression, false)
+                yaml::string_scalar(expression, false)
             ));
         }
         Kind::Stored(..) => out.push(format!("    type: {stored_type}")),
@@ -524,7 +524,7 @@ pub fn value(
         if text.is_empty() {
             return Stored::None;
         }
-        return Stored::Yaml(frontmatter::string(&text, false));
+        return Stored::Yaml(yaml::string_scalar(&text, false));
     };
     return match kind {
         "rich_text" => text(super::blocks::plain(inner)),
@@ -650,7 +650,7 @@ pub fn value(
 }
 
 fn list<'a>(items: impl Iterator<Item = &'a str>) -> Stored {
-    let items: Vec<String> = items.map(|s| frontmatter::string(s, true)).collect();
+    let items: Vec<String> = items.map(|s| yaml::string_scalar(s, true)).collect();
     if items.is_empty() {
         return Stored::None;
     }

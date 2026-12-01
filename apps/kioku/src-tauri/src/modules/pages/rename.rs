@@ -19,15 +19,17 @@
 //! `carry_out` then moves and writes, so a refused rename leaves the workspace as it was, and undoes its steps in
 //! reverse when one fails.
 
-use crate::common::KiokuError;
+use crate::common::{format_words, KiokuError};
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::resolve::IndexPages;
 use crate::modules::pages::{favorites, images, links, order};
-use kioku_format::layout::{self, SETTINGS_FILE};
-use kioku_format::links::{resolve, target_for, Changed, Entry, Pages, Resolved};
-use kioku_format::names::{database_file, fold, is_page, name_of, parent, stem_of, strip_md};
+use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::links::{resolve, target_for, LinkedPage, Pages, PagesAfterOp, Resolved};
+use kioku_format::names::{
+    database_file, fold, is_page, name_of, parent, stem_of, strip_md, template_database,
+};
 use kioku_format::title::{self, Source, TITLE_KEY};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -120,9 +122,9 @@ fn plan_as(
                 set.insert(TITLE_KEY.to_string(), Value::String(title.clone()));
                 favorites::with_settings(text, &set)
             };
-            return written
-                .map(Some)
-                .map_err(|refusal| KiokuError::invalid(refusal.message(stem_of(file))));
+            return written.map(Some).map_err(|refusal| {
+                KiokuError::invalid(format_words::refusal(refusal, stem_of(file)))
+            });
         })?;
     }
 
@@ -146,8 +148,9 @@ fn plan_as(
     let exists = |path: &str| root.join(path).is_file();
     for (before, after) in &pages {
         texts.edit(before, |text| {
-            return images::follow(text, before, after, &moved_to, &exists)
-                .map_err(|refusal| KiokuError::invalid(refusal.message(stem_of(before))));
+            return images::follow(text, before, after, &moved_to, &exists).map_err(|refusal| {
+                KiokuError::invalid(format_words::refusal(refusal, stem_of(before)))
+            });
         })?;
     }
     rewrite_database_names(root, &mut texts, &moves, &schemas)?;
@@ -470,7 +473,7 @@ pub fn links_to_keep(
             if !change.is_copy {
                 removed.insert(from.clone());
             }
-            added.push(Entry {
+            added.push(LinkedPage {
                 path: to.clone(),
                 title: title_after,
                 aliases: aliases_after,
@@ -499,7 +502,7 @@ pub fn links_to_keep(
         } else {
             change.moves.to_vec()
         };
-        let after = Changed {
+        let after = PagesAfterOp {
             base: &base,
             removed,
             added,
@@ -527,9 +530,10 @@ pub fn links_to_keep(
                 continue;
             }
             let related = relation_database(schemas, &source, property.as_deref());
-            let Resolved::Page(named) = resolve_in(&base, &source, related.as_deref(), &target)
-            else {
-                continue;
+            // A link to a page or to a database, which moves as its folder does
+            let named = match resolve_in(&base, &source, related.as_deref(), &target) {
+                Resolved::Page(path) | Resolved::Database(path) => path,
+                _ => continue,
             };
             if !changed.contains(&named) && !moved.contains(&source) {
                 continue;
@@ -540,7 +544,8 @@ pub fn links_to_keep(
                 .as_deref()
                 .map(|folder| new_path(change.moves, folder).unwrap_or_else(|| folder.to_string()));
             let still = resolve_in(&after, &source_after, related_after.as_deref(), &target);
-            if still == Resolved::Page(expected.clone()) {
+            if matches!(&still, Resolved::Page(path) | Resolved::Database(path) if *path == expected)
+            {
                 continue;
             }
             let form = target_for(&expected);
@@ -652,7 +657,7 @@ fn find_folder(folders: &[String], name: &str) -> Option<String> {
 
 /// A template renamed in its database's `_templates/` stays its database's default and keeps repeating
 fn rewrite_template_settings(texts: &mut Texts, from: &str, to: &str) -> Result<(), KiokuError> {
-    let Some(database) = layout::template_database(from) else {
+    let Some(database) = template_database(from) else {
         return Ok(());
     };
     let (old_name, new_name) = (stem_of(from), stem_of(to));

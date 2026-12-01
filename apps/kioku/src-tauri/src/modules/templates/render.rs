@@ -89,7 +89,7 @@ pub fn instantiate(template: &str, vars: &Vars) -> Result<String, String> {
         .filter(|(key, value)| presets.get(key) != Some(value))
         .collect();
     let written = frontmatter::set(&masked_head, &changed, &[])
-        .map_err(|refusal| refusal.message("the template"))?;
+        .map_err(|refusal| crate::common::format_words::refusal(refusal, "the template"))?;
     return Ok(masked.unmask(&written, &fill) + &body);
 }
 
@@ -99,7 +99,8 @@ pub fn start(page: &str, template: &str, vars: &Vars) -> Result<String, String> 
     let title = vars.title.as_str();
     let made = instantiate(template, vars)?;
     let (presets, body) = frontmatter::parse(&made);
-    let own = frontmatter::read(page).map_err(|refusal| refusal.message(title))?;
+    let own = frontmatter::read(page)
+        .map_err(|refusal| crate::common::format_words::refusal(refusal, title))?;
     // The template's title is its own, never a preset: the page keeps its title, empty or not
     let set: Map<String, Value> = presets
         .into_iter()
@@ -117,7 +118,8 @@ pub fn start(page: &str, template: &str, vars: &Vars) -> Result<String, String> 
         Some(split) => format!("{}{}{}\n", split.open, split.yaml, split.close),
         None => String::new(),
     };
-    return frontmatter::set(&(head + body), &set, &[]).map_err(|refusal| refusal.message(title));
+    return frontmatter::set(&(head + body), &set, &[])
+        .map_err(|refusal| crate::common::format_words::refusal(refusal, title));
 }
 
 /// `change` made to a page's text with the variables in its frontmatter masked, so a template's YAML reads, and

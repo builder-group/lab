@@ -1,33 +1,42 @@
-//! The rules of Kioku's workspace format that need no disk, window or app. Kioku's writers, `kioku mcp` and the
-//! importers ask this crate how files are named, what a page's title is, which page a link names and how
-//! frontmatter and YAML change, so they write alike.
+//! The rules of Kioku's workspace format that need no disk: how files are named, what a page's title is, which page
+//! a link names, the format's versions, and how frontmatter and YAML change. Every writer that asks this crate, an
+//! app, an agent's tool or an importer, names a file and edits a property alike. It does no I/O and keeps no state.
 //!
-//! - [`names`]: what a path is, the name a title gets and how names compare
-//! - [`title`]: a page's and a database's title and a page's aliases
-//! - [`links`]: which page a page link names, and the form a writer writes it in
-//! - [`layout`] and [`format`]: the format's own files and folders and their `$kioku:` tags
-//! - [`versions`]: the format's families, their versions and the chain of migrations between them
-
-//! - [`frontmatter`] and [`yaml`]: a page's properties, read and changed line by line
-//! - [`yaml_merge`]: three-way merge of YAML entry by entry, for sync
+//! The rules are the format's normative spec, `SPEC.md`, and how a reader takes other tools' files, `COMPATIBILITY.md`,
+//! both beside this crate. A page's body is `kioku-markdown`'s, which this crate asks where frontmatter ends and
+//! what a page's leading heading is.
+//!
+//! - [`names`]: what a path is, the name a title gets, how names compare and the first free name
+//! - [`title`]: a page's title, its aliases, and setting the title
+//! - [`links`]: which page a link names, and the form a writer writes it in
+//! - [`frontmatter`]: a page's properties, read and changed line by line
+//! - [`yaml`]: YAML values as JSON, and strings written as YAML
+//! - [`yaml_merge`]: the three-way merge of YAML entry by entry
+//! - [`versions`]: the format's families, the `$kioku:` tag and the migrations between versions
 //! - [`views`]: the layouts a database's view shows its rows in
-//! - [`order`]: the sidebar's `order:` list
+//! - [`layout`]: the names of the format's own files and folders
+//! - [`order`]: a folder's `order:` list
 //!
 //! ```
 //! use kioku_format::{frontmatter, names, title};
 //! use serde_json::{json, Map};
 //!
+//! // The file name a title gets, and the title written into a new page
 //! assert_eq!(names::file_name("Q1: plan", names::NameStyle::Slug), "q1-plan");
-//! assert_eq!(title::with_title("", "Q1: plan", true).unwrap(), "---\ntitle: \"Q1: plan\"\n---\n");
+//! let page = title::with_title("Beds go in after the frost.\n", "Q1: plan", true).unwrap();
+//! assert_eq!(page, "---\ntitle: \"Q1: plan\"\n---\nBeds go in after the frost.\n");
 //!
-//! let page = "---\nStatus: Draft # by hand\nTags: [a, b]\n---\nBody\n";
-//! let mut set = Map::new();
-//! set.insert("Status".into(), json!("Done"));
-//! let changed = frontmatter::set(page, &set, &[]).unwrap();
-//! assert_eq!(changed, "---\nStatus: Done # by hand\nTags: [a, b]\n---\nBody\n");
+//! // A property set, every other byte kept
+//! let set = Map::from_iter([("Status".to_string(), json!("Draft"))]);
+//! let page = frontmatter::set(&page, &set, &[]).unwrap();
+//! assert_eq!(title::read("q1-plan.md", &page).text, "Q1: plan");
+//! assert_eq!(frontmatter::read(&page).unwrap()["Status"], json!("Draft"));
 //! ```
+//!
+//! Properties are `serde_json` values, so this crate's `serde_json` is part of its API.
 
-pub mod format;
+#![warn(missing_docs)]
+
 pub mod frontmatter;
 pub mod layout;
 pub mod links;
@@ -36,6 +45,10 @@ pub mod order;
 pub mod title;
 pub mod versions;
 pub mod views;
-
 pub mod yaml;
 pub mod yaml_merge;
+
+/// The README's examples, run as doc tests
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;

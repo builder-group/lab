@@ -266,10 +266,8 @@ mod tests {
                 files(&path, name, out);
             } else if entry.file_name() == name {
                 let text = std::fs::read_to_string(&path).unwrap();
-                let doc = yaml_rust2::YamlLoader::load_from_str(&text)
-                    .unwrap()
-                    .remove(0);
-                out.push((path.display().to_string(), kioku_format::yaml::to_json(doc)));
+                let doc = kioku_format::yaml::to_json(&text).unwrap();
+                out.push((path.display().to_string(), doc));
             }
         }
     }

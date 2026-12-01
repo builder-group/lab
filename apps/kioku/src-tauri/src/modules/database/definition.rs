@@ -4,10 +4,12 @@
 //! The window edits the file itself, keeping its comments (`src/modules/database/schema-edit.ts`); every write
 //! goes through `pages::apply`, which checks it with `check` here. See "Databases" in `docs/workspace-format.md`.
 
+use crate::common::format_words;
 use crate::modules::database::filter_input;
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Schema, Schemas, StatusGroup};
-use kioku_format::format::{self, Format};
+use kioku_format::layout::DATABASE_FILE;
+use kioku_format::versions::{Family, Tag, TAG_KEY};
 pub use kioku_format::views::ViewType;
 use kioku_format::yaml;
 use serde::{Deserialize, Serialize};
@@ -28,7 +30,7 @@ pub struct Database {
     pub reverse: Vec<DatabaseProperty>,
     /// Never empty: a database without saved views has one, All, that shows every row
     pub views: Vec<DatabaseView>,
-    /// `title:` of its `database.yaml`, else its folder's name, as `title::of_database` reads it
+    /// `title:` of its `database.yaml`, else its folder's name
     pub title: String,
     /// The template New starts from, by its name in the database's `_templates/`
     #[specta(optional)]
@@ -515,7 +517,7 @@ pub struct Definition {
 }
 
 const TOP_KEYS: &[&str] = &[
-    format::TAG_KEY,
+    TAG_KEY,
     kioku_format::title::TITLE_KEY,
     "properties",
     "views",
@@ -551,7 +553,7 @@ const VIEW_KEYS: &[&str] = &[
 
 /// The keys a view reads: every layout's, since a view keeps its settings of other layouts for when it switches back
 fn view_keys() -> Vec<&'static str> {
-    let own = ViewType::ALL.into_iter().flat_map(ViewType::keys);
+    let own = ViewType::ALL.iter().flat_map(|kind| kind.keys());
     return VIEW_KEYS.iter().copied().chain(own.copied()).collect();
 }
 
@@ -586,19 +588,27 @@ pub fn parse(text: &str) -> Definition {
         out.views.push(DatabaseView::all());
         return out;
     };
-    let tag = format::read(&doc, Format::Database);
-    let current = Format::Database.current();
+    // The text read as YAML just now, so its tag reads too
+    let tag = Tag::read(text, Family::Database).unwrap_or(Tag {
+        family: Family::Database,
+        version: Family::Database.current(),
+        problem: None,
+    });
+    // The same text as JSON, as the crate reads YAML
+    let json = yaml::to_json(text).unwrap_or(Value::Null);
     out.version = tag.version;
-    out.is_read_only = tag.is_newer(current);
-    if tag.is_newer(current) {
+    out.is_read_only = tag.is_newer();
+    if tag.is_newer() {
         out.diagnostics.push(problem(
             DiagnosticKind::Format,
-            format::newer_message("This database", Format::Database, tag.version),
+            format_words::newer("This database", Family::Database, tag.version),
         ));
     }
-    if let Some(message) = tag.problem {
-        out.diagnostics
-            .push(problem(DiagnosticKind::Format, message));
+    if let Some(tag_problem) = &tag.problem {
+        out.diagnostics.push(problem(
+            DiagnosticKind::Format,
+            format_words::tag_problem(tag_problem, Family::Database),
+        ));
     }
     unknown_keys(top, TOP_KEYS, "database.yaml", &mut out.diagnostics);
 
@@ -630,7 +640,7 @@ pub fn parse(text: &str) -> Definition {
                     ));
                     continue;
                 };
-                let written = yaml::to_json(item.clone());
+                let written = json["views"][i].clone();
                 let mut view = read_view(&written, &fallback);
                 // Tabs are told apart by name, so a hand-written duplicate gets a number
                 view.name = unique_name(&out.views, &view.name);
@@ -664,7 +674,10 @@ pub fn parse(text: &str) -> Definition {
         Yaml::String(title) => Some(title.clone()),
         Yaml::Null => Some(String::new()),
         Yaml::BadValue => None,
-        other => yaml::key_text(other.clone()),
+        Yaml::Real(text) => Some(text.clone()),
+        Yaml::Integer(number) => Some(number.to_string()),
+        Yaml::Boolean(flag) => Some(flag.to_string()),
+        _ => None,
     };
     for (key, slot) in [("icon", &mut out.icon), ("cover", &mut out.cover)] {
         *slot = doc[key]
@@ -1229,14 +1242,14 @@ fn reverse_sides(schema: &Schema, schemas: &Schemas) -> Vec<DatabaseProperty> {
 /// What a write of `text` as `folder`'s database.yaml would add that the file as it is (`current`) doesn't have:
 /// the problems its reader would find, so a write that leaves a hand-written problem where it was adds none, and
 /// a new view with the same mistake does. `Err` when the reader can't take the text at all; a newer format is
-/// `kioku_format::format::check_write`'s to refuse.
+/// `kioku_format::versions::check_write`'s to refuse.
 pub fn check(
     root: &std::path::Path,
     folder: &str,
     current: Option<&str>,
     text: &str,
 ) -> Result<Vec<Diagnostic>, String> {
-    let path = format!("{folder}/{}", Format::Database.file());
+    let path = format!("{folder}/{DATABASE_FILE}");
     let read = |text: &str| -> Result<Database, String> {
         let texts = std::collections::HashMap::from([(folder.to_string(), text.to_string())]);
         let schemas = Schemas::load_with(root, &texts)?;
@@ -1278,11 +1291,7 @@ pub fn refusal(path: &str, diagnostic: &Diagnostic) -> String {
 /// Checks a ```kioku-view block's YAML: its database, its saved view and the properties its filter, sort,
 /// group_by and columns name. `kioku mcp` refuses a block that doesn't fit with this message.
 pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
-    let spec = YamlLoader::load_from_str(block)
-        .ok()
-        .and_then(|docs| docs.into_iter().next())
-        .map(yaml::to_json)
-        .filter(Value::is_object);
+    let spec = yaml::to_json(block).ok().filter(Value::is_object);
     let Some(spec) = spec else {
         return Err(
             "A ```kioku-view block holds YAML such as `database: Media` and `view: Upcoming`"

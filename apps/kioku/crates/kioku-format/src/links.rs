@@ -1,5 +1,5 @@
-//! Which page a page link names, by the format's COMPATIBILITY "Links", one reading for the window, `kioku mcp`
-//! and every rewrite. A target is the link's text before `#` or `|`, without `.md`. Names compare as `names::fold` compares them, and the first of
+//! Which page a page link names, by the format's COMPATIBILITY "Links", one reading for every reader and every
+//! rewrite. A target is the link's text before `#` or `|`, without `.md`. Names compare as `names::fold` compares them, and the first of
 //! these steps that finds a page decides:
 //!
 //! 1. the page at that path from the workspace's root
@@ -14,19 +14,51 @@
 //! Writers write a link's target as the page's path from the workspace's root without `.md` (`target_for`), so a
 //! link they write names its page by step 1 wherever it is.
 //!
-//! The pages come from a `Pages`, the app's index or `Changed`, the index as an op would leave it, which is how a
-//! rename tells which links would name another page after it.
+//! The pages come from a [`Pages`], such as an index of a workspace, or [`PagesAfterOp`], the pages as an op would
+//! leave them, which is how a rename tells which links would name another page after it.
+//!
+//! ```
+//! use kioku_format::links::{resolve, Pages, Resolved};
+//! use kioku_format::names::{same, stem_of};
+//!
+//! /// Pages in memory: path and title
+//! struct Workspace(Vec<(&'static str, &'static str)>);
+//!
+//! impl Pages for Workspace {
+//!     fn named(&self, name: &str) -> Vec<String> {
+//!         self.0.iter().filter(|(path, _)| same(stem_of(path), name)).map(|(path, _)| path.to_string()).collect()
+//!     }
+//!     fn titled(&self, title: &str) -> Vec<String> {
+//!         self.0.iter().filter(|(_, t)| same(t, title)).map(|(path, _)| path.to_string()).collect()
+//!     }
+//!     fn databases(&self) -> Vec<(String, String)> {
+//!         Vec::new()
+//!     }
+//!     fn is_database(&self, _: &str) -> bool {
+//!         false
+//!     }
+//! }
+//!
+//! let pages = Workspace(vec![("van/wiring.md", "Wiring"), ("meeting.md", "Standup"), ("notes.md", "Meeting")]);
+//! assert_eq!(resolve(&pages, "", "wiring"), Resolved::Page("van/wiring.md".into()));
+//! assert!(matches!(resolve(&pages, "", "Meeting"), Resolved::Ambiguous(_)));
+//! assert_eq!(resolve(&pages, "", "nothing"), Resolved::Missing);
+//! ```
 
-use crate::layout;
-use crate::names::{fold, name_of, parent, same, stem_of, strip_md};
+use crate::names::{fold, name_of, parent, same, stem_of, strip_md, template_database};
 use std::collections::HashSet;
 
 /// What a link names
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Resolved {
+    /// The page at this path, with `.md`
     Page(String),
+    /// No page, and the database whose folder this is
+    Database(String),
     /// More than one page fits, sorted by path
     Ambiguous(Vec<String>),
+    /// Nothing fits
     Missing,
 }
 
@@ -42,7 +74,7 @@ pub trait Pages {
     fn is_database(&self, folder: &str) -> bool;
 }
 
-/// What `target`, written in the page at `from`, names
+/// What `target`, the text of a link before `#` or `|`, written in the page at `from`, names
 pub fn resolve(pages: &impl Pages, from: &str, target: &str) -> Resolved {
     let target = strip_md(target.trim().trim_matches('/'));
     if target.is_empty() {
@@ -68,7 +100,7 @@ pub fn resolve(pages: &impl Pages, from: &str, target: &str) -> Resolved {
     if !by_title.is_empty() {
         return of(by_title);
     }
-    return database(pages, target);
+    database(pages, target)
 }
 
 /// Steps 1 to 3: the pages the target names by path
@@ -99,19 +131,19 @@ fn by_path(pages: &impl Pages, named: &[String], from: &str, target: &str) -> Ve
         .filter(|path| fold(strip_md(path)).ends_with(&ending))
         .cloned()
         .collect();
-    return without_templates(ends);
+    without_templates(ends)
 }
 
 /// The pages, without templates unless all are
 fn without_templates(paths: Vec<String>) -> Vec<String> {
-    let is_template = |path: &String| layout::template_database(path).is_some();
+    let is_template = |path: &String| template_database(path).is_some();
     if paths.iter().all(is_template) {
         return paths;
     }
-    return paths
+    paths
         .into_iter()
         .filter(|path| !is_template(path))
-        .collect();
+        .collect()
 }
 
 /// The database `target` names when no page does: by its folder's path, else by its folder's name or its title
@@ -119,55 +151,63 @@ fn without_templates(paths: Vec<String>) -> Vec<String> {
 fn database(pages: &impl Pages, target: &str) -> Resolved {
     let databases = pages.databases();
     if let Some((folder, _)) = databases.iter().find(|(folder, _)| same(folder, target)) {
-        return Resolved::Page(folder.clone());
+        return Resolved::Database(folder.clone());
     }
     let by_name: Vec<&String> = databases
         .iter()
         .filter(|(folder, title)| same(name_of(folder), target) || same(title, target))
         .map(|(folder, _)| folder)
         .collect();
-    return match by_name.as_slice() {
-        [one] => Resolved::Page((*one).clone()),
+    match by_name.as_slice() {
+        [one] => Resolved::Database((*one).clone()),
         _ => Resolved::Missing,
-    };
+    }
 }
 
 fn of(mut paths: Vec<String>) -> Resolved {
     paths.sort();
     paths.dedup();
-    return match paths.len() {
+    match paths.len() {
         0 => Resolved::Missing,
         1 => Resolved::Page(paths.remove(0)),
         _ => Resolved::Ambiguous(paths),
-    };
+    }
 }
 
 /// The target a writer writes for a link to the page or database at `path`: its path from the workspace's root,
 /// without `.md` for a page, `ideas/garden-plan` for `ideas/garden-plan.md`
+#[must_use]
 pub fn target_for(path: &str) -> String {
-    return strip_md(path).to_string();
+    strip_md(path).to_string()
 }
 
-/// A page as `Changed` knows it after an op
-#[derive(Debug, Clone)]
-pub struct Entry {
+/// A page as links match it: its path, title and aliases
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkedPage {
+    /// The page's path from the workspace's root, with `.md`
     pub path: String,
+    /// The page's title
     pub title: String,
+    /// The page's `aliases`
     pub aliases: Vec<String>,
 }
 
 /// `base` as an op would leave it: the pages at `removed` gone, `added` there, and the databases moved by `moves`
-pub struct Changed<'a, P: Pages> {
+#[derive(Debug)]
+pub struct PagesAfterOp<'a, P: Pages> {
+    /// The pages before the op
     pub base: &'a P,
+    /// The paths of pages the op removes or moves away, before the op
     pub removed: HashSet<String>,
-    pub added: Vec<Entry>,
+    /// The pages the op adds or moves in, after the op
+    pub added: Vec<LinkedPage>,
     /// Folders and pages that moved, from and to, so a moved database is still one
     pub moves: Vec<(String, String)>,
     /// New titles of databases, by their folder after the moves
     pub database_titles: Vec<(String, String)>,
 }
 
-impl<P: Pages> Changed<'_, P> {
+impl<P: Pages> PagesAfterOp<'_, P> {
     /// Where `path` was before the moves
     fn before(&self, path: &str) -> String {
         for (from, to) in &self.moves {
@@ -181,7 +221,7 @@ impl<P: Pages> Changed<'_, P> {
                 return format!("{from}/{rest}");
             }
         }
-        return path.to_string();
+        path.to_string()
     }
 
     /// Where `path` is after the moves
@@ -197,18 +237,18 @@ impl<P: Pages> Changed<'_, P> {
                 return format!("{to}/{rest}");
             }
         }
-        return path.to_string();
+        path.to_string()
     }
 
     fn kept(&self, paths: Vec<String>) -> Vec<String> {
-        return paths
+        paths
             .into_iter()
             .filter(|path| !self.removed.contains(path))
-            .collect();
+            .collect()
     }
 }
 
-impl<P: Pages> Pages for Changed<'_, P> {
+impl<P: Pages> Pages for PagesAfterOp<'_, P> {
     fn named(&self, name: &str) -> Vec<String> {
         let mut found = self.kept(self.base.named(name));
         found.extend(
@@ -217,7 +257,7 @@ impl<P: Pages> Pages for Changed<'_, P> {
                 .filter(|entry| same(stem_of(&entry.path), name))
                 .map(|entry| entry.path.clone()),
         );
-        return found;
+        found
     }
 
     fn titled(&self, title: &str) -> Vec<String> {
@@ -226,17 +266,15 @@ impl<P: Pages> Pages for Changed<'_, P> {
             self.added
                 .iter()
                 .filter(|entry| {
-                    return same(&entry.title, title)
-                        || entry.aliases.iter().any(|a| same(a, title));
+                    same(&entry.title, title) || entry.aliases.iter().any(|a| same(a, title))
                 })
                 .map(|entry| entry.path.clone()),
         );
-        return found;
+        found
     }
 
     fn databases(&self) -> Vec<(String, String)> {
-        return self
-            .base
+        self.base
             .databases()
             .into_iter()
             .map(|(folder, title)| {
@@ -246,73 +284,71 @@ impl<P: Pages> Pages for Changed<'_, P> {
                     .iter()
                     .find(|(retitled, _)| *retitled == folder)
                     .map_or(title, |(_, title)| title.clone());
-                return (folder, title);
+                (folder, title)
             })
-            .collect();
+            .collect()
     }
 
     fn is_database(&self, folder: &str) -> bool {
-        return self.base.is_database(&self.before(folder));
+        self.base.is_database(&self.before(folder))
     }
 }
 
 #[cfg(test)]
-pub mod tests {
+mod tests {
     use super::*;
 
     /// Pages in memory: path, title and aliases, and database folders with their titles
     #[derive(Default)]
     pub struct Memory {
-        pub pages: Vec<Entry>,
+        pub pages: Vec<LinkedPage>,
         pub databases: Vec<(String, String)>,
     }
 
     impl Memory {
         pub fn page(mut self, path: &str, title: &str, aliases: &[&str]) -> Memory {
-            self.pages.push(Entry {
+            self.pages.push(LinkedPage {
                 path: path.into(),
                 title: title.into(),
                 aliases: aliases.iter().map(|a| a.to_string()).collect(),
             });
-            return self;
+            self
         }
 
         pub fn database(mut self, folder: &str, title: &str) -> Memory {
             self.databases.push((folder.into(), title.into()));
-            return self;
+            self
         }
     }
 
     impl Pages for Memory {
         fn named(&self, name: &str) -> Vec<String> {
-            return self
-                .pages
+            self.pages
                 .iter()
                 .filter(|p| same(stem_of(&p.path), name))
                 .map(|p| p.path.clone())
-                .collect();
+                .collect()
         }
 
         fn titled(&self, title: &str) -> Vec<String> {
-            return self
-                .pages
+            self.pages
                 .iter()
                 .filter(|p| same(&p.title, title) || p.aliases.iter().any(|a| same(a, title)))
                 .map(|p| p.path.clone())
-                .collect();
+                .collect()
         }
 
         fn databases(&self) -> Vec<(String, String)> {
-            return self.databases.clone();
+            self.databases.clone()
         }
 
         fn is_database(&self, folder: &str) -> bool {
-            return self.databases.iter().any(|(f, _)| f == folder);
+            self.databases.iter().any(|(f, _)| f == folder)
         }
     }
 
     fn page(path: &str) -> Resolved {
-        return Resolved::Page(path.into());
+        Resolved::Page(path.into())
     }
 
     #[test]
@@ -358,7 +394,14 @@ pub mod tests {
             page("garden-plan.md")
         );
         // A database by its folder or title, when no page has the name
-        assert_eq!(resolve(&pages, "a.md", "Books"), page("books"));
+        assert_eq!(
+            resolve(&pages, "a.md", "Books"),
+            Resolved::Database("books".into())
+        );
+        assert_eq!(
+            resolve(&pages, "a.md", "books"),
+            Resolved::Database("books".into())
+        );
         assert_eq!(resolve(&pages, "a.md", "nothing"), Resolved::Missing);
         assert_eq!(resolve(&pages, "a.md", ""), Resolved::Missing);
     }
@@ -416,10 +459,10 @@ pub mod tests {
             .database("books", "Books")
             .page("garden-plan.md", "Garden plan", &[])
             .page("books/dune.md", "Dune", &[]);
-        let changed = Changed {
+        let changed = PagesAfterOp {
             base: &pages,
             removed: ["garden-plan.md".to_string()].into(),
-            added: vec![Entry {
+            added: vec![LinkedPage {
                 path: "allotment.md".into(),
                 title: "Allotment".into(),
                 aliases: vec![],
@@ -434,6 +477,9 @@ pub mod tests {
             changed.databases(),
             vec![("library".to_string(), "Library".to_string())]
         );
-        assert_eq!(resolve(&changed, "a.md", "Library"), page("library"));
+        assert_eq!(
+            resolve(&changed, "a.md", "Library"),
+            Resolved::Database("library".into())
+        );
     }
 }

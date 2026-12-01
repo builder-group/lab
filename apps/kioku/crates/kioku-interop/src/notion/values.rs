@@ -503,7 +503,7 @@ pub fn looks_like_status(name: &str, options: &[String]) -> bool {
 
 // MARK: - YAML
 
-// Note: strings are written by `kioku_format::frontmatter::string`, the app's own writer, so imported files quote alike
+// Note: strings are written by `kioku_format::yaml::string_scalar`, the app's own writer, so imported files quote alike
 
 pub fn yaml_number(value: f64) -> String {
     if value.fract() == 0.0 && value.abs() < 1e15 {

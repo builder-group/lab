@@ -218,7 +218,7 @@ fn holds(statement: &str, example: &Example, pages: &Workspace) -> Result<(), St
     } else {
         return Err("a statement this test doesn't know".into());
     };
-    return expected.then_some(()).ok_or(format!("reads as {read:?}"));
+    expected.then_some(()).ok_or(format!("reads as {read:?}"))
 }
 
 /// The pages of an example's `Workspace:` line: `` `path` "Title" also "Alias" ``, separated by commas
@@ -303,7 +303,7 @@ fn properties_written(text: &str) -> Result<String, String> {
         );
         written = frontmatter::set(&written, &set, &[]).map_err(|e| format!("{e:?}"))?;
     }
-    return Ok(written);
+    Ok(written)
 }
 
 /// The example's text with each link's target as a writer writes it for the page it names, in order, after checking
@@ -327,7 +327,7 @@ fn links_written(example: &Example, paths: &[String]) -> Result<String, String> 
         last = at + link.target.len();
     }
     written.push_str(&example.text[last..]);
-    return Ok(written);
+    Ok(written)
 }
 
 /// `before` with its first paragraph written as the one in `after` is, every other block kept, as an editor saves
@@ -351,5 +351,5 @@ fn paragraph_edited(before: &str, after: &str) -> Result<String, String> {
     if title::read("page.md", &output.text) != title::read("page.md", before) {
         return Err("the edit changed the title".into());
     }
-    return Ok(output.text);
+    Ok(output.text)
 }

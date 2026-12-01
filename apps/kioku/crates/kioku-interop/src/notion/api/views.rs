@@ -3,8 +3,8 @@
 //! so nothing is lost silently.
 
 use super::schema::{group_named, Kind, Schema};
-use kioku_format::frontmatter;
 use kioku_format::views::ViewType;
+use kioku_format::yaml;
 use serde_json::Value;
 
 /// A YAML value with its keys in the order they're written
@@ -27,7 +27,7 @@ impl Y {
     fn scalar(&self, in_flow: bool) -> Option<String> {
         return match self {
             Y::Scalar(scalar) => Some(scalar.clone()),
-            Y::Text(text) => Some(frontmatter::string(text, in_flow)),
+            Y::Text(text) => Some(yaml::string_scalar(text, in_flow)),
             Y::Map(_) | Y::List(_) => None,
         };
     }

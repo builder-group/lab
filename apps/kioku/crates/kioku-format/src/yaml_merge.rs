@@ -14,9 +14,41 @@
 //! such as a document that isn't a block mapping, is a conflict too.
 
 use std::collections::HashSet;
+use std::fmt;
 
-/// `ours` and `theirs` merged from `base`, `None` when they change the same thing in different ways
-pub fn merge_mapping(base: &str, ours: &str, theirs: &str) -> Option<String> {
+/// Both sides changed the same thing in different ways, or a text isn't YAML this merge takes apart: the person
+/// decides
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Conflict;
+
+impl fmt::Display for Conflict {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("both sides changed the same entry in different ways")
+    }
+}
+
+impl std::error::Error for Conflict {}
+
+/// `ours` and `theirs` merged from `base`, each a YAML block mapping's text
+///
+/// ```
+/// use kioku_format::yaml_merge::merge_mapping;
+///
+/// let base = "order: [Lisbon, Porto]\n";
+/// let ours = "order: [Lisbon, Porto, Faro]\n";
+/// let theirs = "order: [Madeira, Lisbon, Porto]\n";
+/// assert_eq!(merge_mapping(base, ours, theirs).unwrap(), "order: [Madeira, Lisbon, Porto, Faro]\n");
+/// assert!(merge_mapping("a: 1\n", "a: 2\n", "a: 3\n").is_err());
+/// ```
+///
+/// # Errors
+///
+/// [`Conflict`] when both change the same thing in different ways, or a text isn't a block mapping.
+pub fn merge_mapping(base: &str, ours: &str, theirs: &str) -> Result<String, Conflict> {
+    mapping(base, ours, theirs).ok_or(Conflict)
+}
+
+fn mapping(base: &str, ours: &str, theirs: &str) -> Option<String> {
     let base = Mapping::read(base)?;
     let ours_map = Mapping::read(ours)?;
     let theirs_map = Mapping::read(theirs)?;
@@ -25,7 +57,7 @@ pub fn merge_mapping(base: &str, ours: &str, theirs: &str) -> Option<String> {
     let order = merge_sequence(&keys(&base), &keys(&ours_map), &keys(&theirs_map))?;
     let is_removed_and_changed = base.entries.iter().any(|(key, text)| {
         let changed = |side: &Mapping| side.get(key).is_some_and(|t| t != *text);
-        return !order.contains(key) && (changed(&ours_map) || changed(&theirs_map));
+        !order.contains(key) && (changed(&ours_map) || changed(&theirs_map))
     });
     if is_removed_and_changed {
         return None;
@@ -42,7 +74,7 @@ pub fn merge_mapping(base: &str, ours: &str, theirs: &str) -> Option<String> {
     if !ours.ends_with('\n') && !theirs.ends_with('\n') && out.ends_with('\n') {
         out.pop();
     }
-    return Some(out);
+    Some(out)
 }
 
 /// A block mapping's text: what comes before its first key, such as comments, and each key's entry
@@ -74,14 +106,14 @@ impl<'a> Mapping<'a> {
             let end = entries.get(i + 1).map_or(text.len(), |(_, next)| *next);
             cut.push((key.clone(), &text[*start..end]));
         }
-        return Some(Mapping {
+        Some(Mapping {
             lead: &text[..lead_end],
             entries: cut,
-        });
+        })
     }
 
     fn get(&self, key: &str) -> Option<&'a str> {
-        return self.entries.iter().find(|(k, _)| k == key).map(|e| e.1);
+        self.entries.iter().find(|(k, _)| k == key).map(|e| e.1)
     }
 }
 
@@ -101,7 +133,7 @@ fn key_of(line: &str) -> Option<String> {
         .match_indices(':')
         .map(|(i, _)| i)
         .find(|i| line[i + 1..].is_empty() || line[i + 1..].starts_with([' ', '\t']))?;
-    return Some(line[..colon].trim().to_string());
+    Some(line[..colon].trim().to_string())
 }
 
 /// One entry merged, `Some(None)` when it is removed, `None` for a conflict
@@ -117,7 +149,7 @@ fn merge_entry(
         // Removed on one side and changed on the other
         return None;
     };
-    return merge_value(base, ours, theirs).map(Some);
+    merge_value(base, ours, theirs).map(Some)
 }
 
 /// The three-way choice for texts that only one side changed, `None` when both changed them differently
@@ -132,7 +164,7 @@ fn merge_text<'a>(
     if ours == base {
         return Some(theirs);
     }
-    return None;
+    None
 }
 
 /// An entry's value in one of the forms that merge further than by its text
@@ -162,7 +194,7 @@ fn merge_value(base: Option<&str>, ours: &str, theirs: &str) -> Option<String> {
             };
             let items = merge_items(&b, &o, &t, plain_key)?;
             let ending = if ours.ends_with("\r\n") { "\r\n" } else { "\n" };
-            return Some(format!("{head} [{}]{ending}", items.join(", ")));
+            Some(format!("{head} [{}]{ending}", items.join(", ")))
         }
         (Value::Block { indent, items: o }, Value::Block { items: t, .. }) => {
             let b = match base_value {
@@ -178,7 +210,7 @@ fn merge_value(base: Option<&str>, ours: &str, theirs: &str) -> Option<String> {
                 .collect::<Vec<_>>();
             let merged = merge_named_items(&b, &o, &t, merged, indent)?;
             let first_line = ours.split_inclusive('\n').next().unwrap_or(ours);
-            return Some(format!("{first_line}{}", merged.concat()));
+            Some(format!("{first_line}{}", merged.concat()))
         }
         (Value::Nested { indent, text: o }, Value::Nested { text: t, .. }) => {
             let b = match base_value {
@@ -186,11 +218,11 @@ fn merge_value(base: Option<&str>, ours: &str, theirs: &str) -> Option<String> {
                 None => String::new(),
                 Some(_) => return None,
             };
-            let merged = merge_mapping(&b, &o, &t)?;
+            let merged = mapping(&b, &o, &t)?;
             let first_line = ours.split_inclusive('\n').next().unwrap_or(ours);
-            return Some(format!("{first_line}{}", indented(&merged, indent)));
+            Some(format!("{first_line}{}", indented(&merged, indent)))
         }
-        _ => return None,
+        _ => None,
     }
 }
 
@@ -230,7 +262,7 @@ fn value_of(entry: &str) -> Option<(&str, Value<'_>)> {
         return None;
     }
     let text = dedented(body, indent)?;
-    return Some((head, Value::Nested { indent, text }));
+    Some((head, Value::Nested { indent, text }))
 }
 
 /// The items of a one-line flow list such as `[A, "B, c"]`, each as written, `None` for nested lists or mappings
@@ -260,7 +292,7 @@ fn flow_items(text: &str) -> Option<Vec<&str>> {
     if items.iter().any(|item| item.is_empty()) {
         return None;
     }
-    return Some(items);
+    Some(items)
 }
 
 /// The `- ` items of a block list at `indent`, each with the lines under it
@@ -287,7 +319,7 @@ fn block_items(body: &str, indent: usize) -> Option<Vec<&str>> {
         let end = starts.get(i + 1).copied().unwrap_or(body.len());
         items.push(&body[*start..end]);
     }
-    return Some(items);
+    Some(items)
 }
 
 /// What tells a block list's item apart: its `name:` for a mapping, else its text when it is one line. A mapping
@@ -302,11 +334,11 @@ fn item_key(item: &str, indent: usize) -> Option<String> {
     if is_one_line && key_of(value).is_none() {
         return Some(format!("={}", unquoted(value)));
     }
-    return None;
+    None
 }
 
 fn plain_key(item: &str) -> Option<String> {
-    return Some(unquoted(item).to_string());
+    Some(unquoted(item).to_string())
 }
 
 fn unquoted(text: &str) -> &str {
@@ -316,7 +348,7 @@ fn unquoted(text: &str) -> &str {
             return inner;
         }
     }
-    return text;
+    text
 }
 
 /// A list's items merged by key: the order and membership from `merge_sequence`, each item as the side that has
@@ -337,7 +369,7 @@ fn merge_items<'a>(
             }
             out.push((k, *item));
         }
-        return Some(out);
+        Some(out)
     };
     let (b, o, t) = (keyed(base)?, keyed(ours)?, keyed(theirs)?);
     let keys = |items: &[(String, &str)]| items.iter().map(|i| i.0.clone()).collect::<Vec<_>>();
@@ -345,7 +377,7 @@ fn merge_items<'a>(
     let find = |items: &[(String, &'a str)], k: &str| items.iter().find(|i| i.0 == k).map(|i| i.1);
     let is_removed_and_changed = b.iter().any(|(k, text)| {
         let changed = |side: &[(String, &'a str)]| find(side, k).is_some_and(|t| t != *text);
-        return !order.contains(k) && (changed(&o) || changed(&t));
+        !order.contains(k) && (changed(&o) || changed(&t))
     });
     if is_removed_and_changed {
         return None;
@@ -360,7 +392,7 @@ fn merge_items<'a>(
             None => out.push(oi?),
         }
     }
-    return Some(out);
+    Some(out)
 }
 
 /// A block list after `merge_items`, with each item both sides changed merged as a mapping, `None` when one can't be
@@ -396,17 +428,17 @@ fn merge_named_items(
             Some(b) => as_mapping(b)?,
             None => String::new(),
         };
-        let merged = merge_mapping(&b, &as_mapping(o.as_deref()?)?, &as_mapping(t.as_deref()?)?)?;
+        let merged = mapping(&b, &as_mapping(o.as_deref()?)?, &as_mapping(t.as_deref()?)?)?;
         out.push(dashed(&indented(&merged, indent + 2), indent));
     }
-    return Some(out);
+    Some(out)
 }
 
 /// An item with its dash turned into a space, so its lines line up as a mapping
 fn undashed(item: &str, indent: usize) -> String {
     let mut text = item.to_string();
     text.replace_range(indent..indent + 1, " ");
-    return text;
+    text
 }
 
 /// The opposite of `undashed`: a dash where the first line's indent ends
@@ -415,7 +447,7 @@ fn dashed(text: &str, indent: usize) -> String {
     if text.len() > indent + 1 {
         text.replace_range(indent..indent + 1, "-");
     }
-    return text;
+    text
 }
 
 /// Each line without its first `indent` spaces, `None` when a line has fewer
@@ -429,7 +461,7 @@ fn dedented(text: &str, indent: usize) -> Option<String> {
             out.push_str(line.strip_prefix(pad.as_str())?);
         }
     }
-    return Some(out);
+    Some(out)
 }
 
 fn indented(text: &str, indent: usize) -> String {
@@ -441,7 +473,7 @@ fn indented(text: &str, indent: usize) -> String {
         }
         out.push_str(line);
     }
-    return out;
+    out
 }
 
 fn ensure_line_end(text: &mut String) {
@@ -454,14 +486,14 @@ fn ensure_line_end(text: &mut String) {
 /// either side removed is gone. The order is ours, unless only theirs reordered what both kept, and each key one
 /// side added goes before the key after it on that side, or last when it was last there. `None` when both
 /// reordered what they kept differently.
-pub fn merge_sequence(base: &[String], ours: &[String], theirs: &[String]) -> Option<Vec<String>> {
+fn merge_sequence(base: &[String], ours: &[String], theirs: &[String]) -> Option<Vec<String>> {
     let has = |list: &[String], k: &String| list.contains(k);
     let kept: Vec<&String> = base
         .iter()
         .filter(|k| has(ours, k) && has(theirs, k))
         .collect();
     let order_in = |list: &[String]| -> Vec<String> {
-        return list.iter().filter(|k| kept.contains(k)).cloned().collect();
+        list.iter().filter(|k| kept.contains(k)).cloned().collect()
     };
     let (order_b, order_o, order_t) = (order_in(base), order_in(ours), order_in(theirs));
     if order_o != order_b && order_t != order_b && order_o != order_t {
@@ -474,7 +506,7 @@ pub fn merge_sequence(base: &[String], ours: &[String], theirs: &[String]) -> Op
     };
     let is_kept = |k: &String| -> bool {
         let in_base = has(base, k);
-        return (has(ours, k) && has(theirs, k)) || !in_base;
+        (has(ours, k) && has(theirs, k)) || !in_base
     };
     let mut out: Vec<String> = first.iter().filter(|k| is_kept(k)).cloned().collect();
     for (i, k) in second.iter().enumerate() {
@@ -486,7 +518,7 @@ pub fn merge_sequence(base: &[String], ours: &[String], theirs: &[String]) -> Op
             .find_map(|n| out.iter().position(|o| o == n));
         out.insert(before.unwrap_or(out.len()), k.clone());
     }
-    return Some(out);
+    Some(out)
 }
 
 #[cfg(test)]
@@ -494,7 +526,7 @@ mod tests {
     use super::*;
 
     fn merged(base: &str, ours: &str, theirs: &str) -> Option<String> {
-        return merge_mapping(base, ours, theirs);
+        merge_mapping(base, ours, theirs).ok()
     }
 
     #[test]

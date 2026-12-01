@@ -226,7 +226,7 @@ test.describe('pages', () => {
 
 		await expect.poll(() => workspace.read(today)).toContain('Slept well');
 		expect(await workspace.read(today)).toMatch(
-			/^---\ntitle: \d{4}-\d{2}-\d{2}\nDate: \d{4}-\d{2}-\d{2}\n---\n## What happened/
+			/^---\ntitle: "\d{4}-\d{2}-\d{2}"\nDate: \d{4}-\d{2}-\d{2}\n---\n## What happened/
 		);
 		await expect(page.getByText("Couldn't save this page")).toBeHidden();
 	});

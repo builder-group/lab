@@ -7,7 +7,7 @@
 //! - Columns become `:::columns` with a `:::column` for each, synced blocks their content, tabs a toggle for each.
 
 use super::fetch::id;
-use kioku_format::frontmatter;
+use kioku_format::yaml;
 use kioku_markdown::{
     Align, Attr, EditAttrs, EditBlock, EditCell, EditInline, EditInlineKind, EditInlineNode,
     EditKind, EditNode, EditRow, ListKind,
@@ -539,11 +539,11 @@ fn web_block(name: &str, url: &str, caption: &str) -> Vec<EditBlock> {
     if url.trim().is_empty() {
         return Vec::new();
     }
-    let mut yaml = format!("url: {}\n", frontmatter::string(url.trim(), false));
+    let mut yaml = format!("url: {}\n", yaml::string_scalar(url.trim(), false));
     if !caption.trim().is_empty() {
         yaml.push_str(&format!(
             "caption: {}\n",
-            frontmatter::string(caption.trim(), false)
+            yaml::string_scalar(caption.trim(), false)
         ));
     }
     return vec![node(EditKind::Fence {

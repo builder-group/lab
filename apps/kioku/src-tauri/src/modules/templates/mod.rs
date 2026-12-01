@@ -27,7 +27,6 @@ use crate::modules::files::names::free_path;
 use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
 use chrono::NaiveDate;
 use kioku_format::frontmatter;
-use kioku_format::layout;
 use kioku_format::names::{self, file_name, NameStyle};
 use kioku_format::title;
 use serde::{Deserialize, Serialize};
@@ -199,7 +198,9 @@ pub fn made_text(
     let made = render::instantiate(&text, &vars).map_err(KiokuError::invalid)?;
     let made = frontmatter::set(&made, set, &[])
         .and_then(|made| title::with_title(&made, title, true))
-        .map_err(|refusal| KiokuError::invalid(refusal.message(template)))?;
+        .map_err(|refusal| {
+            KiokuError::invalid(crate::common::format_words::refusal(refusal, template))
+        })?;
     return Ok((made, linked));
 }
 
@@ -272,7 +273,7 @@ fn new_page_op(page: NewPage) -> Op {
 
 /// The database's `_templates/` folder
 pub fn template_folder(database: &str) -> String {
-    return layout::template_folder(database.trim_matches('/'));
+    return names::template_folder(database.trim_matches('/'));
 }
 
 pub fn template_path(database: &str, name: &str) -> String {
@@ -398,7 +399,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: 2026-11-28\nMood: Calm\nDate: 2026-11-28\n---\n## 28 November 2026\n\nStarted @2026-11-28.\n"
+            "---\ntitle: \"2026-11-28\"\nMood: Calm\nDate: 2026-11-28\n---\n## 28 November 2026\n\nStarted @2026-11-28.\n"
         );
         // There already, it stays as it is
         let again =
@@ -443,7 +444,7 @@ mod tests {
         assert_eq!(second.unwrap().path, "Journal/2026-11-28-2.md");
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: 2026-11-28\nDate: 2026-11-28\n---\nNotes for @2026-11-28\n"
+            "---\ntitle: \"2026-11-28\"\nDate: 2026-11-28\n---\nNotes for @2026-11-28\n"
         );
         assert!(is_titled_today("@Today 2"));
         assert!(!is_titled_today("@Today's plan"));

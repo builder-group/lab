@@ -312,7 +312,7 @@ mod tests {
         assert_eq!(run.made, vec!["Journal/2026-11-28.md".to_string()]);
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: 2026-11-28\nArchived: false\nDate: 2026-11-28\n---\n## 28 November 2026\n"
+            "---\ntitle: \"2026-11-28\"\nArchived: false\nDate: 2026-11-28\n---\n## 28 November 2026\n"
         );
         assert_eq!(run.next_due.as_deref(), Some("2026-11-29T08:00"));
 
@@ -388,7 +388,7 @@ mod tests {
         assert_eq!(run.made, vec!["Journal/2026-11-28.md".to_string()]);
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\ntitle: 2026-11-28\nDate: 2026-11-28\n---\nFixed\n"
+            "---\ntitle: \"2026-11-28\"\nDate: 2026-11-28\n---\nFixed\n"
         );
     }
 
@@ -401,7 +401,7 @@ mod tests {
         assert_eq!(page.path, "Journal/2026-11-28.md");
         assert!(page
             .text
-            .starts_with("---\ntitle: 2026-11-28\nArchived: false\nDate: 2026-11-28\n---\n"));
+            .starts_with("---\ntitle: \"2026-11-28\"\nArchived: false\nDate: 2026-11-28\n---\n"));
         assert!(!exists(&dir, &page.path));
     }
 
@@ -444,7 +444,7 @@ mod tests {
         assert_eq!(friday.made, vec!["Daily/2026-11-27.md".to_string()]);
         assert_eq!(
             read(&dir, "Daily/2026-11-27.md"),
-            "---\ntitle: 2026-11-27\nWeek: \"[[Weekly/23.11 - 29.11 <<]]\"\nDate: 2026-11-27\n---\nToday\n"
+            "---\ntitle: \"2026-11-27\"\nWeek: \"[[Weekly/23.11 - 29.11 <<]]\"\nDate: 2026-11-27\n---\nToday\n"
         );
         assert_eq!(
             wednesday.made,
@@ -455,7 +455,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Daily/2026-12-02.md"),
-            "---\ntitle: 2026-12-02\nWeek: \"[[Weekly/30-11-06-12]]\"\nDate: 2026-12-02\n---\nToday\n"
+            "---\ntitle: \"2026-12-02\"\nWeek: \"[[Weekly/30-11-06-12]]\"\nDate: 2026-12-02\n---\nToday\n"
         );
         assert_eq!(
             read(&dir, "Weekly/30-11-06-12.md"),

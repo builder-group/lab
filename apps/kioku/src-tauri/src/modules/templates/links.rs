@@ -113,7 +113,9 @@ pub fn period_page(
     let text = if repeat.template.is_empty() {
         frontmatter::set("", &set, &[])
             .and_then(|text| title::with_title(&text, &occurrence.title, true))
-            .map_err(|refusal| KiokuError::invalid(refusal.message(folder)))?
+            .map_err(|refusal| {
+                KiokuError::invalid(crate::common::format_words::refusal(refusal, folder))
+            })?
     } else {
         // Its own links name their pages without making them, so databases linking each other's periods never loop
         let (text, _) = templates::made_text(

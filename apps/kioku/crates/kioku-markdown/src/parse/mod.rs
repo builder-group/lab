@@ -40,8 +40,62 @@ pub(crate) const MAX_DEPTH: usize = 100;
 /// Parses a page: its frontmatter and its blocks, with byte spans into `text` at every depth
 pub fn parse(text: &str) -> Document {
     let arena = Arena::new();
-    let root = parse_document(&arena, text, &options());
-    Ctx::new(text).document(root)
+    let front = frontmatter(text);
+    let root = match &front {
+        // comrak reads the body alone, its frontmatter's lines left blank, so every line keeps its number
+        Some(front) => parse_document(&arena, &blanked(text, front.body(text)), &options()),
+        None => parse_document(&arena, text, &options()),
+    };
+    Ctx::new(text).document(root, front)
+}
+
+/// Where a page's frontmatter is, by the body spec's section 2.1: a first line `---`, after a byte order mark, the
+/// YAML, and the next line that is `---`. A line ends in `\n`, `\r\n` or a lone `\r`. `None` without one.
+///
+/// ```
+/// let page = "---\ntitle: Garden plan\n---\nBeds\n";
+/// let front = kioku_markdown::frontmatter(page).unwrap();
+/// assert_eq!(front.yaml.of(page), "title: Garden plan\n");
+/// assert_eq!(&page[front.body(page)..], "Beds\n");
+/// assert!(kioku_markdown::frontmatter("---\n---\n").is_some());
+/// assert!(kioku_markdown::frontmatter("---\nNot closed\n").is_none());
+/// ```
+pub fn frontmatter(text: &str) -> Option<Frontmatter> {
+    let start = if text.starts_with('\u{feff}') {
+        '\u{feff}'.len_utf8()
+    } else {
+        0
+    };
+    let line = |at: usize| {
+        let end = layout::line_end(text, at);
+        (end, end + layout::ending_len(&text.as_bytes()[end..]))
+    };
+    let (end, yaml) = line(start);
+    if &text[start..end] != "---" || yaml == end {
+        return None;
+    }
+    let mut at = yaml;
+    while at < text.len() {
+        let (end, next) = line(at);
+        if &text[at..end] == "---" {
+            return Some(Frontmatter {
+                span: Span(start, end),
+                yaml: Span(yaml, at),
+            });
+        }
+        at = next;
+    }
+    None
+}
+
+/// `text` with every byte before `body` dropped but the line endings, so comrak reads lines blank there
+fn blanked(text: &str, body: usize) -> String {
+    let mut out: String = text[..body]
+        .chars()
+        .filter(|c| matches!(c, '\n' | '\r'))
+        .collect();
+    out.push_str(&text[body..]);
+    out
 }
 
 /// Inline Markdown for one line of text, as a container's title is read: spans are offsets into `text`. A line
@@ -60,7 +114,6 @@ pub(crate) fn options() -> Options<'static> {
     extension.strikethrough = true;
     extension.tasklist = true;
     extension.autolink = true;
-    extension.front_matter_delimiter = Some("---".to_string());
     extension.ofm_callouts = true;
     extension.ofm_comments = true;
     extension.block_directive = true;
@@ -190,41 +243,16 @@ impl<'t> Ctx<'t> {
 
     // MARK: - Blocks
 
-    fn document<'a>(&self, root: &'a AstNode<'a>) -> Document {
-        let frontmatter = root.children().find_map(|child| {
-            let data = child.data.borrow();
-            matches!(data.value, NodeValue::FrontMatter(_))
-                .then(|| self.frontmatter(data.sourcepos))
-        });
+    fn document<'a>(&self, root: &'a AstNode<'a>, frontmatter: Option<Frontmatter>) -> Document {
         let body = frontmatter
             .as_ref()
-            .map_or(0, |f| self.line_of(f.span.1) + 1);
+            .map_or(0, |f| self.line_of(f.body(self.text).max(1) - 1) + 1);
         let blocks = self.blocks(root, &Chain::default(), (body, self.lines.len()));
-        let title = compat::leading_title(self.text, frontmatter.as_ref(), &blocks);
+        let title = compat::leading_title(&blocks);
         Document {
             frontmatter,
             title,
             blocks,
-        }
-    }
-
-    fn frontmatter(&self, pos: Sourcepos) -> Frontmatter {
-        let Span(mut start, end) = self.block_span(pos);
-        if self.text[start..].starts_with('\u{feff}') {
-            start += '\u{feff}'.len_utf8();
-        }
-        // The YAML is the lines between the opening and the closing `---`
-        let first = self.line_of(start);
-        let last = self.line_of(end.saturating_sub(1).max(start));
-        let yaml_start = self.lines.get(first + 1).copied().unwrap_or(end).min(end);
-        let yaml_end = if last > first {
-            self.lines[last]
-        } else {
-            yaml_start
-        };
-        Frontmatter {
-            span: Span(start, end),
-            yaml: Span(yaml_start, yaml_end.max(yaml_start)),
         }
     }
 

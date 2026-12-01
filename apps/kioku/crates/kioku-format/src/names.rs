@@ -1,15 +1,25 @@
-//! Names and paths of a workspace's files, one rule for every writer: the window's ops, `kioku mcp`, templates and
-//! the importers. Paths are workspace-relative with `/` separators. Nothing here reads the disk: callers pass what a
-//! folder holds to `free_name` as `is_taken`. The rules are the format spec's "Names".
+//! Names and paths of a workspace's files, one rule for every writer, by the format spec's "Names". Paths are
+//! workspace-relative with `/` separators. Nothing here reads the disk: callers pass what a folder holds to
+//! `free_name` as `is_taken`.
 //!
 //! - A page is a file ending in `.md`, in any case, so `Notes.MD` is one too. Its title is data, read by `title`;
 //!   its file name is made from the title in the workspace's naming style (`file_name`), a slug: `garden-plan.md`.
 //! - A page's name is its file name without `.md`, and it holds the folder of that name too, its companion, which
 //!   holds its subpages and images. So two names clash when they are the same without `.md` (`name_key`), and a
-//!   name clashes with Windows' reserved device names (`is_reserved`).
+//!   name clashes with Windows' reserved device names.
 //! - Names compare after NFC and Unicode's simple case folding, never folding accents (`fold`).
+//!
+//! ```
+//! use kioku_format::names::{file_name, free_name, name_key, same, NameStyle};
+//!
+//! assert_eq!(file_name("İstanbul", NameStyle::Slug), "istanbul");
+//! assert!(same("Garden-Plan", "garden-plan") && !same("café", "cafe"));
+//! // A page clashes with a folder of its name, and the first free name gets `-2`
+//! let taken = [name_key("garden-plan")];
+//! assert_eq!(free_name("garden-plan.md", false, |key| taken.iter().any(|t| t == key)), "garden-plan-2.md");
+//! ```
 
-use crate::layout::{DATABASE_FILE, HIDDEN_AT_ROOT};
+use crate::layout::{DATABASE_FILE, TEMPLATE_FOLDER};
 use unicode_general_category::{get_general_category, GeneralCategory};
 use unicode_normalization::UnicodeNormalization;
 
@@ -30,10 +40,11 @@ pub enum NameStyle {
 
 /// The name a title gets in `style`, without an extension: for a page add `.md`, for a database's folder nothing.
 /// The one derivation from a title to a name, which every writer asks.
+#[must_use]
 pub fn file_name(title: &str, style: NameStyle) -> String {
-    return match style {
+    match style {
         NameStyle::Slug => slug(title),
-    };
+    }
 }
 
 /// The format spec's slug: NFC and the simple lowercase mapping; the characters of the general categories L, M and Nd
@@ -57,17 +68,17 @@ fn slug(title: &str) -> String {
         name.truncate(end);
         name.truncate(name.trim_end_matches('-').len());
     }
-    return if name.is_empty() {
+    if name.is_empty() {
         UNTITLED.to_string()
     } else {
         name
-    };
+    }
 }
 
 /// Whether a slug keeps the character: a letter, a mark or a decimal digit
 fn is_kept(c: char) -> bool {
     use GeneralCategory::*;
-    return matches!(
+    matches!(
         get_general_category(c),
         UppercaseLetter
             | LowercaseLetter
@@ -78,7 +89,7 @@ fn is_kept(c: char) -> bool {
             | SpacingMark
             | EnclosingMark
             | DecimalNumber
-    );
+    )
 }
 
 /// Unicode's simple lowercase mapping: Rust's full mapping, which differs only for `İ`, whose simple mapping is `i`
@@ -87,49 +98,61 @@ fn simple_lowercase(c: char) -> char {
         return 'i';
     }
     let mut lower = c.to_lowercase();
-    return match (lower.next(), lower.next()) {
+    match (lower.next(), lower.next()) {
         (Some(one), None) => one,
         _ => c,
-    };
+    }
 }
 
 /// An attachment's file name: the slug of its name without the extension, then the extension in lower case, as
-/// `Beach Day.PNG` is `beach-day.png`
+/// `Beach Day.PNG` is `beach-day.png`. Only one to eight ASCII letters and digits after the last dot are an
+/// extension, so the answer is always one name, never a path.
+///
+/// ```
+/// use kioku_format::names::{asset_name, NameStyle};
+///
+/// assert_eq!(asset_name("Beach Day.PNG", NameStyle::Slug), "beach-day.png");
+/// assert_eq!(asset_name("../../etc/passwd", NameStyle::Slug), "etc-passwd");
+/// ```
+#[must_use]
 pub fn asset_name(name: &str, style: NameStyle) -> String {
-    let (stem, extension) = match name.rsplit_once('.') {
-        Some((stem, extension)) if !stem.is_empty() && extension.len() <= 8 => {
-            (stem, Some(extension))
+    let is_extension =
+        |e: &str| (1..=8).contains(&e.len()) && e.bytes().all(|b| b.is_ascii_alphanumeric());
+    match name.rsplit_once('.') {
+        Some((stem, extension)) if !stem.is_empty() && is_extension(extension) => {
+            format!(
+                "{}.{}",
+                file_name(stem, style),
+                extension.to_ascii_lowercase()
+            )
         }
-        _ => (name, None),
-    };
-    let stem = file_name(stem, style);
-    return match extension {
-        Some(extension) => format!("{stem}.{}", extension.to_lowercase()),
-        None => stem,
-    };
+        _ => file_name(name, style),
+    }
 }
 
 /// A name or title as names compare: NFC, then Unicode's simple case folding. Accents stay, so `がっこう` and `かっこう`
 /// are two names.
+#[must_use]
 pub fn fold(text: &str) -> String {
-    return folded(text).collect();
+    folded(text).collect()
 }
 
 /// `fold` without collecting, for comparing in place
-pub fn folded(text: &str) -> impl Iterator<Item = char> + '_ {
-    return text.nfc().map(simple_case_fold);
+fn folded(text: &str) -> impl Iterator<Item = char> + '_ {
+    text.nfc().map(simple_case_fold)
 }
 
 /// Whether two names are the same name, see `fold`
+#[must_use]
 pub fn same(a: &str, b: &str) -> bool {
-    return folded(a).eq(folded(b));
+    folded(a).eq(folded(b))
 }
 
 /// Unicode's simple case folding (CaseFolding.txt, statuses C and S). It is the simple lowercase mapping except for
 /// the characters below: those that fold without having a lowercase, Cherokee, which folds to its capitals, and
 /// `İ`, which has only a Turkic folding and so stays.
 fn simple_case_fold(c: char) -> char {
-    return match c {
+    match c {
         '\u{B5}' => '\u{3BC}',
         '\u{17F}' => 's',
         '\u{345}' | '\u{1FBE}' => '\u{3B9}',
@@ -158,20 +181,21 @@ fn simple_case_fold(c: char) -> char {
         '\u{13F8}'..='\u{13FD}' => char::from_u32(c as u32 - 8).unwrap_or(c),
         '\u{AB70}'..='\u{ABBF}' => char::from_u32(c as u32 - 0xAB70 + 0x13A0).unwrap_or(c),
         c => simple_lowercase(c),
-    };
+    }
 }
 
 /// What a name clashes by: a page's name without `.md`, which its folder of subpages shares, folded. `Garden.md`,
 /// `garden` and `GARDEN.MD` have one key, `garden.png` another.
+#[must_use]
 pub fn name_key(name: &str) -> String {
-    return fold(strip_md(name));
+    fold(strip_md(name))
 }
 
 /// Whether a name is one of Windows' reserved device names, which no file there can have, with any extension:
 /// `con`, `prn`, `aux`, `nul`, `com0` to `com9` and `lpt0` to `lpt9`
-pub fn is_reserved(name: &str) -> bool {
+fn is_reserved(name: &str) -> bool {
     let stem = fold(name.split('.').next().unwrap_or(name));
-    return match stem.as_str() {
+    match stem.as_str() {
         "con" | "prn" | "aux" | "nul" => true,
         _ => {
             let device = stem
@@ -180,79 +204,99 @@ pub fn is_reserved(name: &str) -> bool {
             device
                 .is_some_and(|digit| digit.len() == 1 && digit.bytes().all(|b| b.is_ascii_digit()))
         }
-    };
+    }
 }
 
 /// Whether `path` is a YAML file, such as a database's settings, in any case
+#[must_use]
 pub fn is_yaml(path: &str) -> bool {
     let extension = name_of(path).rsplit_once('.').map(|(_, e)| e);
-    return extension
-        .is_some_and(|e| e.eq_ignore_ascii_case("yaml") || e.eq_ignore_ascii_case("yml"));
+    extension.is_some_and(|e| e.eq_ignore_ascii_case("yaml") || e.eq_ignore_ascii_case("yml"))
 }
 
+/// Whether `path` is a page: it ends in `.md`, in any case
+#[must_use]
 pub fn is_page(path: &str) -> bool {
-    return path.len() > 3
+    path.len() > 3
         && path.is_char_boundary(path.len() - 3)
-        && path[path.len() - 3..].eq_ignore_ascii_case(".md");
+        && path[path.len() - 3..].eq_ignore_ascii_case(".md")
 }
 
 /// Whether `path` is a database's file, a `database.yaml` in a folder. One at the top level makes no database.
+#[must_use]
 pub fn is_database_file(path: &str) -> bool {
-    return database_of(path).is_some();
+    database_of(path).is_some()
 }
 
 /// The database whose file `path` is, its folder: `books` for `books/database.yaml`
+#[must_use]
 pub fn database_of(path: &str) -> Option<&str> {
-    return path
-        .strip_suffix(DATABASE_FILE)?
+    path.strip_suffix(DATABASE_FILE)?
         .strip_suffix('/')
-        .filter(|folder| !folder.is_empty());
+        .filter(|folder| !folder.is_empty())
 }
 
 /// The file of the database in `folder`
+#[must_use]
 pub fn database_file(folder: &str) -> String {
-    return join(folder, DATABASE_FILE);
+    join(folder, DATABASE_FILE)
 }
 
-/// Whether `path` is one of the files at the root the sidebar doesn't list, see `HIDDEN_AT_ROOT`
-pub fn is_hidden(path: &str) -> bool {
-    return HIDDEN_AT_ROOT.contains(&path);
+/// The folder of the templates of the database in `database`, `trips/_templates` for `trips`
+#[must_use]
+pub fn template_folder(database: &str) -> String {
+    join(database, TEMPLATE_FOLDER)
+}
+
+/// The database whose template `path` is, `trips` for `trips/_templates/daily.md`; `None` for any other path
+#[must_use]
+pub fn template_database(path: &str) -> Option<&str> {
+    let database = parent(path).strip_suffix(TEMPLATE_FOLDER)?;
+    match database {
+        "" => None,
+        database => database.strip_suffix('/').filter(|_| is_page(path)),
+    }
 }
 
 /// A page's path without `.md`, which is also its companion folder's; other paths as they are
+#[must_use]
 pub fn strip_md(path: &str) -> &str {
-    return if is_page(path) {
+    if is_page(path) {
         &path[..path.len() - 3]
     } else {
         path
-    };
+    }
 }
 
 /// The last part of a path
+#[must_use]
 pub fn name_of(path: &str) -> &str {
-    return path.rsplit('/').next().unwrap_or(path);
+    path.rsplit('/').next().unwrap_or(path)
 }
 
 /// The last part of a path, without `.md` for a page: a page's name, which links by file name use
+#[must_use]
 pub fn stem_of(path: &str) -> &str {
-    return strip_md(name_of(path));
+    strip_md(name_of(path))
 }
 
 /// The folder a path is in, `""` for the top level
+#[must_use]
 pub fn parent(path: &str) -> &str {
-    return path
-        .rsplit_once('/')
+    path.rsplit_once('/')
         .map(|(folder, _)| folder)
-        .unwrap_or("");
+        .unwrap_or("")
 }
 
+/// `name` in `folder`, `""` being the top level
+#[must_use]
 pub fn join(folder: &str, name: &str) -> String {
     let folder = folder.trim_matches('/');
-    return if folder.is_empty() {
+    if folder.is_empty() {
         name.to_string()
     } else {
         format!("{folder}/{name}")
-    };
+    }
 }
 
 /// `name`, or with `-2`, `-3` and on added before its extension, the first that doesn't clash: whose `name_key`
@@ -260,10 +304,10 @@ pub fn join(folder: &str, name: &str) -> String {
 /// never takes over a folder that isn't its own. `is_dir` says `name` is a folder's, which has no extension.
 pub fn free_name(name: &str, is_dir: bool, is_taken: impl Fn(&str) -> bool) -> String {
     let (stem, extension) = split_extension(name, is_dir);
-    return first_free(is_taken, |n| match n {
+    first_free(is_taken, |n| match n {
         1 => name.to_string(),
         n => format!("{stem}-{n}{extension}"),
-    });
+    })
 }
 
 /// A free name for a copy of the file `name` beside it, marked with `label`: `plan-other-device.md`, then
@@ -271,10 +315,10 @@ pub fn free_name(name: &str, is_dir: bool, is_taken: impl Fn(&str) -> bool) -> S
 pub fn copy_name(name: &str, label: &str, is_taken: impl Fn(&str) -> bool) -> String {
     let (stem, extension) = split_extension(name, false);
     let label = file_name(label, NameStyle::Slug);
-    return first_free(is_taken, |n| match n {
+    first_free(is_taken, |n| match n {
         1 => format!("{stem}-{label}{extension}"),
         n => format!("{stem}-{label}-{n}{extension}"),
-    });
+    })
 }
 
 /// A name's stem and its extension with the dot: `.md` for a page in any case, none for a folder
@@ -285,10 +329,10 @@ fn split_extension(name: &str, is_dir: bool) -> (&str, &str) {
     if is_page(name) {
         return name.split_at(name.len() - 3);
     }
-    return match name.rfind('.') {
+    match name.rfind('.') {
         Some(dot) if dot > 0 => name.split_at(dot),
         _ => (name, ""),
-    };
+    }
 }
 
 /// The first of `candidate(1)`, `candidate(2)` and on that doesn't clash
@@ -304,14 +348,15 @@ fn first_free(is_taken: impl Fn(&str) -> bool, candidate: impl Fn(usize) -> Stri
 
 /// The name of what belongs with a page or folder named `name`: a page's folder of the same name, or a folder's
 /// page. `None` for other files.
+#[must_use]
 pub fn companion(name: &str, is_dir: bool) -> Option<String> {
-    return if is_dir {
+    if is_dir {
         Some(format!("{name}.md"))
     } else if is_page(name) {
         Some(strip_md(name).to_string())
     } else {
         None
-    };
+    }
 }
 
 #[cfg(test)]
@@ -320,7 +365,7 @@ mod tests {
     use std::collections::HashSet;
 
     fn slug(title: &str) -> String {
-        return file_name(title, NameStyle::Slug);
+        file_name(title, NameStyle::Slug)
     }
 
     #[test]
@@ -373,6 +418,26 @@ mod tests {
         );
         assert_eq!(asset_name(".hidden", NameStyle::Slug), "hidden");
         assert_eq!(asset_name("notes", NameStyle::Slug), "notes");
+        // Only letters and digits after the last dot are an extension, so no path gets through
+        assert_eq!(asset_name("evil./../../etc", NameStyle::Slug), "evil-etc");
+        assert_eq!(asset_name("a.b c", NameStyle::Slug), "a-b-c");
+        assert_eq!(asset_name("x.P/NG", NameStyle::Slug), "x-p-ng");
+        assert_eq!(
+            asset_name("archive.tar.GZ", NameStyle::Slug),
+            "archive-tar.gz"
+        );
+    }
+
+    #[test]
+    fn a_template_lives_in_its_databases_templates_folder() {
+        assert_eq!(template_folder("trips/packing"), "trips/packing/_templates");
+        assert_eq!(
+            template_database("trips/_templates/daily.md"),
+            Some("trips")
+        );
+        assert_eq!(template_database("_templates/daily.md"), None);
+        assert_eq!(template_database("trips/_templates/photo.png"), None);
+        assert_eq!(template_database("trips/daily.md"), None);
     }
 
     #[test]
@@ -392,7 +457,7 @@ mod tests {
     fn a_name_clashes_with_a_file_or_folder_of_the_same_name_and_windows_device_names() {
         let free = |name: &str, is_dir: bool, there: &[&str]| {
             let taken: HashSet<String> = there.iter().map(|n| name_key(n)).collect();
-            return free_name(name, is_dir, |key| taken.contains(key));
+            free_name(name, is_dir, |key| taken.contains(key))
         };
         assert_eq!(free("garden-plan.md", false, &[]), "garden-plan.md");
         assert_eq!(
@@ -443,7 +508,7 @@ mod tests {
     fn a_copy_takes_a_free_slug_marked_with_its_label() {
         let copy = |name: &str, there: &[&str]| {
             let taken: HashSet<String> = there.iter().map(|n| name_key(n)).collect();
-            return copy_name(name, "other device", |key| taken.contains(key));
+            copy_name(name, "other device", |key| taken.contains(key))
         };
         assert_eq!(copy("plan.MD", &[]), "plan-other-device.MD");
         assert_eq!(

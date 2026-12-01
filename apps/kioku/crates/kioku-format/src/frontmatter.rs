@@ -7,22 +7,44 @@
 //! Items of a block list that stay are kept line by line.
 //!
 //! Every change is read back before it is answered: the properties must be the old ones with only the change made,
-//! and the body must be the same, or the change is refused with `Refusal::Unsafe` rather than written.
+//! and the body must be the same, or the change is refused with [`Refusal::Unsafe`] rather than written.
+//!
+//! A value is written by the format spec's "YAML values". A property's string that YAML 1.1 reads as a date,
+//! `Due: 2026-12-04`, is written plain, since a property without a type reads as a date by its value. The page's own
+//! keys that hold text, `title`, `icon`, `cover`, `aliases` and `order`, quote it: `title: "2026-12-04"`.
+//!
+//! Where frontmatter starts and ends is the page body's rule, `kioku_markdown::frontmatter`.
+//!
+//! ```
+//! use kioku_format::frontmatter;
+//! use serde_json::{json, Map};
+//!
+//! let page = "---\nStatus: Draft # by hand\nTags: [a, b]\n---\nBody\n";
+//! let set = Map::from_iter([("Status".to_string(), json!("Done"))]);
+//! let changed = frontmatter::set(page, &set, &[]).unwrap();
+//! assert_eq!(changed, "---\nStatus: Done # by hand\nTags: [a, b]\n---\nBody\n");
+//! assert_eq!(frontmatter::read(&changed).unwrap()["Tags"], json!(["a", "b"]));
+//! ```
 
-use crate::yaml;
+use crate::order;
+use crate::title::{ALIASES_KEY, TITLE_KEY};
+use crate::yaml::{self, scalar, Dates, Quote};
 use serde_json::{Map, Value};
-use yaml_rust2::{Yaml, YamlLoader};
+use std::fmt;
+use yaml_rust2::Yaml;
 
-/// The key of when a page was made, written by an import from the source's own record, such as Notion's: a local
-/// `YYYY-MM-DDTHH:MM`, which the page's Info shows over the version that added the file
+/// The key of when a page was made: a day `2026-11-27` or a local time `2026-11-27T10:00`
 pub const CREATED_KEY: &str = "created";
 
-/// The key of Lock page, `locked: true`, which keeps the page from edits in the app until it is unlocked; an import
-/// writes it from Notion's own
+/// The key of a locked page, `locked: true`, left out otherwise
 pub const LOCKED_KEY: &str = "locked";
+
+/// The page's own keys whose values are text, so a value that YAML 1.1 reads as a date is quoted
+const TEXT_KEYS: [&str; 5] = [TITLE_KEY, "icon", "cover", ALIASES_KEY, order::KEY];
 
 /// Why a frontmatter can't be changed
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Refusal {
     /// The frontmatter doesn't read as YAML properties, such as a half-typed edit by hand, so changing a property
     /// could drop the others
@@ -31,92 +53,91 @@ pub enum Refusal {
     Unsafe,
 }
 
-impl Refusal {
-    /// The refusal for the person or an agent, naming the page by `name`
-    pub fn message(self, name: &str) -> String {
-        return match self {
-            Refusal::Unreadable => format!(
-                "The frontmatter of {name} can't be read, so its properties can't be changed. Fix the YAML at the top of the page first."
-            ),
-            Refusal::Unsafe => format!(
-                "The properties of {name} can't be changed without changing more of its frontmatter. Change them in the file by hand."
-            ),
-        };
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Refusal::Unreadable => "the frontmatter isn't a YAML mapping",
+            Refusal::Unsafe => "the change wouldn't read back as written",
+        })
     }
 }
 
-/// A text split at its frontmatter: an opening line `---`, the YAML, and the first line that is `---` again
+impl std::error::Error for Refusal {}
+
+/// A text split at its frontmatter: an opening line `---`, the YAML, and the next line that is `---`
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Split<'a> {
-    /// The opening `---` line with its line ending, after the text's byte order mark when it has one
+    /// The opening `---` line with its line ending, and the text's byte order mark before it when it has one
     pub open: &'a str,
     /// The YAML between the two lines, each line with its line ending
     pub yaml: &'a str,
     /// The closing `---` line, with its line ending unless the text ends there
     pub close: &'a str,
+    /// The text after the closing line
     pub body: &'a str,
 }
 
 /// The text's frontmatter and body, `None` when it has no frontmatter
+#[must_use]
 pub fn split(text: &str) -> Option<Split<'_>> {
-    let mark = bom(text).len();
-    let open = if text[mark..].starts_with("---\n") {
-        mark + 4
-    } else if text[mark..].starts_with("---\r\n") {
-        mark + 5
-    } else {
-        return None;
-    };
-    let mut at = open;
-    while at < text.len() {
-        let end = text[at..].find('\n').map_or(text.len(), |i| at + i + 1);
-        let line = &text[at..end];
-        if without_eol(line) == "---" {
-            return Some(Split {
-                open: &text[..open],
-                yaml: &text[open..at],
-                close: line,
-                body: &text[end..],
-            });
-        }
-        at = end;
-    }
-    return None;
+    let front = kioku_markdown::frontmatter(text)?;
+    let body = front.body(text);
+    Some(Split {
+        open: &text[..front.yaml.0],
+        yaml: front.yaml.of(text),
+        close: &text[front.yaml.1..body],
+        body: &text[body..],
+    })
 }
 
 /// The byte order mark that starts `text`, as Windows editors write it, or `""`. It stays first, before a frontmatter.
 fn bom(text: &str) -> &'static str {
-    return if text.starts_with('\u{feff}') {
+    if text.starts_with('\u{feff}') {
         "\u{feff}"
     } else {
         ""
-    };
+    }
 }
 
 /// A page's properties and its body. Frontmatter that doesn't read as YAML properties reads as none.
+#[must_use]
 pub fn parse(text: &str) -> (Map<String, Value>, &str) {
-    return match split(text) {
+    match split(text) {
         Some(split) => (properties(split.yaml).unwrap_or_default(), split.body),
         None => (Map::new(), text),
-    };
+    }
 }
 
-/// The properties of a page's text, `Refusal::Unreadable` when its frontmatter doesn't read as YAML properties
+/// The properties of a page's text
+///
+/// # Errors
+///
+/// [`Refusal::Unreadable`] when its frontmatter doesn't read as YAML properties.
 pub fn read(text: &str) -> Result<Map<String, Value>, Refusal> {
-    return match split(text) {
+    match split(text) {
         Some(split) => properties(split.yaml).ok_or(Refusal::Unreadable),
         None => Ok(Map::new()),
-    };
+    }
 }
 
 /// Sets each of `set` and removes each of `remove`, keeping every other byte. A `null` in `set` removes the
 /// property too. A property the page doesn't have yet is added at the end of its frontmatter, which is made when
 /// the page has none, and a frontmatter left with no lines is taken away.
+///
+/// # Errors
+///
+/// [`Refusal::Unreadable`] when the frontmatter doesn't read as YAML properties, [`Refusal::Unsafe`] when the change
+/// wouldn't read back as meant.
 pub fn set(text: &str, set: &Map<String, Value>, remove: &[String]) -> Result<String, Refusal> {
-    return set_with_empty(text, set, remove, &[]);
+    set_with_empty(text, set, remove, &[])
 }
 
 /// `set`, and keeps each of `empty` as a property with no value, written `Name:` as Obsidian writes one: a property a
 /// page has before it has a value, or whose value was cleared
+///
+/// # Errors
+///
+/// As [`set`].
 pub fn set_with_empty(
     text: &str,
     set: &Map<String, Value>,
@@ -147,11 +168,15 @@ pub fn set_with_empty(
         expected.remove(key);
         doc.remove(key);
     }
-    return checked(text, doc.finish(), &expected);
+    checked(text, doc.finish(), &expected)
 }
 
 /// `set` of one list, which a property new to the text gets one item per line, like a list of links. An empty list
 /// removes the property.
+///
+/// # Errors
+///
+/// As [`set`].
 pub fn set_list(text: &str, key: &str, items: &[Value]) -> Result<String, Refusal> {
     let mut expected = read(text)?;
     let mut doc = Doc::new(text);
@@ -160,7 +185,8 @@ pub fn set_list(text: &str, key: &str, items: &[Value]) -> Result<String, Refusa
         expected.remove(key);
         doc.remove(key);
     } else if doc.find(key).is_none() {
-        let lines = block_list(&key_text(key, Quote::Plain), items, doc.newline);
+        let key_text = yaml::key(key, Quote::Plain, false);
+        let lines = block_list(&key_text, items, doc.newline, dates_of(key));
         doc.lines.extend(lines);
         expected.insert(key.to_string(), value);
     } else {
@@ -169,13 +195,17 @@ pub fn set_list(text: &str, key: &str, items: &[Value]) -> Result<String, Refusa
         }
         expected.insert(key.to_string(), value);
     }
-    return checked(text, doc.finish(), &expected);
+    checked(text, doc.finish(), &expected)
 }
 
 /// Sets the entry `name` of the mapping under the property `key` to `value`, `None` taking it out, such as one type in
 /// `properties:` of `kioku.yaml`. In a mapping of one entry per line only the entry's lines change, and it is written
 /// on one line, a mapping as `{ type: select, options: [A] }`; a key whose value is another form, such as a flow
 /// mapping, is written again as a whole. A key without a mapping yet gets one, and goes when its last entry does.
+///
+/// # Errors
+///
+/// As [`set`], and [`Refusal::Unsafe`] when `key` holds something other than a mapping.
 pub fn set_entry(
     text: &str,
     key: &str,
@@ -202,11 +232,15 @@ pub fn set_entry(
             doc.set(key, &Value::Object(entries));
         }
     }
-    return checked(text, doc.finish(), &expected);
+    checked(text, doc.finish(), &expected)
 }
 
 /// Renames the property `from` to `to`, keeping its value's lines and how its key is quoted. A value already under
 /// `to` gives way to the renamed one. The text as it is when it has no `from`.
+///
+/// # Errors
+///
+/// As [`set`].
 pub fn rename_key(text: &str, from: &str, to: &str) -> Result<String, Refusal> {
     let mut expected = read(text)?;
     let Some(value) = expected.remove(from) else {
@@ -219,11 +253,15 @@ pub fn rename_key(text: &str, from: &str, to: &str) -> Result<String, Refusal> {
     let mut doc = Doc::new(text);
     doc.remove(to);
     doc.rename(from, to);
-    return checked(text, doc.finish(), &expected);
+    checked(text, doc.finish(), &expected)
 }
 
 /// Renames the option `from` of `property` to `to`, as its value or an item of its list; `None` removes it, and the
 /// property with it when no item is left. The text as it is when the property doesn't have the option.
+///
+/// # Errors
+///
+/// As [`set`].
 pub fn rename_option(
     text: &str,
     property: &str,
@@ -248,7 +286,7 @@ pub fn rename_option(
     };
     let mut change = Map::new();
     change.insert(property.to_string(), next.unwrap_or(Value::Null));
-    return set(text, &change, &[]);
+    set(text, &change, &[])
 }
 
 /// `after` when it reads as `expected` with the body of `before`, so no change ever writes more or less than it
@@ -262,29 +300,52 @@ fn checked(before: &str, after: String, expected: &Map<String, Value>) -> Result
     if !is_same_body || read(&after).as_ref() != Ok(expected) {
         return Err(Refusal::Unsafe);
     }
-    return Ok(after);
+    Ok(after)
 }
 
 // MARK: - Reading YAML
 
 /// The properties of a frontmatter's YAML, `None` when it isn't a mapping
-fn properties(yaml: &str) -> Option<Map<String, Value>> {
-    let docs = YamlLoader::load_from_str(yaml).ok()?;
-    return match docs.into_iter().next() {
+fn properties(text: &str) -> Option<Map<String, Value>> {
+    match yaml::first(text).ok()? {
         None | Some(Yaml::Null) => Some(Map::new()),
         Some(Yaml::Hash(hash)) => Some(
             hash.into_iter()
-                .filter_map(|(k, v)| return Some((yaml::key_text(k)?, yaml::to_json(v))))
+                .filter_map(|(k, v)| Some((yaml::key_json(k)?, yaml::value_json(v))))
                 .collect(),
         ),
         Some(_) => None,
-    };
+    }
 }
 
 /// One YAML value written on its own, such as a list item's text
 fn value_of(text: &str) -> Option<Value> {
-    let doc = YamlLoader::load_from_str(text).ok()?.into_iter().next()?;
-    return Some(yaml::to_json(doc));
+    Some(yaml::value_json(yaml::first(text).ok()??))
+}
+
+/// How a value of `key` writes a string YAML 1.1 reads as a date, see the module's docs
+fn dates_of(key: &str) -> Dates {
+    if TEXT_KEYS.contains(&key) {
+        Dates::Quoted
+    } else {
+        Dates::Plain
+    }
+}
+
+/// `text` with `key` set to `value`: where it is, else as the first key, as a writer orders the page's own keys in a
+/// page it makes
+pub(crate) fn set_first(text: &str, key: &str, value: &Value) -> Result<String, Refusal> {
+    let mut expected = read(text)?;
+    let mut doc = Doc::new(text);
+    if doc.find(key).is_some() {
+        doc.set(key, value);
+    } else {
+        let key_text = yaml::key(key, Quote::Plain, false);
+        let lines = fresh(&key_text, value, doc.newline, dates_of(key));
+        doc.lines.splice(0..0, lines);
+    }
+    expected.insert(key.to_string(), value.clone());
+    checked(text, doc.finish(), &expected)
 }
 
 // MARK: - Lines
@@ -301,25 +362,22 @@ struct Doc<'a> {
 impl<'a> Doc<'a> {
     fn new(text: &'a str) -> Doc<'a> {
         let split = split(text);
-        let is_crlf = match &split {
-            Some(split) => split.open.ends_with("\r\n"),
-            None => text.find('\n').is_some_and(|i| text[..i].ends_with('\r')),
-        };
+        let first = split.as_ref().map_or(text, |s| s.open);
         let lines = split.as_ref().map_or(Vec::new(), |s| {
-            s.yaml.split_inclusive('\n').map(str::to_string).collect()
+            lines_of(s.yaml).map(str::to_string).collect()
         });
-        return Doc {
+        Doc {
             text,
             split,
-            newline: if is_crlf { "\r\n" } else { "\n" },
+            newline: newline_of(first),
             lines,
-        };
+        }
     }
 
     /// The text with the changed lines
     fn finish(self) -> String {
         let is_empty = self.lines.iter().all(|line| line.trim().is_empty());
-        return match self.split {
+        match self.split {
             // Taken away once its last property is, not when it had none to begin with
             Some(split) if is_empty && !split.yaml.trim().is_empty() => {
                 format!("{}{}", bom(split.open), split.body)
@@ -339,7 +397,7 @@ impl<'a> Doc<'a> {
                 bom = bom(self.text),
                 nl = self.newline
             ),
-        };
+        }
     }
 
     /// The lines of the first property named `name`: its key's line and the lines its value goes on to
@@ -356,7 +414,7 @@ impl<'a> Doc<'a> {
                 });
             }
         }
-        return None;
+        None
     }
 
     /// The end of the property starting at `start`: indented lines and list items below it, with blank lines and
@@ -374,7 +432,7 @@ impl<'a> Doc<'a> {
                 break;
             }
         }
-        return end;
+        end
     }
 
     fn set(&mut self, name: &str, value: &Value) {
@@ -384,7 +442,8 @@ impl<'a> Doc<'a> {
                 self.lines.splice(entry.start..entry.end, lines);
             }
             None => {
-                let lines = fresh(&key_text(name, Quote::Plain), value, self.newline);
+                let key = yaml::key(name, Quote::Plain, false);
+                let lines = fresh(&key, value, self.newline, dates_of(name));
                 self.lines.extend(lines);
             }
         }
@@ -400,7 +459,7 @@ impl<'a> Doc<'a> {
                 self.lines.splice(entry.start..entry.end, [empty]);
             }
             None => {
-                let key = key_text(name, Quote::Plain);
+                let key = yaml::key(name, Quote::Plain, false);
                 self.lines.push(format!("{key}:{}", self.newline));
             }
         }
@@ -416,13 +475,14 @@ impl<'a> Doc<'a> {
     /// `key` holds anything else, such as a flow mapping, so the caller writes it as a whole.
     fn set_entry(&mut self, key: &str, name: &str, value: Option<&Value>) -> bool {
         let line_of = |indent: &str, eol: &str, value: &Value| {
-            let key = key_text(name, Quote::Plain);
-            return format!("{indent}{key}: {}{eol}", scalar(value, Quote::Plain, false));
+            let key = yaml::key(name, Quote::Plain, false);
+            let value = scalar(value, Quote::Plain, false, Dates::Plain);
+            format!("{indent}{key}: {value}{eol}")
         };
         let Some(entry) = self.find(key) else {
             if let Some(value) = value {
                 let eol = self.newline;
-                let head = format!("{}:{eol}", key_text(key, Quote::Plain));
+                let head = format!("{}:{eol}", yaml::key(key, Quote::Plain, false));
                 self.lines.extend([head, line_of("  ", eol, value)]);
             }
             return true;
@@ -435,7 +495,7 @@ impl<'a> Doc<'a> {
         let eol = eol_of(&self.lines[entry.start], self.newline).to_string();
         let is_entry_line = |line: &str| {
             let content = without_eol(line);
-            return !content.trim().is_empty() && !content.trim_start().starts_with('#');
+            !content.trim().is_empty() && !content.trim_start().starts_with('#')
         };
         let children = entry.start + 1..entry.end;
         let indent = self.lines[children.clone()]
@@ -443,8 +503,7 @@ impl<'a> Doc<'a> {
             .find(|line| is_entry_line(line))
             .map_or("  ".to_string(), |line| {
                 let content = without_eol(line);
-                return content[..content.len() - content.trim_start_matches(is_blank).len()]
-                    .to_string();
+                content[..content.len() - content.trim_start_matches(is_blank).len()].to_string()
             });
         // Each entry's first line, at the mapping's indent; anything else there, such as a list, is written whole
         let mut found = None;
@@ -489,13 +548,13 @@ impl<'a> Doc<'a> {
                 }
             }
         }
-        return true;
+        true
     }
 
     fn rename(&mut self, from: &str, to: &str) {
         if let Some(entry) = self.find(from) {
             let line = &self.lines[entry.start];
-            let key = key_text(to, entry.key.quote);
+            let key = yaml::key(to, entry.key.quote, false);
             self.lines[entry.start] = format!("{key}{}", &line[entry.key.end..]);
         }
     }
@@ -505,7 +564,8 @@ impl<'a> Doc<'a> {
         let line = &self.lines[entry.start];
         let eol = eol_of(line, self.newline);
         let lines = &self.lines[entry.start..entry.end];
-        return match (form_of(lines, entry), value) {
+        let dates = dates_of(&entry.key.name);
+        match (form_of(lines, entry), value) {
             (
                 Form::Scalar {
                     before,
@@ -514,12 +574,12 @@ impl<'a> Doc<'a> {
                 },
                 v,
             ) if !v.is_array() && !v.is_object() => {
-                vec![format!("{before}{}{after}", scalar(v, quote, false))]
+                vec![format!("{before}{}{after}", scalar(v, quote, false, dates))]
             }
             (Form::Flow { before, after }, Value::Array(_)) => {
                 vec![format!(
                     "{before}{}{after}",
-                    scalar(value, Quote::Plain, false)
+                    scalar(value, Quote::Plain, false, dates)
                 )]
             }
             (
@@ -531,11 +591,11 @@ impl<'a> Doc<'a> {
                 Value::Array(values),
             ) if !values.is_empty() => {
                 let mut out = vec![head];
-                out.extend(block_items(&items, values, &indent, eol));
+                out.extend(block_items(&items, values, &indent, eol, dates));
                 out
             }
-            _ => fresh(&line[..entry.key.end], value, eol),
-        };
+            _ => fresh(&line[..entry.key.end], value, eol, dates),
+        }
     }
 }
 
@@ -554,13 +614,6 @@ struct Key {
     end: usize,
     /// Where the line goes on after the colon
     after_colon: usize,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Quote {
-    Plain,
-    Single,
-    Double,
 }
 
 /// How a property's value is written, for writing a new value the same way
@@ -618,14 +671,14 @@ fn form_of(lines: &[String], entry: &Entry) -> Form {
             _ => Form::Other,
         };
     }
-    return match token(value) {
+    match token(value) {
         Some((quote, end)) => Form::Scalar {
             before: content[..start].to_string(),
             quote,
             after: format!("{}{eol}", &value[end..]),
         },
         None => Form::Other,
-    };
+    }
 }
 
 /// A block list below `head`, `None` when the lines are something else
@@ -658,16 +711,22 @@ fn block_of(head: &str, lines: &[String]) -> Option<Form> {
             after: line[start + end..].to_string(),
         });
     }
-    return Some(Form::Block {
+    Some(Form::Block {
         head: head.to_string(),
         indent: indent?,
         items,
-    });
+    })
 }
 
 /// The lines of a block list holding `values`: an item that stays keeps its line, a changed one takes the place
 /// and form of the one it replaces, and a new one is written with the list's indent
-fn block_items(items: &[Item], values: &[Value], indent: &str, eol: &str) -> Vec<String> {
+fn block_items(
+    items: &[Item],
+    values: &[Value],
+    indent: &str,
+    eol: &str,
+    dates: Dates,
+) -> Vec<String> {
     let mut used = vec![false; items.len()];
     let kept: Vec<Option<usize>> = values
         .iter()
@@ -677,7 +736,7 @@ fn block_items(items: &[Item], values: &[Value], indent: &str, eol: &str) -> Vec
             if let Some(i) = found {
                 used[i] = true;
             }
-            return found;
+            found
         })
         .collect();
     let mut out = Vec::new();
@@ -692,168 +751,46 @@ fn block_items(items: &[Item], values: &[Value], indent: &str, eol: &str) -> Vec
             out.push(format!(
                 "{}{}{}",
                 item.before,
-                scalar(value, item.quote, false),
+                scalar(value, item.quote, false, dates),
                 item.after
             ));
         } else {
             out.push(format!(
                 "{indent}- {}{eol}",
-                scalar(value, Quote::Plain, false)
+                scalar(value, Quote::Plain, false, dates)
             ));
         }
     }
-    return out;
+    out
 }
 
 /// A property written new: a list of links one per line, so each shows as its own line in a diff, and other
 /// values on the key's line
-fn fresh(key: &str, value: &Value, eol: &str) -> Vec<String> {
+fn fresh(key: &str, value: &Value, eol: &str, dates: Dates) -> Vec<String> {
     let is_link = |item: &Value| {
-        return item
-            .as_str()
-            .is_some_and(|s| s.starts_with("[[") && s.ends_with("]]"));
+        item.as_str()
+            .is_some_and(|s| s.starts_with("[[") && s.ends_with("]]"))
     };
-    return match value {
+    match value {
         Value::Array(items) if !items.is_empty() && items.iter().all(is_link) => {
-            block_list(key, items, eol)
+            block_list(key, items, eol, dates)
         }
         _ => vec![format!(
             "{key}: {}{eol}",
-            scalar(value, Quote::Plain, false)
+            scalar(value, Quote::Plain, false, dates)
         )],
-    };
+    }
 }
 
 /// A list property written new, one item per line
-fn block_list(key: &str, items: &[Value], eol: &str) -> Vec<String> {
+fn block_list(key: &str, items: &[Value], eol: &str, dates: Dates) -> Vec<String> {
     let mut lines = vec![format!("{key}:{eol}")];
     lines.extend(
         items
             .iter()
-            .map(|item| format!("  - {}{eol}", scalar(item, Quote::Plain, false))),
+            .map(|item| format!("  - {}{eol}", scalar(item, Quote::Plain, false, dates))),
     );
-    return lines;
-}
-
-// MARK: - Writing YAML
-
-/// A string as YAML on one line, plain where that reads back as the same string, also for YAML 1.1 readers, else
-/// double-quoted, as this writer writes a new value. `in_flow` is for an item of a flow list or mapping, where `,`,
-/// `[`, `]`, `{` and `}` need quotes. The importers write their YAML with it, so imported files quote like the app.
-pub fn string(s: &str, in_flow: bool) -> String {
-    return scalar(&Value::String(s.to_string()), Quote::Plain, in_flow);
-}
-
-/// A value as YAML on one line, in `quote` where a string can be written so. `in_flow` is for an item of a flow
-/// list or mapping, where `,`, `[`, `]`, `{` and `}` need quotes.
-fn scalar(value: &Value, quote: Quote, in_flow: bool) -> String {
-    return match value {
-        Value::String(s) => match quote {
-            Quote::Double => double(s),
-            Quote::Single if !s.contains(|c: char| c.is_control()) => {
-                format!("'{}'", s.replace('\'', "''"))
-            }
-            _ if is_plain(s, in_flow) => s.clone(),
-            _ => double(s),
-        },
-        Value::Array(items) => format!(
-            "[{}]",
-            items
-                .iter()
-                .map(|item| scalar(item, Quote::Plain, true))
-                .collect::<Vec<_>>()
-                .join(", ")
-        ),
-        Value::Object(map) if map.is_empty() => "{}".to_string(),
-        Value::Object(map) => {
-            // A date range reads `{ start, end }`, as the importer and people write it, and a property's type in
-            // kioku.yaml `{ type, options }`
-            let mut entries: Vec<(&String, &Value)> = map.iter().collect();
-            entries.sort_by_key(|(k, _)| {
-                return (
-                    k.as_str() != "start",
-                    k.as_str() != "end",
-                    k.as_str() != "type",
-                );
-            });
-            let entries: Vec<String> = entries
-                .into_iter()
-                .map(|(k, v)| format!("{}: {}", scalar_key(k), scalar(v, Quote::Plain, true)))
-                .collect();
-            format!("{{ {} }}", entries.join(", "))
-        }
-        Value::Null => "null".to_string(),
-        other => other.to_string(),
-    };
-}
-
-fn scalar_key(name: &str) -> String {
-    return if is_plain(name, true) {
-        name.to_string()
-    } else {
-        double(name)
-    };
-}
-
-/// A key as YAML, in `quote` where it was written so, else plain when that reads back as the same text
-fn key_text(name: &str, quote: Quote) -> String {
-    return match quote {
-        Quote::Double => double(name),
-        Quote::Single if !name.contains(|c: char| c.is_control()) => {
-            format!("'{}'", name.replace('\'', "''"))
-        }
-        _ if is_plain(name, false) => name.to_string(),
-        _ => double(name),
-    };
-}
-
-/// JSON's double-quoted string, which YAML reads the same
-fn double(s: &str) -> String {
-    return Value::String(s.to_string()).to_string();
-}
-
-/// Whether `s` written plain reads back as the same string, not as another type or with other text
-fn is_plain(s: &str, in_flow: bool) -> bool {
-    // YAML 1.1 also reads y, n, on and off as booleans, and = and << specially
-    let reserved = [
-        "true", "false", "null", "yes", "no", "on", "off", "y", "n", "~", "=", "<<",
-    ];
-    return !s.is_empty()
-        && s.trim() == s
-        && !s.contains(|c: char| c.is_control())
-        && !s.contains(": ")
-        && !s.contains(" #")
-        && !s.ends_with(':')
-        && !s.starts_with(|c: char| "-?:,[]{}#&*!|>'\"%@`".contains(c))
-        && !(in_flow && s.contains(|c: char| ",[]{}".contains(c)))
-        && !reserved.contains(&s.to_lowercase().as_str())
-        && !reads_as_number(s);
-}
-
-/// Whether a YAML 1.1 or 1.2 reader would take `s`, written plain, as a number: `0x1F`, `0o17`, `017`,
-/// `1_000`, `1e3`, `.inf`, `.NaN` or a base 60 number like `10:30`. Dates aren't counted: the workspace
-/// format writes them plain and reads them as strings.
-fn reads_as_number(s: &str) -> bool {
-    let body = s.strip_prefix(['+', '-']).unwrap_or(s);
-    let lower = body.to_lowercase();
-    if lower.starts_with("0x") || lower.starts_with("0o") || lower.starts_with("0b") {
-        return lower.len() > 2
-            && lower[2..]
-                .chars()
-                .all(|c| c.is_ascii_hexdigit() || c == '_');
-    }
-    if [".inf", ".nan"].contains(&lower.as_str()) {
-        return true;
-    }
-    if body.replace('_', "").parse::<f64>().is_ok() {
-        return true;
-    }
-    let is_base_60 = body.starts_with(|c: char| c.is_ascii_digit())
-        && body.contains(':')
-        && body
-            .chars()
-            .all(|c| c.is_ascii_digit() || matches!(c, ':' | '.' | '_'));
-    return is_base_60;
+    lines
 }
 
 // MARK: - Taking lines apart
@@ -898,12 +835,12 @@ fn key_of(line: &str) -> Option<Key> {
     if !content[after_colon..].is_empty() && !content[after_colon..].starts_with(is_blank) {
         return None;
     }
-    return Some(Key {
+    Some(Key {
         name,
         quote,
         end,
         after_colon,
-    });
+    })
 }
 
 /// A scalar at the start of `value`: its quotes and where it ends, `None` for anything else, such as a flow
@@ -923,7 +860,7 @@ fn token(value: &str) -> Option<(Quote, usize)> {
             (Quote::Plain, value[..end].trim_end().len())
         }
     };
-    return is_rest(&value[end..]).then_some((quote, end));
+    is_rest(&value[end..]).then_some((quote, end))
 }
 
 /// Where a flow list that starts `value` ends, after its `]`
@@ -952,13 +889,13 @@ fn flow_end(value: &str) -> Option<usize> {
             _ => {}
         }
     }
-    return None;
+    None
 }
 
 /// Whether what follows a value on its line is only blanks and a comment
 fn is_rest(rest: &str) -> bool {
     let trimmed = rest.trim_start_matches(is_blank);
-    return trimmed.is_empty() || (trimmed.starts_with('#') && trimmed.len() < rest.len());
+    trimmed.is_empty() || (trimmed.starts_with('#') && trimmed.len() < rest.len())
 }
 
 fn closing_double(text: &str) -> Option<usize> {
@@ -972,7 +909,7 @@ fn closing_double(text: &str) -> Option<usize> {
             _ => {}
         }
     }
-    return None;
+    None
 }
 
 fn closing_single(text: &str) -> Option<usize> {
@@ -986,21 +923,51 @@ fn closing_single(text: &str) -> Option<usize> {
             }
         }
     }
-    return None;
+    None
 }
 
 fn is_blank(c: char) -> bool {
-    return c == ' ' || c == '\t';
+    c == ' ' || c == '\t'
+}
+
+/// The lines of `text`, each with its line ending: `\n`, `\r\n` or a lone `\r`
+fn lines_of(text: &str) -> impl Iterator<Item = &str> {
+    let mut rest = text;
+    std::iter::from_fn(move || {
+        if rest.is_empty() {
+            return None;
+        }
+        let end = rest.find(['\n', '\r']).map_or(rest.len(), |at| {
+            at + if rest[at..].starts_with("\r\n") { 2 } else { 1 }
+        });
+        let (line, after) = rest.split_at(end);
+        rest = after;
+        Some(line)
+    })
+}
+
+/// The line ending of `text`'s first line, `\n` when it has none
+pub(crate) fn newline_of(text: &str) -> &'static str {
+    let first = lines_of(text).next().unwrap_or("");
+    match &first[without_eol(first).len()..] {
+        "\r\n" => "\r\n",
+        "\r" => "\r",
+        _ => "\n",
+    }
 }
 
 fn without_eol(line: &str) -> &str {
     let line = line.strip_suffix('\n').unwrap_or(line);
-    return line.strip_suffix('\r').unwrap_or(line);
+    line.strip_suffix('\r').unwrap_or(line)
 }
 
 fn eol_of<'b>(line: &'b str, default: &'b str) -> &'b str {
     let eol = &line[without_eol(line).len()..];
-    return if eol.is_empty() { default } else { eol };
+    if eol.is_empty() {
+        default
+    } else {
+        eol
+    }
 }
 
 #[cfg(test)]
@@ -1044,26 +1011,26 @@ mod tests {
     ];
 
     fn case(name: &str) -> &'static str {
-        return CORPUS.iter().find(|(n, _)| *n == name).unwrap().1;
+        CORPUS.iter().find(|(n, _)| *n == name).unwrap().1
     }
 
     fn set_one(text: &str, key: &str, value: Value) -> String {
         let set = Map::from_iter([(key.to_string(), value)]);
-        return set_text(text, &set);
+        set_text(text, &set)
     }
 
     fn set_text(text: &str, set: &Map<String, Value>) -> String {
-        return super::set(text, set, &[]).unwrap();
+        super::set(text, set, &[]).unwrap()
     }
 
     fn removed(text: &str, key: &str) -> String {
-        return super::set(text, &Map::new(), &[key.to_string()]).unwrap();
+        super::set(text, &Map::new(), &[key.to_string()]).unwrap()
     }
 
     #[test]
     fn an_empty_property_is_written_with_no_value_and_keeps_its_place() {
         let empty = |text: &str, key: &str| {
-            return set_with_empty(text, &Map::new(), &[], &[key.to_string()]).unwrap();
+            set_with_empty(text, &Map::new(), &[], &[key.to_string()]).unwrap()
         };
         // New at the end, as Obsidian writes a property without a value
         let text = "---\nStatus: Reading # since May\nRating: 4\n---\nBody\n";
@@ -1158,41 +1125,50 @@ mod tests {
     }
 
     #[test]
-    fn values_that_a_reader_would_turn_into_numbers_or_booleans_are_quoted() {
+    fn values_that_a_reader_would_turn_into_another_type_are_quoted() {
         for text in [
-            "0x1F", "0o17", "0b101", "01067", "1_000", "1e3", ".inf", "-.inf", ".NaN", "10:30",
-            "y", "N", "On", "~", "", " padded",
+            "0x1F", "1e3", ".inf", "10:30", "y", "On", "~", "", " padded",
         ] {
-            assert!(!is_plain(text, false), "{text}");
             assert_eq!(
                 set_one("", "A", json!(text)),
-                format!("---\nA: {}\n---\n", double(text))
+                format!("---\nA: {}\n---\n", yaml::double(text))
             );
         }
-        for text in [
-            "Done",
-            "2026-11-27",
-            "2026-W48",
-            "v1.2",
-            "0xford",
-            "Room 101",
-            "Café ☕",
-        ] {
-            assert!(is_plain(text, false), "{text}");
-        }
+        // A property's date stays plain, the page's own text keys quote one
         assert_eq!(
-            scalar(&json!(["a", "b, c"]), Quote::Plain, false),
-            "[a, \"b, c\"]"
+            set_one("", "Due", json!("2026-11-30")),
+            "---\nDue: 2026-11-30\n---\n"
         );
-        // As the importers write keys and values, in a mapping or in a flow list
         assert_eq!(
-            string("Plans & Reviews/Daily", false),
-            "Plans & Reviews/Daily"
+            set_one("", "title", json!("2026-11-30")),
+            "---\ntitle: \"2026-11-30\"\n---\n"
         );
-        assert_eq!(string("*Date", false), "\"*Date\"");
-        assert_eq!(string("Line\n\"two\"", false), "\"Line\\n\\\"two\\\"\"");
-        assert_eq!(string("b, c", false), "b, c");
-        assert_eq!(string("b, c", true), "\"b, c\"");
+        assert_eq!(
+            set_one("---\ntitle: x\n---\n", "title", json!("2026-11-30")),
+            "---\ntitle: \"2026-11-30\"\n---\n"
+        );
+        assert_eq!(
+            set_one("", "aliases", json!(["2026-11-30", "Mon"])),
+            "---\naliases: [\"2026-11-30\", Mon]\n---\n"
+        );
+    }
+
+    #[test]
+    fn lone_carriage_returns_end_lines_as_in_the_body() {
+        let text = "---\rStatus: Reading\rTags: [a]\r---\rBody\r";
+        assert_eq!(read(text).unwrap()["Status"], json!("Reading"));
+        assert_eq!(
+            set_one(text, "Status", json!("Done")),
+            "---\rStatus: Done\rTags: [a]\r---\rBody\r"
+        );
+        assert_eq!(
+            set_one(text, "Rating", json!(4)),
+            "---\rStatus: Reading\rTags: [a]\rRating: 4\r---\rBody\r"
+        );
+        assert_eq!(
+            set_one("Just text\rmore\r", "A", json!(1)),
+            "---\rA: 1\r---\rJust text\rmore\r"
+        );
     }
 
     #[test]
@@ -1461,5 +1437,8 @@ mod tests {
         assert_eq!(split.body, "Body\n---\nMore\n");
         assert!(super::split("---\nA: 1\n").is_none());
         assert_eq!(super::split("---\nA: 1\n---").unwrap().body, "");
+        // Empty frontmatter is frontmatter, as the body reads it
+        let empty = super::split("---\n---\n# Heading\n").unwrap();
+        assert_eq!((empty.yaml, empty.body), ("", "# Heading\n"));
     }
 }

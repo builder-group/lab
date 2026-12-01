@@ -57,7 +57,7 @@ pub use ast::*;
 pub use edit::*;
 pub use extract::{extract, plain_text, DateMention, Extract, Heading, Named, PageLink};
 pub use guard::{check, GuardError};
-pub use parse::{parse, parse_inline};
+pub use parse::{frontmatter, parse, parse_inline};
 pub use registry::{canonical_entries, fence_version, ATTRIBUTE_KEYS, COLORS, FENCES};
 pub use serialize::{serialize, Change, Output, Placed, SerializeError};
 pub use text::{outline, search_text};
