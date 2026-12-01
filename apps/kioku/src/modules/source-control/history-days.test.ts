@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Version } from '@/environment';
-import { dayLabel, historyDays, runTimes } from './history-days';
+import { historyDays, runTimes } from './history-days';
 
 const NOW = new Date(2026, 10, 29, 15, 0).getTime();
 
@@ -78,13 +78,6 @@ describe('historyDays function', () => {
 			['Today (6)', 'v8 (newest)', '3 by Ana', 'v4', 'v3'],
 			['Yesterday (2)', 'v2', 'v1']
 		]);
-	});
-});
-
-describe('dayLabel function', () => {
-	it('should name the year only for another year', () => {
-		expect(dayLabel(new Date(2026, 9, 17).getTime(), NOW)).toBe('17 Oct');
-		expect(dayLabel(new Date(2025, 9, 17).getTime(), NOW)).toBe('17 Oct 2025');
 	});
 });
 

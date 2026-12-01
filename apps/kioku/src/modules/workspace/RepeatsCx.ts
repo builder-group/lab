@@ -1,6 +1,6 @@
 import { createState } from 'feature-state';
-import { isoDay } from '@/components';
 import { commands, type NewPage } from '@/environment';
+import { isoDay } from '@/lib';
 // Note: a type only, the workspace owns this like its versions and tabs
 import type { WorkspaceCx } from './WorkspaceCx';
 

@@ -1,6 +1,6 @@
 /*
- * Days as Kioku stores them: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM` with a time, in the person's own time zone.
- * The date picker, date mentions and the @ menu read and write days through these helpers.
+ * Days as Kioku stores them: `YYYY-MM-DD`, or `YYYY-MM-DDTHH:MM` with a time, in the person's own time zone: their
+ * math, and reading a day or a time someone typed. How the window writes them is `wording.ts`'s.
  */
 
 /** A day or a range, as date properties and date mentions hold them */
@@ -181,51 +181,3 @@ function validDay(year: number, month: number, day: number): string | null {
 		date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 	return isReal ? isoDay(date) : null;
 }
-
-// MARK: - Showing days
-
-const SHORT_MONTHS = [
-	'Jan',
-	'Feb',
-	'Mar',
-	'Apr',
-	'May',
-	'Jun',
-	'Jul',
-	'Aug',
-	'Sep',
-	'Oct',
-	'Nov',
-	'Dec'
-];
-
-/** "2 Dec 2026", the app's date style */
-export function formatDay(date: string): string {
-	const [year, month, day] = date.slice(0, 10).split('-');
-	return `${Number(day)} ${SHORT_MONTHS[Number(month) - 1] ?? month} ${year}`;
-}
-
-/** "Dec 2026" */
-export function formatMonth(day: string): string {
-	return `${SHORT_MONTHS[Number(day.slice(5, 7)) - 1] ?? ''} ${day.slice(0, 4)}`;
-}
-
-/**
- * A date as a mention reads, like Notion's: Today, Tomorrow or Yesterday for those days, otherwise the day, then
- * the time: "Today 09:00", "2 Dec 2026", "Today → 4 Dec 2026"
- */
-export function dateLabel(date: TDateRange, today: string): string {
-	const one = (value: string): string => {
-		const day = value.slice(0, 10);
-		// Rounded, since a day across a clock change is an hour shorter or longer
-		const near =
-			NEAR_DAYS[Math.round((dayDate(day).getTime() - dayDate(today).getTime()) / DAY_MS)];
-		const time = timeOf(value);
-		return `${near ?? formatDay(day)}${time != null ? ` ${time}` : ''}`;
-	};
-	return date.end == null ? one(date.start) : `${one(date.start)} → ${one(date.end)}`;
-}
-
-const DAY_MS = 86_400_000;
-
-const NEAR_DAYS: Record<number, string> = { [-1]: 'Yesterday', 0: 'Today', 1: 'Tomorrow' };

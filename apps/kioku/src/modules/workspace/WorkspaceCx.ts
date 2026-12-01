@@ -1,5 +1,5 @@
 import { createComputed, createState } from 'feature-state';
-import { copyText, isoDay, tellError, toasts, tryOrTell } from '@/components';
+import { copyText, tellError, toasts, tryOrTell } from '@/components';
 import {
 	addFileBytes,
 	commands,
@@ -31,7 +31,7 @@ import {
 	type WorkspaceInfo,
 	type Wrote
 } from '@/environment';
-import { blurActive, fileSize } from '@/lib';
+import { blurActive, fileSize, isoDay } from '@/lib';
 import { DataHistory, type TDataStep } from './DataHistory';
 import { readFavorites, readWorkspaceName } from './favorites';
 import { KeyHold } from './key-hold';

@@ -1,17 +1,19 @@
 import { useCompute, useEventCallback, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { CalendarDaysIcon, matchEmoji, PlusIcon } from '@/components';
+import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
 import {
 	addDays,
-	CalendarDaysIcon,
-	formatDay,
+	cn,
+	foldText,
+	fullDay,
 	isoDay,
-	matchEmoji,
+	NEAR_DAYS,
+	nearDay,
 	parseDateText,
-	PlusIcon
-} from '@/components';
-import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overlay';
-import { cn, foldText } from '@/lib';
+	weekday
+} from '@/lib';
 import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
 import { baseName, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
 import { linkTargets, linkValue, matchPages } from './page-search';
@@ -307,30 +309,21 @@ function dateOptions(needle: string, isTemplate: boolean): TOption[] {
 	const today = isoDay(new Date());
 	const option = (day: string, label: string | null): TOption => {
 		const isTemplateToday = isTemplate && day === today;
-		const weekday = new Date(`${day}T12:00`).toLocaleDateString('en-GB', { weekday: 'long' });
 		return {
 			kind: 'date',
 			value: isTemplateToday ? TEMPLATE_TODAY : day,
-			label: label ?? formatDay(day),
-			name: label ?? formatDay(day),
-			detail: isTemplateToday ? 'When used' : label != null ? formatDay(day) : weekday,
+			label: label ?? fullDay(day),
+			name: label ?? fullDay(day),
+			detail: isTemplateToday ? 'When used' : label != null ? fullDay(day) : weekday(day),
 			group: 'Date'
 		};
 	};
 	const days = NEAR_DAYS.filter((near) => foldText(near.label).startsWith(needle)).map((near) =>
-		addDays(today, near.days)
+		addDays(today, near.offset)
 	);
 	const typed = parseDateText(needle, today);
 	if (typed != null && !days.includes(typed)) {
 		days.push(typed);
 	}
-	return days.map((day) =>
-		option(day, NEAR_DAYS.find((near) => addDays(today, near.days) === day)?.label ?? null)
-	);
+	return days.map((day) => option(day, nearDay(day, today)));
 }
-
-const NEAR_DAYS = [
-	{ label: 'Today', days: 0 },
-	{ label: 'Tomorrow', days: 1 },
-	{ label: 'Yesterday', days: -1 }
-];

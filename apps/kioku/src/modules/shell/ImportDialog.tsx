@@ -13,6 +13,7 @@ import {
 	Spinner
 } from '@/components';
 import { commands, openLink } from '@/environment';
+import { count, counted } from '@/lib';
 import { useWorkspace } from '../workspace';
 import { importedCounts, importFromNotion } from './import-notion';
 import type { NotionApiImportCx, TNotionApiState } from './NotionApiImportCx';
@@ -145,7 +146,7 @@ const ImportBody: React.FC<TImportDialogProps> = (props) => {
 /** Says the workspace has pages of its own, which Notion's pages go in beside */
 const HasPagesNote: React.FC<{ count: number }> = (props) => {
 	const { count } = props;
-	const pages = count === 1 ? '1 page' : `${count.toLocaleString('en-US')} pages`;
+	const pages = counted(count, 'page', 'pages');
 	return (
 		<p role="note" className="bg-base-content/4 text-muted rounded px-2.5 py-2 text-xs">
 			This workspace already has {pages}, and Notion's pages go in beside them. To keep them apart,
@@ -169,15 +170,18 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 		case 'loading':
 			return <Spinner />;
 		case 'running': {
-			const counted = state.total > 0 ? ` · ${state.done} of ${state.total} pages` : '';
+			const progress =
+				state.total > 0
+					? ` · ${count(state.done)} of ${counted(state.total, 'page', 'pages')}`
+					: '';
 			// Requests keep counting while one long step runs, such as a database of thousands of rows
 			const requests =
-				state.requests > 0 ? ` · ${state.requests.toLocaleString('en-GB')} requests` : '';
+				state.requests > 0 ? ` · ${counted(state.requests, 'request', 'requests')}` : '';
 			const share = state.total > 0 ? Math.min(1, state.done / state.total) : 0;
 			return (
 				<div className="flex flex-col gap-2" role="status" aria-label="Import progress">
 					<p className="text-base-content text-sm tabular-nums">
-						{state.isStopping ? 'Stopping…' : `${state.phase}${counted}${requests}`}
+						{state.isStopping ? 'Stopping…' : `${state.phase}${progress}${requests}`}
 					</p>
 					<div className="bg-base-content/7 h-1 overflow-hidden rounded-full">
 						<div

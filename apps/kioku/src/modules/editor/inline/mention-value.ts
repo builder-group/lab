@@ -1,4 +1,4 @@
-import type { TDateRange } from '@/components';
+import type { TDateRange } from '@/lib';
 
 /** The value of a mention in a template that becomes the day a page is made from it */
 export const TEMPLATE_TODAY = '{{date:iso}}';

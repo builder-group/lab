@@ -1,5 +1,6 @@
 import React from 'react';
-import { isoDay, PlusIcon, TriangleAlertIcon } from '@/components';
+import { PlusIcon, TriangleAlertIcon } from '@/components';
+import { isoDay } from '@/lib';
 import { baseName, parentPath, useWorkspace } from '../workspace';
 import { allProperties, COMPUTED_TYPES, type TDatabaseSchema } from './database';
 import { linksInFolder } from './format';

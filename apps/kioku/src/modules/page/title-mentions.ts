@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { addDays, isoDay } from '@/components';
+import { isoDay, nearDay } from '@/lib';
 import { contentBounds, MENTION_QUERY, type TLinkQuery, type TLinkSearch } from '../editor';
 import { titleOf } from '../workspace';
 
@@ -91,17 +91,8 @@ export class TitleMentions implements TLinkSearch {
  * and other dates as written
  */
 export function titleLabel(title: string, today = isoDay(new Date())): string {
-	return title.replace(
-		/\b\d{4}-\d{2}-\d{2}\b/g,
-		(day) => NEAR_DAYS.find((d) => addDays(today, d.days) === day)?.label ?? day
-	);
+	return title.replace(/\b\d{4}-\d{2}-\d{2}\b/g, (day) => nearDay(day, today) ?? day);
 }
-
-const NEAR_DAYS = [
-	{ label: 'Today', days: 0 },
-	{ label: 'Tomorrow', days: 1 },
-	{ label: 'Yesterday', days: -1 }
-];
 
 let canvas: HTMLCanvasElement | null = null;
 

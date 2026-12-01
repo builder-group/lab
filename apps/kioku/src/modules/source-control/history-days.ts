@@ -1,4 +1,5 @@
 import type { Version } from '@/environment';
+import { isoDay, recentDay } from '@/lib';
 
 /** A day of History: its versions newest first, as rows, under a header such as "Today · 3 versions" */
 export interface THistoryDay {
@@ -35,7 +36,7 @@ export function historyDays(versions: Version[], user: string, now = Date.now())
 			const seen = days.filter((d) => d.key.split('#')[0] === date).length;
 			days.push({
 				key: seen > 0 ? `${date}#${seen + 1}` : date,
-				label: dayLabel(first.time * 1000, now),
+				label: recentDay(first.time * 1000, now),
 				count: day.length,
 				rows: dayRows(day, user, days.length === 0)
 			});
@@ -101,38 +102,8 @@ export function runTimes(versions: Version[]): { from: number; to: number } | nu
 	return { from: Math.min(...times), to: Math.max(...times) };
 }
 
-/** "Today", "Yesterday", "17 Oct", or "17 Oct 2025" for another year, in the window's time zone */
-export function dayLabel(ms: number, now = Date.now()): string {
-	const key = dayKey(ms);
-	if (key === dayKey(now)) {
-		return 'Today';
-	}
-	const yesterday = new Date(now);
-	yesterday.setDate(yesterday.getDate() - 1);
-	if (key === dayKey(yesterday.getTime())) {
-		return 'Yesterday';
-	}
-	const date = new Date(ms);
-	return date.toLocaleDateString('en-GB', {
-		day: 'numeric',
-		month: 'short',
-		year: date.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric'
-	});
-}
-
 function dayKey(ms: number): string {
-	const date = new Date(ms);
-	const pad = (n: number): string => String(n).padStart(2, '0');
-	return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** When a version was made, as a header says it: "Today at 09:24", "17 Oct at 09:24" */
-export function versionWhen(seconds: number, now = Date.now()): string {
-	const time = new Date(seconds * 1000).toLocaleTimeString('en-GB', {
-		hour: '2-digit',
-		minute: '2-digit'
-	});
-	return `${dayLabel(seconds * 1000, now)} at ${time}`;
+	return isoDay(new Date(ms));
 }
 
 function personName(author: string, user: string): string {

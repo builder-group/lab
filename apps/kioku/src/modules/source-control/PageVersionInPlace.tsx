@@ -8,12 +8,12 @@ import {
 	RotateCcwIcon
 } from '@/components';
 import type { Version, VersionFile } from '@/environment';
+import { recentTime } from '@/lib';
 import { useWorkspace } from '../workspace';
 import { ActorMark } from './ActorMark';
 import { authorTint, changeVerb, versionActivity, versionAuthors } from './authors';
 import { CompareWith } from './CompareWith';
 import { FileChange } from './FileChange';
-import { versionWhen } from './history-days';
 import { isFullWidthText } from './ReviewFrame';
 import { usePageVersion } from './use-page-version';
 import { useVersion } from './use-review-data';
@@ -96,7 +96,9 @@ const VersionInPlace: React.FC<TVersionInPlaceProps> = (props) => {
 					<span className="text-base-content truncate font-medium">
 						{who} {changeVerb(file.from != null ? 'renamed' : file.state)}
 					</span>
-					<span className="text-subtle shrink-0 tabular-nums">{versionWhen(version.time)}</span>
+					<span className="text-subtle shrink-0 tabular-nums">
+						{recentTime(version.time * 1000)}
+					</span>
 				</FloatingBarLead>
 				<CompareWith value={settings.compareWith} onChange={settings.setCompareWith} />
 				<Button

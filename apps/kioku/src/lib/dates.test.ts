@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addMonths, dateLabel, parseDateText, parseTimeText } from './dates';
+import { addMonths, parseDateText, parseTimeText } from './dates';
 
 // A Saturday
 const TODAY = '2026-11-28';
@@ -61,17 +61,6 @@ describe('dates', () => {
 			expect(parseTimeText('25:00')).toBeNull();
 			expect(parseTimeText('13pm')).toBeNull();
 			expect(parseTimeText('noon')).toBeNull();
-		});
-	});
-
-	describe('dateLabel function', () => {
-		it('should name near days and write others out, with times and ranges', () => {
-			expect(dateLabel({ start: TODAY, end: null }, TODAY)).toBe('Today');
-			expect(dateLabel({ start: '2026-11-29T09:00', end: null }, TODAY)).toBe('Tomorrow 09:00');
-			expect(dateLabel({ start: '2026-12-02', end: null }, TODAY)).toBe('2 Dec 2026');
-			expect(dateLabel({ start: '2026-11-27', end: '2026-12-04' }, TODAY)).toBe(
-				'Yesterday → 4 Dec 2026'
-			);
 		});
 	});
 

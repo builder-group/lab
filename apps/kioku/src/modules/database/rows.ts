@@ -1,5 +1,5 @@
-import { isoDay } from '@/components';
 import type { Row } from '@/environment';
+import { isoDay } from '@/lib';
 import {
 	isTodayTemplate,
 	propertyChange,

@@ -1,8 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { cn } from '@/lib';
+import { addDays, addMonths, cn, fullDay, monthTitle, weekdayIndex } from '@/lib';
 import { ChevronLeftIcon, ChevronRightIcon } from '../display/icons';
-import { addDays, addMonths, formatDay, formatMonth, weekdayIndex } from './dates';
 import { $weekStartsOnMonday } from './week-start';
 
 /**
@@ -87,7 +86,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 	return (
 		<div className={cn('select-none', className)}>
 			<div className="flex h-8 items-center gap-0.5 pl-2">
-				<span className="text-base-content flex-1 text-sm font-medium">{formatMonth(first)}</span>
+				<span className="text-base-content flex-1 text-sm font-medium">{monthTitle(first)}</span>
 				{/* Plain buttons: the picker focuses the first one on open, which would show a tooltip */}
 				<button
 					type="button"
@@ -111,7 +110,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 			<div
 				ref={gridRef}
 				role="grid"
-				aria-label={formatMonth(first)}
+				aria-label={monthTitle(first)}
 				onKeyDown={onKeyDown}
 				onPointerLeave={() => setHovered(null)}
 				className="grid grid-cols-7 gap-y-0.5 px-1 pb-1"
@@ -138,7 +137,7 @@ export const Calendar: React.FC<TCalendarProps> = (props) => {
 							type="button"
 							role="gridcell"
 							data-day={day}
-							aria-label={formatDay(day)}
+							aria-label={fullDay(day)}
 							aria-selected={isEdge}
 							data-in-band={isInBand ? '' : undefined}
 							tabIndex={day === focusInMonth ? 0 : -1}

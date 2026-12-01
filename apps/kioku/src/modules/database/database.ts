@@ -1,5 +1,4 @@
 import { isMap, isScalar, isSeq } from 'yaml';
-import { addDays, isoDay } from '@/components';
 import {
 	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
 	type Database,
@@ -16,6 +15,7 @@ import {
 	type ViewSort,
 	type ViewType
 } from '@/environment';
+import { addDays, decimal, isoDay, percent } from '@/lib';
 import { titleOf } from '../workspace';
 import { editYaml, mergeValue } from './yaml-edit';
 
@@ -650,7 +650,7 @@ export function calculatedText(function_: string, value: unknown): string {
 		return '–';
 	}
 	if (function_ === 'percent_checked') {
-		return `${Math.round(value * 100)}%`;
+		return percent(value);
 	}
-	return value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+	return decimal(value);
 }

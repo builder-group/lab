@@ -1,5 +1,6 @@
 import { parse } from 'yaml';
 import { DATABASE_FILE, SETTINGS_FILE, type PropertyChanges } from '@/environment';
+import { titleDay, weekTitle } from '@/lib';
 
 /**
  * A page's text as the window reads it. The window only reads properties; Rust writes them line by line, see
@@ -121,13 +122,6 @@ export function joinPath(...parts: string[]): string {
 
 // A dated name, with what follows it in brackets kept, such as the other device's copy that Keep both makes
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})( \(.+\))?$/;
-// One formatter for every dated title, since a table formats one per row as it scrolls
-const DAY_TITLE = new Intl.DateTimeFormat('en-GB', {
-	weekday: 'long',
-	day: 'numeric',
-	month: 'long',
-	year: 'numeric'
-});
 const ISO_WEEK = /^(\d{4})-W(\d{2})( \(.+\))?$/;
 
 // The titles Rust read for the open workspace's pages and databases, by path (`commands.pageTitles`)
@@ -178,12 +172,11 @@ export function shownTitle(name: string): string {
 	}
 	const date = ISO_DATE.exec(name);
 	if (date != null) {
-		const day = new Date(Number(date[1]), Number(date[2]) - 1, Number(date[3]));
-		return `${DAY_TITLE.format(day)}${date[4] ?? ''}`;
+		return `${titleDay(name)}${date[4] ?? ''}`;
 	}
 	const week = ISO_WEEK.exec(name);
 	if (week != null) {
-		return `Week ${Number(week[2])}, ${week[1]}${week[3] ?? ''}`;
+		return `${weekTitle(Number(week[1]), Number(week[2]))}${week[3] ?? ''}`;
 	}
 	return name;
 }

@@ -1,4 +1,4 @@
-import { foldText } from '@/lib';
+import { foldText, isoDay } from '@/lib';
 import { isDateType, type TProperty } from './database';
 import { formatNumber, formatValue, readDate } from './format';
 
@@ -112,8 +112,7 @@ function pastedDate(text: string): unknown {
 		if (Number.isNaN(parsed.getTime())) {
 			return null;
 		}
-		const pad = (n: number): string => String(n).padStart(2, '0');
-		return `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`;
+		return isoDay(parsed);
 	};
 	const first = day(start);
 	const last = end == null ? null : day(end);
