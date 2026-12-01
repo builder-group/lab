@@ -7,7 +7,6 @@ use crate::environment::git::{
     self, run, run_ok, run_with_env, run_with_input, try_has_commits, FileState, IndexFile,
 };
 use crate::environment::workspace;
-use kioku_format::layout::DATABASE_FILE;
 use kioku_format::names;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -487,7 +486,7 @@ fn parse_version(record: &str, max_files: usize) -> Option<Version> {
 
 /// Whether a file of a version counts as a page in History: a page, or a database's settings
 fn counts_as_page(path: &str) -> bool {
-    return names::is_page(path) || names::name_of(path) == DATABASE_FILE;
+    return names::is_page(path) || names::is_database_file(path);
 }
 
 /// Agent names from `Kioku-Agent:` trailers, once each in order: a version keeps one trailer per session, so the

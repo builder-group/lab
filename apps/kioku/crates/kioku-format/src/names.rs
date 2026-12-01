@@ -10,6 +10,7 @@
 //!   unique. A page's companion is the folder of the same name beside it, which holds its subpages and images, so a
 //!   free name for a page or folder needs its companion's name free too (`free_name`).
 
+use crate::layout::DATABASE_FILE;
 use unicode_normalization::char::is_combining_mark;
 use unicode_normalization::UnicodeNormalization;
 
@@ -115,6 +116,24 @@ pub fn is_page(path: &str) -> bool {
     return path.len() > 3
         && path.is_char_boundary(path.len() - 3)
         && path[path.len() - 3..].eq_ignore_ascii_case(".md");
+}
+
+/// Whether `path` is a database's file, a `database.yaml` in a folder. One at the top level makes no database.
+pub fn is_database_file(path: &str) -> bool {
+    return database_of(path).is_some();
+}
+
+/// The database whose file `path` is, its folder: `Books` for `Books/database.yaml`
+pub fn database_of(path: &str) -> Option<&str> {
+    return path
+        .strip_suffix(DATABASE_FILE)?
+        .strip_suffix('/')
+        .filter(|folder| !folder.is_empty());
+}
+
+/// The file of the database in `folder`
+pub fn database_file(folder: &str) -> String {
+    return join(folder, DATABASE_FILE);
 }
 
 /// A page's path without `.md`, which is also its companion folder's; other paths as they are
@@ -229,6 +248,21 @@ mod tests {
             vec!['#', '[', ']', '?']
         );
         assert!(super::unkept("Q1: 12V / 230V").is_empty());
+    }
+
+    #[test]
+    fn a_database_file_is_database_yaml_in_a_folder() {
+        assert_eq!(
+            super::database_of("Trips/Places/database.yaml"),
+            Some("Trips/Places")
+        );
+        assert_eq!(
+            super::database_file("Trips/Places"),
+            "Trips/Places/database.yaml"
+        );
+        assert!(!super::is_database_file("database.yaml"));
+        assert!(!super::is_database_file("Notes/my database.yaml"));
+        assert!(!super::is_database_file("Notes/Database.yaml"));
     }
 
     #[test]

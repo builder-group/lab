@@ -15,7 +15,7 @@ use crate::environment::git::{self, FileState};
 use crate::environment::workspace;
 use crate::modules::files::{self, trust};
 use crate::modules::history;
-use kioku_format::layout::DATABASE_FILE;
+use kioku_format::names::{database_file, database_of};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -155,8 +155,8 @@ pub fn own_pages(root: &Path) -> Result<usize, KiokuError> {
     };
     let example_folders: Vec<&str> = SEED
         .iter()
-        .filter_map(|(path, _)| path.strip_suffix(&format!("/{DATABASE_FILE}")))
-        .filter(|folder| unchanged(&format!("{folder}/{DATABASE_FILE}")))
+        .filter_map(|(path, _)| database_of(path))
+        .filter(|folder| unchanged(&database_file(folder)))
         .collect();
     let count = files::list(root)?
         .into_iter()

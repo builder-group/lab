@@ -6,7 +6,7 @@
 //! first natural break: see `VersionsCx` in `src/modules/versions/` and `close_version` in `commands.rs` beside this file.
 
 use crate::environment::git::FileState;
-use kioku_format::layout::{DATABASE_FILE, SETTINGS_FILE};
+use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names;
 
 /// What a version did to a file, in the words Changes and History show beside it
@@ -101,7 +101,7 @@ pub fn renamed(from: &str, to: &str) -> String {
 fn title(path: &str) -> String {
     let (folder, name) = (names::parent(path), names::name_of(path));
     let folder_name = names::name_of(folder);
-    if name == DATABASE_FILE && !folder.is_empty() {
+    if names::is_database_file(path) {
         return folder_name.to_string();
     }
     if name == SETTINGS_FILE {

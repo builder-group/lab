@@ -1,8 +1,13 @@
-//! Free names on disk. How files are named is `kioku_format::names`; this adds what needs to read a folder.
+//! Names on disk. How files are named is `kioku_format::names`; this adds what needs to read a folder.
 
-use kioku_format::names::{fold, free_name, join};
+use kioku_format::names::{database_file, fold, free_name, join};
 use std::collections::HashSet;
 use std::path::Path;
+
+/// Whether `folder` on disk is a database: it holds a `database.yaml`, and isn't the top level
+pub fn is_database(root: &Path, folder: &str) -> bool {
+    return !folder.is_empty() && root.join(database_file(folder)).is_file();
+}
 
 /// A free path in `folder` on disk for `name`, a file or, with `is_dir`, a folder, see `free_name`
 pub fn free_path(root: &Path, folder: &str, name: &str, is_dir: bool) -> String {

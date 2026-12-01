@@ -8,7 +8,7 @@ use crate::modules::database::formula::{self, Expr};
 use crate::modules::index::folders;
 use crate::modules::index::fresh::{self, Pending, Reader};
 use crate::modules::index::{stamp_of, Stamp};
-use kioku_format::layout::DATABASE_FILE;
+use kioku_format::names::database_file;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::fs;
@@ -321,7 +321,7 @@ fn cached(
             return entry.clone();
         }
     }
-    let path = root.join(folder).join(DATABASE_FILE);
+    let path = root.join(database_file(folder));
     let stamp = fs::metadata(&path).map(|m| stamp_of(&m)).ok();
     if let (Some(stamp), Some((Some(cached), entry))) = (stamp, cache.get(folder)) {
         if *cached == stamp && folders::is_settled(stamp) {
@@ -337,7 +337,7 @@ fn cached(
 
 /// Whether the watcher named the folder's `database.yaml`, the folder or a folder above it
 fn touches(pending: &Pending, folder: &str) -> bool {
-    let file = format!("{folder}/{DATABASE_FILE}");
+    let file = database_file(folder);
     return pending.paths.iter().any(|path| {
         return path.is_empty()
             || *path == file

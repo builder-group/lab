@@ -28,7 +28,7 @@ use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::{events, workspace};
 use crate::modules::database::definition::{self, PropertyType};
-use crate::modules::files::names::free_path;
+use crate::modules::files::names::{free_path, is_database};
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::favorites::{self, TypeChange};
@@ -37,8 +37,10 @@ use crate::modules::templates::{self, render};
 use crate::modules::trash;
 use kioku_format::format::{self, Format};
 use kioku_format::frontmatter::{self, Refusal};
-use kioku_format::layout::{DATABASE_FILE, SETTINGS_FILE};
-use kioku_format::names::{self, fold, is_page, parent, strip_md, title_of};
+use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::names::{
+    self, database_file, database_of, fold, is_database_file, is_page, parent, strip_md, title_of,
+};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -429,7 +431,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
         } => {
             let folder = folder.trim_matches('/');
             let path = free_path(root, folder, &names::file_name(&title), true);
-            let file = names::join(&path, DATABASE_FILE);
+            let file = database_file(&path);
             let mut touched =
                 write(root, author, file, new_database(), Base::New, Merge::Refuse)?.touched;
             if let Some(others) = last_among {
@@ -462,7 +464,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             index,
         } => place(root, author, from, folder, others, index),
         Op::Retitle { from, title } => {
-            let is_database = root.join(&from).join(DATABASE_FILE).is_file();
+            let is_database = is_database(root, &from);
             if !is_page(&from) && !is_database {
                 return Err(
                     KiokuError::invalid(format!("{from} isn't a page or a database")).into(),
@@ -712,12 +714,9 @@ fn check_config(
     let current = current.map(String::from_utf8_lossy);
     let text = String::from_utf8_lossy(content);
     check_format(path, current.as_deref(), &text)?;
-    if !path.ends_with(&format!("/{DATABASE_FILE}")) {
+    let Some(folder) = database_of(path) else {
         return Ok(());
-    }
-    let folder = path
-        .strip_suffix(&format!("/{DATABASE_FILE}"))
-        .unwrap_or(path);
+    };
     let added =
         definition::check(root, folder, current.as_deref(), &text).map_err(KiokuError::invalid)?;
     if let (Author::Agent { .. }, Some(first)) = (author, added.first()) {
@@ -730,7 +729,7 @@ fn check_config(
 /// never written, nor one that doesn't read as YAML. A rename's rewrites are checked only so, since they change
 /// names of folders that don't exist yet while it is worked out.
 fn check_format(path: &str, current: Option<&str>, text: &str) -> Result<(), KiokuError> {
-    let format = if path.ends_with(&format!("/{DATABASE_FILE}")) {
+    let format = if is_database_file(path) {
         Format::Database
     } else if path == Format::Workspace.file() {
         Format::Workspace
@@ -751,7 +750,7 @@ fn rename_property(
     schema: Option<(String, String)>,
 ) -> Result<Step, KiokuError> {
     let database = database.trim_matches('/');
-    let schema_path = format!("{database}/{DATABASE_FILE}");
+    let schema_path = database_file(database);
     let current = std::fs::read_to_string(resolve(root, &schema_path)?).ok();
     // Computed values other than relations are worked out per query, so rows have none to rename
     let kind = current.as_deref().and_then(|text| {
@@ -798,7 +797,7 @@ fn checked_schema(
     let Some((text, base)) = schema else {
         return Ok(None);
     };
-    let path = format!("{database}/{DATABASE_FILE}");
+    let path = database_file(database);
     let Ok(current) = std::fs::read_to_string(resolve(root, &path)?) else {
         return Err(refused(author, ErrorKind::DeletedSinceRead, &path));
     };
@@ -968,7 +967,7 @@ fn restore(
 fn duplicate(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuError> {
     let path = path.trim_matches('/');
     let source = resolve(root, path)?;
-    let is_database = source.join(DATABASE_FILE).is_file();
+    let is_database = is_database(root, path);
     if !is_database && !(is_page(path) && source.is_file()) {
         return Err(KiokuError::invalid(format!(
             "{path} isn't a page or a database"
@@ -1677,8 +1676,8 @@ fn in_rows(
     change: impl Fn(&str) -> Result<String, Refusal>,
 ) -> Result<Vec<NewText>, KiokuError> {
     let database = database.trim_matches('/');
-    let folder = resolve(root, database)?;
-    if !folder.join(DATABASE_FILE).is_file() {
+    resolve(root, database)?;
+    if !is_database(root, database) {
         return Err(KiokuError::invalid(format!("{database} is not a database")));
     }
     let outside: HashSet<String> = trust::changes(root)?

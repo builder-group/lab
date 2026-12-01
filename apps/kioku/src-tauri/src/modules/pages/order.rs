@@ -9,9 +9,10 @@
 
 pub use kioku_format::order::{kept, renamed, shortest, unlisted, without};
 
+use crate::modules::files::names::is_database;
 use crate::modules::pages::favorites;
 use kioku_format::frontmatter::{self, Refusal};
-use kioku_format::layout::{DATABASE_FILE, SETTINGS_FILE};
+use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::{fold, is_page, join, strip_md};
 use kioku_format::order::KEY;
 use serde_json::Value;
@@ -26,7 +27,7 @@ pub fn holder(root: &Path, folder: &str) -> Option<String> {
     if folder.is_empty() {
         return Some(SETTINGS_FILE.to_string());
     }
-    if root.join(folder).join(DATABASE_FILE).is_file() {
+    if is_database(root, folder) {
         return None;
     }
     let page = format!("{folder}.md");
@@ -115,7 +116,7 @@ pub fn all(root: &Path) -> HashMap<String, Vec<String>> {
                 continue;
             }
             let path = join(&folder, &name);
-            if !root.join(&path).join(DATABASE_FILE).is_file() {
+            if !is_database(root, &path) {
                 folders.push(path);
             }
         }

@@ -8,9 +8,10 @@
 //! The same reading answers the other way round: the pages whose links name a page, its backlinks.
 
 use crate::modules::database::schema::{Kind, Schemas};
+use crate::modules::files::names::is_database;
 use crate::modules::index;
 use crate::modules::pages::links;
-use kioku_format::layout::{DATABASE_FILE, TEMPLATE_FOLDER};
+use kioku_format::layout::TEMPLATE_FOLDER;
 use kioku_format::names::{fold, parent, strip_md, title_of};
 use rusqlite::{params, Connection};
 use serde::Serialize;
@@ -77,7 +78,7 @@ fn resolve_in(
         titled.into_iter().filter(|p| !is_template(p)).collect()
     };
     let folder = parent(from);
-    let is_database = !folder.is_empty() && root.join(folder).join(DATABASE_FILE).is_file();
+    let is_database = is_database(root, folder);
     if is_database {
         let rows: Vec<String> = pages
             .iter()

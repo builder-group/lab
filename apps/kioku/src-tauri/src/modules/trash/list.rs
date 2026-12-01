@@ -4,8 +4,7 @@
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace;
 use crate::modules::files::trust::{self, Origin};
-use kioku_format::layout::DATABASE_FILE;
-use kioku_format::names::{is_page, join, name_of, parent, strip_md};
+use kioku_format::names::{database_file, database_of, is_page, strip_md};
 use std::collections::HashSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -47,7 +46,7 @@ impl Group {
 /// The path of a group's own file: the page, or a database's `database.yaml`
 pub fn main_path(path: &str, is_database: bool) -> String {
     return if is_database {
-        join(path, DATABASE_FILE)
+        database_file(path)
     } else {
         path.to_string()
     };
@@ -112,8 +111,8 @@ fn group_of(path: &str) -> Option<(String, bool)> {
     if is_page(path) {
         return Some((path.to_string(), false));
     }
-    if name_of(path) == DATABASE_FILE && !parent(path).is_empty() {
-        return Some((parent(path).to_string(), true));
+    if let Some(database) = database_of(path) {
+        return Some((database.to_string(), true));
     }
     return None;
 }
