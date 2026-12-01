@@ -192,6 +192,47 @@ test.describe('table cells', () => {
 		await expect.poll(() => playground.exists('People/Bo Sample.md')).toBe(true);
 	});
 
+	test('should tick rows from the checkbox left of a hovered row, Shift ticking a run, as Notion does', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		const [first, second, third] = ['Ada Example', 'Bo Sample', 'Cleo Writer'];
+		await expect(page.getByRole('row').locator('[data-row-title]')).toHaveText([
+			first,
+			second,
+			third
+		]);
+		const box = (title: string): Locator =>
+			page.getByRole('checkbox', { name: `Select ${title}`, exact: true });
+
+		// A row's box shows while it is hovered
+		await expect(box(first)).toHaveCount(0);
+		await page.getByRole('row').filter({ hasText: first }).hover();
+		await box(first).click();
+		const bar = page.getByRole('toolbar', { name: 'Selected pages' });
+		await expect(bar).toContainText('1 selected');
+		await expect(box(first)).toBeChecked();
+		await expect(page.getByRole('checkbox', { name: 'Select all' })).toHaveAttribute(
+			'aria-checked',
+			'mixed'
+		);
+		// While some are ticked every row shows its box, and Shift ticks the rows between
+		await box(third).click({ modifiers: ['Shift'] });
+		await expect(bar).toContainText('3 selected');
+		await expect(box(second)).toBeChecked();
+		// The header's box lets go of them
+		await page.getByRole('checkbox', { name: 'Select all' }).click();
+		await expect(bar).toBeHidden();
+
+		// A Shift-click across cells spans a range without the browser's text selection
+		await (await cell(page, first, 'Organization')).click();
+		await page.keyboard.press('Escape');
+		await (await cell(page, third, 'Organization')).click({ modifiers: ['Shift'] });
+		expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+	});
+
 	test('should keep what was typed when Escape leaves a cell or a peek’s field, as Notion does', async ({
 		page,
 		workspace

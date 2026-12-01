@@ -1,7 +1,7 @@
 import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
-import { BotIcon, Button } from '@/components';
+import { BotIcon, Button, Checkbox } from '@/components';
 import type { Row, RowGroup, RowPage, Total } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { writeClipboard } from '../editor';
@@ -437,6 +437,46 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 	const fillCorner =
 		area != null && area.left > 0 && editing == null && selected.size === 0 ? area : null;
 
+	// Notion's row checkboxes, in the gutter left of the table: a hovered row's, and every row's while some are ticked.
+	// They tick rows into the selection the floating bar acts on; Shift-click ticks every row from the one ticked last.
+	const canTick = !isEmbedded;
+	const [hoveredRow, setHoveredRow] = React.useState<string | null>(null);
+	const tickedLastRef = React.useRef<string | null>(null);
+	const loadedRows = (): Row[] => rowLines.flatMap((line) => rowOfLine(line) ?? []);
+	const tickRow = (path: string, isExtending: boolean): void => {
+		const next = new Set(selected);
+		const paths = loadedRows().map((row) => row.path);
+		const from = tickedLastRef.current == null ? -1 : paths.indexOf(tickedLastRef.current);
+		const to = paths.indexOf(path);
+		if (isExtending && from >= 0 && to >= 0) {
+			for (const each of paths.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+				next.add(each);
+			}
+		} else if (!next.delete(path)) {
+			next.add(path);
+		}
+		tickedLastRef.current = path;
+		setCursor(null);
+		setRangeEnd(null);
+		onSelectRows(next);
+		boxRef.current?.focus({ preventScroll: true });
+	};
+	// The header's box ticks every row fetched, and lets go of them while some are ticked
+	const tickAll = (): void => {
+		tickedLastRef.current = null;
+		setCursor(null);
+		setRangeEnd(null);
+		onSelectRows(selected.size > 0 ? new Set() : new Set(loadedRows().map((row) => row.path)));
+		boxRef.current?.focus({ preventScroll: true });
+	};
+	const firstLine = virtual.items[0];
+	const gutterRows = virtual.items.flatMap((line) => {
+		const row = rowOfLine(line.index);
+		return row == null || firstLine == null
+			? []
+			: [{ row, top: virtual.before + line.start - firstLine.start, height: line.size }];
+	});
+
 	const selectCell = useEventCallback((cell: TCell, isExtending: boolean): void => {
 		if (isExtending && cursor != null) {
 			setRangeEnd(cell);
@@ -654,7 +694,12 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 			data-scrolled={edges['data-overflow-start']}
 			data-hover-quiet={isHoverQuiet ? '' : undefined}
 			// A column, so the header's margin below stays its own, see the header
-			className={cn('group/grid flex flex-col outline-none', QUIET_HOVER)}
+			className={cn(
+				'group/grid flex flex-col outline-none',
+				QUIET_HOVER,
+				// A range or selected rows are the table's, never the browser's text selection
+				(isRange || selected.size > 0) && 'select-none'
+			)}
 		>
 			{/*
 			 * The header sticks to the top of the page while its rows scroll past, like Notion's. It is a table of its
@@ -672,7 +717,28 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 				}}
 				className="pointer-events-none fixed top-0 left-0 size-px opacity-0"
 			/>
-			<div className="bg-base-200 sticky top-0 z-[2] mb-10">
+			<div
+				className="group/head bg-base-200 sticky top-0 z-[2] mb-10"
+				onPointerEnter={() => setHoveredRow(null)}
+			>
+				{canTick ? (
+					<div
+						className={cn(
+							'absolute bottom-0 -left-8 flex h-8 w-8 items-center justify-center',
+							selected.size === 0 && 'opacity-0 group-hover/head:opacity-100'
+						)}
+					>
+						<Checkbox
+							aria-label="Select all"
+							checked={selected.size > 0 && selected.size >= page.rows.length}
+							indeterminate={selected.size > 0 && selected.size < page.rows.length}
+							onClick={(e) => {
+								e.preventDefault();
+								tickAll();
+							}}
+						/>
+					</div>
+				) : null}
 				{selected.size > 0 ? (
 					<SelectionBar
 						folder={folder}
@@ -717,7 +783,46 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 					</div>
 				</div>
 			</div>
-			<div className={cn('-mt-10', FRAME_SIDES)}>
+			<div
+				className={cn('relative -mt-10', FRAME_SIDES)}
+				onPointerOver={(e) => {
+					const tr = (e.target as Element).closest<HTMLElement>('tr[data-row-path]');
+					if (tr != null) {
+						setHoveredRow(tr.dataset['rowPath'] ?? null);
+					}
+				}}
+				onPointerLeave={() => setHoveredRow(null)}
+			>
+				{canTick ? (
+					<div className="absolute top-0 -left-8 w-8">
+						{gutterRows.map(({ row, top, height }) =>
+							selected.size > 0 || hoveredRow === row.path ? (
+								<div
+									key={row.path}
+									style={{ top, height }}
+									className="absolute inset-x-0 flex items-center justify-center"
+									onPointerEnter={() => setHoveredRow(row.path)}
+								>
+									<Checkbox
+										aria-label={`Select ${pageTitle(row.path)}`}
+										checked={selected.has(row.path)}
+										onClick={(e) => {
+											e.preventDefault();
+											tickRow(row.path, e.shiftKey);
+										}}
+									/>
+								</div>
+							) : (
+								<div
+									key={row.path}
+									style={{ top, height }}
+									className="absolute inset-x-0"
+									onPointerEnter={() => setHoveredRow(row.path)}
+								/>
+							)
+						)}
+					</div>
+				) : null}
 				<div
 					ref={scrollRef}
 					data-slot="table-scroll"
@@ -1242,8 +1347,13 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 			fillColumn === column && 'relative'
 		);
 	// Shift-click spans a range instead of editing or opening, as in a spreadsheet
-	const onPress = (column: number) => (e: React.PointerEvent) =>
+	const onPress = (column: number) => (e: React.PointerEvent) => {
+		// Never the browser's text selection across the rows
+		if (e.shiftKey) {
+			e.preventDefault();
+		}
 		onSelect({ path: row.path, column }, e.shiftKey);
+	};
 	const keepShiftClick = (e: React.MouseEvent): void => {
 		if (e.shiftKey) {
 			e.preventDefault();
