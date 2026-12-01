@@ -83,7 +83,7 @@ Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy 
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `e2e/fixtures/basic`         | a few pages, a reading list database and a daily template, for most suites                                                              |
 | `e2e/fixtures/notion-export` | a small made-up export in Notion's format, for the importer's Rust and e2e tests                                                        |
-| `e2e/fixtures/notion-api`    | a made-up workspace as Notion's API answers it, for the API import's Rust tests, whose output is `notion_api/golden/`, and its e2e test |
+| `e2e/fixtures/notion-api`    | a made-up workspace as Notion's API answers it, for the API import's Rust tests, whose output is `kioku-interop`'s `notion/api/golden/`, and its e2e test |
 | `e2e/fixtures/visual`        | a page with one of each block and a database with a table, board, list and gallery, for the screenshots                                 |
 | `e2e/fixtures/paste`         | made-up text in the HTML a browser copies from a Wikipedia article and a GitHub README, for pasting from other apps                     |
 
