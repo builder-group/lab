@@ -40,9 +40,10 @@ test.describe('bringing back what was deleted', () => {
 		await expect.poll(() => workspace.exists('Trips')).toBe(false);
 		await page.getByRole('button', { name: 'Restore' }).click();
 
+		// The page and its folder come back one after the other, as one undo step
+		await expect.poll(() => workspace.read('Trips.md').catch(() => '')).toContain('Where to next.');
 		await expect.poll(() => photo(workspace)).toEqual(PHOTO);
 		expect(await workspace.read('Trips/Lisbon.md')).toBe('Trams up the hill.\n');
-		expect(await workspace.read('Trips.md')).toContain('Where to next.');
 		await expect(sidebar(page).getByRole('button', { name: 'Trips', exact: true })).toBeVisible();
 	});
 

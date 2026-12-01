@@ -180,7 +180,9 @@ test.describe('databases', () => {
 		const fill = (name: string): Promise<string> =>
 			newsletter
 				.getByText(name, { exact: true })
-				.evaluate((badge) => getComputedStyle(badge).backgroundColor);
+				.evaluate(
+					(label) => getComputedStyle(label.closest('[data-slot="badge"]') ?? label).backgroundColor
+				);
 		const [writing, money] = [await fill('Writing'), await fill('Money')];
 		expect(writing).not.toBe(money);
 		// In dark too, where brown, orange and yellow once looked the same
