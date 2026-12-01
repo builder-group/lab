@@ -166,7 +166,7 @@ test.describe('visual', { tag: '@visual' }, () => {
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Edited.');
 		await sidebarTab(page, 'Versions').click();
-		await sidebar(page).getByRole('treeitem', { name: 'Field notes', exact: true }).click();
+		await sidebar(page).getByRole('button', { name: 'Field notes', exact: true }).click();
 		await expect(page.getByRole('main').getByText('Edited.')).toBeVisible();
 		await expect(page).toHaveScreenshot('versions.png', { ...WINDOW, mask: changing(page) });
 	});
