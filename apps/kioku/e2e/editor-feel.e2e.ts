@@ -383,6 +383,64 @@ test.describe('editor feel', () => {
 			await expect.poll(() => read(workspace)).toBe('One\n\nOne\n\nTwo\n');
 		});
 
+		test('should open the block menu with ⌘/ and by right-clicking selected blocks, left of the handle [B6]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			await caretAtEnd(page, 'One');
+			await page.keyboard.press('Escape');
+			await page.keyboard.press('Shift+ArrowDown');
+			await page.keyboard.press('Meta+/');
+			const menu = page.getByRole('dialog', { name: 'Block actions' });
+			await expect(menu.getByRole('option', { name: 'Delete' })).toBeVisible();
+			const [popup, line] = await Promise.all([
+				box(menu),
+				box(editor(page).getByText('One', { exact: true }))
+			]);
+			expect(popup.x + popup.width).toBeLessThanOrEqual(line.x);
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+			await expect(selectedBlocks(page)).toHaveCount(2);
+
+			// Right-click keeps them selected and acts on both
+			await editor(page).getByText('Two', { exact: true }).click({ button: 'right' });
+			await menu.getByRole('option', { name: 'Delete' }).click();
+			await expect.poll(() => read(workspace)).toBe('Three\n');
+		});
+
+		test('should offer Edit icon in a callout’s block menu, opening its emoji picker [B6]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, '> [!note] Remember\n');
+			await caretAtEnd(page, 'Remember');
+			await page.keyboard.press('Escape');
+			await page.keyboard.press('Meta+/');
+			await page
+				.getByRole('dialog', { name: 'Block actions' })
+				.getByRole('option', { name: 'Edit icon' })
+				.click();
+			await expect(page.getByRole('searchbox', { name: 'Filter emoji' })).toBeVisible();
+		});
+
+		test('should keep the blocks selected through ⌘Z, so the next key acts on all of them [B5]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			await caretAtEnd(page, 'Two');
+			await page.keyboard.press('Escape');
+			await page.keyboard.press('Shift+ArrowDown');
+			await page.keyboard.press('Meta+Shift+ArrowUp');
+			await expect.poll(() => read(workspace)).toBe('Two\n\nThree\n\nOne\n');
+			await page.keyboard.press('Meta+z');
+			await expect.poll(() => read(workspace)).toBe('One\n\nTwo\n\nThree\n');
+			await expect(selectedBlocks(page)).toHaveCount(2);
+			await page.keyboard.press('Meta+d');
+			await expect.poll(() => read(workspace)).toBe('One\n\nTwo\n\nThree\n\nTwo\n\nThree\n');
+		});
+
 		test('should select blocks with a rectangle dragged from the margin, and delete them together [B4]', async ({
 			page,
 			workspace

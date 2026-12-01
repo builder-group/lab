@@ -1,5 +1,5 @@
 import type React from 'react';
-import { MessageSquareTextIcon } from '@/components';
+import { MessageSquareTextIcon, SmileIcon } from '@/components';
 import { APP_BLOCK_GROUP, defineBlock, type TBlockPartProps } from '../../spec';
 import { calloutIcon } from './callout-line';
 import { CalloutIcon } from './CalloutIcon';
@@ -29,6 +29,7 @@ export const callout = defineBlock({
 	colors: true,
 	group: APP_BLOCK_GROUP,
 	slash: [{ id: 'callout', label: 'Callout', keywords: ['note', 'tip', 'warning', 'admonition'] }],
+	actions: [{ id: 'edit-icon', label: 'Edit icon', icon: SmileIcon }],
 	view: {
 		className: 'kk-callout kioku-callout',
 		leadPart: CalloutIconPart,
