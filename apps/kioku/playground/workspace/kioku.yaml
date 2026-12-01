@@ -1,4 +1,4 @@
-kioku: workspace@1
+$kioku: workspace@1
 favorites:
   - Playground.md
   - Property types

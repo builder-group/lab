@@ -116,7 +116,7 @@ test.describe('sidebar', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', 'kioku: workspace@1\nfavorites:\n  - Garden plan.md\n');
+		await workspace.write('kioku.yaml', '$kioku: workspace@1\nfavorites:\n  - Garden plan.md\n');
 		await workspace.open(page);
 		const bar = sidebar(page);
 		await bar.getByRole('button', { name: 'Pages', exact: true }).click();

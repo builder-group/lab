@@ -306,7 +306,7 @@ test.describe('versions', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', 'kioku: workspace@1\norder: [Welcome, Garden plan]\n');
+		await workspace.write('kioku.yaml', '$kioku: workspace@1\norder: [Welcome, Garden plan]\n');
 		workspace.commit('Order the sidebar');
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();

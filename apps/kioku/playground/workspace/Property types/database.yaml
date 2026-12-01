@@ -1,4 +1,4 @@
-kioku: database@1
+$kioku: database@1
 icon: 🧬
 # One property of every type, and views of every layout
 properties:

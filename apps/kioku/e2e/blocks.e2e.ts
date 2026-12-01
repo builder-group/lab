@@ -633,9 +633,9 @@ test.describe('blocks', () => {
 	}) => {
 		// Each database has a page beside its folder that introduces it, as a Notion import's do; Notes has no icon
 		await workspace.write('Books.md', 'What I read.\n');
-		await workspace.write('Books/database.yaml', 'kioku: database@1\nicon: "📚"\nproperties: []\n');
+		await workspace.write('Books/database.yaml', '$kioku: database@1\nicon: "📚"\nproperties: []\n');
 		await workspace.write('Notes.md', 'Loose notes.\n');
-		await workspace.write('Notes/database.yaml', 'kioku: database@1\nproperties: []\n');
+		await workspace.write('Notes/database.yaml', '$kioku: database@1\nproperties: []\n');
 		await workspace.write(
 			'Links.md',
 			'[[Notes|Jottings]]\n\n[[Books|Library]]\n\n[[Garden plan]]\n\n[[Welcome|👋 Welcome]]\n\n[[Welcome|🌱 Start here]]\n\n⭕ [[Welcome|Today]]\n\nSee [[Welcome|the welcome]]\n'

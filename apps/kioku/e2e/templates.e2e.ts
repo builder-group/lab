@@ -263,7 +263,7 @@ test.describe('templates', () => {
 		}
 		await workspace.write(
 			'Daily/database.yaml',
-			'kioku: database@1\nproperties:\n  - name: Date\n    type: date\n  - name: Week\n    type: relation\n    database: Weekly\n\ntemplates:\n  repeat:\n    - template: "@Today"\n      every: day\n'
+			'$kioku: database@1\nproperties:\n  - name: Date\n    type: date\n  - name: Week\n    type: relation\n    database: Weekly\n\ntemplates:\n  repeat:\n    - template: "@Today"\n      every: day\n'
 		);
 		await workspace.write(
 			'Templates/Daily/@Today.md',
@@ -271,7 +271,7 @@ test.describe('templates', () => {
 		);
 		await workspace.write(
 			'Weekly/database.yaml',
-			'kioku: database@1\nproperties:\n  - name: Span\n    type: date\n\ntemplates:\n  repeat:\n    - template: New week\n      every: week\n      on: [sunday]\n      title: "{{start:DD.MM}} - {{end:DD.MM}}"\n'
+			'$kioku: database@1\nproperties:\n  - name: Span\n    type: date\n\ntemplates:\n  repeat:\n    - template: New week\n      every: week\n      on: [sunday]\n      title: "{{start:DD.MM}} - {{end:DD.MM}}"\n'
 		);
 		await workspace.write('Templates/Weekly/New week.md', '## Wins\n');
 		await workspace.write(
@@ -310,12 +310,12 @@ test.describe('templates', () => {
 		}
 		await workspace.write(
 			'Journal/database.yaml',
-			'kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
+			'$kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
 		);
 		await workspace.write('Templates/Journal/@Today.md', today);
 		await workspace.write(
 			'Log/database.yaml',
-			'kioku: database@1\nproperties:\n  - name: Logged\n    type: date\n\ntemplates:\n  default: "@Today"\n'
+			'$kioku: database@1\nproperties:\n  - name: Logged\n    type: date\n\ntemplates:\n  default: "@Today"\n'
 		);
 		await workspace.write('Templates/Log/@Today.md', today);
 		workspace.commit();

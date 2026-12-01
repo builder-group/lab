@@ -18,7 +18,7 @@ test.describe('page ops', () => {
 		await workspace.write('Lisbon/beach.png', 'png');
 		await workspace.write('Lisbon/Day 1.md', 'Trams up the hill.\n');
 		await workspace.write('Plans.md', 'Off to [[Lisbon]] in spring.\n');
-		await workspace.write('kioku.yaml', 'kioku: workspace@1\nfavorites:\n  - Lisbon.md\n');
+		await workspace.write('kioku.yaml', '$kioku: workspace@1\nfavorites:\n  - Lisbon.md\n');
 		await workspace.write('Templates/Reading list/Book.md', '---\nStatus: To read\n---\n');
 		const schema = await workspace.read('Reading list/database.yaml');
 		await workspace.write('Reading list/database.yaml', `${schema}\ntemplates:\n  default: Book\n`);
@@ -42,7 +42,7 @@ test.describe('page ops', () => {
 		await expect.poll(() => workspace.read('Plans.md')).toBe('Off to [[Porto]] in spring.\n');
 		await expect
 			.poll(() => workspace.read('kioku.yaml'))
-			.toBe('kioku: workspace@1\nfavorites:\n  - Porto.md\n');
+			.toBe('$kioku: workspace@1\nfavorites:\n  - Porto.md\n');
 		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
 		await expect(favorites.getByRole('treeitem', { name: 'Porto' })).toBeVisible();
 		await expect(editor(page)).toContainText('Day 1');

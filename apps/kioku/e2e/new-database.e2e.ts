@@ -21,7 +21,7 @@ test.describe('new databases', () => {
 
 		await expect.poll(() => workspace.exists('Welcome/Pantry/database.yaml')).toBe(true);
 		expect(await workspace.read('Welcome/Pantry/database.yaml')).toBe(
-			'kioku: database@1\nviews:\n  - name: Table\n    type: table\n'
+			'$kioku: database@1\nviews:\n  - name: Table\n    type: table\n'
 		);
 		await expect(page.getByRole('region', { name: /^Pantry · / })).toBeVisible();
 		await expect

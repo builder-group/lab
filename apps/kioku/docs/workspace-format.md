@@ -168,18 +168,18 @@ Titles are unique within a database, compared without case or accents, since lin
 A new database made in the app is a folder named for its title, `Untitled` until it has one, inside the page it was made from: `/database` in a page and a page's "New database inside" put it in the page's folder of subpages, and ⌘K's New database at the top level. An inline database shows in the page as a ` ```kioku-view ` block naming it; a full-page one is a link line, `[[Trip/Packing]]`, as a subpage is. It starts as Notion's does, with the title as its only property and one table view, and its title renames the folder:
 
 ```yaml
-kioku: database@1
+$kioku: database@1
 views:
   - name: Table
     type: table
 ```
 
-A database's own `icon:`, `cover:` and `cover_position:` are top-level keys of its `database.yaml`, read as a page's are, with image paths relative to the database folder. `kioku: database@1` names the file's format, see Format versions.
+A database's own `icon:`, `cover:` and `cover_position:` are top-level keys of its `database.yaml`, read as a page's are, with image paths relative to the database folder. `$kioku: database@1` names the file's format, see Format versions.
 
 Changing a property, an option, a view or a template in the app rewrites only the lines of what changed: a new filter is its own few lines, and every other line, comments, key order, quotes and `[a, b]` or one-per-line lists included, stays as written. A new list is written one item per line.
 
 ```yaml
-kioku: database@1
+$kioku: database@1
 properties:
   - name: Status
     type: status
@@ -444,7 +444,7 @@ A Notion database often sits on a page that introduces it with text and linked v
 
 ## Settings
 
-`kioku.yaml` at the workspace root is optional, and starts with `kioku: workspace@1` when Kioku makes it, see Format versions. Daily and weekly pages come from repeating templates, see Templates. A new workspace starts with a `Journal` database whose Daily template repeats every day and a `Reviews` database whose Weekly review repeats every Monday.
+`kioku.yaml` at the workspace root is optional, and starts with `$kioku: workspace@1` when Kioku makes it, see Format versions. Daily and weekly pages come from repeating templates, see Templates. A new workspace starts with a `Journal` database whose Daily template repeats every day and a `Reviews` database whose Weekly review repeats every Monday.
 
 `favorites:` lists the pages and databases in the sidebar's Favorites, in order: pages by file path and databases by folder. The star in a page's top bar adds and removes them, and dragging in the sidebar adds and reorders them, keeping the file's other keys and comments. Renaming or moving a page or folder in the app updates the list.
 
@@ -555,7 +555,7 @@ A version is an ordinary git commit on the workspace's current branch. A version
 
 ## Format versions
 
-The YAML files Kioku reads name their format with a `kioku:` key at the top: `kioku: database@1` in a `database.yaml` and `kioku: workspace@1` in `kioku.yaml`. Pages and rows carry none.
+The YAML files Kioku reads name their format with a `kioku:` key at the top: `$kioku: database@1` in a `database.yaml` and `$kioku: workspace@1` in `kioku.yaml`. Pages and rows carry none.
 
 - **Written on create.** Kioku writes the tag when it makes the file: a new workspace's databases, a Notion import, the first favorite, and an agent's `create_page` of one of these files, unless its text has a tag.
 - **Read tolerantly.** A file without a tag is version 1, so files written by hand need nothing. A tag naming another kind of file, or without a version number, reads as version 1 and is listed as a diagnostic.
