@@ -22,7 +22,7 @@ import {
 } from '@/components';
 import { appConfig, commands, openLink } from '@/environment';
 import { BUILD, cn } from '@/lib';
-import { useCodeWrap } from '../editor';
+import { useCodeWrap, useSmartQuotes } from '../editor';
 import { IDLE_MINUTES, useWorkspace, type TIdleMinutes, type TSettingsSection } from '../workspace';
 import type { ShellCx } from './ShellCx';
 import { useOpenOnStart, type TOpenOnStart } from './start-folders';
@@ -111,6 +111,7 @@ export const SettingsNav: React.FC<{ shell: ShellCx; section: TSettingsSection |
 const PreferencesSection: React.FC = () => {
 	const { theme, setTheme } = useTheme();
 	const codeWrap = useCodeWrap();
+	const smartQuotes = useSmartQuotes();
 	const weekStart = useWeekStart();
 	const openOnStart = useOpenOnStart();
 	return (
@@ -137,6 +138,19 @@ const PreferencesSection: React.FC = () => {
 						aria-label="Wrap code"
 						checked={codeWrap.isWrapped}
 						onCheckedChange={() => codeWrap.toggle()}
+					/>
+				</SettingRow>
+			</SettingsGroup>
+			<SettingsGroup title="Typing">
+				<SettingRow
+					id="smart-quotes"
+					label="Smart quotes"
+					description="Typed quotes and apostrophes curl, except in code and equations"
+				>
+					<Switch
+						aria-label="Smart quotes"
+						checked={smartQuotes.isOn}
+						onCheckedChange={(checked) => smartQuotes.set(checked)}
 					/>
 				</SettingRow>
 			</SettingsGroup>

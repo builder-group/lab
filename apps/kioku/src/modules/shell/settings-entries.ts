@@ -14,6 +14,12 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 	},
 	{ id: 'wrap-code', label: 'Wrap code', section: 'preferences', keywords: ['code', 'lines'] },
 	{
+		id: 'smart-quotes',
+		label: 'Smart quotes',
+		section: 'preferences',
+		keywords: ['quotes', 'apostrophe', 'typography', 'curly']
+	},
+	{
 		id: 'week-start',
 		label: 'Start week on Monday',
 		section: 'preferences',

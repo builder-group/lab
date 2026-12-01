@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from './test';
+import { editor, expect, settled, sidebar, sidebarTab, test, toggle, type TWorkspace } from './test';
 
 /*
  * Notion's editor behavior as acceptance tests, one per item of the editor behavior checklist, whose ids are in
@@ -9,6 +9,28 @@ import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from 
 
 test.describe('editor feel', () => {
 	test.describe('keys', () => {
+		test('should curl typed quotes, give the straight one back on ⌘Z, and keep them straight once turned off [K15]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Said\n');
+			await caretAtEnd(page, 'Said');
+			await page.keyboard.type(' "so" it');
+			await page.keyboard.type("'");
+			await page.keyboard.press('Meta+z');
+			await page.keyboard.type('s');
+			await expect.poll(() => read(workspace)).toBe("Said “so” it's\n");
+
+			// Preferences › Smart quotes, a setting of this Mac
+			await page.keyboard.press('Meta+,');
+			await page.getByRole('switch', { name: 'Smart quotes' }).click();
+			await sidebarTab(page, 'Home').click();
+			await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
+			await caretAtEnd(page, 'Said “so” it\'s');
+			await page.keyboard.type(' "now"');
+			await expect.poll(() => read(workspace)).toBe('Said “so” it\'s "now"\n');
+		});
+
 		test('should start a text line below a quote on Enter, and break the line on Shift+Enter [K2]', async ({
 			page,
 			workspace

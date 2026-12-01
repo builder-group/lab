@@ -157,6 +157,23 @@ describe('built-in blocks', () => {
 		expect(await page.saved()).toBe(text.replace('[!note|red]', '[!note|blue]'));
 	});
 
+	it('should curl typed quotes as Notion does, but never in code or an equation being typed', async () => {
+		// Prepare
+		const text = 'Said\n\n```\nx\n```\n\nCost\n';
+		const page = await open(text);
+
+		// Act
+		page.caret('Said');
+		page.type(' "quoted" it\'s');
+		page.caret('x');
+		page.type(' = "y"');
+		page.caret('Cost');
+		page.type(' $a "b');
+
+		// Assert
+		expect(await page.saved()).toBe('Said “quoted” it’s\n\n```\nx = "y"\n```\n\nCost $a "b\n');
+	});
+
 	it('should make a code block Mermaid when its language is set to mermaid', async () => {
 		// Prepare
 		const page = await open('```\ngraph LR\n  A --> B\n```\n');
