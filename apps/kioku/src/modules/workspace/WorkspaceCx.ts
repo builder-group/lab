@@ -40,6 +40,7 @@ import type { TOpenTarget } from './open-target';
 import {
 	appendBlocks,
 	baseName,
+	linkValue,
 	pageTitle,
 	parentPath,
 	parsePageFile,
@@ -1205,7 +1206,7 @@ export class WorkspaceCx {
 	/**
 	 * Makes an untitled page, or a database, inside the page at `parent`, in the folder of its subpages, as `/page`
 	 * and `/database` full page do in Notion, so
-	 * the sidebar nests it. `place` puts the link to it, its path without `.md`, in the parent's text, which is written
+	 * the sidebar nests it. `place` puts the link to it, as `linkValue` writes one, in the parent's text, which is written
 	 * before the new page opens with the caret in its title; the link follows the page when the title renames it.
 	 */
 	async createSubPage(
@@ -1216,7 +1217,7 @@ export class WorkspaceCx {
 		const node = findNode(this.$pageTree.get(), parent);
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const open = (path: string): void => {
-			place(path.replace(/\.md$/i, ''));
+			place(this.linkTo(path));
 			void this.flushBelow(parent).finally(() => this.tabs.open(path));
 		};
 		return kind === 'database'
@@ -1224,9 +1225,18 @@ export class WorkspaceCx {
 			: this.createPage(folder, '', '', open);
 	}
 
+	/** How a page made in another one is linked from it, as `linkValue` writes a link among the workspace's pages */
+	private linkTo(path: string): string {
+		const pages = this.$files
+			.get()
+			.filter((file) => file.kind === 'page')
+			.map((file) => file.path);
+		return linkValue(path, pages);
+	}
+
 	/**
 	 * Makes a page with `title` and `content` inside the page at `parent`, in the folder of its subpages, without
-	 * opening it, as Notion's Turn into Page does. Resolves to the link to it, its path without `.md`, and how to delete
+	 * opening it, as Notion's Turn into Page does. Resolves to the link to it, as `linkValue` writes one, and how to delete
 	 * it again, wherever it went since, and bring it back, for the editor's undo and redo of the turn.
 	 */
 	async createPageFrom(
@@ -1240,7 +1250,7 @@ export class WorkspaceCx {
 		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
 		let removing: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
 		return {
-			link: path.replace(/\.md$/i, ''),
+			link: this.linkTo(path),
 			undo: async () => {
 				removing = this.pathAfterMoves(path).then((now) => this.removeWhole(now));
 				await removing;
@@ -1609,7 +1619,7 @@ export class WorkspaceCx {
 
 	/**
 	 * Moves a page or database into `folder`, `''` for the top level, and returns its new path: its own name, with
-	 * ` 2` added when that is taken there
+	 * `-2` added when that is taken there
 	 */
 	async move(path: string, folder: string): Promise<string> {
 		if (parentPath(path) === folder) {
@@ -1675,7 +1685,7 @@ export class WorkspaceCx {
 
 	/**
 	 * A copy of a page with its subpages and files, or of a database with its views, rows, files and templates, next
-	 * to it, named like it with ` 2`, in one op (`commands.duplicatePath`). It opens in the current tab unless
+	 * to it, named like it with `-2`, in one op (`commands.duplicatePath`). It opens in the current tab unless
 	 * `isOpened` is false, as for a row duplicated from its view, which shows it in place. ⌘Z moves the copy to Trash,
 	 * and ⌘⇧Z brings it back.
 	 */

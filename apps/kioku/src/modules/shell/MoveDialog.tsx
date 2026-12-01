@@ -35,6 +35,14 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 	const current = parentPath(path);
 	// A page can't go inside itself or its subpages
 	const own = path.replace(/\.md$/i, '');
+	// Each place's title by its folder, for the folders above a place and the toast
+	const titles = new Map(destinations(tree).map((d) => [d.folder, d.node.title]));
+	const titleOf = (folder: string): string =>
+		titles.get(folder) ?? folder.split('/').pop() ?? folder;
+	const above = (folder: string): string => {
+		const parts = parentPath(folder).split('/');
+		return parts.map((_, i) => titleOf(parts.slice(0, i + 1).join('/'))).join(' / ');
+	};
 	const items: TSearchListItem<string>[] = [
 		{
 			value: '',
@@ -58,9 +66,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 						<PageIcon path={d.node.path} companion={d.node.companion} kind={d.node.kind} />
 						<span className="truncate">{d.node.title}</span>
 						{parentPath(d.folder) !== '' ? (
-							<span className="text-subtle truncate text-xs">
-								{parentPath(d.folder).split('/').map(pageTitle).join(' / ')}
-							</span>
+							<span className="text-subtle truncate text-xs">{above(d.folder)}</span>
 						) : null}
 					</>
 				)
@@ -69,11 +75,13 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 
 	const move = (folder: string): void => {
 		onDone();
+		// Read before the move, which takes the page's title away from its old path
+		const title = pageTitle(path);
 		void tryOrTell("Couldn't move the page", async () => {
 			// The move's step, which the toast's Undo takes back as ⌘Z does
 			const step = await workspace.history.action(() => workspace.move(path, folder));
 			workspace.history.toast(step, {
-				title: `Moved “${pageTitle(path)}” to ${folder === '' ? 'the top level' : pageTitle(folder)}`,
+				title: `Moved “${title}” to ${folder === '' ? 'the top level' : titleOf(folder)}`,
 				type: 'success',
 				failure: "Couldn't move the page back"
 			});

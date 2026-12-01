@@ -1,6 +1,8 @@
 import type { FileEntry } from '@/environment';
-import { foldText, rankMatch } from '@/lib';
+import { rankMatch } from '@/lib';
 import { baseName, pageTitle } from '../workspace';
+
+export { linkValue } from '../workspace';
 
 /**
  * Pages whose name or title matches `query`, best first as `rankMatch` ranks them, at most `limit`. Without a
@@ -18,18 +20,6 @@ export function matchPages(pages: readonly string[], query: string, limit = 8): 
 		.sort((a, b) => b.score - a.score)
 		.slice(0, limit)
 		.map((found) => found.path);
-}
-
-/**
- * How a link to `path` is written between `[[` and `]]`: by its file name, with the folder only when another page has
- * the same file name, as writers write a link (SPEC 7.1). The `[[` search and the link field write links this way.
- */
-export function linkValue(path: string, pages: readonly string[]): string {
-	const title = baseName(path);
-	const isShared = pages.some(
-		(other) => other !== path && foldText(baseName(other)) === foldText(title)
-	);
-	return isShared ? path.replace(/\.md$/i, '') : title;
 }
 
 /**

@@ -217,7 +217,7 @@ const WORDS = [
 /** A page of a few thousand lines with every common block, for scrolling, typing and saving at length */
 function longPage(random: TRandom): string {
 	const parts = [
-		'---\nicon: 📜\ntitle: Long page\n---\nA long page, generated, for scrolling, typing and saving at length. Each section holds a few of the common blocks.\n',
+		'---\ntitle: Long page\nicon: 📜\n---\nA long page, generated, for scrolling, typing and saving at length. Each section holds a few of the common blocks.\n',
 		'```kioku-contents\n\n```\n'
 	];
 	for (let section = 1; section <= 200; section++) {

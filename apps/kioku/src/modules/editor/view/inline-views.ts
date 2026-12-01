@@ -55,7 +55,14 @@ function wikiLinkView(
 	dom.append(icon, label);
 	// Read as the link is drawn: an emoji typed before a link already there shows once the line is drawn again
 	const isWritten = hasWrittenIcon(label.textContent, textBefore(view, getPos()));
-	const unwatch = host.watchLinkIcon(value, (next) => paintLinkIcon(icon, next, isWritten));
+	const isLabeled = wikiLinkLabel(value) !== wikiLinkLabel(value.split('|')[0] ?? '');
+	const unwatch = host.watchLinkIcon(value, (next, title) => {
+		paintLinkIcon(icon, next, isWritten);
+		// A link without a label shows the title of the page it names, as Notion's do
+		if (!isLabeled && title != null) {
+			label.textContent = title;
+		}
+	});
 	return {
 		dom,
 		// The value is the node's identity here, so another value gets a new view

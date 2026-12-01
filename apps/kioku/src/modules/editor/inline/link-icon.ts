@@ -5,7 +5,10 @@ import type { TLinkIcon } from '../spec/host';
  * current through `TBlockHost.watchLinkIcon`. See `view/inline-views.ts`.
  */
 
-/** The text a link shows: its label, otherwise the page name without folder or heading */
+/**
+ * The text a link shows until the page it names is known: its label, otherwise the page name without folder or
+ * heading. Once known, a link without a label shows that page's title, see `view/inline-views.ts`.
+ */
 export function wikiLinkLabel(value: string): string {
 	const [target = '', label] = value.split('|');
 	if (label != null && label.trim() !== '') {

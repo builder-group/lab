@@ -83,8 +83,8 @@ export class KernelEditorCx {
 	mount(root: HTMLElement, initial: string): { ready: Promise<void>; unmount: () => void } {
 		const before = this.options.changes?.before;
 		const ready = Promise.all([
-			this.options.host.parse(initial),
-			before != null ? this.options.host.parse(before) : null
+			this.parse(initial),
+			before != null ? this.parse(before) : null
 		]).then(([document, beforeDocument]) => {
 			if (this.isDisposed) {
 				return;
@@ -301,7 +301,7 @@ export class KernelEditorCx {
 			// No save starts until the change is in, so none reports text the caller hasn't written
 			this.isReceiving = true;
 			try {
-				const document = await this.options.host.parse(text);
+				const document = await this.parse(text);
 				// One on its way when the call came reports first
 				await this.saving;
 				await this.whenNotComposing();
@@ -499,6 +499,19 @@ export class KernelEditorCx {
 		event.preventDefault();
 		void this.pasteMarkdown(markdown);
 		return true;
+	}
+
+	/**
+	 * The page's text as the crate reads it. The editor holds only the text after the frontmatter, so the crate can't
+	 * see `title:` there: while the page has one, its leading level-1 heading is a block like any other (SPEC 2.1).
+	 */
+	private async parse(text: string): Promise<TMdDocument> {
+		const document = await this.options.host.parse(text);
+		if (this.options.hasTitleKey?.() !== true) {
+			return document;
+		}
+		const { title: _title, ...rest } = document;
+		return rest;
 	}
 
 	private async pasteMarkdown(text: string): Promise<void> {
@@ -833,6 +846,11 @@ export interface TKernelEditorOptions {
 	/** The chrome's plugins, which handle keys before the editor's own */
 	plugins: Plugin[];
 	isReadOnly: () => boolean;
+	/**
+	 * Whether the page's frontmatter names its title in `title:`, so a leading level-1 heading shows as a block; left
+	 * out or false, that heading is the title and doesn't show (SPEC 2.1)
+	 */
+	hasTitleKey?: () => boolean;
 	/** Hands the caret to the page's title, see `TKeysEnv` */
 	onLeaveTop?: () => boolean;
 	onChange: (text: string) => void;

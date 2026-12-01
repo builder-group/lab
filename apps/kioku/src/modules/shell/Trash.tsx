@@ -18,7 +18,7 @@ import {
 } from '@/components';
 import { DATABASE_FILE, type TrashItem } from '@/environment';
 import { rankMatch, relativeTime, useNow } from '@/lib';
-import { pageTitle, parentPath, useWorkspace } from '../workspace';
+import { parentPath, shownTitle, useWorkspace } from '../workspace';
 import type { ShellCx } from './ShellCx';
 
 /**
@@ -238,8 +238,9 @@ function keyOf(item: TrashItem): string {
 	return `${item.version ?? ''}\u0000${item.path}`;
 }
 
+/** The title it had when it went, shown as a page's is */
 function titleOf(item: TrashItem): string {
-	return pageTitle(item.path);
+	return shownTitle(item.title);
 }
 
 /** Where it was, like Notion's line under a deleted page: its folders, nothing at the top level */

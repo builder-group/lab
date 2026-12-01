@@ -25,7 +25,15 @@ import {
 } from '@/components';
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
-import { isSameReview, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
+import {
+	baseName,
+	isSameReview,
+	PageIcon,
+	pageTitle,
+	parentPath,
+	shownTitle,
+	useWorkspace
+} from '../workspace';
 import { ActorStack } from './ActorMark';
 import { changeTree, type TChangeNode } from './change-tree';
 import { StatusBadge } from './FileLine';
@@ -217,7 +225,7 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 			>
 				<PageIcon path={item.path} className="size-(--icon-sm)" />
 				{item.from != null ? (
-					<RenamedTitle from={item.from} to={item.path} />
+					<RenamedTitle from={item.from} fromTitle={item.baseTitle} to={item.path} />
 				) : (
 					<span
 						className={cn(
@@ -225,7 +233,9 @@ const FileRow: React.FC<{ item: TReviewItem; depth: number }> = (props) => {
 							item.status === 'deleted' ? 'text-muted line-through' : 'text-base-content'
 						)}
 					>
-						{fileTitle(item.path)}
+						{item.baseTitle != null && item.status === 'deleted'
+							? shownTitle(item.baseTitle)
+							: fileTitle(item.path)}
 					</span>
 				)}
 			</button>
@@ -284,16 +294,27 @@ function nodeKey(node: TChangeNode): string {
 }
 
 /**
- * A renamed page as its old name, an arrow and its new name, or for a page moved under the same name, each with
- * its folder
+ * A renamed page as its old title, from the last version, an arrow and its new one. A page that kept its title shows
+ * each side's folder when it moved, and else each side's file name.
  */
-const RenamedTitle: React.FC<{ from: string; to: string }> = (props) => {
-	const { from, to } = props;
-	const isMove = fileTitle(from) === fileTitle(to);
-	const name = (path: string): string =>
-		isMove
-			? [parentPath(path).split('/').pop() ?? '', fileTitle(path)].filter(Boolean).join(' / ')
-			: fileTitle(path);
+const RenamedTitle: React.FC<{ from: string; fromTitle: string | null; to: string }> = (props) => {
+	const { from, fromTitle, to } = props;
+	const titles = new Map([
+		[from, fromTitle != null ? shownTitle(fromTitle) : fileTitle(from)],
+		[to, fileTitle(to)]
+	]);
+	const isSameTitle = titles.get(from) === titles.get(to);
+	const isMove = parentPath(from) !== parentPath(to);
+	const name = (path: string): string => {
+		if (!isSameTitle) {
+			return titles.get(path) ?? '';
+		}
+		return isMove
+			? [parentPath(path).split('/').pop() ?? '', titles.get(path) ?? '']
+					.filter(Boolean)
+					.join(' / ')
+			: baseName(path);
+	};
 	return (
 		<span className="flex min-w-0 items-center gap-1">
 			<span className="text-muted min-w-0 shrink truncate">{name(from)}</span>

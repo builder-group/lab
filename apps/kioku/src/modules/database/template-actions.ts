@@ -53,6 +53,8 @@ export async function deleteTemplate(
 	name: string
 ): Promise<void> {
 	const schemaPath = joinPath(folder, DATABASE_FILE);
+	// Read while its file is there
+	const title = titleOf(templatePath(folder, name));
 	await tryOrTell("Couldn't delete the template", async () => {
 		const step = await workspace.history.action(async () => {
 			const before = await workspace.read(schemaPath);
@@ -64,7 +66,7 @@ export async function deleteTemplate(
 			}
 		});
 		workspace.history.toast(step, {
-			title: `Deleted “${titleOf(name)}”`,
+			title: `Deleted “${title}”`,
 			failure: "Couldn't bring the template back"
 		});
 	});

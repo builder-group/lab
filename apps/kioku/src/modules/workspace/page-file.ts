@@ -1,5 +1,6 @@
 import { parse } from 'yaml';
 import { DATABASE_FILE, SETTINGS_FILE, type PropertyChanges } from '@/environment';
+import { foldText } from '@/lib';
 
 /**
  * A page's text as the window reads it. The window only reads properties; Rust writes them line by line, see
@@ -132,6 +133,9 @@ const ISO_WEEK = /^(\d{4})-W(\d{2})( \(.+\))?$/;
 
 // The titles Rust read for the open workspace's pages and databases, by path (`commands.pageTitles`)
 let knownTitles: Readonly<Record<string, string>> = {};
+// The titles of paths gone since, as they were last read, so what names a page just moved or deleted, such as its
+// toast, its row in Changes or its review, names it by its title
+let formerTitles: Readonly<Record<string, string>> = {};
 
 /**
  * Sets the titles `titleOf` and `pageTitle` answer, the open workspace's as Rust reads them: `title:` of a page or a
@@ -139,6 +143,9 @@ let knownTitles: Readonly<Record<string, string>> = {};
  * open in a window.
  */
 export function setKnownTitles(titles: Readonly<Record<string, string>>): void {
+	if (titles !== knownTitles) {
+		formerTitles = { ...formerTitles, ...knownTitles };
+	}
 	knownTitles = titles;
 }
 
@@ -147,7 +154,7 @@ export function setKnownTitles(titles: Readonly<Record<string, string>>): void {
  * reads a page without `title:`
  */
 export function titleOf(path: string): string {
-	return knownTitles[path] ?? baseName(path);
+	return knownTitles[path] ?? formerTitles[path] ?? baseName(path);
 }
 
 /**
@@ -159,7 +166,14 @@ export function pageTitle(path: string): string {
 	if (path === SETTINGS_FILE) {
 		return 'Workspace settings';
 	}
-	const name = titleOf(path);
+	return shownTitle(titleOf(path));
+}
+
+/**
+ * How a title shows, as `pageTitle` shows a page's: "Untitled" for an empty one, and a journal title like
+ * `2026-11-27` as a readable date
+ */
+export function shownTitle(name: string): string {
 	if (name.trim() === '') {
 		return UNTITLED;
 	}
@@ -173,6 +187,19 @@ export function pageTitle(path: string): string {
 		return `Week ${Number(week[2])}, ${week[1]}${week[3] ?? ''}`;
 	}
 	return name;
+}
+
+/**
+ * How a link to `path` is written between `[[` and `]]`: by its file name, with the folder only when another of
+ * `pages` has the same file name, as writers write a link (SPEC 7.1). The `[[` search, the link field and the pages
+ * made in a page, by `/page` or Turn into, write links this way.
+ */
+export function linkValue(path: string, pages: readonly string[]): string {
+	const name = baseName(path);
+	const isShared = pages.some(
+		(other) => other !== path && foldText(baseName(other)) === foldText(name)
+	);
+	return isShared ? path.replace(/\.md$/i, '') : name;
 }
 
 /** What an untitled page shows as its title, as `title: ""` reads (SPEC 2.1) */
