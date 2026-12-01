@@ -1,4 +1,5 @@
 ---
+title: LifeOS
 icon: 🧭
 cover: LifeOS/cover-gradients_8.png
 created: 2026-01-01T10:00

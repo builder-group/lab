@@ -41,14 +41,14 @@ export const commands = {
 	copyFile: (rootPath: string, folder: string, source: string) => typedError<string, KiokuError>(__TAURI_INVOKE("copy_file", { rootPath, folder, source })),
 	/**
 	 *  Adds a file to the workspace, such as a page's uploaded icon or cover or a file block's upload, in `folder` under
-	 *  the file's own name, with ` 2` added when that is taken, and returns its path. Pages, YAML and hidden files are
+	 *  the file's own name, with `-2` added when that is taken, and returns its path. Pages, YAML and hidden files are
 	 *  refused, since they would be read as pages or settings.
 	 */
 	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
 	/**
 	 *  Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
-	 *  (`kioku_format::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
-	 *  taken there. Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
+	 *  (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
+	 *  Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
 	 *  `Op::Create`.
 	 */
 	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
@@ -64,13 +64,13 @@ export const commands = {
 	 */
 	videoPlayerOrigin: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("video_player_origin")),
 	/**
-	 *  Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with ` 2` added when
+	 *  Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with `-2` added when
 	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
 	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 	 */
 	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
 	/**
-	 *  Copies the page or database `path` beside it, named like it with ` 2` added, with its subpages, rows and files,
+	 *  Copies the page or database `path` beside it, named like it with `-2` added, with its subpages, rows and files,
 	 *  and returns the copy's path, see `Op::Duplicate`
 	 */
 	duplicatePath: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("duplicate_path", { rootPath, path })),
@@ -84,11 +84,11 @@ export const commands = {
 	/**
 	 *  Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 	 *  favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
-	 *  has there is refused with `createdMeanwhile`, a title the database has with `invalid`.
+	 *  has there is refused with `createdMeanwhile`.
 	 */
 	renamePath: (rootPath: string, from: string, to: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("rename_path", { rootPath, from, to })),
 	/**
-	 *  Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with ` 2`
+	 *  Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with `-2`
 	 *  added when that is taken there
 	 */
 	movePath: (rootPath: string, path: string, folder: string) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("move_path", { rootPath, path, folder })),
@@ -811,6 +811,11 @@ export type FileChange = {
 	agents: AgentEdit[],
 	/**  For a file added by renaming or moving one, the path it had in the last version, which `base` is then of */
 	renamedFrom: string | null,
+	/**
+	 *  For a page deleted, or added by renaming or moving one, its title in the last version, which the window no
+	 *  longer finds at a path
+	 */
+	baseTitle: string | null,
 	/**  For a file deleted by renaming or moving it, its path now */
 	renamedTo: string | null,
 } & Change;
@@ -910,7 +915,7 @@ export type FromTemplate = {
 	/**  The day the template's variables mean, `YYYY-MM-DD`, `today`, `yesterday` or `tomorrow`; today when left out */
 	at?: string | null,
 	/**
-	 *  The page's name, with ` 2` added when it is taken. Left out, a template that repeats makes its page for the
+	 *  The page's title, which names its file with `-2` added when that is taken. Left out, a template that repeats makes its page for the
 	 *  day `at` names, named and dated like the repeat's; one titled @Today, as in Notion, a page named and dated by
 	 *  that day; another one makes "Untitled".
 	 */
@@ -1332,6 +1337,8 @@ export type Total = {
 export type TrashItem = {
 	/**  The page's path as it was, or the database's folder */
 	path: string,
+	/**  Its title when it went, read from its file as a page's or a database's title is (`title_when_gone`) */
+	title: string,
 	isDatabase: boolean,
 	/**  The version that deleted it, `None` while the deletion isn't in a version yet */
 	version: string | null,

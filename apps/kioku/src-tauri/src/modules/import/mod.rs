@@ -49,6 +49,17 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 use values::Inferred;
 
+/// An imported page's `text` at `path`, with `title:`, its file's name, when its text starts with a level-1 heading,
+/// which a page without the key would show as its title instead (SPEC 2.1). In Notion that heading is part of the
+/// page's text, and the title is what names the file.
+fn with_heading_kept(text: &str, path: &str) -> String {
+    if kioku_markdown::parse(text).title.is_none() {
+        return text.to_string();
+    }
+    let name = kioku_format::names::stem_of(path);
+    return kioku_format::title::with_title(text, name, true).unwrap_or_else(|_| text.to_string());
+}
+
 pub const REPORT_TITLE: &str = "Imported from Notion";
 
 /// How far a running import is, sent to the window as `import-progress` events
@@ -1097,7 +1108,9 @@ impl<'a> Import<'a> {
                 (false, true) => format!("---\n{frontmatter}---\n"),
                 (false, false) => format!("---\n{frontmatter}---\n{body}\n"),
             };
-            self.write_file(&format!("{out}.md"), &content)?;
+            let path = format!("{out}.md");
+            let content = with_heading_kept(&content, &path);
+            self.write_file(&path, &content)?;
         }
         let assets = self.assets.clone();
         for (n, (entry, _)) in assets.iter().enumerate() {

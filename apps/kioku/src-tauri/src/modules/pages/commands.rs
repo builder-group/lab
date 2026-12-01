@@ -64,7 +64,7 @@ fn write(
 }
 
 /// Adds a file to the workspace, such as a page's uploaded icon or cover or a file block's upload, in `folder` under
-/// the file's own name, with ` 2` added when that is taken, and returns its path. Pages, YAML and hidden files are
+/// the file's own name, with `-2` added when that is taken, and returns its path. Pages, YAML and hidden files are
 /// refused, since they would be read as pages or settings.
 #[tauri::command(async)]
 #[specta::specta]
@@ -142,8 +142,8 @@ pub fn remove_path(root_path: String, path: String) -> Result<Vec<String>, Kioku
 }
 
 /// Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
-/// (`kioku_format::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
-/// taken there. Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
+/// (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
+/// Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
 /// `Op::Create`.
 #[tauri::command(async)]
 #[specta::specta]
@@ -166,7 +166,7 @@ pub fn create_page(
     };
 }
 
-/// Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with ` 2` added when
+/// Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with `-2` added when
 /// that is taken there: a `database.yaml` with no property but the title, and one table view, see
 /// `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 #[tauri::command(async)]
@@ -188,7 +188,7 @@ pub fn create_database(
     };
 }
 
-/// Copies the page or database `path` beside it, named like it with ` 2` added, with its subpages, rows and files,
+/// Copies the page or database `path` beside it, named like it with `-2` added, with its subpages, rows and files,
 /// and returns the copy's path, see `Op::Duplicate`
 #[tauri::command(async)]
 #[specta::specta]
@@ -214,7 +214,7 @@ pub fn retitle_page(
 
 /// Renames or moves a page or folder to `to` with its folder of subpages and images, its database's templates, its
 /// favorites and the links and database names that point at it, as one change, see `pages::rename`. A name a file
-/// has there is refused with `createdMeanwhile`, a title the database has with `invalid`.
+/// has there is refused with `createdMeanwhile`.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn rename_path(root_path: String, from: String, to: String) -> Result<Relocated, KiokuError> {
@@ -222,7 +222,7 @@ pub fn rename_path(root_path: String, from: String, to: String) -> Result<Reloca
     return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
 }
 
-/// Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with ` 2`
+/// Moves a page or folder into `folder`, `""` for the top level, like `rename_path` under its own name, or with `-2`
 /// added when that is taken there
 #[tauri::command(async)]
 #[specta::specta]

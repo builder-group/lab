@@ -235,6 +235,9 @@ pub struct FileChange {
     pub agents: Vec<AgentEdit>,
     /// For a file added by renaming or moving one, the path it had in the last version, which `base` is then of
     pub renamed_from: Option<String>,
+    /// For a page deleted, or added by renaming or moving one, its title in the last version, which the window no
+    /// longer finds at a path
+    pub base_title: Option<String>,
     /// For a file deleted by renaming or moving it, its path now
     pub renamed_to: Option<String>,
 }
@@ -307,10 +310,17 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
             if let Some(from) = &renamed_from {
                 change.base = Some(format!("HEAD:{from}"));
             }
+            let in_last_version = match (&renamed_from, change.state) {
+                (Some(from), _) => Some(from.as_str()),
+                (None, git::FileState::Deleted) => Some(change.path.as_str()),
+                _ => None,
+            };
+            let base_title = in_last_version.and_then(|path| title_in_last_version(&root, path));
             return FileChange {
                 change,
                 agents,
                 renamed_from,
+                base_title,
                 renamed_to,
             };
         })
@@ -318,6 +328,15 @@ pub fn changes(root_path: String) -> Result<Vec<FileChange>, KiokuError> {
         // An agent's such delete stays, for the person to review.
         .filter(|c| c.change.is_in_git() || !c.agents.is_empty())
         .collect());
+}
+
+/// The title the page at `path` had in the last version, `None` for another file or one git can't read
+fn title_in_last_version(root: &Path, path: &str) -> Option<String> {
+    if !kioku_format::names::is_page(path) {
+        return None;
+    }
+    let text = git::run_ok(root, &["show", &format!("HEAD:{path}")]).ok()?;
+    return Some(crate::modules::pages::titles::read(path, &text).text);
 }
 
 /// An outside change as the person reviewed it

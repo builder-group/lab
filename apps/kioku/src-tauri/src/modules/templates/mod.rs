@@ -48,7 +48,7 @@ pub struct FromTemplate {
     #[serde(default)]
     #[specta(optional)]
     pub at: Option<String>,
-    /// The page's name, with ` 2` added when it is taken. Left out, a template that repeats makes its page for the
+    /// The page's title, which names its file with `-2` added when that is taken. Left out, a template that repeats makes its page for the
     /// day `at` names, named and dated like the repeat's; one titled @Today, as in Notion, a page named and dated by
     /// that day; another one makes "Untitled".
     #[serde(default)]
@@ -146,7 +146,7 @@ pub fn create_from_template(
             (found.path, Some(occurrence.value), occurrence.title)
         }
         // Like Notion's, a page from a template titled @Today is named, titled and dated by its day
-        (None, None) if is_titled_today(&template) => {
+        (None, None) if is_today_template(root, &folder, &template) => {
             let name = format!("{}.md", periods::iso(day));
             let path = free_path(root, &folder, &name, false);
             (
@@ -295,6 +295,17 @@ pub fn names(root: &Path, database: &str) -> Vec<String> {
         .collect();
     names.sort();
     return names;
+}
+
+/// Whether the template `name` of the database `folder` is titled @Today, by its `title:` or, as the Notion import
+/// names it, its file name
+fn is_today_template(root: &Path, folder: &str, name: &str) -> bool {
+    if is_titled_today(name) {
+        return true;
+    }
+    let path = template_path(folder, name);
+    return files::read(root, &path)
+        .is_ok_and(|text| is_titled_today(&titles::read(&path, &text).text));
 }
 
 /// Whether a template is titled @Today, as Notion's daily templates are, with the ` 2` a taken name gets

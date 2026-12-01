@@ -908,6 +908,9 @@ fn merged(
     if merge == Merge::Never {
         return Err(refused(author, ErrorKind::ChangedSinceRead, path));
     }
+    if let Some(text) = merged_by_parts(root, current, base, text)? {
+        return Ok((text.into_bytes(), Wrote::Merged));
+    }
     let current = agent_edits::store_bytes(root, current)?;
     let base = agent_edits::store_bytes(root, base)?;
     let proposed = agent_edits::store_text(root, text)?;
@@ -919,6 +922,67 @@ fn merged(
         return Ok((bytes, Wrote::Replaced));
     }
     return Err(refused(author, ErrorKind::ChangedSinceRead, path));
+}
+
+/// `merged` for a page whose frontmatter changed on one side only, such as by a retitle while its text was typed:
+/// the frontmatter of the side that changed it, and the text merged on its own, so a new first line and a new
+/// `title:` above it don't count as touching the same lines. `None` when both changed the frontmatter, or the texts
+/// don't merge.
+fn merged_by_parts(
+    root: &Path,
+    current: &[u8],
+    base: &[u8],
+    text: &str,
+) -> Result<Option<String>, KiokuError> {
+    let (Ok(current), Ok(base)) = (std::str::from_utf8(current), std::str::from_utf8(base)) else {
+        return Ok(None);
+    };
+    let parts = |text: &str| -> (String, String) {
+        return match frontmatter::split(text) {
+            Some(split) => (
+                format!("{}{}{}", split.open, split.yaml, split.close),
+                split.body.to_string(),
+            ),
+            None => (String::new(), text.to_string()),
+        };
+    };
+    // `split` reads past a byte order mark, which stays first
+    let mark = |text: &str| {
+        if text.starts_with('\u{feff}') {
+            "\u{feff}"
+        } else {
+            ""
+        }
+    };
+    let (current_head, current_body) = parts(current);
+    let (base_head, base_body) = parts(base);
+    let (proposed_head, proposed_body) = parts(text);
+    let head = if proposed_head == base_head {
+        current_head
+    } else if current_head == base_head {
+        proposed_head
+    } else {
+        return Ok(None);
+    };
+    let body = if current_body == base_body {
+        proposed_body
+    } else if proposed_body == base_body {
+        current_body
+    } else {
+        let stored = |text: &str| agent_edits::store_text(root, text);
+        let merged = agent_edits::merge(
+            root,
+            &stored(&current_body)?,
+            &stored(&base_body)?,
+            &stored(&proposed_body)?,
+        )?;
+        match merged.map(String::from_utf8) {
+            Some(Ok(body)) => body,
+            _ => return Ok(None),
+        }
+    };
+    let mark = if head.is_empty() { "" } else { mark(text) };
+    return Ok(Some(format!("{mark}{head}{body}")));
 }
 
 fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step, KiokuError> {
@@ -998,7 +1062,7 @@ fn restore(
 /// `Op::Duplicate`: plans a rename of `path` to the copy's free name (`rename::plan`), which works out what moves with
 /// it and the new text of the files that point inside it, then writes every file the rename would move at its new
 /// path instead, by `restore`, leaving the original and every other file as they are. So a write that fails takes the
-/// copy away again.
+/// copy away again. The copy's `title:` takes the number its name took, see `copy_title`.
 fn duplicate(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuError> {
     let path = path.trim_matches('/');
     let source = resolve(root, path)?;
@@ -1015,12 +1079,23 @@ fn duplicate(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuErro
         .iter()
         .map(|rewrite| (rewrite.from.as_str(), rewrite.text.as_str()))
         .collect();
+    let titled = if is_database {
+        database_file(&to)
+    } else {
+        to.clone()
+    };
     let mut copies = Vec::new();
     for (from, copy) in &plan.files {
-        let bytes = match texts.get(from.as_str()) {
+        let mut bytes = match texts.get(from.as_str()) {
             Some(text) => text.as_bytes().to_vec(),
             None => std::fs::read(resolve(root, from)?).map_err(|e| e.to_string())?,
         };
+        if *copy == titled {
+            if let Some(text) = copy_title(&String::from_utf8_lossy(&bytes), path, &to, is_database)
+            {
+                bytes = text.into_bytes();
+            }
+        }
         copies.push((copy.clone(), bytes));
     }
     let mut touched = restore(root, author, copies)?.touched;
@@ -1029,6 +1104,31 @@ fn duplicate(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuErro
         done: Done::Added(to),
         touched,
     });
+}
+
+/// The text of a copy's page or `database.yaml` with its `title:` numbered as its name was, "Van list 2" for
+/// `van-list-2.md` beside "Van list", so the two read apart wherever titles show. A title from a heading or the file
+/// name, or a name without a number, leaves the text as it is: `None`.
+fn copy_title(text: &str, original: &str, copy: &str, is_database: bool) -> Option<String> {
+    let number = stem_of(copy)
+        .strip_prefix(stem_of(original))?
+        .strip_prefix('-')?
+        .parse::<u32>()
+        .ok()?;
+    if is_database {
+        let title = definition::parse(text).title?;
+        let mut set = Map::new();
+        set.insert(
+            kioku_format::title::TITLE_KEY.to_string(),
+            Value::String(format!("{title} {number}")),
+        );
+        return favorites::with_settings(text, &set).ok();
+    }
+    let title = titles::read(original, text);
+    if title.source != kioku_format::title::Source::Key {
+        return None;
+    }
+    return titles::with_title(text, &format!("{} {number}", title.text), false).ok();
 }
 
 /// Puts `copy` right after `original` in their parent's `order:`, as Notion puts a duplicate below its page, when the
@@ -1277,7 +1377,7 @@ fn rename(
     });
 }
 
-/// `Op::Move`: into `folder` under the page's own name, with ` 2` added when that is taken there
+/// `Op::Move`: into `folder` under the page's own name, with `-2` added when that is taken there
 fn move_into(
     root: &Path,
     author: &Author,
@@ -2668,6 +2768,31 @@ mod tests {
     }
 
     #[test]
+    fn typing_saved_from_before_a_retitle_keeps_the_new_title_above_a_changed_first_line() {
+        use crate::modules::pages::commands::{retitle_page, save_page};
+        let (dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "Blocks.md".into(),
+            "cks\n\nOne\n".into(),
+            None,
+        )
+        .unwrap();
+        let moved = retitle_page(root.clone(), "Blocks.md".into(), "Blo".into()).unwrap();
+        assert_eq!(moved.path, "blo.md");
+        // The window's save, made from the text it read before the retitle
+        let wrote = save_page(
+            root,
+            "blo.md".into(),
+            "Xcks\n\nOne\n".into(),
+            Some("cks\n\nOne\n".into()),
+        )
+        .unwrap();
+        assert_eq!(wrote, Wrote::Merged);
+        assert_eq!(read(&dir, "blo.md"), "---\ntitle: Blo\n---\nXcks\n\nOne\n");
+    }
+
+    #[test]
     fn a_duplicated_database_copies_its_files_and_templates_under_a_free_name() {
         use crate::modules::pages::commands::{create_database, duplicate_path};
         let (dir, root) = workspace();
@@ -2679,13 +2804,14 @@ mod tests {
         std::fs::create_dir_all(dir.path().join("books/_templates")).unwrap();
         std::fs::write(dir.path().join("books/_templates/review.md"), "Verdict:\n").unwrap();
         let copy = duplicate_path(root.clone(), books.clone()).unwrap();
-        // The copy keeps the title, as Notion's Duplicate does, under a free name
+        // Under a free name, its title numbered as its name is, so the two read apart
         assert_eq!(copy, "books-2");
         assert_eq!(read(&dir, "books-2/piranesi.md"), "Halls.\n");
         assert_eq!(
             read(&dir, "books-2/database.yaml"),
-            read(&dir, "books/database.yaml")
+            read(&dir, "books/database.yaml").replace("title: Books\n", "title: Books 2\n")
         );
+        assert!(read(&dir, "books/database.yaml").contains("title: Books\n"));
         assert_eq!(
             std::fs::read(dir.path().join("books-2/piranesi/cover.png")).unwrap(),
             vec![1u8, 2, 3]

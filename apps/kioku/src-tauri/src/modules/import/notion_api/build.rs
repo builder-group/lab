@@ -996,7 +996,9 @@ impl<'a> Build<'a> {
         if self.bare_wrappers.contains(page) {
             return Ok(());
         }
-        self.write_file(&format!("{path}.md"), &text)?;
+        let file = format!("{path}.md");
+        let text = super::super::with_heading_kept(&text, &file);
+        self.write_file(&file, &text)?;
         if is_template {
             return Ok(());
         }

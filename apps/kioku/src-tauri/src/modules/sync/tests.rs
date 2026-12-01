@@ -244,9 +244,10 @@ fn a_conflict_resolved_with_both_keeps_the_other_as_a_copy() {
         read(&d.here, "Plan.md"),
         "# Plan\n\nFirst, here\n\nSecond\n"
     );
+    // Titled apart from the page it copies, its heading moved into `title:`
     assert_eq!(
         read(&d.here, "Plan-other-device.md"),
-        "# Plan\n\nFirst, there\n\nSecond\n"
+        "---\ntitle: Plan (other device)\n---\nFirst, there\n\nSecond\n"
     );
 }
 

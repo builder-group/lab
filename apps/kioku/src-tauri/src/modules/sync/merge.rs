@@ -9,6 +9,7 @@ use crate::common::KiokuError;
 use crate::environment::git::{self, run, run_ok, run_with_env};
 use crate::environment::workspace;
 use crate::modules::history::git::identity_args;
+use crate::modules::pages::titles;
 use kioku_format::frontmatter;
 use kioku_format::names;
 use kioku_format::yaml_merge;
@@ -142,8 +143,10 @@ pub fn resolve(
                 replaced.push((conflict.path.clone(), Some(ours_blob.clone())));
                 let copy = copy_path(&top, &merged.tree, &conflict.path, &replaced)
                     .map_err(KiokuError::git)?;
+                let blob = titled_copy(&top, &conflict.path, &copy, theirs_blob)
+                    .map_err(KiokuError::git)?;
                 copies.push(copy.clone());
-                replaced.push((copy, Some(theirs_blob.clone())));
+                replaced.push((copy, Some(blob)));
             }
             Keep::Text(text) => {
                 let blob = store_text(&top, &conflict.path, text).map_err(KiokuError::git)?;
@@ -383,6 +386,29 @@ fn store_text(top: &Path, path: &str, text: &str) -> Result<String, String> {
     return git::store_bytes_at(top, path, text.as_bytes());
 }
 
+/// The blob of the other device's copy of `path` at `copy`: a page titled as it is with "(other device)" after, as
+/// its name is marked, so "Garden plan (other device)" reads apart from "Garden plan" and a daily's
+/// "2026-11-30 (other device)" reads "Monday, 30 November 2026 (other device)" like its row. Another file, or a page
+/// whose frontmatter can't take a title, is copied as it is.
+fn titled_copy(top: &Path, path: &str, copy: &str, blob: &str) -> Result<String, String> {
+    if !names::is_page(path) {
+        return Ok(blob.to_string());
+    }
+    let Some(text) =
+        git::read_blob_bytes(top, blob)?.and_then(|bytes| String::from_utf8(bytes).ok())
+    else {
+        return Ok(blob.to_string());
+    };
+    let title = format!("{} ({COPY_LABEL})", titles::read(path, &text).text);
+    return match titles::with_title(&text, title.trim(), false) {
+        Ok(titled) => store_text(top, copy, &titled),
+        Err(_) => Ok(blob.to_string()),
+    };
+}
+
+/// What the other device's copy is marked with, in its name and its title
+const COPY_LABEL: &str = "other device";
+
 /// `tree` with each path set to its blob, or removed for `None`, built in an index of its own so the workspace's
 /// staged state stays as it is
 pub fn tree_with_entries(
@@ -436,8 +462,6 @@ fn copy_path(
         .chain(added)
         .map(names::name_key)
         .collect();
-    let name = names::copy_name(names::name_of(path), "other device", |key| {
-        taken.contains(key)
-    });
+    let name = names::copy_name(names::name_of(path), COPY_LABEL, |key| taken.contains(key));
     return Ok(names::join(folder, &name));
 }
