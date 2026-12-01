@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { editor, expect, sidebar, test } from './test';
 
-/** Opens today's daily in the LifeOS fixture, on Saturday 28 November 2026, which its repeating template made */
+/** Opens today's daily in the playground, on Saturday 28 November 2026, which its repeating template made */
 async function openToday(page: Page): Promise<void> {
 	await page.keyboard.press('Meta+j');
 	await expect(page.getByRole('heading', { name: /28 November 2026/ })).toBeVisible();
@@ -17,9 +17,9 @@ test.describe('dates', () => {
 
 	test('should pick a day, read a typed one, include a time and clear it', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
+		await playground.open(page);
 		await openToday(page);
 		const date = page.locator('[data-property="Date"]');
 		const field = page.getByRole('textbox', { name: 'Date', exact: true });
@@ -29,32 +29,32 @@ test.describe('dates', () => {
 		await expect(field).toHaveValue('28 Nov 2026');
 		await page.getByRole('gridcell', { name: '2 Dec 2026', exact: true }).click();
 		await expect(field).toBeHidden();
-		await expect.poll(() => lifeos.read(TODAY)).toMatch(/\nDate: 2026-12-02\n/);
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-02\n/);
 
 		// Typed text reads as a day
 		await date.click();
 		await field.fill('next fri');
 		await field.press('Enter');
-		await expect.poll(() => lifeos.read(TODAY)).toMatch(/\nDate: 2026-12-04\n/);
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-04\n/);
 
 		// Include time starts at 09:00, and the time field reads typed times
 		await date.click();
 		await page.getByRole('switch', { name: 'Include time' }).click();
-		await expect.poll(() => lifeos.read(TODAY)).toMatch(/\nDate: 2026-12-04T09:00\n/);
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-04T09:00\n/);
 		const time = page.getByRole('textbox', { name: 'Time', exact: true });
 		await time.fill('2:30pm');
 		await time.press('Enter');
-		await expect.poll(() => lifeos.read(TODAY)).toMatch(/\nDate: 2026-12-04T14:30\n/);
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-04T14:30\n/);
 		await page.keyboard.press('Escape');
 		await expect(date).toContainText('4 Dec 2026 14:30');
 
 		await date.click();
 		await page.getByRole('button', { name: 'Clear', exact: true }).click();
-		await expect.poll(() => lifeos.read(TODAY)).not.toContain('Date:');
+		await expect.poll(() => playground.read(TODAY)).not.toContain('Date:');
 	});
 
-	test("should set a weekly review's week as a range", async ({ page, lifeos }) => {
-		await lifeos.open(page);
+	test("should set a weekly review's week as a range", async ({ page, playground }) => {
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Weekly reviews', exact: true }).click();
 		const row = page.getByRole('row').filter({ hasText: 'Week 45, 2026' });
 		await row.locator('[data-property="Date"]').click();
@@ -73,7 +73,7 @@ test.describe('dates', () => {
 		).not.toHaveAttribute('data-in-band');
 		await page.getByRole('gridcell', { name: '15 Nov 2026', exact: true }).click();
 		await expect
-			.poll(() => lifeos.read('Weekly reviews/2026-W45.md'))
+			.poll(() => playground.read('Weekly reviews/2026-W45.md'))
 			.toMatch(/^---\nDate: \{ start: 2026-11-09, end: 2026-11-15 \}\nFocus: Sleep earlier\n/);
 		await expect(page.getByRole('gridcell', { name: '12 Nov 2026', exact: true })).toHaveAttribute(
 			'data-in-band'
@@ -84,11 +84,13 @@ test.describe('dates', () => {
 
 	test('should mention today and pages with @, and change a mention in the picker', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
+		await playground.open(page);
 		// The repeating Daily template's @{{date:iso}} became the day of the page it made
-		await expect.poll(() => lifeos.read(TODAY).catch(() => '')).toContain('Started @2026-11-28.');
+		await expect
+			.poll(() => playground.read(TODAY).catch(() => ''))
+			.toContain('Started @2026-11-28.');
 		await openToday(page);
 		const started = editor(page).getByRole('button', { name: 'Date Today' });
 		await expect(started).toBeVisible();
@@ -108,7 +110,7 @@ test.describe('dates', () => {
 		await page.keyboard.press('Enter');
 		await expect(menu).toBeHidden();
 		await expect
-			.poll(() => lifeos.read(TODAY))
+			.poll(() => playground.read(TODAY))
 			.toContain('Started @2026-11-28. Call Sam @2026-11-28 about [[Race plan]] \n');
 
 		// A typed date is offered too, and an @ in an email opens nothing
@@ -117,7 +119,9 @@ test.describe('dates', () => {
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('mail sam@example.com');
 		await expect(menu).toBeHidden();
-		await expect.poll(() => lifeos.read(TODAY)).toContain('[[Race plan]] or @2026-12-09 mail sam');
+		await expect
+			.poll(() => playground.read(TODAY))
+			.toContain('[[Race plan]] or @2026-12-09 mail sam');
 
 		// Clicking a mention opens the picker on its day
 		await editor(page).getByRole('button', { name: 'Date 9 Dec 2026' }).click();
@@ -126,15 +130,17 @@ test.describe('dates', () => {
 		);
 		await page.getByRole('gridcell', { name: '10 Dec 2026', exact: true }).click();
 		await expect(editor(page).getByRole('button', { name: 'Date 10 Dec 2026' })).toBeVisible();
-		await expect.poll(() => lifeos.read(TODAY)).toContain('or @2026-12-10 mail');
+		await expect.poll(() => playground.read(TODAY)).toContain('or @2026-12-10 mail');
 	});
 
 	test('should open a mention’s picker at the chip and put the caret right after it on close', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
-		await expect.poll(() => lifeos.read(TODAY).catch(() => '')).toContain('Started @2026-11-28.');
+		await playground.open(page);
+		await expect
+			.poll(() => playground.read(TODAY).catch(() => ''))
+			.toContain('Started @2026-11-28.');
 		await openToday(page);
 		const chip = editor(page).getByRole('button', { name: 'Date Today' });
 		const field = page.getByRole('textbox', { name: 'Date', exact: true });
@@ -158,8 +164,8 @@ test.describe('dates', () => {
 		await page.keyboard.press('Escape');
 		await expect(field).toBeHidden();
 		await page.keyboard.type(' and on');
-		await expect.poll(() => lifeos.read(TODAY)).toContain('Started @2026-11-28 and on.');
-		await expect.poll(() => lifeos.read(TODAY)).toContain('## Plan\n');
+		await expect.poll(() => playground.read(TODAY)).toContain('Started @2026-11-28 and on.');
+		await expect.poll(() => playground.read(TODAY)).toContain('## Plan\n');
 
 		// Enter in its field as well
 		await chip.click();
@@ -167,15 +173,17 @@ test.describe('dates', () => {
 		await field.press('Enter');
 		await expect(field).toBeHidden();
 		await page.keyboard.type(',');
-		await expect.poll(() => lifeos.read(TODAY)).toContain('Started @2026-12-02, and on.');
+		await expect.poll(() => playground.read(TODAY)).toContain('Started @2026-12-02, and on.');
 	});
 
 	test('should keep one space after a mention when the next word starts with one', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
-		await expect.poll(() => lifeos.read(TODAY).catch(() => '')).toContain('Started @2026-11-28.');
+		await playground.open(page);
+		await expect
+			.poll(() => playground.read(TODAY).catch(() => ''))
+			.toContain('Started @2026-11-28.');
 		await openToday(page);
 		await editor(page).getByText('Started').click();
 		await page.keyboard.press('End');
@@ -185,12 +193,12 @@ test.describe('dates', () => {
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('later');
 		await expect
-			.poll(() => lifeos.read(TODAY))
+			.poll(() => playground.read(TODAY))
 			.toContain('Started @2026-11-28. Dinner @2026-11-28 at 7, see [[Race plan]] later\n');
 	});
 
-	test('should show a mention in a daily as written', async ({ page, lifeos }) => {
-		await lifeos.open(page);
+	test('should show a mention in a daily as written', async ({ page, playground }) => {
+		await playground.open(page);
 		await page.keyboard.press('Meta+k');
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('bank');

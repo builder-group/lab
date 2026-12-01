@@ -20,20 +20,20 @@ async function cell(page: Page, title: string, column: string): Promise<Locator>
 test.describe('undo in databases', () => {
 	test('should undo and redo a cell edit and a property rename with ⌘Z and ⌘⇧Z', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		const ada = 'People/Ada Example.md';
-		await lifeos.open(page);
+		await playground.open(page);
 		await openDatabase(page, 'People');
 
 		await (await cell(page, 'Ada Example', 'Organization')).click();
 		await page.keyboard.type('Zeta');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => lifeos.read(ada)).toContain('Organization: Zeta');
+		await expect.poll(() => playground.read(ada)).toContain('Organization: Zeta');
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => lifeos.read(ada)).toContain('Organization: Example Labs');
+		await expect.poll(() => playground.read(ada)).toContain('Organization: Example Labs');
 		await page.keyboard.press('Meta+Shift+z');
-		await expect.poll(() => lifeos.read(ada)).toContain('Organization: Zeta');
+		await expect.poll(() => playground.read(ada)).toContain('Organization: Zeta');
 		await expect(await cell(page, 'Ada Example', 'Organization')).toHaveText('Zeta');
 
 		// A property's rename across the rows and database.yaml is one step
@@ -41,29 +41,29 @@ test.describe('undo in databases', () => {
 		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Company');
 		await page.keyboard.press('Enter');
 		await page.keyboard.press('Escape');
-		await expect.poll(() => lifeos.read(ada)).toContain('Company: Zeta');
+		await expect.poll(() => playground.read(ada)).toContain('Company: Zeta');
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => lifeos.read(ada)).toContain('Organization: Zeta');
+		await expect.poll(() => playground.read(ada)).toContain('Organization: Zeta');
 		await expect
-			.poll(() => lifeos.read('People/database.yaml'))
+			.poll(() => playground.read('People/database.yaml'))
 			.toContain('- name: Organization\n');
 		await expect(page.getByRole('columnheader', { name: 'Organization' })).toBeVisible();
 		// Then the cell edit before it
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => lifeos.read(ada)).toContain('Organization: Example Labs');
+		await expect.poll(() => playground.read(ada)).toContain('Organization: Example Labs');
 	});
 
 	test('should undo a card moved to another column, then the view that was added', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		const schema = await lifeos.read('Projects/database.yaml');
-		await lifeos.open(page);
+		const schema = await playground.read('Projects/database.yaml');
+		await playground.open(page);
 		await openDatabase(page, 'Projects');
 		await page.getByRole('button', { name: 'Add a view' }).click();
 		await page.getByRole('menuitem', { name: 'Board' }).click();
 		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
-		await expect.poll(() => lifeos.read('Projects/database.yaml')).toContain('type: board');
+		await expect.poll(() => playground.read('Projects/database.yaml')).toContain('type: board');
 
 		const card = page.getByRole('link', { name: 'Balcony garden' });
 		const backlog = page.getByRole('listitem', { name: 'Backlog', exact: true });
@@ -77,13 +77,15 @@ test.describe('undo in databases', () => {
 		await page.mouse.move(from.x + from.width / 2 + 8, from.y + from.height / 2 + 8, { steps: 2 });
 		await page.mouse.move(to.x + to.width / 2, to.y + to.height - 6, { steps: 8 });
 		await page.mouse.up();
-		await expect.poll(() => lifeos.read('Projects/Balcony garden.md')).toContain('Stage: Backlog');
+		await expect
+			.poll(() => playground.read('Projects/Balcony garden.md'))
+			.toContain('Stage: Backlog');
 		// The card's value and the column's order it wrote a moment later go back together
-		await expect.poll(() => lifeos.read('Projects/database.yaml')).toContain('order:');
+		await expect.poll(() => playground.read('Projects/database.yaml')).toContain('order:');
 
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => lifeos.read('Projects/Balcony garden.md')).toContain('Stage: Idea');
-		await expect.poll(() => lifeos.read('Projects/database.yaml')).not.toContain('order:');
+		await expect.poll(() => playground.read('Projects/Balcony garden.md')).toContain('Stage: Idea');
+		await expect.poll(() => playground.read('Projects/database.yaml')).not.toContain('order:');
 		await expect(
 			page.getByRole('listitem', { name: 'Idea', exact: true }).getByRole('link', {
 				name: 'Balcony garden'
@@ -91,25 +93,27 @@ test.describe('undo in databases', () => {
 		).toBeVisible();
 
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => lifeos.read('Projects/database.yaml')).toBe(schema);
+		await expect.poll(() => playground.read('Projects/database.yaml')).toBe(schema);
 	});
 
 	test('should leave ⌘Z to the page editor while its text has the keys', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.open(page);
+		await playground.open(page);
 		await openDatabase(page, 'People');
 		await (await cell(page, 'Ada Example', 'Organization')).click();
 		await page.keyboard.type('Zeta');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => lifeos.read('People/Ada Example.md')).toContain('Organization: Zeta');
+		await expect
+			.poll(() => playground.read('People/Ada Example.md'))
+			.toContain('Organization: Zeta');
 
 		await page.getByRole('textbox', { name: 'Database title' }).click();
 		await page.keyboard.press('End');
 		await page.keyboard.type('!');
 		await page.keyboard.press('Meta+z');
 		await expect(page.getByRole('textbox', { name: 'Database title' })).toHaveValue('People');
-		expect(await lifeos.read('People/Ada Example.md')).toContain('Organization: Zeta');
+		expect(await playground.read('People/Ada Example.md')).toContain('Organization: Zeta');
 	});
 });

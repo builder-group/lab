@@ -7,11 +7,11 @@ import { editor, expect, sidebar, test } from './test';
 const NOW = new Date('2026-11-28T10:00:00');
 
 test.describe('templates', () => {
-	test('should list templates next to New and set the default', async ({ page, lifeos }) => {
-		await lifeos.write('Templates/Daily/Rest day.md', '---\nArchived: true\n---\nSleep in.\n');
-		lifeos.commit();
+	test('should list templates next to New and set the default', async ({ page, playground }) => {
+		await playground.write('Templates/Daily/Rest day.md', '---\nArchived: true\n---\nSleep in.\n');
+		playground.commit();
 		await page.clock.setFixedTime(NOW);
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 
@@ -24,19 +24,19 @@ test.describe('templates', () => {
 		await menu.getByRole('menuitem', { name: 'More for Rest day' }).click();
 		await page.getByRole('menuitem', { name: 'Set as default' }).click();
 		await expect
-			.poll(() => lifeos.read('Daily/database.yaml'))
+			.poll(() => playground.read('Daily/database.yaml'))
 			.toContain('templates:\n  default: Rest day\n  repeat:\n    - template: Today\n');
 		await page.keyboard.press('Escape');
 
 		// New starts from it
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
-		await expect.poll(() => lifeos.read('Daily/Untitled.md')).toContain('Sleep in.');
+		await expect.poll(() => playground.read('Daily/Untitled.md')).toContain('Sleep in.');
 	});
 
-	test('should set how a template repeats', async ({ page, lifeos }) => {
+	test('should set how a template repeats', async ({ page, playground }) => {
 		await page.clock.setFixedTime(NOW);
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Weekly reviews' }).click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: 'More for Weekly review' }).click();
@@ -49,7 +49,7 @@ test.describe('templates', () => {
 		await expect(dialog).toContainText('Every week on Monday and Friday');
 		await dialog.getByRole('button', { name: 'Save' }).click();
 		await expect
-			.poll(() => lifeos.read('Weekly reviews/database.yaml'))
+			.poll(() => playground.read('Weekly reviews/database.yaml'))
 			.toContain(
 				'  repeat:\n    - template: Weekly review\n      every: week\n      on: [monday, friday]\n'
 			);
@@ -57,10 +57,10 @@ test.describe('templates', () => {
 
 	test('should show a banner and the presets while editing a template', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		await page.clock.setFixedTime(NOW);
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: 'More for Today' }).click();
@@ -80,13 +80,16 @@ test.describe('templates', () => {
 
 	test('should keep templates out of the sidebar and search, and open them from links', async ({
 		page,
-		lifeos
+		playground
 	}) => {
-		await lifeos.write('Templates/Daily/Hammock day.md', 'Sleep in under the quilt.\n');
-		await lifeos.write('Template links.md', 'See [[Templates/Daily/Today|the daily template]].\n');
-		lifeos.commit();
+		await playground.write('Templates/Daily/Hammock day.md', 'Sleep in under the quilt.\n');
+		await playground.write(
+			'Template links.md',
+			'See [[Templates/Daily/Today|the daily template]].\n'
+		);
+		playground.commit();
 		await page.clock.setFixedTime(NOW);
-		await lifeos.open(page);
+		await playground.open(page);
 		await expect(sidebar(page).getByRole('button', { name: 'Daily', exact: true })).toHaveCount(1);
 		await expect(sidebar(page).getByRole('button', { name: 'Templates' })).toHaveCount(0);
 
@@ -108,10 +111,10 @@ test.describe('templates', () => {
 
 	test('should open a new row with its title empty and focused, and Enter going on in its text', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		await page.clock.setFixedTime(NOW);
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
 		// New starts from the default template, Today
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
@@ -125,14 +128,14 @@ test.describe('templates', () => {
 		await expect(editor(page)).toBeFocused();
 		await page.keyboard.type('Felt strong');
 		await expect
-			.poll(() => lifeos.read('Daily/Long run.md').catch(() => ''))
+			.poll(() => playground.read('Daily/Long run.md').catch(() => ''))
 			.toMatch(/^---\nArchived: false\n---\nFelt strong\n\n## Plan\n/);
-		expect(await lifeos.exists('Daily/Untitled.md')).toBe(false);
+		expect(await playground.exists('Daily/Untitled.md')).toBe(false);
 	});
 
-	test('should start an empty row from a template', async ({ page, lifeos }) => {
+	test('should start an empty row from a template', async ({ page, playground }) => {
 		await page.clock.setFixedTime(NOW);
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: /^Empty page/ }).click();
@@ -144,16 +147,16 @@ test.describe('templates', () => {
 		await expect(picker).toBeHidden();
 		await expect(editor(page)).toContainText('Three priorities');
 		await expect
-			.poll(() => lifeos.read('Daily/Untitled.md'))
+			.poll(() => playground.read('Daily/Untitled.md'))
 			.toMatch(/^---\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
 	});
 
 	test('should put the template choice aside once Enter goes into a new row’s text, as Notion does', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		await page.clock.setFixedTime(NOW);
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Daily', exact: true }).first().click();
 		await page.getByRole('button', { name: 'Choose a template' }).click();
 		await page.getByRole('menuitem', { name: /^Empty page/ }).click();
@@ -165,7 +168,7 @@ test.describe('templates', () => {
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('Slept in.');
 		await expect
-			.poll(() => lifeos.read('Daily/Rest day.md').catch(() => ''))
+			.poll(() => playground.read('Daily/Rest day.md').catch(() => ''))
 			.toContain('Slept in.');
 		await expect(picker).toBeHidden();
 		await expect(editor(page)).toBeFocused();
@@ -173,37 +176,40 @@ test.describe('templates', () => {
 
 	test('should make today’s and this week’s pages once when the workspace opens', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		await page.clock.setFixedTime(NOW);
-		await lifeos.open(page);
+		await playground.open(page);
 
-		await expect.poll(() => lifeos.exists('Daily/2026-11-28.md')).toBe(true);
-		const today = await lifeos.read('Daily/2026-11-28.md');
+		await expect.poll(() => playground.exists('Daily/2026-11-28.md')).toBe(true);
+		const today = await playground.read('Daily/2026-11-28.md');
 		expect(today).toMatch(/^---\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/);
 		// The week from Monday to Sunday, not made up for the weeks before
-		await expect.poll(() => lifeos.exists('Weekly reviews/2026-W48.md')).toBe(true);
-		expect(await lifeos.read('Weekly reviews/2026-W48.md')).toMatch(
+		await expect.poll(() => playground.exists('Weekly reviews/2026-W48.md')).toBe(true);
+		expect(await playground.read('Weekly reviews/2026-W48.md')).toMatch(
 			/^---\nDate: \{ start: 2026-11-23, end: 2026-11-29 \}\n---\n## Wins\n/
 		);
-		expect(await lifeos.exists('Weekly reviews/2026-W47.md')).toBe(false);
+		expect(await playground.exists('Weekly reviews/2026-W47.md')).toBe(false);
 
 		// Opening again makes nothing new, and a page deleted after it was made stays deleted
-		await fs.rm(path.join(lifeos.root, 'Weekly reviews/2026-W48.md'));
+		await fs.rm(path.join(playground.root, 'Weekly reviews/2026-W48.md'));
 		// The repeats run before the sidebar shows
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
-		const days = await fs.readdir(path.join(lifeos.root, 'Daily'));
+		const days = await fs.readdir(path.join(playground.root, 'Daily'));
 		expect(days.filter((name) => name.startsWith('2026-11-28'))).toEqual(['2026-11-28.md']);
-		expect(await lifeos.read('Daily/2026-11-28.md')).toBe(today);
-		expect(await lifeos.exists('Weekly reviews/2026-W48.md')).toBe(false);
+		expect(await playground.read('Daily/2026-11-28.md')).toBe(today);
+		expect(await playground.exists('Weekly reviews/2026-W48.md')).toBe(false);
 	});
 
-	test('should make a weekly review that lists that week’s tracking', async ({ page, lifeos }) => {
+	test('should make a weekly review that lists that week’s tracking', async ({
+		page,
+		playground
+	}) => {
 		await page.clock.setFixedTime(new Date('2026-10-28T12:00:00'));
-		await fs.rm(path.join(lifeos.root, 'Weekly reviews/2026-W44.md'));
-		lifeos.commit();
-		await lifeos.open(page);
+		await fs.rm(path.join(playground.root, 'Weekly reviews/2026-W44.md'));
+		playground.commit();
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Weekly reviews' }).click();
 		await page.getByRole('button', { name: 'Week 44, 2026', exact: true }).click();
 
@@ -216,16 +222,16 @@ test.describe('templates', () => {
 		await expect(
 			tracking.getByRole('row').filter({ hasText: 'Monday, 26 October 2026' })
 		).toBeVisible();
-		const text = await lifeos.read('Weekly reviews/2026-W44.md');
+		const text = await playground.read('Weekly reviews/2026-W44.md');
 		expect(text).toMatch(/^---\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/);
 		expect(text).toContain(
 			'```kioku-view\ndatabase: Daily Tracking\nfilter:\n  - property: Week\n    contains: this\n```'
 		);
 	});
 
-	test('should open today’s page with ⌘J and have no Today row', async ({ page, lifeos }) => {
+	test('should open today’s page with ⌘J and have no Today row', async ({ page, playground }) => {
 		await page.clock.setFixedTime(NOW);
-		await lifeos.open(page);
+		await playground.open(page);
 		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
 		await expect(sidebar(page).getByRole('button', { name: 'Today', exact: true })).toBeHidden();
 
@@ -244,22 +250,22 @@ test.describe('templates', () => {
 
 	test('should rename a property in the database’s templates too, keeping their variables', async ({
 		page,
-		lifeos
+		playground
 	}) => {
 		const template = '---\nFocus: Deep work in {{week}}\nEffectiveness: 3\n---\n## {{date}}\n';
-		await lifeos.write('Templates/Weekly reviews/Focus week.md', template);
-		lifeos.commit();
+		await playground.write('Templates/Weekly reviews/Focus week.md', template);
+		playground.commit();
 		await page.clock.setFixedTime(NOW);
-		await lifeos.open(page);
+		await playground.open(page);
 		await sidebar(page).getByRole('button', { name: 'Weekly reviews' }).click();
 		await page.getByRole('columnheader', { name: 'Focus' }).getByRole('button').click();
 		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Theme');
 		await page.keyboard.press('Enter');
 
 		await expect
-			.poll(() => lifeos.read('Templates/Weekly reviews/Focus week.md'))
+			.poll(() => playground.read('Templates/Weekly reviews/Focus week.md'))
 			.toBe(template.replace('Focus:', 'Theme:'));
-		expect(await lifeos.read('Weekly reviews/database.yaml')).toContain('- name: Theme');
+		expect(await playground.read('Weekly reviews/database.yaml')).toContain('- name: Theme');
 	});
 
 	test('should link the day to its week, making the week’s page named like the others', async ({

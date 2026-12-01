@@ -32,7 +32,7 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 - **Commands.** A command's tests sit beside it and call it as a plain function on a temporary workspace. `modules/testing.rs` holds the shared helpers, such as writing a file the way the app does or as an agent's edit, and making a git call fail.
 - **Bindings.** `export_bindings` writes `src/environment/host/bindings.gen.ts` from the command table and fails when the file it found was stale, so a binding that wasn't committed fails the run. Run it again after it rewrote the file, and commit the file.
 - **Database files.** `src-tauri/src/modules/database/corpus/` holds `database.yaml` files the reader must take tolerantly, such as unknown keys, a bad view or a newer format tag; the tests in `definition.rs` read each and check its diagnostics.
-- **Queries** run over `e2e/fixtures/lifeos` for relations, rollups, formulas and grouped queries.
+- **Queries** run over a copy of the [playground](../playground/README.md) for relations, rollups, formulas and grouped queries.
 - **Work counted.** Some tests count the work a change causes rather than time it, which holds under any load: a typing save runs at most a few git processes (`changes/commands.rs`), and `e2e/database-signals.e2e.ts` and `e2e/watcher.e2e.ts` record the window's calls to check that a write queries only the views and pages it touched.
 - **Timings** in Rust tests hold only in a release build (`cargo test --release`), since a debug build beside other work takes several times as long; the default run checks the result and prints the time.
 - **The Markdown crate.** Its corpus, writing rules and write guard are tested in `crates/kioku-markdown/tests/`, see [its README](../crates/kioku-markdown/README.md#tests).
@@ -41,12 +41,11 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 
 The e2e tests in `e2e/` run in WebKit, like the app's WKWebView, against the real Rust commands through the dev bridge. Playwright builds the debug binary and starts the bridge and Vite. `KIOKU_E2E_PORT` sets Vite's port, 1462 by default; the bridge takes the next one and the Notion API stand-in the one after, so parallel checkouts each pick a free base. The first build takes a few minutes. Results and traces of failed tests go to `.local/e2e/results`.
 
-Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy of a fixture, made a git repository with one version. A test plays another app by writing files in the folder directly, and an agent through the real `kioku mcp`. `invoke` calls a Rust command through the bridge as the web build does. Vite serves the window under its development [content security policy](decisions/content-security-policy.md), and a test fails on anything the policy refuses.
+Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy of a fixture or the playground, made a git repository with one version. A test plays another app by writing files in the folder directly, and an agent through the real `kioku mcp`. `invoke` calls a Rust command through the bridge as the web build does. Vite serves the window under its development [content security policy](decisions/content-security-policy.md), and a test fails on anything the policy refuses.
 
 | Fixture                      | What it is                                                                                                                                       |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `e2e/fixtures/basic`         | a few pages, a reading list database and a daily template, for most suites                                                                       |
-| `e2e/fixtures/lifeos`        | a made-up LifeOS in Notion's pillars, pipelines and vaults style: pillars, goals, projects, notes, people, daily pages and tracking, and reviews |
 | `e2e/fixtures/notion-export` | a small made-up export in Notion's format, for the importer's Rust and e2e tests                                                                 |
 | `e2e/fixtures/notion-api`    | a made-up workspace as Notion's API answers it, for the API import's Rust tests, whose output is `notion_api/golden/`, and its e2e test          |
 | `e2e/fixtures/visual`        | a page with one of each block and a database with a table, board, list and gallery, for the screenshots                                          |
@@ -54,7 +53,7 @@ Each test gets a fresh workspace from `test` in `e2e/test.ts`: a temporary copy 
 
 Fixtures are made up: no real notes, names, emails or recordings of a real Notion workspace.
 
-The [playground](../playground/README.md) is a workspace with one of everything Kioku reads, every block, property type and layout, a database of 1,500 rows and the file and frontmatter edge cases, for trying a change by hand. It holds every file of the `lifeos` fixture at the same path and replaces it once the suites move. `workspace::examples` checks that it and the tour a new workspace starts with read as written, and `tour.e2e.ts` walks the tour in the app.
+The [playground](../playground/README.md) is a workspace with one of everything Kioku reads, every block, property type and layout, a database of 1,500 rows and the file and frontmatter edge cases, for trying a change by hand. It is also the shared fixture of the suites that need more than `basic`, through the `playground` fixture, and of the Rust query tests. Both copy it without `Inventory/`, its 1,500 rows, so each test stays fast; `createWorkspace('playground', { inventory: true })` includes them for a test of the big database. `workspace::examples` checks that it and the tour a new workspace starts with read as written, and `tour.e2e.ts` walks the tour in the app.
 
 Each suite holds one surface, such as `tabs`, `versions`, `review`, `agents`, `watcher`, `database` or `templates`. [Behavior](behavior.md) lists the Notion behaviors the app keeps, with the test holding each.
 
