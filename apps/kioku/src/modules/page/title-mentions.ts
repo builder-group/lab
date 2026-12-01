@@ -1,7 +1,7 @@
 import { createState } from 'feature-state';
 import { addDays, isoDay } from '@/components';
 import { contentBounds, MENTION_QUERY, type TLinkQuery, type TLinkSearch } from '../editor';
-import { baseName } from '../workspace';
+import { titleOf } from '../workspace';
 
 /**
  * The mention menu in a page's title, as `@` opens it in the text. The title is the page's file name, so a pick
@@ -71,7 +71,7 @@ export class TitleMentions implements TLinkSearch {
 		if (query == null || input == null) {
 			return;
 		}
-		const text = node === 'date_mention' ? value : baseName(value);
+		const text = node === 'date_mention' ? value : titleOf(value);
 		const before = input.value.slice(0, query.from);
 		const after = input.value.slice(query.to);
 		const spaced = after.startsWith(' ') || after === '' ? text : `${text} `;

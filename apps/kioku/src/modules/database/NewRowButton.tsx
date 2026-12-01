@@ -29,7 +29,14 @@ import {
 	tryOrTell
 } from '@/components';
 import { cn } from '@/lib';
-import { baseName, isTodayTemplate, templatePath, useWorkspace, type TPeriod } from '../workspace';
+import {
+	baseName,
+	isTodayTemplate,
+	templatePath,
+	titleOf,
+	useWorkspace,
+	type TPeriod
+} from '../workspace';
 import { newRowProperties, type TDatabaseSchema, type TProperty, type TView } from './database';
 import { describeRepeat } from './repeat';
 import { RepeatDialog } from './RepeatDialog';
@@ -112,7 +119,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	// Notion's "+" in a narrow column: a page from the default template, the templates staying in the database
 	if (isCompact) {
 		return (
-			<IconButton label={`New page in ${baseName(folder)}`} onClick={() => void create()}>
+			<IconButton label={`New page in ${titleOf(folder)}`} onClick={() => void create()}>
 				<PlusIcon />
 			</IconButton>
 		);
@@ -125,7 +132,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				intent="primary"
 				className="rounded-r-none pr-2"
 				onClick={() => void create()}
-				aria-label={`New page in ${baseName(folder)}`}
+				aria-label={`New page in ${titleOf(folder)}`}
 			>
 				New
 			</Button>
@@ -144,7 +151,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				</MenuTrigger>
 				<MenuContent align="end" className="min-w-(--w-menu)">
 					<MenuGroup>
-						<MenuLabel>Templates for {baseName(folder)}</MenuLabel>
+						<MenuLabel>Templates for {titleOf(folder)}</MenuLabel>
 						{templates.map((name) => {
 							const repeat = repeats.find((r) => r.template === name) ?? null;
 							return (

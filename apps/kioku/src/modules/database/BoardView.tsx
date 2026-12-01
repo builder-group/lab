@@ -274,19 +274,10 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 			tellError("Couldn't add the page", error);
 			return null;
 		});
-		// Rust names the page as it names every page, such as with " 2" beside a card of the same title
-		const name = path == null ? title : baseName(path);
-		if (path != null && name !== title) {
-			placeLast(name, title);
-		}
 		const until = reload();
 		setMoves((list) =>
 			list.flatMap((m) =>
-				m !== shown
-					? [m]
-					: path == null
-						? []
-						: [{ ...m, row: { ...m.row, path, title: name }, until }]
+				m !== shown ? [m] : path == null ? [] : [{ ...m, row: { ...m.row, path }, until }]
 			)
 		);
 	};

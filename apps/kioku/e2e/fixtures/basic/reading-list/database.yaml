@@ -13,4 +13,4 @@ views:
     filter:
       - property: Status
         is: Done
-title: reading-list
+title: Reading list

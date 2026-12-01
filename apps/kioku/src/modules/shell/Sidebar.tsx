@@ -41,17 +41,17 @@ import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
 import { newRowInTab } from '../database';
 import { outsideCount, useReviewItems, VersionsTab } from '../source-control';
 import {
-	baseName,
 	IconGlyph,
 	isPeekClick,
 	nodeOf,
 	openTargetOf,
 	orderName,
 	PageIcon,
+	pageName,
 	pageTitle,
 	parentPath,
+	titleOf,
 	usePageIcon,
-	pageName,
 	useShownTitle,
 	useWorkspace,
 	type TOpenTarget,
@@ -767,7 +767,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	const canHoldPages = node.kind !== 'database';
 	const canExpand = isFolder || node.children.length > 0;
 	// Journal and review pages are named by their date
-	const canRename = node.kind === 'page' && pageTitle(node.path) === baseName(node.path);
+	const canRename = node.kind === 'page' && pageTitle(node.path) === titleOf(node.path);
 	// As typed in the page's title, before the rename to it is written
 	const title = pageName(useShownTitle(node.path, node.title));
 	const ownIcon = usePageIcon(node.path);

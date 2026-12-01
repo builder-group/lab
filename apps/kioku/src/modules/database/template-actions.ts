@@ -6,6 +6,7 @@ import {
 	parentPath,
 	templateFolder,
 	templatePath,
+	titleOf,
 	type WorkspaceCx
 } from '../workspace';
 import { withTemplateRemoved } from './template-settings';
@@ -63,7 +64,7 @@ export async function deleteTemplate(
 			}
 		});
 		workspace.history.toast(step, {
-			title: `Deleted “${baseName(name)}”`,
+			title: `Deleted “${titleOf(name)}”`,
 			failure: "Couldn't bring the template back"
 		});
 	});
