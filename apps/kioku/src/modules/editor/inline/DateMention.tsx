@@ -1,6 +1,7 @@
 import React from 'react';
 import { DatePicker, Popover, PopoverContent } from '@/components';
-import { dateText, isoDay, useNow } from '@/lib';
+import { useNow } from '@/hooks';
+import { dateText, isoDay } from '@/lib';
 import type { TPortalContext } from '../view/BlockPortals';
 import { readDateMention, TEMPLATE_TODAY, writeDateMention } from './mention-value';
 

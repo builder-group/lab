@@ -10,7 +10,8 @@ import {
 	tryOrTell
 } from '@/components';
 import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
-import { cn, useScrollEdges } from '@/lib';
+import { useScrollEdges } from '@/hooks';
+import { cn } from '@/lib';
 import {
 	baseName,
 	IconGlyph,
@@ -26,11 +27,11 @@ import {
 	type TProperty,
 	type TView
 } from '../../database';
-import { readList } from '../../format';
-import { groupKey, GroupLabel } from '../../GroupHeader';
-import { optionColor, optionStyle } from '../../option-colors';
-import type { TViews } from '../../PropertyMenu';
-import { createRow, groupValue, setRowValue, groupLabel as valueLabel } from '../../rows';
+import { readList } from '../../properties/format';
+import { optionColor, optionStyle } from '../../properties/option-colors';
+import type { TViews } from '../../properties/PropertyMenu';
+import { groupKey, GroupLabel } from '../../rows/GroupHeader';
+import { createRow, groupValue, setRowValue, groupLabel as valueLabel } from '../../rows/rows';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
 import { carriedStyle, dropTarget, usePointerDrag } from '../../use-pointer-drag';

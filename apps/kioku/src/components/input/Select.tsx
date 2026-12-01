@@ -8,7 +8,7 @@ import {
 	OVERLAY_MOTION,
 	OVERLAY_ROW,
 	OVERLAY_SURFACE
-} from '../overlay';
+} from '../overlay/classes';
 import { buttonVariants } from './Button';
 
 /**

@@ -151,8 +151,12 @@ function pathBetween(graph, from, to) {
 const EDITOR = path.join(MODULES, 'editor');
 const BLOCKS = path.join(EDITOR, 'blocks');
 
-/** What every block may import from the app besides the block core: its UI components and their helpers */
-const BLOCK_APP_IMPORTS = [path.join(SRC, 'components'), path.join(SRC, 'lib')];
+/** What every block may import from the app besides the block core: its UI components, their helpers and hooks */
+const BLOCK_APP_IMPORTS = [
+	path.join(SRC, 'components'),
+	path.join(SRC, 'lib'),
+	path.join(SRC, 'hooks')
+];
 
 /** The packages every block may import */
 const BLOCK_PACKAGES = ['react', 'lucide-react'];
@@ -163,7 +167,7 @@ const BLOCK_LIBRARIES = { math: ['katex'], mermaid: ['mermaid'], media: ['yaml']
 /**
  * `kioku/block-imports`: a block folder under `editor/blocks/` builds only on the block core, `editor/spec`'s
  * `index.ts`. Besides it, a block imports its own folder, the media blocks' shared parts in `blocks/media`,
- * `@/components` and `@/lib`, React, Lucide's icons and its own render library from `BLOCK_LIBRARIES`. Never the
+ * `@/components`, `@/lib` and `@/hooks`, React, Lucide's icons and its own render library from `BLOCK_LIBRARIES`. Never the
  * kernel (`model`, `markdown`, `view`, `ops`, `chrome`, `state`), ProseMirror, another module or `@/environment`,
  * so a block could later come from outside the app. `blocks/index.ts` lists the block folders.
  *

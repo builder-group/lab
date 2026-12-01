@@ -10,8 +10,8 @@ import {
 import React from 'react';
 import { deviceRecord, isListOf, isOneOf, isString } from '@/environment';
 import { cn } from '@/lib';
-import { Tooltip } from '../display';
 import { ShuffleIcon } from '../display/icons';
+import { Tooltip } from '../overlay';
 import { Button } from './Button';
 import { inputVariants } from './Input';
 

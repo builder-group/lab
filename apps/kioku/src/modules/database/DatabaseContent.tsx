@@ -27,15 +27,15 @@ import {
 	type TView
 } from './database';
 import { layoutOf, layoutView } from './layouts';
-import { NewRow } from './NewRow';
-import type { TDatabaseControls, TViews } from './PropertyMenu';
-import { rowItems, withEdits, type TCellEdit } from './row-window';
-import { RowMenu, useRowMenu } from './RowMenu';
-import { createRow, groupValue, setRowValue } from './rows';
+import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
+import { NewRow } from './rows/NewRow';
+import { rowItems, withEdits, type TCellEdit } from './rows/row-window';
+import { RowMenu, useRowMenu } from './rows/RowMenu';
+import { createRow, groupValue, setRowValue } from './rows/rows';
+import { useOpenRow } from './rows/use-open-row';
+import type { useViewRows } from './rows/use-view-rows';
 import { useBreakOut } from './use-break-out';
 import { EMBED_LIMITS } from './use-database';
-import { useOpenRow } from './use-open-row';
-import type { useViewRows } from './use-view-rows';
 
 /**
  * A view's rows in its layout, grouped when the view groups, with "Load more" when the view shows only its first

@@ -24,11 +24,11 @@ import {
 	type TTabMode,
 	type WorkspaceCx
 } from '../workspace';
-import { AgentActivityCx } from './AgentActivityCx';
-import { importedCounts } from './import-notion';
-import { NotionApiImportCx } from './NotionApiImportCx';
-import { pageKeyOf, type TPageKey } from './page-keys';
-import { SetupCx } from './SetupCx';
+import { AgentActivityCx } from './agents/AgentActivityCx';
+import { importedCounts } from './import/import-notion';
+import { NotionApiImportCx } from './import/NotionApiImportCx';
+import { pageKeyOf, type TPageKey } from './page-menu/page-keys';
+import { SetupCx } from './setup/SetupCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 

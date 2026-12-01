@@ -4,15 +4,15 @@ import { tellError, toasts } from '@/components';
 import { commands, onAppClosing } from '@/environment';
 import { errorMessage } from '@/lib';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
-import { Opening } from './Opening';
+import { Opening } from './start/Opening';
 import {
 	forgetFolder,
 	forgetLastFolder,
 	recentFolders,
 	rememberFolder,
 	startFolder
-} from './start-folders';
-import { Welcome } from './Welcome';
+} from './start/start-folders';
+import { Welcome } from './start/Welcome';
 import { Workbench } from './Workbench';
 
 export const App: React.FC = () => {

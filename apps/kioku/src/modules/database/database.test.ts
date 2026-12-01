@@ -11,8 +11,8 @@ import {
 	type TProperty,
 	type TView
 } from './database';
-import { formatValue } from './format';
 import { layoutView } from './layouts';
+import { formatValue } from './properties/format';
 import { testSchema } from './test-schema';
 
 // Note: Rust reads database.yaml (`definition.rs` and its corpus); these tests cover what the window does with a
