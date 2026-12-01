@@ -2655,8 +2655,9 @@ mod tests {
             read(&dir, "Journal.md"),
             format!("{journal}\n[[reading-list]]\n")
         );
-        assert!(read(&dir, "Journal/reading-list/database.yaml")
-            .contains("\ntitle: Reading list\n"));
+        assert!(
+            read(&dir, "Journal/reading-list/database.yaml").contains("\ntitle: Reading list\n")
+        );
         let moved = read_database(root.clone(), renamed.path).unwrap();
         assert_eq!(moved.views[0].name, "Table");
         let kept = retitle_page(root.clone(), second.clone(), "".into()).unwrap();

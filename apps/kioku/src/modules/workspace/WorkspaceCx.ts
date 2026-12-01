@@ -1590,7 +1590,8 @@ export class WorkspaceCx {
 		const run = this.relocate(path, async () => {
 			const relocated = await commands.retitlePage(this.root, path, title);
 			this.knowTitle(relocated.path, title);
-			return relocated;
+			// Its file holds the new title now, so an open page reads it again, keeping what is typed
+			return { ...relocated, rewritten: [...relocated.rewritten, relocated.path] };
 		});
 		// Where the page is now, followed through the undo and redo
 		let current = run;

@@ -21,8 +21,8 @@ export function matchPages(pages: readonly string[], query: string, limit = 8): 
 }
 
 /**
- * How a link to `path` is written between `[[` and `]]`: by title, with the folder only when another page has the
- * same title. The `[[` search and the link field write links this way.
+ * How a link to `path` is written between `[[` and `]]`: by its file name, with the folder only when another page has
+ * the same file name, as writers write a link (SPEC 7.1). The `[[` search and the link field write links this way.
  */
 export function linkValue(path: string, pages: readonly string[]): string {
 	const title = baseName(path);
