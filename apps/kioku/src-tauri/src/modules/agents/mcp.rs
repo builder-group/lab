@@ -6,7 +6,7 @@
 //! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
 
 use crate::environment::configs::app;
-use crate::modules::agents::seen;
+use crate::modules::agents::{checks, seen};
 use crate::modules::database::definition;
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
@@ -40,6 +40,11 @@ Call get_guide first. The write tools change the workspace's files at once, and 
 under your name, until it is in a version; the person can discard it there. Use the tools rather than editing \
 files directly, and give every write a short reason. read_page returns base_id, which edit_page needs.";
 
+/// Added to the instructions and the guide of `kioku mcp --read-only`
+const READ_ONLY: &str =
+    "This connection is read-only: Kioku offers only the tools that read, and changes nothing. \
+When a task needs a change, tell the person; they connect Kioku without Read only for that.";
+
 const RULES: &str = "# Working in Kioku
 
 - Read with list_pages, read_page, search and query_database.
@@ -53,6 +58,8 @@ const RULES: &str = "# Working in Kioku
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
 - read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `$kioku: database@1` or `$kioku: workspace@1`, its format; keep that line.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
+- A page write that breaks its Markdown is refused with the line: a `:::` container left open, a `:::` line that closes nothing, a code fence left open, or frontmatter that doesn't read as YAML. Problems the page already had don't count.
+- A whole text for edit_page that would remove half or more of the page's text is refused unless you pass `allow_removing: true`. Pass it only when the person asked for that removal; otherwise change the page with edits.
 - Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
 - A page's icon and cover are `icon` (an emoji) and `cover` in its frontmatter, set like properties: {\"icon\": \"🧭\"}. A database's are top-level keys of its database.yaml.
 - Give every write a short reason, written for the person: what changes and why. Name your whole work once with `summary`, such as \"Bring over the Notion views\"; Kioku saves your changes as a version of their own under that name, else under your first reason.
@@ -273,6 +280,8 @@ pub struct EditPageArgs {
     pub edits: Option<Vec<TextEdit>>,
     /// The page's whole new text, instead of edits
     pub text: Option<String>,
+    /// With `text`: write it even when it removes half or more of the page's text, which is refused otherwise
+    pub allow_removing: Option<bool>,
     /// Properties to set in the frontmatter; null removes one
     pub properties: Option<Map<String, Value>>,
     /// Why, in a sentence for the person
@@ -367,10 +376,15 @@ fn page_path(root: &Path, path: &str) -> Result<String, String> {
     return Ok(path);
 }
 
-pub fn get_guide(root: &Path) -> Result<String, String> {
+pub fn get_guide(root: &Path, is_read_only: bool) -> Result<String, String> {
     let agents = std::fs::read_to_string(root.join("AGENTS.md")).unwrap_or_default();
+    let read_only = if is_read_only {
+        format!("{READ_ONLY}\n\n")
+    } else {
+        String::new()
+    };
     return Ok(format!(
-        "{RULES}\nWorkspace: {}\n\n{agents}",
+        "{read_only}{RULES}\nWorkspace: {}\n\n{agents}",
         root.display()
     ));
 }
@@ -608,6 +622,11 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
     if is_same_page(&base_text, &text) {
         text = base_text.clone();
     }
+    checks::check_markdown(&path, &base_text, &text)?;
+    if args.text.is_some() {
+        let allow_removing = args.allow_removing.unwrap_or(false);
+        checks::check_removal(&path, &base_text, &text, allow_removing)?;
+    }
     check_views(root, &path, &base_text, &text)?;
     return write(root, &author, &path, text, base);
 }
@@ -751,6 +770,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         }
         _ => text,
     };
+    checks::check_markdown(&path, "", &text)?;
     check_views(root, &path, "", &text)?;
     return write(
         root,
@@ -876,21 +896,33 @@ pub struct KiokuServer {
     repeated: Arc<Mutex<Option<Instant>>>,
     /// Whether this session noted its agent in this Mac's records, see `seen`
     is_noted: Arc<Mutex<bool>>,
+    /// `kioku mcp --read-only`: only the tools marked read-only are offered, and nothing writes the workspace
+    is_read_only: bool,
     tool_router: ToolRouter<Self>,
 }
 
 impl KiokuServer {
-    fn new() -> Self {
+    fn new(is_read_only: bool) -> Self {
         let started = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map(|d| d.as_secs())
             .unwrap_or(0);
+        let mut tool_router = Self::tool_router();
+        if is_read_only {
+            // The annotations decide, so a new tool is left out unless it says it only reads
+            for tool in tool_router.list_all() {
+                if tool.annotations.and_then(|a| a.read_only_hint) != Some(true) {
+                    tool_router.remove_route(&tool.name);
+                }
+            }
+        }
         return Self {
             started,
             agent: Arc::new(Mutex::new(None)),
             repeated: Arc::new(Mutex::new(None)),
             is_noted: Arc::new(Mutex::new(false)),
-            tool_router: Self::tool_router(),
+            is_read_only,
+            tool_router,
         };
     }
 
@@ -944,7 +976,9 @@ impl KiokuServer {
         let server = self.clone();
         let blocking = tokio::task::spawn_blocking(move || {
             let root = workspace()?;
-            server.run_repeats(&root);
+            if !server.is_read_only {
+                server.run_repeats(&root);
+            }
             let result = work(&root, &agent);
             // After the work, so noting the agent never holds up its edit
             server.note_agent(&root, &agent);
@@ -962,12 +996,21 @@ impl KiokuServer {
 
 #[tool_router]
 impl KiokuServer {
-    #[tool(description = "How this workspace is organized and how to change it. Call it first.")]
+    #[tool(
+        description = "How this workspace is organized and how to change it. Call it first.",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
     async fn get_guide(&self, context: RequestContext<RoleServer>) -> CallToolResult {
-        return self.run(&context, move |root, _| get_guide(root)).await;
+        let is_read_only = self.is_read_only;
+        return self
+            .run(&context, move |root, _| get_guide(root, is_read_only))
+            .await;
     }
 
-    #[tool(description = "Pages and databases in the workspace, by path")]
+    #[tool(
+        description = "Pages and databases in the workspace, by path",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
     async fn list_pages(
         &self,
         Parameters(args): Parameters<ListPagesArgs>,
@@ -978,7 +1021,10 @@ impl KiokuServer {
             .await;
     }
 
-    #[tool(description = "A page's text, properties and base_id")]
+    #[tool(
+        description = "A page's text, properties and base_id",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
     async fn read_page(
         &self,
         Parameters(args): Parameters<ReadPageArgs>,
@@ -990,7 +1036,8 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Full-text search over titles, properties and page text, best matches first"
+        description = "Full-text search over titles, properties and page text, best matches first",
+        annotations(read_only_hint = true, open_world_hint = false)
     )]
     async fn search(
         &self,
@@ -1000,7 +1047,10 @@ impl KiokuServer {
         return self.run(&context, move |root, _| search(root, args)).await;
     }
 
-    #[tool(description = "Rows of a database with their properties, filtered and sorted")]
+    #[tool(
+        description = "Rows of a database with their properties, filtered and sorted",
+        annotations(read_only_hint = true, open_world_hint = false)
+    )]
     async fn query_database(
         &self,
         Parameters(args): Parameters<QueryDatabaseArgs>,
@@ -1012,7 +1062,13 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Change a page at once: find/replace edits, a whole new text, or properties. It shows in Kioku as yours until it is in a version."
+        description = "Change a page at once: find/replace edits, a whole new text, or properties. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false,
+        )
     )]
     async fn edit_page(
         &self,
@@ -1025,7 +1081,13 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Make a new page, or a new row in a database, at once. It shows in Kioku as yours until it is in a version."
+        description = "Make a new page, or a new row in a database, at once. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false,
+        )
     )]
     async fn create_page(
         &self,
@@ -1038,7 +1100,13 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Make a database row from one of its templates, as New in the app does: the default template when none is named, and for a template that repeats, its page for today or the day `at` names. It shows in Kioku as yours until it is in a version."
+        description = "Make a database row from one of its templates, as New in the app does: the default template when none is named, and for a template that repeats, its page for today or the day `at` names. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false,
+        )
     )]
     async fn create_from_template(
         &self,
@@ -1053,7 +1121,13 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Rename or move a page or folder at once, as the app does: its folder of subpages and images, a database's templates and favorites go with it, and links, image paths and database names follow. A title a database already has is refused. It shows in Kioku as yours until it is in a version."
+        description = "Rename or move a page or folder at once, as the app does: its folder of subpages and images, a database's templates and favorites go with it, and links, image paths and database names follow. A title a database already has is refused. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false,
+        )
     )]
     async fn rename_page(
         &self,
@@ -1066,7 +1140,13 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Move a page or folder into another folder under its own name, like rename_page, with \" 2\" added when the name is taken there. It shows in Kioku as yours until it is in a version."
+        description = "Move a page or folder into another folder under its own name, like rename_page, with \" 2\" added when the name is taken there. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false,
+        )
     )]
     async fn move_page(
         &self,
@@ -1079,7 +1159,13 @@ impl KiokuServer {
     }
 
     #[tool(
-        description = "Move a page to Kioku's Trash at once. It shows in Kioku as yours until it is in a version."
+        description = "Move a page to Kioku's Trash at once. It shows in Kioku as yours until it is in a version.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = true,
+            idempotent_hint = true,
+            open_world_hint = false,
+        )
     )]
     async fn delete_page(
         &self,
@@ -1097,12 +1183,27 @@ impl ServerHandler for KiokuServer {
     fn get_info(&self) -> ServerConfig {
         return ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("kioku", env!("CARGO_PKG_VERSION")))
-            .with_instructions(INSTRUCTIONS);
+            .with_instructions(if self.is_read_only {
+                format!("{INSTRUCTIONS} {READ_ONLY}")
+            } else {
+                INSTRUCTIONS.to_string()
+            });
     }
 }
 
-/// Serves MCP on stdin and stdout until stdin closes. Returns the process's exit code.
-pub fn run() -> i32 {
+/// Serves MCP on stdin and stdout until stdin closes. `args` are the options after `mcp`: `--read-only` offers only
+/// the tools that read. Returns the process's exit code.
+pub fn run(args: &[String]) -> i32 {
+    let mut is_read_only = false;
+    for arg in args {
+        match arg.as_str() {
+            "--read-only" => is_read_only = true,
+            other => {
+                eprintln!("Unknown option {other}. Usage: kioku mcp [--read-only]");
+                return 2;
+            }
+        }
+    }
     let runtime = match tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
@@ -1114,7 +1215,7 @@ pub fn run() -> i32 {
         }
     };
     let result: Result<(), String> = runtime.block_on(async {
-        let service = KiokuServer::new()
+        let service = KiokuServer::new(is_read_only)
             .serve(rmcp::transport::stdio())
             .await
             .map_err(|e| e.to_string())?;
@@ -1197,7 +1298,7 @@ mod tests {
     #[test]
     fn guide_includes_the_workspace_agents_file() {
         let dir = workspace();
-        let guide = get_guide(dir.path()).unwrap();
+        let guide = get_guide(dir.path(), false).unwrap();
         assert!(guide.contains("edit_page"));
         assert!(guide.contains("Be kind."));
         for taught in [
@@ -1268,6 +1369,7 @@ mod tests {
             path: "Garden.md".to_string(),
             base_id: page["base_id"].as_str().unwrap().to_string(),
             edits: Some(edits),
+            allow_removing: None,
             text: None,
             properties: None,
             reason: "Fix the location".to_string(),
@@ -1310,6 +1412,7 @@ mod tests {
                 find: find.to_string(),
                 replace: replace.to_string(),
             }]),
+            allow_removing: None,
             text: None,
             properties: None,
             reason: "Test".to_string(),
@@ -1340,6 +1443,7 @@ mod tests {
             path: "Reading list/Dune.md".to_string(),
             base_id: page["base_id"].as_str().unwrap().to_string(),
             edits: None,
+            allow_removing: None,
             text: None,
             properties: Some(properties),
             reason: "Finished it".to_string(),
@@ -1369,6 +1473,7 @@ mod tests {
                 find: find.to_string(),
                 replace: "x".to_string(),
             }]),
+            allow_removing: None,
             text: None,
             properties: None,
             reason: "Test".to_string(),
@@ -1490,6 +1595,7 @@ mod tests {
                 path: "Reading list/Dune.md".to_string(),
                 base_id: page["base_id"].as_str().unwrap().to_string(),
                 edits: None,
+                allow_removing: None,
                 text: Some(
                     "---\nStatus: \"Reading\"\nAuthor: Frank Herbert\n---\nGreat book.\n".into(),
                 ),
@@ -1594,6 +1700,165 @@ mod tests {
         assert!(!agent.session.is_empty());
     }
 
+    fn whole_text(root: &Path, path: &str, text: &str, allow_removing: bool) -> EditPageArgs {
+        return EditPageArgs {
+            path: path.to_string(),
+            base_id: read(root, path)["base_id"].as_str().unwrap().to_string(),
+            edits: None,
+            text: Some(text.to_string()),
+            allow_removing: allow_removing.then_some(true),
+            properties: None,
+            reason: "Rewrite".to_string(),
+            summary: None,
+        };
+    }
+
+    #[test]
+    fn writes_that_break_markdown_or_remove_most_of_a_page_are_refused() {
+        let dir = workspace();
+        let root = dir.path();
+        let long = "Tomatoes along the fence, peppers by the shed, basil in pots on the sill.\n\n"
+            .repeat(5);
+        files::write(root, "Garden.md", &long).unwrap();
+        trust::trust_current(root, &["Garden.md".to_string()]).unwrap();
+
+        let open = format!("{long}:::toggle Later\n\nOnions.\n");
+        let error =
+            edit_page(root, &agent(), whole_text(root, "Garden.md", &open, false)).unwrap_err();
+        assert!(
+            error.contains("line 11: `:::toggle Later` is never closed"),
+            "{error}"
+        );
+        let error = create_page(
+            root,
+            &agent(),
+            CreatePageArgs {
+                path: Some("Ideas.md".to_string()),
+                database: None,
+                title: None,
+                properties: None,
+                body: Some("```js\nlet x = 1\n".to_string()),
+                reason: "Note the idea".to_string(),
+                summary: None,
+            },
+        )
+        .unwrap_err();
+        assert!(error.contains("line 1: the fence ```js"), "{error}");
+        assert!(!root.join("Ideas.md").exists());
+
+        let cut = "Tomatoes along the fence.\n";
+        let error =
+            edit_page(root, &agent(), whole_text(root, "Garden.md", cut, false)).unwrap_err();
+        assert!(error.contains("allow_removing: true"), "{error}");
+        assert_eq!(fs_read(root, "Garden.md"), long);
+        edit_page(root, &agent(), whole_text(root, "Garden.md", cut, true)).unwrap();
+        assert_eq!(fs_read(root, "Garden.md"), cut);
+    }
+
+    #[test]
+    fn markdown_problems_a_page_already_had_dont_block_an_edit() {
+        let dir = workspace();
+        let root = dir.path();
+        let broken = "Intro.\n:::\n\n:::toggle Plan\n\nTomatoes.\n";
+        files::write(root, "Garden.md", broken).unwrap();
+        trust::trust_current(root, &["Garden.md".to_string()]).unwrap();
+        let page = read(root, "Garden.md");
+        edit_page(
+            root,
+            &agent(),
+            EditPageArgs {
+                path: "Garden.md".to_string(),
+                base_id: page["base_id"].as_str().unwrap().to_string(),
+                edits: Some(vec![TextEdit {
+                    find: "Tomatoes.".to_string(),
+                    replace: "Tomatoes and peas.".to_string(),
+                }]),
+                allow_removing: None,
+                text: None,
+                properties: None,
+                reason: "Add the peas".to_string(),
+                summary: None,
+            },
+        )
+        .unwrap();
+        assert!(fs_read(root, "Garden.md").contains("Tomatoes and peas."));
+    }
+
+    #[test]
+    fn repeating_an_edit_writes_nothing_more() {
+        let dir = workspace();
+        let root = dir.path();
+        let page = read(root, "Garden.md");
+        let edit = || EditPageArgs {
+            path: "Garden.md".to_string(),
+            base_id: page["base_id"].as_str().unwrap().to_string(),
+            edits: Some(vec![TextEdit {
+                find: "fence".to_string(),
+                replace: "wall".to_string(),
+            }]),
+            allow_removing: None,
+            text: None,
+            properties: None,
+            reason: "Fix the location".to_string(),
+            summary: None,
+        };
+        edit_page(root, &agent(), edit()).unwrap();
+        let again = edit_page(root, &agent(), edit()).unwrap();
+        assert!(again.contains("nothing changed"), "{again}");
+        assert_eq!(fs_read(root, "Garden.md"), "Tomatoes along the wall.\n");
+    }
+
+    #[test]
+    fn every_tool_says_whether_it_writes_and_read_only_offers_only_the_readers() {
+        let tools = KiokuServer::new(false).tool_router.list_all();
+        let writes: Vec<&str> = tools
+            .iter()
+            .filter(|t| t.annotations.as_ref().unwrap().read_only_hint == Some(false))
+            .map(|t| t.name.as_ref())
+            .collect();
+        assert_eq!(
+            writes,
+            [
+                "create_from_template",
+                "create_page",
+                "delete_page",
+                "edit_page",
+                "move_page",
+                "rename_page"
+            ]
+        );
+        // Only the tools that change or remove what is there are destructive
+        let destructive = |name: &str| {
+            let tool = tools.iter().find(|t| t.name == name).unwrap();
+            return tool.annotations.as_ref().unwrap().destructive_hint;
+        };
+        assert_eq!(destructive("create_page"), Some(false));
+        assert_eq!(destructive("delete_page"), Some(true));
+
+        let server = KiokuServer::new(true);
+        let offered: Vec<String> = server
+            .tool_router
+            .list_all()
+            .into_iter()
+            .map(|t| t.name.to_string())
+            .collect();
+        assert_eq!(
+            offered,
+            [
+                "get_guide",
+                "list_pages",
+                "query_database",
+                "read_page",
+                "search"
+            ]
+        );
+        assert!(server
+            .get_info()
+            .instructions
+            .unwrap()
+            .contains("read-only"));
+    }
+
     fn schema_edit(
         root: &Path,
         agent: &Agent,
@@ -1607,6 +1872,7 @@ mod tests {
                 path: "Reading list/database.yaml".to_string(),
                 base_id: base_id.to_string(),
                 edits: None,
+                allow_removing: None,
                 text: Some(text.to_string()),
                 properties: None,
                 reason: "Bring over views".to_string(),
@@ -1662,6 +1928,7 @@ mod tests {
             path: "Garden.md".to_string(),
             base_id: page["base_id"].as_str().unwrap().to_string(),
             edits: None,
+            allow_removing: None,
             text: Some(format!("Tomatoes.\n\n```kioku-view\n{yaml}```\n")),
             properties: None,
             reason: "Show the books".to_string(),

@@ -435,8 +435,8 @@ export const commands = {
 	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
 	 */
 	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
-	connectAgent: (rootPath: string) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath })),
-	agentSetup: (rootPath: string) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath })),
+	connectAgent: (rootPath: string, readOnly: boolean) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath, readOnly })),
+	agentSetup: (rootPath: string, readOnly: boolean) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath, readOnly })),
 	/**  The agents that have used the workspace through `kioku mcp`, by name, from this Mac's records */
 	agentsSeen: (rootPath: string) => typedError<string[], KiokuError>(__TAURI_INVOKE("agents_seen", { rootPath })),
 	/**

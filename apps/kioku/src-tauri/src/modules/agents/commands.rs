@@ -6,14 +6,14 @@ use crate::modules::agents::{mcp, seen};
 
 #[tauri::command(async)]
 #[specta::specta]
-pub fn connect_agent(root_path: String) -> Result<ConnectResult, KiokuError> {
-    return Ok(connect::connect(&root_path)?);
+pub fn connect_agent(root_path: String, read_only: bool) -> Result<ConnectResult, KiokuError> {
+    return Ok(connect::connect(&root_path, read_only)?);
 }
 
 #[tauri::command(async)]
 #[specta::specta]
-pub fn agent_setup(root_path: String) -> Result<AgentSetup, KiokuError> {
-    return Ok(connect::setup(&root_path)?);
+pub fn agent_setup(root_path: String, read_only: bool) -> Result<AgentSetup, KiokuError> {
+    return Ok(connect::setup(&root_path, read_only)?);
 }
 
 /// The agents that have used the workspace through `kioku mcp`, by name, from this Mac's records

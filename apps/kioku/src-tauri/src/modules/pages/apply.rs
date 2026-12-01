@@ -2210,6 +2210,7 @@ mod tests {
                 path: path.to_string(),
                 base_id,
                 edits: None,
+                allow_removing: None,
                 text: Some(text),
                 properties: None,
                 reason: "Done".to_string(),
