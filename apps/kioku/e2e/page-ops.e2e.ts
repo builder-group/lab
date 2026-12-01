@@ -60,6 +60,38 @@ test.describe('page ops', () => {
 		expect(await workspace.exists('Templates/Reading list/Novel.md')).toBe(true);
 	});
 
+	test('should point a link made a moment before at the page renamed from the sidebar', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
+		await editor(page).getByText('The pantry still has one jar of marmalade.').click();
+		await page.keyboard.press('End');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('Beds');
+		for (let i = 0; i < 'Beds'.length; i++) {
+			await page.keyboard.press('Shift+ArrowLeft');
+		}
+		await page.keyboard.press('Meta+k');
+		await page.getByRole('textbox', { name: 'Paste link or search pages…' }).fill('garden pl');
+		await page.getByRole('option', { name: 'Garden plan' }).click();
+
+		// Renamed before the page's save of the link: the rename waits for it, so the link follows
+		const row = sidebar(page).getByRole('treeitem', { name: 'Garden plan' });
+		await row.hover();
+		await row.getByRole('button', { name: 'More' }).click();
+		await page.getByRole('menuitem', { name: 'Rename' }).click();
+		await page.keyboard.type('Vegetable plan');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.exists('Vegetable plan.md')).toBe(true);
+		await expect
+			.poll(() => workspace.read('Welcome.md'))
+			.toContain('\n\n[[Vegetable plan|Beds]]\n');
+		await expect(editor(page).getByRole('link', { name: 'Beds' })).toBeVisible();
+		expect(await workspace.read('Welcome.md')).not.toContain('Garden plan');
+	});
+
 	test('should show a chip on a link more than one page fits, and point it at the page picked', async ({
 		page,
 		workspace

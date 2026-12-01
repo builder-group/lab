@@ -44,9 +44,13 @@ test.describe('new databases', () => {
 		await expect(picker.getByRole('option', { name: 'New database' })).toBeVisible();
 		await page.keyboard.press('Enter');
 
-		// The title takes the caret, and naming it renames the database the block shows
-		const title = page.getByRole('textbox', { name: 'Database title' });
-		await expect(title).toBeFocused();
+		// The title takes the caret, and naming it renames the database the block shows. Named as soon as the caret is
+		// there, as a quick typist does, before the page's save of the new block: the page still links the database
+		await page.waitForFunction(
+			() => document.activeElement?.getAttribute('aria-label') === 'Database title',
+			undefined,
+			{ polling: 'raf' }
+		);
 		await page.keyboard.type('Trips');
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('Welcome/Trips/database.yaml')).toBe(true);

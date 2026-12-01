@@ -146,6 +146,8 @@ export class WorkspaceCx {
 	readonly $titles = createState<Readonly<Record<string, string>>>({});
 	/** The pages open in a tab or the peek, see `openPage` */
 	readonly $pages = createState<readonly PageCx[]>([]);
+	// Pages just closed, with the flush writing their last typing, see `addOpenPage`
+	private readonly closing = new Map<PageCx, Promise<void>>();
 
 	/*
 	 * Pages opened but not written yet, by path: today's page that ⌘J opens before its repeat made it stays in
@@ -1396,10 +1398,23 @@ export class WorkspaceCx {
 		return new PageCx(this, path, options);
 	}
 
-	/** Adds a page to the open pages until the returned function is called, see `PageCx.mount` */
-	addOpenPage(page: PageCx): () => void {
+	/**
+	 * Adds a page to the open pages until the returned function is called with the flush that writes its last typing,
+	 * see `PageCx.mount`. Until that flush is done, a command that writes the typing of the open pages first waits for
+	 * it too, see `flushBelow`.
+	 */
+	addOpenPage(page: PageCx): (flushing: Promise<void>) => void {
 		this.$pages.set([...this.$pages.get(), page]);
-		return () => this.$pages.set(this.$pages.get().filter((p) => p !== page));
+		return (flushing) => {
+			this.$pages.set(this.$pages.get().filter((p) => p !== page));
+			this.closing.set(page, flushing);
+			const done = (): void => {
+				if (this.closing.get(page) === flushing) {
+					this.closing.delete(page);
+				}
+			};
+			void flushing.then(done, done);
+		};
 	}
 
 	/**
@@ -1500,8 +1515,8 @@ export class WorkspaceCx {
 	/**
 	 * Renames or moves a page or folder through one Rust op, which takes along what belongs to it (a page's folder of
 	 * subpages and images, a folder's page, a database's templates) and points links, images, database names,
-	 * template settings and favorites at the new place, see `pages::rename`. Here the typing below them is written
-	 * first, the tabs follow, and an open page whose links changed reloads.
+	 * template settings and favorites at the new place, see `pages::rename`. Here the typing of every open page is
+	 * written first, the tabs follow, and an open page whose links changed reloads.
 	 */
 	private async relocate(path: string, run: () => Promise<Relocated>): Promise<string> {
 		const companion = /\.md$/i.test(path) ? path.slice(0, -3) : `${path}.md`;
@@ -1509,7 +1524,9 @@ export class WorkspaceCx {
 		let settle = (_done: Relocated | null): void => {};
 		this.moving.add(path).add(companion);
 		try {
-			await Promise.all([this.flushBelow(path), this.flushBelow(companion)]);
+			// Every open page's typing first, not only the moved pages': the move rewrites links and views in pages that
+			// name it, as they are on disk, so a link just typed and not written yet would keep the old name
+			await this.flushBelow('');
 			// The open page keeps its editor while its file moves, so typing goes on there. Its saves meanwhile wait for
 			// the move and go to the new path, see `savePage`.
 			this.relocating.set(path, new Promise((resolve) => (settle = resolve)));
@@ -1749,12 +1766,18 @@ export class WorkspaceCx {
 		return this.flushBelow('');
 	}
 
-	// Writes the typing of the open pages at or below `path`, `''` the whole workspace
+	// Writes the typing of the open pages at or below `path`, `''` the whole workspace, and of those just closed there
 	private async flushBelow(path: string): Promise<void> {
-		const matching = this.$pages
+		const isMatching = (page: PageCx): boolean =>
+			path === '' || page.path === path || page.path.startsWith(`${path}/`);
+		const open = this.$pages
 			.get()
-			.filter((page) => path === '' || page.path === path || page.path.startsWith(`${path}/`));
-		await Promise.all(matching.map((page) => page.flush()));
+			.filter(isMatching)
+			.map((page) => page.flush());
+		const closing = [...this.closing]
+			.filter(([page]) => isMatching(page))
+			.map(([, flushing]) => flushing.catch(() => undefined));
+		await Promise.all([...open, ...closing]);
 	}
 }
 

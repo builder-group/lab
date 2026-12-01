@@ -116,10 +116,9 @@ export class PageCx {
 		this.reload();
 		return () => {
 			this.isMounted = false;
-			leave();
 			this.goOn?.hold?.release();
 			this.goOn = null;
-			void this.flush();
+			leave(this.flush());
 		};
 	}
 
