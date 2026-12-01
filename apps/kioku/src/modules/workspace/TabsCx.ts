@@ -45,6 +45,10 @@ export class TabsCx {
 	private lastHomeId: string | null = null;
 	// What each mode's tab showed last, so the mode opens on it again
 	private lastPlace: Partial<Record<TTabMode, string>> = {};
+	// How far each tab's pages were scrolled, by tab and path, in memory, so Back and Forward return to the place
+	private readonly scrolls = new Map<string, number>();
+	// The tab and place Back or Forward went to last, until the view takes its scroll offset
+	private returnedTo: { id: string; path: string } | null = null;
 
 	constructor(storageKey: string) {
 		this.storageKey = storageKey;
@@ -274,12 +278,38 @@ export class TabsCx {
 		});
 	}
 
+	/** Keeps how far the current tab's place is scrolled, for Back and Forward to return to, see `takeReturnScroll` */
+	keepScroll(top: number): void {
+		const tab = this.$current.get();
+		if (tab.path != null) {
+			this.scrolls.set(scrollKey(tab.id, tab.path), top);
+			if (this.scrolls.size > SCROLLS_LIMIT) {
+				this.scrolls.delete(this.scrolls.keys().next().value ?? '');
+			}
+		}
+	}
+
+	/**
+	 * How far the current place was scrolled when it was left, once, when Back or Forward just went there, as Notion's
+	 * do; `null` otherwise, such as for a page opened from a link, which starts at its top
+	 */
+	takeReturnScroll(): number | null {
+		const tab = this.$current.get();
+		const returned = this.returnedTo;
+		this.returnedTo = null;
+		if (returned == null || returned.id !== tab.id || returned.path !== tab.path) {
+			return null;
+		}
+		return this.scrolls.get(scrollKey(tab.id, returned.path)) ?? null;
+	}
+
 	back(): void {
 		this.updateCurrent((tab) => {
 			const previous = tab.back.at(-1);
 			if (previous == null) {
 				return tab;
 			}
+			this.returnedTo = { id: tab.id, path: previous };
 			return {
 				...tab,
 				path: previous,
@@ -295,6 +325,7 @@ export class TabsCx {
 			if (next == null) {
 				return tab;
 			}
+			this.returnedTo = { id: tab.id, path: next };
 			return {
 				...tab,
 				path: next,
@@ -488,6 +519,13 @@ const CLOSED_LIMIT = 20;
 
 function newTab(path: string | null): TTab {
 	return { id: crypto.randomUUID(), path, back: [], forward: [] };
+}
+
+// Scroll offsets kept in memory, the latest ones
+const SCROLLS_LIMIT = 500;
+
+function scrollKey(id: string, path: string): string {
+	return `${id}\n${path}`;
 }
 
 function singleTab(path: string | null): TTabs {
