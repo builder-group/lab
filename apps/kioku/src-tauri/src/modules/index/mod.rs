@@ -576,9 +576,10 @@ impl PageEntry {
             panic!("A page the Markdown engine fails on");
         }
         let (properties, body) = frontmatter::parse(text);
-        let title = titles::of(&properties, body, path).text;
         // The body through the Markdown engine, so links, headings and dates in code don't count
         let document = kioku_markdown::parse(body);
+        let heading = document.title.as_ref().map(|t| t.text.as_str());
+        let title = titles::of(&properties, heading, path).text;
         let facts = kioku_markdown::extract(&document);
         let mut page_links: Vec<(Option<String>, String)> = Vec::new();
         for (name, value) in &properties {

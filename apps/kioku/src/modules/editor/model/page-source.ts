@@ -21,16 +21,19 @@ export class PageSource {
 	/** The text every current span refers to */
 	text = '';
 	rev = 0;
-	/** The spans of the text's top-level blocks, in order */
+	/** The spans of the text's top-level blocks the editor shows, in order */
 	blocks: readonly TSpan[] = [];
 	private frontmatter: TSpan | null = null;
+	// A leading level-1 heading that is the page's title, which the editor doesn't show and a save keeps
+	private title: TSpan | null = null;
 	private pristine = new WeakMap<Node, number>();
 
 	constructor(readonly registry: BlockRegistry) {}
 
 	read(document: TMdDocument, text: string): Node {
-		this.next(text, document.frontmatter?.span ?? null, document.blocks);
-		const doc = readDocument(document, text, this.registry, this.rev);
+		const blocks = shownBlocks(document);
+		this.next(text, document.frontmatter?.span ?? null, blocks, document.title?.span ?? null);
+		const doc = readDocument({ ...document, blocks }, text, this.registry, this.rev);
 		this.rememberAll(doc);
 		return doc;
 	}
@@ -42,10 +45,19 @@ export class PageSource {
 		return nodes;
 	}
 
-	/** Moves on to a new text, as an outside change brings; nodes read before count as changed */
-	next(text: string, frontmatter: TSpan | null, blocks: readonly { span: TSpan }[]): void {
+	/**
+	 * Moves on to a new text, as an outside change brings; nodes read before count as changed. `blocks` are those the
+	 * editor shows, without `title`, a leading heading that is the page's title.
+	 */
+	next(
+		text: string,
+		frontmatter: TSpan | null,
+		blocks: readonly { span: TSpan }[],
+		title: TSpan | null
+	): void {
 		this.text = text;
 		this.frontmatter = frontmatter;
+		this.title = title;
 		this.blocks = blocks.map((block) => block.span);
 		this.rev += 1;
 	}
@@ -73,14 +85,21 @@ export class PageSource {
 		return null;
 	}
 
-	/** The edit tree for `doc`, with the plan to apply the answer by */
-	write(doc: Node): TSave {
+	/**
+	 * The edit tree for `doc`, with the plan to apply the answer by. A page's save keeps its title heading first, as
+	 * it was; `isPage` false is for blocks on their own, such as copied ones.
+	 */
+	write(doc: Node, isPage = true): TSave {
 		const { edit, plan } = writeDocument(doc, this.registry, {
 			rev: this.rev,
 			frontmatter: this.frontmatter,
 			isPristine: (node) => this.isPristine(node)
 		});
-		return { doc, edit, plan, original: this.text };
+		const title = isPage ? this.title : null;
+		if (title != null) {
+			edit.blocks = [{ span: title }, ...edit.blocks];
+		}
+		return { doc, edit, plan, original: this.text, hasTitle: title != null };
 	}
 
 	isPristine(node: Node): boolean {
@@ -92,11 +111,14 @@ export class PageSource {
 	 * `settle` with the transaction's document once it is applied.
 	 */
 	place(tr: Transaction, save: TSave, output: TMdOutput, mapping: Mapping): number[] {
-		this.next(output.text, output.frontmatter ?? null, output.blocks);
+		const [title, ...rest] = output.blocks;
+		const blocks = save.hasTitle ? rest : output.blocks;
+		const titleSpan = save.hasTitle ? (title?.span ?? null) : null;
+		this.next(output.text, output.frontmatter ?? null, blocks, titleSpan);
 		return placeOutput(
 			tr,
 			save.plan,
-			output.blocks,
+			blocks,
 			save.doc,
 			mapping,
 			save.original,
@@ -147,4 +169,14 @@ export interface TSave {
 	edit: TEditDocument;
 	plan: TPlan[];
 	original: string;
+	/** Whether the edit's first block is the page's title heading, which the plan doesn't hold */
+	hasTitle: boolean;
+}
+
+/**
+ * The page's blocks as the editor shows them: without the leading level-1 heading that is the page's title when it
+ * has no `title:` (SPEC 2.1), which the page shows as its title instead
+ */
+export function shownBlocks(document: TMdDocument): TMdBlock[] {
+	return document.title != null ? document.blocks.slice(1) : document.blocks;
 }
