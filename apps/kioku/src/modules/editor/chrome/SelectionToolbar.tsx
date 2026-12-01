@@ -216,7 +216,13 @@ const ToolbarPopup: React.FC<{
 					{lastColor != null ? (
 						<>
 							<div className={OVERLAY_LABEL}>Last used</div>
-							<ColorOption row={lastColor} shortcut="⇧⌘H" isCurrent={false} onPick={pickColor} />
+							<ColorOption
+								row={lastColor}
+								name={`Last used: ${lastColor.label}`}
+								shortcut="⇧⌘H"
+								isCurrent={false}
+								onPick={pickColor}
+							/>
 						</>
 					) : null}
 					{COLOR_ROWS.map((row, index) => (
@@ -240,17 +246,19 @@ const ToolbarPopup: React.FC<{
 /** A row of the toolbar's Color list */
 const ColorOption: React.FC<{
 	row: TColorRow;
+	/** Its accessible name when it differs from the label, as Last used's */
+	name?: string;
 	shortcut?: string;
 	isCurrent: boolean;
 	onPick: (row: TColorRow) => void;
 }> = (props) => {
-	const { row, shortcut, isCurrent, onPick } = props;
+	const { row, name, shortcut, isCurrent, onPick } = props;
 	return (
 		<button
 			type="button"
 			role="option"
 			aria-selected={isCurrent}
-			aria-label={row.label}
+			aria-label={name ?? row.label}
 			onClick={() => onPick(row)}
 			className={cn(OVERLAY_ROW, ROW_HOVER, 'pr-7')}
 		>

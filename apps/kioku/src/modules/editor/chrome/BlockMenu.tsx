@@ -151,6 +151,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 								{
 									id: 'last-color',
 									label: lastColor.label,
+									name: `Last used: ${lastColor.label}`,
 									icon: <ColorSwatch row={lastColor} />,
 									section: 'Last used',
 									shortcut: '⇧⌘H',
@@ -542,7 +543,7 @@ const Submenu: React.FC<{
 					<div
 						role="option"
 						aria-selected={row.isCurrent}
-						aria-label={row.label}
+						aria-label={row.name ?? row.label}
 						data-highlighted={index === highlight ? '' : undefined}
 						onPointerMove={() => onHighlight(index)}
 						onClick={row.run}
@@ -567,6 +568,8 @@ interface TSubRow {
 	icon: React.ReactNode;
 	/** A heading above the row, such as Color's "Background color" */
 	section?: string;
+	/** Its accessible name when it differs from the label, as Last used's */
+	name?: string;
 	shortcut?: string;
 	isCurrent: boolean;
 	run: () => void;
