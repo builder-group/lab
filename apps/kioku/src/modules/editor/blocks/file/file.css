@@ -29,13 +29,12 @@
 }
 
 .kioku-kernel .ProseMirror .kioku-file-row:focus-visible {
-	outline: 2px solid var(--primary);
-	outline-offset: -2px;
+	@apply outline-ring-inset;
 }
 
 .kioku-kernel .kioku-file-icon {
-	width: 20px;
-	height: 20px;
+	width: var(--icon-lg);
+	height: var(--icon-lg);
 	flex-shrink: 0;
 	color: var(--muted);
 	stroke-width: 1.5;
@@ -55,8 +54,8 @@
 .kioku-kernel .kioku-file-size {
 	flex-shrink: 0;
 	color: var(--subtle);
-	font-size: 12px;
-	line-height: 16px;
+	font-size: var(--content-meta);
+	line-height: var(--content-meta-line);
 }
 
 .kioku-kernel .kioku-file-badge {
@@ -66,15 +65,15 @@
 	min-width: 0;
 	overflow: hidden;
 	color: var(--subtle);
-	font-size: 12px;
-	line-height: 16px;
+	font-size: var(--content-meta);
+	line-height: var(--content-meta-line);
 	white-space: nowrap;
 	text-overflow: ellipsis;
 }
 
 .kioku-kernel .kioku-file-badge svg {
-	width: 13px;
-	height: 13px;
+	width: var(--icon-sm);
+	height: var(--icon-sm);
 	flex-shrink: 0;
 	color: var(--warning-ink);
 }

@@ -84,7 +84,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 				? createPortal(
 						<div
 							aria-hidden
-							className="bg-primary/10 border-primary/30 pointer-events-none fixed z-[600] rounded-(--radius-inner) border"
+							className="bg-primary/10 border-primary/30 pointer-events-none fixed z-(--z-drag) rounded-(--radius-inner) border"
 							style={{
 								left: Math.min(marquee.x0, marquee.x1),
 								top: Math.min(marquee.y0, marquee.y1),
@@ -100,7 +100,7 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 						<div
 							aria-hidden
 							// eslint-disable-next-line design/no-raw-px -- the dragged block's preview, narrower than the page column
-							className="text-base-content pointer-events-none fixed z-[600] line-clamp-4 max-w-[560px] text-(length:--content-body) leading-(--content-line) whitespace-pre-wrap opacity-40"
+							className="text-base-content pointer-events-none fixed z-(--z-drag) line-clamp-4 max-w-[560px] text-(length:--content-body) leading-(--content-line) whitespace-pre-wrap opacity-40"
 							style={{ left: drag.x - drag.offsetX, top: drag.y - drag.offsetY }}
 						>
 							{drag.text}

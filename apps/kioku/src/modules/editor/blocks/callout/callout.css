@@ -25,15 +25,15 @@
 	--content-background: var(--content-gray-callout);
 }
 
-/* The emoji's 24px button, centered by the lead's box on the first line of text, as every lead is */
+/* The emoji's button, a lead's box, centered on the first line of text as every lead is */
 .kioku-kernel .ProseMirror .kioku-callout-emoji {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 24px;
-	height: 24px;
+	width: var(--content-lead);
+	height: var(--content-lead);
 	border-radius: var(--radius-handle);
-	font-size: 20px;
+	font-size: var(--icon-lg);
 	line-height: 1;
 	cursor: pointer;
 }

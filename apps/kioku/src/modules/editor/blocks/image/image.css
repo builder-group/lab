@@ -33,7 +33,7 @@
 	background: var(--base-300);
 }
 
-/* Dark on any photo, as Notion's, so no theme tokens: a 15px zone on each edge with a 6×48 pill 4px in */
+/* A 15px zone on each edge, as Notion's, with the pill of media.css 4px in */
 .kioku-kernel .kioku-media-resize {
 	position: absolute;
 	top: 0;
@@ -55,15 +55,10 @@
 }
 
 .kioku-kernel .kioku-media-resize::after {
-	content: '';
-	position: absolute;
 	top: 50%;
 	width: 6px;
 	height: 48px;
 	max-height: 50%;
-	border: 1px solid rgb(255 255 255 / 0.9);
-	border-radius: 20px;
-	background: rgb(15 15 15 / 0.6);
 	transform: translateY(-50%);
 }
 

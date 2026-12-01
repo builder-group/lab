@@ -1,10 +1,11 @@
 /*
  * Columns, Notion's: a row of columns 46px apart, each its share of the row (`--kk-width`, from `{ratio=…}`) and 12px
  * of room above and below it. Neither has a title, so their lines never show. The whole gap left of a column resizes
- * it against the one before it, with Notion's 4px bar in its middle on hover; the gutter of the column's blocks sits
+ * it against the one before it, with the resize bar in its middle on hover; the gutter of the column's blocks sits
  * in the same gap, over it, as in Notion.
  */
 .kioku-kernel .kk-columns {
+	--column-gap: 46px;
 	padding-block: 0;
 }
 
@@ -18,7 +19,7 @@
 
 .kioku-kernel .kk-block.kk-columns > .kk-content > .kk-group {
 	display: flex;
-	gap: 46px;
+	gap: var(--column-gap);
 	padding-left: 0;
 }
 
@@ -35,13 +36,13 @@
 	position: absolute;
 	top: 0;
 	bottom: 0;
-	left: -46px;
-	width: 46px;
+	left: calc(-1 * var(--column-gap));
+	width: var(--column-gap);
 	height: auto;
 	margin: 0;
 	cursor: col-resize;
 	opacity: 0;
-	transition: opacity 200ms ease-out;
+	transition: opacity var(--duration-base) ease-out;
 	touch-action: none;
 }
 
@@ -51,7 +52,7 @@
 
 .kioku-kernel .kk-column > .kk-lead[data-lead='resize']::before {
 	content: '';
-	width: 4px;
+	width: var(--w-indicator);
 	height: 100%;
 	background: color-mix(in oklab, var(--base-content) 13%, transparent);
 }

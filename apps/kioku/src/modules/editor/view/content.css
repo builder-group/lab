@@ -107,7 +107,7 @@
 }
 
 .kioku-kernel .ProseMirror strong {
-	font-weight: 560;
+	font-weight: var(--font-weight-semibold);
 }
 
 /* Web links read as Notion's, in the text's color with a gray underline that darkens on hover, as page links do */

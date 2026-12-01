@@ -1,14 +1,23 @@
 import tanstack from '@blgc/config/eslint/tanstack';
+import css from '@eslint/css';
 import { globalIgnores } from 'eslint/config';
 import { designPlugin } from './eslint.design-tokens.js';
 import { kiokuPlugin } from './eslint.module-boundaries.js';
+
+// The shared config is written for scripts, and its entries without `files` would run JavaScript rules on the CSS files
+const SCRIPTS = ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}'];
+const forScripts = (config) =>
+	config.files == null &&
+	(config.rules != null || config.languageOptions != null || config.plugins != null)
+		? { ...config, files: SCRIPTS }
+		: config;
 
 /**
  * @see https://eslint.org/docs/latest/use/configure/configuration-files
  * @type {import("eslint").Linter.Config[]}
  */
 export default [
-	...tanstack,
+	...tanstack.map(forScripts),
 	globalIgnores(['src-tauri/', 'crates/', 'target/'], 'Ignore Rust files and their build output'),
 	globalIgnores(
 		['src/environment/host/bindings.gen.ts'],
@@ -43,7 +52,15 @@ export default [
 		files: ['src/**/*.{ts,tsx}'],
 		ignores: ['**/*.test.ts'],
 		plugins: { design: designPlugin },
-		rules: { 'design/no-raw-px': 'error' }
+		rules: { 'design/no-raw-px': 'error', 'design/no-raw-z-index': 'error' }
+	},
+	{
+		// The same scales in the CSS files. Tolerant, since Tailwind's at-rules, such as `@theme`, aren't standard CSS.
+		files: ['src/**/*.css'],
+		plugins: { css, design: designPlugin },
+		language: 'css/css',
+		languageOptions: { tolerant: true },
+		rules: { 'design/css-tokens': 'error' }
 	},
 	{
 		// The block tests drive the kernel, which blocks themselves never reach

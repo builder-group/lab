@@ -17,8 +17,9 @@
 	align-items: center;
 	gap: 8px;
 	min-width: 0;
+	/* Room for the hover toolbar over the head's end */
 	padding-right: 64px;
-	font-size: 14px;
+	font-size: var(--content-caption);
 }
 
 .kioku-kernel .ProseMirror .kioku-media audio {

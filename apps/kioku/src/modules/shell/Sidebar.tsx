@@ -220,7 +220,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 								aria-hidden
 								// Below and right of the pointer, so it never covers the line where the page goes; the row as it
 								// shows, its icon and title, faded like Notion's
-								className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-[600] flex h-7 items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
+								className="bg-base-100 shadow-card text-base-content pointer-events-none fixed z-(--z-drag) flex h-7 items-center gap-1.5 truncate rounded px-2 text-sm opacity-90"
 								style={{
 									left: dragging.x + 12,
 									top: dragging.y + 10,
