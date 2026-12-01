@@ -30,19 +30,22 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src-tauri/src/modules/changes/`: changes not in a version yet, their parts and who made each, keep and discard
 - `src-tauri/src/modules/trash/`: Trash, read from history and the trust record, restoring through `pages::apply` and `trash.json`, see [Trash](versions-and-sync.md#trash)
 - `src-tauri/src/modules/agents/`: `kioku mcp`, the MCP server, and connecting an agent
-- `src-tauri/src/modules/import/`: the Notion importers, from an export and through Notion's API in `notion_api/`
-- `src-tauri/src/modules/markdown/`: the editor's calls into `kioku-markdown`, and toggle conversion
+- `src-tauri/src/modules/import/`: the Notion imports in the app: moving `kioku-interop`'s staged files in as a version, the commands, the integration's secret and the progress events, through Notion's API in `notion_api/`
+- `src-tauri/src/modules/markdown/`: the editor's calls into `kioku-markdown`
+- `src-tauri/src/cli/`: the import commands `kioku` runs in a terminal
 - `crates/kioku-format/`: the workspace format's rules that need no disk: file names, titles, links, the format's own files and their versions, editing frontmatter, merging YAML and the sidebar's order, see [its README](../crates/kioku-format/README.md) and [spec](../crates/kioku-format/SPEC.md)
 - `crates/kioku-markdown/`: the page body's grammar, which parses a body into blocks with byte spans and writes edits back, see [its README](../crates/kioku-markdown/README.md) and [spec](../crates/kioku-markdown/SPEC.md)
+- `crates/kioku-interop/`: other tools' notes into a workspace in its format, Notion's export and, behind a feature, its API, see [its README](../crates/kioku-interop/README.md)
 - `e2e/`: Playwright tests in WebKit against the real Rust commands, and their fixtures
 
 ## Rust
 
-The Rust code is a Cargo workspace at `apps/kioku` with three members:
+The Rust code is a Cargo workspace at `apps/kioku` with four members:
 
 - `src-tauri`, the app.
 - `crates/kioku-format`, the workspace format's rules: how files are named, a page's title, which page a link names, the format's own files and their versions, frontmatter edited line by line, YAML merged by entry and the sidebar's order list. It does no I/O, has no Tauri or specta types and returns its own errors, so `src-tauri` adds what reads the disk, such as `files::names::free_path`.
-- `crates/kioku-markdown`, the Markdown engine. It does no I/O and keeps no state. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles, and every page the import through Notion's API writes (`modules/import/notion_api/build.rs`). Frontmatter has its own reader and writer, `kioku_format::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
+- `crates/kioku-interop`, the imports. It reads another tool's notes, Notion's export or its API, and writes them as a workspace's files, named and titled by `kioku-format`, into a staging folder, and `Staged::move_in` moves them in and hands the paths to the app to save as a version. It has no Tauri or specta types: the app keeps the commands, the integration's secret in the Keychain, mirrors of its progress and summary for the window, and the lock, the version, the index and the trust record around the move. What a database's formulas read and how a repeat names its pages, the import asks the app's database engine through `notion::api::Rules`.
+- `crates/kioku-markdown`, the Markdown engine. It does no I/O and keeps no state. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles, and every page the import through Notion's API writes (`kioku-interop`'s `notion/api/build.rs`). Frontmatter has its own reader and writer, `kioku_format::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
 
 They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root, and the bundle lands in `target/release/bundle/`.
 
@@ -51,8 +54,9 @@ They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter 
 ```txt
 src-tauri/src/
 ├── main.rs        `kioku`, `kioku mcp`, `kioku import-notion`, `kioku import-notion-api`, `kioku notion-record` and, in debug builds, `kioku serve`
-├── lib.rs         declares the four folders and exports what main.rs runs
+├── lib.rs         declares the folders and exports what main.rs runs
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
+├── cli/           `kioku import-notion`, `kioku import-notion-api` and `kioku notion-record`
 ├── common/        thin helpers: `KiokuError`, the error of every command, and waiting for a program
 ├── environment/   the app's identity in configs/, the workspace registry and its lock, where events go, git, and the store of Kioku's own records
 └── modules/       workspace, files, pages, database, templates, index, history, changes, sync, trash, agents, import, markdown
@@ -78,7 +82,7 @@ common        → nothing in the app
 - `git.rs`, running git: where a folder sits in git, making a repository, which files differ from the last version, and storing and reading blobs
 - `keep.rs`, reading and writing the records in `local_dir`, with the refs that keep the blobs they name
 
-Among the modules, the top is one-way: `import` uses `markdown`, both use `workspace` to open a folder, and `workspace` uses `agents` to remember an opened workspace for `kioku mcp`. No other module uses these four. The rest is one cluster whose modules use each other: `pages::apply` checks schemas, fills templates and credits agents' writes, the index reads pages and schemas and hears from `files`' watcher what changed, database queries run over the index, and the review (`changes`) and versions (`history`) read the trust record and agents' attribution.
+Among the modules, the top is one-way: `import` and `markdown` use `workspace` to open a folder, and `workspace` uses `agents` to remember an opened workspace for `kioku mcp`. No other module uses these four. The rest is one cluster whose modules use each other: `pages::apply` checks schemas, fills templates and credits agents' writes, the index reads pages and schemas and hears from `files`' watcher what changed, database queries run over the index, and the review (`changes`) and versions (`history`) read the trust record and agents' attribution.
 
 ### Commands
 
@@ -140,7 +144,7 @@ Kioku keeps what it knows about a workspace's files, and never commits, in the c
 
 - A module never uses `app`, and `environment` never uses a module, see "Layers".
 - State a module keeps for a workspace lives in the registry under a type of its own, see "Workspaces".
-- `kioku mcp` (`modules/agents/mcp.rs`) and the importer (`modules/import/`) run without a window, so they call module code directly, never the Tauri wrappers.
+- `kioku mcp` (`modules/agents/mcp.rs`) and the import commands (`cli/`) run without a window, so they call module code directly, never the Tauri wrappers.
 - Command tests share their workspaces and agents' writes through `modules/testing.rs`, built only for tests.
 
 ## Writing files
@@ -176,7 +180,7 @@ No op changes a path with a hidden part, such as `.git/config`, whose settings c
 - **A database's file** is `database.yaml` in a folder (`is_database_file`, `database_of`, `database_file`); one at the top level makes no database. `files::names::is_database` asks the disk whether a folder is one.
 - **What the window lists.** `list_files` gives each file and folder with its `kind` (page, folder, database or attachment), its `companion`, the page's folder of subpages or the folder's page whether it is there or not, and `isHidden` for the files at the root that are for the workspace's tools, such as `AGENTS.md` (`HIDDEN_AT_ROOT`). The sidebar, ⌘K, link search and the template menus take these as they come, and `WorkspaceCx.entry` looks one up by path.
 - **A title's file name** is `file_name`: NFC, characters that break paths or wikilinks (`\ / : * ? " < > | # ^ [ ]`) and control characters become spaces, runs of spaces one, leading dots go, and names are cut to 200 bytes at a whole character, leaving room for ` 2` and `.md` under the disk's 255. Nothing left is `Untitled`. `asset_name` does the same for an attachment's stem and lowers its extension. An agent's `create_page` with a database and a title names the page this way too, so a `/` in the title stays in the name.
-- **Free names** are `free_name`: the name, or with ` 2`, ` 3` and on before its extension, compared without case or accents (`fold`), as macOS disks compare names and as a database's titles are unique. A page's name is free only when its companion's is too, the folder of the same name that would hold its subpages, and a folder's only when the page of its name is free, so a new page never takes over a folder that isn't its own. `free_path` asks the disk; the importers' `Names` keeps the names it claimed in memory, since it writes the files later. `Create`, `Add`, `Move`, `Retitle` to `Untitled`, a template's row with a title and the importers all pick names this way. A `Write` of a new page and a `Rename` take the path as given, and refuse a title its database has (`rename::title_taken`).
+- **Free names** are `free_name`: the name, or with ` 2`, ` 3` and on before its extension, compared without case or accents (`fold`), as macOS disks compare names and as a database's titles are unique. A page's name is free only when its companion's is too, the folder of the same name that would hold its subpages, and a folder's only when the page of its name is free, so a new page never takes over a folder that isn't its own. `free_path` asks the disk; the importers' `Names` in `kioku-interop` reads a folder once and keeps the names it claimed in memory, since it writes the files later. `Create`, `Add`, `Move`, `Retitle` to `Untitled`, a template's row with a title and the importers all pick names this way. A `Write` of a new page and a `Rename` take the path as given, and refuse a title its database has (`rename::title_taken`).
 
 ### Guarantees
 

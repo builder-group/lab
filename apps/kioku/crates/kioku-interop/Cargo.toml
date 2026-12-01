@@ -1,0 +1,32 @@
+[package]
+name = "kioku-interop"
+version = "0.0.1"
+description = "Brings other tools' notes into a Kioku workspace in its format: Notion's export, and Notion's API"
+authors = ["builder.group"]
+license = "AGPL-3.0-only"
+edition = "2021"
+publish = false
+
+[features]
+# The import through Notion's API: its HTTP client and what it reads and writes
+notion-api = ["dep:ureq", "dep:sha1_smol"]
+
+[dependencies]
+kioku-format = { path = "../kioku-format" }
+kioku-markdown = { path = "../kioku-markdown" }
+serde_json = "1.0.154"
+# Only the clock and the local time zone
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# Reading Notion exports: deflate only, which is all Notion writes
+zip = { version = "2.6", default-features = false, features = ["deflate"] }
+percent-encoding = "2"
+unicode-normalization = "0.1"
+# Blocking HTTPS with rustls on the import's threads
+ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"], optional = true }
+# The recorded answers' file names
+sha1_smol = { version = "1", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+tiny_http = "0.12"
+yaml-rust2 = "0.13"

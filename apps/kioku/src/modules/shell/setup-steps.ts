@@ -52,7 +52,7 @@ export function setupState(facts: TSetupFacts): TSetupState {
 	};
 }
 
-/** An import's report page, `REPORT_TITLE` in `import/mod.rs`, with the number a second import's gets */
+/** An import's report page, by the title every import gives it, `REPORT_TITLE` in `kioku-interop`'s `stage` */
 export function isImportReport(title: string): boolean {
-	return /^Imported from Notion( \d+)?$/.test(title);
+	return title === 'Imported from Notion';
 }

@@ -27,7 +27,7 @@ const database = (path: string): FileEntry => ({
 describe('palettePages', () => {
 	it('should list a database before the page of its name and leave out templates and the import report', () => {
 		const pages = palettePages([
-			page('Imported from Notion.md'),
+			page('imported-from-notion.md'),
 			database('Projects'),
 			page('Projects.md'),
 			file('Projects/database.yaml'),

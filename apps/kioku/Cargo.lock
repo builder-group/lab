@@ -2026,6 +2026,7 @@ version = "0.0.1"
 dependencies = [
  "chrono",
  "kioku-format",
+ "kioku-interop",
  "kioku-markdown",
  "libc",
  "notify",
@@ -2050,7 +2051,6 @@ dependencies = [
  "unicode-normalization",
  "ureq",
  "yaml-rust2",
- "zip",
 ]
 
 [[package]]
@@ -2062,6 +2062,24 @@ dependencies = [
  "unicode-general-category",
  "unicode-normalization",
  "yaml-rust2",
+]
+
+[[package]]
+name = "kioku-interop"
+version = "0.0.1"
+dependencies = [
+ "chrono",
+ "kioku-format",
+ "kioku-markdown",
+ "percent-encoding",
+ "serde_json",
+ "sha1_smol",
+ "tempfile",
+ "tiny_http",
+ "unicode-normalization",
+ "ureq",
+ "yaml-rust2",
+ "zip",
 ]
 
 [[package]]

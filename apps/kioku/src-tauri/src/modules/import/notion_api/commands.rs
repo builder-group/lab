@@ -1,12 +1,13 @@
 //! The import dialog's commands for importing through Notion's API: keep the secret, start or resume, stop, and
 //! start over.
 
-use super::client::Http;
-use super::{secret, Outcome, Source};
+use super::{secret, Outcome};
 use crate::common::KiokuError;
 use crate::environment::events;
 use crate::environment::workspace::{self, root};
 use crate::modules::import::{ImportProgress, ImportSummary};
+use kioku_interop::notion::api::Http;
+use kioku_interop::notion::api::{Options, Source};
 use serde::Serialize;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -136,7 +137,7 @@ pub fn notion_api_import(root_path: String) -> Result<NotionApiOutcome, KiokuErr
     let result = super::import(
         &root,
         Source::Live(transport),
-        super::Options::default(),
+        Options::default(),
         &progress,
         stop,
     );

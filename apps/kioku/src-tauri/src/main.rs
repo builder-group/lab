@@ -7,13 +7,13 @@ fn main() {
         let args: Vec<String> = std::env::args().skip(2).collect();
         std::process::exit(kioku_lib::run_mcp(&args));
     }
-    // `kioku import-notion <workspace> <export>` imports without a window, see modules/import/mod.rs
+    // `kioku import-notion <workspace> <export>` imports without a window, see cli/mod.rs
     if std::env::args().nth(1).as_deref() == Some("import-notion") {
         let args: Vec<String> = std::env::args().skip(2).collect();
         std::process::exit(kioku_lib::run_import(&args));
     }
     // `kioku notion-record --out <folder>` records Notion's API answers, and `kioku import-notion-api <workspace>`
-    // imports through the API or from a recording, see modules/import/notion_api/mod.rs
+    // imports through the API or from a recording, see cli/mod.rs
     if std::env::args().nth(1).as_deref() == Some("notion-record") {
         let args: Vec<String> = std::env::args().skip(2).collect();
         std::process::exit(kioku_lib::run_notion_record(&args));

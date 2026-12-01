@@ -2,7 +2,7 @@
 //! `NOTION_INTEGRATION_TOKEN` from the environment. The window can store it and ask whether there is one, never
 //! read it back.
 
-use super::client::Secret;
+use kioku_interop::notion::api::{Http, Secret, API_URL};
 use std::sync::Mutex;
 
 /// The login Keychain's entry. Note: named after the app, `APP_NAME`; renaming it loses a secret saved under the old name
@@ -14,7 +14,7 @@ pub const ENV: &str = "NOTION_INTEGRATION_TOKEN";
 static MEMORY: Mutex<Option<String>> = Mutex::new(None);
 
 fn uses_memory() -> bool {
-    return cfg!(test) || super::client::Http::base_url() != super::client::API_URL;
+    return cfg!(test) || Http::base_url() != API_URL;
 }
 
 pub fn save(secret: &str) -> Result<(), String> {

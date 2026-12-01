@@ -14,7 +14,7 @@ test.describe('import from Notion', () => {
 				sourcePath: path.join(import.meta.dirname, 'fixtures', 'notion-export')
 			}
 		);
-		expect(summary).toMatchObject({ report: 'Imported from Notion.md', databases: 3, rows: 7 });
+		expect(summary).toMatchObject({ report: 'imported-from-notion.md', databases: 3, rows: 7 });
 		expect(workspace.versions()[0]).toBe('Import from Notion');
 
 		await workspace.open(page);
@@ -39,22 +39,22 @@ test.describe('import from Notion', () => {
 			rows: { title: string; properties: Record<string, unknown> }[];
 		}>('query_rows', {
 			rootPath: workspace.root,
-			query: { folder: 'LifeOS/Pillars', limit: 10 }
+			query: { folder: 'lifeos/pillars', limit: 10 }
 		});
 		const health = pillars.rows.find((row) => row.title === 'Health');
 		expect(health?.properties['Goals']).toEqual([
-			{ path: 'LifeOS/Goals/Read 20 books.md', title: 'Read 20 books' },
-			{ path: 'LifeOS/Goals/Run a marathon.md', title: 'Run a marathon' }
+			{ path: 'lifeos/goals/read-20-books.md', title: 'Read 20 books' },
+			{ path: 'lifeos/goals/run-a-marathon.md', title: 'Run a marathon' }
 		]);
 
 		// Notion's `<aside>` is a callout, written as the editor writes one, so an edit inside changes only that
-		const cafe = await workspace.read('Café Notes.md');
+		const cafe = await workspace.read('café-notes.md');
 		await nav.getByRole('treeitem', { name: 'Café Notes' }).click();
 		await editor(page).locator('.kioku-callout').getByText('oat milk').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' please');
 		await expect
-			.poll(() => workspace.read('Café Notes.md'))
+			.poll(() => workspace.read('café-notes.md'))
 			.toBe(cafe.replace('oat milk', 'oat milk please'));
 	});
 });
