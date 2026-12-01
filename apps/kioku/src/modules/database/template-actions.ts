@@ -1,4 +1,4 @@
-import { toastWithUndo, tryOrTell } from '@/components';
+import { tryOrTell } from '@/components';
 import { DATABASE_FILE, type FileEntry } from '@/environment';
 import { baseName, joinPath, templateFolder, templatePath, type WorkspaceCx } from '../workspace';
 import { withTemplateRemoved } from './template-settings';
@@ -36,7 +36,10 @@ export async function duplicateTemplate(
 	);
 }
 
-/** Deletes a template and drops it as the default and its repeat, with Undo in a toast */
+/**
+ * Deletes a template and drops it as the default and its repeat, as one step that ⌘Z and the toast's Undo take back
+ * together
+ */
 export async function deleteTemplate(
 	workspace: WorkspaceCx,
 	folder: string,
@@ -44,22 +47,17 @@ export async function deleteTemplate(
 ): Promise<void> {
 	const schemaPath = joinPath(folder, DATABASE_FILE);
 	await tryOrTell("Couldn't delete the template", async () => {
-		const before = await workspace.read(schemaPath);
-		const after = withTemplateRemoved(before, name);
-		const restore = await workspace.remove(templatePath(folder, name));
-		if (after !== before) {
-			await workspace.write(schemaPath, after, before);
-			await workspace.repeats.run();
-		}
-		toastWithUndo({
+		const step = await workspace.history.action(async () => {
+			const before = await workspace.read(schemaPath);
+			const after = withTemplateRemoved(before, name);
+			await workspace.remove(templatePath(folder, name));
+			if (after !== before) {
+				await workspace.write(schemaPath, after, before);
+				await workspace.repeats.run();
+			}
+		});
+		workspace.history.toast(step, {
 			title: `Deleted “${baseName(name)}”`,
-			undo: async () => {
-				await restore();
-				// Its settings come back unless database.yaml changed since
-				if (after !== before && (await workspace.read(schemaPath)) === after) {
-					await workspace.write(schemaPath, before, after);
-				}
-			},
 			failure: "Couldn't bring the template back"
 		});
 	});

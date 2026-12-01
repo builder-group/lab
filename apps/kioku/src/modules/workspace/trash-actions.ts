@@ -1,4 +1,4 @@
-import { toastWithUndo, tryOrTell } from '@/components';
+import { tryOrTell } from '@/components';
 import { pageTitle } from './page-file';
 import { findNode, type TTreeNode } from './tree';
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -12,36 +12,27 @@ export async function moveToTrash(workspace: WorkspaceCx, ...nodes: TTreeNode[])
 	const paths = nodes.flatMap((node) =>
 		node.companion != null ? [node.path, node.companion] : [node.path]
 	);
-	const restores: (() => Promise<void>)[] = [];
-	const restore = async (): Promise<void> => {
-		for (const back of restores) {
-			await back();
-		}
-	};
-	const isMoved = await tryOrTell(`Couldn't move ${what(nodes)} to Trash`, () =>
-		// One step for ⌘Z, as the toast's Restore brings them all back
-		workspace.history.joined(async () => {
+	await tryOrTell(`Couldn't move ${what(nodes)} to Trash`, async () => {
+		// One step, which the toast's Restore and ⌘Z take back alike
+		const step = await workspace.history.action(async () => {
+			const restores: (() => Promise<void>)[] = [];
 			try {
 				for (const path of paths) {
 					restores.push(await workspace.remove(path));
 				}
 			} catch (error) {
 				// All or nothing: what went already comes back
-				await restore();
+				for (const back of restores) {
+					await back();
+				}
 				throw error;
 			}
-		})
-	);
-	if (!isMoved) {
-		return;
-	}
-	// Restore takes the step back as ⌘Z does, so a later ⌘Z doesn't restore the pages a second time
-	const step = workspace.history.latest;
-	toastWithUndo({
-		title: `Moved ${what(nodes)} to Trash`,
-		label: 'Restore',
-		undo: () => (step != null ? workspace.history.undoStep(step) : restore()),
-		failure: `Couldn't restore ${what(nodes)}`
+		});
+		workspace.history.toast(step, {
+			title: `Moved ${what(nodes)} to Trash`,
+			label: 'Restore',
+			failure: `Couldn't restore ${what(nodes)}`
+		});
 	});
 }
 

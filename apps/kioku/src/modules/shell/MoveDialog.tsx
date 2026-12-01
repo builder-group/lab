@@ -5,7 +5,6 @@ import {
 	DialogContent,
 	HouseIcon,
 	SearchList,
-	toastWithUndo,
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
@@ -71,14 +70,11 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 	const move = (folder: string): void => {
 		onDone();
 		void tryOrTell("Couldn't move the page", async () => {
-			const moved = workspace.move(path, folder);
-			// The move's step, recorded as it is asked for, which the toast's Undo takes back as ⌘Z does
-			const step = parentPath(path) !== folder ? workspace.history.latest : null;
-			await moved;
-			toastWithUndo({
+			// The move's step, which the toast's Undo takes back as ⌘Z does
+			const step = await workspace.history.action(() => workspace.move(path, folder));
+			workspace.history.toast(step, {
 				title: `Moved “${pageTitle(path)}” to ${folder === '' ? 'the top level' : pageTitle(folder)}`,
 				type: 'success',
-				undo: () => (step != null ? workspace.history.undoStep(step) : Promise.resolve()),
 				failure: "Couldn't move the page back"
 			});
 		});

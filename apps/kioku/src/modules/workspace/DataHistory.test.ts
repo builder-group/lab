@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+import { toasts, toastWithUndo } from '@/components';
 import { DataHistory, type TDataStep } from './DataHistory';
 
-vi.mock('@/components', () => ({ tellError: vi.fn() }));
+vi.mock('@/components', () => ({
+	tellError: vi.fn(),
+	toasts: { add: vi.fn(), close: vi.fn() },
+	toastWithUndo: vi.fn()
+}));
 
 /** A value written through the history on the page `place`, as `WorkspaceCx` writes a cell */
 function cell(
@@ -89,8 +94,7 @@ describe('DataHistory class', () => {
 		const history = new DataHistory();
 		const log: string[] = [];
 		const set = cell(history, log);
-		set('a', 'b');
-		const trashed = history.latest;
+		const trashed = await history.action(() => Promise.resolve(set('a', 'b')));
 		set('b', 'c');
 
 		// Act
@@ -101,6 +105,70 @@ describe('DataHistory class', () => {
 		// Assert
 		expect(log).toEqual(['b', 'c', 'a', 'b']);
 		expect(history.canUndo).toBe(false);
+	});
+
+	it("should close a step's toast once ⌘Z takes the step back, so its Undo never does nothing", async () => {
+		// Prepare
+		vi.mocked(toastWithUndo).mockReturnValue('toast-1');
+		const history = new DataHistory();
+		const set = cell(history, []);
+		const step = await history.action(() => Promise.resolve(set('a', 'b')));
+		history.toast(step, { title: 'Changed', failure: "Couldn't undo" });
+
+		// Act
+		await history.undo();
+
+		// Assert
+		expect(toasts.close).toHaveBeenCalledWith('toast-1');
+	});
+
+	it("should make an action's writes one step and answer it for its toast, or nothing when it wrote nothing", async () => {
+		// Prepare
+		const history = new DataHistory();
+		const log: string[] = [];
+		const set = cell(history, log);
+		set('a', 'b');
+
+		// Act
+		const step = await history.action(() => {
+			set('b', 'c');
+			set('c', 'd');
+			return Promise.resolve();
+		});
+		const none = await history.action(() => Promise.resolve());
+		await history.undoStep(step as TDataStep);
+
+		// Assert
+		expect(none).toBeNull();
+		expect(log).toEqual(['b', 'c', 'd', 'c', 'b']);
+		expect(history.canUndo).toBe(true);
+	});
+
+	it('should record an action as its own step, its writes recording nothing, which only its toast takes back without places', async () => {
+		// Prepare
+		const history = new DataHistory(
+			() => true,
+			() => 'Changes'
+		);
+		const log: string[] = [];
+		const set = cell(history, log);
+
+		// Act
+		const step = await history.recordAction(() => {
+			set('a', 'b');
+			return Promise.resolve({
+				undo: () => Promise.resolve(log.push('discard undone')),
+				redo: () => Promise.resolve(log.push('discard redone')),
+				places: []
+			});
+		});
+		const canUndoByKeys = history.canUndo;
+		await history.undoStep(step as TDataStep);
+
+		// Assert
+		expect(canUndoByKeys).toBe(false);
+		expect(log).toEqual(['b', 'discard undone']);
+		expect(history.canRedo).toBe(false);
 	});
 
 	it('should undo and redo only the steps whose place is on screen, the others waiting until it shows again', async () => {
