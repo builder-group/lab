@@ -6,9 +6,18 @@
 
 export type { TPortalContext } from '../view/BlockPortals';
 export { useCodeWrap } from '../state/code-wrap';
+export { useEmbedLoading, type TEmbedLoading } from '../state/embed-loading';
 export { useBlockAction } from './actions';
 export { APP_BLOCK_GROUP } from './host';
-export type { TBlockGroup, TBlockHost, TDatabaseViewProps, TLinkIcon } from './host';
+export type {
+	TBlockGroup,
+	TBlockHost,
+	TDatabaseViewProps,
+	TFileInfo,
+	TLinkIcon,
+	TLinkPreview,
+	TPreviewFor
+} from './host';
 export {
 	defineBlock,
 	type TAttrSpec,
@@ -17,12 +26,14 @@ export {
 	type TBlockContent,
 	type TBlockDefinition,
 	type TBlockFiles,
+	type TBlockFromUrl,
 	type TBlockMarkdown,
 	type TBlockPartProps,
 	type TBlockTraits,
 	type TBlockView,
 	type TOutlineHeading,
 	type TPageOutline,
+	type TSetSourceOptions,
 	type TShortcut,
 	type TSlashEntry
 } from './types';

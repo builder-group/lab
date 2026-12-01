@@ -12,8 +12,8 @@ use crate::modules::import::ImportProgress;
 use crate::modules::index::IndexProgress;
 use crate::modules::sync::remote::BackupProgress;
 use crate::modules::{
-    agents, changes, database, files, history, import, index, markdown, pages, sync, templates,
-    trash, workspace,
+    agents, changes, database, files, history, import, index, links, markdown, pages, sync,
+    templates, trash, workspace,
 };
 use tauri_specta::collect_events;
 
@@ -39,14 +39,18 @@ commands![
     workspace::commands::launch_workspace,
     workspace::commands::folder_exists,
     workspace::commands::open_workspace,
+    workspace::commands::own_page_count,
     files::commands::list_files,
     files::commands::read_text,
+    files::commands::file_size,
     pages::commands::write_text,
     pages::commands::save_page,
     pages::commands::copy_file,
     // The browser build's way to add an image: it can't hand over a path, so it sends the file's bytes
     pages::commands::add_file,
     pages::commands::create_page,
+    links::commands::link_preview,
+    links::commands::video_player_origin,
     pages::commands::create_database,
     pages::commands::remove_path,
     pages::commands::retitle_page,
@@ -83,6 +87,7 @@ commands![
     history::commands::switch_branch,
     history::commands::versions,
     history::commands::version,
+    sync::commands::file_size_for_backup,
     sync::commands::sync_status,
     sync::commands::connect_backup,
     sync::commands::stop_connecting,
@@ -124,6 +129,7 @@ commands![
     import::notion_api::commands::notion_api_start_over,
     closing::closing_flushed,
     menu::reveal_in_finder,
+    menu::open_file,
     menu::open_url,
 ];
 

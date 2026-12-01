@@ -15,11 +15,17 @@ src/modules/editor/blocks/
 ├── math/               a spec and its preview, `MathView`, the equation rendered by KaTeX, which loads when a page first
 │                       shows math
 ├── image/              the image and video specs and their part: side handles, toolbar, caption and full screen
-├── file/               a file beside the page, Notion's row with the file's icon and name
+├── audio/              audio in a player under its name and size
+├── pdf/                a PDF in the window's viewer, its height dragged
+├── file/               a file beside the page, Notion's row with an icon by kind, its name, size and caption
+├── bookmark/           a web bookmark, Notion's card, from a ` ```kioku-bookmark ` fence
+├── embed/              another site's frame from a ` ```kioku-embed `: a video's poster until a click, live content
+│                       as it comes into view, and `providers.ts`, the sites it knows
 ├── table/              a spec only: a table's cells, handles and source preview are the kernel's
 ├── columns/            `columns` and `column`, Notion's columns as directives
 ├── media/              parts media blocks share, not a block: `BlockToolbar`, Notion's hover toolbar,
-│                       `MediaPlaceholder`, the empty bar with its Upload and Link popover, and `MediaCaption`
+│                       `MediaPlaceholder`, the empty bar with its Upload and Link popover, `MediaCaption`, a file's
+│                       kind and size, the height handle, a fence's YAML settings and a link's preview
 └── …
 ```
 
@@ -35,7 +41,7 @@ A block builds only on the block core, `spec/index.ts`: `defineBlock` and the sp
 - `blocks/media`, the parts media blocks share
 - `@/components` and `@/lib`, the app's UI components and their helpers
 - `react`, and from `lucide-react` only `createLucideIcon` and its node type, for drawing an icon Lucide lacks; Lucide's own icons come from `@/components` as `…Icon`
-- its own render library, listed by folder in `BLOCK_LIBRARIES`: KaTeX for math, Mermaid for diagrams
+- its own render library, listed by folder in `BLOCK_LIBRARIES`: KaTeX for math, Mermaid for diagrams, `yaml` for the media parts' fence settings
 
 The rest is the kernel's or the app's: `model/`, `markdown/`, `view/`, `ops/`, `chrome/`, `state/`, ProseMirror, the other modules and `@/environment`. What a block needs from them comes through its part props and the host. So the kernel can change its schema, views and calls to the crate without touching a block, and a block could later come from outside the app, where it gets nothing else. A block that needs something new gets it added to the core, as a part prop or a host capability, rather than an import.
 
@@ -97,7 +103,8 @@ export const toggle = defineBlock({
   - `exitsWhenEmpty`: Enter on an empty one turns it into text, and one nested in an item lifts a level first, as lists, to-dos, toggles and quotes do.
   - `layout`, `columns` or `column`, for a block whose line never shows and that lays out its blocks. Turn into skips it, blocks dropped beside a column join its row, a column's `width` is its share of the row, and the `/` menu makes a row of `count` columns.
 - **`actions`**: the block's own rows, first in its block menu under its name, as Notion's image has Replace, Caption and Full screen. `keys` runs one on the selected block, such as ⌘⌥M for Caption, and Space and ⌘Enter run the `primary` one, the image's Full screen. The chrome sends a picked action to the block's element as an event, and its parts carry it out through `useBlockAction` (`spec/actions.ts`), so neither holds the other.
-- **`files`**: the files a paste or a drop makes this block for. `accept` is an `<input>`'s, such as `image/*` or `.mp4,.mov`, or `*` for any file, and `attrsFor` gives the block's attributes for the saved file's `src`. The file is saved beside the page and the first block in `BUILT_IN_BLOCKS` accepting it takes it, so an image is an image, a video a video, and a PDF the file block, which accepts the rest.
+- **`files`**: the files a paste or a drop makes this block for. `accept` is an `<input>`'s, such as `image/*` or `.mp4,.mov`, or `*` for any file, and `attrsFor` gives the block's attributes for the saved file's `src`. The file is saved beside the page and the first block in `BUILT_IN_BLOCKS` accepting it takes it, so an image is an image, a video a video, a PDF a PDF and audio audio, and the file block accepts the rest. A file the host refuses, such as one too large for the backup, makes no block.
+- **`fromUrl`**: a row of the paste menu a web address pasted alone on an empty line opens, after Mention and URL: `label` for the address, `null` when the block can't show it, and the `source`, the fence's settings, a block made from it starts with. The bookmark offers every address, the embed the sites it knows.
 - **`view`**: how the block shows.
   - `lead`, what stands left of its first line (`bullet`, `number`, `checkbox` or `triangle`), or `resize`, a column's bar on its left edge that shares the row with the column before it, and `leadPart`, a React part drawn there in place of a lead, such as the callout's emoji with its picker. Blocks with a `number` lead next to each other count as one run, from the first one's `number`.
   - `className` and `dataType`, which its CSS reads, such as `kioku-code`, or `kioku-source` with `data-type="math_block"`, which blocks with a preview share
@@ -120,7 +127,7 @@ Each Markdown form holds one kind of `content`, the one the reader makes and the
 
 ### Parts
 
-A part is a React component taking `TBlockPartProps`: the block's attributes and source, whether it is selected, whether it was made in this editor rather than read (`isNew`, so an empty media block opens its popover), and the changes it may make, `setAttrs`, `setSource` (an atom's settings or a block's code), `remove`, `edit` (the caret into its source), `select` (the block in blue, as a click on an image) and `openMenu` (the block menu, as a toolbar's ⋯), with `imageUrl` for images linked by path, `outline`, the page's headings as the editor holds them with `watch` and `reveal`, which the table of contents lists, and the portal context, `host`, `pagePath` and `readOnly`. Through `host`, `addFile` saves an uploaded file beside the page, `revealFile` shows a linked one in Finder and `openUrl` opens a web link in the browser. The block view renders parts through `BlockPortals` and gives them new props as the block changes; a block whose kind changes to one with other parts gets a new view. Clicks inside parts never reach ProseMirror, so the caret stays where it was.
+A part is a React component taking `TBlockPartProps`: the block's attributes and source, whether it is selected, whether it was made in this editor rather than read (`isNew`, so an empty media block opens its popover), and the changes it may make, `setAttrs`, `setSource` (an atom's settings or a block's code), `remove`, `edit` (the caret into its source), `select` (the block in blue, as a click on an image) and `openMenu` (the block menu, as a toolbar's ⋯), with `imageUrl` for images linked by path, `outline`, the page's headings as the editor holds them with `watch` and `reveal`, which the table of contents lists, and the portal context, `host`, `pagePath` and `readOnly`. Through `host`, `addFile` saves an uploaded file beside the page, `revealFile` shows a linked one in Finder, `openFile` opens it in its app, `fileInfo` reads its size, `openUrl` opens a web link in the browser, `linkPreview` fetches what a link's page says once, keeping its image beside the page, and `videoPlayer` is where the app serves the page YouTube plays through. `setSource` takes `{ isUndone: false }` for what completes the change that made the block, such as a fetched preview, so Undo takes both back together. The block view renders parts through `BlockPortals` and gives them new props as the block changes; a block whose kind changes to one with other parts gets a new view. Clicks inside parts never reach ProseMirror, so the caret stays where it was.
 
 A block's kind follows its data as a reload would read it: `setAttrs` with a code block's `info` or an image's `src` makes it the block claiming that language or file, so picking Mermaid in the code header turns it into a diagram, and linking an image to `clip.mp4` makes it a video. `setAttrs` leaves the focus where the part has it. A lead part gets new props as the block changes, like the header and preview.
 

@@ -7,6 +7,7 @@ pub mod commands;
 pub mod failure;
 pub mod merge;
 pub mod remote;
+pub mod sizes;
 #[cfg(test)]
 mod tests;
 pub mod yaml_merge;

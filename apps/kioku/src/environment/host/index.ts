@@ -1,5 +1,7 @@
-import { convertFileSrc, isTauri } from '@tauri-apps/api/core';
+import { convertFileSrc, invoke, isTauri } from '@tauri-apps/api/core';
+import { commands } from './bindings.gen';
 import { connectBridge } from './bridge';
+import { typedError } from './errors';
 
 // Note: before anything calls a command, so every call goes through the bridge in a plain browser. Unit tests run
 // without a window and call no commands.
@@ -15,6 +17,28 @@ if (typeof window !== 'undefined' && !isTauri()) {
  */
 export * from './bindings.gen';
 export { CommandError, isErrorKind } from './errors';
+
+/**
+ * Adds a file under its own name in `folder` of the workspace at `rootPath`, and answers its path, as `addFile`
+ * does. The app sends the bytes as the request's body, so a long recording doesn't become a list of numbers in JSON,
+ * see `add_file_bytes` in src-tauri/src/modules/pages/commands.rs; the browser build sends them through the bridge.
+ */
+export async function addFileBytes(
+	rootPath: string,
+	folder: string,
+	name: string,
+	bytes: Uint8Array
+): Promise<string> {
+	if (!isTauri()) {
+		return commands.addFile(rootPath, folder, name, Array.from(bytes));
+	}
+	const headers = {
+		'Kioku-Root': encodeURIComponent(rootPath),
+		'Kioku-Folder': encodeURIComponent(folder),
+		'Kioku-Name': encodeURIComponent(name)
+	};
+	return typedError(invoke<string>('add_file_bytes', bytes, { headers }));
+}
 
 /**
  * A URL that loads an image or other media file of a workspace the app opened, for `<img src>`. Served by the

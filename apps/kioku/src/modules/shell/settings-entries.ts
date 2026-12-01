@@ -27,6 +27,12 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 		isCommon: true
 	},
 	{
+		id: 'load-embeds',
+		label: 'Load embeds',
+		section: 'preferences',
+		keywords: ['embed', 'iframe', 'maps', 'spotify', 'privacy', 'click', 'network']
+	},
+	{
 		id: 'open-on-start',
 		label: 'Open on start',
 		section: 'preferences',

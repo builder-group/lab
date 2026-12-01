@@ -11,9 +11,17 @@ use crate::modules::index;
 use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge::{self, Conflict, Keep};
 use crate::modules::sync::remote::{self, Pull, SyncResult, SyncStatus, MERGE_MESSAGE};
+use crate::modules::sync::sizes::{self, FileSize};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::atomic::Ordering;
+
+/// What adding a file of `size` bytes means for the workspace's backup, see `sizes::file_size`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn file_size_for_backup(root_path: String, size: u64) -> Result<FileSize, KiokuError> {
+    return Ok(sizes::file_size(&root(&root_path)?, size));
+}
 
 #[tauri::command(async)]
 #[specta::specta]

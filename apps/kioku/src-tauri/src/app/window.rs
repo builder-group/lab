@@ -16,6 +16,9 @@ pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
         .min_inner_size(820.0, 560.0)
         .resizable(true)
         .background_color(BACKGROUND_LIGHT)
+        // Files dragged in from Finder reach the page as the web's drop events, with their bytes, as in the browser.
+        // Tauri's own handler would take every drag from outside the window and leave the page none.
+        .disable_drag_drop_handler()
         // Shown once its background matches the system theme
         .visible(false);
 

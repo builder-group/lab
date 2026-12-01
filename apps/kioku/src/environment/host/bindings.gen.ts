@@ -14,9 +14,16 @@ export const commands = {
 	folderExists: (path: string) => typedError<boolean, KiokuError>(__TAURI_INVOKE("folder_exists", { path })),
 	/**  Opens a folder as a workspace, see `workspace::open`, and remembers it for `kioku mcp` */
 	openWorkspace: (path: string) => typedError<WorkspaceInfo, KiokuError>(__TAURI_INVOKE("open_workspace", { path })),
+	/**
+	 *  How many pages the workspace has of its own, beside the example's, which an import from Notion warns about, see
+	 *  `set_up::own_pages`
+	 */
+	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
+	/**  The size of a file of the workspace in bytes, as a file block shows it. `NotFound` when there is none. */
+	fileSize: (rootPath: string, path: string) => typedError<number, KiokuError>(__TAURI_INVOKE("file_size", { rootPath, path })),
 	/**
 	 *  Writes a file the app read and changed, such as a row with a new cell value. `base` is the text it read, `None`
 	 *  for a file it creates. When the file changed since, such as by an agent's write, the two merge three ways, and
@@ -45,6 +52,16 @@ export const commands = {
 	 *  `Op::Create`.
 	 */
 	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
+	/**
+	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention. A bookmark's image and icon and an
+	 *  embed's poster are kept in `folder`, the folder beside the page, see `links::preview`.
+	 */
+	linkPreview: (rootPath: string, folder: string, url: string, purpose: PreviewFor) => typedError<LinkPreview, KiokuError>(__TAURI_INVOKE("link_preview", { rootPath, folder, url, purpose })),
+	/**
+	 *  Where the page that plays YouTube videos is served, `http://127.0.0.1:<port>`, or `None` when it couldn't start,
+	 *  see `links::player`
+	 */
+	videoPlayerOrigin: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("video_player_origin")),
 	/**
 	 *  Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with ` 2` added when
 	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
@@ -254,6 +271,8 @@ export const commands = {
 	/**  Of `file_count`, the files it deleted */
 	deleted: number,
 } | null, KiokuError>(__TAURI_INVOKE("version", { rootPath, id, path })),
+	/**  What adding a file of `size` bytes means for the workspace's backup, see `sizes::file_size` */
+	fileSizeForBackup: (rootPath: string, size: number) => typedError<FileSize, KiokuError>(__TAURI_INVOKE("file_size_for_backup", { rootPath, size })),
 	syncStatus: (rootPath: string) => typedError<SyncStatus, KiokuError>(__TAURI_INVOKE("sync_status", { rootPath })),
 	/**
 	 *  Connects the repository at `url` as the backup, after checking this Mac can reach it and that it is empty or
@@ -440,6 +459,12 @@ export const commands = {
 	 *  outside the workspace is shown.
 	 */
 	revealInFinder: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("reveal_in_finder", { rootPath, path })),
+	/**
+	 *  Opens a file of a workspace in its default app, as a click on a file block does, such as a PDF in Preview. A file
+	 *  that would run as a program when opened, such as a script or an app, is refused: a workspace's files may come from
+	 *  a backup or an agent, so Kioku only shows those in Finder.
+	 */
+	openFile: (rootPath: string, path: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_file", { rootPath, path })),
 	/**  Opens a web link with the system's default app: a link in a page's text, or a url, email or phone property's */
 	openUrl: (url: string) => typedError<null, KiokuError>(__TAURI_INVOKE("open_url", { url })),
 };
@@ -765,6 +790,17 @@ export type FileEntry = {
 	isDir: boolean,
 };
 
+/**  What a file of some size means for the backup */
+export type FileSize = 
+/**  Fine for every backup */
+"fine" | 
+/**  Over 50 MB: it goes up with every sync that changes it */
+"large" | 
+/**  Over GitHub's limit while there is no backup yet: it stays on this Mac and can't go to GitHub later */
+"onlyHere" | 
+/**  Over GitHub's limit while GitHub is the backup, which it would stop */
+"tooLarge";
+
 export type FileState = "added" | "modified" | "deleted";
 
 /**
@@ -907,6 +943,16 @@ export type Lines = {
 	end: number,
 };
 
+/**  What a link's page says about itself, with the files kept for it */
+export type LinkPreview = {
+	title: string | null,
+	description: string | null,
+	/**  The page's image, saved in the page's folder, by its workspace-relative path */
+	image: string | null,
+	/**  The site's icon, saved in the page's folder and shared by links to one site there */
+	icon: string | null,
+};
+
 /**  A relation link between two rows to add or remove, see `link_row` */
 export type LinkRow = {
 	/**  The folder of the database `path` is a row of */
@@ -959,6 +1005,8 @@ export type NotionApiStatus = {
 	progress: ImportProgress | null,
 	/**  Pages read by an import that was stopped, `None` without one */
 	stoppedAt: number | null,
+	/**  What the last import that finished in this run of the app made, `None` before one did */
+	finished: ImportSummary | null,
 };
 
 export type NumberFormat = "number" | "percent" | "currency";
@@ -989,6 +1037,9 @@ export type Period = "day" | "week" | "month" | "quarter" | "year";
 export type Piece = { kind: "same"; text: string; 
 /**  Unchanged frontmatter, which the review doesn't show as text */
 isFrontmatter: boolean } | { kind: "change"; part: ChangePart };
+
+/**  What a preview is for: a mention needs the title only, a bookmark its image and icon, an embed its poster */
+export type PreviewFor = "mention" | "bookmark" | "embed";
 
 /**
  *  Properties to change: values to set, where `null` removes, names to remove, names to keep with no value, written

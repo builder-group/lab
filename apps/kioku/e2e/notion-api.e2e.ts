@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
-import { expect, sidebar, test } from './test';
+import { expect, settled, sidebar, test, windowTabs } from './test';
 
 /**
  * A stand-in for Notion's API, answering from `fixtures/notion-api` the way `kioku notion-record` records answers.
@@ -122,6 +122,11 @@ test.describe.serial('import from Notion through the API', () => {
 
 		const dialog = page.getByRole('dialog', { name: 'Import from Notion' });
 		await expect(dialog.getByRole('button', { name: 'From Notion (API)' })).toBeVisible();
+		// The workspace has pages of its own, which Notion's go in beside, so a new workspace is offered first
+		await expect(dialog.getByRole('note')).toHaveText(
+			/^This workspace already has \d+ pages, and Notion's pages go in beside them\./
+		);
+		await expect(dialog.getByRole('button', { name: 'New workspace…' })).toBeVisible();
 		// Slow answers, so the import is still reading when stopped
 		notion.delay = 150;
 		await dialog.getByRole('textbox', { name: 'Integration secret' }).fill(SECRET);
@@ -132,6 +137,8 @@ test.describe.serial('import from Notion through the API', () => {
 		await expect(dialog.getByRole('button', { name: 'Resume' })).toBeVisible({ timeout: 15_000 });
 		await expect(dialog.getByText(/^Stopped after \d+ pages/)).toBeVisible();
 		expect(await workspace.exists('LifeOS.md')).toBe(false);
+		// Resuming goes on where the import went, so the note is gone
+		await expect(dialog.getByRole('note')).toHaveCount(0);
 
 		// The secret is kept: resuming asks only for what the first run didn't get
 		const asked = new Set(notion.requests.map((r) => r.key));
@@ -195,8 +202,19 @@ test.describe.serial('import from Notion through the API', () => {
 		await line.click();
 		await expect(dialog.getByRole('status', { name: 'Import progress' })).toBeVisible();
 		notion.delay = 0;
-		await page.keyboard.press('Escape');
+		await dialog.getByRole('button', { name: 'Continue in background' }).click();
+		await expect(dialog).toBeHidden();
 		await expect(line).toBeHidden({ timeout: 30_000 });
+
+		// Its end is told with its dialog closed, also after the reload, with the report a click away
+		const toast = page.getByRole('dialog').filter({ hasText: 'Imported from Notion' });
+		await expect(toast).toContainText('4 pages, 6 databases and 10 rows');
+		await toast.getByRole('button', { name: 'Open report' }).click();
+		await settled(page);
+		await expect(windowTabs(page).filter({ hasText: 'Imported from Notion' })).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
 		await expect
 			.poll(() => workspace.versions()[0], { timeout: 10_000 })
 			.toBe('Import from Notion');

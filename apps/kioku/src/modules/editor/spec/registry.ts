@@ -300,7 +300,7 @@ export const NATIVE_ATTRS: Record<string, readonly string[]> = {
 	callout: ['kind'],
 	code: ['info'],
 	image: ['src', 'alt', 'title'],
-	file: ['src', 'name']
+	file: ['src', 'name', 'title']
 };
 
 /** The attribute names a spec reads from `{key=value}`, colors included */

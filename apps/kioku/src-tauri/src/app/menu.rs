@@ -271,6 +271,73 @@ pub fn reveal_in_finder(root_path: String, path: String) -> Result<(), KiokuErro
     return Ok(());
 }
 
+/// Opens a file of a workspace in its default app, as a click on a file block does, such as a PDF in Preview. A file
+/// that would run as a program when opened, such as a script or an app, is refused: a workspace's files may come from
+/// a backup or an agent, so Kioku only shows those in Finder.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn open_file(root_path: String, path: String) -> Result<(), KiokuError> {
+    let root = workspace::root(&root_path)?;
+    let file = files::resolve(&root, &path).map_err(KiokuError::invalid)?;
+    if !file.is_file() {
+        return Err(KiokuError::not_found(format!("{path} doesn't exist")));
+    }
+    if runs_when_opened(&path) {
+        return Err(KiokuError::invalid(format!(
+            "{path} is a program, which Kioku doesn't open. Reveal it in Finder to open it yourself."
+        )));
+    }
+    let status = std::process::Command::new("open")
+        .arg(&file)
+        .status()
+        .map_err(|e| e.to_string())?;
+    if !status.success() {
+        return Err(format!("Couldn't open {path}").into());
+    }
+    return Ok(());
+}
+
+/// Whether opening `path` with its default app would run it, by its extension
+fn runs_when_opened(path: &str) -> bool {
+    let name = path.rsplit('/').next().unwrap_or(path);
+    // A file without an extension may be a program Terminal runs
+    let Some((_, extension)) = name.rsplit_once('.') else {
+        return true;
+    };
+    return matches!(
+        extension.to_ascii_lowercase().as_str(),
+        "app"
+            | "command"
+            | "tool"
+            | "terminal"
+            | "sh"
+            | "bash"
+            | "zsh"
+            | "csh"
+            | "ksh"
+            | "fish"
+            | "py"
+            | "pyw"
+            | "rb"
+            | "pl"
+            | "php"
+            | "jar"
+            | "scpt"
+            | "scptd"
+            | "applescript"
+            | "workflow"
+            | "action"
+            | "pkg"
+            | "mpkg"
+            | "fileloc"
+            | "inetloc"
+            | "webloc"
+            | "prefpane"
+            | "saver"
+            | "kext"
+    );
+}
+
 /// Opens a web link with the system's default app: a link in a page's text, or a url, email or phone property's
 #[tauri::command(async)]
 #[specta::specta]
@@ -304,6 +371,15 @@ mod tests {
     use super::*;
     use std::os::unix::process::ExitStatusExt;
     use std::process::ExitStatus;
+
+    #[test]
+    fn never_opens_a_program_from_a_workspace() {
+        assert!(!runs_when_opened("Trip/report.pdf"));
+        assert!(!runs_when_opened("Trip.v2/Prices.csv"));
+        assert!(runs_when_opened("Trip/install.command"));
+        assert!(runs_when_opened("Trip/Setup.APP"));
+        assert!(runs_when_opened("Trip.v2/run"));
+    }
 
     #[test]
     fn opens_web_and_email_links_with_the_system() {

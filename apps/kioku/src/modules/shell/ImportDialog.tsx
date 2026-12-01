@@ -12,26 +12,35 @@ import {
 	SegmentedControl,
 	Spinner
 } from '@/components';
-import { openLink } from '@/environment';
+import { commands, openLink } from '@/environment';
 import { useWorkspace } from '../workspace';
-import { importFromNotion } from './import-notion';
+import { importedCounts, importFromNotion } from './import-notion';
 import type { NotionApiImportCx, TNotionApiState } from './NotionApiImportCx';
 import type { ShellCx } from './ShellCx';
 
 const INTEGRATIONS_URL = 'https://www.notion.so/profile/integrations';
 
-/** Import from Notion: an export's zip, or Notion's API with an integration's secret */
-export const ImportDialog: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
+/**
+ * Import from Notion: an export's zip, or Notion's API with an integration's secret. Into a workspace with pages of its
+ * own it says first that Notion's pages go beside them, and offers a new workspace instead.
+ */
+export const ImportDialog: React.FC<TImportDialogProps> = (props) => {
+	const { shell, onImportNew } = props;
 	const isOpen = useFeatureState(shell.$isImportOpen);
 	return (
 		<Dialog open={isOpen} onOpenChange={(open) => shell.$isImportOpen.set(open)}>
 			<DialogContent aria-label="Import from Notion">
-				<ImportBody shell={shell} />
+				<ImportBody shell={shell} onImportNew={onImportNew} />
 			</DialogContent>
 		</Dialog>
 	);
 };
+
+interface TImportDialogProps {
+	shell: ShellCx;
+	/** Chooses a folder for a new workspace and opens this dialog there */
+	onImportNew: () => void;
+}
 
 type TSource = 'api' | 'export';
 
@@ -40,8 +49,8 @@ const SOURCES = [
 	{ value: 'export', label: 'From an export' }
 ] as const;
 
-const ImportBody: React.FC<{ shell: ShellCx }> = (props) => {
-	const { shell } = props;
+const ImportBody: React.FC<TImportDialogProps> = (props) => {
+	const { shell, onImportNew } = props;
 	const workspace = useWorkspace();
 	const cx = shell.notionApi;
 	const state = useFeatureState(cx.$state);
@@ -59,9 +68,23 @@ const ImportBody: React.FC<{ shell: ShellCx }> = (props) => {
 		}
 	};
 
+	// Pages of the workspace's own, beside the example's, which the import's pages would go beside
+	const [ownPages, setOwnPages] = React.useState(0);
+
 	React.useEffect(() => {
 		void cx.refresh();
 	}, [cx]);
+
+	React.useEffect(() => {
+		let isCurrent = true;
+		void commands
+			.ownPageCount(workspace.root)
+			.then((count) => isCurrent && setOwnPages(count))
+			.catch(() => {});
+		return () => {
+			isCurrent = false;
+		};
+	}, [workspace]);
 
 	const fromExport = (): void => {
 		shell.$isImportOpen.set(false);
@@ -69,6 +92,14 @@ const ImportBody: React.FC<{ shell: ShellCx }> = (props) => {
 	};
 
 	const isBusy = state.kind === 'running' || state.kind === 'loading';
+	// Not for resuming an import that already went here
+	const isResuming = (state.kind === 'ready' || state.kind === 'failed') && state.stoppedAt != null;
+	const isStart = source === 'export' ? !isBusy : state.kind === 'ready' || state.kind === 'failed';
+	const hasPages = ownPages > 0 && isStart && !isResuming;
+	const importNew = (): void => {
+		shell.$isImportOpen.set(false);
+		onImportNew();
+	};
 	return (
 		<>
 			<DialogHeader>
@@ -78,6 +109,7 @@ const ImportBody: React.FC<{ shell: ShellCx }> = (props) => {
 				{!isBusy && state.kind !== 'done' ? (
 					<SegmentedControl value={source} onValueChange={setSource} options={SOURCES} />
 				) : null}
+				{hasPages ? <HasPagesNote count={ownPages} /> : null}
 				{source === 'export' && !isBusy ? (
 					<p className="text-subtle text-sm">Notion's Markdown & CSV export, with subpages.</p>
 				) : (
@@ -92,6 +124,7 @@ const ImportBody: React.FC<{ shell: ShellCx }> = (props) => {
 			</DialogBody>
 			{source === 'export' && !isBusy ? (
 				<DialogFooter>
+					{hasPages ? <NewWorkspaceButton onClick={importNew} /> : null}
 					<Button variant="solid" intent="primary" size="base" onClick={fromExport}>
 						Choose the export…
 					</Button>
@@ -102,9 +135,31 @@ const ImportBody: React.FC<{ shell: ShellCx }> = (props) => {
 					cx={cx}
 					onStart={start}
 					onClose={() => shell.$isImportOpen.set(false)}
+					onImportNew={hasPages ? importNew : null}
 				/>
 			)}
 		</>
+	);
+};
+
+/** Says the workspace has pages of its own, which Notion's pages go in beside */
+const HasPagesNote: React.FC<{ count: number }> = (props) => {
+	const { count } = props;
+	const pages = count === 1 ? '1 page' : `${count.toLocaleString('en-US')} pages`;
+	return (
+		<p role="note" className="bg-base-content/4 text-muted rounded px-2.5 py-2 text-xs">
+			This workspace already has {pages}, and Notion's pages go in beside them. To keep them apart,
+			import into a new workspace.
+		</p>
+	);
+};
+
+const NewWorkspaceButton: React.FC<{ onClick: () => void }> = (props) => {
+	const { onClick } = props;
+	return (
+		<Button variant="ghost" size="base" className="mr-auto" onClick={onClick}>
+			New workspace…
+		</Button>
 	);
 };
 
@@ -134,10 +189,9 @@ const ApiBody: React.FC<TApiBodyProps> = (props) => {
 			);
 		}
 		case 'done': {
-			const { pages, databases, rows } = state.summary;
 			return (
 				<p className="text-base-content text-sm" role="status">
-					Imported {pages} pages, {databases} databases and {rows} rows.
+					Imported {importedCounts(state.summary)}.
 				</p>
 			);
 		}
@@ -198,7 +252,7 @@ interface TApiBodyProps {
 }
 
 const ApiFooter: React.FC<TApiFooterProps> = (props) => {
-	const { state, cx, onStart, onClose } = props;
+	const { state, cx, onStart, onClose, onImportNew } = props;
 	switch (state.kind) {
 		case 'loading':
 			return <DialogFooter />;
@@ -230,6 +284,7 @@ const ApiFooter: React.FC<TApiFooterProps> = (props) => {
 		case 'failed': {
 			return (
 				<DialogFooter>
+					{onImportNew != null ? <NewWorkspaceButton onClick={onImportNew} /> : null}
 					{state.stoppedAt != null ? (
 						<Button variant="ghost" size="base" onClick={() => void cx.startOver()}>
 							Start over
@@ -249,4 +304,6 @@ interface TApiFooterProps {
 	cx: NotionApiImportCx;
 	onStart: () => void;
 	onClose: () => void;
+	/** Offered while the workspace has pages of its own, `null` otherwise */
+	onImportNew: (() => void) | null;
 }

@@ -1,15 +1,19 @@
+import { audio } from './audio/audio';
+import { bookmark } from './bookmark/bookmark';
 import { callout } from './callout/callout';
 import { code } from './code/code';
 import { column, columns } from './columns/columns';
 import { contents } from './contents/contents';
 import { databaseView } from './database-view/database-view';
 import { divider } from './divider/divider';
+import { embed } from './embed/embed';
 import { file } from './file/file';
 import { heading } from './heading/heading';
 import { image, video } from './image/image';
 import { bulleted, numbered, todo } from './list/list';
 import { math } from './math/math';
 import { mermaid } from './mermaid/mermaid';
+import { pdf } from './pdf/pdf';
 import { quote } from './quote/quote';
 import { table } from './table/table';
 import { text } from './text/text';
@@ -36,7 +40,11 @@ export const BUILT_IN_BLOCKS = [
 	table,
 	image,
 	video,
+	audio,
+	pdf,
 	file,
+	bookmark,
+	embed,
 	mermaid,
 	databaseView,
 	// After the table, so `/table` still makes a table

@@ -25,7 +25,7 @@ import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
  * page, database or review in an inset panel, and a page in the side peek in a panel of its own beside it
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
-	const { isImportPending, onImportShown, onSwitch, onNewSample, onClose } = props;
+	const { isImportPending, onImportShown, onImportNew, onSwitch, onNewSample, onClose } = props;
 	const workspace = useWorkspace();
 	const shell = React.useMemo(() => new ShellCx(workspace), [workspace]);
 	const openPath = useFeatureState(workspace.tabs.$path);
@@ -186,7 +186,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			</div>
 			<CommandPalette shell={shell} />
 			<ConnectAgentDialog shell={shell} />
-			<ImportDialog shell={shell} />
+			<ImportDialog shell={shell} onImportNew={onImportNew} />
 			<MoveDialog shell={shell} />
 		</div>
 	);
@@ -196,6 +196,8 @@ interface TWorkbenchProps {
 	/** Opens the import dialog, for a workspace made to import into */
 	isImportPending: boolean;
 	onImportShown: () => void;
+	/** Chooses a folder for a new workspace to import from Notion into, from the import dialog */
+	onImportNew: () => void;
 	onSwitch: () => void;
 	/** Makes a new workspace from the example, the tour of Kioku */
 	onNewSample: () => void;

@@ -224,7 +224,7 @@ test.describe('file', () => {
 		await expect(files.nth(1).getByRole('button', { name: 'notes.txt' })).toBeVisible();
 	});
 
-	test('should make a file block for a dropped PDF and an image block for a dropped image', async ({
+	test('should make a PDF block for a dropped PDF and an image block for a dropped image', async ({
 		page,
 		workspace
 	}) => {
@@ -250,8 +250,8 @@ test.describe('file', () => {
 		);
 		await expect
 			.poll(() => workspace.read('Content.md'))
-			.toBe('Before\n\nAfter\n\n[report.pdf](Content/report.pdf)\n\n![](Content/sunset.png)\n');
-		await expect(block(page, 'file').getByRole('button', { name: 'report.pdf' })).toBeVisible();
+			.toBe('Before\n\nAfter\n\n![report.pdf](Content/report.pdf)\n\n![](Content/sunset.png)\n');
+		await expect(block(page, 'pdf').locator('iframe')).toHaveAttribute('title', 'report.pdf');
 		expect(await fs.readFile(path.join(workspace.root, 'Content/report.pdf'), 'utf8')).toBe(
 			'%PDF-1.4'
 		);

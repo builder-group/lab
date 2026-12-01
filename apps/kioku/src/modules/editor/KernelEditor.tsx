@@ -22,6 +22,8 @@ import { type TLinkSearch } from './chrome/link-query';
 import { LinkCard } from './chrome/LinkCard';
 import { LinkCardCx } from './chrome/LinkCardCx';
 import { LinkSearch } from './chrome/LinkSearch';
+import { PasteMenu } from './chrome/PasteMenu';
+import { PasteMenuCx } from './chrome/PasteMenuCx';
 import { SelectionToolbar } from './chrome/SelectionToolbar';
 import { SelectionToolbarCx } from './chrome/SelectionToolbarCx';
 import { SlashMenu } from './chrome/SlashMenu';
@@ -30,7 +32,7 @@ import { BUILT_IN_INLINES } from './inline/inline';
 import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx';
 import { markdownHost } from './markdown/host';
 import type { THeadingEntry } from './model/outline';
-import { type TBlockHost } from './spec/host';
+import { type TBlockHost, type TFileInfo, type TLinkPreview, type TPreviewFor } from './spec/host';
 import { BlockRegistry } from './spec/registry';
 import { $codeWrap } from './state/code-wrap';
 import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
@@ -60,6 +62,10 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		watchLinkIcon,
 		imageUrl,
 		revealFile,
+		openFile,
+		fileInfo,
+		linkPreview,
+		videoPlayer,
 		isTemplate = false,
 		viewStateKey,
 		DatabaseView = NoDatabaseView,
@@ -84,7 +90,16 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		(place: (link: string) => void, kind: TSubPageKind) => createSubPage?.(place, kind)
 	);
 	const handleAddFile = useEventCallback(
-		(file: File): Promise<string> => addFile?.(file) ?? Promise.reject(new Error('No files here'))
+		(file: File): Promise<string | null> =>
+			addFile?.(file) ?? Promise.reject(new Error('No files here'))
+	);
+	const handleOpenFile = useEventCallback((src: string) => openFile?.(src));
+	const handleFileInfo = useEventCallback(
+		(src: string): Promise<TFileInfo | null> => fileInfo?.(src) ?? Promise.resolve(null)
+	);
+	const handleLinkPreview = useEventCallback(
+		(url: string, purpose: TPreviewFor): Promise<TLinkPreview> =>
+			linkPreview?.(url, purpose) ?? Promise.reject(new Error('No previews here'))
 	);
 	const [isReady, setIsReady] = React.useState(false);
 	const isCodeWrapped = useFeatureState($codeWrap);
@@ -100,7 +115,12 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		watchLinkIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon),
 		DatabaseView,
 		addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
-		revealFile: revealFile != null ? (src) => handleRevealFile(src) : undefined
+		revealFile: revealFile != null ? (src) => handleRevealFile(src) : undefined,
+		openFile: openFile != null ? (src) => handleOpenFile(src) : undefined,
+		fileInfo: fileInfo != null ? (src) => handleFileInfo(src) : undefined,
+		linkPreview:
+			linkPreview != null ? (url, purpose) => handleLinkPreview(url, purpose) : undefined,
+		videoPlayer
 	}));
 	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
 	const [portals] = React.useState(() => new BlockPortals({ isLazy: true }));
@@ -142,6 +162,15 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	);
 
 	const [toolbar] = React.useState(() => new SelectionToolbarCx(chrome, MENUS));
+	const [pasteMenu] = React.useState(
+		() =>
+			new PasteMenuCx(
+				REGISTRY,
+				linkPreview != null
+					? async (url) => (await handleLinkPreview(url, 'mention')).title
+					: undefined
+			)
+	);
 	const [linkCard] = React.useState(() => new LinkCardCx(toolbar));
 
 	React.useEffect(() => {
@@ -163,11 +192,19 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			label: before != null ? 'Changed text' : isPart ? 'Unchanged text' : 'Page text',
 			changes: before != null && markChanges != null ? { before, mark: markChanges } : undefined,
 			addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
+			onPasteUrl: (from, to, url) => pasteMenu.open(from, to, url),
+			onFileError: (name, error) =>
+				toasts.add({
+					title: `Couldn't add “${name}”`,
+					description: errorMessage(error),
+					type: 'error'
+				}),
 			linkForUrl: (url) => handleLinkForUrl(url),
 			// Key handlers run in this order: the page search, the / menu, then block selection's keys
 			plugins: [
 				linkSearch.plugin(),
 				slash.plugin(),
+				pasteMenu.plugin(),
 				chrome.plugin(),
 				toolbar.plugin(),
 				linkCard.plugin()
@@ -246,6 +283,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			</div>
 			<BlockMenu chrome={chrome} />
 			<SlashMenu slash={slash} />
+			<PasteMenu menu={pasteMenu} />
 			<SelectionToolbar toolbar={toolbar} LinkPicker={LinkPicker} />
 			<LinkCard card={linkCard} onOpenUrl={(url) => openLink('url', url)} />
 			<BlockPortalOutlet portals={portals} host={host} pagePath={path} readOnly={readOnly} />
@@ -290,7 +328,15 @@ export interface TKernelEditorProps {
 	/**
 	 * Saves a file pasted, dropped or uploaded into the page and answers its `src`; left out, files can't be added
 	 */
-	addFile?: (file: File) => Promise<string>;
+	addFile?: (file: File) => Promise<string | null>;
+	/** See `TBlockHost.openFile` */
+	openFile?: (src: string) => void;
+	/** See `TBlockHost.fileInfo` */
+	fileInfo?: (src: string) => Promise<TFileInfo | null>;
+	/** See `TBlockHost.linkPreview`; left out, pasted links offer no mention, bookmark or embed */
+	linkPreview?: (url: string, purpose: TPreviewFor) => Promise<TLinkPreview>;
+	/** See `TBlockHost.videoPlayer` */
+	videoPlayer?: () => Promise<string | null>;
 	/** See `TKernelEditorOptions.linkForUrl` */
 	linkForUrl?: (url: string) => string | null;
 	/** The URL that loads an image written as `src` on this page; left out, `src` as written */

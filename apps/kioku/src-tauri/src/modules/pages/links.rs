@@ -260,6 +260,55 @@ pub fn rewrite_view_databases(
     return Some(out);
 }
 
+/// Rewrites the top-level `keys` of every ` ```kioku-<name> ` block of `fences` whose value `rename` maps, keeping
+/// each line's quotes and comment, as a bookmark's `image:` and `icon:` follow their page. Blocks are found by
+/// `kioku_markdown`, also inside lists and quotes. `None` when nothing changed.
+pub fn rewrite_fence_keys(
+    text: &str,
+    fences: &[&str],
+    keys: &[&str],
+    rename: &dyn Fn(&str) -> Option<String>,
+) -> Option<String> {
+    let document = kioku_markdown::parse(text);
+    let sources = walk(&document.blocks).filter_map(|block| match &block.kind {
+        BlockKind::Fence {
+            name, source, text, ..
+        } if fences.contains(&name.as_str()) => Some((*source, text)),
+        _ => None,
+    });
+    let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
+    for (source, yaml) in sources {
+        let mut at = source.0;
+        for (line, yaml_line) in text[source.0..source.1]
+            .split_inclusive('\n')
+            .zip(yaml.split_inclusive('\n'))
+        {
+            let start = at;
+            at += line.len();
+            let content = line.trim_end_matches(['\n', '\r']);
+            let key = yaml_line.trim_end_matches(['\n', '\r']);
+            let Some(prefix) = content.strip_suffix(key) else {
+                continue;
+            };
+            let Some(next) = keys
+                .iter()
+                .find_map(|name| key_line(key, name, true, rename))
+            else {
+                continue;
+            };
+            out.push_str(&text[copied..start + prefix.len()]);
+            out.push_str(&next);
+            copied = start + content.len();
+        }
+    }
+    if copied == 0 {
+        return None;
+    }
+    out.push_str(&text[copied..]);
+    return Some(out);
+}
+
 /// Which lines of a ` ```kioku-view ` block are a tab's own keys: those of the items of its top-level `tabs:` list,
 /// at the items' indent, and not the keys nested deeper, such as a filter's
 #[derive(Default)]

@@ -7,6 +7,7 @@
 //! - Columns become `:::columns` with a `:::column` for each, synced blocks their content, tabs a toggle for each.
 
 use super::fetch::id;
+use crate::modules::pages::frontmatter;
 use kioku_markdown::{
     Align, Attr, EditAttrs, EditBlock, EditCell, EditInline, EditInlineKind, EditInlineNode,
     EditKind, EditNode, EditRow, ListKind,
@@ -181,13 +182,16 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         }
         "divider" => return vec![node(EditKind::Rule)],
         "image" => return image(cx, block),
-        "file" | "pdf" | "video" | "audio" => return attachment(cx, block),
-        "bookmark" | "embed" | "link_preview" => {
-            let Some(url) = content["url"].as_str().filter(|u| !u.is_empty()) else {
-                return Vec::new();
-            };
-            let caption = rich_text(cx, &content["caption"]);
-            return vec![paragraph(vec![link(url, caption)], None)];
+        "pdf" | "video" | "audio" => return shown_file(cx, block),
+        "file" => return attachment(cx, block),
+        // A link preview is Notion's card of a link to an app it connects to, which is a bookmark here
+        "bookmark" | "link_preview" => {
+            let url = content["url"].as_str().unwrap_or_default();
+            return web_block("bookmark", url, &plain(&content["caption"]));
+        }
+        "embed" => {
+            let url = content["url"].as_str().unwrap_or_default();
+            return web_block("embed", url, &plain(&content["caption"]));
         }
         "column_list" => {
             let raw = children_of_raw(cx, block);
@@ -437,24 +441,100 @@ fn not_imported(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     return vec![paragraph(vec![link(&url, vec![text])], attrs)];
 }
 
+/// A file as a row, `[name](path "caption")`, Kioku's file block: the page's copy of one Notion holds, or a link to
+/// one elsewhere
 fn attachment(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
     let kind = block["type"].as_str().unwrap_or_default();
-    let content = &block[kind];
     let Some(url) = source_url(cx, block, kind) else {
         return Vec::new();
     };
-    let name = content["name"]
+    return file_row(&url, &block[kind]);
+}
+
+fn file_row(url: &str, content: &Value) -> Vec<EditBlock> {
+    let row = inline(EditInlineKind::Link {
+        url: url.to_string(),
+        title: plain(&content["caption"]),
+        autolink: false,
+        children: vec![text_node(&attachment_name(content))],
+    });
+    return vec![paragraph(vec![row], None)];
+}
+
+/// A PDF, a video or a recording, shown in the page as the image form names it, `![name](path "caption")`, which
+/// Kioku's PDF, video and audio blocks claim by the file's extension. A video on YouTube, Vimeo, Loom or another site
+/// is an embed, and a file whose extension no block claims stays a row.
+fn shown_file(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
+    let kind = block["type"].as_str().unwrap_or_default();
+    let content = &block[kind];
+    let caption = plain(&content["caption"]);
+    let is_external = content["type"] == "external";
+    let external = content["external"]["url"].as_str().unwrap_or_default();
+    if kind == "video" && is_external && !has_extension(external, VIDEO_EXTENSIONS) {
+        return web_block("embed", external, &caption);
+    }
+    let Some(url) = source_url(cx, block, kind) else {
+        return Vec::new();
+    };
+    let claimed = match kind {
+        "pdf" => &["pdf"][..],
+        "audio" => AUDIO_EXTENSIONS,
+        _ => VIDEO_EXTENSIONS,
+    };
+    if !has_extension(&url, claimed) {
+        return file_row(&url, content);
+    }
+    let name = attachment_name(content);
+    let shown = inline(EditInlineKind::Image {
+        url,
+        title: caption,
+        children: vec![text_node(&name)],
+    });
+    return vec![paragraph(vec![shown], None)];
+}
+
+// The extensions Kioku's video and audio blocks claim in the image form, as `VIDEO_EXTENSIONS` and
+// `AUDIO_EXTENSIONS` in the editor's blocks name them
+const VIDEO_EXTENSIONS: &[&str] = &["mp4", "m4v", "mov", "webm", "ogv"];
+const AUDIO_EXTENSIONS: &[&str] = &["mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac"];
+
+/// Whether the path of `url`, before any query, ends in one of `extensions`, in any case
+fn has_extension(url: &str, extensions: &[&str]) -> bool {
+    let path = url.split(['?', '#']).next().unwrap_or_default();
+    let last = path.rsplit('/').next().unwrap_or_default();
+    return last
+        .rsplit_once('.')
+        .is_some_and(|(_, ext)| extensions.contains(&ext.to_ascii_lowercase().as_str()));
+}
+
+/// The name Notion gives an attachment, else its URL's last part
+fn attachment_name(content: &Value) -> String {
+    return content["name"]
         .as_str()
         .filter(|n| !n.is_empty())
         .map(str::to_string)
         .unwrap_or_else(|| file_name_of(content_url(content).unwrap_or_default()));
-    let caption = rich_text(cx, &content["caption"]);
-    let label = if caption.is_empty() {
-        vec![text_node(&name)]
-    } else {
-        caption
-    };
-    return vec![paragraph(vec![link(&url, label)], None)];
+}
+
+/// A bookmark's or an embed's fence, ` ```kioku-bookmark ` or ` ```kioku-embed `, holding its link and caption. The
+/// import fetches no previews, so its cards show their links' hosts until a person refreshes them in Kioku.
+fn web_block(name: &str, url: &str, caption: &str) -> Vec<EditBlock> {
+    if url.trim().is_empty() {
+        return Vec::new();
+    }
+    let mut yaml = format!("url: {}\n", frontmatter::string(url.trim(), false));
+    if !caption.trim().is_empty() {
+        yaml.push_str(&format!(
+            "caption: {}\n",
+            frontmatter::string(caption.trim(), false)
+        ));
+    }
+    return vec![node(EditKind::Fence {
+        name: name.to_string(),
+        info: String::new(),
+        text: yaml,
+        closed: true,
+    })];
 }
 
 fn content_url(content: &Value) -> Option<&str> {
@@ -957,5 +1037,51 @@ fn leaf(leaf: &Leaf, out: &mut Vec<EditInline>) {
                 value: value.clone(),
             }));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn fence_text(blocks: Vec<EditBlock>) -> String {
+        let [EditBlock::Node(node)] = blocks.as_slice() else {
+            panic!("one block");
+        };
+        let EditKind::Fence { name, text, .. } = &node.kind else {
+            panic!("a fence");
+        };
+        return format!("{name}\n{text}");
+    }
+
+    #[test]
+    fn writes_a_bookmark_and_an_embed_with_safe_yaml() {
+        assert_eq!(
+            fence_text(web_block("bookmark", " https://example.com/a?b=1#c ", "")),
+            "bookmark\nurl: https://example.com/a?b=1#c\n"
+        );
+        assert_eq!(
+            fence_text(web_block(
+                "embed",
+                "https://example.com/w",
+                "Weather: today #1"
+            )),
+            "embed\nurl: https://example.com/w\ncaption: \"Weather: today #1\"\n"
+        );
+        assert!(web_block("bookmark", " ", "x").is_empty());
+    }
+
+    #[test]
+    fn claims_files_by_their_extension_before_the_query() {
+        assert!(has_extension("Trip/Talk.M4A", AUDIO_EXTENSIONS));
+        assert!(has_extension(
+            "https://example.com/a.mp4?sig=x.pdf",
+            VIDEO_EXTENSIONS
+        ));
+        assert!(!has_extension(
+            "https://vimeo.com/22439234",
+            VIDEO_EXTENSIONS
+        ));
+        assert!(!has_extension("Trip/report", &["pdf"]));
     }
 }

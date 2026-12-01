@@ -149,6 +149,7 @@ export const App: React.FC = () => {
 				<Workbench
 					isImportPending={isImportPending}
 					onImportShown={() => setIsImportPending(false)}
+					onImportNew={() => void importNew()}
 					onSwitch={() => void choose()}
 					onNewSample={() => void newSample()}
 					onClose={() => {

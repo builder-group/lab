@@ -2,7 +2,7 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { PAGE_TITLE, PageFrame, tellError, tryOrTell } from '@/components';
-import { commands, DATABASE_FILE, isNative } from '@/environment';
+import { commands, DATABASE_FILE, isNative, videoPlayerOrigin } from '@/environment';
 import { cn, errorMessage } from '@/lib';
 import {
 	EmbeddedView,
@@ -386,10 +386,26 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							}}
 							linkForUrl={(url) => pageLinkForUrl(workspace, url)}
 							addFile={async (file) => {
-								const bytes = new Uint8Array(await file.arrayBuffer());
-								const added = await workspace.addImage(path, { name: file.name, bytes });
-								return markdownPath(added);
+								const added = await workspace.addFile(path, file);
+								return added != null ? markdownPath(added) : null;
 							}}
+							openFile={
+								isNative
+									? (src) =>
+											void tryOrTell("Couldn't open the file", () => workspace.openFile(path, src))
+									: undefined
+							}
+							fileInfo={async (src) => {
+								const info = await workspace.fileInfo(path, src);
+								return info != null
+									? {
+											size: info.size,
+											isOnlyHere: info.note === 'onlyHere' || info.note === 'tooLarge'
+										}
+									: null;
+							}}
+							linkPreview={(url, purpose) => workspace.linkPreview(path, url, purpose)}
+							videoPlayer={videoPlayerOrigin}
 							revealFile={
 								isNative
 									? (src) => {

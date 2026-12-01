@@ -4,7 +4,7 @@
 //! views and properties that exist, and its page links name one page each; every `database.yaml` reads without a
 //! problem. The playground's edge cases that fail on purpose are listed in `PLAYGROUND_EXPECTED`.
 
-use super::set_up::SEED;
+use super::set_up::{SEED, SEED_FILES};
 use crate::environment::workspace;
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
@@ -70,6 +70,22 @@ fn page_problems(root: &Path, schemas: &Schemas, path: &str, text: &str) -> Vec<
                     out.push(format!("{path}: {error}"));
                 }
             }
+            // A bookmark's image and icon and an embed's poster are files beside the page
+            if name == "bookmark" || name == "embed" {
+                for line in text.lines() {
+                    let kept = ["image:", "icon:"]
+                        .iter()
+                        .find_map(|key| line.strip_prefix(key))
+                        .map(str::trim);
+                    let file =
+                        kept.and_then(|src| crate::modules::pages::images::resolve(path, src));
+                    if let Some(file) = file.filter(|file| !root.join(file).is_file()) {
+                        out.push(format!(
+                            "{path}: its {name} names {file}, which isn't there"
+                        ));
+                    }
+                }
+            }
         }
     }
     // Templates' links fill in when a page is made from them
@@ -130,6 +146,7 @@ fn every_file_in_the_seed_folder_is_in_the_example() {
         .iter()
         .filter(|(path, _)| *path != ".gitignore")
         .map(|(path, _)| path.replace("AGENTS.md", "agents-guide.md"))
+        .chain(SEED_FILES.iter().map(|(path, _)| path.to_string()))
         .collect();
     assert_eq!(on_disk, written);
 }

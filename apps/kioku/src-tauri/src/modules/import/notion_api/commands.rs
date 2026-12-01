@@ -33,6 +33,22 @@ fn set_last_progress(root: &Path, progress: Option<ImportProgress>) {
     *last.0.lock().unwrap_or_else(|e| e.into_inner()) = progress;
 }
 
+/// What the last import that finished in this run of the app made, so a window that reloaded while it ran still
+/// hears how it ended
+#[derive(Default)]
+struct LastSummary(Mutex<Option<ImportSummary>>);
+
+fn last_summary(root: &Path) -> Option<ImportSummary> {
+    let last = workspace::get(root).state::<LastSummary>();
+    let guard = last.0.lock().unwrap_or_else(|e| e.into_inner());
+    return guard.clone();
+}
+
+fn set_last_summary(root: &Path, summary: Option<ImportSummary>) {
+    let last = workspace::get(root).state::<LastSummary>();
+    *last.0.lock().unwrap_or_else(|e| e.into_inner()) = summary;
+}
+
 fn running<T>(root: &Path, work: impl FnOnce(&mut Option<Arc<AtomicBool>>) -> T) -> T {
     let running = workspace::get(root).state::<Running>();
     let mut guard = running.0.lock().unwrap_or_else(|e| e.into_inner());
@@ -49,6 +65,8 @@ pub struct NotionApiStatus {
     pub progress: Option<ImportProgress>,
     /// Pages read by an import that was stopped, `None` without one
     pub stopped_at: Option<usize>,
+    /// What the last import that finished in this run of the app made, `None` before one did
+    pub finished: Option<ImportSummary>,
 }
 
 #[derive(Debug, Clone, Serialize, specta::Type)]
@@ -76,6 +94,7 @@ pub fn notion_api_status(root_path: String) -> Result<NotionApiStatus, KiokuErro
         is_running,
         progress: is_running.then(|| last_progress(&root)).flatten(),
         stopped_at,
+        finished: last_summary(&root),
     });
 }
 
@@ -96,6 +115,7 @@ pub fn notion_api_import(root_path: String) -> Result<NotionApiOutcome, KiokuErr
         return Err(KiokuError::invalid("Add the integration's secret first"));
     };
     let stop = Arc::new(AtomicBool::new(false));
+    set_last_summary(&root, None);
     let is_new = running(&root, |r| {
         if r.is_some() {
             return false;
@@ -123,10 +143,13 @@ pub fn notion_api_import(root_path: String) -> Result<NotionApiOutcome, KiokuErr
     running(&root, |r| *r = None);
     set_last_progress(&root, None);
     return match result? {
-        Outcome::Done(summary) => Ok(NotionApiOutcome {
-            is_stopped: false,
-            summary: Some(summary),
-        }),
+        Outcome::Done(summary) => {
+            set_last_summary(&root, Some(summary.clone()));
+            Ok(NotionApiOutcome {
+                is_stopped: false,
+                summary: Some(summary),
+            })
+        }
         Outcome::Stopped => Ok(NotionApiOutcome {
             is_stopped: true,
             summary: None,
