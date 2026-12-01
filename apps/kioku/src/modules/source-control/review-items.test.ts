@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { AgentEdit, FileChange, Version } from '@/environment';
 import { agentHue, versionAuthors } from './authors';
-import { changeTree } from './change-tree';
+import { changeTree } from './changes/change-tree';
 import { findItem, outsideCount, reviewItems } from './review-items';
 
 const AGENT: AgentEdit = {

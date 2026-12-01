@@ -92,7 +92,7 @@ A `-content` role is the text on its fill. An `-ink` role or `link` exists where
 - A hover on a surface that has its own fill mixes the tint into the fill, since an opacity would replace it: `hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]`.
 - An arbitrary color value names its type, `border-[color:var(--intent-border,…)]`, so `cn` never mistakes it for a width and drops the real one.
 - Component props name colors by role too: `intent="primary"` and `intent="error"` on buttons and menu rows, `color="success"` on a badge.
-- Page content keeps its own colors, apart from the roles: `--content-*` in `src/modules/editor/view/content-colors.css` for the colors people pick for text and blocks, see [content colors](#content-colors), and `--option-*` in `src/modules/database/option-colors.css` for database options.
+- Page content keeps its own colors, apart from the roles: `--content-*` in `src/modules/editor/view/content-colors.css` for the colors people pick for text and blocks, see [content colors](#content-colors), and `--option-*` in `src/modules/database/properties/option-colors.css` for database options.
 
 ## Content colors
 

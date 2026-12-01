@@ -14,21 +14,22 @@ import {
 	Tooltip,
 	tryOrTell
 } from '@/components';
-import { cn, fullTime, relativeTime, useNow } from '@/lib';
+import { useNow } from '@/hooks';
+import { cn, fullTime, relativeTime } from '@/lib';
 import { editAuthor, useLastEdit } from '../page';
 import {
 	findNode,
 	openTargetOf,
 	pageAncestors,
 	PageIcon,
-	pageTitle,
 	pageName,
+	pageTitle,
 	useShownTitle,
 	useTabPage,
 	useWorkspace,
 	type TTreeKind
 } from '../workspace';
-import { PageMenu } from './PageMenu';
+import { PageMenu } from './page-menu/PageMenu';
 import type { ShellCx, TPanelTarget } from './ShellCx';
 
 /**

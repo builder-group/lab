@@ -3,8 +3,8 @@ import type { Row } from '@/environment';
 import { cn } from '@/lib';
 import { useWorkspace } from '../../../workspace';
 import type { TProperty, TPropertyType } from '../../database';
-import { readList } from '../../format';
-import { PropertyValue } from '../../PropertyValue';
+import { readList } from '../../properties/format';
+import { PropertyValue } from '../../properties/PropertyValue';
 
 /**
  * A row's non-empty shown properties side by side, as a list's line shows them, or stacked, as a board's or

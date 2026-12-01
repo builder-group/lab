@@ -6,6 +6,4 @@ export * from './error-message';
 export * from './hold-selection';
 export * from './popup-scroll';
 export * from './rank-match';
-export * from './use-scroll-edges';
-export * from './use-now';
 export * from './wording';

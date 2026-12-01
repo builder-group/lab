@@ -3,8 +3,8 @@ import React from 'react';
 import { commands, type Version } from '@/environment';
 import { markdownHost } from '../editor';
 import { useWorkspace } from '../workspace';
-import { lineBlocks, type TPageBlocks } from './diff-rows';
-import { partsOf, partsText, type TPart } from './parts';
+import { lineBlocks, type TPageBlocks } from './diff/diff-rows';
+import { partsOf, partsText, type TPart } from './diff/parts';
 import { reviewItems, type TReviewItem } from './review-items';
 import { useText } from './use-text';
 

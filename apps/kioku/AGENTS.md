@@ -25,7 +25,7 @@ Rust, a Cargo workspace at the app's root:
 The window, React under `src/`:
 
 - `src/environment/`: the app's identity in `configs/`, the generated bindings to Rust's commands and events, and the host they run through
-- `src/components/` and `src/lib/`: the UI library and helpers without UI
+- `src/components/`, `src/lib/` and `src/hooks/`: the UI library, helpers without UI and shared React hooks
 - `src/modules/`: `workspace` (one open folder, its tabs, open pages, versions and backup), `editor` (the block editor on ProseMirror), `database` (views and properties), `source-control` (Changes, History and review), `page` (what a tab shows), `shell` (the frame) and `design` (the component gallery in development builds)
 
 `e2e/` drives the real app in WebKit against the real Rust commands. Layers and module boundaries are enforced by `pnpm lint`; [architecture](docs/architecture.md) explains each part and how they talk.

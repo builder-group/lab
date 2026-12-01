@@ -6,7 +6,7 @@ How blocks are declared for the editor, `src/modules/editor`, and how to add one
 
 Each built-in block is a folder under `src/modules/editor/blocks/`, such as `toggle/` or `code/`, holding its spec and, when it has any, the React parts of its view. `blocks/index.ts` lists them in `BUILT_IN_BLOCKS`, in the order the menus show them.
 
-```txt
+````txt
 src/modules/editor/blocks/
 ├── index.ts            BUILT_IN_BLOCKS
 ├── text/text.ts        a spec without a view of its own
@@ -27,7 +27,7 @@ src/modules/editor/blocks/
 │                       `MediaPlaceholder`, the empty bar with its Upload and Link popover, `MediaCaption`, a file's
 │                       kind and size, the width and height handles, a fence's YAML settings and a link's preview
 └── …
-```
+````
 
 A block's views are React components of its folder, such as `CodeToolbar`, `MathView` or `CalloutIcon`; the spec hands each to the block view through a thin adapter that takes `TBlockPartProps`. Blocks reach the rest of the app through `TBlockHost` (`spec/host.ts`), such as `openUrl`, which opens an image's or a file's web link, and `DatabaseView`, which the page fills with database's `EmbeddedView` for a ` ```kioku-view ` block.
 
@@ -39,7 +39,7 @@ A block builds only on the block core, `spec/index.ts`: `defineBlock` and the sp
 
 - its own folder
 - `blocks/media`, the parts media blocks share
-- `@/components` and `@/lib`, the app's UI components and their helpers
+- `@/components`, `@/lib` and `@/hooks`, the app's UI components, their helpers and its shared hooks
 - `react`, and from `lucide-react` only `createLucideIcon` and its node type, for drawing an icon Lucide lacks; Lucide's own icons come from `@/components` as `…Icon`
 - its own render library, listed by folder in `BLOCK_LIBRARIES`: KaTeX for math, Mermaid for diagrams, `yaml` for the media parts' fence settings
 

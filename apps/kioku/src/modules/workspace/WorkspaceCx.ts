@@ -33,7 +33,6 @@ import { DataHistory, type TDataStep } from './DataHistory';
 import { FileTree } from './FileTree';
 import { LinkResolver, linkTarget } from './LinkResolver';
 import { NewPageHold } from './NewPageHold';
-import type { TOpenTarget } from './open-target';
 import { OpenPages } from './OpenPages';
 import {
 	appendBlocks,
@@ -46,11 +45,12 @@ import {
 } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
 import { PathFollower } from './PathFollower';
-import type { TPeekTarget } from './peek';
 import { RepeatsCx } from './RepeatsCx';
 import { ScreenPlaces } from './ScreenPlaces';
 import { SyncCx } from './SyncCx';
-import { TabsCx } from './TabsCx';
+import type { TOpenTarget } from './tabs/open-target';
+import type { TPeekTarget } from './tabs/peek';
+import { TabsCx } from './tabs/TabsCx';
 import { hasViewOfThis, isTemplatePath, templateFolder } from './templates';
 import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';

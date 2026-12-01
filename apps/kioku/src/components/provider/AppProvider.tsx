@@ -1,5 +1,6 @@
 import React from 'react';
-import { ToastProvider, TooltipProvider } from '../display';
+import { ToastProvider } from '../display';
+import { TooltipProvider } from '../overlay';
 import { ThemeProvider } from './ThemeProvider';
 
 /** Theme, tooltips, toasts and the window's focus state for everything below */
