@@ -2,7 +2,8 @@ import {
 	EmojiPicker as Picker,
 	type EmojiData,
 	type EmojiDataResolver,
-	type EmojiPickerListComponents
+	type EmojiPickerListComponents,
+	type SkinTone
 } from 'frimousse';
 import React from 'react';
 import { cn } from '@/lib';
@@ -12,13 +13,20 @@ import { Button } from './Button';
 import { inputVariants } from './Input';
 
 /**
- * Notion's emoji picker: a filter field, a random pick and Remove on top, then the emoji by category. With
- * `upload`, tabs for Emoji and Upload lead it, with Remove beside them. The emoji data ships with the app, so it
- * works offline.
+ * Notion's emoji picker: a filter field, a random pick, the skin tone and Remove on top, the emoji picked last on
+ * this device, then the emoji by category. With `upload`, tabs for Emoji and Upload lead it, with Remove beside them.
+ * The emoji data ships with the app, so it works offline.
  */
 export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
-	const { onPick, onRemove, upload, className } = props;
+	const { onPick: onPickProp, onRemove, upload, className } = props;
 	const [tab, setTab] = React.useState<'emoji' | 'upload'>('emoji');
+	const [query, setQuery] = React.useState('');
+	const [recent] = React.useState(readRecentEmoji);
+	const [skinTone] = React.useState(readSkinTone);
+	const onPick = (emoji: string): void => {
+		rememberEmoji(emoji);
+		onPickProp(emoji);
+	};
 	const remove =
 		onRemove != null ? (
 			<Button size="sm" variant="ghost" className="shrink-0" onClick={onRemove}>
@@ -29,16 +37,25 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 		<Picker.Root
 			className={cn('flex min-h-0 flex-1 flex-col', upload == null && className)}
 			columns={COLUMNS}
+			skinTone={skinTone}
 			resolveEmojiData={resolveEmojiData}
 			onEmojiSelect={({ emoji }) => onPick(emoji)}
 		>
+			<Picker.SkinTone>{({ skinTone: tone }) => <RememberSkinTone tone={tone} />}</Picker.SkinTone>
 			<div className="flex items-center gap-1 p-1.5 pb-1">
 				<Picker.Search
 					autoFocus
 					placeholder="Filter…"
 					aria-label="Filter emoji"
+					onInput={(event) => setQuery(event.currentTarget.value)}
 					className={cn(inputVariants({ size: 'sm' }), '[&::-webkit-search-cancel-button]:hidden')}
 				/>
+				<Tooltip content="Skin tone">
+					<Picker.SkinToneSelector
+						aria-label="Skin tone"
+						className="hover:bg-base-content/7 flex size-7 shrink-0 items-center justify-center rounded text-base leading-none"
+					/>
+				</Tooltip>
 				<Tooltip content="Random">
 					<Button
 						size="sm"
@@ -52,6 +69,24 @@ export const EmojiPicker: React.FC<TEmojiPickerProps> = (props) => {
 				</Tooltip>
 				{upload == null ? remove : null}
 			</div>
+			{query === '' && recent.length > 0 ? (
+				<div role="group" aria-label="Recent" className="shrink-0">
+					<div className="text-subtle flex h-7 items-center px-2.5 text-xs font-medium">Recent</div>
+					<div className="flex px-1.5">
+						{recent.map((emoji) => (
+							<button
+								key={emoji}
+								type="button"
+								aria-label={emoji}
+								onClick={() => onPick(emoji)}
+								className="hover:bg-base-content/6 flex size-8 items-center justify-center rounded text-xl leading-none"
+							>
+								{emoji}
+							</button>
+						))}
+					</div>
+				</div>
+			) : null}
 			<Picker.Viewport className="relative min-h-0 flex-1 outline-none">
 				<Picker.Loading className="text-subtle absolute inset-0 flex items-center justify-center text-sm">
 					Loading…
@@ -116,6 +151,60 @@ const TABS = [
 ] as const;
 
 const COLUMNS = 10;
+
+// The emoji picked last on this device and the skin tone chosen, never written to a workspace
+const RECENT_KEY = 'kioku:recent-emoji';
+const SKIN_TONE_KEY = 'kioku:emoji-skin-tone';
+const SKIN_TONES: readonly SkinTone[] = [
+	'none',
+	'light',
+	'medium-light',
+	'medium',
+	'medium-dark',
+	'dark'
+];
+
+function readRecentEmoji(): string[] {
+	try {
+		const list: unknown = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]');
+		return Array.isArray(list)
+			? list.filter((item): item is string => typeof item === 'string').slice(0, COLUMNS)
+			: [];
+	} catch {
+		return [];
+	}
+}
+
+function rememberEmoji(emoji: string): void {
+	const next = [emoji, ...readRecentEmoji().filter((item) => item !== emoji)].slice(0, COLUMNS);
+	try {
+		localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+	} catch {
+		// Not kept when storage is unavailable
+	}
+}
+
+function readSkinTone(): SkinTone {
+	try {
+		const stored = localStorage.getItem(SKIN_TONE_KEY);
+		return SKIN_TONES.find((tone) => tone === stored) ?? 'none';
+	} catch {
+		return 'none';
+	}
+}
+
+/** Keeps the skin tone the selector cycles to, for the next time the picker opens */
+const RememberSkinTone: React.FC<{ tone: SkinTone }> = (props) => {
+	const { tone } = props;
+	React.useEffect(() => {
+		try {
+			localStorage.setItem(SKIN_TONE_KEY, tone);
+		} catch {
+			// Not kept when storage is unavailable
+		}
+	}, [tone]);
+	return null;
+};
 
 const LIST_COMPONENTS: EmojiPickerListComponents = {
 	CategoryHeader: ({ category, ...rest }) => (

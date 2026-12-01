@@ -3,7 +3,7 @@ import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn, errorMessage } from '@/lib';
 import { DatabaseBody, useDatabaseSchema, withDatabaseKey } from '../database';
 import { baseName, isUntitledName, useWorkspace } from '../workspace';
-import { PageCover, PageHeader } from './PageHeader';
+import { PageCover, PageHeader, type THeaderKey } from './PageHeader';
 
 /** A database folder's page: its cover, icon and title like a page's, then its views and rows */
 export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
@@ -15,10 +15,14 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 	if (schema == null) {
 		return null;
 	}
-	const setKey = (key: 'icon' | 'cover', value: string | null): void => {
-		void editSchema((text) => withDatabaseKey(text, key, value));
+	const setKey = (key: THeaderKey, value: string | number | null): void => {
+		void editSchema((text) => {
+			const next = withDatabaseKey(text, key, value);
+			// Another cover, or none, starts from the middle again
+			return key === 'cover' ? withDatabaseKey(next, 'cover_position', null) : next;
+		});
 		if (key === 'icon') {
-			workspace.showIcon(folder, value);
+			workspace.showIcon(folder, typeof value === 'string' ? value : null);
 		}
 	};
 	// The cover's image path is relative to the database folder, as a page's is to the page
@@ -26,7 +30,13 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 	return (
 		<>
 			{schema.cover != null ? (
-				<PageCover path={coverBase} cover={schema.cover} readOnly={false} onSet={setKey} />
+				<PageCover
+					path={coverBase}
+					cover={schema.cover}
+					position={schema.coverPosition ?? null}
+					readOnly={false}
+					onSet={setKey}
+				/>
 			) : null}
 			<PageFrame width="full" className={schema.cover != null ? 'pt-0' : 'pt-4'}>
 				<PageHeader
