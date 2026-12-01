@@ -16,24 +16,38 @@ test.describe('shell', () => {
 		await workspace.open(page);
 		const card = sidebar(page).getByRole('region', { name: 'Finish setting up' });
 		const steps = card.getByRole('progressbar', { name: 'Steps done' });
-		// The fixture has pages of its own, so there is nothing to import; the card lists the open steps only
+		// Pages of its own, or one made by hand, don't count as an import; each step has one place, its row
+		await expect(steps).toHaveAttribute('aria-valuenow', '0');
+		await page.keyboard.press('Meta+n');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toBeFocused();
+		await expect(steps).toHaveAttribute('aria-valuenow', '0');
+		await expect(card.getByRole('listitem')).toHaveText([
+			'Import from Notion',
+			'Back up',
+			'Connect an agent',
+			'Add a favorite'
+		]);
+		await expect(card.getByRole('button', { name: 'Import from Notion' })).toHaveCount(1);
+
+		// An import's report ticks off the import, as only an import leaves one
+		await workspace.write('Imported from Notion.md', '# Imported from Notion\n');
 		await expect(steps).toHaveAttribute('aria-valuenow', '1');
 		await expect(card.getByRole('listitem')).toHaveText([
 			'Back up',
 			'Connect an agent',
-			'Star your favorites'
+			'Add a favorite'
 		]);
 
 		// An agent's first call through kioku mcp ticks off Connect an agent
 		await workspace.agent().call('list_pages', {});
 		await workspace.agent().edit('Welcome.md', '# Welcome\n\nHello.\n', 'Say hello');
 		await expect(steps).toHaveAttribute('aria-valuenow', '2');
-		await expect(card.getByRole('listitem')).toHaveText(['Back up', 'Star your favorites']);
+		await expect(card.getByRole('listitem')).toHaveText(['Back up', 'Add a favorite']);
 
-		// A row opens its step: starring the open page ticks off the favorites
+		// A row opens its step: adding the open page ticks off the favorites
 		await sidebar(page).getByRole('button', { name: 'Garden plan' }).click();
-		await card.getByRole('button', { name: 'Star your favorites' }).click();
-		await page.getByRole('button', { name: 'Star “Garden plan”' }).click();
+		await card.getByRole('button', { name: 'Add a favorite' }).click();
+		await page.getByRole('button', { name: 'Add “Garden plan” to Favorites' }).click();
 		await expect(steps).toHaveAttribute('aria-valuenow', '3');
 		await expect(card.getByRole('listitem')).toHaveText(['Back up']);
 
@@ -48,7 +62,7 @@ test.describe('shell', () => {
 			.click();
 		await page.getByRole('menuitem', { name: 'Finish setting up' }).click();
 		await expect(card).toBeVisible();
-		await expect(card.getByRole('button', { name: 'Back up' }).last()).toBeVisible();
+		await expect(card.getByRole('button', { name: 'Back up' })).toBeVisible();
 	});
 
 	test('should star a page into Favorites and kioku.yaml', async ({ page, workspace }) => {
