@@ -293,7 +293,7 @@ export class PageCx {
 			do {
 				await this.flush();
 				// A read as the page is renamed waits for the rename
-				const path = await this.workspace.pathAfterMoves(this.path);
+				const path = await this.workspace.paths.pathAfterMoves(this.path);
 				text = await this.workspace.read(path).catch(() => null);
 			} while (this.pending != null && this.isMounted);
 			if (!this.isMounted) {

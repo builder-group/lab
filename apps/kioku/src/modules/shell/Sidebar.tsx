@@ -1120,7 +1120,7 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 function rowKeys(workspace: WorkspaceCx, nodes: TTreeNode[]): [string, TTreeNode][] {
 	const seen = new Set<string>();
 	return nodes.map((node) => {
-		const key = workspace.pageKey(node.path);
+		const key = workspace.paths.pageKey(node.path);
 		if (seen.has(key)) {
 			return [node.path, node];
 		}

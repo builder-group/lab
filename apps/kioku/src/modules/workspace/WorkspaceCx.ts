@@ -47,6 +47,7 @@ import {
 	titleOf
 } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
+import { movedPath, PathFollower } from './PathFollower';
 import type { TPeekTarget } from './peek';
 import { RepeatsCx } from './RepeatsCx';
 import { SyncCx } from './SyncCx';
@@ -152,20 +153,11 @@ export class WorkspaceCx {
 	private readonly drafts = new Map<string, string>();
 	// The last property change of each file, queued through `setProperties`
 	private readonly updates = new Map<string, Promise<unknown>>();
-	// Pages and folders being renamed or moved, whose tabs stay while a refresh meanwhile no longer finds them
-	private readonly moving = new Set<string>();
-	// Renames and moves on their way in Rust, by the path moved, which saves of typing meanwhile wait for
-	private readonly relocating = new Map<string, Promise<Relocated | null>>();
-	// Pages renamed or moved in this window, from their old path to their new one, until a page is made at the old one
-	private readonly movedTo = new Map<string, string>();
-	// Who a page is across its renames in this window, see `pageKey`
-	private readonly pageKeys = new Map<string, string>();
-	private pageKeyCount = 0;
-	/*
-	 * Paths pages were renamed or moved from, with the refresh of the file tree after the move: their typed title,
-	 * `movedTo` and page key stay until the tree lists a file there again, see `forgetOldPaths`
-	 */
-	private readonly oldPaths = new Map<string, number>();
+	/** Follows pages through renames and moves in this window: who each page is and where it went, see `PathFollower` */
+	readonly paths = new PathFollower(
+		(path) => this.isOnDisk(path),
+		(path) => this.showTitle(path, null)
+	);
 	// Pages just written and opened, which exist before the tree read after them lists them
 	private readonly made = new Set<string>();
 	// Keys typed since a new page was asked for, until its title takes them, see `holdTyping`
@@ -228,7 +220,7 @@ export class WorkspaceCx {
 		const unmountRepeats = this.repeats.mount();
 		// Tabs on a page deleted here, by an agent or by a pull close
 		const unlistenFiles = this.$files.listen(() =>
-			this.tabs.keepExisting((p) => this.exists(p) || this.isMoving(p))
+			this.tabs.keepExisting((p) => this.exists(p) || this.paths.isMoving(p))
 		);
 		const visit = (path: string | null): void => {
 			if (path != null) {
@@ -316,7 +308,7 @@ export class WorkspaceCx {
 				this.drafts.delete(path);
 			}
 		}
-		this.forgetOldPaths(read);
+		this.paths.forgetListed(read);
 		// What links name changes only with pages and databases that come, go or move
 		const linkKey = this.$files
 			.get()
@@ -563,7 +555,7 @@ export class WorkspaceCx {
 	 * page in the peek, or a database a view there shows. A page renamed or moved since counts at its new path.
 	 */
 	private isShown(place: string): boolean {
-		const now = this.movedTo.get(place) ?? place;
+		const now = this.paths.latestPath(place);
 		return (
 			now === this.screen() ||
 			now === this.$peek.get()?.path ||
@@ -845,7 +837,7 @@ export class WorkspaceCx {
 	 */
 	async savePage(page: PageCx, content: string, base: string | null): Promise<Wrote> {
 		// Typing during a rename of its page, such as right after Enter leaves a new page's title, goes to the new name
-		const target = await this.pathAfterMoves(page.path);
+		const target = await this.paths.pathAfterMoves(page.path);
 		const wrote = await this.sendWrite(target, base, (from) =>
 			commands.savePage(this.root, target, content, from)
 		);
@@ -858,21 +850,6 @@ export class WorkspaceCx {
 			this.tree.refreshSoon();
 		}
 		return wrote;
-	}
-
-	/**
-	 * The path the page at `path` has once the renames and moves on their way that take it along are done, also for
-	 * a view that still names its old path a moment after one, so its reads and saves never ask for a file just moved
-	 */
-	async pathAfterMoves(path: string): Promise<string> {
-		let current = path;
-		for (const [moving, pending] of this.relocating) {
-			if (isBelow(current, moving)) {
-				const relocated = await pending;
-				current = relocated == null ? current : movedPath(current, relocated.moves);
-			}
-		}
-		return this.movedTo.get(current) ?? current;
 	}
 
 	/*
@@ -977,7 +954,7 @@ export class WorkspaceCx {
 		markdown: string
 	): Promise<{ undo: () => Promise<void>; redo: () => Promise<void> }> {
 		const append = async (): Promise<() => Promise<void>> => {
-			const target = await this.pathAfterMoves(path);
+			const target = await this.paths.pathAfterMoves(path);
 			await this.flushBelow(target);
 			const before = await this.read(target);
 			const after = appendBlocks(before, markdown);
@@ -1151,7 +1128,7 @@ export class WorkspaceCx {
 		return {
 			link: linkValue(path),
 			undo: async () => {
-				removing = this.pathAfterMoves(path).then((now) => this.removeWhole(now));
+				removing = this.paths.pathAfterMoves(path).then((now) => this.removeWhole(now));
 				await removing;
 			},
 			redo: async () => {
@@ -1202,7 +1179,7 @@ export class WorkspaceCx {
 		holder: string | null = null
 	): Promise<void> {
 		// A page made where another was moved from is a page of its own
-		this.forgetOldPath(path);
+		this.paths.forget(path);
 		if (open !== false) {
 			if (this.heldKeys?.path === null) {
 				this.heldKeys = { ...this.heldKeys, path };
@@ -1436,19 +1413,6 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Who the page at `path` is in this window, the same across its renames and moves in Kioku, so the view showing
-	 * it keys on this rather than the path and keeps its editor, caret and typing as the title renames the file
-	 */
-	pageKey(path: string): string {
-		let key = this.pageKeys.get(path);
-		if (key == null) {
-			key = `page-${++this.pageKeyCount}`;
-			this.pageKeys.set(path, key);
-		}
-		return key;
-	}
-
-	/**
 	 * Shows `title` as the page's title everywhere it is named while it is typed, before the rename to it is written;
 	 * `null` shows the file's name again
 	 */
@@ -1610,7 +1574,7 @@ export class WorkspaceCx {
 			run,
 			{
 				undo: async () => {
-					restore = await this.removeWhole(await this.pathAfterMoves(await run));
+					restore = await this.removeWhole(await this.paths.pathAfterMoves(await run));
 				},
 				redo: async () => {
 					const back = restore;
@@ -1641,30 +1605,27 @@ export class WorkspaceCx {
 	 */
 	private async relocate(path: string, run: () => Promise<Relocated>): Promise<string> {
 		const companion = this.entry(path)?.companion ?? path;
+		const stopMoving = this.paths.startMoving([path, companion]);
 		let relocated: Relocated | null = null;
 		let settle = (_done: Relocated | null): void => {};
-		this.moving.add(path).add(companion);
 		try {
 			// Every open page's typing first, not only the moved pages': the move rewrites links and views in pages that
 			// name it, as they are on disk, so a link just typed and not written yet would keep the old name
 			await this.flushBelow('');
 			// The open page keeps its editor while its file moves, so typing goes on there. Its saves meanwhile wait for
 			// the move and go to the new path, see `savePage`.
-			this.relocating.set(path, new Promise((resolve) => (settle = resolve)));
+			settle = this.paths.startRelocating(path);
 			relocated = await run();
 		} finally {
-			this.relocating.delete(path);
 			settle(relocated);
 			if (relocated == null) {
-				this.moving.delete(path);
-				this.moving.delete(companion);
+				stopMoving();
 			}
 		}
 		// Before the files refresh, which would close tabs on the old paths
 		const old: string[] = [];
 		for (const { from, to } of relocated.moves) {
-			this.followMovedTo(from, to);
-			old.push(from, ...this.followPageKeys(from, to));
+			old.push(...this.paths.follow(from, to));
 			this.tabs.followRename(from, to);
 			this.followRenameInPeek(from, to);
 		}
@@ -1675,12 +1636,12 @@ export class WorkspaceCx {
 				page.follow(moved);
 			}
 		}
-		this.keepOldPaths(
+		this.paths.keepOld(
 			old,
-			relocated.moves.map((move) => move.to)
+			relocated.moves.map((move) => move.to),
+			this.tree.lastAsked
 		);
-		this.moving.delete(path);
-		this.moving.delete(companion);
+		stopMoving();
 		await this.afterWrite(
 			relocated.moves.map((move) => move.to),
 			{ isTreeChanged: true, reload: relocated.rewritten }
@@ -1690,76 +1651,6 @@ export class WorkspaceCx {
 			await this.repeats.run();
 		}
 		return relocated.path;
-	}
-
-	// Remembers where a page went, see `pathAfterMoves`; a page that takes its new path is no longer the one moved
-	private followMovedTo(from: string, to: string): void {
-		for (const [old, now] of this.movedTo) {
-			if (now === from) {
-				this.movedTo.set(old, to);
-			}
-		}
-		this.movedTo.delete(to);
-		this.movedTo.set(from, to);
-	}
-
-	/*
-	 * The pages below `from` keep who they are at their new paths. The old paths keep it too until every list shows
-	 * the new ones, such as the sidebar before its tree is read again, so their rows stay; answers those old paths.
-	 */
-	private followPageKeys(from: string, to: string): string[] {
-		const old: string[] = [];
-		for (const [path, key] of [...this.pageKeys]) {
-			if (isBelow(path, from)) {
-				this.pageKeys.set(movedPath(path, [{ from, to }]), key);
-				old.push(path);
-			}
-		}
-		return old;
-	}
-
-	/*
-	 * A title typed stays shown for its old path after the rename, `movedTo` leads from it and its page key stays, since
-	 * a list can still show the old path a while, such as a database's rows until they are read again. They go once a
-	 * read of the tree asked after the move lists a file there again, such as a page made there by an agent, or a page
-	 * is made there here (`afterMade`). A path moved back to is no longer old.
-	 */
-	private keepOldPaths(paths: readonly string[], movedTo: readonly string[]): void {
-		for (const path of this.oldPaths.keys()) {
-			if (movedTo.some((to) => path === to || path.startsWith(`${to}/`))) {
-				this.oldPaths.delete(path);
-				// Its file's name is its title again, such as after ⌘Z took a rename back, not what was typed before
-				this.showTitle(path, null);
-			}
-		}
-		for (const path of paths) {
-			this.oldPaths.set(path, this.tree.lastAsked);
-		}
-	}
-
-	// See `keepOldPaths`; `asked` is the read of the tree just applied
-	private forgetOldPaths(asked: number): void {
-		for (const [path, since] of this.oldPaths) {
-			if (asked > since && this.isOnDisk(path)) {
-				this.forgetOldPath(path);
-			}
-		}
-	}
-
-	private forgetOldPath(path: string): void {
-		this.oldPaths.delete(path);
-		this.showTitle(path, null);
-		this.movedTo.delete(path);
-		this.pageKeys.delete(path);
-	}
-
-	private isMoving(path: string): boolean {
-		for (const moving of this.moving) {
-			if (path === moving || path.startsWith(`${moving}/`)) {
-				return true;
-			}
-		}
-		return false;
 	}
 
 	/**
@@ -1924,24 +1815,6 @@ export class WorkspaceCx {
 			.map(([, flushing]) => flushing.catch(() => undefined));
 		await Promise.all([...open, ...closing]);
 	}
-}
-
-/** Whether `path` is `folder`, below it, or its page beside it, which moves with it */
-function isBelow(path: string, folder: string): boolean {
-	return path === folder || path.startsWith(`${folder}/`) || path === `${folder}.md`;
-}
-
-/** Where `path` is after `moves`, each moving a page or folder with what is below it */
-function movedPath(path: string, moves: readonly { from: string; to: string }[]): string {
-	for (const { from, to } of moves) {
-		if (path === from) {
-			return to;
-		}
-		if (path.startsWith(`${from}/`)) {
-			return to + path.slice(from.length);
-		}
-	}
-	return path;
 }
 
 function readList(key: string): string[] {

@@ -86,7 +86,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	useReturnScroll(
 		scrollRef,
 		workspace.tabs,
-		shownPath == null ? null : workspace.pageKey(shownPath)
+		shownPath == null ? null : workspace.paths.pageKey(shownPath)
 	);
 	const hasRoom = useFeatureState(shell.$hasRoomBesidePeek);
 	const hasPanel = isPage && !isDesignOpen && review == null;
@@ -154,7 +154,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 										) : isPage && openPath != null ? (
 											<PageView
 												// Kept as the page's title renames it, so typing goes on in the same editor
-												key={workspace.pageKey(openPath)}
+												key={workspace.paths.pageKey(openPath)}
 												path={openPath}
 												canEditAsMarkdown
 												panel={
