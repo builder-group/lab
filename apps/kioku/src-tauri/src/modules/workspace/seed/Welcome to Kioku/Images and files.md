@@ -3,9 +3,11 @@ icon: 🖼️
 ---
 Drop an image or a file onto a page, or paste one. Kioku keeps it in a folder beside the page, so it moves with the page.
 
+![A lake at dawn](Images%20and%20files/Lake%20at%20dawn.svg)
+
 A PDF shows its pages, and audio plays where it is.
 
-![Packing list.pdf](Images%20and%20files/Packing%20list.pdf) {height=360}
+![Packing list.pdf](Images%20and%20files/Packing%20list.pdf) {height=240}
 
 ![Morning chime.m4a](Images%20and%20files/Morning%20chime.m4a)
 
@@ -13,7 +15,7 @@ Any other file is a row that opens in its own app.
 
 [Trip budget.csv](Images%20and%20files/Trip%20budget.csv)
 
-Paste a web link on an empty line to keep it as a bookmark, or a video, map or song as an embed. Both read the same offline.
+Paste a web link on an empty line to keep it as a bookmark, or a video, map or song as an embed. Both keep their preview offline.
 
 ```kioku-bookmark
 url: https://en.wikipedia.org/wiki/The_Great_Wave_off_Kanagawa

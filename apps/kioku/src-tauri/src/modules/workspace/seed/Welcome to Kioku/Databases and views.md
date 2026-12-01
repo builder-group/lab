@@ -10,4 +10,4 @@ database: Reading list
 view: Board
 ```
 
-Open a book to see its properties above its text. **New** adds a page, and **+** in a table adds a property.
+Open a book to see its properties above its text. **New** adds a page. Switch to **All books** and press **+** at the end of its header to add a property.

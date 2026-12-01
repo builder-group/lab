@@ -60,6 +60,7 @@ test.describe('tour', () => {
 			const media = await fs.readdir(path.join(root, 'Welcome to Kioku/Images and files'));
 			expect(media.sort()).toEqual(
 				[
+					'Lake at dawn.svg',
 					'Morning chime.m4a',
 					'Packing list.pdf',
 					'Trip budget.csv',
