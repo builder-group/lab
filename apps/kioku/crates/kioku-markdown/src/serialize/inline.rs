@@ -4,11 +4,26 @@
 //! the written node's origin, the original bytes are copied, so a changed word leaves the rest of its line as it
 //! was: its delimiters, escapes, a line's prefix after a soft break, the spaces before `{attrs}`.
 
-use super::{attrs_out, attrs_text, escape, BlockCtx, Placed, Result, SerializeError, Writer};
+use super::index::Carried;
+use super::{
+    attrs_out, attrs_text, escape, BlockCtx, Lead, Placed, Result, SerializeError, Writer,
+};
 use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, UNDERLINE};
 use crate::date;
 use crate::edit::{EditAttrs, EditInline, EditInlineKind, EditRow};
-use crate::layout::Chain;
+use crate::layout::{self, Chain};
+
+/// The attributes and anchor ending a lead text, after its inline pieces. Each is copied as written while it is
+/// the same as the one `tail` read.
+fn push_tail<'e>(pieces: &mut Vec<Piece<'e>>, lead: &'e Lead, tail: Carried) {
+    if let Some(attrs) = &lead.attrs {
+        pieces.push(Piece::Attrs(attrs));
+    }
+    if let Some(id) = &lead.anchor {
+        let origin = tail.anchor.filter(|a| a.id == *id).map(|a| a.span);
+        pieces.push(Piece::Anchor(id, origin));
+    }
+}
 
 /// The pieces of a written node's origin, to find which pieces still stand next to each other
 pub(super) struct Layout {
@@ -43,6 +58,15 @@ impl Layout {
         }
     }
 
+    /// A lead text's layout: its nodes, then the attributes and anchor at its end
+    fn with_tail(span: Span, nodes: &[Inline], tail: Carried) -> Layout {
+        let mut layout = Layout::of(span, nodes);
+        layout.spans.extend(tail.attrs.map(|a| a.span));
+        layout.spans.extend(tail.anchor.map(|a| a.span));
+        layout.spans.sort_unstable();
+        layout
+    }
+
     /// The original bytes between two pieces, when they stood next to each other
     fn between(&self, a: Edge, b: Edge) -> Option<Span> {
         match (a, b) {
@@ -67,6 +91,8 @@ impl Layout {
 enum Piece<'e> {
     Inline(&'e EditInline),
     Attrs(&'e EditAttrs),
+    /// A block anchor's id, with the anchor it was read as when it is the same
+    Anchor(&'e str, Option<Span>),
 }
 
 impl Piece<'_> {
@@ -75,6 +101,7 @@ impl Piece<'_> {
             Piece::Inline(EditInline::Keep(keep)) => Some(keep.span),
             Piece::Inline(EditInline::Node(node)) => node.span,
             Piece::Attrs(attrs) => attrs.span,
+            Piece::Anchor(_, span) => *span,
         }
     }
 
@@ -99,6 +126,9 @@ struct Ictx {
     item_start: bool,
     /// Inside `*…*`, where emphasis is written with `_` so it doesn't join the stars around it
     stars: bool,
+    /// Text at a line's start whose source starts with colons is written again escaped, also where it stayed the
+    /// same, since the changed line it is on would otherwise open a container
+    colons: bool,
 }
 
 /// Where a piece stands in its line
@@ -109,6 +139,8 @@ struct At {
     /// The last piece of a paragraph
     block_end: bool,
     after: Option<char>,
+    /// Whether a piece after it on its line may write a `$` that would close math
+    dollar_after: bool,
 }
 
 impl<'d> Writer<'d> {
@@ -124,37 +156,40 @@ impl<'d> Writer<'d> {
     pub(super) fn paragraph(
         &mut self,
         content: &[EditInline],
-        attrs: Option<&EditAttrs>,
+        lead: &Lead,
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
         item_start: bool,
     ) -> Result<()> {
-        let (layout, orig_attrs) = match origin {
+        let (layout, tail) = match origin {
             Some(Block {
                 span,
                 kind:
                     BlockKind::Paragraph {
                         content: c,
                         attrs: a,
+                        anchor: x,
                     },
             }) => {
-                let mut layout = Layout::of(*span, c);
-                if let Some(a) = a {
-                    layout.spans.push(a.span);
-                    layout.spans.sort_unstable();
-                }
-                (Some(layout), a.as_ref())
+                // The attributes and anchor at its end are its own, or its holder's
+                let carried = self.ix.carried(*span);
+                let tail = Carried {
+                    attrs: a.as_ref().or(carried.attrs),
+                    anchor: x.as_ref().or(carried.anchor),
+                };
+                (Some(Layout::with_tail(*span, c, tail)), tail)
             }
-            _ => (None, None),
+            _ => (None, Carried::default()),
         };
-        let split = content
-            .iter()
-            .position(|n| Piece::Inline(n).is_break())
-            .unwrap_or(content.len());
-        let mut pieces: Vec<Piece> = content[..split].iter().map(Piece::Inline).collect();
-        pieces.extend(attrs.map(Piece::Attrs));
-        pieces.extend(content[split..].iter().map(Piece::Inline));
-        let ictx = Ictx {
+        // Breaks at the end would end the lead text early, so its attributes go after the last piece of text
+        let mut end = content.len();
+        while end > 0 && Piece::Inline(&content[end - 1]).is_break() {
+            end -= 1;
+        }
+        let mut pieces: Vec<Piece> = content[..end].iter().map(Piece::Inline).collect();
+        push_tail(&mut pieces, lead, tail);
+        let orig_attrs = tail.attrs;
+        let mut ictx = Ictx {
             prefix: ctx.own.clone(),
             from: ctx.from.clone(),
             lines: true,
@@ -163,8 +198,41 @@ impl<'d> Writer<'d> {
             bracket: false,
             item_start,
             stars: false,
+            colons: false,
         };
-        self.sequence(&pieces, layout.as_ref(), "", "", &ictx, true, orig_attrs)
+        let start = self.out.len();
+        let runs = self.runs.len();
+        self.sequence(&pieces, layout.as_ref(), "", "", &ictx, true, orig_attrs)?;
+        // A kept line of colons that closed nothing, such as a stray `:::`, would open a container once text joins it
+        let opens = self.out[start..]
+            .split('\n')
+            .skip(1)
+            .chain(self.out[start..].split('\n').take(1))
+            .any(|line| {
+                let line = line.strip_suffix('\r').unwrap_or(line);
+                let rest = &line[layout::strip(line, &ictx.prefix, false).pos.min(line.len())..];
+                matches!(
+                    crate::parse::colon_line(rest),
+                    Some(crate::parse::ColonLine::Open { .. })
+                )
+            });
+        // A paragraph written as it was read, as a to-do's `:::` text comrak reads as text, stays as it is
+        let unchanged = layout
+            .as_ref()
+            .is_some_and(|l| self.out[start..] == self.ix.text[l.start..l.end]);
+        if opens && !unchanged {
+            self.out.truncate(start);
+            self.runs.truncate(runs);
+            if let Some(last) = self.runs.last_mut() {
+                let end = last.2 + (last.1 - last.0);
+                if end > start {
+                    last.1 -= end - start;
+                }
+            }
+            ictx.colons = true;
+            self.sequence(&pieces, layout.as_ref(), "", "", &ictx, true, orig_attrs)?;
+        }
+        Ok(())
     }
 
     pub(super) fn heading(
@@ -172,7 +240,7 @@ impl<'d> Writer<'d> {
         level: u8,
         setext: bool,
         content: &[EditInline],
-        attrs: Option<&EditAttrs>,
+        lead: &Lead,
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
     ) -> Result<()> {
@@ -183,7 +251,7 @@ impl<'d> Writer<'d> {
             });
         }
         let setext = setext && level <= 2 && !content.is_empty();
-        let (layout, orig_attrs) = match origin {
+        let (layout, tail) = match origin {
             Some(Block {
                 span,
                 kind:
@@ -192,32 +260,34 @@ impl<'d> Writer<'d> {
                         setext: s,
                         content: c,
                         attrs: a,
+                        anchor: x,
                     },
             }) => {
-                let mut layout = Layout::of(*span, c);
-                if let Some(a) = a {
-                    layout.spans.push(a.span);
-                    layout.spans.sort_unstable();
-                }
+                let tail = Carried {
+                    attrs: a.as_ref(),
+                    anchor: x.as_ref(),
+                };
+                let mut layout = Layout::with_tail(*span, c, tail);
                 let same = *l == level && *s == setext;
                 layout.start_ok = same;
                 layout.end_ok = same;
-                (Some(layout), a.as_ref())
+                (Some(layout), tail)
             }
-            _ => (None, None),
+            _ => (None, Carried::default()),
         };
+        let orig_attrs = tail.attrs;
         let hashes = "#".repeat(usize::from(level));
         let (open, close) = if setext {
             let underline = if level == 1 { "===" } else { "---" };
             let close = format!("{}{}{underline}", self.nl(), ctx.own.render());
             (String::new(), close)
-        } else if content.is_empty() && attrs.is_none() {
+        } else if content.is_empty() && lead.is_empty() {
             (hashes, String::new())
         } else {
             (hashes + " ", String::new())
         };
         let mut pieces: Vec<Piece> = content.iter().map(Piece::Inline).collect();
-        pieces.extend(attrs.map(Piece::Attrs));
+        push_tail(&mut pieces, lead, tail);
         let ictx = Ictx {
             prefix: ctx.own.clone(),
             from: ctx.from.clone(),
@@ -227,6 +297,7 @@ impl<'d> Writer<'d> {
             bracket: false,
             item_start: false,
             stars: false,
+            colons: false,
         };
         self.sequence(
             &pieces,
@@ -239,18 +310,19 @@ impl<'d> Writer<'d> {
         )
     }
 
-    /// A callout's or directive's first line: `open`, the title, then `{attrs}`
+    /// A callout's or container's first line: `open`, the title, then `{attrs}` and an anchor
     pub(super) fn line(
         &mut self,
         title: &[EditInline],
-        attrs: Option<&EditAttrs>,
-        orig_attrs: Option<&Attrs>,
+        lead: &Lead,
+        tail: Carried,
         layout: Option<&Layout>,
         open: &str,
         ctx: &BlockCtx,
     ) -> Result<()> {
+        let orig_attrs = tail.attrs;
         let mut pieces: Vec<Piece> = title.iter().map(Piece::Inline).collect();
-        pieces.extend(attrs.map(Piece::Attrs));
+        push_tail(&mut pieces, lead, tail);
         let ictx = Ictx {
             prefix: ctx.own.clone(),
             from: ctx.from.clone(),
@@ -260,6 +332,7 @@ impl<'d> Writer<'d> {
             bracket: false,
             item_start: false,
             stars: false,
+            colons: false,
         };
         self.sequence(&pieces, layout, open, "", &ictx, false, orig_attrs)
     }
@@ -300,6 +373,13 @@ impl<'d> Writer<'d> {
             None => self.push(open),
         }
         let mut line_start = starts_line;
+        // Whether the pieces after each, up to the line's end, may write a `$`
+        let mut dollar_after = vec![false; pieces.len()];
+        for i in (0..pieces.len().saturating_sub(1)).rev() {
+            let next = &pieces[i + 1];
+            dollar_after[i] =
+                !next.is_break() && (dollar_after[i + 1] || self.may_hold_dollar(next));
+        }
         for (i, piece) in pieces.iter().enumerate() {
             if i > 0 {
                 let a = Self::edge(pieces[i - 1].origin());
@@ -310,7 +390,7 @@ impl<'d> Writer<'d> {
                         let prefix = ictx.prefix.render();
                         self.push(&prefix);
                     }
-                    None if matches!(piece, Piece::Attrs(_))
+                    None if matches!(piece, Piece::Attrs(_) | Piece::Anchor(..))
                         && !self.out.ends_with([' ', '\t']) =>
                     {
                         self.push(" ");
@@ -331,6 +411,7 @@ impl<'d> Writer<'d> {
                     Some(next) => self.first_char(next),
                     None => close.chars().next(),
                 },
+                dollar_after: dollar_after[i],
             };
             match piece {
                 Piece::Attrs(attrs) => match (attrs.span, orig_attrs) {
@@ -342,6 +423,19 @@ impl<'d> Writer<'d> {
                     _ => {
                         let text = attrs_text(&attrs.entries)?;
                         self.push(&text);
+                    }
+                },
+                Piece::Anchor(id, origin) => match origin {
+                    Some(span) => self.copy(span.0, span.1),
+                    None => {
+                        if !crate::parse::is_anchor_id(id) {
+                            return Err(SerializeError::Unwritable {
+                                what: "anchor",
+                                reason: format!("{id:?} isn't an anchor's id"),
+                            });
+                        }
+                        self.push("^");
+                        self.push(id);
                     }
                 },
                 Piece::Inline(node) => self.inline(node, ictx, at)?,
@@ -356,10 +450,33 @@ impl<'d> Writer<'d> {
         Ok(())
     }
 
+    /// Whether a piece may write a `$` that would close inline math before it
+    fn may_hold_dollar(&self, piece: &Piece) -> bool {
+        match piece {
+            Piece::Attrs(_) | Piece::Anchor(..) => false,
+            Piece::Inline(EditInline::Keep(keep)) => keep.span.of(self.ix.text).contains('$'),
+            Piece::Inline(EditInline::Node(node)) => match &node.kind {
+                EditInlineKind::Math { .. } => true,
+                EditInlineKind::Text { text } => text.contains('$'),
+                EditInlineKind::Emph { children }
+                | EditInlineKind::Strong { children }
+                | EditInlineKind::Strike { children }
+                | EditInlineKind::Underline { children }
+                | EditInlineKind::Highlight { children }
+                | EditInlineKind::Link { children, .. }
+                | EditInlineKind::Span { children, .. } => children
+                    .iter()
+                    .any(|child| self.may_hold_dollar(&Piece::Inline(child))),
+                _ => false,
+            },
+        }
+    }
+
     /// The first character a piece is written with, as far as it can be known before writing it
     fn first_char(&self, piece: &Piece) -> Option<char> {
         let node = match piece {
             Piece::Attrs(_) => return Some('{'),
+            Piece::Anchor(..) => return Some('^'),
             Piece::Inline(EditInline::Keep(keep)) => {
                 return self.ix.text.get(keep.span.0..)?.chars().next()
             }
@@ -379,6 +496,8 @@ impl<'d> Writer<'d> {
             EditInlineKind::Date { .. } => '@',
             EditInlineKind::Math { .. } => '$',
             EditInlineKind::Html { .. } => '<',
+            EditInlineKind::Comment { .. } => '%',
+            EditInlineKind::Footnote { .. } => '[',
         })
     }
 
@@ -390,7 +509,10 @@ impl<'d> Writer<'d> {
                     .inline(keep.span)
                     .ok_or_else(|| Self::unknown("inline node", keep.span))?;
                 // Moved to a line's start, where it may read as block syntax: written again with escapes
-                if at.line_start && !info.line_start {
+                if at.line_start
+                    && (!info.line_start
+                        || (ictx.colons && colon_start(keep.span.of(self.ix.text))))
+                {
                     return self.inline(&EditInline::written(info.node), ictx, at);
                 }
                 self.copy_line_bytes(keep.span, ictx);
@@ -404,12 +526,18 @@ impl<'d> Writer<'d> {
         if let Some(o) = origin {
             let same = match (&o.node.kind, &node.kind) {
                 (InlineKind::Text { text: a }, EditInlineKind::Text { text: b }) => {
-                    a == b && o.line_start == at.line_start
+                    a == b
+                        && o.line_start == at.line_start
+                        && !(at.line_start && ictx.colons && colon_start(o.node.span.of(text)))
                 }
                 (InlineKind::SoftBreak, EditInlineKind::SoftBreak)
                 | (InlineKind::LineBreak, EditInlineKind::LineBreak) => ictx.lines,
                 (InlineKind::Code { text: a }, EditInlineKind::Code { text: b })
-                | (InlineKind::Html { text: a }, EditInlineKind::Html { text: b }) => a == b,
+                | (InlineKind::Html { text: a }, EditInlineKind::Html { text: b })
+                | (InlineKind::Comment { text: a }, EditInlineKind::Comment { text: b })
+                | (InlineKind::Footnote { text: a }, EditInlineKind::Footnote { text: b }) => {
+                    a == b
+                }
                 (InlineKind::Date { value: a, .. }, EditInlineKind::Date { value: b }) => a == b,
                 (
                     InlineKind::Math {
@@ -622,7 +750,9 @@ impl<'d> Writer<'d> {
                 self.push(math);
                 self.push(delim);
             }
-            EditInlineKind::Html { text: html } => self.push(html),
+            EditInlineKind::Html { text: html }
+            | EditInlineKind::Comment { text: html }
+            | EditInlineKind::Footnote { text: html } => self.push(html),
         }
         Ok(())
     }
@@ -702,6 +832,7 @@ impl<'d> Writer<'d> {
                     self.out.chars().next_back()
                 },
                 after: if last { at.after } else { None },
+                dollar_after: last && at.dollar_after,
             };
             let escaped = escape::text(part, ctx);
             self.push(&escaped);
@@ -736,6 +867,12 @@ impl<'d> Writer<'d> {
         }
         self.push(&fence);
     }
+}
+
+/// Whether a text's source starts with colons that a changed line could make a container's opening line, such
+/// as a stray `:::` that closed nothing, so it is written again escaped
+fn colon_start(source: &str) -> bool {
+    source.trim_start_matches(' ').starts_with(":::")
 }
 
 /// The text of inline nodes that are all text
@@ -911,12 +1048,9 @@ pub(super) fn table(
         bracket: false,
         item_start: false,
         stars: false,
+        colons: false,
     };
-    let start = w.out.len();
-    let runs_before = w.runs.len();
-    let fresh = origin.is_none();
     let mut placed = Vec::with_capacity(rows.len());
-    let mut cells_at: Vec<Vec<Span>> = Vec::new();
     let same_align = orig_align.map(Vec::as_slice) == Some(align);
     let delimiter_row = || {
         let cells: Vec<&str> = align
@@ -1040,7 +1174,6 @@ pub(super) fn table(
                 children: Vec::new(),
             })
             .collect();
-        cells_at.push(cells);
         placed.push(Placed {
             span: Span(row_start, w.out.len()),
             children,
@@ -1058,78 +1191,6 @@ pub(super) fn table(
                 w.push(nl);
                 w.push(&prefix);
                 w.push(&line);
-            }
-        }
-    }
-    // A new table is padded so its columns line up, when it holds no copied bytes
-    if fresh && w.runs.len() == runs_before && cells_at.iter().all(|c| c.len() == align.len()) {
-        let widths: Vec<usize> = (0..align.len())
-            .map(|k| {
-                cells_at
-                    .iter()
-                    .map(|cells| w.out[cells[k].0..cells[k].1].chars().count())
-                    .max()
-                    .unwrap_or(0)
-                    .max(3)
-            })
-            .collect();
-        let nl = w.nl();
-        let prefix = ictx.prefix.render();
-        let mut lines = Vec::with_capacity(rows.len() + 1);
-        // Each row line's cells, as offsets into the line
-        let mut line_cells: Vec<Vec<(usize, usize)>> = Vec::with_capacity(rows.len() + 1);
-        for (i, cells) in cells_at.iter().enumerate() {
-            let mut offsets = Vec::with_capacity(cells.len());
-            let mut at = 2;
-            let parts: Vec<String> = cells
-                .iter()
-                .zip(&widths)
-                .map(|(c, width)| {
-                    let text = &w.out[c.0..c.1];
-                    let pad = width - text.chars().count();
-                    offsets.push((at, at + text.len()));
-                    at += text.len() + pad + 3;
-                    format!("{text}{}", " ".repeat(pad))
-                })
-                .collect();
-            lines.push(format!("| {} |", parts.join(" | ")));
-            line_cells.push(offsets);
-            if i == 0 {
-                let dashes: Vec<String> = align
-                    .iter()
-                    .zip(&widths)
-                    .map(|(a, width)| match a {
-                        Align::None => "-".repeat(*width),
-                        Align::Left => format!(":{}", "-".repeat(width - 1)),
-                        Align::Center => format!(":{}:", "-".repeat(width - 2)),
-                        Align::Right => format!("{}:", "-".repeat(width - 1)),
-                    })
-                    .collect();
-                lines.push(format!("| {} |", dashes.join(" | ")));
-                line_cells.push(Vec::new());
-            }
-        }
-        w.out.truncate(start);
-        placed.clear();
-        for (i, line) in lines.iter().enumerate() {
-            if i > 0 {
-                w.push(nl);
-                w.push(&prefix);
-            }
-            let row_start = w.out.len();
-            w.push(line);
-            if i != 1 {
-                let children = line_cells[i]
-                    .iter()
-                    .map(|&(from, to)| Placed {
-                        span: cell_span(&w.out, Span(row_start + from, row_start + to)),
-                        children: Vec::new(),
-                    })
-                    .collect();
-                placed.push(Placed {
-                    span: Span(row_start, w.out.len()),
-                    children,
-                });
             }
         }
     }

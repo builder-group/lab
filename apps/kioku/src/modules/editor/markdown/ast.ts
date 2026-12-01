@@ -12,12 +12,27 @@ export type TSpan = [number, number];
 
 export interface TMdDocument {
 	frontmatter?: { span: TSpan; yaml: TSpan };
+	/** The title a leading level-1 heading gives, `blocks[0]`, when the frontmatter has no `title:` */
+	title?: { span: TSpan; text: string };
 	blocks: TMdBlock[];
 }
 
+/** A block anchor, ` ^id`, kept and not shown */
+export interface TMdAnchor {
+	span: TSpan;
+	id: string;
+}
+
 export type TMdBlock = { span: TSpan } & (
-	| { type: 'paragraph'; content: TMdInline[]; attrs?: TMdAttrs }
-	| { type: 'heading'; level: number; setext?: boolean; content: TMdInline[]; attrs?: TMdAttrs }
+	| { type: 'paragraph'; content: TMdInline[]; attrs?: TMdAttrs; anchor?: TMdAnchor }
+	| {
+			type: 'heading';
+			level: number;
+			setext?: boolean;
+			content: TMdInline[];
+			attrs?: TMdAttrs;
+			anchor?: TMdAnchor;
+	  }
 	| {
 			type: 'item';
 			list: {
@@ -32,9 +47,12 @@ export type TMdBlock = { span: TSpan } & (
 			task?: { span: TSpan; checked: boolean };
 			indent: number;
 			lead?: number;
+			/** The attributes ending its first paragraph */
+			attrs?: TMdAttrs;
+			anchor?: TMdAnchor;
 			children: TMdBlock[];
 	  }
-	| { type: 'quote'; children: TMdBlock[] }
+	| { type: 'quote'; attrs?: TMdAttrs; anchor?: TMdAnchor; children: TMdBlock[] }
 	| {
 			type: 'callout';
 			kind: string;
@@ -42,6 +60,7 @@ export type TMdBlock = { span: TSpan } & (
 			fold?: string;
 			title?: TMdLine;
 			attrs?: TMdAttrs;
+			anchor?: TMdAnchor;
 			children: TMdBlock[];
 	  }
 	| {
@@ -50,6 +69,7 @@ export type TMdBlock = { span: TSpan } & (
 			fence: number;
 			title?: TMdLine;
 			attrs?: TMdAttrs;
+			anchor?: TMdAnchor;
 			closed: boolean;
 			children: TMdBlock[];
 	  }
@@ -57,16 +77,36 @@ export type TMdBlock = { span: TSpan } & (
 			type: 'code';
 			info?: string;
 			lang?: string;
+			attrs?: TMdAttrs;
+			anchor?: TMdAnchor;
 			fenced: boolean;
 			closed?: boolean;
 			source: TSpan;
 			text: string;
 	  }
-	| { type: 'fence'; name: string; info?: string; closed?: boolean; source: TSpan; text: string }
+	| {
+			type: 'fence';
+			/** The family after `kioku-`, or a third party's whole identity */
+			name: string;
+			/** The `@N` written; without one it reads as the current version */
+			version?: number;
+			attrs?: TMdAttrs;
+			anchor?: TMdAnchor;
+			info?: string;
+			closed?: boolean;
+			source: TSpan;
+			text: string;
+	  }
 	| { type: 'math'; closed?: boolean; source: TSpan; text: string }
 	| { type: 'table'; align: string[]; rows: TMdRow[] }
 	| { type: 'rule' }
 	| { type: 'html'; text: string }
+	// The reserved blocks, kept as written: a block comment, a footnote definition, a link reference definition and
+	// an anchor line
+	| { type: 'comment'; text: string; closed?: boolean }
+	| { type: 'footnote'; label: string; text: string }
+	| { type: 'definition'; text: string }
+	| { type: 'anchor_line'; id: string; text: string }
 );
 
 export interface TMdLine {
@@ -94,6 +134,8 @@ export type TMdInline = { span: TSpan } & (
 	| { type: 'span'; attrs: TMdAttrs; children: TMdInline[] }
 	| { type: 'math'; text: string; display?: boolean }
 	| { type: 'html'; text: string }
+	// Reserved, kept as written: a comment in a line, `%%…%%`, and a footnote reference, `[^1]`
+	| { type: 'comment' | 'footnote'; text: string }
 );
 
 // MARK: - Serialize
@@ -119,9 +161,11 @@ export type TEditNode = { span?: TSpan } & (
 			list: 'bullet' | 'ordered';
 			number?: number;
 			task?: boolean;
+			/** Written at the end of its first paragraph */
+			attrs?: TEditAttrs;
 			children: TEditBlock[];
 	  }
-	| { type: 'quote'; children: TEditBlock[] }
+	| { type: 'quote'; attrs?: TEditAttrs; children: TEditBlock[] }
 	| {
 			type: 'callout';
 			kind: string;
@@ -140,11 +184,19 @@ export type TEditNode = { span?: TSpan } & (
 			children: TEditBlock[];
 	  }
 	| { type: 'code'; info?: string; text: string; closed?: boolean }
-	| { type: 'fence'; name: string; info?: string; text: string; closed?: boolean }
+	| {
+			type: 'fence';
+			name: string;
+			/** Without one, the family's current version */
+			version?: number;
+			attrs?: TEditAttrs;
+			text: string;
+			closed?: boolean;
+	  }
 	| { type: 'math'; text: string; closed?: boolean }
 	| { type: 'table'; align: string[]; rows: TEditRow[] }
 	| { type: 'rule' }
-	| { type: 'html'; text: string }
+	| { type: 'html' | 'comment' | 'footnote' | 'definition' | 'anchor_line'; text: string }
 );
 
 export interface TEditAttrs {
@@ -172,7 +224,7 @@ export type TEditInlineNode = { span?: TSpan } & (
 	| { type: 'date'; value: string }
 	| { type: 'span'; attrs: TEditAttrs; children: TEditInline[] }
 	| { type: 'math'; text: string; display?: boolean }
-	| { type: 'html'; text: string }
+	| { type: 'html' | 'comment' | 'footnote'; text: string }
 );
 
 /** What `serialize_page` answers: the new text, each block's new span in the shape of the edit tree, the changes */
@@ -238,6 +290,8 @@ export function inlineToEdit(node: TMdInline): TEditInlineNode {
 		case 'text':
 		case 'code':
 		case 'html':
+		case 'comment':
+		case 'footnote':
 			return { type: node.type, text: node.text };
 		case 'soft_break':
 		case 'line_break':
@@ -268,10 +322,11 @@ export function blockToEdit(block: TMdBlock): TEditNode {
 				list: block.list.kind,
 				number: block.number,
 				task: block.task?.checked,
+				attrs: attrs(block.attrs),
 				children: children(block.children)
 			};
 		case 'quote':
-			return { type: 'quote', children: children(block.children) };
+			return { type: 'quote', attrs: attrs(block.attrs), children: children(block.children) };
 		case 'callout':
 			return {
 				type: 'callout',
@@ -297,7 +352,8 @@ export function blockToEdit(block: TMdBlock): TEditNode {
 			return {
 				type: 'fence',
 				name: block.name,
-				info: block.info,
+				version: block.version,
+				attrs: attrs(block.attrs),
 				text: block.text,
 				closed: block.closed
 			};
@@ -314,7 +370,11 @@ export function blockToEdit(block: TMdBlock): TEditNode {
 		case 'rule':
 			return { type: 'rule' };
 		case 'html':
-			return { type: 'html', text: block.text };
+		case 'comment':
+		case 'footnote':
+		case 'definition':
+		case 'anchor_line':
+			return { type: block.type, text: block.text };
 	}
 }
 

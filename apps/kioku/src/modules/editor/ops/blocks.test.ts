@@ -67,7 +67,7 @@ describe('block operations', () => {
 		const text = await page.run((tr) =>
 			moveRange(tr, blockRange(page.find('Move me')), { into: toggle.pos, isFirst: true })
 		);
-		expect(text).toBe(':::toggle Empty\nMove me\n:::\n');
+		expect(text).toBe(':::toggle Empty\n\nMove me\n\n:::\n');
 	});
 
 	it('should turn a toggle into text and put its blocks after it', async () => {

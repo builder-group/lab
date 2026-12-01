@@ -515,20 +515,20 @@
         "type": "item"
       },
       {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "gray"
+            }
+          ],
+          "span": [
+            495,
+            507
+          ]
+        },
         "children": [
           {
-            "attrs": {
-              "entries": [
-                {
-                  "key": "color",
-                  "value": "gray"
-                }
-              ],
-              "span": [
-                495,
-                507
-              ]
-            },
             "content": [
               {
                 "span": [

@@ -62,7 +62,11 @@ fn node(kind: EditKind) -> EditBlock {
 }
 
 fn paragraph(content: Vec<EditInline>, attrs: Option<EditAttrs>) -> EditBlock {
-    return node(EditKind::Paragraph { content, attrs });
+    return node(EditKind::Paragraph {
+        content,
+        attrs,
+        anchor: None,
+    });
 }
 
 fn children_of(cx: &mut dyn Cx, block: &Value) -> Vec<EditBlock> {
@@ -115,6 +119,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
                 setext: false,
                 content: title,
                 attrs: color_attrs(color, &[]),
+                anchor: None,
             })];
         }
         "bulleted_list_item" | "numbered_list_item" | "to_do" => {
@@ -134,6 +139,8 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
                 number,
                 task,
                 children,
+                attrs: None,
+                anchor: None,
             })];
         }
         "toggle" => {
@@ -147,7 +154,11 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         "quote" => {
             let mut children = vec![paragraph(text(cx), color_attrs(color, &[]))];
             children.extend(children_of(cx, block));
-            return vec![node(EditKind::Quote { children })];
+            return vec![node(EditKind::Quote {
+                attrs: None,
+                anchor: None,
+                children,
+            })];
         }
         "callout" => return vec![callout(cx, block)],
         "code" => {
@@ -260,7 +271,9 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         "table_of_contents" => {
             return vec![node(EditKind::Fence {
                 name: "contents".to_string(),
-                info: String::new(),
+                version: None,
+                attrs: None,
+                anchor: None,
                 text: String::new(),
                 closed: true,
             })];
@@ -323,6 +336,7 @@ fn directive(
         attrs,
         closed: true,
         children,
+        anchor: None,
     });
 }
 
@@ -394,6 +408,7 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
         title: None,
         attrs,
         children,
+        anchor: None,
     });
 }
 
@@ -531,7 +546,9 @@ fn web_block(name: &str, url: &str, caption: &str) -> Vec<EditBlock> {
     }
     return vec![node(EditKind::Fence {
         name: name.to_string(),
-        info: String::new(),
+        version: None,
+        attrs: None,
+        anchor: None,
         text: yaml,
         closed: true,
     })];

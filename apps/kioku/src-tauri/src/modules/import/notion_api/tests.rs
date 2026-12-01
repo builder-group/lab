@@ -652,6 +652,7 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
                 kind: kioku_markdown::EditKind::Paragraph {
                     content,
                     attrs: None,
+                    anchor: None,
                 },
             },
         ))],

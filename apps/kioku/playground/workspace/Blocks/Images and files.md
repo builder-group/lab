@@ -75,10 +75,9 @@ url: https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC
 title: A song
 ```
 
-```kioku-embed
+```kioku-embed@1 {height=300}
 url: https://www.google.com/maps/place/Kyoto+Station/@34.985,135.758,17z
 title: Kyoto Station
-height: 300
 ```
 
 ```kioku-embed

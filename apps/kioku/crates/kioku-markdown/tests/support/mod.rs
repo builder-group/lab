@@ -53,7 +53,7 @@ fn has_children(block: &Block) -> bool {
 fn children(block: &Block) -> &[Block] {
     match &block.kind {
         BlockKind::Item { children, .. }
-        | BlockKind::Quote { children }
+        | BlockKind::Quote { children, .. }
         | BlockKind::Callout { children, .. }
         | BlockKind::Directive { children, .. } => children,
         _ => &[],
@@ -117,7 +117,7 @@ pub fn edit_deepest(document: &Document, keep_line: bool) -> Option<(EditDocumen
         for &i in &path[1..] {
             block = match &mut block.kind {
                 BlockKind::Item { children, .. }
-                | BlockKind::Quote { children }
+                | BlockKind::Quote { children, .. }
                 | BlockKind::Callout { children, .. }
                 | BlockKind::Directive { children, .. } => &mut children[i],
                 _ => unreachable!("the path runs through containers"),
@@ -196,7 +196,7 @@ pub fn edit_deepest(document: &Document, keep_line: bool) -> Option<(EditDocumen
         let mut node = EditNode::from_block(block, &EditBlock::keep);
         match &mut node.kind {
             EditKind::Item { children, .. }
-            | EditKind::Quote { children }
+            | EditKind::Quote { children, .. }
             | EditKind::Callout { children, .. }
             | EditKind::Directive { children, .. } => *children = child_edits,
             _ => unreachable!("the path runs through containers"),
@@ -233,7 +233,7 @@ pub fn lift_children(document: &Document) -> Option<(EditDocument, Document)> {
     fn children_mut(block: &mut Block) -> &mut Vec<Block> {
         match &mut block.kind {
             BlockKind::Item { children, .. }
-            | BlockKind::Quote { children }
+            | BlockKind::Quote { children, .. }
             | BlockKind::Callout { children, .. }
             | BlockKind::Directive { children, .. } => children,
             _ => unreachable!("the path runs through containers"),
@@ -261,7 +261,7 @@ pub fn lift_children(document: &Document) -> Option<(EditDocument, Document)> {
             let mut node = EditNode::from_block(block, &EditBlock::keep);
             let edits = match &mut node.kind {
                 EditKind::Item { children, .. }
-                | EditKind::Quote { children }
+                | EditKind::Quote { children, .. }
                 | EditKind::Callout { children, .. }
                 | EditKind::Directive { children, .. } => children,
                 _ => unreachable!("the path runs through containers"),

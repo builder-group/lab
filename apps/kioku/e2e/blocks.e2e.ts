@@ -268,7 +268,7 @@ test.describe('blocks', () => {
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => workspace.read('Allotment.md'))
-			.toContain('### Water\n\n```kioku-contents\n```\n');
+			.toContain('### Water\n\n```kioku-contents@1\n```\n');
 		await expect(page.getByRole('navigation', { name: 'Table of contents' })).toHaveCount(2);
 	});
 

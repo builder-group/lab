@@ -247,7 +247,10 @@ const FORM_CONTENT: Record<string, TContentKind> = {
 	file: 'none'
 };
 
-/** The forms that end their first line with `{key=value}`; on the others only the form's own fields are attributes */
+/**
+ * The forms with `{key=value}`, ending their lead text or, for a fenced block, its opening line; on the others only
+ * the form's own fields are attributes
+ */
 const WITH_ATTRS = new Set([
 	'paragraph',
 	'heading',
@@ -255,6 +258,7 @@ const WITH_ATTRS = new Set([
 	'quote',
 	'callout',
 	'directive',
+	'fence',
 	'image',
 	'file'
 ]);

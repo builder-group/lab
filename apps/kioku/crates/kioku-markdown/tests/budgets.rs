@@ -69,6 +69,7 @@ fn a_long_page_parses_and_saves_within_its_budgets() {
                 },
             }))],
             attrs: None,
+            anchor: None,
         },
     }));
 

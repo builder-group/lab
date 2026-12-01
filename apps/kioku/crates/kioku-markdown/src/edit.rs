@@ -60,6 +60,9 @@ pub enum EditKind {
         content: Vec<EditInline>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<EditAttrs>,
+        /// The block anchor's id; without one, a node with an origin keeps its origin's
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<String>,
     },
     Heading {
         level: u8,
@@ -69,6 +72,9 @@ pub enum EditKind {
         content: Vec<EditInline>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<EditAttrs>,
+        /// The block anchor's id; without one, a node with an origin keeps its origin's
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<String>,
     },
     /// A list item. Consecutive items of the same kind form one list, with the marker of the items around them.
     Item {
@@ -79,9 +85,21 @@ pub enum EditKind {
         /// Whether a to-do is checked; `None` for an item that isn't a to-do
         #[serde(default, skip_serializing_if = "Option::is_none")]
         task: Option<bool>,
+        /// Written at the end of its first paragraph
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<EditAttrs>,
+        /// The block anchor's id; without one, a node with an origin keeps its origin's
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<String>,
         children: Vec<EditBlock>,
     },
     Quote {
+        /// Written at the end of its first paragraph
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<EditAttrs>,
+        /// The block anchor's id; without one, a node with an origin keeps its origin's
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<String>,
         children: Vec<EditBlock>,
     },
     Callout {
@@ -94,16 +112,23 @@ pub enum EditKind {
         title: Option<Vec<EditInline>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<EditAttrs>,
+        /// The block anchor's id; without one, a node with an origin keeps its origin's
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<String>,
         children: Vec<EditBlock>,
     },
-    /// `:::name Title {attrs}` … `:::`. The fence is as long as it must be to hold the directives inside it.
+    /// A container, `:::name Title {attrs}` … `:::`, its colons counted by section 10.4 of the spec
     Directive {
+        /// The identity, `toggle` or a third party's `acme-quiz@1`
         name: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         title: Option<Vec<EditInline>>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         attrs: Option<EditAttrs>,
-        /// `false` leaves it without a closing fence, when it's the last block in its container
+        /// The block anchor's id; without one, a node with an origin keeps its origin's
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<String>,
+        /// `false` leaves it without a closing line, when it's the last block in its container
         #[serde(default = "yes", skip_serializing_if = "is_true")]
         closed: bool,
         children: Vec<EditBlock>,
@@ -116,11 +141,18 @@ pub enum EditKind {
         #[serde(default = "yes", skip_serializing_if = "is_true")]
         closed: bool,
     },
+    /// A fenced block, ```` ```kioku-name@1 {attrs} ```` and its YAML
     Fence {
+        /// The family after `kioku-`, empty for a bare `kioku`, or a third party's whole identity
         name: String,
-        /// The whole info string, `kioku-name` and what follows it; empty writes `kioku-name`
-        #[serde(default, skip_serializing_if = "String::is_empty")]
-        info: String,
+        /// The `@N` to write; without one, the family's current version, see [`fence_version`](crate::fence_version)
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        version: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        attrs: Option<EditAttrs>,
+        /// The block anchor's id; without one, a node with an origin keeps its origin's
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        anchor: Option<String>,
         text: String,
         #[serde(default = "yes", skip_serializing_if = "is_true")]
         closed: bool,
@@ -137,6 +169,20 @@ pub enum EditKind {
     },
     Rule,
     Html {
+        text: String,
+    },
+    /// The reserved blocks, written as their lines: a block comment, a footnote definition, a link reference
+    /// definition and an anchor line
+    Comment {
+        text: String,
+    },
+    Footnote {
+        text: String,
+    },
+    Definition {
+        text: String,
+    },
+    AnchorLine {
         text: String,
     },
 }
@@ -249,6 +295,13 @@ pub enum EditInlineKind {
     Html {
         text: String,
     },
+    /// A comment in a line or a footnote reference, written as it is
+    Comment {
+        text: String,
+    },
+    Footnote {
+        text: String,
+    },
 }
 
 // MARK: - From a parsed page
@@ -284,35 +337,53 @@ impl EditNode {
     pub fn from_block(block: &Block, child: &dyn Fn(&Block) -> EditBlock) -> EditNode {
         let children = |blocks: &[Block]| blocks.iter().map(child).collect::<Vec<_>>();
         let attrs = |attrs: &Option<crate::ast::Attrs>| attrs.as_ref().map(EditAttrs::from);
+        let anchor = |anchor: &Option<crate::ast::Anchor>| anchor.as_ref().map(|a| a.id.clone());
         let kind = match &block.kind {
-            BlockKind::Paragraph { content, attrs: a } => EditKind::Paragraph {
+            BlockKind::Paragraph {
+                content,
+                attrs: a,
+                anchor: n,
+            } => EditKind::Paragraph {
                 content: EditInline::written_all(content),
                 attrs: attrs(a),
+                anchor: anchor(n),
             },
             BlockKind::Heading {
                 level,
                 setext,
                 content,
                 attrs: a,
+                anchor: n,
             } => EditKind::Heading {
                 level: *level,
                 setext: *setext,
                 content: EditInline::written_all(content),
                 attrs: attrs(a),
+                anchor: anchor(n),
             },
             BlockKind::Item {
                 list,
                 number,
                 task,
+                attrs: a,
+                anchor: n,
                 children: c,
                 ..
             } => EditKind::Item {
                 list: list.kind,
                 number: *number,
                 task: task.as_ref().map(|t| t.checked),
+                attrs: attrs(a),
+                anchor: anchor(n),
                 children: children(c),
             },
-            BlockKind::Quote { children: c } => EditKind::Quote {
+            BlockKind::Quote {
+                attrs: a,
+                anchor: n,
+                children: c,
+            } => EditKind::Quote {
+                attrs: attrs(a),
+                anchor: anchor(n),
                 children: children(c),
             },
             BlockKind::Callout {
@@ -321,6 +392,7 @@ impl EditNode {
                 fold,
                 title,
                 attrs: a,
+                anchor: n,
                 children: c,
             } => EditKind::Callout {
                 kind: kind.clone(),
@@ -328,12 +400,14 @@ impl EditNode {
                 fold: *fold,
                 title: title.as_ref().map(|t| EditInline::written_all(&t.content)),
                 attrs: attrs(a),
+                anchor: anchor(n),
                 children: children(c),
             },
             BlockKind::Directive {
                 name,
                 title,
                 attrs: a,
+                anchor: n,
                 closed,
                 children: c,
                 ..
@@ -341,6 +415,7 @@ impl EditNode {
                 name: name.clone(),
                 title: title.as_ref().map(|t| EditInline::written_all(&t.content)),
                 attrs: attrs(a),
+                anchor: anchor(n),
                 closed: *closed,
                 children: children(c),
             },
@@ -353,13 +428,17 @@ impl EditNode {
             },
             BlockKind::Fence {
                 name,
-                info,
+                version,
+                attrs: a,
+                anchor: n,
                 text,
                 closed,
                 ..
             } => EditKind::Fence {
                 name: name.clone(),
-                info: info.clone(),
+                version: *version,
+                attrs: attrs(a),
+                anchor: anchor(n),
                 text: text.clone(),
                 closed: *closed,
             },
@@ -386,6 +465,10 @@ impl EditNode {
             },
             BlockKind::Rule => EditKind::Rule,
             BlockKind::Html { text } => EditKind::Html { text: text.clone() },
+            BlockKind::Comment { text, .. } => EditKind::Comment { text: text.clone() },
+            BlockKind::Footnote { text, .. } => EditKind::Footnote { text: text.clone() },
+            BlockKind::Definition { text } => EditKind::Definition { text: text.clone() },
+            BlockKind::AnchorLine { text, .. } => EditKind::AnchorLine { text: text.clone() },
         };
         EditNode {
             span: Some(block.span),
@@ -478,6 +561,8 @@ impl EditInline {
                 display: *display,
             },
             InlineKind::Html { text } => EditInlineKind::Html { text: text.clone() },
+            InlineKind::Comment { text } => EditInlineKind::Comment { text: text.clone() },
+            InlineKind::Footnote { text } => EditInlineKind::Footnote { text: text.clone() },
         };
         EditInline::Node(Box::new(EditInlineNode {
             span: Some(node.span),

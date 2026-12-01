@@ -185,7 +185,7 @@ fn touches(change: Span, block: Span, container: bool) -> bool {
 fn children(block: &Block) -> Option<&[Block]> {
     match &block.kind {
         BlockKind::Item { children, .. }
-        | BlockKind::Quote { children }
+        | BlockKind::Quote { children, .. }
         | BlockKind::Callout { children, .. }
         | BlockKind::Directive { children, .. } => Some(children),
         _ => None,
@@ -208,13 +208,17 @@ fn kind_name(kind: &BlockKind) -> &'static str {
         BlockKind::Item { .. } => "list item",
         BlockKind::Quote { .. } => "quote",
         BlockKind::Callout { .. } => "callout",
-        BlockKind::Directive { .. } => "directive",
+        BlockKind::Directive { .. } => "container",
         BlockKind::Code { .. } => "code block",
         BlockKind::Fence { .. } => "fence",
         BlockKind::Math { .. } => "math block",
         BlockKind::Table { .. } => "table",
         BlockKind::Rule => "divider",
         BlockKind::Html { .. } => "HTML block",
+        BlockKind::Comment { .. } => "comment",
+        BlockKind::Footnote { .. } => "footnote definition",
+        BlockKind::Definition { .. } => "link reference definition",
+        BlockKind::AnchorLine { .. } => "anchor line",
     }
 }
 
@@ -229,20 +233,31 @@ pub(crate) fn normalized(block: &Block) -> Block {
 fn strip_block(block: &mut Block) {
     block.span = Span::default();
     match &mut block.kind {
-        BlockKind::Paragraph { content, attrs } | BlockKind::Heading { content, attrs, .. } => {
+        BlockKind::Paragraph {
+            content,
+            attrs,
+            anchor,
+        }
+        | BlockKind::Heading {
+            content,
+            attrs,
+            anchor,
+            ..
+        } => {
             strip_inlines(content);
-            if let Some(attrs) = attrs {
-                attrs.span = Span::default();
-            }
+            strip_tail(attrs, anchor);
         }
         BlockKind::Item {
             list,
             marker,
             task,
             lead,
+            attrs,
+            anchor,
             children,
             ..
         } => {
+            strip_tail(attrs, anchor);
             *lead = 0;
             list.span = Span::default();
             list.start = None;
@@ -253,16 +268,25 @@ fn strip_block(block: &mut Block) {
             }
             children.iter_mut().for_each(strip_block);
         }
-        BlockKind::Quote { children } => children.iter_mut().for_each(strip_block),
+        BlockKind::Quote {
+            attrs,
+            anchor,
+            children,
+        } => {
+            strip_tail(attrs, anchor);
+            children.iter_mut().for_each(strip_block);
+        }
         BlockKind::Callout {
             title,
             attrs,
+            anchor,
             children,
             ..
         }
         | BlockKind::Directive {
             title,
             attrs,
+            anchor,
             children,
             ..
         } => {
@@ -270,14 +294,25 @@ fn strip_block(block: &mut Block) {
                 title.span = Span::default();
                 strip_inlines(&mut title.content);
             }
-            if let Some(attrs) = attrs {
-                attrs.span = Span::default();
-            }
+            strip_tail(attrs, anchor);
             children.iter_mut().for_each(strip_block);
         }
-        BlockKind::Code { source, .. }
-        | BlockKind::Fence { source, .. }
-        | BlockKind::Math { source, .. } => *source = Span::default(),
+        BlockKind::Code {
+            source,
+            attrs,
+            anchor,
+            ..
+        }
+        | BlockKind::Fence {
+            source,
+            attrs,
+            anchor,
+            ..
+        } => {
+            *source = Span::default();
+            strip_tail(attrs, anchor);
+        }
+        BlockKind::Math { source, .. } => *source = Span::default(),
         BlockKind::Table { rows, .. } => {
             for row in rows {
                 row.span = Span::default();
@@ -287,7 +322,21 @@ fn strip_block(block: &mut Block) {
                 }
             }
         }
-        BlockKind::Rule | BlockKind::Html { .. } => {}
+        BlockKind::Rule
+        | BlockKind::Html { .. }
+        | BlockKind::Comment { .. }
+        | BlockKind::Footnote { .. }
+        | BlockKind::Definition { .. }
+        | BlockKind::AnchorLine { .. } => {}
+    }
+}
+
+fn strip_tail(attrs: &mut Option<crate::ast::Attrs>, anchor: &mut Option<crate::ast::Anchor>) {
+    if let Some(attrs) = attrs {
+        attrs.span = Span::default();
+    }
+    if let Some(anchor) = anchor {
+        anchor.span = Span::default();
     }
 }
 

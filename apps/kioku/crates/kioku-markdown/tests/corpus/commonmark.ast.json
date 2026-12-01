@@ -599,6 +599,30 @@
       },
       {
         "span": [
+          638,
+          668
+        ],
+        "text": "[ref]: https://example.com/ref",
+        "type": "definition"
+      },
+      {
+        "span": [
+          669,
+          711
+        ],
+        "text": "[collapsed]: https://example.com/collapsed",
+        "type": "definition"
+      },
+      {
+        "span": [
+          712,
+          752
+        ],
+        "text": "[shortcut]: https://example.com/shortcut",
+        "type": "definition"
+      },
+      {
+        "span": [
           754,
           757
         ],
@@ -777,7 +801,14 @@
         ],
         "type": "paragraph"
       }
-    ]
+    ],
+    "title": {
+      "span": [
+        0,
+        13
+      ],
+      "text": "Heading one"
+    }
   },
   "extract": {
     "dates": [],

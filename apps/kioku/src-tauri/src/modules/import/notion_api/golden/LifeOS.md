@@ -11,7 +11,6 @@ order:
   - Journal
   - Weekly reviews
 ---
-
 # Dashboard {color=blue}
 
 Plan with **focus** and [*care*]{color=red}, see [[Weekly review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[Weekly review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and Untitled.
@@ -25,22 +24,29 @@ Plan with **focus** and [*care*]{color=red}, see [[Weekly review]] on @2026-12-0
 > Careful
 
 :::toggle More {color=purple}
+
 - One
 - Two {color=red}
+
 :::
 
 :::toggle Plans {level=2}
+
 - [x] Pack
 - [ ] Book
+
 :::
 
 ::::columns
-:::column{width=0.5}
+:::column {width=0.5}
+
 Left
+
 :::
 
-:::column{width=1.5}
-```kioku-view
+:::column {width=1.5}
+
+```kioku-view@1
 # From Notion, High first: grouped by status group, here by each status
 database: LifeOS/Tasks
 tabs:
@@ -62,6 +68,7 @@ tabs:
   - name: Second tab
     type: table
 ```
+
 :::
 ::::
 
@@ -86,12 +93,12 @@ $$
 
 [Plan.pdf](LifeOS/Plan.pdf)
 
-```kioku-bookmark
+```kioku-bookmark@1
 url: https://example.com/article
 caption: Article
 ```
 
-```kioku-embed
+```kioku-embed@1
 url: https://www.youtube.com/watch?v=abc
 ```
 
@@ -99,14 +106,14 @@ url: https://www.youtube.com/watch?v=abc
 
 ![Birdsong.m4a](LifeOS/Birdsong.m4a)
 
-```kioku-embed
+```kioku-embed@1
 url: https://youtu.be/QEcGImetsBc?t=42
 caption: The talk
 ```
 
 ![surf.mp4](https://example.com/clips/surf.mp4)
 
-```kioku-bookmark
+```kioku-bookmark@1
 url: https://github.com/example/repo/pull/1
 ```
 
@@ -114,19 +121,19 @@ url: https://github.com/example/repo/pull/1
 
 Synced text
 
-| Item     | Qty |
-| -------- | --- |
-| **Tent** | 1   |
+| Item | Qty |
+| --- | --- |
+| **Tent** | 1 |
 
 [[Weekly review]]
 
 [[Projects]]
 
-```kioku-view
+```kioku-view@1
 database: LifeOS/Archive
 ```
 
-```kioku-view
+```kioku-view@1
 database: LifeOS/Tasks
 view: All tasks
 ```
@@ -136,15 +143,19 @@ view: All tasks
 1. First
 2. Second
 
-```kioku-contents
+```kioku-contents@1
 ```
 
 #### Small print
 
 :::toggle Overview
+
 Tab one
+
 :::
 
 :::toggle Details
+
 Tab two
+
 :::

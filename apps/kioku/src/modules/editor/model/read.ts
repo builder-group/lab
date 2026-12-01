@@ -94,10 +94,10 @@ export function readBlock(
 					: block.number != null
 						? { number: block.number }
 						: {};
-			return firstLineBlock(spec, native, block.children, make);
+			return firstLineBlock(spec, native, block.children, block.attrs, make);
 		}
 		case 'quote':
-			return firstLineBlock(spec, {}, block.children, make);
+			return firstLineBlock(spec, {}, block.children, block.attrs, make);
 		case 'callout': {
 			const form = { metadata: block.metadata, fold: block.fold };
 			const attrs = calloutAttrs(spec, block.kind, block.metadata, block.attrs);
@@ -151,7 +151,7 @@ export function readBlock(
 		}
 		case 'fence':
 			return make(
-				{ data: withDefaults(spec), form: { info: block.info } },
+				{ ...attrsOf(spec, {}, block.attrs), form: { version: block.version } },
 				nodeType('atom').create({ text: block.text }),
 				[]
 			);
@@ -203,22 +203,26 @@ function isCellsOnly(text: string, row: TMdRow): boolean {
 	});
 }
 
-/** A list item, quote or untitled callout: its first paragraph is its line, the rest its nested blocks */
+/**
+ * A list item or quote: its first paragraph is its line, the rest its nested blocks. The attributes ending that
+ * paragraph are the item's or quote's, as the crate reads them.
+ */
 function firstLineBlock(
 	spec: TBlockDefinition,
 	native: TBlockAttrs,
 	blocks: readonly TMdBlock[],
+	attrs: TMdAttrs | undefined,
 	make: (attrs: Partial<TBlockNodeAttrs>, first: Node, nested: readonly TMdBlock[]) => Node
 ): Node {
 	const [first, ...rest] = blocks;
 	if (first?.type === 'paragraph') {
 		return make(
-			{ ...attrsOf(spec, native, first.attrs), lineFrom: 'child' },
+			{ ...attrsOf(spec, native, attrs), lineFrom: 'child' },
 			lineOf(first.span, first.content),
 			rest
 		);
 	}
-	return make({ ...attrsOf(spec, native, undefined), lineFrom: 'child' }, emptyLine(), blocks);
+	return make({ ...attrsOf(spec, native, attrs), lineFrom: 'child' }, emptyLine(), blocks);
 }
 
 /**

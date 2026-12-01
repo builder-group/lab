@@ -8,8 +8,9 @@
 use comrak::nodes::{AstNode, NodeValue};
 use comrak::{parse_document, Arena};
 
-use super::{options, Ctx};
-use crate::ast::{Attrs, Inline, InlineKind, Span, UNDERLINE};
+use super::plan::Plan;
+use super::{options, syntax, Ctx};
+use crate::ast::{Anchor, Attrs, Inline, InlineKind, Span, UNDERLINE};
 use crate::{attrs, date};
 
 /// Marks a value byte inside an escape or entity, where a text node can't be split
@@ -22,9 +23,78 @@ impl Ctx<'_> {
             .children()
             .filter_map(|child| self.inline(child))
             .collect();
+        let nodes = self.reserved(nodes);
         let nodes = self.bracket_spans(nodes);
         let nodes = underlines(nodes);
         self.dates(nodes)
+    }
+
+    // MARK: - Reserved forms
+
+    /// Splits comments in a line, `%%…%%`, and footnote references, `[^1]`, out of text nodes, kept as written. A
+    /// comment's inside was read with its punctuation replaced, so it is in one text node.
+    fn reserved(&self, nodes: Vec<Inline>) -> Vec<Inline> {
+        let mut out = Vec::with_capacity(nodes.len());
+        for node in nodes {
+            let InlineKind::Text { text } = &node.kind else {
+                out.push(node);
+                continue;
+            };
+            if !text.contains("%%") && !text.contains("[^") {
+                out.push(node);
+                continue;
+            }
+            let Some(map) = self.map(&node) else {
+                out.push(node);
+                continue;
+            };
+            let mut last = 0;
+            let mut k = 0;
+            while k < text.len() {
+                let found = if text[k..].starts_with("%%") && literal(&map, k, k + 2) {
+                    let inside = node.span.0 + map[k] + 2;
+                    self.plan
+                        .inline
+                        .iter()
+                        .find(|(from, _)| *from == inside)
+                        .and_then(|&(_, to)| {
+                            let close =
+                                (k + 2..text.len()).find(|&j| node.span.0 + map[j] == to)?;
+                            (text[close..].starts_with("%%") && literal(&map, close, close + 2))
+                                .then(|| (close + 2, true))
+                        })
+                } else if text[k..].starts_with("[^") && literal(&map, k, k + 2) {
+                    footnote_label(&text[k + 2..])
+                        .filter(|len| literal(&map, k, k + 3 + len))
+                        .map(|len| (k + 3 + len, false))
+                } else {
+                    None
+                };
+                let Some((end, comment)) = found else {
+                    k += text[k..].chars().next().map_or(1, char::len_utf8);
+                    continue;
+                };
+                out.extend(piece(&node, &map, last, k));
+                let span = Span(node.span.0 + map[k], node.span.0 + map[end]);
+                let source = span.of(self.text).to_string();
+                out.push(Inline {
+                    span,
+                    kind: if comment {
+                        InlineKind::Comment { text: source }
+                    } else {
+                        InlineKind::Footnote { text: source }
+                    },
+                });
+                last = end;
+                k = end;
+            }
+            if last == 0 {
+                out.push(node);
+            } else {
+                out.extend(piece(&node, &map, last, text.len()));
+            }
+        }
+        out
     }
 
     fn inline<'a>(&self, node: &'a AstNode<'a>) -> Option<Inline> {
@@ -83,11 +153,24 @@ impl Ctx<'_> {
                     children,
                 }
             }
-            NodeValue::Math(math) => InlineKind::Math {
-                text: math.literal.clone(),
-                display: math.display_math,
-            },
+            NodeValue::Math(math) => {
+                // `$`s inside were read with other bytes, see `plan.rs`
+                let delimiter = if math.display_math { 2 } else { 1 };
+                let source = span.of(self.text);
+                let text = if self.patched(span) && source.len() >= 2 * delimiter {
+                    source[delimiter..source.len() - delimiter].to_string()
+                } else {
+                    math.literal.clone()
+                };
+                InlineKind::Math {
+                    text,
+                    display: math.display_math,
+                }
+            }
             NodeValue::HtmlInline(html) => InlineKind::Html { text: html.clone() },
+            NodeValue::FootnoteReference(_) => InlineKind::Footnote {
+                text: span.of(self.text).to_string(),
+            },
             // Nothing else is turned on; keep anything unexpected as written
             _ => InlineKind::Text {
                 text: span.of(self.text).to_string(),
@@ -284,57 +367,65 @@ impl Ctx<'_> {
         }
     }
 
-    // MARK: - Block attributes
+    // MARK: - Block attributes and anchors
 
-    /// Takes `{attrs}` off the end of the first line, after a space
-    pub(crate) fn line_attrs(&self, content: &mut Vec<Inline>) -> Option<Attrs> {
-        let line_end = content
-            .iter()
-            .position(|node| matches!(node.kind, InlineKind::SoftBreak | InlineKind::LineBreak))
-            .unwrap_or(content.len());
-        let index = line_end.checked_sub(1)?;
+    /// Takes the attributes and anchor off the end of a lead text, its last line: `text {attrs} ^id`, after a
+    /// space each. A lead text that is only attributes is empty text with those attributes.
+    pub(crate) fn lead_tail(&self, content: &mut Vec<Inline>) -> (Option<Attrs>, Option<Anchor>) {
+        let Some(index) = content.len().checked_sub(1) else {
+            return (None, None);
+        };
         let node = &content[index];
         let InlineKind::Text { text } = &node.kind else {
-            return None;
+            return (None, None);
         };
-        let (found, text_end) = attrs::split_trailing(text)?;
-        let map = self.map(node)?;
-        if !literal(&map, text_end, found.span.1) {
-            return None;
-        }
+        let Some(map) = self.map(node) else {
+            return (None, None);
+        };
         let base = node.span.0;
-        let attrs = Attrs {
-            span: Span(base + map[found.span.0], base + map[found.span.1]),
-            ..found
-        };
-        match piece(node, &map, 0, text_end) {
-            Some(rest) => content[index] = rest,
-            None => {
-                content.remove(index);
+        let at = |k: usize| base + map[k];
+        let mut cut = text.len();
+        let mut anchor = None;
+        if let Some((caret, id_end, text_end)) = syntax::trailing_anchor(text) {
+            if literal(&map, caret, id_end) {
+                anchor = Some(Anchor {
+                    span: Span(at(caret), at(id_end)),
+                    id: text[caret + 1..id_end].to_string(),
+                });
+                cut = text_end;
             }
         }
-        Some(attrs)
-    }
-
-    /// Takes attributes that are all of a title, as in `> [!note] {background=red}`
-    pub(crate) fn whole_attrs(&self, content: &mut Vec<Inline>) -> Option<Attrs> {
-        let [node] = content.as_slice() else {
-            return None;
-        };
-        let InlineKind::Text { text } = &node.kind else {
-            return None;
-        };
-        let (found, end) = attrs::parse_braced(text, 0)?;
-        let map = self.map(node)?;
-        if !text[end..].trim().is_empty() || !literal(&map, 0, end) {
-            return None;
+        let head = &text[..cut];
+        let mut attrs = None;
+        if let Some((found, text_end)) = attrs::split_trailing(head) {
+            if literal(&map, text_end, found.span.1) {
+                attrs = Some(Attrs {
+                    span: Span(at(found.span.0), at(found.span.1)),
+                    ..found
+                });
+                cut = text_end;
+            }
+        } else if index == 0 {
+            let lead = head.len() - head.trim_start_matches([' ', '\t']).len();
+            if let Some((found, end)) = attrs::parse_braced(head, lead) {
+                if end == head.trim_end_matches([' ', '\t']).len() && literal(&map, lead, end) {
+                    attrs = Some(Attrs {
+                        span: Span(at(found.span.0), at(found.span.1)),
+                        ..found
+                    });
+                    cut = 0;
+                }
+            }
         }
-        let attrs = Attrs {
-            span: Span(node.span.0 + map[0], node.span.0 + map[end]),
-            ..found
-        };
-        content.clear();
-        Some(attrs)
+        if attrs.is_some() || anchor.is_some() {
+            match piece(node, &map, 0, cut) {
+                Some(rest) if !rest_is_blank(&rest) => content[index] = rest,
+                _ => {
+                    content.remove(index);
+                }
+            }
+        }
+        (attrs, anchor)
     }
 
     /// A text node's alignment with its source in the original text
@@ -428,7 +519,19 @@ fn parse_line(source: &str) -> Option<Vec<Inline>> {
     if children.next().is_some() || !matches!(paragraph.data.borrow().value, NodeValue::Paragraph) {
         return None;
     }
-    Some(Ctx::new(source, source, &[]).inlines(paragraph))
+    let plan = Plan::default();
+    Some(Ctx::new(source, source, &[], &plan).inlines(paragraph))
+}
+
+/// The length of a footnote reference's label at the start of `text`, after `[^`, when a `]` closes it
+fn footnote_label(text: &str) -> Option<usize> {
+    let len = text.find(|c: char| c == ']' || c == '[' || c.is_whitespace())?;
+    (len > 0 && text[len..].starts_with(']')).then_some(len)
+}
+
+/// Whether a text node is only spaces, as the space before a block's attributes is
+fn rest_is_blank(node: &Inline) -> bool {
+    matches!(&node.kind, InlineKind::Text { text } if text.trim().is_empty())
 }
 
 fn shift(nodes: &mut [Inline], f: &dyn Fn(usize) -> usize) {

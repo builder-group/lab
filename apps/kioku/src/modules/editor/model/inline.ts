@@ -136,6 +136,8 @@ function labelOf(node: TMdInline): string {
 		case 'code':
 			return node.text;
 		case 'html':
+		case 'comment':
+		case 'footnote':
 			return node.text;
 		case 'soft_break':
 		case 'line_break':

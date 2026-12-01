@@ -16,6 +16,18 @@
         "type": "fence"
       },
       {
+        "attrs": {
+          "entries": [
+            {
+              "key": "height",
+              "value": "200"
+            }
+          ],
+          "span": [
+            77,
+            89
+          ]
+        },
         "info": "kioku-chart {height=200}",
         "name": "chart",
         "source": [
