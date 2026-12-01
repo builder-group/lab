@@ -1,7 +1,7 @@
 # Files Are the Truth
 
 Date: 2026-11-27
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-01
 Status: accepted
 
 ## Context
@@ -39,19 +39,19 @@ This is the current fit.
 
 A workspace is a folder of plain files in a git repository, described in full in [workspace format](../workspace-format.md):
 
-- A page is a `.md` file. Its title is its file name, and its properties are YAML frontmatter, read with the YAML 1.2 core schema.
-- A database is a folder with a `database.yaml`. Its rows are the `.md` files directly inside it, and titles are unique within it.
+- A page is a `.md` file. Its title is `title:` in its frontmatter, and its file name a slug of the title that follows it when the title changes in Kioku. Its properties are YAML frontmatter, read with the YAML 1.2 core schema.
+- A database is a folder named by the slug of its title, with a `database.yaml` that holds the title. Its rows are the `.md` files directly inside it; two rows may share a title, since their file names differ.
 - Workspace settings are an optional `kioku.yaml` at the root.
 - Images and attachments are files beside their pages, linked by relative path, see [media in plain git](media-in-plain-git.md).
 - Computed values are never written to files: reverse relations, rollups, formulas, created and edited times and search live in the index, a cache that rebuilds itself when deleted.
 - A page is identified by its path. There is no `id:` in frontmatter, and blocks carry no ids in the file.
-- `database.yaml` and `kioku.yaml` name their format with a `kioku:` tag. Files are read tolerantly, and a file in a newer format is read but never written. Kioku never rewrites a file to move it to another format; a change that needs one comes with a one-off script.
+- `database.yaml` and `kioku.yaml` name their format with a `$kioku:` tag, and `kioku.yaml`'s covers every page. Files are read tolerantly. A file in a newer format is never written. A format change that an older reader would misread comes with a migration in `kioku-format` and an update step the person runs as one version, the first after release. See [format versions](format-versions.md).
 
 ## Consequences
 
 - Any change made outside Kioku is just a change of files. Kioku notices it and shows it for review, see [versions and sync](../versions-and-sync.md).
-- Because a page is its path, a rename or move rewrites every link to it in the same operation, and links by title need a resolution rule and an ambiguity state.
-- Unique titles in a database follow from links and relations naming rows by title.
+- Because a page is its path, a rename, move or new title rewrites every link that would no longer name it in the same operation. Links name pages by file name first and by title or alias last, so they need a resolution rule and an ambiguity state.
+- The title is data, so it holds any character, and a database's Name is a frontmatter value like its other properties. The file name is a slug, which Finder and Obsidian show instead of the title.
 - An `id:` in every page would have made renames trivial, at the cost of noise in every file, ids that other tools and copies duplicate, and a rule every agent must keep. Block links aren't built; the attribute syntax already keeps `{#id}`, which is where a block's id would go when something refers to it.
 - A database of hundreds of thousands of rows without page text would be better as one CSV file, which the format doesn't support.
 - The index must follow the files. Kioku watches the folder rather than owning the data, see [architecture](../architecture.md#the-index).

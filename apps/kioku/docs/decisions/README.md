@@ -10,6 +10,7 @@ Lasting decisions about Kioku, each with the options weighed and the reasons for
 ## Files and history
 
 - [Files are the truth](files-are-the-truth.md): Markdown with frontmatter, a database as a folder with `database.yaml`, computed values only in the index
+- [Format versions](format-versions.md): `$kioku:` tags in `kioku.yaml` and `database.yaml`, untagged is current, newer read-only, migrations in `kioku-format` and an update step with the first breaking change
 - [A fixed grammar, extended by name](fixed-grammar.md): directives, `kioku-` fences and attributes instead of HTML or new syntax
 - [Versions are git commits](versions-are-git-commits.md): the system `git` CLI, and Kioku's records in the checkout's git folder
 - [Media in plain git](media-in-plain-git.md): files beside their pages, linked by relative path, with no store named in the format

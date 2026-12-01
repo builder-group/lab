@@ -4,7 +4,7 @@ Kioku is a local-first notes app in the spirit of Notion, on plain Markdown and 
 
 ## Principles
 
-- **Files are the truth.** A workspace is a folder anyone can read, diff and edit without Kioku. Everything Kioku knows beyond the files, such as the index, is a cache it can rebuild. A change to what Kioku writes is a change to the [workspace format](docs/workspace-format.md), and never needs a migration of people's files in place.
+- **Files are the truth.** A workspace is a folder anyone can read, diff and edit without Kioku. Everything Kioku knows beyond the files, such as the index, is a cache it can rebuild. A change to what Kioku writes is a change to the [workspace format](docs/workspace-format.md). One an older reader would misread bumps the format's version with a migration in `kioku-format`'s chain, and an update step the person runs as one version comes with the first such change after release; nothing rewrites people's files on its own, see [format versions](docs/decisions/format-versions.md).
 - **One write pipeline.** Every change of a workspace's files, by the person or an agent, is an op of `pages::apply` in Rust, under one lock, with the same checks, merges and records. Never write a file from a command of its own or from the window.
 - **One owner per rule.** Each rule lives in one place, and everything else asks it: file names, frontmatter and the format's versions in the `kioku-format` crate, `database.yaml` in `database::definition`, Markdown in the `kioku-markdown` crate, an open page in its `PageCx`. Rust works out what a rule decides and the window shows it, so the window never parses Markdown or names a file.
 - **Personal state stays off the workspace.** Open tabs, the theme, open toggles and how versions are made belong to one person on one device: they live in the window's storage or in git's own folder, never in the workspace's files, versions or sync.
@@ -18,7 +18,7 @@ Rust, a Cargo workspace at the app's root:
 - `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
 - `src-tauri/src/environment/`: what every module runs on: the app's identity in `configs/`, the workspace registry and its lock, events, git, and Kioku's local records
 - `src-tauri/src/modules/`: one folder per feature: `workspace`, `files`, `pages` (with `apply`), `database`, `templates`, `index`, `history`, `changes`, `sync`, `trash`, `agents` (`kioku mcp`), `import` (Notion) and `markdown`
-- `crates/kioku-format/`: the workspace format's rules that need no disk: file names, the format's own files and versions, frontmatter editing, YAML merge and the sidebar's order
+- `crates/kioku-format/`: the workspace format's rules that need no disk: file names, titles, which page a link names, the format's own files, versions and their update step, frontmatter editing, YAML merge and the sidebar's order
 - `crates/kioku-markdown/`: the Markdown engine, which parses a page into blocks with byte spans and writes edits back byte for byte
 
 The window, React under `src/`:
