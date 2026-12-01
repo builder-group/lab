@@ -113,7 +113,7 @@ function prefersReducedMotion(): boolean {
 /**
  * The side peek as a panel of its own beside the page's, like it in rounding and shadow, with the window's
  * background between them. Dragging the gap sets its width, kept per device; the page and the peek each keep a
- * smallest width, the page's winning in a narrow window. With its page info open it widens by the panel's width where
+ * smallest width, the page's winning in a narrow window, where the peek narrows and then opens over the page. With its page info open it widens by the panel's width where
  * the window has room.
  */
 const SidePeek: React.FC<{
@@ -161,8 +161,15 @@ const SidePeek: React.FC<{
 		return () => observer.disconnect();
 	}, []);
 
-	const max = Math.max(PEEK_MIN, (space ?? PEEK_MAX) - reserved);
-	const shown = Math.round(Math.min(max, Math.max(PEEK_MIN, width + extra)));
+	// The page keeps its smallest width: the peek narrows to give it room, and where even its narrowest doesn't fit
+	// beside the page, it opens over the page's right edge, as the page panel does, the page keeping its width under it
+	const room = (space ?? PEEK_MAX) - reserved;
+	const isOver = space != null && room < PEEK_NARROWEST;
+	const max = isOver
+		? Math.max(PEEK_MIN, (space ?? 0) + PEEK_GAP + PAGE_MIN - OVER_MARGIN)
+		: Math.max(PEEK_NARROWEST, room);
+	const min = Math.min(PEEK_MIN, max);
+	const shown = Math.round(Math.min(max, Math.max(min, width + extra)));
 	return (
 		<aside
 			ref={ref}
@@ -177,8 +184,10 @@ const SidePeek: React.FC<{
 				}
 			}}
 			// Its width eases open from nothing, as the page panel's does, so the page makes room as it comes in
+			data-over={isOver ? '' : undefined}
 			className={cn(
-				'relative ml-2 flex shrink-0 starting:w-0!',
+				'flex shrink-0 starting:w-0!',
+				isOver ? 'absolute top-0 right-2 bottom-2 z-[5]' : 'relative ml-2',
 				isResizing
 					? 'transition-none'
 					: cn(
@@ -191,7 +200,7 @@ const SidePeek: React.FC<{
 				edge="left"
 				label="Resize side peek"
 				size={shown}
-				min={PEEK_MIN + extra}
+				min={Math.min(PEEK_MIN + extra, max)}
 				max={max}
 				onResize={(next) => {
 					setIsResizing(true);
@@ -213,6 +222,7 @@ const SidePeek: React.FC<{
 					style={{ width: shown }}
 					className={cn(
 						'@container shrink-0 transition-[opacity,translate] motion-reduce:transition-none',
+						isOver && 'shadow-overlay',
 						isLeaving
 							? 'translate-x-4 opacity-0 duration-[120ms]'
 							: 'ease-out-quint duration-base delay-[40ms] starting:translate-x-4 starting:opacity-0'
@@ -231,6 +241,10 @@ const PEEK_MIN = 360;
 const PEEK_MAX = 860;
 const PAGE_MIN = 420;
 const PEEK_GAP = 8;
+// The narrowest the peek gets to leave the page its smallest width, before it opens over the page instead
+const PEEK_NARROWEST = 280;
+// What of the page shows left of a peek over it, at the least
+const OVER_MARGIN = 48;
 
 /**
  * Whether a window whose main area is `width` wide, without its padding, holds the page at its smallest, the page panel

@@ -78,6 +78,31 @@ test.describe('row peek', () => {
 			.toContain('A house of tides.');
 	});
 
+	test('should narrow the side peek in a narrow window, keeping the page its smallest width with its toolbar', async ({
+		page,
+		workspace
+	}) => {
+		await page.setViewportSize({ width: 1000, height: 800 });
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await openRow(page, 'Piranesi');
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Piranesi');
+
+		// The page keeps its 420px, within a hairline, its toolbar's New inside it
+		const scroller = page.locator('[data-page-scroll]').first();
+		const pageBox = await scroller.boundingBox();
+		expect(pageBox?.width ?? 0).toBeGreaterThanOrEqual(419);
+		const newButton = await page
+			.getByRole('button', { name: 'New page in Reading list', exact: true })
+			.boundingBox();
+		expect((newButton?.x ?? 0) + (newButton?.width ?? 0)).toBeLessThanOrEqual(
+			(pageBox?.x ?? 0) + (pageBox?.width ?? 0)
+		);
+		await page.keyboard.press('Escape');
+		await expect(peek).toBeHidden();
+	});
+
 	test('should open a table’s new row in the side peek, with the keys typed at once in its title and text', async ({
 		page,
 		workspace

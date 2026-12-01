@@ -1003,7 +1003,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					) : (
 						// A database's +, as its New: a row from its default template, opened here
 						<IconButton
-							label={`New page in ${node.title}`}
+							label="New page inside"
 							size="2xs"
 							tabIndex={-1}
 							onClick={() =>

@@ -99,7 +99,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 				<Sidebar shell={shell} onSwitch={onSwitch} onNewSample={onNewSample} onClose={onClose} />
 				<main
 					ref={mainRef}
-					className={cn('isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}
+					className={cn('relative isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}
 				>
 					<Card
 						variant="panel"

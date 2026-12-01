@@ -87,9 +87,12 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 		onSearch
 	} = props;
 	const barRef = React.useRef<HTMLDivElement>(null);
-	const width = useBoxWidth(barRef, isCompact);
-	const isFolded = width != null && width < FULL_BAR;
-	const isNarrow = width != null && width < NARROW_BAR;
+	const width = useBoxWidth(barRef);
+	// A database's own bar has its whole page: it drops the count first, then folds the controls in a narrow window,
+	// such as beside a side peek, so the tabs and New never run under them
+	const isFolded = width != null && width < (isCompact ? FULL_BAR : PAGE_FOLDED_BAR);
+	const isCountShown = width == null || width >= FULL_BAR;
+	const isNarrow = isCompact && width != null && width < NARROW_BAR;
 	// A folded bar in a page drops what repeats: the count, and a lone view's tab, which names nothing the database's
 	// name above doesn't. A narrow one shows the view's tab, which is what names it there.
 	const hasTabs = isNarrow || !(isFolded && isCompact && views.views.length === 1);
@@ -121,7 +124,7 @@ export const ViewBar: React.FC<TViewBarProps> = (props) => {
 							'opacity-0 transition-opacity duration-150 group-hover/embed:opacity-100 focus-within:opacity-100 has-[[data-popup-open]]:opacity-100'
 					)}
 				>
-					{isFolded ? null : (
+					{!isCountShown ? null : (
 						<span
 							aria-label={countLabel}
 							className="text-subtle mr-1 shrink-0 text-xs whitespace-nowrap tabular-nums"
@@ -198,14 +201,16 @@ const ViewSearch: React.FC<{ search: string; onSearch: (search: string) => void 
 
 // Bar widths, in px, below which a compact bar folds its view controls into View settings, and then turns narrow
 const FULL_BAR = 520;
+// A database page's bar keeps its controls as icons down to this, below its count
+const PAGE_FOLDED_BAR = 400;
 const NARROW_BAR = 320;
 
 /** The width of `ref`'s box while `isOn`, following resizes; `null` until measured or while off */
-function useBoxWidth(ref: React.RefObject<HTMLElement | null>, isOn: boolean): number | null {
+function useBoxWidth(ref: React.RefObject<HTMLElement | null>): number | null {
 	const [width, setWidth] = React.useState<number | null>(null);
 	React.useLayoutEffect(() => {
 		const box = ref.current;
-		if (!isOn || box == null) {
+		if (box == null) {
 			return;
 		}
 		const update = (): void => setWidth(box.clientWidth);
@@ -213,8 +218,8 @@ function useBoxWidth(ref: React.RefObject<HTMLElement | null>, isOn: boolean): n
 		const observer = new ResizeObserver(update);
 		observer.observe(box);
 		return () => observer.disconnect();
-	}, [ref, isOn]);
-	return isOn ? width : null;
+	}, [ref]);
+	return width;
 }
 
 /** Filter, Sort, Group and Properties as icons, for a bar with room for them */

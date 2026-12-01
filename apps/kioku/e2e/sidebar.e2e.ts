@@ -183,7 +183,7 @@ test.describe('sidebar', () => {
 	}) => {
 		await workspace.open(page);
 		const row = sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true });
-		await clickOnHover(row, row.getByRole('button', { name: 'New page in Reading list' }));
+		await clickOnHover(row, row.getByRole('button', { name: 'New page inside' }));
 		await expect.poll(() => workspace.exists('Reading list/Untitled.md')).toBe(true);
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toBeFocused();
