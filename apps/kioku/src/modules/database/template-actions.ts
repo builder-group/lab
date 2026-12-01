@@ -1,6 +1,13 @@
 import { tryOrTell } from '@/components';
 import { DATABASE_FILE, type FileEntry } from '@/environment';
-import { baseName, joinPath, templateFolder, templatePath, type WorkspaceCx } from '../workspace';
+import {
+	baseName,
+	joinPath,
+	parentPath,
+	templateFolder,
+	templatePath,
+	type WorkspaceCx
+} from '../workspace';
 import { withTemplateRemoved } from './template-settings';
 
 /*
@@ -10,11 +17,10 @@ import { withTemplateRemoved } from './template-settings';
 
 /** Names of the templates in `Templates/<database name>/`, for the menu next to New */
 export function rowTemplates(files: readonly FileEntry[], folder: string): string[] {
-	const prefix = `${templateFolder(folder)}/`;
+	const templates = templateFolder(folder);
 	return files
-		.filter((f) => !f.isDir && f.path.startsWith(prefix) && f.path.endsWith('.md'))
-		.map((f) => f.path.slice(prefix.length, -3))
-		.filter((name) => !name.includes('/'))
+		.filter((f) => f.kind === 'page' && parentPath(f.path) === templates)
+		.map((f) => baseName(f.path))
 		.sort((a, b) => a.localeCompare(b));
 }
 

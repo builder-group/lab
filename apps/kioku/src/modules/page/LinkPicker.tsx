@@ -44,7 +44,10 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 			group: 'Link to page',
 			content: (
 				<>
-					<PageIcon path={path} kind={path.endsWith('.md') ? 'page' : 'database'} />
+					<PageIcon
+						path={path}
+						kind={workspace.entry(path)?.kind === 'database' ? 'database' : 'page'}
+					/>
 					<span className="min-w-0 flex-1 truncate">{pageTitle(path)}</span>
 					{parentPath(path) !== '' ? (
 						<span className="text-faint max-w-36 shrink-0 truncate text-xs">
@@ -70,7 +73,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 					]
 				: [];
 		return [...urlItems, ...pageItems, ...removeItems];
-	}, [query, pages, onRemove]);
+	}, [query, pages, onRemove, workspace]);
 
 	return (
 		<div

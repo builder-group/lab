@@ -7,8 +7,8 @@
 use crate::modules::database::filter_input;
 use crate::modules::database::query::FilterOp;
 use crate::modules::database::schema::{Schema, Schemas, StatusGroup};
-use crate::modules::files::format::{self, Format};
-use crate::modules::pages::yaml;
+use kioku_format::format::{self, Format};
+use kioku_format::yaml;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -1240,7 +1240,7 @@ fn reverse_sides(schema: &Schema, schemas: &Schemas) -> Vec<DatabaseProperty> {
 /// What a write of `text` as `folder`'s database.yaml would add that the file as it is (`current`) doesn't have:
 /// the problems its reader would find, so a write that leaves a hand-written problem where it was adds none, and
 /// a new view with the same mistake does. `Err` when the reader can't take the text at all; a newer format is
-/// `files::format::check_write`'s to refuse.
+/// `kioku_format::format::check_write`'s to refuse.
 pub fn check(
     root: &std::path::Path,
     folder: &str,

@@ -47,7 +47,7 @@ export const commands = {
 	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
 	/**
 	 *  Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
-	 *  (`files::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
+	 *  (`kioku_format::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
 	 *  taken there. Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
 	 *  `Op::Create`.
 	 */
@@ -815,7 +815,22 @@ export type FileEntry = {
 	/**  Path relative to the workspace root, with `/` separators */
 	path: string,
 	isDir: boolean,
+	kind: FileKind,
+	/**
+	 *  What belongs with a page or folder, whether it is there or not: a page's folder of subpages, `Trips` for
+	 *  `Trips.md`, or a folder's page, `Trips.md` for `Trips`. Nothing for an attachment.
+	 */
+	companion: string | null,
+	/**  A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `names::is_hidden` */
+	isHidden: boolean,
 };
+
+/**  What a file or folder is to the workspace, by `kioku_format::names` */
+export type FileKind = "page" | "folder" | 
+/**  A folder holding a `database.yaml` */
+"database" | 
+/**  Any other file: an image, a PDF, or one of the format's own files such as a `database.yaml` */
+"attachment";
 
 /**  What a file of some size means for the backup */
 export type FileSize = 

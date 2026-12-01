@@ -23,11 +23,12 @@ use crate::modules::database::dates;
 use crate::modules::database::definition::{Definition, PropertyType};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
-use crate::modules::files::layout::TEMPLATE_FOLDER;
-use crate::modules::files::names::{self, file_name, title_of};
+use crate::modules::files::names::free_path;
 use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
-use crate::modules::pages::frontmatter;
 use chrono::NaiveDate;
+use kioku_format::frontmatter;
+use kioku_format::layout::TEMPLATE_FOLDER;
+use kioku_format::names::{self, file_name, title_of};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -146,12 +147,12 @@ pub fn create_from_template(
         // Like Notion's, a page from a template titled @Today is named and dated by its day
         (None, None) if is_titled_today(&template) => {
             let name = format!("{}.md", periods::iso(day));
-            let path = names::free_path(root, &folder, &name, false);
+            let path = free_path(root, &folder, &name, false);
             (path, Some(Value::String(periods::iso(day))))
         }
         (title, _) => {
             let name = format!("{}.md", file_name(title.unwrap_or("Untitled")));
-            (names::free_path(root, &folder, &name, false), None)
+            (free_path(root, &folder, &name, false), None)
         }
     };
     let mut set = Map::new();

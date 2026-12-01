@@ -3,7 +3,7 @@
 //! so nothing is lost silently.
 
 use super::schema::{group_named, Kind, Schema};
-use crate::modules::pages::frontmatter;
+use kioku_format::frontmatter;
 use serde_json::Value;
 
 /// A YAML value with its keys in the order they're written

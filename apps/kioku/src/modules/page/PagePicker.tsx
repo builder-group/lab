@@ -12,8 +12,7 @@ export const PagePicker: React.FC<TPagePickerProps> = (props) => {
 	const path = useFeatureState(workspace.tabs.$path);
 	const pages = useCompute(
 		workspace.$files,
-		(files) =>
-			files.filter((f) => !f.isDir && f.path.endsWith('.md') && f.path !== path).map((f) => f.path),
+		(files) => files.filter((f) => f.kind === 'page' && f.path !== path).map((f) => f.path),
 		[path]
 	);
 	const [query, setQuery] = React.useState('');

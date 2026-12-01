@@ -270,7 +270,7 @@ fn keep(
     is_shared: bool,
 ) -> Result<String, KiokuError> {
     let folder = folder.trim_matches('/');
-    let name = crate::modules::files::names::asset_name(name);
+    let name = kioku_format::names::asset_name(name);
     let existing = if folder.is_empty() {
         name.clone()
     } else {

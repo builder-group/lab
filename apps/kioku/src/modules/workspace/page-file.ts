@@ -3,7 +3,7 @@ import { DATABASE_FILE, SETTINGS_FILE, type PropertyChanges } from '@/environmen
 
 /**
  * A page's text as the window reads it. The window only reads properties; Rust writes them line by line, see
- * `set_properties` and `src-tauri/src/modules/pages/frontmatter.rs`.
+ * `set_properties` and `crates/kioku-format/src/frontmatter.rs`.
  */
 export interface TPageFile {
 	/** Properties from the YAML frontmatter, empty when there is none */
@@ -155,7 +155,7 @@ export function pageTitle(path: string): string {
 /**
  * Whether a page's file name stands for a page without a title: `Untitled`, or `Untitled 2` beside another. Its title
  * shows empty with an "Untitled" placeholder, as Notion's does, and the name is what Rust names a page for an empty
- * title (`files::names` in src-tauri).
+ * title (`kioku_format::names`).
  */
 export function isUntitledName(name: string): boolean {
 	return /^Untitled(?: \d+)?$/.test(name);

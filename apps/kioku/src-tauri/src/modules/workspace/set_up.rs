@@ -13,9 +13,9 @@
 use crate::common::KiokuError;
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace;
-use crate::modules::files::layout::DATABASE_FILE;
 use crate::modules::files::{self, trust};
 use crate::modules::history;
+use kioku_format::names::{database_file, database_of};
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -155,15 +155,15 @@ pub fn own_pages(root: &Path) -> Result<usize, KiokuError> {
     };
     let example_folders: Vec<&str> = SEED
         .iter()
-        .filter_map(|(path, _)| path.strip_suffix(&format!("/{DATABASE_FILE}")))
-        .filter(|folder| unchanged(&format!("{folder}/{DATABASE_FILE}")))
+        .filter_map(|(path, _)| database_of(path))
+        .filter(|folder| unchanged(&database_file(folder)))
         .collect();
     let count = files::list(root)?
         .into_iter()
         .filter(|entry| !entry.is_dir && entry.path.ends_with(".md") && entry.path != "AGENTS.md")
         .filter(|entry| !unchanged(&entry.path))
         .filter(|entry| {
-            let folder = files::names::parent(&entry.path);
+            let folder = kioku_format::names::parent(&entry.path);
             return !example_folders.contains(&folder);
         })
         .count();

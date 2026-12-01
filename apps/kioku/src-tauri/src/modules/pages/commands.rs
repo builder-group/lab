@@ -5,11 +5,12 @@
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::files;
-use crate::modules::files::layout::SETTINGS_FILE;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
 use crate::modules::pages::favorites::TypeChange;
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
-use crate::modules::pages::{favorites, frontmatter, order};
+use crate::modules::pages::{favorites, order};
+use kioku_format::frontmatter;
+use kioku_format::layout::SETTINGS_FILE;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -141,7 +142,7 @@ pub fn remove_path(root_path: String, path: String) -> Result<Vec<String>, Kioku
 }
 
 /// Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
-/// (`files::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
+/// (`kioku_format::names::file_name`), with ` 2` added when that name, its folder of subpages or the title in a database is
 /// taken there. Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
 /// `Op::Create`.
 #[tauri::command(async)]

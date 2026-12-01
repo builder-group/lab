@@ -5,10 +5,11 @@ use super::record::{self, Record};
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
-use crate::modules::files::names::{self, name_of, parent, strip_md, title_of};
+use crate::modules::files::names::free_path;
 use crate::modules::files::trust::Origin;
 use crate::modules::history::agent_edits;
 use crate::modules::pages::apply::{self, Author, Op, Revert};
+use kioku_format::names::{name_of, parent, strip_md, title_of};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
@@ -130,7 +131,7 @@ pub fn restore_from_trash(
     let folder = parent(&group.path);
     let is_moved = !folder.is_empty() && !root.join(folder).is_dir();
     let to = if is_moved {
-        names::free_path(&root, "", name_of(&group.path), group.is_database)
+        free_path(&root, "", name_of(&group.path), group.is_database)
     } else {
         group.path.clone()
     };

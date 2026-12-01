@@ -1,7 +1,7 @@
 import { useEventCallback } from 'feature-react/state';
 import React from 'react';
 import { clearSelection, holdSelection } from '@/lib';
-import { childFolder, orderName, type TTreeNode } from '../workspace';
+import { orderName, type TTreeNode } from '../workspace';
 
 /*
  * Dragging rows of the sidebar, like Notion's: between two rows a line shows where the page goes, on a row that can
@@ -267,7 +267,7 @@ export function findDrop(
 	// The middle of a row that holds pages puts the page inside it; its edges, before or after it
 	const where = canHold && part > 0.25 && part < 0.75 ? 'inside' : part < 0.5 ? 'before' : 'after';
 	if (where === 'inside') {
-		return placeAt(item, tree, childFolder(node), null, null, key);
+		return placeAt(item, tree, node.folder, null, null, key);
 	}
 	// After an open row is before its first row inside
 	if (where === 'after' && isOpen && node.children.length > 0) {
@@ -275,7 +275,7 @@ export function findDrop(
 		return placeAt(
 			item,
 			tree,
-			childFolder(node),
+			node.folder,
 			first?.path ?? null,
 			lineAt(element, container, 'bottom', depth + 1)
 		);
@@ -309,7 +309,7 @@ function placeAt(
 	line: TDropLine | null,
 	inside: string | null = null
 ): TTreeDrop | null {
-	if (isInside(folder, item.node) || folder === childFolder(item.node)) {
+	if (isInside(folder, item.node) || folder === item.node.folder) {
 		return null;
 	}
 	const others = childrenOf(tree, folder).filter((child) => child.path !== item.node.path);
@@ -318,7 +318,7 @@ function placeAt(
 		kind: 'place',
 		folder,
 		index: at < 0 ? others.length : at,
-		others: others.map((child) => orderName(child.path)),
+		others: others.map(orderName),
 		inside,
 		line
 	};
@@ -326,7 +326,7 @@ function placeAt(
 
 /** Whether `path` is the dragged row's own or below it */
 function isInside(path: string, node: TTreeNode): boolean {
-	const own = childFolder(node);
+	const own = node.folder;
 	return path === own || path.startsWith(`${own}/`);
 }
 
@@ -341,10 +341,10 @@ export function childrenOf(tree: TTreeNode[], folder: string): TTreeNode[] {
 /** The row whose pages are in `folder` */
 function findHolder(nodes: TTreeNode[], folder: string): TTreeNode | null {
 	for (const node of nodes) {
-		if (childFolder(node) === folder) {
+		if (node.folder === folder) {
 			return node;
 		}
-		if (folder.startsWith(`${childFolder(node)}/`)) {
+		if (folder.startsWith(`${node.folder}/`)) {
 			return findHolder(node.children, folder);
 		}
 	}
@@ -356,7 +356,7 @@ function findIn(nodes: TTreeNode[], path: string): TTreeNode | null {
 		if (node.path === path) {
 			return node;
 		}
-		if (path.startsWith(`${childFolder(node)}/`)) {
+		if (path.startsWith(`${node.folder}/`)) {
 			return findIn(node.children, path);
 		}
 	}

@@ -4,8 +4,8 @@
 //! new places, keeping how each segment was written.
 
 use crate::modules::files;
-use crate::modules::files::names::parent;
-use crate::modules::pages::frontmatter::{self, Refusal};
+use kioku_format::frontmatter::{self, Refusal};
+use kioku_format::names::parent;
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind};
 use percent_encoding::{percent_decode_str, utf8_percent_encode, AsciiSet, NON_ALPHANUMERIC};
 use serde_json::{Map, Value};

@@ -1,5 +1,5 @@
 //! Merging this device's versions with another device's, without touching the files: `git merge-tree` works the
-//! merge out in git's object store, Kioku merges what git couldn't in YAML (`yaml_merge`), and what is left is a
+//! merge out in git's object store, Kioku merges what git couldn't in YAML (`kioku_format::yaml_merge`), and what is left is a
 //! conflict for the person to choose on. Their choices make the merge's tree, and the merge commit has both devices'
 //! versions as parents, so the history holds both sides. Only then do the files change, see `remote::pull`.
 //!
@@ -8,10 +8,10 @@
 use crate::common::KiokuError;
 use crate::environment::git::{self, run, run_ok, run_with_env};
 use crate::environment::workspace;
-use crate::modules::files::names;
 use crate::modules::history::git::identity_args;
-use crate::modules::pages::frontmatter;
-use crate::modules::sync::yaml_merge;
+use kioku_format::frontmatter;
+use kioku_format::names;
+use kioku_format::yaml_merge;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 use yaml_rust2::{Yaml, YamlLoader};

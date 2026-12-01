@@ -751,7 +751,7 @@ fn imports_a_real_recording_the_app_reads_without_problems() {
         let Some(schema) = schemas.get(super::super::parent(name.trim_end_matches(".md"))) else {
             continue;
         };
-        let (front, _) = crate::modules::pages::frontmatter::parse(&text);
+        let (front, _) = kioku_format::frontmatter::parse(&text);
         for property in &schema.properties {
             let Kind::Relation { database, .. } = &property.kind else {
                 continue;

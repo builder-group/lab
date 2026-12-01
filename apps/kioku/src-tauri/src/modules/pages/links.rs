@@ -3,7 +3,7 @@
 //! frontmatter property, so the rest of a file stays byte-identical. Page text is read through `kioku_markdown`, so
 //! a link in code is text, here as in the index.
 
-use crate::modules::files::names::{fold, strip_md};
+use kioku_format::names::{fold, strip_md};
 use kioku_markdown::{walk, Block, BlockKind, Inline, InlineKind, Span};
 use serde_json::Value;
 

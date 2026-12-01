@@ -51,7 +51,7 @@ pub fn start_from_template(
         .ok_or_else(|| KiokuError::not_found(format!("{} is not a database", args.database)))?;
     let template = templates::template_path(&folder, &args.template);
     let source = crate::modules::files::read(&root, &template)?;
-    let title = crate::modules::files::names::title_of(&args.path);
+    let title = kioku_format::names::title_of(&args.path);
     let (vars, linked) = templates::template_vars(
         &root,
         &schemas,

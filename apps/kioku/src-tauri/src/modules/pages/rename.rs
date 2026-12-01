@@ -23,11 +23,12 @@
 use crate::common::KiokuError;
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::files;
-use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE, TEMPLATE_FOLDER};
-use crate::modules::files::names::{fold, is_page, parent, strip_md, title_of};
+use crate::modules::files::names::is_database;
 use crate::modules::index;
 use crate::modules::pages::{favorites, images, links, order};
 use crate::modules::templates;
+use kioku_format::layout::{SETTINGS_FILE, TEMPLATE_FOLDER};
+use kioku_format::names::{database_file, fold, is_page, parent, strip_md, title_of};
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
@@ -78,7 +79,7 @@ pub fn plan(root: &Path, from: &str, to: &str) -> Result<Plan, KiokuError> {
     linked.extend(
         moves
             .iter()
-            .filter(|(a, _)| !is_page(a) && root.join(a).join(DATABASE_FILE).is_file())
+            .filter(|(a, _)| !is_page(a) && is_database(root, a))
             .cloned(),
     );
     rewrite_links(root, &mut texts, &linked, &schemas)?;
@@ -217,7 +218,7 @@ pub fn is_case_change(from: &str, to: &str) -> bool {
 /// within a database, since links name rows by title.
 pub fn title_taken(root: &Path, path: &str, except: Option<&str>) -> Option<String> {
     let folder = parent(path);
-    if !is_page(path) || folder.is_empty() || !root.join(folder).join(DATABASE_FILE).is_file() {
+    if !is_page(path) || !is_database(root, folder) {
         return None;
     }
     let key = fold(title_of(path));
@@ -288,8 +289,7 @@ fn moves(
             continue;
         }
         let (old_name, new_name) = (links::title(&a), links::title(&b));
-        let is_database = root.join(&a).join(DATABASE_FILE).is_file();
-        if !is_database || old_name == new_name {
+        if !is_database(root, &a) || old_name == new_name {
             continue;
         }
         let folder = templates::template_folder(&a);
@@ -471,7 +471,7 @@ fn rewrite_database_names(
         return Some(target.clone());
     };
     for folder in &old {
-        texts.edit(&format!("{folder}/{DATABASE_FILE}"), |text| {
+        texts.edit(&database_file(folder), |text| {
             return Ok(links::rewrite_database_keys(text, &rename));
         })?;
     }
@@ -525,7 +525,7 @@ fn rewrite_template_settings(
         if links::title(&folder) != parts[1] {
             continue;
         }
-        texts.edit(&format!("{folder}/{DATABASE_FILE}"), |text| {
+        texts.edit(&database_file(&folder), |text| {
             return Ok(links::rewrite_template_names(text, old_name, new_name));
         })?;
     }

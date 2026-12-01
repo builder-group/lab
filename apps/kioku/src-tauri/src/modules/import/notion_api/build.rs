@@ -21,11 +21,11 @@ use super::schema::{self, Kind, Schema, Stored};
 use super::store::{Api, Request};
 use super::views::{self, Scope};
 use crate::modules::database::definition::Period;
-use crate::modules::files::format::Format;
-use crate::modules::files::names::{self, fold};
-use crate::modules::pages::frontmatter::{self, CREATED_KEY, LOCKED_KEY};
-use crate::modules::pages::order;
 use crate::modules::templates::{periods, render};
+use kioku_format::format::Format;
+use kioku_format::frontmatter::{self, CREATED_KEY, LOCKED_KEY};
+use kioku_format::names::{self, fold};
+use kioku_format::order;
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
 use std::cell::RefCell;
@@ -488,10 +488,7 @@ impl<'a> Build<'a> {
             self.place_children(children, &Place::Page(row), &path);
         }
         let database_name = names::name_of(folder).to_string();
-        let templates_folder = format!(
-            "{}/{database_name}",
-            crate::modules::files::layout::TEMPLATE_FOLDER
-        );
+        let templates_folder = format!("{}/{database_name}", kioku_format::layout::TEMPLATE_FOLDER);
         for (template, _) in self
             .model
             .templates_of

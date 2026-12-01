@@ -6,7 +6,7 @@
 
 use super::super::values::yaml_number;
 use crate::modules::database::formula;
-use crate::modules::pages::frontmatter;
+use kioku_format::frontmatter;
 use serde_json::Value;
 use std::collections::HashMap;
 

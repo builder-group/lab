@@ -434,7 +434,7 @@ pub fn infer(values: &[&str]) -> Inferred {
 /// Options alphabetically, like Notion lists them when it has no order to go by
 fn sorted_options(uses: BTreeMap<String, usize>) -> Vec<String> {
     let mut options: Vec<String> = uses.into_keys().filter(|k| !k.is_empty()).collect();
-    options.sort_by_key(|o| crate::modules::files::names::fold(o));
+    options.sort_by_key(|o| kioku_format::names::fold(o));
     return options;
 }
 
@@ -459,7 +459,7 @@ pub fn looks_like_status(name: &str, options: &[String]) -> bool {
 
 // MARK: - YAML
 
-// Note: strings are written by `pages::frontmatter::string`, the app's own writer, so imported files quote alike
+// Note: strings are written by `kioku_format::frontmatter::string`, the app's own writer, so imported files quote alike
 
 pub fn yaml_number(value: f64) -> String {
     if value.fract() == 0.0 && value.abs() < 1e15 {

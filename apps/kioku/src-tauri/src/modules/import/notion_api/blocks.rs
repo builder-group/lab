@@ -7,7 +7,7 @@
 //! - Columns become `:::columns` with a `:::column` for each, synced blocks their content, tabs a toggle for each.
 
 use super::fetch::id;
-use crate::modules::pages::frontmatter;
+use kioku_format::frontmatter;
 use kioku_markdown::{
     Align, Attr, EditAttrs, EditBlock, EditCell, EditInline, EditInlineKind, EditInlineNode,
     EditKind, EditNode, EditRow, ListKind,

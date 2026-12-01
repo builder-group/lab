@@ -4,10 +4,10 @@
 //! workspace, only the folders it names are read again, and the others aren't checked at all, see `fresh.rs`.
 
 use crate::environment::workspace;
-use crate::modules::files::layout::DATABASE_FILE;
-use crate::modules::files::names::is_page;
 use crate::modules::index::fresh::{self, Reader};
 use crate::modules::index::{stamp_of, Stamp};
+use kioku_format::layout::DATABASE_FILE;
+use kioku_format::names::is_page;
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::path::{Path, PathBuf};

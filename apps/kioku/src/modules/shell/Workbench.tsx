@@ -1,7 +1,6 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { Card, EmptyState, FloatingBarHost, WindowHeader } from '@/components';
-import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
 import { DatabasePage, PAGE_RENDER, PageView } from '../page';
 import { PageRenderContext, ReviewView } from '../source-control';
@@ -49,10 +48,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	// opens as a database all the same, such as one made by `/database` in a row
 	const isNestedDatabase = useCompute(
 		workspace.$files,
-		(files) =>
-			openPath != null &&
-			treeKind == null &&
-			files.some((f) => f.path === `${openPath}/${DATABASE_FILE}`),
+		() => openPath != null && treeKind == null && workspace.entry(openPath)?.kind === 'database',
 		[openPath, treeKind]
 	);
 	const openKind = isNestedDatabase ? 'database' : treeKind;

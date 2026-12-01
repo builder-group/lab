@@ -1,6 +1,4 @@
 pub mod commands;
-pub mod format;
-pub mod layout;
 pub mod media;
 pub mod names;
 pub mod trust;
@@ -9,6 +7,7 @@ pub mod watcher;
 pub use media::{is_image, read_media, Media, Part};
 
 use crate::environment::git;
+use kioku_format::names::{companion, is_hidden, is_page, join, name_of, parent};
 use serde::Serialize;
 use std::fs;
 use std::io::Write;
@@ -21,6 +20,45 @@ pub struct FileEntry {
     /// Path relative to the workspace root, with `/` separators
     pub path: String,
     pub is_dir: bool,
+    pub kind: FileKind,
+    /// What belongs with a page or folder, whether it is there or not: a page's folder of subpages, `Trips` for
+    /// `Trips.md`, or a folder's page, `Trips.md` for `Trips`. Nothing for an attachment.
+    pub companion: Option<String>,
+    /// A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `names::is_hidden`
+    pub is_hidden: bool,
+}
+
+/// What a file or folder is to the workspace, by `kioku_format::names`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum FileKind {
+    Page,
+    Folder,
+    /// A folder holding a `database.yaml`
+    Database,
+    /// Any other file: an image, a PDF, or one of the format's own files such as a `database.yaml`
+    Attachment,
+}
+
+impl FileEntry {
+    fn new(root: &Path, path: String, is_dir: bool) -> FileEntry {
+        let kind = if is_dir && names::is_database(root, &path) {
+            FileKind::Database
+        } else if is_dir {
+            FileKind::Folder
+        } else if is_page(&path) {
+            FileKind::Page
+        } else {
+            FileKind::Attachment
+        };
+        return FileEntry {
+            companion: companion(name_of(&path), is_dir).map(|name| join(parent(&path), &name)),
+            is_hidden: is_hidden(&path),
+            path,
+            is_dir,
+            kind,
+        };
+    }
 }
 
 /// Files of a workspace that changed: written by this process through `pages::apply`, or seen by the workspace's
@@ -59,10 +97,7 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<FileEntry>) -> Result<(), String>
         }
         let path = entry.path();
         let is_dir = path.is_dir();
-        out.push(FileEntry {
-            path: relative(root, &path),
-            is_dir,
-        });
+        out.push(FileEntry::new(root, relative(root, &path), is_dir));
         if is_dir {
             walk(root, &path, out)?;
         }
@@ -293,6 +328,51 @@ mod tests {
         assert_eq!(
             fs::read_to_string(root.join("Locked/Page.md")).unwrap(),
             "one\n"
+        );
+    }
+
+    #[test]
+    fn lists_what_each_path_is_with_its_companion() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for path in [
+            "README.md",
+            "Trips.md",
+            "Trips/Lisbon.md",
+            "Books/database.yaml",
+            "Books/cover.png",
+        ] {
+            write(root, path, "x\n").unwrap();
+        }
+        let listed: Vec<(String, FileKind, Option<String>, bool)> = list(root)
+            .unwrap()
+            .into_iter()
+            .map(|e| (e.path, e.kind, e.companion, e.is_hidden))
+            .collect();
+        let entry = |path: &str, kind, companion: Option<&str>, is_hidden| {
+            return (
+                path.to_string(),
+                kind,
+                companion.map(String::from),
+                is_hidden,
+            );
+        };
+        assert_eq!(
+            listed,
+            [
+                entry("Books", FileKind::Database, Some("Books.md"), false),
+                entry("Books/cover.png", FileKind::Attachment, None, false),
+                entry("Books/database.yaml", FileKind::Attachment, None, false),
+                entry("README.md", FileKind::Page, Some("README"), true),
+                entry("Trips", FileKind::Folder, Some("Trips.md"), false),
+                entry("Trips.md", FileKind::Page, Some("Trips"), false),
+                entry(
+                    "Trips/Lisbon.md",
+                    FileKind::Page,
+                    Some("Trips/Lisbon"),
+                    false
+                ),
+            ]
         );
     }
 

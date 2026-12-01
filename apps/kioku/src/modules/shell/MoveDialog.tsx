@@ -102,7 +102,6 @@ function destinations(nodes: TTreeNode[]): { node: TTreeNode; folder: string }[]
 		if (node.kind === 'database') {
 			return [{ node, folder: node.path }];
 		}
-		const folder = node.kind === 'page' ? (node.companion ?? node.path.slice(0, -3)) : node.path;
-		return [{ node, folder }, ...destinations(node.children)];
+		return [{ node, folder: node.folder }, ...destinations(node.children)];
 	});
 }

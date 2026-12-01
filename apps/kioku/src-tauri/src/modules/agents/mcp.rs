@@ -11,14 +11,15 @@ use crate::modules::database::definition;
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
 use crate::modules::database::schema::Schemas;
-use crate::modules::files::format::{self, Format};
-use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
-use crate::modules::files::names::{self, is_page, title_of};
+use crate::modules::files::names::is_database;
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
-use crate::modules::pages::{frontmatter, yaml};
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
+use kioku_format::format::{self, Format};
+use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::names::{self, database_of, is_database_file, is_page, title_of};
+use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
 use rmcp::model::{CallToolResult, ContentBlock, Implementation, ServerCapabilities, ServerConfig};
@@ -385,13 +386,8 @@ pub fn list_pages(root: &Path, args: ListPagesArgs) -> Result<String, String> {
         .collect();
     let databases: Vec<String> = entries
         .iter()
-        .filter(|e| !e.is_dir && e.path.ends_with(DATABASE_FILE) && is_inside(&e.path))
-        .map(|e| {
-            e.path
-                .trim_end_matches(DATABASE_FILE)
-                .trim_end_matches('/')
-                .to_string()
-        })
+        .filter(|e| !e.is_dir && is_inside(&e.path))
+        .filter_map(|e| database_of(&e.path).map(str::to_string))
         .collect();
     return Ok(to_json(&json!({
         "pages": pages,
@@ -405,7 +401,7 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
         return Err(format!("No page at {path}. list_pages shows what exists."));
     };
     let text = files::read(root, &path)?;
-    if let Some(folder) = path.strip_suffix(&format!("/{DATABASE_FILE}")) {
+    if let Some(folder) = database_of(&path) {
         // A database's file with what Kioku reads differently from what it says, such as a view naming a
         // property the database doesn't have
         let schemas = Schemas::load(root)?;
@@ -497,7 +493,7 @@ fn apply_edits(text: &str, edits: &[TextEdit]) -> Result<String, String> {
     return Ok(text);
 }
 
-/// `text` with `properties` set line by line, like the app's property edits, see `pages::frontmatter`
+/// `text` with `properties` set line by line, like the app's property edits, see `kioku_format::frontmatter`
 fn with_properties(
     path: &str,
     text: &str,
@@ -599,10 +595,6 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
     return write(root, &author, &path, text, base);
 }
 
-fn is_schema_file(path: &str) -> bool {
-    return path.ends_with(&format!("/{DATABASE_FILE}"));
-}
-
 /// The first YAML document of `text`, as JSON. `None` when it doesn't parse.
 fn yaml_json(text: &str) -> Option<Value> {
     let doc = YamlLoader::load_from_str(text).ok()?.into_iter().next();
@@ -645,7 +637,7 @@ fn check_views(root: &Path, path: &str, base: &str, text: &str) -> Result<(), St
 /// A new `database.yaml` or `kioku.yaml` starts with its format's tag, as the app writes them, unless the agent
 /// wrote one
 fn with_format_tag(path: &str, body: String) -> String {
-    let format = if is_schema_file(path) {
+    let format = if is_database_file(path) {
         Format::Database
     } else {
         Format::Workspace
@@ -673,7 +665,7 @@ fn is_same_page(a: &str, b: &str) -> bool {
 /// the YAML files Kioku reads, `kioku.yaml` and a database's `database.yaml`. Other files are refused.
 fn file_path(path: &str) -> Result<String, String> {
     let path = path.trim().trim_start_matches("./");
-    if is_page(path) || path == SETTINGS_FILE || is_schema_file(path) {
+    if is_page(path) || path == SETTINGS_FILE || is_database_file(path) {
         return Ok(path.to_string());
     }
     let name = names::name_of(path);
@@ -696,7 +688,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         (Some(path), _, _) => path.clone(),
         (None, Some(database), Some(title)) => {
             let database = database.trim_matches('/');
-            if !root.join(database).join(DATABASE_FILE).is_file() {
+            if !is_database(root, database) {
                 return Err(format!(
                     "{database} is not a database. list_pages lists them."
                 ));

@@ -1,8 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import type { FileEntry } from '@/environment';
 import { buildTree } from './tree';
 
-const entries = (paths: string[]): { path: string; isDir: boolean }[] =>
-	paths.map((path) => ({ path, isDir: !path.includes('.') }));
+// Paths as Rust lists them (`files::list`): a name without a dot is a folder, a database when it holds a database.yaml
+const entries = (paths: string[]): FileEntry[] =>
+	paths.map((path) => {
+		const isDir = !path.includes('.');
+		const isPage = path.endsWith('.md');
+		const isDatabase = paths.includes(`${path}/database.yaml`);
+		return {
+			path,
+			isDir,
+			kind: isDir ? (isDatabase ? 'database' : 'folder') : isPage ? 'page' : 'attachment',
+			companion: isDir ? `${path}.md` : isPage ? path.slice(0, -3) : null,
+			isHidden: false
+		};
+	});
 
 describe('sidebar tree', () => {
 	it('should show a page and its folder of subpages as one row', () => {

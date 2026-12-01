@@ -1,7 +1,8 @@
 //! Names in a Notion export and the file names they get in the workspace. Notion ends every page and
 //! database file with its 32-hex id (`Pillars 1a2b….md`) and names the folder of its children without it.
 
-use crate::modules::files::names;
+use crate::modules::files::names::taken_in;
+use kioku_format::names;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
@@ -68,7 +69,7 @@ pub fn find_id(text: &str) -> Option<String> {
     return None;
 }
 
-/// Names taken in each folder of the workspace, by the rule of `files::names::free_name`. Starts from what is
+/// Names taken in each folder of the workspace, by the rule of `kioku_format::names::free_name`. Starts from what is
 /// already on disk, so an import never overwrites a page, and keeps the names it claimed, since it writes the files
 /// later.
 pub struct Names<'a> {
@@ -91,7 +92,7 @@ impl<'a> Names<'a> {
         let taken = self
             .taken
             .entry(folder.to_string())
-            .or_insert_with(|| names::taken_in(root, folder));
+            .or_insert_with(|| taken_in(root, folder));
         let claimed = names::free_name(name, is_dir, |key| taken.contains(key));
         taken.extend(names::companion(&claimed, is_dir).map(|c| names::fold(&c)));
         taken.insert(names::fold(&claimed));

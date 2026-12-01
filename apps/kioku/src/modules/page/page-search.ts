@@ -1,5 +1,6 @@
+import type { FileEntry } from '@/environment';
 import { foldText, rankMatch } from '@/lib';
-import { baseName, pageTitle, parentPath } from '../workspace';
+import { baseName, pageTitle } from '../workspace';
 
 /**
  * Pages whose name or title matches `query`, best first as `rankMatch` ranks them, at most `limit`. Without a
@@ -35,12 +36,11 @@ export function linkValue(path: string, pages: readonly string[]): string {
  * What `[[`, `@` and the link field link to: pages, and databases, as Notion's search offers them. A database whose page introduces
  * it is that page; one without is its folder, which a link names as it names a page.
  */
-export function linkTargets(files: readonly { path: string; isDir: boolean }[]): string[] {
-	const pages = files.filter((f) => !f.isDir && /\.md$/i.test(f.path)).map((f) => f.path);
-	const introduced = new Set(pages.map((path) => path.replace(/\.md$/i, '')));
+export function linkTargets(files: readonly FileEntry[]): string[] {
+	const pages = files.filter((f) => f.kind === 'page');
+	const introduced = new Set(pages.map((page) => page.companion));
 	const databases = files
-		.filter((f) => !f.isDir && /(^|\/)database\.yaml$/.test(f.path))
-		.map((f) => parentPath(f.path))
-		.filter((folder) => folder !== '' && !introduced.has(folder));
-	return [...pages, ...databases];
+		.filter((f) => f.kind === 'database' && !introduced.has(f.path))
+		.map((f) => f.path);
+	return [...pages.map((page) => page.path), ...databases];
 }

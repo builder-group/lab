@@ -1,16 +1,24 @@
 import { describe, expect, it } from 'vitest';
+import type { FileEntry, FileKind } from '@/environment';
 import { pageAncestors } from './ancestors';
 import { buildTree } from './tree';
 
 describe('pageAncestors function', () => {
 	it('should open databases, pages with subpages and nothing for plain folders', () => {
+		const entry = (path: string, kind: FileKind, companion: string | null): FileEntry => ({
+			path,
+			isDir: kind === 'folder' || kind === 'database',
+			kind,
+			companion,
+			isHidden: false
+		});
 		const entries = [
-			{ path: 'Journal', isDir: true },
-			{ path: 'Journal/Trips', isDir: true },
-			{ path: 'Journal/Trips.md', isDir: false },
-			{ path: 'Journal/Trips/Books', isDir: true },
-			{ path: 'Journal/Trips/Books/database.yaml', isDir: false },
-			{ path: 'Journal/Trips/Books/Dune.md', isDir: false }
+			entry('Journal', 'folder', 'Journal.md'),
+			entry('Journal/Trips', 'folder', 'Journal/Trips.md'),
+			entry('Journal/Trips.md', 'page', 'Journal/Trips'),
+			entry('Journal/Trips/Books', 'database', 'Journal/Trips/Books.md'),
+			entry('Journal/Trips/Books/database.yaml', 'attachment', null),
+			entry('Journal/Trips/Books/Dune.md', 'page', 'Journal/Trips/Books/Dune')
 		];
 		const paths = new Set(entries.map((e) => e.path));
 		const ancestors = pageAncestors('Journal/Trips/Books/Dune.md', buildTree(entries), (p) =>

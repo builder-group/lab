@@ -10,11 +10,12 @@ use crate::common::KiokuError;
 use crate::modules::database::dates;
 use crate::modules::database::definition::{Definition, Period, PropertyType, Repeat};
 use crate::modules::database::schema::Schemas;
-use crate::modules::files::names::{self, file_name, title_of};
-use crate::modules::pages::frontmatter;
+use crate::modules::files::names::free_path;
 use crate::modules::templates::periods::{self, Occurrence};
 use crate::modules::templates::{self as templates, NewPage};
 use chrono::NaiveDate;
+use kioku_format::frontmatter;
+use kioku_format::names::{self, file_name, title_of};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 use std::io::{BufRead, BufReader};
@@ -60,7 +61,7 @@ pub fn find(
         };
     }
     return Found {
-        path: names::free_path(root, folder, &name, false),
+        path: free_path(root, folder, &name, false),
         is_there: false,
     };
 }

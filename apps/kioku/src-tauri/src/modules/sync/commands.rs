@@ -3,8 +3,6 @@
 use crate::common::KiokuError;
 use crate::environment::git::{self, FileState};
 use crate::environment::workspace::{self, root};
-use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
-use crate::modules::files::names;
 use crate::modules::files::trust;
 use crate::modules::history::agent_edits;
 use crate::modules::index;
@@ -12,6 +10,8 @@ use crate::modules::sync::failure::{self, Failure};
 use crate::modules::sync::merge::{self, Conflict, Keep};
 use crate::modules::sync::remote::{self, Pull, SyncResult, SyncStatus, MERGE_MESSAGE};
 use crate::modules::sync::sizes::{self, FileSize};
+use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::names;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use std::sync::atomic::Ordering;
@@ -226,7 +226,7 @@ pub fn sync_conflicts(root_path: String) -> Result<Option<SyncConflicts>, KiokuE
             )));
         };
         let name = names::name_of(path);
-        let is_settings = name == DATABASE_FILE || name == SETTINGS_FILE;
+        let is_settings = names::is_database_file(path) || name == SETTINGS_FILE;
         files.push(ConflictFile {
             path: path.to_string(),
             here: state_of(conflict, &conflict.ours),

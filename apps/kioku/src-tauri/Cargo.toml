@@ -33,6 +33,7 @@ zip = { version = "2.6", default-features = false, features = ["deflate"] }
 percent-encoding = "2"
 # Notion's formula functions `test`, `match` and `replace`; already in the build through other crates
 regex = { version = "1", default-features = false, features = ["std", "unicode"] }
+kioku-format = { path = "../crates/kioku-format" }
 kioku-markdown = { path = "../crates/kioku-markdown" }
 # The typed contract with the window, see app/commands.rs. Pinned, since it is a release candidate, see docs/decisions/typed-commands.md
 specta = { version = "=2.0.0-rc.25", features = ["derive", "serde_json"] }

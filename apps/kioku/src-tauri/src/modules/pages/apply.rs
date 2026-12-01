@@ -10,7 +10,7 @@
 //!   reads, see `check_config`. No op changes a hidden path, see `refuse_hidden`.
 //! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
 //!   `pages::rename`), delete or revert,
-//!   or change properties line by line through `pages::frontmatter`: of one page, or a property's or option's name
+//!   or change properties line by line through `kioku_format::frontmatter`: of one page, or a property's or option's name
 //!   in every row of a database at once. A rename that fails partway, of a page or across a database, undoes the
 //!   steps before it.
 //! - **Records.** Every file it changed is recorded as trusted (`files::trust`), so it is no outside change, and for
@@ -28,16 +28,19 @@ use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::{events, workspace};
 use crate::modules::database::definition::{self, PropertyType};
-use crate::modules::files::format::{self, Format};
-use crate::modules::files::layout::{DATABASE_FILE, SETTINGS_FILE};
-use crate::modules::files::names::{self, fold, is_page, parent, strip_md, title_of};
+use crate::modules::files::names::{free_path, is_database};
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::favorites::{self, TypeChange};
-use crate::modules::pages::frontmatter::{self, Refusal};
 use crate::modules::pages::{order, rename};
 use crate::modules::templates::{self, render};
 use crate::modules::trash;
+use kioku_format::format::{self, Format};
+use kioku_format::frontmatter::{self, Refusal};
+use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::names::{
+    self, database_file, database_of, fold, is_database_file, is_page, parent, strip_md, title_of,
+};
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -66,7 +69,7 @@ pub enum Op {
         base: Base,
         merge: Merge,
     },
-    /// A new page in `folder` with `text`, named for `title` (`files::names::file_name`), with ` 2` added when that
+    /// A new page in `folder` with `text`, named for `title` (`kioku_format::names::file_name`), with ` 2` added when that
     /// name, its folder of subpages or the title in a database is taken there. With `last_among`, the names of the
     /// rest of what is in `folder` as the sidebar shows them, it goes last in the folder's `order:`, as Notion puts a
     /// new page at the end; a folder that keeps no order lists it by title.
@@ -410,7 +413,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
         } => {
             let folder = folder.trim_matches('/');
             let name = format!("{}.md", names::file_name(&title));
-            let path = names::free_path(root, folder, &name, false);
+            let path = free_path(root, folder, &name, false);
             let mut touched =
                 write(root, author, path.clone(), text, Base::New, Merge::Refuse)?.touched;
             if let Some(others) = last_among {
@@ -427,8 +430,8 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             last_among,
         } => {
             let folder = folder.trim_matches('/');
-            let path = names::free_path(root, folder, &names::file_name(&title), true);
-            let file = names::join(&path, DATABASE_FILE);
+            let path = free_path(root, folder, &names::file_name(&title), true);
+            let file = database_file(&path);
             let mut touched =
                 write(root, author, file, new_database(), Base::New, Merge::Refuse)?.touched;
             if let Some(others) = last_among {
@@ -461,7 +464,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             index,
         } => place(root, author, from, folder, others, index),
         Op::Retitle { from, title } => {
-            let is_database = root.join(&from).join(DATABASE_FILE).is_file();
+            let is_database = is_database(root, &from);
             if !is_page(&from) && !is_database {
                 return Err(
                     KiokuError::invalid(format!("{from} isn't a page or a database")).into(),
@@ -475,7 +478,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
                 from.clone()
             } else {
                 let untitled = format!("Untitled{extension}");
-                names::free_path(root, parent(&from), &untitled, is_database)
+                free_path(root, parent(&from), &untitled, is_database)
             };
             let mut step = rename(root, author, from, to)?;
             if let Done::Moved(relocated) = &mut step.done {
@@ -711,12 +714,9 @@ fn check_config(
     let current = current.map(String::from_utf8_lossy);
     let text = String::from_utf8_lossy(content);
     check_format(path, current.as_deref(), &text)?;
-    if !path.ends_with(&format!("/{DATABASE_FILE}")) {
+    let Some(folder) = database_of(path) else {
         return Ok(());
-    }
-    let folder = path
-        .strip_suffix(&format!("/{DATABASE_FILE}"))
-        .unwrap_or(path);
+    };
     let added =
         definition::check(root, folder, current.as_deref(), &text).map_err(KiokuError::invalid)?;
     if let (Author::Agent { .. }, Some(first)) = (author, added.first()) {
@@ -729,7 +729,7 @@ fn check_config(
 /// never written, nor one that doesn't read as YAML. A rename's rewrites are checked only so, since they change
 /// names of folders that don't exist yet while it is worked out.
 fn check_format(path: &str, current: Option<&str>, text: &str) -> Result<(), KiokuError> {
-    let format = if path.ends_with(&format!("/{DATABASE_FILE}")) {
+    let format = if is_database_file(path) {
         Format::Database
     } else if path == Format::Workspace.file() {
         Format::Workspace
@@ -750,7 +750,7 @@ fn rename_property(
     schema: Option<(String, String)>,
 ) -> Result<Step, KiokuError> {
     let database = database.trim_matches('/');
-    let schema_path = format!("{database}/{DATABASE_FILE}");
+    let schema_path = database_file(database);
     let current = std::fs::read_to_string(resolve(root, &schema_path)?).ok();
     // Computed values other than relations are worked out per query, so rows have none to rename
     let kind = current.as_deref().and_then(|text| {
@@ -797,7 +797,7 @@ fn checked_schema(
     let Some((text, base)) = schema else {
         return Ok(None);
     };
-    let path = format!("{database}/{DATABASE_FILE}");
+    let path = database_file(database);
     let Ok(current) = std::fs::read_to_string(resolve(root, &path)?) else {
         return Err(refused(author, ErrorKind::DeletedSinceRead, &path));
     };
@@ -892,7 +892,7 @@ fn add(root: &Path, folder: String, name: String, bytes: Vec<u8>) -> Result<Step
             "{name} can't be added as a file. Import Markdown pages instead."
         )));
     }
-    let path = names::free_path(root, folder.trim_matches('/'), &name, false);
+    let path = free_path(root, folder.trim_matches('/'), &name, false);
     resolve(root, &path)?;
     files::write_bytes(root, &path, &bytes)?;
     return Ok(Step {
@@ -967,13 +967,13 @@ fn restore(
 fn duplicate(root: &Path, author: &Author, path: &str) -> Result<Step, KiokuError> {
     let path = path.trim_matches('/');
     let source = resolve(root, path)?;
-    let is_database = source.join(DATABASE_FILE).is_file();
+    let is_database = is_database(root, path);
     if !is_database && !(is_page(path) && source.is_file()) {
         return Err(KiokuError::invalid(format!(
             "{path} isn't a page or a database"
         )));
     }
-    let to = names::free_path(root, parent(path), names::name_of(path), is_database);
+    let to = free_path(root, parent(path), names::name_of(path), is_database);
     let plan = rename::plan(root, path, &to)?;
     let texts: std::collections::HashMap<&str, &str> = plan
         .rewrites
@@ -1163,7 +1163,7 @@ fn move_into(
         });
     }
     let is_dir = root.join(&from).is_dir();
-    let to = names::free_path(root, &folder, names::name_of(&from), is_dir);
+    let to = free_path(root, &folder, names::name_of(&from), is_dir);
     return rename(root, author, from, to);
 }
 
@@ -1676,8 +1676,8 @@ fn in_rows(
     change: impl Fn(&str) -> Result<String, Refusal>,
 ) -> Result<Vec<NewText>, KiokuError> {
     let database = database.trim_matches('/');
-    let folder = resolve(root, database)?;
-    if !folder.join(DATABASE_FILE).is_file() {
+    resolve(root, database)?;
+    if !is_database(root, database) {
         return Err(KiokuError::invalid(format!("{database} is not a database")));
     }
     let outside: HashSet<String> = trust::changes(root)?
@@ -2477,10 +2477,16 @@ mod tests {
         let (dir, root) = workspace();
         let list = "---\norder:\n  - Fuses\n  - Inverter notes\n---\n![Wiring](Van%20list/wiring.png)\n\n[[Van list/Inverter notes]]\n\n[[Van list/Fuses|fuses]] and [[Elsewhere]]\n";
         for (path, text) in [
-            ("Projects.md", "---\norder:\n  - Van list\n  - Garden\n---\n"),
+            (
+                "Projects.md",
+                "---\norder:\n  - Van list\n  - Garden\n---\n",
+            ),
             ("Projects/Van list.md", list),
             ("Projects/Van list/Inverter notes.md", "Pure sine.\n"),
-            ("Projects/Van list/Fuses.md", "Back to [[Projects/Van list]].\n"),
+            (
+                "Projects/Van list/Fuses.md",
+                "Back to [[Projects/Van list]].\n",
+            ),
             ("Projects/Van list/wiring.png", "png"),
             ("Projects/Garden.md", "Beds.\n"),
             ("Elsewhere.md", "See [[Projects/Van list/Fuses]].\n"),
@@ -2490,12 +2496,27 @@ mod tests {
         let copy = duplicate_path(root.clone(), "Projects/Van list.md".into()).unwrap();
         assert_eq!(copy, "Projects/Van list 2.md");
         let copied = read(&dir, "Projects/Van list 2.md");
-        assert!(copied.contains("![Wiring](Van%20list%202/wiring.png)"), "{copied}");
-        assert!(copied.contains("[[Projects/Van list 2/Inverter notes]]"), "{copied}");
-        assert!(copied.contains("[[Projects/Van list 2/Fuses|fuses]]"), "{copied}");
+        assert!(
+            copied.contains("![Wiring](Van%20list%202/wiring.png)"),
+            "{copied}"
+        );
+        assert!(
+            copied.contains("[[Projects/Van list 2/Inverter notes]]"),
+            "{copied}"
+        );
+        assert!(
+            copied.contains("[[Projects/Van list 2/Fuses|fuses]]"),
+            "{copied}"
+        );
         assert!(copied.contains("[[Elsewhere]]"), "{copied}");
-        assert!(copied.contains("  - Fuses\n  - Inverter notes\n"), "{copied}");
-        assert_eq!(read(&dir, "Projects/Van list 2/Inverter notes.md"), "Pure sine.\n");
+        assert!(
+            copied.contains("  - Fuses\n  - Inverter notes\n"),
+            "{copied}"
+        );
+        assert_eq!(
+            read(&dir, "Projects/Van list 2/Inverter notes.md"),
+            "Pure sine.\n"
+        );
         assert_eq!(
             read(&dir, "Projects/Van list 2/Fuses.md"),
             "Back to [[Projects/Van list 2]].\n"
@@ -2503,7 +2524,10 @@ mod tests {
         assert!(dir.path().join("Projects/Van list 2/wiring.png").is_file());
         // The original and the pages linking to it stay as they were
         assert_eq!(read(&dir, "Projects/Van list.md"), list);
-        assert_eq!(read(&dir, "Elsewhere.md"), "See [[Projects/Van list/Fuses]].\n");
+        assert_eq!(
+            read(&dir, "Elsewhere.md"),
+            "See [[Projects/Van list/Fuses]].\n"
+        );
         // Right after the original in the parent's order
         assert_eq!(
             read(&dir, "Projects.md"),
