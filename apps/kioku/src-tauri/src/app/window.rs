@@ -9,6 +9,17 @@ use tauri::{LogicalPosition, TitleBarStyle};
 const BACKGROUND_LIGHT: Color = Color(0xF2, 0xF2, 0xF4, 0xFF);
 const BACKGROUND_DARK: Color = Color(0x09, 0x09, 0x0A, 0xFF);
 
+/// The origins the window's page runs on: `tauri://localhost`, and in a debug build the dev server's, as `tauri dev`
+/// shows it. Only these may frame the YouTube player page and read `kioku-file:` answers.
+pub fn origins(app: &AppHandle) -> Vec<String> {
+    let mut origins = vec!["tauri://localhost".to_string()];
+    let dev = app.config().build.dev_url.as_ref();
+    if let Some(dev) = dev.filter(|_| cfg!(debug_assertions)) {
+        origins.push(dev.origin().ascii_serialization());
+    }
+    return origins;
+}
+
 pub fn show_main(app: &AppHandle) -> tauri::Result<()> {
     let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("/".into()))
         .title(APP_NAME)

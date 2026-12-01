@@ -159,6 +159,17 @@ mod tests {
             .call()
             .unwrap();
         assert_eq!(page.status(), 200);
+        // Sent over the wire, so another page can't frame it
+        let policy = page
+            .headers()
+            .get("Content-Security-Policy")
+            .and_then(|value| value.to_str().ok())
+            .unwrap_or_default()
+            .to_string();
+        assert!(
+            policy.ends_with("frame-ancestors tauri://localhost"),
+            "{policy}"
+        );
         assert!(page
             .body_mut()
             .read_to_string()

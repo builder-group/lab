@@ -41,11 +41,12 @@ A frame with an opaque origin can't keep a session or use its storage, which Goo
 - **Frames only of other origins.** `frame-src kioku-file: https: http://127.0.0.1:*`, never `'self'`, so no frame can load the window's own origin. That makes `allow-scripts allow-same-origin` in an embed's sandbox safe: the pair lets a frame lift its sandbox only when it is same-origin with the window. Embeds keep scripts and their own storage, and have no `allow-top-navigation`.
 - **Nothing else.** `object-src 'none'`, `base-uri 'self'`, `form-action 'none'` and `frame-ancestors 'none'`, which a header carries.
 - **Frames can't call Rust.** Tauri injects its IPC script and the key every call must carry into the main frame only. A call that does reach it from a frame is judged by the frame's own address, and the capability in `capabilities/default.json` lists no remote URLs, so it is refused. Tauri counts any registered scheme as the app's own, `kioku-file:` too, so `kioku-file:` serves only media: an image carries `default-src 'none'`, and players and the PDF viewer run none of a file's scripts.
-- **`kioku-file:` serves only the open workspace.** A path is decoded once, must lie under a workspace opened in this run, names a media file, and has no `..`, hidden part or symbolic link below the workspace, see `files::resolve` and `workspace::media`.
+- **`kioku-file:` serves only the open workspace.** A path is decoded once, must lie under a workspace opened in this run, names a media file, and has no `..`, hidden part or symbolic link below the workspace, see `files::resolve` and `workspace::media`. `kioku-file:` is another origin to the window, so an answer names the window's origin in `Access-Control-Allow-Origin` when the window asked, as Copy image does, and no other.
 
 ## Consequences
 
 - A library that evaluates code or compiles WebAssembly fails in the window and in the e2e tests until this decision and the policy change. Shiki's Oniguruma engine is one.
 - The built app is checked in a build with the frontend embedded, `cargo build --features tauri/custom-protocol`: the dev policy runs on `http://localhost` and differs in scripts.
 - A page's links to images and media on the web load when the page opens, as before; `http:` ones don't load in the built app.
+- An embedded page can still show a workspace image whose full path it knows, and learn whether it exists, but can't read it.
 - The PDF block frames its file without a sandbox, since a sandbox turns plugins off and WebKit shows a PDF in a frame through one. A PDF linked from the web is another origin, so it can't reach the window or call Rust, but a page served in its place could navigate the window after a click.

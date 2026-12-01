@@ -339,8 +339,7 @@ fn handle(mut request: Request, bridge: &Bridge) {
         // Media in pages, like the app's `kioku-file:` protocol
         (Method::Get, None) if url.starts_with("/file/") => {
             let encoded = &url["/file/".len()..];
-            let file = percent_encoding::percent_decode_str(encoded).decode_utf8_lossy();
-            let answer = media::answer(&file, header(&request, "Range").as_deref());
+            let answer = media::answer_encoded(encoded, header(&request, "Range").as_deref());
             if answer.status == 404 {
                 let message = String::from_utf8_lossy(&answer.body).to_string();
                 respond(request, 404, &json!({ "error": message }), config);
