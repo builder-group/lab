@@ -1,7 +1,7 @@
 import type { PartAuthor, Piece } from '@/environment';
 import { dateText } from '@/lib';
-import { pageTitle, parsePageFile } from '../workspace';
-import type { TAuthor } from './authors';
+import { pageTitle, parsePageFile } from '../../workspace';
+import type { TAuthor } from '../authors';
 
 /**
  * A change in pieces, as the review renders it: unchanged text and changed parts alternate, and joining every part's

@@ -2,8 +2,8 @@ import React from 'react';
 import { Tooltip } from '@/components';
 import { DATABASE_FILE, SETTINGS_FILE, type VersionFile } from '@/environment';
 import { cn } from '@/lib';
-import { PageIcon, pageTitle, parentPath } from '../workspace';
-import type { TReviewStatus } from './review-items';
+import { PageIcon, pageTitle, parentPath } from '../../workspace';
+import type { TReviewStatus } from '../review-items';
 
 /**
  * A changed file as one quiet 24px row, like VS Code's Changes: its icon, title, folder muted beside it, and its

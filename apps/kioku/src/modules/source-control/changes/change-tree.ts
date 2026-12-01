@@ -1,4 +1,4 @@
-import type { TReviewItem } from './review-items';
+import type { TReviewItem } from '../review-items';
 
 /** A row of Changes' file tree: a folder holding changed files, or a changed file */
 export type TChangeNode =

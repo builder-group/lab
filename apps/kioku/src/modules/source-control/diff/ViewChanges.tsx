@@ -11,8 +11,8 @@ import {
 	resolveDatabase,
 	useDatabaseSchemas,
 	type TSchemaChange
-} from '../database';
-import { describeSettingsChange, parentPath, useWorkspace } from '../workspace';
+} from '../../database';
+import { describeSettingsChange, parentPath, useWorkspace } from '../../workspace';
 import { DiffView } from './DiffView';
 
 /**

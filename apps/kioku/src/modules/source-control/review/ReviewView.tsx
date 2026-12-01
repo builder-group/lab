@@ -10,7 +10,7 @@ import {
 } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { fullTime, recentTime, relativeTime } from '@/lib';
-import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
+import { isSameReview, useWorkspace, type TReviewTarget } from '../../workspace';
 import {
 	authorWords,
 	changeVerb,
@@ -18,15 +18,17 @@ import {
 	versionAuthors,
 	versionByline,
 	type TAuthor
-} from './authors';
-import { KeepDiscard } from './ChangeActions';
-import { CompareWith } from './CompareWith';
+} from '../authors';
+import { KeepDiscard } from '../changes/ChangeActions';
+import { FileLine, VersionFileList } from '../changes/FileLine';
+import { discardChange, isText, keepOutside, useReviewKeys } from '../changes/review-actions';
+import { changeCount, partIds, partsText, type TPart } from '../diff/parts';
+import { CompareWith } from '../history/CompareWith';
+import { usePageVersion } from '../history/use-page-version';
+import { findItem, type TReviewItem } from '../review-items';
+import { useChangeParts, useReviewItems, useVersion } from '../use-review-data';
 import { ConflictReview } from './ConflictReview';
 import { FileChange } from './FileChange';
-import { FileLine, VersionFileList } from './FileLine';
-import { changeCount, partIds, partsText, type TPart } from './parts';
-import { discardChange, isText, keepOutside, useReviewKeys } from './review-actions';
-import { findItem, type TReviewItem } from './review-items';
 import {
 	AuthorDetails,
 	isFullWidthText,
@@ -34,8 +36,6 @@ import {
 	type TActivity,
 	type TAuthorLine
 } from './ReviewFrame';
-import { usePageVersion } from './use-page-version';
-import { useChangeParts, useReviewItems, useVersion } from './use-review-data';
 import { useReviewSettings, type TReviewSettings } from './use-review-settings';
 
 /**

@@ -1,8 +1,8 @@
 import React from 'react';
 import { tellError, toasts } from '@/components';
 import { commands, type Discarded } from '@/environment';
-import { pageTitle, type WorkspaceCx } from '../workspace';
-import type { TReviewItem } from './review-items';
+import { pageTitle, type WorkspaceCx } from '../../workspace';
+import type { TReviewItem } from '../review-items';
 
 /**
  * Keeps a file changed outside Kioku as your own, only while it is still what was reviewed. When it changed again

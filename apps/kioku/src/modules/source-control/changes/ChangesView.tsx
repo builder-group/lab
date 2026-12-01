@@ -33,13 +33,13 @@ import {
 	parentPath,
 	shownTitle,
 	useWorkspace
-} from '../workspace';
-import { ActorStack } from './ActorMark';
+} from '../../workspace';
+import { ActorStack } from '../ActorMark';
+import type { TReviewItem } from '../review-items';
+import { onTreeKeyDown } from '../tree-keys';
 import { changeTree, type TChangeNode } from './change-tree';
 import { StatusBadge } from './FileLine';
 import { discardChange } from './review-actions';
-import type { TReviewItem } from './review-items';
-import { onTreeKeyDown } from './tree-keys';
 
 /**
  * Changes, like VS Code's: every file not in a version yet as a tree with who changed it, and while you have changes,

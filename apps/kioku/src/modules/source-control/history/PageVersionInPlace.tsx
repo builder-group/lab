@@ -9,15 +9,15 @@ import {
 } from '@/components';
 import type { Version, VersionFile } from '@/environment';
 import { recentTime } from '@/lib';
-import { useWorkspace } from '../workspace';
-import { ActorMark } from './ActorMark';
-import { authorTint, changeVerb, versionActivity, versionAuthors } from './authors';
+import { useWorkspace } from '../../workspace';
+import { ActorMark } from '../ActorMark';
+import { authorTint, changeVerb, versionActivity, versionAuthors } from '../authors';
+import { FileChange } from '../review/FileChange';
+import { isFullWidthText } from '../review/ReviewFrame';
+import { useReviewSettings } from '../review/use-review-settings';
+import { useVersion } from '../use-review-data';
 import { CompareWith } from './CompareWith';
-import { FileChange } from './FileChange';
-import { isFullWidthText } from './ReviewFrame';
 import { usePageVersion } from './use-page-version';
-import { useVersion } from './use-review-data';
-import { useReviewSettings } from './use-review-settings';
 
 /**
  * A page's version shown in place of the page, as Google Docs and Notion show a version: the page as it was with

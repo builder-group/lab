@@ -3,14 +3,14 @@ import React from 'react';
 import { ChevronRightIcon, EmptyState } from '@/components';
 import type { Version } from '@/environment';
 import { clock, cn, counted, fullTime, useNow } from '@/lib';
-import { isSameReview, useWorkspace, type TReviewTarget } from '../workspace';
-import { ActorMark } from './ActorMark';
-import { versionActivity, versionAuthors, versionByline, type TAuthor } from './authors';
-import { FileLine, VersionFileList } from './FileLine';
+import { isSameReview, useWorkspace, type TReviewTarget } from '../../workspace';
+import { ActorMark } from '../ActorMark';
+import { versionActivity, versionAuthors, versionByline, type TAuthor } from '../authors';
+import { FileLine, VersionFileList } from '../changes/FileLine';
+import { onTreeKeyDown } from '../tree-keys';
+import { useVersion } from '../use-review-data';
 import { historyDays, runTimes, type THistoryDay, type THistoryRow } from './history-days';
-import { onTreeKeyDown } from './tree-keys';
 import { useIsSlow, type THistory } from './use-history';
-import { useVersion } from './use-review-data';
 
 /**
  * The workspace's versions, newest first, under a header per day like Tolaria's history, without a graph's line. A

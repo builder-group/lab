@@ -2,14 +2,14 @@ import React from 'react';
 import { ChevronRightIcon, EmptyState } from '@/components';
 import { DATABASE_FILE, SETTINGS_FILE } from '@/environment';
 import { cn } from '@/lib';
-import { TextDiff } from './DiffView';
-import type { TPart } from './parts';
-import { RenderedDiff } from './RenderedDiff';
-import { isText } from './review-actions';
+import { isText } from '../changes/review-actions';
+import { TextDiff } from '../diff/DiffView';
+import type { TPart } from '../diff/parts';
+import { RenderedDiff } from '../diff/RenderedDiff';
+import { SourceDiff } from '../diff/SourceDiff';
+import { SchemaChanges, SettingsChanges } from '../diff/ViewChanges';
 import { PageRenderContext, PageSnapshot } from './ReviewFrame';
-import { SourceDiff } from './SourceDiff';
 import type { TReviewSettings } from './use-review-settings';
-import { SchemaChanges, SettingsChanges } from './ViewChanges';
 
 /**
  * A file's change, as the page or as Markdown. As the page, a page shows whole as it reads, with its changes

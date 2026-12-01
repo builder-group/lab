@@ -1,7 +1,8 @@
 import React from 'react';
 import { ArrowRightIcon } from '@/components';
 import { cn } from '@/lib';
-import { authorTint, type TAuthor } from './authors';
+import { authorTint, type TAuthor } from '../authors';
+import { usePageBlocks } from '../use-review-data';
 import {
 	blocksText,
 	diffSegments,
@@ -13,7 +14,6 @@ import {
 } from './diff-rows';
 import { REMOVED_BLOCKS, REMOVED_MARKER, removedLabel } from './page-marks';
 import { propertyChanges, type TPart } from './parts';
-import { usePageBlocks } from './use-review-data';
 import { ViewBlockChange } from './ViewChanges';
 
 /**

@@ -779,7 +779,7 @@
 	letter-spacing: -0.01em;
 }
 
-/* The line diff's tokens, which `@pierre/diffs` reads through its shadow root. See source-control/SourceDiff.tsx */
+/* The line diff's tokens, which `@pierre/diffs` reads through its shadow root. See source-control/diff/SourceDiff.tsx */
 .diff-surface {
 	--diffs-gap-block: 0px;
 	--diffs-font-family: var(--font-mono);

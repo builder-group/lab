@@ -3,12 +3,18 @@ import React from 'react';
 import { Button, CheckIcon, EmptyState, tellError } from '@/components';
 import type { ConflictFile, ConflictKeep, FileState, SyncConflicts } from '@/environment';
 import { cn } from '@/lib';
-import { MarkdownText } from '../editor';
-import { ownerPath, pageTitle, parentPath, useWorkspace, type TReviewTarget } from '../workspace';
+import { MarkdownText } from '../../editor';
+import {
+	ownerPath,
+	pageTitle,
+	parentPath,
+	useWorkspace,
+	type TReviewTarget
+} from '../../workspace';
+import { SourceDiff } from '../diff/SourceDiff';
+import { useSplitTexts, useTexts } from '../use-review-data';
 import { FileChange } from './FileChange';
 import { ReviewFrame } from './ReviewFrame';
-import { SourceDiff } from './SourceDiff';
-import { useSplitTexts, useTexts } from './use-review-data';
 import type { TReviewSettings } from './use-review-settings';
 
 /**

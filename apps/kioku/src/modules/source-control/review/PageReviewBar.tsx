@@ -1,14 +1,14 @@
 import { useCompute } from 'feature-react/state';
 import React from 'react';
 import { BAR_PRIORITY, Button, CloudAlertIcon, FloatingBar, FloatingBarLead } from '@/components';
-import { useWorkspace } from '../workspace';
-import { ActorMark } from './ActorMark';
-import { authorTint } from './authors';
-import { KeepDiscard } from './ChangeActions';
-import { changeCount, type TPart } from './parts';
-import { RenderedDiff, type TRenderPart } from './RenderedDiff';
-import { keepOutside, useReviewKeys } from './review-actions';
-import { useChangeParts } from './use-review-data';
+import { useWorkspace } from '../../workspace';
+import { ActorMark } from '../ActorMark';
+import { authorTint } from '../authors';
+import { KeepDiscard } from '../changes/ChangeActions';
+import { keepOutside, useReviewKeys } from '../changes/review-actions';
+import { changeCount, type TPart } from '../diff/parts';
+import { RenderedDiff, type TRenderPart } from '../diff/RenderedDiff';
+import { useChangeParts } from '../use-review-data';
 
 /**
  * A page's change made outside Kioku, which keeps the page read-only until the person keeps or discards it, in

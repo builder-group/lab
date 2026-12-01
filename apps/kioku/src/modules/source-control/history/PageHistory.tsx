@@ -2,11 +2,11 @@ import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { commands, type Version } from '@/environment';
 import { cn, fullTime, relativeTime, shortAge, useNow } from '@/lib';
-import { reviewPlace, useWorkspace, type TReviewTarget } from '../workspace';
-import { ActorMark } from './ActorMark';
-import { authorWords, versionAuthors, versionByline, type TAuthor } from './authors';
-import { reviewItems } from './review-items';
-import { onTreeKeyDown } from './tree-keys';
+import { reviewPlace, useWorkspace, type TReviewTarget } from '../../workspace';
+import { ActorMark } from '../ActorMark';
+import { authorWords, versionAuthors, versionByline, type TAuthor } from '../authors';
+import { reviewItems } from '../review-items';
+import { onTreeKeyDown } from '../tree-keys';
 import { useIsSlow } from './use-history';
 
 /**

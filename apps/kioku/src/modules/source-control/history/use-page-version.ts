@@ -1,11 +1,11 @@
 import { useFeatureState } from 'feature-react/state';
 import { tellError } from '@/components';
 import type { Version, VersionFile } from '@/environment';
-import { pageTitle, useWorkspace, type TDataStep } from '../workspace';
+import { pageTitle, useWorkspace, type TDataStep } from '../../workspace';
+import type { TPart } from '../diff/parts';
+import { useSplitTexts, useTexts } from '../use-review-data';
+import { useText } from '../use-text';
 import type { TCompareWith } from './CompareWith';
-import type { TPart } from './parts';
-import { useSplitTexts, useTexts } from './use-review-data';
-import { useText } from './use-text';
 
 /**
  * A page at a version, as the Versions tab and the page's history in place show it: its text at the version, the

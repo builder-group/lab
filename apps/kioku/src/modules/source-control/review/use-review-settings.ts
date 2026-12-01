@@ -1,6 +1,6 @@
 import React from 'react';
 import { deviceRecord, isOneOf } from '@/environment';
-import type { TCompareWith } from './CompareWith';
+import type { TCompareWith } from '../history/CompareWith';
 
 /** How a review shows a change: the page with its changes highlighted, or the line diff of its Markdown */
 export type TReviewMode = 'page' | 'markdown';

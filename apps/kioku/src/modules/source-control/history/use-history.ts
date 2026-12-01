@@ -1,7 +1,7 @@
 import { useCompute, useFeatureState } from 'feature-react/state';
 import React from 'react';
 import { commands, type Version } from '@/environment';
-import { useWorkspace } from '../workspace';
+import { useWorkspace } from '../../workspace';
 
 /** The workspace's versions as History shows them, loaded a page at a time */
 export interface THistory {

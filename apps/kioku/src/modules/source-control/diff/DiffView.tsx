@@ -1,9 +1,9 @@
 import React from 'react';
 import { ChevronsUpDownIcon } from '@/components';
 import { cn } from '@/lib';
+import { useSplitTexts } from '../use-review-data';
 import { rowsOf, type TDiffRow } from './diff-rows';
 import { changeCount, type TPart } from './parts';
-import { useSplitTexts } from './use-review-data';
 
 /** Shows what changed between two texts, such as a view's YAML, as `TextDiff` does */
 export const DiffView: React.FC<TDiffViewProps> = (props) => {

@@ -1,6 +1,6 @@
 import { commands } from '@/environment';
-import type { WorkspaceCx } from '../workspace';
-import { reviewItems } from './review-items';
+import type { WorkspaceCx } from '../../workspace';
+import { reviewItems } from '../review-items';
 
 /**
  * Opens the newest entry of a database's history in the review tab, so "Edited …" on a database shows the edit it

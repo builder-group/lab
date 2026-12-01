@@ -20,9 +20,9 @@ import {
 	parsePageFile,
 	useWorkspace,
 	type TReviewTarget
-} from '../workspace';
-import { ActorMark } from './ActorMark';
-import { authorTint, authorWords, type TAuthor } from './authors';
+} from '../../workspace';
+import { ActorMark } from '../ActorMark';
+import { authorTint, authorWords, type TAuthor } from '../authors';
 import type { TReviewSettings } from './use-review-settings';
 
 /**

@@ -17,11 +17,11 @@ import {
 } from '@/components';
 import { cn } from '@/lib';
 import { pageTitle, useWorkspace } from '../workspace';
-import { ChangesView } from './ChangesView';
-import { HistoryView } from './HistoryView';
-import { discardAll } from './review-actions';
+import { ChangesView } from './changes/ChangesView';
+import { discardAll } from './changes/review-actions';
+import { HistoryView } from './history/HistoryView';
+import { useHistory } from './history/use-history';
 import type { TReviewItem } from './review-items';
-import { useHistory } from './use-history';
 import { useReviewItems } from './use-review-data';
 
 /**
