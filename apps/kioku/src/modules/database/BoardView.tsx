@@ -31,7 +31,8 @@ import { groupKey, GroupLabel } from './GroupHeader';
 import { RowProperties } from './ListView';
 import { optionColor, optionStyle } from './option-colors';
 import type { TViews } from './PropertyMenu';
-import { createRow, setRowValue } from './rows';
+import { createRow, groupValue, setRowValue, groupLabel as valueLabel } from './rows';
+import { useBreakOut } from './use-break-out';
 import { useRowQueries } from './use-database';
 import { carriedStyle, dropTarget, usePointerDrag } from './use-pointer-drag';
 
@@ -248,7 +249,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		const full = { ...schema, properties };
 		const thisTitle = thisPath == null ? null : baseName(thisPath);
 		const { [groupName]: _filtered, ...rest } = newRowProperties(full, view, thisTitle);
-		const value = groupProperty == null ? null : newValue(groupProperty, group.value);
+		const value = groupProperty == null ? null : groupValue(groupProperty, group.value);
 		const preset = value == null ? rest : { ...rest, [groupName]: value };
 		const column = (cards.get(group.key) ?? []).map((row) => row.title);
 		const placeLast = (name: string, before?: string): void => {
@@ -478,46 +479,6 @@ interface TBoardViewProps {
 	search: string;
 }
 
-/**
- * A board in a page runs past the text column to the page's right edge, as Notion's does, so more of its columns
- * show while its first stays in line with the text. One in a column of the page stays inside it. Answers the
- * board's style.
- */
-function useBreakOut(
-	ref: React.RefObject<HTMLElement | null>,
-	isInPage: boolean
-): React.CSSProperties | undefined {
-	const [room, setRoom] = React.useState(0);
-	React.useLayoutEffect(() => {
-		const board = ref.current;
-		// Note: a page's columns are blocks of the editor's `column` kind
-		if (!isInPage || board == null || board.closest('[data-kind="column"]') != null) {
-			return;
-		}
-		let area = board.parentElement;
-		while (area != null && !['auto', 'scroll'].includes(getComputedStyle(area).overflowY)) {
-			area = area.parentElement;
-		}
-		const parent = board.parentElement;
-		if (area == null || parent == null) {
-			return;
-		}
-		const measure = (): void => {
-			const right = area.getBoundingClientRect().left + area.clientWidth;
-			setRoom(Math.max(0, Math.floor(right - parent.getBoundingClientRect().right)));
-		};
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(area);
-		observer.observe(parent);
-		return () => observer.disconnect();
-	}, [ref, isInPage]);
-	return room > 0 ? { marginRight: -room, paddingRight: BREAK_OUT_END } : undefined;
-}
-
-// The room a board that runs to the page's edge leaves after its last column
-const BREAK_OUT_END = 24;
-
 // The key of the column of rows without a value
 const NO_VALUE = groupKey(null);
 
@@ -576,16 +537,7 @@ function hasOptions(property: TProperty): boolean {
 }
 
 function groupLabel(group: TBoardGroup, name: string): string {
-	if (group.key === 'all') {
-		return 'All';
-	}
-	if (group.value == null || group.value === '') {
-		return `No ${name}`;
-	}
-	if (typeof group.value === 'boolean') {
-		return group.value ? 'Checked' : 'Unchecked';
-	}
-	return String(group.value);
+	return group.key === 'all' ? 'All' : valueLabel(group.value, name);
 }
 
 function fromValue(groups: TBoardGroup[], key: string): unknown {
@@ -608,17 +560,6 @@ function movedValue(property: TProperty, current: unknown, from: unknown, to: un
 		list.push(String(to));
 	}
 	return list.length > 0 ? list : null;
-}
-
-/** The value a new card in the column of `value` gets, `null` in the column without a value */
-function newValue(property: TProperty, value: unknown): unknown {
-	if (value == null || value === '') {
-		return null;
-	}
-	if (property.type === 'checkbox') {
-		return value === true || value === 1;
-	}
-	return property.type === 'multi_select' || property.type === 'relation' ? [value] : value;
 }
 
 /** Rows in a dragged order, as the index orders them, so a drop shows before the rows are read again */

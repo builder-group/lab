@@ -1,4 +1,4 @@
-import { useCompute, useFeatureState } from 'feature-react/state';
+import { useCompute, useFeatureState, useListener } from 'feature-react/state';
 import React from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -9,7 +9,6 @@ import {
 	EllipsisIcon,
 	FileTextIcon,
 	FolderIcon,
-	FolderOpenIcon,
 	HistoryIcon,
 	HouseIcon,
 	IconButton,
@@ -20,11 +19,11 @@ import {
 	MenuRadioGroup,
 	MenuRadioItem,
 	MenuSeparator,
+	MenuShortcut,
 	MenuSubContent,
 	MenuSubmenu,
 	MenuSubTrigger,
 	MenuTrigger,
-	PencilIcon,
 	PlusIcon,
 	PointerMenu,
 	ResizeRail,
@@ -32,13 +31,9 @@ import {
 	SettingsIcon,
 	SidebarRow,
 	SidebarSection,
-	SidePeekIcon,
-	StarIcon,
-	StarOffIcon,
 	Table2Icon,
 	toasts,
 	Tooltip,
-	Trash2Icon,
 	tryOrTell
 } from '@/components';
 import { appConfig, commands, isNative } from '@/environment';
@@ -49,7 +44,6 @@ import {
 	childFolder,
 	IconGlyph,
 	isPeekClick,
-	moveToTrash,
 	nodeOf,
 	openTargetOf,
 	orderName,
@@ -66,6 +60,7 @@ import {
 } from '../workspace';
 import { BackgroundWork } from './BackgroundWork';
 import { BackupBadge, BranchChip, STATE_DOT } from './BackupBadge';
+import { pageActions, type TPageAction } from './page-actions';
 import { SEARCH_PLACEHOLDERS } from './search-modes';
 import { SettingsNav } from './SettingsView';
 import { SetupCard } from './SetupCard';
@@ -132,9 +127,18 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 			if (drop.inside != null) {
 				shell.setExpanded(drop.inside, true);
 			}
-			void tryOrTell("Couldn't move the page", () =>
-				workspace.place(path, drop.folder, drop.others, drop.index)
-			);
+			// Where it was, for ⌘Z
+			const folder = parentPath(path);
+			const siblings = childrenOf(workspace.$pageTree.get(), folder).map((c) => orderName(c.path));
+			const at = siblings.indexOf(orderName(path));
+			const from = { folder, others: siblings.filter((_, i) => i !== at), index: at };
+			// Dropped onto a page, it goes after the pages that page lists, so the drop changes one line at most
+			const to = {
+				folder: drop.folder,
+				others: drop.others,
+				index: drop.inside != null ? null : drop.index
+			};
+			void tryOrTell("Couldn't move the page", () => workspace.place(path, to, from));
 		}
 	});
 	const { dragging } = drag;
@@ -272,7 +276,12 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 					ref={footerRef}
 					className="border-base-content/9 flex shrink-0 items-center gap-1 border-t-[0.5px] p-2"
 				>
-					<WorkspaceMenu shell={shell} onSwitch={onSwitch} onNewSample={onNewSample} onClose={onClose} />
+					<WorkspaceMenu
+						shell={shell}
+						onSwitch={onSwitch}
+						onNewSample={onNewSample}
+						onClose={onClose}
+					/>
 					<SidebarTabs id={tabsId} mode={mode} onSelect={(next) => shell.showMode(next)} />
 				</footer>
 				{/* Opened from the workspace menu and ⌘K, beside the foot as Notion's opens beside its sidebar */}
@@ -712,52 +721,30 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 		void tryOrTell("Couldn't make the database", () => workspace.createDatabase(folderInside));
 	};
 
-	const actions: TTreeAction[] = [
-		...(canPeek
-			? [
-					{
-						label: 'Open in side peek',
-						icon: SidePeekIcon,
-						run: () => workspace.peekPage(node.path)
-					}
-				]
-			: []),
-		...(canHoldPages
-			? [
-					{ label: 'New page inside', icon: PlusIcon, run: newPageInside },
-					{ label: 'New database inside', icon: Table2Icon, run: newDatabaseInside }
-				]
-			: []),
-		...(canRename ? [{ label: 'Rename', icon: PencilIcon, run: () => setIsRenaming(true) }] : []),
-		...(isFolder
-			? []
-			: [
-					{
-						label: isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
-						icon: isFavorite ? StarOffIcon : StarIcon,
-						run: () =>
-							void tryOrTell("Couldn't change Favorites", () =>
-								workspace.setFavorite(node.path, !isFavorite)
-							)
-					}
-				]),
-		...(isNative
-			? [
-					{
-						label: 'Reveal in Finder',
-						icon: FolderOpenIcon,
-						run: () => void commands.revealInFinder(workspace.root, node.path)
-					}
-				]
-			: []),
-		{
-			// Kioku's Trash keeps it, as Notion's does
-			label: 'Move to Trash',
-			icon: Trash2Icon,
-			run: () => void moveToTrash(workspace, node),
-			isDanger: true
+	const actions = pageActions({
+		workspace,
+		shell,
+		path: node.path,
+		place: 'sidebar',
+		kind: node.kind,
+		isFavorite,
+		page: null,
+		settings: null,
+		isMarkdownMode: false,
+		sidebar: {
+			rename: canRename ? () => setIsRenaming(true) : undefined,
+			newPageInside: canHoldPages ? newPageInside : undefined,
+			newDatabaseInside: canHoldPages ? newDatabaseInside : undefined
 		}
-	];
+	});
+
+	// ⌘⇧R renames the open page here, in its row, when the row shows
+	useListener(shell.$renamingPath, ({ value: asked }) => {
+		if (asked === node.path && canRename && !isFavoriteRow) {
+			shell.$renamingPath.set(null);
+			setIsRenaming(true);
+		}
+	});
 
 	// Right-click opens the row's "…" menu at the pointer, as Notion's sidebar does
 	const [menuAt, setMenuAt] = React.useState<{ x: number; y: number } | null>(null);
@@ -890,7 +877,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 					) : null}
 				</div>
 			</SidebarRow>
-			<PointerMenu at={menuAt} onClose={() => setMenuAt(null)} className="w-(--w-menu-sm)">
+			<PointerMenu at={menuAt} onClose={() => setMenuAt(null)} className="w-(--w-menu)">
 				<TreeActionRows actions={actions} />
 			</PointerMenu>
 			{isOpen
@@ -919,15 +906,8 @@ interface TTreeItemProps {
 	inFavorites?: boolean;
 }
 
-interface TTreeAction {
-	label: string;
-	icon: React.FC<{ className?: string }>;
-	run: () => void;
-	isDanger?: boolean;
-}
-
 /** The row's actions behind "…", the same as its right-click menu */
-const TreeItemMenu: React.FC<{ actions: TTreeAction[] }> = (props) => {
+const TreeItemMenu: React.FC<{ actions: TPageAction[][] }> = (props) => {
 	const { actions } = props;
 	return (
 		<Menu>
@@ -938,21 +918,28 @@ const TreeItemMenu: React.FC<{ actions: TTreeAction[] }> = (props) => {
 					</IconButton>
 				}
 			/>
-			<MenuContent className="w-(--w-menu-sm)">
+			<MenuContent className="w-(--w-menu)">
 				<TreeActionRows actions={actions} />
 			</MenuContent>
 		</Menu>
 	);
 };
 
-const TreeActionRows: React.FC<{ actions: TTreeAction[] }> = (props) =>
-	props.actions.map((action) => (
-		<React.Fragment key={action.label}>
-			{action.isDanger === true ? <MenuSeparator /> : null}
-			<MenuItem intent={action.isDanger === true ? 'error' : 'neutral'} onClick={action.run}>
-				<action.icon />
-				{action.label}
-			</MenuItem>
+const TreeActionRows: React.FC<{ actions: TPageAction[][] }> = (props) =>
+	props.actions.map((group, g) => (
+		<React.Fragment key={group[0]?.id}>
+			{g > 0 ? <MenuSeparator /> : null}
+			{group.map((action) => (
+				<MenuItem
+					key={action.id}
+					intent={action.isDanger === true ? 'error' : 'neutral'}
+					onClick={action.run}
+				>
+					<action.icon />
+					{action.label}
+					{action.shortcut != null ? <MenuShortcut>{action.shortcut}</MenuShortcut> : null}
+				</MenuItem>
+			))}
 		</React.Fragment>
 	));
 

@@ -4,7 +4,7 @@ import { cn } from '@/lib';
 import { CheckIcon, MinusIcon } from '../display/icons';
 import { CHECKBOX_BOX } from '../overlay';
 
-/** A 16px check box: a hairline on the input fill, filled with the primary color when checked */
+/** A 16px check box: a 1px border on the input fill, as a to-do's, filled with the primary color when checked */
 export const Checkbox: React.FC<CheckboxPrimitive.Root.Props> = (props) => {
 	const { className, ...rest } = props;
 	return (

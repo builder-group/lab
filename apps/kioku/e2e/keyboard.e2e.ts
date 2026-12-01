@@ -64,6 +64,7 @@ const CASES: TCase[] = [
 	{ id: 'TX15', does: '↑ on the first line goes to the title', md: 'One\n', at: { line: 'One', offset: 1 }, keys: ['ArrowUp'], title: 'BlocksX' },
 	{ id: 'TX16', does: '← at the start of the first block goes to the title', md: 'One\n', at: { line: 'One', offset: 0 }, keys: ['ArrowLeft'], title: 'BlocksX' },
 	{ id: 'TX17', does: 'Esc selects the block', md: 'One\n', at: { line: 'One' }, keys: ['Escape'], selected: 'text' },
+	{ id: 'TX17', does: 'Typing over the selected block changes nothing, and Enter goes back to its end', md: 'One\n', at: { line: 'One' }, keys: ['Escape', 'y', 'z', 'Enter'], expect: 'OneX\n' },
 	{ id: 'TX20', does: '~text~ strikes through', md: 'One\n', at: { line: 'One' }, keys: ['Space', '~', 's', '~'], expect: 'One ~~s~~X\n' },
 
 	// MARK: Headings

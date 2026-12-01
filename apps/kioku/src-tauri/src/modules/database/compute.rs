@@ -549,6 +549,22 @@ fn generic(value: &Value) -> Val {
     };
 }
 
+/// A view's calculation over the values of its matching rows, one per row, Notion's Calculate: `count`,
+/// `count_values`, `empty`, `not_empty`, `sum`, `average`, `min`, `max`, `checked`, `unchecked` and
+/// `percent_checked`, worked out as a rollup's. `None` for a function it doesn't know.
+pub fn calculate(function: &str, values: &[Value]) -> Option<Value> {
+    let values: Vec<Val> = values.iter().map(generic).collect();
+    let empty = values.iter().filter(|v| v.is_empty()).count();
+    let result = match function {
+        "empty" => Val::Number(empty as f64),
+        "not_empty" => Val::Number((values.len() - empty) as f64),
+        "count" | "count_values" | "sum" | "average" | "min" | "max" | "checked" | "unchecked"
+        | "percent_checked" => rollup(RollupFunction::parse(function), values),
+        _ => return None,
+    };
+    return Some(result.to_json());
+}
+
 fn rollup(function: RollupFunction, values: Vec<Val>) -> Val {
     let count = values.len();
     let flat: Vec<Val> = values

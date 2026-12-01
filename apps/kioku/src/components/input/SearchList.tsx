@@ -18,6 +18,8 @@ export const SearchList = <GValue extends string>(
 		onSelect,
 		onCreate,
 		createLabel = 'Create',
+		renderCreate,
+		hint,
 		onBackspace,
 		header,
 		placeholder = 'Search',
@@ -87,6 +89,9 @@ export const SearchList = <GValue extends string>(
 				role="listbox"
 				className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-1"
 			>
+				{hint != null && query === '' && count > 0 ? (
+					<div className={OVERLAY_LABEL}>{hint}</div>
+				) : null}
 				{shown.map((item, index) => {
 					const groupLabel = item.group !== shown[index - 1]?.group ? item.group : undefined;
 					return (
@@ -100,13 +105,21 @@ export const SearchList = <GValue extends string>(
 								onPointerMove={() => setHighlight(index)}
 								onPointerDown={(e) => e.preventDefault()}
 								onClick={() => pick(index)}
-								className={cn(OVERLAY_ROW, 'pr-7')}
+								className={cn(OVERLAY_ROW, 'group/item', item.trailing != null ? 'pr-1' : 'pr-7')}
 							>
 								<span className="flex min-w-0 flex-1 items-center gap-2 truncate">
 									{item.content ?? item.label}
 								</span>
 								{item.isSelected === true ? (
-									<CheckIcon className="text-base-content absolute right-2" />
+									<CheckIcon
+										className={cn('text-base-content', item.trailing == null && 'absolute right-2')}
+									/>
+								) : null}
+								{item.trailing != null ? (
+									// Shown while the row is hovered or highlighted, as Notion's option ⋯
+									<span className="flex opacity-0 group-hover/item:opacity-100 group-data-highlighted/item:opacity-100">
+										{item.trailing}
+									</span>
 								) : null}
 							</div>
 						</React.Fragment>
@@ -124,7 +137,11 @@ export const SearchList = <GValue extends string>(
 					>
 						<PlusIcon />
 						<span className="text-muted shrink-0">{createLabel}</span>
-						<span className="truncate">{query.trim()}</span>
+						{renderCreate != null ? (
+							renderCreate(query.trim())
+						) : (
+							<span className="truncate">{query.trim()}</span>
+						)}
 					</div>
 				) : null}
 				{count === 0 ? <div className="text-subtle px-2 py-1.5 text-sm">{emptyText}</div> : null}
@@ -141,6 +158,10 @@ export interface TSearchListProps<GValue extends string> {
 	/** Offers to create the query when no item has it as its label */
 	onCreate?: (text: string) => void;
 	createLabel?: string;
+	/** What the create row shows for the text, such as the chip a new option will be */
+	renderCreate?: (text: string) => React.ReactNode;
+	/** A line over the items before anything is typed, such as Notion's "Select an option or create one" */
+	hint?: string;
 	/** Backspace in the empty field, such as to remove the last chosen value */
 	onBackspace?: () => void;
 	/** Shown before the field, such as chips of chosen values */
@@ -161,4 +182,6 @@ export interface TSearchListItem<GValue extends string> {
 	/** Items with the same group follow each other under its label */
 	group?: string;
 	isSelected?: boolean;
+	/** A control at the row's end shown on hover, such as an option's ⋯ */
+	trailing?: React.ReactNode;
 }

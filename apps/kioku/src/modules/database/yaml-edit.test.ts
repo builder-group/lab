@@ -103,6 +103,52 @@ describe('database.yaml edits', () => {
 		expect(changed(FILE, hidden).added).toEqual(['    columns: ["*Date", "*Sleep Quality", Mood]']);
 	});
 
+	it("should change only the changed view's key, leaving another view written its own way", () => {
+		const file = `kioku: database@1
+properties:
+  - name: Mood
+    type: select
+    options: [Calm, Tense]
+  - name: Startup Note
+    type: text
+
+views:
+  - name: Table
+    type: table
+  - name: Filtered
+    filter:
+      - any:
+          - property: Mood
+            is: Calm
+          - property: Mood
+            contains: [Calm, Tense]
+      - property: Startup Note
+        contains: plan
+`;
+		// The views as Rust reads them: the filter's groups apart from its conditions
+		const table: TView = { name: 'Table', type: 'table', filters: [], sorts: [] };
+		const filtered: TView = {
+			name: 'Filtered',
+			filters: [{ property: 'Startup Note', op: 'contains', value: 'plan' }],
+			groups: [
+				{
+					any: [
+						{ property: 'Mood', op: 'is', value: 'Calm' },
+						{ property: 'Mood', op: 'contains', value: ['Calm', 'Tense'] }
+					]
+				}
+			],
+			sorts: []
+		};
+
+		const next = withViews(file, [{ ...table, open: 'center_peek' }, filtered], PROPERTIES, [
+			table,
+			filtered
+		]);
+
+		expect(changed(file, next)).toEqual({ removed: [], added: ['    open: center_peek'] });
+	});
+
 	it('should add and remove a view as its own lines', () => {
 		const board: TView = {
 			name: 'By mood',

@@ -27,7 +27,8 @@ export async function tryOrTell(title: string, action: () => Promise<unknown>): 
 /**
  * Shows what was just done with an action that takes it back, Undo unless `label` names it otherwise, such as Trash's
  * Restore. The action closes the toast and runs `undo`, and a failure is told under `failure`, such as "Couldn't undo
- * the move". Answers the toast's id.
+ * the move". It stays 20 seconds, as Notion's does, so there is time to react, and its timer pauses while it is
+ * hovered. Answers the toast's id.
  */
 export function toastWithUndo(toast: TUndoToast): string {
 	const { title, description, type, label = 'Undo', undo, failure } = toast;
@@ -35,6 +36,7 @@ export function toastWithUndo(toast: TUndoToast): string {
 		title,
 		description,
 		type,
+		timeout: 20_000,
 		actionProps: {
 			children: label,
 			onClick: () => {

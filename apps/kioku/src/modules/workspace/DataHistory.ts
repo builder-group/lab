@@ -56,6 +56,25 @@ export class DataHistory {
 		}
 	}
 
+	/** The step recorded last, such as the one `joined` just made, for a toast's Undo of it (`undoStep`) */
+	get latest(): TDataStep | null {
+		return this.done.at(-1) ?? null;
+	}
+
+	/**
+	 * Takes back `step` from wherever it is in the history, as a toast's Undo does, so a later ⌘Z doesn't take it
+	 * back again, and ⌘⇧Z does it again. A step already undone stays as it is.
+	 */
+	undoStep(step: TDataStep): Promise<void> {
+		const at = this.done.lastIndexOf(step);
+		if (at < 0) {
+			return Promise.resolve();
+		}
+		this.done.splice(at, 1);
+		this.done.push(step);
+		return this.undo();
+	}
+
 	get canUndo(): boolean {
 		return this.done.length > 0;
 	}

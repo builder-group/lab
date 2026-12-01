@@ -2,7 +2,7 @@ import { open } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { Button, FileIcon, IconButton, PlusIcon, tellError, XIcon } from '@/components';
 import { isNative, openLink } from '@/environment';
-import { cn } from '@/lib';
+import { cn, focusOnMount } from '@/lib';
 import { imagePath, useWorkspace } from '../workspace';
 import { readList } from './format';
 
@@ -155,6 +155,8 @@ export const FilesEditor: React.FC<TFilesEditorProps> = (props) => {
 				Add a file or image
 			</Button>
 			<input
+				// The editor opens on the link field, as Notion's opens on Upload, so Enter never removes a file
+				ref={focusOnMount}
 				value={link}
 				onChange={(e) => setLink(e.target.value)}
 				onKeyDown={(e) => {

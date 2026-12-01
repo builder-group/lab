@@ -259,7 +259,7 @@ test.describe('data safety', () => {
 		await deleteFromSidebar('Garden plan');
 		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(false);
 		await page.mouse.move(0, 0);
-		await expect(page.getByRole('button', { name: 'Restore' })).toHaveCount(0, { timeout: 15_000 });
+		await expect(page.getByRole('button', { name: 'Restore' })).toHaveCount(0, { timeout: 30_000 });
 
 		// A page in the last version comes back from Changes
 		await showChanges(page);

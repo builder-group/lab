@@ -32,11 +32,14 @@ export interface TRowWindow {
 export type TRowItem =
 	| { kind: 'group'; group: RowGroup; key: string; isCollapsed: boolean }
 	/** `index` is the row's position among all matching rows, in the index's order */
-	| { kind: 'row'; index: number };
+	| { kind: 'row'; index: number }
+	/** A group's own "New page", which presets the group's value */
+	| { kind: 'new'; group: RowGroup; key: string };
 
 /**
  * The lines a view shows, top to bottom: each group's header, then its rows unless the group is collapsed, of
- * the first `count` rows. The index sends rows in group order, so a group's rows follow the earlier groups'.
+ * the first `count` rows, and its "New page" once all its rows are shown, as Notion's grouped tables have. The
+ * index sends rows in group order, so a group's rows follow the earlier groups'.
  */
 export function rowItems(
 	groups: readonly RowGroup[] | null | undefined,
@@ -60,6 +63,9 @@ export function rowItems(
 		items.push({ kind: 'group', group, key, isCollapsed });
 		if (!isCollapsed) {
 			pushRows(start, start + group.count);
+			if (start + group.count <= count) {
+				items.push({ kind: 'new', group, key: `new:${key}` });
+			}
 		}
 		start += group.count;
 	}

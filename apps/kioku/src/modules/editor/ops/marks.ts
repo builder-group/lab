@@ -4,10 +4,12 @@ import { keymap } from 'prosemirror-keymap';
 import type { MarkType } from 'prosemirror-model';
 import type { Plugin } from 'prosemirror-state';
 import { isTextLine, markType } from '../model/schema';
+import { $smartQuotes } from '../state/smart-quotes';
 
 /*
  * Inline formatting as Notion has it: ⌘B, ⌘I, ⌘E and ⌘⇧S toggle bold, italic, code and strikethrough, and
  * `**b**`, `*i*` or `_i_`, `` `c` `` and `~~s~~` or `~s~` typed in a line turn into it as the closing delimiter is typed.
+ * Typed quotes curl as Notion's do, see `quoteRule`.
  */
 export function marksPlugins(): Plugin[] {
 	return [
@@ -24,7 +26,9 @@ export function marksPlugins(): Plugin[] {
 				markRule(/(?:^|[^_\w])(_([^_\s](?:[^_]*[^_\s])?)_)$/, markType('em')),
 				markRule(/(`([^`]+)`)$/, markType('code')),
 				markRule(/(~~([^~\s](?:[^~]*[^~\s])?)~~)$/, markType('strike')),
-				markRule(/(?:^|[^~])(~([^~\s](?:[^~]*[^~\s])?)~)$/, markType('strike'))
+				markRule(/(?:^|[^~])(~([^~\s](?:[^~]*[^~\s])?)~)$/, markType('strike')),
+				quoteRule('"', '“', '”'),
+				quoteRule("'", '‘', '’')
 			]
 		})
 	];
@@ -51,5 +55,29 @@ function markRule(pattern: RegExp, mark: MarkType): InputRule {
 		tr.addMark(from, from + inner.length, mark.create());
 		tr.removeStoredMark(mark);
 		return tr;
+	});
+}
+
+/**
+ * A typed `"` or `'` as its curly form, opening after a space, an opening bracket or the line's start and closing
+ * elsewhere, so it's gets ’. Never in code, a code block or an equation being typed between `$`, and not while
+ * Preferences turned it off. ⌘Z right after puts the straight quote back, as for every input rule.
+ */
+function quoteRule(typed: string, open: string, close: string): InputRule {
+	return new InputRule(new RegExp(`${typed}$`), (state, _match, start, end) => {
+		if (!$smartQuotes.get()) {
+			return null;
+		}
+		const $start = state.doc.resolve(start);
+		if (!isTextLine($start.parent) || $start.marks().some((m) => m.type.name === 'code')) {
+			return null;
+		}
+		const before = $start.parent.textBetween(0, $start.parentOffset, undefined, '\ufffc');
+		// An odd number of unescaped `$` before the caret is an equation still being typed
+		if ((before.match(/(?<!\\)\$/g)?.length ?? 0) % 2 === 1) {
+			return null;
+		}
+		const isOpening = before === '' || /[\s([{\u2014\u2013\-“‘\ufffc]$/.test(before);
+		return state.tr.insertText(isOpening ? open : close, start, end);
 	});
 }

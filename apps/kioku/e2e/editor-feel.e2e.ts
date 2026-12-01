@@ -1,5 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from './test';
+import {
+	editor,
+	expect,
+	settled,
+	sidebar,
+	sidebarTab,
+	test,
+	toggle,
+	type TWorkspace
+} from './test';
 
 /*
  * Notion's editor behavior as acceptance tests, one per item of the editor behavior checklist, whose ids are in
@@ -9,6 +18,48 @@ import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from 
 
 test.describe('editor feel', () => {
 	test.describe('keys', () => {
+		test('should curl typed quotes, give the straight one back on ⌘Z, and keep them straight once turned off [K15]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Said\n');
+			await caretAtEnd(page, 'Said');
+			await page.keyboard.type(' "so" it');
+			await page.keyboard.type("'");
+			await page.keyboard.press('Meta+z');
+			await page.keyboard.type('s');
+			await expect.poll(() => read(workspace)).toBe("Said “so” it's\n");
+
+			// Preferences › Smart quotes, a setting of this Mac
+			await page.keyboard.press('Meta+,');
+			await page.getByRole('switch', { name: 'Smart quotes' }).click();
+			await sidebarTab(page, 'Home').click();
+			await sidebar(page).getByRole('button', { name: 'Blocks' }).click();
+			await caretAtEnd(page, "Said “so” it's");
+			await page.keyboard.type(' "now"');
+			await expect.poll(() => read(workspace)).toBe('Said “so” it\'s "now"\n');
+		});
+
+		test('should suggest emoji for `:` and a name, as Notion does, and keep the text on Escape [K16]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'Hi\n');
+			await caretAtEnd(page, 'Hi');
+			await page.keyboard.type(' :rocke');
+			const grid = page.getByRole('listbox', { name: 'Emoji' });
+			await expect(grid.getByRole('option', { name: 'Rocket' })).toBeVisible();
+			await page.keyboard.press('Enter');
+			await expect.poll(() => read(workspace)).toBe('Hi 🚀\n');
+
+			// Escape keeps what was typed, and a time such as 12:30 suggests nothing
+			await page.keyboard.type(' at 12:30 :smi');
+			await expect(grid).toBeVisible();
+			await page.keyboard.press('Escape');
+			await expect(grid).toBeHidden();
+			await expect.poll(() => read(workspace)).toBe('Hi 🚀 at 12:30 :smi\n');
+		});
+
 		test('should start a text line below a quote on Enter, and break the line on Shift+Enter [K2]', async ({
 			page,
 			workspace
@@ -381,6 +432,64 @@ test.describe('editor feel', () => {
 			await page.keyboard.press('Escape');
 			await page.keyboard.press('Meta+d');
 			await expect.poll(() => read(workspace)).toBe('One\n\nOne\n\nTwo\n');
+		});
+
+		test('should open the block menu with ⌘/ and by right-clicking selected blocks, left of the handle [B6]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			await caretAtEnd(page, 'One');
+			await page.keyboard.press('Escape');
+			await page.keyboard.press('Shift+ArrowDown');
+			await page.keyboard.press('Meta+/');
+			const menu = page.getByRole('dialog', { name: 'Block actions' });
+			await expect(menu.getByRole('option', { name: 'Delete' })).toBeVisible();
+			const [popup, line] = await Promise.all([
+				box(menu),
+				box(editor(page).getByText('One', { exact: true }))
+			]);
+			expect(popup.x + popup.width).toBeLessThanOrEqual(line.x);
+			await page.keyboard.press('Escape');
+			await expect(menu).toBeHidden();
+			await expect(selectedBlocks(page)).toHaveCount(2);
+
+			// Right-click keeps them selected and acts on both
+			await editor(page).getByText('Two', { exact: true }).click({ button: 'right' });
+			await menu.getByRole('option', { name: 'Delete' }).click();
+			await expect.poll(() => read(workspace)).toBe('Three\n');
+		});
+
+		test('should offer Edit icon in a callout’s block menu, opening its emoji picker [B6]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, '> [!note] Remember\n');
+			await caretAtEnd(page, 'Remember');
+			await page.keyboard.press('Escape');
+			await page.keyboard.press('Meta+/');
+			await page
+				.getByRole('dialog', { name: 'Block actions' })
+				.getByRole('option', { name: 'Edit icon' })
+				.click();
+			await expect(page.getByRole('searchbox', { name: 'Filter emoji' })).toBeVisible();
+		});
+
+		test('should keep the blocks selected through ⌘Z, so the next key acts on all of them [B5]', async ({
+			page,
+			workspace
+		}) => {
+			await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+			await caretAtEnd(page, 'Two');
+			await page.keyboard.press('Escape');
+			await page.keyboard.press('Shift+ArrowDown');
+			await page.keyboard.press('Meta+Shift+ArrowUp');
+			await expect.poll(() => read(workspace)).toBe('Two\n\nThree\n\nOne\n');
+			await page.keyboard.press('Meta+z');
+			await expect.poll(() => read(workspace)).toBe('One\n\nTwo\n\nThree\n');
+			await expect(selectedBlocks(page)).toHaveCount(2);
+			await page.keyboard.press('Meta+d');
+			await expect.poll(() => read(workspace)).toBe('One\n\nTwo\n\nThree\n\nTwo\n\nThree\n');
 		});
 
 		test('should select blocks with a rectangle dragged from the margin, and delete them together [B4]', async ({

@@ -1,4 +1,4 @@
-import { isMap, isScalar } from 'yaml';
+import { isMap, isScalar, isSeq } from 'yaml';
 import { addDays, isoDay } from '@/components';
 import {
 	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
@@ -128,6 +128,32 @@ export function groupByToYaml(groupBy: TGroupBy): Record<string, unknown> {
 	};
 }
 
+/**
+ * `written`, a view as the file has it, with each key whose value differs between `before` and `after` set to
+ * `after`'s, or taken out where `after` has none
+ */
+function changedKeys(
+	written: unknown,
+	before: Record<string, unknown>,
+	after: Record<string, unknown>
+): unknown {
+	if (typeof written !== 'object' || written == null || Array.isArray(written)) {
+		return after;
+	}
+	const changed = new Set(
+		[...Object.keys(before), ...Object.keys(after)].filter(
+			(key) => JSON.stringify(before[key]) !== JSON.stringify(after[key])
+		)
+	);
+	const next = Object.entries(written).filter(([key]) => !changed.has(key) || key in after);
+	return Object.fromEntries([
+		...next.map(([key, value]) => [key, changed.has(key) ? after[key] : value] as const),
+		...[...changed]
+			.filter((key) => key in after && !(key in written))
+			.map((key) => [key, after[key]] as const)
+	]);
+}
+
 function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknown> {
 	const filter = filtersToYaml(view, properties);
 	const sort = sortsToYaml(view.sorts);
@@ -142,6 +168,9 @@ function viewToYaml(view: TView, properties: TProperty[]): Record<string, unknow
 		...(view.wrap != null && view.wrap.length > 0 ? { wrap: view.wrap } : {}),
 		...(view.open != null && view.open !== 'side_peek' ? { open: view.open } : {}),
 		...(view.widths != null && Object.keys(view.widths).length > 0 ? { widths: view.widths } : {}),
+		...(view.calculate != null && Object.keys(view.calculate).length > 0
+			? { calculate: view.calculate }
+			: {}),
 		...(view.preview != null ? { preview: view.preview } : {}),
 		...(view.cardSize != null && view.cardSize !== 'medium' ? { card_size: view.cardSize } : {})
 	};
@@ -168,16 +197,31 @@ function filterToYaml(node: TFilterNode, properties: TProperty[]): Record<string
 
 /**
  * Writes the views into database.yaml, changing only the lines of what changed: a filter added to a view is the
- * filter's lines. Every other key, comment and line stays as written.
+ * filter's lines. Every other key, comment and line stays as written. Given `before`, the views as they were read,
+ * a view's key is written only when its value changed from `before`'s, so a view that changed nothing, or a key of
+ * one that did, stays as written even where Kioku would write it otherwise, such as a filter's groups among its
+ * conditions.
  */
-export function withViews(text: string, views: TView[], properties: TProperty[]): string {
+export function withViews(
+	text: string,
+	views: TView[],
+	properties: TProperty[],
+	before?: TView[]
+): string {
 	const value = views.map((v) => viewToYaml(v, properties));
 	return editYaml(
 		text,
 		(doc) => {
 			const current = doc.get('views', true);
 			if (current != null) {
-				doc.set('views', mergeValue(doc, current, value));
+				const written = isSeq(current) ? (current.toJSON() as unknown[]) : null;
+				const next =
+					before != null && written?.length === views.length && before.length === views.length
+						? value.map((view, i) =>
+								changedKeys(written[i], viewToYaml(before[i] as TView, properties), view)
+							)
+						: value;
+				doc.set('views', mergeValue(doc, current, next));
 				return;
 			}
 			const pair = doc.createPair('views', mergeValue(doc, null, value));
@@ -255,6 +299,13 @@ export function toRowQuery(
 						? { descending: groupSort === 'descending' }
 						: {})
 				};
+	// A table's foot, worked out over every matching row
+	const calculate =
+		(view.type ?? 'table') === 'table'
+			? Object.entries(view.calculate ?? {}).flatMap(([name, fn]) =>
+					name === TITLE || find(name) != null ? [{ property: property(name), function: fn }] : []
+				)
+			: [];
 	// A dragged order applies while the view has no sort, like Notion's manual order
 	const order =
 		sorts.length === 0 && view.order != null && view.order.length > 0 ? view.order : null;
@@ -267,6 +318,7 @@ export function toRowQuery(
 		limit,
 		this: thisPath,
 		today: isoDay(new Date()),
+		...(calculate.length > 0 ? { calculate } : {}),
 		...(search.trim() !== '' ? { search: search.trim() } : {})
 	};
 }
@@ -540,4 +592,56 @@ export function freeName(taken: readonly string[], name: string): string {
 		n++;
 	}
 	return `${name} ${n}`;
+}
+
+/**
+ * Whether a view grouped for the first time hides its empty groups: a table's and a list's do, as Notion's, so a
+ * grouping shows only groups with pages; a board shows every column, since cards are dragged into empty ones
+ */
+export function hidesEmptyGroups(view: TView): boolean {
+	return (view.type ?? 'table') !== 'board';
+}
+
+/**
+ * Notion's Calculate, the functions a table's foot shows under a column, `calculate:` in the view by property name.
+ * Every type counts; numbers add up and compare, and checkboxes count what is checked. Rust works them out over
+ * every matching row, see `compute::calculate`.
+ */
+export const CALCULATIONS: readonly TCalculation[] = [
+	{ id: 'count', label: 'Count all', short: 'Count' },
+	{ id: 'count_values', label: 'Count values', short: 'Values' },
+	{ id: 'empty', label: 'Count empty', short: 'Empty' },
+	{ id: 'not_empty', label: 'Count not empty', short: 'Not empty' },
+	{ id: 'sum', label: 'Sum', short: 'Sum', types: ['number'] },
+	{ id: 'average', label: 'Average', short: 'Average', types: ['number'] },
+	{ id: 'min', label: 'Min', short: 'Min', types: ['number'] },
+	{ id: 'max', label: 'Max', short: 'Max', types: ['number'] },
+	{ id: 'checked', label: 'Checked', short: 'Checked', types: ['checkbox'] },
+	{ id: 'unchecked', label: 'Unchecked', short: 'Unchecked', types: ['checkbox'] },
+	{ id: 'percent_checked', label: 'Percent checked', short: 'Checked', types: ['checkbox'] }
+];
+
+export interface TCalculation {
+	id: string;
+	label: string;
+	/** What the foot says before the value */
+	short: string;
+	/** The types it works on; every type when missing */
+	types?: readonly TPropertyType[];
+}
+
+/** The calculations a property offers, by its type; the title counts only */
+export function calculationsFor(type: TPropertyType | null): TCalculation[] {
+	return CALCULATIONS.filter((c) => c.types == null || (type != null && c.types.includes(type)));
+}
+
+/** A calculation's value as the foot shows it: a share as a percent, a number with at most two decimals */
+export function calculatedText(function_: string, value: unknown): string {
+	if (typeof value !== 'number') {
+		return '–';
+	}
+	if (function_ === 'percent_checked') {
+		return `${Math.round(value * 100)}%`;
+	}
+	return value.toLocaleString('en-US', { maximumFractionDigits: 2 });
 }

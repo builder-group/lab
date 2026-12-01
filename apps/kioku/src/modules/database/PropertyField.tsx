@@ -2,7 +2,9 @@ import React from 'react';
 import {
 	ArrowUpRightIcon,
 	DatePicker,
+	EllipsisIcon,
 	FileTextIcon,
+	IconButton,
 	Popover,
 	PopoverContent,
 	SearchList,
@@ -23,6 +25,7 @@ import {
 } from './database';
 import { FilesEditor } from './FilesField';
 import { readDate, readLinks, readList, writeDate } from './format';
+import { OptionMenu } from './PropertyMenu';
 import { OptionBadge, PropertyValue } from './PropertyValue';
 import { withOptions } from './schema-edit';
 import { useRowSearch } from './use-database';
@@ -80,6 +83,7 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 	);
 	const isEmpty = readList(value).length === 0 && property.type !== 'checkbox';
 
+	const isOptionEditor = ['select', 'multi_select', 'status'].includes(property.type);
 	let editor: React.ReactNode = null;
 	if (editing && property.type !== 'checkbox' && !isTextType(property.type)) {
 		editor = (
@@ -88,7 +92,8 @@ export const PropertyField: React.FC<TPropertyFieldProps> = (props) => {
 					anchor={anchorRef}
 					// A table takes the focus back itself, so the keys go on moving between cells
 					finalFocus={variant === 'cell' ? false : undefined}
-					sideOffset={variant === 'cell' ? 0 : 4}
+					// An option picker opens over its cell, its chips where the value was, as Notion's does
+					sideOffset={variant !== 'cell' ? 4 : isOptionEditor ? ({ anchor }) => -anchor.height : 0}
 					className={cn(
 						'flex w-(--w-menu) flex-col overflow-hidden p-0',
 						// The date picker is as tall as Notion's; lists scroll inside their 22rem
@@ -254,12 +259,28 @@ const OptionEditor: React.FC<{
 					all.filter((o) => (property.groups?.[o] ?? 'todo') === g.group)
 				)
 			: all;
+	// The option whose ⋯ was clicked, shown in place of the list to rename, recolor or delete it, as Notion's
+	const [editing, setEditing] = React.useState<string | null>(null);
+	const isOption = (option: string): boolean => options.includes(option);
 	const items: TSearchListItem<string>[] = ordered.map((option) => ({
 		value: option,
 		label: option,
 		group: groupOf(option),
 		isSelected: chosen.includes(option),
-		content: <OptionBadge property={property} option={option} />
+		content: <OptionBadge property={property} option={option} />,
+		trailing: isOption(option) ? (
+			<IconButton
+				label={`Edit ${option}`}
+				size="2xs"
+				onPointerDown={(e) => e.preventDefault()}
+				onClick={(e) => {
+					e.stopPropagation();
+					setEditing(option);
+				}}
+			>
+				<EllipsisIcon />
+			</IconButton>
+		) : undefined
 	}));
 
 	const toggle = (option: string): void => {
@@ -297,6 +318,28 @@ const OptionEditor: React.FC<{
 		toggle(name);
 	};
 
+	if (editing != null) {
+		const schemaPath = joinPath(folder, DATABASE_FILE);
+		return (
+			<OptionMenu
+				key={editing}
+				folder={folder}
+				property={property}
+				option={editing}
+				editSchema={(change) =>
+					tryOrTell(`Couldn't change ${property.name}`, async () => {
+						const text = await workspace.read(schemaPath);
+						await workspace.write(schemaPath, change(text), text);
+					}).then(() => undefined)
+				}
+				// The database reads database.yaml again once it is written
+				reload={() => Promise.resolve()}
+				onBack={() => setEditing(null)}
+				onRenamed={(option) => setEditing(option)}
+			/>
+		);
+	}
+
 	return (
 		<SearchList
 			items={items}
@@ -311,6 +354,9 @@ const OptionEditor: React.FC<{
 			}
 			// The chosen option is highlighted, like Notion's, so Enter keeps it
 			initialHighlight={Math.max(0, isMulti || query !== '' ? 0 : ordered.indexOf(chosen[0] ?? ''))}
+			// The new option as the chip it will be, in the color it will get, as Notion's Create shows it
+			renderCreate={(name) => <OptionBadge property={property} option={name} className="min-w-0" />}
+			hint={property.type === 'status' ? 'Select a status' : 'Select an option or create one'}
 			placeholder={property.type === 'status' ? 'Search status' : 'Search or create'}
 			emptyText="No options"
 			header={

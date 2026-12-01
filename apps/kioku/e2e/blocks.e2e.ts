@@ -488,7 +488,9 @@ test.describe('blocks', () => {
 		await page.getByRole('option', { name: 'Status' }).click();
 		await expect
 			.poll(() => workspace.read('Books.md'))
-			.toContain('columns: [Status, Author]\ngroup_by:\n  property: Status\n```');
+			.toContain(
+				'columns: [Status, Author]\ngroup_by:\n  property: Status\n  hide_empty: true\n```'
+			);
 		await page.keyboard.press('Escape');
 		await expect(embed.getByRole('button', { name: /^Reading\s*1$/ })).toBeVisible();
 
@@ -592,6 +594,25 @@ test.describe('blocks', () => {
 		await expect
 			.poll(() => workspace.read('Links.md'))
 			.toBe('See [[Garden plan]] for beds. Also [[Welcome]] \n');
+	});
+
+	test('should offer a database in the [[ search, as Notion does, and link it by its name', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Links.md', 'Read\n');
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Links' }).click();
+		await editor(page).getByText('Read').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' [[Readi');
+		const search = page.getByRole('listbox', { name: 'Link to page' });
+		await expect(search.getByRole('option', { name: 'Reading list' })).toBeVisible();
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.read('Links.md')).toBe('Read [[Reading list]] \n');
+		await editor(page).getByRole('link', { name: 'Reading list' }).click();
+		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 	});
 
 	test('should show a link to a database with its icon, or with none, never the page glyph, and no second emoji', async ({

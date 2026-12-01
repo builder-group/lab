@@ -24,4 +24,5 @@ export type {
 } from './spec/host';
 export { useCodeWrap } from './state/code-wrap';
 export { setEmbedLoading, useEmbedLoading, type TEmbedLoading } from './state/embed-loading';
+export { useSmartQuotes } from './state/smart-quotes';
 export { writeClipboard } from './clipboard/clipboard';

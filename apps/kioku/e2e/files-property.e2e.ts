@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, sidebar, test } from './test';
+import { expect, settled, sidebar, test } from './test';
 
 async function openDatabase(page: Page, name: string): Promise<void> {
 	await sidebar(page).getByRole('button', { name, exact: true }).click();
@@ -48,5 +48,16 @@ test.describe('Files & media', () => {
 		await page.keyboard.press('Escape');
 		await expect(cell.getByRole('button', { name: 'Open ticket.pdf' })).toBeVisible();
 		await expect(cell.getByRole('button', { name: 'Open plan.png' })).toBeVisible();
+
+		// Opened from the keyboard, the editor's focus is on the link field, so Enter removes nothing
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('textbox', { name: 'Paste a link' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await page.keyboard.press('Escape');
+		await settled(page);
+		expect(await lifeos.read('People/Ada Example.md')).toContain(
+			'Files: [Ada Example/ticket.pdf, https://example.com/plan.png]'
+		);
 	});
 });

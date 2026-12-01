@@ -49,7 +49,7 @@ pub enum RollupFunction {
 }
 
 impl RollupFunction {
-    fn parse(text: &str) -> RollupFunction {
+    pub fn parse(text: &str) -> RollupFunction {
         return match text {
             "count_values" => RollupFunction::CountValues,
             "sum" => RollupFunction::Sum,

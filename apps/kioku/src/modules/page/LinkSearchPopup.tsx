@@ -6,6 +6,7 @@ import {
 	CalendarDaysIcon,
 	formatDay,
 	isoDay,
+	matchEmoji,
 	parseDateText,
 	PlusIcon
 } from '@/components';
@@ -13,7 +14,7 @@ import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SURFACE } from '@/components/overla
 import { cn, foldText } from '@/lib';
 import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
 import { baseName, PageIcon, pageTitle, parentPath, useWorkspace } from '../workspace';
-import { linkValue, matchPages } from './page-search';
+import { linkTargets, linkValue, matchPages } from './page-search';
 
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
@@ -21,14 +22,17 @@ import { linkValue, matchPages } from './page-search';
  * it is in. Enter picks the highlighted row.
  */
 export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
+	const { search } = props;
+	const trigger = useCompute(search.$query, (query) => query?.trigger ?? null, []);
+	// One popup at a time, so one of them takes the keys
+	return trigger === ':' ? <EmojiSuggestions search={search} /> : <LinkSearchList {...props} />;
+};
+
+const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	const { search, isTemplate } = props;
 	const workspace = useWorkspace();
 	const query = useFeatureState(search.$query);
-	const pages = useCompute(
-		workspace.$files,
-		(files) => files.filter((f) => !f.isDir && f.path.endsWith('.md')).map((f) => f.path),
-		[]
-	);
+	const pages = useCompute(workspace.$files, (files) => linkTargets(files), []);
 	const needle = foldText(query?.query.trim() ?? '');
 	// The highlight goes back to the first row whenever the search changes
 	const [highlightFor, setHighlightFor] = React.useState({ needle, index: 0 });
@@ -117,7 +121,10 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 						) : option.kind === 'date' ? (
 							<CalendarDaysIcon />
 						) : (
-							<PageIcon path={option.path ?? ''} />
+							<PageIcon
+								path={option.path ?? ''}
+								kind={option.path?.endsWith('.md') === false ? 'database' : 'page'}
+							/>
 						)}
 						<span className="min-w-0 flex-1 truncate">
 							{option.kind === 'new' ? `New page “${option.value}”` : option.label}
@@ -137,6 +144,109 @@ export const LinkSearchPopup: React.FC<TLinkSearchPopupProps> = (props) => {
 		document.body
 	);
 };
+
+/**
+ * The emoji typing `:` and two letters of a name suggests, as Notion's `:smi` does: a grid of the matches from the
+ * icon picker's emoji. Arrows move the highlight, Enter or Tab puts the emoji in place of what was typed, Escape
+ * keeps the text, and a space ends the query, which closes it.
+ */
+const EmojiSuggestions: React.FC<{ search: TLinkSearch }> = (props) => {
+	const { search } = props;
+	const query = useFeatureState(search.$query);
+	const needle = query?.trigger === ':' ? query.query : '';
+	const [found, setFound] = React.useState<{ needle: string; emoji: TEmojiMatch[] }>({
+		needle: '',
+		emoji: []
+	});
+	const [highlight, setHighlight] = React.useState({ needle, index: 0 });
+	React.useEffect(() => {
+		let isCurrent = true;
+		void matchEmoji(needle, EMOJI_SHOWN).then((emoji) => {
+			if (isCurrent) {
+				setFound({ needle, emoji });
+			}
+		});
+		return () => {
+			isCurrent = false;
+		};
+	}, [needle]);
+	const emoji = found.needle === needle ? found.emoji : [];
+	const active = highlight.needle === needle ? Math.min(highlight.index, emoji.length - 1) : 0;
+	const pick = (text: string): void => search.pickText?.(text);
+
+	const onKey = useEventCallback((key: string): boolean => {
+		if (!emoji.length) {
+			return key === 'Escape';
+		}
+		const steps: Record<string, number> = {
+			ArrowRight: 1,
+			ArrowLeft: -1,
+			ArrowDown: EMOJI_COLUMNS,
+			ArrowUp: -EMOJI_COLUMNS
+		};
+		const step = steps[key];
+		if (step != null) {
+			setHighlight({ needle, index: Math.max(0, Math.min(emoji.length - 1, active + step)) });
+			return true;
+		}
+		if (key === 'Enter' || key === 'Tab') {
+			const chosen = emoji[active];
+			if (chosen != null) {
+				pick(chosen.emoji);
+			}
+			return true;
+		}
+		return key === 'Escape';
+	});
+	React.useEffect(() => search.handleKeys(onKey), [search, onKey]);
+
+	if (query == null || !emoji.length) {
+		return null;
+	}
+	const place = placeAtLine(query, query.bounds, {
+		width: 352,
+		maxHeight: 200,
+		minBelow: 120,
+		gap: 4
+	});
+	return createPortal(
+		<div
+			role="listbox"
+			aria-label="Emoji"
+			aria-orientation="horizontal"
+			style={
+				place.isAbove
+					? { left: place.left, bottom: window.innerHeight - place.edge }
+					: { left: place.left, top: place.edge }
+			}
+			className={cn(OVERLAY_SURFACE, 'fixed z-[560] grid grid-cols-10 gap-0.5 p-1.5')}
+			onPointerDown={(e) => e.preventDefault()}
+		>
+			{emoji.map((item, index) => (
+				<div
+					key={item.emoji}
+					role="option"
+					aria-selected={index === active}
+					aria-label={item.label}
+					title={item.label}
+					data-highlighted={index === active ? '' : undefined}
+					onPointerMove={() => setHighlight({ needle, index })}
+					onClick={() => pick(item.emoji)}
+					className="data-highlighted:bg-base-content/6 flex size-8 cursor-pointer items-center justify-center rounded text-xl leading-none"
+				>
+					{item.emoji}
+				</div>
+			))}
+		</div>,
+		document.body
+	);
+};
+
+type TEmojiMatch = Awaited<ReturnType<typeof matchEmoji>>[number];
+
+// Two rows of the picker's ten columns
+const EMOJI_COLUMNS = 10;
+const EMOJI_SHOWN = 20;
 
 export interface TLinkSearchPopupProps {
 	search: TLinkSearch;

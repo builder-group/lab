@@ -6,6 +6,7 @@ import {
 	selectTextblockStart
 } from 'prosemirror-commands';
 import { redo, undo } from 'prosemirror-history';
+import { undoInputRule } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
 import {
 	NodeSelection,
@@ -93,7 +94,8 @@ export function keysPlugin(registry: BlockRegistry, env: TKeysEnv = {}): Plugin[
 			'ArrowLeft': leaveTop(env, 'left'),
 			'ArrowDown': lineBelowEnd('down'),
 			'ArrowRight': lineBelowEnd('right'),
-			'Mod-z': undo,
+			// Right after a typed shortcut, such as a curled quote or `**bold**`, it gives back what was typed
+			'Mod-z': chainCommands(undoInputRule, undo),
 			'Shift-Mod-z': redo,
 			'Mod-y': redo,
 			// The line's start and end, also with Emacs' keys on macOS

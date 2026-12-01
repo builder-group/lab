@@ -2,7 +2,7 @@ import { useCompute, useEventCallback } from 'feature-react/state';
 import React from 'react';
 import { flushSync } from 'react-dom';
 import { BotIcon, Button } from '@/components';
-import type { Row, RowPage } from '@/environment';
+import type { Row, RowGroup, RowPage, Total } from '@/environment';
 import { cn, useScrollEdges } from '@/lib';
 import { writeClipboard } from '../editor';
 import {
@@ -17,11 +17,20 @@ import {
 } from '../workspace';
 import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from './cell-clipboard';
 import { columnWidth, END_CELL, nameWidth } from './column-widths';
-import { COMPUTED_TYPES, TITLE, type TDatabaseSchema, type TProperty } from './database';
+import {
+	calculatedText,
+	CALCULATIONS,
+	COMPUTED_TYPES,
+	TITLE,
+	type TDatabaseSchema,
+	type TProperty
+} from './database';
 import { GroupHeader } from './GroupHeader';
+import { NewRow } from './NewRow';
 import { isEditable, isTextType, PropertyField } from './PropertyField';
 import { AddPropertyButton, ColumnHeader, type TDatabaseControls } from './PropertyMenu';
 import { rowAt, rowIndex, type TRowItem } from './row-window';
+import { groupLabel } from './rows';
 import { SelectionBar } from './SelectionBar';
 import { useShownRows, useVirtualRows } from './use-virtual-rows';
 
@@ -37,9 +46,17 @@ const HEADER_ROW =
  * header stays outside it: the header's band at its top, the rows between its sides, and `TABLE_FRAME_END` from
  * DatabaseContent under them. The frame is drawn around the parts that scroll sideways, so their fade leaves it whole.
  */
-const FRAME_SIDES = 'border-base-content/13 border-x-[0.5px]';
-const FRAME_TOP = cn(FRAME_SIDES, 'overflow-hidden rounded-t-(--radius-card) border-t-[0.5px]');
-export const TABLE_FRAME_END = cn(FRAME_SIDES, 'rounded-b-(--radius-card) border-b-[0.5px]');
+// A full-page database's table meets the edge of the area that scrolls, open and square there, as Notion's
+const FRAME_SIDES =
+	'border-base-content/13 border-x-[0.5px] group-data-break-out/content:border-r-0';
+const FRAME_TOP = cn(
+	FRAME_SIDES,
+	'overflow-hidden rounded-t-(--radius-card) border-t-[0.5px] group-data-break-out/content:rounded-tr-none'
+);
+export const TABLE_FRAME_END = cn(
+	FRAME_SIDES,
+	'rounded-b-(--radius-card) border-b-[0.5px] group-data-break-out/content:rounded-br-none'
+);
 // A hover fill laid over the panel, opaque for the same reason
 const BODY_ROW =
 	'group [&>td]:bg-base-200 [&>td]:border-base-content/9 [&>td]:border-b-[0.5px] [&>td]:transition-colors [&>td]:duration-100 hover:[&>td]:bg-[color:color-mix(in_oklch,var(--base-content)_4%,var(--base-200))]';
@@ -91,7 +108,8 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		onSetValue,
 		onRename,
 		selected,
-		onSelectRows
+		onSelectRows,
+		onCreateIn
 	} = props;
 	const workspace = useWorkspace();
 	// The hidden field a paste goes to, since WebKit pastes only where text can be typed
@@ -651,6 +669,18 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 										</tr>
 									);
 								}
+								if (item.kind === 'new') {
+									return (
+										<tr key={item.key} ref={virtualizer.measureElement} data-index={line.index}>
+											<td colSpan={columnCount + 1} className="p-0">
+												<NewRow
+													label={`New page in ${groupLabel(item.group.value, groupName)}`}
+													onCreate={(title) => onCreateIn(item.group, title)}
+												/>
+											</td>
+										</tr>
+									);
+								}
 								const row = rowAt(page, item.index);
 								if (row == null) {
 									// A row whose window is still on its way, after a jump down the table
@@ -700,10 +730,59 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 								<Spacer height={virtual.after} columns={columnCount + 1} />
 							) : null}
 						</tbody>
+						{page.totals.length > 0 ? (
+							<TableFoot
+								totals={page.totals}
+								columns={columns}
+								firstColumn={shownColumns.first}
+								lastColumn={shownColumns.last}
+							/>
+						) : null}
 					</table>
 				</div>
 			</div>
 		</div>
+	);
+};
+
+/**
+ * Notion's calculation foot under the rows: under each column its Calculate, such as "Sum 42", worked out over every
+ * matching row, so it holds while only the rows in view are fetched. Its columns follow the rows' windowing.
+ */
+const TableFoot: React.FC<{
+	totals: readonly Total[];
+	columns: TProperty[];
+	firstColumn: number;
+	lastColumn: number;
+}> = (props) => {
+	const { totals, columns, firstColumn, lastColumn } = props;
+	const shown = (property: string | null): React.ReactNode => {
+		const total = totals.find((t) => t.property === property);
+		const calculation = CALCULATIONS.find((c) => c.id === total?.function);
+		if (total == null || calculation == null) {
+			return null;
+		}
+		return (
+			<span className="flex h-8 items-center justify-end gap-1.5 px-2 text-xs whitespace-nowrap">
+				<span className="text-subtle">{calculation.short}</span>
+				<span className="text-base-content tabular-nums">
+					{calculatedText(total.function, total.value)}
+				</span>
+			</span>
+		);
+	};
+	return (
+		<tfoot aria-label="Calculations">
+			<tr className="[&>td]:bg-base-200 [&>td]:p-0">
+				<td className={PINNED}>{shown(null)}</td>
+				{firstColumn > 0 ? <td colSpan={firstColumn} /> : null}
+				{columns.slice(firstColumn, lastColumn + 1).map((property) => (
+					<td key={property.name}>{shown(property.name)}</td>
+				))}
+				{lastColumn < columns.length - 1 ? <td colSpan={columns.length - 1 - lastColumn} /> : null}
+				<td />
+			</tr>
+		</tfoot>
 	);
 };
 
@@ -921,6 +1000,8 @@ interface TTableViewProps {
 	page: RowPage;
 	/** Every line the table shows, see `rowItems` */
 	items: TRowItem[];
+	/** Adds a row named `title` in `group`, from its "New page" */
+	onCreateIn: (group: RowGroup, title: string) => Promise<void>;
 	/** The shown properties, in order */
 	columns: TProperty[];
 	/** Every property, for the header menus */

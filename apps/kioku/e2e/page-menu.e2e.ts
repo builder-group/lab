@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
+import { clickOnHover, editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
 
 /*
  * The page's ⋯ menu, like Notion's: Copy link, Full width and Lock page kept in the page's frontmatter, Find in page
@@ -130,6 +130,76 @@ test.describe('page menu', () => {
 			);
 		}, link);
 		await expect.poll(() => workspace.read('Plans.md')).toBe('Next spring: [[Garden notes]]\n');
+	});
+
+	test('should offer the same page actions from the sidebar, the page and a database, with their shortcuts', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Garden notes', 'Beds.\n');
+		const shared = ['Copy link', 'Move to…', 'Move to Trash'];
+
+		// The open page's ⋯
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		for (const name of [...shared, 'Duplicate', 'Version history']) {
+			await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
+		}
+		await expect(page.getByRole('menuitem', { name: /^Move to…/ })).toContainText('⇧⌘P');
+		await page.keyboard.press('Escape');
+
+		// The sidebar row's ⋯ adds its own, with Notion's keys
+		const row = sidebar(page).getByRole('button', { name: 'Garden notes', exact: true });
+		await clickOnHover(row, row.getByRole('button', { name: 'More' }));
+		for (const name of [
+			...shared,
+			'Duplicate',
+			'Rename',
+			'Open in side peek',
+			'Add to Favorites'
+		]) {
+			await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
+		}
+		await expect(page.getByRole('menuitem', { name: /^Rename/ })).toContainText('⇧⌘R');
+		await page.keyboard.press('Escape');
+
+		// A database's ⋯ says Copy link too, not Copy path
+		await sidebar(page).getByRole('button', { name: 'Reading list', exact: true }).click();
+		await page.getByRole('button', { name: 'Page actions' }).click();
+		for (const name of shared) {
+			await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
+		}
+		await expect(page.getByRole('menuitem', { name: /^Copy path/ })).toHaveCount(0);
+	});
+
+	test('should search with ⌘P, move with ⌘⇧P, rename with ⌘⇧R and open the parent with ⌘⇧U, as in Notion', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.write('Trips.md', 'Where we went.\n');
+		await workspace.write('Trips/Lisbon.md', 'Trams.\n');
+		workspace.commit();
+		await workspace.open(page);
+		await page.keyboard.press('Meta+p');
+		const palette = page.getByRole('dialog').filter({ has: page.getByRole('combobox') });
+		await page.keyboard.type('Lisbon');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Lisbon');
+		await expect(palette).toBeHidden();
+
+		await page.keyboard.press('Meta+Shift+u');
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Trips');
+
+		await page.keyboard.press('Meta+Shift+p');
+		await expect(page.getByRole('dialog', { name: 'Move to' })).toBeVisible();
+		await page.keyboard.press('Escape');
+
+		// In its sidebar row, as Notion's rename does
+		await page.keyboard.press('Meta+Shift+r');
+		const rename = sidebar(page).getByRole('textbox');
+		await expect(rename).toBeFocused();
+		await page.keyboard.type('Journeys');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.exists('Journeys.md')).toBe(true);
 	});
 
 	test('should search the menu’s actions, run one with Enter and give the caret back after Escape', async ({

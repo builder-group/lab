@@ -29,16 +29,17 @@ import type { BlockChromeCx, TBlockMenu } from './BlockChromeCx';
 import type { TMenuEntry } from './catalog';
 import type { TBlockEdit } from './chrome-host';
 import { COLOR_ROWS, COLOR_SECTIONS, ColorSwatch, isCurrentColor } from './ColorSwatch';
-import { BLOCK_MENU, fitsLeftOf } from './placement';
+import { BLOCK_MENU, fitsLeftOf, POPOVER_EDGE } from './placement';
 
 /**
  * The block menu, from a click or right-click on the handle, ⌘/ or a block toolbar's ⋯: a search over its actions,
  * the block's own rows such as an image's Caption, Turn into, Color, Copy as Markdown, Duplicate, Move to, Move up
  * and down, and Delete, with who last edited the blocks and their word count at its foot, as Notion's. Typing filters
  * actions, Turn into and Color among them, Turn into's blocks and colors together; nothing is highlighted until an
- * arrow key or typing. Like Notion's it opens left of the handle. Where the content area has no room there, it opens
- * below the blocks while it fits there whole, else above them when there is more room, starting at the handle, so it
- * never covers the blocks it acts on, the page's title, the sidebar or the top bar.
+ * arrow key or typing. Like Notion's it opens left of the handle, over the sidebar when it must. Where the window has
+ * no room there, it opens below the blocks while it fits there whole, else above them when there is more room,
+ * starting at the handle, so it never covers the blocks it acts on, the page's title or the top bar. Its footer
+ * scrolls with the actions, so Delete at their end shows whenever the menu has room for it.
  *
  * Note: no Copy link to block, since blocks have no ids in the file.
  */
@@ -71,7 +72,7 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	// Turn into's or Color's submenu while it shows, with its highlighted row
 	const [submenu, setSubmenu] = React.useState<{ kind: TSubmenu; index: number } | null>(null);
 	// Move to swaps the actions for a page search
-	const [isMoving, setIsMoving] = React.useState(false);
+	const [isMoving, setIsMoving] = React.useState(menu.isMoving === true);
 
 	// What the menu acts on, read once when it opens
 	const [info] = React.useState(() => {
@@ -89,8 +90,11 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 	});
 	// Left of the handle, or else below or above the blocks from the handle on, read once like the blocks' place
 	const [placement] = React.useState(() => {
-		const { blocks, bounds } = menu;
-		const isLeft = fitsLeftOf(anchor, bounds, BLOCK_MENU.width, BLOCK_MENU.gap);
+		const { blocks } = menu;
+		// Left of the handle it may cover the sidebar, as Notion's does, so the blocks it acts on stay in view
+		const wide = { ...menu.bounds, left: POPOVER_EDGE };
+		const isLeft = fitsLeftOf(anchor, wide, BLOCK_MENU.width, BLOCK_MENU.gap);
+		const bounds = isLeft ? wide : menu.bounds;
 		const box = isLeft
 			? anchor
 			: new DOMRect(
@@ -203,20 +207,21 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			id: 'move',
 			label: 'Move to…',
 			icon: CornerUpRightIcon,
+			shortcut: '⇧⌘P',
 			run: () => setIsMoving(true)
 		},
 		{
 			id: 'up',
 			label: 'Move up',
 			icon: ArrowUpIcon,
-			shortcut: '⌘⇧↑',
+			shortcut: '⇧⌘↑',
 			run: () => run(() => chrome.shift(range, -1))
 		},
 		{
 			id: 'down',
 			label: 'Move down',
 			icon: ArrowDownIcon,
-			shortcut: '⌘⇧↓',
+			shortcut: '⇧⌘↓',
 			run: () => run(() => chrome.shift(range, 1))
 		},
 		{
@@ -412,8 +417,8 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 								{!rows.length ? (
 									<p className="text-subtle px-2 py-1.5 text-sm">No actions</p>
 								) : null}
+								{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
 							</div>
-							{needle === '' ? <BlockFooter chrome={chrome} range={range} /> : null}
 							{openKind != null && subTop != null ? (
 								<Submenu
 									label={openKind === 'turn' ? 'Turn into' : 'Color'}

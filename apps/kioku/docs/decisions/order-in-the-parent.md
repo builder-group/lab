@@ -1,7 +1,7 @@
 # A Page's Subpages Keep Their Order in the Page
 
 Date: 2026-11-30
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-01
 Status: accepted
 
 ## Context
@@ -52,12 +52,12 @@ The last is the current fit.
 - Only the parent's file holds the order. A plain folder without a page of its name has nowhere to keep one, so it lists by title. A database's rows have their order in its views, and a row's subpages aren't in the sidebar, so rows get no `order:`.
 - `order:` is the page's own, like `icon:` and `cover:`, not a property.
 - A page the person makes in the window, such as by ⌘N, the sidebar's New page and New page inside, or a new tab's New page, goes last among its siblings, as in Notion: `Op::Create` appends its name to the parent's `order:`. A parent without an order first gets its pages in the order the sidebar shows them, the new one last. Agents, templates' repeats, a database's rows and Duplicate add nothing, so their pages sort by title after the listed ones.
-- The sidebar's drag writes it with `Op::Place`, which moves the page into the parent when it is elsewhere and writes the parent's list in the same op. A parent without an order gets none while the drop leaves its pages in title order, such as a page dropped into one that held none. A rename in Kioku renames the entry, and a move out of a parent takes it out of the old list, like `favorites:` follows a rename.
+- The sidebar's drag writes it with `Op::Place`, which moves the page into the parent when it is elsewhere and writes the parent's list in the same op. The list changes only as much as the place needs: it keeps what it listed and adds the dropped page and the pages before it that title order wouldn't put there, so a parent without an order gets none while the drop leaves its pages in title order. A page dropped onto another goes after the pages that one lists, or where its title puts it when it lists none, rather than last, which would list every sibling. A move out of a parent takes its entry out, and the list goes once what is left is the order by title, so an undone drag leaves the parent byte for byte as it was. A rename in Kioku renames the entry, and a move out of a parent takes it out of the old list, like `favorites:` follows a rename.
 - The Notion import writes `order:` where Notion's order differs from the titles', from the order of each page's child blocks.
 
 ## Consequences
 
-- A drag shows in Versions as one changed line in the parent page, or a few for the first drag in a folder, which lists every sibling.
+- A drag shows in Versions as one changed line in the parent page, or a few for the pages it passed in a folder that listed none.
 - A page renamed or moved outside Kioku drops out of its parent's list and goes after the listed pages, among the others by title; the rest keep their places. Putting it back is one drag.
 - A new page lands where the person looks for it, at the end, and stays there while its title is typed, since a rename in Kioku renames its entry. Sorting by title would put "Untitled" among the U's and move it again once titled.
 - Each new page adds one line to its parent's file. The first in a parent that kept no order lists every sibling, a few lines, as the first drag does, and the top level's order is in `kioku.yaml`, so a new top-level page also shows "Workspace settings" in Changes and in the version's name. Notion shows the same: adding a subpage edits its parent, since the parent gets a link block.

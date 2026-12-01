@@ -24,6 +24,7 @@ import {
 	Rows3Icon,
 	Select,
 	Settings2Icon,
+	SigmaIcon,
 	Trash2Icon,
 	tryOrTell,
 	WrapTextIcon
@@ -33,8 +34,11 @@ import { cn } from '@/lib';
 import { joinPath, useWorkspace } from '../workspace';
 import { AddPropertyPopover } from './AddProperty';
 import {
+	CALCULATIONS,
+	calculationsFor,
 	freeName,
 	GROUP_TYPES,
+	hidesEmptyGroups,
 	shownProperties,
 	STATUS_GROUPS,
 	TITLE,
@@ -201,7 +205,7 @@ interface TColumnHeaderProps {
 	className?: string;
 }
 
-type TPanel = 'main' | 'edit' | 'type' | { option: string };
+type TPanel = 'main' | 'edit' | 'type' | 'calculate' | { option: string };
 
 /**
  * Notion's property menu: the name, Edit property with its options and settings, Change type, then what the view
@@ -320,6 +324,32 @@ const PropertyMenu: React.FC<
 			/>
 		);
 	}
+	if (panel === 'calculate' && views != null) {
+		const current = views.view.calculate?.[name] ?? null;
+		const pick = (fn: string | null): void => {
+			views.updateView((v) => {
+				const { [name]: _old, ...rest } = v.calculate ?? {};
+				const calculate = fn == null ? rest : { ...rest, [name]: fn };
+				return { ...v, calculate: Object.keys(calculate).length > 0 ? calculate : null };
+			});
+			onDone();
+		};
+		return (
+			<div className="flex flex-col">
+				<BackRow label="Calculate" onBack={() => setPanel('main')} />
+				<PopoverItem onClick={() => pick(null)}>
+					None
+					{current == null ? <CheckIcon className="text-base-content! ml-auto" /> : null}
+				</PopoverItem>
+				{calculationsFor(property?.type ?? null).map((c) => (
+					<PopoverItem key={c.id} onClick={() => pick(c.id)}>
+						{c.label}
+						{c.id === current ? <CheckIcon className="text-base-content! ml-auto" /> : null}
+					</PopoverItem>
+				))}
+			</div>
+		);
+	}
 	if (panel === 'type' && property != null) {
 		return (
 			<div className="flex flex-col">
@@ -399,7 +429,10 @@ const PropertyMenu: React.FC<
 							onClick={() => {
 								viewControls.views.updateView((v) => ({
 									...v,
-									groupBy: { property: name, hideEmpty: v.groupBy?.hideEmpty ?? false }
+									groupBy: {
+										property: name,
+										hideEmpty: v.groupBy?.hideEmpty ?? hidesEmptyGroups(v)
+									}
 								}));
 								onDone();
 							}}
@@ -422,6 +455,16 @@ const PropertyMenu: React.FC<
 						>
 							<EyeOffIcon />
 							Hide
+						</PopoverItem>
+					) : null}
+					{(views?.view.type ?? 'table') === 'table' ? (
+						<PopoverItem onClick={() => setPanel('calculate')}>
+							<SigmaIcon />
+							Calculate
+							<span className="text-muted ml-auto flex items-center gap-1.5">
+								{CALCULATIONS.find((c) => c.id === views?.view.calculate?.[name])?.label}
+								<ChevronRightIcon className="text-faint" />
+							</span>
 						</PopoverItem>
 					) : null}
 					<PopoverItem
@@ -809,7 +852,7 @@ const OptionRows: React.FC<{
 };
 
 /** One option, like Notion's: its name, Delete, a status's group, and Notion's ten colors */
-const OptionMenu: React.FC<{
+export const OptionMenu: React.FC<{
 	folder: string;
 	property: TProperty;
 	option: string;

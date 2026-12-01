@@ -1,4 +1,5 @@
 import { createState } from 'feature-state';
+import { undoDepth } from 'prosemirror-history';
 import type { Node } from 'prosemirror-model';
 import {
 	NodeSelection,
@@ -80,6 +81,10 @@ export class BlockChromeCx {
 	private mouse: { x: number; y: number } | null = null;
 	private hoverRequest = 0;
 	private isTypingNow = false;
+	// The blocks selected before and after each step of the editor's history, by its depth, so ⌘Z and ⌘⇧Z select
+	// them again as Notion does, and the next key acts on all of them
+	private readonly stepSelections: { before: TBlockRange[] | null; after: TBlockRange[] | null }[] =
+		[];
 
 	constructor(
 		private readonly slashMenu: SlashMenuCx,
@@ -370,7 +375,7 @@ export class BlockChromeCx {
 
 	// MARK: - Block menu
 
-	openMenu(range: TBlockRange, anchor: TRect): void {
+	openMenu(range: TBlockRange, anchor: TRect, isMoving = false): void {
 		if (this.runsFor(range).length === 1) {
 			this.select(range);
 		}
@@ -380,7 +385,8 @@ export class BlockChromeCx {
 			anchor,
 			blocks: this.boxAround(range) ?? anchor,
 			bounds: belowHeader(this.frameEl),
-			query: ''
+			query: '',
+			isMoving
 		});
 	}
 
@@ -1180,6 +1186,11 @@ export class BlockChromeCx {
 			this.openMenu(range, this.anchorOf(range));
 			return true;
 		}
+		// Move to for the selected blocks, as Notion's ⌘⇧P; without a selection it moves the page, see `PAGE_KEYS`
+		if (mod && event.shiftKey && event.code === 'KeyP' && selected != null) {
+			this.openMenu(selected, this.anchorOf(selected), true);
+			return true;
+		}
 		if (
 			mod &&
 			event.shiftKey &&
@@ -1314,11 +1325,9 @@ export class BlockChromeCx {
 				return true;
 			}
 			default: {
-				const isPrintable = event.key.length === 1 && !event.metaKey && !event.ctrlKey;
-				if (isPrintable) {
-					view.dispatch(view.state.tr.setMeta(SELECTED_KEY, null));
-				}
-				return isPrintable;
+				// Typing over selected blocks does nothing and keeps them selected, as in Notion, so a stray Escape
+				// never sends the next words to the start of the block; Enter goes back to its end
+				return event.key.length === 1 && !event.metaKey && !event.ctrlKey;
 			}
 		}
 	}
@@ -1557,6 +1566,7 @@ export class BlockChromeCx {
 	plugin(): Plugin {
 		return new Plugin<TBlockRange[] | null>({
 			key: SELECTED_KEY,
+			appendTransaction: (trs, previous, next) => this.followHistory(trs, previous, next),
 			state: {
 				init: () => null,
 				apply: (tr, range) => {
@@ -1628,10 +1638,55 @@ export class BlockChromeCx {
 						return isHandled;
 					},
 					copy: (_view, event) => this.copySelected(event, false),
-					cut: (_view, event) => this.copySelected(event, true)
+					cut: (_view, event) => this.copySelected(event, true),
+					// A right-click on selected blocks opens their block menu, as Notion's, keeping them selected
+					contextmenu: (view, event) => {
+						const selected = this.selected();
+						const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
+						if (selected == null || at == null || at.pos < selected.from || at.pos > selected.to) {
+							return false;
+						}
+						event.preventDefault();
+						this.openMenu(selected, this.anchorOf(selected));
+						return true;
+					}
 				}
 			}
 		});
+	}
+
+	/**
+	 * Keeps the blocks selected around each history step: a new step remembers what was selected before and after it,
+	 * and its undo or redo selects that again
+	 */
+	private followHistory(
+		trs: readonly Transaction[],
+		previous: EditorState,
+		next: EditorState
+	): Transaction | null {
+		const depth = undoDepth(next);
+		const before = undoDepth(previous);
+		const isHistory = trs.some((tr) => tr.getMeta('history$') != null);
+		if (isHistory) {
+			// An undo takes the step at the new depth back; a redo does the one below it again
+			const isUndo = depth < before;
+			const step = this.stepSelections[isUndo ? depth : depth - 1];
+			const runs = isUndo ? step?.before : step?.after;
+			return runs != null ? next.tr.setMeta(SELECTED_KEY, runs) : null;
+		}
+		if (!trs.some((tr) => tr.docChanged)) {
+			return null;
+		}
+		const after = SELECTED_KEY.getState(next) ?? null;
+		if (depth > before) {
+			this.stepSelections.length = before;
+			this.stepSelections.push({ before: SELECTED_KEY.getState(previous) ?? null, after });
+		} else if (depth > 0 && this.stepSelections[depth - 1] != null) {
+			// Joined to the last step, such as typing that goes on
+			this.stepSelections.length = depth;
+			(this.stepSelections[depth - 1] as { after: TBlockRange[] | null }).after = after;
+		}
+		return null;
 	}
 
 	/** Whether the toggle at `pos` is open, for the editor's other parts */
@@ -1692,6 +1747,8 @@ export interface TBlockMenu {
 	bounds: TBox;
 	/** What its search holds, typed there or in the editor before the search had focus */
 	query: string;
+	/** Opens on Move to's page search, as ⌘⇧P does */
+	isMoving?: boolean;
 }
 
 export type TRect = Pick<

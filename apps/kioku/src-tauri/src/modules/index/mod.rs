@@ -1088,6 +1088,7 @@ mod tests {
             this: None,
             today: None,
             search: None,
+            calculate: vec![],
         };
     }
 

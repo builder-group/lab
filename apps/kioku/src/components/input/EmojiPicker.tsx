@@ -179,6 +179,37 @@ const resolveEmojiData: EmojiDataResolver = () => {
 	return loading;
 };
 
+/**
+ * The emoji whose name or tags match `query`, from the picker's own data, best first: a name starting with it, then
+ * a word of the name, then a tag. For the editor's `:` suggestions, as Notion's `:smi` shows.
+ */
+export async function matchEmoji(
+	query: string,
+	limit: number
+): Promise<{ emoji: string; label: string }[]> {
+	const needle = query.trim().toLowerCase();
+	if (needle === '') {
+		return [];
+	}
+	const data = await resolveEmojiData('en', {});
+	const scored = data.emojis.flatMap((e) => {
+		const label = e.label.toLowerCase();
+		const score = label.startsWith(needle)
+			? 3
+			: label.split(/[\s-]+/).some((word) => word.startsWith(needle))
+				? 2
+				: e.tags.some((tag) => tag.startsWith(needle))
+					? 1
+					: 0;
+		return score > 0 ? [{ emoji: e.emoji, label: e.label, score }] : [];
+	});
+	// Stable, so emoji that score alike keep the picker's order
+	return scored
+		.sort((a, b) => b.score - a.score)
+		.slice(0, limit)
+		.map(({ emoji, label }) => ({ emoji, label }));
+}
+
 /** Any emoji, as Notion's "Add icon" picks one */
 export async function randomEmoji(): Promise<string> {
 	const data = await resolveEmojiData('en', {});

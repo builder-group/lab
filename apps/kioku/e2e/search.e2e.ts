@@ -110,11 +110,13 @@ test.describe('command palette', () => {
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Weekly review DB');
 		await sidebar(page).getByRole('button', { name: 'Welcome' }).click();
 
-		// Then the copy opened lately comes first
+		// Then the copy opened lately comes first. Before typing only Recent shows, as in Notion, without the page
+		// that is open
 		await page.keyboard.press('Meta+k');
 		const recent = palette.getByRole('group', { name: 'Recent' }).getByRole('button');
-		await expect(recent.first()).toHaveAccessibleName(/^Welcome/);
-		await expect(recent.nth(1)).toHaveAccessibleName(/^Weekly review DB/);
+		await expect(recent.first()).toHaveAccessibleName(/^Weekly review DB/);
+		await expect(recent.filter({ hasText: 'Welcome' })).toHaveCount(0);
+		await expect(palette.getByRole('group', { name: 'Commands' })).toHaveCount(0);
 		await search.fill('weekly review');
 		await expect(pages.first()).toHaveAccessibleName(/^Weekly review DB/);
 		await expect(pages.nth(1)).toHaveAccessibleName(/^Weekly review and retro/);

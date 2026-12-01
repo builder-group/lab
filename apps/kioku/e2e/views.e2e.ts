@@ -19,6 +19,38 @@ async function cell(page: Page, title: string, column: string): Promise<Locator>
 }
 
 test.describe('database views', () => {
+	test('should give each group of a table its own New page, hiding empty groups as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		// Nobody is reading anything, so the Reading group is empty
+		await workspace.write(
+			'Reading list/The Dispossessed.md',
+			'---\nStatus: Done\nAuthor: Ursula K. Le Guin\nRating: 4\n---\n'
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await page.getByRole('button', { name: 'Group' }).click();
+		await page.getByRole('combobox', { name: 'Group by' }).click();
+		await page.getByRole('option', { name: 'Status' }).click();
+		await expect
+			.poll(() => workspace.read('Reading list/database.yaml'))
+			.toContain('group_by:\n      property: Status\n      hide_empty: true\n');
+		await page.keyboard.press('Escape');
+
+		// A status no page has shows no group; the others each end in their own New page
+		await expect(page.getByRole('button', { name: /^Done\s*\d/ })).toBeVisible();
+		await expect(page.getByRole('button', { name: /^Reading\s*\d/ })).toHaveCount(0);
+		const add = page.getByRole('textbox', { name: 'New page in Done' });
+		await add.fill('Gideon the Ninth');
+		await add.press('Enter');
+		await expect
+			.poll(() => workspace.read('Reading list/Gideon the Ninth.md').catch(() => ''))
+			.toContain('Status: Done');
+		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
+	});
+
 	test('should link relations from both sides', async ({ page, lifeos }) => {
 		await lifeos.open(page);
 		await openDatabase(page, 'Goal Outcomes');

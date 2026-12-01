@@ -89,9 +89,10 @@ export const commands = {
 	/**
 	 *  Puts a page, folder or database the person dragged in the sidebar into `folder`, `""` for the top level, at
 	 *  `index` among `others`, the names of the rest of `folder` in the order the sidebar shows them, and keeps that
-	 *  order in the folder's page, see `Op::Place`
+	 *  order in the folder's page, see `Op::Place`. Without `index`, as for a page dropped onto another, it goes after
+	 *  the pages the folder lists.
 	 */
-	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
+	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number | null) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
 	/**  The order of every folder whose pages were put in one, by folder, `""` for the top level, see `pages::order` */
 	pageOrders: (rootPath: string) => typedError<{ [key in string]: string[] }, KiokuError>(__TAURI_INVOKE("page_orders", { rootPath })),
 	/**  What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve` */
@@ -543,6 +544,12 @@ export type BackupProgress = {
 	percent: number | null,
 };
 
+/**  One calculation of a view's foot: `function` over `property`, `None` for the title */
+export type Calculation = {
+	property: string | null,
+	function: string,
+};
+
 /**
  *  What a gallery card shows of a row, Notion's Card preview: the page's `cover:`, its first image and its first
  *  lines of text, each as written in the page, an image's path relative to the page's folder
@@ -713,6 +720,11 @@ export type DatabaseView = {
 	open?: OpenPagesIn | null,
 	/**  Columns dragged to a width of their own, in px by property name, `widths:`; the rest take their type's */
 	widths?: { [key in string]: number } | null,
+	/**
+	 *  What the table's foot shows under each property, Notion's Calculate, `calculate:`: a function by property
+	 *  name, such as `Count: sum`, see `compute::calculate`
+	 */
+	calculate?: { [key in string]: string } | null,
 	/**
 	 *  A gallery card's picture, Notion's Card preview, `preview:`: `cover`, `content` (the page's first image or
 	 *  its first lines), `none`, or the name of a files property; the page's content when missing, as in Notion
@@ -1153,6 +1165,8 @@ export type RowPage = {
 	reads: string[],
 	/**  Whether the answer holds created or edited times, which a version changes without a file changing */
 	readsVersions: boolean,
+	/**  The query's calculations, in its order */
+	totals: Total[],
 };
 
 export type RowQuery = {
@@ -1179,6 +1193,8 @@ export type RowQuery = {
 	 *  Notion's search in a view finds rows; never saved in the view
 	 */
 	search?: string | null,
+	/**  Calculations over every matching row, not only those returned, for a table's foot */
+	calculate?: Calculation[],
 };
 
 /**
@@ -1263,6 +1279,13 @@ export type SyncStatus = {
 	 *  when there's no telling, so the footer names a branch only when it is clearly another one.
 	 */
 	isDefaultBranch: boolean,
+};
+
+/**  A calculation's result, `null` when there is nothing to work it out from, such as an average of no numbers */
+export type Total = {
+	property: string | null,
+	function: string,
+	value: unknown,
 };
 
 /**  A page or database that is gone */

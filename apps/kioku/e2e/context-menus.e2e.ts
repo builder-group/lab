@@ -51,7 +51,7 @@ test.describe('right-click menus', () => {
 			.click({ button: 'right' });
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
 		await expect.poll(() => lifeos.exists('People/Bo Sample 2.md')).toBe(false);
-		await expect(page.getByText('Moved to Trash', { exact: true })).toBeVisible();
+		await expect(page.getByText('Moved “Bo Sample 2” to Trash', { exact: true })).toBeVisible();
 
 		await openDatabase(page, 'Projects');
 		await page.getByRole('button', { name: 'Add a view' }).click();

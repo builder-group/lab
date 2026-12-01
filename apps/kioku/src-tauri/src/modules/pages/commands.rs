@@ -220,7 +220,8 @@ pub fn move_path(root_path: String, path: String, folder: String) -> Result<Relo
 
 /// Puts a page, folder or database the person dragged in the sidebar into `folder`, `""` for the top level, at
 /// `index` among `others`, the names of the rest of `folder` in the order the sidebar shows them, and keeps that
-/// order in the folder's page, see `Op::Place`
+/// order in the folder's page, see `Op::Place`. Without `index`, as for a page dropped onto another, it goes after
+/// the pages the folder lists.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn place_path(
@@ -228,13 +229,13 @@ pub fn place_path(
     path: String,
     folder: String,
     others: Vec<String>,
-    index: u32,
+    index: Option<u32>,
 ) -> Result<Relocated, KiokuError> {
     let op = Op::Place {
         from: path,
         folder,
         others,
-        index: index as usize,
+        index: index.map(|index| index as usize),
     };
     return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
 }

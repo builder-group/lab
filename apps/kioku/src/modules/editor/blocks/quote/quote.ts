@@ -9,7 +9,8 @@ export const quote = defineBlock({
 	content: { line: 'richText', holds: 'blocks' },
 	colors: true,
 	slash: [{ id: 'quote', label: 'Quote', hint: '"', keywords: ['blockquote', 'citation'] }],
-	shortcuts: [{ typed: ['" ', '| '] }],
+	// “ too, since a smart quote curls the " before the space arrives
+	shortcuts: [{ typed: ['" ', '“ ', '| '] }],
 	placeholder: 'Empty quote',
 	traits: { exitsWhenEmpty: true },
 	view: { className: 'kk-quote' }
