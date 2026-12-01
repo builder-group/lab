@@ -127,7 +127,10 @@ fn a_refresh_keeps_the_same_image_and_replaces_a_changed_one() {
     // The same bytes: the file it had, and no copy
     let same = preview(dir.path(), "Journal", &url, PreviewFor::Embed, Some(&image)).unwrap();
     assert_eq!(same.image.as_deref(), Some(image.as_str()));
-    assert!(!dir.path().join("Journal/127.0.0.1 tide-tables 2.png").exists());
+    assert!(!dir
+        .path()
+        .join("Journal/127.0.0.1 tide-tables 2.png")
+        .exists());
 
     // Changed bytes: a new file, and the old one gone
     std::fs::write(dir.path().join(&image), b"older").unwrap();

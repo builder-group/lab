@@ -1456,7 +1456,11 @@ mod tests {
             show_no_value: None,
         };
         assert_eq!(watching.group_by, Some(group_by));
-        let released = films.properties.iter().find(|p| p.name == "Released").unwrap();
+        let released = films
+            .properties
+            .iter()
+            .find(|p| p.name == "Released")
+            .unwrap();
         assert_eq!(released.date_format, Some(DateFormat::Relative));
         assert_eq!(released.format, None);
         let undated = &films.views[1];

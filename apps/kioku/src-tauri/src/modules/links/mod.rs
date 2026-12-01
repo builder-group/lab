@@ -95,7 +95,13 @@ pub fn preview(
         .iter()
         .find_map(|image| download(&agent, image, MAX_IMAGE_BYTES))
         .map(|(bytes, extension)| {
-            replace(root, folder, &format!("{stem}.{extension}"), bytes, replacing)
+            replace(
+                root,
+                folder,
+                &format!("{stem}.{extension}"),
+                bytes,
+                replacing,
+            )
         })
         .transpose()?;
     if purpose == PreviewFor::Bookmark {
