@@ -129,7 +129,7 @@ describe('tables', () => {
 		expect(page.doc.child(0).firstChild?.type.name).toBe('code_text');
 	});
 
-	it('should make a new table of empty cells, its columns padded', async () => {
+	it('should make a new table of empty cells, its rows without padding', async () => {
 		// Prepare
 		const page = await open('Intro\n');
 
@@ -143,10 +143,10 @@ describe('tables', () => {
 			[
 				'Intro',
 				'',
-				'|     |     |     |',
+				'|  |  |  |',
 				'| --- | --- | --- |',
-				'|     |     |     |',
-				'|     |     |     |',
+				'|  |  |  |',
+				'|  |  |  |',
 				''
 			].join('\n')
 		);

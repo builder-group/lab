@@ -56,7 +56,7 @@ Four
 ## Widths
 
 ::::columns
-:::column{width=2}
+:::column {ratio=2}
 The wide column takes two thirds.
 :::
 

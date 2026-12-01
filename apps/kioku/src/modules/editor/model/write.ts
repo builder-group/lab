@@ -201,19 +201,21 @@ export function writeBlock(
 		};
 		plannedLine = linePlan('self');
 	} else if ('native' in form && form.native === 'item') {
-		const parts = withLine(blockAttrsEdit);
+		// An item's and a quote's attributes are their own; the crate writes them at the end of the first paragraph
+		const parts = withLine(undefined);
 		edit = {
 			type: 'item',
 			list: form.list === 'ordered' ? 'ordered' : 'bullet',
 			number:
 				form.list === 'ordered' && typeof data['number'] === 'number' ? data['number'] : undefined,
 			task: form.list === 'todo' ? data['checked'] === true : undefined,
+			attrs: blockAttrsEdit,
 			children: parts.children
 		};
 		plannedLine = parts.line;
 	} else if (native === 'quote') {
-		const parts = withLine(blockAttrsEdit);
-		edit = { type: 'quote', children: parts.children };
+		const parts = withLine(undefined);
+		edit = { type: 'quote', attrs: blockAttrsEdit, children: parts.children };
 		plannedLine = parts.line;
 	} else if (native === 'callout') {
 		const isTitle = attrs.lineFrom === 'title';
@@ -314,11 +316,13 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 		return { type: 'code', info: info || undefined, text: lines };
 	}
 	if ('fence' in form) {
-		const info = attrs.form['info'] as string | undefined;
+		// The version it was read with; a new block gets the current one from the crate
+		const version = attrs.form['version'];
 		return {
 			type: 'fence',
 			name: form.fence,
-			info,
+			version: typeof version === 'number' ? version : undefined,
+			attrs: writeAttrs(spec, node, isCurrent),
 			text: String(node.firstChild?.attrs['text'] ?? '')
 		};
 	}

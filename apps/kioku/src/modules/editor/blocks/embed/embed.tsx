@@ -30,7 +30,7 @@ import { anyEmbed, hostOf, knownEmbed, type TEmbedTarget } from './providers';
  * image's do. Offline, the block keeps its poster and says so.
  */
 const EmbedPart: React.FC<TBlockPartProps> = (props) => {
-	const { host, readOnly, isNew, imageUrl, openMenu, select } = props;
+	const { host, readOnly, isNew, imageUrl, openMenu, select, attrs, setAttrs } = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const [isEditing, setIsEditing] = React.useState(false);
 	const [isCaptioning, setIsCaptioning] = React.useState(false);
@@ -43,9 +43,10 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 	};
 	const caption = text('caption');
 	const boxRef = React.useRef<HTMLDivElement>(null);
-	// Narrower than the page when dragged so, centered as Notion's
-	const drag = useWidthDrag(boxRef, true, MIN_WIDTH, (next) => preview.set({ width: next }));
-	const width = drag.width ?? (typeof settings['width'] === 'number' ? settings['width'] : null);
+	// Narrower than the page when dragged so, centered as Notion's. The frame's size is presentation, so it is the
+	// block's `{width=… height=…}`, not its settings.
+	const drag = useWidthDrag(boxRef, true, MIN_WIDTH, (next) => setAttrs({ width: next }));
+	const width = drag.width ?? (typeof attrs['width'] === 'number' ? attrs['width'] : null);
 	const handles = readOnly ? null : <WidthHandles onPointerDown={drag.start} />;
 
 	useBlockAction(rootRef, (id) => {
@@ -133,12 +134,12 @@ const EmbedPart: React.FC<TBlockPartProps> = (props) => {
 						target={target}
 						url={url}
 						title={text('title')}
-						height={typeof settings['height'] === 'number' ? settings['height'] : null}
+						height={typeof attrs['height'] === 'number' ? attrs['height'] : null}
 						host={host}
 						readOnly={readOnly}
 						openMenu={openMenu}
 						onCaption={() => setIsCaptioning(true)}
-						onHeight={(height) => preview.set({ height })}
+						onHeight={(height) => setAttrs({ height })}
 						handles={handles}
 					/>
 				)}
@@ -337,7 +338,7 @@ const FRAME_ATTRS = {
 } as const;
 
 // The order Kioku writes an embed's keys in
-const ORDER = ['url', 'title', 'image', 'caption', 'width', 'height'];
+const ORDER = ['url', 'title', 'image', 'caption'];
 
 const MIN_WIDTH = 160;
 
@@ -353,9 +354,9 @@ const EMBED_KIND: TMediaKind = {
 };
 
 /**
- * Embed: a ```` ```kioku-embed ```` fence with the link's `url:` as pasted, from which the frame is worked out, and
- * what was fetched as it was made, `title:` and a video's poster as `image:`, a file beside the page; with
- * `caption:`, `width:` when narrower than the page and, for a frame without a fixed shape, `height:`
+ * Embed: a ```` ```kioku-embed@1 ```` fence with the link's `url:` as pasted, from which the frame is worked out, and
+ * what was fetched as it was made, `title:` and a video's poster as `image:`, a file beside the page, and `caption:`.
+ * Its attributes are `width` when narrower than the page and, for a frame without a fixed shape, `height`.
  */
 export const embed = defineBlock({
 	id: 'embed',
@@ -363,6 +364,7 @@ export const embed = defineBlock({
 	icon: AppWindowIcon,
 	markdown: { fence: 'embed' },
 	content: 'none',
+	attrs: { align: { type: 'string' }, width: { type: 'number' }, height: { type: 'number' } },
 	group: 'Media',
 	slash: [
 		{

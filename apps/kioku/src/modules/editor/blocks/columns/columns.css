@@ -1,5 +1,5 @@
 /*
- * Columns, Notion's: a row of columns 46px apart, each its share of the row (`--kk-width`, from `{width=…}`) and 12px
+ * Columns, Notion's: a row of columns 46px apart, each its share of the row (`--kk-width`, from `{ratio=…}`) and 12px
  * of room above and below it. Neither has a title, so their lines never show. The whole gap left of a column resizes
  * it against the one before it, with Notion's 4px bar in its middle on hover; the gutter of the column's blocks sits
  * in the same gap, over it, as in Notion.
