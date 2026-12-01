@@ -15,7 +15,7 @@ export function usePointerDrag<T>(options: TPointerDragOptions<T>): TPointerDrag
 	const onDrop = useEventCallback((item: T, x: number, y: number) => options.onDrop(item, x, y));
 	const onCancel = useEventCallback(() => options.onCancel?.());
 	// A click right after a drop is the drop's, not one that opens the card
-	const droppedAtRef = React.useRef(0);
+	const droppedAtRef = React.useRef(-Infinity);
 	const stopRef = React.useRef<(() => void) | null>(null);
 
 	React.useEffect(() => () => stopRef.current?.(), []);
