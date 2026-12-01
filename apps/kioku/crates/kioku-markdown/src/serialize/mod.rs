@@ -1000,9 +1000,9 @@ impl<'d> Writer<'d> {
                     }
                     None => {
                         // On a list item's marker line, a divider of the marker's character reads as a divider
-                        // of the whole line
+                        // of the whole line, as `- ---` or `1. - ---` does. The marker is the last one before it.
                         let line = &self.out[layout::line_start(&self.out, self.out.len())..];
-                        let marker = line.trim_start_matches([' ', '>']).chars().next();
+                        let marker = line.trim_end_matches([' ', '\t']).chars().next_back();
                         let dashes = !(self.item_start && marker == Some('-'));
                         self.push(if dashes { "---" } else { "***" });
                     }

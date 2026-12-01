@@ -665,6 +665,29 @@ fn an_anchor_line_first_after_frontmatter_keeps_its_blank_line() {
 }
 
 #[test]
+fn a_divider_on_a_nested_bullets_marker_line_is_written_with_stars() {
+    let item = |list: ListKind, children: Vec<EditBlock>| {
+        node(EditKind::Item {
+            list,
+            number: None,
+            task: None,
+            attrs: None,
+            anchor: None,
+            children,
+        })
+    };
+    let rule = item(ListKind::Bullet, vec![node(EditKind::Rule)]);
+    let (written, document) = write(vec![item(ListKind::Ordered, vec![rule])]);
+    // `1. - ---` would read as a divider of the whole line
+    assert_eq!(written, "1. - ***\n");
+    let BlockKind::Item { children, .. } = &document.blocks[0].kind else {
+        panic!("an item");
+    };
+    assert!(matches!(&children[0].kind, BlockKind::Item { children, .. }
+        if matches!(children[0].kind, BlockKind::Rule)));
+}
+
+#[test]
 fn a_new_item_matches_its_neighbors() {
     let original = "* One\n* Two\n\n3) Three\n";
     let document = parse(original);
