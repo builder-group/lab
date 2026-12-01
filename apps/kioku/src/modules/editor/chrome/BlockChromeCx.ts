@@ -273,8 +273,8 @@ export class BlockChromeCx {
 		try {
 			const markdown = children.length > 0 ? await this.markdownOfBlocks(children) : '';
 			const made = await create(title !== '' ? title : 'Untitled', markdown);
-			// The block may have moved while the page was written, but must be the same block
-			const at = this.editor === view ? positionOf(view.state.doc, block.node) : null;
+			// The block may have moved while the page was written, or taken new spans from a save, but must hold the same
+			const at = this.editor === view ? sameBlockIn(view.state.doc, block) : null;
 			if (at == null) {
 				await made.undo();
 				return;
@@ -296,9 +296,10 @@ export class BlockChromeCx {
 				type: 'success',
 				undo: async () => {
 					await made.undo();
-					const now = this.editor === view ? positionOf(view.state.doc, replacement) : null;
+					// The link's line, found again by its page, since a save gives its node new spans
+					const now = this.editor === view ? linkLineOf(view.state.doc, link.target) : null;
 					if (now != null) {
-						view.dispatch(view.state.tr.replaceWith(now, now + replacement.nodeSize, block.node));
+						view.dispatch(view.state.tr.replaceWith(now.pos, now.pos + now.size, block.node));
 					}
 				},
 				failure: "Couldn't undo turning it into a page"
@@ -1933,18 +1934,47 @@ function isMac(): boolean {
 /** The `/` menu's Page, which Turn into offers too */
 const TURN_INTO_PAGE = 'page';
 
-/** Where a block node stands in `doc` now, `null` once it is gone or changed */
-function positionOf(doc: Node, node: Node): number | null {
-	let found: number | null = null;
+/** The block that is a line holding only a link to `target`, as Turn into Page leaves, `null` when there is none */
+function linkLineOf(doc: Node, target: string): { pos: number; size: number } | null {
+	let found: { pos: number; size: number } | null = null;
 	doc.descendants((child, pos) => {
 		if (found != null || child.isInline) {
 			return false;
 		}
-		if (child === node) {
-			found = pos;
+		const line = child.type.name === 'block' ? child.firstChild : null;
+		const only = line?.type.name === 'line' && line.childCount === 1 ? line.firstChild : null;
+		if (only?.type.name === 'wiki_link' && only.attrs['target'] === target) {
+			found = { pos, size: child.nodeSize };
 			return false;
 		}
 		return !child.isTextblock;
 	});
 	return found;
+}
+
+/**
+ * Where `block` stands in `doc` now: the same node, or at its old place a block of the same content, as a save leaves
+ * it with new spans; `null` once it is gone or changed
+ */
+function sameBlockIn(doc: Node, block: TBlock): number | null {
+	let found: number | null = null;
+	doc.descendants((child, pos) => {
+		if (found != null || child.isInline) {
+			return false;
+		}
+		if (child === block.node) {
+			found = pos;
+			return false;
+		}
+		return !child.isTextblock;
+	});
+	if (found != null) {
+		return found;
+	}
+	const there = block.pos < doc.content.size ? doc.nodeAt(block.pos) : null;
+	const isSame =
+		there?.type.name === 'block' &&
+		blockAttrs(there).kind === blockAttrs(block.node).kind &&
+		there.textContent === block.node.textContent;
+	return isSame ? block.pos : null;
 }

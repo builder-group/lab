@@ -198,4 +198,40 @@ test.describe('dates', () => {
 		await expect(page.getByRole('heading', { name: /5 November 2026/ })).toBeVisible();
 		await expect(editor(page).getByRole('button', { name: 'Date 5 Nov 2026' })).toBeVisible();
 	});
+
+	test('should show a date property in the Date format set in its picker, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const schema = await workspace.read('Reading list/database.yaml');
+		await workspace.write(
+			'Reading list/database.yaml',
+			schema.replace(
+				'  - name: Rating\n    type: number\n',
+				'  - name: Rating\n    type: number\n  - name: Finished\n    type: date\n'
+			)
+		);
+		const row = await workspace.read('Reading list/Piranesi.md');
+		await workspace.write(
+			'Reading list/Piranesi.md',
+			row.replace('Rating: 5\n', 'Rating: 5\nFinished: 2026-11-28\n')
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
+		await page.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
+		const finished = page
+			.getByRole('complementary', { name: 'Side peek' })
+			.locator('[data-property="Finished"]');
+		await expect(finished).toContainText('28 Nov 2026');
+
+		await finished.click();
+		await page.getByRole('combobox', { name: 'Date format' }).click();
+		await page.getByRole('option', { name: 'Relative' }).click();
+		await expect
+			.poll(() => workspace.read('Reading list/database.yaml'))
+			.toContain('  - name: Finished\n    type: date\n    format: relative\n');
+		await page.keyboard.press('Escape');
+		await expect(finished).toContainText('Today');
+	});
 });

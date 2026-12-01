@@ -83,7 +83,11 @@ mod tests {
             Some("https://www.youtube.com/watch?v=abc")
         );
         assert!(in_browser(&url("http://example.com/")).is_some());
-        for refused in ["tauri://localhost/", "kioku-file://localhost/a.png", "about:blank"] {
+        for refused in [
+            "tauri://localhost/",
+            "kioku-file://localhost/a.png",
+            "about:blank",
+        ] {
             assert_eq!(in_browser(&url(refused)), None, "{refused}");
         }
     }

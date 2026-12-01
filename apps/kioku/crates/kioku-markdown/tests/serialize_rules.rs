@@ -4,8 +4,8 @@
 mod support;
 
 use kioku_markdown::{
-    check, parse, serialize, Attr, BlockKind, Change, EditAttrs, EditBlock, EditDocument, InlineKind,
-    EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode, ListKind, Span,
+    check, parse, serialize, Attr, BlockKind, Change, EditAttrs, EditBlock, EditDocument,
+    EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode, InlineKind, ListKind, Span,
 };
 use support::{meaning, save};
 
@@ -843,7 +843,15 @@ fn underline_pairs_its_tags_and_keeps_a_lone_tag_as_html() {
         .collect();
     assert_eq!(
         kinds,
-        ["underline", "other", "underline", "other", "html", "other", "code"]
+        [
+            "underline",
+            "other",
+            "underline",
+            "other",
+            "html",
+            "other",
+            "code"
+        ]
     );
     let InlineKind::Underline { children } = &content[0].kind else {
         panic!("not an underline");
