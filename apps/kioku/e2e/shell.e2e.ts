@@ -126,8 +126,8 @@ test.describe('shell', () => {
 		await workspace.open(page);
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		await page.keyboard.press('Meta+k');
-		// Recent pages lead before typing
-		await expect(palette.getByRole('group', { name: 'Recent' })).toBeVisible();
+		// A workspace just opened has no recent page but the one open, so its first pages show before typing
+		await expect(palette.getByRole('group', { name: 'Pages' })).toBeVisible();
 		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('plan');
 		const result = palette.getByRole('button', { name: /^Garden plan/ });
 		await expect(result.locator('mark')).toHaveText('plan');

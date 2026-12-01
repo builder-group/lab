@@ -220,15 +220,23 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 							]
 						: [];
 			const listed = new Set(pages.map((page) => page.path));
+			// As Notion's: the pages opened last, without the one open, and nothing else until typing
 			const recentItems = recent
-				.filter((path) => listed.has(path))
-				.slice(0, RECENT_COUNT)
+				.filter((path) => listed.has(path) && path !== openPage)
+				.slice(0, RECENT_PAGES)
 				.map((path) => pageItem(path, `recent:${path}`));
+			// A workspace opened for the first time has none yet, so its first pages show instead
+			const firstItems =
+				recentItems.length > 0 || mode !== 'home'
+					? []
+					: pages
+							.filter((page) => page.path !== openPage)
+							.slice(0, RECENT_PAGES)
+							.map((page) => pageItem(page.path));
 			const all: TGroup[] = [
 				...own,
 				{ label: 'Recent', items: toldApart(recentItems) },
-				{ label: 'Commands', items: commands.filter((c) => c.isSearchOnly !== true) },
-				{ label: 'Pages', items: pages.slice(0, LIST_LIMIT).map((page) => pageItem(page.path)) }
+				{ label: 'Pages', items: firstItems }
 			];
 			return all.filter((group) => group.items.length > 0);
 		}
@@ -281,6 +289,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 		mode,
 		shell,
 		recent,
+		openPage,
 		edited,
 		retired,
 		shownQuery,
@@ -566,9 +575,11 @@ const PLACEHOLDERS: Record<TTabMode, string> = {
 	settings: 'Search settings, pages or commands'
 };
 
-// Recent pages shown before typing, and pages listed at most, so a big workspace still opens the palette at once
+// Changes and versions shown before typing in Versions, pages listed at most, so a big workspace still opens the
+// palette at once, and recent pages shown before typing, Notion's handful
 const RECENT_COUNT = 5;
 const LIST_LIMIT = 60;
+const RECENT_PAGES = 8;
 
 /**
  * Commands whose name matches, best first, then those found by one of their other words, so "chang" finds Versions.
