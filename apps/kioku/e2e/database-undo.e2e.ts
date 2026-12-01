@@ -146,7 +146,7 @@ test.describe('undo in databases', () => {
 		page,
 		playground
 	}) => {
-		const template = 'Templates/Recipes/New recipe.md';
+		const template = 'recipes/_templates/new-recipe.md';
 		const schema = await playground.read('recipes/database.yaml');
 		await playground.open(page);
 		await openDatabase(page, 'Recipes');
@@ -157,7 +157,7 @@ test.describe('undo in databases', () => {
 			await expect.poll(() => playground.exists(template)).toBe(false);
 			await expect
 				.poll(() => playground.read('recipes/database.yaml'))
-				.not.toContain('default: New recipe');
+				.not.toContain('default: new-recipe');
 		};
 
 		// The template and its place as the default come back together, and the toast goes with the step

@@ -48,7 +48,9 @@ test.describe('agent edits', () => {
 		await row.hover();
 		await row.getByRole('button', { name: 'Discard changes' }).click();
 
-		await expect.poll(() => workspace.read('garden-plan.md')).toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
+		await expect
+			.poll(() => workspace.read('garden-plan.md'))
+			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
 		await expect(row).toBeHidden();
 		// Versions is a tab of its own, so the page shows again from Home
 		await sidebarTab(page, 'Home').click();
@@ -119,7 +121,9 @@ test.describe('agent edits', () => {
 		await expect(page.getByText('Add the peppers you mentioned')).toBeVisible();
 
 		await main.getByRole('button', { name: 'Discard changes' }).click();
-		await expect.poll(() => workspace.read('garden-plan.md')).toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
+		await expect
+			.poll(() => workspace.read('garden-plan.md'))
+			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
 		// Discarding leaves Versions on its empty state for the next change, and ⌘W goes back to the page it came from
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeHidden();
 		await expect(page.getByRole('tab', { name: 'Versions', exact: true }).first()).toBeVisible();
@@ -151,7 +155,10 @@ test.describe('agent edits', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n');
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n'
+		);
 		workspace.commit();
 		await workspace.open(page);
 		await workspace
@@ -248,19 +255,25 @@ test.describe('agent edits', () => {
 		workspace
 	}) => {
 		// A link by the page's file name, which the rename would break
-		await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nPlans live in [[garden-plan]].\n');
+		await workspace.write(
+			'welcome.md',
+			'---\ntitle: Welcome\n---\nPlans live in [[garden-plan]].\n'
+		);
 		workspace.commit();
 		await workspace.open(page);
 
+		// A new file name, its title staying
 		const answer = await workspace.agent().call('rename_page', {
 			path: 'garden-plan.md',
-			to: 'Garden notes.md',
+			to: 'garden-notes.md',
 			reason: 'A clearer name'
 		});
 		expect(answer).toContain(
-			'Renamed to Garden notes.md. 1 other file now points at the new place.'
+			'Renamed to garden-notes.md. 1 other file now points at the new place.'
 		);
-		expect(await workspace.read('welcome.md')).toBe('---\ntitle: Welcome\n---\nPlans live in [[Garden notes]].\n');
+		expect(await workspace.read('welcome.md')).toBe(
+			'---\ntitle: Welcome\n---\nPlans live in [[garden-notes]].\n'
+		);
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden plan' })).toBeVisible();
 
 		// The page that links to it is the agent's change too, not one made outside Kioku
@@ -268,8 +281,9 @@ test.describe('agent edits', () => {
 		await expect(
 			changeRow(page, 'Welcome').getByRole('img', { name: 'Claude Code' })
 		).toBeVisible();
+		// The same title on both sides, so the row names the files
 		await expect(
-			changeRow(page, 'Garden plan').getByRole('img', {
+			changeRow(page, 'garden-plan renamed to garden-notes').getByRole('img', {
 				name: 'Claude Code'
 			})
 		).toBeVisible();
@@ -279,7 +293,8 @@ test.describe('agent edits', () => {
 
 // The editor takes an agent's write into the open page in place, block by block
 test.describe('agent edits while you type', () => {
-	const GARDEN = '---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n';
+	const GARDEN =
+		'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n';
 
 	test(
 		'should show an agent’s edit of another block at once, keeping your caret, typing and undo @smoke',

@@ -18,8 +18,8 @@ test.describe('web links', () => {
 		await expect(link).toHaveAttribute('href', 'https://example.com/a');
 		// The file keeps the address as typed
 		await expect
-			.poll(() => workspace.read('Links.md'))
-			.toBe('Intro\n\nSee https://example.com/a and more\n');
+			.poll(() => workspace.read('links.md'))
+			.toBe(titled('Links', 'Intro\n\nSee https://example.com/a and more\n'));
 
 		// A click opens it in the browser, as in Notion
 		await link.click();
@@ -45,8 +45,8 @@ test.describe('web links', () => {
 		await expect.poll(() => selectedText(page)).toBe('docs');
 		await paste(editor(page), { 'text/plain': 'https://example.com/docs' });
 		await expect
-			.poll(() => workspace.read('Links.md'))
-			.toBe('Read the [docs](https://example.com/docs) today\n');
+			.poll(() => workspace.read('links.md'))
+			.toBe(titled('Links', 'Read the [docs](https://example.com/docs) today\n'));
 
 		const card = page.getByRole('dialog', { name: 'Link' });
 		await clickOnHover(
@@ -59,15 +59,17 @@ test.describe('web links', () => {
 		await field.fill('example.org/guide');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => workspace.read('Links.md'))
-			.toBe('Read the [docs](https://example.org/guide) today\n');
+			.poll(() => workspace.read('links.md'))
+			.toBe(titled('Links', 'Read the [docs](https://example.org/guide) today\n'));
 
 		await clickOnHover(
 			editor(page).getByRole('link', { name: 'docs' }),
 			card.getByRole('button', { name: 'Edit' })
 		);
 		await page.getByRole('option', { name: 'Remove link' }).click();
-		await expect.poll(() => workspace.read('Links.md')).toBe('Read the docs today\n');
+		await expect
+			.poll(() => workspace.read('links.md'))
+			.toBe(titled('Links', 'Read the docs today\n'));
 	});
 
 	test('should paste an address alone as a link, written as the address', async ({
@@ -83,8 +85,8 @@ test.describe('web links', () => {
 			editor(page).getByRole('link', { name: 'https://example.com/pasted' })
 		).toBeVisible();
 		await expect
-			.poll(() => workspace.read('Links.md'))
-			.toBe('Intro\n\nhttps://example.com/pasted\n');
+			.poll(() => workspace.read('links.md'))
+			.toBe(titled('Links', 'Intro\n\nhttps://example.com/pasted\n'));
 	});
 
 	test('should link selected text to a page with ⌘K, and search without a selection', async ({
@@ -102,7 +104,9 @@ test.describe('web links', () => {
 		await expect(page.getByRole('dialog', { name: 'Search' })).toBeHidden();
 		await field.fill('garden pl');
 		await page.getByRole('option', { name: 'Garden plan' }).click();
-		await expect.poll(() => workspace.read('Links.md')).toBe('Water the [[Garden plan|garden]]\n');
+		await expect
+			.poll(() => workspace.read('links.md'))
+			.toBe(titled('Links', 'Water the [[garden-plan|garden]]\n'));
 
 		// Without selected text, ⌘K searches
 		await editor(page).getByText('Water the').click();
@@ -123,18 +127,21 @@ test.describe('paste from other apps', () => {
 			'text/plain': 'Marble runs are toys made of tracks along which marbles roll.'
 		});
 		await expect
-			.poll(() => workspace.read('Pasted.md'))
+			.poll(() => workspace.read('pasted.md'))
 			.toBe(
-				[
-					'Intro',
-					'',
-					'**Marble runs** are toys made of [tracks](https://en.wikipedia.org/wiki/Track_(toy)) along which marbles roll.[1] Common parts include:',
-					'',
-					'- [Funnels](https://en.wikipedia.org/wiki/Funnel), which slow a marble down',
-					'- Spirals and *half-pipes*',
-					'  - Lifts, worked by hand',
-					''
-				].join('\n')
+				titled(
+					'Pasted',
+					[
+						'Intro',
+						'',
+						'**Marble runs** are toys made of [tracks](https://en.wikipedia.org/wiki/Track_(toy)) along which marbles roll.[1] Common parts include:',
+						'',
+						'- [Funnels](https://en.wikipedia.org/wiki/Funnel), which slow a marble down',
+						'- Spirals and *half-pipes*',
+						'  - Lifts, worked by hand',
+						''
+					].join('\n')
+				)
 			);
 	});
 
@@ -149,32 +156,35 @@ test.describe('paste from other apps', () => {
 			'text/plain': 'Installation'
 		});
 		await expect
-			.poll(() => workspace.read('Pasted.md'))
+			.poll(() => workspace.read('pasted.md'))
 			.toBe(
-				[
-					'Intro',
-					'',
-					'## Installation',
-					'',
-					'Install it with `npm`, then read [the docs](https://example.com/docs):',
-					'',
-					'```shell',
-					'npm install marble-run',
-					'```',
-					'',
-					'> **Note**\\',
-					'> Needs Node 20 or later.',
-					'',
-					'- [x] Tracks',
-					'- [ ] Lifts',
-					'',
-					'| Part | Size |',
-					'| --- | --- |',
-					'| Funnel | `40mm` |',
-					'',
-					'Read more',
-					''
-				].join('\n')
+				titled(
+					'Pasted',
+					[
+						'Intro',
+						'',
+						'## Installation',
+						'',
+						'Install it with `npm`, then read [the docs](https://example.com/docs):',
+						'',
+						'```shell',
+						'npm install marble-run',
+						'```',
+						'',
+						'> **Note**\\',
+						'> Needs Node 20 or later.',
+						'',
+						'- [x] Tracks',
+						'- [ ] Lifts',
+						'',
+						'| Part | Size |',
+						'| --- | --- |',
+						'| Funnel | `40mm` |',
+						'',
+						'Read more',
+						''
+					].join('\n')
+				)
 			);
 		expect(await page.evaluate(() => (window as { pasted?: boolean }).pasted)).toBeUndefined();
 	});
@@ -187,17 +197,17 @@ test.describe('paste from other apps', () => {
 		await newLine(page, 'Intro');
 		await pasteImage(editor(page), 'image.png');
 		await expect
-			.poll(() => workspace.read('Pasted.md'))
-			.toBe('Intro\n\n![](Pasted/image.png)\n\nOutro\n');
-		expect(await workspace.exists('Pasted/image.png')).toBe(true);
+			.poll(() => workspace.read('pasted.md'))
+			.toBe(titled('Pasted', 'Intro\n\n![](pasted/image.png)\n\nOutro\n'));
+		expect(await workspace.exists('pasted/image.png')).toBe(true);
 		await expect(editor(page).locator('[data-kind="image"] img')).toHaveCount(1);
 
 		// A screenshot copied to the clipboard has no name, and is named for its type
 		await newLine(page, 'Outro');
 		await pasteImage(editor(page), '');
-		await expect.poll(() => workspace.exists('Pasted/image 2.png')).toBe(true);
+		await expect.poll(() => workspace.exists('pasted/image-2.png')).toBe(true);
 		await expect
-			.poll(() => workspace.read('Pasted.md'))
+			.poll(() => workspace.read('pasted.md'))
 			.toMatch(/Outro\n\n!\[\]\(.*image.*2\.png.*\)\n$/);
 		await expect(editor(page).locator('[data-kind="image"] img')).toHaveCount(2);
 	});
@@ -207,7 +217,9 @@ test.describe('paste from other apps', () => {
 		await editor(page).getByText('Intro').click();
 		await page.keyboard.press('End');
 		await paste(editor(page), { 'text/plain': ' and **not bold**' });
-		await expect.poll(() => workspace.read('Pasted.md')).toBe('Intro and \\*\\*not bold\\*\\*\n');
+		await expect
+			.poll(() => workspace.read('pasted.md'))
+			.toBe(titled('Pasted', 'Intro and \\*\\*not bold\\*\\*\n'));
 	});
 });
 
@@ -287,8 +299,13 @@ test.describe('copy', () => {
 		await page.keyboard.press('Enter');
 		await paste(editor(page), { 'text/plain': data.text, 'text/html': data.html });
 		await expect
-			.poll(() => workspace.read('Copied.md'))
-			.toBe('See **Milk** in [[Garden plan]] now\n\nEnd\n\nSee **Milk** in [[Garden plan]] now\n');
+			.poll(() => workspace.read('copied.md'))
+			.toBe(
+				titled(
+					'Copied',
+					'See **Milk** in [[Garden plan]] now\n\nEnd\n\nSee **Milk** in [[Garden plan]] now\n'
+				)
+			);
 	});
 });
 
@@ -303,21 +320,22 @@ test.describe('sub-pages', () => {
 		await page.getByRole('option', { name: 'Page', exact: true }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toBeFocused();
-		await expect.poll(() => workspace.exists('Trip/Untitled.md')).toBe(true);
+		await expect.poll(() => workspace.exists('trip/untitled.md')).toBe(true);
 		await page.keyboard.type('Packing');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => workspace.exists('Trip/Packing.md')).toBe(true);
-		// The link follows the page as its title renames it
+		await expect.poll(() => workspace.exists('trip/packing.md')).toBe(true);
+		// The link follows the page as its title renames it, by its shortest file name
 		await expect
-			.poll(() => workspace.read('Trip.md'))
-			.toBe('---\norder:\n  - Packing\n---\nIntro\n\n[[Trip/Packing]]\n');
+			.poll(() => workspace.read('trip.md'))
+			.toBe('---\ntitle: Trip\norder:\n  - packing\n---\nIntro\n\n[[packing]]\n');
+		expect(await workspace.read('trip/packing.md')).toBe('---\ntitle: Packing\n---\n');
 
 		// The sidebar shows it inside its parent, not at the top level
 		const pages = sidebar(page).getByRole('tree', { name: 'Pages' });
 		await expect(pages.getByRole('treeitem', { name: 'Packing', exact: true })).toBeVisible();
 		await expect(pages.getByRole('treeitem', { name: 'Packing', exact: true })).toHaveAttribute(
 			'data-tree-parent',
-			'Trip'
+			'trip'
 		);
 	});
 });
@@ -328,11 +346,16 @@ async function openPage(
 	title: string,
 	text: string
 ): Promise<void> {
-	await workspace.write(`${title}.md`, text);
+	await workspace.write(`${title.toLowerCase()}.md`, titled(title, text));
 	workspace.commit();
 	await workspace.open(page);
 	await sidebar(page).getByRole('treeitem', { name: title, exact: true }).click();
 	await expect(editor(page)).toBeVisible();
+}
+
+/** A page's file as Kioku writes it: `title:` first, then `text` */
+function titled(title: string, text: string): string {
+	return `---\ntitle: ${title}\n---\n${text}`;
 }
 
 // A new line below the line reading `text`, with the caret in it

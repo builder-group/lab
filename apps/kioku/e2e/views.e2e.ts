@@ -46,7 +46,7 @@ test.describe('database views', () => {
 		await add.fill('Gideon the Ninth');
 		await add.press('Enter');
 		await expect
-			.poll(() => workspace.read('Reading list/Gideon the Ninth.md').catch(() => ''))
+			.poll(() => workspace.read('reading-list/gideon-the-ninth.md').catch(() => ''))
 			.toContain('Status: Done');
 		await expect(page.getByRole('textbox', { name: 'New page', exact: true })).toHaveCount(0);
 	});
@@ -62,7 +62,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'Career' }).click();
 		await expect
 			.poll(() => playground.read('goal-outcomes/squat-100-kg.md'))
-			.toContain('"[[Career]]"');
+			.toContain('"[[career]]"');
 		await page.keyboard.press('Escape');
 		await expect(await cell(page, 'Squat 100 kg', 'Pillar')).toContainText('Career');
 
@@ -81,7 +81,7 @@ test.describe('database views', () => {
 		await page.getByRole('option', { name: 'Weekly date night' }).click();
 		await expect
 			.poll(() => playground.read('goal-outcomes/weekly-date-night.md'))
-			.toContain('"[[Health]]"');
+			.toContain('"[[health]]"');
 		await page.keyboard.press('Escape');
 		await expect(outcomes).toContainText('Weekly date night');
 		// A linked page opens from its chip

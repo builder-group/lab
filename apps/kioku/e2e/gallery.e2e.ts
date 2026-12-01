@@ -80,7 +80,7 @@ test.describe('gallery', () => {
 			.click();
 		await page.getByRole('textbox', { name: 'New page name' }).fill('Middlemarch');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => workspace.exists('Reading list/Middlemarch.md')).toBe(true);
+		await expect.poll(() => workspace.exists('reading-list/middlemarch.md')).toBe(true);
 		await expect(page.getByRole('link', { name: 'Middlemarch', exact: true })).toBeVisible();
 	});
 });

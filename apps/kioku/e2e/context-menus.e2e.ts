@@ -43,14 +43,14 @@ test.describe('right-click menus', () => {
 			await expect(page.getByRole('menuitem', { name, exact: true })).toBeVisible();
 		}
 		await page.getByRole('menuitem', { name: 'Duplicate' }).click();
-		await expect.poll(() => playground.exists('People/Bo Sample 2.md')).toBe(true);
+		await expect.poll(() => playground.exists('people/bo-sample-2.md')).toBe(true);
 		await page
 			.getByRole('row')
 			.filter({ hasText: 'Bo Sample 2' })
 			.getByText('Bo Sample 2')
 			.click({ button: 'right' });
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
-		await expect.poll(() => playground.exists('People/Bo Sample 2.md')).toBe(false);
+		await expect.poll(() => playground.exists('people/bo-sample-2.md')).toBe(false);
 		await expect(page.getByText('Moved “Bo Sample 2” to Trash', { exact: true })).toBeVisible();
 
 		await openDatabase(page, 'Projects');

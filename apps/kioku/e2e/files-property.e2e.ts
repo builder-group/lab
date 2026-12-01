@@ -35,16 +35,16 @@ test.describe('Files & media', () => {
 			buffer: Buffer.from('%PDF-1.4\n')
 		});
 		// Copied beside the row, as a pasted image is, and named by its path from the row's folder
-		await expect.poll(() => playground.exists('People/Ada Example/ticket.pdf')).toBe(true);
+		await expect.poll(() => playground.exists('people/ada-example/ticket.pdf')).toBe(true);
 		await expect
 			.poll(() => playground.read('people/ada-example.md'))
-			.toContain('Files: [Ada Example/ticket.pdf]');
+			.toContain('Files: [ada-example/ticket.pdf]');
 
 		await page.getByRole('textbox', { name: 'Paste a link' }).fill('https://example.com/plan.png');
 		await page.keyboard.press('Enter');
 		await expect
 			.poll(() => playground.read('people/ada-example.md'))
-			.toContain('Files: [Ada Example/ticket.pdf, https://example.com/plan.png]');
+			.toContain('Files: [ada-example/ticket.pdf, https://example.com/plan.png]');
 		await page.keyboard.press('Escape');
 		await expect(cell.getByRole('button', { name: 'Open ticket.pdf' })).toBeVisible();
 		await expect(cell.getByRole('button', { name: 'Open plan.png' })).toBeVisible();
@@ -57,7 +57,7 @@ test.describe('Files & media', () => {
 		await page.keyboard.press('Escape');
 		await settled(page);
 		expect(await playground.read('people/ada-example.md')).toContain(
-			'Files: [Ada Example/ticket.pdf, https://example.com/plan.png]'
+			'Files: [ada-example/ticket.pdf, https://example.com/plan.png]'
 		);
 	});
 });

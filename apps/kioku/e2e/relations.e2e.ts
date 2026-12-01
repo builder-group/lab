@@ -39,7 +39,7 @@ test.describe('relations', () => {
 		const week = page.getByRole('row').filter({ hasText: 'Week 40, 2026' });
 		// The week starting 28 September finds its month by date
 		await expect(week).toContainText('2026-09');
-		const weeks = await query(playground, { folder: 'Weekly reviews' });
+		const weeks = await query(playground, { folder: 'weekly-reviews' });
 		const steps = row(weeks, '2026-W40')['Average steps'] as number;
 		await expect(week).toContainText(String(Math.round(steps * 100) / 100));
 	});

@@ -106,7 +106,7 @@ test.describe('data safety', () => {
 			);
 
 		const both =
-			'Tomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(both);
 		await expect(editor(page)).toContainText('Wednesdays');
 		await settled(page);
@@ -121,7 +121,7 @@ test.describe('data safety', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		const withNote =
-			'---\nStatus: Done\nAuthor: Susanna Clarke\nRating: 5\n---\nA house of tides.\n';
+			'---\ntitle: Piranesi\nStatus: Done\nAuthor: Susanna Clarke\nRating: 5\n---\nA house of tides.\n';
 		// The cell has read the row; the agent writes it before the cell's write reaches Rust
 		await page.route(
 			'**/invoke/set_properties',
@@ -139,7 +139,9 @@ test.describe('data safety', () => {
 
 		await expect
 			.poll(() => workspace.read('reading-list/piranesi.md'))
-			.toBe('---\ntitle: Piranesi\nStatus: Done\nAuthor: Ursula\nRating: 5\n---\nA house of tides.\n');
+			.toBe(
+				'---\ntitle: Piranesi\nStatus: Done\nAuthor: Ursula\nRating: 5\n---\nA house of tides.\n'
+			);
 	});
 
 	test("should refuse a cell's pick over an agent's value the table doesn't show yet", async ({
@@ -196,7 +198,7 @@ test.describe('data safety', () => {
 		await page.getByRole('button', { name: 'Write it again' }).click();
 		await expect
 			.poll(() => workspace.read('garden-plan.md').catch(() => ''))
-			.toBe('Tomatoes along the fence. Beans.\n');
+			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans.\n');
 		await expect(editor(page)).toContainText('Beans.');
 	});
 
@@ -241,21 +243,22 @@ test.describe('data safety', () => {
 		await expect(title).toHaveValue('');
 		await title.fill('Shopping list');
 		await title.press('Enter');
-		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
+		await expect.poll(() => workspace.exists('shopping-list.md')).toBe(true);
 		await editor(page).click();
 		await page.keyboard.type('Eggs and milk');
-		await expect.poll(() => workspace.read('Shopping list.md').catch(() => '')).toContain('milk');
-		const made = await workspace.read('Shopping list.md');
+		await expect.poll(() => workspace.read('shopping-list.md').catch(() => '')).toContain('milk');
+		const made = await workspace.read('shopping-list.md');
+		expect(made).toMatch(/^---\ntitle: Shopping list\n/);
 		// A page in the last version, with edits since
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
-		const edited = 'Tomatoes along the fence. Beans.\n';
+		const edited = '---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans.\n';
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(edited);
 
 		await deleteFromSidebar('Shopping list');
-		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(false);
+		await expect.poll(() => workspace.exists('shopping-list.md')).toBe(false);
 		await deleteFromSidebar('Garden plan');
 		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(false);
 		await page.mouse.move(0, 0);
@@ -279,7 +282,7 @@ test.describe('data safety', () => {
 			.getByRole('listitem', { name: 'Shopping list', exact: true })
 			.getByRole('button', { name: 'Restore' })
 			.click();
-		await expect.poll(() => workspace.read('Shopping list.md').catch(() => '')).toBe(made);
+		await expect.poll(() => workspace.read('shopping-list.md').catch(() => '')).toBe(made);
 	});
 
 	test('should lock the cells of a row that changed outside Kioku', async ({ page, workspace }) => {

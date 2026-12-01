@@ -26,7 +26,10 @@ test.describe('markdown mode', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\nstatus: draft\n---\nTomatoes along the fence.\n');
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\nstatus: draft\n---\nTomatoes along the fence.\n'
+		);
 		workspace.commit('Plan the garden');
 		await openPage(page, workspace, 'Garden plan');
 		await page.keyboard.press('Meta+Shift+i');
@@ -66,7 +69,8 @@ test.describe('markdown mode', () => {
 		workspace
 	}) => {
 		// Spacing and line endings as another editor left them
-		const text = '---\r\nStatus:   Draft\r\n---\r\n\n\nTomatoes along the fence.\n\n* Peas\n';
+		const text =
+			'---\r\ntitle: Garden plan\r\nStatus:   Draft\r\n---\r\n\n\nTomatoes along the fence.\n\n* Peas\n';
 		await workspace.write('garden-plan.md', text);
 		workspace.commit('Plan the garden');
 		await openPage(page, workspace, 'Garden plan');
@@ -93,7 +97,7 @@ test.describe('markdown mode', () => {
 		await expect.poll(() => workspace.read('garden-plan.md')).toContain('fence. Beans.');
 		const saved = await workspace.read('garden-plan.md');
 		expect(saved).toContain('\n<!-- Ask about the seeds -->\n');
-		expect(saved.startsWith('---\r\nStatus:   Draft\r\n---\r\n')).toBe(true);
+		expect(saved.startsWith('---\r\ntitle: Garden plan\r\nStatus:   Draft\r\n---\r\n')).toBe(true);
 	});
 
 	test("should merge an agent's write into the text, keeping the caret", async ({

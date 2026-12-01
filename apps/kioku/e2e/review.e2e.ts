@@ -7,7 +7,8 @@ test.describe('outside changes', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
-		const otherText = 'Tomatoes along the fence.\n\nAnother app added peppers.\n';
+		const otherText =
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nAnother app added peppers.\n';
 		await workspace.write('garden-plan.md', otherText);
 		const bar = page.getByRole('toolbar', { name: 'Changed outside Kioku' });
 		await expect(bar).toBeVisible();
@@ -48,10 +49,13 @@ test.describe('outside changes', () => {
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans by the shed.');
-		const yourText = 'Tomatoes along the fence. Beans by the shed.\n';
+		const yourText = '---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans by the shed.\n';
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(yourText);
 
-		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nRewritten by another app.\n');
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nRewritten by another app.\n'
+		);
 		await page
 			.getByRole('toolbar', { name: 'Changed outside Kioku' })
 			.getByRole('button', { name: 'Open diff' })
@@ -101,7 +105,7 @@ test.describe('review in the page', () => {
 		const table = '| Bed | Crop |\n| --- | --- |\n| A | Peas |';
 		await workspace.write(
 			'garden-plan.md',
-			`Tomatoes along the fence.\n\n${table}\n\nWater on Sundays.\n`
+			`---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\n${table}\n\nWater on Sundays.\n`
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -109,7 +113,7 @@ test.describe('review in the page', () => {
 			.agent()
 			.edit(
 				'garden-plan.md',
-				`Tomatoes along the sunny fence.\n\n${table}\n\nWater on Sundays.\n\nMulch in May.\n`,
+				`---\ntitle: Garden plan\n---\nTomatoes along the sunny fence.\n\n${table}\n\nWater on Sundays.\n\nMulch in May.\n`,
 				'Garden notes'
 			);
 		await showChanges(page);
@@ -143,7 +147,11 @@ test.describe('review in the page', () => {
 		await workspace.open(page);
 		await workspace
 			.agent()
-			.edit('garden-plan.md', '---\ntitle: Garden plan\n---\n- Called the van dealer\n- Book the test drive\n', 'Tidy the list');
+			.edit(
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\n- Called the van dealer\n- Book the test drive\n',
+				'Tidy the list'
+			);
 		await showChanges(page);
 		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
 

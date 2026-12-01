@@ -61,7 +61,11 @@ test.describe('changes on disk', () => {
 
 			await workspace
 				.agent()
-				.edit('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nBasil between.\n', 'Add basil');
+				.edit(
+					'garden-plan.md',
+					'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nBasil between.\n',
+					'Add basil'
+				);
 			await expect(editor(page)).toContainText('Basil between.', budget(500));
 		}
 	);

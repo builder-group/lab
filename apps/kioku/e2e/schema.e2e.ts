@@ -52,7 +52,7 @@ test.describe('database schemas', () => {
 				() => '',
 				(error: unknown) => String(error)
 			);
-		expect(refused).toContain('In Reading list/database.yaml, view “Next”: ');
+		expect(refused).toContain('In reading-list/database.yaml, view “Next”: ');
 		expect(refused).toContain(shown.trim());
 		expect(await workspace.read(SCHEMA)).not.toContain('name: Next');
 	});

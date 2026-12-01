@@ -93,8 +93,8 @@ test.describe('property menu', () => {
 		const foot = page.getByRole('rowgroup', { name: 'Calculations' });
 		// 5 + 4 + the third book's rating, whatever it is, so read it from the files
 		const ratings = await Promise.all(
-			['Piranesi', 'The Dispossessed', 'Four Thousand Weeks'].map(async (title) =>
-				Number(/Rating: (\d+)/.exec(await workspace.read(`Reading list/${title}.md`))?.[1] ?? 0)
+			['piranesi', 'the-dispossessed', 'four-thousand-weeks'].map(async (name) =>
+				Number(/Rating: (\d+)/.exec(await workspace.read(`reading-list/${name}.md`))?.[1] ?? 0)
 			)
 		);
 		await expect(foot).toContainText(`Sum${ratings.reduce((a, b) => a + b, 0)}`);

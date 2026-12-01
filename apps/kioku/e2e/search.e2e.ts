@@ -227,7 +227,10 @@ test.describe('command palette', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes by the wall.\n');
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes by the wall.\n'
+		);
 		workspace.commit('Move the tomatoes');
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();

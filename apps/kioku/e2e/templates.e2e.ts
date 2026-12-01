@@ -194,7 +194,9 @@ test.describe('templates', () => {
 
 		await expect.poll(() => playground.exists('daily/2026-11-28.md')).toBe(true);
 		const today = await playground.read('daily/2026-11-28.md');
-		expect(today).toMatch(/^---\ntitle: 2026-11-28\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/);
+		expect(today).toMatch(
+			/^---\ntitle: 2026-11-28\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/
+		);
 		// The week from Monday to Sunday, not made up for the weeks before
 		await expect.poll(() => playground.exists('weekly-reviews/2026-w48.md')).toBe(true);
 		expect(await playground.read('weekly-reviews/2026-w48.md')).toMatch(

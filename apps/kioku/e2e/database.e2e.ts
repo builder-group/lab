@@ -237,7 +237,7 @@ test.describe('databases', () => {
 test.describe('frontmatter', () => {
 	// Comments, an order of its own, quotes, a block list and a key no property names, which every edit keeps
 	const DISPOSSESSED =
-		'---\n# Picked up at the station\nRating: 4 # out of 5\nAuthor: "Ursula K. Le Guin"\nTags:\n  - Fiction # the genre\n  - Space\nStatus: Reading # since May\nsource: notion\n---\n\nThe ansible chapter is the one to reread.\n';
+		'---\ntitle: The Dispossessed\n# Picked up at the station\nRating: 4 # out of 5\nAuthor: "Ursula K. Le Guin"\nTags:\n  - Fiction # the genre\n  - Space\nStatus: Reading # since May\nsource: notion\n---\n\nThe ansible chapter is the one to reread.\n';
 	const ROW = 'reading-list/the-dispossessed.md';
 
 	test('should keep comments and order byte for byte when a cell or a page property changes', async ({
@@ -279,8 +279,8 @@ test.describe('frontmatter', () => {
 	}) => {
 		await workspace.write(ROW, DISPOSSESSED);
 		workspace.commit();
-		const rows = ['Piranesi', 'Four Thousand Weeks', 'The Dispossessed'].map(
-			(title) => `Reading list/${title}.md`
+		const rows = ['piranesi', 'four-thousand-weeks', 'the-dispossessed'].map(
+			(name) => `reading-list/${name}.md`
 		);
 		const before = await Promise.all(rows.map((path) => workspace.read(path)));
 		const now = (): Promise<string[]> => Promise.all(rows.map((path) => workspace.read(path)));

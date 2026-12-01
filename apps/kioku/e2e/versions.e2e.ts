@@ -60,7 +60,9 @@ test.describe('versions', () => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');
-		await workspace.agent().edit('welcome.md', '---\ntitle: Welcome\n---\nNo marmalade left.\n', 'You ate it');
+		await workspace
+			.agent()
+			.edit('welcome.md', '---\ntitle: Welcome\n---\nNo marmalade left.\n', 'You ate it');
 		await workspace.write('Compost.md', 'Turn it weekly.\n');
 
 		await showChanges(page);
@@ -84,7 +86,9 @@ test.describe('versions', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await workspace.agent().edit('welcome.md', '---\ntitle: Welcome\n---\nNo marmalade left.\n', 'You ate it');
+		await workspace
+			.agent()
+			.edit('welcome.md', '---\ntitle: Welcome\n---\nNo marmalade left.\n', 'You ate it');
 		await workspace.write('Compost.md', 'Turn it weekly.\n');
 		await showChanges(page);
 
@@ -162,7 +166,12 @@ test.describe('versions', () => {
 		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');
 		await workspace
 			.agent()
-			.edit('welcome.md', '---\ntitle: Welcome\n---\nNo marmalade left.\n', 'You ate it', 'Finish the marmalade');
+			.edit(
+				'welcome.md',
+				'---\ntitle: Welcome\n---\nNo marmalade left.\n',
+				'You ate it',
+				'Finish the marmalade'
+			);
 		await showChanges(page);
 		await expect(
 			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
@@ -245,7 +254,9 @@ test.describe('versions', () => {
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
-		expect(await workspace.read('welcome.md')).toBe('---\ntitle: Welcome\n---\nRewritten by another app.\n');
+		expect(await workspace.read('welcome.md')).toBe(
+			'---\ntitle: Welcome\n---\nRewritten by another app.\n'
+		);
 		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
 	});
 
@@ -380,7 +391,10 @@ test.describe('versions', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n');
+		await workspace.write(
+			'welcome.md',
+			'---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n'
+		);
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
@@ -388,7 +402,10 @@ test.describe('versions', () => {
 		await expect(title).toHaveValue('Garden plan');
 		await title.fill('Garden notes');
 		await title.press('Enter');
-		await expect.poll(() => workspace.exists('Garden notes.md')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-notes.md')).toBe(true);
+		expect(await workspace.read('welcome.md')).toBe(
+			'---\ntitle: Welcome\n---\nPlans live in [[garden-notes]].\n'
+		);
 
 		await showChanges(page);
 		const rename = changesList(page).getByRole('button', {
@@ -414,12 +431,15 @@ test.describe('versions', () => {
 		await row.hover();
 		await row.getByRole('button', { name: 'Discard changes' }).click();
 		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
-		expect(await workspace.exists('Garden notes.md')).toBe(false);
-		await expect.poll(() => workspace.read('welcome.md')).toBe('---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n');
+		expect(await workspace.exists('garden-notes.md')).toBe(false);
+		// Written by its file name, as any link a rename points (SPEC 7.1)
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toBe('---\ntitle: Welcome\n---\nPlans live in [[garden-plan]].\n');
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Undo' }).click();
-		await expect.poll(() => workspace.exists('Garden notes.md')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-notes.md')).toBe(true);
 		await expect(rename).toBeVisible();
 	});
 });

@@ -35,7 +35,10 @@ test.describe('sidebar', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes by the wall.\n');
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes by the wall.\n'
+		);
 		await workspace.open(page);
 		const home = await frame(page);
 		// Search on top, and the bar at the bottom: the workspace, then the modes beside it
@@ -73,7 +76,7 @@ test.describe('sidebar', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Garden plan/Seeds.md', 'Beans by the fence.\n');
+		await workspace.write('garden-plan/seeds.md', '---\ntitle: Seeds\n---\nBeans by the fence.\n');
 		await workspace.open(page);
 		const tree = sidebar(page).getByRole('tree', { name: 'Pages' });
 		const row = (name: string): Locator => tree.getByRole('treeitem', { name, exact: true });
@@ -116,7 +119,7 @@ test.describe('sidebar', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', '$kioku: workspace@1\nfavorites:\n  - Garden plan.md\n');
+		await workspace.write('kioku.yaml', '$kioku: workspace@1\nfavorites:\n  - garden-plan.md\n');
 		await workspace.open(page);
 		const bar = sidebar(page);
 		await bar.getByRole('button', { name: 'Pages', exact: true }).click();
@@ -184,12 +187,12 @@ test.describe('sidebar', () => {
 		await workspace.open(page);
 		const row = sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true });
 		await clickOnHover(row, row.getByRole('button', { name: 'New page inside' }));
-		await expect.poll(() => workspace.exists('Reading list/Untitled.md')).toBe(true);
+		await expect.poll(() => workspace.exists('reading-list/untitled.md')).toBe(true);
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		await expect(title).toBeFocused();
 		await page.keyboard.type('Kindred');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => workspace.exists('Reading list/Kindred.md')).toBe(true);
+		await expect.poll(() => workspace.exists('reading-list/kindred.md')).toBe(true);
 		// A row of the database, not a page in the sidebar
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Kindred' })).toHaveCount(0);
 	});

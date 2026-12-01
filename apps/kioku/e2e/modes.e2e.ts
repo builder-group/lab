@@ -115,7 +115,9 @@ test.describe('tabs and modes', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await workspace.agent().edit('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes by the wall.\n', 'Sunnier');
+		await workspace
+			.agent()
+			.edit('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes by the wall.\n', 'Sunnier');
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await showChanges(page);
 		await expect(windowTabs(page)).toHaveCount(2);
@@ -231,7 +233,11 @@ test.describe('background work', () => {
 		await workspace.open(page);
 		const agent = workspace.agent();
 		await agent.edit('welcome.md', '---\ntitle: Welcome\n---\nNo marmalade left.\n', 'You ate it');
-		await agent.edit('garden-plan.md', '---\ntitle: Garden plan\n---\nTomatoes by the wall.\n', 'Sunnier');
+		await agent.edit(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes by the wall.\n',
+			'Sunnier'
+		);
 
 		// While writes come in it says what the agent edits, then what it edited, on one line
 		const line = sidebar(page).getByRole('status', { name: /^Claude Code (is editing|edited) / });

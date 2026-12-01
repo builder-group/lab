@@ -19,14 +19,15 @@ test.describe('new databases', () => {
 		await page.keyboard.type('Pantry');
 		await page.keyboard.press('Enter');
 
-		await expect.poll(() => workspace.exists('Welcome/Pantry/database.yaml')).toBe(true);
-		expect(await workspace.read('Welcome/Pantry/database.yaml')).toBe(
-			'$kioku: database@1\nviews:\n  - name: Table\n    type: table\n'
+		// Its folder is named for the title, which its file keeps, and the view names it by its folder
+		await expect.poll(() => workspace.exists('welcome/pantry/database.yaml')).toBe(true);
+		expect(await workspace.read('welcome/pantry/database.yaml')).toBe(
+			'$kioku: database@1\ntitle: Pantry\nviews:\n  - name: Table\n    type: table\n'
 		);
 		await expect(page.getByRole('region', { name: /^Pantry · / })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku-view@1\ndatabase: Welcome/Pantry\n```');
+			.toContain('```kioku-view@1\ndatabase: welcome/pantry\n```');
 	});
 
 	test('should name a database made in the page in its title, with its + and no tab repeating its view, as Notion does', async ({
@@ -53,11 +54,12 @@ test.describe('new databases', () => {
 		);
 		await page.keyboard.type('Trips');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => workspace.exists('Welcome/Trips/database.yaml')).toBe(true);
-		await expect.poll(() => workspace.exists('Welcome/Untitled')).toBe(false);
+		await expect.poll(() => workspace.exists('welcome/trips/database.yaml')).toBe(true);
+		await expect.poll(() => workspace.exists('welcome/untitled')).toBe(false);
 		await expect
 			.poll(() => workspace.read('welcome.md'))
-			.toContain('```kioku-view@1\ndatabase: Welcome/Trips\n```');
+			.toContain('```kioku-view@1\ndatabase: welcome/trips\n```');
+		expect(await workspace.read('welcome/trips/database.yaml')).toContain('\ntitle: Trips\n');
 
 		const view = page.getByRole('region', { name: 'Trips · Table' });
 		await expect(view.getByRole('button', { name: 'Add a property' })).toBeVisible();
@@ -68,7 +70,10 @@ test.describe('new databases', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Shelf.md', 'Books\n\n```kioku-view\ndatabase: Reading list\n```\n');
+		await workspace.write(
+			'shelf.md',
+			'---\ntitle: Shelf\n---\nBooks\n\n```kioku-view\ndatabase: reading-list\n```\n'
+		);
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
@@ -83,7 +88,7 @@ test.describe('new databases', () => {
 		await page.mouse.move(at.x + at.width / 2 + 60, at.y + at.height / 2, { steps: 5 });
 		await page.mouse.up();
 		await expect
-			.poll(() => workspace.read('Shelf.md'))
+			.poll(() => workspace.read('shelf.md'))
 			.toContain(`widths:\n  Author: ${String(width + 60)}\n`);
 		await expect(edge).toHaveAttribute('aria-valuenow', String(width + 60));
 	});
@@ -105,19 +110,23 @@ test.describe('new databases', () => {
 		await expect(title).toHaveAttribute('placeholder', 'New database');
 		await page.keyboard.type('Trips');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => workspace.exists('Welcome/Trips/database.yaml')).toBe(true);
-		await expect.poll(() => workspace.exists('Welcome/Untitled')).toBe(false);
+		await expect.poll(() => workspace.exists('welcome/trips/database.yaml')).toBe(true);
+		await expect.poll(() => workspace.exists('welcome/untitled')).toBe(false);
 		await expect(page.getByRole('heading', { name: 'Trips' })).toBeVisible();
 		await expect(page.getByRole('grid', { name: 'Pages' })).toBeVisible();
-		// The page links it on a line of its own, as /page links a subpage, and the link follows the title
-		await expect.poll(() => workspace.read('welcome.md')).toContain('\n\n[[Welcome/Trips]]\n');
+		// The page links it on a line of its own, as /page links a subpage, by its shortest file name, and the link
+		// follows the title
+		await expect.poll(() => workspace.read('welcome.md')).toContain('\n\n[[trips]]\n');
 	});
 
 	test('should open a full-page database made in a database’s row, which the sidebar doesn’t list', async ({
 		page,
 		workspace
 	}) => {
-		await workspace.write('reading-list/piranesi.md', '---\ntitle: Piranesi\nStatus: Done\n---\nNotes\n');
+		await workspace.write(
+			'reading-list/piranesi.md',
+			'---\ntitle: Piranesi\nStatus: Done\n---\nNotes\n'
+		);
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
@@ -132,7 +141,7 @@ test.describe('new databases', () => {
 		await page.keyboard.type('Quotes');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => workspace.exists('Reading list/Piranesi/Quotes/database.yaml'))
+			.poll(() => workspace.exists('reading-list/piranesi/quotes/database.yaml'))
 			.toBe(true);
 		await expect(page.getByRole('heading', { name: 'Quotes' })).toBeVisible();
 	});
@@ -152,7 +161,7 @@ test.describe('new databases', () => {
 		await expect(title).toBeFocused();
 		await page.keyboard.type('Inbox');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => workspace.exists('Inbox/database.yaml')).toBe(true);
+		await expect.poll(() => workspace.exists('inbox/database.yaml')).toBe(true);
 
 		// Inside a page, in its folder of subpages
 		const item = sidebar(page).getByRole('treeitem', { name: 'Garden plan' });
@@ -160,9 +169,9 @@ test.describe('new databases', () => {
 		await item.getByRole('button', { name: 'More' }).click();
 		await page.getByRole('menuitem', { name: 'New database inside' }).click();
 		await expect(title).toBeFocused();
-		await expect.poll(() => workspace.exists('Garden plan/Untitled/database.yaml')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-plan/untitled/database.yaml')).toBe(true);
 		await page.keyboard.type('Beds');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => workspace.exists('Garden plan/Beds/database.yaml')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-plan/beds/database.yaml')).toBe(true);
 	});
 });

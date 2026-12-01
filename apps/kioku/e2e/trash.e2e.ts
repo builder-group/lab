@@ -11,7 +11,7 @@ test.describe('trash', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Trips.md', 'Where to next.\n');
+		await workspace.write('trips.md', '---\ntitle: Trips\n---\nWhere to next.\n');
 		workspace.commit();
 		await workspace.open(page);
 
@@ -52,10 +52,10 @@ test.describe('trash', () => {
 		await openTrash(page);
 		await expect(trash.getByText('Trash is empty')).toBeVisible();
 		// History still has it
-		const saved = execFileSync('git', ['-C', workspace.root, 'show', 'HEAD~1:Trips.md'], {
+		const saved = execFileSync('git', ['-C', workspace.root, 'show', 'HEAD~1:trips.md'], {
 			encoding: 'utf8'
 		});
-		expect(saved).toBe('Where to next.\n');
+		expect(saved).toBe('---\ntitle: Trips\n---\nWhere to next.\n');
 	});
 
 	test('should restore a page whose folder is gone at the top level', async ({

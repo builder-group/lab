@@ -119,15 +119,15 @@ test.describe('row peek', () => {
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Kindred');
 		await expect
-			.poll(() => workspace.read('Reading list/Kindred.md').catch(() => ''))
-			.toBe('Lent by a friend.\n');
+			.poll(() => workspace.read('reading-list/kindred.md').catch(() => ''))
+			.toBe('---\ntitle: Kindred\n---\nLent by a friend.\n');
 		// The table stays beside it, with the new row marked as the peeked one
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'Kindred' })).toHaveAttribute(
 			'data-peeked',
 			''
 		);
-		expect(await workspace.exists('Reading list/Untitled.md')).toBe(false);
+		expect(await workspace.exists('reading-list/untitled.md')).toBe(false);
 	});
 
 	test('should apply Markdown shortcuts and the / menu to keys typed right after a new row’s title in the peek', async ({
@@ -153,9 +153,9 @@ test.describe('row peek', () => {
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.locator('[data-kind="heading"]', { hasText: 'Notes' })).toBeVisible();
 		await expect
-			.poll(() => workspace.read('Reading list/Kindred.md').catch(() => ''))
-			.toBe('## Notes\n\n- [ ] Return it\n');
-		expect(await workspace.exists('Reading list/Untitled.md')).toBe(false);
+			.poll(() => workspace.read('reading-list/kindred.md').catch(() => ''))
+			.toBe('---\ntitle: Kindred\n---\n## Notes\n\n- [ ] Return it\n');
+		expect(await workspace.exists('reading-list/untitled.md')).toBe(false);
 	});
 
 	test("should show on a row's Open the icon of where it opens, as the view's Open pages in does", async ({
@@ -286,7 +286,10 @@ test.describe('row peek', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nRead the [[Garden plan]] first.\n');
+		await workspace.write(
+			'welcome.md',
+			'---\ntitle: Welcome\n---\nRead the [[Garden plan]] first.\n'
+		);
 		workspace.commit('Link the plan');
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();

@@ -52,22 +52,25 @@ test.describe('files', () => {
 			{ x: after.x + after.width / 2, y: after.y + after.height * 0.8, image: [...png(40, 20)] }
 		);
 		await expect
-			.poll(() => workspace.read('Content.md'))
+			.poll(() => workspace.read('content.md'))
 			.toBe(
-				[
-					'Before',
-					'',
-					'After',
-					'',
-					'![report.pdf](Content/report.pdf)',
-					'',
-					'![memo.m4a](Content/memo.m4a)',
-					'',
-					'[notes.zip](Content/notes.zip)',
-					'',
-					'![](Content/sunset.png)',
-					''
-				].join('\n')
+				titled(
+					'Content',
+					[
+						'Before',
+						'',
+						'After',
+						'',
+						'![report.pdf](content/report.pdf)',
+						'',
+						'![memo.m4a](content/memo.m4a)',
+						'',
+						'[notes.zip](content/notes.zip)',
+						'',
+						'![](content/sunset.png)',
+						''
+					].join('\n')
+				)
 			);
 		await expect(block(page, 'pdf').locator('iframe')).toHaveAttribute('src', /report\.pdf$/);
 		await expect(block(page, 'audio').locator('audio')).toHaveAttribute('src', /memo\.m4a$/);
@@ -114,24 +117,29 @@ test.describe('files', () => {
 		await dragFiles('drop', after.y + 2);
 		await expect(line).toBeHidden();
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe(['Before', '', '[notes.zip](Content/notes.zip)', '', 'After', ''].join('\n'));
+			.poll(() => workspace.read('content.md'))
+			.toBe(
+				titled(
+					'Content',
+					['Before', '', '[notes.zip](content/notes.zip)', '', 'After', ''].join('\n')
+				)
+			);
 	});
 
 	test('should show a file’s size, and a quiet note on one too large for GitHub', async ({
 		page,
 		workspace
 	}) => {
-		await fs.mkdir(path.join(workspace.root, 'Content'), { recursive: true });
-		await fs.writeFile(path.join(workspace.root, 'Content/Prices.csv'), 'item,price\ntea,4\n');
+		await fs.mkdir(path.join(workspace.root, 'content'), { recursive: true });
+		await fs.writeFile(path.join(workspace.root, 'content/Prices.csv'), 'item,price\ntea,4\n');
 		// Sparse, so the test writes no 120 MB
-		const big = await fs.open(path.join(workspace.root, 'Content/Trip film.mov'), 'w');
+		const big = await fs.open(path.join(workspace.root, 'content/Trip film.mov'), 'w');
 		await big.truncate(120 * 1024 * 1024);
 		await big.close();
 		await openPage(
 			page,
 			workspace,
-			'[Prices.csv](Content/Prices.csv "Last year")\n\n[Trip film.mov](Content/Trip%20film.mov)\n'
+			'[Prices.csv](content/Prices.csv "Last year")\n\n[Trip film.mov](content/Trip%20film.mov)\n'
 		);
 
 		const prices = block(page, 'file').filter({ hasText: 'Prices.csv' });
@@ -155,9 +163,12 @@ test.describe('files', () => {
 		await page.keyboard.type('This year');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => workspace.read('Content.md'))
+			.poll(() => workspace.read('content.md'))
 			.toBe(
-				'[Prices.csv](Content/Prices.csv "This year")\n\n[Trip film.mov](Content/Trip%20film.mov)\n'
+				titled(
+					'Content',
+					'[Prices.csv](content/Prices.csv "This year")\n\n[Trip film.mov](content/Trip%20film.mov)\n'
+				)
 			);
 	});
 
@@ -187,8 +198,8 @@ test.describe('files', () => {
 			});
 		await expect(page.getByText("Couldn't add “big.mov”")).toBeVisible();
 		await settled(page);
-		expect(await workspace.read('Content.md')).toBe('Before\n');
-		expect(await workspace.exists('Content/big.mov')).toBe(false);
+		expect(await workspace.read('content.md')).toBe(titled('Content', 'Before\n'));
+		expect(await workspace.exists('content/big.mov')).toBe(false);
 	});
 });
 
@@ -211,7 +222,9 @@ test.describe('paste menu and bookmarks', () => {
 		await page.keyboard.press('Escape');
 		await expect(menu).toBeHidden();
 		await expect(editor(page).getByRole('link', { name: site.page })).toBeVisible();
-		await expect.poll(() => workspace.read('Content.md')).toBe(`Intro\n\n<${site.page}>\n`);
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', `Intro\n\n<${site.page}>\n`));
 		site.close();
 	});
 
@@ -239,29 +252,35 @@ test.describe('paste menu and bookmarks', () => {
 					.evaluate((img: HTMLImageElement) => img.naturalWidth)
 			)
 			.toBe(48);
-		const host = new URL(site.page).hostname;
+		// Named by the host and the image's name, as a file name is written
+		const slug = new URL(site.page).hostname.replace(/\./g, '-');
 		await expect
-			.poll(() => workspace.read('Content.md'))
+			.poll(() => workspace.read('content.md'))
 			.toBe(
-				[
-					'Intro',
-					'',
-					'```kioku-bookmark@1',
-					`url: ${site.page}`,
-					'title: Tide tables & moons',
-					'description: When the sea comes in.',
-					`image: Content/${host} tide-tables.png`,
-					`icon: Content/${host}.png`,
-					'```',
-					''
-				].join('\n')
+				titled(
+					'Content',
+					[
+						'Intro',
+						'',
+						'```kioku-bookmark@1',
+						`url: ${site.page}`,
+						'title: Tide tables & moons',
+						'description: When the sea comes in.',
+						`image: content/${slug}-tide-tables.png`,
+						`icon: content/${slug}.png`,
+						'```',
+						''
+					].join('\n')
+				)
 			);
-		expect(await workspace.exists(`Content/${host} tide-tables.png`)).toBe(true);
+		expect(await workspace.exists(`content/${slug}-tide-tables.png`)).toBe(true);
 
 		// The card and its fetched preview are one change
 		await page.keyboard.press('Meta+z');
 		await expect(block(page, 'bookmark')).toHaveCount(0);
-		await expect.poll(() => workspace.read('Content.md')).toBe(`Intro\n\n<${site.page}>\n`);
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', `Intro\n\n<${site.page}>\n`));
 		site.close();
 	});
 
@@ -278,8 +297,8 @@ test.describe('paste menu and bookmarks', () => {
 
 		await expect(editor(page).getByRole('link', { name: 'Tide tables & moons' })).toBeVisible();
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe(`Intro\n\n[Tide tables & moons](${site.page})\n`);
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', `Intro\n\n[Tide tables & moons](${site.page})\n`));
 		site.close();
 	});
 
@@ -299,9 +318,9 @@ test.describe('embeds', () => {
 		page,
 		workspace
 	}) => {
-		await fs.mkdir(path.join(workspace.root, 'Content'), { recursive: true });
+		await fs.mkdir(path.join(workspace.root, 'content'), { recursive: true });
 		await fs.writeFile(
-			path.join(workspace.root, 'Content/youtube.com QEcGImetsBc.png'),
+			path.join(workspace.root, 'content/youtube.com QEcGImetsBc.png'),
 			png(64, 36)
 		);
 		await openPage(
@@ -313,7 +332,7 @@ test.describe('embeds', () => {
 				'```kioku-embed',
 				'url: https://www.youtube.com/watch?v=QEcGImetsBc&t=42',
 				'title: A talk about painting',
-				'image: Content/youtube.com QEcGImetsBc.png',
+				'image: content/youtube.com QEcGImetsBc.png',
 				'```',
 				''
 			].join('\n')
@@ -425,7 +444,7 @@ test.describe('embeds', () => {
 		await expect(block(page, 'embed')).toBeVisible();
 		await expect(block(page, 'video')).toHaveCount(0);
 		await expect
-			.poll(() => workspace.read('Content.md'))
+			.poll(() => workspace.read('content.md'))
 			.toContain('```kioku-embed@1\nurl: https://youtu.be/QEcGImetsBc\n');
 	});
 
@@ -456,8 +475,8 @@ test.describe('embeds', () => {
 
 		// The width is the block's attribute, on its opening line
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toMatch(/^```kioku-embed@1 \{width=\d+\}\nurl: /);
+			.poll(() => workspace.read('content.md'))
+			.toMatch(/^---\ntitle: Content\n---\n```kioku-embed@1 \{width=\d+\}\nurl: /);
 		const narrow = await box(frame);
 		expect(narrow.width).toBeLessThan(column.width);
 		// As much room on either side
@@ -478,9 +497,10 @@ test.describe('embeds', () => {
 			.getByRole('listbox', { name: 'Paste as' })
 			.getByRole('option', { name: 'Bookmark' })
 			.click();
-		const host = new URL(site.page).hostname;
-		const first = `Content/${host} tide-tables.png`;
-		await expect.poll(() => workspace.read('Content.md')).toContain(`image: ${first}\n`);
+		// Named by the host and the image's name, as a file name is written
+		const slug = new URL(site.page).hostname.replace(/\./g, '-');
+		const first = `content/${slug}-tide-tables.png`;
+		await expect.poll(() => workspace.read('content.md')).toContain(`image: ${first}\n`);
 
 		const refresh = async (): Promise<void> => {
 			await clickOnHover(
@@ -492,22 +512,27 @@ test.describe('embeds', () => {
 		// The same image: the same file, and no copy
 		await refresh();
 		await settled(page);
-		expect(await workspace.read('Content.md')).toContain(`image: ${first}\n`);
-		expect(await workspace.exists(`Content/${host} tide-tables 2.png`)).toBe(false);
+		expect(await workspace.read('content.md')).toContain(`image: ${first}\n`);
+		expect(await workspace.exists(`content/${slug}-tide-tables-2.png`)).toBe(false);
 
 		// A new image: a file of its own, and the one it replaced gone
 		site.setImage(png(64, 36));
 		await refresh();
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toContain(`image: Content/${host} tide-tables 2.png\n`);
+			.poll(() => workspace.read('content.md'))
+			.toContain(`image: content/${slug}-tide-tables-2.png\n`);
 		await expect.poll(() => workspace.exists(first)).toBe(false);
 		site.close();
 	});
 });
 
+/** A page's file as Kioku writes it: `title:` first, then `text` */
+function titled(title: string, text: string): string {
+	return `---\ntitle: ${title}\n---\n${text}`;
+}
+
 async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
-	await workspace.write('Content.md', text);
+	await workspace.write('content.md', titled('Content', text));
 	workspace.commit();
 	await workspace.open(page);
 	await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
