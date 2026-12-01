@@ -1,11 +1,13 @@
 //! `parse`: comrak builds the tree, with the extensions Kioku's grammar uses turned on, and this module turns it
-//! into Kioku's tree with byte spans. `inline.rs` adds the inline forms comrak doesn't know, and `plan.rs` the block
-//! rules: containers, leaves that end at a container's closing line, and Obsidian's comments.
+//! into Kioku's tree with byte spans. `inline.rs` adds the inline forms comrak doesn't know, `plan.rs` the block
+//! rules: containers, leaves that end at a container's closing line, and Obsidian's comments, and `compat.rs` what a
+//! reader accepts from other tools beyond the core forms.
 //!
 //! comrak is used unpatched. Where Kioku's rules differ from what comrak reads, the page is parsed again from a copy
 //! with some bytes replaced, which keeps every offset, see `plan.rs`. Everything Kioku's own syntax holds, such as
 //! a container's title or a leaf it reads itself, is read from the original text.
 
+mod compat;
 mod inline;
 mod plan;
 mod syntax;
@@ -17,10 +19,9 @@ use comrak::{parse_document, Arena, Options};
 
 use crate::ast::{
     Align, Anchor, Attrs, Block, BlockKind, Cell, Document, Frontmatter, Inline, Line, List,
-    ListKind, Row, Span, Task, Title,
+    ListKind, Row, Span, Task,
 };
 use crate::attrs;
-use crate::extract::plain_text;
 use crate::layout::{self, Chain, Seg};
 
 pub(crate) use plan::content_end;
@@ -243,24 +244,7 @@ impl<'t> Ctx<'t> {
             .as_ref()
             .map_or(0, |f| self.line_of(f.span.1) + 1);
         let blocks = self.blocks(root, &Chain::default(), (body, self.lines.len()));
-        let title = match blocks.first() {
-            Some(Block {
-                span,
-                kind:
-                    BlockKind::Heading {
-                        level: 1, content, ..
-                    },
-            }) if !frontmatter
-                .as_ref()
-                .is_some_and(|f| has_title_key(f.yaml.of(self.text))) =>
-            {
-                Some(Title {
-                    span: *span,
-                    text: plain_text(content).trim().to_string(),
-                })
-            }
-            _ => None,
-        };
+        let title = compat::leading_title(self.text, frontmatter.as_ref(), &blocks);
         Document {
             frontmatter,
             title,
@@ -1047,19 +1031,6 @@ fn hoist(children: &mut [Block]) -> (Option<Attrs>, Option<Anchor>) {
         ) => (attrs.take(), anchor.take()),
         _ => (None, None),
     }
-}
-
-/// Whether frontmatter's YAML has a top-level `title` key
-fn has_title_key(yaml: &str) -> bool {
-    yaml.lines().any(|line| {
-        ["title", "\"title\"", "'title'"].iter().any(|key| {
-            line.strip_prefix(key).is_some_and(|rest| {
-                let rest = rest.trim_start_matches([' ', '\t']);
-                rest.strip_prefix(':')
-                    .is_some_and(|after| after.is_empty() || after.starts_with([' ', '\t']))
-            })
-        })
-    })
 }
 
 /// Code lines without `indent` leading spaces each, each ending with a line ending, without the blank lines after

@@ -29,74 +29,6 @@ impl Ctx<'_> {
         self.dates(nodes)
     }
 
-    // MARK: - Reserved forms
-
-    /// Splits comments in a line, `%%…%%`, and footnote references, `[^1]`, out of text nodes, kept as written. A
-    /// comment's inside was read with its punctuation replaced, so it is in one text node.
-    fn reserved(&self, nodes: Vec<Inline>) -> Vec<Inline> {
-        let mut out = Vec::with_capacity(nodes.len());
-        for node in nodes {
-            let InlineKind::Text { text } = &node.kind else {
-                out.push(node);
-                continue;
-            };
-            if !text.contains("%%") && !text.contains("[^") {
-                out.push(node);
-                continue;
-            }
-            let Some(map) = self.map(&node) else {
-                out.push(node);
-                continue;
-            };
-            let mut last = 0;
-            let mut k = 0;
-            while k < text.len() {
-                let found = if text[k..].starts_with("%%") && literal(&map, k, k + 2) {
-                    let inside = node.span.0 + map[k] + 2;
-                    self.plan
-                        .inline
-                        .iter()
-                        .find(|(from, _)| *from == inside)
-                        .and_then(|&(_, to)| {
-                            let close =
-                                (k + 2..text.len()).find(|&j| node.span.0 + map[j] == to)?;
-                            (text[close..].starts_with("%%") && literal(&map, close, close + 2))
-                                .then(|| (close + 2, true))
-                        })
-                } else if text[k..].starts_with("[^") && literal(&map, k, k + 2) {
-                    footnote_label(&text[k + 2..])
-                        .filter(|len| literal(&map, k, k + 3 + len))
-                        .map(|len| (k + 3 + len, false))
-                } else {
-                    None
-                };
-                let Some((end, comment)) = found else {
-                    k += text[k..].chars().next().map_or(1, char::len_utf8);
-                    continue;
-                };
-                out.extend(piece(&node, &map, last, k));
-                let span = Span(node.span.0 + map[k], node.span.0 + map[end]);
-                let source = span.of(self.text).to_string();
-                out.push(Inline {
-                    span,
-                    kind: if comment {
-                        InlineKind::Comment { text: source }
-                    } else {
-                        InlineKind::Footnote { text: source }
-                    },
-                });
-                last = end;
-                k = end;
-            }
-            if last == 0 {
-                out.push(node);
-            } else {
-                out.extend(piece(&node, &map, last, text.len()));
-            }
-        }
-        out
-    }
-
     fn inline<'a>(&self, node: &'a AstNode<'a>) -> Option<Inline> {
         let data = node.data.borrow();
         let span = self.span(data.sourcepos);
@@ -429,7 +361,7 @@ impl Ctx<'_> {
     }
 
     /// A text node's alignment with its source in the original text
-    fn map(&self, node: &Inline) -> Option<Vec<usize>> {
+    pub(super) fn map(&self, node: &Inline) -> Option<Vec<usize>> {
         let InlineKind::Text { text } = &node.kind else {
             return None;
         };
@@ -523,12 +455,6 @@ fn parse_line(source: &str) -> Option<Vec<Inline>> {
     Some(Ctx::new(source, source, &[], &plan).inlines(paragraph))
 }
 
-/// The length of a footnote reference's label at the start of `text`, after `[^`, when a `]` closes it
-fn footnote_label(text: &str) -> Option<usize> {
-    let len = text.find(|c: char| c == ']' || c == '[' || c.is_whitespace())?;
-    (len > 0 && text[len..].starts_with(']')).then_some(len)
-}
-
 /// Whether a text node is only spaces, as the space before a block's attributes is
 fn rest_is_blank(node: &Inline) -> bool {
     matches!(&node.kind, InlineKind::Text { text } if text.trim().is_empty())
@@ -563,7 +489,7 @@ fn text_len(node: &Inline) -> usize {
 }
 
 /// The text node's value from `from` to `to` as a node of its own, `None` when empty
-fn piece(node: &Inline, map: &[usize], from: usize, to: usize) -> Option<Inline> {
+pub(super) fn piece(node: &Inline, map: &[usize], from: usize, to: usize) -> Option<Inline> {
     let InlineKind::Text { text } = &node.kind else {
         return None;
     };
@@ -580,7 +506,7 @@ fn piece(node: &Inline, map: &[usize], from: usize, to: usize) -> Option<Inline>
 }
 
 /// Whether the value bytes `from..to` are written as themselves in the source
-fn literal(map: &[usize], from: usize, to: usize) -> bool {
+pub(super) fn literal(map: &[usize], from: usize, to: usize) -> bool {
     to < map.len() && (from..to).all(|j| map[j] != INSIDE && map[j + 1] == map[j] + 1)
 }
 
