@@ -265,6 +265,8 @@ pub struct Relocated {
     pub moves: Vec<Moved>,
     /// Files that stayed where they are and whose text changed, such as pages whose links point at the new name
     pub rewritten: Vec<String>,
+    /// For a new title, the characters of it the name couldn't keep and turned into spaces (`names::unkept`)
+    pub unkept: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
@@ -475,7 +477,14 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
                 let untitled = format!("Untitled{extension}");
                 names::free_path(root, parent(&from), &untitled, is_database)
             };
-            Ok(rename(root, author, from, to)?)
+            let mut step = rename(root, author, from, to)?;
+            if let Done::Moved(relocated) = &mut step.done {
+                relocated.unkept = names::unkept(&title)
+                    .into_iter()
+                    .map(String::from)
+                    .collect();
+            }
+            Ok(step)
         }
         Op::Delete { path } => {
             let step = delete(root, author, &path)?;
@@ -1125,6 +1134,7 @@ fn rename(root: &Path, author: &Author, from: String, to: String) -> Result<Step
             path: to,
             moves,
             rewritten,
+            unkept: Vec::new(),
         }),
         touched,
     });
@@ -1329,6 +1339,7 @@ fn unmoved(path: String) -> Relocated {
         path,
         moves: Vec::new(),
         rewritten: Vec::new(),
+        unkept: Vec::new(),
     };
 }
 

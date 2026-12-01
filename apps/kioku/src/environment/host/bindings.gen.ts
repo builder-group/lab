@@ -1100,6 +1100,8 @@ export type Relocated = {
 	moves: Moved[],
 	/**  Files that stayed where they are and whose text changed, such as pages whose links point at the new name */
 	rewritten: string[],
+	/**  For a new title, the characters of it the name couldn't keep and turned into spaces (`names::unkept`) */
+	unkept: string[],
 };
 
 /**  A template that makes a page every period, from `templates: repeat:` */

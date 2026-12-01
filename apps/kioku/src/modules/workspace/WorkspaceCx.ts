@@ -1531,11 +1531,19 @@ export class WorkspaceCx {
 	/**
 	 * Renames a page or database from a new title and returns its new path, which Rust names as it names every page
 	 * (`commands.retitlePage`). A name a file has there, or a title its database has, is refused with a message for
-	 * the title field. An empty title names it `Untitled`, or `Untitled 2` beside another, see `isUntitledName`.
+	 * the title field. An empty title names it `Untitled`, or `Untitled 2` beside another, see `isUntitledName`. A `:`
+	 * or `/` stays as a lookalike the name can hold; a character a name can't hold at all, such as `#`, becomes a space,
+	 * and a quiet note says so as it happens, so nothing typed goes without a word.
 	 */
 	rename(path: string, title: string): Promise<string> {
 		const before = isUntitledName(baseName(path)) ? '' : baseName(path);
-		const run = this.relocate(path, () => commands.retitlePage(this.root, path, title));
+		const run = this.relocate(path, async () => {
+			const relocated = await commands.retitlePage(this.root, path, title);
+			if (relocated.unkept.length > 0) {
+				toasts.add({ title: unkeptNote(relocated.unkept) });
+			}
+			return relocated;
+		});
 		// Where the page is now, followed through the undo and redo
 		let current = run;
 		this.recordWrite(
@@ -1755,6 +1763,8 @@ export class WorkspaceCx {
 		for (const path of this.oldPaths.keys()) {
 			if (movedTo.some((to) => path === to || path.startsWith(`${to}/`))) {
 				this.oldPaths.delete(path);
+				// Its file's name is its title again, such as after ⌘Z took a rename back, not what was typed before
+				this.showTitle(path, null);
 			}
 		}
 		for (const path of paths) {
@@ -2015,4 +2025,13 @@ interface TLinkRequest {
 /** The page part of a `[[link]]`, without heading and label */
 function linkTarget(value: string): string {
 	return (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
+}
+
+/** The note for characters a title lost to its file name: "A title can't hold “#”, so it became a space" */
+function unkeptNote(unkept: readonly string[]): string {
+	const names = unkept.map((c) => `“${c}”`);
+	if (names.length === 1) {
+		return `A title can't hold ${names[0] ?? ''}, so it became a space`;
+	}
+	return `A title can't hold ${names.slice(0, -1).join(', ')} or ${names.at(-1) ?? ''}, so they became spaces`;
 }
