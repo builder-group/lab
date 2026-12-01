@@ -25,7 +25,7 @@ src/modules/editor/blocks/
 ├── columns/            `columns` and `column`, Notion's columns as directives
 ├── media/              parts media blocks share, not a block: `BlockToolbar`, Notion's hover toolbar,
 │                       `MediaPlaceholder`, the empty bar with its Upload and Link popover, `MediaCaption`, a file's
-│                       kind and size, the height handle, a fence's YAML settings and a link's preview
+│                       kind and size, the width and height handles, a fence's YAML settings and a link's preview
 └── …
 ```
 

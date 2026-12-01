@@ -29,12 +29,15 @@ What Kioku doesn't do, or does differently from what a person might expect. A li
 ## The editor
 
 - Adding or removing a table column rewrites the whole table; a table with a row holding more cells than its header is edited as its Markdown; inline code inside bold or italic text reads as code alone; and a link ending in a space at the end of a heading loses that space.
-- The caret moves into and out of page columns as the browser moves it. A file block links files in the workspace only, and an image's alt text is edited in its Markdown only, such as in Markdown mode. A video link pasted into a video block's Link tab stays a video file's link rather than becoming an embed, and an embed's width follows the page. A bookmark's Refresh preview leaves the old image in the page's folder. The import from Notion fetches no previews, so its bookmarks show their host and its videos no poster until Refresh preview.
+- The caret moves into and out of page columns as the browser moves it. A file block links files in the workspace only, and an image's alt text is edited in its Markdown only, such as in Markdown mode. The import from Notion fetches no previews, so its bookmarks show their host and its videos no poster until Refresh preview.
 - Code blocks have no in-block search and no line numbers.
+- Turn into Page makes the page and leaves a link at once. ⌘Z brings the block back but keeps the page, so the toast's Undo is the way to take back both. The new page's title is the block's text without its formatting.
+- The icon picker has emoji and uploads but no icon set of its own, and no category bar.
 - Typing in Markdown mode isn't in the page's undo history once the mode is left, and its own history is gone then. Its highlighting is CodeMirror's grammar, so it can differ in places from a Markdown code block's.
 
 ## Databases
 
+- Dates have no reminders, Notion's Remind, since Kioku sends no notifications; a date property has Date format without Remind, and no Time format of its own.
 - Property names containing `"` together with `.` or `[` can't be sorted or filtered by. Created and edited times run `git log` over the database folder on each query that shows them.
 - Freezing database columns isn't built, and a view embedded in a page takes the column widths of the saved view it names, without widths of its own to drag. Wrapper pages are designed but not built.
 - Deleting a property leaves its values in the rows' frontmatter, so adding it again brings them back. Duplicating one copies its settings and options but not the rows' values. Renaming a property doesn't update rollups and formulas in other databases that name it.
