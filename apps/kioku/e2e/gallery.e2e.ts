@@ -38,6 +38,8 @@ test.describe('gallery', () => {
 		await page.getByRole('menuitem', { name: /Card preview/ }).hover();
 		await page.getByRole('menuitemradio', { name: 'None' }).click();
 		await expect(card('Ada Example').locator('img')).toHaveCount(0);
+		// No card has the band then, as in Notion
+		await expect(card('Bo Sample').locator(':scope > [aria-hidden]')).toHaveCount(0);
 		await expect.poll(() => playground.read('People/database.yaml')).toContain('preview: none');
 
 		await page.getByRole('button', { name: /^Gallery/ }).click();
@@ -46,7 +48,7 @@ test.describe('gallery', () => {
 		await expect.poll(() => playground.read('People/database.yaml')).toContain('card_size: large');
 	});
 
-	test('should show a card with nothing to preview as its text alone, and end the gallery with a New page card', async ({
+	test('should keep the preview band on a card with nothing to preview, so a row’s titles line up, and end the gallery with a New page card', async ({
 		page,
 		workspace
 	}) => {
@@ -58,11 +60,16 @@ test.describe('gallery', () => {
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'Reading list' }).click();
-		const card = page.getByRole('link', { name: 'Piranesi', exact: true });
-		await expect(card).toBeVisible();
-		// Matches Notion: a row without a picture or text has no empty band above its title
+		const card = (name: string) => page.getByRole('link', { name, exact: true });
+		await expect(card('Piranesi')).toBeVisible();
+		await expect(card('The Dispossessed')).toContainText('The ansible chapter is the one to reread.');
+		// Matches Notion: a row without a picture or text has the band empty, so its title is level with its neighbors'
 		await settled(page);
-		await expect(card.locator(':scope > [aria-hidden]')).toHaveCount(0);
+		const titleTop = async (name: string): Promise<number> =>
+			(await card(name).getByText(name, { exact: true }).boundingBox())?.y ?? -1;
+		await expect(card('Piranesi').locator(':scope > [aria-hidden]')).toHaveCount(1);
+		expect(await titleTop('Piranesi')).toBe(await titleTop('The Dispossessed'));
+		expect(await titleTop('Four Thousand Weeks')).toBe(await titleTop('The Dispossessed'));
 
 		// Matches Notion: New page is a card at the gallery's end, named in place
 		await page

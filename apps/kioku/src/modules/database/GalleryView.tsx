@@ -15,9 +15,9 @@ import type { TRowSection } from './use-database';
 /**
  * Rows as cards with a preview, the title and the shown properties, like Notion's gallery. The preview is the view's
  * Card preview: the page's content, its first image or else its first lines, the page's cover, the first image of a
- * files property, or none; without one, the cover where a row has one and its content where not. A card with nothing
- * to preview is its text alone, as Notion's. Card size sets how wide the cards are and how tall their preview. Each
- * section ends in a "New page" card.
+ * files property, or none; without one, the cover where a row has one and its content where not. As in Notion, every
+ * card has the preview's band unless it is None, empty where a row has nothing to show, so the titles of a row line
+ * up. Card size sets how wide the cards are and how tall their preview. Each section ends in a "New page" card.
  */
 export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 	const {
@@ -170,8 +170,9 @@ const SIZES: Record<CardSize, { grid: string; height: string }> = {
 };
 
 /**
- * A card's preview, at the top of the card as in Notion. One with nothing to show, no picture and no text, leaves no
- * band once the previews are read; until then it keeps its place, so cards don't jump.
+ * A card's preview, at the top of the card as in Notion, in a band every card of the gallery has, so the titles of a
+ * row line up: a page with no picture and no text has the band empty, and a files property without an image leaves it
+ * blank, as Notion's do.
  */
 const CardPicture: React.FC<{
 	row: Row;
@@ -193,11 +194,19 @@ const CardPicture: React.FC<{
 		'bg-base-content/2.8 border-base-content/9 w-full shrink-0 border-b-[0.5px]',
 		height
 	);
+	if (filesProperty != null) {
+		const image = readList(row.properties[filesProperty.name]).find(isImageFile);
+		return image != null ? (
+			<img alt="" src={url(image)} className={cn(box, 'object-cover')} />
+		) : (
+			<div aria-hidden className={cn('w-full shrink-0', height)} />
+		);
+	}
 	if (mode === 'cover' || (mode === AUTO && preview?.cover != null)) {
 		const cover = preview?.cover ?? null;
 		const style = cover == null ? null : coverStyle(cover);
 		if (cover == null) {
-			return preview != null ? null : <div aria-hidden className={box} />;
+			return <div aria-hidden className={box} />;
 		}
 		return style != null ? (
 			<div aria-hidden className={box} style={style} />
@@ -205,19 +214,11 @@ const CardPicture: React.FC<{
 			<img alt="" src={url(cover)} className={cn(box, 'object-cover')} />
 		);
 	}
-	const image =
-		filesProperty != null
-			? readList(row.properties[filesProperty.name]).find(isImageFile)
-			: preview?.image;
-	if (image != null) {
-		return <img alt="" src={url(image)} className={cn(box, 'object-cover')} />;
-	}
-	const text = mode !== 'cover' ? (preview?.text ?? null) : null;
-	const isRead = filesProperty != null || preview != null;
-	if (text == null && isRead) {
-		return null;
+	if (preview?.image != null) {
+		return <img alt="" src={url(preview.image)} className={cn(box, 'object-cover')} />;
 	}
 	// The page's first lines, as Notion's card shows text content, small and clipped
+	const text = preview?.text ?? null;
 	return (
 		<div aria-hidden className={cn(box, 'overflow-hidden px-3 pt-2.5')}>
 			{text != null ? (
