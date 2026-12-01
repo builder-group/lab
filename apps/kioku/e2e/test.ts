@@ -1,4 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
+import { rmSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -255,21 +256,9 @@ export async function createWorkspace(
 ): Promise<TWorkspace> {
 	// Real path, since macOS links the temp folder and the app shows paths as git reports them
 	const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'kioku-e2e-')));
-	if (fixture === 'playground') {
-		await fs.cp(PLAYGROUND, root, {
-			recursive: true,
-			filter: (source) => inventory || source !== INVENTORY
-		});
-	} else {
-		await fs.cp(path.join(import.meta.dirname, 'fixtures', fixture), root, { recursive: true });
-	}
+	await fs.cp(await template(fixture, inventory), root, { recursive: true });
 	const git = (...args: string[]): string =>
 		execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
-	git('init', '-q', '-b', 'main');
-	git('config', 'user.name', 'Kioku Test');
-	git('config', 'user.email', 'test@kioku.localhost');
-	git('add', '-A');
-	git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'Create workspace');
 
 	const resolve = (file: string): string => path.join(root, file);
 	return {
@@ -320,6 +309,41 @@ export async function createWorkspace(
 		// The bridge may still be writing its records in the folder, so the removal tries again
 		remove: () => fs.rm(root, { recursive: true, force: true, maxRetries: 5 })
 	};
+}
+
+// Each worker makes a fixture's repository once and copies it, .git included, for every test
+const templates = new Map<string, Promise<string>>();
+
+/** A git repository of the fixture with one version, made once per worker and never opened by the app */
+function template(fixture: string, inventory: boolean): Promise<string> {
+	const key = `${fixture}${inventory ? '+inventory' : ''}`;
+	let made = templates.get(key);
+	if (made == null) {
+		made = makeTemplate(fixture, inventory);
+		templates.set(key, made);
+	}
+	return made;
+}
+
+async function makeTemplate(fixture: string, inventory: boolean): Promise<string> {
+	const root = await fs.mkdtemp(path.join(os.tmpdir(), 'kioku-e2e-template-'));
+	process.once('exit', () => rmSync(root, { recursive: true, force: true }));
+	if (fixture === 'playground') {
+		await fs.cp(PLAYGROUND, root, {
+			recursive: true,
+			filter: (source) => inventory || source !== INVENTORY
+		});
+	} else {
+		await fs.cp(path.join(import.meta.dirname, 'fixtures', fixture), root, { recursive: true });
+	}
+	const git = (...args: string[]): string =>
+		execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' });
+	git('init', '-q', '-b', 'main');
+	git('config', 'user.name', 'Kioku Test');
+	git('config', 'user.email', 'test@kioku.localhost');
+	git('add', '-A');
+	git('-c', 'commit.gpgsign=false', 'commit', '-q', '-m', 'Create workspace');
+	return root;
 }
 
 // Built by playwright.config.ts before the tests run
