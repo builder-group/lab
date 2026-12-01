@@ -41,7 +41,6 @@ It isn't:
 - **Inline blocks (8.2):** a span whose first class is an identity reads as a span.
 - **Anchor lines (1, 9.4):** only a `^id` line after a blank line in the same container is one; at the start of a container it is text.
 - **Writing new trees:** a tree whose unclosed comment or leaf stood before a container's closing line, or a to-do whose first block is a comment, can read back otherwise once written new, see `tests/fuzz.rs`'s `written_new`. Kept and edited pages keep their bytes.
-- **`read-date-mention-text`:** the spec's tree for it says `[text]`, while GFM's extended autolinks, part of the base, read `me@2026-12-02.com` as an email link; the test lists it as a question for the spec.
 
 ## API
 

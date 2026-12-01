@@ -440,7 +440,7 @@ Kickoff @2026-12-02: bring the plan.
 Write to me@2026-12-02.com. @2026-02-30 and @2026 are text.
 ```
 
-Tree: `paragraph [text]`
+Tree: `paragraph [text, link, text]`, the address an email link by GFM's autolinks (section 4)
 
 **Elsewhere.** GitHub and Obsidian show the text as written.
 

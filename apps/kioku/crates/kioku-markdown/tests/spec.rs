@@ -20,11 +20,7 @@ use support::{save, untouched, written};
 
 /// Examples whose `Tree:` line disagrees with the rest of the spec, until the spec settles them: the reason, and
 /// the tree they read as. The test fails once one of them reads as its line, so the list stays true.
-const SPEC_QUESTIONS: &[(&str, &str)] = &[(
-    "read-date-mention-text",
-    "section 4 makes GFM's extended autolinks part of the base, and they read `me@2026-12-02.com` as an email \
-     link, as section 8.1 says it is an email address: `paragraph [text, link, text]`, not `[text]`",
-)];
+const SPEC_QUESTIONS: &[(&str, &str)] = &[];
 
 struct Example {
     id: String,
