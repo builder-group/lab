@@ -6,7 +6,7 @@ import { cn } from '@/lib';
 import { GUTTER_HEIGHT, type BlockChromeCx } from './BlockChromeCx';
 
 /**
- * The hovered block's `+` and drag handle, the drop line while dragging, the dragged text following the
+ * The hovered block's `+` and drag handle, the drop line while dragging blocks or files, the dragged text following the
  * pointer and the selection rectangle dragged from the margin. Placed in the editor's frame, so they scroll with the page and nothing moves when they show.
  */
 export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
@@ -14,6 +14,8 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 	const gutter = useFeatureState(chrome.$gutter);
 	const drag = useFeatureState(chrome.$drag);
 	const marquee = useFeatureState(chrome.$marquee);
+	const fileDrop = useFeatureState(chrome.$fileDrop);
+	const line = drag?.line ?? fileDrop;
 
 	return (
 		<>
@@ -69,17 +71,12 @@ export const BlockGutter: React.FC<TBlockGutterProps> = (props) => {
 					</Tooltip>
 				</div>
 			) : null}
-			{drag?.line != null ? (
+			{line != null ? (
 				<div
 					aria-hidden
 					data-drop-line=""
 					className="bg-primary/40 pointer-events-none absolute z-10 h-(--w-indicator) rounded-full"
-					style={{
-						top: drag.line.top,
-						left: drag.line.left,
-						width: drag.line.width,
-						height: drag.line.height
-					}}
+					style={{ top: line.top, left: line.left, width: line.width, height: line.height }}
 				/>
 			) : null}
 			{marquee != null

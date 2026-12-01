@@ -48,7 +48,8 @@ test.describe('files', () => {
 					})
 				);
 			},
-			{ x: after.x + after.width / 2, y: after.y + after.height / 2, image: [...png(40, 20)] }
+			// The lower half of the line, so they land below it
+			{ x: after.x + after.width / 2, y: after.y + after.height * 0.8, image: [...png(40, 20)] }
 		);
 		await expect
 			.poll(() => workspace.read('Content.md'))
@@ -73,6 +74,48 @@ test.describe('files', () => {
 		const row = block(page, 'file').getByRole('button', { name: 'notes.zip' });
 		await expect(row).toContainText('9 bytes');
 		await expect(block(page, 'image').locator('img')).toBeVisible();
+	});
+
+	test('should show where dragged files will land, and put them there', async ({
+		page,
+		workspace
+	}) => {
+		await openPage(page, workspace, 'Before\n\nAfter\n');
+		const before = await box(editor(page).getByText('Before'));
+		const after = await box(editor(page).getByText('After'));
+		// As a drag from Finder: over the upper half of a line, the line shows above it
+		const dragFiles = (type: 'dragover' | 'drop' | 'dragleave', y: number) =>
+			editor(page).evaluate(
+				(element, { type, x, y }) => {
+					const data = new DataTransfer();
+					data.items.add(new File(['PK zipped'], 'notes.zip', { type: 'application/zip' }));
+					element.dispatchEvent(
+						new DragEvent(type, {
+							dataTransfer: data,
+							clientX: x,
+							clientY: y,
+							bubbles: true,
+							cancelable: true
+						})
+					);
+				},
+				{ type, x: after.x + after.width / 2, y }
+			);
+		await dragFiles('dragover', after.y + 2);
+		const line = page.locator('[data-drop-line]');
+		await expect(line).toBeVisible();
+		const lineBox = await box(line);
+		expect(lineBox.y).toBeGreaterThan(before.y + before.height / 2);
+		expect(lineBox.y).toBeLessThan(after.y + after.height / 2);
+		await dragFiles('dragleave', after.y + 2);
+		await expect(line).toBeHidden();
+		await dragFiles('dragover', after.y + 2);
+		await expect(line).toBeVisible();
+		await dragFiles('drop', after.y + 2);
+		await expect(line).toBeHidden();
+		await expect
+			.poll(() => workspace.read('Content.md'))
+			.toBe(['Before', '', '[notes.zip](Content/notes.zip)', '', 'After', ''].join('\n'));
 	});
 
 	test('should show a file’s size, and a quiet note on one too large for GitHub', async ({

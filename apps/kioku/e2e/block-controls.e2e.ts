@@ -246,7 +246,8 @@ test.describe('file', () => {
 					})
 				);
 			},
-			{ x: after.x + after.width / 2, y: after.y + after.height / 2, image: [...png(40, 20)] }
+			// The lower half of the line, so they land below it
+			{ x: after.x + after.width / 2, y: after.y + after.height * 0.8, image: [...png(40, 20)] }
 		);
 		await expect
 			.poll(() => workspace.read('Content.md'))

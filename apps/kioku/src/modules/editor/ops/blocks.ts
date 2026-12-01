@@ -298,6 +298,15 @@ export function copyRuns(
 	target: TDropTarget
 ): TBlockRange | null {
 	const blocks = runs.flatMap((run) => rangeBlocks(tr.doc, run).map((b) => b.node));
+	return insertAt(tr, target, blocks);
+}
+
+/** New blocks at a target, as a drop of files puts them where its line shows */
+export function insertAt(
+	tr: Transaction,
+	target: TDropTarget,
+	blocks: readonly Node[]
+): TBlockRange {
 	if ('into' in target) {
 		return insertInto(tr, target.into, blocks, target.isFirst);
 	}

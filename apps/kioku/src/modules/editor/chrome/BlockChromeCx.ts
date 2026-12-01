@@ -78,6 +78,8 @@ export class BlockChromeCx {
 	readonly $menu = createState<TBlockMenu | null>(null);
 	/** The selection rectangle while it is dragged, in viewport coordinates */
 	readonly $marquee = createState<TMarquee | null>(null);
+	/** The drop line while files from outside, such as from Finder, are dragged over the page */
+	readonly $fileDrop = createState<TLine | null>(null);
 	private editor: EditorView | null = null;
 	private frameEl: HTMLElement | null = null;
 	private mouse: { x: number; y: number } | null = null;
@@ -659,6 +661,22 @@ export class BlockChromeCx {
 		this.$drag.set(null);
 		this.dropTarget = null;
 		document.body.classList.remove('kioku-block-dragging');
+	}
+
+	/**
+	 * Where files dropped at the pointer land and the line that shows it: the same places blocks dragged by their
+	 * handle land, between blocks or into one that holds blocks
+	 */
+	fileDropAt(x: number, y: number): { target: TDropTarget; line: TLine } | null {
+		return this.dropAtPointer(NO_RANGE, x, y);
+	}
+
+	private followFileDrag(view: EditorView, event: DragEvent): void {
+		const isFiles = event.dataTransfer?.types.includes('Files') === true;
+		if (!isFiles || !view.editable || !this.env.acceptsFiles()) {
+			return;
+		}
+		this.$fileDrop.set(this.fileDropAt(event.clientX, event.clientY)?.line ?? null);
 	}
 
 	/**
@@ -1696,6 +1714,7 @@ export class BlockChromeCx {
 							this.editor = null;
 							this.$gutter.set(null);
 							this.$menu.set(null);
+							this.$fileDrop.set(null);
 							this.stopDrag();
 						}
 					}
@@ -1730,6 +1749,22 @@ export class BlockChromeCx {
 							event.preventDefault();
 						}
 						return isHandled;
+					},
+					// The editor's own drop handler puts the files where this line shows
+					dragover: (view, event) => {
+						this.followFileDrag(view, event);
+						return false;
+					},
+					dragleave: (view, event) => {
+						const to = event.relatedTarget;
+						if (!(to instanceof globalThis.Node) || !view.dom.contains(to)) {
+							this.$fileDrop.set(null);
+						}
+						return false;
+					},
+					drop: () => {
+						this.$fileDrop.set(null);
+						return false;
 					},
 					copy: (_view, event) => this.copySelected(event, false),
 					cut: (_view, event) => this.copySelected(event, true),
@@ -1796,6 +1831,8 @@ export interface TBlockChromeEnv {
 	/** The blocks written by the Markdown engine */
 	writeBlocks: (blocks: readonly TBlock[]) => Promise<string>;
 	lastEdit: (blocks: readonly TBlock[]) => Promise<TBlockEdit | null>;
+	/** Whether files dropped on the page are saved beside it, so a drag of files shows where they land */
+	acceptsFiles: () => boolean;
 }
 
 /** Where the gutter sits, relative to the frame, for the block at `pos` */
@@ -1884,6 +1921,9 @@ function lineAtEnd(state: EditorState): Transaction {
 	const tr = state.tr.insert(doc.content.size, emptyBlock());
 	return tr.setSelection(TextSelection.create(tr.doc, doc.content.size + 2));
 }
+
+/** No blocks, as files from outside are, so every place in the page takes a drop */
+const NO_RANGE: TBlockRange = { from: -1, to: -1 };
 
 const SELECTED_KEY = new PluginKey<TBlockRange[] | null>('kioku-block-selection');
 

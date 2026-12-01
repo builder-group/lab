@@ -21,7 +21,7 @@ import { pageOutline, wordCount, type THeadingEntry } from './model/outline';
 import { PageSource, PLACED } from './model/page-source';
 import { emptyBlock, readDocument } from './model/read';
 import { blockAttrs, isTextLine, markType, nodeType, schema, SPANNED } from './model/schema';
-import { blockAround, newBlock } from './ops/blocks';
+import { blockAround, insertAt, newBlock, type TDropTarget } from './ops/blocks';
 import { keysPlugin } from './ops/keys';
 import { autolinkPlugin, webAddress } from './ops/links';
 import { marksPlugins } from './ops/marks';
@@ -531,8 +531,7 @@ export class KernelEditorCx {
 			return false;
 		}
 		event.preventDefault();
-		const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
-		void this.insertFiles(files, at ?? view.state.selection.from);
+		void this.insertFiles(files, { x: event.clientX, y: event.clientY });
 		return true;
 	}
 
@@ -553,11 +552,15 @@ export class KernelEditorCx {
 	}
 
 	/**
-	 * Saves files through `addFile` and inserts a block for each below the block at `pos`, in their order. A file
+	 * Saves files through `addFile` and inserts a block for each at `place`, in their order: where the drop line
+	 * shows at a drop's point once they are saved, else below the block at a position, in place of an empty line. A file
 	 * refused, as one too large for the backup is, makes no block, and one that fails to save is told without
 	 * holding up the others.
 	 */
-	private async insertFiles(files: readonly TAcceptedFile[], pos: number): Promise<void> {
+	private async insertFiles(
+		files: readonly TAcceptedFile[],
+		place: number | { x: number; y: number }
+	): Promise<void> {
 		const addFile = this.options.addFile;
 		if (addFile == null) {
 			return;
@@ -578,8 +581,21 @@ export class KernelEditorCx {
 			const src = result?.status === 'fulfilled' ? result.value : null;
 			return src != null ? [newBlock(spec, spec.files?.attrsFor(src) ?? {})] : [];
 		});
+		if (blocks.length === 0) {
+			return;
+		}
 		const tr = view.state.tr;
-		if (blocks.length > 0 && insertBlocks(tr, Math.min(pos, tr.doc.content.size), blocks)) {
+		const target = typeof place === 'number' ? null : this.options.dropTarget?.(place.x, place.y);
+		if (target != null) {
+			const { to } = insertAt(tr, target, blocks);
+			view.dispatch(tr.setSelection(Selection.near(tr.doc.resolve(to), -1)).scrollIntoView());
+			return;
+		}
+		const at =
+			typeof place === 'number'
+				? place
+				: (view.posAtCoords({ left: place.x, top: place.y })?.pos ?? view.state.selection.from);
+		if (insertBlocks(tr, Math.min(at, tr.doc.content.size), blocks)) {
 			view.dispatch(tr.scrollIntoView());
 		}
 	}
@@ -825,6 +841,8 @@ export interface TKernelEditorOptions {
 	 * `Trip/photo.png`; left out, files can't be pasted
 	 */
 	addFile?: (file: File) => Promise<string | null>;
+	/** Where files dropped at a point land, as the chrome's drop line shows; left out, below the block there */
+	dropTarget?: (x: number, y: number) => TDropTarget | null;
 	/**
 	 * A web address was pasted alone on an empty line and went in as a link from `from` to `to`, which the chrome's
 	 * paste menu offers to turn into a mention, a bookmark or an embed
