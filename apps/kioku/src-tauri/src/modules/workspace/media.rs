@@ -45,6 +45,14 @@ pub struct Answer {
     pub body: Vec<u8>,
 }
 
+/// Answers a request for a file by its percent-encoded absolute path, as `convertFileSrc` writes it into a
+/// `kioku-file:` address and the bridge's `/file/`. It is decoded once, so an encoded `..` is a `..` that `answer`
+/// refuses, and a doubly encoded one is a name.
+pub fn answer_encoded(encoded: &str, range: Option<&str>) -> Answer {
+    let file = percent_encoding::percent_decode_str(encoded).decode_utf8_lossy();
+    return answer(&file, range);
+}
+
 /// Answers a request for `file` with an optional `Range` header: `200` whole, `206` a part, `416` a range past its
 /// end, `404` anything that isn't media of an opened workspace
 pub fn answer(file: &str, range: Option<&str>) -> Answer {
@@ -110,6 +118,63 @@ mod tests {
         workspace::get(other.path());
         let unopened = format!("{}/photo.png", other.path().to_string_lossy());
         assert!(media_file(&unopened, None).is_err());
+    }
+
+    /// A path as `convertFileSrc` writes it into a `kioku-file:` address
+    fn encoded(path: &str) -> String {
+        return percent_encoding::utf8_percent_encode(path, percent_encoding::NON_ALPHANUMERIC)
+            .to_string();
+    }
+
+    #[test]
+    fn never_serves_a_file_outside_the_opened_workspace() {
+        let (dir, root) = workspace();
+        crate::modules::workspace::open(root.clone()).unwrap();
+        files::write_bytes(dir.path(), "Pillars/photo.png", b"png").unwrap();
+        assert_eq!(
+            answer_encoded(&encoded(&format!("{root}/Pillars/photo.png")), None).status,
+            200
+        );
+
+        // A media file beside the workspace, which every request below aims at
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::write(outside.path().join("secret.png"), b"secret").unwrap();
+        let outside_name = outside.path().file_name().unwrap().to_string_lossy();
+        // A folder whose name starts with the workspace's, as `<root>-other`
+        let sibling = format!("{root}-other");
+        std::fs::create_dir_all(&sibling).unwrap();
+        std::fs::write(format!("{sibling}/secret.png"), b"secret").unwrap();
+        // Links inside the workspace to the file and to its folder
+        std::os::unix::fs::symlink(
+            outside.path().join("secret.png"),
+            dir.path().join("link.png"),
+        )
+        .unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("Linked")).unwrap();
+        std::fs::write(dir.path().join(".git/secret.png"), b"secret").unwrap();
+
+        let requests = [
+            encoded(&format!("{root}/../{outside_name}/secret.png")),
+            encoded(&format!("{root}/Pillars/../../{outside_name}/secret.png")),
+            // `..` written out in the address, encoded once and twice
+            format!("{}/%2E%2E/{outside_name}/secret.png", encoded(&root)),
+            format!("{}%2F..%2F{outside_name}%2Fsecret.png", encoded(&root)),
+            format!("{}/%252E%252E/{outside_name}/secret.png", encoded(&root)),
+            encoded(&format!("{root}/./../{outside_name}/secret.png")),
+            encoded(&format!("{sibling}/secret.png")),
+            encoded(&outside.path().join("secret.png").to_string_lossy()),
+            encoded(&format!("{root}/link.png")),
+            encoded(&format!("{root}/Linked/secret.png")),
+            encoded(&format!("{root}/.git/secret.png")),
+            encoded(&format!("{root}/Pillars/photo.png\0.png")),
+            format!("{}/Pillars/photo.png%00.png", encoded(&root)),
+        ];
+        for request in requests {
+            let answer = answer_encoded(&request, None);
+            assert_eq!(answer.status, 404, "{request}");
+            assert_ne!(answer.body, b"secret", "{request}");
+        }
+        std::fs::remove_dir_all(&sibling).unwrap();
     }
 
     #[test]

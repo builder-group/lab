@@ -14,7 +14,9 @@ import { test as base, expect, type Locator, type Page, type Request } from '@pl
 export const test = base.extend<{ workspace: TWorkspace; lifeos: TWorkspace; visual: TWorkspace }>({
 	page: async ({ page }, provide) => {
 		trackCalls(page);
+		const violations = await watchPolicy(page);
 		await provide(page);
+		expect(violations, 'What the content security policy refused').toEqual([]);
 	},
 	workspace: async ({ page }, provide) => {
 		await withWorkspace('basic', page, provide);
@@ -65,6 +67,28 @@ export { expect };
  */
 export function budget(ms: number): { timeout?: number } {
 	return test.info().project.name === 'perf' ? { timeout: ms } : {};
+}
+
+/**
+ * Collects what the window's content security policy refuses, Vite's copy of `devCsp` in tauri.conf.json, so every
+ * test fails on a block, a library or a load the policy doesn't allow. Frames keep their own policies.
+ */
+async function watchPolicy(page: Page): Promise<string[]> {
+	const violations: string[] = [];
+	await page.exposeFunction('__kiokuPolicyViolation', (violation: string) => {
+		violations.push(violation);
+	});
+	await page.addInitScript(() => {
+		if (window !== window.top) {
+			return;
+		}
+		document.addEventListener('securitypolicyviolation', (event) => {
+			const report = (window as unknown as { __kiokuPolicyViolation: (v: string) => void })
+				.__kiokuPolicyViolation;
+			report(`${event.effectiveDirective} refused ${event.blockedURI || 'inline'}`);
+		});
+	});
+	return violations;
 }
 
 // The window's calls to Rust through the bridge not answered yet, per page
