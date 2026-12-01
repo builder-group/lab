@@ -644,7 +644,7 @@ fn view_blocks(text: &str) -> Vec<String> {
     let document = kioku_markdown::parse(text);
     return walk(&document.blocks)
         .filter_map(|block| match &block.kind {
-            BlockKind::Fence { name, text, .. } if name == "view" => Some(text.clone()),
+            BlockKind::FencedBlock { name, text, .. } if name == "view" => Some(text.clone()),
             _ => None,
         })
         .collect();

@@ -6,7 +6,7 @@
 
 use super::index::Carried;
 use super::{
-    attrs_out, attrs_text, escape, BlockCtx, Lead, Placed, Result, SerializeError, Writer,
+    attrs_out, attrs_text, escape, BlockCtx, Lead, NodeKind, Placed, Result, Unwritable, Writer,
 };
 use crate::ast::{Align, Attrs, Block, BlockKind, Inline, InlineKind, Span, UNDERLINE};
 use crate::date;
@@ -51,8 +51,8 @@ impl Layout {
     fn of(span: Span, nodes: &[Inline]) -> Layout {
         Layout {
             spans: nodes.iter().map(|n| n.span).collect(),
-            start: span.0,
-            end: span.1,
+            start: span.start,
+            end: span.end,
             start_ok: true,
             end_ok: true,
         }
@@ -71,16 +71,19 @@ impl Layout {
     fn between(&self, a: Edge, b: Edge) -> Option<Span> {
         match (a, b) {
             (Edge::Start, Edge::End) => (self.spans.is_empty() && self.start_ok && self.end_ok)
-                .then_some(Span(self.start, self.end)),
-            (Edge::Start, Edge::At(b)) => {
-                (self.start_ok && self.spans.first() == Some(&b)).then_some(Span(self.start, b.0))
-            }
+                .then(|| Span::new(self.start, self.end)),
+            (Edge::Start, Edge::At(b)) => (self.start_ok && self.spans.first() == Some(&b))
+                .then(|| Span::new(self.start, b.start)),
             (Edge::At(a), Edge::End) => {
-                (self.end_ok && self.spans.last() == Some(&a)).then_some(Span(a.1, self.end))
+                (self.end_ok && self.spans.last() == Some(&a)).then(|| Span::new(a.end, self.end))
             }
             (Edge::At(a), Edge::At(b)) => {
-                let i = self.spans.binary_search_by_key(&a.0, |s| s.0).ok()?;
-                (self.spans[i] == a && self.spans.get(i + 1) == Some(&b)).then_some(Span(a.1, b.0))
+                let i = self
+                    .spans
+                    .binary_search_by_key(&a.start, |s| s.start)
+                    .ok()?;
+                (self.spans[i] == a && self.spans.get(i + 1) == Some(&b))
+                    .then(|| Span::new(a.end, b.start))
             }
             _ => None,
         }
@@ -210,8 +213,8 @@ impl<'d> Writer<'d> {
             .any(|line| {
                 let rest = &line[layout::strip(line, &ictx.prefix, false).pos.min(line.len())..];
                 matches!(
-                    crate::parse::colon_line(rest),
-                    Some(crate::parse::ColonLine::Open { .. })
+                    crate::syntax::colon_line(rest),
+                    Some(crate::syntax::ColonLine::Open { .. })
                 )
             });
         // A paragraph written as it was read, as a to-do's `:::` text comrak reads as text, stays as it is
@@ -243,10 +246,7 @@ impl<'d> Writer<'d> {
         ctx: &BlockCtx,
     ) -> Result<()> {
         if !(1..=6).contains(&level) {
-            return Err(SerializeError::Unwritable {
-                what: "heading",
-                reason: format!("level {level} isn't 1 to 6"),
-            });
+            return Err(Unwritable::HeadingLevel { level }.into());
         }
         let setext = setext && level <= 2 && !content.is_empty();
         let (layout, tail) = match origin {
@@ -418,7 +418,7 @@ impl<'d> Writer<'d> {
                     (Some(span), Some(orig))
                         if orig.span == span && orig.entries == attrs.entries =>
                     {
-                        self.copy(span.0, span.1)
+                        self.copy(span.start, span.end)
                     }
                     _ => {
                         let text = attrs_text(&attrs.entries)?;
@@ -426,13 +426,10 @@ impl<'d> Writer<'d> {
                     }
                 },
                 Piece::Anchor(id, origin) => match origin {
-                    Some(span) => self.copy(span.0, span.1),
+                    Some(span) => self.copy(span.start, span.end),
                     None => {
-                        if !crate::parse::is_anchor_id(id) {
-                            return Err(SerializeError::Unwritable {
-                                what: "anchor",
-                                reason: format!("{id:?} isn't an anchor's id"),
-                            });
+                        if !crate::syntax::is_anchor_id(id) {
+                            return Err(Unwritable::AnchorId { id: id.to_string() }.into());
                         }
                         self.push("^");
                         self.push(id);
@@ -478,7 +475,7 @@ impl<'d> Writer<'d> {
             Piece::Attrs(_) => return Some('{'),
             Piece::Anchor(..) => return Some('^'),
             Piece::Inline(EditInline::Keep(keep)) => {
-                return self.ix.text.get(keep.span.0..)?.chars().next()
+                return self.ix.text.get(keep.span.start..)?.chars().next()
             }
             Piece::Inline(EditInline::Node(node)) => node,
         };
@@ -507,7 +504,7 @@ impl<'d> Writer<'d> {
                 let info = self
                     .ix
                     .inline(keep.span)
-                    .ok_or_else(|| Self::unknown("inline node", keep.span))?;
+                    .ok_or_else(|| Self::unknown(NodeKind::Inline, keep.span))?;
                 // Moved to a line's start, where it may read as block syntax: written again with escapes
                 if at.line_start
                     && (!info.line_start
@@ -673,10 +670,10 @@ impl<'d> Writer<'d> {
                     || target.contains('#')
                     || heading.as_deref().is_some_and(bad)
                 {
-                    return Err(SerializeError::Unwritable {
-                        what: "page link",
-                        reason: format!("{target:?} can't stand in `[[…]]`"),
-                    });
+                    return Err(Unwritable::PageLinkTarget {
+                        target: target.clone(),
+                    }
+                    .into());
                 }
                 let same = matches!(origin_node.map(|o| &o.kind), Some(InlineKind::WikiLink { target: t, heading: h, embed: e, .. }) if t == target && h == heading && e == embed);
                 let mut open = String::from(if *embed { "![[" } else { "[[" });
@@ -710,10 +707,10 @@ impl<'d> Writer<'d> {
                     self.out.chars().next_back()
                 };
                 if !whole || date::mention_at(&mention, 0, before).is_none() {
-                    return Err(SerializeError::Unwritable {
-                        what: "date mention",
-                        reason: format!("{mention:?} doesn't read as a mention after {before:?}"),
-                    });
+                    return Err(Unwritable::DateMention {
+                        value: value.clone(),
+                    }
+                    .into());
                 }
                 self.push(&mention);
             }
@@ -740,18 +737,18 @@ impl<'d> Writer<'d> {
                         || !(math.starts_with(char::is_whitespace)
                             || math.ends_with(char::is_whitespace)));
                 if !ok {
-                    return Err(SerializeError::Unwritable {
-                        what: "math",
-                        reason: format!("{math:?} can't stand between `$`s"),
-                    });
+                    return Err(Unwritable::InlineMath {
+                        text: math.to_string(),
+                    }
+                    .into());
                 }
                 // Math may run over lines of a paragraph, each after the paragraph's prefix
                 let lines: Vec<&str> = layout::lines(math).collect();
                 if lines.len() > 1 && !ictx.lines {
-                    return Err(SerializeError::Unwritable {
-                        what: "math",
-                        reason: format!("{math:?} runs over lines where only one fits"),
-                    });
+                    return Err(Unwritable::InlineMathLines {
+                        text: math.to_string(),
+                    }
+                    .into());
                 }
                 let delim = if *display { "$$" } else { "$" };
                 self.push(delim);
@@ -1019,11 +1016,13 @@ fn destination(url: &str, title: &str) -> String {
 
 /// A cell's span as `parse` reads it: an empty cell sits at the `|` that ends it, after its spaces
 fn cell_span(out: &str, span: Span) -> Span {
-    if span.0 != span.1 {
+    if span.start != span.end {
         return span;
     }
-    let at = out[span.0..].find('|').map_or(span.0, |i| span.0 + i);
-    Span(at, at)
+    let at = out[span.start..]
+        .find('|')
+        .map_or(span.start, |i| span.start + i);
+    Span::new(at, at)
 }
 
 pub(super) fn table(
@@ -1033,12 +1032,8 @@ pub(super) fn table(
     origin: Option<&Block>,
     ctx: &BlockCtx,
 ) -> Result<Vec<Placed>> {
-    let unwritable = |reason: &str| SerializeError::Unwritable {
-        what: "table",
-        reason: reason.into(),
-    };
     if rows.is_empty() || align.is_empty() {
-        return Err(unwritable("it needs a header row and a column"));
+        return Err(Unwritable::TableWithoutHeader.into());
     }
     let (orig_align, orig_rows) = match origin {
         Some(Block {
@@ -1085,23 +1080,25 @@ pub(super) fn table(
         let origin_span = row_origin(row);
         let found = orig_row(origin_span);
         if let (EditRow::Keep(keep), None) = (row, found) {
-            return Err(Writer::unknown("table row", keep.span));
+            return Err(Writer::unknown(NodeKind::TableRow, keep.span));
         }
         let here = found.map(|(k, r)| (k, r.span));
         if i == 1 {
             // The original delimiter row while the header still stands before it, whatever row follows
-            let delimiter_end = orig_rows.and_then(|rows| rows.get(1)).map(|r| r.span.0);
+            let delimiter_end = orig_rows.and_then(|rows| rows.get(1)).map(|r| r.span.start);
             let header_only_end = match orig_rows {
-                Some([_]) => origin.map(|o| o.span.1),
+                Some([_]) => origin.map(|o| o.span.end),
                 _ => None,
             };
             match (prev, here, same_align, delimiter_end, header_only_end) {
                 (Some((0, a)), Some((1, b)), true, _, _) => {
-                    w.copy_line_bytes(Span(a.1, b.0), &ictx)
+                    w.copy_line_bytes(Span::new(a.end, b.start), &ictx)
                 }
-                (Some((0, a)), _, true, Some(end), _) => w.copy_line_bytes(Span(a.1, end), &ictx),
+                (Some((0, a)), _, true, Some(end), _) => {
+                    w.copy_line_bytes(Span::new(a.end, end), &ictx)
+                }
                 (Some((0, a)), _, true, None, Some(end)) => {
-                    w.copy_line_bytes(Span(a.1, end), &ictx);
+                    w.copy_line_bytes(Span::new(a.end, end), &ictx);
                     let nl = w.nl();
                     let prefix = ictx.prefix.render();
                     w.push(nl);
@@ -1121,7 +1118,7 @@ pub(super) fn table(
         } else if i > 1 {
             match (prev, here) {
                 (Some((a, a_span)), Some((b, b_span))) if a + 1 == b => {
-                    w.copy_line_bytes(Span(a_span.1, b_span.0), &ictx)
+                    w.copy_line_bytes(Span::new(a_span.end, b_span.start), &ictx)
                 }
                 _ => {
                     let nl = w.nl();
@@ -1139,13 +1136,17 @@ pub(super) fn table(
                 cells: edit_cells, ..
             } => {
                 if edit_cells.len() > align.len() {
-                    return Err(unwritable("a row has more cells than the header"));
+                    return Err(Unwritable::TableRowTooWide {
+                        cells: edit_cells.len(),
+                        columns: align.len(),
+                    }
+                    .into());
                 }
                 let orig = found.map(|(_, r)| r);
                 let layout = orig.map(|r| Layout {
                     spans: r.cells.iter().map(|c| c.span).collect(),
-                    start: r.span.0,
-                    end: r.span.1,
+                    start: r.span.start,
+                    end: r.span.end,
                     start_ok: true,
                     end_ok: r.cells.len() == align.len() && edit_cells.len() == align.len(),
                 });
@@ -1173,7 +1174,7 @@ pub(super) fn table(
                         let pieces: Vec<Piece> = cell.content.iter().map(Piece::Inline).collect();
                         w.sequence(&pieces, cell_layout.as_ref(), "", "", &ictx, false, None)?;
                     }
-                    cells.push(Span(cell_start, w.out.len()));
+                    cells.push(Span::new(cell_start, w.out.len()));
                 }
                 let last = Writer::edge(edit_cells.get(n - 1).and_then(|c| c.span));
                 match between(last, Edge::End) {
@@ -1191,15 +1192,17 @@ pub(super) fn table(
             })
             .collect();
         placed.push(Placed {
-            span: Span(row_start, w.out.len()),
+            span: Span::new(row_start, w.out.len()),
             children,
         });
         prev = here;
     }
     if rows.len() == 1 {
-        let end = origin.map(|o| o.span.1);
+        let end = origin.map(|o| o.span.end);
         match (prev, orig_rows, end, same_align) {
-            (Some((0, a)), Some([_]), Some(end), true) => w.copy_line_bytes(Span(a.1, end), &ictx),
+            (Some((0, a)), Some([_]), Some(end), true) => {
+                w.copy_line_bytes(Span::new(a.end, end), &ictx)
+            }
             _ => {
                 let nl = w.nl();
                 let prefix = ictx.prefix.render();

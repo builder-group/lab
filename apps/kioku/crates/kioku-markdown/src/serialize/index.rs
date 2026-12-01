@@ -103,7 +103,7 @@ impl<'d> Index<'d> {
         next: &mut usize,
     ) {
         for (i, block) in blocks.iter().enumerate() {
-            let lead = lead(self.text, block.span.0, chain);
+            let lead = lead(self.text, block.span.start, chain);
             let id = *next;
             *next += 1;
             let mut colons = None;
@@ -124,7 +124,7 @@ impl<'d> Index<'d> {
                     let inner_chain = chain.with(Seg::Space(item_lead + indent));
                     self.add_blocks(children, id, 0, &inner_chain, next);
                     if let Some(first) = children.first() {
-                        if !layout::has_ending(&self.text[block.span.0..first.span.0]) {
+                        if !layout::has_ending(&self.text[block.span.start..first.span.start]) {
                             if let Some(info) = self.blocks.get_mut(&first.span) {
                                 info.on_marker = true;
                             }
@@ -150,7 +150,7 @@ impl<'d> Index<'d> {
                     let inner_chain = chain.with(Seg::Space(lead)).with(Seg::Quote);
                     self.add_blocks(children, id, 0, &inner_chain, next);
                 }
-                BlockKind::Directive {
+                BlockKind::Container {
                     title,
                     children,
                     fence,

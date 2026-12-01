@@ -239,7 +239,7 @@ export function writeBlock(
 		plannedLine = parts.line;
 	} else {
 		edit = {
-			type: 'directive',
+			type: 'container',
 			name: 'directive' in form ? form.directive : spec.id,
 			title: line.content.size > 0 ? pieces() : undefined,
 			attrs: blockAttrsEdit,
@@ -319,7 +319,7 @@ function leafEdit(node: Node, spec: TBlockDefinition, isCurrent: boolean): TEdit
 		// The version it was read with; a new block gets the current one from the crate
 		const version = attrs.form['version'];
 		return {
-			type: 'fence',
+			type: 'fenced_block',
 			name: form.fence,
 			version: typeof version === 'number' ? version : undefined,
 			attrs: writeAttrs(spec, node, isCurrent),

@@ -86,8 +86,7 @@ if (tier === 'release') {
 			'--test',
 			'fuzz',
 			'--',
-			'--ignored',
-			'keep_their_bytes'
+			'--ignored'
 		]
 	});
 	await run({

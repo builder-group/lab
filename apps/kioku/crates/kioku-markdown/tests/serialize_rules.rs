@@ -4,8 +4,9 @@
 mod support;
 
 use kioku_markdown::{
-    check, parse, serialize, Attr, BlockKind, Change, EditAttrs, EditBlock, EditDocument,
-    EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode, InlineKind, ListKind, Span,
+    check, parse, serialize, Align, Attr, BlockKind, BlockName, Change, EditAttrs, EditBlock,
+    EditCell, EditDocument, EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode,
+    EditRow, GuardErrorKind, InlineKind, ListKind, SaveError, SerializeError, Span, Unwritable,
 };
 use support::{meaning, save};
 
@@ -404,7 +405,7 @@ fn a_closing_sequence_typed_into_a_heading_is_escaped() {
 #[test]
 fn nested_toggles_get_longer_outer_fences() {
     let toggle = |title: &str, children| {
-        node(EditKind::Directive {
+        node(EditKind::Container {
             name: "toggle".into(),
             title: Some(vec![text(title)]),
             attrs: None,
@@ -429,12 +430,12 @@ fn moving_a_toggle_into_another_lengthens_the_outer_fences() {
     let document = parse(original);
     let outer = &document.blocks[0];
     let moved = &document.blocks[1];
-    let BlockKind::Directive { children, .. } = &outer.kind else {
+    let BlockKind::Container { children, .. } = &outer.kind else {
         panic!("a toggle");
     };
     // The outer toggle gets the moved one as its last block; both keep their text
-    let mut node_outer = EditNode::from_block(outer, &EditBlock::keep);
-    if let EditKind::Directive { children: c, .. } = &mut node_outer.kind {
+    let mut node_outer = EditNode::from_block(outer, EditBlock::keep);
+    if let EditKind::Container { children: c, .. } = &mut node_outer.kind {
         *c = vec![EditBlock::keep(&children[0]), EditBlock::keep(moved)];
     }
     let edit = EditDocument {
@@ -449,7 +450,7 @@ fn moving_a_toggle_into_another_lengthens_the_outer_fences() {
         output.text,
         "::::toggle Outer\nBody\n\n:::toggle Moved\nInside\n:::\n::::\n\nAfter\n"
     );
-    let BlockKind::Directive { children, .. } = &parse(&output.text).blocks[0].kind else {
+    let BlockKind::Container { children, .. } = &parse(&output.text).blocks[0].kind else {
         panic!("a toggle");
     };
     assert_eq!(children.len(), 2);
@@ -459,7 +460,7 @@ fn moving_a_toggle_into_another_lengthens_the_outer_fences() {
 fn a_block_moved_into_a_list_item_takes_its_indent() {
     let original = "- Item\n\n> Quoted\n> on two lines\n";
     let document = parse(original);
-    let mut item = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    let mut item = EditNode::from_block(&document.blocks[0], EditBlock::keep);
     if let EditKind::Item { children, .. } = &mut item.kind {
         children.push(EditBlock::keep(&document.blocks[1]));
     }
@@ -473,7 +474,7 @@ fn a_block_moved_into_a_list_item_takes_its_indent() {
 fn adjacent_items_moved_into_an_item_are_each_indented() {
     let original = "- A\n- B\n- C\n";
     let document = parse(original);
-    let mut item = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    let mut item = EditNode::from_block(&document.blocks[0], EditBlock::keep);
     if let EditKind::Item { children, .. } = &mut item.kind {
         children.push(EditBlock::keep(&document.blocks[1]));
         children.push(EditBlock::keep(&document.blocks[2]));
@@ -493,7 +494,7 @@ fn items_moved_out_of_a_notion_list_are_indented_alike() {
     let BlockKind::Item { children, .. } = &parent.kind else {
         panic!("an item");
     };
-    let mut node = EditNode::from_block(parent, &EditBlock::keep);
+    let mut node = EditNode::from_block(parent, EditBlock::keep);
     if let EditKind::Item { children: c, .. } = &mut node.kind {
         c.truncate(1);
     }
@@ -517,18 +518,18 @@ fn items_moved_from_a_notion_list_into_a_toggle_are_indented_alike() {
     let BlockKind::Item { children, .. } = &parent.kind else {
         panic!("an item");
     };
-    let BlockKind::Directive {
+    let BlockKind::Container {
         children: inside, ..
     } = &document.blocks[1].kind
     else {
         panic!("a toggle");
     };
-    let mut item = EditNode::from_block(parent, &EditBlock::keep);
+    let mut item = EditNode::from_block(parent, EditBlock::keep);
     if let EditKind::Item { children: c, .. } = &mut item.kind {
         c.truncate(1);
     }
-    let mut toggle = EditNode::from_block(&document.blocks[1], &EditBlock::keep);
-    if let EditKind::Directive { children: c, .. } = &mut toggle.kind {
+    let mut toggle = EditNode::from_block(&document.blocks[1], EditBlock::keep);
+    if let EditKind::Container { children: c, .. } = &mut toggle.kind {
         *c = vec![
             EditBlock::keep(&inside[0]),
             EditBlock::keep(&children[1]),
@@ -544,7 +545,7 @@ fn items_moved_from_a_notion_list_into_a_toggle_are_indented_alike() {
         output.text,
         "- Parent\n\n:::toggle Box\nInside\n\n- A\n\n- B\n:::\n"
     );
-    let BlockKind::Directive { children, .. } = &parse(&output.text).blocks[1].kind else {
+    let BlockKind::Container { children, .. } = &parse(&output.text).blocks[1].kind else {
         panic!("a toggle");
     };
     assert_eq!(children.len(), 3);
@@ -554,7 +555,7 @@ fn items_moved_from_a_notion_list_into_a_toggle_are_indented_alike() {
 fn a_notion_bullet_turned_into_a_to_do_keeps_its_blocks_inside() {
     let original = "- Shelf\n    \n    ```kioku-view\n    database: Books\n    ```\n";
     let document = parse(original);
-    let mut item = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    let mut item = EditNode::from_block(&document.blocks[0], EditBlock::keep);
     if let EditKind::Item { task, .. } = &mut item.kind {
         *task = Some(false);
     }
@@ -566,7 +567,7 @@ fn a_notion_bullet_turned_into_a_to_do_keeps_its_blocks_inside() {
     let BlockKind::Item { children, .. } = &parse(&output.text).blocks[0].kind else {
         panic!("an item");
     };
-    assert!(matches!(children[1].kind, BlockKind::Fence { .. }));
+    assert!(matches!(children[1].kind, BlockKind::FencedBlock { .. }));
 }
 
 #[test]
@@ -602,7 +603,7 @@ fn a_block_turned_into_a_heading_keeps_the_indents_around_it() {
     let BlockKind::Item { children, .. } = &document.blocks[0].kind else {
         panic!("an item");
     };
-    let mut item = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    let mut item = EditNode::from_block(&document.blocks[0], EditBlock::keep);
     if let EditKind::Item { children: c, .. } = &mut item.kind {
         c[1] = EditBlock::Node(Box::new(EditNode {
             span: Some(children[1].span),
@@ -646,6 +647,47 @@ fn a_divider_moved_to_the_top_is_not_read_as_frontmatter() {
 }
 
 #[test]
+fn an_anchor_line_first_after_frontmatter_keeps_its_blank_line() {
+    let edit = EditDocument {
+        frontmatter: Some(kioku_markdown::EditFrontmatter::Yaml {
+            yaml: "a: 1\n".into(),
+        }),
+        blocks: vec![node(EditKind::AnchorLine {
+            text: "^fuses".into(),
+        })],
+    };
+    let output = save(&edit, "").expect("saves");
+    assert_eq!(output.text, "---\na: 1\n---\n\n^fuses\n");
+    assert!(matches!(
+        parse(&output.text).blocks[0].kind,
+        BlockKind::AnchorLine { .. }
+    ));
+}
+
+#[test]
+fn a_divider_on_a_nested_bullets_marker_line_is_written_with_stars() {
+    let item = |list: ListKind, children: Vec<EditBlock>| {
+        node(EditKind::Item {
+            list,
+            number: None,
+            task: None,
+            attrs: None,
+            anchor: None,
+            children,
+        })
+    };
+    let rule = item(ListKind::Bullet, vec![node(EditKind::Rule)]);
+    let (written, document) = write(vec![item(ListKind::Ordered, vec![rule])]);
+    // `1. - ---` would read as a divider of the whole line
+    assert_eq!(written, "1. - ***\n");
+    let BlockKind::Item { children, .. } = &document.blocks[0].kind else {
+        panic!("an item");
+    };
+    assert!(matches!(&children[0].kind, BlockKind::Item { children, .. }
+        if matches!(children[0].kind, BlockKind::Rule)));
+}
+
+#[test]
 fn a_new_item_matches_its_neighbors() {
     let original = "* One\n* Two\n\n3) Three\n";
     let document = parse(original);
@@ -674,7 +716,7 @@ fn a_new_item_matches_its_neighbors() {
 fn toggling_a_to_do_changes_its_checkbox_only() {
     let original = "- [ ]  Pack  {color=red}\n";
     let document = parse(original);
-    let mut item = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
+    let mut item = EditNode::from_block(&document.blocks[0], EditBlock::keep);
     if let EditKind::Item { task, .. } = &mut item.kind {
         *task = Some(true);
     }
@@ -713,6 +755,20 @@ fn the_payload_reads_from_json() {
         ])
     );
     check(original, &output.text, &output.changes).expect("passes the guard");
+    // A span that ends before it starts doesn't read
+    let error = serde_json::from_str::<EditDocument>(r#"{"blocks": [{"span": [7, 0]}]}"#)
+        .expect_err("a backwards span");
+    assert!(
+        error.to_string().contains("ends before it starts"),
+        "{error}"
+    );
+    // A written node's error names what's wrong with it
+    let error = serde_json::from_str::<EditDocument>(r#"{"blocks": [{"type": "paragraph"}]}"#)
+        .expect_err("a paragraph without content");
+    assert!(
+        error.to_string().contains("missing field `content`"),
+        "{error}"
+    );
 }
 
 #[test]
@@ -725,14 +781,57 @@ fn unwritable_nodes_are_refused() {
             children: vec![],
         })])
     };
-    assert!(serialize(&page(vec![link("a]]b")]), "").is_err());
+    let unwritable = |edit: EditDocument| match serialize(&edit, "") {
+        Err(SaveError::Serialize(SerializeError::Unwritable(what))) => what,
+        other => panic!("not refused as unwritable: {other:?}"),
+    };
+    assert_eq!(
+        unwritable(page(vec![link("a]]b")])),
+        Unwritable::PageLinkTarget {
+            target: "a]]b".into()
+        }
+    );
     let date_after_word = paragraph(vec![
         text("word"),
         inline(EditInlineKind::Date {
             value: "2026-12-02".into(),
         }),
     ]);
-    assert!(serialize(&page(vec![date_after_word]), "").is_err());
+    assert_eq!(
+        unwritable(page(vec![date_after_word])),
+        Unwritable::DateMention {
+            value: "2026-12-02".into()
+        }
+    );
+    let wide_row = node(EditKind::Table {
+        align: vec![Align::None],
+        rows: vec![
+            EditRow::Row {
+                span: None,
+                cells: vec![EditCell {
+                    span: None,
+                    content: vec![text("a")],
+                }],
+            },
+            EditRow::Row {
+                span: None,
+                cells: vec![
+                    EditCell {
+                        span: None,
+                        content: vec![text("1")],
+                    };
+                    2
+                ],
+            },
+        ],
+    });
+    assert_eq!(
+        unwritable(page(vec![wide_row])),
+        Unwritable::TableRowTooWide {
+            cells: 2,
+            columns: 1
+        }
+    );
 }
 
 // MARK: - The write guard
@@ -749,8 +848,8 @@ fn the_guard_refuses_what_a_broken_serializer_writes() {
     let changes = |output: &str| {
         let inserted = output.len() - original.len();
         vec![Change {
-            original: Span(17, 17),
-            output: Span(17, 17 + inserted),
+            original: Span::new(17, 17),
+            output: Span::new(17, 17 + inserted),
         }]
     };
     check(original, good, &changes(good)).expect("a good save passes");
@@ -761,18 +860,24 @@ fn the_guard_refuses_what_a_broken_serializer_writes() {
     let broken = changes(joined);
     let error = check(original, joined, &broken).expect_err("joining blocks is refused");
     assert_eq!(error.line, 3);
+    assert_eq!(
+        error.kind,
+        GuardErrorKind::BlockJoined {
+            block: BlockName::Paragraph
+        }
+    );
 
     // A change outside the changed ranges is refused even when it parses
     let sneaky = good.replace("Kept paragraph", "Kept paragraxh");
     let error = check(original, &sneaky, &changes(&sneaky)).expect_err("hidden bytes are refused");
-    assert!(error.message.contains("outside"), "{error}");
+    assert_eq!(error.kind, GuardErrorKind::BytesChanged, "{error}");
 
     // A paragraph line right before a definition swallows it, so the kept link that uses it breaks
     let lost = original.replace("[ref]:", "New\n[ref]:");
     let at = original.find("[ref]:").expect("the definition");
     let lost_changes = vec![Change {
-        original: Span(at, at),
-        output: Span(at, at + 4),
+        original: Span::new(at, at),
+        output: Span::new(at, at + 4),
     }];
     assert!(check(original, &lost, &lost_changes).is_err(), "{lost}");
 }
@@ -783,11 +888,11 @@ fn the_guard_refuses_a_change_that_ends_inside_a_character() {
     let original = "Grüße\n\nZwei\n";
     let output = "Grüße\n\nDrei\n";
     let broken = vec![Change {
-        original: Span(0, 3),
-        output: Span(0, 3),
+        original: Span::new(0, 3),
+        output: Span::new(0, 3),
     }];
     let error = check(original, output, &broken).expect_err("is refused, not a panic");
-    assert_eq!((error.span.0, error.line), (3, 1));
+    assert_eq!((error.span.start, error.line), (3, 1));
 }
 
 #[test]
@@ -795,8 +900,8 @@ fn a_new_last_block_in_a_toggle_passes_the_guard() {
     // The change starts at the toggle's end, which counts as touching it
     let original = ":::toggle A\nOne\n:::\n\nAfter\n";
     let document = parse(original);
-    let mut toggle = EditNode::from_block(&document.blocks[0], &EditBlock::keep);
-    if let EditKind::Directive { children, .. } = &mut toggle.kind {
+    let mut toggle = EditNode::from_block(&document.blocks[0], EditBlock::keep);
+    if let EditKind::Container { children, .. } = &mut toggle.kind {
         children.push(paragraph(vec![text("Two")]));
     }
     let edit = page(vec![

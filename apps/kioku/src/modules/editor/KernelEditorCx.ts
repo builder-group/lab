@@ -352,7 +352,7 @@ export class KernelEditorCx {
 			: planExternal(base, theirs, ours);
 		const oldRev = source.rev;
 		const oldSpans = source.blocks;
-		source.next(text, document.frontmatter?.span ?? null, shown, document.title?.span ?? null);
+		source.next(text, document.frontmatter?.span ?? null, shown, document.leading_heading?.span ?? null);
 		const tr = keepOpenByKey(state.tr.setMeta(PLACED, true).setMeta('addToHistory', false));
 		// Kept blocks first, which keeps every position, then the replaced runs from the end
 		const pristine: number[] = [];
@@ -510,7 +510,7 @@ export class KernelEditorCx {
 		if (this.options.hasTitleKey?.() !== true) {
 			return document;
 		}
-		const { title: _title, ...rest } = document;
+		const { leading_heading: _heading, ...rest } = document;
 		return rest;
 	}
 

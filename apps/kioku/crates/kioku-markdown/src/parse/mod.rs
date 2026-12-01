@@ -14,7 +14,6 @@
 
 mod compat;
 mod inline;
-mod syntax;
 
 use std::cell::Cell;
 
@@ -27,17 +26,30 @@ use crate::ast::{
 };
 use crate::attrs;
 use crate::layout::{self, content_end, line_starts, Chain, Seg};
-
-pub(crate) use syntax::{
-    colon_line, fence_word, is_anchor_id, is_party_identity, ColonLine, FenceWord,
-};
+use crate::syntax::{self, colon_line, fence_word, is_anchor_id, ColonLine, FenceWord};
 
 /// How deep Kioku's tree nests, in blocks and, within a block, in inline nodes. A block or inline node deeper than
 /// this is kept as its source, so no walk over the tree can run out of stack on a page nested thousands deep. comrak
 /// itself opens no list or container deeper than 100 levels.
 pub(crate) const MAX_DEPTH: usize = 100;
 
-/// Parses a page: its frontmatter and its blocks, with byte spans into `text` at every depth
+/// Parses a page: its frontmatter and its blocks, with byte spans into `text` at every depth. Any text is a page,
+/// so it never fails.
+///
+/// ```
+/// use kioku_markdown::{parse, BlockKind};
+///
+/// let page = ":::toggle Packing {color=green}\n\n- [x] Tent\n\n:::\n";
+/// let document = parse(page);
+/// let BlockKind::Container { name, title, attrs, children, .. } = &document.blocks[0].kind else {
+///     panic!("a container");
+/// };
+/// assert_eq!(name, "toggle");
+/// assert_eq!(title.as_ref().map(|t| t.span.of(page)), Some("Packing"));
+/// assert_eq!(attrs.as_ref().and_then(|a| a.get("color")), Some("green"));
+/// assert!(matches!(&children[0].kind, BlockKind::Item { task: Some(task), .. } if task.checked));
+/// ```
+#[must_use]
 pub fn parse(text: &str) -> Document {
     let arena = Arena::new();
     let front = frontmatter(text);
@@ -60,6 +72,7 @@ pub fn parse(text: &str) -> Document {
 /// assert!(kioku_markdown::frontmatter("---\n---\n").is_some());
 /// assert!(kioku_markdown::frontmatter("---\nNot closed\n").is_none());
 /// ```
+#[must_use]
 pub fn frontmatter(text: &str) -> Option<Frontmatter> {
     let start = if text.starts_with('\u{feff}') {
         '\u{feff}'.len_utf8()
@@ -79,8 +92,8 @@ pub fn frontmatter(text: &str) -> Option<Frontmatter> {
         let (end, next) = line(at);
         if &text[at..end] == "---" {
             return Some(Frontmatter {
-                span: Span(start, end),
-                yaml: Span(yaml, at),
+                span: Span::new(start, end),
+                yaml: Span::new(yaml, at),
             });
         }
         at = next;
@@ -100,8 +113,17 @@ fn blanked(text: &str, body: usize) -> String {
 
 /// Inline Markdown for one line of text, as a container's title is read: spans are offsets into `text`. A line
 /// that would start a block, such as `1. Intro`, is read as text there.
+///
+/// ```
+/// use kioku_markdown::{parse_inline, InlineKind};
+///
+/// let content = parse_inline("1. Intro *now*");
+/// assert!(matches!(&content[0].kind, InlineKind::Text { text } if text == "1. Intro "));
+/// assert!(matches!(content[1].kind, InlineKind::Emph { .. }));
+/// ```
+#[must_use]
 pub fn parse_inline(text: &str) -> Vec<Inline> {
-    inline::line(text, Span(0, text.len()))
+    inline::line(text, Span::new(0, text.len()))
 }
 
 /// comrak's options for Kioku's grammar. Containers are block directives that need a name, so a title may hold
@@ -172,17 +194,17 @@ impl<'t> Ctx<'t> {
         } else {
             self.ceil(self.offset(pos.end.line, pos.end.column) + 1)
         };
-        Span(start, end.max(start))
+        Span::new(start, end.max(start))
     }
 
     /// A block's span, without the line ending comrak sometimes counts as its last character
     fn block_span(&self, pos: Sourcepos) -> Span {
-        let Span(start, mut end) = self.span(pos);
+        let Span { start, mut end } = self.span(pos);
         let bytes = self.text.as_bytes();
         while end > start && matches!(bytes[end - 1], b'\n' | b'\r') {
             end -= 1;
         }
-        Span(start, end)
+        Span::new(start, end)
     }
 
     fn floor(&self, mut at: usize) -> usize {
@@ -203,8 +225,8 @@ impl<'t> Ctx<'t> {
 
     /// The lines of a block's span, from `skip` lines after its first to the one after its last
     fn region(&self, span: Span, skip: usize) -> (usize, usize) {
-        let last = self.line_of(span.1.saturating_sub(1).max(span.0));
-        (self.line_of(span.0) + skip, last + 1)
+        let last = self.line_of(span.end.saturating_sub(1).max(span.start));
+        (self.line_of(span.start) + skip, last + 1)
     }
 
     /// The 0-based index of the line holding `at`
@@ -248,10 +270,10 @@ impl<'t> Ctx<'t> {
             .as_ref()
             .map_or(0, |f| self.line_of(f.body(self.text).max(1) - 1) + 1);
         let blocks = self.blocks(root, &Chain::default(), (body, self.lines.len()));
-        let title = compat::leading_title(&blocks);
+        let leading_heading = compat::leading_heading(&blocks);
         Document {
             frontmatter,
-            title,
+            leading_heading,
             blocks,
         }
     }
@@ -277,8 +299,8 @@ impl<'t> Ctx<'t> {
                 continue;
             }
             let span = self.block_span(data.sourcepos);
-            let first = self.line_of(span.0);
-            let last = self.line_of(span.1.saturating_sub(1).max(span.0));
+            let first = self.line_of(span.start);
+            let last = self.line_of(span.end.saturating_sub(1).max(span.start));
             if let Some(from) = gap {
                 self.definitions(from, first, chain, &mut out);
             }
@@ -356,9 +378,9 @@ impl<'t> Ctx<'t> {
         let flush = |current: &mut Option<(usize, usize)>, out: &mut Vec<Block>| {
             if let Some((start, end)) = current.take() {
                 out.push(Block {
-                    span: Span(start, end),
+                    span: Span::new(start, end),
                     kind: BlockKind::Definition {
-                        text: self.unprefixed(Span(start, end), chain),
+                        text: self.unprefixed(Span::new(start, end), chain),
                     },
                 });
             }
@@ -402,13 +424,13 @@ impl<'t> Ctx<'t> {
         chain: &Chain,
     ) -> Option<(usize, Span)> {
         let span = self.block_span(node.data.borrow().sourcepos);
-        let first = self.line_of(span.0);
-        let last = self.line_of(span.1.saturating_sub(1).max(span.0));
+        let first = self.line_of(span.start);
+        let last = self.line_of(span.end.saturating_sub(1).max(span.start));
         if last == first {
             return None;
         }
         if let Some(child) = node.last_child() {
-            let end = self.block_span(child.data.borrow().sourcepos).1;
+            let end = self.block_span(child.data.borrow().sourcepos).end;
             if self.line_of(end.saturating_sub(1)) >= last {
                 return None;
             }
@@ -416,7 +438,7 @@ impl<'t> Ctx<'t> {
         let (at, content) = self.content(last, chain)?;
         match colon_line(content) {
             Some(ColonLine::Close { at: a, colons }) if colons >= fence => {
-                Some((last, Span(at + a, self.content_end(last))))
+                Some((last, Span::new(at + a, self.content_end(last))))
             }
             _ => None,
         }
@@ -432,18 +454,18 @@ impl<'t> Ctx<'t> {
         chain: &Chain,
         parent_end: usize,
     ) -> Block {
-        let first = self.line_of(span.0);
+        let first = self.line_of(span.start);
         let region_end = closer.map_or(parent_end, |(line, _)| line);
         let children = self.blocks(node, chain, (first + 1, region_end));
-        let head = self.container_head(span.0);
+        let head = self.container_head(span.start);
         let end = match (closer, children.last()) {
-            (Some((_, close)), _) => close.1,
-            (None, Some(last)) => last.span.1,
+            (Some((_, close)), _) => close.end,
+            (None, Some(last)) => last.span.end,
             (None, None) => self.content_end(first),
         };
         Block {
-            span: Span(span.0, end),
-            kind: BlockKind::Directive {
+            span: Span::new(span.start, end),
+            kind: BlockKind::Container {
                 name: head.name,
                 fence: head.colons,
                 title: head.title,
@@ -488,7 +510,7 @@ impl<'t> Ctx<'t> {
             Some((caret, id_end, text_end)) => (
                 text_end,
                 Some(Anchor {
-                    span: Span(start + caret, start + id_end),
+                    span: Span::new(start + caret, start + id_end),
                     id: tail[caret + 1..id_end].to_string(),
                 }),
             ),
@@ -510,7 +532,7 @@ impl<'t> Ctx<'t> {
         }
         let lead = rest[..title_end].len() - rest[..title_end].trim_start().len();
         let title = (lead < title_end).then(|| {
-            let span = Span(start + lead, start + title_end);
+            let span = Span::new(start + lead, start + title_end);
             Line {
                 span,
                 content: inline::line(self.text, span),
@@ -557,17 +579,17 @@ impl<'t> Ctx<'t> {
             _ => (None, None),
         };
         drop(data);
-        let source = &self.text[span.0..span.1];
+        let source = &self.text[span.start..span.end];
         let digits = source.bytes().take_while(u8::is_ascii_digit).count();
         let (marker, number) = if ordered {
             (
-                Span(span.0, span.0 + digits + 1),
+                Span::new(span.start, span.start + digits + 1),
                 source[..digits].parse().ok(),
             )
         } else {
-            (Span(span.0, span.0 + 1), None)
+            (Span::new(span.start, span.start + 1), None)
         };
-        let lead = self.lead(span.0, chain);
+        let lead = self.lead(span.start, chain);
         // comrak keeps the padding of items only, not of to-dos
         let indent = padding.unwrap_or_else(|| self.indent(marker));
         ItemLayout {
@@ -590,13 +612,13 @@ impl<'t> Ctx<'t> {
     /// Columns from a list marker's start to its item's content, by CommonMark's rule: the marker and the spaces
     /// after it, or the marker and one space when the line ends there or five or more spaces follow
     fn indent(&self, marker: Span) -> usize {
-        let (line_start, line_end) = self.line_around(marker.0);
+        let (line_start, line_end) = self.line_around(marker.start);
         let line = &self.text[line_start..line_end];
-        let start = layout::column(line, marker.0 - line_start);
-        let end = layout::column(line, marker.1 - line_start);
-        let rest = &line[marker.1 - line_start..];
+        let start = layout::column(line, marker.start - line_start);
+        let end = layout::column(line, marker.end - line_start);
+        let rest = &line[marker.end - line_start..];
         let spaces = rest.len() - rest.trim_start_matches([' ', '\t']).len();
-        let after = layout::column(line, marker.1 - line_start + spaces) - end;
+        let after = layout::column(line, marker.end - line_start + spaces) - end;
         if rest.trim().is_empty() || after >= 5 {
             end - start + 1
         } else {
@@ -620,7 +642,7 @@ impl<'t> Ctx<'t> {
                 // comrak keeps the spaces after a to-do's `[ ]` beyond the first; a paragraph never starts with any
                 let lead = trim_leading_space(&mut content);
                 return Block {
-                    span: Span(span.0 + lead, span.1),
+                    span: Span::new(span.start + lead, span.end),
                     kind: BlockKind::Paragraph {
                         content,
                         attrs,
@@ -725,7 +747,7 @@ impl<'t> Ctx<'t> {
         if !is_anchor_id(id) {
             return None;
         }
-        let line = self.line_of(span.0);
+        let line = self.line_of(span.start);
         let after_blank = line > 0
             && self.content(line - 1, chain).map_or_else(
                 || self.line_text(line - 1).trim().is_empty(),
@@ -751,14 +773,14 @@ impl<'t> Ctx<'t> {
         source: Span,
         text: String,
     ) -> BlockKind {
-        let (_, line_end) = self.line_around(span.0);
-        let line = &self.text[span.0..line_end];
+        let (_, line_end) = self.line_around(span.start);
+        let line = &self.text[span.start..line_end];
         let fence_char = line.chars().next().unwrap_or('`');
         let fence_len = line.bytes().take_while(|&b| b == fence_char as u8).count();
         let after = &line[fence_len..];
-        let info_start = span.0 + fence_len + (after.len() - after.trim_start().len());
+        let info_start = span.start + fence_len + (after.len() - after.trim_start().len());
         let raw = self.text[info_start..line_end].trim_end_matches([' ', '\t']);
-        let spaced = info_start > span.0 + fence_len;
+        let spaced = info_start > span.start + fence_len;
         let word_end = raw.find([' ', '\t']).unwrap_or(raw.len());
         let word = &raw[..word_end];
         // `` ``` ^id ``: no language, an anchor
@@ -768,7 +790,7 @@ impl<'t> Ctx<'t> {
                 lang: None,
                 attrs: None,
                 anchor: Some(Anchor {
-                    span: Span(info_start, info_start + word.len()),
+                    span: Span::new(info_start, info_start + word.len()),
                     id: word[1..].to_string(),
                 }),
                 fenced: true,
@@ -783,7 +805,7 @@ impl<'t> Ctx<'t> {
             Some((caret, id_end, text_end)) => (
                 text_end,
                 Some(Anchor {
-                    span: Span(rest_start + caret, rest_start + id_end),
+                    span: Span::new(rest_start + caret, rest_start + id_end),
                     id: rest[caret + 1..id_end].to_string(),
                 }),
             ),
@@ -800,7 +822,7 @@ impl<'t> Ctx<'t> {
             FenceWord::Code
         };
         match word_kind {
-            FenceWord::Kioku { name, version } => BlockKind::Fence {
+            FenceWord::Kioku { name, version } => BlockKind::FencedBlock {
                 name,
                 version,
                 attrs,
@@ -810,7 +832,7 @@ impl<'t> Ctx<'t> {
                 source,
                 text,
             },
-            FenceWord::Party(identity) => BlockKind::Fence {
+            FenceWord::Party(identity) => BlockKind::FencedBlock {
                 name: identity,
                 version: None,
                 attrs,
@@ -855,13 +877,13 @@ impl<'t> Ctx<'t> {
             .lines
             .get(pos.start.line)
             .copied()
-            .unwrap_or(span.1)
-            .min(span.1);
+            .unwrap_or(span.end)
+            .min(span.end);
         let end = match self.lines.get(pos.end.line - 1) {
             Some(&end) if closed && pos.end.line > pos.start.line => end,
-            _ => span.1,
+            _ => span.end,
         };
-        Span(start, end.max(start))
+        Span::new(start, end.max(start))
     }
 
     fn callout<'a>(
@@ -886,11 +908,11 @@ impl<'t> Ctx<'t> {
             if !content.is_empty() {
                 let cut = attrs
                     .as_ref()
-                    .map(|a| a.span.0)
-                    .or(anchor.as_ref().map(|a| a.span.0))
-                    .unwrap_or(span.1);
+                    .map(|a| a.span.start)
+                    .or(anchor.as_ref().map(|a| a.span.start))
+                    .unwrap_or(span.end);
                 title = Some(Line {
-                    span: Span(span.0, self.trim_end(span.0, cut)),
+                    span: Span::new(span.start, self.trim_end(span.start, cut)),
                     content,
                 });
             }
@@ -919,11 +941,12 @@ impl<'t> Ctx<'t> {
             .map(|cell| {
                 let raw = self.span(cell.data.borrow().sourcepos);
                 let content = self.inlines(cell);
-                let source = &self.text[raw.0..raw.1];
-                let start = raw.0 + (source.len() - source.trim_start_matches([' ', '\t']).len());
-                let end = (raw.0 + source.trim_end_matches([' ', '\t']).len()).max(start);
+                let source = &self.text[raw.start..raw.end];
+                let start =
+                    raw.start + (source.len() - source.trim_start_matches([' ', '\t']).len());
+                let end = (raw.start + source.trim_end_matches([' ', '\t']).len()).max(start);
                 TableCell {
-                    span: Span(start, end),
+                    span: Span::new(start, end),
                     content,
                 }
             })
@@ -1009,7 +1032,7 @@ fn trim_leading_space(content: &mut Vec<Inline>) -> usize {
         return 0;
     }
     text.drain(..lead);
-    span.0 += lead;
+    span.start += lead;
     if text.is_empty() {
         content.remove(0);
     }
@@ -1017,7 +1040,7 @@ fn trim_leading_space(content: &mut Vec<Inline>) -> usize {
 }
 
 fn shift_attrs(mut attrs: Attrs, by: usize) -> Attrs {
-    attrs.span = Span(attrs.span.0 + by, attrs.span.1 + by);
+    attrs.span = Span::new(attrs.span.start + by, attrs.span.end + by);
     attrs
 }
 

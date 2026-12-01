@@ -231,7 +231,7 @@
               244
             ],
             "text": "database: Gear\n",
-            "type": "fence"
+            "type": "fenced_block"
           },
           {
             "fenced": false,
@@ -418,7 +418,7 @@
         "type": "paragraph"
       }
     ],
-    "title": {
+    "leading_heading": {
       "span": [
         0,
         9
@@ -427,8 +427,8 @@
     }
   },
   "extract": {
+    "containers": [],
     "dates": [],
-    "directives": [],
     "fences": [
       {
         "name": "view",

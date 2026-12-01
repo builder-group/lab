@@ -94,7 +94,10 @@ fn toggle_parts<'a>(
         return None;
     };
     let is_list_after_blank = matches!(second.kind, BlockKind::Item { .. })
-        && text[first.span.1..second.span.0].matches('\n').count() >= 2;
+        && text[first.span.end..second.span.start]
+            .matches('\n')
+            .count()
+            >= 2;
     if list.kind != ListKind::Bullet || !is_list_after_blank {
         return None;
     }
@@ -202,7 +205,7 @@ mod tests {
         );
         let parsed = kioku_markdown::parse(&written);
         let names: Vec<String> = kioku_markdown::extract(&parsed)
-            .directives
+            .containers
             .into_iter()
             .map(|d| d.name)
             .collect();

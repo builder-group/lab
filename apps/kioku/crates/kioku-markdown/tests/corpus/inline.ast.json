@@ -989,6 +989,7 @@
     ]
   },
   "extract": {
+    "containers": [],
     "dates": [
       {
         "span": [
@@ -1072,7 +1073,6 @@
         "value": "2026-12-05"
       }
     ],
-    "directives": [],
     "fences": [],
     "headings": [],
     "links": [

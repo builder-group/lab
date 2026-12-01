@@ -96,10 +96,10 @@ export class BlockRegistry {
 					return form.list === list;
 				}
 				if ('directive' in form) {
-					return block.type === 'directive' && block.name === form.directive;
+					return block.type === 'container' && block.name === form.directive;
 				}
 				if ('fence' in form) {
-					return block.type === 'fence' && block.name === form.fence;
+					return block.type === 'fenced_block' && block.name === form.fence;
 				}
 				return block.type === 'code' && form.code === (block.lang ?? '');
 			}) ??

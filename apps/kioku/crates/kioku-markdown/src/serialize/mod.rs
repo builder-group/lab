@@ -13,26 +13,29 @@ mod escape;
 mod index;
 mod inline;
 
-use std::fmt;
-
 use serde::{Deserialize, Serialize};
 
-use crate::ast::{Attr, Attrs, Block, BlockKind, ListKind, Span};
+use crate::ast::{Attr, Attrs, Block, BlockKind, Document, ListKind, Span};
 use crate::edit::{
     EditAttrs, EditBlock, EditDocument, EditFrontmatter, EditInline, EditKind, EditNode, EditRow,
 };
+use crate::error::{NodeKind, SaveError, SerializeError, Unwritable};
+use crate::guard::check_parsed;
 use crate::layout::{self, Chain, Seg};
 use crate::parse::parse;
 
 use index::{BlockInfo, Carried, Index};
 
-/// What `serialize` wrote
+/// What [`serialize`] wrote
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Output {
+    /// The new page
     pub text: String,
+    /// The frontmatter's span in `text`, when it has one
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub frontmatter: Option<Span>,
-    /// Each block's span in `text`, in the shape of the edit tree, so the editor can keep its references
+    /// Each block's span in `text`, in the shape of the edit tree, so the editor can keep its references. They
+    /// equal what [`parse`](crate::parse) reads from `text`.
     pub blocks: Vec<Placed>,
     /// Ranges of the original replaced by ranges of `text`, in order. Every byte outside them is the same byte in
     /// the same order. [`check`](crate::check) takes them.
@@ -42,50 +45,69 @@ pub struct Output {
 /// A block's span in the output, and its child blocks' (a table's rows', and a written row's cells')
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Placed {
+    /// The block's span in [`Output::text`]
     pub span: Span,
+    /// Its child blocks', in the shape of the edit tree
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<Placed>,
 }
 
+/// A range of the original page replaced by a range of the output
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Change {
+    /// The bytes of the original that were replaced
     pub original: Span,
+    /// The bytes of the output that replace them
     pub output: Span,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum SerializeError {
-    /// A kept node or an origin isn't a node of the original page
-    UnknownSpan { what: &'static str, span: Span },
-    /// The node can't be written so that it reads back as itself
-    Unwritable { what: &'static str, reason: String },
-}
-
-impl fmt::Display for SerializeError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            SerializeError::UnknownSpan { what, span } => write!(
-                f,
-                "the {what} at {}..{} isn't a node of the page as it was read",
-                span.0, span.1
-            ),
-            SerializeError::Unwritable { what, reason } => {
-                write!(f, "can't write the {what}: {reason}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for SerializeError {}
-
 type Result<T> = std::result::Result<T, SerializeError>;
 
-/// Writes `edit` over `original`, the page as the editor read it. Untouched nodes and the bytes around them are
-/// copied; changed nodes are written in Kioku's form.
-pub fn serialize(edit: &EditDocument, original: &str) -> Result<Output> {
+/// Writes `edit` over `original`, the page as the editor read it, and runs the write guard on the result. Untouched
+/// nodes and the bytes around them are copied; changed nodes are written in Kioku's form. Nothing is returned that
+/// would change a block nobody changed.
+///
+/// ```
+/// use kioku_markdown::{parse, serialize, EditDocument};
+///
+/// let original = "# Plans\n\n- Tent\n- Stove\n";
+/// let mut edit = EditDocument::untouched(&parse(original));
+/// // The person added a to-do after the list
+/// edit.blocks.push(serde_json::from_str(
+///     r#"{"type": "item", "list": "bullet", "task": false,
+///         "children": [{"type": "paragraph", "content": [{"type": "text", "text": "Matches"}]}]}"#,
+/// )?);
+/// let output = serialize(&edit, original)?;
+/// assert_eq!(output.text, "# Plans\n\n- Tent\n- Stove\n- [ ] Matches\n");
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// # Errors
+///
+/// [`SaveError::Serialize`] when a kept span isn't a node of `original` or a node can't be written so that it
+/// reads back as itself, and [`SaveError::Refused`] when the write guard refuses the output, which is a bug of the
+/// writer.
+pub fn serialize(edit: &EditDocument, original: &str) -> std::result::Result<Output, SaveError> {
     let document = parse(original);
+    let output = write(edit, original, &document)?;
+    check_parsed(original, &document, &output.text, &output.changes)?;
+    Ok(output)
+}
+
+/// [`serialize`] without the write guard, for a caller that checks the output another way or wants to see what a
+/// refused write would have been. Run [`check`](crate::check) before saving what it returns.
+///
+/// # Errors
+///
+/// A [`SerializeError`] when a kept span isn't a node of `original` or a node can't be written so that it reads
+/// back as itself.
+pub fn serialize_unchecked(edit: &EditDocument, original: &str) -> Result<Output> {
+    write(edit, original, &parse(original))
+}
+
+fn write(edit: &EditDocument, original: &str, document: &Document) -> Result<Output> {
     let mut writer = Writer {
-        ix: Index::new(original, &document),
+        ix: Index::new(original, document),
         out: String::with_capacity(original.len() + 64),
         runs: Vec::new(),
         last_in_container: false,
@@ -159,11 +181,7 @@ impl Lead {
         match (self.is_empty(), inner.is_empty()) {
             (_, true) => Ok(self),
             (true, false) => Ok(inner),
-            (false, false) => Err(SerializeError::Unwritable {
-                what: "attributes",
-                reason: "a list item or quote and the first block in it can't both have their own"
-                    .into(),
-            }),
+            (false, false) => Err(Unwritable::LeadOnHolderAndChild.into()),
         }
     }
 }
@@ -186,7 +204,7 @@ enum Holder {
     Root,
     Item,
     Quote,
-    Directive,
+    Container,
 }
 
 /// The block written before, for the gap after it
@@ -246,15 +264,15 @@ impl<'d> Writer<'d> {
     /// Copies original bytes whose lines after the first carry `from`, writing `to` instead. Returns where each
     /// line's content landed: `(original, output)` offsets.
     fn copy_moved(&mut self, span: Span, from: &Chain, to: &Chain) -> Vec<(usize, usize)> {
-        if from == to || !layout::has_ending(&self.ix.text[span.0..span.1]) {
+        if from == to || !layout::has_ending(&self.ix.text[span.start..span.end]) {
             let at = self.out.len();
-            self.copy(span.0, span.1);
-            return vec![(span.0, at)];
+            self.copy(span.start, span.end);
+            return vec![(span.start, at)];
         }
         let mut anchors = Vec::new();
         let text = self.ix.text;
-        let mut offset = span.0;
-        for (i, line) in layout::lines_inclusive(&text[span.0..span.1]).enumerate() {
+        let mut offset = span.start;
+        for (i, line) in layout::lines_inclusive(&text[span.start..span.end]).enumerate() {
             let (body, ending) = layout::split_ending(line);
             if i == 0 {
                 anchors.push((offset, self.out.len()));
@@ -279,8 +297,8 @@ impl<'d> Writer<'d> {
         anchors
     }
 
-    fn unknown(what: &'static str, span: Span) -> SerializeError {
-        SerializeError::UnknownSpan { what, span }
+    fn unknown(node: NodeKind, span: Span) -> SerializeError {
+        SerializeError::UnknownSpan { node, span }
     }
 
     // MARK: - The page
@@ -292,7 +310,7 @@ impl<'d> Writer<'d> {
         let front_origin = match &edit.frontmatter {
             Some(EditFrontmatter::Keep(keep)) => {
                 if self.ix.doc.frontmatter.as_ref().map(|f| f.span) != Some(keep.span) {
-                    return Err(Self::unknown("frontmatter", keep.span));
+                    return Err(Self::unknown(NodeKind::Frontmatter, keep.span));
                 }
                 Some(Some(keep.span))
             }
@@ -319,7 +337,7 @@ impl<'d> Writer<'d> {
                 .blocks
                 .iter()
                 .map(|_| Placed {
-                    span: Span(at, at),
+                    span: Span::new(at, at),
                     children: Vec::new(),
                 })
                 .collect();
@@ -328,7 +346,7 @@ impl<'d> Writer<'d> {
         let mut first_lead = 0;
         match (first_origin, root.first()) {
             (Some(origin), Some(&first)) if origin == first => {
-                self.copy(0, first.0);
+                self.copy(0, first.start);
                 if let Some(info) = self.ix.block(first) {
                     first_lead = info.lead;
                 }
@@ -340,7 +358,7 @@ impl<'d> Writer<'d> {
         if let Some(edit_front) = &edit.frontmatter {
             let start = self.out.len();
             match edit_front {
-                EditFrontmatter::Keep(keep) => self.copy(keep.span.0, keep.span.1),
+                EditFrontmatter::Keep(keep) => self.copy(keep.span.start, keep.span.end),
                 EditFrontmatter::Yaml { yaml } => {
                     let nl = self.nl();
                     self.push("---");
@@ -352,7 +370,7 @@ impl<'d> Writer<'d> {
                     self.push("---");
                 }
             }
-            frontmatter = Some(Span(start, self.out.len()));
+            frontmatter = Some(Span::new(start, self.out.len()));
             prev = Some(Prev {
                 origin: front_origin.flatten(),
                 item: None,
@@ -374,7 +392,7 @@ impl<'d> Writer<'d> {
         let (blocks, last) = self.children(&edit.blocks, &container, prev)?;
         let last_origin = last.and_then(|p| p.origin);
         match (last_origin, root.last()) {
-            (Some(origin), Some(&end)) if origin == end => self.copy(end.1, text.len()),
+            (Some(origin), Some(&end)) if origin == end => self.copy(end.end, text.len()),
             _ => {
                 if text.is_empty() || text.ends_with('\n') {
                     let nl = self.nl();
@@ -396,7 +414,7 @@ impl<'d> Writer<'d> {
         };
         match self.ix.block(span) {
             Some(info) if info.block.is_some() => Ok(Some((span, info.clone()))),
-            _ => Err(Self::unknown("block", span)),
+            _ => Err(Self::unknown(NodeKind::Block, span)),
         }
     }
 
@@ -419,7 +437,7 @@ impl<'d> Writer<'d> {
             if is_empty_paragraph(edit) && !(first && !pending.is_empty()) {
                 let at = self.out.len();
                 placed.push(Placed {
-                    span: Span(at, at),
+                    span: Span::new(at, at),
                     children: Vec::new(),
                 });
                 continue;
@@ -457,11 +475,7 @@ impl<'d> Writer<'d> {
             first = false;
         }
         if !pending.is_empty() {
-            return Err(SerializeError::Unwritable {
-                what: "attributes",
-                reason: "a list item or quote without a first paragraph has no lead text for them"
-                    .into(),
-            });
+            return Err(Unwritable::LeadWithoutParagraph.into());
         }
         Ok((placed, prev))
     }
@@ -487,17 +501,17 @@ impl<'d> Writer<'d> {
                     let info = self
                         .ix
                         .block(keep.span)
-                        .ok_or_else(|| Self::unknown("block", keep.span))?;
+                        .ok_or_else(|| Self::unknown(NodeKind::Block, keep.span))?;
                     counts.push(info.colons);
                     kept.push(Some(info.parent) == parent_id);
                 }
                 EditBlock::Node(node) => match &node.kind {
-                    EditKind::Directive { children, .. } => {
+                    EditKind::Container { children, .. } => {
                         let origin = node
                             .span
                             .and_then(|s| self.ix.block(s))
                             .and_then(|i| i.block.map(|b| (b, i.parent, i.colons)))
-                            .filter(|(b, ..)| matches!(b.kind, BlockKind::Directive { .. }));
+                            .filter(|(b, ..)| matches!(b.kind, BlockKind::Container { .. }));
                         let own = self.own_count(
                             node,
                             children,
@@ -517,7 +531,7 @@ impl<'d> Writer<'d> {
         if parent_name == Some("columns") {
             let column = |edit: &EditBlock| match edit {
                 EditBlock::Node(node) => {
-                    matches!(&node.kind, EditKind::Directive { name, .. } if name == "column")
+                    matches!(&node.kind, EditKind::Container { name, .. } if name == "column")
                 }
                 EditBlock::Keep(_) => false,
             };
@@ -539,7 +553,7 @@ impl<'d> Writer<'d> {
         origin: Option<(&'d Block, usize)>,
     ) -> Result<usize> {
         let name = match &node.kind {
-            EditKind::Directive { name, .. } => Some(name.as_str()),
+            EditKind::Container { name, .. } => Some(name.as_str()),
             _ => None,
         };
         let inner = self.counts(children, origin.map(|o| o.0), name)?;
@@ -595,13 +609,13 @@ impl<'d> Writer<'d> {
             EditBlock::Node(node) => node,
         };
         Ok(match &node.kind {
-            EditKind::Item { children, .. } | EditKind::Directive { children, .. } => {
+            EditKind::Item { children, .. } | EditKind::Container { children, .. } => {
                 let origin = node
                     .span
                     .and_then(|s| self.ix.block(s))
                     .and_then(|i| i.block);
                 let name = match &node.kind {
-                    EditKind::Directive { name, .. } => Some(name.as_str()),
+                    EditKind::Container { name, .. } => Some(name.as_str()),
                     _ => None,
                 };
                 let inner = self.counts(children, origin, name)?;
@@ -623,7 +637,7 @@ impl<'d> Writer<'d> {
                 .max()
                 .unwrap_or(0),
             EditKind::Code { text, .. }
-            | EditKind::Fence { text, .. }
+            | EditKind::FencedBlock { text, .. }
             | EditKind::Math { text, .. }
             | EditKind::Html { text }
             | EditKind::Comment { text }
@@ -640,10 +654,10 @@ impl<'d> Writer<'d> {
     /// `floor` of a block as the page had it
     fn read_floor(&self, block: &Block) -> usize {
         match &block.kind {
-            BlockKind::Item { children, .. } | BlockKind::Directive { children, .. } => children
+            BlockKind::Item { children, .. } | BlockKind::Container { children, .. } => children
                 .iter()
                 .map(|child| match &child.kind {
-                    BlockKind::Directive { fence, .. } => *fence,
+                    BlockKind::Container { fence, .. } => *fence,
                     _ => self.read_floor(child),
                 })
                 .max()
@@ -654,7 +668,7 @@ impl<'d> Writer<'d> {
                 .max()
                 .unwrap_or(0),
             BlockKind::Code { text, .. }
-            | BlockKind::Fence { text, .. }
+            | BlockKind::FencedBlock { text, .. }
             | BlockKind::Math { text, .. }
             | BlockKind::Html { text }
             | BlockKind::Comment { text, .. }
@@ -692,19 +706,20 @@ impl<'d> Writer<'d> {
                     let prev_lead = if prev.on_marker { 0 } else { prev.lead };
                     (info.lead + prev_lead).saturating_sub(prev.orig_lead)
                 };
-                let line_start = layout::line_start(self.text(), b.0);
-                if lead == info.lead || line_start <= a.1 {
-                    self.copy_moved(Span(a.1, b.0), &info.chain, &container.chain);
+                let line_start = layout::line_start(self.text(), b.start);
+                if lead == info.lead || line_start <= a.end {
+                    self.copy_moved(Span::new(a.end, b.start), &info.chain, &container.chain);
                     // A block starting its line, as one moved in from the top level, has no prefix in the gap for
                     // copying to rewrite, so it gets the new one here
-                    if line_start == b.0 && line_start > a.1 && info.chain != container.chain {
+                    if line_start == b.start && line_start > a.end && info.chain != container.chain
+                    {
                         let prefix = container.chain.render();
                         self.push(&prefix);
                         self.out.extend(std::iter::repeat_n(' ', info.lead));
                     }
                     return info.lead;
                 }
-                self.copy_moved(Span(a.1, line_start), &info.chain, &container.chain);
+                self.copy_moved(Span::new(a.end, line_start), &info.chain, &container.chain);
                 let prefix = container.chain.render();
                 self.push(&prefix);
                 self.out.extend(std::iter::repeat_n(' ', lead));
@@ -713,8 +728,14 @@ impl<'d> Writer<'d> {
         }
         let blank = match (prev.item, style) {
             (Some(a), Some(b)) => !(same_list(a, b) && a.tight),
-            // The body starts on the line after the frontmatter
-            _ if prev.frontmatter => false,
+            // The body starts on the line after the frontmatter, but an anchor line is one only after a blank line
+            _ if prev.frontmatter => match edit {
+                EditBlock::Node(node) => matches!(node.kind, EditKind::AnchorLine { .. }),
+                EditBlock::Keep(_) => matches!(
+                    origin.and_then(|(_, info)| info.block).map(|b| &b.kind),
+                    Some(BlockKind::AnchorLine { .. })
+                ),
+            },
             (None, Some(b)) => {
                 let interrupts = b.kind == ListKind::Bullet || b.number == 1;
                 !(container.kind == Holder::Item && prev.first && prev.paragraph && interrupts)
@@ -817,7 +838,7 @@ impl<'d> Writer<'d> {
         // A kept block whose lead text carries attributes or an anchor other than its holder's now is written out
         if let EditBlock::Keep(keep) = edit {
             if !holder.matches(self.ix.carried(keep.span)) {
-                let (_, info) = origin.ok_or_else(|| Self::unknown("block", keep.span))?;
+                let (_, info) = origin.ok_or_else(|| Self::unknown(NodeKind::Block, keep.span))?;
                 let block = info.block.expect("blocks have a block");
                 let written = EditBlock::written(block);
                 return self.block(&written, origin, chain, lead, style, holder);
@@ -834,19 +855,20 @@ impl<'d> Writer<'d> {
         };
         let stayed_first =
             origin.is_some() && origin.map(|(span, _)| *span) == self.ix.root.first().copied();
-        let dashes = origin.is_none_or(|(span, _)| self.text()[span.0..span.1].starts_with('-'));
+        let dashes =
+            origin.is_none_or(|(span, _)| self.text()[span.start..span.end].starts_with('-'));
         if is_rule && dashes && !stayed_first && self.out.trim_start_matches('\u{feff}').is_empty()
         {
             let start = self.out.len();
             self.push("***");
             return Ok(Placed {
-                span: Span(start, self.out.len()),
+                span: Span::new(start, self.out.len()),
                 children: Vec::new(),
             });
         }
         let node = match edit {
             EditBlock::Keep(keep) => {
-                let (_, info) = origin.ok_or_else(|| Self::unknown("block", keep.span))?;
+                let (_, info) = origin.ok_or_else(|| Self::unknown(NodeKind::Block, keep.span))?;
                 let block = info.block.expect("blocks have a block");
                 let from = info.chain.with(Seg::Space(info.lead));
                 let to = chain.with(Seg::Space(lead));
@@ -871,10 +893,7 @@ impl<'d> Writer<'d> {
             EditKind::Paragraph { .. } | EditKind::Item { .. } | EditKind::Quote { .. }
         );
         if !takes_lead && !holder_lead.is_empty() {
-            return Err(SerializeError::Unwritable {
-                what: "attributes",
-                reason: "a list item's or quote's first block isn't a paragraph, so they have no lead text".into(),
-            });
+            return Err(Unwritable::LeadWithoutParagraph.into());
         }
         let own_anchor = block.and_then(block_anchor);
         let start = self.out.len();
@@ -935,7 +954,7 @@ impl<'d> Writer<'d> {
                 self.quote(children, block, &ctx)?
             }
             EditKind::Callout { children, .. } => self.callout(node, children, block, &ctx)?,
-            EditKind::Directive { children, .. } => self.directive(node, children, block, &ctx)?,
+            EditKind::Container { children, .. } => self.directive(node, children, block, &ctx)?,
             EditKind::Code { info, text, closed } => {
                 match block {
                     // Indented code stays indented while its text is the same
@@ -955,7 +974,7 @@ impl<'d> Writer<'d> {
                 }
                 Vec::new()
             }
-            EditKind::Fence {
+            EditKind::FencedBlock {
                 name,
                 version,
                 attrs,
@@ -981,9 +1000,9 @@ impl<'d> Writer<'d> {
                     }
                     None => {
                         // On a list item's marker line, a divider of the marker's character reads as a divider
-                        // of the whole line
+                        // of the whole line, as `- ---` or `1. - ---` does. The marker is the last one before it.
                         let line = &self.out[layout::line_start(&self.out, self.out.len())..];
-                        let marker = line.trim_start_matches([' ', '>']).chars().next();
+                        let marker = line.trim_end_matches([' ', '\t']).chars().next_back();
                         let dashes = !(self.item_start && marker == Some('-'));
                         self.push(if dashes { "---" } else { "***" });
                     }
@@ -1005,13 +1024,13 @@ impl<'d> Writer<'d> {
                 Vec::new()
             }
         };
-        let span = Span(start, self.out.len());
+        let span = Span::new(start, self.out.len());
         if !matches!(
             node.kind,
             EditKind::Item { .. }
                 | EditKind::Quote { .. }
                 | EditKind::Callout { .. }
-                | EditKind::Directive { .. }
+                | EditKind::Container { .. }
         ) {
             self.written.push(span);
         }
@@ -1069,7 +1088,7 @@ impl<'d> Writer<'d> {
         {
             let same_marker = orig_marker.of(text) == marker;
             let same_task = orig_task.is_some() == task.is_some();
-            let end = orig_children.first().map_or(span.1, |c| c.span.0);
+            let end = orig_children.first().map_or(span.end, |c| c.span.start);
             // A head running onto the next line, `-` alone before its first block, fits only that block
             let first_same = match (children.first(), orig_children.first()) {
                 (Some(EditBlock::Keep(k)), Some(f)) => k.span == f.span,
@@ -1082,11 +1101,11 @@ impl<'d> Writer<'d> {
             });
             if same_marker
                 && same_task
-                && (first_same || !layout::has_ending(&text[span.0..end]))
+                && (first_same || !layout::has_ending(&text[span.start..end]))
                 && (orig_task.is_none() || first_is_paragraph || first_same)
                 && (children.is_empty() == orig_children.is_empty())
             {
-                head = Some((span.0, end, *indent, orig_task.clone()));
+                head = Some((span.start, end, *indent, orig_task.clone()));
             }
         }
         // The item's blocks are indented under its marker
@@ -1096,13 +1115,13 @@ impl<'d> Writer<'d> {
         match head {
             Some((start, end, indent, orig_task)) => match (orig_task, task) {
                 (Some(t), Some(checked)) if t.checked != checked => {
-                    self.copy(start, t.span.0);
+                    self.copy(start, t.span.start);
                     self.push(if checked { "x" } else { " " });
-                    self.copy(t.span.1, end);
+                    self.copy(t.span.end, end);
                 }
                 _ => {
                     let from = self.orig_inner(ctx, Seg::Space(indent));
-                    self.copy_moved(Span(start, end), &from, &chain);
+                    self.copy_moved(Span::new(start, end), &from, &chain);
                 }
             },
             None => {
@@ -1197,12 +1216,12 @@ impl<'d> Writer<'d> {
         if let (Some(block), Some(orig), Some((span, info))) = (origin, orig_children, first) {
             if orig.first().map(|b| b.span) == Some(span) {
                 let from = self.orig_inner(ctx, Seg::Quote);
-                self.copy_moved(Span(block.span.0, span.0), &from, chain);
+                self.copy_moved(Span::new(block.span.start, span.start), &from, chain);
                 return Ok(info.lead);
             }
         }
         if let (Some(block), Some([]), true) = (origin, orig_children, children.is_empty()) {
-            self.copy(block.span.0, block.span.1);
+            self.copy(block.span.start, block.span.end);
             return Ok(0);
         }
         if !children.is_empty() {
@@ -1229,9 +1248,9 @@ impl<'d> Writer<'d> {
             }),
         ) = (origin, orig_children, last)
         {
-            if orig.last().map(|b| b.span) == Some(span) && span.1 < block.span.1 {
+            if orig.last().map(|b| b.span) == Some(span) && span.end < block.span.end {
                 let from = self.orig_inner(ctx, Seg::Quote);
-                self.copy_moved(Span(span.1, block.span.1), &from, chain);
+                self.copy_moved(Span::new(span.end, block.span.end), &from, chain);
             }
         }
     }
@@ -1297,8 +1316,8 @@ impl<'d> Writer<'d> {
             spans.extend(x.as_ref().map(|x| x.span));
             inline::Layout {
                 spans,
-                start: span.0,
-                end: line_end(span.0),
+                start: span.start,
+                end: line_end(span.start),
                 start_ok: k == kind && m == metadata && f == fold,
                 end_ok: true,
             }
@@ -1332,7 +1351,11 @@ impl<'d> Writer<'d> {
         {
             if orig.first().map(|b| b.span) == Some(*first_span) {
                 let from = self.orig_inner(ctx, Seg::Quote);
-                self.copy_moved(Span(line_end(span.0), first_span.0), &from, &chain);
+                self.copy_moved(
+                    Span::new(line_end(span.start), first_span.start),
+                    &from,
+                    &chain,
+                );
                 first_lead = info.lead;
                 copied = true;
             }
@@ -1362,7 +1385,7 @@ impl<'d> Writer<'d> {
         origin: Option<&'d Block>,
         ctx: &BlockCtx,
     ) -> Result<Vec<Placed>> {
-        let EditKind::Directive {
+        let EditKind::Container {
             name,
             title,
             attrs,
@@ -1375,14 +1398,14 @@ impl<'d> Writer<'d> {
         };
         let opening = format!(":::{name}");
         let is_identity = matches!(
-            crate::parse::colon_line(&opening),
-            Some(crate::parse::ColonLine::Open { identity: (3, end), .. }) if end == opening.len()
+            crate::syntax::colon_line(&opening),
+            Some(crate::syntax::ColonLine::Open { identity: (3, end), .. }) if end == opening.len()
         );
         if !is_identity {
-            return Err(SerializeError::Unwritable {
-                what: "container",
-                reason: format!("{name:?} isn't a container's identity"),
-            });
+            return Err(Unwritable::ContainerName {
+                name: name.to_string(),
+            }
+            .into());
         }
         let text = self.text();
         let last_in_container = self.last_in_container;
@@ -1390,7 +1413,7 @@ impl<'d> Writer<'d> {
             Some(Block {
                 span,
                 kind:
-                    BlockKind::Directive {
+                    BlockKind::Container {
                         name: n,
                         fence,
                         title: t,
@@ -1415,8 +1438,8 @@ impl<'d> Writer<'d> {
             spans.extend(x.as_ref().map(|x| x.span));
             inline::Layout {
                 spans,
-                start: span.0,
-                end: line_end(span.0),
+                start: span.start,
+                end: line_end(span.start),
                 start_ok: n == name && f == fence,
                 end_ok: true,
             }
@@ -1450,7 +1473,11 @@ impl<'d> Writer<'d> {
         {
             if orig_c.first().map(|b| b.span) == Some(*first_span) {
                 let from = ctx.from_parent.clone().unwrap_or_else(|| chain.clone());
-                self.copy_moved(Span(line_end(span.0), first_span.0), &from, &chain);
+                self.copy_moved(
+                    Span::new(line_end(span.start), first_span.start),
+                    &from,
+                    &chain,
+                );
                 first_lead = info.lead;
                 copied = true;
             }
@@ -1471,7 +1498,7 @@ impl<'d> Writer<'d> {
         }
         let container = Container {
             chain: chain.clone(),
-            kind: Holder::Directive,
+            kind: Holder::Container,
             first_lead,
             origin,
             name: Some(name.as_str()),
@@ -1485,14 +1512,14 @@ impl<'d> Writer<'d> {
         let last_origin = last.and_then(|p| p.origin);
         let orig_close = orig.and_then(|(span, _, f, _, _, c, ch, _)| {
             let from = match ch.last() {
-                Some(b) => b.span.1,
-                None => line_end(span.0),
+                Some(b) => b.span.end,
+                None => line_end(span.start),
             };
             let last_same = match ch.last() {
                 Some(b) => last_origin == Some(b.span) || first_written.is_some(),
                 None => first_written.is_none(),
             };
-            (c && f == fence && last_same && from < span.1).then_some(Span(from, span.1))
+            (c && f == fence && last_same && from < span.end).then(|| Span::new(from, span.end))
         });
         if let Some(close) = orig_close {
             let from = ctx.from_parent.clone().unwrap_or_else(|| chain.clone());
@@ -1519,8 +1546,8 @@ impl<'d> Writer<'d> {
                 .ix
                 .block(keep.span)
                 .and_then(|i| i.block)
-                .is_some_and(|b| matches!(b.kind, BlockKind::Directive { .. })),
-            EditBlock::Node(node) => matches!(node.kind, EditKind::Directive { .. }),
+                .is_some_and(|b| matches!(b.kind, BlockKind::Container { .. })),
+            EditBlock::Node(node) => matches!(node.kind, EditKind::Container { .. }),
         }
     }
 
@@ -1535,18 +1562,15 @@ impl<'d> Writer<'d> {
         ctx: &BlockCtx,
     ) -> Result<()> {
         if layout::has_ending(info) {
-            return Err(SerializeError::Unwritable {
-                what: "code block",
-                reason: "its info string holds a line ending".into(),
-            });
+            return Err(Unwritable::CodeInfoLineEnding.into());
         }
         let original = self.text();
         // A fence longer than any run of its character that starts a line inside
         // A backtick fence whose first word has a block's form would read as that block, so code takes tildes
         let first_word = info.split_whitespace().next().unwrap_or("");
         let is_block = !matches!(
-            crate::parse::fence_word(first_word),
-            crate::parse::FenceWord::Code
+            crate::syntax::fence_word(first_word),
+            crate::syntax::FenceWord::Code
         );
         let fence_char = if info.contains('`') || (is_block && is_code) {
             '~'
@@ -1566,7 +1590,7 @@ impl<'d> Writer<'d> {
                         text: t,
                         ..
                     }
-                    | BlockKind::Fence {
+                    | BlockKind::FencedBlock {
                         info: i,
                         closed: c,
                         source,
@@ -1578,13 +1602,13 @@ impl<'d> Writer<'d> {
         };
         let own = ctx.own.clone();
         if let Some((span, i, c, source, t)) = orig {
-            let open = &original[span.0..source.0];
+            let open = &original[span.start..source.start];
             let open_char = open.chars().next().unwrap_or('`');
             let open_len = open.chars().take_while(|&ch| ch == open_char).count();
             let needed = fence_needed(text, open_char);
             if i == info && open_len >= needed && !(open_char == '`' && info.contains('`')) {
                 let from = ctx.from.clone().unwrap_or_else(|| own.clone());
-                self.copy_moved(Span(span.0, source.0), &from, &own);
+                self.copy_moved(Span::new(span.start, source.start), &from, &own);
                 if !open.ends_with(['\n', '\r']) {
                     // An unclosed fence on the page's last line
                     let nl = self.nl();
@@ -1596,7 +1620,7 @@ impl<'d> Writer<'d> {
                     self.code_lines(text, &own);
                 }
                 if c && closed {
-                    self.copy_moved_lines(Span(source.1, span.1), &from, &own);
+                    self.copy_moved_lines(Span::new(source.end, span.end), &from, &own);
                 } else if closed || !self.last_in_container {
                     let prefix = own.render();
                     self.push(&prefix);
@@ -1623,16 +1647,16 @@ impl<'d> Writer<'d> {
 
     /// Original lines that each start at a line start, such as a code block's source, with `from` stripped
     fn copy_moved_lines(&mut self, span: Span, from: &Chain, to: &Chain) {
-        if span.0 >= span.1 {
+        if span.start >= span.end {
             return;
         }
         if from == to {
-            self.copy(span.0, span.1);
+            self.copy(span.start, span.end);
             return;
         }
         let text = self.ix.text;
-        let mut offset = span.0;
-        for line in layout::lines_inclusive(&text[span.0..span.1]) {
+        let mut offset = span.start;
+        for line in layout::lines_inclusive(&text[span.start..span.end]) {
             let (body, _) = layout::split_ending(line);
             let stripped = layout::strip(body, from, false);
             let rest = &body[stripped.pos..];
@@ -1685,10 +1709,7 @@ impl<'d> Writer<'d> {
     ) -> Result<()> {
         let same_text = matches!(origin, Some(Block { kind: BlockKind::Math { text: t, .. }, .. }) if t == text);
         if !same_text && layout::lines(text).any(|l| l.trim() == "$$") {
-            return Err(SerializeError::Unwritable {
-                what: "math block",
-                reason: "a line inside it is `$$`".into(),
-            });
+            return Err(Unwritable::MathBlockFence.into());
         }
         if let Some(Block {
             span,
@@ -1702,14 +1723,14 @@ impl<'d> Writer<'d> {
         {
             let to = ctx.own.clone();
             let from = ctx.from.clone().unwrap_or_else(|| to.clone());
-            self.copy_moved(Span(span.0, source.0), &from, &to);
+            self.copy_moved(Span::new(span.start, source.start), &from, &to);
             if t == text {
                 self.copy_moved_lines(*source, &from, &to);
             } else {
                 self.code_lines(text, &to);
             }
             if *c && closed {
-                self.copy_moved_lines(Span(source.1, span.1), &from, &to);
+                self.copy_moved_lines(Span::new(source.end, span.end), &from, &to);
             } else if closed || !self.last_in_container {
                 let prefix = to.render();
                 self.push(&prefix);
@@ -1807,8 +1828,8 @@ fn block_anchor(block: &Block) -> Option<String> {
         | BlockKind::Item { anchor, .. }
         | BlockKind::Quote { anchor, .. }
         | BlockKind::Callout { anchor, .. }
-        | BlockKind::Directive { anchor, .. }
-        | BlockKind::Fence { anchor, .. } => anchor.as_ref().map(|a| a.id.clone()),
+        | BlockKind::Container { anchor, .. }
+        | BlockKind::FencedBlock { anchor, .. } => anchor.as_ref().map(|a| a.id.clone()),
         _ => None,
     }
 }
@@ -1824,7 +1845,7 @@ fn fence_info(
 ) -> Result<String> {
     if let Some(Block {
         kind:
-            BlockKind::Fence {
+            BlockKind::FencedBlock {
                 name: n,
                 version: v,
                 attrs: a,
@@ -1845,7 +1866,7 @@ fn fence_info(
             return Ok(info.clone());
         }
     }
-    let identity = if crate::parse::is_party_identity(name) {
+    let identity = if crate::syntax::is_party_identity(name) {
         name.to_string()
     } else if name.is_empty() {
         "kioku".to_string()
@@ -1853,10 +1874,10 @@ fn fence_info(
         if !name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
             || !name.as_bytes()[0].is_ascii_alphabetic()
         {
-            return Err(SerializeError::Unwritable {
-                what: "fenced block",
-                reason: format!("{name:?} isn't a block's family"),
-            });
+            return Err(Unwritable::FencedBlockName {
+                name: name.to_string(),
+            }
+            .into());
         }
         match version.or_else(|| crate::fence_version(name)) {
             Some(v) => format!("kioku-{name}@{v}"),
@@ -1883,9 +1904,9 @@ fn same_kind(block: &BlockKind, edit: &EditKind) -> bool {
             | (BlockKind::Item { .. }, EditKind::Item { .. })
             | (BlockKind::Quote { .. }, EditKind::Quote { .. })
             | (BlockKind::Callout { .. }, EditKind::Callout { .. })
-            | (BlockKind::Directive { .. }, EditKind::Directive { .. })
+            | (BlockKind::Container { .. }, EditKind::Container { .. })
             | (BlockKind::Code { .. }, EditKind::Code { .. })
-            | (BlockKind::Fence { .. }, EditKind::Fence { .. })
+            | (BlockKind::FencedBlock { .. }, EditKind::FencedBlock { .. })
             | (BlockKind::Math { .. }, EditKind::Math { .. })
             | (BlockKind::Table { .. }, EditKind::Table { .. })
             | (BlockKind::Rule, EditKind::Rule)
@@ -1915,18 +1936,18 @@ fn map_through(anchors: &[(usize, usize)], at: usize) -> usize {
 
 /// A kept block's places, its children's mapped the same way
 fn placed_original(block: &Block, map: &dyn Fn(usize) -> usize) -> Placed {
-    let span = Span(map(block.span.0), map(block.span.1));
+    let span = Span::new(map(block.span.start), map(block.span.end));
     let children = match &block.kind {
         BlockKind::Item { children, .. }
         | BlockKind::Quote { children, .. }
         | BlockKind::Callout { children, .. }
-        | BlockKind::Directive { children, .. } => {
+        | BlockKind::Container { children, .. } => {
             children.iter().map(|c| placed_original(c, map)).collect()
         }
         BlockKind::Table { rows, .. } => rows
             .iter()
             .map(|r| Placed {
-                span: Span(map(r.span.0), map(r.span.1)),
+                span: Span::new(map(r.span.start), map(r.span.end)),
                 children: Vec::new(),
             })
             .collect(),
@@ -1941,12 +1962,12 @@ fn cut(runs: &[Run], written: &[Span]) -> Vec<Run> {
     let mut w = 0;
     for &(start, end, at) in runs {
         let mut pieces = vec![(start, end, at)];
-        while w < written.len() && written[w].1 <= at {
+        while w < written.len() && written[w].end <= at {
             w += 1;
         }
         let mut k = w;
-        while k < written.len() && written[k].0 < at + (end - start) {
-            let Span(ws, we) = written[k];
+        while k < written.len() && written[k].start < at + (end - start) {
+            let Span { start: ws, end: we } = written[k];
             let mut next = Vec::new();
             for (s, e, a) in pieces {
                 let (lo, hi) = (a, a + (e - s));
@@ -1980,8 +2001,8 @@ fn changes(runs: &[Run], original_len: usize, output_len: usize) -> Vec<Change> 
         }
         if start > o || at > p {
             out.push(Change {
-                original: Span(o, start),
-                output: Span(p, at),
+                original: Span::new(o, start),
+                output: Span::new(p, at),
             });
         }
         o = end;
@@ -1989,8 +2010,8 @@ fn changes(runs: &[Run], original_len: usize, output_len: usize) -> Vec<Change> 
     }
     if o < original_len || p < output_len {
         out.push(Change {
-            original: Span(o, original_len),
-            output: Span(p, output_len),
+            original: Span::new(o, original_len),
+            output: Span::new(p, output_len),
         });
     }
     out
@@ -1998,10 +2019,6 @@ fn changes(runs: &[Run], original_len: usize, output_len: usize) -> Vec<Change> 
 
 /// Attributes as a writer writes them, in the registry's order, see [`canonical_entries`](crate::canonical_entries)
 pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
-    let unwritable = |reason: String| SerializeError::Unwritable {
-        what: "attributes",
-        reason,
-    };
     let identifier = |s: &str| {
         s.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
             && s.chars()
@@ -2009,19 +2026,17 @@ pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
     };
     let sorted = crate::registry::canonical_entries(entries);
     if sorted.is_empty() {
-        return Err(unwritable("there are none".into()));
+        return Err(Unwritable::EmptyAttributes.into());
     }
     let mut parts = Vec::with_capacity(sorted.len());
     for entry in &sorted {
         parts.push(match entry {
             Attr::Pair { key, value } => {
                 if !identifier(key) {
-                    return Err(unwritable(format!("{key:?} isn't a key")));
+                    return Err(Unwritable::AttributeKey { key: key.clone() }.into());
                 }
                 if value.contains(['{', '}', '\n', '\r']) {
-                    return Err(unwritable(format!(
-                        "the value of {key} holds a brace or a line ending"
-                    )));
+                    return Err(Unwritable::AttributeValue { key: key.clone() }.into());
                 }
                 let bare = !value.is_empty()
                     && !value.contains(|c: char| c.is_whitespace() || matches!(c, '"' | '\''));
@@ -2035,7 +2050,7 @@ pub(crate) fn attrs_text(entries: &[Attr]) -> Result<String> {
             Attr::Id { id } if identifier(id) => format!("#{id}"),
             Attr::Class { class } if identifier(class) => format!(".{class}"),
             Attr::Id { id: name } | Attr::Class { class: name } => {
-                return Err(unwritable(format!("{name:?} isn't a name")))
+                return Err(Unwritable::AttributeName { name: name.clone() }.into())
             }
         });
     }

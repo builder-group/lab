@@ -10,8 +10,9 @@
 #![allow(dead_code)]
 
 use kioku_markdown::{
-    check, parse, serialize, Block, BlockKind, Document, EditBlock, EditDocument, EditInline,
-    EditInlineKind, EditInlineNode, EditKind, EditNode, Inline, InlineKind, Output, Span,
+    parse, serialize, Block, BlockKind, Document, EditBlock, EditDocument, EditInline,
+    EditInlineKind, EditInlineNode, EditKind, EditNode, Inline, InlineKind, Output, SaveError,
+    Span,
 };
 use serde_json::Value;
 
@@ -22,7 +23,7 @@ pub fn untouched(document: &Document) -> EditDocument {
 pub fn opened(document: &Document) -> EditDocument {
     fn open(block: &Block) -> EditBlock {
         if has_children(block) {
-            EditBlock::Node(Box::new(EditNode::from_block(block, &open)))
+            EditBlock::Node(Box::new(EditNode::from_block(block, open)))
         } else {
             EditBlock::keep(block)
         }
@@ -46,7 +47,7 @@ fn has_children(block: &Block) -> bool {
         BlockKind::Item { .. }
             | BlockKind::Quote { .. }
             | BlockKind::Callout { .. }
-            | BlockKind::Directive { .. }
+            | BlockKind::Container { .. }
     )
 }
 
@@ -55,7 +56,7 @@ fn children(block: &Block) -> &[Block] {
         BlockKind::Item { children, .. }
         | BlockKind::Quote { children, .. }
         | BlockKind::Callout { children, .. }
-        | BlockKind::Directive { children, .. } => children,
+        | BlockKind::Container { children, .. } => children,
         _ => &[],
     }
 }
@@ -119,7 +120,7 @@ pub fn edit_deepest(document: &Document, keep_line: bool) -> Option<(EditDocumen
                 BlockKind::Item { children, .. }
                 | BlockKind::Quote { children, .. }
                 | BlockKind::Callout { children, .. }
-                | BlockKind::Directive { children, .. } => &mut children[i],
+                | BlockKind::Container { children, .. } => &mut children[i],
                 _ => unreachable!("the path runs through containers"),
             };
         }
@@ -146,7 +147,7 @@ pub fn edit_deepest(document: &Document, keep_line: bool) -> Option<(EditDocumen
 
     fn rebuild(block: &Block, path: &[usize], keep_line: bool) -> EditBlock {
         if path.is_empty() {
-            let mut node = EditNode::from_block(block, &EditBlock::keep);
+            let mut node = EditNode::from_block(block, EditBlock::keep);
             let content = match &mut node.kind {
                 EditKind::Paragraph { content, .. } | EditKind::Heading { content, .. } => content,
                 _ => unreachable!("the path ends at a line"),
@@ -193,12 +194,12 @@ pub fn edit_deepest(document: &Document, keep_line: bool) -> Option<(EditDocumen
                 }
             })
             .collect();
-        let mut node = EditNode::from_block(block, &EditBlock::keep);
+        let mut node = EditNode::from_block(block, EditBlock::keep);
         match &mut node.kind {
             EditKind::Item { children, .. }
             | EditKind::Quote { children, .. }
             | EditKind::Callout { children, .. }
-            | EditKind::Directive { children, .. } => *children = child_edits,
+            | EditKind::Container { children, .. } => *children = child_edits,
             _ => unreachable!("the path runs through containers"),
         }
         EditBlock::Node(Box::new(node))
@@ -235,7 +236,7 @@ pub fn lift_children(document: &Document) -> Option<(EditDocument, Document)> {
             BlockKind::Item { children, .. }
             | BlockKind::Quote { children, .. }
             | BlockKind::Callout { children, .. }
-            | BlockKind::Directive { children, .. } => children,
+            | BlockKind::Container { children, .. } => children,
             _ => unreachable!("the path runs through containers"),
         }
     }
@@ -258,12 +259,12 @@ pub fn lift_children(document: &Document) -> Option<(EditDocument, Document)> {
                 out.push(EditBlock::keep(block));
                 continue;
             }
-            let mut node = EditNode::from_block(block, &EditBlock::keep);
+            let mut node = EditNode::from_block(block, EditBlock::keep);
             let edits = match &mut node.kind {
                 EditKind::Item { children, .. }
                 | EditKind::Quote { children, .. }
                 | EditKind::Callout { children, .. }
-                | EditKind::Directive { children, .. } => children,
+                | EditKind::Container { children, .. } => children,
                 _ => unreachable!("the path runs through containers"),
             };
             if path.len() == 1 {
@@ -338,9 +339,10 @@ pub fn meaning(document: &Document) -> Value {
 
 /// Serializes and guards, as the save path does
 pub fn save(edit: &EditDocument, original: &str) -> Result<Output, String> {
-    let output = serialize(edit, original).map_err(|e| format!("serialize: {e}"))?;
-    check(original, &output.text, &output.changes).map_err(|e| format!("guard: {e}"))?;
-    Ok(output)
+    serialize(edit, original).map_err(|error| match error {
+        SaveError::Refused(error) => format!("guard: {error}"),
+        error => format!("serialize: {error}"),
+    })
 }
 
 /// Every placed span matches the output's parse: the same blocks at the same bytes

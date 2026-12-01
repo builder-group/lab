@@ -43,7 +43,7 @@ fn links_and_dates_in_code_dont_count() {
     assert_eq!(targets, ["E"]);
     assert_eq!(found.dates.len(), 1);
     assert_eq!(
-        &text[found.dates[0].span.0..found.dates[0].span.1],
+        &text[found.dates[0].span.start..found.dates[0].span.end],
         "@2026-12-02"
     );
 }
@@ -58,14 +58,14 @@ fn extract_finds_links_at_every_depth() {
         .map(|link| link.target.as_str())
         .collect();
     assert_eq!(targets, ["Title link", "In a title", "Cell"]);
-    assert_eq!(found.directives[0].name, "toggle");
+    assert_eq!(found.containers[0].name, "toggle");
 }
 
 #[test]
 fn spans_are_bytes_in_the_original_text() {
     let text = "\u{feff}# Café {color=red}\r\n\r\n- [x] Done @2026-12-02\r\n";
     let document = parse(text);
-    let at = |span: Span| &text[span.0..span.1];
+    let at = |span: Span| &text[span.start..span.end];
     let BlockKind::Heading { content, attrs, .. } = &document.blocks[0].kind else {
         panic!("a heading first");
     };
@@ -92,7 +92,7 @@ fn spans_are_bytes_in_the_original_text() {
 #[test]
 fn a_directive_title_is_inline_markdown_with_colons() {
     let text = ":::toggle Day 1: **Arrival** {level=2}\nBody\n:::\n";
-    let BlockKind::Directive {
+    let BlockKind::Container {
         name,
         title,
         attrs,
@@ -107,7 +107,10 @@ fn a_directive_title_is_inline_markdown_with_colons() {
     assert!(*closed);
     assert_eq!(attrs.as_ref().and_then(|a| a.get("level")), Some("2"));
     let title = title.as_ref().expect("a title");
-    assert_eq!(&text[title.span.0..title.span.1], "Day 1: **Arrival**");
+    assert_eq!(
+        &text[title.span.start..title.span.end],
+        "Day 1: **Arrival**"
+    );
     assert!(matches!(title.content[1].kind, InlineKind::Strong { .. }));
     assert_eq!(children.len(), 1);
 }
@@ -126,7 +129,7 @@ fn a_line_that_would_start_a_block_reads_as_text_inline() {
         panic!("text first");
     };
     assert_eq!(text, "1. Intro ");
-    assert_eq!(content[0].span, Span(0, 9));
+    assert_eq!(content[0].span, Span::new(0, 9));
     assert!(matches!(content[1].kind, InlineKind::Emph { .. }));
 }
 

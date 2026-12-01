@@ -83,9 +83,9 @@ pub fn split(text: &str) -> Option<Split<'_>> {
     let front = kioku_markdown::frontmatter(text)?;
     let body = front.body(text);
     Some(Split {
-        open: &text[..front.yaml.0],
+        open: &text[..front.yaml.start],
         yaml: front.yaml.of(text),
-        close: &text[front.yaml.1..body],
+        close: &text[front.yaml.end..body],
         body: &text[body..],
     })
 }

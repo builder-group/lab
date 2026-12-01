@@ -60,7 +60,7 @@ pub fn of(properties: &Map<String, Value>, markdown: &Document, path: &str) -> T
             source: Source::Key,
         };
     }
-    if let Some(heading) = &markdown.title {
+    if let Some(heading) = &markdown.leading_heading {
         return Title {
             text: heading.text.clone(),
             source: Source::Heading,
@@ -117,10 +117,10 @@ fn text_of(value: &Value) -> String {
 pub fn with_title(text: &str, title: &str, is_new: bool) -> Result<String, Refusal> {
     let has_key = frontmatter::read(text)?.contains_key(TITLE_KEY);
     let document = kioku_markdown::parse(text);
-    let Some(heading) = document.title.filter(|_| !is_new && !has_key) else {
+    let Some(heading) = document.leading_heading.filter(|_| !is_new && !has_key) else {
         return with_key(text, title, is_new);
     };
-    let mut end = heading.span.1;
+    let mut end = heading.span.end;
     while let Some(rest) = text.get(end..) {
         let line = rest.find('\n').map_or(rest, |at| &rest[..=at]);
         if line.is_empty() || !line.trim().is_empty() {
@@ -128,7 +128,7 @@ pub fn with_title(text: &str, title: &str, is_new: bool) -> Result<String, Refus
         }
         end += line.len();
     }
-    let without = format!("{}{}", &text[..heading.span.0], &text[end..]);
+    let without = format!("{}{}", &text[..heading.span.start], &text[end..]);
     let written = with_key(&without, title, false)?;
     if read("", &written).source != Source::Key {
         return Err(Refusal::Unsafe);

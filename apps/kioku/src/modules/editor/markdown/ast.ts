@@ -12,8 +12,8 @@ export type TSpan = [number, number];
 
 export interface TMdDocument {
 	frontmatter?: { span: TSpan; yaml: TSpan };
-	/** The title a leading level-1 heading gives, `blocks[0]`, when the frontmatter has no `title:` */
-	title?: { span: TSpan; text: string };
+	/** The body's first block when it's a level-1 heading, which titles a page without `title:` */
+	leading_heading?: { span: TSpan; text: string };
 	blocks: TMdBlock[];
 }
 
@@ -64,7 +64,7 @@ export type TMdBlock = { span: TSpan } & (
 			children: TMdBlock[];
 	  }
 	| {
-			type: 'directive';
+			type: 'container';
 			name: string;
 			fence: number;
 			title?: TMdLine;
@@ -85,7 +85,7 @@ export type TMdBlock = { span: TSpan } & (
 			text: string;
 	  }
 	| {
-			type: 'fence';
+			type: 'fenced_block';
 			/** The family after `kioku-`, or a third party's whole identity */
 			name: string;
 			/** The `@N` written; without one it reads as the current version */
@@ -176,7 +176,7 @@ export type TEditNode = { span?: TSpan } & (
 			children: TEditBlock[];
 	  }
 	| {
-			type: 'directive';
+			type: 'container';
 			name: string;
 			title?: TEditInline[];
 			attrs?: TEditAttrs;
@@ -185,7 +185,7 @@ export type TEditNode = { span?: TSpan } & (
 	  }
 	| { type: 'code'; info?: string; text: string; closed?: boolean }
 	| {
-			type: 'fence';
+			type: 'fenced_block';
 			name: string;
 			/** Without one, the family's current version */
 			version?: number;
@@ -337,9 +337,9 @@ export function blockToEdit(block: TMdBlock): TEditNode {
 				attrs: attrs(block.attrs),
 				children: children(block.children)
 			};
-		case 'directive':
+		case 'container':
 			return {
-				type: 'directive',
+				type: 'container',
 				name: block.name,
 				title: block.title != null ? inline(block.title.content) : undefined,
 				attrs: attrs(block.attrs),
@@ -348,9 +348,9 @@ export function blockToEdit(block: TMdBlock): TEditNode {
 			};
 		case 'code':
 			return { type: 'code', info: block.info, text: block.text, closed: block.closed };
-		case 'fence':
+		case 'fenced_block':
 			return {
-				type: 'fence',
+				type: 'fenced_block',
 				name: block.name,
 				version: block.version,
 				attrs: attrs(block.attrs),

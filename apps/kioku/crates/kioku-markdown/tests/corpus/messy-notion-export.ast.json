@@ -47,7 +47,7 @@
           164
         ],
         "text": "database: Folders/Reviews\n",
-        "type": "fence"
+        "type": "fenced_block"
       },
       {
         "children": [
@@ -80,7 +80,7 @@
               302
             ],
             "text": "database: Folders/Reviews\n# The export doesn't say how Notion sorted it\n",
-            "type": "fence"
+            "type": "fenced_block"
           }
         ],
         "indent": 2,
@@ -1041,8 +1041,8 @@
     }
   },
   "extract": {
+    "containers": [],
     "dates": [],
-    "directives": [],
     "fences": [
       {
         "name": "view",

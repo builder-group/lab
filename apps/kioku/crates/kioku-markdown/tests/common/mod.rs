@@ -28,10 +28,10 @@ pub fn check(text: &str, document: &Document) -> Report {
         report: Report::default(),
     };
     if let Some(frontmatter) = &document.frontmatter {
-        checker.bounds("frontmatter", frontmatter.span, Span(0, text.len()));
+        checker.bounds("frontmatter", frontmatter.span, Span::new(0, text.len()));
         checker.bounds("frontmatter yaml", frontmatter.yaml, frontmatter.span);
     }
-    checker.blocks(&document.blocks, Span(0, text.len()));
+    checker.blocks(&document.blocks, Span::new(0, text.len()));
     checker.report
 }
 
@@ -53,7 +53,7 @@ impl Checker<'_> {
     fn error(&mut self, what: &str, span: Span, message: String) {
         let source: String = self
             .text
-            .get(span.0..span.1)
+            .get(span.start..span.end)
             .unwrap_or("<bad span>")
             .chars()
             .take(80)
@@ -64,8 +64,9 @@ impl Checker<'_> {
     }
 
     fn bounds(&mut self, what: &str, span: Span, parent: Span) -> bool {
-        let fits = span.0 <= span.1 && span.0 >= parent.0 && span.1 <= parent.1;
-        if !fits || !self.text.is_char_boundary(span.0) || !self.text.is_char_boundary(span.1) {
+        let fits = span.start <= span.end && span.start >= parent.start && span.end <= parent.end;
+        if !fits || !self.text.is_char_boundary(span.start) || !self.text.is_char_boundary(span.end)
+        {
             self.error(
                 what,
                 span,
@@ -79,14 +80,14 @@ impl Checker<'_> {
     fn siblings(&mut self, what: &str, spans: impl Iterator<Item = Span>) {
         let mut end = 0;
         for span in spans {
-            if span.0 < end {
+            if span.start < end {
                 self.error(
                     what,
                     span,
                     format!("overlaps the node before it, which ends at {end}"),
                 );
             }
-            end = end.max(span.1);
+            end = end.max(span.end);
         }
     }
 
@@ -124,7 +125,7 @@ impl Checker<'_> {
             BlockKind::Callout {
                 title, children, ..
             }
-            | BlockKind::Directive {
+            | BlockKind::Container {
                 title, children, ..
             } => {
                 if let Some(title) = title {
@@ -148,16 +149,12 @@ impl Checker<'_> {
                 }
             }
             BlockKind::Code { source, .. }
-            | BlockKind::Fence { source, .. }
+            | BlockKind::FencedBlock { source, .. }
             | BlockKind::Math { source, .. } => {
                 self.bounds("code source", *source, block.span);
             }
-            BlockKind::Rule
-            | BlockKind::Html { .. }
-            | BlockKind::Comment { .. }
-            | BlockKind::Footnote { .. }
-            | BlockKind::Definition { .. }
-            | BlockKind::AnchorLine { .. } => {}
+            // The other blocks hold no nodes
+            _ => {}
         }
     }
 
@@ -170,7 +167,7 @@ impl Checker<'_> {
         self.report.checked += 1;
         let expected = shape(&block_value(block), None);
         // A block's last line ends with its line ending, which an unclosed fence's text holds
-        let ending = line_ending(&self.text[block.span.1..]);
+        let ending = line_ending(&self.text[block.span.end..]);
         // How far the block is indented within its container isn't known here, such as a nested list's marker
         // written two spaces in, so up to three columns of it are tried
         let mut first = None;
@@ -186,7 +183,7 @@ impl Checker<'_> {
                 }
             }
             if found.as_ref().is_some_and(|b| shape(b, None) == expected) {
-                let spans = shape(&block_value(block), Some(block.span.0 as i64));
+                let spans = shape(&block_value(block), Some(block.span.start as i64));
                 if lead == 0
                     && !dedented.shifted
                     && found.as_ref().map(|b| shape(b, Some(0))) != Some(spans)
@@ -252,7 +249,7 @@ impl Checker<'_> {
     }
 
     fn inline(&mut self, node: &Inline) {
-        let source = &self.text[node.span.0..node.span.1];
+        let source = &self.text[node.span.start..node.span.end];
         match &node.kind {
             InlineKind::SoftBreak | InlineKind::LineBreak => {
                 if !source.ends_with('\n') {
@@ -333,7 +330,7 @@ impl Checker<'_> {
                 format!("parses to {}", brief(&inlines_value(&found))),
             );
         } else if !shifted
-            && shape(&inlines_value(&found), Some(0)) != shape(&expected, Some(span.0 as i64))
+            && shape(&inlines_value(&found), Some(0)) != shape(&expected, Some(span.start as i64))
         {
             self.error(what, span, "parses with other spans".into());
         }
@@ -351,9 +348,9 @@ pub struct Dedented {
 
 /// `lead` keeps that many columns of the first line's indent, as spaces before it
 pub fn dedent(text: &str, span: Span, lead: usize) -> Option<Dedented> {
-    let source = &text[span.0..span.1];
-    let line_start = text[..span.0].rfind('\n').map_or(0, |i| i + 1);
-    let indent = (span.0 - line_start).checked_sub(lead)?;
+    let source = &text[span.start..span.end];
+    let line_start = text[..span.start].rfind('\n').map_or(0, |i| i + 1);
+    let indent = (span.start - line_start).checked_sub(lead)?;
     let mut out = Dedented {
         text: " ".repeat(lead),
         shifted: lead > 0,
@@ -379,10 +376,10 @@ pub fn dedent(text: &str, span: Span, lead: usize) -> Option<Dedented> {
 /// Spans moved back by the `[` a link's text was wrapped in
 fn shift(nodes: &mut [Inline]) {
     for node in nodes {
-        node.span = Span(node.span.0 - 1, node.span.1 - 1);
+        node.span = Span::new(node.span.start - 1, node.span.end - 1);
         match &mut node.kind {
             InlineKind::Span { attrs, children } => {
-                attrs.span = Span(attrs.span.0 - 1, attrs.span.1 - 1);
+                attrs.span = Span::new(attrs.span.start - 1, attrs.span.end - 1);
                 shift(children);
             }
             InlineKind::Emph { children }

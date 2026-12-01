@@ -9,8 +9,9 @@
 use comrak::nodes::{AstNode, NodeValue};
 use comrak::{parse_document, Arena};
 
-use super::{options, syntax, Ctx, MAX_DEPTH};
+use super::{options, Ctx, MAX_DEPTH};
 use crate::ast::{Anchor, Attrs, Inline, InlineKind, Span, UNDERLINE};
+use crate::syntax;
 use crate::{attrs, date};
 
 /// Marks a value byte inside an escape or entity, where a text node can't be split
@@ -125,106 +126,98 @@ impl Ctx<'_> {
         let Some(bar) = source.find('|') else {
             return Vec::new();
         };
-        let end = span.0 + source.trim_end_matches(']').len();
-        let start = span.0 + bar + 1;
+        let end = span.start + source.trim_end_matches(']').len();
+        let start = span.start + bar + 1;
         if start >= end {
             return Vec::new();
         }
-        line(self.text, Span(start, end))
+        line(self.text, Span::new(start, end))
     }
 
     // MARK: - `[text]{attrs}`
 
-    fn bracket_spans(&self, mut nodes: Vec<Inline>) -> Vec<Inline> {
-        while let Some(next) = self.next_bracket_span(&nodes) {
-            nodes = next;
+    /// The nodes with every `[…]{attrs}` made a span, in one pass. Brackets pair up as CommonMark pairs them for
+    /// links: a `]` closes the latest open `[`, whether or not attributes follow it. Text nodes holding brackets are
+    /// cut into parts as the pass goes, and the parts of a node that no span took are joined again at the end.
+    fn bracket_spans(&self, nodes: Vec<Inline>) -> Vec<Inline> {
+        let maps: Vec<Option<Vec<usize>>> = nodes
+            .iter()
+            .map(|node| match &node.kind {
+                InlineKind::Text { text } if text.contains(['[', ']']) => self.map(node),
+                _ => None,
+            })
+            .collect();
+        if maps.iter().all(Option::is_none) {
+            return nodes;
         }
-        nodes
-    }
-
-    /// The nodes with their first `[…]{attrs}` made a span, `None` when there is none. Brackets pair up as
-    /// CommonMark pairs them for links: a `]` closes the latest open `[`.
-    fn next_bracket_span(&self, nodes: &[Inline]) -> Option<Vec<Inline>> {
-        let mut openers: Vec<(usize, usize)> = Vec::new();
+        let mut out: Vec<Part> = Vec::with_capacity(nodes.len());
+        // Indexes into `out` of the open `[`s, each a part of its own
+        let mut openers: Vec<usize> = Vec::new();
         for (i, node) in nodes.iter().enumerate() {
-            let InlineKind::Text { text } = &node.kind else {
+            let (InlineKind::Text { text }, Some(map)) = (&node.kind, &maps[i]) else {
+                out.push(Part::Node(i));
                 continue;
             };
-            if !text.contains(['[', ']']) {
-                continue;
-            }
-            let Some(map) = self.map(node) else {
-                continue;
-            };
+            let mut last = 0;
             for (k, byte) in text.bytes().enumerate() {
+                if k < last {
+                    continue;
+                }
                 match byte {
-                    b'[' if literal(&map, k, k + 1) => openers.push((i, k)),
-                    b']' if literal(&map, k, k + 1) => {
-                        let Some((oi, ok)) = openers.pop() else {
+                    b'[' if literal(map, k, k + 1) => {
+                        push_text(&mut out, i, last, k);
+                        openers.push(out.len());
+                        out.push(Part::Text(i, k, k + 1));
+                        last = k + 1;
+                    }
+                    b']' if literal(map, k, k + 1) => {
+                        let Some(opener) = openers.pop() else {
                             continue;
                         };
                         let Some((found, end)) = attrs::parse_braced(text, k + 1) else {
                             continue;
                         };
-                        if !literal(&map, k + 1, end) {
+                        if !literal(map, k + 1, end) {
                             continue;
                         }
                         // A span nested deeper than the tree may be stays text
-                        if self.inline_depth.get() + nesting(&nodes[oi..=i]) >= MAX_DEPTH {
+                        let inner = out[opener + 1..]
+                            .iter()
+                            .map(|part| part.nesting(&nodes))
+                            .max()
+                            .unwrap_or(0)
+                            .max(1);
+                        if self.inline_depth.get() + inner >= MAX_DEPTH {
                             continue;
                         }
-                        return Some(self.make_span(nodes, (oi, ok), (i, k), found, end, &map));
+                        push_text(&mut out, i, last, k);
+                        let children = join(&nodes, &maps, out.split_off(opener + 1));
+                        let Some(Part::Text(oi, ok, _)) = out.pop() else {
+                            unreachable!("an opener is a `[` part");
+                        };
+                        let open_map = maps[oi].as_ref().expect("a node with an opener has a map");
+                        let base = node.span.start;
+                        out.push(Part::Made(Inline {
+                            span: Span::new(nodes[oi].span.start + open_map[ok], base + map[end]),
+                            kind: InlineKind::Span {
+                                attrs: Attrs {
+                                    span: Span::new(
+                                        base + map[found.span.start],
+                                        base + map[found.span.end],
+                                    ),
+                                    ..found
+                                },
+                                children,
+                            },
+                        }));
+                        last = end;
                     }
                     _ => {}
                 }
             }
+            push_text(&mut out, i, last, text.len());
         }
-        None
-    }
-
-    /// Replaces the nodes from the `[` at `open` to the attributes ending at `end` in node `close.0` by a span
-    fn make_span(
-        &self,
-        nodes: &[Inline],
-        open: (usize, usize),
-        close: (usize, usize),
-        found: Attrs,
-        end: usize,
-        close_map: &[usize],
-    ) -> Vec<Inline> {
-        let (oi, ok) = open;
-        let (ci, ck) = close;
-        let open_map = if oi == ci {
-            close_map.to_vec()
-        } else {
-            self.map(&nodes[oi]).unwrap_or_default()
-        };
-        let base = nodes[ci].span.0;
-        let attrs = Attrs {
-            span: Span(
-                base + close_map[found.span.0],
-                base + close_map[found.span.1],
-            ),
-            ..found
-        };
-        let mut children = Vec::new();
-        if oi == ci {
-            children.extend(piece(&nodes[ci], close_map, ok + 1, ck));
-        } else {
-            children.extend(piece(&nodes[oi], &open_map, ok + 1, text_len(&nodes[oi])));
-            children.extend(nodes[oi + 1..ci].iter().cloned());
-            children.extend(piece(&nodes[ci], close_map, 0, ck));
-        }
-        let span = Span(nodes[oi].span.0 + open_map[ok], base + close_map[end]);
-        let mut out = nodes[..oi].to_vec();
-        out.extend(piece(&nodes[oi], &open_map, 0, ok));
-        out.push(Inline {
-            span,
-            kind: InlineKind::Span { attrs, children },
-        });
-        out.extend(piece(&nodes[ci], close_map, end, text_len(&nodes[ci])));
-        out.extend(nodes[ci + 1..].iter().cloned());
-        out
+        join(&nodes, &maps, out)
     }
 
     // MARK: - Date mentions
@@ -271,7 +264,7 @@ impl Ctx<'_> {
             }
             let before = match text[..k].chars().next_back() {
                 Some(c) => Some(c),
-                None => self.text[..node.span.0].chars().next_back(),
+                None => self.text[..node.span.start].chars().next_back(),
             };
             let Some(mention) = date::mention_at(text, k, before) else {
                 continue;
@@ -280,7 +273,10 @@ impl Ctx<'_> {
                 continue;
             }
             out.extend(piece(&node, &map, last, k));
-            let span = Span(node.span.0 + map[k], node.span.0 + map[k + mention.len]);
+            let span = Span::new(
+                node.span.start + map[k],
+                node.span.start + map[k + mention.len],
+            );
             let kind = InlineKind::Date {
                 value: mention.value,
                 start: mention.start,
@@ -311,14 +307,14 @@ impl Ctx<'_> {
         let Some(map) = self.map(node) else {
             return (None, None);
         };
-        let base = node.span.0;
+        let base = node.span.start;
         let at = |k: usize| base + map[k];
         let mut cut = text.len();
         let mut anchor = None;
         if let Some((caret, id_end, text_end)) = syntax::trailing_anchor(text) {
             if literal(&map, caret, id_end) {
                 anchor = Some(Anchor {
-                    span: Span(at(caret), at(id_end)),
+                    span: Span::new(at(caret), at(id_end)),
                     id: text[caret + 1..id_end].to_string(),
                 });
                 cut = text_end;
@@ -327,9 +323,9 @@ impl Ctx<'_> {
         let head = &text[..cut];
         let mut attrs = None;
         if let Some((found, text_end)) = attrs::split_trailing(head) {
-            if literal(&map, text_end, found.span.1) {
+            if literal(&map, text_end, found.span.end) {
                 attrs = Some(Attrs {
-                    span: Span(at(found.span.0), at(found.span.1)),
+                    span: Span::new(at(found.span.start), at(found.span.end)),
                     ..found
                 });
                 cut = text_end;
@@ -339,7 +335,7 @@ impl Ctx<'_> {
             if let Some((found, end)) = attrs::parse_braced(head, lead) {
                 if end == head.trim_end_matches([' ', '\t']).len() && literal(&map, lead, end) {
                     attrs = Some(Attrs {
-                        span: Span(at(found.span.0), at(found.span.1)),
+                        span: Span::new(at(found.span.start), at(found.span.end)),
                         ..found
                     });
                     cut = 0;
@@ -362,8 +358,66 @@ impl Ctx<'_> {
         let InlineKind::Text { text } = &node.kind else {
             return None;
         };
-        align(&self.text[node.span.0..node.span.1], text)
+        align(&self.text[node.span.start..node.span.end], text)
     }
+}
+
+// MARK: - Parts of text nodes
+
+/// A node of `bracket_spans`' output while it's made: a node as it was, a part of a text node's value by byte
+/// range, or a span made of earlier parts
+enum Part {
+    Node(usize),
+    Text(usize, usize, usize),
+    Made(Inline),
+}
+
+impl Part {
+    /// How many levels deep the part nests, as `nesting` counts
+    fn nesting(&self, nodes: &[Inline]) -> usize {
+        match self {
+            Part::Node(i) => nesting(std::slice::from_ref(&nodes[*i])),
+            Part::Text(..) => 1,
+            Part::Made(node) => nesting(std::slice::from_ref(node)),
+        }
+    }
+}
+
+/// Adds the value bytes `from..to` of text node `node`, unless empty
+fn push_text(out: &mut Vec<Part>, node: usize, from: usize, to: usize) {
+    if from < to {
+        out.push(Part::Text(node, from, to));
+    }
+}
+
+/// The parts as nodes: adjacent parts of one text node joined again, and a node whose parts all came back as it was
+fn join(nodes: &[Inline], maps: &[Option<Vec<usize>>], parts: Vec<Part>) -> Vec<Inline> {
+    let mut out = Vec::with_capacity(parts.len());
+    let mut parts = parts.into_iter().peekable();
+    while let Some(part) = parts.next() {
+        match part {
+            Part::Node(i) => out.push(nodes[i].clone()),
+            Part::Made(node) => out.push(node),
+            Part::Text(i, from, mut to) => {
+                while let Some(&Part::Text(j, next_from, next_to)) = parts.peek() {
+                    if j != i || next_from != to {
+                        break;
+                    }
+                    to = next_to;
+                    parts.next();
+                }
+                if from == 0 && to == text_len(&nodes[i]) {
+                    out.push(nodes[i].clone());
+                } else {
+                    let map = maps[i]
+                        .as_ref()
+                        .expect("a text node cut into parts has a map");
+                    out.extend(piece(&nodes[i], map, from, to));
+                }
+            }
+        }
+    }
+    out
 }
 
 // MARK: - `<u>text</u>`
@@ -402,7 +456,7 @@ fn underlines(nodes: Vec<Inline>, room: usize) -> Vec<Inline> {
                 let children = out.split_off(start + 1);
                 let opener = out.pop().expect("the opening tag is at `start`");
                 out.push(Inline {
-                    span: Span(opener.span.0, node.span.1),
+                    span: Span::new(opener.span.start, node.span.end),
                     kind: InlineKind::Underline { children },
                 });
             }
@@ -436,9 +490,9 @@ fn nesting(nodes: &[Inline]) -> usize {
 /// its own, so a title that would start a block there, such as `1. Intro` or `# Plans`, is read with its first
 /// marker character escaped.
 pub(crate) fn line(text: &str, span: Span) -> Vec<Inline> {
-    let source = &text[span.0..span.1];
+    let source = &text[span.start..span.end];
     if let Some(mut content) = parse_line(source) {
-        shift(&mut content, &|at| span.0 + at);
+        shift(&mut content, &|at| span.start + at);
         return content;
     }
     let digits = source.bytes().take_while(u8::is_ascii_digit).count();
@@ -450,7 +504,7 @@ pub(crate) fn line(text: &str, span: Span) -> Vec<Inline> {
         let escaped = format!("{}\\{}", &source[..k], &source[k..]);
         if let Some(mut content) = parse_line(&escaped) {
             shift(&mut content, &|at| {
-                span.0 + if at > k { at - 1 } else { at }
+                span.start + if at > k { at - 1 } else { at }
             });
             return content;
         }
@@ -482,10 +536,10 @@ fn rest_is_blank(node: &Inline) -> bool {
 
 fn shift(nodes: &mut [Inline], f: &dyn Fn(usize) -> usize) {
     for node in nodes {
-        node.span = Span(f(node.span.0), f(node.span.1));
+        node.span = Span::new(f(node.span.start), f(node.span.end));
         match &mut node.kind {
             InlineKind::Span { attrs, children } => {
-                attrs.span = Span(f(attrs.span.0), f(attrs.span.1));
+                attrs.span = Span::new(f(attrs.span.start), f(attrs.span.end));
                 shift(children, f);
             }
             InlineKind::Emph { children }
@@ -516,7 +570,7 @@ pub(super) fn piece(node: &Inline, map: &[usize], from: usize, to: usize) -> Opt
     if from >= to {
         return None;
     }
-    let span = Span(node.span.0 + map[from], node.span.0 + map[to]);
+    let span = Span::new(node.span.start + map[from], node.span.start + map[to]);
     Some(Inline {
         span,
         kind: InlineKind::Text {
@@ -578,8 +632,9 @@ fn align(source: &str, value: &str) -> Option<Vec<usize>> {
 /// The entity at the start of `text`, `&amp;` or `&#35;`, with its length and what it stands for
 fn entity(text: &str) -> Option<(usize, String)> {
     let body = &text[1..];
-    let len = body.find(';')?;
-    if len == 0 || len > 32 {
+    // An entity's name is at most 32 bytes, so the `;` is looked for only that far
+    let len = body.bytes().take(33).position(|b| b == b';')?;
+    if len == 0 {
         return None;
     }
     let name = &body[..len];

@@ -88,7 +88,7 @@
         73
       ]
     },
-    "title": {
+    "leading_heading": {
       "span": [
         78,
         84
@@ -97,8 +97,8 @@
     }
   },
   "extract": {
+    "containers": [],
     "dates": [],
-    "directives": [],
     "fences": [],
     "headings": [
       {

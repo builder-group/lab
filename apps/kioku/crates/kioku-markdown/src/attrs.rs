@@ -1,5 +1,5 @@
-//! Pandoc's attribute syntax, `{key=value key="quoted value" .class #id}`. The same rules as the app's
-//! `blocks/kit/attributes.ts`: braces whose inside isn't attributes, such as `{5}` or `{a b}`, stay text.
+//! Pandoc's attribute syntax, `{key=value key="quoted value" .class #id}`, by the spec's section 8.1: braces whose
+//! inside isn't attributes, such as `{5}` or `{a b}`, stay text.
 
 use crate::ast::{Attr, Attrs, Span};
 
@@ -17,7 +17,7 @@ pub(crate) fn parse_braced(text: &str, start: usize) -> Option<(Attrs, usize)> {
     let entries = parse_inner(&text[start + 1..close])?;
     Some((
         Attrs {
-            span: Span(start, close + 1),
+            span: Span::new(start, close + 1),
             entries,
         },
         close + 1,
@@ -175,7 +175,7 @@ mod tests {
     fn splits_trailing_attributes() {
         let (attrs, end) = split_trailing("Plans {background=gray}  ").unwrap();
         assert_eq!(end, 5);
-        assert_eq!(attrs.span, Span(6, 23));
+        assert_eq!(attrs.span, Span::new(6, 23));
         assert_eq!(attrs.get("background"), Some("gray"));
         assert!(split_trailing("Plans{color=red}").is_none());
         assert!(split_trailing("Costs {5}").is_none());

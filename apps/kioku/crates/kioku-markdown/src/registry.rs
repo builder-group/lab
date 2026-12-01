@@ -5,7 +5,7 @@ use crate::ast::Attr;
 
 /// The registry's attribute keys, in the order a writer writes them. Other keys follow as written, then ids, then
 /// classes.
-pub const ATTRIBUTE_KEYS: [&str; 8] = [
+pub const ATTRIBUTE_KEYS: &[&str] = &[
     "color",
     "background",
     "icon",
@@ -17,14 +17,15 @@ pub const ATTRIBUTE_KEYS: [&str; 8] = [
 ];
 
 /// The colors `color` and `background` take
-pub const COLORS: [&str; 9] = [
+pub const COLORS: &[&str] = &[
     "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red",
 ];
 
 /// Kioku's fenced blocks and their current versions
-pub const FENCES: [(&str, u32); 4] = [("view", 1), ("embed", 1), ("bookmark", 1), ("contents", 1)];
+pub const FENCES: &[(&str, u32)] = &[("view", 1), ("embed", 1), ("bookmark", 1), ("contents", 1)];
 
 /// The current version of a Kioku fenced block's family, `None` for one Kioku doesn't have
+#[must_use]
 pub fn fence_version(name: &str) -> Option<u32> {
     FENCES
         .iter()
@@ -34,6 +35,7 @@ pub fn fence_version(name: &str) -> Option<u32> {
 
 /// Attribute entries as a writer writes them: the registry's keys in its order, then other keys as they were,
 /// then ids, then classes, without keys at their default, such as `ratio=1`, and a ratio without a trailing `.0`
+#[must_use]
 pub fn canonical_entries(entries: &[Attr]) -> Vec<Attr> {
     let rank = |entry: &Attr| match entry {
         Attr::Pair { key, .. } => ATTRIBUTE_KEYS

@@ -6,8 +6,7 @@
 
 use super::inline::{literal, piece};
 use super::Ctx;
-use crate::ast::{Block, BlockKind, Inline, InlineKind, Span, Title};
-use crate::extract::plain_text;
+use crate::ast::{plain_text, Block, BlockKind, Inline, InlineKind, LeadingHeading, Span};
 
 impl Ctx<'_> {
     /// Splits footnote references, `[^1]`, whose definition is missing out of text nodes, kept as written
@@ -41,7 +40,7 @@ impl Ctx<'_> {
                     continue;
                 };
                 out.extend(piece(&node, &map, last, k));
-                let span = Span(node.span.0 + map[k], node.span.0 + map[end]);
+                let span = Span::new(node.span.start + map[k], node.span.start + map[end]);
                 let source = span.of(self.text).to_string();
                 out.push(Inline {
                     span,
@@ -67,14 +66,14 @@ fn footnote_label(text: &str) -> Option<usize> {
 }
 
 /// The heading a page without `title:` takes its title from: the body's first block when it is a level-1 heading
-pub(super) fn leading_title(blocks: &[Block]) -> Option<Title> {
+pub(super) fn leading_heading(blocks: &[Block]) -> Option<LeadingHeading> {
     match blocks.first() {
         Some(Block {
             span,
             kind: BlockKind::Heading {
                 level: 1, content, ..
             },
-        }) => Some(Title {
+        }) => Some(LeadingHeading {
             span: *span,
             text: plain_text(content).trim().to_string(),
         }),

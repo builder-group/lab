@@ -269,7 +269,7 @@ fn block_of(cx: &mut dyn Cx, block: &Value, is_first_of_list: bool) -> Vec<EditB
         }
         // Kioku's table of contents lists the page's headings itself, so it holds nothing; Notion's color is left
         "table_of_contents" => {
-            return vec![node(EditKind::Fence {
+            return vec![node(EditKind::FencedBlock {
                 name: "contents".to_string(),
                 version: None,
                 attrs: None,
@@ -330,7 +330,7 @@ fn directive(
     attrs: Option<EditAttrs>,
     children: Vec<EditBlock>,
 ) -> EditBlock {
-    return node(EditKind::Directive {
+    return node(EditKind::Container {
         name: name.to_string(),
         title: (!title.is_empty()).then_some(title),
         attrs,
@@ -546,7 +546,7 @@ fn web_block(name: &str, url: &str, caption: &str) -> Vec<EditBlock> {
             yaml::string_scalar(caption.trim(), false)
         ));
     }
-    return vec![node(EditKind::Fence {
+    return vec![node(EditKind::FencedBlock {
         name: name.to_string(),
         version: None,
         attrs: None,
@@ -1071,7 +1071,7 @@ mod tests {
         let [EditBlock::Node(node)] = blocks.as_slice() else {
             panic!("one block");
         };
-        let EditKind::Fence { name, text, .. } = &node.kind else {
+        let EditKind::FencedBlock { name, text, .. } = &node.kind else {
             panic!("a fence");
         };
         return format!("{name}\n{text}");
