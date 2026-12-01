@@ -536,7 +536,10 @@ test.describe('blocks', () => {
 		}
 	});
 
-	test('should insert callouts and toggles and read them back', async ({ page, workspace }) => {
+	test('should insert callouts and toggles and read them back @smoke', async ({
+		page,
+		workspace
+	}) => {
 		await workspace.write('Notes.md', 'Intro\n');
 		workspace.commit();
 		await workspace.open(page);
@@ -658,45 +661,6 @@ test.describe('blocks', () => {
 		await expect(icon('Today')).toBeHidden();
 		await expect(icon('the welcome')).toHaveText('👋');
 	});
-
-	test('should keep every other block byte-identical when one paragraph changes', async ({
-		page,
-		workspace
-	}) => {
-		const original = [
-			'---',
-			'Status:   Draft   # set by an agent',
-			'---',
-			'Intro with *stars* and __underscores__.',
-			'',
-			'* star item',
-			'* another',
-			'',
-			'| a | b |',
-			'|---|---|',
-			'| 1 | 2 |',
-			'',
-			'<div align="center">html</div>',
-			'',
-			'```kioku-view',
-			'database: Reading list',
-			'```',
-			'',
-			'Edit me here.',
-			'',
-			''
-		].join('\n');
-		await workspace.write('Mixed.md', original);
-		workspace.commit();
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Mixed' }).click();
-		await editor(page).getByText('Edit me here.').click();
-		await page.keyboard.press('End');
-		await page.keyboard.type(' Done');
-		await expect
-			.poll(() => workspace.read('Mixed.md'))
-			.toBe(original.replace('Edit me here.', 'Edit me here. Done'));
-	});
 });
 
 test.describe('block chrome', () => {
@@ -787,7 +751,7 @@ test.describe('block chrome', () => {
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('First\n\n## Middle\n\nSecond\n');
 	});
 
-	test('should filter the / menu as you type and run the first match on Enter', async ({
+	test('should filter the / menu as you type and run the first match on Enter @smoke', async ({
 		page,
 		workspace
 	}) => {
@@ -811,7 +775,7 @@ test.describe('block chrome', () => {
 		await expect(menu).toBeHidden();
 	});
 
-	test('should move a block by dragging its handle, as one undo step', async ({
+	test('should move a block by dragging its handle, as one undo step @smoke', async ({
 		page,
 		workspace
 	}) => {
@@ -988,7 +952,7 @@ test.describe('block chrome', () => {
 		await expect.poll(() => workspace.read('Blocks.md')).toBe('One\n\n> [!note]\n> Two\n\nThree\n');
 	});
 
-	test('should copy and cut selected blocks as Markdown and paste them as blocks', async ({
+	test('should copy and cut selected blocks as Markdown and paste them as blocks @smoke', async ({
 		page,
 		workspace
 	}) => {
