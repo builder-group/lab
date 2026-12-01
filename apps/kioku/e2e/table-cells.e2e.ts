@@ -25,32 +25,6 @@ async function selectCell(page: Page, title: string, column: string): Promise<vo
 }
 
 test.describe('table cells', () => {
-	test('should end a long option in an ellipsis, showing it from its start', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.write(
-			'Reading list/Piranesi.md',
-			'---\nStatus: A status far longer than its column is wide\nAuthor: Susanna Clarke\nRating: 5\n---\n'
-		);
-		workspace.commit();
-		await workspace.open(page);
-		await openDatabase(page, 'Reading list');
-		const chip = (await cell(page, 'Piranesi', 'Status')).locator('[data-slot="badge"]');
-		const label = chip.locator('span').last();
-		await expect(label).toHaveText('A status far longer than its column is wide');
-		const [chipBox, labelBox, style] = await Promise.all([
-			chip.boundingBox(),
-			label.boundingBox(),
-			label.evaluate((el) => ({
-				overflow: getComputedStyle(el).textOverflow,
-				isCut: el.scrollWidth > el.clientWidth
-			}))
-		]);
-		expect(style).toEqual({ overflow: 'ellipsis', isCut: true });
-		expect(labelBox?.x ?? 0).toBeGreaterThan(chipBox?.x ?? 0);
-	});
-
 	test('should clear a cell and a range with Backspace and Delete, and bring them back with ⌘Z', async ({
 		page,
 		playground

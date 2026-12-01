@@ -29,7 +29,7 @@ function recordCalls(page: Page): () => string[] {
 // Rust's watcher tells the window of changes on disk, so nothing polls
 test.describe('changes on disk', () => {
 	test(
-		'should show a file written outside within 500 ms, and ask nothing while nothing changes',
+		'should show a file written outside within 500 ms, and ask nothing while nothing changes @smoke',
 		{
 			tag: '@budget'
 		},

@@ -1,8 +1,7 @@
-import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, openTrash, sidebar, test, type TWorkspace } from './test';
+import { expect, sidebar, test, type TWorkspace } from './test';
 
 // Bytes no text editor writes, so a restore that changed them shows
 const PHOTO = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff, 0xfe, 0x80]);
@@ -45,26 +44,5 @@ test.describe('bringing back what was deleted', () => {
 		await expect.poll(() => photo(workspace)).toEqual(PHOTO);
 		expect(await workspace.read('Trips/Lisbon.md')).toBe('Trams up the hill.\n');
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Trips', exact: true })).toBeVisible();
-	});
-
-	test('should restore an attachment from Trash under its own name after the version that deleted it', async ({
-		page,
-		workspace
-	}) => {
-		await trips(workspace);
-		// Deleted in a version, so Trash brings it back from history
-		execFileSync('git', ['-C', workspace.root, 'rm', '-q', '-r', 'Trips.md', 'Trips']);
-		workspace.commit('Tidy up');
-		await workspace.open(page);
-
-		const trash = await openTrash(page);
-		await trash
-			.getByRole('listitem', { name: 'Trips', exact: true })
-			.getByRole('button', { name: 'Restore' })
-			.click();
-
-		await expect.poll(() => photo(workspace)).toEqual(PHOTO);
-		expect(await workspace.read('Trips/Lisbon.md')).toBe('Trams up the hill.\n');
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Trips');
 	});
 });

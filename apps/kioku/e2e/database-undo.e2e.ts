@@ -18,7 +18,7 @@ async function cell(page: Page, title: string, column: string): Promise<Locator>
 }
 
 test.describe('undo in databases', () => {
-	test('should undo and redo a cell edit and a property rename with ⌘Z and ⌘⇧Z', async ({
+	test('should undo and redo a cell edit and a property rename with ⌘Z and ⌘⇧Z @smoke', async ({
 		page,
 		playground
 	}) => {

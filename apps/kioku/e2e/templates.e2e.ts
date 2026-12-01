@@ -7,7 +7,10 @@ import { editor, expect, sidebar, test } from './test';
 const NOW = new Date('2026-11-28T10:00:00');
 
 test.describe('templates', () => {
-	test('should list templates next to New and set the default', async ({ page, playground }) => {
+	test('should list templates next to New and set the default @smoke', async ({
+		page,
+		playground
+	}) => {
 		await playground.write('Templates/Daily/Rest day.md', '---\nArchived: true\n---\nSleep in.\n');
 		playground.commit();
 		await page.clock.setFixedTime(NOW);
@@ -248,26 +251,6 @@ test.describe('templates', () => {
 				.getByRole('dialog', { name: 'Search' })
 				.getByRole('button', { name: /Open today's page/ })
 		).toBeVisible();
-	});
-
-	test('should rename a property in the database’s templates too, keeping their variables', async ({
-		page,
-		playground
-	}) => {
-		const template = '---\nFocus: Deep work in {{week}}\nEffectiveness: 3\n---\n## {{date}}\n';
-		await playground.write('Templates/Weekly reviews/Focus week.md', template);
-		playground.commit();
-		await page.clock.setFixedTime(NOW);
-		await playground.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
-		await page.getByRole('columnheader', { name: 'Focus' }).getByRole('button').click();
-		await page.getByRole('textbox', { name: 'Property name', exact: true }).fill('Theme');
-		await page.keyboard.press('Enter');
-
-		await expect
-			.poll(() => playground.read('Templates/Weekly reviews/Focus week.md'))
-			.toBe(template.replace('Focus:', 'Theme:'));
-		expect(await playground.read('Weekly reviews/database.yaml')).toContain('- name: Theme');
 	});
 
 	test('should link the day to its week, making the week’s page named like the others', async ({

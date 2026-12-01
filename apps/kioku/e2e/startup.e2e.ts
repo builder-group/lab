@@ -5,7 +5,9 @@ import path from 'node:path';
 import { expect, sidebar, test } from './test';
 
 test.describe('startup', () => {
-	test('should open an empty folder as the example workspace in one version', async ({ page }) => {
+	test('should open an empty folder as the example workspace in one version @smoke', async ({
+		page
+	}) => {
 		const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'kioku-e2e-new-')));
 		try {
 			await page.goto(`/?workspace=${encodeURIComponent(root)}`);

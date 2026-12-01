@@ -169,7 +169,11 @@ test.describe('sync', () => {
 		expect(backup.log()).toEqual(['Create workspace']);
 	});
 
-	test('should back up a saved version in the background', async ({ page, workspace, backup }) => {
+	test('should back up a saved version in the background @smoke', async ({
+		page,
+		workspace,
+		backup
+	}) => {
 		await connect(page, workspace, backup);
 
 		await editAndSave(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');

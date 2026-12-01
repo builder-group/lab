@@ -218,7 +218,10 @@ test.describe('page history', () => {
 		await expect(line).toBeVisible();
 	});
 
-	test('should restore a version as an edit of yours to save', async ({ page, workspace }) => {
+	test('should restore a version as an edit of yours to save @smoke', async ({
+		page,
+		workspace
+	}) => {
 		const original = await workspace.read('Garden plan.md');
 		await openGardenPlan(page, workspace);
 		await openVersionFile(await showHistory(page), 'Create workspace', 'Garden plan');
@@ -269,7 +272,7 @@ test.describe('page history', () => {
 });
 
 test.describe('history', () => {
-	test('should show versions under their day, with who made them and their file counts', async ({
+	test('should show versions under their day, with who made them and their file counts @smoke', async ({
 		page,
 		workspace
 	}) => {

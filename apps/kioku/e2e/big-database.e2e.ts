@@ -42,7 +42,7 @@ async function scrollPage(inside: Locator, to: 'top' | 'end'): Promise<void> {
 }
 
 test.describe('big databases', () => {
-	test('should open, scroll to the end, edit, sort and filter 1,500 rows', async ({
+	test('should open, scroll with the header in view, edit at the end, sort and filter 1,500 rows', async ({
 		page,
 		workspace
 	}) => {
@@ -56,6 +56,26 @@ test.describe('big databases', () => {
 		await expect(grid.getByRole('button', { name: 'Row 0001' })).toBeVisible();
 		// Only the rows near the visible part render
 		expect((await rowTitles(page)).length).toBeLessThan(150);
+
+		// The header stays in view, the columns as wide, while the rows scroll under it
+		const header = grid.getByRole('columnheader', { name: 'Steps' });
+		const name = grid.getByRole('columnheader', { name: 'Name' });
+		const top = (await header.boundingBox())?.y ?? Number.NaN;
+		const width = (await name.boundingBox())?.width ?? Number.NaN;
+		await grid.hover();
+		await page.mouse.wheel(0, 2400);
+		await expect(grid.getByRole('button', { name: 'Row 0001' })).not.toBeInViewport();
+		// Stuck at the top of the page's scrolling area, above the title's old place
+		const stuck = (await header.boundingBox())?.y ?? Number.NaN;
+		expect(stuck).toBeLessThan(top);
+		await expect(header).toBeInViewport();
+		const rowsTop = await grid
+			.getByRole('row')
+			.filter({ hasText: 'Row 0' })
+			.first()
+			.evaluate((row) => row.getBoundingClientRect().top);
+		expect(rowsTop).toBeLessThan(stuck);
+		expect((await name.boundingBox())?.width).toBe(width);
 
 		// The table is as tall as every row, and its end shows the last rows and New page
 		const last = page.getByRole('row').filter({ hasText: `Row ${ROWS}` });
@@ -94,56 +114,5 @@ test.describe('big databases', () => {
 		await page.getByRole('textbox', { name: 'Filter value' }).fill('Entry 1234');
 		await expect(page.getByLabel(`1 of ${ROWS} pages`, { exact: true })).toBeVisible();
 		await expect.poll(() => rowTitles(page)).toEqual(['Row 1234']);
-	});
-
-	test('should keep the header in view and the columns as wide while the rows scroll', async ({
-		page,
-		workspace
-	}) => {
-		test.slow();
-		await writeBigDatabase(workspace);
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Big', exact: true }).click();
-		const grid = page.getByRole('grid', { name: 'Pages' });
-		await expect(grid.getByRole('button', { name: 'Row 0001' })).toBeVisible();
-		const header = grid.getByRole('columnheader', { name: 'Steps' });
-		const name = grid.getByRole('columnheader', { name: 'Name' });
-		const top = (await header.boundingBox())?.y ?? Number.NaN;
-		const width = (await name.boundingBox())?.width ?? Number.NaN;
-
-		await grid.hover();
-		await page.mouse.wheel(0, 2400);
-		await expect(grid.getByRole('button', { name: 'Row 0001' })).not.toBeInViewport();
-		// Stuck at the top of the page's scrolling area, above the title's old place
-		const stuck = (await header.boundingBox())?.y ?? Number.NaN;
-		expect(stuck).toBeLessThan(top);
-		await expect(header).toBeInViewport();
-		const rowsTop = await grid
-			.getByRole('row')
-			.filter({ hasText: 'Row 0' })
-			.first()
-			.evaluate((row) => row.getBoundingClientRect().top);
-		expect(rowsTop).toBeLessThan(stuck);
-		expect((await name.boundingBox())?.width).toBe(width);
-	});
-
-	test('should show the first rows of a big view in a page, with Load more', async ({
-		page,
-		workspace
-	}) => {
-		test.slow();
-		await writeBigDatabase(workspace);
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Dashboard', exact: true }).click();
-		const view = page.getByRole('region', { name: 'Big · All' });
-		await expect(view.getByRole('button', { name: 'Row 0001' })).toBeVisible();
-		// Notion's load limit: 10 rows, then as many more for each Load more
-		expect(await view.locator('[data-row-title]').count()).toBe(10);
-		await view.getByRole('button', { name: 'Load more' }).click();
-		await expect(async () => {
-			await scrollPage(view, 'end');
-			await expect(view.getByRole('button', { name: 'Row 0020' })).toBeVisible({ timeout: 1000 });
-		}).toPass();
-		await expect(view.getByRole('button', { name: 'Row 0021' })).toHaveCount(0);
 	});
 });

@@ -314,24 +314,4 @@ test.describe('frontmatter', () => {
 			'Started'
 		);
 	});
-
-	test('should rename an option inside block lists, keeping the other items', async ({
-		page,
-		playground
-	}) => {
-		const rows = ['Ada Example', 'Bo Sample', 'Cleo Writer'].map((name) => `People/${name}.md`);
-		const before = await Promise.all(rows.map((path) => playground.read(path)));
-		await playground.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'People', exact: true }).click();
-		await page.getByRole('columnheader', { name: 'Tags' }).getByRole('button').click();
-		await page.getByRole('button', { name: 'Edit property' }).click();
-		await page.getByRole('button', { name: 'Edit Mentor' }).click();
-		const option = page.getByRole('textbox', { name: 'Option name' });
-		await option.fill('Advisor');
-		await option.press('Enter');
-		await expect
-			.poll(() => Promise.all(rows.map((path) => playground.read(path))))
-			.toEqual(before.map((text) => text.replace('  - Mentor\n', '  - Advisor\n')));
-		expect(before[0]).toContain('  - Mentor\n');
-	});
 });

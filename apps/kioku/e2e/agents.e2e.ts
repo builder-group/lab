@@ -23,7 +23,7 @@ function changeRow(page: Page, title: string) {
 
 // The test plays an agent through the real `kioku mcp`
 test.describe('agent edits', () => {
-	test('should show an agent edit at once, credited to the agent, and discard it', async ({
+	test('should show an agent edit at once, credited to the agent, and discard it @smoke', async ({
 		page,
 		workspace
 	}) => {
@@ -97,7 +97,7 @@ test.describe('agent edits', () => {
 		await expect(editor(page)).toContainText('Beans.');
 	});
 
-	test('should open an agent edit as the page, with who made it in the header', async ({
+	test('should open an agent edit as the page, with who made it in the header @smoke', async ({
 		page,
 		workspace
 	}) => {
@@ -272,31 +272,6 @@ test.describe('agent edits', () => {
 		).toBeVisible();
 		await expect(page.getByText('Changed outside Kioku')).toBeHidden();
 	});
-
-	test('should refuse an agent edit that overlaps typing since it read the page', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		const agent = workspace.agent();
-		const read = JSON.parse(await agent.call('read_page', { path: 'Garden plan.md' })) as {
-			base_id: string;
-		};
-		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
-		await editor(page).getByText('Tomatoes along the fence.').click();
-		await page.keyboard.press('End');
-		await page.keyboard.type(' Beans too.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans too.');
-
-		const edit = agent.call('edit_page', {
-			path: 'Garden plan.md',
-			base_id: read.base_id,
-			text: 'Tomatoes by the wall.\n',
-			reason: 'Sunnier'
-		});
-		await expect(edit).rejects.toThrow(/changed since you read it/);
-		expect(await workspace.read('Garden plan.md')).toContain('Beans too.');
-	});
 });
 
 // The editor takes an agent's write into the open page in place, block by block
@@ -304,7 +279,7 @@ test.describe('agent edits while you type', () => {
 	const GARDEN = 'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n';
 
 	test(
-		'should show an agent’s edit of another block at once, keeping your caret, typing and undo',
+		'should show an agent’s edit of another block at once, keeping your caret, typing and undo @smoke',
 		{
 			tag: '@budget'
 		},

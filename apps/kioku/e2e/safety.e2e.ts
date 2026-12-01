@@ -56,7 +56,7 @@ test.describe('data safety', () => {
 		}
 	});
 
-	test('should show unreadable frontmatter read-only and leave it as written', async ({
+	test('should show unreadable frontmatter read-only and leave it as written @smoke', async ({
 		page,
 		workspace
 	}) => {

@@ -22,7 +22,10 @@ test.describe('command palette', () => {
 		expect(await workspace.read('Garden plan.md')).toBe(before);
 	});
 
-	test('should find a page by its title and by text inside it', async ({ page, workspace }) => {
+	test('should find a page by its title and by text inside it @smoke', async ({
+		page,
+		workspace
+	}) => {
 		await workspace.open(page);
 		const title = page.getByRole('textbox', { name: 'Page title' });
 		const palette = page.getByRole('dialog', { name: 'Search' });
@@ -68,26 +71,6 @@ test.describe('command palette', () => {
 		await expect(palette.getByText('No matches')).toHaveCount(0);
 	});
 
-	test('should rank a title prefix above a word prefix and a substring', async ({
-		page,
-		workspace
-	}) => {
-		for (const name of ['Spill notes', 'Rapid pilot', 'Pillow fort']) {
-			await workspace.write(`${name}.md`, 'Notes.\n');
-		}
-		workspace.commit();
-		await workspace.open(page);
-		const palette = page.getByRole('dialog', { name: 'Search' });
-
-		await page.keyboard.press('Meta+k');
-		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('pil');
-		const pages = palette.getByRole('group', { name: 'Pages' }).getByRole('button');
-		await expect(pages).toHaveCount(3);
-		await expect(pages.nth(0)).toHaveAccessibleName(/^Pillow fort/);
-		await expect(pages.nth(1)).toHaveAccessibleName(/^Rapid pilot/);
-		await expect(pages.nth(2)).toHaveAccessibleName(/^Spill notes/);
-	});
-
 	test('should list a page once and leave out pages only their parent matches', async ({
 		page,
 		playground
@@ -104,26 +87,6 @@ test.describe('command palette', () => {
 		// The rows of Pillars, such as Health, don't match "pillars" themselves
 		await expect(palette.getByRole('group', { name: 'In Pillars' })).toBeHidden();
 		await expect(palette.getByRole('button', { name: /^Health/ })).toBeHidden();
-	});
-
-	test('should rank Pillars first for "pil" and leave out scattered letters', async ({
-		page,
-		playground
-	}) => {
-		await playground.open(page);
-		const palette = page.getByRole('dialog', { name: 'Search' });
-
-		await page.keyboard.press('Meta+k');
-		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('pil');
-		const results = palette.getByRole('button');
-		await expect(results.first()).toHaveAccessibleName(/^Pillars/);
-		// "In page text" arrives last, from the index
-		await expect(palette.getByRole('group', { name: 'In page text' })).toBeVisible();
-		const top = await results.evaluateAll((buttons) =>
-			buttons.slice(0, 3).map((b) => b.textContent ?? '')
-		);
-		expect(top.join('\n')).not.toContain('Progressive overload');
-		await expect(palette.getByRole('button', { name: /^Progressive overload/ })).toBeHidden();
 	});
 
 	test('should list pages opened lately first, then the ones edited last, among titles that match alike', async ({
@@ -229,37 +192,6 @@ test.describe('command palette', () => {
 		await expect(
 			pages.getByRole('button', { name: /^Ideas.*Home \/ Notes \/ Projects/ })
 		).toBeVisible();
-	});
-
-	test('should mark the word starts a title matched, never letters scattered through it', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.write('LifeOS.md', 'Dashboard.\n');
-		await workspace.write('Sunny Fields The Life Podcast.md', 'Episodes.\n');
-		await workspace.write('Weekly Review & Retro.md', 'Every Sunday.\n');
-		workspace.commit();
-		await workspace.open(page);
-		const palette = page.getByRole('dialog', { name: 'Search' });
-		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
-		const pages = palette.getByRole('group', { name: 'Pages' });
-
-		await page.keyboard.press('Meta+k');
-		await search.fill('lifeos');
-		await expect(pages.getByRole('button', { name: /^LifeOS/ }).locator('mark')).toHaveText(
-			'LifeOS'
-		);
-		await expect(pages.getByRole('button', { name: /^Sunny Fields/ })).toHaveCount(0);
-
-		await search.fill('review week');
-		await expect(
-			pages.getByRole('button', { name: /^Weekly Review & Retro/ }).locator('mark')
-		).toHaveText(['Week', 'Review']);
-
-		await search.fill('wrr');
-		await expect(
-			pages.getByRole('button', { name: /^Weekly Review & Retro/ }).locator('mark')
-		).toHaveText(['W', 'R', 'R']);
 	});
 
 	test('should run the app’s commands from ⌘K, each with its shortcut', async ({

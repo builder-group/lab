@@ -120,9 +120,9 @@ test.describe('database views', () => {
 			/Sunday, 29 November 2026$/,
 			/Saturday, 28 November 2026$/
 		]);
-		await expect(
-			picker.getByRole('option', { name: 'Sunday, 29 November 2026' })
-		).toContainText('🌙');
+		await expect(picker.getByRole('option', { name: 'Sunday, 29 November 2026' })).toContainText(
+			'🌙'
+		);
 
 		// Found by the words it shows, not only by its file's name
 		await page.getByRole('textbox', { name: 'Link a page from Days' }).fill('29 November');
@@ -295,7 +295,7 @@ test.describe('database views', () => {
 		await expect(grid).toBeFocused();
 	});
 
-	test('should keep a select cell’s value on Enter, and drop a row its new value filters out at once', async ({
+	test('should keep a select cell’s value on Enter, and drop a row its new value filters out at once @smoke', async ({
 		page,
 		workspace
 	}) => {

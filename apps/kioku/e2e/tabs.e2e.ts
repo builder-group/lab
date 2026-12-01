@@ -21,21 +21,15 @@ async function openTwoTabs(page: Page): Promise<void> {
 }
 
 test.describe('tabs', () => {
-	test('should open a ⌘-clicked page in a tab behind the current one', async ({
+	test('should open a ⌘-clicked page in a tab behind, and switch tabs by clicking and by shortcut @smoke', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.open(page);
 		await openTwoTabs(page);
-
 		await expect(tab(page, 'Welcome')).toHaveAttribute('aria-selected', 'true');
 		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'false');
 		await expect(editor(page)).toContainText('one jar of marmalade');
-	});
-
-	test('should switch tabs by clicking and by shortcut', async ({ page, workspace }) => {
-		await workspace.open(page);
-		await openTwoTabs(page);
 
 		await tab(page, 'Garden plan').click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');

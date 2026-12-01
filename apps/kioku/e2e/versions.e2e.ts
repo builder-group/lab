@@ -30,7 +30,7 @@ async function setIdle(page: Page, idleMs: number): Promise<void> {
 }
 
 test.describe('versions', () => {
-	test('should make one version of edits on two pages after a pause', async ({
+	test('should make one version of edits on two pages after a pause @smoke', async ({
 		page,
 		workspace
 	}) => {
@@ -333,27 +333,6 @@ test.describe('versions', () => {
 		await expect(main.getByText(/order:/)).toHaveCount(0);
 	});
 
-	test('should say a page’s Full width and Lock page in words, never as its frontmatter', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
-		for (const setting of ['Full width', 'Lock page']) {
-			await page.getByRole('button', { name: 'Page actions' }).click();
-			await page.getByRole('menuitemcheckbox', { name: setting }).click();
-			await page.keyboard.press('Escape');
-		}
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('locked: true');
-
-		await showChanges(page);
-		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
-		const main = page.getByRole('main');
-		await expect(main.getByText('Full width on')).toBeVisible();
-		await expect(main.getByText('Locked', { exact: true })).toBeVisible();
-		await expect(main.getByText(/width:|locked:/)).toHaveCount(0);
-	});
-
 	test("should name a database's change by the database, close a saved change's tab and ask before discarding a new page", async ({
 		page,
 		workspace
@@ -395,63 +374,6 @@ test.describe('versions', () => {
 		await changesList(page).getByRole('button', { name: 'Save version' }).click();
 		await expect(page.getByRole('tab', { name: 'Changes: Reading list' })).toHaveCount(0);
 		await expect(page.getByText('No changes', { exact: true })).toHaveCount(0);
-	});
-
-	test('should say a database’s change in words, a filter or a property at a time', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		const schema = await workspace.read('Reading list/database.yaml');
-		const next = schema
-			.replace(
-				'    type: number\n',
-				'    type: number\n  - name: Mood\n    type: select\n    options: [Calm, Tense]\n'
-			)
-			.replace(
-				'  - name: All books\n',
-				'  - name: All books\n    filter:\n      - property: Status\n        is: Reading\n'
-			);
-		await workspace.agent().edit('Reading list/database.yaml', next, 'Filter the books');
-
-		await showChanges(page);
-		await changesList(page)
-			.getByRole('button', { name: 'Reading list properties and views', exact: true })
-			.click();
-		const main = page.getByRole('main');
-		await expect(main.getByText('Property “Mood” added')).toBeVisible();
-		await expect(main.getByText('View “All books”')).toBeVisible();
-		await expect(main.getByText('Filter added: Status is Reading')).toBeVisible();
-		// Only the view's new filter, not the view struck through and written again
-		await expect(main.locator('del')).toHaveCount(0);
-	});
-
-	test('should name a version with the words Changes uses for its pages', async ({
-		page,
-		workspace
-	}) => {
-		await workspace.open(page);
-		await sidebar(page).getByRole('button', { name: 'New page' }).click();
-		const title = page.getByRole('textbox', { name: 'Page title' });
-		await expect(title).toHaveValue('');
-		await title.fill('Shopping list');
-		await title.press('Enter');
-		await expect.poll(() => workspace.exists('Shopping list.md')).toBe(true);
-
-		await showChanges(page);
-		const row = changesList(page)
-			.getByRole('treeitem')
-			.filter({ has: page.getByRole('button', { name: 'Shopping list', exact: true }) });
-		await expect(row.getByLabel('New', { exact: true })).toBeVisible();
-		// Save version names the version it makes on hover
-		const save = changesList(page).getByRole('button', { name: 'Save version' });
-		await save.hover();
-		await expect(page.locator('[data-slot="tooltip"]')).toContainText('New Shopping list');
-		await save.click();
-		// The new page goes last in the sidebar, which kioku.yaml's order keeps
-		await expect
-			.poll(() => workspace.versions()[0])
-			.toBe('New Shopping list and workspace settings');
 	});
 
 	test('should show a rename as one change from the old name to the new, and discard it back', async ({

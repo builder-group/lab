@@ -91,7 +91,7 @@ test.describe('sidebar drag', () => {
 			.toBe('---\norder:\n  - Lisbon\n  - Porto\n  - Algarve\n---\nWhere we went.\n');
 	});
 
-	test('should reorder, nest and unnest pages, keeping the order in the parent', async ({
+	test('should reorder, nest and unnest pages, keeping the order in the parent @smoke', async ({
 		page,
 		workspace
 	}) => {

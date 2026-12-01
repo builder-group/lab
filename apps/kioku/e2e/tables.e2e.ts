@@ -26,7 +26,7 @@ function cell(page: Page, text: string): Locator {
 }
 
 test.describe('tables', () => {
-	test('should type in cells, Tab across them and save only the edited row', async ({
+	test('should type in cells, Tab across them and save only the edited row @smoke', async ({
 		page,
 		workspace
 	}) => {

@@ -260,7 +260,7 @@ test.describe('text formatting', () => {
 			.toBe(true);
 	});
 
-	test('should turn a toggle into a page holding its blocks, leaving a link, with Undo', async ({
+	test('should turn a toggle into a page holding its blocks, leaving a link, with Undo @smoke', async ({
 		page,
 		workspace
 	}) => {
