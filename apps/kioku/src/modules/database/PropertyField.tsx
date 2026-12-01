@@ -192,7 +192,7 @@ export interface TPropertyFieldProps {
 	className?: string;
 }
 
-/** Text, numbers and links typed in place. Enter and leaving the field save; Escape keeps the old value. */
+/** Text, numbers and links typed in place. Enter, Escape and leaving the field save what was typed, as Notion's do. */
 const TextEditor: React.FC<{
 	property: TProperty;
 	value: unknown;
@@ -204,12 +204,12 @@ const TextEditor: React.FC<{
 	const original = value == null ? '' : String(value);
 	const [draft, setDraft] = React.useState(initialText ?? original);
 	const doneRef = React.useRef(false);
-	const commit = (cancel: boolean): void => {
+	const commit = (): void => {
 		if (doneRef.current) {
 			return;
 		}
 		doneRef.current = true;
-		onCommit(cancel || draft === original ? undefined : parseInput(property.type, draft));
+		onCommit(draft === original ? undefined : parseInput(property.type, draft));
 	};
 	return (
 		<input
@@ -223,13 +223,11 @@ const TextEditor: React.FC<{
 					e.currentTarget.select();
 				}
 			}}
-			onBlur={() => commit(false)}
+			onBlur={commit}
 			onKeyDown={(e) => {
 				e.stopPropagation();
-				if (e.key === 'Enter') {
-					commit(false);
-				} else if (e.key === 'Escape') {
-					commit(true);
+				if (e.key === 'Enter' || e.key === 'Escape') {
+					commit();
 				}
 			}}
 			className="text-base-content h-full w-full min-w-0 bg-transparent text-sm outline-none"
@@ -281,6 +279,8 @@ const OptionEditor: React.FC<{
 			<IconButton
 				label={`Edit ${option}`}
 				size="2xs"
+				// Out of the Tab order, so Tab doesn't walk every option; → or ⌘Enter opens it from the search
+				tabIndex={-1}
 				onPointerDown={(e) => e.preventDefault()}
 				onClick={(e) => {
 					e.stopPropagation();
@@ -355,6 +355,11 @@ const OptionEditor: React.FC<{
 			query={query}
 			onQueryChange={setQuery}
 			onSelect={toggle}
+			onItemMenu={(option) => {
+				if (isOption(option)) {
+					setEditing(option);
+				}
+			}}
 			onCreate={property.type === 'status' ? undefined : (name) => void create(name)}
 			onBackspace={
 				chosen.length > 0

@@ -1246,7 +1246,7 @@ interface TTableRowProps {
 	onOpen: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
 }
 
-/** Renames the row's page; Enter or leaving saves, Escape keeps the title */
+/** Renames the row's page; Enter, Escape and leaving save what was typed, as Notion's do */
 const TitleEditor: React.FC<{
 	title: string;
 	initialText: string | null;
@@ -1255,13 +1255,13 @@ const TitleEditor: React.FC<{
 	const { title, initialText, onCommit } = props;
 	const [draft, setDraft] = React.useState(initialText ?? title);
 	const doneRef = React.useRef(false);
-	const commit = (cancel: boolean): void => {
+	const commit = (): void => {
 		if (doneRef.current) {
 			return;
 		}
 		doneRef.current = true;
 		const next = draft.trim();
-		onCommit(cancel || next === '' || next === title ? null : next);
+		onCommit(next === '' || next === title ? null : next);
 	};
 	return (
 		<input
@@ -1274,13 +1274,11 @@ const TitleEditor: React.FC<{
 					e.currentTarget.select();
 				}
 			}}
-			onBlur={() => commit(false)}
+			onBlur={commit}
 			onKeyDown={(e) => {
 				e.stopPropagation();
-				if (e.key === 'Enter') {
-					commit(false);
-				} else if (e.key === 'Escape') {
-					commit(true);
+				if (e.key === 'Enter' || e.key === 'Escape') {
+					commit();
 				}
 			}}
 			className="text-base-content h-8 w-full bg-transparent text-sm font-medium outline-none"

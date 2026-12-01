@@ -287,6 +287,34 @@ test.describe('database views', () => {
 		await expect(page.getByRole('row').filter({ hasText: 'Piranesi' })).toHaveCount(0);
 	});
 
+	test('should open an option’s menu from the select picker’s search', async ({
+		page,
+		workspace
+	}) => {
+		const before = await workspace.read('Reading list/Piranesi.md');
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+		await (await cell(page, 'Piranesi', 'Status')).click();
+		const search = page.getByRole('textbox', { name: 'Search or create' });
+		await expect(search).toBeFocused();
+
+		// Tab never lands on an option's ⋯, which is for the pointer
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: /^Edit / })).toHaveCount(3);
+		for (const button of await page.getByRole('button', { name: /^Edit / }).all()) {
+			await expect(button).not.toBeFocused();
+		}
+
+		// → at the search's end opens the highlighted option's menu, and one Escape closes the picker
+		await search.focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(page.getByRole('textbox', { name: 'Option name' })).toHaveValue('Done');
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('textbox', { name: 'Option name' })).toBeHidden();
+		await expect(page.getByRole('listbox')).toBeHidden();
+		expect(await workspace.read('Reading list/Piranesi.md')).toBe(before);
+	});
+
 	test('should tick a checkbox and type into a title on Space, never scrolling the page', async ({
 		page,
 		playground

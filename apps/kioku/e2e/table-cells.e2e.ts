@@ -159,4 +159,40 @@ test.describe('table cells', () => {
 		await expect.poll(() => playground.exists('People/Ada Example.md')).toBe(true);
 		await expect.poll(() => playground.exists('People/Bo Sample.md')).toBe(true);
 	});
+
+	test('should keep what was typed when Escape leaves a cell or a peek’s field, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		await openDatabase(page, 'Reading list');
+
+		// A cell, its text selected as it opens: Escape ends editing with the text kept, back on the cell, and ⌘Z takes it back
+		await (await cell(page, 'Piranesi', 'Author')).click();
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.type(' zz');
+		await page.keyboard.press('Escape');
+		await expect
+			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.toContain('Author: Susanna Clarke zz\n');
+		await expect(page.getByRole('grid', { name: 'Pages' })).toBeFocused();
+		await page.keyboard.press('Meta+z');
+		await expect
+			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.toContain('Author: Susanna Clarke\n');
+
+		// A property in the side peek: Escape keeps the text and leaves the peek open
+		const row = page.getByRole('row').filter({ hasText: 'Four Thousand Weeks' });
+		await row.hover();
+		await row.getByRole('button', { name: 'Open', exact: true }).click();
+		const peek = page.getByRole('complementary', { name: 'Side peek' });
+		await peek.locator('[data-property="Author"]').click();
+		await page.keyboard.press('ArrowRight');
+		await page.keyboard.type(' zz');
+		await page.keyboard.press('Escape');
+		await expect
+			.poll(() => workspace.read('Reading list/Four Thousand Weeks.md'))
+			.toContain('Author: Oliver Burkeman zz\n');
+		await expect(peek).toBeVisible();
+	});
 });

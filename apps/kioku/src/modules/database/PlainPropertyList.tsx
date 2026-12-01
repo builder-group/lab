@@ -353,7 +353,7 @@ interface TPlainValueProps {
 	onOpenLink: (link: string, e: React.MouseEvent) => void;
 }
 
-/** A text field that ends with Enter, Escape (`null`) or leaving it */
+/** A text field that ends with Enter, Escape or leaving it, each keeping what was typed; `null` when nothing changed */
 const TextInput: React.FC<{
 	label: string;
 	initial: string;
@@ -377,10 +377,8 @@ const TextInput: React.FC<{
 			onBlur={() => done(draft === initial ? null : draft)}
 			onKeyDown={(e) => {
 				e.stopPropagation();
-				if (e.key === 'Enter') {
+				if (e.key === 'Enter' || e.key === 'Escape') {
 					done(draft === initial ? null : draft);
-				} else if (e.key === 'Escape') {
-					done(null);
 				}
 			}}
 			className="text-base-content placeholder:text-faint h-7 min-w-0 flex-1 bg-transparent text-sm outline-none"

@@ -191,8 +191,8 @@ export interface TDatePickerProps {
 const DEFAULT_TIME = '09:00';
 
 /**
- * The text field on top: the date in words, selected on open so typing replaces it. Enter or leaving the field
- * reads what was typed; text that isn't a date goes back to the date.
+ * The text field on top: the date in words, selected on open so typing replaces it. Enter, Escape or leaving the
+ * field reads what was typed, so Escape closing the popover keeps it; text that isn't a date goes back to the date.
  */
 const DateField: React.FC<{
 	label: string;
@@ -249,6 +249,8 @@ const DateField: React.FC<{
 						if (commitDay()) {
 							onEnter();
 						}
+					} else if (event.key === 'Escape') {
+						commitDay();
 					}
 				}}
 				className={FIELD}
@@ -265,6 +267,8 @@ const DateField: React.FC<{
 					onKeyDown={(event) => {
 						if (event.key === 'Enter') {
 							event.preventDefault();
+							commitTime();
+						} else if (event.key === 'Escape') {
 							commitTime();
 						}
 					}}

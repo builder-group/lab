@@ -31,7 +31,12 @@ test.describe('dates', () => {
 		await expect(field).toBeHidden();
 		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-02\n/);
 
-		// Typed text reads as a day
+		// Typed text reads as a day, also when Escape closes the picker, as Notion keeps it
+		await date.click();
+		await field.fill('3 Dec');
+		await field.press('Escape');
+		await expect(field).toBeHidden();
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-03\n/);
 		await date.click();
 		await field.fill('next fri');
 		await field.press('Enter');

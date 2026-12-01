@@ -7,6 +7,8 @@ import { OVERLAY_LABEL, OVERLAY_ROW, OVERLAY_SEARCH_BAR, OVERLAY_SEARCH_INPUT } 
  * A search field over a list of choices, for the inside of a popover, like Notion's option and relation pickers.
  * Arrow keys move the highlight, Enter picks it, and a query without an exact match can offer to create it.
  * Items are filtered by their label unless `isFiltered` says the caller already did, such as for a search.
+ * Focus stays in the field: a row's trailing control is for the pointer, and → at the query's end or ⌘Enter opens
+ * the highlighted row's own menu through `onItemMenu`, so Tab never walks every row.
  */
 export const SearchList = <GValue extends string>(
 	props: TSearchListProps<GValue>
@@ -21,6 +23,7 @@ export const SearchList = <GValue extends string>(
 		renderCreate,
 		hint,
 		onBackspace,
+		onItemMenu,
 		header,
 		placeholder = 'Search',
 		emptyText = 'No results',
@@ -59,6 +62,14 @@ export const SearchList = <GValue extends string>(
 			event.preventDefault();
 			const step = event.key === 'ArrowDown' ? 1 : -1;
 			setHighlight((active + step + count) % Math.max(1, count));
+		} else if (
+			onItemMenu != null &&
+			shown[active] != null &&
+			((event.key === 'Enter' && event.metaKey) ||
+				(event.key === 'ArrowRight' && event.currentTarget.selectionStart === query.length))
+		) {
+			event.preventDefault();
+			onItemMenu(shown[active].value);
 		} else if (event.key === 'Enter') {
 			event.preventDefault();
 			pick(active);
@@ -164,6 +175,8 @@ export interface TSearchListProps<GValue extends string> {
 	hint?: string;
 	/** Backspace in the empty field, such as to remove the last chosen value */
 	onBackspace?: () => void;
+	/** → at the query's end or ⌘Enter on a highlighted item, such as to open an option's ⋯ menu */
+	onItemMenu?: (value: GValue) => void;
 	/** Shown before the field, such as chips of chosen values */
 	header?: React.ReactNode;
 	placeholder?: string;

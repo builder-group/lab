@@ -959,11 +959,8 @@ const RenameInput: React.FC<{ initial: string; onDone: (title: string | null) =>
 			}}
 			onKeyDown={(e) => {
 				e.stopPropagation();
-				if (e.key === 'Enter') {
-					e.currentTarget.blur();
-				}
-				if (e.key === 'Escape') {
-					e.currentTarget.value = initial;
+				// Escape keeps the name as typed, as Enter does and as Notion's rename does
+				if (e.key === 'Enter' || e.key === 'Escape') {
 					e.currentTarget.blur();
 				}
 			}}
