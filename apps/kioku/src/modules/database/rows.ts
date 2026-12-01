@@ -1,6 +1,6 @@
 import { isoDay } from '@/components';
 import type { Row } from '@/environment';
-import { propertyChange, templatePath, type WorkspaceCx } from '../workspace';
+import { isTodayTemplate, propertyChange, templatePath, type WorkspaceCx } from '../workspace';
 import type { TDatabaseSchema, TProperty } from './database';
 
 /**
@@ -39,6 +39,21 @@ export async function createRow(
 		workspace.withProperties('', { set: properties, remove: [] })
 	);
 	return workspace.createPage(folder, title ?? 'Untitled', content, open ?? false);
+}
+
+/**
+ * A row of `folder` from its default template, opened in the current tab with the caret in its title, as the
+ * sidebar's + on a database makes one, like Notion's. Keys typed from the click on go into its title.
+ */
+export async function newRowInTab(workspace: WorkspaceCx, folder: string): Promise<string> {
+	workspace.holdTyping();
+	const schema: TDatabaseSchema = await workspace.dropHoldOnError(workspace.readDatabase(folder));
+	const template = schema.defaultTemplate;
+	// A template titled @Today names its page by the day, as New does
+	const title = template != null && isTodayTemplate(template) ? null : 'Untitled';
+	return createRow(workspace, folder, schema, title, {}, {
+		open: (path) => workspace.tabs.open(path)
+	});
 }
 
 export interface TCreateRowOptions {

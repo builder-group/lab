@@ -38,6 +38,7 @@ import {
 } from '@/components';
 import { appConfig, commands, isNative } from '@/environment';
 import { BUILD, cn, useNow, useScrollEdges } from '@/lib';
+import { newRowInTab } from '../database';
 import { outsideCount, useReviewItems, VersionsTab } from '../source-control';
 import {
 	baseName,
@@ -999,7 +1000,19 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 						<IconButton label="New page inside" size="2xs" tabIndex={-1} onClick={newPageInside}>
 							<PlusIcon />
 						</IconButton>
-					) : null}
+					) : (
+						// A database's +, as its New: a row from its default template, opened here
+						<IconButton
+							label={`New page in ${node.title}`}
+							size="2xs"
+							tabIndex={-1}
+							onClick={() =>
+								void tryOrTell("Couldn't add the page", () => newRowInTab(workspace, node.path))
+							}
+						>
+							<PlusIcon />
+						</IconButton>
+					)}
 				</div>
 			</SidebarRow>
 			<PointerMenu at={menuAt} onClose={() => setMenuAt(null)} className="w-(--w-menu)">

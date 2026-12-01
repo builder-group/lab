@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { changesList, expect, sidebar, sidebarTab, test } from './test';
+import { changesList, clickOnHover, expect, sidebar, sidebarTab, test } from './test';
 
 /** Where an element is on screen, failing the test when it isn't shown */
 async function box(
@@ -175,5 +175,22 @@ test.describe('sidebar', () => {
 		await fold.click();
 		await page.getByRole('menuitem', { name: 'Research archive' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Research archive');
+	});
+
+	test('should add a row to a database from its + in the sidebar, opened with the caret in its title, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		await workspace.open(page);
+		const row = sidebar(page).getByRole('treeitem', { name: 'Reading list', exact: true });
+		await clickOnHover(row, row.getByRole('button', { name: 'New page in Reading list' }));
+		await expect.poll(() => workspace.exists('Reading list/Untitled.md')).toBe(true);
+		const title = page.getByRole('textbox', { name: 'Page title' });
+		await expect(title).toBeFocused();
+		await page.keyboard.type('Kindred');
+		await page.keyboard.press('Enter');
+		await expect.poll(() => workspace.exists('Reading list/Kindred.md')).toBe(true);
+		// A row of the database, not a page in the sidebar
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Kindred' })).toHaveCount(0);
 	});
 });
