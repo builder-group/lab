@@ -169,11 +169,14 @@ test.describe('pages', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
 		const title = page.getByRole('textbox', { name: 'Page title' });
-		// Like Notion: no title yet, "Untitled" as the placeholder, and the caret in it
+		// Like Notion: no title yet, "New page" as the placeholder and as its name in the sidebar and its tab, and the
+		// caret in it
 		await expect(title).toHaveValue('');
-		await expect(title).toHaveAttribute('placeholder', 'Untitled');
+		await expect(title).toHaveAttribute('placeholder', 'New page');
 		await expect(title).toBeFocused();
 		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'New page' })).toBeVisible();
+		await expect(windowTabs(page).filter({ hasText: 'New page' })).toHaveCount(1);
 
 		await page.keyboard.type('Packing list');
 		await page.keyboard.press('Enter');
@@ -258,14 +261,14 @@ test.describe('pages', () => {
 		// The title still has the caret, so the file is still Untitled, as Notion names it everywhere at once
 		await expect(windowTabs(page).filter({ hasText: 'Packing list' })).toHaveCount(1);
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Packing list' })).toBeVisible();
-		await expect(windowTabs(page).filter({ hasText: 'Untitled' })).toHaveCount(0);
-		await expect(sidebar(page).getByRole('treeitem', { name: 'Untitled' })).toHaveCount(0);
+		await expect(windowTabs(page).filter({ hasText: 'New page' })).toHaveCount(0);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'New page' })).toHaveCount(0);
 		expect(await workspace.exists('Untitled.md')).toBe(true);
 
 		await page.keyboard.press('Enter');
 		await expect.poll(() => workspace.exists('Packing list.md')).toBe(true);
 		await expect(sidebar(page).getByRole('treeitem', { name: 'Packing list' })).toBeVisible();
-		await expect(sidebar(page).getByRole('treeitem', { name: 'Untitled' })).toHaveCount(0);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'New page' })).toHaveCount(0);
 	});
 
 	test('should rename a page with its panel open without an error', async ({ page, workspace }) => {

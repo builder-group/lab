@@ -51,6 +51,7 @@ import {
 	pageTitle,
 	parentPath,
 	usePageIcon,
+	pageName,
 	useShownTitle,
 	useWorkspace,
 	type TOpenTarget,
@@ -770,7 +771,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 	// Journal and review pages are named by their date
 	const canRename = node.kind === 'page' && pageTitle(node.path) === baseName(node.path);
 	// As typed in the page's title, before the rename to it is written
-	const title = useShownTitle(node.path, node.title);
+	const title = pageName(useShownTitle(node.path, node.title));
 	const ownIcon = usePageIcon(node.path);
 	const companionIcon = usePageIcon(node.companion);
 	const isFavorite = useCompute(workspace.$favorites, (list) => list.includes(node.path), [

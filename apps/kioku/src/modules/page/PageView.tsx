@@ -792,8 +792,8 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	const className = cn(PAGE_TITLE, 'pl-0.5', isSmall && 'text-(length:--content-title-peek)');
 	if (isDated || readOnly) {
 		return (
-			<h1 className={cn(className, title === '' && !isDated && 'text-faint')}>
-				{isDated ? pageTitle(path) : titleLabel(title) || 'Untitled'}
+			<h1 className={cn(className, title === '' && !isDated && 'text-base-content/20')}>
+				{isDated ? pageTitle(path) : titleLabel(title) || 'New page'}
 			</h1>
 		);
 	}
@@ -815,7 +815,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 					commit();
 				}}
 				onKeyDown={onKeyDown}
-				placeholder="Untitled"
+				placeholder="New page"
 				aria-label="Page title"
 				aria-invalid={refusal != null}
 				aria-describedby={refusal != null ? 'page-title-refusal' : undefined}
