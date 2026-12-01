@@ -13,10 +13,10 @@ import {
 import { Decoration, DecorationSet, type EditorView } from 'prosemirror-view';
 import { toasts, toastWithUndo, tryOrTell } from '@/components';
 import { errorMessage } from '@/lib';
-import { blocksHtml, writeClipboard } from '../clipboard/clipboard';
-import { PLACED } from '../model/page-source';
-import { emptyBlock } from '../model/read';
-import { blockAttrs, nodeType, wikiValue } from '../model/schema';
+import { blocksHtml, writeClipboard } from '../../clipboard/clipboard';
+import { PLACED } from '../../model/page-source';
+import { emptyBlock } from '../../model/read';
+import { blockAttrs, nodeType, wikiValue } from '../../model/schema';
 import {
 	blockAround,
 	blockRange,
@@ -42,28 +42,28 @@ import {
 	type TBlock,
 	type TBlockRange,
 	type TDropTarget
-} from '../ops/blocks';
-import { canDropBeside, dropBeside, tidyColumns, type TBesideTarget } from '../ops/columns';
-import { lineAbove, lineBelow } from '../ops/keys';
-import { cellAt } from '../ops/table';
-import { isKeys, runBlockAction } from '../spec/actions';
-import type { BlockRegistry } from '../spec/registry';
+} from '../../ops/blocks';
+import { canDropBeside, dropBeside, tidyColumns, type TBesideTarget } from '../../ops/columns';
+import { lineAbove, lineBelow } from '../../ops/keys';
+import { cellAt } from '../../ops/table';
+import { isKeys, runBlockAction } from '../../spec/actions';
+import type { BlockRegistry } from '../../spec/registry';
 import {
 	holdsBlocks,
 	type TBlockAction,
 	type TBlockAttrs,
 	type TBlockDefinition
-} from '../spec/types';
-import { $lastColor, rememberColor } from '../state/last-color';
-import { isOpen, setOpen, toggleOpen } from '../state/view-state';
-import { OPEN_MENU_EVENT, type TOpenMenu } from '../view/block-view';
-import { isLinkRow } from '../view/decorations';
-import { linkAttrs } from '../view/inline-views';
-import type { MenuCatalog, TMenuEntry } from './catalog';
-import type { TBlockChromeHost, TBlockEdit, TChangeElsewhere } from './chrome-host';
-import type { TColor, TColorAttrs } from './colors';
-import { belowHeader, contentArea, type TBox } from './placement';
-import type { SlashMenuCx } from './SlashMenuCx';
+} from '../../spec/types';
+import { $lastColor, rememberColor } from '../../state/last-color';
+import { isOpen, setOpen, toggleOpen } from '../../state/view-state';
+import { OPEN_MENU_EVENT, type TOpenMenu } from '../../view/block-view';
+import { isLinkRow } from '../../view/decorations';
+import { linkAttrs } from '../../view/inline-views';
+import type { MenuCatalog, TMenuEntry } from '../catalog';
+import type { TBlockChromeHost, TBlockEdit, TChangeElsewhere } from '../chrome-host';
+import type { TColor, TColorAttrs } from '../colors';
+import { belowHeader, contentArea, type TBox } from '../placement';
+import type { SlashMenuCx } from '../SlashMenuCx';
 
 /**
  * Notion's block chrome for one editor: the hover gutter with `+` and the handle, dragging with a drop line, the blue

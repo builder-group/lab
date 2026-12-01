@@ -6,7 +6,7 @@ import { blockAttrs, isTextLine, markType, nodeType } from '../model/schema';
 import { blockAround, selectionRange } from '../ops/blocks';
 import { clearFormatting, colorText } from '../ops/marks';
 import { linkAttrs } from '../view/inline-views';
-import type { BlockChromeCx } from './BlockChromeCx';
+import type { BlockChromeCx } from './block/BlockChromeCx';
 import type { MenuCatalog, TMenuEntry } from './catalog';
 import type { TColor, TColorAttrs } from './colors';
 import { contentBounds, type TBox } from './placement';
