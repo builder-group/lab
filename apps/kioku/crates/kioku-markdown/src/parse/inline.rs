@@ -135,96 +135,85 @@ impl Ctx<'_> {
 
     // MARK: - `[text]{attrs}`
 
-    fn bracket_spans(&self, mut nodes: Vec<Inline>) -> Vec<Inline> {
-        while let Some(next) = self.next_bracket_span(&nodes) {
-            nodes = next;
+    /// The nodes with every `[…]{attrs}` made a span, in one pass. Brackets pair up as CommonMark pairs them for
+    /// links: a `]` closes the latest open `[`, whether or not attributes follow it. Text nodes holding brackets are
+    /// cut into parts as the pass goes, and the parts of a node that no span took are joined again at the end.
+    fn bracket_spans(&self, nodes: Vec<Inline>) -> Vec<Inline> {
+        let maps: Vec<Option<Vec<usize>>> = nodes
+            .iter()
+            .map(|node| match &node.kind {
+                InlineKind::Text { text } if text.contains(['[', ']']) => self.map(node),
+                _ => None,
+            })
+            .collect();
+        if maps.iter().all(Option::is_none) {
+            return nodes;
         }
-        nodes
-    }
-
-    /// The nodes with their first `[…]{attrs}` made a span, `None` when there is none. Brackets pair up as
-    /// CommonMark pairs them for links: a `]` closes the latest open `[`.
-    fn next_bracket_span(&self, nodes: &[Inline]) -> Option<Vec<Inline>> {
-        let mut openers: Vec<(usize, usize)> = Vec::new();
+        let mut out: Vec<Part> = Vec::with_capacity(nodes.len());
+        // Indexes into `out` of the open `[`s, each a part of its own
+        let mut openers: Vec<usize> = Vec::new();
         for (i, node) in nodes.iter().enumerate() {
-            let InlineKind::Text { text } = &node.kind else {
+            let (InlineKind::Text { text }, Some(map)) = (&node.kind, &maps[i]) else {
+                out.push(Part::Node(i));
                 continue;
             };
-            if !text.contains(['[', ']']) {
-                continue;
-            }
-            let Some(map) = self.map(node) else {
-                continue;
-            };
+            let mut last = 0;
             for (k, byte) in text.bytes().enumerate() {
+                if k < last {
+                    continue;
+                }
                 match byte {
-                    b'[' if literal(&map, k, k + 1) => openers.push((i, k)),
-                    b']' if literal(&map, k, k + 1) => {
-                        let Some((oi, ok)) = openers.pop() else {
+                    b'[' if literal(map, k, k + 1) => {
+                        push_text(&mut out, i, last, k);
+                        openers.push(out.len());
+                        out.push(Part::Text(i, k, k + 1));
+                        last = k + 1;
+                    }
+                    b']' if literal(map, k, k + 1) => {
+                        let Some(opener) = openers.pop() else {
                             continue;
                         };
                         let Some((found, end)) = attrs::parse_braced(text, k + 1) else {
                             continue;
                         };
-                        if !literal(&map, k + 1, end) {
+                        if !literal(map, k + 1, end) {
                             continue;
                         }
                         // A span nested deeper than the tree may be stays text
-                        if self.inline_depth.get() + nesting(&nodes[oi..=i]) >= MAX_DEPTH {
+                        let inner = out[opener + 1..]
+                            .iter()
+                            .map(|part| part.nesting(&nodes))
+                            .max()
+                            .unwrap_or(0)
+                            .max(1);
+                        if self.inline_depth.get() + inner >= MAX_DEPTH {
                             continue;
                         }
-                        return Some(self.make_span(nodes, (oi, ok), (i, k), found, end, &map));
+                        push_text(&mut out, i, last, k);
+                        let children = join(&nodes, &maps, out.split_off(opener + 1));
+                        let Some(Part::Text(oi, ok, _)) = out.pop() else {
+                            unreachable!("an opener is a `[` part");
+                        };
+                        let open_map = maps[oi].as_ref().expect("a node with an opener has a map");
+                        let base = node.span.0;
+                        out.push(Part::Made(Inline {
+                            span: Span(nodes[oi].span.0 + open_map[ok], base + map[end]),
+                            kind: InlineKind::Span {
+                                attrs: Attrs {
+                                    span: Span(base + map[found.span.0], base + map[found.span.1]),
+                                    ..found
+                                },
+                                children,
+                            },
+                        }));
+                        last = end;
                     }
                     _ => {}
                 }
             }
+            push_text(&mut out, i, last, text.len());
         }
-        None
-    }
-
-    /// Replaces the nodes from the `[` at `open` to the attributes ending at `end` in node `close.0` by a span
-    fn make_span(
-        &self,
-        nodes: &[Inline],
-        open: (usize, usize),
-        close: (usize, usize),
-        found: Attrs,
-        end: usize,
-        close_map: &[usize],
-    ) -> Vec<Inline> {
-        let (oi, ok) = open;
-        let (ci, ck) = close;
-        let open_map = if oi == ci {
-            close_map.to_vec()
-        } else {
-            self.map(&nodes[oi]).unwrap_or_default()
-        };
-        let base = nodes[ci].span.0;
-        let attrs = Attrs {
-            span: Span(
-                base + close_map[found.span.0],
-                base + close_map[found.span.1],
-            ),
-            ..found
-        };
-        let mut children = Vec::new();
-        if oi == ci {
-            children.extend(piece(&nodes[ci], close_map, ok + 1, ck));
-        } else {
-            children.extend(piece(&nodes[oi], &open_map, ok + 1, text_len(&nodes[oi])));
-            children.extend(nodes[oi + 1..ci].iter().cloned());
-            children.extend(piece(&nodes[ci], close_map, 0, ck));
-        }
-        let span = Span(nodes[oi].span.0 + open_map[ok], base + close_map[end]);
-        let mut out = nodes[..oi].to_vec();
-        out.extend(piece(&nodes[oi], &open_map, 0, ok));
-        out.push(Inline {
-            span,
-            kind: InlineKind::Span { attrs, children },
-        });
-        out.extend(piece(&nodes[ci], close_map, end, text_len(&nodes[ci])));
-        out.extend(nodes[ci + 1..].iter().cloned());
-        out
+        join(&nodes, &maps, out)
     }
 
     // MARK: - Date mentions
@@ -364,6 +353,64 @@ impl Ctx<'_> {
         };
         align(&self.text[node.span.0..node.span.1], text)
     }
+}
+
+// MARK: - Parts of text nodes
+
+/// A node of `bracket_spans`' output while it's made: a node as it was, a part of a text node's value by byte
+/// range, or a span made of earlier parts
+enum Part {
+    Node(usize),
+    Text(usize, usize, usize),
+    Made(Inline),
+}
+
+impl Part {
+    /// How many levels deep the part nests, as `nesting` counts
+    fn nesting(&self, nodes: &[Inline]) -> usize {
+        match self {
+            Part::Node(i) => nesting(std::slice::from_ref(&nodes[*i])),
+            Part::Text(..) => 1,
+            Part::Made(node) => nesting(std::slice::from_ref(node)),
+        }
+    }
+}
+
+/// Adds the value bytes `from..to` of text node `node`, unless empty
+fn push_text(out: &mut Vec<Part>, node: usize, from: usize, to: usize) {
+    if from < to {
+        out.push(Part::Text(node, from, to));
+    }
+}
+
+/// The parts as nodes: adjacent parts of one text node joined again, and a node whose parts all came back as it was
+fn join(nodes: &[Inline], maps: &[Option<Vec<usize>>], parts: Vec<Part>) -> Vec<Inline> {
+    let mut out = Vec::with_capacity(parts.len());
+    let mut parts = parts.into_iter().peekable();
+    while let Some(part) = parts.next() {
+        match part {
+            Part::Node(i) => out.push(nodes[i].clone()),
+            Part::Made(node) => out.push(node),
+            Part::Text(i, from, mut to) => {
+                while let Some(&Part::Text(j, next_from, next_to)) = parts.peek() {
+                    if j != i || next_from != to {
+                        break;
+                    }
+                    to = next_to;
+                    parts.next();
+                }
+                if from == 0 && to == text_len(&nodes[i]) {
+                    out.push(nodes[i].clone());
+                } else {
+                    let map = maps[i]
+                        .as_ref()
+                        .expect("a text node cut into parts has a map");
+                    out.extend(piece(&nodes[i], map, from, to));
+                }
+            }
+        }
+    }
+    out
 }
 
 // MARK: - `<u>text</u>`

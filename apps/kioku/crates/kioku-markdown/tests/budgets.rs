@@ -1,5 +1,6 @@
 //! Performance budgets of the engine on a long page, from the architecture review: parsing a 5,000-block page, and
-//! saving it with one changed block, the write guard included, as the editor's every save does. Timings are noisy
+//! saving it with one changed block, the write guard included, as the editor's every save does, and saving pages of
+//! thousands of spans, which once took quadratic time. Timings are noisy
 //! while other work runs and mean nothing in a debug build, so the test is ignored by default:
 //!
 //! ```sh
@@ -103,4 +104,30 @@ fn a_long_page_parses_and_saves_within_its_budgets() {
         guard_time <= Duration::from_micros(15_000),
         "guard {guard_time:?}"
     );
+}
+
+/// Pages that once took time quadratic in what they hold: thousands of `[text]{attrs}` spans in one paragraph or
+/// one per line, and entities beside them. Each saves in a few milliseconds; the budget is a generous bound that a
+/// quadratic pass breaks by far.
+#[test]
+#[ignore = "a timing budget, run in a release build"]
+fn many_spans_parse_and_save_in_linear_time() {
+    let pages = [
+        format!("{}\n", "[a]{.x} ".repeat(2000)),
+        "[a]{.x}\n".repeat(2000),
+        format!("{}\n", "&amp; [a]{.x} &copy; ".repeat(2000)),
+    ];
+    for text in pages {
+        let document = parse(&text);
+        let edit = EditDocument::untouched(&document);
+        let save_time = median(5, || {
+            let output = serialize(&edit, &text).expect("serializes");
+            check(&text, &output.text, &output.changes).expect("passes the guard");
+        });
+        println!(
+            "kioku-markdown, {} bytes of spans: save {save_time:?}",
+            text.len()
+        );
+        assert!(save_time <= Duration::from_millis(50), "save {save_time:?}");
+    }
 }
