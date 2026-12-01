@@ -120,7 +120,22 @@ test.describe('board', () => {
 		await expect(column(page, 'Idea')).toContainText('Balcony garden');
 		await expect(column(page, 'Idea')).toContainText('1');
 
-		await drag(page, page.getByRole('link', { name: 'Balcony garden' }), column(page, 'Backlog'));
+		// While carried, the column under it makes room of the card's height, so the card never hangs past its foot
+		const card = page.getByRole('link', { name: 'Balcony garden' });
+		const from = await card.boundingBox();
+		const to = await column(page, 'Backlog').boundingBox();
+		await page.mouse.move((from?.x ?? 0) + 20, (from?.y ?? 0) + 10);
+		await page.mouse.down();
+		await page.mouse.move((to?.x ?? 0) + 40, (to?.y ?? 0) + (to?.height ?? 0) - 6, { steps: 8 });
+		const slot = column(page, 'Backlog').locator('[data-drop-slot]');
+		await expect(slot).toBeVisible();
+		expect(Math.round((await slot.boundingBox())?.height ?? 0)).toBe(Math.round(from?.height ?? 0));
+		const lifted = await page.locator('[data-board-card][tabindex="-1"]').boundingBox();
+		const grown = await column(page, 'Backlog').boundingBox();
+		expect((grown?.y ?? 0) + (grown?.height ?? 0)).toBeGreaterThan(
+			(lifted?.y ?? 0) + (lifted?.height ?? 0)
+		);
+		await page.mouse.up();
 		await expect
 			.poll(() => playground.read('Projects/Balcony garden.md'))
 			.toContain('Stage: Backlog');

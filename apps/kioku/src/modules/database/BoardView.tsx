@@ -374,11 +374,15 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 						<div role="list" aria-label="Pages" className="flex flex-col gap-1.5">
 							{rows.map((row, i) => (
 								<React.Fragment key={row.path}>
-									{target?.key === group.key && target.index === i ? <DropLine /> : null}
+									{target?.key === group.key && target.index === i ? (
+										<DropSlot height={carried?.height} />
+									) : null}
 									<BoardCard
 										row={row}
 										columns={shown}
 										isCarried={carried?.item.row.path === row.path}
+										// Its place goes to the slot while the pointer is over a column, so no column holds it twice
+										isHidden={carried?.item.row.path === row.path && target != null}
 										onPointerDown={(e) => drag.start({ row, from: group.key }, e)}
 										onOpen={(e) => {
 											if (!drag.wasDropped()) {
@@ -388,7 +392,9 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 									/>
 								</React.Fragment>
 							))}
-							{target?.key === group.key && target.index >= rows.length ? <DropLine /> : null}
+							{target?.key === group.key && target.index >= rows.length ? (
+								<DropSlot height={carried?.height} />
+							) : null}
 						</div>
 						{total > loaded ? (
 							<Button
@@ -595,12 +601,29 @@ function dropAt(x: number, y: number): { key: string; index: number } | null {
 	return { key, index: index < 0 ? cards.length : index };
 }
 
-const DropLine: React.FC = () => (
-	<div aria-hidden className="bg-primary -my-1 h-0.5 rounded-full" />
+/**
+ * Where a carried card lands: a space of its height in the column under the pointer, so the column grows to hold it
+ * and the card never hangs past its foot
+ */
+const DropSlot: React.FC<{ height: number | undefined }> = (props) => (
+	<div
+		aria-hidden
+		data-drop-slot=""
+		style={{ height: props.height }}
+		className="bg-base-content/6 shrink-0 rounded-(--radius-card)"
+	/>
 );
 
 const BoardCard: React.FC<TBoardCardProps> = (props) => {
-	const { row, columns, isCarried = false, isLifted = false, onPointerDown, onOpen } = props;
+	const {
+		row,
+		columns,
+		isCarried = false,
+		isHidden = false,
+		isLifted = false,
+		onPointerDown,
+		onOpen
+	} = props;
 	const workspace = useWorkspace();
 	const icon = usePageIcon(row.path);
 	// A card not written yet has no file to name it
@@ -633,6 +656,7 @@ const BoardCard: React.FC<TBoardCardProps> = (props) => {
 			className={cn(
 				'bg-base-100 shadow-card flex cursor-default flex-col items-start gap-1.5 rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2 text-left transition-[background-color,opacity] duration-100 select-none hover:bg-[color:color-mix(in_oklab,var(--base-content)_3%,var(--base-100))]',
 				isCarried && 'opacity-40',
+				isHidden && 'hidden',
 				isLifted && 'shadow-(--sh-overlay)',
 				isPeeked && PEEKED
 			)}
@@ -655,6 +679,8 @@ interface TBoardCardProps {
 	columns: TProperty[];
 	/** The card's place while its copy is carried */
 	isCarried?: boolean;
+	/** Left out while its slot shows where it goes */
+	isHidden?: boolean;
 	/** The copy under the pointer */
 	isLifted?: boolean;
 	onPointerDown?: (event: React.PointerEvent<HTMLElement>) => void;
