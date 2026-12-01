@@ -41,7 +41,7 @@ export class AgentActivityCx {
 				next.set(key, edit.time);
 				// Only writes of the last moments count, so opening a workspace with older agent edits shows nothing
 				const isNew = (this.seen.get(key) ?? 0) < edit.time;
-				if (isNew && now - edit.time * 1000 < RECENT_MS) {
+				if (isNew && now - edit.time < RECENT_MS) {
 					writes.push({ agent: edit.agent, path: change.path, time: edit.time });
 				}
 			}
@@ -50,6 +50,7 @@ export class AgentActivityCx {
 		if (!writes.length) {
 			return;
 		}
+		// Rust gives each write a later time than the one before, so the last is the newest even within a millisecond
 		writes.sort((a, b) => a.time - b.time);
 		const latest = writes.at(-1);
 		if (latest == null) {

@@ -516,7 +516,7 @@ export type AgentEdit = {
 	summary: string | null,
 	/**  Blob id of the file as the agent last wrote it, `None` when it deleted or moved it */
 	written: string | null,
-	/**  Unix seconds of its last write */
+	/**  Unix milliseconds of its last write; the newest write of the workspace has the largest */
 	time: number,
 };
 

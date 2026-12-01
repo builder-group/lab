@@ -55,6 +55,7 @@ test.describe('web links', () => {
 		);
 		const field = page.getByRole('textbox', { name: 'Paste link or search pages…' });
 		await expect(field).toHaveValue('https://example.com/docs');
+		await expect(field).toBeFocused();
 		await field.fill('example.org/guide');
 		await page.keyboard.press('Enter');
 		await expect
