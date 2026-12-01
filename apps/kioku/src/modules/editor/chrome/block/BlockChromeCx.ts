@@ -16,41 +16,32 @@ import { emptyBlock } from '../../model/read';
 import { blockAttrs, nodeType, wikiValue } from '../../model/schema';
 import {
 	blockAround,
+	blockAt,
 	blockRange,
 	caretRange,
 	containsRange,
-	copyRuns,
 	duplicateRange,
 	flipCheck,
 	groupOf,
 	indent,
 	lineEnd,
 	lineStart,
-	moveRuns,
 	newBlock,
 	nextKind,
 	outdent,
-	parentBlock,
 	rangeBlocks,
 	removeRange,
 	selectionRange,
 	shiftRange,
 	turnInto,
 	type TBlock,
-	type TBlockRange,
-	type TDropTarget
+	type TBlockRange
 } from '../../ops/blocks';
-import { canDropBeside, dropBeside, tidyColumns, type TBesideTarget } from '../../ops/columns';
 import { lineAbove, lineBelow } from '../../ops/keys';
 import { cellAt } from '../../ops/table';
 import { isKeys, runBlockAction } from '../../spec/actions';
 import type { BlockRegistry } from '../../spec/registry';
-import {
-	holdsBlocks,
-	type TBlockAction,
-	type TBlockAttrs,
-	type TBlockDefinition
-} from '../../spec/types';
+import { type TBlockAction, type TBlockAttrs, type TBlockDefinition } from '../../spec/types';
 import { $lastColor, rememberColor } from '../../state/last-color';
 import { isOpen, setOpen, toggleOpen } from '../../state/view-state';
 import { OPEN_MENU_EVENT, type TOpenMenu } from '../../view/block-view';
@@ -62,6 +53,18 @@ import type { TColor, TColorAttrs } from '../colors';
 import { belowHeader, contentArea, type TBox } from '../placement';
 import type { SlashMenuCx } from '../SlashMenuCx';
 import type { TAttached } from './attached';
+import {
+	boxAround,
+	GUTTER_HEIGHT,
+	GUTTER_WIDTH,
+	gutterAt,
+	rangeInBox,
+	ViewLayout,
+	type TGutter,
+	type TMarquee,
+	type TRect
+} from './block-layout';
+import { BlockDragCx } from './BlockDragCx';
 import { BlockHistory } from './BlockHistory';
 import {
 	BLOCK_SELECTION,
@@ -83,25 +86,26 @@ import {
  */
 export class BlockChromeCx {
 	readonly $gutter = createState<TGutter | null>(null);
-	readonly $drag = createState<TDrag | null>(null);
 	readonly $menu = createState<TBlockMenu | null>(null);
 	/** The selection rectangle while it is dragged, in viewport coordinates */
 	readonly $marquee = createState<TMarquee | null>(null);
-	/** The drop line while files from outside, such as from Finder, are dragged over the page */
-	readonly $fileDrop = createState<TLine | null>(null);
 	private readonly attached: TAttached = { view: null, frame: null };
 	readonly selection = new BlockSelection(this.attached);
 	private readonly history = new BlockHistory(this.attached);
 	private mouse: { x: number; y: number } | null = null;
 	private hoverRequest = 0;
 	private isTypingNow = false;
+	readonly drag: BlockDragCx;
+
 	constructor(
 		private readonly slashMenu: SlashMenuCx,
 		readonly host: TBlockChromeHost,
 		private readonly registry: BlockRegistry,
 		private readonly menus: MenuCatalog,
 		private readonly env: TBlockChromeEnv
-	) {}
+	) {
+		this.drag = new BlockDragCx(this.attached, registry, this.selection, () => env.acceptsFiles());
+	}
 
 	mount(frame: HTMLElement): () => void {
 		this.attached.frame = frame;
@@ -432,11 +436,12 @@ export class BlockChromeCx {
 		if (this.selection.runsFor(range).length === 1) {
 			this.selection.select(range);
 		}
+		const layout = this.layout();
 		// The page never scrolls for the menu: it opens where there is room, and its actions scroll inside it
 		this.$menu.set({
 			range,
 			anchor,
-			blocks: this.boxAround(range) ?? anchor,
+			blocks: (layout != null ? boxAround(layout, range) : null) ?? anchor,
 			bounds: belowHeader(this.attached.frame),
 			query: '',
 			isMoving
@@ -457,80 +462,19 @@ export class BlockChromeCx {
 		}
 	}
 
-	private boxAround(range: TBlockRange): DOMRect | null {
-		const view = this.attached.view;
-		if (view == null) {
-			return null;
-		}
-		const rects = rangeBlocks(view.state.doc, range).flatMap(({ pos }) => {
-			const dom = view.nodeDOM(pos);
-			return dom instanceof HTMLElement ? [dom.getBoundingClientRect()] : [];
-		});
-		if (!rects.length) {
-			return null;
-		}
-		const left = Math.min(...rects.map((r) => r.left));
-		const top = Math.min(...rects.map((r) => r.top));
-		const right = Math.max(...rects.map((r) => r.right));
-		const bottom = Math.max(...rects.map((r) => r.bottom));
-		return new DOMRect(left, top, right - left, bottom - top);
-	}
-
 	// MARK: - Drag
 
 	pressHandle(event: PointerEvent, handle: HTMLElement): void {
-		const view = this.attached.view;
 		const gutter = this.$gutter.get();
 		const block = gutter != null ? this.blockAtPos(gutter.pos) : null;
-		if (view == null || block == null || event.button !== 0) {
+		if (block == null) {
 			return;
 		}
-		event.preventDefault();
 		const range = this.rangeToDrag(block);
-		const start = { x: event.clientX, y: event.clientY };
-		let isDragging = false;
-		// Option held at the drop duplicates the blocks there, as in Notion
-		let isCopy = event.altKey;
-		const onMove = (e: PointerEvent): void => {
-			isCopy = e.altKey;
-			if (!isDragging && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 4) {
-				isDragging = true;
-				this.startDrag(range, start);
-			}
-			if (isDragging) {
-				this.dragTo(e.clientX, e.clientY);
-			}
-		};
-		const stop = (): void => {
-			window.removeEventListener('pointermove', onMove);
-			window.removeEventListener('pointerup', onUp);
-			window.removeEventListener('pointercancel', onCancel);
-			window.removeEventListener('keydown', onKey, true);
-		};
-		const onUp = (): void => {
-			stop();
-			if (isDragging) {
-				this.dropHere(isCopy);
-			} else {
-				this.openMenu(range, handle.getBoundingClientRect());
-			}
-		};
-		const onCancel = (): void => {
-			stop();
-			this.stopDrag();
-		};
-		const onKey = (e: KeyboardEvent): void => {
-			if (e.key === 'Escape' && isDragging) {
-				e.preventDefault();
-				e.stopPropagation();
-				stop();
-				this.stopDrag();
-			}
-		};
-		window.addEventListener('pointermove', onMove);
-		window.addEventListener('pointerup', onUp);
-		window.addEventListener('pointercancel', onCancel);
-		window.addEventListener('keydown', onKey, true);
+		this.drag.press(event, range, {
+			start: () => this.$gutter.set(null),
+			click: () => this.openMenu(range, handle.getBoundingClientRect())
+		});
 	}
 
 	openMenuFromHandle(handle: HTMLElement): void {
@@ -550,239 +494,6 @@ export class BlockChromeCx {
 		return own;
 	}
 
-	private startDrag(range: TBlockRange, start: { x: number; y: number }): void {
-		const view = this.attached.view;
-		if (view == null) {
-			return;
-		}
-		// The lines as they show, so a date's chip and a link's title are in it, which the text leaves out
-		const text = rangeBlocks(view.state.doc, range)
-			.map(({ node, pos }) => {
-				const dom = view.nodeDOM(pos);
-				const line = dom instanceof HTMLElement ? dom.querySelector('.kk-line') : null;
-				return (line?.textContent ?? node.textContent).slice(0, 200);
-			})
-			.join('\n');
-		const dom = view.nodeDOM(range.from);
-		const rect = dom instanceof HTMLElement ? dom.getBoundingClientRect() : null;
-		this.$gutter.set(null);
-		this.$drag.set({
-			range,
-			text,
-			x: start.x,
-			y: start.y,
-			offsetX: rect != null ? start.x - rect.left : 0,
-			offsetY: rect != null ? start.y - rect.top : 0,
-			target: null,
-			line: null
-		});
-		this.dropTarget = null;
-		this.dragStartX = start.x;
-		document.body.classList.add('kioku-block-dragging');
-	}
-
-	private dropTarget: TDropTarget | TBesideTarget | null = null;
-	private dragStartX = 0;
-
-	private dragTo(x: number, y: number): void {
-		const drag = this.$drag.get();
-		if (drag == null) {
-			return;
-		}
-		const drop = this.besideAtPointer(drag.range, x, y) ?? this.dropAtPointer(drag.range, x, y);
-		this.dropTarget = drop?.target ?? null;
-		this.$drag.set({ ...drag, x, y, target: drop != null ? 0 : null, line: drop?.line ?? null });
-	}
-
-	private dropHere(isCopy: boolean): void {
-		const view = this.attached.view;
-		const drag = this.$drag.get();
-		const target = this.dropTarget;
-		this.stopDrag();
-		if (view == null || drag == null || target == null) {
-			return;
-		}
-		const tr = view.state.tr;
-		const runs = this.selection.runsFor(drag.range);
-		if ('beside' in target) {
-			const moved = dropBeside(tr, runs, target, isCopy, this.registry);
-			if (moved != null) {
-				this.selection.dispatch(tr, moved);
-			}
-			return;
-		}
-		const moved = isCopy ? copyRuns(tr, runs, target) : moveRuns(tr, runs, target);
-		if (moved == null) {
-			return;
-		}
-		// A column the blocks left empty goes
-		const steps = tr.steps.length;
-		tidyColumns(tr, this.registry);
-		const map = tr.mapping.slice(steps);
-		this.selection.dispatch(tr, { from: map.map(moved.from, 1), to: map.map(moved.to, -1) });
-	}
-
-	private stopDrag(): void {
-		this.$drag.set(null);
-		this.dropTarget = null;
-		document.body.classList.remove('kioku-block-dragging');
-	}
-
-	/**
-	 * Where files dropped at the pointer land and the line that shows it: the same places blocks dragged by their
-	 * handle land, between blocks or into one that holds blocks
-	 */
-	fileDropAt(x: number, y: number): { target: TDropTarget; line: TLine } | null {
-		return this.dropAtPointer(NO_RANGE, x, y);
-	}
-
-	private followFileDrag(view: EditorView, event: DragEvent): void {
-		const isFiles = event.dataTransfer?.types.includes('Files') === true;
-		if (!isFiles || !view.editable || !this.env.acceptsFiles()) {
-			return;
-		}
-		this.$fileDrop.set(this.fileDropAt(event.clientX, event.clientY)?.line ?? null);
-	}
-
-	/**
-	 * Blocks dropped on another block's left or right edge go into a column beside it, as in Notion, which a vertical
-	 * line shows: on its last 48px or a little past it, or up to 40px left of its text once the pointer has come there
-	 * from elsewhere, since a drag straight down from the handle passes there. Only top-level blocks and blocks in
-	 * columns take columns, as only those the file can hold beside each other.
-	 */
-	private besideAtPointer(
-		range: TBlockRange,
-		x: number,
-		y: number
-	): { target: TBesideTarget; line: TLine } | null {
-		const view = this.attached.view;
-		const frame = this.attached.frame;
-		const block = view != null ? this.blockAtPointer2(x, y) : null;
-		const dom = block != null ? view?.nodeDOM(block.pos) : null;
-		if (view == null || frame == null || block == null || !(dom instanceof HTMLElement)) {
-			return null;
-		}
-		const isInside = block.pos >= range.from && block.pos < range.to;
-		if (isInside || !canDropBeside(view.state.doc, block.pos, this.registry)) {
-			return null;
-		}
-		const rect = dom.getBoundingClientRect();
-		const isFromAside = Math.abs(x - this.dragStartX) > 40;
-		const side =
-			isFromAside && x >= rect.left - 40 && x < rect.left + 4
-				? 'left'
-				: x > rect.right - 48 && x < rect.right + 24
-					? 'right'
-					: null;
-		if (side == null || y < rect.top || y > rect.bottom) {
-			return null;
-		}
-		const frameRect = frame.getBoundingClientRect();
-		const edge = side === 'left' ? rect.left - 6 : rect.right + 4;
-		return {
-			target: { beside: block.pos, side },
-			line: {
-				top: rect.top - frameRect.top,
-				left: edge - frameRect.left,
-				width: 3,
-				height: rect.height
-			}
-		};
-	}
-
-	/**
-	 * Where blocks dropped at the pointer land: before the block under it in its upper half, else after it, as the
-	 * first of its nested blocks when they show, into it as its last block when the pointer is right of a block that
-	 * holds blocks, into an open empty block on its hint, and out to a parent's level when the pointer is left of a
-	 * last nested block
-	 */
-	private dropAtPointer(
-		range: TBlockRange,
-		x: number,
-		y: number
-	): { target: TDropTarget; line: TLine } | null {
-		const view = this.attached.view;
-		const frame = this.attached.frame;
-		if (view == null || frame == null) {
-			return null;
-		}
-		const content = view.dom.getBoundingClientRect();
-		const frameRect = frame.getBoundingClientRect();
-		// A drop inside a column draws its line across that column only, not the whole row of columns
-		const lineAt = (top: number, left: number, pos: number) => ({
-			top: top - frameRect.top - 2,
-			left: left - frameRect.left,
-			width: Math.max(24, (this.columnRight(pos) ?? content.right) - left)
-		});
-		const hint = document.elementFromPoint(x, y)?.closest('.kk-empty-hint');
-		if (hint instanceof HTMLElement && view.dom.contains(hint)) {
-			const holder = blockAround(view.state.doc, view.posAtDOM(hint, 0));
-			if (holder != null && !(holder.pos >= range.from && holder.pos < range.to)) {
-				const box = hint.getBoundingClientRect();
-				return {
-					target: { into: holder.pos, isFirst: true },
-					line: lineAt(box.top, box.left, holder.pos)
-				};
-			}
-		}
-		const block = this.blockAtPointer2(x, y);
-		const dom = block != null ? view.nodeDOM(block.pos) : null;
-		if (block == null || !(dom instanceof HTMLElement)) {
-			return null;
-		}
-		const rect = dom.getBoundingClientRect();
-		const group = groupOf(block);
-		const groupDom = group != null ? view.nodeDOM(group.pos) : null;
-		const isNestedShown = groupDom instanceof HTMLElement && groupDom.getClientRects().length > 0;
-		const line = this.firstLineBox(block, rect);
-		const isInside = block.pos >= range.from && block.pos < range.to;
-		if (isInside) {
-			return null;
-		}
-		if (y < line.top + line.height / 2) {
-			return { target: { before: block.pos }, line: lineAt(rect.top, rect.left, block.pos) };
-		}
-		if (isNestedShown && group != null) {
-			const firstDom = view.nodeDOM(group.pos + 1);
-			const firstRect = firstDom instanceof HTMLElement ? firstDom.getBoundingClientRect() : rect;
-			return {
-				target: { before: group.pos + 1 },
-				line: lineAt(firstRect.top, firstRect.left, block.pos)
-			};
-		}
-		const textLeft = this.textLeftOf(block, rect);
-		if (holdsBlocks(this.registry.get(blockAttrs(block.node).kind)) && x > textLeft + 40) {
-			return {
-				target: { into: block.pos, isFirst: false },
-				line: lineAt(rect.bottom, textLeft + 24, block.pos)
-			};
-		}
-		// Left of a last nested block: after its parent, as far out as the pointer is
-		let after: TBlock = block;
-		let afterRect = rect;
-		for (;;) {
-			const $after = view.state.doc.resolve(after.pos);
-			const isLast = $after.index() === $after.parent.childCount - 1;
-			const parent = parentBlock(view.state.doc, after.pos);
-			const parentDom = parent != null ? view.nodeDOM(parent.pos) : null;
-			if (
-				!isLast ||
-				parent == null ||
-				!(parentDom instanceof HTMLElement) ||
-				x >= afterRect.left - 8
-			) {
-				break;
-			}
-			after = parent;
-			afterRect = parentDom.getBoundingClientRect();
-		}
-		const end = after.pos + after.node.nodeSize;
-		if (end > range.from && end <= range.to) {
-			return null;
-		}
-		return { target: { after: end }, line: lineAt(rect.bottom, afterRect.left, after.pos) };
-	}
-
 	// MARK: - Hover
 
 	private followMouse(event: MouseEvent): void {
@@ -792,7 +503,7 @@ export class BlockChromeCx {
 		}
 		this.isTypingNow = false;
 		this.mouse = { x: event.clientX, y: event.clientY };
-		if (this.$drag.get() != null || this.$menu.get() != null || this.hoverRequest !== 0) {
+		if (this.drag.$drag.get() != null || this.$menu.get() != null || this.hoverRequest !== 0) {
 			return;
 		}
 		this.hoverRequest = requestAnimationFrame(() => {
@@ -809,136 +520,32 @@ export class BlockChromeCx {
 			this.$gutter.set(null);
 			return;
 		}
-		const content = view.dom.getBoundingClientRect();
-		const { x, y } = mouse;
-		const isNear =
-			y >= content.top && y <= content.bottom && x >= content.left - 96 && x <= content.right + 32;
-		const block = isNear ? this.blockAtPointer2(x, y) : null;
-		const dom = block != null ? view.nodeDOM(block.pos) : null;
-		if (block == null || !(dom instanceof HTMLElement)) {
-			this.$gutter.set(null);
-			return;
-		}
-		const rect = dom.getBoundingClientRect();
-		const line = this.firstLineBox(block, rect);
-		const frameRect = frame.getBoundingClientRect();
-		const next = {
-			pos: block.pos,
-			top: Math.round(line.top + line.height / 2 - GUTTER_HEIGHT / 2 - frameRect.top),
-			left: Math.round(rect.left - frameRect.left - GUTTER_WIDTH)
-		};
+		const layout = new ViewLayout(view, this.registry);
+		const next = gutterAt(layout, mouse.x, mouse.y, frame.getBoundingClientRect());
 		const current = this.$gutter.get();
-		if (current?.pos !== next.pos || current.top !== next.top || current.left !== next.left) {
+		if (next == null) {
+			this.$gutter.set(null);
+		} else if (
+			current?.pos !== next.pos ||
+			current.top !== next.top ||
+			current.left !== next.left
+		) {
 			this.$gutter.set(next);
 		}
 	}
 
-	/** The innermost block whose own row is at the pointer's height, wherever the pointer is across the page */
-	private blockAtPointer2(x: number, y: number): TBlock | null {
-		const view = this.attached.view;
-		if (view == null) {
-			return null;
-		}
-		const content = view.dom.getBoundingClientRect();
-		const left = Math.min(Math.max(x, content.left + 2), content.right - 2);
-		const found = view.posAtCoords({ left, top: y });
-		if (found == null) {
-			return null;
-		}
-		let block = blockAround(view.state.doc, found.inside >= 0 ? found.inside : found.pos);
-		// A position between a block's line and its nested blocks belongs to the nested block under the pointer
-		while (block != null) {
-			const group = groupOf(block);
-			if (group == null) {
-				break;
-			}
-			let inner: TBlock | null = null;
-			group.node.forEach((child, offset) => {
-				const pos = group.pos + 1 + offset;
-				const dom = view.nodeDOM(pos);
-				if (dom instanceof HTMLElement) {
-					const rect = dom.getBoundingClientRect();
-					// Columns stand side by side: the last one whose gutter or text the pointer is right of wins
-					const isUnder = y >= rect.top && y < rect.bottom;
-					const isRightOf = x >= rect.left - GUTTER_WIDTH;
-					if ((inner == null && isUnder) || (isUnder && isRightOf)) {
-						inner = { pos, node: child };
-					}
-				}
-			});
-			if (inner == null) {
-				break;
-			}
-			block = inner;
-		}
-		return block;
+	private blockAtPoint(x: number, y: number): TBlock | null {
+		return this.layout()?.blockAtPoint(x, y) ?? null;
 	}
 
-	/**
-	 * The box the gutter centers on and the drop line measures against: a block's first line, or for a block drawn as
-	 * a box, the handle's height at the box's top or the element it centers on, see `TBlockView.handle`
-	 */
-	private firstLineBox(block: TBlock, rect: DOMRect): { top: number; height: number } {
+	private layout(): ViewLayout | null {
 		const view = this.attached.view;
-		const handle = this.registry.get(blockAttrs(block.node).kind)?.view?.handle;
-		const dom = view?.nodeDOM(block.pos);
-		if (handle != null && dom instanceof HTMLElement) {
-			const selector = 'top' in handle ? handle.top : handle.center;
-			const box = (
-				selector === ':scope' ? dom : dom.querySelector(selector)
-			)?.getBoundingClientRect();
-			if (box != null && box.height > 0) {
-				return 'top' in handle
-					? { top: box.top, height: GUTTER_HEIGHT }
-					: { top: box.top, height: box.height };
-			}
-		}
-		const start = lineStart(block);
-		if (view != null && start != null) {
-			try {
-				const coords = view.coordsAtPos(start);
-				if (coords.top >= rect.top - 2 && coords.bottom <= rect.bottom + 2) {
-					return { top: coords.top, height: coords.bottom - coords.top };
-				}
-			} catch {
-				// No text to measure; the box below
-			}
-		}
-		return { top: rect.top, height: Math.min(rect.height, GUTTER_HEIGHT) };
-	}
-
-	/** The right edge of the column holding the block at `pos`, `null` for a block outside columns */
-	private columnRight(pos: number): number | null {
-		const view = this.attached.view;
-		if (view == null) {
-			return null;
-		}
-		for (let at = this.blockAtPos(pos); at != null; at = parentBlock(view.state.doc, at.pos)) {
-			const dom = view.nodeDOM(at.pos);
-			const isColumn = this.registry.get(blockAttrs(at.node).kind)?.traits?.layout === 'column';
-			if (isColumn && dom instanceof HTMLElement) {
-				return dom.getBoundingClientRect().right;
-			}
-		}
-		return null;
-	}
-
-	private textLeftOf(block: TBlock, rect: DOMRect): number {
-		const view = this.attached.view;
-		const start = lineStart(block);
-		if (view == null || start == null) {
-			return rect.left;
-		}
-		try {
-			return view.coordsAtPos(start).left;
-		} catch {
-			return rect.left;
-		}
+		return view != null ? new ViewLayout(view, this.registry) : null;
 	}
 
 	private blockAtPos(pos: number): TBlock | null {
-		const node = this.attached.view?.state.doc.nodeAt(pos);
-		return node != null && node.type.name === 'block' ? { pos, node } : null;
+		const doc = this.attached.view?.state.doc;
+		return doc != null ? blockAt(doc, pos) : null;
 	}
 
 	/**
@@ -955,7 +562,7 @@ export class BlockChromeCx {
 		const selected = this.selection.selected();
 		const mod = isMac() ? event.metaKey : event.ctrlKey;
 		if (mod && event.shiftKey && view.dom.contains(target)) {
-			const block = this.blockAtPointer2(event.clientX, event.clientY);
+			const block = this.blockAtPoint(event.clientX, event.clientY);
 			if (block == null) {
 				return false;
 			}
@@ -964,7 +571,7 @@ export class BlockChromeCx {
 			return true;
 		}
 		if (event.shiftKey && selected != null && view.dom.contains(target)) {
-			const block = this.blockAtPointer2(event.clientX, event.clientY);
+			const block = this.blockAtPoint(event.clientX, event.clientY);
 			if (block == null) {
 				return false;
 			}
@@ -1053,7 +660,7 @@ export class BlockChromeCx {
 			view.focus();
 			return;
 		}
-		const block = this.blockAtPointer2(x, y);
+		const block = this.blockAtPoint(x, y);
 		const line = block != null ? view.nodeDOM(block.pos + 1) : null;
 		const start = block != null ? lineStart(block) : null;
 		const end = block != null ? lineEnd(block) : null;
@@ -1074,26 +681,11 @@ export class BlockChromeCx {
 
 	/** Selects the blocks a selection rectangle touches, at the level where they are siblings */
 	private selectInBox(box: TMarquee): void {
-		const view = this.attached.view;
-		if (view == null) {
+		const layout = this.layout();
+		if (layout == null) {
 			return;
 		}
-		const content = view.dom.getBoundingClientRect();
-		const left = Math.min(box.x0, box.x1);
-		const right = Math.max(box.x0, box.x1);
-		const top = Math.max(Math.min(box.y0, box.y1), content.top + 1);
-		const bottom = Math.min(Math.max(box.y0, box.y1), content.bottom - 1);
-		const isTouching = right >= content.left && left <= content.right && bottom >= top;
-		const first = isTouching ? this.blockAtPointer2(content.left + 2, top) : null;
-		const last = isTouching ? this.blockAtPointer2(content.left + 2, bottom) : null;
-		const range =
-			first != null && last != null
-				? selectionRange(
-						view.state.doc,
-						Math.min(first.pos, last.pos) + 1,
-						Math.max(first.pos, last.pos) + 1
-					)
-				: null;
+		const range = rangeInBox(layout, box);
 		const current = this.selection.selected();
 		if (range?.from !== current?.from || range?.to !== current?.to) {
 			this.selection.select(range);
@@ -1578,8 +1170,8 @@ export class BlockChromeCx {
 							this.attached.view = null;
 							this.$gutter.set(null);
 							this.$menu.set(null);
-							this.$fileDrop.set(null);
-							this.stopDrag();
+							this.drag.endFiles();
+							this.drag.stop();
 							// Their steps go with the editor's history
 							this.history.detach();
 						}
@@ -1600,18 +1192,15 @@ export class BlockChromeCx {
 					},
 					// The editor's own drop handler puts the files where this line shows
 					dragover: (view, event) => {
-						this.followFileDrag(view, event);
+						this.drag.followFiles(view, event);
 						return false;
 					},
 					dragleave: (view, event) => {
-						const to = event.relatedTarget;
-						if (!(to instanceof globalThis.Node) || !view.dom.contains(to)) {
-							this.$fileDrop.set(null);
-						}
+						this.drag.leaveFiles(view, event);
 						return false;
 					},
 					drop: () => {
-						this.$fileDrop.set(null);
+						this.drag.endFiles();
 						return false;
 					},
 					copy: (_view, event) => this.copySelected(event, false),
@@ -1649,36 +1238,6 @@ export interface TBlockChromeEnv {
 	acceptsFiles: () => boolean;
 }
 
-/** Where the gutter sits, relative to the frame, for the block at `pos` */
-export interface TGutter {
-	pos: number;
-	top: number;
-	left: number;
-}
-
-export interface TDrag {
-	range: TBlockRange;
-	/** The dragged blocks' text, which follows the pointer */
-	text: string;
-	/** The pointer, in viewport coordinates */
-	x: number;
-	y: number;
-	/** Where the pointer grabbed the block, from its top left */
-	offsetX: number;
-	offsetY: number;
-	/** Where the blocks land, and the line that shows it in frame coordinates */
-	target: number | null;
-	line: TLine | null;
-}
-
-interface TLine {
-	top: number;
-	left: number;
-	width: number;
-	/** A vertical line's height, for a drop beside a block */
-	height?: number;
-}
-
 export interface TBlockMenu {
 	range: TBlockRange;
 	/** The handle the menu opened from */
@@ -1695,22 +1254,6 @@ export interface TBlockMenu {
 	/** Opens on Move to's page search, as ⌘⇧P does */
 	isMoving?: boolean;
 }
-
-export type TRect = Pick<
-	DOMRect,
-	'left' | 'top' | 'width' | 'height' | 'right' | 'bottom' | 'x' | 'y'
->;
-
-/** A selection rectangle from where the drag started to the pointer, in viewport coordinates */
-export interface TMarquee {
-	x0: number;
-	y0: number;
-	x1: number;
-	y1: number;
-}
-
-export const GUTTER_WIDTH = 44;
-export const GUTTER_HEIGHT = 24;
 
 // The selected runs of sibling blocks, top to bottom, `null` when none is
 /** Where a press beside or below the text puts the caret: a line's start or end, or a line at the page's end */
@@ -1735,9 +1278,6 @@ function lineAtEnd(state: EditorState): Transaction {
 	const tr = state.tr.insert(doc.content.size, emptyBlock());
 	return tr.setSelection(TextSelection.create(tr.doc, doc.content.size + 2));
 }
-
-/** No blocks, as files from outside are, so every place in the page takes a drop */
-const NO_RANGE: TBlockRange = { from: -1, to: -1 };
 
 function isAtom(block: TBlock): boolean {
 	return block.node.firstChild?.type.name === 'atom';
