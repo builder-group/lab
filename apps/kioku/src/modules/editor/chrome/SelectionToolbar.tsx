@@ -114,7 +114,9 @@ const ToolbarPopup: React.FC<{
 			aria-label="Format text"
 			data-selection-toolbar=""
 			data-block-chrome=""
-			style={place ?? { top: state.line.top, left: state.line.left, visibility: 'hidden' }}
+			// Unseen until placed, which happens before the first paint. Not `visibility: hidden`, which nothing inside
+			// can take focus under: ⌘K before the toolbar showed mounts it with the link field, which focuses as it mounts.
+			style={place ?? { top: state.line.top, left: state.line.left, opacity: 0 }}
 			// Keeps the editor's focus and selection; only the link field takes focus
 			onMouseDown={(event) => {
 				if (!(event.target instanceof HTMLInputElement)) {
