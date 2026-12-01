@@ -13,7 +13,6 @@ import {
 	type FileEntry,
 	type FilesChanged,
 	type FileSize,
-	type FormatStatus,
 	type FromTemplate,
 	type ImportSummary,
 	type LastEdit,
@@ -116,8 +115,7 @@ export class WorkspaceCx {
 			return buildTree(files, orders);
 		}
 	);
-	/** Whether this build writes the workspace's format, see `commands.workspaceFormat` */
-	readonly $format = createState<FormatStatus | null>(null);
+
 	/**
 	 * The tree the sidebar shows. A database's templates are in its folder, whose pages the sidebar doesn't list:
 	 * like Notion's, templates open from a database's New menu.
@@ -350,11 +348,10 @@ export class WorkspaceCx {
 		// kioku.yaml is read beside the rest when the tree had it, and after the tree when it just came; a file that
 		// isn't there is never asked for
 		const wasListed = this.isOnDisk(SETTINGS_FILE);
-		const [files, icons, titles, format, orders, settingsRead] = await Promise.all([
+		const [files, icons, titles, orders, settingsRead] = await Promise.all([
 			commands.listFiles(this.root),
 			commands.pageIcons(this.root).catch(logged(null)),
 			commands.pageTitles(this.root).catch(logged(null)),
-			commands.workspaceFormat(this.root).catch(logged(null)),
 			commands.pageOrders(this.root).catch(logged(null)),
 			wasListed ? readSettings() : undefined
 		]);
@@ -398,9 +395,7 @@ export class WorkspaceCx {
 			setKnownTitles(titles);
 			this.$fileTitles.set(titles);
 		}
-		if (format != null && JSON.stringify(format) !== JSON.stringify(this.$format.get())) {
-			this.$format.set(format);
-		}
+
 		if (settings == null) {
 			console.error(`Couldn't read ${SETTINGS_FILE}, so its settings stay as they were`);
 		}
@@ -1571,16 +1566,6 @@ export class WorkspaceCx {
 			};
 			void flushing.then(done, done);
 		};
-	}
-
-	/**
-	 * "Update this workspace's files": Rust moves every file in an older format to this build's as one version, after
-	 * a version of the edits not in one yet (`commands.updateWorkspaceFormat`). The workspace can be changed again
-	 * once it is done.
-	 */
-	async updateFormat(): Promise<void> {
-		await commands.updateWorkspaceFormat(this.root);
-		await this.refreshFiles();
 	}
 
 	/**

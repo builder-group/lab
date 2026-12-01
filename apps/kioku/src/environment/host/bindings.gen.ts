@@ -19,14 +19,6 @@ export const commands = {
 	 *  `set_up::own_pages`
 	 */
 	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
-	/**  The workspace's format against this build's, see `pages::apply::check_workspace_format` */
-	workspaceFormat: (rootPath: string) => typedError<FormatStatus, KiokuError>(__TAURI_INVOKE("workspace_format", { rootPath })),
-	/**
-	 *  "Update this workspace's files": the update step as one version. Changes made outside Kioku are reviewed first,
-	 *  since the update would record them as the person's; edits not in a version yet become one before it, so the
-	 *  update's version holds only the update.
-	 */
-	updateWorkspaceFormat: (rootPath: string) => typedError<null, KiokuError>(__TAURI_INVOKE("update_workspace_format", { rootPath })),
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
@@ -679,7 +671,7 @@ export type Database = {
 	coverPosition?: number | null,
 	/**  The format version from `$kioku: database@N`, the current one without a tag */
 	version: number,
-	/**  An older or newer format than this build writes: shown, not written until it is updated */
+	/**  A newer format than this build reads: shown, never written */
 	isReadOnly: boolean,
 	/**  Keys left out or kept unread and views that don't fit, in file order */
 	diagnostics: Diagnostic[],
@@ -908,21 +900,6 @@ export type FilterOp =
 "within" | 
 /**  Dates from a day to a day, both included: `{ start, end }` */
 "between";
-
-/**  Whether this build writes the workspace's format, `$kioku: workspace@N` of its `kioku.yaml` */
-export type FormatState = 
-/**  The version this build writes, or no tag */
-"current" | 
-/**  An older version: read-only until "Update this workspace's files" runs */
-"older" | 
-/**  A newer version: read-only until Kioku is updated */
-"newer";
-
-export type FormatStatus = {
-	state: FormatState,
-	/**  The workspace's tag, such as `workspace@1` */
-	tag: string,
-};
 
 /**  A new row from one of a database's templates */
 export type FromTemplate = {

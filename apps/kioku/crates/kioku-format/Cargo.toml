@@ -1,7 +1,7 @@
 [package]
 name = "kioku-format"
 version = "0.0.1"
-description = "The rules of Kioku's workspace format: file names, titles, links, layout, format versions and their update, frontmatter and YAML merge"
+description = "The rules of Kioku's workspace format: file names, titles, links, layout, format versions, frontmatter and YAML merge"
 authors = ["builder.group"]
 license = "AGPL-3.0-only"
 edition = "2021"

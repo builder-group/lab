@@ -40,8 +40,6 @@ commands![
     workspace::commands::folder_exists,
     workspace::commands::open_workspace,
     workspace::commands::own_page_count,
-    workspace::commands::workspace_format,
-    workspace::commands::update_workspace_format,
     files::commands::list_files,
     files::commands::read_text,
     files::commands::file_size,

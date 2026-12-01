@@ -211,7 +211,8 @@ enum PlainType {
 }
 
 /// The committed schemas, by file name in `schemas/`
-pub fn schemas() -> Vec<(&'static str, String)> {
+#[cfg(test)]
+fn schemas() -> Vec<(&'static str, String)> {
     let json = |schema: schemars::Schema| {
         return format!(
             "{}\n",

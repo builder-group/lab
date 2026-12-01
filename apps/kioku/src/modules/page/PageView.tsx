@@ -87,10 +87,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	const file = useFeatureState(page.$file);
 	// Markdown mode's text when it was shown, `null` while the page's editor shows
 	const markdown = useFeatureState(page.$markdown);
-	const { isFullWidth, isLocked: isPageLocked } = useFeatureState(page.$settings);
-	// A workspace in a format this build doesn't write is read-only until it is updated, as a locked page is
-	const isFormatReadOnly = useCompute(workspace.$format, (f) => f != null && f.state !== 'current');
-	const isLocked = isPageLocked || isFormatReadOnly;
+	const { isFullWidth, isLocked } = useFeatureState(page.$settings);
 	const isOutside = useCompute(
 		workspace.versions.$changes,
 		(list) => list.some((c) => c.path === path && c.origin === 'outside'),

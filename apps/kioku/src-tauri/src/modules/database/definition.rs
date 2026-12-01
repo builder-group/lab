@@ -45,7 +45,7 @@ pub struct Database {
     pub cover_position: Option<f64>,
     /// The format version from `$kioku: database@N`, the current one without a tag
     pub version: u32,
-    /// An older or newer format than this build writes: shown, not written until it is updated
+    /// A newer format than this build reads: shown, never written
     pub is_read_only: bool,
     /// Keys left out or kept unread and views that don't fit, in file order
     pub diagnostics: Vec<Diagnostic>,
@@ -613,16 +613,11 @@ pub fn parse(text: &str) -> Definition {
     let tag = format::read(&doc, Format::Database);
     let current = Format::Database.current();
     out.version = tag.version;
-    out.is_read_only = tag.is_newer(current) || tag.is_older(current);
+    out.is_read_only = tag.is_newer(current);
     if tag.is_newer(current) {
         out.diagnostics.push(problem(
             DiagnosticKind::Format,
             format::newer_message("This database", Format::Database, tag.version),
-        ));
-    } else if tag.is_older(current) {
-        out.diagnostics.push(problem(
-            DiagnosticKind::Format,
-            format::older_message("This database", Format::Database, tag.version),
         ));
     }
     if let Some(message) = tag.problem {
@@ -1416,7 +1411,7 @@ mod tests {
             "bad-view-type" => include_str!("corpus/bad-view-type.yaml"),
             "missing-tag" => include_str!("corpus/missing-tag.yaml"),
             "newer-tag" => include_str!("corpus/newer-tag.yaml"),
-            "older-tag" => include_str!("corpus/older-tag.yaml"),
+
             "bad-layouts" => include_str!("corpus/bad-layouts.yaml"),
             _ => unreachable!(),
         };
@@ -1591,7 +1586,7 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_tag_is_the_current_version_and_another_one_is_read_only() {
+    fn a_missing_tag_is_the_current_version_and_a_newer_one_is_read_only() {
         let missing = corpus("missing-tag");
         assert_eq!((missing.version, missing.is_read_only), (1, false));
         assert_eq!(missing.diagnostics, []);
@@ -1604,14 +1599,6 @@ mod tests {
         assert_eq!(
             messages(&newer, DiagnosticKind::Format),
             [(None, "This database is in a newer format, database@2, than this version of Kioku reads, so it can't be changed here. Update Kioku to change it.")]
-        );
-
-        let older = corpus("older-tag");
-        assert_eq!((older.version, older.is_read_only), (0, true));
-        assert_eq!(older.properties[0].kind, PropertyType::Date);
-        assert_eq!(
-            messages(&older, DiagnosticKind::Format),
-            [(None, "This database is in an older format, database@0, than this version of Kioku writes, so it can't be changed until it is updated. Update this workspace's files to change it.")]
         );
     }
 

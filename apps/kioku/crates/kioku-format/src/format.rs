@@ -1,17 +1,18 @@
 //! The `$kioku:` tag that names a format's family and version, SPEC section 15: `$kioku: workspace@1` in
 //! `kioku.yaml`, which versions the workspace's pages too, since pages carry no tag, and `$kioku: database@1` in a
 //! `database.yaml`. Kioku writes the tag when it creates such a file and reads it tolerantly: an untagged file is
-//! the current version. A file in an older version is read but not written until the update step moves it to the
-//! current one (`update`), and one in a newer version is read but never written by this build.
+//! the current version, and one in a newer version is read but never written by this build. Every family is at
+//! version 1, see `versions`.
 
 use crate::layout::{DATABASE_FILE, SETTINGS_FILE};
+use crate::versions::{self, Family};
 use yaml_rust2::{Yaml, YamlLoader};
 
 /// The tag's key, first in the file
 pub const TAG_KEY: &str = "$kioku";
 
 /// The families of files a tag names, with the version this build reads and writes
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Format {
     /// `kioku.yaml` and every page: frontmatter, Markdown and containers
     Workspace,
@@ -20,8 +21,6 @@ pub enum Format {
 }
 
 impl Format {
-    pub const ALL: [Format; 2] = [Format::Workspace, Format::Database];
-
     pub fn name(self) -> &'static str {
         return match self {
             Format::Database => "database",
@@ -37,9 +36,13 @@ impl Format {
         };
     }
 
-    /// The version this build reads and writes
+    /// The version this build reads and writes, from the family's migrations (`versions`)
     pub fn current(self) -> u32 {
-        return 1;
+        let family = match self {
+            Format::Workspace => Family::Workspace,
+            Format::Database => Family::Database,
+        };
+        return versions::current(versions::MIGRATIONS, family);
     }
 
     /// The tag of `version`, such as `database@1`
@@ -63,11 +66,6 @@ pub struct Tag {
 }
 
 impl Tag {
-    /// A version older than this build's: read, and written only by the update step
-    pub fn is_older(&self, current: u32) -> bool {
-        return self.version < current;
-    }
-
     /// A version newer than this build knows: read as well as it can be, never written
     pub fn is_newer(&self, current: u32) -> bool {
         return self.version > current;
@@ -136,17 +134,8 @@ pub fn newer_message(path: &str, format: Format, version: u32) -> String {
     );
 }
 
-/// Why a file in an older format can't be changed until the workspace's files are updated
-pub fn older_message(path: &str, format: Format, version: u32) -> String {
-    return format!(
-        "{path} is in an older format, {}, than this version of Kioku writes, so it can't be changed until it is updated. Update this workspace's files to change it.",
-        format.tag(version)
-    );
-}
-
-/// Refuses a write of `text` to `path`, a file of `format`, that this build couldn't read back or mustn't write: the
-/// file as it is (`current`) or the new text is in a newer format, the new text is in an older one, or it isn't YAML.
-/// The update step writes older files through `update`, not through this check.
+/// Refuses a write of `text` to `path`, a file of `format`, that this build couldn't read back: the file as it is
+/// (`current`) or the new text is in a newer format, or the new text isn't YAML
 pub fn check_write(
     format: Format,
     path: &str,
@@ -181,52 +170,7 @@ pub fn check_write(
     if tag.is_newer(format.current()) {
         return Err(newer_message(path, format, tag.version));
     }
-    if tag.is_older(format.current()) {
-        return Err(older_message(path, format, tag.version));
-    }
     return Ok(());
-}
-
-/// `text`, a `database.yaml` or `kioku.yaml`, with its tag set to `format@version`: the `$kioku:` line rewritten in
-/// its place, or added as the first line. Every other line stays as written.
-pub fn with_tag(text: &str, format: Format, version: u32) -> String {
-    let line = format!("{TAG_KEY}: {}", format.tag(version));
-    let mut out = String::with_capacity(text.len() + line.len() + 1);
-    let mut is_set = false;
-    for piece in text.split_inclusive('\n') {
-        let is_tag = !is_set
-            && piece
-                .strip_prefix(TAG_KEY)
-                .is_some_and(|rest| rest.trim_start().starts_with(':'));
-        if is_tag {
-            let eol = if piece.ends_with("\r\n") {
-                "\r\n"
-            } else if piece.ends_with('\n') {
-                "\n"
-            } else {
-                ""
-            };
-            // A comment after the tag stays
-            let comment = piece
-                .find(" #")
-                .map(|at| piece[at..].trim_end())
-                .unwrap_or("");
-            out.push_str(&format!("{line}{comment}{eol}"));
-            is_set = true;
-        } else {
-            out.push_str(piece);
-        }
-    }
-    if !is_set {
-        let eol = if text.contains("\r\n") { "\r\n" } else { "\n" };
-        let bom = if out.starts_with('\u{feff}') {
-            "\u{feff}"
-        } else {
-            ""
-        };
-        out.insert_str(bom.len(), &format!("{line}{eol}"));
-    }
-    return out;
 }
 
 #[cfg(test)]
@@ -238,13 +182,11 @@ mod tests {
     }
 
     #[test]
-    fn untagged_is_current_and_older_and_newer_are_told_apart() {
+    fn untagged_is_current_and_a_newer_version_is_told_apart() {
         assert_eq!(tag("properties: []\n").version, Format::Database.current());
         assert_eq!(tag("$kioku: database@1\n").problem, None);
         let newer = tag("$kioku: database@3\n");
         assert!(newer.is_newer(1) && newer.version == 3);
-        let older = tag("$kioku: database@1\n");
-        assert!(older.is_older(2) && !older.is_older(1));
         assert!(tag("$kioku: workspace@1\n")
             .problem
             .unwrap()
@@ -256,28 +198,10 @@ mod tests {
     }
 
     #[test]
-    fn a_tag_is_set_in_its_line_or_added_first() {
-        assert_eq!(
-            with_tag(
-                "$kioku: database@1 # by hand\nproperties: []\n",
-                Format::Database,
-                2
-            ),
-            "$kioku: database@2 # by hand\nproperties: []\n"
-        );
-        assert_eq!(
-            with_tag("name: Home\r\n", Format::Workspace, 1),
-            "$kioku: workspace@1\r\nname: Home\r\n"
-        );
-        assert_eq!(with_tag("", Format::Workspace, 1), "$kioku: workspace@1\n");
-    }
-
-    #[test]
-    fn a_write_in_another_version_is_refused() {
+    fn a_write_in_a_newer_version_is_refused() {
         let check = |text: &str| check_write(Format::Database, "x/database.yaml", None, text);
         assert!(check("$kioku: database@1\nproperties: []\n").is_ok());
         assert!(check("$kioku: database@2\n").unwrap_err().contains("newer"));
-        assert!(check("$kioku: database@0\n").unwrap_err().contains("older"));
         assert!(check("- a\n").is_err());
     }
 }

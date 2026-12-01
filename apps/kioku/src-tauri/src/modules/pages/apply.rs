@@ -20,8 +20,8 @@
 //!   as written, so the watcher doesn't report it as changed outside (`files::watcher::wrote`), but does report
 //!   another app's write after it.
 //!
-//! A workspace whose `kioku.yaml` names an older or newer format than this build's is read-only: every op but
-//! `UpdateFormat`, the update step, is refused, see `check_workspace_format`.
+//! A workspace whose `kioku.yaml` names a newer format than this build reads is read-only: every op is refused, see
+//! `check_workspace_format`.
 //!
 //! Ops of one call run in order and stop at the first refusal; the ops before it stay applied and recorded. An op that
 //! fails after it changed files, such as a delete the disk stopped halfway, is recorded for what it did, so nothing is
@@ -47,7 +47,7 @@ use kioku_format::names::{
     self, database_file, database_of, fold, is_database_file, is_page, parent, stem_of, strip_md,
     NameStyle,
 };
-use kioku_format::update::Chain;
+
 use serde::Serialize;
 use serde_json::{Map, Value};
 use std::collections::HashSet;
@@ -124,9 +124,6 @@ pub enum Op {
     /// name is the page's own leaves the name as it is, such as one only its case changed in, or the name a page
     /// renamed outside Kioku has until its title next changes.
     Retitle { from: String, title: String },
-    /// The update step: every file of a family in an older format than this build's moved to the current version by
-    /// `kioku_format::update`, and the tags bumped, as one op. Allowed while the workspace is read-only.
-    UpdateFormat,
     /// Deletes a page or a folder with everything in it
     Delete { path: String },
     /// Takes changes not in a version yet out of a file. Only the person reverts.
@@ -304,9 +301,7 @@ pub fn apply(root: &Path, author: &Author, ops: Vec<Op>) -> Result<Applied, Kiok
     let _writing = watcher::writing(root);
     let result = workspace::locked(root, || {
         for op in ops {
-            if !matches!(op, Op::UpdateFormat) {
-                check_workspace_format(root)?;
-            }
+            check_workspace_format(root)?;
             let step = match run(root, author, op) {
                 Ok(step) => step,
                 Err(Failed { error, touched }) => {
@@ -487,7 +482,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             index,
         } => place(root, author, from, folder, others, index),
         Op::Retitle { from, title } => Ok(retitle(root, author, from, title)?),
-        Op::UpdateFormat => Ok(update_format(root, author, &Chain::kioku())?),
+
         Op::Delete { path } => {
             let step = delete(root, author, &path)?;
             // Only for Trash to say when, so a record that can't be written doesn't stop the delete
@@ -567,7 +562,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } | Op::Duplicate { path: from } => vec![from],
         Op::RenameProperty { database, .. } | Op::RenameOption { database, .. } => vec![database],
-        Op::SetSettings { .. } | Op::SetPropertyType { .. } | Op::UpdateFormat => Vec::new(),
+        Op::SetSettings { .. } | Op::SetPropertyType { .. } => Vec::new(),
         Op::Restore { files } => files.iter().map(|(path, _)| path).collect(),
     };
     for path in paths {
@@ -1374,8 +1369,8 @@ fn style(_root: &Path) -> NameStyle {
     return NameStyle::Slug;
 }
 
-/// Refuses every op but the update step while the workspace's `kioku.yaml` names another format than this build's:
-/// an older one until "Update this workspace's files" runs, a newer one until Kioku is updated
+/// Refuses every op while the workspace's `kioku.yaml` names a newer format than this build reads, until Kioku is
+/// updated
 fn check_workspace_format(root: &Path) -> Result<(), KiokuError> {
     let Some(tag) = workspace_tag(root) else {
         return Ok(());
@@ -1388,98 +1383,13 @@ fn check_workspace_format(root: &Path) -> Result<(), KiokuError> {
             tag.version,
         )));
     }
-    if tag.is_older(current) {
-        return Err(KiokuError::invalid(format::older_message(
-            "This workspace",
-            Format::Workspace,
-            tag.version,
-        )));
-    }
     return Ok(());
 }
 
 /// The tag of the workspace's `kioku.yaml`, `None` without the file or for one that doesn't read as YAML
-pub fn workspace_tag(root: &Path) -> Option<format::Tag> {
+fn workspace_tag(root: &Path) -> Option<format::Tag> {
     let text = std::fs::read_to_string(root.join(SETTINGS_FILE)).ok()?;
     return format::read_text(&text, Format::Workspace);
-}
-
-/// `Op::UpdateFormat`: each page and `kioku.yaml` from the workspace's version, and each `database.yaml` from its
-/// own, through `chain`, worked out before anything is written. A file with an outside change refuses the whole
-/// update, which would record that change as the author's. A write that fails puts back those before it.
-fn update_format(root: &Path, author: &Author, chain: &Chain) -> Result<Step, KiokuError> {
-    let workspace = workspace_tag(root)
-        .map(|tag| tag.version)
-        .unwrap_or(chain.current(Format::Workspace));
-    let mut updates: Vec<(String, String, String)> = Vec::new();
-    let is_older = workspace < chain.current(Format::Workspace);
-    let mut paths: Vec<String> = files::list(root)?
-        .into_iter()
-        .filter(|entry| !entry.is_dir)
-        .map(|entry| entry.path)
-        .collect();
-    if is_older && !paths.iter().any(|path| path == SETTINGS_FILE) {
-        paths.push(SETTINGS_FILE.to_string());
-    }
-    for path in paths {
-        let Some(family) = Chain::family(&path) else {
-            continue;
-        };
-        let before = files::read(root, &path).unwrap_or_default();
-        let from = match family {
-            Format::Workspace => workspace,
-            Format::Database => format::read_text(&before, Format::Database)
-                .map(|tag| tag.version)
-                .unwrap_or(chain.current(Format::Database)),
-        };
-        if let Some(text) = chain.update(family, from, &path, &before)? {
-            updates.push((path, before, text));
-        }
-    }
-    for (path, _, _) in &updates {
-        if trust::has_outside_change(root, path)? {
-            return Err(refused(author, ErrorKind::OutsideChanged, path));
-        }
-    }
-    let mut written: Vec<&(String, String, String)> = Vec::new();
-    for update in &updates {
-        let (path, _, text) = update;
-        if let Err(error) = files::write(root, path, text) {
-            let undone = written.iter().rev().try_for_each(|(path, before, _)| {
-                return if before.is_empty() {
-                    files::remove(root, path)
-                } else {
-                    files::write(root, path, before)
-                };
-            });
-            return Err(KiokuError::from(rename::after_undo(error, undone)));
-        }
-        written.push(update);
-    }
-    let mut touched = Vec::new();
-    for (path, before, text) in &updates {
-        let found = match author {
-            Author::Agent { .. } if !before.is_empty() => {
-                Some(agent_edits::store_text(root, before)?)
-            }
-            _ => None,
-        };
-        touched.push(Touched {
-            path: path.clone(),
-            found,
-            record: true,
-            kept: None,
-            written: Some(text.clone().into_bytes()),
-        });
-    }
-    return Ok(Step {
-        done: Done::Wrote(if touched.is_empty() {
-            Wrote::Unchanged
-        } else {
-            Wrote::Written
-        }),
-        touched,
-    });
 }
 
 /// A rename or move that left the page where it is
