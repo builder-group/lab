@@ -665,7 +665,9 @@ interface TBoardCardProps {
  * Notion's new card at a column's foot: type a name and Enter adds it and starts the next one, so keys typed on are
  * never lost. Escape or leaving it adds what is typed and ends it; an empty name adds nothing.
  */
-const NewCard: React.FC<{ onCreate: (title: string) => void; onDone: () => void }> = (props) => {
+export const NewCard: React.FC<{ onCreate: (title: string) => void; onDone: () => void }> = (
+	props
+) => {
 	const { onCreate, onDone } = props;
 	const [title, setTitle] = React.useState('');
 	// Escape ends it once; the blur that follows as it goes away doesn't add the name again

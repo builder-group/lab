@@ -1,6 +1,22 @@
+import { addDays, isoDay } from '@/components';
+import type { DateFormat } from '@/environment';
 import { isDateType, type TProperty } from './database';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const FULL_MONTHS = [
+	'January',
+	'February',
+	'March',
+	'April',
+	'May',
+	'June',
+	'July',
+	'August',
+	'September',
+	'October',
+	'November',
+	'December'
+];
 const DATE = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/;
 
 /** A stored date or range, `null` when the value isn't one */
@@ -34,25 +50,69 @@ export function writeDate(date: TDateValue | null): unknown {
 		: { start: date.start, end: date.end };
 }
 
-/** "12 Oct 2026", "12 Oct 2026 14:30"; without the year when `withYear` is false */
-export function formatDay(text: string, withYear = true): string {
+/**
+ * A day in a property's Date format, with its time after it: "12 Oct 2026 14:30" by default, "12 October 2026"
+ * full, "12/10/2026" short, "2026-10-12" ISO, and Today, Tomorrow or Yesterday relative on those days. Without the
+ * year when `withYear` is false, which only the default leaves out.
+ */
+export function formatDay(
+	text: string,
+	withYear = true,
+	format: DateFormat | null = null,
+	today: string = isoDay(new Date())
+): string {
 	const match = DATE.exec(text);
 	if (match == null) {
 		return text;
 	}
-	const [, year, month, day, hours, minutes] = match;
-	const words = `${Number(day)} ${MONTHS[Number(month) - 1] ?? month}${withYear ? ` ${year}` : ''}`;
-	return hours != null ? `${words} ${hours}:${minutes}` : words;
+	const [, year = '', month = '', day = '', hours, minutes] = match;
+	const time = hours != null ? ` ${hours}:${minutes}` : '';
+	const index = Number(month) - 1;
+	const near =
+		format === 'relative'
+			? NEAR_DAYS.find((d) => addDays(today, d.offset) === text.slice(0, 10))
+			: null;
+	switch (format) {
+		case 'full':
+			return `${Number(day)} ${FULL_MONTHS[index] ?? month} ${year}${time}`;
+		case 'short':
+			return `${day}/${month}/${year}${time}`;
+		case 'iso':
+			return `${year}-${month}-${day}${time}`;
+		default:
+			if (near != null) {
+				return `${near.label}${time}`;
+			}
+			return `${Number(day)} ${MONTHS[index] ?? month}${withYear ? ` ${year}` : ''}${time}`;
+	}
 }
 
-/** A day or a range in words, like Notion: "1 Jul → 30 Sep 2026", "28 Dec 2026 → 3 Jan 2027" */
-export function formatDate(date: TDateValue): string {
+/**
+ * A day or a range in words, like Notion: "1 Jul → 30 Sep 2026", "28 Dec 2026 → 3 Jan 2027", in the property's Date
+ * format
+ */
+export function formatDate(date: TDateValue, format: DateFormat | null = null): string {
 	if (date.end == null) {
-		return formatDay(date.start);
+		return formatDay(date.start, true, format);
 	}
 	const sameYear = date.start.slice(0, 4) === date.end.slice(0, 4);
-	return `${formatDay(date.start, !sameYear)} → ${formatDay(date.end)}`;
+	return `${formatDay(date.start, !sameYear, format)} → ${formatDay(date.end, true, format)}`;
 }
+
+/** Notion's Date format choices, as `format:` names them on a date property; `default` writes none */
+export const DATE_FORMATS: readonly { value: DateFormat | 'default'; label: string }[] = [
+	{ value: 'default', label: 'Default' },
+	{ value: 'full', label: 'Full date' },
+	{ value: 'short', label: 'Day/Month/Year' },
+	{ value: 'iso', label: 'Year-Month-Day' },
+	{ value: 'relative', label: 'Relative' }
+];
+
+const NEAR_DAYS = [
+	{ offset: -1, label: 'Yesterday' },
+	{ offset: 0, label: 'Today' },
+	{ offset: 1, label: 'Tomorrow' }
+];
 
 /** A number in the property's format; rollup averages would otherwise show every digit */
 export function formatNumber(
@@ -106,7 +166,7 @@ export function formatValue(value: unknown, property?: TProperty): string {
 	}
 	const date = readDate(value);
 	if (date != null && (property == null || isDateType(property.type) || object != null)) {
-		return formatDate(date);
+		return formatDate(date, property?.dateFormat ?? null);
 	}
 	if (object != null) {
 		return JSON.stringify(value);

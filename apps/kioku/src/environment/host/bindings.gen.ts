@@ -54,9 +54,10 @@ export const commands = {
 	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
 	/**
 	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention. A bookmark's image and icon and an
-	 *  embed's poster are kept in `folder`, the folder beside the page, see `links::preview`.
+	 *  embed's poster are kept in `folder`, the folder beside the page; Refresh preview names the image it had as
+	 *  `replacing`, see `links::preview`.
 	 */
-	linkPreview: (rootPath: string, folder: string, url: string, purpose: PreviewFor) => typedError<LinkPreview, KiokuError>(__TAURI_INVOKE("link_preview", { rootPath, folder, url, purpose })),
+	linkPreview: (rootPath: string, folder: string, url: string, purpose: PreviewFor, replacing: string | null) => typedError<LinkPreview, KiokuError>(__TAURI_INVOKE("link_preview", { rootPath, folder, url, purpose, replacing })),
 	/**
 	 *  Where the page that plays YouTube videos is served, `http://127.0.0.1:<port>`, or `None` when it couldn't start,
 	 *  see `links::player`
@@ -657,6 +658,8 @@ export type Database = {
 	icon?: string | null,
 	/**  A built-in cover's name or an image path relative to the database folder */
 	cover?: string | null,
+	/**  Where the cover's image is cut, from 0 for its top to 1 for its bottom, from `cover_position:` */
+	coverPosition?: number | null,
 	/**  The format version from `kioku: database@N`, 1 without a tag */
 	version: number,
 	/**  A newer format than this build reads: shown, never written */
@@ -676,6 +679,8 @@ export type DatabaseProperty = {
 	colors?: { [key in string]: OptionColor } | null,
 	/**  How numbers, rollups and formulas show */
 	format?: NumberFormat | null,
+	/**  How dates and created or edited times show, from the same `format:` key */
+	dateFormat?: DateFormat | null,
 	currency?: string | null,
 	/**
 	 *  Relation: the target database as written, by folder path or name. On a reverse side, the folder
@@ -733,6 +738,12 @@ export type DatabaseView = {
 	/**  A gallery's card size, `card_size:`; medium when missing */
 	cardSize?: CardSize | null,
 };
+
+/**
+ *  Notion's Date format, by the name `format:` takes on a date: `full` "30 November 2026", `short` "30/11/2026",
+ *  `relative` Today or Yesterday near today, `iso` "2026-11-30". Without one, "30 Nov 2026".
+ */
+export type DateFormat = "full" | "short" | "relative" | "iso";
 
 /**  Something reading `database.yaml` found */
 export type Diagnostic = {

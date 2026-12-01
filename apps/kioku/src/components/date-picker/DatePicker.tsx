@@ -15,7 +15,7 @@ import {
 
 /**
  * Notion's date picker, the one way Kioku picks a date: a field that reads typed dates, a calendar, End date for a
- * range, Include time, and Clear. It goes inside a popover; every change reports at once through `onChange`.
+ * range, the owner's settings such as Date format, Include time, and Clear. It goes inside a popover; every change reports at once through `onChange`.
  * Picking a single day without a time is done, so it calls `onDone`, as do Enter in the field and Clear.
  */
 export const DatePicker: React.FC<TDatePickerProps> = (props) => {
@@ -28,6 +28,7 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 		hasTime = true,
 		today: todayProp,
 		children,
+		settings,
 		className
 	} = props;
 	const [today] = React.useState(() => todayProp ?? isoDay(new Date()));
@@ -142,6 +143,7 @@ export const DatePicker: React.FC<TDatePickerProps> = (props) => {
 				{hasEnd && !isRangeOnly ? (
 					<SwitchRow label="End date" checked={isRange} onCheckedChange={toggleRange} />
 				) : null}
+				{settings}
 				{hasTime ? (
 					<SwitchRow label="Include time" checked={isTimed} onCheckedChange={toggleTime} />
 				) : null}
@@ -181,6 +183,8 @@ export interface TDatePickerProps {
 	today?: string;
 	/** Shown between the field and the calendar, such as a filter's relative days */
 	children?: React.ReactNode;
+	/** Rows among End date and Include time, such as a property's Date format */
+	settings?: React.ReactNode;
 	className?: string;
 }
 

@@ -23,9 +23,13 @@
 	--option-red-fg: #5d1715;
 }
 
-/* Options keep their own fills in dark, where mixing one hue with the page collapsed brown, orange and yellow */
+/*
+ * Options keep their own fills in dark, where mixing one hue with the page collapsed brown, orange and yellow. Default
+ * is a white wash instead, as in light a black one, so it stands out on a menu as on the page: Notion's #373737
+ * disappeared on the lighter overlay.
+ */
 :root.dark {
-	--option-default-bg: #373737;
+	--option-default-bg: oklch(100% 0 0 / 0.12);
 	--option-gray-bg: #5a5a5a;
 	--option-brown-bg: #603b2c;
 	--option-orange-bg: #854c1d;

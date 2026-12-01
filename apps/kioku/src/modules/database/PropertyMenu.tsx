@@ -39,6 +39,7 @@ import {
 	freeName,
 	GROUP_TYPES,
 	hidesEmptyGroups,
+	isDateType,
 	shownProperties,
 	STATUS_GROUPS,
 	TITLE,
@@ -48,6 +49,7 @@ import {
 	type TPropertyType,
 	type TView
 } from './database';
+import { DATE_FORMATS } from './format';
 import { OPTION_COLORS, optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
 import {
@@ -673,6 +675,20 @@ const PropertySettings: React.FC<{
 	}
 	if (property.type === 'number') {
 		return <NumberFormat property={property} set={set} />;
+	}
+	if (isDateType(property.type)) {
+		return (
+			<div className={row}>
+				<span className={fieldLabel}>Format</span>
+				<Select
+					value={property.dateFormat ?? 'default'}
+					options={DATE_FORMATS}
+					onValueChange={(format) => set({ format: format === 'default' ? null : format })}
+					label="Date format"
+					className="min-w-0 flex-1"
+				/>
+			</div>
+		);
 	}
 	return null;
 };

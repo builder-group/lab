@@ -38,6 +38,9 @@ pub struct Database {
     /// A built-in cover's name or an image path relative to the database folder
     #[specta(optional)]
     pub cover: Option<String>,
+    /// Where the cover's image is cut, from 0 for its top to 1 for its bottom, from `cover_position:`
+    #[specta(optional)]
+    pub cover_position: Option<f64>,
     /// The format version from `kioku: database@N`, 1 without a tag
     pub version: u32,
     /// A newer format than this build reads: shown, never written
@@ -64,6 +67,9 @@ pub struct DatabaseProperty {
     /// How numbers, rollups and formulas show
     #[specta(optional)]
     pub format: Option<NumberFormat>,
+    /// How dates and created or edited times show, from the same `format:` key
+    #[specta(optional)]
+    pub date_format: Option<DateFormat>,
     #[specta(optional)]
     pub currency: Option<String>,
     /// Relation: the target database as written, by folder path or name. On a reverse side, the folder
@@ -103,6 +109,7 @@ impl DatabaseProperty {
             groups: None,
             colors: None,
             format: None,
+            date_format: None,
             currency: None,
             database: None,
             database_folder: None,
@@ -169,6 +176,17 @@ pub enum NumberFormat {
     Number,
     Percent,
     Currency,
+}
+
+/// Notion's Date format, by the name `format:` takes on a date: `full` "30 November 2026", `short` "30/11/2026",
+/// `relative` Today or Yesterday near today, `iso` "2026-11-30". Without one, "30 Nov 2026".
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum DateFormat {
+    Full,
+    Short,
+    Relative,
+    Iso,
 }
 
 /// Notion's option colors, by the name `color:` takes
@@ -505,6 +523,7 @@ pub struct Definition {
     pub repeats: Vec<Repeat>,
     pub icon: Option<String>,
     pub cover: Option<String>,
+    pub cover_position: Option<f64>,
     pub version: u32,
     pub is_read_only: bool,
     /// What reading this file alone found; views are checked against the workspace in `database`
@@ -519,7 +538,12 @@ const TOP_KEYS: &[&str] = &[
     "default_template",
     "icon",
     "cover",
+    COVER_POSITION_KEY,
 ];
+
+/// Where a cover image is cut, a number from 0, its top, to 1, its bottom, as Notion's Reposition sets it; also a
+/// page's own frontmatter key
+pub const COVER_POSITION_KEY: &str = "cover_position";
 const PROPERTY_KEYS: &[&str] = &[
     "name",
     "type",
@@ -660,6 +684,10 @@ pub fn parse(text: &str) -> Definition {
             .map(|value| value.trim().to_string())
             .filter(|value| !value.is_empty());
     }
+    out.cover_position = doc[COVER_POSITION_KEY]
+        .as_f64()
+        .or_else(|| doc[COVER_POSITION_KEY].as_i64().map(|n| n as f64))
+        .map(|n| n.clamp(0.0, 1.0));
     return out;
 }
 
@@ -780,8 +808,30 @@ fn read_property(
             property.groups = Some(groups);
         }
     }
+    let is_date = matches!(
+        kind,
+        PropertyType::Date | PropertyType::Created | PropertyType::Edited
+    );
     match &item["format"] {
         Yaml::BadValue | Yaml::Null => {}
+        value if is_date => {
+            property.date_format = match value.as_str() {
+                Some("full") => Some(DateFormat::Full),
+                Some("short") => Some(DateFormat::Short),
+                Some("relative") => Some(DateFormat::Relative),
+                Some("iso") => Some(DateFormat::Iso),
+                _ => {
+                    diagnostics.push(problem(
+                        DiagnosticKind::Property,
+                        format!(
+                            "{name} has the format {}, so it shows in the default one. Date formats are full, short, relative and iso.",
+                            scalar_text(value).unwrap_or_default()
+                        ),
+                    ));
+                    None
+                }
+            };
+        }
         value => {
             property.format = match value.as_str() {
                 Some("number") => Some(NumberFormat::Number),
@@ -1136,6 +1186,7 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
         repeats: definition.repeats.clone(),
         icon: definition.icon.clone(),
         cover: definition.cover.clone(),
+        cover_position: definition.cover_position,
         version: definition.version,
         is_read_only: definition.is_read_only,
         diagnostics,
@@ -1405,6 +1456,9 @@ mod tests {
             show_no_value: None,
         };
         assert_eq!(watching.group_by, Some(group_by));
+        let released = films.properties.iter().find(|p| p.name == "Released").unwrap();
+        assert_eq!(released.date_format, Some(DateFormat::Relative));
+        assert_eq!(released.format, None);
         let undated = &films.views[1];
         assert_eq!(undated.filters[0].op, FilterOp::IsEmpty);
         assert_eq!(undated.group_by, None);

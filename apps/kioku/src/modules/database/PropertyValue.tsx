@@ -126,7 +126,9 @@ export const PropertyValue: React.FC<TPropertyValueProps> = (props) => {
 		case 'edited': {
 			const date = readDate(value);
 			return date == null ? null : (
-				<span className={cn('text-base-content text-sm', clip, className)}>{formatDate(date)}</span>
+				<span className={cn('text-base-content text-sm', clip, className)}>
+					{formatDate(date, property.dateFormat ?? null)}
+				</span>
 			);
 		}
 		case 'url':

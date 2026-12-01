@@ -1,8 +1,10 @@
 import { useFeatureState } from 'feature-react/state';
 import React from 'react';
-import { commands, type CardPreview, type CardSize, type Row } from '@/environment';
+import { PlusIcon } from '@/components';
+import { commands, type CardPreview, type CardSize, type Row, type RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import { coverStyle, imagePath, pageTitle, ShownTitle, useWorkspace } from '../workspace';
+import { NewCard } from './BoardView';
 import type { TProperty } from './database';
 import { isImageFile } from './FilesField';
 import { readList } from './format';
@@ -13,7 +15,9 @@ import type { TRowSection } from './use-database';
 /**
  * Rows as cards with a preview, the title and the shown properties, like Notion's gallery. The preview is the view's
  * Card preview: the page's content, its first image or else its first lines, the page's cover, the first image of a
- * files property, or none; without one, the cover where a row has one and its content where not. Card size sets how wide the cards are and how tall their preview.
+ * files property, or none; without one, the cover where a row has one and its content where not. A card with nothing
+ * to preview is its text alone, as Notion's. Card size sets how wide the cards are and how tall their preview. Each
+ * section ends in a "New page" card.
  */
 export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 	const {
@@ -25,7 +29,8 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 		groupName,
 		collapsed,
 		onToggleGroup,
-		onOpenRow
+		onOpenRow,
+		onCreateIn
 	} = props;
 	// Without a setting, the cover where a row has one, else its content: an import can't tell which Notion's view
 	// showed, and galleries of covers are as common as of pictures in the page
@@ -57,7 +62,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 								className="self-start"
 							/>
 						) : null}
-						{isCollapsed || !section.rows.length ? null : (
+						{isCollapsed ? null : (
 							<div role="list" aria-label="Pages" className={cn('grid gap-3', size.grid)}>
 								{section.rows.map((row) => (
 									<div
@@ -95,6 +100,7 @@ export const GalleryView: React.FC<TGalleryViewProps> = (props) => {
 										</div>
 									</div>
 								))}
+								<NewPageCard onCreate={(title) => onCreateIn(section.group, title)} />
 							</div>
 						)}
 					</section>
@@ -118,7 +124,32 @@ interface TGalleryViewProps {
 	collapsed: ReadonlySet<string>;
 	onToggleGroup: (key: string) => void;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	/** Adds a row named `title` in a section's group, from its "New page" card */
+	onCreateIn: (group: RowGroup | null, title: string) => Promise<void>;
 }
+
+/** Notion's "New page" card at the end of a gallery: a click names the new page in place, as a board's new card */
+const NewPageCard: React.FC<{ onCreate: (title: string) => Promise<void> }> = (props) => {
+	const { onCreate } = props;
+	const [isAdding, setIsAdding] = React.useState(false);
+	if (isAdding) {
+		return (
+			<div className="self-start">
+				<NewCard onCreate={(title) => void onCreate(title)} onDone={() => setIsAdding(false)} />
+			</div>
+		);
+	}
+	return (
+		<button
+			type="button"
+			onClick={() => setIsAdding(true)}
+			className="text-subtle hover:bg-base-content/4 hover:text-muted border-base-content/13 flex min-h-20 items-center justify-center gap-1.5 rounded-(--radius-card) border-[0.5px] text-sm transition-colors duration-100"
+		>
+			<PlusIcon className="size-(--icon-sm)" />
+			New page
+		</button>
+	);
+};
 
 const AUTO = '';
 const PAGE_PREVIEWS = new Set([AUTO, 'cover', 'content', 'none']);
@@ -138,7 +169,10 @@ const SIZES: Record<CardSize, { grid: string; height: string }> = {
 	}
 };
 
-/** A card's preview, at the top of the card as in Notion; an empty one keeps its place so cards line up */
+/**
+ * A card's preview, at the top of the card as in Notion. One with nothing to show, no picture and no text, leaves no
+ * band once the previews are read; until then it keeps its place, so cards don't jump.
+ */
 const CardPicture: React.FC<{
 	row: Row;
 	mode: string;
@@ -162,9 +196,10 @@ const CardPicture: React.FC<{
 	if (mode === 'cover' || (mode === AUTO && preview?.cover != null)) {
 		const cover = preview?.cover ?? null;
 		const style = cover == null ? null : coverStyle(cover);
-		return cover == null ? (
-			<div aria-hidden className={box} />
-		) : style != null ? (
+		if (cover == null) {
+			return preview != null ? null : <div aria-hidden className={box} />;
+		}
+		return style != null ? (
 			<div aria-hidden className={box} style={style} />
 		) : (
 			<img alt="" src={url(cover)} className={cn(box, 'object-cover')} />
@@ -177,11 +212,16 @@ const CardPicture: React.FC<{
 	if (image != null) {
 		return <img alt="" src={url(image)} className={cn(box, 'object-cover')} />;
 	}
+	const text = mode !== 'cover' ? (preview?.text ?? null) : null;
+	const isRead = filesProperty != null || preview != null;
+	if (text == null && isRead) {
+		return null;
+	}
 	// The page's first lines, as Notion's card shows text content, small and clipped
 	return (
 		<div aria-hidden className={cn(box, 'overflow-hidden px-3 pt-2.5')}>
-			{mode !== 'cover' && preview?.text != null ? (
-				<p className="text-muted line-clamp-5 text-xs whitespace-pre-line">{preview.text}</p>
+			{text != null ? (
+				<p className="text-muted line-clamp-5 text-xs whitespace-pre-line">{text}</p>
 			) : null}
 		</div>
 	);

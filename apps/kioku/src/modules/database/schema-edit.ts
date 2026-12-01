@@ -306,8 +306,15 @@ function optionsNode(doc: Document, type: TPropertyType, options: TOption[]): YA
 	return seq;
 }
 
-/** Sets or removes a database's `icon:` or `cover:`, put first so the file still opens with what it is */
-export function withDatabaseKey(text: string, key: 'icon' | 'cover', value: string | null): string {
+/**
+ * Sets or removes a database's `icon:`, `cover:` or `cover_position:`, put first so the file still opens with what it
+ * is
+ */
+export function withDatabaseKey(
+	text: string,
+	key: 'icon' | 'cover' | 'cover_position',
+	value: string | number | null
+): string {
 	return edit(text, (doc) => {
 		if (value == null) {
 			const map = isMap(doc.contents) ? doc.contents : null;
