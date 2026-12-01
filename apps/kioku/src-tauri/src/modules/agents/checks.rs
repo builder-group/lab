@@ -144,7 +144,7 @@ fn stray_closers(text: &str, start: usize, end: usize) -> Vec<Problem> {
                 line: first + i,
                 key: bare.to_string(),
                 message: format!(
-                    "`{bare}` closes no container and shows as text. Remove it, or open the container it should close."
+                    "`{bare}` closes no container and shows as text. Remove it, or open the container it should close. A container around others takes more colons than they have, since a closing line closes every container it fits."
                 ),
             });
         })
@@ -277,6 +277,22 @@ mod tests {
             nested.contains("line 3: `:::toggle Inner`") && nested.contains("line 8: `:::`"),
             "{nested}"
         );
+    }
+
+    #[test]
+    fn nesting_that_closes_early_is_refused() {
+        // Equal counts: the first closing line closes both toggles, so the second closes nothing
+        let equal = refusal("", ":::toggle Outer\n:::toggle Inner\nText\n:::\n:::\n");
+        assert!(
+            equal.contains("line 5: `:::` closes no container")
+                && equal.contains("takes more colons"),
+            "{equal}"
+        );
+        // A code sample's colon line closes the toggle around it, so the code is cut short
+        let sample = refusal("", ":::toggle Tip\n\n```md\n:::\n```\n\n:::\n");
+        assert!(sample.contains("the fence ```md is never closed"), "{sample}");
+        let raised = ":::::toggle Tip\n\n```md\n::::\n```\n\n:::::\n";
+        assert_eq!(check_markdown("Plan.md", "", raised), Ok(()));
     }
 
     #[test]
