@@ -96,7 +96,7 @@ pub(super) fn text(text: &str, ctx: Context) -> String {
             '^' => {
                 (prev.is_some_and(|p| p == ' ' || p == '\t') || (k == 0 && ctx.line_start))
                     && ctx.after.is_none()
-                    && crate::parse::is_anchor_id(text[i + 1..].trim_end())
+                    && crate::syntax::is_anchor_id(text[i + 1..].trim_end())
             }
             // `%%` would open a comment
             '%' => next == Some('%') && prev != Some('%'),

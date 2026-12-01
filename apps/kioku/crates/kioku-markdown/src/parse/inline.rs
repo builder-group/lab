@@ -9,8 +9,9 @@
 use comrak::nodes::{AstNode, NodeValue};
 use comrak::{parse_document, Arena};
 
-use super::{options, syntax, Ctx, MAX_DEPTH};
+use super::{options, Ctx, MAX_DEPTH};
 use crate::ast::{Anchor, Attrs, Inline, InlineKind, Span, UNDERLINE};
+use crate::syntax;
 use crate::{attrs, date};
 
 /// Marks a value byte inside an escape or entity, where a text node can't be split

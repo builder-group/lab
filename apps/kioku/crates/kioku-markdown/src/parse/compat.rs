@@ -6,8 +6,7 @@
 
 use super::inline::{literal, piece};
 use super::Ctx;
-use crate::ast::{Block, BlockKind, Inline, InlineKind, LeadingHeading, Span};
-use crate::extract::plain_text;
+use crate::ast::{plain_text, Block, BlockKind, Inline, InlineKind, LeadingHeading, Span};
 
 impl Ctx<'_> {
     /// Splits footnote references, `[^1]`, whose definition is missing out of text nodes, kept as written

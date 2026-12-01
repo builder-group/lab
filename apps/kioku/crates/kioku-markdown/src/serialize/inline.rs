@@ -213,8 +213,8 @@ impl<'d> Writer<'d> {
             .any(|line| {
                 let rest = &line[layout::strip(line, &ictx.prefix, false).pos.min(line.len())..];
                 matches!(
-                    crate::parse::colon_line(rest),
-                    Some(crate::parse::ColonLine::Open { .. })
+                    crate::syntax::colon_line(rest),
+                    Some(crate::syntax::ColonLine::Open { .. })
                 )
             });
         // A paragraph written as it was read, as a to-do's `:::` text comrak reads as text, stays as it is
@@ -428,7 +428,7 @@ impl<'d> Writer<'d> {
                 Piece::Anchor(id, origin) => match origin {
                     Some(span) => self.copy(span.start, span.end),
                     None => {
-                        if !crate::parse::is_anchor_id(id) {
+                        if !crate::syntax::is_anchor_id(id) {
                             return Err(Unwritable::AnchorId { id: id.to_string() }.into());
                         }
                         self.push("^");

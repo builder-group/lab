@@ -117,14 +117,14 @@ pub(crate) fn strip(line: &str, chain: &Chain, heads: bool) -> Stripped {
     }
 }
 
-/// The column of byte `at` in `line`
+/// The column of byte `at` in `line`: a tab moves to the next multiple of 4, and every other character counts
+/// one, as `Cursor` counts them
 pub(crate) fn column(line: &str, at: usize) -> usize {
-    line.as_bytes()[..at].iter().fold(0, |col, &b| {
-        if b == b'\t' {
-            col + 4 - col % 4
-        } else {
-            col + 1
-        }
+    line.as_bytes()[..at].iter().fold(0, |col, &b| match b {
+        b'\t' => col + 4 - col % 4,
+        // A UTF-8 continuation byte is part of the character before it
+        0x80..=0xbf => col,
+        _ => col + 1,
     })
 }
 
@@ -329,5 +329,8 @@ mod tests {
         let s = strip("\tx", &c, false);
         assert_eq!((s.pos, s.extra, s.col), (1, 2, 2));
         assert_eq!(column("-\tx", 2), 4);
+        // A character counts one column, however many bytes it takes
+        assert_eq!(column("ü\tx", 3), 4);
+        assert_eq!(column("→ -", 4), 2);
     }
 }

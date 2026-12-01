@@ -169,6 +169,7 @@ pub fn walk(blocks: &[Block]) -> Walk<'_> {
 }
 
 /// The iterator `walk` returns
+#[derive(Debug, Clone)]
 pub struct Walk<'a> {
     stack: Vec<std::slice::Iter<'a, Block>>,
 }
@@ -657,6 +658,53 @@ pub enum InlineKind {
     Footnote {
         text: String,
     },
+}
+
+/// Inline nodes as the text a reader sees: marks dropped, links as their label, breaks as spaces
+pub fn plain_text(nodes: &[Inline]) -> String {
+    let mut out = String::new();
+    push_plain(nodes, &mut out);
+    out
+}
+
+fn push_plain(nodes: &[Inline], out: &mut String) {
+    for node in nodes {
+        match &node.kind {
+            InlineKind::Text { text }
+            | InlineKind::Code { text }
+            | InlineKind::Math { text, .. } => out.push_str(text),
+            InlineKind::SoftBreak | InlineKind::LineBreak => out.push(' '),
+            InlineKind::WikiLink {
+                target,
+                heading,
+                children,
+                ..
+            } => {
+                if children.is_empty() {
+                    out.push_str(target);
+                    if let Some(heading) = heading {
+                        out.push('#');
+                        out.push_str(heading);
+                    }
+                } else {
+                    push_plain(children, out);
+                }
+            }
+            InlineKind::Date { value, .. } => {
+                out.push('@');
+                out.push_str(value);
+            }
+            InlineKind::Emph { children }
+            | InlineKind::Strong { children }
+            | InlineKind::Strike { children }
+            | InlineKind::Underline { children }
+            | InlineKind::Highlight { children }
+            | InlineKind::Link { children, .. }
+            | InlineKind::Image { children, .. }
+            | InlineKind::Span { children, .. } => push_plain(children, out),
+            InlineKind::Html { .. } | InlineKind::Comment { .. } | InlineKind::Footnote { .. } => {}
+        }
+    }
 }
 
 // MARK: - Serde defaults, shared with the edit tree

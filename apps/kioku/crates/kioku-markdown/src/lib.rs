@@ -49,23 +49,27 @@ mod error;
 mod extract;
 mod guard;
 mod layout;
+mod outline;
 mod parse;
 mod registry;
+mod search;
 mod serialize;
-mod text;
+mod syntax;
 
 pub use ast::{
-    walk, Align, Anchor, Attr, Attrs, Block, BlockKind, BlockName, Cell, Document, Frontmatter,
-    Inline, InlineKind, LeadingHeading, Line, List, ListKind, Row, Span, SpanError, Task, Walk,
+    plain_text, walk, Align, Anchor, Attr, Attrs, Block, BlockKind, BlockName, Cell, Document,
+    Frontmatter, Inline, InlineKind, LeadingHeading, Line, List, ListKind, Row, Span, SpanError,
+    Task, Walk,
 };
 pub use edit::{
     EditAttrs, EditBlock, EditCell, EditDocument, EditFrontmatter, EditInline, EditInlineKind,
     EditInlineNode, EditKind, EditNode, EditRow, Keep,
 };
 pub use error::{GuardError, GuardErrorKind, NodeKind, SaveError, SerializeError, Unwritable};
-pub use extract::{extract, plain_text, DateMention, Extract, Heading, NamedBlock, PageLink};
+pub use extract::{extract, DateMention, Extract, Heading, NamedBlock, PageLink};
 pub use guard::check;
+pub use outline::outline;
 pub use parse::{frontmatter, parse, parse_inline};
 pub use registry::{canonical_entries, fence_version, ATTRIBUTE_KEYS, COLORS, FENCES};
+pub use search::search_text;
 pub use serialize::{serialize, serialize_unchecked, Change, Output, Placed};
-pub use text::{outline, search_text};

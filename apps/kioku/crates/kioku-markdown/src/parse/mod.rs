@@ -14,7 +14,6 @@
 
 mod compat;
 mod inline;
-mod syntax;
 
 use std::cell::Cell;
 
@@ -27,10 +26,7 @@ use crate::ast::{
 };
 use crate::attrs;
 use crate::layout::{self, content_end, line_starts, Chain, Seg};
-
-pub(crate) use syntax::{
-    colon_line, fence_word, is_anchor_id, is_party_identity, ColonLine, FenceWord,
-};
+use crate::syntax::{self, colon_line, fence_word, is_anchor_id, ColonLine, FenceWord};
 
 /// How deep Kioku's tree nests, in blocks and, within a block, in inline nodes. A block or inline node deeper than
 /// this is kept as its source, so no walk over the tree can run out of stack on a page nested thousands deep. comrak

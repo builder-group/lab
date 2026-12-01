@@ -1398,8 +1398,8 @@ impl<'d> Writer<'d> {
         };
         let opening = format!(":::{name}");
         let is_identity = matches!(
-            crate::parse::colon_line(&opening),
-            Some(crate::parse::ColonLine::Open { identity: (3, end), .. }) if end == opening.len()
+            crate::syntax::colon_line(&opening),
+            Some(crate::syntax::ColonLine::Open { identity: (3, end), .. }) if end == opening.len()
         );
         if !is_identity {
             return Err(Unwritable::ContainerName {
@@ -1569,8 +1569,8 @@ impl<'d> Writer<'d> {
         // A backtick fence whose first word has a block's form would read as that block, so code takes tildes
         let first_word = info.split_whitespace().next().unwrap_or("");
         let is_block = !matches!(
-            crate::parse::fence_word(first_word),
-            crate::parse::FenceWord::Code
+            crate::syntax::fence_word(first_word),
+            crate::syntax::FenceWord::Code
         );
         let fence_char = if info.contains('`') || (is_block && is_code) {
             '~'
@@ -1866,7 +1866,7 @@ fn fence_info(
             return Ok(info.clone());
         }
     }
-    let identity = if crate::parse::is_party_identity(name) {
+    let identity = if crate::syntax::is_party_identity(name) {
         name.to_string()
     } else if name.is_empty() {
         "kioku".to_string()
