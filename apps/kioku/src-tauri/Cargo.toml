@@ -28,12 +28,11 @@ rmcp = { version = "3.12", default-features = false, features = ["server", "macr
 tokio = { version = "1", features = ["rt", "io-std"] }
 # Only the clock: Tauri already builds chrono with these features
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
-# Reading Notion exports: deflate only, which is all Notion writes
-zip = { version = "2.6", default-features = false, features = ["deflate"] }
 percent-encoding = "2"
 # Notion's formula functions `test`, `match` and `replace`; already in the build through other crates
 regex = { version = "1", default-features = false, features = ["std", "unicode"] }
 kioku-format = { path = "../crates/kioku-format" }
+kioku-interop = { path = "../crates/kioku-interop", features = ["notion-api"] }
 kioku-markdown = { path = "../crates/kioku-markdown" }
 # The typed contract with the window, see app/commands.rs. Pinned, since it is a release candidate, see docs/decisions/typed-commands.md
 specta = { version = "=2.0.0-rc.25", features = ["derive", "serde_json"] }
@@ -43,7 +42,7 @@ notify = "8"
 sha1_smol = "1"
 # Line diffs for parts, crediting and renames: linear space and a deadline, see changes/diff.rs
 similar = { version = "=3.2.1", default-features = false, features = ["std"] }
-# Notion's API for the import, see modules/import/notion_api: blocking HTTPS with rustls on the import's threads
+# Link previews' titles, see modules/links: blocking HTTPS with rustls
 ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
 # Stopping a long git call with the processes it started, see environment/git.rs `run_streamed`
 libc = "0.2"

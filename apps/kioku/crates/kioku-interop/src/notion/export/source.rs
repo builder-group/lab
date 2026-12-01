@@ -229,7 +229,14 @@ fn walk(root: &Path, dir: &Path, out: &mut Vec<Entry>) -> Result<(), String> {
             walk(root, &path, out)?;
             continue;
         }
-        let Some(rel) = clean_path(&crate::modules::files::relative(root, &path)) else {
+        let relative = path
+            .strip_prefix(root)
+            .unwrap_or(&path)
+            .components()
+            .map(|c| c.as_os_str().to_string_lossy().to_string())
+            .collect::<Vec<_>>()
+            .join("/");
+        let Some(rel) = clean_path(&relative) else {
             continue;
         };
         let size = entry.metadata().map(|m| m.len()).unwrap_or(0);

@@ -368,11 +368,13 @@ fn callout(cx: &mut dyn Cx, block: &Value) -> EditBlock {
         }
         None => None,
     };
-    let kind = emoji.map(super::super::callouts::kind_of).unwrap_or("note");
+    let kind = emoji
+        .map(crate::notion::callouts::kind_of)
+        .unwrap_or("note");
     let mut extra = Vec::new();
     if let Some(emoji) = emoji {
-        let is_kinds_own = super::super::callouts::plain(emoji)
-            == super::super::callouts::plain(super::super::callouts::kind_icon(kind));
+        let is_kinds_own = crate::notion::callouts::plain(emoji)
+            == crate::notion::callouts::plain(crate::notion::callouts::kind_icon(kind));
         if !is_kinds_own {
             extra.push(Attr::Pair {
                 key: "icon".to_string(),
@@ -845,7 +847,7 @@ fn notion_page(url: &str) -> Option<String> {
     // A link to a block in a page names the page before `#`
     let page = url.split('#').next().unwrap_or(url);
     let page = page.split('?').next().unwrap_or(page);
-    return super::super::names::find_id(page);
+    return crate::notion::ids::find_id(page);
 }
 
 /// Neighboring text with the same formatting as one run

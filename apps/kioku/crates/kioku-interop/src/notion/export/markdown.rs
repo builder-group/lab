@@ -187,7 +187,7 @@ impl Rewriter<'_> {
             out.push(self.rewrite_line(line));
             i += 1;
         }
-        return super::callouts::asides_to_callouts(&out.join("\n"));
+        return super::super::callouts::asides_to_callouts(&out.join("\n"));
     }
 
     /// The database a line links to when the link is all the line holds
@@ -220,7 +220,7 @@ impl Rewriter<'_> {
         while i < line.len() {
             let c = bytes[i];
             if c == b'`' || c == b'[' || c == b'!' {
-                out.push_str(&super::mentions::rewrite_mentions(&text, self.today));
+                out.push_str(&super::super::mentions::rewrite_mentions(&text, self.today));
                 text.clear();
             }
             if c == b'`' {
@@ -252,7 +252,7 @@ impl Rewriter<'_> {
             text.push_str(&line[i..i + next]);
             i += next;
         }
-        out.push_str(&super::mentions::rewrite_mentions(&text, self.today));
+        out.push_str(&super::super::mentions::rewrite_mentions(&text, self.today));
         return out;
     }
 
@@ -266,7 +266,8 @@ impl Rewriter<'_> {
                 let label = clean_label(link.text);
                 // A link to a daily page shows its title, the mention of its day
                 let is_title = label == title
-                    || super::mentions::title_day(&label, self.today).as_ref() == Some(&title);
+                    || super::super::mentions::title_day(&label, self.today).as_ref()
+                        == Some(&title);
                 if label.is_empty() || is_title {
                     format!("[[{target}]]")
                 } else {
@@ -303,8 +304,8 @@ fn title_from_href(href: &str) -> Option<String> {
     let decoded = percent_encoding::percent_decode_str(href).decode_utf8_lossy();
     let file = decoded.rsplit('/').next()?;
     let stem = file.strip_suffix(".md")?;
-    let (name, _) = super::names::split_id(stem);
-    let title = super::names::file_name(name);
+    let (name, _) = super::super::ids::split_id(stem);
+    let title = crate::stage::names::file_name(name);
     return (!name.trim().is_empty()).then_some(title);
 }
 
@@ -472,27 +473,6 @@ pub fn parse_link(line: &str, start: usize) -> Option<Link<'_>> {
     });
 }
 
-/// Encodes what a Markdown link destination can't hold as is
-pub fn encode_url(path: &str) -> String {
-    let mut out = String::with_capacity(path.len());
-    for c in path.chars() {
-        match c {
-            ' ' => out.push_str("%20"),
-            '(' => out.push_str("%28"),
-            ')' => out.push_str("%29"),
-            '<' => out.push_str("%3C"),
-            '>' => out.push_str("%3E"),
-            '#' => out.push_str("%23"),
-            '?' => out.push_str("%3F"),
-            '%' => out.push_str("%25"),
-            '[' => out.push_str("%5B"),
-            ']' => out.push_str("%5D"),
-            c => out.push(c),
-        }
-    }
-    return out;
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -608,14 +588,6 @@ mod tests {
                 filters: vec!["GDRi".into(), "*Pillar".into()],
                 sorts: vec![("*Due".into(), true)],
             }
-        );
-    }
-
-    #[test]
-    fn encodes_urls() {
-        assert_eq!(
-            encode_url("My page/Shot (1).png"),
-            "My%20page/Shot%20%281%29.png"
         );
     }
 }

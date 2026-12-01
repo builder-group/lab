@@ -7,7 +7,7 @@
 //! The toggles are written through `kioku-markdown`'s writer, so a toggle inside another gets the longer fence, and
 //! the blocks inside keep their bytes with only the indent changed.
 
-use crate::modules::markdown::toggles::{toggle, with_children, write};
+use super::toggle_tree::{toggle, with_children, write};
 use kioku_markdown::{
     Block, BlockKind, EditAttrs, EditBlock, EditInline, EditKind, EditNode, Inline, InlineKind,
     ListKind,

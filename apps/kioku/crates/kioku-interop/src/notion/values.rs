@@ -2,7 +2,6 @@
 //! they are written as YAML. The export has no types, so each property's type is inferred from all of
 //! its values.
 
-use crate::modules::database::dates::DateValue;
 use chrono::{Datelike, NaiveDate, NaiveDateTime, NaiveTime};
 use std::collections::BTreeMap;
 
@@ -55,6 +54,40 @@ impl Inferred {
 }
 
 // MARK: - Dates
+
+/// A date read from Notion: a day, a time, or a range of either
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DateValue {
+    pub start: NaiveDateTime,
+    pub end: Option<NaiveDateTime>,
+    /// False for a whole day, so the value is written without a time
+    pub has_time: bool,
+}
+
+impl DateValue {
+    fn day(date: NaiveDate) -> DateValue {
+        return DateValue {
+            start: date.and_time(NaiveTime::MIN),
+            end: None,
+            has_time: false,
+        };
+    }
+
+    /// As a property stores it: `2023-06-17`, `2023-06-17T09:30` or a `{ start, end }` range
+    pub fn to_json(self) -> serde_json::Value {
+        let text = |d: NaiveDateTime| {
+            return if self.has_time {
+                d.format("%Y-%m-%dT%H:%M").to_string()
+            } else {
+                d.format("%Y-%m-%d").to_string()
+            };
+        };
+        return match self.end {
+            Some(end) => serde_json::json!({ "start": text(self.start), "end": text(end) }),
+            None => serde_json::Value::String(text(self.start)),
+        };
+    }
+}
 
 /// A Notion date such as `June 17, 2023`, `June 17, 2023 9:30 AM (GMT+2)` or a range with `→`
 pub fn parse_date(text: &str) -> Option<DateValue> {
@@ -434,8 +467,19 @@ pub fn infer(values: &[&str]) -> Inferred {
 /// Options alphabetically, like Notion lists them when it has no order to go by
 fn sorted_options(uses: BTreeMap<String, usize>) -> Vec<String> {
     let mut options: Vec<String> = uses.into_keys().filter(|k| !k.is_empty()).collect();
-    options.sort_by_key(|o| crate::common::text::fold(o));
+    options.sort_by_key(|o| loose(o));
     return options;
+}
+
+/// Text without case or accents, as Kioku sorts options: `Ödön` next to `Odon`
+fn loose(text: &str) -> String {
+    use unicode_normalization::char::is_combining_mark;
+    use unicode_normalization::UnicodeNormalization;
+    return text
+        .nfd()
+        .filter(|c| !is_combining_mark(*c))
+        .flat_map(char::to_lowercase)
+        .collect();
 }
 
 /// Notion's status property exports like a select. These names suggest one.

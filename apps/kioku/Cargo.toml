@@ -1,5 +1,5 @@
 [workspace]
-members = ["src-tauri", "crates/kioku-format", "crates/kioku-markdown"]
+members = ["src-tauri", "crates/kioku-format", "crates/kioku-interop", "crates/kioku-markdown"]
 resolver = "2"
 
 # Kioku runs from source in debug builds (`start:dev`, `dev:web`), so the dependencies and the Markdown and format

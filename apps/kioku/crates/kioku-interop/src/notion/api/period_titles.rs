@@ -7,9 +7,7 @@
 //! can be the same. Naming habits change and the latest row may still be marked as open, such as
 //! "30.11 - 06.12 <<", so the shape more than half of the latest ten rows share is the one used.
 
-use crate::modules::database::definition::Period;
-use crate::modules::templates::periods;
-use crate::modules::templates::render::{self, Vars};
+use super::{Period, Rules};
 use chrono::NaiveDate;
 
 /// How many of the latest rows are read, more than half of which must share the shape
@@ -24,11 +22,12 @@ pub struct Row {
 
 /// The `title:` for a repeat by `every` that names its pages like most of the latest rows, `None` when they share
 /// no shape or the shape is the one Kioku names such pages by anyway, such as `2026-11-30` for a day
-pub fn pattern(rows: &[Row], every: Period) -> Option<String> {
+pub fn pattern(rows: &[Row], every: Period, rules: &dyn Rules) -> Option<String> {
     let mut latest: Vec<&Row> = rows.iter().collect();
     latest.sort_by(|a, b| b.start.cmp(&a.start));
     latest.truncate(LATEST);
-    let shapes: Vec<Option<Vec<Part>>> = latest.iter().map(|row| shape(row, every)).collect();
+    let shapes: Vec<Option<Vec<Part>>> =
+        latest.iter().map(|row| shape(row, every, rules)).collect();
     let needed = latest.len() / 2 + 1;
     for seed in shapes.iter().flatten() {
         let mut merged = seed.clone();
@@ -44,16 +43,16 @@ pub fn pattern(rows: &[Row], every: Period) -> Option<String> {
         }
         let pattern = written(&merged, every);
         let latest_row = latest.first()?;
-        let vars = vars(latest_row);
-        let is_default =
-            render::render(periods::default_title(every), &vars) == render::render(&pattern, &vars);
+        let title =
+            |template| rules.period_title(template, every, latest_row.start, latest_row.end);
+        let is_default = title(None) == title(Some(&pattern));
         return (!is_default).then_some(pattern);
     }
     return None;
 }
 
 /// A run of a title: text kept as written, or a token one of the row's dates formats to, with each way it can
-fn shape(row: &Row, every: Period) -> Option<Vec<Part>> {
+fn shape(row: &Row, every: Period, rules: &dyn Rules) -> Option<Vec<Part>> {
     let mut parts = Vec::new();
     let chars: Vec<char> = row.title.chars().collect();
     let mut at = 0;
@@ -66,7 +65,7 @@ fn shape(row: &Row, every: Period) -> Option<Vec<Part>> {
         let text: String = chars[at..end].iter().collect();
         let tokens = match kind {
             RunKind::Other => Vec::new(),
-            _ => tokens_for(&text, row, every),
+            _ => tokens_for(&text, row, every, rules),
         };
         match (kind, tokens.is_empty()) {
             // A number no date gives can't be named again
@@ -79,7 +78,7 @@ fn shape(row: &Row, every: Period) -> Option<Vec<Part>> {
     return Some(parts);
 }
 
-fn tokens_for(text: &str, row: &Row, every: Period) -> Vec<(End, &'static str)> {
+fn tokens_for(text: &str, row: &Row, every: Period, rules: &dyn Rules) -> Vec<(End, &'static str)> {
     let ends: &[End] = match every {
         Period::Day => &[End::Date],
         _ => &[End::Start, End::End],
@@ -91,7 +90,8 @@ fn tokens_for(text: &str, row: &Row, every: Period) -> Vec<(End, &'static str)> 
             _ => row.start,
         };
         for token in TOKENS {
-            let formatted = render::render(&format!("{{{{date:{token}}}}}"), &Vars::new(day, ""));
+            let template = format!("{{{{date:{token}}}}}");
+            let formatted = rules.period_title(Some(&template), Period::Day, day, day);
             if formatted == text {
                 out.push((*end, token));
             }
@@ -175,13 +175,6 @@ fn written(parts: &[Part], every: Period) -> String {
     return out;
 }
 
-fn vars(row: &Row) -> Vars {
-    return Vars {
-        span: (row.start, row.end),
-        ..Vars::new(row.start, "")
-    };
-}
-
 #[derive(Debug, Clone, PartialEq)]
 enum Part {
     Text(String),
@@ -224,6 +217,7 @@ fn run_kind(c: char) -> RunKind {
 
 #[cfg(test)]
 mod tests {
+    use super::super::tests::Stand;
     use super::*;
 
     fn row(title: &str, start: &str, end: &str) -> Row {
@@ -247,7 +241,7 @@ mod tests {
             row("Kickoff", "2022-01-03", "2022-01-09"),
         ];
         assert_eq!(
-            pattern(&weeks, Period::Week).as_deref(),
+            pattern(&weeks, Period::Week, &Stand).as_deref(),
             Some("{{start:DD.MM}} - {{end:DD.MM}}")
         );
         let months = [
@@ -256,7 +250,7 @@ mod tests {
             row("October 2026", "2026-10-01", "2026-10-31"),
         ];
         assert_eq!(
-            pattern(&months, Period::Month).as_deref(),
+            pattern(&months, Period::Month, &Stand).as_deref(),
             Some("{{start:MMMM YYYY}}")
         );
         let kw = [
@@ -264,7 +258,7 @@ mod tests {
             row("KW 47, 2026", "2026-11-16", "2026-11-22"),
         ];
         assert_eq!(
-            pattern(&kw, Period::Week).as_deref(),
+            pattern(&kw, Period::Week, &Stand).as_deref(),
             Some("KW {{start:WW, YYYY}}")
         );
     }
@@ -276,11 +270,11 @@ mod tests {
             row("23.11 - 29.11", "2026-11-16", "2026-11-22"),
             row("A good week", "2026-11-09", "2026-11-15"),
         ];
-        assert_eq!(pattern(&mixed, Period::Week), None);
+        assert_eq!(pattern(&mixed, Period::Week, &Stand), None);
         let days = [
             row("2026-11-30", "2026-11-30", "2026-11-30"),
             row("2026-11-29", "2026-11-29", "2026-11-29"),
         ];
-        assert_eq!(pattern(&days, Period::Day), None);
+        assert_eq!(pattern(&days, Period::Day, &Stand), None);
     }
 }

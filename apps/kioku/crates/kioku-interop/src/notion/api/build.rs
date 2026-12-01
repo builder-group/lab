@@ -11,8 +11,6 @@
 //! - **Linked views** of a database, in the page that had them, are ` ```kioku-view ` blocks with the view's
 //!   layout, filters, sorts, grouping and shown properties.
 
-use super::super::names::Names;
-use super::super::{join, parent, relative_url, ImportProgress, ImportSummary, REPORT_TITLE};
 use super::blocks::{self, Cx};
 use super::client::ApiError;
 use super::fetch::{file_key, file_url, id, Missing, Model, ORIGINAL};
@@ -20,19 +18,21 @@ use super::period_titles;
 use super::schema::{self, Kind, Schema, Stored};
 use super::store::{Api, Request};
 use super::views::{self, Scope};
-use crate::modules::database::definition::Period;
-use crate::modules::templates::{periods, render};
+use super::{Period, Rules};
+use crate::stage::names::{asset_name, file_name};
+use crate::stage::{relative_url, Files, Names, Progress, Summary, REPORT_TITLE};
 use kioku_format::format::Format;
 use kioku_format::frontmatter::{self, CREATED_KEY, LOCKED_KEY};
 use kioku_format::links::target_for;
 use kioku_format::names::{self, fold};
+use kioku_format::names::{join, parent};
 use kioku_format::order;
 use kioku_markdown::{EditBlock, EditDocument, EditFrontmatter, EditKind, EditNode};
 use serde_json::Value;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// How Notion's times become the person's: their time zone, or a fixed one in tests
 #[derive(Debug, Clone, Copy)]
@@ -62,9 +62,9 @@ pub struct Build<'a> {
     model: &'a Model,
     names: Names<'a>,
     root: &'a Path,
-    staging: PathBuf,
+    files: Files,
     zone: Zone,
-    pub written: Vec<String>,
+    rules: &'a dyn Rules,
     /// Each page's path without `.md`: pages, rows, wrappers and templates
     path: HashMap<String, String>,
     /// Each imported data source's database folder
@@ -81,7 +81,7 @@ pub struct Build<'a> {
     view_names: HashMap<String, Vec<String>>,
     /// People's names by user id, from the people properties of every page
     people: HashMap<String, String>,
-    pub summary: ImportSummary,
+    summary: Summary,
     left_out: BTreeMap<String, usize>,
     notes: Vec<String>,
     /// The @Today templates the import set to repeat, for the report
@@ -99,17 +99,18 @@ impl<'a> Build<'a> {
         root: &'a Path,
         api: &'a Api,
         model: &'a Model,
-        staging: PathBuf,
+        files: Files,
         zone: Zone,
+        rules: &'a dyn Rules,
     ) -> Build<'a> {
         return Build {
             api,
             model,
             names: Names::new(root),
             root,
-            staging,
+            files,
             zone,
-            written: Vec::new(),
+            rules,
             path: HashMap::new(),
             source_folder: HashMap::new(),
             database_source: HashMap::new(),
@@ -119,7 +120,7 @@ impl<'a> Build<'a> {
             schemas: HashMap::new(),
             view_names: HashMap::new(),
             people: people(model),
-            summary: ImportSummary::default(),
+            summary: Summary::default(),
             left_out: BTreeMap::new(),
             notes: Vec::new(),
             repeats: Vec::new(),
@@ -129,7 +130,7 @@ impl<'a> Build<'a> {
         };
     }
 
-    pub fn run(&mut self, progress: &dyn Fn(ImportProgress)) -> Result<(), String> {
+    pub fn run(&mut self, progress: &dyn Fn(Progress)) -> Result<(), String> {
         self.classify();
         self.layout();
         self.read_schemas();
@@ -139,12 +140,7 @@ impl<'a> Build<'a> {
         let total = pages.len();
         for (n, page) in pages.iter().enumerate() {
             if n % 100 == 0 {
-                progress(ImportProgress {
-                    phase: "Writing",
-                    done: n,
-                    total,
-                    requests: 0,
-                });
+                progress(Progress::step("Writing", n, total));
             }
             self.write_page(page)?;
         }
@@ -207,7 +203,7 @@ impl<'a> Build<'a> {
                 }
             }
         }
-        return super::super::names::file_name(&Self::title(page));
+        return file_name(&Self::title(page));
     }
 
     fn database_name(title: &str) -> String {
@@ -216,7 +212,7 @@ impl<'a> Build<'a> {
             .strip_suffix(" (DB)")
             .filter(|t| !t.trim().is_empty())
             .unwrap_or(title);
-        return super::super::names::file_name(title);
+        return file_name(title);
     }
 
     /// Which data sources each database owns: a linked view's database holds another's
@@ -493,7 +489,7 @@ impl<'a> Build<'a> {
             let Some(object) = self.model.pages.get(&template) else {
                 continue;
             };
-            let name = super::super::names::file_name(&Self::title(object));
+            let name = file_name(&Self::title(object));
             let name = self.names.claim_page(&templates_folder, &name);
             let path = join(&templates_folder, &name);
             self.path.insert(template.clone(), path.clone());
@@ -507,7 +503,7 @@ impl<'a> Build<'a> {
         let imported: HashSet<String> = self.source_folder.keys().cloned().collect();
         for source in imported.iter() {
             let object = &self.model.data_sources[source];
-            let mut schema = schema::read(object, &|t| imported.contains(t));
+            let mut schema = schema::read(object, &|t| imported.contains(t), self.rules);
             // Properties in the order the database's first view shows them, the rest after by name
             let database = object["parent"]["database_id"]
                 .as_str()
@@ -781,6 +777,7 @@ impl<'a> Build<'a> {
             "year" => Period::Year,
             _ => Period::Day,
         };
+        let rules = self.rules;
         let Some(date) = self.schemas[source]
             .props
             .iter()
@@ -813,7 +810,7 @@ impl<'a> Build<'a> {
             return;
         }
         let folder = self.source_folder[source].clone();
-        match period_titles::pattern(&rows, every) {
+        match period_titles::pattern(&rows, every, rules) {
             Some(title) => {
                 self.repeats.push(format!(
                     "`{folder}`: new pages are named like its rows, `{title}`"
@@ -824,10 +821,7 @@ impl<'a> Build<'a> {
             }
             None if every != Period::Day => {
                 let latest = rows.iter().map(|row| row.start).max().unwrap_or_default();
-                let example = render::render(
-                    periods::default_title(every),
-                    &render::Vars::new(latest, ""),
-                );
+                let example = rules.period_title(None, every, latest, latest);
                 self.repeats.push(format!(
                     "`{folder}`: its rows' titles share no one shape, so new pages are named by the period, such as {example}"
                 ));
@@ -997,7 +991,7 @@ impl<'a> Build<'a> {
             return Ok(());
         }
         let file = format!("{path}.md");
-        let text = super::super::with_heading_kept(&text, &file);
+        let text = crate::stage::with_heading_kept(&text, &file);
         self.write_file(&file, &text)?;
         if is_template {
             return Ok(());
@@ -1010,7 +1004,7 @@ impl<'a> Build<'a> {
         if let Some(edited) = edited {
             let file = fs::File::options()
                 .write(true)
-                .open(self.staging.join(format!("{path}.md")));
+                .open(self.files.staged(&format!("{path}.md")));
             let _ = file.and_then(|f| f.set_modified(edited.into()));
         }
         if row_source.is_some() {
@@ -1193,12 +1187,12 @@ impl<'a> Build<'a> {
     fn copy_into(&mut self, key: &str, name: &str, folder: &str) -> Option<String> {
         let source = self.api.store.file_path(key);
         let bytes = fs::read(&source).ok()?;
-        let name = with_extension(&super::super::names::asset_name(name), &bytes);
+        let name = with_extension(&asset_name(name), &bytes);
         let name = self.names.claim_file(folder, &name);
         let target = join(folder, &name);
-        let dest = self.staged(&target).ok()?;
+        let dest = self.files.place(&target).ok()?;
         fs::write(&dest, &bytes).ok()?;
-        self.written.push(target.clone());
+        self.files.add(&target);
         self.summary.attachments += 1;
         return Some(target);
     }
@@ -1314,27 +1308,13 @@ impl<'a> Build<'a> {
 
     // MARK: - Files
 
-    pub fn write_file(&mut self, path: &str, content: &str) -> Result<(), String> {
-        let dest = self.staged(path)?;
-        fs::write(&dest, content).map_err(|e| format!("Can't write {path}: {e}"))?;
-        self.written.push(path.to_string());
-        return Ok(());
+    fn write_file(&mut self, path: &str, content: &str) -> Result<(), String> {
+        return self.files.write(path, content.as_bytes());
     }
 
-    fn staged(&self, path: &str) -> Result<PathBuf, String> {
-        let is_relative = !path.is_empty()
-            && Path::new(path)
-                .components()
-                .all(|c| matches!(c, std::path::Component::Normal(_)));
-        if !is_relative {
-            return Err(format!("Path {path:?} is outside the workspace"));
-        }
-        let dest = self.staging.join(path);
-        if let Some(parent) = dest.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("Can't create folder for {path}: {e}"))?;
-        }
-        return Ok(dest);
+    /// The files written and what the import made
+    pub fn finish(self) -> (Files, Summary) {
+        return (self.files, self.summary);
     }
 
     fn left_out_add(&mut self, what: &str) {

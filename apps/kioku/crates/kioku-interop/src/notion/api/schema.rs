@@ -4,8 +4,8 @@
 //! rollups and formulas come from the schema. A formula Kioku's language doesn't read, a rollup whose function it
 //! doesn't have, and created and edited times keep their values as stored properties, listed in the report.
 
-use super::super::values::yaml_number;
-use crate::modules::database::formula;
+use super::Rules;
+use crate::notion::values::yaml_number;
 use kioku_format::frontmatter;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -79,7 +79,7 @@ impl Schema {
 
 /// The schema of a data source, with names for Kioku and types decided. `imported` tells whether a relation's
 /// target data source is imported.
-pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool) -> Schema {
+pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool, rules: &dyn Rules) -> Schema {
     let mut entries: Vec<(&String, &Value)> = source["properties"]
         .as_object()
         .map(|m| m.iter().collect())
@@ -89,7 +89,7 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool) -> Schema {
     let mut props: Vec<Prop> = Vec::new();
     for (source_name, def) in entries {
         let kind_name = def["type"].as_str().unwrap_or_default();
-        let name = super::super::property_name(source_name, &columns);
+        let name = crate::notion::property_name(source_name, &columns);
         let kind = match kind_name {
             "title" => Kind::Title,
             "rich_text" | "unique_id" | "place" | "created_by" | "last_edited_by" => {
@@ -170,7 +170,7 @@ pub fn read(source: &Value, imported: &dyn Fn(&str) -> bool) -> Schema {
     for n in 0..schema.props.len() {
         if let Kind::Formula(expression) = &schema.props[n].kind {
             let expression = rename_props(&property_refs(expression, &ids), &renames);
-            schema.props[n].kind = match formula::parse(&expression) {
+            schema.props[n].kind = match rules.check_formula(&expression) {
                 Ok(_) => Kind::Formula(expression),
                 Err(why) => Kind::Stored(
                     "text",
