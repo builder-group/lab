@@ -45,15 +45,13 @@ import { PageCx, type TPageOptions } from './PageCx';
 import { PathFollower } from './PathFollower';
 import type { TPeekTarget } from './peek';
 import { RepeatsCx } from './RepeatsCx';
+import { ScreenPlaces } from './ScreenPlaces';
 import { SyncCx } from './SyncCx';
 import { TabsCx } from './TabsCx';
 import { hasViewOfThis, isTemplatePath, templateFolder } from './templates';
 import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
-
-// What an empty tab shows, as a place of `DataHistory`'s steps; no path is empty
-const EMPTY_TAB = '';
 
 /**
  * How a page just made opens, with the caret in its title: `true` in the current tab, a function opening it
@@ -105,16 +103,21 @@ export class WorkspaceCx {
 	readonly $recent: ReturnType<typeof createState<string[]>>;
 	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
 	readonly $peek = createState<TPeekTarget | null>(null);
+	/** The places a data change shows in, and which are on screen, see `ScreenPlaces` */
+	readonly places = new ScreenPlaces(
+		() => this.tabs.$current.get().path,
+		() => this.$peek.get()?.path ?? null,
+		() => this.$databases.get(),
+		(path) => this.paths.latestPath(path)
+	);
 	/**
-	 * ⌘Z and ⌘⇧Z for changes to data outside the page editor, taking back only what is on screen (`isShown`), see
-	 * `DataHistory`
+	 * ⌘Z and ⌘⇧Z for changes to data outside the page editor, taking back only what is on screen
+	 * (`ScreenPlaces.isShown`), see `DataHistory`
 	 */
 	readonly history = new DataHistory(
-		(place) => this.isShown(place),
-		() => this.screen()
+		(place) => this.places.isShown(place),
+		() => this.places.screen()
 	);
-	// The databases the views on screen show, by how many show each, see `showDatabase`
-	private readonly shownDatabases = new Map<string, number>();
 	/**
 	 * Titles typed in a page's title but not yet its file's name, by path, so the tab, the sidebar and a database's
 	 * rows show them as they are typed, as Notion does. See `showTitle`.
@@ -396,70 +399,6 @@ export class WorkspaceCx {
 		return this.tree.entry(path);
 	}
 
-	/**
-	 * Counts the database at `folder` as on screen while a view of it shows, such as one embedded in the open page,
-	 * so ⌘Z there takes back its changes. Answers how to stop counting it.
-	 */
-	showDatabase(folder: string): () => void {
-		this.shownDatabases.set(folder, (this.shownDatabases.get(folder) ?? 0) + 1);
-		return () => {
-			const count = (this.shownDatabases.get(folder) ?? 1) - 1;
-			if (count > 0) {
-				this.shownDatabases.set(folder, count);
-			} else {
-				this.shownDatabases.delete(folder);
-			}
-		};
-	}
-
-	/**
-	 * Whether `place`, a page, a database's folder or what a tab shows, is on screen: what the current tab shows, the
-	 * page in the peek, or a database a view there shows. A page renamed or moved since counts at its new path.
-	 */
-	private isShown(place: string): boolean {
-		const now = this.paths.latestPath(place);
-		return (
-			now === this.screen() ||
-			now === this.$peek.get()?.path ||
-			(this.shownDatabases.get(now) ?? 0) > 0
-		);
-	}
-
-	// What the current tab shows: a page, a database, a folder, a mode or a review, or an empty tab
-	private screen(): string {
-		return this.tabs.$current.get().path ?? EMPTY_TAB;
-	}
-
-	/**
-	 * Where a change to the pages and databases `targets` shows, for ⌘Z: those of them that are, and the place the
-	 * person made it on
-	 */
-	private placesOf(targets: readonly (string | null)[]): string[] {
-		return [
-			...targets.filter((target): target is string => target != null && target !== ''),
-			this.screen()
-		];
-	}
-
-	// The place that shows the page at `path` among others: its database for a row, else the page it is inside
-	private holderOf(path: string): string | null {
-		return this.placeOf(parentPath(path));
-	}
-
-	// The place that shows what is in `folder`: the database, or the page of the folder's name; none at the top level
-	private placeOf(folder: string): string | null {
-		if (folder === '') {
-			return null;
-		}
-		return this.$databases.get().has(folder) ? folder : `${folder}.md`;
-	}
-
-	// The database the page at `path` is a row of, else `null`
-	private databaseOfRow(path: string): string | null {
-		const folder = parentPath(path);
-		return this.$databases.get().has(folder) ? folder : null;
-	}
-
 	/** Shows a page in the peek, such as a row a view opened or the row after it; `null` closes the peek */
 	peek(target: TPeekTarget | null): void {
 		this.$peek.set(target);
@@ -541,7 +480,7 @@ export class WorkspaceCx {
 
 	/**
 	 * Records a write as it is asked for, so ⌘Z pressed while it is on its way takes it back once it lands; one that
-	 * fails has nothing to take back. Its places are `targets` and the place it was asked on (`placesOf`), and with
+	 * fails has nothing to take back. Its places are `targets` and the place it was asked on (`ScreenPlaces.of`), and with
 	 * `isFollowed` also what the tab shows once it landed, for a change that opens or closes a page, such as a
 	 * duplicate the tab opens.
 	 */
@@ -555,14 +494,14 @@ export class WorkspaceCx {
 			() => true,
 			() => false
 		);
-		const places = this.placesOf(targets);
+		const places = this.places.of(targets);
 		this.history.record({
 			undo: async () => (await isWritten) && step.undo(),
 			redo: () => step.redo(),
 			places
 		});
 		if (isFollowed) {
-			void isWritten.then(() => places.push(this.screen()));
+			void isWritten.then(() => places.push(this.places.screen()));
 		}
 	}
 
@@ -607,7 +546,7 @@ export class WorkspaceCx {
 					undo: () => this.setProperties(path, { set: seen }, after),
 					redo: () => this.setProperties(path, changes, shown)
 				},
-				[path, this.databaseOfRow(path)]
+				[path, this.places.databaseOfRow(path)]
 			);
 		}
 		try {
@@ -1174,7 +1113,7 @@ export class WorkspaceCx {
 				undo: async () => (current = Promise.resolve(await this.rename(await current, before))),
 				redo: async () => (current = Promise.resolve(await this.rename(await current, title)))
 			},
-			[path, this.holderOf(path)],
+			[path, this.places.holderOf(path)],
 			true
 		);
 		return run;
@@ -1197,7 +1136,7 @@ export class WorkspaceCx {
 				undo: async () => (current = Promise.resolve(await this.renameTo(await current, path))),
 				redo: async () => (current = Promise.resolve(await this.moveNow(await current, folder)))
 			},
-			[path, this.holderOf(path), this.placeOf(folder)],
+			[path, this.places.holderOf(path), this.places.placeOf(folder)],
 			true
 		);
 		return run;
@@ -1225,7 +1164,7 @@ export class WorkspaceCx {
 				},
 				redo: async () => (current = Promise.resolve(await this.placeNow(await current, to)))
 			},
-			[path, this.holderOf(path), this.placeOf(to.folder)],
+			[path, this.places.holderOf(path), this.places.placeOf(to.folder)],
 			true
 		);
 		return run;
@@ -1283,7 +1222,7 @@ export class WorkspaceCx {
 					await back?.();
 				}
 			},
-			[path, this.holderOf(path)],
+			[path, this.places.holderOf(path)],
 			true
 		);
 		return run;
@@ -1368,7 +1307,7 @@ export class WorkspaceCx {
 					restore = Promise.resolve(await this.removeNow(path));
 				}
 			},
-			[path, this.holderOf(path)],
+			[path, this.places.holderOf(path)],
 			true
 		);
 		return run;
