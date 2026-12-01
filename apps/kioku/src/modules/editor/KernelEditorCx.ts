@@ -503,7 +503,7 @@ export class KernelEditorCx {
 
 	/**
 	 * The page's text as the crate reads it. The editor holds only the text after the frontmatter, so the crate can't
-	 * see `title:` there: while the page has one, its leading level-1 heading is a block like any other (SPEC 2.1).
+	 * see `title:` there: while the page has one, its leading level-1 heading is a block like any other (the format's COMPATIBILITY, "Titles").
 	 */
 	private async parse(text: string): Promise<TMdDocument> {
 		const document = await this.options.host.parse(text);
@@ -848,7 +848,7 @@ export interface TKernelEditorOptions {
 	isReadOnly: () => boolean;
 	/**
 	 * Whether the page's frontmatter names its title in `title:`, so a leading level-1 heading shows as a block; left
-	 * out or false, that heading is the title and doesn't show (SPEC 2.1)
+	 * out or false, that heading is the title and doesn't show (the format's COMPATIBILITY, "Titles")
 	 */
 	hasTitleKey?: () => boolean;
 	/** Hands the caret to the page's title, see `TKeysEnv` */

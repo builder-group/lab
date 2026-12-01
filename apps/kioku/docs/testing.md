@@ -71,6 +71,7 @@ Block tests open a page in the editor as the app does (`testing/test-editor.ts`)
 - **Work counted.** Some tests count the work a change causes rather than time it, which holds under any load: a typing save runs at most a few git processes (`changes/commands.rs`), and `e2e/database-signals.e2e.ts` and `e2e/watcher.e2e.ts` record the window's calls to check that a write queries only the views and pages it touched.
 - **Timings** in Rust tests hold only in a release build (`cargo test --release`), since a debug build beside other work takes several times as long; the default run checks the result and prints the time.
 - **The Markdown crate.** Its corpus, writing rules and write guard are tested in `crates/kioku-markdown/tests/`, see [its README](../crates/kioku-markdown/README.md#tests).
+- **The specs.** Each crate's `tests/spec.rs` checks every example of its `SPEC.md` and `COMPATIBILITY.md` by its anchor, so a spec and its crate can't drift apart.
 
 ## e2e tests
 

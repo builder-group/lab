@@ -113,7 +113,7 @@ pub(crate) enum FenceWord {
     Code,
 }
 
-/// Reads a backtick fence's first word by section 10.7: an identity's form makes a block, whether known or not
+/// Reads a backtick fence's first word by section 9.7: an identity's form makes a block, whether known or not
 pub(crate) fn fence_word(word: &str) -> FenceWord {
     if word == "kioku" {
         return FenceWord::Kioku {

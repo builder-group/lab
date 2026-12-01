@@ -1,4 +1,4 @@
-//! The page format's examples, taken from `SPEC.md` by their anchors:
+//! The page body's examples, taken from `SPEC.md` and `COMPATIBILITY.md` by their anchors:
 //!
 //! - `ex-…` is canonical text: it reads back byte for byte kept, written out with origins, and written from its
 //!   tree alone as a writer writes new blocks
@@ -30,9 +30,23 @@ struct Example {
     after: String,
 }
 
+/// The examples of both documents, each document's in its order, so "A writer writes it as" finds the next of its own
 fn examples() -> Vec<Example> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("SPEC.md");
-    let spec = fs::read_to_string(path).expect("SPEC.md");
+    let mut out = Vec::new();
+    for document in ["SPEC.md", "COMPATIBILITY.md"] {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(document);
+        let text = fs::read_to_string(path).expect(document);
+        out.extend(examples_in(&text));
+    }
+    let mut ids: Vec<&str> = out.iter().map(|e| e.id.as_str()).collect();
+    ids.sort();
+    for pair in ids.windows(2) {
+        assert_ne!(pair[0], pair[1], "two examples are {}", pair[0]);
+    }
+    out
+}
+
+fn examples_in(spec: &str) -> Vec<Example> {
     let lines: Vec<&str> = spec.lines().collect();
     let mut out: Vec<Example> = Vec::new();
     let mut i = 0;

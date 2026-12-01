@@ -1,6 +1,6 @@
-//! The format's families and their versions, SPEC section 15, in the spirit of versjon: each family's current
-//! version follows from its list of migrations, and `migrate` moves a text of an older version to the current one a
-//! step at a time, checking each step's output. Pages carry no version of their own: the `workspace` family, tagged
+//! The format's families and their versions, the format spec's "Versions", in the spirit of versjon: each family's
+//! current version follows from its list of migrations, and `migrate` moves a text of an older version to the
+//! current one a step at a time, checking each step's output. Pages carry no version of their own: the `workspace` family, tagged
 //! in `kioku.yaml`, covers them.
 //!
 //! Every family is at version 1, so the lists are empty. The update step that runs them over a workspace's files,
@@ -72,7 +72,7 @@ pub fn migrate(
 mod tests {
     use super::*;
 
-    /// A made-up step of `view`, SPEC 15's example: `limit` renamed `page_size`
+    /// A made-up step of `view`, the format spec's example: `limit` renamed `page_size`
     fn page_size(text: &str) -> Result<String, String> {
         return Ok(text.replace("limit:", "page_size:"));
     }

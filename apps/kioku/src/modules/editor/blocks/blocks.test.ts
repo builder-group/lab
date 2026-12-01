@@ -108,7 +108,7 @@ describe('built-in blocks', () => {
 	});
 
 	it('should hide a leading heading that is the page’s title and keep its bytes as the text is edited', async () => {
-		// Prepare: a README from another tool, whose `# ` line is its title (SPEC 2.1)
+		// Prepare: a README from another tool, whose `# ` line is its title (the format's COMPATIBILITY, "Titles")
 		const original = '# Project\n\nInstall with `make`.\n';
 		const page = await open(original);
 

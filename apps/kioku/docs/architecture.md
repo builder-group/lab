@@ -32,8 +32,8 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src-tauri/src/modules/agents/`: `kioku mcp`, the MCP server, and connecting an agent
 - `src-tauri/src/modules/import/`: the Notion importers, from an export and through Notion's API in `notion_api/`
 - `src-tauri/src/modules/markdown/`: the editor's calls into `kioku-markdown`, and toggle conversion
-- `crates/kioku-format/`: the workspace format's rules that need no disk: file names, the format's own files and their versions, editing frontmatter, merging YAML and the sidebar's order, see [its README](../crates/kioku-format/README.md)
-- `crates/kioku-markdown/`: the Markdown engine, which parses a page into blocks with byte spans and writes edits back, see [its README](../crates/kioku-markdown/README.md)
+- `crates/kioku-format/`: the workspace format's rules that need no disk: file names, titles, links, the format's own files and their versions, editing frontmatter, merging YAML and the sidebar's order, see [its README](../crates/kioku-format/README.md) and [spec](../crates/kioku-format/SPEC.md)
+- `crates/kioku-markdown/`: the page body's grammar, which parses a body into blocks with byte spans and writes edits back, see [its README](../crates/kioku-markdown/README.md) and [spec](../crates/kioku-markdown/SPEC.md)
 - `e2e/`: Playwright tests in WebKit against the real Rust commands, and their fixtures
 
 ## Rust
@@ -41,7 +41,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 The Rust code is a Cargo workspace at `apps/kioku` with three members:
 
 - `src-tauri`, the app.
-- `crates/kioku-format`, the workspace format's rules: how files are named, the format's own files and their versions, frontmatter edited line by line, YAML merged by entry and the sidebar's order list. It does no I/O, has no Tauri or specta types and returns its own errors, so `src-tauri` adds what reads the disk, such as `files::names::free_path`.
+- `crates/kioku-format`, the workspace format's rules: how files are named, a page's title, which page a link names, the format's own files and their versions, frontmatter edited line by line, YAML merged by entry and the sidebar's order list. It does no I/O, has no Tauri or specta types and returns its own errors, so `src-tauri` adds what reads the disk, such as `files::names::free_path`.
 - `crates/kioku-markdown`, the Markdown engine. It does no I/O and keeps no state. Everything in `src-tauri` that reads a page's Markdown reads it through the crate, so they agree on what a page holds and nothing in code counts: the index's links, headings, date mentions and search text (`modules/index`), the link rewrite on rename (`pages/links.rs`), `kioku mcp`'s checks of ` ```kioku-view ` blocks, and the editor's `parse_page` and `serialize_page` (`modules/markdown`). Writes that turn blocks into other blocks go through the crate's serializer and write guard too: the Notion importer's toggles, and every page the import through Notion's API writes (`modules/import/notion_api/build.rs`). Frontmatter has its own reader and writer, `kioku_format::frontmatter`. The importer reads Notion's export, which is Notion's own Markdown, line by line.
 
 They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root, and the bundle lands in `target/release/bundle/`.

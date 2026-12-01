@@ -18,8 +18,8 @@ Rust, a Cargo workspace at the app's root:
 - `src-tauri/src/app/`: the Tauri shell: the command table, the dev bridge, the menu, the window and closing
 - `src-tauri/src/environment/`: what every module runs on: the app's identity in `configs/`, the workspace registry and its lock, events, git, and Kioku's local records
 - `src-tauri/src/modules/`: one folder per feature: `workspace`, `files`, `pages` (with `apply`), `database`, `templates`, `index`, `history`, `changes`, `sync`, `trash`, `agents` (`kioku mcp`), `import` (Notion) and `markdown`
-- `crates/kioku-format/`: the workspace format's rules that need no disk: file names, titles, which page a link names, the format's own files, versions and their update step, frontmatter editing, YAML merge and the sidebar's order
-- `crates/kioku-markdown/`: the Markdown engine, which parses a page into blocks with byte spans and writes edits back byte for byte
+- `crates/kioku-format/`: the workspace format's rules that need no disk, by its `SPEC.md` and `COMPATIBILITY.md`: file names, titles, which page a link names, the format's own files, versions and their update step, frontmatter editing, YAML merge and the sidebar's order. It builds on `kioku-markdown`, never the reverse.
+- `crates/kioku-markdown/`: the page body's grammar, by its `SPEC.md` and `COMPATIBILITY.md`, which parses a body into blocks with byte spans and writes edits back byte for byte. It is pure: no files, names or versions.
 
 The window, React under `src/`:
 
@@ -33,7 +33,7 @@ The window, React under `src/`:
 
 - [docs/decisions/](docs/decisions/README.md): every lasting choice, with its reasons. A change that goes against one starts by updating it.
 - [docs/architecture.md](docs/architecture.md): how the code is split and how it works.
-- [docs/workspace-format.md](docs/workspace-format.md): the file contract.
+- [docs/workspace-format.md](docs/workspace-format.md): the file contract, whose normative parts are the specs of the [workspace format](crates/kioku-format/SPEC.md) and the [page body](crates/kioku-markdown/SPEC.md), each with its COMPATIBILITY.
 - [docs/behavior.md](docs/behavior.md): the behaviors the app keeps, each with the test that holds it.
 - [docs/extending.md](docs/extending.md): adding a block, a property type, a command or a setting.
 - [docs/testing.md](docs/testing.md): the kinds of tests and how to write a sturdy one.

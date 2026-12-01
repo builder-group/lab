@@ -1,6 +1,6 @@
-//! The `$kioku:` tag that names a format's family and version, SPEC section 15: `$kioku: workspace@1` in
-//! `kioku.yaml`, which versions the workspace's pages too, since pages carry no tag, and `$kioku: database@1` in a
-//! `database.yaml`. Kioku writes the tag when it creates such a file and reads it tolerantly: an untagged file is
+//! The `$kioku:` tag that names a format's family and version, by the format spec's "Versions":
+//! `$kioku: workspace@1` in `kioku.yaml`, which versions the workspace's pages too, since pages carry no tag, and
+//! `$kioku: database@1` in a `database.yaml`. Kioku writes the tag when it creates such a file and reads it tolerantly: an untagged file is
 //! the current version, and one in a newer version is read but never written by this build. Every family is at
 //! version 1, see `versions`.
 

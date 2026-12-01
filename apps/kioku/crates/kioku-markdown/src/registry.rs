@@ -1,5 +1,5 @@
-//! The vocabulary the page format fixes: the attribute registry of section 9.3 and the versions of Kioku's fenced
-//! blocks of section 10.2. Callers ask here rather than keep their own lists.
+//! The vocabulary the body spec fixes: the attribute registry of section 8.3 and the versions of Kioku's fenced
+//! blocks of section 9.2. Callers ask here rather than keep their own lists.
 
 use crate::ast::Attr;
 

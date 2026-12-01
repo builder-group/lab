@@ -50,7 +50,7 @@ use std::time::Instant;
 use values::Inferred;
 
 /// An imported page's `text` at `path`, with `title:`, its file's name, when its text starts with a level-1 heading,
-/// which a page without the key would show as its title instead (SPEC 2.1). In Notion that heading is part of the
+/// which a page without the key would show as its title instead (the format's COMPATIBILITY, "Titles"). In Notion that heading is part of the
 /// page's text, and the title is what names the file.
 fn with_heading_kept(text: &str, path: &str) -> String {
     if kioku_markdown::parse(text).title.is_none() {

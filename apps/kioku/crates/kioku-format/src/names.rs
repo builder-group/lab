@@ -1,6 +1,6 @@
 //! Names and paths of a workspace's files, one rule for every writer: the window's ops, `kioku mcp`, templates and
 //! the importers. Paths are workspace-relative with `/` separators. Nothing here reads the disk: callers pass what a
-//! folder holds to `free_name` as `is_taken`. The rules are SPEC section 2.1.
+//! folder holds to `free_name` as `is_taken`. The rules are the format spec's "Names".
 //!
 //! - A page is a file ending in `.md`, in any case, so `Notes.MD` is one too. Its title is data, read by `title`;
 //!   its file name is made from the title in the workspace's naming style (`file_name`), a slug: `garden-plan.md`.
@@ -36,7 +36,7 @@ pub fn file_name(title: &str, style: NameStyle) -> String {
     };
 }
 
-/// SPEC 2.1's slug: NFC and the simple lowercase mapping; the characters of the general categories L, M and Nd
+/// The format spec's slug: NFC and the simple lowercase mapping; the characters of the general categories L, M and Nd
 /// kept, every other one a `-`, runs of `-` one and none at the ends; NFC again; cut to 100 bytes at a character
 /// boundary; `untitled` for nothing left
 fn slug(title: &str) -> String {

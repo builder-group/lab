@@ -1,5 +1,5 @@
-//! Which page a page link names, SPEC 7.1, one reading for the window, `kioku mcp` and every rewrite. A target is
-//! the link's text before `#` or `|`, without `.md`. Names compare as `names::fold` compares them, and the first of
+//! Which page a page link names, by the format's COMPATIBILITY "Links", one reading for the window, `kioku mcp`
+//! and every rewrite. A target is the link's text before `#` or `|`, without `.md`. Names compare as `names::fold` compares them, and the first of
 //! these steps that finds a page decides:
 //!
 //! 1. the page at that path from the workspace's root
