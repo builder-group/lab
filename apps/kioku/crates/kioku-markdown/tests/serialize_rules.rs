@@ -4,7 +4,7 @@
 mod support;
 
 use kioku_markdown::{
-    check, parse, serialize, Attr, BlockKind, Change, EditAttrs, EditBlock, EditDocument,
+    check, parse, serialize, Attr, BlockKind, Change, EditAttrs, EditBlock, EditDocument, InlineKind,
     EditInline, EditInlineKind, EditInlineNode, EditKind, EditNode, ListKind, Span,
 };
 use support::{meaning, save};
@@ -798,4 +798,57 @@ fn a_new_last_block_in_a_toggle_passes_the_guard() {
         meaning(&parse(&output.text)).as_array().map(Vec::len),
         Some(2)
     );
+}
+
+#[test]
+fn underline_is_written_as_html_u_and_reads_back() {
+    let (written, document) = write(vec![paragraph(vec![
+        text("a "),
+        inline(EditInlineKind::Underline {
+            children: vec![
+                text("line "),
+                inline(EditInlineKind::Strong {
+                    children: vec![text("bold")],
+                }),
+            ],
+        }),
+        text(" </u> after"),
+    ])]);
+    assert_eq!(written, "a <u>line **bold**</u> \\</u> after\n");
+    let BlockKind::Paragraph { content, .. } = &document.blocks[0].kind else {
+        panic!("not a paragraph");
+    };
+    assert!(matches!(
+        &content[1].kind,
+        InlineKind::Underline { children } if children.len() == 2
+    ));
+    assert_eq!(first_text(&document), "a line bold </u> after");
+}
+
+#[test]
+fn underline_pairs_its_tags_and_keeps_a_lone_tag_as_html() {
+    let original = "<u>one [two]{color=red}</u> and <U>three</U>, <u>open and `</u>`\n";
+    let document = parse(original);
+    let BlockKind::Paragraph { content, .. } = &document.blocks[0].kind else {
+        panic!("not a paragraph");
+    };
+    let kinds: Vec<&str> = content
+        .iter()
+        .map(|node| match &node.kind {
+            InlineKind::Underline { .. } => "underline",
+            InlineKind::Html { .. } => "html",
+            InlineKind::Code { .. } => "code",
+            _ => "other",
+        })
+        .collect();
+    assert_eq!(
+        kinds,
+        ["underline", "other", "underline", "other", "html", "other", "code"]
+    );
+    let InlineKind::Underline { children } = &content[0].kind else {
+        panic!("not an underline");
+    };
+    assert!(matches!(children[1].kind, InlineKind::Span { .. }));
+    let untouched = save(&EditDocument::untouched(&document), original).expect("saves");
+    assert_eq!(untouched.text, original);
 }

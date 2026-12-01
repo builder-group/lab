@@ -638,6 +638,8 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
         run(" plain, ", false, false, "default"),
         run("red", false, false, "red"),
         run("at", false, false, "default"),
+        { "type": "text", "text": { "content": " under " }, "plain_text": " under ",
+          "annotations": { "underline": true, "color": "default" } },
         { "type": "mention", "plain_text": "x",
           "mention": { "type": "date", "date": { "start": "2026-12-02T08:30:00.000+00:00" } } },
     ]);
@@ -657,7 +659,7 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
     let text = kioku_markdown::serialize(&edit, "").unwrap().text;
     assert_eq!(
         text,
-        "**Bold _and both_** plain, [red]{color=red}at @2026-12-02T09:30\n"
+        "**Bold _and both_** plain, [red]{color=red}at <u>under</u> @2026-12-02T09:30\n"
     );
     let parsed = kioku_markdown::parse(&text);
     assert_eq!(

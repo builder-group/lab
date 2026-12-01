@@ -200,6 +200,7 @@ fn push_inline_destinations(text: &str, nodes: &[Inline], out: &mut Vec<(usize, 
             InlineKind::Emph { children }
             | InlineKind::Strong { children }
             | InlineKind::Strike { children }
+            | InlineKind::Underline { children }
             | InlineKind::Highlight { children }
             | InlineKind::Span { children, .. } => push_inline_destinations(text, children, out),
             _ => {}
