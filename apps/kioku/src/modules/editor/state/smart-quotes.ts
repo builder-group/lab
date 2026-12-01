@@ -7,7 +7,12 @@ import { deviceRecord, isBoolean } from '@/environment';
  * person turned it off in Preferences. It is device state, never written to a file.
  */
 
-const SMART_QUOTES = deviceRecord({ name: 'smart-quotes', version: 1, is: isBoolean, fallback: true });
+const SMART_QUOTES = deviceRecord({
+	name: 'smart-quotes',
+	version: 1,
+	is: isBoolean,
+	fallback: true
+});
 
 export const $smartQuotes = createState(SMART_QUOTES.read());
 

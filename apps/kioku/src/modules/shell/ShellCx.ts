@@ -32,15 +32,30 @@ import { SetupCx } from './SetupCx';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
-const SIDEBAR_OPEN = deviceRecord({ name: 'sidebar-open', version: 1, is: isBoolean, fallback: true });
+const SIDEBAR_OPEN = deviceRecord({
+	name: 'sidebar-open',
+	version: 1,
+	is: isBoolean,
+	fallback: true
+});
 const SAVED_SIDEBAR_WIDTH = deviceRecord<number>({
 	name: 'sidebar-width',
 	version: 1,
 	is: isFiniteNumber,
 	fallback: SIDEBAR_WIDTH.initial
 });
-const CHANGES_OPEN = deviceRecord({ name: 'changes-open', version: 1, is: isBoolean, fallback: true });
-const HISTORY_OPEN = deviceRecord({ name: 'history-open', version: 1, is: isBoolean, fallback: true });
+const CHANGES_OPEN = deviceRecord({
+	name: 'changes-open',
+	version: 1,
+	is: isBoolean,
+	fallback: true
+});
+const HISTORY_OPEN = deviceRecord({
+	name: 'history-open',
+	version: 1,
+	is: isBoolean,
+	fallback: true
+});
 const PAGES_OPEN = deviceRecord({ name: 'pages-open', version: 1, is: isBoolean, fallback: true });
 const FAVORITES_OPEN = deviceRecord({
 	name: 'favorites-open',

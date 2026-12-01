@@ -35,7 +35,12 @@ describe('deviceRecord function', () => {
 	});
 
 	it('should keep a scoped record under its own key', () => {
-		const recent = deviceRecord({ name: 'recent', version: 1, is: isListOf(isString), fallback: [] });
+		const recent = deviceRecord({
+			name: 'recent',
+			version: 1,
+			is: isListOf(isString),
+			fallback: []
+		});
 		recent.at('/notes').write(['a.md']);
 
 		expect(recent.at('/notes').read()).toEqual(['a.md']);
@@ -70,7 +75,9 @@ describe('deviceRecord function', () => {
 			name: 'panel',
 			version: 3,
 			is: (value: unknown): value is { isOpen: boolean; width: number } =>
-				isObject(value) && typeof value['isOpen'] === 'boolean' && typeof value['width'] === 'number',
+				isObject(value) &&
+				typeof value['isOpen'] === 'boolean' &&
+				typeof value['width'] === 'number',
 			fallback: { isOpen: false, width: 320 },
 			migrations: {
 				// 1 kept only whether it was open

@@ -129,7 +129,9 @@ export function isListOf<T>(is: (value: unknown) => value is T): (value: unknown
 }
 
 /** A validator of `null` or a value that passes `is` */
-export function isNullOr<T>(is: (value: unknown) => value is T): (value: unknown) => value is T | null {
+export function isNullOr<T>(
+	is: (value: unknown) => value is T
+): (value: unknown) => value is T | null {
 	return (value): value is T | null => value === null || is(value);
 }
 
