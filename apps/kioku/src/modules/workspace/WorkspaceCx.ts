@@ -1028,20 +1028,37 @@ export class WorkspaceCx {
 
 	/**
 	 * Adds Markdown blocks to the end of a page, as Move to does, through the same write as typing, so a page with
-	 * an outside change waiting is refused. Resolves to a function that takes them out again, which refuses when
-	 * the page changed since.
+	 * an outside change waiting is refused. Resolves to how to take them out again, which refuses when the page
+	 * changed since, and add them again, for the editor's undo and redo of the move.
 	 */
-	async appendBlocks(path: string, markdown: string): Promise<() => Promise<void>> {
-		await this.flushBelow(path);
-		const before = await this.read(path);
-		const after = appendBlocks(before, markdown);
-		await this.write(path, after, before);
-		return async () => {
-			await this.flushBelow(path);
-			if ((await this.read(path)) !== after) {
-				throw new Error(`${pageTitle(path)} changed since, so the blocks stay there too.`);
+	async appendBlocks(
+		path: string,
+		markdown: string
+	): Promise<{ undo: () => Promise<void>; redo: () => Promise<void> }> {
+		const append = async (): Promise<() => Promise<void>> => {
+			const target = await this.pathAfterMoves(path);
+			await this.flushBelow(target);
+			const before = await this.read(target);
+			const after = appendBlocks(before, markdown);
+			await this.write(target, after, before);
+			return async () => {
+				await this.flushBelow(target);
+				if ((await this.read(target)) !== after) {
+					throw new Error(`${pageTitle(target)} changed since, so the blocks stay there too.`);
+				}
+				await this.write(target, before, after);
+			};
+		};
+		// How to take the blocks out while they are there; an undo that was refused leaves them, so a redo adds none
+		let takeOut: (() => Promise<void>) | null = await append();
+		return {
+			undo: async () => {
+				await takeOut?.();
+				takeOut = null;
+			},
+			redo: async () => {
+				takeOut ??= await append();
 			}
-			await this.write(path, before, after);
 		};
 	}
 

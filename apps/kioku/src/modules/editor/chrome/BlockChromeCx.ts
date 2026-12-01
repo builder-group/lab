@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { undoDepth } from 'prosemirror-history';
+import { closeHistory, undo, undoDepth } from 'prosemirror-history';
 import { Fragment, type Node } from 'prosemirror-model';
 import {
 	NodeSelection,
@@ -60,7 +60,7 @@ import { OPEN_MENU_EVENT, type TOpenMenu } from '../view/block-view';
 import { isLinkRow } from '../view/decorations';
 import { linkAttrs } from '../view/inline-views';
 import type { MenuCatalog, TMenuEntry } from './catalog';
-import type { TBlockChromeHost, TBlockEdit, TMadePage } from './chrome-host';
+import type { TBlockChromeHost, TBlockEdit, TChangeElsewhere } from './chrome-host';
 import type { TColor, TColorAttrs } from './colors';
 import { belowHeader, contentArea, type TBox } from './placement';
 import type { SlashMenuCx } from './SlashMenuCx';
@@ -85,13 +85,14 @@ export class BlockChromeCx {
 	private mouse: { x: number; y: number } | null = null;
 	private hoverRequest = 0;
 	private isTypingNow = false;
-	// The blocks selected before and after each step of the editor's history, by its depth, so ⌘Z and ⌘⇧Z select
-	// them again as Notion does, and the next key acts on all of them
-	private readonly stepSelections: { before: TBlockRange[] | null; after: TBlockRange[] | null }[] =
-		[];
-	// Pages made by Turn into Page, by their link's target: ⌘Z taking their link line out deletes them, and ⌘⇧Z
-	// bringing it back brings them back, so the turn is one step of the editor's history, as in Notion
-	private readonly madePages = new Map<string, TMadePage>();
+	// Each step of the editor's history, by its depth: the blocks selected before and after it, so ⌘Z and ⌘⇧Z select
+	// them again as Notion does and the next key acts on all of them, and what it changed outside the page, see
+	// `dispatchTied`
+	private readonly steps: TStep[] = [];
+	// The tied steps whose toast shows, closed once the step is no longer the editor's latest
+	private readonly toasted = new Set<TTie>();
+	// The ties' undos and redos, one after another, so a quick ⌘Z and ⌘⇧Z land in order
+	private tieQueue: Promise<unknown> = Promise.resolve();
 
 	constructor(
 		private readonly slashMenu: SlashMenuCx,
@@ -255,8 +256,8 @@ export class BlockChromeCx {
 
 	/**
 	 * Notion's Turn into Page: the block's text becomes a new page's title and its nested blocks the page's text, and
-	 * a link to the page takes the block's place. The page doesn't open. Undo in the toast deletes the page and puts
-	 * the block back.
+	 * a link to the page takes the block's place. The page doesn't open. The turn is one step of the editor's history,
+	 * whose undo, by ⌘Z or the toast, deletes the page and puts the block back.
 	 */
 	async turnIntoPage(range: TBlockRange): Promise<void> {
 		const view = this.editor;
@@ -295,22 +296,11 @@ export class BlockChromeCx {
 			);
 			const tr = view.state.tr.replaceWith(at, at + block.node.nodeSize, replacement);
 			tr.setSelection(Selection.near(tr.doc.resolve(at + replacement.nodeSize), -1));
-			view.dispatch(tr.setMeta(SELECTED_KEY, null).scrollIntoView());
-			// The caret after the link, so ⌘Z goes to the editor, which takes the turn back as one step
-			view.focus();
-			this.madePages.set(link.target, made);
-			toastWithUndo({
+			// The caret after the link
+			this.dispatchTied(view, tr.setMeta(SELECTED_KEY, null).scrollIntoView(), {
+				change: made,
 				title: 'Turned into a page',
-				type: 'success',
-				undo: async () => {
-					await made.undo();
-					// The link's line, found again by its page, since a save gives its node new spans
-					const now = this.editor === view ? linkLineOf(view.state.doc, link.target) : null;
-					if (now != null) {
-						view.dispatch(view.state.tr.replaceWith(now.pos, now.pos + now.size, block.node));
-					}
-				},
-				failure: "Couldn't undo turning it into a page"
+				what: 'turning it into a page'
 			});
 		} catch (error) {
 			toasts.add({
@@ -408,13 +398,16 @@ export class BlockChromeCx {
 		};
 	}
 
+	/**
+	 * Notion's Move to: the blocks go to the end of the page at `path` and out of this one, as one step of the editor's
+	 * history, whose undo, by ⌘Z or the toast, takes them out there and puts them back here
+	 */
 	async moveTo(range: TBlockRange, path: string): Promise<void> {
 		const view = this.editor;
 		if (view == null) {
 			return;
 		}
 		const markdown = await this.markdownOf(range);
-		const nodes = this.blocksOf(range).map((b) => b.node);
 		try {
 			const moved = await this.host.moveTo(path, markdown);
 			if (this.editor !== view) {
@@ -427,18 +420,10 @@ export class BlockChromeCx {
 				at = removeRange(tr, run);
 			}
 			tr.setSelection(Selection.near(tr.doc.resolve(Math.min(at, tr.doc.content.size)), -1));
-			view.dispatch(tr.setMeta(SELECTED_KEY, null).scrollIntoView());
-			toastWithUndo({
+			this.dispatchTied(view, tr.setMeta(SELECTED_KEY, null).scrollIntoView(), {
+				change: moved,
 				title: `Moved to ${moved.title}`,
-				type: 'success',
-				undo: async () => {
-					await moved.undo();
-					if (this.editor === view) {
-						const back = view.state.tr.insert(Math.min(at, view.state.doc.content.size), nodes);
-						view.dispatch(back);
-					}
-				},
-				failure: "Couldn't undo the move"
+				what: 'the move'
 			});
 		} catch (error) {
 			toasts.add({
@@ -1723,6 +1708,8 @@ export class BlockChromeCx {
 							this.$menu.set(null);
 							this.$fileDrop.set(null);
 							this.stopDrag();
+							// Their steps go with the editor's history
+							this.closeToasts(0);
 						}
 					}
 				};
@@ -1792,8 +1779,36 @@ export class BlockChromeCx {
 	}
 
 	/**
-	 * Keeps the blocks selected around each history step: a new step remembers what was selected before and after it,
-	 * and its undo or redo selects that again
+	 * Dispatches `tr` as a step of the editor's history of its own, tied to `tie.change`, what the action changed
+	 * outside the page, so the step's undo, by ⌘Z or the toast, takes both back, and its redo does both again, as one
+	 * step, as Notion's Move to and Turn into Page are. The toast's Undo is that step's ⌘Z, so it shows only while the
+	 * step is the editor's latest. The caret stays in the editor, so ⌘Z reaches it.
+	 */
+	private dispatchTied(view: EditorView, tr: Transaction, tie: TTie): void {
+		closeHistory(tr);
+		view.dispatch(tr.setMeta(TIED, tie));
+		view.focus();
+		tie.toast = toastWithUndo({
+			title: tie.title,
+			type: 'success',
+			undo: () => Promise.resolve(this.undoTied(tie)),
+			failure: `Couldn't undo ${tie.what}`
+		});
+		this.toasted.add(tie);
+	}
+
+	// A tied step's toast's Undo: the editor's undo, while the step is its latest
+	private undoTied(tie: TTie): void {
+		const view = this.editor;
+		if (view != null && this.steps[undoDepth(view.state) - 1]?.tie === tie) {
+			undo(view.state, view.dispatch);
+			view.focus();
+		}
+	}
+
+	/**
+	 * Follows each step of the editor's history: a new step remembers what was selected before and after it, and its
+	 * undo or redo selects that again, and takes back or does again what the step changed outside the page
 	 */
 	private followHistory(
 		trs: readonly Transaction[],
@@ -1804,10 +1819,13 @@ export class BlockChromeCx {
 		const before = undoDepth(previous);
 		const isHistory = trs.some((tr) => tr.getMeta('history$') != null);
 		if (isHistory) {
-			this.followMadePages(previous.doc, next.doc);
 			// An undo takes the step at the new depth back; a redo does the one below it again
 			const isUndo = depth < before;
-			const step = this.stepSelections[isUndo ? depth : depth - 1];
+			const step = this.steps[isUndo ? depth : depth - 1];
+			if (step?.tie != null) {
+				this.runTie(step.tie, isUndo ? 'undo' : 'redo');
+			}
+			this.closeToasts(depth);
 			const runs = isUndo ? step?.before : step?.after;
 			return runs != null ? next.tr.setMeta(SELECTED_KEY, runs) : null;
 		}
@@ -1815,32 +1833,39 @@ export class BlockChromeCx {
 			return null;
 		}
 		const after = SELECTED_KEY.getState(next) ?? null;
-		if (depth > before) {
-			this.stepSelections.length = before;
-			this.stepSelections.push({ before: SELECTED_KEY.getState(previous) ?? null, after });
-		} else if (depth > 0 && this.stepSelections[depth - 1] != null) {
+		if (depth !== before) {
+			// A new step. Past its depth the history drops its oldest steps, so the depth falls; they go here too.
+			if (depth < before) {
+				this.steps.splice(0, before + 1 - depth);
+			}
+			this.steps.length = depth - 1;
+			const tie = trs.map((tr) => tr.getMeta(TIED) as TTie | undefined).find((t) => t != null);
+			this.steps.push({ before: SELECTED_KEY.getState(previous) ?? null, after, tie: tie ?? null });
+		} else if (depth > 0 && this.steps[depth - 1] != null) {
 			// Joined to the last step, such as typing that goes on
-			this.stepSelections.length = depth;
-			(this.stepSelections[depth - 1] as { after: TBlockRange[] | null }).after = after;
+			this.steps.length = depth;
+			(this.steps[depth - 1] as TStep).after = after;
 		}
+		this.closeToasts(depth);
 		return null;
 	}
 
-	/**
-	 * Deletes a page Turn into Page made when an undo takes its link line out, and brings it back when a redo puts the
-	 * line back, after the step is applied
-	 */
-	private followMadePages(before: Node, after: Node): void {
-		for (const [target, made] of this.madePages) {
-			const was = linkLineOf(before, target) != null;
-			const is = linkLineOf(after, target) != null;
-			if (was !== is) {
-				queueMicrotask(() => {
-					void tryOrTell(
-						was ? "Couldn't undo turning it into a page" : "Couldn't redo turning it into a page",
-						was ? made.undo : made.redo
-					);
-				});
+	// Takes back or does again what a tied step changed outside the page, once the step is applied
+	private runTie(tie: TTie, run: 'undo' | 'redo'): void {
+		this.tieQueue = this.tieQueue.then(() =>
+			tryOrTell(`Couldn't ${run} ${tie.what}`, tie.change[run])
+		);
+	}
+
+	// Closes the toasts of tied steps no longer the editor's latest at `depth`, whose Undo would take back another
+	private closeToasts(depth: number): void {
+		const latest = this.steps[depth - 1]?.tie;
+		for (const tie of this.toasted) {
+			if (tie !== latest) {
+				this.toasted.delete(tie);
+				if (tie.toast != null) {
+					toasts.close(tie.toast);
+				}
 			}
 		}
 	}
@@ -2001,22 +2026,25 @@ function isMac(): boolean {
 /** The `/` menu's Page, which Turn into offers too */
 const TURN_INTO_PAGE = 'page';
 
-/** The block that is a line holding only a link to `target`, as Turn into Page leaves, `null` when there is none */
-function linkLineOf(doc: Node, target: string): { pos: number; size: number } | null {
-	let found: { pos: number; size: number } | null = null;
-	doc.descendants((child, pos) => {
-		if (found != null || child.isInline) {
-			return false;
-		}
-		const line = child.type.name === 'block' ? child.firstChild : null;
-		const only = line?.type.name === 'line' && line.childCount === 1 ? line.firstChild : null;
-		if (only?.type.name === 'wiki_link' && only.attrs['target'] === target) {
-			found = { pos, size: child.nodeSize };
-			return false;
-		}
-		return !child.isTextblock;
-	});
-	return found;
+/** The meta of a transaction whose step of the history is tied to a change outside the page, see `dispatchTied` */
+const TIED = new PluginKey('tied');
+
+/** A step of the editor's history, see `BlockChromeCx.steps` */
+interface TStep {
+	before: TBlockRange[] | null;
+	after: TBlockRange[] | null;
+	tie: TTie | null;
+}
+
+/** What an action of the editor changed outside its page, which its step takes back and does again */
+interface TTie {
+	change: TChangeElsewhere;
+	/** The toast's title, such as "Moved to Garden plan" */
+	title: string;
+	/** The action, as "Couldn't undo …" names it */
+	what: string;
+	/** The toast's id, while it shows */
+	toast?: string;
 }
 
 /**

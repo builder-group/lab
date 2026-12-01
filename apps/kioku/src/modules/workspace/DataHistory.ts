@@ -1,17 +1,21 @@
-import { tellError } from '@/components';
+import { tellError, toasts, toastWithUndo } from '@/components';
 
 /**
  * Undo and redo of the window's changes to data, as Notion's ⌘Z and ⌘⇧Z: cells and page properties, property and
  * option renames, `database.yaml` and `kioku.yaml` edits such as a view's, and pages renamed, moved, duplicated or
  * moved to Trash. Each write through `WorkspaceCx` records how to take it back and do it again, written through the
  * same ops, so an undo merges with what changed since like any write and is refused where it would overwrite another
- * change. The page editor keeps its own history for its text. See `docs/decisions/data-undo.md`.
+ * change. The page editor keeps its own history for its text. `docs/decisions/data-undo.md` says which history takes
+ * what.
  *
  * ⌘Z only takes back what the person sees: each step names its places, the pages and databases it changed and the
  * page it was made on, and `undo` and `redo` take the latest step with a place on screen (`isShown`). The others wait
  * until one of their places is shown again, so ⌘Z on one page never quietly changes another. Where an undo or redo
  * leaves the person (`screen`) becomes a place of its step too, so ⌘⇧Z after an undo that closed the page does it
  * again there.
+ *
+ * A toast's Undo takes back the step its action recorded (`toast`), never a way of its own, so the toast and ⌘Z
+ * never both take an action back.
  */
 export class DataHistory {
 	constructor(
@@ -21,18 +25,21 @@ export class DataHistory {
 
 	// Where each step was undone or redone, beside its own places
 	private readonly replayedAt = new WeakMap<TDataStep, string[]>();
+	// The toast showing each step, which closes once the step is undone, so its Undo never stays with nothing to do
+	private readonly toastIds = new WeakMap<TDataStep, string>();
 
 	private readonly done: TDataStep[] = [];
 	private readonly undone: TDataStep[] = [];
-	// While a step is undone or redone, its own writes record nothing
-	private replaying = 0;
+	// While a step is undone or redone, or an action records a step of its own (`recordAction`), its writes record
+	// nothing
+	private quiet = 0;
 	private queue: Promise<unknown> = Promise.resolve();
 	// Steps recorded until then join the one started after `joinNext`
 	private join: { until: number; isStarted: boolean } | null = null;
 
 	/** Records a change just written, dropping what was undone before it */
 	record(step: TDataStep): void {
-		if (this.replaying > 0) {
+		if (this.quiet > 0) {
 			return;
 		}
 		const now = Date.now();
@@ -70,22 +77,63 @@ export class DataHistory {
 		}
 	}
 
-	/** The step recorded last, such as the one `joined` just made, for a toast's Undo of it (`undoStep`) */
-	get latest(): TDataStep | null {
-		return this.done.at(-1) ?? null;
+	/**
+	 * Runs an action whose writes make one step, as `joined` does, and answers that step for its toast (`toast`),
+	 * `null` when it recorded none
+	 */
+	async action(run: () => Promise<unknown>): Promise<TDataStep | null> {
+		const before = this.done.at(-1);
+		await this.joined(run);
+		const step = this.done.at(-1);
+		return step != null && step !== before ? step : null;
+	}
+
+	/**
+	 * Runs an action taken back as a whole rather than write by write, such as Discard in Changes: its writes record
+	 * nothing, and `run` answers its step once it is done, `null` when there is nothing to take back. Answers the step
+	 * recorded, for its toast.
+	 */
+	async recordAction(run: () => Promise<TDataStep | null>): Promise<TDataStep | null> {
+		let step: TDataStep | null;
+		this.quiet += 1;
+		try {
+			step = await run();
+		} finally {
+			this.quiet -= 1;
+		}
+		if (step != null) {
+			this.record(step);
+		}
+		return step;
+	}
+
+	/**
+	 * Shows what was just done in a toast whose Undo, or `label`, such as Trash's Restore, takes `step` back
+	 * (`undoStep`), so a later ⌘Z doesn't take it back again. Without a step, the toast has no Undo.
+	 */
+	toast(step: TDataStep | null, toast: TStepToast): void {
+		const { title, type, label, failure } = toast;
+		if (step == null) {
+			toasts.add({ title, type });
+			return;
+		}
+		this.toastIds.set(
+			step,
+			toastWithUndo({ title, type, label, failure, undo: () => this.undoStep(step, failure) })
+		);
 	}
 
 	/**
 	 * Takes back `step` from wherever it is in the history, as a toast's Undo does, so a later ⌘Z doesn't take it
-	 * back again, and ⌘⇧Z does it again. A step already undone stays as it is.
+	 * back again, and ⌘⇧Z does it again. A step already undone stays as it is. A refusal is told as `failure`.
 	 */
-	undoStep(step: TDataStep): Promise<void> {
+	undoStep(step: TDataStep, failure = "Couldn't undo"): Promise<void> {
 		const at = this.done.lastIndexOf(step);
 		if (at < 0) {
 			return Promise.resolve();
 		}
 		this.done.splice(at, 1);
-		return this.replayStep(step, this.undone, 'undo', "Couldn't undo");
+		return this.replayStep(step, this.undone, 'undo', failure);
 	}
 
 	/** Whether ⌘Z has a step on screen to take back */
@@ -140,12 +188,18 @@ export class DataHistory {
 		this.join = null;
 		// At once, so a ⌘⇧Z pressed while the undo is on its way finds it
 		to.push(step);
+		const toast = this.toastIds.get(step);
+		if (run === 'undo' && toast != null) {
+			this.toastIds.delete(step);
+			toasts.close(toast);
+		}
 		const next = this.queue.then(async () => {
-			this.replaying += 1;
+			this.quiet += 1;
 			try {
 				await step[run]();
 				const screen = this.screen();
-				if (screen != null) {
+				// A step without places is its toast's alone, which ⌘⇧Z doesn't reach after the toast's Undo either
+				if (screen != null && step.places.length > 0) {
 					this.replayedAt.set(step, [...(this.replayedAt.get(step) ?? []), screen]);
 				}
 			} catch (error) {
@@ -155,7 +209,7 @@ export class DataHistory {
 				}
 				tellError(failure, error);
 			} finally {
-				this.replaying -= 1;
+				this.quiet -= 1;
 			}
 		});
 		this.queue = next;
@@ -170,8 +224,19 @@ export interface TDataStep {
 	/**
 	 * Where the change shows: the pages and database folders it changed, and the place the person made it on, as
 	 * `WorkspaceCx` names what a tab shows. Read when ⌘Z is pressed, so a place added once the change landed counts.
+	 * None for a step only its toast takes back, such as Discard's.
 	 */
 	readonly places: readonly string[];
+}
+
+/** What a step's toast says, see `DataHistory.toast` */
+export interface TStepToast {
+	title: string;
+	type?: 'success' | 'warning';
+	/** The action's name, Undo unless it says otherwise, such as Trash's Restore */
+	label?: string;
+	/** Told when the step can't be taken back, such as "Couldn't undo the move" */
+	failure: string;
 }
 
 // Notion keeps a long history; this many steps cover a session's edits

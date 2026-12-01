@@ -141,4 +141,43 @@ test.describe('undo in databases', () => {
 		await page.keyboard.press('Meta+z');
 		await expect.poll(() => playground.read(ada)).toContain('Organization: Example Labs');
 	});
+
+	test('should take a deleted template back with its settings as one step, from ⌘Z or its toast, never twice', async ({
+		page,
+		playground
+	}) => {
+		const template = 'Templates/Recipes/New recipe.md';
+		const schema = await playground.read('Recipes/database.yaml');
+		await playground.open(page);
+		await openDatabase(page, 'Recipes');
+		const deleteTemplate = async (): Promise<void> => {
+			await page.getByRole('button', { name: 'Choose a template' }).click();
+			await page.getByRole('menu').getByRole('menuitem', { name: 'More for New recipe' }).click();
+			await page.getByRole('menuitem', { name: 'Delete' }).click();
+			await expect.poll(() => playground.exists(template)).toBe(false);
+			await expect
+				.poll(() => playground.read('Recipes/database.yaml'))
+				.not.toContain('default: New recipe');
+		};
+
+		// The template and its place as the default come back together, and the toast goes with the step
+		const toast = page.getByRole('dialog').filter({ hasText: 'Deleted “New recipe”' });
+		await deleteTemplate();
+		await expect(toast).toBeVisible();
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.exists(template)).toBe(true);
+		await expect.poll(() => playground.read('Recipes/database.yaml')).toBe(schema);
+		await expect(toast).toBeHidden();
+
+		// The toast's Undo takes the same step back, so ⌘Z after it finds nothing of the delete left
+		await deleteTemplate();
+		await toast.getByRole('button', { name: 'Undo' }).click();
+		await expect.poll(() => playground.exists(template)).toBe(true);
+		await expect.poll(() => playground.read('Recipes/database.yaml')).toBe(schema);
+		await page.keyboard.press('Meta+z');
+		await settled(page);
+		await expect(page.getByRole('dialog').filter({ hasText: /Couldn.t/ })).toHaveCount(0);
+		expect(await playground.exists(template)).toBe(true);
+		expect(await playground.read('Recipes/database.yaml')).toBe(schema);
+	});
 });

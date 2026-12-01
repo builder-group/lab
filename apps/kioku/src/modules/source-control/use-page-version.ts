@@ -1,7 +1,7 @@
 import { useFeatureState } from 'feature-react/state';
-import { tellError, toasts, toastWithUndo } from '@/components';
+import { tellError } from '@/components';
 import type { Version, VersionFile } from '@/environment';
-import { pageTitle, useWorkspace } from '../workspace';
+import { pageTitle, useWorkspace, type TDataStep } from '../workspace';
 import type { TCompareWith } from './CompareWith';
 import type { TPart } from './parts';
 import { useSplitTexts, useTexts } from './use-review-data';
@@ -34,25 +34,30 @@ export function usePageVersion(
 		if (after == null || now === undefined) {
 			return false;
 		}
+		// One step only the toast takes back, as Discard's: Undo writes back the page as it was before, from the
+		// restored text, like Undo after a delete
+		const was = now;
+		let step: TDataStep | null;
 		try {
-			// From the page as compared, so an edit that landed since merges or refuses the restore
-			await workspace.restore(file.path, after, now);
+			step = await workspace.history.recordAction(async () => {
+				// From the page as compared, so an edit that landed since merges or refuses the restore
+				await workspace.restore(file.path, after, was);
+				return was != null
+					? {
+							undo: () => workspace.restore(file.path, was, after),
+							redo: () => workspace.restore(file.path, after, was),
+							places: []
+						}
+					: null;
+			});
 		} catch (error) {
 			// Such as a page changed outside Kioku meanwhile, which Rust refuses to write over
 			tellError("Couldn't restore this version", error);
 			return false;
 		}
-		// Undo writes back the page as it was before, from the restored text, like Undo after a delete
-		const was = now;
-		const title = `Restored ${pageTitle(file.path)}`;
-		if (was == null) {
-			toasts.add({ title, type: 'success' });
-			return true;
-		}
-		toastWithUndo({
-			title,
+		workspace.history.toast(step, {
+			title: `Restored ${pageTitle(file.path)}`,
 			type: 'success',
-			undo: () => workspace.restore(file.path, was, after),
 			failure: "Couldn't undo the restore"
 		});
 		return true;

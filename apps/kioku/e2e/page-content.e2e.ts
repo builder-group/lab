@@ -312,4 +312,27 @@ test.describe('text formatting', () => {
 		await expect.poll(() => workspace.exists('Content/Seeds.md')).toBe(true);
 		await expect.poll(() => workspace.read('Content.md')).toContain('[[Content/Seeds]]');
 	});
+
+	test('should take blocks moved to another page back from both pages with ⌘Z, and move them again with ⌘⇧Z, as one step', async ({
+		page,
+		workspace
+	}) => {
+		const garden = await workspace.read('Garden plan.md');
+		const moved = `${garden.trimEnd()}\n\nTwo\n`;
+		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
+		await editor(page).getByText('Two').hover();
+		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
+		await page.getByRole('option', { name: 'Move to…' }).click();
+		await page.keyboard.type('gard');
+		await page.getByRole('option', { name: 'Garden plan' }).click();
+		await expect.poll(() => workspace.read('Content.md')).toBe('One\n\nThree\n');
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe(moved);
+
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => workspace.read('Content.md')).toBe('One\n\nTwo\n\nThree\n');
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe(garden);
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => workspace.read('Content.md')).toBe('One\n\nThree\n');
+		await expect.poll(() => workspace.read('Garden plan.md')).toBe(moved);
+	});
 });

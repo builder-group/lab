@@ -388,7 +388,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							lastEdit={lastEdit}
 							moveTo={async (target, markdown) => ({
 								title: pageTitle(target),
-								undo: await workspace.appendBlocks(target, markdown)
+								...(await workspace.appendBlocks(target, markdown))
 							})}
 							imageUrl={(src) => {
 								const media = imagePath(path, src);
