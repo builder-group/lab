@@ -1,13 +1,13 @@
 /**
  * Notion's page shortcuts that aren't app menu items: ⌘P searches as ⌘K does, ⌘⇧U opens the page's parent, ⌘⇧P
- * moves the page, or the selected blocks in the editor, and ⌘⇧R renames the page. `ShellCx` reads them from
+ * moves the page, or the selected blocks in the editor, and ⌘⇧R renames the page. Labels name the modifiers in macOS's order, ⇧⌘, as the app menu does. `ShellCx` reads them from
  * keydown, matched on the physical key as the menu's are, and the menus holding their actions show `label`.
  */
 export const PAGE_KEYS = {
 	search: { code: 'KeyP', shift: false, label: '⌘P' },
-	parent: { code: 'KeyU', shift: true, label: '⌘⇧U' },
-	moveTo: { code: 'KeyP', shift: true, label: '⌘⇧P' },
-	rename: { code: 'KeyR', shift: true, label: '⌘⇧R' }
+	parent: { code: 'KeyU', shift: true, label: '⇧⌘U' },
+	moveTo: { code: 'KeyP', shift: true, label: '⇧⌘P' },
+	rename: { code: 'KeyR', shift: true, label: '⇧⌘R' }
 } as const;
 
 export type TPageKey = keyof typeof PAGE_KEYS;

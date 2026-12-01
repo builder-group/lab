@@ -144,7 +144,7 @@ test.describe('page menu', () => {
 		for (const name of [...shared, 'Duplicate', 'Version history']) {
 			await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
 		}
-		await expect(page.getByRole('menuitem', { name: /^Move to…/ })).toContainText('⌘⇧P');
+		await expect(page.getByRole('menuitem', { name: /^Move to…/ })).toContainText('⇧⌘P');
 		await page.keyboard.press('Escape');
 
 		// The sidebar row's ⋯ adds its own, with Notion's keys
@@ -159,7 +159,7 @@ test.describe('page menu', () => {
 		]) {
 			await expect(page.getByRole('menuitem', { name: new RegExp(`^${name}`) })).toBeVisible();
 		}
-		await expect(page.getByRole('menuitem', { name: /^Rename/ })).toContainText('⌘⇧R');
+		await expect(page.getByRole('menuitem', { name: /^Rename/ })).toContainText('⇧⌘R');
 		await page.keyboard.press('Escape');
 
 		// A database's ⋯ says Copy link too, not Copy path

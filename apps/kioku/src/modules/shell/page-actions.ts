@@ -64,7 +64,7 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 						id: 'new-tab',
 						label: 'Open in new tab',
 						icon: PanelTopOpenIcon,
-						shortcut: '⌘⇧-click',
+						shortcut: '⇧⌘-click',
 						run: () => workspace.tabs.open(path, 'new-tab')
 					}
 				]

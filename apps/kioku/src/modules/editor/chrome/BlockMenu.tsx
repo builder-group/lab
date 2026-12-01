@@ -207,21 +207,21 @@ const BlockMenuPopup: React.FC<{ chrome: BlockChromeCx; menu: TBlockMenu }> = (p
 			id: 'move',
 			label: 'Move to…',
 			icon: CornerUpRightIcon,
-			shortcut: '⌘⇧P',
+			shortcut: '⇧⌘P',
 			run: () => setIsMoving(true)
 		},
 		{
 			id: 'up',
 			label: 'Move up',
 			icon: ArrowUpIcon,
-			shortcut: '⌘⇧↑',
+			shortcut: '⇧⌘↑',
 			run: () => run(() => chrome.shift(range, -1))
 		},
 		{
 			id: 'down',
 			label: 'Move down',
 			icon: ArrowDownIcon,
-			shortcut: '⌘⇧↓',
+			shortcut: '⇧⌘↓',
 			run: () => run(() => chrome.shift(range, 1))
 		},
 		{
