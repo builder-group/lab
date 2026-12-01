@@ -25,6 +25,8 @@ export class DataHistory {
 
 	// Where each step was undone or redone, beside its own places
 	private readonly replayedAt = new WeakMap<TDataStep, string[]>();
+	// The steps being undone or redone, by how many of their replays are queued or running
+	private readonly replaying = new Map<TDataStep, number>();
 	// The toast showing each step, which closes once the step is undone, so its Undo never stays with nothing to do
 	private readonly toastIds = new WeakMap<TDataStep, string>();
 
@@ -157,10 +159,14 @@ export class DataHistory {
 		return this.replay(this.undone, this.done, 'redo', "Couldn't redo");
 	}
 
-	// The latest step with a place on screen, `-1` for none
+	// The latest step with a place on screen, `-1` for none. A step with places on its way back or forth counts as
+	// shown, since an undo that closes its page knows where it left the person only once it is done, and a ⌘⇧Z pressed
+	// meanwhile is meant for it.
 	private lastShown(steps: readonly TDataStep[]): number {
-		return steps.findLastIndex((step) =>
-			[...step.places, ...(this.replayedAt.get(step) ?? [])].some((place) => this.isShown(place))
+		return steps.findLastIndex(
+			(step) =>
+				(step.places.length > 0 && this.replaying.has(step)) ||
+				[...step.places, ...(this.replayedAt.get(step) ?? [])].some((place) => this.isShown(place))
 		);
 	}
 
@@ -188,6 +194,7 @@ export class DataHistory {
 		this.join = null;
 		// At once, so a ⌘⇧Z pressed while the undo is on its way finds it
 		to.push(step);
+		this.replaying.set(step, (this.replaying.get(step) ?? 0) + 1);
 		const toast = this.toastIds.get(step);
 		if (run === 'undo' && toast != null) {
 			this.toastIds.delete(step);
@@ -210,6 +217,12 @@ export class DataHistory {
 				tellError(failure, error);
 			} finally {
 				this.quiet -= 1;
+				const left = (this.replaying.get(step) ?? 1) - 1;
+				if (left > 0) {
+					this.replaying.set(step, left);
+				} else {
+					this.replaying.delete(step);
+				}
 			}
 		});
 		this.queue = next;

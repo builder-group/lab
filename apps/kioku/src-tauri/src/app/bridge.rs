@@ -26,19 +26,14 @@ use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
 use tiny_http::{Header, Method, Request, Response, Server};
 
-const DEFAULT_PORT: u16 = 1461;
-const DEFAULT_ORIGIN: &str = "http://localhost:1460";
-
-/// Runs the bridge until the process ends. Usage: `kioku serve [--port 1461] [--origin <url>] [folder]`.
-/// The folder, or `KIOKU_WORKSPACE`, is what `launch_workspace` answers.
-pub fn serve(args: &[String]) -> Result<(), String> {
-    let config = Config::parse(args)?;
+/// Runs the bridge until the process ends, see `cli::serve` for its arguments
+pub fn serve(config: Config) -> Result<(), String> {
     let address = format!("127.0.0.1:{}", config.port);
     let server = Server::http(&address).map_err(|e| format!("Can't listen on {address}: {e}"))?;
     println!("Kioku bridge on http://{address}, for {}", config.origin);
     events::connect(|name, payload| broadcast(name, payload));
     // Embeds in the browser build play YouTube through the same page as the app's
-    crate::modules::links::player::start(vec![config.origin.clone()]);
+    crate::modules::link_previews::player::start(vec![config.origin.clone()]);
     let bridge = Arc::new(Bridge {
         routes: routes(&config),
         config,
@@ -51,36 +46,23 @@ pub fn serve(args: &[String]) -> Result<(), String> {
     return Ok(());
 }
 
-struct Config {
-    port: u16,
-    origin: String,
-    workspace: Option<String>,
+/// Where the bridge listens and whom it answers
+pub struct Config {
+    /// Its port on 127.0.0.1
+    pub port: u16,
+    /// The one origin browsers may call it from, Vite's dev server
+    pub origin: String,
+    /// What `launch_workspace` answers
+    pub workspace: Option<String>,
 }
 
-impl Config {
-    fn parse(args: &[String]) -> Result<Config, String> {
-        let mut config = Config {
-            port: DEFAULT_PORT,
-            origin: DEFAULT_ORIGIN.to_string(),
+impl Default for Config {
+    fn default() -> Config {
+        return Config {
+            port: 1461,
+            origin: "http://localhost:1460".to_string(),
             workspace: std::env::var("KIOKU_WORKSPACE").ok(),
         };
-        let mut args = args.iter();
-        while let Some(arg) = args.next() {
-            match arg.as_str() {
-                "--port" => {
-                    let value = args.next().ok_or("--port needs a number")?;
-                    config.port = value
-                        .parse()
-                        .map_err(|_| format!("{value} is not a port"))?;
-                }
-                "--origin" => {
-                    config.origin = args.next().ok_or("--origin needs a URL")?.clone();
-                }
-                other if other.starts_with('-') => return Err(format!("Unknown option {other}")),
-                folder => config.workspace = Some(folder.to_string()),
-            }
-        }
-        return Ok(config);
     }
 }
 
@@ -388,26 +370,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn parses_port_origin_and_folder() {
-        let args = [
-            "--port",
-            "1463",
-            "--origin",
-            "http://localhost:1462",
-            "/tmp/notes",
-        ]
-        .map(String::from);
-        let config = Config::parse(&args).unwrap();
-        assert_eq!(config.port, 1463);
-        assert_eq!(config.origin, "http://localhost:1462");
-        assert_eq!(config.workspace.as_deref(), Some("/tmp/notes"));
-    }
-
-    #[test]
     fn calls_the_command_table_by_name_with_camel_case_arguments() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path().to_string_lossy().to_string();
-        let config = Config::parse(&["/tmp/launch".to_string()]).unwrap();
+        let config = Config {
+            workspace: Some("/tmp/launch".to_string()),
+            ..Config::default()
+        };
         let bridge = Bridge {
             routes: routes(&config),
             config,

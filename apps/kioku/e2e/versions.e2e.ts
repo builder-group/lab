@@ -403,9 +403,10 @@ test.describe('versions', () => {
 		await title.fill('Garden notes');
 		await title.press('Enter');
 		await expect.poll(() => workspace.exists('garden-notes.md')).toBe(true);
-		expect(await workspace.read('welcome.md')).toBe(
-			'---\ntitle: Welcome\n---\nPlans live in [[garden-notes]].\n'
-		);
+		// The rename moves the file before it rewrites the links to it
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toBe('---\ntitle: Welcome\n---\nPlans live in [[garden-notes]].\n');
 
 		await showChanges(page);
 		const rename = changesList(page).getByRole('button', {

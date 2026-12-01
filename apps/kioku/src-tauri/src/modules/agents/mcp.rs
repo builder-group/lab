@@ -1192,30 +1192,14 @@ impl ServerHandler for KiokuServer {
     }
 }
 
-/// Serves MCP on stdin and stdout until stdin closes. `args` are the options after `mcp`: `--read-only` offers only
-/// the tools that read. Returns the process's exit code.
-pub fn run(args: &[String]) -> i32 {
-    let mut is_read_only = false;
-    for arg in args {
-        match arg.as_str() {
-            "--read-only" => is_read_only = true,
-            other => {
-                eprintln!("Unknown option {other}. Usage: kioku mcp [--read-only]");
-                return 2;
-            }
-        }
-    }
-    let runtime = match tokio::runtime::Builder::new_current_thread()
+/// Serves MCP on stdin and stdout until stdin closes, offering only the tools that read when `is_read_only`. See
+/// `cli::mcp` for its arguments.
+pub fn serve(is_read_only: bool) -> Result<(), String> {
+    let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-    {
-        Ok(runtime) => runtime,
-        Err(e) => {
-            eprintln!("{e}");
-            return 1;
-        }
-    };
-    let result: Result<(), String> = runtime.block_on(async {
+        .map_err(|e| e.to_string())?;
+    return runtime.block_on(async {
         let service = KiokuServer::new(is_read_only)
             .serve(rmcp::transport::stdio())
             .await
@@ -1223,11 +1207,6 @@ pub fn run(args: &[String]) -> i32 {
         service.waiting().await.map_err(|e| e.to_string())?;
         return Ok(());
     });
-    if let Err(message) = result {
-        eprintln!("{message}");
-        return 1;
-    }
-    return 0;
 }
 
 #[cfg(test)]
