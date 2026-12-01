@@ -361,7 +361,7 @@ label     = ? inline Markdown ? ;
 - People and agents SHOULD link by file name too, and MAY link by title, `[[Garden plan]]`. Other tools' links, such as Obsidian's `[[Van/Wiring]]`, resolve by the same steps.
 - The link is **ambiguous** when the deciding step finds more than one page, or when a path step finds one page and step 4 another, as after a title changed by another tool. A reader says so and doesn't pick one. When no page matches, the same steps find a database by its folder path, its folder name or its title.
 - A heading part names the first heading in the page whose plain text equals it, compared as names are. After `#`, a part starting with `^` names a block's anchor, never a heading: `[[van/wiring#^fuses]]` (section 9.4).
-- **Keeping links true.** A writer that makes, retitles, moves or renames a page, or changes its `aliases`, rewrites every link that named it, and every link that would now name another page or more than one, in file form, keeping its heading and label.
+- **Keeping links true.** A writer that makes, retitles, moves or renames a page, or changes its `aliases`, rewrites in file form, keeping its heading and label, exactly the links whose resolution the change would alter or break, and leaves every link that still names the same page as written.
 - A link without a label shows its page's title, or its target as written when it matches nothing.
 - A Markdown link to a `.md` file, `[Wiring](van/wiring.md)` or `[Fuses](van/wiring.md#fuses)`, its path relative to the page and percent-decoded, is a page link to that page, kept in its form.
 - Obsidian's `![[Page]]` is reserved (section 1). Section 5 covers `![[photo.png]]`.

@@ -6,6 +6,83 @@ use kioku_format::names;
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
+/// A page's file name for its title, as the importers name pages until they write slugs with `title:`: NFC, `:` and
+/// `/` as the lookalikes `꞉` and `∕`, other characters that break paths or links and control characters as spaces,
+/// runs of spaces one, no leading dots, cut to 200 bytes, "Untitled" for nothing left. A page named so reads its
+/// title from its file name.
+///
+/// TODO: Name imported pages by `kioku_format::names::file_name` and write each one's `title:`, which the next step
+/// of the format change does.
+pub fn file_name(title: &str) -> String {
+    use unicode_normalization::UnicodeNormalization;
+    let replaced: String = title
+        .nfc()
+        .map(|c| match c {
+            ':' => '\u{A789}',
+            '/' => '\u{2215}',
+            '\\' | '*' | '?' | '"' | '<' | '>' | '|' | '#' | '^' | '[' | ']' => ' ',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect();
+    let collapsed = replaced.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut name = collapsed.trim_start_matches('.').trim().to_string();
+    if name.len() > 200 {
+        let mut end = 200;
+        while !name.is_char_boundary(end) {
+            end -= 1;
+        }
+        name.truncate(end);
+        name = name.trim_end().to_string();
+    }
+    return if name.is_empty() {
+        "Untitled".to_string()
+    } else {
+        name
+    };
+}
+
+/// An attachment's file name as the importers name it until they write slugs: its stem like `file_name`, with `:`
+/// and `/` as spaces, and its extension in lower case
+pub fn asset_name(name: &str) -> String {
+    let (stem, extension) = match name.rsplit_once('.') {
+        Some((stem, extension)) if !stem.is_empty() && extension.len() <= 8 => {
+            (stem, Some(extension))
+        }
+        _ => (name, None),
+    };
+    let stem = file_name(&stem.replace([':', '/'], " "));
+    return match extension {
+        Some(extension) => format!("{stem}.{}", extension.to_lowercase()),
+        None => stem,
+    };
+}
+
+/// `name`, or with ` 2`, ` 3` and on added before its extension, the first whose `names::name_key` `is_taken` doesn't
+/// hold, as the importers name pages until they write slugs
+fn free_name(name: &str, is_dir: bool, is_taken: impl Fn(&str) -> bool) -> String {
+    let (stem, extension) = if is_dir {
+        (name, "")
+    } else if names::is_page(name) {
+        name.split_at(name.len() - 3)
+    } else {
+        match name.rfind('.') {
+            Some(dot) if dot > 0 => name.split_at(dot),
+            _ => (name, ""),
+        }
+    };
+    for n in 1.. {
+        let candidate = match n {
+            1 => name.to_string(),
+            n => format!("{stem} {n}{extension}"),
+        };
+        if !is_taken(&names::name_key(&candidate)) {
+            return candidate;
+        }
+    }
+    unreachable!("some name is free");
+}
+
 fn is_hex(text: &str) -> bool {
     return text
         .bytes()
@@ -93,9 +170,8 @@ impl<'a> Names<'a> {
             .taken
             .entry(folder.to_string())
             .or_insert_with(|| taken_in(root, folder));
-        let claimed = names::free_name(name, is_dir, |key| taken.contains(key));
-        taken.extend(names::companion(&claimed, is_dir).map(|c| names::fold(&c)));
-        taken.insert(names::fold(&claimed));
+        let claimed = free_name(name, is_dir, |key| taken.contains(key));
+        taken.insert(names::name_key(&claimed));
         return claimed;
     }
 

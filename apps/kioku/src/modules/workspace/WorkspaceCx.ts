@@ -7,7 +7,6 @@ import {
 	mediaUrl,
 	onFilesChanged,
 	SETTINGS_FILE,
-	TEMPLATE_FOLDER,
 	type Database,
 	type Discarded,
 	type FileChange,
@@ -41,10 +40,12 @@ import type { TOpenTarget } from './open-target';
 import {
 	appendBlocks,
 	baseName,
-	isUntitledName,
+	linkValue,
 	pageTitle,
 	parentPath,
-	parsePageFile
+	parsePageFile,
+	setKnownTitles,
+	titleOf
 } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
 import type { TPeekTarget } from './peek';
@@ -106,13 +107,21 @@ export class WorkspaceCx {
 	readonly $files = createState<FileEntry[]>([]);
 	/** The order the person put pages in, by folder, see `TPageOrders` */
 	readonly $orders = createState<TPageOrders>({});
-	readonly $tree = createComputed([this.$files, this.$orders], ([files, orders]) =>
-		buildTree(files, orders)
+	/** Titles of pages and databases by path as Rust reads them, see `commands.pageTitles` and `titleOf` */
+	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
+	readonly $tree = createComputed(
+		[this.$files, this.$orders, this.$fileTitles],
+		([files, orders, titles]) => {
+			setKnownTitles(titles);
+			return buildTree(files, orders);
+		}
 	);
-	/** The tree the sidebar shows, without `Templates/`: like Notion's, templates open from a database's New menu */
-	readonly $pageTree = createComputed(this.$tree, (tree) =>
-		tree.filter((node) => node.path !== TEMPLATE_FOLDER)
-	);
+
+	/**
+	 * The tree the sidebar shows. A database's templates are in its folder, whose pages the sidebar doesn't list:
+	 * like Notion's, templates open from a database's New menu.
+	 */
+	readonly $pageTree = this.$tree;
 	/** Every file and folder by path, see `entry` */
 	private readonly $entries = createComputed(
 		this.$files,
@@ -340,9 +349,10 @@ export class WorkspaceCx {
 		// kioku.yaml is read beside the rest when the tree had it, and after the tree when it just came; a file that
 		// isn't there is never asked for
 		const wasListed = this.isOnDisk(SETTINGS_FILE);
-		const [files, icons, orders, settingsRead] = await Promise.all([
+		const [files, icons, titles, orders, settingsRead] = await Promise.all([
 			commands.listFiles(this.root),
 			commands.pageIcons(this.root).catch(logged(null)),
+			commands.pageTitles(this.root).catch(logged(null)),
 			commands.pageOrders(this.root).catch(logged(null)),
 			wasListed ? readSettings() : undefined
 		]);
@@ -382,6 +392,11 @@ export class WorkspaceCx {
 		if (icons != null && JSON.stringify(icons) !== JSON.stringify(this.$icons.get())) {
 			this.$icons.set(icons);
 		}
+		if (titles != null && JSON.stringify(titles) !== JSON.stringify(this.$fileTitles.get())) {
+			setKnownTitles(titles);
+			this.$fileTitles.set(titles);
+		}
+
 		if (settings == null) {
 			console.error(`Couldn't read ${SETTINGS_FILE}, so its settings stay as they were`);
 		}
@@ -648,7 +663,10 @@ export class WorkspaceCx {
 	 * person made it on
 	 */
 	private placesOf(targets: readonly (string | null)[]): string[] {
-		return [...targets.filter((target): target is string => target != null && target !== ''), this.screen()];
+		return [
+			...targets.filter((target): target is string => target != null && target !== ''),
+			this.screen()
+		];
 	}
 
 	// The place that shows the page at `path` among others: its database for a row, else the page it is inside
@@ -890,7 +908,10 @@ export class WorkspaceCx {
 				run,
 				{
 					undo: () =>
-						this.renameOption(database, property, to, from, { text: schema.base, base: schema.text }),
+						this.renameOption(database, property, to, from, {
+							text: schema.base,
+							base: schema.text
+						}),
 					redo: () => this.renameOption(database, property, from, to, schema)
 				},
 				[database]
@@ -1120,16 +1141,16 @@ export class WorkspaceCx {
 
 	/**
 	 * Makes a page in `folder` and resolves to its path, which Rust names for `title` as it names every page, with
-	 * ` 2` added when that is taken there. It goes last among what the sidebar shows there, as in Notion, kept in the
+	 * `-2` added when that is taken there; an empty title makes an untitled page, `untitled.md` with `title: ""`. It goes last among what the sidebar shows there, as in Notion, kept in the
 	 * parent's `order:` (`commands.createPage`), so its title doesn't move it. `open` opens it, see `TOpenMade`.
 	 */
 	async createPage(
 		folder: string,
-		title = 'Untitled',
+		title = '',
 		content = '',
 		open: TOpenMade = true
 	): Promise<string> {
-		return this.makeIn(folder, open, (shown) =>
+		return this.makeIn(folder, title, open, (shown) =>
 			commands.createPage(this.root, folder, title, content, shown)
 		);
 	}
@@ -1140,9 +1161,19 @@ export class WorkspaceCx {
 	 * goes last in the sidebar like `createPage`'s page, and `open` opens it with the caret in its title.
 	 */
 	async createDatabase(folder: string, title = '', open: TOpenMade = true): Promise<string> {
-		return this.makeIn(folder, open, (shown) =>
+		return this.makeIn(folder, title, open, (shown) =>
 			commands.createDatabase(this.root, folder, title, shown)
 		);
+	}
+
+	/**
+	 * Takes the title a page or database has at `path` now, as Kioku just wrote it, so it shows before the next read
+	 * of the files' titles
+	 */
+	private knowTitle(path: string, title: string): void {
+		const titles = { ...this.$fileTitles.get(), [path]: title };
+		setKnownTitles(titles);
+		this.$fileTitles.set(titles);
 	}
 
 	/**
@@ -1152,6 +1183,7 @@ export class WorkspaceCx {
 	 */
 	private async makeIn(
 		folder: string,
+		title: string,
 		open: TOpenMade,
 		make: (shown: string[]) => Promise<string>
 	): Promise<string> {
@@ -1166,6 +1198,7 @@ export class WorkspaceCx {
 			await this.flushBelow(holder);
 		}
 		const path = await this.dropHoldOnError(make(shown));
+		this.knowTitle(path, title);
 		await this.afterMade(path, open, holder);
 		return path;
 	}
@@ -1173,7 +1206,7 @@ export class WorkspaceCx {
 	/**
 	 * Makes an untitled page, or a database, inside the page at `parent`, in the folder of its subpages, as `/page`
 	 * and `/database` full page do in Notion, so
-	 * the sidebar nests it. `place` puts the link to it, its path without `.md`, in the parent's text, which is written
+	 * the sidebar nests it. `place` puts the link to it, as `linkValue` writes one, in the parent's text, which is written
 	 * before the new page opens with the caret in its title; the link follows the page when the title renames it.
 	 */
 	async createSubPage(
@@ -1184,17 +1217,26 @@ export class WorkspaceCx {
 		const node = findNode(this.$pageTree.get(), parent);
 		const folder = node != null ? node.folder : parent.replace(/\.md$/i, '');
 		const open = (path: string): void => {
-			place(path.replace(/\.md$/i, ''));
+			place(this.linkTo(path));
 			void this.flushBelow(parent).finally(() => this.tabs.open(path));
 		};
 		return kind === 'database'
 			? this.createDatabase(folder, '', open)
-			: this.createPage(folder, 'Untitled', '', open);
+			: this.createPage(folder, '', '', open);
+	}
+
+	/** How a page made in another one is linked from it, as `linkValue` writes a link among the workspace's pages */
+	private linkTo(path: string): string {
+		const pages = this.$files
+			.get()
+			.filter((file) => file.kind === 'page')
+			.map((file) => file.path);
+		return linkValue(path, pages);
 	}
 
 	/**
 	 * Makes a page with `title` and `content` inside the page at `parent`, in the folder of its subpages, without
-	 * opening it, as Notion's Turn into Page does. Resolves to the link to it, its path without `.md`, and how to delete
+	 * opening it, as Notion's Turn into Page does. Resolves to the link to it, as `linkValue` writes one, and how to delete
 	 * it again, wherever it went since, and bring it back, for the editor's undo and redo of the turn.
 	 */
 	async createPageFrom(
@@ -1208,7 +1250,7 @@ export class WorkspaceCx {
 		// The delete of the last undo, which a redo waits for, since the editor's ⌘⇧Z can come before it is done
 		let removing: Promise<(() => Promise<void>) | null> = Promise.resolve(null);
 		return {
-			link: path.replace(/\.md$/i, ''),
+			link: this.linkTo(path),
 			undo: async () => {
 				removing = this.pathAfterMoves(path).then((now) => this.removeWhole(now));
 				await removing;
@@ -1482,13 +1524,14 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Points every link in the page at `path` whose target is `value`'s at the page at `target`, written with its
-	 * folder, `[[Folder/Title]]`, for an ambiguous link the person picked a page for. The open page reloads.
+	 * Points every link in the page at `path` whose target is `value`'s at the page at `target`, written with as much
+	 * of its path as names only it, `[[ideas/garden-plan]]`, for an ambiguous link the person picked a page for. The
+	 * open page reloads.
 	 */
 	async pointLink(path: string, value: string, target: string): Promise<void> {
 		await this.flushBelow(path);
 		const text = await this.read(path);
-		const next = await commands.withLinkPointed(text, value, target);
+		const next = await commands.withLinkPointed(this.root, path, text, value, target);
 		if (next !== text) {
 			await this.write(path, next, text);
 		}
@@ -1548,20 +1591,17 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Renames a page or database from a new title and returns its new path, which Rust names as it names every page
-	 * (`commands.retitlePage`). A name a file has there, or a title its database has, is refused with a message for
-	 * the title field. An empty title names it `Untitled`, or `Untitled 2` beside another, see `isUntitledName`. A `:`
-	 * or `/` stays as a lookalike the name can hold; a character a name can't hold at all, such as `#`, becomes a space,
-	 * and a quiet note says so as it happens, so nothing typed goes without a word.
+	 * Gives a page or database a new title and returns its path then: Rust writes `title:` and renames the file to the
+	 * title's slug, `untitled` for an empty one, with every link that named it (`commands.retitlePage`). The title
+	 * keeps every character typed; only the file name drops what a slug can't hold.
 	 */
 	rename(path: string, title: string): Promise<string> {
-		const before = isUntitledName(baseName(path)) ? '' : baseName(path);
+		const before = titleOf(path);
 		const run = this.relocate(path, async () => {
 			const relocated = await commands.retitlePage(this.root, path, title);
-			if (relocated.unkept.length > 0) {
-				toasts.add({ title: unkeptNote(relocated.unkept) });
-			}
-			return relocated;
+			this.knowTitle(relocated.path, title);
+			// Its file holds the new title now, so an open page reads it again, keeping what is typed
+			return { ...relocated, rewritten: [...relocated.rewritten, relocated.path] };
 		});
 		// Where the page is now, followed through the undo and redo
 		let current = run;
@@ -1579,7 +1619,7 @@ export class WorkspaceCx {
 
 	/**
 	 * Moves a page or database into `folder`, `''` for the top level, and returns its new path: its own name, with
-	 * ` 2` added when that is taken there
+	 * `-2` added when that is taken there
 	 */
 	async move(path: string, folder: string): Promise<string> {
 		if (parentPath(path) === folder) {
@@ -1639,13 +1679,21 @@ export class WorkspaceCx {
 	}
 
 	/** Renames or moves a page or folder to the path `to`, such as back to where it was, and returns its new path */
-	async renameTo(path: string, to: string): Promise<string> {
-		return this.relocate(path, () => commands.renamePath(this.root, path, to));
+	async renameTo(
+		path: string,
+		to: string,
+		onRewritten?: (paths: string[]) => void
+	): Promise<string> {
+		return this.relocate(path, async () => {
+			const relocated = await commands.renamePath(this.root, path, to);
+			onRewritten?.(relocated.rewritten);
+			return relocated;
+		});
 	}
 
 	/**
 	 * A copy of a page with its subpages and files, or of a database with its views, rows, files and templates, next
-	 * to it, named like it with ` 2`, in one op (`commands.duplicatePath`). It opens in the current tab unless
+	 * to it, named like it with `-2`, in one op (`commands.duplicatePath`). It opens in the current tab unless
 	 * `isOpened` is false, as for a row duplicated from its view, which shows it in place. ⌘Z moves the copy to Trash,
 	 * and ⌘⇧Z brings it back.
 	 */
@@ -2044,13 +2092,4 @@ interface TLinkRequest {
 /** The page part of a `[[link]]`, without heading and label */
 function linkTarget(value: string): string {
 	return (value.split('|')[0] ?? '').split('#')[0]?.trim() ?? '';
-}
-
-/** The note for characters a title lost to its file name: "A title can't hold “#”, so it became a space" */
-function unkeptNote(unkept: readonly string[]): string {
-	const names = unkept.map((c) => `“${c}”`);
-	if (names.length === 1) {
-		return `A title can't hold ${names[0] ?? ''}, so it became a space`;
-	}
-	return `A title can't hold ${names.slice(0, -1).join(', ')} or ${names.at(-1) ?? ''}, so they became spaces`;
 }

@@ -12,6 +12,8 @@ export function useShownTitle(path: string | null | undefined, title: string): s
 	const typed = useCompute(workspace.$titles, (titles) => (path == null ? null : titles[path]), [
 		path
 	]);
+	// Shown again when Rust reads a new title for the path, such as one only its case changed in
+	useCompute(workspace.$fileTitles, (titles) => (path == null ? null : titles[path]), [path]);
 	if (typed == null) {
 		return title;
 	}

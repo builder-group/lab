@@ -1,0 +1,31 @@
+$kioku: database@1
+title: Ingredients
+icon: 🧺
+properties:
+  - name: Kind
+    type: select
+    options: [Dairy, Grain, Vegetable, Pantry, Protein]
+  - name: In pantry
+    type: checkbox
+  - name: Price
+    type: number
+    format: currency
+    currency: USD
+  - name: Used in
+    type: rollup
+    relation: Recipes
+    property: Name
+    function: count
+
+views:
+  - name: All ingredients
+    sort:
+      - property: Kind
+        order: ascending
+  - name: Shopping
+    type: list
+    filter:
+      - property: In pantry
+        is: false
+    group_by:
+      property: Kind

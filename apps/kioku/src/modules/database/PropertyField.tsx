@@ -15,7 +15,7 @@ import {
 import { OVERLAY_ROW } from '@/components/overlay';
 import { DATABASE_FILE } from '@/environment';
 import { cn, rankMatch } from '@/lib';
-import { baseName, joinPath, PageIcon, pageTitle, useWorkspace } from '../workspace';
+import { baseName, joinPath, PageIcon, pageTitle, titleOf, useWorkspace } from '../workspace';
 import {
 	COMPUTED_TYPES,
 	isEditableRelation,
@@ -526,7 +526,7 @@ const RelationEditor: React.FC<{
 						workspace.linkRow(row.folder, row.path, property.name, path, !linkedPaths.has(path))
 					)
 				}
-				placeholder={`Link a page from ${target.split('/').pop() ?? target}`}
+				placeholder={`Link a page from ${titleOf(target)}`}
 				emptyText="No pages"
 			/>
 		</div>

@@ -1,9 +1,14 @@
 import type { Page } from '@playwright/test';
 import { editor, expect, sidebar, test, toggle, type TWorkspace } from './test';
 
+/** A page's file as Kioku writes it: `title:` first, then `text` */
+function titled(title: string, text: string): string {
+	return `---\ntitle: ${title}\n---\n${text}`;
+}
+
 /** Opens a page written with `text`, as the person's own */
 async function openPage(page: Page, workspace: TWorkspace, text: string): Promise<void> {
-	await workspace.write('Content.md', text);
+	await workspace.write('content.md', titled('Content', text));
 	workspace.commit();
 	await workspace.open(page);
 	await sidebar(page).getByRole('treeitem', { name: 'Content' }).click();
@@ -22,8 +27,8 @@ test.describe('page content', () => {
 		const colors = page.getByRole('listbox', { name: 'Color' });
 		await colors.getByRole('option', { name: 'Blue background' }).click();
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('Plain line {background=blue}\n\nOther line\n');
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', 'Plain line {background=blue}\n\nOther line\n'));
 		await expect(editor(page).locator('[data-background="blue"]')).toHaveText('Plain line');
 
 		// Turn into keeps the color, and the menu's search finds colors
@@ -33,15 +38,15 @@ test.describe('page content', () => {
 		await page.keyboard.type('heading 2');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('## Plain line {background=blue}\n\nOther line\n');
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', '## Plain line {background=blue}\n\nOther line\n'));
 		await editor(page).getByText('Other line').hover();
 		await page.getByRole('button', { name: 'Drag to move, click for block actions' }).click();
 		await page.keyboard.type('red text');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('## Plain line {background=blue}\n\nOther line {color=red}\n');
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', '## Plain line {background=blue}\n\nOther line {color=red}\n'));
 	});
 
 	test('should format and color selected text from the selection toolbar', async ({
@@ -62,8 +67,8 @@ test.describe('page content', () => {
 			.getByRole('option', { name: 'Red text' })
 			.click();
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('Water the [tomatoes]{color=red} early.\n');
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', 'Water the [tomatoes]{color=red} early.\n'));
 		await expect(editor(page).locator('span[data-color="red"]')).toHaveText('tomatoes');
 
 		// The selection stays, so bold applies to the same word; a background replaces the text color
@@ -74,8 +79,8 @@ test.describe('page content', () => {
 			.getByRole('option', { name: 'Yellow background' })
 			.click();
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('Water the [**tomatoes**]{background=yellow} early.\n');
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', 'Water the [**tomatoes**]{background=yellow} early.\n'));
 
 		// Clicking elsewhere hides it
 		await editor(page).getByText('early.').click();
@@ -90,8 +95,8 @@ test.describe('page content', () => {
 		await page.getByRole('searchbox', { name: 'Filter emoji' }).fill('seedling');
 		await page.locator('button', { hasText: '🌱' }).first().click();
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('> [!note] Water early {icon=🌱}\n> Before the sun is up.\n');
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', '> [!note] Water early {icon=🌱}\n> Before the sun is up.\n'));
 		await expect(callout.getByRole('button', { name: 'Change callout icon' })).toHaveText('🌱');
 	});
 
@@ -145,7 +150,7 @@ test.describe('page content', () => {
 		await add.click();
 		await page.getByRole('textbox', { name: 'New property name' }).fill('Shelf');
 		await page.getByRole('button', { name: 'Text' }).click();
-		await expect.poll(() => workspace.read('Reading list/database.yaml')).toContain('Shelf');
+		await expect.poll(() => workspace.read('reading-list/database.yaml')).toContain('Shelf');
 	});
 });
 
@@ -164,8 +169,8 @@ test.describe('text formatting', () => {
 		// Matches Notion: ⌘U underlines, and the toolbar's U shows it
 		await page.keyboard.press('Meta+u');
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('Water the <u>tomatoes</u> early.\n');
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', 'Water the <u>tomatoes</u> early.\n'));
 		await expect(editor(page).locator('u')).toHaveText('tomatoes');
 		await expect(toolbar.getByRole('button', { name: 'Underline' })).toHaveAttribute(
 			'aria-pressed',
@@ -173,16 +178,18 @@ test.describe('text formatting', () => {
 		);
 		await toolbar.getByRole('button', { name: 'Bold' }).click();
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('Water the **<u>tomatoes</u>** early.\n');
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', 'Water the **<u>tomatoes</u>** early.\n'));
 
 		// Notion's Tx takes every mark off, and Undo gives them back
 		await toolbar.getByRole('button', { name: 'Clear formatting' }).click();
-		await expect.poll(() => workspace.read('Content.md')).toBe('Water the tomatoes early.\n');
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', 'Water the tomatoes early.\n'));
 		await page.keyboard.press('Meta+z');
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('Water the **<u>tomatoes</u>** early.\n');
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', 'Water the **<u>tomatoes</u>** early.\n'));
 	});
 
 	test('should offer the color picked last first, and give it with ⇧⌘H to selected text and blocks', async ({
@@ -200,8 +207,10 @@ test.describe('text formatting', () => {
 		await expect(colors.getByRole('option', { name: /^Last used/ })).toHaveCount(0);
 		await colors.getByRole('option', { name: 'Green background' }).click();
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('Water the [tomatoes]{background=green} early.\n\nFeed the roses.\n');
+			.poll(() => workspace.read('content.md'))
+			.toBe(
+				titled('Content', 'Water the [tomatoes]{background=green} early.\n\nFeed the roses.\n')
+			);
 
 		// Matches Notion: ⇧⌘H gives it to other selected text
 		await editor(page)
@@ -210,9 +219,12 @@ test.describe('text formatting', () => {
 		await expect(toolbar).toBeVisible();
 		await page.keyboard.press('Meta+Shift+h');
 		await expect
-			.poll(() => workspace.read('Content.md'))
+			.poll(() => workspace.read('content.md'))
 			.toBe(
-				'[Water]{background=green} the [tomatoes]{background=green} early.\n\nFeed the roses.\n'
+				titled(
+					'Content',
+					'[Water]{background=green} the [tomatoes]{background=green} early.\n\nFeed the roses.\n'
+				)
 			);
 		await toolbar.getByRole('button', { name: 'Color' }).click();
 		await expect(colors.getByRole('option', { name: 'Last used: Green background' })).toBeVisible();
@@ -224,9 +236,12 @@ test.describe('text formatting', () => {
 		await expect(editor(page).locator('.kioku-block-selected')).toHaveText('Feed the roses.');
 		await page.keyboard.press('Meta+Shift+h');
 		await expect
-			.poll(() => workspace.read('Content.md'))
+			.poll(() => workspace.read('content.md'))
 			.toBe(
-				'[Water]{background=green} the [tomatoes]{background=green} early.\n\nFeed the roses. {background=green}\n'
+				titled(
+					'Content',
+					'[Water]{background=green} the [tomatoes]{background=green} early.\n\nFeed the roses. {background=green}\n'
+				)
 			);
 		await page.keyboard.press('Meta+/');
 		await page.getByRole('option', { name: 'Color' }).hover();
@@ -275,16 +290,18 @@ test.describe('text formatting', () => {
 
 		// The page goes last in this page's order, as any page made in the window does
 		await expect
-			.poll(() => workspace.read('Content.md'))
-			.toBe('---\norder:\n  - Seeds\n---\n[[Content/Seeds]]\n\nAfter\n');
-		await expect.poll(() => workspace.read('Content/Seeds.md')).toContain('Tomatoes and basil.');
+			.poll(() => workspace.read('content.md'))
+			.toBe('---\ntitle: Content\norder:\n  - seeds\n---\n[[seeds]]\n\nAfter\n');
+		await expect
+			.poll(() => workspace.read('content/seeds.md'))
+			.toMatch(/^---\ntitle: Seeds\n---\nTomatoes and basil\./);
 		await expect(editor(page).getByText('Seeds')).toBeVisible();
 
 		await page.getByRole('button', { name: 'Undo' }).click();
 		await expect
-			.poll(() => workspace.read('Content.md'))
+			.poll(() => workspace.read('content.md'))
 			.toContain(`\n${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`);
-		await expect.poll(() => workspace.exists('Content/Seeds.md')).toBe(false);
+		await expect.poll(() => workspace.exists('content/seeds.md')).toBe(false);
 	});
 
 	test('should take a turn into a page back with ⌘Z, deleting the page, and do it again with ⌘⇧Z, as one step', async ({
@@ -300,24 +317,24 @@ test.describe('text formatting', () => {
 			.getByRole('option')
 			.filter({ hasText: /^Page$/ })
 			.click();
-		await expect.poll(() => workspace.exists('Content/Seeds.md')).toBe(true);
+		await expect.poll(() => workspace.exists('content/seeds.md')).toBe(true);
 		await expect(editor(page).getByRole('link', { name: 'Seeds' })).toBeVisible();
 
 		await page.keyboard.press('Meta+z');
 		await expect
-			.poll(() => workspace.read('Content.md'))
+			.poll(() => workspace.read('content.md'))
 			.toContain(`${toggle('Seeds', 'Tomatoes and basil.')}\n\nAfter\n`);
-		await expect.poll(() => workspace.exists('Content/Seeds.md')).toBe(false);
+		await expect.poll(() => workspace.exists('content/seeds.md')).toBe(false);
 		await page.keyboard.press('Meta+Shift+z');
-		await expect.poll(() => workspace.exists('Content/Seeds.md')).toBe(true);
-		await expect.poll(() => workspace.read('Content.md')).toContain('[[Content/Seeds]]');
+		await expect.poll(() => workspace.exists('content/seeds.md')).toBe(true);
+		await expect.poll(() => workspace.read('content.md')).toContain('[[seeds]]');
 	});
 
 	test('should take blocks moved to another page back from both pages with ⌘Z, and move them again with ⌘⇧Z, as one step', async ({
 		page,
 		workspace
 	}) => {
-		const garden = await workspace.read('Garden plan.md');
+		const garden = await workspace.read('garden-plan.md');
 		const moved = `${garden.trimEnd()}\n\nTwo\n`;
 		await openPage(page, workspace, 'One\n\nTwo\n\nThree\n');
 		await editor(page).getByText('Two').hover();
@@ -325,14 +342,16 @@ test.describe('text formatting', () => {
 		await page.getByRole('option', { name: 'Move to…' }).click();
 		await page.keyboard.type('gard');
 		await page.getByRole('option', { name: 'Garden plan' }).click();
-		await expect.poll(() => workspace.read('Content.md')).toBe('One\n\nThree\n');
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(moved);
+		await expect.poll(() => workspace.read('content.md')).toBe(titled('Content', 'One\n\nThree\n'));
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(moved);
 
 		await page.keyboard.press('Meta+z');
-		await expect.poll(() => workspace.read('Content.md')).toBe('One\n\nTwo\n\nThree\n');
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(garden);
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', 'One\n\nTwo\n\nThree\n'));
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(garden);
 		await page.keyboard.press('Meta+Shift+z');
-		await expect.poll(() => workspace.read('Content.md')).toBe('One\n\nThree\n');
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(moved);
+		await expect.poll(() => workspace.read('content.md')).toBe(titled('Content', 'One\n\nThree\n'));
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(moved);
 	});
 });

@@ -32,7 +32,7 @@ describe('palettePages', () => {
 			page('Projects.md'),
 			file('Projects/database.yaml'),
 			page('Projects/Garden.md'),
-			page('Templates/Projects/Project.md'),
+			page('Projects/_templates/Project.md'),
 			page('Notes.md')
 		]);
 		expect(pages.map((page) => page.path)).toEqual(['Projects', 'Projects/Garden.md', 'Notes.md']);

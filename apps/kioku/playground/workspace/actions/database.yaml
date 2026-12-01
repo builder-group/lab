@@ -1,0 +1,29 @@
+title: Actions
+properties:
+  - name: Status
+    type: status
+    options:
+      - { name: To do, group: todo }
+      - { name: Doing, group: doing }
+      - { name: Done, group: done }
+  - name: Priority
+    type: select
+    options: [High, Medium, Low]
+  - name: Due
+    type: date
+  - name: Week
+    type: relation
+    database: weekly-reviews
+    reverse: Actions
+
+views:
+  - name: Open
+    filter:
+      - any:
+          - property: Status
+            in_group: todo
+          - property: Status
+            in_group: doing
+    sort:
+      - property: Due
+        order: ascending

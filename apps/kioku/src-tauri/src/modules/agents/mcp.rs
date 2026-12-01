@@ -11,14 +11,16 @@ use crate::modules::database::definition;
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
 use crate::modules::database::schema::Schemas;
+use crate::modules::files::names::free_path;
 use crate::modules::files::names::is_database;
 use crate::modules::history::agent_edits::{self, Agent};
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Wrote};
+use crate::modules::pages::titles;
 use crate::modules::templates::{self, repeats};
 use crate::modules::{files, index};
 use kioku_format::format::{self, Format};
 use kioku_format::layout::SETTINGS_FILE;
-use kioku_format::names::{self, database_of, is_database_file, is_page, title_of};
+use kioku_format::names::{self, database_of, is_database_file, is_page, NameStyle};
 use kioku_format::{frontmatter, yaml};
 use kioku_markdown::{walk, BlockKind};
 use rmcp::handler::server::{router::tool::ToolRouter, wrapper::Parameters};
@@ -43,12 +45,13 @@ const RULES: &str = "# Working in Kioku
 - Read with list_pages, read_page, search and query_database.
 - A folder with a database.yaml is a database: each `.md` file in it is a row, with its properties in YAML frontmatter under the names and types the database.yaml declares. Any other `.md` file is a page, and folders group pages. The workspace's AGENTS.md, at the end of this guide, says how this one is laid out.
 - Change pages with edit_page, create_page, create_from_template, rename_page, move_page and delete_page. Each writes the workspace's files at once. Kioku shows the change in its Changes list under your name until it is in a version, and the person can discard it there or revert the version later.
-- rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`Trip/` beside `Trip.md`), a database's templates and favorites move with it, and links, relative image paths and database names follow. Titles are unique within a database, without case or accents, so a title a database already has is refused.
-- A link `[[Title]]` names the page with that path, else the row with that title in the linking page's database, else the page with that title anywhere. When several pages have the title, write the folder too, `[[Folder/Title]]`.
+- A page's title is `title:` in its frontmatter, and a database row's Name; its file name is a slug of the title: `garden-plan.md` for \"Garden plan\". create_page with a title names the file and writes `title:` for you. A page without `title:` takes its title from its file name.
+- rename_page and move_page work as a rename in the app does: a page's folder of subpages and images (`trip/` beside `trip.md`), favorites and a database's templates in its `_templates/` folder move with it, and links, relative image paths and database names follow.
+- Link to a page by its file name without `.md`: `[[garden-plan]]`, or `[[ideas/garden-plan]]` when another `garden-plan` exists. A link names the page at that path, else the row with that file name in the linking page's database, else the page whose path ends that way, else the page with that title or one of its `aliases`. A view's `database:` names a database by its folder's path.
 - Pass the base_id from read_page to edit_page. When the page changed since you read it, your edit is merged with those changes; where both change the same or neighboring lines it is refused, and you read the page again. An edit that leaves a page as it was changes nothing.
 - create_page makes pages, and also the YAML files Kioku reads: `kioku.yaml` and a database's `database.yaml`, with their text as body. A path without an extension becomes a page.
 - Views you add or change in a database.yaml or a ```kioku-view block are checked like query_database's filters: unknown properties in filter, sort, group_by and columns, unknown views and databases are errors listing what exists.
-- read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `kioku: database@1` or `kioku: workspace@1`, its format; keep that line.
+- read_page of a database.yaml adds `diagnostics`: what Kioku reads differently from what the file says, such as keys it doesn't know, which stay as written, or a view naming a property the database doesn't have. A new database.yaml or kioku.yaml starts with `$kioku: database@1` or `$kioku: workspace@1`, its format; keep that line.
 - Prefer small find/replace edits over full text, and keep the page's wording and formatting where you weren't asked to change it.
 - Set database properties with `properties`, such as {\"Status\": \"Done\"}; null removes one.
 - A page's icon and cover are `icon` (an emoji) and `cover` in its frontmatter, set like properties: {\"icon\": \"🧭\"}. A database's are top-level keys of its database.yaml.
@@ -63,11 +66,11 @@ A date in text is a mention, like Notion's @Today: `@` and an ISO date. A day `@
 
 # Templates
 
-A database's templates are pages in `Templates/<database folder name>/`, such as `Templates/Journal/Daily.md`, made with create_page. A template's frontmatter presets a new row's properties and its body becomes the row's body. `templates:` in the database's database.yaml names the default one and the ones that repeat:
+A database's templates are pages in its `_templates/` folder, such as `journal/_templates/daily.md`, made with create_page. A template's frontmatter presets a new row's properties and its body becomes the row's body. `templates:` in the database's database.yaml names the default one and the ones that repeat:
 
 ```yaml
 templates:
-  default: Daily # New starts from Templates/<database name>/Daily.md
+  default: daily # New starts from <database>/_templates/daily.md
   repeat:
     - template: Daily
       every: day # day, week, month, quarter or year
@@ -300,7 +303,7 @@ pub struct CreatePageArgs {
 pub struct CreateFromTemplateArgs {
     /// The database folder, such as "Journal", or its folder name when only one database has it
     pub database: String,
-    /// The template's name in Templates/<database folder name>/, such as "Daily". The database's default when left
+    /// The template's name in the database's `_templates/` folder, such as "daily". The database's default when left
     /// out.
     pub template: Option<String>,
     /// The day the template's variables mean: YYYY-MM-DD, today, yesterday or tomorrow. Today when left out.
@@ -419,7 +422,7 @@ pub fn read_page(root: &Path, args: ReadPageArgs) -> Result<String, String> {
     let (properties, _) = frontmatter::parse(&text);
     return Ok(to_json(&json!({
         "path": path,
-        "title": title_of(&path),
+        "title": titles::read(&path, &text).text,
         "base_id": base_id,
         "properties": properties,
         "text": text,
@@ -540,8 +543,21 @@ fn write(
     };
     return match apply::apply_one(root, author, op).map_err(|e| e.message)? {
         Done::Wrote(wrote) => Ok(reply(path, wrote)),
+        Done::Moved(relocated) => Ok(retitled(&relocated)),
         _ => Ok(reply(path, Wrote::Written)),
     };
+}
+
+/// The reply to an edit whose new title renamed the page
+fn retitled(relocated: &apply::Relocated) -> String {
+    let mut out = reply(&relocated.path, Wrote::Written);
+    if !relocated.moves.is_empty() {
+        out.push_str(&format!(
+            " Its new title renamed it to {}, and links to it follow.",
+            relocated.path
+        ));
+    }
+    return out;
 }
 
 fn require_reason(reason: &str) -> Result<String, String> {
@@ -579,6 +595,7 @@ pub fn edit_page(root: &Path, agent: &Agent, args: EditPageArgs) -> Result<Strin
             };
             return match apply::apply_one(root, &author, op).map_err(|e| e.message)? {
                 Done::Properties { wrote, .. } => Ok(reply(&path, wrote)),
+                Done::Moved(relocated) => Ok(retitled(&relocated)),
                 _ => Ok(reply(&path, Wrote::Written)),
             };
         }
@@ -693,8 +710,9 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
                     "{database} is not a database. list_pages lists them."
                 ));
             }
-            // Named as the app names a page for its title, so a `/` or `:` in it stays in the name
-            format!("{database}/{}.md", names::file_name(title))
+            // Named as the app names a page for its title, with `-2` when the name is taken
+            let name = format!("{}.md", names::file_name(title, NameStyle::Slug));
+            free_path(root, database, &name, false)
         }
         _ => return Err("Give a path, or a database and a title".to_string()),
     };
@@ -725,6 +743,13 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
         Some(properties) => with_properties(&path, &body, properties)?,
         None if is_page => body,
         None => with_format_tag(&path, body),
+    };
+    // A page made for a title has it as `title:`, its first key
+    let text = match (&args.path, &args.title) {
+        (None, Some(title)) => {
+            titles::with_title(&text, title, true).map_err(|refusal| refusal.message(&path))?
+        }
+        _ => text,
     };
     check_views(root, &path, "", &text)?;
     return write(
@@ -1207,7 +1232,7 @@ mod tests {
             root,
             &agent(),
             CreatePageArgs {
-                path: Some("Templates/Reading list/Review.md".to_string()),
+                path: Some("Reading list/_templates/Review.md".to_string()),
                 database: None,
                 title: None,
                 properties: Some(properties),
@@ -1217,7 +1242,7 @@ mod tests {
             },
         )
         .unwrap();
-        let page = read(root, "Templates/Reading list/Review.md");
+        let page = read(root, "Reading list/_templates/Review.md");
         assert_eq!(
             page["text"],
             json!(format!(
@@ -1376,13 +1401,15 @@ mod tests {
         };
         create_page(root, &agent(), args).unwrap();
 
+        // Named by a slug of its title, which it holds as `title:`
         let listed = list_pages(root, ListPagesArgs::default()).unwrap();
-        assert!(listed.contains("Reading list/Piranesi.md"));
-        let page = read(root, "Reading list/Piranesi.md");
+        assert!(listed.contains("Reading list/piranesi.md"));
+        let page = read(root, "Reading list/piranesi.md");
         assert_eq!(
             page["text"],
-            json!("---\nStatus: Reading\n---\nA house of tides.\n")
+            json!("---\ntitle: Piranesi\nStatus: Reading\n---\nA house of tides.\n")
         );
+        assert_eq!(page["title"], json!("Piranesi"));
         assert_eq!(page["properties"]["Status"], json!("Reading"));
     }
 
@@ -1765,9 +1792,9 @@ mod tests {
         // Like the app, a new settings or database file starts with its format's tag
         assert_eq!(
             fs_read(root, "kioku.yaml"),
-            "kioku: workspace@1\njournal: Journal\n"
+            "$kioku: workspace@1\njournal: Journal\n"
         );
-        assert!(fs_read(root, "Films/database.yaml").starts_with("kioku: database@1\nproperties:"));
+        assert!(fs_read(root, "Films/database.yaml").starts_with("$kioku: database@1\nproperties:"));
     }
 
     #[test]
@@ -1809,7 +1836,7 @@ mod tests {
     fn create_from_template_makes_todays_daily_from_its_template() {
         let dir = workspace();
         let root = dir.path();
-        let all = ["Journal/database.yaml", "Templates/Journal/Daily.md"].map(String::from);
+        let all = ["Journal/database.yaml", "Journal/_templates/Daily.md"].map(String::from);
         files::write(
             root,
             &all[0],
@@ -1839,7 +1866,7 @@ mod tests {
         assert!(reply.starts_with(&format!("Made {path}.")), "{reply}");
         assert_eq!(
             fs_read(root, &path),
-            format!("---\nMood: Calm\nDate: {today}\n---\nStarted @{today}.\n")
+            format!("---\ntitle: {today}\nMood: Calm\nDate: {today}\n---\nStarted @{today}.\n")
         );
         let by = agent_edits::attribution(root)
             .unwrap()

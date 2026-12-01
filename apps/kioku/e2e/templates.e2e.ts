@@ -11,7 +11,10 @@ test.describe('templates', () => {
 		page,
 		playground
 	}) => {
-		await playground.write('Templates/Daily/Rest day.md', '---\nArchived: true\n---\nSleep in.\n');
+		await playground.write(
+			'daily/_templates/rest-day.md',
+			'---\ntitle: Rest day\nArchived: true\n---\nSleep in.\n'
+		);
 		playground.commit();
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
@@ -27,14 +30,14 @@ test.describe('templates', () => {
 		await menu.getByRole('menuitem', { name: 'More for Rest day' }).click();
 		await page.getByRole('menuitem', { name: 'Set as default' }).click();
 		await expect
-			.poll(() => playground.read('Daily/database.yaml'))
-			.toContain('templates:\n  default: Rest day\n  repeat:\n    - template: Today\n');
+			.poll(() => playground.read('daily/database.yaml'))
+			.toContain('templates:\n  default: rest-day\n  repeat:\n    - template: today\n');
 		await page.keyboard.press('Escape');
 
 		// New starts from it
 		await page.getByRole('button', { name: 'New page in Daily' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('');
-		await expect.poll(() => playground.read('Daily/Untitled.md')).toContain('Sleep in.');
+		await expect.poll(() => playground.read('daily/untitled.md')).toContain('Sleep in.');
 	});
 
 	test('should set how a template repeats', async ({ page, playground }) => {
@@ -52,9 +55,9 @@ test.describe('templates', () => {
 		await expect(dialog).toContainText('Every week on Monday and Friday');
 		await dialog.getByRole('button', { name: 'Save' }).click();
 		await expect
-			.poll(() => playground.read('Weekly reviews/database.yaml'))
+			.poll(() => playground.read('weekly-reviews/database.yaml'))
 			.toContain(
-				'  repeat:\n    - template: Weekly review\n      every: week\n      on: [monday, friday]\n'
+				'  repeat:\n    - template: weekly-review\n      every: week\n      on: [monday, friday]\n'
 			);
 	});
 
@@ -85,10 +88,13 @@ test.describe('templates', () => {
 		page,
 		playground
 	}) => {
-		await playground.write('Templates/Daily/Hammock day.md', 'Sleep in under the quilt.\n');
+		await playground.write(
+			'daily/_templates/hammock-day.md',
+			'---\ntitle: Hammock day\n---\nSleep in under the quilt.\n'
+		);
 		await playground.write(
 			'Template links.md',
-			'See [[Templates/Daily/Today|the daily template]].\n'
+			'See [[daily/_templates/today|the daily template]].\n'
 		);
 		playground.commit();
 		await page.clock.setFixedTime(NOW);
@@ -133,9 +139,9 @@ test.describe('templates', () => {
 		await expect(editor(page)).toBeFocused();
 		await page.keyboard.type('Felt strong');
 		await expect
-			.poll(() => playground.read('Daily/Long run.md').catch(() => ''))
-			.toMatch(/^---\nArchived: false\n---\nFelt strong\n\n## Plan\n/);
-		expect(await playground.exists('Daily/Untitled.md')).toBe(false);
+			.poll(() => playground.read('daily/long-run.md').catch(() => ''))
+			.toMatch(/^---\ntitle: Long run\nArchived: false\n---\nFelt strong\n\n## Plan\n/);
+		expect(await playground.exists('daily/untitled.md')).toBe(false);
 	});
 
 	test('should start an empty row from a template', async ({ page, playground }) => {
@@ -152,8 +158,8 @@ test.describe('templates', () => {
 		await expect(picker).toBeHidden();
 		await expect(editor(page)).toContainText('Three priorities');
 		await expect
-			.poll(() => playground.read('Daily/Untitled.md'))
-			.toMatch(/^---\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
+			.poll(() => playground.read('daily/untitled.md'))
+			.toMatch(/^---\ntitle: ""\nArchived: false\n---\n## Plan\n\n- \[ \] Three priorities\n/);
 	});
 
 	test('should put the template choice aside once Enter goes into a new row’s text, as Notion does', async ({
@@ -173,7 +179,7 @@ test.describe('templates', () => {
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('Slept in.');
 		await expect
-			.poll(() => playground.read('Daily/Rest day.md').catch(() => ''))
+			.poll(() => playground.read('daily/rest-day.md').catch(() => ''))
 			.toContain('Slept in.');
 		await expect(picker).toBeHidden();
 		await expect(editor(page)).toBeFocused();
@@ -186,25 +192,27 @@ test.describe('templates', () => {
 		await page.clock.setFixedTime(NOW);
 		await playground.open(page);
 
-		await expect.poll(() => playground.exists('Daily/2026-11-28.md')).toBe(true);
-		const today = await playground.read('Daily/2026-11-28.md');
-		expect(today).toMatch(/^---\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/);
-		// The week from Monday to Sunday, not made up for the weeks before
-		await expect.poll(() => playground.exists('Weekly reviews/2026-W48.md')).toBe(true);
-		expect(await playground.read('Weekly reviews/2026-W48.md')).toMatch(
-			/^---\nDate: \{ start: 2026-11-23, end: 2026-11-29 \}\n---\n## Wins\n/
+		await expect.poll(() => playground.exists('daily/2026-11-28.md')).toBe(true);
+		const today = await playground.read('daily/2026-11-28.md');
+		expect(today).toMatch(
+			/^---\ntitle: 2026-11-28\nArchived: false\nDate: 2026-11-28\n---\n## Plan\n/
 		);
-		expect(await playground.exists('Weekly reviews/2026-W47.md')).toBe(false);
+		// The week from Monday to Sunday, not made up for the weeks before
+		await expect.poll(() => playground.exists('weekly-reviews/2026-w48.md')).toBe(true);
+		expect(await playground.read('weekly-reviews/2026-w48.md')).toMatch(
+			/^---\ntitle: 2026-W48\nDate: \{ start: 2026-11-23, end: 2026-11-29 \}\n---\n## Wins\n/
+		);
+		expect(await playground.exists('weekly-reviews/2026-w47.md')).toBe(false);
 
 		// Opening again makes nothing new, and a page deleted after it was made stays deleted
-		await fs.rm(path.join(playground.root, 'Weekly reviews/2026-W48.md'));
+		await fs.rm(path.join(playground.root, 'weekly-reviews/2026-w48.md'));
 		// The repeats run before the sidebar shows
 		await page.reload();
 		await expect(sidebar(page)).toBeVisible();
-		const days = await fs.readdir(path.join(playground.root, 'Daily'));
+		const days = await fs.readdir(path.join(playground.root, 'daily'));
 		expect(days.filter((name) => name.startsWith('2026-11-28'))).toEqual(['2026-11-28.md']);
-		expect(await playground.read('Daily/2026-11-28.md')).toBe(today);
-		expect(await playground.exists('Weekly reviews/2026-W48.md')).toBe(false);
+		expect(await playground.read('daily/2026-11-28.md')).toBe(today);
+		expect(await playground.exists('weekly-reviews/2026-w48.md')).toBe(false);
 	});
 
 	test('should make a weekly review that lists that week’s tracking', async ({
@@ -212,7 +220,7 @@ test.describe('templates', () => {
 		playground
 	}) => {
 		await page.clock.setFixedTime(new Date('2026-10-28T12:00:00'));
-		await fs.rm(path.join(playground.root, 'Weekly reviews/2026-W44.md'));
+		await fs.rm(path.join(playground.root, 'weekly-reviews/2026-w44.md'));
 		playground.commit();
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews' }).click();
@@ -227,10 +235,12 @@ test.describe('templates', () => {
 		await expect(
 			tracking.getByRole('row').filter({ hasText: 'Monday, 26 October 2026' })
 		).toBeVisible();
-		const text = await playground.read('Weekly reviews/2026-W44.md');
-		expect(text).toMatch(/^---\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/);
+		const text = await playground.read('weekly-reviews/2026-w44.md');
+		expect(text).toMatch(
+			/^---\ntitle: 2026-W44\nDate: \{ start: 2026-10-26, end: 2026-11-01 \}\n---\n## Wins\n/
+		);
 		expect(text).toContain(
-			'```kioku-view\ndatabase: Daily Tracking\nfilter:\n  - property: Week\n    contains: this\n```'
+			'```kioku-view\ndatabase: daily-tracking\nfilter:\n  - property: Week\n    contains: this\n```'
 		);
 	});
 
@@ -258,22 +268,22 @@ test.describe('templates', () => {
 		workspace
 	}) => {
 		// As the Notion import writes a LifeOS: days linking to weeks named "23.11 - 29.11"
-		for (const folder of ['Daily', 'Weekly', 'Templates/Daily', 'Templates/Weekly']) {
+		for (const folder of ['Daily/_templates', 'Weekly/_templates']) {
 			await fs.mkdir(path.join(workspace.root, folder), { recursive: true });
 		}
 		await workspace.write(
 			'Daily/database.yaml',
-			'kioku: database@1\nproperties:\n  - name: Date\n    type: date\n  - name: Week\n    type: relation\n    database: Weekly\n\ntemplates:\n  repeat:\n    - template: "@Today"\n      every: day\n'
+			'$kioku: database@1\nproperties:\n  - name: Date\n    type: date\n  - name: Week\n    type: relation\n    database: Weekly\n\ntemplates:\n  repeat:\n    - template: "@Today"\n      every: day\n'
 		);
 		await workspace.write(
-			'Templates/Daily/@Today.md',
+			'Daily/_templates/@Today.md',
 			'---\nWeek: "[[{{week:title}}]]"\n---\nNotes\n'
 		);
 		await workspace.write(
 			'Weekly/database.yaml',
-			'kioku: database@1\nproperties:\n  - name: Span\n    type: date\n\ntemplates:\n  repeat:\n    - template: New week\n      every: week\n      on: [sunday]\n      title: "{{start:DD.MM}} - {{end:DD.MM}}"\n'
+			'$kioku: database@1\nproperties:\n  - name: Span\n    type: date\n\ntemplates:\n  repeat:\n    - template: New week\n      every: week\n      on: [sunday]\n      title: "{{start:DD.MM}} - {{end:DD.MM}}"\n'
 		);
-		await workspace.write('Templates/Weekly/New week.md', '## Wins\n');
+		await workspace.write('Weekly/_templates/New week.md', '## Wins\n');
 		await workspace.write(
 			'Weekly/16.11 - 22.11.md',
 			'---\nSpan: { start: 2026-11-16, end: 2026-11-22 }\n---\n'
@@ -288,11 +298,12 @@ test.describe('templates', () => {
 		await expect(
 			page.locator('.kioku-properties').getByText('23.11 - 29.11', { exact: true })
 		).toBeVisible();
+		// The day links its week by the week page's file name, the slug of its title
 		expect(await workspace.read('Daily/2026-11-28.md')).toBe(
-			'---\nWeek: "[[23.11 - 29.11]]"\nDate: 2026-11-28\n---\nNotes\n'
+			'---\ntitle: 2026-11-28\nWeek: "[[23-11-29-11]]"\nDate: 2026-11-28\n---\nNotes\n'
 		);
-		expect(await workspace.read('Weekly/23.11 - 29.11.md')).toBe(
-			'---\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n## Wins\n'
+		expect(await workspace.read('Weekly/23-11-29-11.md')).toBe(
+			'---\ntitle: 23.11 - 29.11\nSpan: { start: 2026-11-23, end: 2026-11-29 }\n---\n## Wins\n'
 		);
 		await sidebar(page).getByRole('treeitem', { name: 'Weekly', exact: true }).click();
 		await expect(page.getByRole('button', { name: '23.11 - 29.11', exact: true })).toBeVisible();
@@ -305,19 +316,19 @@ test.describe('templates', () => {
 	}) => {
 		// As the Notion import writes them: a daily database whose @Today template repeats, and a log whose doesn't
 		const today = '---\nicon: ☀️\n---\n\n- [ ] Plan the day\n';
-		for (const folder of ['Journal', 'Log', 'Templates/Journal', 'Templates/Log']) {
+		for (const folder of ['Journal/_templates', 'Log/_templates']) {
 			await fs.mkdir(path.join(workspace.root, folder), { recursive: true });
 		}
 		await workspace.write(
 			'Journal/database.yaml',
-			'kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
+			'$kioku: database@1\nproperties:\n  - name: Date\n    type: date\n\ntemplates:\n  default: "@Today"\n  repeat:\n    - template: "@Today"\n      every: day\n'
 		);
-		await workspace.write('Templates/Journal/@Today.md', today);
+		await workspace.write('Journal/_templates/@Today.md', today);
 		await workspace.write(
 			'Log/database.yaml',
-			'kioku: database@1\nproperties:\n  - name: Logged\n    type: date\n\ntemplates:\n  default: "@Today"\n'
+			'$kioku: database@1\nproperties:\n  - name: Logged\n    type: date\n\ntemplates:\n  default: "@Today"\n'
 		);
-		await workspace.write('Templates/Log/@Today.md', today);
+		await workspace.write('Log/_templates/@Today.md', today);
 		workspace.commit();
 		await page.clock.setFixedTime(NOW);
 		await workspace.open(page);
@@ -327,7 +338,7 @@ test.describe('templates', () => {
 		await expect(page.getByRole('heading', { name: 'Saturday, 28 November 2026' })).toBeVisible();
 		await expect
 			.poll(() => workspace.read('Journal/2026-11-28.md').catch(() => ''))
-			.toBe('---\nicon: ☀️\nDate: 2026-11-28\n---\n\n- [ ] Plan the day\n');
+			.toBe('---\ntitle: 2026-11-28\nicon: ☀️\nDate: 2026-11-28\n---\n\n- [ ] Plan the day\n');
 
 		// New from an @Today template that doesn't repeat names and dates its page by the day too
 		await sidebar(page).getByRole('treeitem', { name: 'Log', exact: true }).click();
@@ -336,7 +347,7 @@ test.describe('templates', () => {
 		await expect
 			.poll(() => workspace.read('Log/2026-11-28.md').catch(() => ''))
 			.toContain('Logged: 2026-11-28\n');
-		expect(await workspace.exists('Log/Untitled.md')).toBe(false);
+		expect(await workspace.exists('Log/untitled.md')).toBe(false);
 	});
 
 	test('should say how to make a daily template when nothing repeats daily', async ({

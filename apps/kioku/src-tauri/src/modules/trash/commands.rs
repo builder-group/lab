@@ -5,11 +5,13 @@ use super::record::{self, Record};
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
 use crate::environment::workspace::{self, root};
+use crate::modules::database::definition;
 use crate::modules::files::names::free_path;
 use crate::modules::files::trust::Origin;
 use crate::modules::history::agent_edits;
 use crate::modules::pages::apply::{self, Author, Op, Revert};
-use kioku_format::names::{name_of, parent, strip_md, title_of};
+use crate::modules::pages::titles;
+use kioku_format::names::{name_of, parent, stem_of, strip_md};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::Path;
@@ -23,6 +25,8 @@ const LISTED: usize = 1000;
 pub struct TrashItem {
     /// The page's path as it was, or the database's folder
     pub path: String,
+    /// Its title when it went, read from its file as a page's or a database's title is (`title_when_gone`)
+    pub title: String,
     pub is_database: bool,
     /// The version that deleted it, `None` while the deletion isn't in a version yet
     pub version: Option<String>,
@@ -37,6 +41,22 @@ pub struct TrashItem {
     pub is_outside: bool,
     /// Pages and rows that went with it
     pub pages_inside: u32,
+}
+
+/// The title a page or database had when it went: `title:` of its last text, else a page's leading heading, else its
+/// file or folder name. A file git can't read gives its name.
+fn title_when_gone(root: &Path, group: &Group) -> String {
+    let text = git::read_blob_bytes(root, &group.main().blob)
+        .ok()
+        .flatten()
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .unwrap_or_default();
+    if group.is_database {
+        return definition::parse(&text)
+            .title
+            .unwrap_or_else(|| name_of(&group.path).to_string());
+    }
+    return titles::read(&group.path, &text).text;
 }
 
 /// Where a restore put a page or database
@@ -84,6 +104,7 @@ pub fn list_trash(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
         pending.push(TrashItem {
             agent: by_agent.map(|credit| credit.agent.clone()),
             path: group.path.clone(),
+            title: title_when_gone(&root, &group),
             is_database: group.is_database,
             version: None,
             message: None,
@@ -102,6 +123,7 @@ pub fn list_trash(root_path: String) -> Result<Vec<TrashItem>, KiokuError> {
         }
         items.push(TrashItem {
             path: group.path.clone(),
+            title: title_when_gone(&root, group),
             is_database: group.is_database,
             version: Some(deletion.version.clone()),
             message: Some(deletion.message.clone()),
@@ -226,7 +248,7 @@ fn find(root: &Path, path: &str, version: Option<&str>) -> Result<Group, KiokuEr
         .ok_or_else(|| {
             KiokuError::new(
                 ErrorKind::NotFound,
-                format!("{} isn't in Trash any more", title_of(path)),
+                format!("{} isn't in Trash any more", stem_of(path)),
             )
         });
 }

@@ -70,13 +70,30 @@ export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): 
 
 /**
  * Renames a page back to where it was in the last version, which points the links the rename changed back at it
- * too, then puts its text back. Undo in the toast renames it again with the text it had.
+ * too, then puts its text back. A page whose links are then all that differs from its last version gets that
+ * version back, so a link written by the page's title reads as it did. Undo in the toast renames it again with the
+ * text it had.
  */
 async function discardRename(workspace: WorkspaceCx, path: string, from: string): Promise<boolean> {
 	const text = isText(path) ? await readText(workspace, path) : null;
 	const discard = async (): Promise<void> => {
-		await workspace.renameTo(path, from);
+		let rewritten: string[] = [];
+		await workspace.renameTo(path, from, (paths) => (rewritten = paths));
 		await workspace.revert(from);
+		for (const other of rewritten.filter((p) => p !== from && /\.md$/i.test(p))) {
+			const [now, last] = await Promise.all([
+				readText(workspace, other),
+				commands.readBlob(workspace.root, `HEAD:${other}`).catch(() => null)
+			]);
+			if (
+				now != null &&
+				last != null &&
+				now !== last &&
+				withoutLinkTargets(now) === withoutLinkTargets(last)
+			) {
+				await workspace.revert(other);
+			}
+		}
 	};
 	try {
 		await discard();
@@ -159,6 +176,11 @@ export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): 
 			tellError(`Couldn't discard ${pageTitle(item.path)}`, error);
 		}
 	}
+}
+
+/** `text` with every `[[link]]`'s target left out, its `#heading` and `|label` kept */
+function withoutLinkTargets(text: string): string {
+	return text.replace(/\[\[([^\]#|\n]*)([^\]\n]*)\]\]/g, '[[$2]]');
 }
 
 async function readText(workspace: WorkspaceCx, path: string): Promise<string | null> {

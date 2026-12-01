@@ -1,4 +1,4 @@
-kioku: database@2
+$kioku: database@2
 properties:
   - name: Date
     type: date

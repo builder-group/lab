@@ -26,7 +26,10 @@ test.describe('markdown mode', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Garden plan.md', '---\nstatus: draft\n---\nTomatoes along the fence.\n');
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\nstatus: draft\n---\nTomatoes along the fence.\n'
+		);
 		workspace.commit('Plan the garden');
 		await openPage(page, workspace, 'Garden plan');
 		await page.keyboard.press('Meta+Shift+i');
@@ -48,8 +51,8 @@ test.describe('markdown mode', () => {
 		await page.keyboard.press('End');
 		await page.keyboard.type(' And basil.');
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
-			.toBe('---\nstatus: done\n---\nTomatoes along the fence. And basil.\n');
+			.poll(() => workspace.read('garden-plan.md'))
+			.toBe('---\ntitle: Garden plan\nstatus: done\n---\nTomatoes along the fence. And basil.\n');
 		// The panel's properties follow the text
 		await expect(properties.getByRole('listitem', { name: 'status' })).toContainText('done');
 
@@ -66,8 +69,9 @@ test.describe('markdown mode', () => {
 		workspace
 	}) => {
 		// Spacing and line endings as another editor left them
-		const text = '---\r\nStatus:   Draft\r\n---\r\n\n\nTomatoes along the fence.\n\n* Peas\n';
-		await workspace.write('Garden plan.md', text);
+		const text =
+			'---\r\ntitle: Garden plan\r\nStatus:   Draft\r\n---\r\n\n\nTomatoes along the fence.\n\n* Peas\n';
+		await workspace.write('garden-plan.md', text);
 		workspace.commit('Plan the garden');
 		await openPage(page, workspace, 'Garden plan');
 
@@ -75,7 +79,7 @@ test.describe('markdown mode', () => {
 		await expect(markdownText(page)).toContainText('Status:   Draft');
 		await page.keyboard.press('Meta+Shift+Backslash');
 		await expect(editor(page)).toBeVisible();
-		expect(await workspace.read('Garden plan.md')).toBe(text);
+		expect(await workspace.read('garden-plan.md')).toBe(text);
 
 		// A line the page's editor has no form for, typed as text, stays as typed after an edit in the page
 		await page.keyboard.press('Meta+Shift+Backslash');
@@ -84,16 +88,16 @@ test.describe('markdown mode', () => {
 		// As typed, without the Markdown keys continuing the list
 		await page.keyboard.insertText('\n\n<!-- Ask about the seeds -->');
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
+			.poll(() => workspace.read('garden-plan.md'))
 			.toBe(`${text}\n<!-- Ask about the seeds -->\n`);
 		await page.getByRole('button', { name: 'Done', exact: true }).click();
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('fence. Beans.');
-		const saved = await workspace.read('Garden plan.md');
+		await expect.poll(() => workspace.read('garden-plan.md')).toContain('fence. Beans.');
+		const saved = await workspace.read('garden-plan.md');
 		expect(saved).toContain('\n<!-- Ask about the seeds -->\n');
-		expect(saved.startsWith('---\r\nStatus:   Draft\r\n---\r\n')).toBe(true);
+		expect(saved.startsWith('---\r\ntitle: Garden plan\r\nStatus:   Draft\r\n---\r\n')).toBe(true);
 	});
 
 	test("should merge an agent's write into the text, keeping the caret", async ({
@@ -101,8 +105,8 @@ test.describe('markdown mode', () => {
 		workspace
 	}) => {
 		await workspace.write(
-			'Garden plan.md',
-			'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n'
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n'
 		);
 		workspace.commit();
 		await openPage(page, workspace, 'Garden plan');
@@ -115,7 +119,7 @@ test.describe('markdown mode', () => {
 		await workspace
 			.agent()
 			.replace(
-				'Garden plan.md',
+				'garden-plan.md',
 				'Water on Sundays.',
 				'Water on Sundays and Wednesdays.',
 				'Dry summer'
@@ -123,9 +127,9 @@ test.describe('markdown mode', () => {
 		await expect(markdownText(page)).toContainText('Water on Sundays and Wednesdays.');
 		await page.keyboard.type(' Corn.');
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
+			.poll(() => workspace.read('garden-plan.md'))
 			.toBe(
-				'Tomatoes along the fence. Beans. Corn.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n'
+				'---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans. Corn.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n'
 			);
 	});
 
@@ -182,8 +186,8 @@ test.describe('markdown mode', () => {
 		await expect(markdownText(page)).toHaveAttribute('contenteditable', 'true');
 
 		await workspace.write(
-			'Garden plan.md',
-			'Tomatoes along the fence.\n\nAnother app added peppers.\n'
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nAnother app added peppers.\n'
 		);
 		await expect(page.getByRole('toolbar', { name: 'Changed outside Kioku' })).toBeVisible();
 		await expect(markdownText(page)).toContainText('Another app added peppers.');

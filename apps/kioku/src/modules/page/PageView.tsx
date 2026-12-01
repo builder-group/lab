@@ -29,20 +29,19 @@ import {
 	type TPageRender
 } from '../source-control';
 import {
-	baseName,
 	frontmatterText,
 	iconBase,
 	imagePath,
 	isImageIcon,
 	isPeekClick,
 	isTemplatePath,
-	isUntitledName,
 	openTargetOf,
 	pageText,
 	pageTitle,
 	parentPath,
 	propertyChange,
 	templateDatabase,
+	titleOf,
 	useWorkspace,
 	type PageCx,
 	type TOpenTarget,
@@ -368,6 +367,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 						<KernelEditor
 							initial={file.body}
 							path={path}
+							hasTitleKey={Object.hasOwn(file.properties, 'title')}
 							readOnly={isOutside || isLocked}
 							handleRef={editorRef}
 							onReady={(handle) => {
@@ -382,7 +382,9 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								return focusTitle != null;
 							}}
 							watchLinkIcon={(value, onIcon) =>
-								workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link)))
+								workspace.watchLink(path, value, (link) =>
+									onIcon(linkIcon(workspace, link), linkTitle(link))
+								)
 							}
 							lastEdit={lastEdit}
 							moveTo={async (target, markdown) => ({
@@ -514,7 +516,9 @@ export const PagePart: React.FC<TPagePartProps> = (props) => {
 			onChange={() => {}}
 			onOpenLink={(value) => void workspace.openLink(value, 'current-tab', path)}
 			watchLinkIcon={(value, onIcon) =>
-				workspace.watchLink(path, value, (link) => onIcon(linkIcon(workspace, link)))
+				workspace.watchLink(path, value, (link) =>
+					onIcon(linkIcon(workspace, link), linkTitle(link))
+				)
 			}
 			imageUrl={(src) => {
 				const media = imagePath(path, src);
@@ -608,6 +612,11 @@ function clickedLink(e: React.MouseEvent): HTMLElement | null {
  * more than one page fits, how many. A link to a database without an icon shows none, as Notion's do, rather than
  * the page glyph.
  */
+/** The title of the page or database a link names, as it shows, `null` while it names no one page */
+function linkTitle(link: TWatchedLink): string | null {
+	return link.target.kind === 'page' ? pageTitle(link.target.path) : null;
+}
+
 function linkIcon(workspace: WorkspaceCx, link: TWatchedLink): TLinkIcon | null {
 	const { target, icon, iconOwner, isDatabase } = link;
 	if (target.kind === 'ambiguous') {
@@ -661,9 +670,8 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 	const { page, path, readOnly = false, isSmall = false, focusRef, onDown } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
-	const name = baseName(path);
-	const title = isUntitledName(name) ? '' : name;
-	const isDated = pageTitle(path) !== name;
+	const title = titleOf(path);
+	const isDated = title !== '' && pageTitle(path) !== title;
 	const [draft, setDraft] = React.useState(title);
 	const [draftFor, setDraftFor] = React.useState(title);
 	const [refusal, setRefusal] = React.useState<string | null>(null);

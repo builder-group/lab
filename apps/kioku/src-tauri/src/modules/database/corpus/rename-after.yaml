@@ -1,4 +1,4 @@
-kioku: database@1
+$kioku: database@1
 # Films and series. The window renames Director to Directed by in this file: rename-after.yaml is its output.
 properties:
   - name: Directed by

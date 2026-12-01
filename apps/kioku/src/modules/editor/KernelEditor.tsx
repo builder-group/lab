@@ -68,6 +68,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 		linkPreview,
 		videoPlayer,
 		isTemplate = false,
+		hasTitleKey = false,
 		viewStateKey,
 		DatabaseView = NoDatabaseView,
 		LinkSearchPopup = NoLinkSearchPopup,
@@ -79,6 +80,8 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	} = props;
 	const rootRef = React.useRef<HTMLDivElement>(null);
 	const frameRef = React.useRef<HTMLDivElement>(null);
+	// Read when text comes in, which a retitle that adds `title:` follows
+	const handleHasTitleKey = useEventCallback(() => hasTitleKey);
 	const handleChange = useEventCallback(onChange);
 	const handleLastEdit = useEventCallback(lastEdit);
 	const handleMoveTo = useEventCallback(moveTo);
@@ -228,6 +231,7 @@ export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 			],
 			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
 			isReadOnly: () => link.isReadOnly,
+			hasTitleKey: () => handleHasTitleKey(),
 			onLeaveTop: () => handleLeaveTop(),
 			onChange: (text) => handleChange(text),
 			onError: (error) =>
@@ -321,6 +325,8 @@ export interface TKernelEditorProps {
 	isPart?: boolean;
 	/** The part's text before a change, to mark what changed in it with `markChanges` */
 	before?: string;
+	/** Whether the page has `title:`, so its text's leading level-1 heading shows, see `TKernelEditorOptions` */
+	hasTitleKey?: boolean;
 	/** Decorates the changes from one document to the other, the review's `pageMarkDecorations` */
 	markChanges?: (before: ProseNode, after: ProseNode) => Decoration[];
 	/** The page's text, once typing pauses */

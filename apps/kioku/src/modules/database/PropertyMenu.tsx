@@ -31,7 +31,7 @@ import {
 } from '@/components';
 import { DATABASE_FILE } from '@/environment';
 import { cn } from '@/lib';
-import { joinPath, useWorkspace } from '../workspace';
+import { joinPath, titleOf, useWorkspace } from '../workspace';
 import { AddPropertyPopover } from './AddProperty';
 import {
 	CALCULATIONS,
@@ -644,7 +644,7 @@ const PropertySettings: React.FC<{
 						<Input
 							size="sm"
 							defaultValue={property.reverse ?? ''}
-							placeholder={`Not on ${target?.split('/').pop() ?? 'the other side'}`}
+							placeholder={`Not on ${target != null ? titleOf(target) : 'the other side'}`}
 							aria-label="Name on the related database"
 							onBlur={(e) => set({ reverse: e.currentTarget.value.trim() || null })}
 							className="min-w-0 flex-1"

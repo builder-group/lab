@@ -84,7 +84,7 @@ test.describe('startup', () => {
 
 	test('should say why a workspace couldn’t open', async ({ page, workspace }) => {
 		// A file where the folder should be
-		const blocked = path.join(workspace.root, 'Welcome.md', 'Notes');
+		const blocked = path.join(workspace.root, 'welcome.md', 'Notes');
 		await fs.access(path.dirname(blocked));
 		await page.goto(`/?workspace=${encodeURIComponent(blocked)}`);
 

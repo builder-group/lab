@@ -45,12 +45,14 @@ async function drag(
 	await page.mouse.up();
 }
 
+const TRIPS = '---\ntitle: Trips\n---\nWhere we went.\n';
+
 async function trips(workspace: TWorkspace): Promise<void> {
-	await fs.mkdir(path.join(workspace.root, 'Trips'));
-	await workspace.write('Trips.md', 'Where we went.\n');
-	await workspace.write('Trips/Lisbon.md', 'Trams.\n');
-	await workspace.write('Trips/Porto.md', 'Bridges.\n');
-	await workspace.write('Notes.md', 'Notes.\n');
+	await fs.mkdir(path.join(workspace.root, 'trips'));
+	await workspace.write('trips.md', TRIPS);
+	await workspace.write('trips/lisbon.md', '---\ntitle: Lisbon\n---\nTrams.\n');
+	await workspace.write('trips/porto.md', '---\ntitle: Porto\n---\nBridges.\n');
+	await workspace.write('notes.md', '---\ntitle: Notes\n---\nNotes.\n');
 	workspace.commit('Add trips');
 }
 
@@ -66,29 +68,29 @@ test.describe('sidebar drag', () => {
 
 		// At the top level, even where its title would sort first
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
-		await expect.poll(() => workspace.exists('Untitled.md')).toBe(true);
+		await expect.poll(() => workspace.exists('untitled.md')).toBe(true);
 		await expect(title).toHaveValue('');
 		await title.fill('Apples');
 		await title.press('Enter');
-		await expect.poll(() => workspace.exists('Apples.md')).toBe(true);
+		await expect.poll(() => workspace.exists('apples.md')).toBe(true);
 		await expect.poll(async () => (await titles(tree)).at(-1)).toBe('Apples');
 
 		// Inside a page, which keeps the order
 		await row(tree, 'Trips').hover();
 		await row(tree, 'Trips').getByRole('button', { name: 'New page inside' }).click();
-		await expect.poll(() => workspace.exists('Trips/Untitled.md')).toBe(true);
+		await expect.poll(() => workspace.exists('trips/untitled.md')).toBe(true);
 		await expect(title).toHaveValue('');
 		await title.fill('Algarve');
 		await title.press('Enter');
-		await expect.poll(() => workspace.exists('Trips/Algarve.md')).toBe(true);
+		await expect.poll(() => workspace.exists('trips/algarve.md')).toBe(true);
 		await expect
 			.poll(async () =>
 				(await titles(tree)).filter((t) => ['Algarve', 'Lisbon', 'Porto'].includes(t))
 			)
 			.toEqual(['Lisbon', 'Porto', 'Algarve']);
 		await expect
-			.poll(() => workspace.read('Trips.md'))
-			.toBe('---\norder:\n  - Lisbon\n  - Porto\n  - Algarve\n---\nWhere we went.\n');
+			.poll(() => workspace.read('trips.md'))
+			.toBe('---\ntitle: Trips\norder:\n  - lisbon\n  - porto\n  - algarve\n---\nWhere we went.\n');
 	});
 
 	test('should reorder, nest and unnest pages, keeping the order in the parent @smoke', async ({
@@ -109,20 +111,20 @@ test.describe('sidebar drag', () => {
 			.poll(async () => (await titles(tree)).filter((t) => t === 'Porto' || t === 'Lisbon'))
 			.toEqual(['Porto', 'Lisbon']);
 		await expect
-			.poll(() => workspace.read('Trips.md'))
-			.toBe('---\norder:\n  - Porto\n---\nWhere we went.\n');
+			.poll(() => workspace.read('trips.md'))
+			.toBe('---\ntitle: Trips\norder:\n  - porto\n---\nWhere we went.\n');
 
 		// On a page: it goes inside it
 		await drag(page, row(tree, 'Notes'), row(tree, 'Garden plan'), 'inside');
-		await expect.poll(() => workspace.exists('Garden plan/Notes.md')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-plan/notes.md')).toBe(true);
 		await expect(row(tree, 'Notes')).toBeVisible();
 
 		// Out to the top level, before a page there
 		await drag(page, row(tree, 'Lisbon'), row(tree, 'Garden plan'), 'before');
-		await expect.poll(() => workspace.exists('Lisbon.md')).toBe(true);
+		await expect.poll(() => workspace.exists('lisbon.md')).toBe(true);
 		await expect
-			.poll(() => workspace.read('Trips.md'))
-			.toBe('---\norder:\n  - Porto\n---\nWhere we went.\n');
+			.poll(() => workspace.read('trips.md'))
+			.toBe('---\ntitle: Trips\norder:\n  - porto\n---\nWhere we went.\n');
 		await expect
 			.poll(async () => {
 				const shown = await titles(tree);
@@ -131,18 +133,18 @@ test.describe('sidebar drag', () => {
 			.toBe(1);
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toContain('order:\n  - Lisbon\n');
+			.toContain('order:\n  - lisbon\n');
 
 		// Never into itself or a page inside it
 		await drag(page, row(tree, 'Trips'), row(tree, 'Porto'), 'inside');
 		await expect(row(tree, 'Trips')).toBeVisible();
-		expect(await workspace.exists('Trips.md')).toBe(true);
+		expect(await workspace.exists('trips.md')).toBe(true);
 
 		// Escape puts it back where it was
 		await drag(page, row(tree, 'Porto'), row(tree, 'Welcome'), 'inside', true);
 		await expect(row(tree, 'Porto')).toBeVisible();
-		expect(await workspace.exists('Trips/Porto.md')).toBe(true);
-		expect(await workspace.exists('Welcome/Porto.md')).toBe(false);
+		expect(await workspace.exists('trips/porto.md')).toBe(true);
+		expect(await workspace.exists('welcome/porto.md')).toBe(false);
 	});
 
 	test('should undo a drag with its parents as they were, and undo a Trash where it was trashed from', async ({
@@ -160,45 +162,45 @@ test.describe('sidebar drag', () => {
 
 		// Onto a page that lists none: its file stays as it was, and ⌘Z and ⌘⇧Z move it out and in again
 		await drag(page, row(tree, 'Notes'), row(tree, 'Trips'), 'inside');
-		await expect.poll(() => workspace.exists('Trips/Notes.md')).toBe(true);
+		await expect.poll(() => workspace.exists('trips/notes.md')).toBe(true);
 		await undo();
-		await expect.poll(() => workspace.exists('Notes.md')).toBe(true);
-		expect(await workspace.exists('Trips/Notes.md')).toBe(false);
+		await expect.poll(() => workspace.exists('notes.md')).toBe(true);
+		expect(await workspace.exists('trips/notes.md')).toBe(false);
 		await undo('Meta+Shift+z');
-		await expect.poll(() => workspace.exists('Trips/Notes.md')).toBe(true);
+		await expect.poll(() => workspace.exists('trips/notes.md')).toBe(true);
 		await undo();
-		await expect.poll(() => workspace.exists('Notes.md')).toBe(true);
+		await expect.poll(() => workspace.exists('notes.md')).toBe(true);
 		await settled(page);
-		expect(await workspace.read('Trips.md')).toBe('Where we went.\n');
+		expect(await workspace.read('trips.md')).toBe(TRIPS);
 		expect(await workspace.exists('kioku.yaml')).toBe(false);
 
 		// Moved to Trash after the undo, ⌘Z brings it back at the top level, where it was trashed from
 		await row(tree, 'Notes').hover();
 		await row(tree, 'Notes').getByRole('button', { name: 'More' }).click();
 		await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
-		await expect.poll(() => workspace.exists('Notes.md')).toBe(false);
+		await expect.poll(() => workspace.exists('notes.md')).toBe(false);
 		await undo();
-		await expect.poll(() => workspace.exists('Notes.md')).toBe(true);
+		await expect.poll(() => workspace.exists('notes.md')).toBe(true);
 		await settled(page);
-		expect(await workspace.exists('Trips/Notes.md')).toBe(false);
+		expect(await workspace.exists('trips/notes.md')).toBe(false);
 
 		// Between two pages: the parent lists only what the place needs, and ⌘Z leaves it byte for byte as it was.
 		// Trips is open since the first drop.
 		await expect(row(tree, 'Lisbon')).toBeVisible();
 		await drag(page, row(tree, 'Notes'), row(tree, 'Lisbon'), 'before');
 		await expect
-			.poll(() => workspace.read('Trips.md'))
-			.toBe('---\norder:\n  - Notes\n---\nWhere we went.\n');
+			.poll(() => workspace.read('trips.md'))
+			.toBe('---\ntitle: Trips\norder:\n  - notes\n---\nWhere we went.\n');
 		await undo();
-		await expect.poll(() => workspace.exists('Notes.md')).toBe(true);
-		await expect.poll(() => workspace.read('Trips.md')).toBe('Where we went.\n');
+		await expect.poll(() => workspace.exists('notes.md')).toBe(true);
+		await expect.poll(() => workspace.read('trips.md')).toBe(TRIPS);
 	});
 
 	test('should favorite a page dropped among Favorites, in that place', async ({
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', 'kioku: workspace@1\nfavorites:\n  - Garden plan.md\n');
+		await workspace.write('kioku.yaml', '$kioku: workspace@1\nfavorites:\n  - garden-plan.md\n');
 		workspace.commit('Pin the garden');
 		await workspace.open(page);
 		const favorites = sidebar(page).getByRole('tree', { name: 'Favorites' });
@@ -207,7 +209,7 @@ test.describe('sidebar drag', () => {
 		await expect.poll(() => titles(favorites)).toEqual(['Welcome', 'Garden plan']);
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('kioku: workspace@1\nfavorites:\n  - Welcome.md\n  - Garden plan.md\n');
+			.toBe('$kioku: workspace@1\nfavorites:\n  - welcome.md\n  - garden-plan.md\n');
 		// The page stays where it is
 		await expect(row(pages(page), 'Welcome')).toBeVisible();
 

@@ -1,4 +1,4 @@
-kioku: database@1
+$kioku: database@1
 properties:
   - name: Task count
     type: rollup

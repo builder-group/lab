@@ -14,6 +14,11 @@ const TOUR = [
 	'Backup'
 ];
 
+/** A tour page's file name, its title as a slug */
+function fileOf(title: string): string {
+	return title.toLowerCase().replaceAll(' ', '-');
+}
+
 test.describe('tour', () => {
 	test('should open a new workspace on the tour and show every page of it without errors', async ({
 		page
@@ -31,13 +36,13 @@ test.describe('tour', () => {
 			await page.goto(`/?workspace=${encodeURIComponent(root)}`);
 			// A new workspace opens on the welcome page rather than today's journal page
 			await expect(title).toHaveValue('Welcome to Kioku');
-			await expectLinksResolve(root, 'Welcome to Kioku.md');
+			await expectLinksResolve(root, 'welcome-to-kioku.md');
 
 			for (const name of TOUR) {
 				await editor(page).getByRole('link', { name, exact: true }).click();
 				await expect(title).toHaveValue(name);
 				await expect(editor(page)).not.toBeEmpty();
-				await expectLinksResolve(root, `Welcome to Kioku/${name}.md`);
+				await expectLinksResolve(root, `welcome-to-kioku/${fileOf(name)}.md`);
 				await sidebar(page)
 					.getByRole('treeitem', { name: 'Welcome to Kioku', exact: true })
 					.click();
@@ -52,12 +57,12 @@ test.describe('tour', () => {
 			await expect(page.getByRole('alert')).toHaveCount(0);
 			expect(errors).toEqual([]);
 			// Reading the tour writes nothing: no page made by a link, no page saved
-			const files = await fs.readdir(path.join(root, 'Welcome to Kioku'));
+			const files = await fs.readdir(path.join(root, 'welcome-to-kioku'));
 			expect(files.sort()).toEqual(
-				[...TOUR.map((name) => `${name}.md`), 'Images and files'].sort()
+				[...TOUR.map((name) => `${fileOf(name)}.md`), 'images-and-files'].sort()
 			);
 			// The media page's files are the tour's own: its bookmark and embed fetched nothing on open
-			const media = await fs.readdir(path.join(root, 'Welcome to Kioku/Images and files'));
+			const media = await fs.readdir(path.join(root, 'welcome-to-kioku/images-and-files'));
 			expect(media.sort()).toEqual(
 				[
 					'Lake at dawn.svg',

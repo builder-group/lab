@@ -10,8 +10,9 @@ use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
 use crate::modules::pages::links;
+use crate::modules::pages::resolve::IndexPages;
 use kioku_format::frontmatter;
-use kioku_format::names;
+use kioku_format::links::Resolved;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::collections::HashMap;
@@ -129,13 +130,21 @@ pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> 
     // Written from the text read here, so an agent's write to the row that lands in between merges with it
     let text = files::read(&root, &file)?;
     let (properties, _) = frontmatter::parse(&text);
-    let mut targets: Vec<String> =
-        links::in_value(properties.get(&relation).unwrap_or(&Value::Null))
+    let listed = links::in_value(properties.get(&relation).unwrap_or(&Value::Null));
+    // The links that name the other row are taken out, and it is linked in the form writers write
+    let (mut targets, form) = index::with_index(&root, |conn| {
+        index::refresh(conn, &root, None)?;
+        let pages = IndexPages::new(conn, &schemas);
+        let named = Resolved::Page(other.clone());
+        let kept: Vec<String> = listed
             .into_iter()
-            .filter(|t| !links::names(t, &other))
+            .filter(|t| kioku_format::links::resolve(&pages, &file, t) != named)
             .collect();
+        let form = kioku_format::links::file_form(&pages, &file, &other);
+        return pages.checked((kept, form));
+    })?;
     if linked {
-        targets.push(names::title_of(&other).to_string());
+        targets.push(form);
     }
     // One link as a value, several as a list, none removes the property
     let mut links: Vec<Value> = targets
@@ -396,14 +405,14 @@ mod tests {
         let template = "---\n# preset\nTerm: Short\nStarted: {{date:iso}}\nTopic: {{title}} plan\n---\n## {{date}}\n";
         write_text(
             root.clone(),
-            "Templates/Goals/Quarter.md".into(),
+            "Goals/_templates/Quarter.md".into(),
             template.into(),
         )
         .unwrap();
         let other = "---\nTerm: Short\n---\n";
         write_text(
             root.clone(),
-            "Templates/Pillars/Area.md".into(),
+            "Pillars/_templates/Area.md".into(),
             other.into(),
         )
         .unwrap();
@@ -416,11 +425,11 @@ mod tests {
             None,
         )
         .unwrap();
-        assert!(renamed.contains(&"Templates/Goals/Quarter.md".to_string()));
+        assert!(renamed.contains(&"Goals/_templates/Quarter.md".to_string()));
         let expected = template.replace("Term:", "Horizon:");
-        assert_eq!(read(&dir, "Templates/Goals/Quarter.md"), expected);
+        assert_eq!(read(&dir, "Goals/_templates/Quarter.md"), expected);
         // Another database's templates keep their own property
-        assert_eq!(read(&dir, "Templates/Pillars/Area.md"), other);
+        assert_eq!(read(&dir, "Pillars/_templates/Area.md"), other);
 
         rename_option(
             root.clone(),
@@ -432,7 +441,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!(
-            read(&dir, "Templates/Goals/Quarter.md"),
+            read(&dir, "Goals/_templates/Quarter.md"),
             expected.replace("Short", "Near")
         );
     }

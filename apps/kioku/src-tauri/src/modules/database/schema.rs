@@ -140,6 +140,8 @@ pub struct Schema {
     pub properties: Vec<Property>,
     /// The database's `icon:`, which the sidebar and links show
     pub icon: Option<String>,
+    /// `title:` of its `database.yaml`, else its folder's name
+    pub title: String,
 }
 
 impl Schema {
@@ -185,7 +187,7 @@ impl Schemas {
         let mut definitions = HashMap::new();
         for folder in found {
             let entry = match texts.get(&folder) {
-                Some(text) => Entry::new(definition::parse(text)),
+                Some(text) => Entry::new(definition::parse(text), &folder),
                 None => cached(cache, root, &folder, pending.as_ref()),
             };
             databases.insert(folder.clone(), entry.schema);
@@ -216,16 +218,17 @@ impl Schemas {
         return self.databases.get(folder);
     }
 
-    /// A database named by folder path, or by its folder name when that is unique
+    /// A database named by its folder's path, as a view's `database:` names it, or by its folder's name or its title
+    /// when only one database has it, compared as names (`kioku_format::links`)
     pub fn find_folder(&self, name: &str) -> Option<String> {
+        use kioku_format::names::{name_of, same};
         let name = name.trim_matches('/');
-        if self.databases.contains_key(name) {
-            return Some(name.to_string());
+        if let Some(folder) = self.databases.keys().find(|folder| same(folder, name)) {
+            return Some(folder.clone());
         }
-        let mut matches = self
-            .databases
-            .keys()
-            .filter(|folder| folder.rsplit('/').next() == Some(name));
+        let mut matches = self.databases.iter().filter_map(|(folder, schema)| {
+            return (same(name_of(folder), name) || same(&schema.title, name)).then_some(folder);
+        });
         let first = matches.next()?;
         return if matches.next().is_none() {
             Some(first.clone())
@@ -299,8 +302,8 @@ struct Entry {
 }
 
 impl Entry {
-    fn new(definition: Definition) -> Entry {
-        let schema = from_definition(&definition);
+    fn new(definition: Definition, folder: &str) -> Entry {
+        let schema = from_definition(&definition, folder);
         return Entry {
             definition: Arc::new(definition),
             schema,
@@ -328,9 +331,10 @@ fn cached(
             return entry.clone();
         }
     }
-    let entry = Entry::new(definition::parse(
-        &fs::read_to_string(&path).unwrap_or_default(),
-    ));
+    let entry = Entry::new(
+        definition::parse(&fs::read_to_string(&path).unwrap_or_default()),
+        folder,
+    );
     cache.insert(folder.to_string(), (stamp, entry.clone()));
     return entry;
 }
@@ -349,10 +353,10 @@ fn touches(pending: &Pending, folder: &str) -> bool {
 /// Reads one `database.yaml` as the index needs it
 #[cfg(test)]
 pub fn parse(text: &str) -> Schema {
-    return from_definition(&definition::parse(text));
+    return from_definition(&definition::parse(text), "");
 }
 
-fn from_definition(definition: &Definition) -> Schema {
+fn from_definition(definition: &Definition, folder: &str) -> Schema {
     let properties = definition
         .properties
         .iter()
@@ -364,6 +368,10 @@ fn from_definition(definition: &Definition) -> Schema {
     return Schema {
         properties,
         icon: definition.icon.clone(),
+        title: definition
+            .title
+            .clone()
+            .unwrap_or_else(|| kioku_format::names::name_of(folder).to_string()),
     };
 }
 

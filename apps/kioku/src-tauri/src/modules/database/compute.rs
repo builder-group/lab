@@ -21,7 +21,10 @@ use std::rc::Rc;
 
 pub struct Table {
     pub rows: Vec<TableRow>,
+    /// Rows by title, as names compare
     by_key: HashMap<String, Vec<usize>>,
+    /// Rows by file name without `.md`, as names compare
+    by_name: HashMap<String, Vec<usize>>,
     pub by_path: HashMap<String, usize>,
 }
 
@@ -29,7 +32,7 @@ pub struct TableRow {
     pub id: i64,
     pub path: String,
     pub title: String,
-    /// The title without case or accents, which links match and reverse lists sort by
+    /// The title as names compare, which links match and reverse lists sort by
     key: String,
     /// Frontmatter as JSON, parsed on first use: a query showing 100 of 10,000 rows reads only those
     json: String,
@@ -47,13 +50,16 @@ impl TableRow {
 }
 
 impl Table {
-    /// The row a link names, by title within this database
+    /// The row a relation's link names within this database, by its path or file name, else by its title, as
+    /// `kioku_format::links` reads a link
     fn resolve(&self, target: &str) -> Option<usize> {
-        let candidates = self.by_key.get(&links::key(target))?;
-        return candidates
-            .iter()
-            .copied()
-            .find(|&i| links::names(target, &self.rows[i].path));
+        let by_name = self.by_name.get(&links::name_key(target)).and_then(|rows| {
+            return rows
+                .iter()
+                .copied()
+                .find(|&i| links::names_by_path(target, &self.rows[i].path));
+        });
+        return by_name.or_else(|| self.by_key.get(&fold(target))?.first().copied());
     }
 }
 
@@ -123,14 +129,20 @@ impl<'a> Engine<'a> {
             .collect::<Result<Vec<_>, _>>()
             .map_err(sql)?;
         let mut by_key: HashMap<String, Vec<usize>> = HashMap::new();
+        let mut by_name: HashMap<String, Vec<usize>> = HashMap::new();
         let mut by_path = HashMap::new();
         for (i, row) in rows.iter().enumerate() {
             by_key.entry(row.key.clone()).or_default().push(i);
+            by_name
+                .entry(fold(kioku_format::names::stem_of(&row.path)))
+                .or_default()
+                .push(i);
             by_path.insert(row.path.clone(), i);
         }
         let table = Rc::new(Table {
             rows,
             by_key,
+            by_name,
             by_path,
         });
         self.tables.insert(folder.to_string(), table.clone());
@@ -217,7 +229,7 @@ impl<'a> Engine<'a> {
                             Some(j) => page_val(&target.rows[j]),
                             None => Val::Page {
                                 path: String::new(),
-                                title: links::title(t).to_string(),
+                                title: links::last_part(t).to_string(),
                             },
                         })
                         .collect(),

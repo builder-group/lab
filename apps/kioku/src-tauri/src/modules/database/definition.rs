@@ -27,7 +27,9 @@ pub struct Database {
     pub reverse: Vec<DatabaseProperty>,
     /// Never empty: a database without saved views has one, All, that shows every row
     pub views: Vec<DatabaseView>,
-    /// The template New starts from, by its name in `Templates/<database name>/`
+    /// `title:` of its `database.yaml`, else its folder's name, as `title::of_database` reads it
+    pub title: String,
+    /// The template New starts from, by its name in the database's `_templates/`
     #[specta(optional)]
     pub default_template: Option<String>,
     /// The templates that make a page every day, week, month, quarter or year
@@ -41,7 +43,7 @@ pub struct Database {
     /// Where the cover's image is cut, from 0 for its top to 1 for its bottom, from `cover_position:`
     #[specta(optional)]
     pub cover_position: Option<f64>,
-    /// The format version from `kioku: database@N`, 1 without a tag
+    /// The format version from `$kioku: database@N`, the current one without a tag
     pub version: u32,
     /// A newer format than this build reads: shown, never written
     pub is_read_only: bool,
@@ -423,7 +425,7 @@ pub struct ViewGroupBy {
 /// A template that makes a page every period, from `templates: repeat:`
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct Repeat {
-    /// The template's name in `Templates/<database name>/`
+    /// The template's name in the database's `_templates/`
     pub template: String,
     pub every: Period,
     /// `on:` of a weekly repeat: the days a page is due, Monday when left out
@@ -491,7 +493,7 @@ pub struct Diagnostic {
 pub enum DiagnosticKind {
     /// The file doesn't read as a YAML mapping, so it reads as an empty database
     Syntax,
-    /// The `kioku:` tag names another kind of file or a newer version
+    /// The `$kioku:` tag names another kind of file, or a version this build doesn't write
     Format,
     /// A key Kioku doesn't read, kept in the file as written
     UnknownKey,
@@ -521,6 +523,8 @@ pub struct Definition {
     pub written_views: Vec<(String, Value)>,
     pub default_template: Option<String>,
     pub repeats: Vec<Repeat>,
+    /// `title:`, the database's title, which its folder's name follows
+    pub title: Option<String>,
     pub icon: Option<String>,
     pub cover: Option<String>,
     pub cover_position: Option<f64>,
@@ -532,6 +536,7 @@ pub struct Definition {
 
 const TOP_KEYS: &[&str] = &[
     format::TAG_KEY,
+    kioku_format::title::TITLE_KEY,
     "properties",
     "views",
     "templates",
@@ -606,9 +611,10 @@ pub fn parse(text: &str) -> Definition {
         return out;
     };
     let tag = format::read(&doc, Format::Database);
+    let current = Format::Database.current();
     out.version = tag.version;
-    out.is_read_only = tag.is_newer;
-    if tag.is_newer {
+    out.is_read_only = tag.is_newer(current);
+    if tag.is_newer(current) {
         out.diagnostics.push(problem(
             DiagnosticKind::Format,
             format::newer_message("This database", Format::Database, tag.version),
@@ -678,6 +684,12 @@ pub fn parse(text: &str) -> Definition {
     }
 
     read_templates(&doc, &mut out);
+    out.title = match &doc[kioku_format::title::TITLE_KEY] {
+        Yaml::String(title) => Some(title.clone()),
+        Yaml::Null => Some(String::new()),
+        Yaml::BadValue => None,
+        other => yaml::key_text(other.clone()),
+    };
     for (key, slot) in [("icon", &mut out.icon), ("cover", &mut out.cover)] {
         *slot = doc[key]
             .as_str()
@@ -1182,6 +1194,7 @@ pub fn database(folder: &str, definition: &Definition, schemas: &Schemas) -> Dat
         properties,
         reverse: reverse_sides(&schema, schemas),
         views: definition.views.clone(),
+        title: schema.title.clone(),
         default_template: definition.default_template.clone(),
         repeats: definition.repeats.clone(),
         icon: definition.icon.clone(),
@@ -1398,6 +1411,7 @@ mod tests {
             "bad-view-type" => include_str!("corpus/bad-view-type.yaml"),
             "missing-tag" => include_str!("corpus/missing-tag.yaml"),
             "newer-tag" => include_str!("corpus/newer-tag.yaml"),
+
             "bad-layouts" => include_str!("corpus/bad-layouts.yaml"),
             _ => unreachable!(),
         };
@@ -1572,7 +1586,7 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_tag_is_version_one_and_a_newer_one_is_read_only() {
+    fn a_missing_tag_is_the_current_version_and_a_newer_one_is_read_only() {
         let missing = corpus("missing-tag");
         assert_eq!((missing.version, missing.is_read_only), (1, false));
         assert_eq!(missing.diagnostics, []);
@@ -1632,21 +1646,25 @@ mod tests {
             "{}",
             broken.message
         );
-        let newer = write(path, "kioku: database@9\n").unwrap_err();
+        let newer = write(path, "$kioku: database@9\n").unwrap_err();
         assert!(newer.message.contains("database@9"), "{}", newer.message);
-        std::fs::write(dir.path().join(path), "kioku: database@2\nproperties: []\n").unwrap();
+        std::fs::write(
+            dir.path().join(path),
+            "$kioku: database@2\nproperties: []\n",
+        )
+        .unwrap();
         crate::modules::files::trust::trust_current(dir.path(), &[path.into()]).unwrap();
         assert_eq!(
             write(path, "properties: []\n").unwrap_err().message,
             "Goals/database.yaml is in a newer format, database@2, than this version of Kioku reads, so it can't be changed here. Update Kioku to change it."
         );
-        let settings = write("kioku.yaml", "kioku: workspace@2\n").unwrap_err();
+        let settings = write("kioku.yaml", "$kioku: workspace@2\n").unwrap_err();
         assert!(
             settings.message.contains("workspace@2"),
             "{}",
             settings.message
         );
-        write("kioku.yaml", "kioku: workspace@1\nfavorites: [Goals]\n").unwrap();
+        write("kioku.yaml", "$kioku: workspace@1\nfavorites: [Goals]\n").unwrap();
     }
 
     #[test]

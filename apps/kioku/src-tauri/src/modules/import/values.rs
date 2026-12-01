@@ -434,7 +434,7 @@ pub fn infer(values: &[&str]) -> Inferred {
 /// Options alphabetically, like Notion lists them when it has no order to go by
 fn sorted_options(uses: BTreeMap<String, usize>) -> Vec<String> {
     let mut options: Vec<String> = uses.into_keys().filter(|k| !k.is_empty()).collect();
-    options.sort_by_key(|o| kioku_format::names::fold(o));
+    options.sort_by_key(|o| crate::common::text::fold(o));
     return options;
 }
 

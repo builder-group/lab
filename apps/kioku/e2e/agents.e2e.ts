@@ -12,7 +12,7 @@ import {
 	windowTabs
 } from './test';
 
-const PEPPERS = 'Tomatoes along the fence.\n\nPeppers by the shed.\n';
+const PEPPERS = '---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeppers by the shed.\n';
 
 /** A changed file's row in Changes */
 function changeRow(page: Page, title: string) {
@@ -31,9 +31,9 @@ test.describe('agent edits', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
-		const answer = await workspace.agent().edit('Garden plan.md', PEPPERS, 'Add the peppers');
+		const answer = await workspace.agent().edit('garden-plan.md', PEPPERS, 'Add the peppers');
 		expect(answer).toContain('Written.');
-		expect(await workspace.read('Garden plan.md')).toBe(PEPPERS);
+		expect(await workspace.read('garden-plan.md')).toBe(PEPPERS);
 		// The open page shows it and stays editable
 		await expect(editor(page)).toContainText('Peppers by the shed.');
 		await expect(editor(page)).toHaveAttribute('contenteditable', 'true');
@@ -48,14 +48,16 @@ test.describe('agent edits', () => {
 		await row.hover();
 		await row.getByRole('button', { name: 'Discard changes' }).click();
 
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
+		await expect
+			.poll(() => workspace.read('garden-plan.md'))
+			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
 		await expect(row).toBeHidden();
 		// Versions is a tab of its own, so the page shows again from Home
 		await sidebarTab(page, 'Home').click();
 		await expect(editor(page)).not.toContainText('Peppers');
 		// Undo in the toast brings it back
 		await page.getByRole('button', { name: 'Undo' }).click();
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(PEPPERS);
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(PEPPERS);
 	});
 
 	test("should keep your typing in the page when discarding an agent's change", async ({
@@ -63,8 +65,8 @@ test.describe('agent edits', () => {
 		workspace
 	}) => {
 		await workspace.write(
-			'Garden plan.md',
-			'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n'
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n'
 		);
 		workspace.commit();
 		await workspace.open(page);
@@ -72,23 +74,24 @@ test.describe('agent edits', () => {
 		await workspace
 			.agent()
 			.edit(
-				'Garden plan.md',
-				'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n',
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n',
 				'Dry summer'
 			);
 		await expect(editor(page)).toContainText('Wednesdays');
 		await editor(page).getByText('Tomatoes along the fence.').click();
 		await page.keyboard.press('End');
 		await page.keyboard.type(' Beans.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans.');
+		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans.');
 
 		await showChanges(page);
 		const row = changeRow(page, 'Garden plan');
 		await row.hover();
 		await row.getByRole('button', { name: 'Discard changes' }).click();
 
-		const yours = 'Tomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays.\n';
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yours);
+		const yours =
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans.\n\nPeas by the gate.\n\nWater on Sundays.\n';
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(yours);
 		// Still your change, no longer the agent's
 		await expect(row.getByRole('img', { name: 'Claude Code' })).toBeHidden();
 		await expect(row.getByLabel('Edited')).toBeVisible();
@@ -102,7 +105,7 @@ test.describe('agent edits', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await workspace.agent().edit('Garden plan.md', PEPPERS, 'Add the peppers you mentioned');
+		await workspace.agent().edit('garden-plan.md', PEPPERS, 'Add the peppers you mentioned');
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
 		await showChanges(page);
 		await changesList(page).getByRole('button', { name: 'Garden plan', exact: true }).click();
@@ -118,7 +121,9 @@ test.describe('agent edits', () => {
 		await expect(page.getByText('Add the peppers you mentioned')).toBeVisible();
 
 		await main.getByRole('button', { name: 'Discard changes' }).click();
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe('Tomatoes along the fence.\n');
+		await expect
+			.poll(() => workspace.read('garden-plan.md'))
+			.toBe('---\ntitle: Garden plan\n---\nTomatoes along the fence.\n');
 		// Discarding leaves Versions on its empty state for the next change, and ⌘W goes back to the page it came from
 		await expect(page.getByRole('tab', { name: 'Changes: Garden plan' })).toBeHidden();
 		await expect(page.getByRole('tab', { name: 'Versions', exact: true }).first()).toBeVisible();
@@ -129,8 +134,8 @@ test.describe('agent edits', () => {
 	test('should discard one of several changes in the review', async ({ page, workspace }) => {
 		await workspace.open(page);
 		const text =
-			'Everything here is a plain file in a folder you own.\n\n- Pages save as you type, instantly\n- Versions are commits\n\nThe pantry still has one jar.\n';
-		await workspace.agent().edit('Welcome.md', text, 'Polish the welcome page');
+			'---\ntitle: Welcome\n---\nEverything here is a plain file in a folder you own.\n\n- Pages save as you type, instantly\n- Versions are commits\n\nThe pantry still has one jar.\n';
+		await workspace.agent().edit('welcome.md', text, 'Polish the welcome page');
 		await showChanges(page);
 		await changesList(page).getByRole('button', { name: 'Welcome', exact: true }).click();
 
@@ -141,8 +146,8 @@ test.describe('agent edits', () => {
 		await changes.first().hover();
 		await changes.first().getByRole('button', { name: 'Discard' }).click();
 
-		await expect.poll(() => workspace.read('Welcome.md')).not.toContain('instantly');
-		expect(await workspace.read('Welcome.md')).toContain('one jar.\n');
+		await expect.poll(() => workspace.read('welcome.md')).not.toContain('instantly');
+		expect(await workspace.read('welcome.md')).toContain('one jar.\n');
 		await expect(changes).toHaveCount(1);
 	});
 
@@ -150,14 +155,17 @@ test.describe('agent edits', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Garden plan.md', 'Tomatoes along the fence.\n\nPeas by the gate.\n');
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n'
+		);
 		workspace.commit();
 		await workspace.open(page);
 		await workspace
 			.agent()
 			.edit(
-				'Garden plan.md',
-				'Tomatoes by the wall.\nBasil beside them.\n\nPeas by the gate.\n',
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\nTomatoes by the wall.\nBasil beside them.\n\nPeas by the gate.\n',
 				'Sunnier'
 			);
 		await showChanges(page);
@@ -173,11 +181,12 @@ test.describe('agent edits', () => {
 		// One column, two numbers: old then new, like GitHub's
 		const gutter = (type: string) =>
 			main.locator(`diffs-container [data-gutter] [data-column-number][data-line-type="${type}"]`);
-		await expect(gutter('change-deletion').first()).toHaveAttribute('data-old-number', '1');
-		await expect(gutter('change-addition').nth(1)).toHaveAttribute('data-column-number', '2');
+		// The text starts after the frontmatter's three lines
+		await expect(gutter('change-deletion').first()).toHaveAttribute('data-old-number', '4');
+		await expect(gutter('change-addition').nth(1)).toHaveAttribute('data-column-number', '5');
 		const context = gutter('context').last();
-		await expect(context).toHaveAttribute('data-column-number', '4');
-		await expect(context).toHaveAttribute('data-old-number', '3');
+		await expect(context).toHaveAttribute('data-column-number', '7');
+		await expect(context).toHaveAttribute('data-old-number', '6');
 
 		// Unchanged lines read in the page's text color, on the card, without a wash
 		const unchanged = main.locator('diffs-container [data-line][data-line-type="context"]').last();
@@ -209,10 +218,10 @@ test.describe('agent edits', () => {
 		await workspace.write('Books.md', `Shelf:\n\n${view('view: All books')}\nThe end.\n`);
 		workspace.commit();
 		await workspace.open(page);
-		const schema = await workspace.read('Reading list/database.yaml');
+		const schema = await workspace.read('reading-list/database.yaml');
 		const agent = workspace.agent();
 		await agent.edit(
-			'Reading list/database.yaml',
+			'reading-list/database.yaml',
 			`${schema}  - name: Inbox\n    filter:\n      - property: Status\n        is_empty: true\n`,
 			'Add the Inbox view'
 		);
@@ -245,28 +254,36 @@ test.describe('agent edits', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Welcome.md', 'Plans live in [[Garden plan]].\n');
+		// A link by the page's file name, which the rename would break
+		await workspace.write(
+			'welcome.md',
+			'---\ntitle: Welcome\n---\nPlans live in [[garden-plan]].\n'
+		);
 		workspace.commit();
 		await workspace.open(page);
 
+		// A new file name, its title staying
 		const answer = await workspace.agent().call('rename_page', {
-			path: 'Garden plan.md',
-			to: 'Garden notes.md',
+			path: 'garden-plan.md',
+			to: 'garden-notes.md',
 			reason: 'A clearer name'
 		});
 		expect(answer).toContain(
-			'Renamed to Garden notes.md. 1 other file now points at the new place.'
+			'Renamed to garden-notes.md. 1 other file now points at the new place.'
 		);
-		expect(await workspace.read('Welcome.md')).toBe('Plans live in [[Garden notes]].\n');
-		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden notes' })).toBeVisible();
+		expect(await workspace.read('welcome.md')).toBe(
+			'---\ntitle: Welcome\n---\nPlans live in [[garden-notes]].\n'
+		);
+		await expect(sidebar(page).getByRole('treeitem', { name: 'Garden plan' })).toBeVisible();
 
 		// The page that links to it is the agent's change too, not one made outside Kioku
 		await showChanges(page);
 		await expect(
 			changeRow(page, 'Welcome').getByRole('img', { name: 'Claude Code' })
 		).toBeVisible();
+		// The same title on both sides, so the row names the files
 		await expect(
-			changeRow(page, 'Garden plan renamed to Garden notes').getByRole('img', {
+			changeRow(page, 'garden-plan renamed to garden-notes').getByRole('img', {
 				name: 'Claude Code'
 			})
 		).toBeVisible();
@@ -276,7 +293,8 @@ test.describe('agent edits', () => {
 
 // The editor takes an agent's write into the open page in place, block by block
 test.describe('agent edits while you type', () => {
-	const GARDEN = 'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n';
+	const GARDEN =
+		'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays.\n';
 
 	test(
 		'should show an agent’s edit of another block at once, keeping your caret, typing and undo @smoke',
@@ -284,7 +302,7 @@ test.describe('agent edits while you type', () => {
 			tag: '@budget'
 		},
 		async ({ page, workspace }) => {
-			await workspace.write('Garden plan.md', GARDEN);
+			await workspace.write('garden-plan.md', GARDEN);
 			workspace.commit();
 			await workspace.open(page);
 			await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
@@ -310,7 +328,7 @@ test.describe('agent edits while you type', () => {
 			await workspace
 				.agent()
 				.replace(
-					'Garden plan.md',
+					'garden-plan.md',
 					'Water on Sundays.',
 					'Water on Sundays and Wednesdays.',
 					'Dry summer'
@@ -325,9 +343,9 @@ test.describe('agent edits while you type', () => {
 			await expect(editor(page).locator('.kk-arrived')).toHaveCount(0);
 
 			const both =
-				'Tomatoes along the fence. Beans and squash. Done.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
+				'---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans and squash. Done.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n';
 			await expect(editor(page)).toContainText('Tomatoes along the fence. Beans and squash. Done.');
-			await expect.poll(() => workspace.read('Garden plan.md')).toBe(both);
+			await expect.poll(() => workspace.read('garden-plan.md')).toBe(both);
 			// ⌘Z takes back your typing, never the agent's edit
 			for (
 				let i = 0;
@@ -339,9 +357,9 @@ test.describe('agent edits while you type', () => {
 			}
 			await expect(editor(page)).not.toContainText('Beans');
 			await expect
-				.poll(() => workspace.read('Garden plan.md'))
+				.poll(() => workspace.read('garden-plan.md'))
 				.toBe(
-					'Tomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n'
+					'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate.\n\nWater on Sundays and Wednesdays.\n'
 				);
 		}
 	);
@@ -350,7 +368,7 @@ test.describe('agent edits while you type', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Garden plan.md', GARDEN);
+		await workspace.write('garden-plan.md', GARDEN);
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
@@ -369,25 +387,28 @@ test.describe('agent edits while you type', () => {
 
 		await workspace
 			.agent()
-			.replace('Garden plan.md', 'Peas by the gate.', 'Peas by the gate, in rows.', 'Rows');
+			.replace('garden-plan.md', 'Peas by the gate.', 'Peas by the gate, in rows.', 'Rows');
 		release();
 
 		await expect(page.getByText(/^Your typing replaced part of/)).toBeVisible();
 		const yours =
-			'Tomatoes along the fence.\n\nPeas by the gate. And beans.\n\nWater on Sundays.\n';
-		await expect.poll(() => workspace.read('Garden plan.md')).toBe(yours);
+			'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeas by the gate. And beans.\n\nWater on Sundays.\n';
+		await expect.poll(() => workspace.read('garden-plan.md')).toBe(yours);
 		await expect(editor(page)).toContainText('Peas by the gate. And beans.');
 		await expect(editor(page)).not.toContainText('in rows');
 		// The caret stayed in the typing
 		await page.keyboard.type(' Done.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('And beans. Done.');
+		await expect.poll(() => workspace.read('garden-plan.md')).toContain('And beans. Done.');
 	});
 
 	test('should keep a toggle open when an agent adds blocks above it or writes into it', async ({
 		page,
 		workspace
 	}) => {
-		await workspace.write('Garden plan.md', `Intro\n\n${toggle('Plans', 'Inside the toggle')}\n`);
+		await workspace.write(
+			'garden-plan.md',
+			`---\ntitle: Garden plan\n---\nIntro\n\n${toggle('Plans', 'Inside the toggle')}\n`
+		);
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
@@ -396,7 +417,7 @@ test.describe('agent edits while you type', () => {
 		const agent = workspace.agent();
 
 		await agent.replace(
-			'Garden plan.md',
+			'garden-plan.md',
 			'Intro',
 			'Intro\n\nAdded by the agent.\n\n## Notes',
 			'Notes'
@@ -405,7 +426,7 @@ test.describe('agent edits while you type', () => {
 		await expect(editor(page).getByText('Inside the toggle')).toBeVisible();
 
 		await agent.replace(
-			'Garden plan.md',
+			'garden-plan.md',
 			'Inside the toggle',
 			'Inside the toggle\n\nAnother line inside',
 			'More'
@@ -414,7 +435,7 @@ test.describe('agent edits while you type', () => {
 
 		// Also when the blocks come while the page is closed
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
-		await agent.replace('Garden plan.md', 'Intro', 'Top line\n\nIntro', 'Top');
+		await agent.replace('garden-plan.md', 'Intro', 'Top line\n\nIntro', 'Top');
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(editor(page)).toContainText('Top line');
 		await expect(editor(page).getByText('Another line inside')).toBeVisible();

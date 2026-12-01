@@ -259,7 +259,7 @@ interface TOption {
 	/** A page link's value, or a date mention's */
 	value: string;
 	label: string;
-	/** What the row is called for screen readers and tests: a page's file name, a date as shown */
+	/** What the row is called for screen readers and tests: a page's title, a date as shown */
 	name: string;
 	/** Muted text at the row's end: where a page is, a date's day */
 	detail: string;
@@ -277,7 +277,7 @@ function searchOptions(query: TLinkQuery, pages: string[], isTemplate: boolean):
 		kind: 'page',
 		value: linkValue(path, pages),
 		label: pageTitle(path),
-		name: baseName(path),
+		name: pageTitle(path),
 		detail: parentPath(path) === '' ? '' : `in ${pageTitle(parentPath(path))}`,
 		path,
 		group: 'Link to page'

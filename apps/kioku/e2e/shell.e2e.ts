@@ -40,7 +40,9 @@ test.describe('shell', () => {
 
 		// An agent's first call through kioku mcp ticks off Connect an agent
 		await workspace.agent().call('list_pages', {});
-		await workspace.agent().edit('Welcome.md', '# Welcome\n\nHello.\n', 'Say hello');
+		await workspace
+			.agent()
+			.edit('welcome.md', '---\ntitle: Welcome\n---\n# Welcome\n\nHello.\n', 'Say hello');
 		await expect(steps).toHaveAttribute('aria-valuenow', '2');
 		await expect(card.getByRole('listitem')).toHaveText(['Back up', 'Add a favorite']);
 
@@ -75,7 +77,7 @@ test.describe('shell', () => {
 		// A new kioku.yaml starts with its format's tag
 		await expect
 			.poll(() => workspace.read('kioku.yaml').catch(() => ''))
-			.toBe('kioku: workspace@1\nfavorites:\n  - Garden plan.md\n');
+			.toBe('$kioku: workspace@1\nfavorites:\n  - garden-plan.md\n');
 
 		// From a favorite, like from its row under Pages
 		await sidebar(page)
@@ -87,7 +89,7 @@ test.describe('shell', () => {
 
 		await page.getByRole('button', { name: 'Remove from Favorites' }).click();
 		await expect(favorites).toBeHidden();
-		await expect.poll(() => workspace.read('kioku.yaml')).toBe('kioku: workspace@1\n');
+		await expect.poll(() => workspace.read('kioku.yaml')).toBe('$kioku: workspace@1\n');
 	});
 
 	test('should open a parent from the breadcrumb', async ({ page, workspace }) => {
@@ -119,8 +121,8 @@ test.describe('shell', () => {
 		await workspace
 			.agent()
 			.edit(
-				'Garden plan.md',
-				'Tomatoes along the fence.\n\nPeppers by the shed.\n',
+				'garden-plan.md',
+				'---\ntitle: Garden plan\n---\nTomatoes along the fence.\n\nPeppers by the shed.\n',
 				'Add the peppers'
 			);
 		await expect(page.getByRole('button', { name: /^Edited .+ by Claude Code/ })).toBeVisible({
@@ -159,9 +161,9 @@ test.describe('shell', () => {
 			.setInputFiles({ name: 'sprout.png', mimeType: 'image/png', buffer: PNG });
 
 		await expect
-			.poll(() => workspace.read('Garden plan.md'))
-			.toContain('icon: Garden plan/sprout.png');
-		expect(await workspace.exists('Garden plan/sprout.png')).toBe(true);
+			.poll(() => workspace.read('garden-plan.md'))
+			.toContain('icon: garden-plan/sprout.png');
+		expect(await workspace.exists('garden-plan/sprout.png')).toBe(true);
 		// Shown as an image in the header and the sidebar
 		await expect(page.getByRole('button', { name: 'Change icon' }).locator('img')).toBeVisible();
 		await expect(
@@ -176,15 +178,17 @@ test.describe('shell', () => {
 		// No fixed clock: the editor's change events are debounced by the time
 		const now = new Date();
 		const pad = (n: number): string => String(n).padStart(2, '0');
-		const today = `Journal/${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.md`;
+		const today = `journal/${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.md`;
 		// Due only from a minute before midnight, so opening the workspace doesn't make it
-		await fs.mkdir(path.join(workspace.root, 'Journal'));
+		await fs.mkdir(path.join(workspace.root, 'journal', '_templates'), { recursive: true });
 		await workspace.write(
-			'Journal/database.yaml',
-			'properties:\n  - name: Date\n    type: date\ntemplates:\n  repeat:\n    - template: Daily\n      every: day\n      at: "23:59"\n'
+			'journal/database.yaml',
+			'properties:\n  - name: Date\n    type: date\ntemplates:\n  repeat:\n    - template: daily\n      every: day\n      at: "23:59"\n'
 		);
-		await fs.mkdir(path.join(workspace.root, 'Templates', 'Journal'));
-		await workspace.write('Templates/Journal/Daily.md', '## What happened\n');
+		await workspace.write(
+			'journal/_templates/daily.md',
+			'---\ntitle: Daily\n---\n## What happened\n'
+		);
 		workspace.commit();
 		await workspace.open(page);
 		await expect(sidebar(page).getByRole('button', { name: 'Search' })).toBeVisible();
@@ -198,7 +202,9 @@ test.describe('shell', () => {
 		await page.keyboard.type('Slept well');
 		await expect.poll(() => workspace.read(today).catch(() => '')).toContain('Slept well');
 		expect(await workspace.read(today)).toContain('What happened');
-		expect(await workspace.read(today)).toMatch(/^---\nDate: \d{4}-\d{2}-\d{2}\n---\n/);
+		expect(await workspace.read(today)).toMatch(
+			/^---\ntitle: \d{4}-\d{2}-\d{2}\nDate: \d{4}-\d{2}-\d{2}\n---\n/
+		);
 	});
 
 	test('should list the pages of a plain folder', async ({ page, workspace }) => {

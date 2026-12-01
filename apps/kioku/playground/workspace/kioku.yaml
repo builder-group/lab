@@ -1,17 +1,17 @@
-kioku: workspace@1
+$kioku: workspace@1
 favorites:
-  - Playground.md
-  - Property types
+  - playground.md
+  - property-types
 order:
-  - Playground
-  - Blocks
-  - Property types
-  - Recipes
-  - Ingredients
-  - Inventory
-  - Odd file names
-  - Frontmatter edge cases
-  - LifeOS
+  - playground
+  - blocks
+  - property-types
+  - recipes
+  - ingredients
+  - inventory
+  - odd-file-names
+  - frontmatter-edge-cases
+  - lifeos
 # Types of the properties of pages outside a database, by name
 properties:
   Due: date

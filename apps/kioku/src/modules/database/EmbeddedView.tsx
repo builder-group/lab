@@ -10,7 +10,7 @@ import {
 	type TSearchListItem
 } from '@/components';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
-import { baseName, isUntitledName, PageIcon, pageTitle, useWorkspace } from '../workspace';
+import { PageIcon, pageTitle, titleOf, useWorkspace } from '../workspace';
 import { DEFAULT_VIEW, resolveDatabase, type TDatabaseSchema, type TView } from './database';
 import { DatabaseContent } from './DatabaseContent';
 import {
@@ -279,8 +279,7 @@ const EmbedTitle: React.FC<TEmbedTitleProps> = (props) => {
 	const { folder, readOnly, isNaming, onNamed } = props;
 	const workspace = useWorkspace();
 	const inputRef = React.useRef<HTMLInputElement>(null);
-	const name = baseName(folder);
-	const title = isUntitledName(name) ? '' : name;
+	const title = titleOf(folder);
 	const [draft, setDraft] = React.useState(title);
 	const [draftFor, setDraftFor] = React.useState(title);
 	if (draftFor !== title) {

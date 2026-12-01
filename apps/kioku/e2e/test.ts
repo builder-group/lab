@@ -246,11 +246,11 @@ export interface TAgent {
 
 const PLAYGROUND = path.join(import.meta.dirname, '..', 'playground', 'workspace');
 // The playground's database of 1,500 rows, which every test would otherwise copy, version and index
-const INVENTORY = path.join(PLAYGROUND, 'Inventory');
+const INVENTORY = path.join(PLAYGROUND, 'inventory');
 
 /**
  * A fresh workspace from `e2e/fixtures/<fixture>` or the playground, for a suite that shares one between its tests
- * or needs more than the fixtures give. The playground comes without `Inventory/`, unless `inventory` asks for it.
+ * or needs more than the fixtures give. The playground comes without `inventory/`, unless `inventory` asks for it.
  */
 export async function createWorkspace(
 	fixture: string,

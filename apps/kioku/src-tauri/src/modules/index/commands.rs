@@ -34,6 +34,14 @@ pub fn pages_by_edit(root_path: String) -> Result<Vec<String>, KiokuError> {
     })?);
 }
 
+/// Titles of pages and databases by path, see `index::titles`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn page_titles(root_path: String) -> Result<HashMap<String, String>, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(index::with_index(&root, |conn| index::titles(conn, &root))?);
+}
+
 /// Icons of pages and databases by path, see `index::icons`
 #[tauri::command(async)]
 #[specta::specta]

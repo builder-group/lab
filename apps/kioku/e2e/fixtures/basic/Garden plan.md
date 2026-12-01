@@ -1,1 +1,0 @@
-Tomatoes along the fence.

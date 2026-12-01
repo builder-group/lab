@@ -100,8 +100,10 @@ pub fn start(page: &str, template: &str, vars: &Vars) -> Result<String, String> 
     let made = instantiate(template, vars)?;
     let (presets, body) = frontmatter::parse(&made);
     let own = frontmatter::read(page).map_err(|refusal| refusal.message(title))?;
+    // The template's title is its own, never a preset: the page keeps its title, empty or not
     let set: Map<String, Value> = presets
         .into_iter()
+        .filter(|(key, _)| key != kioku_format::title::TITLE_KEY)
         .filter(|(key, _)| {
             return own
                 .get(key)

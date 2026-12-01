@@ -215,8 +215,9 @@ describe('KernelEditorCx class', () => {
 
 	it('should list headings and toggle headings as typed, and count words', async () => {
 		// Prepare
+		// The text after a frontmatter with `title:`, whose leading level-1 heading is an ordinary heading
 		const page = '# Plan\n\nSome words here\n\n:::toggle Details {level=2}\n### Inside\n:::\n';
-		const { editor, view } = await mount(page);
+		const { editor, view } = await mount(page, { hasTitleKey: true });
 
 		// Act
 		view.dispatch(view.state.tr.insert(view.state.doc.content.size, heading('Next', 2)));
@@ -229,6 +230,20 @@ describe('KernelEditorCx class', () => {
 			[2, 'Next']
 		]);
 		expect(editor.words()).toBe(7);
+	});
+
+	it('should leave out a leading level-1 heading while it is the title, and keep it on a save', async () => {
+		// Prepare
+		const { editor, view, changes } = await mount('# Plan\n\nBeds\n');
+
+		// Act
+		type(view, 'Beds', '!');
+		await editor.settle();
+
+		// Assert
+		expect(lines(view)).toEqual(['Beds!']);
+		expect(editor.outline()).toEqual([]);
+		expect(changes).toEqual(['# Plan\n\nBeds!\n']);
 	});
 
 	it('should reveal a heading in a closed toggle without moving the caret', async () => {
@@ -264,7 +279,8 @@ function lines(view: EditorView): string[] {
 }
 
 async function mount(
-	text: string
+	text: string,
+	options: { hasTitleKey?: boolean } = {}
 ): Promise<{ editor: KernelEditorCx; view: EditorView; changes: string[] }> {
 	const changes: string[] = [];
 	const editor = new KernelEditorCx({
@@ -274,6 +290,7 @@ async function mount(
 		label: 'Page text',
 		plugins: [],
 		isReadOnly: () => false,
+		hasTitleKey: () => options.hasTitleKey ?? false,
 		onChange: (next) => changes.push(next),
 		onError: (error) => {
 			throw error;

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, sidebar, test } from './test';
 
-const SCHEMA = 'Reading list/database.yaml';
+const SCHEMA = 'reading-list/database.yaml';
 
 function header(page: Page, name: string): ReturnType<Page['getByRole']> {
 	return page.getByRole('columnheader', { name, exact: true }).getByRole('button');
@@ -75,7 +75,7 @@ test.describe('property menu', () => {
 		await name.fill('Finished');
 		await name.press('Enter');
 		await expect
-			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.poll(() => workspace.read('reading-list/piranesi.md'))
 			.toContain('Status: Finished');
 		await page.getByRole('button', { name: 'Back from Status' }).click();
 	});
@@ -93,8 +93,8 @@ test.describe('property menu', () => {
 		const foot = page.getByRole('rowgroup', { name: 'Calculations' });
 		// 5 + 4 + the third book's rating, whatever it is, so read it from the files
 		const ratings = await Promise.all(
-			['Piranesi', 'The Dispossessed', 'Four Thousand Weeks'].map(async (title) =>
-				Number(/Rating: (\d+)/.exec(await workspace.read(`Reading list/${title}.md`))?.[1] ?? 0)
+			['piranesi', 'the-dispossessed', 'four-thousand-weeks'].map(async (name) =>
+				Number(/Rating: (\d+)/.exec(await workspace.read(`reading-list/${name}.md`))?.[1] ?? 0)
 			)
 		);
 		await expect(foot).toContainText(`Sum${ratings.reduce((a, b) => a + b, 0)}`);
@@ -149,7 +149,7 @@ test.describe('property menu', () => {
 		page,
 		workspace
 	}) => {
-		const piranesi = 'Reading list/Piranesi.md';
+		const piranesi = 'reading-list/piranesi.md';
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
 		await page

@@ -16,6 +16,7 @@ import {
 	type ViewSort,
 	type ViewType
 } from '@/environment';
+import { titleOf } from '../workspace';
 import { editYaml, mergeValue } from './yaml-edit';
 
 /*
@@ -83,17 +84,25 @@ export function viewProblems(schema: TDatabaseSchema, view: string): string[] {
 }
 
 /**
- * The folder a ```kioku-view block's `database:` names: a folder path, or a folder name when only one database
- * has it, as Rust's `Schemas::find_folder` reads it. `null` when no database or more than one matches. A
- * relation's comes from Rust as `databaseFolder`.
+ * The folder a ```kioku-view block's `database:` names: a folder path, or a folder name or a title when only one
+ * database has it, compared without case, as Rust's `Schemas::find_folder` reads it. `null` when no database or
+ * more than one matches. A relation's comes from Rust as `databaseFolder`.
  */
 export function resolveDatabase(name: string, folders: readonly string[]): string | null {
-	const trimmed = name.replace(/^\/+|\/+$/g, '');
-	if (folders.includes(trimmed)) {
-		return trimmed;
+	const key = nameKey(name.replace(/^\/+|\/+$/g, ''));
+	const byPath = folders.find((f) => nameKey(f) === key);
+	if (byPath != null) {
+		return byPath;
 	}
-	const byName = folders.filter((f) => f.split('/').pop() === trimmed);
+	const byName = folders.filter(
+		(f) => nameKey(f.split('/').pop() ?? f) === key || nameKey(titleOf(f)) === key
+	);
 	return byName.length === 1 ? (byName[0] ?? null) : null;
+}
+
+// A name as names compare: NFC and lower case, accents kept (`kioku_format::names::fold`)
+function nameKey(name: string): string {
+	return name.normalize('NFC').toLowerCase();
 }
 
 /** Relations that store links can be edited; date matches are worked out */

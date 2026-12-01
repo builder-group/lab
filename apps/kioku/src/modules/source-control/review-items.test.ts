@@ -22,6 +22,7 @@ const CHANGES: FileChange[] = [
 		id: 'm1',
 		agents: [],
 		renamedFrom: null,
+		baseTitle: null,
 		renamedTo: null
 	},
 	{
@@ -32,6 +33,7 @@ const CHANGES: FileChange[] = [
 		id: null,
 		agents: [],
 		renamedFrom: null,
+		baseTitle: null,
 		renamedTo: null
 	},
 	{
@@ -42,6 +44,7 @@ const CHANGES: FileChange[] = [
 		id: 'a1',
 		agents: [AGENT],
 		renamedFrom: null,
+		baseTitle: null,
 		renamedTo: null
 	},
 	{
@@ -52,6 +55,7 @@ const CHANGES: FileChange[] = [
 		id: 'edited-after',
 		agents: [{ ...AGENT, written: 'a2' }],
 		renamedFrom: null,
+		baseTitle: null,
 		renamedTo: null
 	}
 ];
@@ -86,6 +90,7 @@ describe('reviewItems function', () => {
 					id: null,
 					agents: [],
 					renamedFrom: null,
+					baseTitle: null,
 					renamedTo: 'Marathon.md'
 				},
 				{
@@ -96,6 +101,7 @@ describe('reviewItems function', () => {
 					id: 'r1',
 					agents: [],
 					renamedFrom: 'Run.md',
+					baseTitle: 'Run',
 					renamedTo: null
 				}
 			],
@@ -106,6 +112,7 @@ describe('reviewItems function', () => {
 		expect(items[0]).toMatchObject({
 			path: 'Marathon.md',
 			from: 'Run.md',
+			baseTitle: 'Run',
 			status: 'renamed',
 			before: 'HEAD:Run.md',
 			after: 'disk:Marathon.md'

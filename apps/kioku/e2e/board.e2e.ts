@@ -44,8 +44,8 @@ const BOARD = `  - name: Pipeline
 `;
 
 async function withBoard(playground: TWorkspace): Promise<void> {
-	const schema = await playground.read('Projects/database.yaml');
-	await playground.write('Projects/database.yaml', `${schema.trimEnd()}\n${BOARD}`);
+	const schema = await playground.read('projects/database.yaml');
+	await playground.write('projects/database.yaml', `${schema.trimEnd()}\n${BOARD}`);
 	playground.commit('Add the board');
 }
 
@@ -55,8 +55,8 @@ test.describe('board', () => {
 		workspace
 	}) => {
 		const board = (extra: string): string =>
-			`Books\n\n\`\`\`kioku-view\ndatabase: Reading list\ntype: board\ngroup_by:\n  property: Status${extra}\n\`\`\`\n`;
-		await workspace.write('Shelf.md', board(''));
+			`---\ntitle: Shelf\n---\nBooks\n\n\`\`\`kioku-view\ndatabase: reading-list\ntype: board\ngroup_by:\n  property: Status${extra}\n\`\`\`\n`;
+		await workspace.write('shelf.md', board(''));
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
@@ -67,14 +67,20 @@ test.describe('board', () => {
 		).toEqual(['To read', 'Reading', 'Done']);
 
 		// Matches Notion: rows without a value gather in the last column
-		await workspace.write('Reading list/Unsorted.md', '---\nAuthor: Someone\n---\n');
+		await workspace.write(
+			'reading-list/unsorted.md',
+			'---\ntitle: Unsorted\nAuthor: Someone\n---\n'
+		);
 		await expect(columns).toHaveCount(4);
 		await expect(columns.last()).toHaveAttribute('aria-label', 'No Status');
 
 		// Differs from Notion on purpose: an empty one shows only when the view keeps it
-		await workspace.write('Reading list/Unsorted.md', '---\nStatus: Done\nAuthor: Someone\n---\n');
+		await workspace.write(
+			'reading-list/unsorted.md',
+			'---\ntitle: Unsorted\nStatus: Done\nAuthor: Someone\n---\n'
+		);
 		await expect(columns).toHaveCount(3);
-		await workspace.write('Shelf.md', board('\n  show_no_value: true'));
+		await workspace.write('shelf.md', board('\n  show_no_value: true'));
 		await expect(columns).toHaveCount(4);
 		await expect(columns.last()).toHaveAttribute('aria-label', 'No Status');
 	});
@@ -113,7 +119,7 @@ test.describe('board', () => {
 		await page.getByRole('menuitem', { name: 'Board' }).click();
 		await page.getByRole('textbox', { name: 'View name' }).press('Enter');
 		await expect
-			.poll(() => playground.read('Projects/database.yaml'))
+			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/- name: Board\n\s+type: board\n\s+group_by:\n\s+property: Stage/);
 
 		// Stage's options in order, and no column without a value while no project lacks a stage
@@ -140,7 +146,7 @@ test.describe('board', () => {
 		);
 		await page.mouse.up();
 		await expect
-			.poll(() => playground.read('Projects/Balcony garden.md'))
+			.poll(() => playground.read('projects/balcony-garden.md'))
 			.toContain('Stage: Backlog');
 		await expect(
 			column(page, 'Backlog').getByRole('link', { name: 'Balcony garden' })
@@ -165,7 +171,7 @@ test.describe('board', () => {
 		);
 		await expect(shipped.getByRole('link')).toHaveText([/Race plan/, /Budget spreadsheet/]);
 		await expect
-			.poll(() => playground.read('Projects/database.yaml'))
+			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/order:\n\s+- Race plan\n\s+- Budget spreadsheet/);
 
 		// "New" at a column's foot makes a page with the column's value
@@ -173,7 +179,7 @@ test.describe('board', () => {
 		await page.getByRole('textbox', { name: 'New page name' }).fill('Garage shelves');
 		await page.keyboard.press('Enter');
 		await expect
-			.poll(() => playground.read('Projects/Garage shelves.md').catch(() => ''))
+			.poll(() => playground.read('projects/garage-shelves.md').catch(() => ''))
 			.toContain('Stage: Planned');
 		await expect(
 			column(page, 'Planned').getByRole('link', { name: 'Garage shelves' })
@@ -187,7 +193,7 @@ test.describe('board', () => {
 		await expect(drawer).toContainText('Idea');
 		// Written into the list as the file has it, `[…]` here
 		await expect
-			.poll(() => playground.read('Projects/database.yaml'))
+			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/hidden: \[.*\bIdea\b.*\]/);
 		await drawer.getByText('Researching').hover();
 		await drawer.getByRole('button', { name: 'Show Researching' }).click();
@@ -212,10 +218,10 @@ test.describe('board', () => {
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garage shelves');
 		await expect
-			.poll(() => playground.read('Projects/Garage shelves.md').catch(() => ''))
+			.poll(() => playground.read('projects/garage-shelves.md').catch(() => ''))
 			.toContain('Pine boards');
 		await expect(page.getByRole('list', { name: 'Board' })).toBeVisible();
-		expect(await playground.exists('Projects/Untitled.md')).toBe(false);
+		expect(await playground.exists('projects/untitled.md')).toBe(false);
 		await peek.getByRole('button', { name: 'Close' }).click();
 		await expect(peek).toBeHidden();
 
@@ -225,9 +231,12 @@ test.describe('board', () => {
 		await page.keyboard.press('Enter');
 		await page.keyboard.type('Wall hooks');
 		await page.keyboard.press('Escape');
-		for (const name of ['Bike rack', 'Wall hooks']) {
+		for (const [name, file] of [
+			['Bike rack', 'bike-rack'],
+			['Wall hooks', 'wall-hooks']
+		]) {
 			await expect
-				.poll(() => playground.read(`Projects/${name}.md`).catch(() => ''))
+				.poll(() => playground.read(`projects/${file}.md`).catch(() => ''))
 				.toContain('Stage: Planned');
 			await expect(column(page, 'Planned').getByRole('link', { name })).toBeVisible();
 		}
@@ -255,7 +264,7 @@ test.describe('board', () => {
 		]);
 		await page.keyboard.press('Escape');
 		await expect
-			.poll(() => playground.read('Projects/Apple crate.md').catch(() => ''))
+			.poll(() => playground.read('projects/apple-crate.md').catch(() => ''))
 			.toContain('Stage: Shipped');
 		await expect(shipped.getByRole('link')).toHaveText([
 			/Budget spreadsheet/,
@@ -265,7 +274,7 @@ test.describe('board', () => {
 
 		// And there when the board is read again from its files, the view's order keeping it
 		await expect
-			.poll(() => playground.read('Projects/database.yaml'))
+			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/order:\n\s+- Budget spreadsheet\n\s+- Race plan\n\s+- Apple crate/);
 		await page.reload();
 		await openDatabase(page, 'Projects');
@@ -298,7 +307,7 @@ test.describe('board', () => {
 
 		await drag(page, page.getByRole('link', { name: 'Balcony garden' }), column(page, 'Building'));
 		await expect
-			.poll(() => playground.read('Projects/Balcony garden.md'))
+			.poll(() => playground.read('projects/balcony-garden.md'))
 			.toContain('Stage: Building');
 		await expect(column(page, 'Building').getByRole('link')).toHaveCount(2);
 
@@ -338,9 +347,9 @@ test.describe('board', () => {
 		page,
 		playground
 	}) => {
-		const schema = await playground.read('Projects/database.yaml');
+		const schema = await playground.read('projects/database.yaml');
 		await playground.write(
-			'Projects/database.yaml',
+			'projects/database.yaml',
 			`${schema.trimEnd()}\n  - name: Areas\n    type: board\n    group_by:\n      property: Category\n      hidden: [null]\n    columns: [Hours]\n`
 		);
 		playground.commit('Add the board');
@@ -359,7 +368,7 @@ test.describe('board', () => {
 			column(page, 'Home')
 		);
 		await expect
-			.poll(() => playground.read('Projects/Newsletter.md'))
+			.poll(() => playground.read('projects/newsletter.md'))
 			.toContain('Category:\n  - Money\n  - Home\n');
 		await expect(column(page, 'Home').getByRole('link', { name: 'Newsletter' })).toBeVisible();
 		await expect(column(page, 'Money').getByRole('link', { name: 'Newsletter' })).toBeVisible();
@@ -374,19 +383,19 @@ test.describe('board', () => {
 		).toHaveAccessibleName('Writing');
 		await page.getByRole('switch', { name: 'Color columns' }).click();
 		await expect
-			.poll(() => playground.read('Projects/database.yaml'))
+			.poll(() => playground.read('projects/database.yaml'))
 			.toMatch(/property: Category\n\s+sort: descending\n\s+colors: false\n/);
 	});
 
 	test("should keep a card's long text inside the card", async ({ page, workspace }) => {
-		const schema = await workspace.read('Reading list/database.yaml');
+		const schema = await workspace.read('reading-list/database.yaml');
 		const board =
 			'  - name: Shelf\n    type: board\n    group_by:\n      property: Status\n    columns: [Author]\n';
-		await workspace.write('Reading list/database.yaml', `${schema.trimEnd()}\n${board}`);
+		await workspace.write('reading-list/database.yaml', `${schema.trimEnd()}\n${board}`);
 		const author =
 			'Susanna Clarke, who also wrote Jonathan Strange and Mr Norrell, a long novel of English magic';
 		await workspace.write(
-			'Reading list/Piranesi.md',
+			'reading-list/piranesi.md',
 			`---\nStatus: Done\nAuthor: ${author}\n---\n`
 		);
 		workspace.commit('Add the board');

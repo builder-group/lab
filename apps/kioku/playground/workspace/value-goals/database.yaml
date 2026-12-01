@@ -1,0 +1,28 @@
+title: Value Goals
+properties:
+  - name: Category
+    type: multi_select
+    options: [Health, Growth, Wealth, Joy]
+  - name: Priority
+    type: select
+    options: [High, Medium, Low]
+  - name: Status
+    type: status
+    options:
+      - { name: Idea, group: todo }
+      - { name: Planned, group: todo }
+      - { name: Ready, group: todo }
+      - { name: In focus, group: doing }
+      - { name: Active, group: doing }
+      - { name: Paused, group: doing }
+      - { name: Achieved, group: done }
+      - { name: Dropped, group: done }
+
+views:
+  - name: In progress
+    filter:
+      - property: Status
+        in_group: doing
+    sort:
+      - property: Priority
+        order: ascending

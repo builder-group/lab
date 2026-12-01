@@ -8,6 +8,8 @@ export interface TReviewItem {
 	path: string;
 	/** For a renamed or moved file, the path it had in the last version */
 	from: string | null;
+	/** For a deleted, renamed or moved page, its title in the last version */
+	baseTitle: string | null;
 	status: TReviewStatus;
 	/** Who changed it, agents first: an agent, you, or something outside Kioku */
 	authors: TAuthor[];
@@ -57,6 +59,7 @@ function changeItem(change: FileChange, user: string, paths: Set<string>): TRevi
 		target: { kind: isOutside ? 'outside' : 'change', path: change.path },
 		path: change.path,
 		from,
+		baseTitle: change.baseTitle ?? null,
 		status: from != null ? 'renamed' : change.state,
 		authors: changeAuthors(change, user),
 		agents: change.agents ?? [],

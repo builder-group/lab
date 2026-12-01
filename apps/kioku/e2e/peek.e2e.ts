@@ -39,7 +39,7 @@ test.describe('row peek', () => {
 		await peek.getByRole('textbox', { name: 'Page text' }).click();
 		await page.keyboard.type('Reread the statues.');
 		await expect
-			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.poll(() => workspace.read('reading-list/piranesi.md'))
 			.toContain('Reread the statues.');
 
 		// ↓ and ↑ move through the view's rows in its order once the keys are out of the text
@@ -74,7 +74,7 @@ test.describe('row peek', () => {
 		await page.keyboard.press('Escape');
 		await expect(peek).toBeHidden();
 		await expect
-			.poll(() => workspace.read('Reading list/Piranesi.md'))
+			.poll(() => workspace.read('reading-list/piranesi.md'))
 			.toContain('A house of tides.');
 	});
 
@@ -119,15 +119,15 @@ test.describe('row peek', () => {
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.getByRole('textbox', { name: 'Page title' })).toHaveValue('Kindred');
 		await expect
-			.poll(() => workspace.read('Reading list/Kindred.md').catch(() => ''))
-			.toBe('Lent by a friend.\n');
+			.poll(() => workspace.read('reading-list/kindred.md').catch(() => ''))
+			.toBe('---\ntitle: Kindred\n---\nLent by a friend.\n');
 		// The table stays beside it, with the new row marked as the peeked one
 		await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
 		await expect(page.getByRole('row').filter({ hasText: 'Kindred' })).toHaveAttribute(
 			'data-peeked',
 			''
 		);
-		expect(await workspace.exists('Reading list/Untitled.md')).toBe(false);
+		expect(await workspace.exists('reading-list/untitled.md')).toBe(false);
 	});
 
 	test('should apply Markdown shortcuts and the / menu to keys typed right after a new row’s title in the peek', async ({
@@ -153,9 +153,9 @@ test.describe('row peek', () => {
 		const peek = page.getByRole('complementary', { name: 'Side peek' });
 		await expect(peek.locator('[data-kind="heading"]', { hasText: 'Notes' })).toBeVisible();
 		await expect
-			.poll(() => workspace.read('Reading list/Kindred.md').catch(() => ''))
-			.toBe('## Notes\n\n- [ ] Return it\n');
-		expect(await workspace.exists('Reading list/Untitled.md')).toBe(false);
+			.poll(() => workspace.read('reading-list/kindred.md').catch(() => ''))
+			.toBe('---\ntitle: Kindred\n---\n## Notes\n\n- [ ] Return it\n');
+		expect(await workspace.exists('reading-list/untitled.md')).toBe(false);
 	});
 
 	test("should show on a row's Open the icon of where it opens, as the view's Open pages in does", async ({
@@ -205,7 +205,7 @@ test.describe('row peek', () => {
 		expect(Math.round(box?.y ?? 0)).toBe(72);
 		expect(Math.round(box?.height ?? 0)).toBe((viewport?.height ?? 0) - 144);
 		await expect
-			.poll(() => workspace.read('Reading list/database.yaml'))
+			.poll(() => workspace.read('reading-list/database.yaml'))
 			.toMatch(/- name: All books\n\s+open: center_peek/);
 		await page.keyboard.press('Escape');
 		await expect(center).toBeHidden();
@@ -286,7 +286,10 @@ test.describe('row peek', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Welcome.md', 'Read the [[Garden plan]] first.\n');
+		await workspace.write(
+			'welcome.md',
+			'---\ntitle: Welcome\n---\nRead the [[Garden plan]] first.\n'
+		);
 		workspace.commit('Link the plan');
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Welcome' }).click();
@@ -336,10 +339,10 @@ test.describe('row peek', () => {
 		await addIcon.click();
 		const filter = page.getByRole('searchbox', { name: 'Filter emoji' });
 		await expect(filter).toBeFocused();
-		await expect.poll(() => workspace.read('Reading list/Piranesi.md')).toMatch(/\nicon: /);
+		await expect.poll(() => workspace.read('reading-list/piranesi.md')).toMatch(/\nicon: /);
 		await filter.fill('seedling');
 		await page.locator('button', { hasText: '🌱' }).first().click();
-		await expect.poll(() => workspace.read('Reading list/Piranesi.md')).toContain('icon: 🌱');
+		await expect.poll(() => workspace.read('reading-list/piranesi.md')).toContain('icon: 🌱');
 
 		// The emoji picked last on this Mac lead the picker, and the skin tone it cycles to stays
 		await peek.getByRole('button', { name: 'Change icon' }).click();

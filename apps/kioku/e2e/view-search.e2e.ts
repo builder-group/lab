@@ -5,7 +5,7 @@ test.describe('search in a view', () => {
 		page,
 		playground
 	}) => {
-		const schema = await playground.read('People/database.yaml');
+		const schema = await playground.read('people/database.yaml');
 		await playground.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'People', exact: true }).click();
 		await expect.poll(() => rowTitles(page)).toHaveLength(3);
@@ -23,16 +23,16 @@ test.describe('search in a view', () => {
 		await page.keyboard.press('Escape');
 		await expect(field).toBeHidden();
 		await expect.poll(() => rowTitles(page)).toHaveLength(3);
-		expect(await playground.read('People/database.yaml')).toBe(schema);
+		expect(await playground.read('people/database.yaml')).toBe(schema);
 	});
 
 	test('should say no page matches the search or the filters, with the way out of each', async ({
 		page,
 		workspace
 	}) => {
-		const schema = await workspace.read('Reading list/database.yaml');
+		const schema = await workspace.read('reading-list/database.yaml');
 		await workspace.write(
-			'Reading list/database.yaml',
+			'reading-list/database.yaml',
 			`${schema}  - name: Nobody's\n    filter:\n      - property: Author\n        is: Nobody\n`
 		);
 		workspace.commit();
@@ -54,6 +54,6 @@ test.describe('search in a view', () => {
 		await expect(filtered).toBeVisible();
 		await filtered.locator('..').getByRole('button', { name: 'Clear filters' }).click();
 		await expect.poll(() => rowTitles(page)).toHaveLength(3);
-		await expect.poll(() => workspace.read('Reading list/database.yaml')).not.toContain('Nobody\n');
+		await expect.poll(() => workspace.read('reading-list/database.yaml')).not.toContain('Nobody\n');
 	});
 });

@@ -52,6 +52,7 @@ export const APP_COMMANDS: TAppCommand[] = [
 			void tryOrTell("Couldn't make the database", () => workspace.createDatabase(''))
 	},
 	{ id: 'new-tab', icon: SquarePlusIcon, label: 'New tab', menu: 'new_tab', isSearchOnly: true },
+
 	{ id: 'save', icon: SaveIcon, label: 'Save version', menu: 'save_version', keywords: ['commit'] },
 	{
 		id: 'versions',

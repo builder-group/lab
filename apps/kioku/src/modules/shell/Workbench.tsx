@@ -83,7 +83,11 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	// peek keeps its width and the panel opens over the page's right edge
 	useRoomBesidePeek(mainRef, shell, pagePanel.width);
 	// By who the page is, which a rename keeps, so renaming it never scrolls it
-	useReturnScroll(scrollRef, workspace.tabs, shownPath == null ? null : workspace.pageKey(shownPath));
+	useReturnScroll(
+		scrollRef,
+		workspace.tabs,
+		shownPath == null ? null : workspace.pageKey(shownPath)
+	);
 	const hasRoom = useFeatureState(shell.$hasRoomBesidePeek);
 	const hasPanel = isPage && !isDesignOpen && review == null;
 	const isPanelShown = hasPanel && pagePanel.isOpen;
@@ -91,6 +95,7 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 	return (
 		<div className="bg-base-300 flex h-full flex-col">
 			<TabStrip shell={shell} />
+
 			<div className="flex min-h-0 flex-1">
 				<Sidebar shell={shell} onSwitch={onSwitch} onNewSample={onNewSample} onClose={onClose} />
 				<main

@@ -107,6 +107,20 @@ describe('built-in blocks', () => {
 		expect(await page.saved()).toBe(original.replace('Edit me here.', 'Edit me here. Done'));
 	});
 
+	it('should hide a leading heading that is the page’s title and keep its bytes as the text is edited', async () => {
+		// Prepare: a README from another tool, whose `# ` line is its title (SPEC 2.1)
+		const original = '# Project\n\nInstall with `make`.\n';
+		const page = await open(original);
+
+		// Act
+		page.caret('Install with');
+		page.type(' care,');
+
+		// Assert: the title isn't a block, and stays as written
+		expect(page.kinds()).toEqual(['text']);
+		expect(await page.saved()).toBe('# Project\n\nInstall with care, `make`.\n');
+	});
+
 	it('should write changed inline atoms and color spans, keeping the rest of their line', async () => {
 		// Prepare
 		const page = await open(PAGE);
@@ -324,7 +338,8 @@ describe('files, bookmarks and embeds', () => {
 describe('table of contents', () => {
 	it('should list the page’s headings as they change and keep its fence as written', async () => {
 		// Prepare
-		const text = '# Plan\n\n```kioku-contents\n```\n\n:::toggle Beds {level=2}\nSoil\n:::\n';
+		const text =
+			'---\ntitle: Garden\n---\n# Plan\n\n```kioku-contents\n```\n\n:::toggle Beds {level=2}\nSoil\n:::\n';
 		const page = await open(text);
 		const contents = await page.part('contents');
 

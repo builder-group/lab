@@ -84,7 +84,7 @@ fn make_version_locked(root: &Path, name: Option<String>) -> Result<usize, Kioku
                     .iter()
                     .map(|(path, state, _)| (path.as_str(), (*state).into())),
             );
-            return versions::message(&files);
+            return versions::message(&files, &|path| title_at(root, path));
         });
         let blobs: Vec<(String, Option<String>)> = split
             .iter()
@@ -174,7 +174,7 @@ fn message_of(root: &Path, changes: &[Change]) -> String {
     let renames = renames::renames(root, changes);
     if let [rename] = renames.as_slice() {
         if changes.len() == 2 {
-            return versions::renamed(&rename.from, &rename.to);
+            return versions::renamed(&rename.from, &rename.to, &|path| title_at(root, path));
         }
     }
     let files: Vec<(&str, versions::Kind)> = changes
@@ -190,7 +190,38 @@ fn message_of(root: &Path, changes: &[Change]) -> String {
             return (c.path.as_str(), kind);
         })
         .collect();
-    return versions::message(&files);
+    return versions::message(&files, &|path| title_at(root, path));
+}
+
+/// The title of the page or database at `path` for a version's message: as it is now, or as the last version had it
+/// for a file that is gone
+fn title_at(root: &Path, path: &str) -> Option<String> {
+    use kioku_format::names::{database_file, is_database_file, is_page};
+    // A database by its folder
+    if !is_page(path) && !is_database_file(path) {
+        return root
+            .join(database_file(path))
+            .is_file()
+            .then(|| title_at(root, &database_file(path)))
+            .flatten();
+    }
+    let text = match crate::modules::files::read(root, path) {
+        Ok(text) => text,
+        Err(_) => crate::environment::git::run_ok(root, &["show", &format!("HEAD:{path}")]).ok()?,
+    };
+    if is_page(path) {
+        return Some(crate::modules::pages::titles::read(path, &text).text);
+    }
+    if is_database_file(path) {
+        let doc = yaml_rust2::YamlLoader::load_from_str(&text)
+            .ok()?
+            .into_iter()
+            .next()?;
+        return doc[kioku_format::title::TITLE_KEY]
+            .as_str()
+            .map(String::from);
+    }
+    return None;
 }
 
 /// Sets the workspace whose edits become a version when the window closes or the app quits, `None` for none. Not

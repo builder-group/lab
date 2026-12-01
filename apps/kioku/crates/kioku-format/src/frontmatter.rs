@@ -910,6 +910,8 @@ fn key_of(line: &str) -> Option<Key> {
 /// collection, a block scalar or an anchor, or a quoted scalar followed by more than a comment
 fn token(value: &str) -> Option<(Quote, usize)> {
     let (quote, end) = match value.chars().next()? {
+        // An empty string needs its quotes, so they say nothing of how its next value is written
+        _ if value.starts_with("\"\"") || value.starts_with("''") => (Quote::Plain, 2),
         '"' => (Quote::Double, closing_double(value)? + 1),
         '\'' => (Quote::Single, closing_single(value)? + 1),
         c if "[]{}|>&*!%@`,".contains(c) => return None,

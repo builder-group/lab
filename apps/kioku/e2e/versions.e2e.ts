@@ -37,7 +37,7 @@ test.describe('versions', () => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
 		await typeOn(page, 'Welcome', 'one jar of marmalade.', ' And honey.');
-		await expect.poll(() => workspace.read('Welcome.md')).toContain('And honey.');
+		await expect.poll(() => workspace.read('welcome.md')).toContain('And honey.');
 		// Nothing counts down: the edits wait in Changes, which says nothing about when
 		const changes = await showChanges(page);
 		await expect(
@@ -59,8 +59,10 @@ test.describe('versions', () => {
 	}) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
-		await workspace.agent().edit('Welcome.md', 'No marmalade left.\n', 'You ate it');
+		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');
+		await workspace
+			.agent()
+			.edit('welcome.md', '---\ntitle: Welcome\n---\nNo marmalade left.\n', 'You ate it');
 		await workspace.write('Compost.md', 'Turn it weekly.\n');
 
 		await showChanges(page);
@@ -84,7 +86,9 @@ test.describe('versions', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		await workspace.agent().edit('Welcome.md', 'No marmalade left.\n', 'You ate it');
+		await workspace
+			.agent()
+			.edit('welcome.md', '---\ntitle: Welcome\n---\nNo marmalade left.\n', 'You ate it');
 		await workspace.write('Compost.md', 'Turn it weekly.\n');
 		await showChanges(page);
 
@@ -159,10 +163,15 @@ test.describe('versions', () => {
 	test("should version your edits, then an agent's as its own", async ({ page, workspace }) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
+		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');
 		await workspace
 			.agent()
-			.edit('Welcome.md', 'No marmalade left.\n', 'You ate it', 'Finish the marmalade');
+			.edit(
+				'welcome.md',
+				'---\ntitle: Welcome\n---\nNo marmalade left.\n',
+				'You ate it',
+				'Finish the marmalade'
+			);
 		await showChanges(page);
 		await expect(
 			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
@@ -221,7 +230,7 @@ test.describe('versions', () => {
 		await sidebarTab(page, 'Home').click();
 		await setIdle(page, 300);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
+		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');
 
 		// Well past the 300 ms break
 		await settled(page, 1500);
@@ -238,14 +247,16 @@ test.describe('versions', () => {
 	}) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		await workspace.write('Welcome.md', 'Rewritten by another app.\n');
+		await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nRewritten by another app.\n');
 		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
 
 		await setIdle(page, 500);
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
-		expect(await workspace.read('Welcome.md')).toBe('Rewritten by another app.\n');
+		expect(await workspace.read('welcome.md')).toBe(
+			'---\ntitle: Welcome\n---\nRewritten by another app.\n'
+		);
 		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
 	});
 
@@ -260,7 +271,7 @@ test.describe('versions', () => {
 		await expect
 			.poll(() => workspace.versions())
 			.toEqual(['Edited Garden plan', 'Create workspace']);
-		expect(await workspace.read('Garden plan.md')).toContain('Beans by the shed.');
+		expect(await workspace.read('garden-plan.md')).toContain('Beans by the shed.');
 	});
 
 	test('should show status as a letter, your avatar on your own change, and Save version without hovering', async ({
@@ -269,7 +280,7 @@ test.describe('versions', () => {
 	}) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
-		await expect.poll(() => workspace.read('Garden plan.md')).toContain('Beans');
+		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');
 		await showChanges(page);
 		const row = changesList(page)
 			.getByRole('treeitem')
@@ -306,7 +317,7 @@ test.describe('versions', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('kioku.yaml', 'kioku: workspace@1\norder: [Welcome, Garden plan]\n');
+		await workspace.write('kioku.yaml', '$kioku: workspace@1\norder: [Welcome, Garden plan]\n');
 		workspace.commit('Order the sidebar');
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
@@ -338,10 +349,10 @@ test.describe('versions', () => {
 		workspace
 	}) => {
 		await workspace.open(page);
-		const schema = await workspace.read('Reading list/database.yaml');
+		const schema = await workspace.read('reading-list/database.yaml');
 		const agent = workspace.agent();
 		await agent.edit(
-			'Reading list/database.yaml',
+			'reading-list/database.yaml',
 			`${schema}  - name: Inbox\n    filter:\n      - property: Status\n        is_empty: true\n`,
 			'Add the Inbox view'
 		);
@@ -380,7 +391,10 @@ test.describe('versions', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Welcome.md', 'Plans live in [[Garden plan]].\n');
+		await workspace.write(
+			'welcome.md',
+			'---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n'
+		);
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan', exact: true }).click();
@@ -388,7 +402,10 @@ test.describe('versions', () => {
 		await expect(title).toHaveValue('Garden plan');
 		await title.fill('Garden notes');
 		await title.press('Enter');
-		await expect.poll(() => workspace.exists('Garden notes.md')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-notes.md')).toBe(true);
+		expect(await workspace.read('welcome.md')).toBe(
+			'---\ntitle: Welcome\n---\nPlans live in [[garden-notes]].\n'
+		);
 
 		await showChanges(page);
 		const rename = changesList(page).getByRole('button', {
@@ -413,13 +430,15 @@ test.describe('versions', () => {
 		// Discard renames it back, pointing the link back at it too
 		await row.hover();
 		await row.getByRole('button', { name: 'Discard changes' }).click();
-		await expect.poll(() => workspace.exists('Garden plan.md')).toBe(true);
-		expect(await workspace.exists('Garden notes.md')).toBe(false);
-		await expect.poll(() => workspace.read('Welcome.md')).toBe('Plans live in [[Garden plan]].\n');
+		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
+		expect(await workspace.exists('garden-notes.md')).toBe(false);
+		await expect
+			.poll(() => workspace.read('welcome.md'))
+			.toBe('---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n');
 		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Undo' }).click();
-		await expect.poll(() => workspace.exists('Garden notes.md')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-notes.md')).toBe(true);
 		await expect(rename).toBeVisible();
 	});
 });

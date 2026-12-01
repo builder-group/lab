@@ -29,7 +29,14 @@ import {
 	tryOrTell
 } from '@/components';
 import { cn } from '@/lib';
-import { baseName, isTodayTemplate, templatePath, useWorkspace, type TPeriod } from '../workspace';
+import {
+	baseName,
+	isTodayTemplate,
+	templatePath,
+	titleOf,
+	useWorkspace,
+	type TPeriod
+} from '../workspace';
 import { newRowProperties, type TDatabaseSchema, type TProperty, type TView } from './database';
 import { describeRepeat } from './repeat';
 import { RepeatDialog } from './RepeatDialog';
@@ -76,7 +83,8 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 		const full = { ...schema, properties };
 		const thisTitle = thisPath == null ? null : baseName(thisPath);
 		const picked = template === undefined ? defaultTemplate : template;
-		const title = picked != null && isTodayTemplate(picked) ? null : 'Untitled';
+		const title =
+			picked != null && isTodayTemplate(titleOf(templatePath(folder, picked))) ? null : '';
 		// Such as a template whose frontmatter can't be read
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
 			createRow(workspace, folder, full, title, newRowProperties(full, view, thisTitle), {
@@ -112,7 +120,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	// Notion's "+" in a narrow column: a page from the default template, the templates staying in the database
 	if (isCompact) {
 		return (
-			<IconButton label={`New page in ${baseName(folder)}`} onClick={() => void create()}>
+			<IconButton label={`New page in ${titleOf(folder)}`} onClick={() => void create()}>
 				<PlusIcon />
 			</IconButton>
 		);
@@ -125,7 +133,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				intent="primary"
 				className="rounded-r-none pr-2"
 				onClick={() => void create()}
-				aria-label={`New page in ${baseName(folder)}`}
+				aria-label={`New page in ${titleOf(folder)}`}
 			>
 				New
 			</Button>
@@ -144,13 +152,13 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 				</MenuTrigger>
 				<MenuContent align="end" className="min-w-(--w-menu)">
 					<MenuGroup>
-						<MenuLabel>Templates for {baseName(folder)}</MenuLabel>
+						<MenuLabel>Templates for {titleOf(folder)}</MenuLabel>
 						{templates.map((name) => {
 							const repeat = repeats.find((r) => r.template === name) ?? null;
 							return (
 								<TemplateRow
 									key={name}
-									name={name}
+									title={titleOf(templatePath(folder, name))}
 									icon={<FileTextIcon />}
 									isDefault={name === defaultTemplate}
 									repeat={repeat}
@@ -209,7 +217,7 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 							);
 						})}
 						<TemplateRow
-							name="Empty page"
+							title="Empty page"
 							icon={<FileIcon />}
 							isDefault={defaultTemplate == null}
 							repeat={null}
@@ -270,12 +278,12 @@ const PERIOD_LABELS: Record<TPeriod, string> = {
  * on hover and while its menu is open, like Notion's.
  */
 const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
-	const { name, icon, isDefault, repeat, onPick, children } = props;
+	const { title, icon, isDefault, repeat, onPick, children } = props;
 	return (
 		<div className="group/template relative flex items-center">
 			<MenuItem onClick={onPick} className="min-w-0 flex-1 pr-9">
 				{icon}
-				<span className="truncate">{name}</span>
+				<span className="truncate">{title}</span>
 				{repeat != null ? (
 					<span role="img" aria-label={describeRepeat(repeat)} title={describeRepeat(repeat)}>
 						<RepeatIcon className="text-subtle size-(--icon-sm)" />
@@ -290,7 +298,7 @@ const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 			<MenuSubmenu>
 				<MenuSubTrigger
 					openOnHover={false}
-					aria-label={`More for ${name}`}
+					aria-label={`More for ${title}`}
 					className={cn(
 						// Without the row's chevron, which a submenu's row has
 						'absolute right-1 size-6 justify-center rounded p-0 opacity-0 [&>span]:hidden',
@@ -306,7 +314,8 @@ const TemplateRow: React.FC<TTemplateRowProps> = (props) => {
 };
 
 interface TTemplateRowProps {
-	name: string;
+	/** The template's title, which the menu shows */
+	title: string;
 	icon: React.ReactNode;
 	isDefault: boolean;
 	repeat: TRepeat | null;

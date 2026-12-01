@@ -54,7 +54,7 @@ fn operator_list() -> String {
         .join(", ");
 }
 
-/// A filter in the index's form. `folder` names the database in errors.
+/// A filter in the index's form. `folder` names the database in errors while it has no title.
 pub fn filter(schema: &Schema, folder: &str, node: &Value) -> Result<Value, String> {
     return checked_filter(schema, folder, node, false);
 }
@@ -231,9 +231,19 @@ fn property(
         return Ok(None);
     }
     return Err(format!(
-        "{folder} has no property {name:?}. {}",
+        "{} has no property {name:?}. {}",
+        database_name(schema, folder),
         property_list(schema)
     ));
+}
+
+/// How errors name the database: its title, or its folder while it is untitled
+fn database_name<'a>(schema: &'a Schema, folder: &'a str) -> &'a str {
+    return if schema.title.trim().is_empty() {
+        folder
+    } else {
+        &schema.title
+    };
 }
 
 /// "Its properties are Name (the title), Status, …", reverse sides and computed ones included
@@ -407,7 +417,8 @@ fn check_names(
                     "properties"
                 };
                 return Err(format!(
-                    "`{key}` names {what} {folder} doesn't have: {}. {}",
+                    "`{key}` names {what} {} doesn't have: {}. {}",
+                    database_name(schema, folder),
                     unknown.join(", "),
                     property_list(schema)
                 ));

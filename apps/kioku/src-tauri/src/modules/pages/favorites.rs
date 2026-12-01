@@ -186,7 +186,7 @@ mod tests {
 
     #[test]
     fn writes_only_the_lists_lines() {
-        let text = "kioku: workspace@1\n# pinned\ntheme: dark # by hand\n";
+        let text = "$kioku: workspace@1\n# pinned\ntheme: dark # by hand\n";
         let added = with_list(text, &list(&["LifeOS.md", "Projects"])).unwrap();
         assert_eq!(
             added,
@@ -204,7 +204,7 @@ mod tests {
 
     #[test]
     fn a_setting_changes_only_its_line() {
-        let text = "kioku: workspace@1\n# pinned\nfavorites: [A.md]\n";
+        let text = "$kioku: workspace@1\n# pinned\nfavorites: [A.md]\n";
         let mut set = Map::new();
         set.insert("name".into(), Value::String("Garden notes".into()));
         let named = with_settings(text, &set).unwrap();
@@ -215,12 +215,12 @@ mod tests {
 
     #[test]
     fn a_property_type_changes_only_its_line() {
-        let text = "kioku: workspace@1\n# types\nproperties:\n  Due: date # by hand\n  Mood: { type: select, options: [Good] }\nname: Garden\n";
+        let text = "$kioku: workspace@1\n# types\nproperties:\n  Due: date # by hand\n  Mood: { type: select, options: [Good] }\nname: Garden\n";
         let to = |kind: &str| TypeChange::Type { to: kind.into() };
         let typed = with_property_type(text, "Owner", &to("text")).unwrap();
         assert_eq!(
             typed,
-            "kioku: workspace@1\n# types\nproperties:\n  Due: date # by hand\n  Mood: { type: select, options: [Good] }\n  Owner: text\nname: Garden\n"
+            "$kioku: workspace@1\n# types\nproperties:\n  Due: date # by hand\n  Mood: { type: select, options: [Good] }\n  Owner: text\nname: Garden\n"
         );
         // Options stay while the new type has some
         let multi = with_property_type(text, "Mood", &to("multi_select")).unwrap();
@@ -238,8 +238,8 @@ mod tests {
         let back = TypeChange::Entry { entry: None };
         assert_eq!(with_property_type(&typed, "Owner", &back).unwrap(), text);
         assert_eq!(
-            with_property_type("kioku: workspace@1\n", "Due", &to("date")).unwrap(),
-            "kioku: workspace@1\nproperties:\n  Due: date\n"
+            with_property_type("$kioku: workspace@1\n", "Due", &to("date")).unwrap(),
+            "$kioku: workspace@1\nproperties:\n  Due: date\n"
         );
         assert_eq!(
             with_property_type("properties:\n  Due: date\n", "Due", &back).unwrap(),

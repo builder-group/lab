@@ -38,9 +38,9 @@ use crate::modules::files;
 use crate::modules::history;
 use kioku_format::format::Format;
 use kioku_format::frontmatter;
-use kioku_format::names::{asset_name, database_file, file_name, fold, join, name_of, parent};
+use kioku_format::names::{database_file, fold, join, name_of, parent};
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
-use names::Names;
+use names::{asset_name, file_name, Names};
 use serde::Serialize;
 use source::Export;
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -48,6 +48,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 use values::Inferred;
+
+/// An imported page's `text` at `path`, with `title:`, its file's name, when its text starts with a level-1 heading,
+/// which a page without the key would show as its title instead (SPEC 2.1). In Notion that heading is part of the
+/// page's text, and the title is what names the file.
+fn with_heading_kept(text: &str, path: &str) -> String {
+    if kioku_markdown::parse(text).title.is_none() {
+        return text.to_string();
+    }
+    let name = kioku_format::names::stem_of(path);
+    return kioku_format::title::with_title(text, name, true).unwrap_or_else(|_| text.to_string());
+}
 
 pub const REPORT_TITLE: &str = "Imported from Notion";
 
@@ -1097,7 +1108,9 @@ impl<'a> Import<'a> {
                 (false, true) => format!("---\n{frontmatter}---\n"),
                 (false, false) => format!("---\n{frontmatter}---\n{body}\n"),
             };
-            self.write_file(&format!("{out}.md"), &content)?;
+            let path = format!("{out}.md");
+            let content = with_heading_kept(&content, &path);
+            self.write_file(&path, &content)?;
         }
         let assets = self.assets.clone();
         for (n, (entry, _)) in assets.iter().enumerate() {

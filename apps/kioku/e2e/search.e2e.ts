@@ -10,7 +10,7 @@ test.describe('command palette', () => {
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
 		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Garden plan');
-		const before = await workspace.read('Garden plan.md');
+		const before = await workspace.read('garden-plan.md');
 		// Typed on without waiting for the palette, as a person does
 		await page.keyboard.press('Meta+k');
 		await page.keyboard.type('welc');
@@ -19,7 +19,7 @@ test.describe('command palette', () => {
 			.getByRole('textbox', { name: 'Search pages or type a command' });
 		await expect(search).toHaveValue('welc');
 		await settled(page);
-		expect(await workspace.read('Garden plan.md')).toBe(before);
+		expect(await workspace.read('garden-plan.md')).toBe(before);
 	});
 
 	test('should find a page by its title and by text inside it @smoke', async ({
@@ -227,7 +227,10 @@ test.describe('command palette', () => {
 		page,
 		workspace
 	}) => {
-		await workspace.write('Garden plan.md', 'Tomatoes by the wall.\n');
+		await workspace.write(
+			'garden-plan.md',
+			'---\ntitle: Garden plan\n---\nTomatoes by the wall.\n'
+		);
 		workspace.commit('Move the tomatoes');
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();

@@ -41,19 +41,21 @@ impl Kind {
 
 /// A version message in plain words, with the words Changes uses, naming up to 3 pages: "Edited Daily 28 Nov,
 /// Garden plan and Projects", "New Daily 30 Nov, edited LifeOS" or "Edited A, B, C and 4 more"
-pub fn message(files: &[(&str, Kind)]) -> String {
+/// `titles` gives a file's title, such as a page's `title:` or a database's, `None` for one it can't read.
+pub fn message(files: &[(&str, Kind)], titles: &dyn Fn(&str) -> Option<String>) -> String {
     // Each title once, new pages first, then edited, renamed and deleted ones
-    let mut titles: Vec<(Kind, String)> = Vec::new();
+    let titles_of = titles;
+    let mut shown_titles: Vec<(Kind, String)> = Vec::new();
     for kind in [Kind::New, Kind::Edited, Kind::Renamed, Kind::Deleted] {
         for (path, _) in files.iter().filter(|(_, k)| *k == kind) {
-            let title = title(path);
-            if !titles.iter().any(|(_, t)| *t == title) {
-                titles.push((kind, title));
+            let title = title(path, titles_of);
+            if !shown_titles.iter().any(|(_, t)| *t == title) {
+                shown_titles.push((kind, title));
             }
         }
     }
-    let shown = &titles[..titles.len().min(3)];
-    let rest = titles.len() - shown.len();
+    let shown = &shown_titles[..shown_titles.len().min(3)];
+    let rest = shown_titles.len() - shown.len();
     let mut groups: Vec<(Kind, Vec<String>)> = Vec::new();
     for (kind, title) in shown {
         match groups.last_mut() {
@@ -87,9 +89,10 @@ pub fn message(files: &[(&str, Kind)]) -> String {
     return text;
 }
 
-/// The message of a version that only renames or moves one page: "Renamed Garden plan to Garden notes"
-pub fn renamed(from: &str, to: &str) -> String {
-    let (old, new) = (title(from), title(to));
+/// The message of a version that only renames or moves one page: "Renamed Garden plan to Garden notes", by the
+/// titles `titles` gives the old and new paths
+pub fn renamed(from: &str, to: &str, titles: &dyn Fn(&str) -> Option<String>) -> String {
+    let (old, new) = (title(from, titles), title(to, titles));
     if old == new {
         return format!("Moved {new}");
     }
@@ -97,12 +100,13 @@ pub fn renamed(from: &str, to: &str) -> String {
 }
 
 /// A file's name in a version message: a page's title, a dated page as its folder and short date, such as
-/// "Daily 28 Nov", and a database's settings as the database
-fn title(path: &str) -> String {
+/// "Daily 28 Nov", and a database's settings as the database. A file `titles` gives no title is named by its file
+/// name.
+fn title(path: &str, titles: &dyn Fn(&str) -> Option<String>) -> String {
     let (folder, name) = (names::parent(path), names::name_of(path));
-    let folder_name = names::name_of(folder);
+    let folder_name = titles(folder).unwrap_or_else(|| names::name_of(folder).to_string());
     if names::is_database_file(path) {
-        return folder_name.to_string();
+        return titles(path).unwrap_or(folder_name);
     }
     if name == SETTINGS_FILE {
         return "workspace settings".to_string();
@@ -110,7 +114,8 @@ fn title(path: &str) -> String {
     if !names::is_page(name) {
         return name.to_string();
     }
-    let stem = names::strip_md(name);
+    let title = titles(path).unwrap_or_else(|| names::strip_md(name).to_string());
+    let stem = title.as_str();
     // A dated name keeps what follows it in brackets, such as Keep both's "2026-11-28 (other device)"
     let (dated, suffix) = stem
         .split_once(" (")
@@ -149,6 +154,35 @@ fn join_with_and(items: &[String]) -> String {
 mod tests {
     use super::*;
 
+    /// A message of files named by their file names, as for files with no title to read
+    fn message_of(files: &[(&str, Kind)]) -> String {
+        return message(files, &|_| None);
+    }
+
+    fn renamed_of(from: &str, to: &str) -> String {
+        return renamed(from, to, &|_| None);
+    }
+
+    #[test]
+    fn a_page_is_named_by_its_title_and_a_database_by_its() {
+        let titles = |path: &str| match path {
+            "garden-plan.md" => Some("Garden plan".to_string()),
+            "reading-list" | "reading-list/database.yaml" => Some("Reading list".to_string()),
+            "journal/2026-11-28.md" => Some("2026-11-28".to_string()),
+            "journal" => Some("Journal".to_string()),
+            _ => None,
+        };
+        let files = [
+            ("garden-plan.md", Kind::Edited),
+            ("reading-list/database.yaml", Kind::Edited),
+            ("journal/2026-11-28.md", Kind::Edited),
+        ];
+        assert_eq!(
+            message(&files, &titles),
+            "Edited Garden plan, Reading list and Journal 28 Nov"
+        );
+    }
+
     fn change(path: &str, state: FileState) -> (&str, Kind) {
         return (path, Kind::from(state));
     }
@@ -168,21 +202,24 @@ mod tests {
             "Projects/database.yaml",
         ]);
         assert_eq!(
-            message(&changes),
+            message_of(&changes),
             "Edited Daily 28 Nov, Garden plan and Projects"
         );
-        assert_eq!(message(&edited(&["Garden plan.md"])), "Edited Garden plan");
-        assert_eq!(message(&edited(&["A.md", "B.md"])), "Edited A and B");
+        assert_eq!(
+            message_of(&edited(&["Garden plan.md"])),
+            "Edited Garden plan"
+        );
+        assert_eq!(message_of(&edited(&["A.md", "B.md"])), "Edited A and B");
     }
 
     #[test]
     fn says_what_a_rename_or_move_did() {
         assert_eq!(
-            renamed("Garden plan.md", "Garden notes.md"),
+            renamed_of("Garden plan.md", "Garden notes.md"),
             "Renamed Garden plan to Garden notes"
         );
         assert_eq!(
-            renamed("Garden plan.md", "Archive/Garden plan.md"),
+            renamed_of("Garden plan.md", "Archive/Garden plan.md"),
             "Moved Garden plan"
         );
     }
@@ -190,7 +227,7 @@ mod tests {
     #[test]
     fn counts_the_rest_after_three() {
         let changes = edited(&["A.md", "B.md", "C.md", "D.md", "E.md", "F.md", "G.md"]);
-        assert_eq!(message(&changes), "Edited A, B, C and 4 more");
+        assert_eq!(message_of(&changes), "Edited A, B, C and 4 more");
     }
 
     // Changes calls a page New, Edited, Renamed or Deleted, and a version's name says the same
@@ -200,9 +237,9 @@ mod tests {
             change("Reading list/Dune.md", FileState::Added),
             change("Reading list/Dune.md", FileState::Added),
         ];
-        assert_eq!(message(&changes), "New Dune");
+        assert_eq!(message_of(&changes), "New Dune");
         let removed = vec![change("Old.md", FileState::Deleted)];
-        assert_eq!(message(&removed), "Deleted Old");
+        assert_eq!(message_of(&removed), "Deleted Old");
         let mixed = vec![
             change("LifeOS.md", FileState::Modified),
             change("Daily/2026-11-30.md", FileState::Added),
@@ -211,11 +248,11 @@ mod tests {
             change("Old.md", FileState::Deleted),
         ];
         assert_eq!(
-            message(&mixed),
+            message_of(&mixed),
             "New Daily 30 Nov and Daily Tracking 30 Nov, edited LifeOS and 2 more"
         );
         assert_eq!(
-            message(&mixed[..3]),
+            message_of(&mixed[..3]),
             "New Daily 30 Nov and Daily Tracking 30 Nov, edited LifeOS"
         );
     }
@@ -229,9 +266,9 @@ mod tests {
             "2026-11-27.md",
         ]);
         assert_eq!(
-            message(&changes),
+            message_of(&changes),
             "Edited Reviews W8, photo.png, workspace settings and 1 more"
         );
-        assert_eq!(message(&edited(&["2026-11-27.md"])), "Edited 27 Nov");
+        assert_eq!(message_of(&edited(&["2026-11-27.md"])), "Edited 27 Nov");
     }
 }

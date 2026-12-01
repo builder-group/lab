@@ -18,7 +18,7 @@ import { AttrsStep } from './model/attrs-step';
 import { sliceBytes, spanText } from './model/bytes';
 import { planExternal, type TExternalPlan } from './model/external';
 import { pageOutline, wordCount, type THeadingEntry } from './model/outline';
-import { PageSource, PLACED } from './model/page-source';
+import { PageSource, PLACED, shownBlocks } from './model/page-source';
 import { emptyBlock, readDocument } from './model/read';
 import { blockAttrs, isTextLine, markType, nodeType, schema, SPANNED } from './model/schema';
 import { blockAround, insertAt, newBlock, type TDropTarget } from './ops/blocks';
@@ -83,8 +83,8 @@ export class KernelEditorCx {
 	mount(root: HTMLElement, initial: string): { ready: Promise<void>; unmount: () => void } {
 		const before = this.options.changes?.before;
 		const ready = Promise.all([
-			this.options.host.parse(initial),
-			before != null ? this.options.host.parse(before) : null
+			this.parse(initial),
+			before != null ? this.parse(before) : null
 		]).then(([document, beforeDocument]) => {
 			if (this.isDisposed) {
 				return;
@@ -119,7 +119,9 @@ export class KernelEditorCx {
 		const doc = this.source.read(document, text);
 		const changes = this.options.changes;
 		const beforeDoc =
-			changes != null && before != null ? readDocument(before, changes.before, registry, -1) : null;
+			changes != null && before != null
+				? readDocument({ ...before, blocks: shownBlocks(before) }, changes.before, registry, -1)
+				: null;
 		const views = this.options.views;
 		this.state = EditorState.create({
 			doc,
@@ -299,7 +301,7 @@ export class KernelEditorCx {
 			// No save starts until the change is in, so none reports text the caller hasn't written
 			this.isReceiving = true;
 			try {
-				const document = await this.options.host.parse(text);
+				const document = await this.parse(text);
 				// One on its way when the call came reports first
 				await this.saving;
 				await this.whenNotComposing();
@@ -338,8 +340,9 @@ export class KernelEditorCx {
 			base: source.baseIndex(node),
 			isChanged: source.bytesOf(node) == null
 		}));
+		const shown = shownBlocks(document);
 		const base = source.blocks.map((span) => spanText(source.text, span));
-		const theirs = document.blocks.map((block) => spanText(text, block.span));
+		const theirs = shown.map((block) => spanText(text, block.span));
 		// The empty line of an empty page is no block of the person's
 		const only = old.length === 1 ? old[0]?.node : null;
 		const isBlank =
@@ -349,7 +352,7 @@ export class KernelEditorCx {
 			: planExternal(base, theirs, ours);
 		const oldRev = source.rev;
 		const oldSpans = source.blocks;
-		source.next(text, document.frontmatter?.span ?? null, document.blocks);
+		source.next(text, document.frontmatter?.span ?? null, shown, document.title?.span ?? null);
 		const tr = keepOpenByKey(state.tr.setMeta(PLACED, true).setMeta('addToHistory', false));
 		// Kept blocks first, which keeps every position, then the replaced runs from the end
 		const pristine: number[] = [];
@@ -357,7 +360,7 @@ export class KernelEditorCx {
 		for (const { ours: index, theirs: at } of plan.kept) {
 			const block = old[index];
 			const from = ours[index]?.base;
-			const span = document.blocks[at]?.span;
+			const span = shown[at]?.span;
 			const was = from != null ? oldSpans[from] : null;
 			if (block == null || span == null || was == null) {
 				continue;
@@ -375,7 +378,7 @@ export class KernelEditorCx {
 		for (const run of replace) {
 			const from = old[run.from]?.pos ?? doc.content.size;
 			const to = old[run.to]?.pos ?? doc.content.size;
-			const blocks = source.readBlocks(document.blocks.slice(...run.theirs));
+			const blocks = source.readBlocks(shown.slice(...run.theirs));
 			blocks.forEach((block) => arrived.add(block));
 			tr.replaceWith(from, to, blocks);
 		}
@@ -496,6 +499,19 @@ export class KernelEditorCx {
 		event.preventDefault();
 		void this.pasteMarkdown(markdown);
 		return true;
+	}
+
+	/**
+	 * The page's text as the crate reads it. The editor holds only the text after the frontmatter, so the crate can't
+	 * see `title:` there: while the page has one, its leading level-1 heading is a block like any other (SPEC 2.1).
+	 */
+	private async parse(text: string): Promise<TMdDocument> {
+		const document = await this.options.host.parse(text);
+		if (this.options.hasTitleKey?.() !== true) {
+			return document;
+		}
+		const { title: _title, ...rest } = document;
+		return rest;
 	}
 
 	private async pasteMarkdown(text: string): Promise<void> {
@@ -778,7 +794,7 @@ export class KernelEditorCx {
 	/** The engine's Markdown for blocks, written over the page as last saved */
 	async writeBlocks(nodes: readonly Node[]): Promise<string> {
 		const doc = nodeType('doc').create(null, nodes);
-		const save = this.source.write(doc);
+		const save = this.source.write(doc, false);
 		const output = await this.options.host.serialize({ blocks: save.edit.blocks }, save.original);
 		return output.text.trim();
 	}
@@ -830,6 +846,11 @@ export interface TKernelEditorOptions {
 	/** The chrome's plugins, which handle keys before the editor's own */
 	plugins: Plugin[];
 	isReadOnly: () => boolean;
+	/**
+	 * Whether the page's frontmatter names its title in `title:`, so a leading level-1 heading shows as a block; left
+	 * out or false, that heading is the title and doesn't show (SPEC 2.1)
+	 */
+	hasTitleKey?: () => boolean;
 	/** Hands the caret to the page's title, see `TKeysEnv` */
 	onLeaveTop?: () => boolean;
 	onChange: (text: string) => void;

@@ -1,6 +1,6 @@
 //! Database templates and repeating templates, the same for the window and `kioku mcp`.
 //!
-//! A database's templates are pages in `Templates/<database name>/`, and `templates:` in its `database.yaml` names
+//! A database's templates are pages in the database's `_templates/`, and `templates:` in its `database.yaml` names
 //! the default and the ones that repeat (`database::definition`). Here a template becomes a page:
 //!
 //! - `render`: variables filled in for a day and a title, the template's frontmatter as presets and its body as the
@@ -25,10 +25,11 @@ use crate::modules::database::schema::Schemas;
 use crate::modules::files;
 use crate::modules::files::names::free_path;
 use crate::modules::pages::apply::{self, Author, Base, Merge, Op};
+use crate::modules::pages::titles;
 use chrono::NaiveDate;
 use kioku_format::frontmatter;
-use kioku_format::layout::TEMPLATE_FOLDER;
-use kioku_format::names::{self, file_name, title_of};
+use kioku_format::layout;
+use kioku_format::names::{self, file_name, NameStyle};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 use std::path::Path;
@@ -39,7 +40,7 @@ use std::path::Path;
 pub struct FromTemplate {
     /// The database's folder, or its folder name when only one database has it
     pub database: String,
-    /// The template's name in `Templates/<database name>/`; the database's default when left out
+    /// The template's name in the database's `_templates/`; the database's default when left out
     #[serde(default)]
     #[specta(optional)]
     pub template: Option<String>,
@@ -47,7 +48,7 @@ pub struct FromTemplate {
     #[serde(default)]
     #[specta(optional)]
     pub at: Option<String>,
-    /// The page's name, with ` 2` added when it is taken. Left out, a template that repeats makes its page for the
+    /// The page's title, which names its file with `-2` added when that is taken. Left out, a template that repeats makes its page for the
     /// day `at` names, named and dated like the repeat's; one titled @Today, as in Notion, a page named and dated by
     /// that day; another one makes "Untitled".
     #[serde(default)]
@@ -125,7 +126,7 @@ pub fn create_from_template(
             })?,
     };
     let repeat = definition.repeats.iter().find(|r| r.template == template);
-    let (path, date) = match (args.title.as_deref(), repeat) {
+    let (path, date, title) = match (args.title.as_deref(), repeat) {
         (None, Some(repeat)) => {
             let occurrence = periods::occurrence(repeat, day);
             let property = date_property(&definition);
@@ -142,17 +143,22 @@ pub fn create_from_template(
                     is_new: false,
                 });
             }
-            (found.path, Some(occurrence.value))
+            (found.path, Some(occurrence.value), occurrence.title)
         }
-        // Like Notion's, a page from a template titled @Today is named and dated by its day
-        (None, None) if is_titled_today(&template) => {
+        // Like Notion's, a page from a template titled @Today is named, titled and dated by its day
+        (None, None) if is_today_template(root, &folder, &template) => {
             let name = format!("{}.md", periods::iso(day));
             let path = free_path(root, &folder, &name, false);
-            (path, Some(Value::String(periods::iso(day))))
+            (
+                path,
+                Some(Value::String(periods::iso(day))),
+                periods::iso(day),
+            )
         }
         (title, _) => {
-            let name = format!("{}.md", file_name(title.unwrap_or("Untitled")));
-            (free_path(root, &folder, &name, false), None)
+            let title = title.unwrap_or("").to_string();
+            let name = format!("{}.md", file_name(&title, NameStyle::Slug));
+            (free_path(root, &folder, &name, false), None, title)
         }
     };
     let mut set = Map::new();
@@ -160,7 +166,7 @@ pub fn create_from_template(
         set.insert(property, value);
     }
     set.extend(args.properties.unwrap_or_default());
-    let (text, linked) = made_text(root, &schemas, &folder, &template, day, &path, &set, true)?;
+    let (text, linked) = made_text(root, &schemas, &folder, &template, day, &title, &set, true)?;
     write_new(
         root,
         author,
@@ -173,8 +179,9 @@ pub fn create_from_template(
     return Ok(Made { path, is_new: true });
 }
 
-/// The text of the page at `path` made from `template` of the database at `folder` for `day`, with `set` set, and
-/// the pages its links name that aren't made yet, to be made with it; none without `make`, see `links::resolve`
+/// The text of a page titled `title` made from `template` of the database at `folder` for `day`, with `set` set and
+/// `title:` first, and the pages its links name that aren't made yet, to be made with it; none without `make`, see
+/// `links::resolve`
 #[allow(clippy::too_many_arguments)]
 pub fn made_text(
     root: &Path,
@@ -182,24 +189,16 @@ pub fn made_text(
     folder: &str,
     template: &str,
     day: NaiveDate,
-    path: &str,
+    title: &str,
     set: &Map<String, Value>,
     make: bool,
 ) -> Result<(String, Vec<NewPage>), KiokuError> {
     let text = files::read(root, &template_path(folder, template))
         .map_err(|e| KiokuError::new(ErrorKind::NotFound, e))?;
-    let (vars, linked) = template_vars(
-        root,
-        schemas,
-        folder,
-        template,
-        &text,
-        day,
-        title_of(path),
-        make,
-    )?;
+    let (vars, linked) = template_vars(root, schemas, folder, template, &text, day, title, make)?;
     let made = render::instantiate(&text, &vars).map_err(KiokuError::invalid)?;
     let made = frontmatter::set(&made, set, &[])
+        .and_then(|made| titles::with_title(&made, title, true))
         .map_err(|refusal| KiokuError::invalid(refusal.message(template)))?;
     return Ok((made, linked));
 }
@@ -271,10 +270,9 @@ fn new_page_op(page: NewPage) -> Op {
     };
 }
 
-/// `Templates/<database name>/`, by the last name of the database's folder
+/// The database's `_templates/` folder
 pub fn template_folder(database: &str) -> String {
-    let name = names::name_of(database.trim_matches('/'));
-    return format!("{TEMPLATE_FOLDER}/{name}");
+    return layout::template_folder(database.trim_matches('/'));
 }
 
 pub fn template_path(database: &str, name: &str) -> String {
@@ -297,6 +295,17 @@ pub fn names(root: &Path, database: &str) -> Vec<String> {
         .collect();
     names.sort();
     return names;
+}
+
+/// Whether the template `name` of the database `folder` is titled @Today, by its `title:` or, as the Notion import
+/// names it, its file name
+fn is_today_template(root: &Path, folder: &str, name: &str) -> bool {
+    if is_titled_today(name) {
+        return true;
+    }
+    let path = template_path(folder, name);
+    return files::read(root, &path)
+        .is_ok_and(|text| is_titled_today(&titles::read(&path, &text).text));
 }
 
 /// Whether a template is titled @Today, as Notion's daily templates are, with the ` 2` a taken name gets
@@ -352,12 +361,12 @@ mod tests {
             "properties:\n  - name: Mood\n    type: select\n  - name: Date\n    type: date\n\ntemplates:\n  default: Daily\n  repeat:\n    - template: Daily\n      every: day\n    - template: Weekly\n      every: week\n      on: [monday]\n",
         );
         write(
-            "Templates/Journal/Daily.md",
+            "Journal/_templates/Daily.md",
             "---\nMood: Calm\n---\n## {{date}}\n\nStarted @{{date:iso}}.\n",
         );
-        write("Templates/Journal/Weekly.md", "## Week {{week}}\n");
+        write("Journal/_templates/Weekly.md", "## Week {{week}}\n");
         write(
-            "Templates/Journal/Idea.md",
+            "Journal/_templates/Idea.md",
             "---\nMood: \"{{title}}\"\n---\nAn idea\n",
         );
         return (dir, root);
@@ -389,7 +398,7 @@ mod tests {
         );
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\nMood: Calm\nDate: 2026-11-28\n---\n## 28 November 2026\n\nStarted @2026-11-28.\n"
+            "---\ntitle: 2026-11-28\nMood: Calm\nDate: 2026-11-28\n---\n## 28 November 2026\n\nStarted @2026-11-28.\n"
         );
         // There already, it stays as it is
         let again =
@@ -402,10 +411,10 @@ mod tests {
             ..args(Some("Weekly"))
         };
         let made = create_from_template(root, &Author::You, weekly, day("2026-11-28")).unwrap();
-        assert_eq!(made.path, "Journal/2026-W53.md");
+        assert_eq!(made.path, "Journal/2026-w53.md");
         assert_eq!(
-            read(&dir, "Journal/2026-W53.md"),
-            "---\nDate: { start: 2026-12-28, end: 2027-01-03 }\n---\n## Week 2026-W53\n"
+            read(&dir, "Journal/2026-w53.md"),
+            "---\ntitle: 2026-W53\nDate: { start: 2026-12-28, end: 2027-01-03 }\n---\n## Week 2026-W53\n"
         );
     }
 
@@ -415,7 +424,7 @@ mod tests {
         let (dir, root) = journal();
         write_text(
             root.clone(),
-            "Templates/Journal/@Today.md".into(),
+            "Journal/_templates/@Today.md".into(),
             "Notes for @{{date:iso}}\n".into(),
         )
         .unwrap();
@@ -431,10 +440,10 @@ mod tests {
 
         // Assert: a second one that day gets a free name, as in Notion every New makes a page
         assert_eq!(first.unwrap().path, "Journal/2026-11-28.md");
-        assert_eq!(second.unwrap().path, "Journal/2026-11-28 2.md");
+        assert_eq!(second.unwrap().path, "Journal/2026-11-28-2.md");
         assert_eq!(
             read(&dir, "Journal/2026-11-28.md"),
-            "---\nDate: 2026-11-28\n---\nNotes for @2026-11-28\n"
+            "---\ntitle: 2026-11-28\nDate: 2026-11-28\n---\nNotes for @2026-11-28\n"
         );
         assert!(is_titled_today("@Today 2"));
         assert!(!is_titled_today("@Today's plan"));
@@ -451,10 +460,10 @@ mod tests {
         };
         let first =
             create_from_template(root, &Author::You, titled("Plan", None), day("2026-11-28"));
-        assert_eq!(first.unwrap().path, "Journal/Plan.md");
+        assert_eq!(first.unwrap().path, "Journal/plan.md");
         assert_eq!(
-            read(&dir, "Journal/Plan.md"),
-            "---\nMood: \"Plan\"\n---\nAn idea\n"
+            read(&dir, "Journal/plan.md"),
+            "---\ntitle: Plan\nMood: \"Plan\"\n---\nAn idea\n"
         );
         let mood = Map::from_iter([("Mood".to_string(), Value::from("Happy"))]);
         let second = create_from_template(
@@ -463,10 +472,11 @@ mod tests {
             titled("Plan", Some(mood)),
             day("2026-11-28"),
         );
-        assert_eq!(second.unwrap().path, "Journal/Plan 2.md");
+        // Two rows may share a title; the second's name gets `-2`
+        assert_eq!(second.unwrap().path, "Journal/plan-2.md");
         assert_eq!(
-            read(&dir, "Journal/Plan 2.md"),
-            "---\nMood: \"Happy\"\n---\nAn idea\n"
+            read(&dir, "Journal/plan-2.md"),
+            "---\ntitle: Plan\nMood: \"Happy\"\n---\nAn idea\n"
         );
     }
 

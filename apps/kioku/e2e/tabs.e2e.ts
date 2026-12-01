@@ -123,7 +123,10 @@ test.describe('tabs', () => {
 		workspace
 	}) => {
 		const lines = Array.from({ length: 120 }, (_, i) => `Step ${String(i + 1)} of the season.`);
-		await workspace.write('Garden plan.md', `${lines.join('\n\n')}\n`);
+		await workspace.write(
+			'garden-plan.md',
+			`---\ntitle: Garden plan\n---\n${lines.join('\n\n')}\n`
+		);
 		workspace.commit();
 		await workspace.open(page);
 		await sidebar(page).getByRole('treeitem', { name: 'Garden plan' }).click();
@@ -163,7 +166,7 @@ test.describe('tabs', () => {
 		await expect(tab(page, 'Garden plan')).toHaveAttribute('aria-selected', 'true');
 		await expect(editor(page)).toContainText('Tomatoes along the fence.');
 
-		await fs.rm(path.join(workspace.root, 'Welcome.md'));
+		await fs.rm(path.join(workspace.root, 'welcome.md'));
 		await page.reload();
 		await expect(tabs(page)).toHaveCount(2);
 		await expect(tab(page, 'Welcome')).toBeHidden();
@@ -182,7 +185,7 @@ test.describe('tabs', () => {
 		await page.getByRole('menuitem', { name: 'Rename' }).click();
 		await page.keyboard.type('Vegetable plan');
 		await page.keyboard.press('Enter');
-		await expect.poll(() => workspace.exists('Vegetable plan.md')).toBe(true);
+		await expect.poll(() => workspace.exists('vegetable-plan.md')).toBe(true);
 		await expect(tab(page, 'Vegetable plan')).toBeVisible();
 		await expect(tab(page, 'Garden plan')).toBeHidden();
 

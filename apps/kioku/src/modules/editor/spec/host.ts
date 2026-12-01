@@ -12,10 +12,14 @@ export interface TBlockHost {
 	openUrl: (url: string) => void;
 	/**
 	 * Calls `onIcon` with the icon of the page a `[[link]]` points at, `null` when it has none or doesn't exist, or
-	 * how many pages it may mean when more than one fits, and again whenever that changes, until the returned
-	 * function is called
+	 * how many pages it may mean when more than one fits, and with that page's title as it shows, which a link
+	 * without a label shows (SPEC 7.1), `null` while it names no one page. Again whenever that changes, until the
+	 * returned function is called.
 	 */
-	watchLinkIcon: (value: string, onIcon: (icon: TLinkIcon | null) => void) => () => void;
+	watchLinkIcon: (
+		value: string,
+		onIcon: (icon: TLinkIcon | null, title: string | null) => void
+	) => () => void;
 	/** The database module's view of a database, from a database view block's settings */
 	DatabaseView: React.FC<TDatabaseViewProps>;
 	/**
