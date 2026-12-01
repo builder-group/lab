@@ -128,6 +128,38 @@ test.describe('table cells', () => {
 			.toMatch(/Mentor[\s\S]*Friend/);
 	});
 
+	test('should fill the cells below from the selected cell’s handle, and take the fill back with one ⌘Z', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openDatabase(page, 'People');
+		await selectCell(page, 'Ada Example', 'Organization');
+		const handle = page.locator('[data-fill-handle]');
+		await expect(handle).toHaveCount(1);
+
+		// Dragged down over two rows, as Notion's handle is, the cells it passed take the value
+		const from = await handle.boundingBox();
+		const to = await (await cell(page, 'Cleo Writer', 'Organization')).boundingBox();
+		await page.mouse.move((from?.x ?? 0) + 4, (from?.y ?? 0) + 4);
+		await page.mouse.down();
+		await page.mouse.move((to?.x ?? 0) + 20, (to?.y ?? 0) + 16, { steps: 6 });
+		await page.mouse.up();
+		await expect
+			.poll(() => playground.read('People/Bo Sample.md'))
+			.toContain('Organization: Example Labs');
+		await expect
+			.poll(() => playground.read('People/Cleo Writer.md'))
+			.toContain('Organization: Example Labs');
+
+		// One step back restores both
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.read('People/Bo Sample.md')).not.toContain('Organization');
+		await expect
+			.poll(() => playground.read('People/Cleo Writer.md'))
+			.toContain('Organization: Imaginary Press');
+	});
+
 	test('should turn a range into selected rows with Escape, set a property on them and move them to Trash', async ({
 		page,
 		playground

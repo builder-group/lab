@@ -340,6 +340,102 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 		setValues(writes);
 	};
 
+	// MARK: - Fill handle
+
+	// The cells of `target` outside `source`, each given the value of the source cell it repeats
+	const fillCells = (source: TArea, target: TArea): void => {
+		const height = source.bottom - source.top + 1;
+		const width = source.right - source.left + 1;
+		const writes: [Row, string, unknown][] = [];
+		for (let line = target.top; line <= target.bottom; line++) {
+			const row = rowOfLine(rowLines[line] ?? -1);
+			const from = rowOfLine(rowLines[source.top + ((line - source.top) % height)] ?? -1);
+			for (let column = target.left; column <= target.right; column++) {
+				if (line <= source.bottom && column <= source.right) {
+					continue;
+				}
+				const property = propertyAt(column);
+				const fromProperty = propertyAt(source.left + ((column - source.left) % width));
+				if (
+					row == null ||
+					from == null ||
+					property == null ||
+					fromProperty == null ||
+					!isEditable(property) ||
+					locked.has(row.path)
+				) {
+					continue;
+				}
+				const value = from.properties[fromProperty.name];
+				writes.push([
+					row,
+					property.name,
+					fromProperty.name === property.name
+						? (value ?? null)
+						: pastedValue(cellText(value, fromProperty), property)
+				]);
+			}
+		}
+		setValues(writes);
+	};
+
+	/**
+	 * Notion's fill handle on the range's bottom-right corner: dragged down or right, it spans the cells it passes, and
+	 * on release they repeat the range's values, down its columns or along its rows, as one step for ⌘Z. A value going
+	 * to a column of another type is read as that column's, as a paste is. The title column is never filled.
+	 */
+	const startFill = useEventCallback((event: React.PointerEvent): void => {
+		if (area == null || event.button !== 0) {
+			return;
+		}
+		event.preventDefault();
+		event.stopPropagation();
+		const source = area;
+		let target = source;
+		const corner = (at: typeof source): void => {
+			const top = rowOfLine(rowLines[at.top] ?? -1);
+			const bottom = rowOfLine(rowLines[at.bottom] ?? -1);
+			if (top != null && bottom != null) {
+				setCursor({ path: top.path, column: at.left });
+				setRangeEnd({ path: bottom.path, column: at.right });
+			}
+		};
+		const onMove = (e: PointerEvent): void => {
+			const found = document
+				.elementFromPoint(e.clientX, e.clientY)
+				?.closest<HTMLElement>('[data-cell]')?.dataset['cell'];
+			if (found == null) {
+				return;
+			}
+			const split = found.lastIndexOf(':');
+			const line = rowLines.indexOf(lineOf(found.slice(0, split)));
+			const column = Number(found.slice(split + 1));
+			const down = line - source.bottom;
+			const right = column - source.right;
+			const next =
+				down > 0 && down >= right
+					? { ...source, bottom: line }
+					: right > 0
+						? { ...source, right: column }
+						: source;
+			if (next.bottom !== target.bottom || next.right !== target.right) {
+				target = next;
+				corner(target);
+			}
+		};
+		const onUp = (): void => {
+			window.removeEventListener('pointermove', onMove);
+			fillCells(source, target);
+			boxRef.current?.focus({ preventScroll: true });
+		};
+		window.addEventListener('pointermove', onMove);
+		window.addEventListener('pointerup', onUp, { once: true });
+	});
+
+	// The handle shows on the selected cell or range, unless it holds the title or a cell is being edited
+	const fillCorner =
+		area != null && area.left > 0 && editing == null && selected.size === 0 ? area : null;
+
 	const selectCell = useEventCallback((cell: TCell, isExtending: boolean): void => {
 		if (isExtending && cursor != null) {
 			setRangeEnd(cell);
@@ -713,6 +809,12 @@ export const TableView: React.FC<TTableViewProps> = (props) => {
 												? `${area.left}:${area.right}`
 												: null
 										}
+										fillColumn={
+											fillCorner != null && rowLines.indexOf(line.index) === fillCorner.bottom
+												? fillCorner.right
+												: null
+										}
+										onFillStart={startFill}
 										isSelected={selected.has(row.path)}
 										editing={editing?.path === row.path ? editing : null}
 										onSelect={selectCell}
@@ -1042,6 +1144,14 @@ const PEEKED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_7%,var(--base
 const IN_RANGE = 'bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--base-200))]!';
 const ROW_SELECTED = '[&>td]:bg-[color:color-mix(in_oklch,var(--primary)_10%,var(--base-200))]!';
 
+/** Cells as the table's row lines and columns, top to bottom and left to right */
+interface TArea {
+	top: number;
+	bottom: number;
+	left: number;
+	right: number;
+}
+
 function isInArea(at: number, area: { top: number; bottom: number }): boolean {
 	return at >= area.top && at <= area.bottom;
 }
@@ -1064,6 +1174,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 		wrapped,
 		cursorColumn,
 		rangeColumns,
+		fillColumn,
+		onFillStart,
 		isSelected,
 		editing,
 		onSelect,
@@ -1085,7 +1197,8 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 			'h-8 scroll-mt-9 p-0',
 			column > 0 && COLUMN_DIVIDER,
 			(editing?.column === column || cursorColumn === column) && SELECTED,
-			column >= (rangeLeft ?? -1) && column <= (rangeRight ?? -2) && IN_RANGE
+			column >= (rangeLeft ?? -1) && column <= (rangeRight ?? -2) && IN_RANGE,
+			fillColumn === column && 'relative'
 		);
 	// Shift-click spans a range instead of editing or opening, as in a spreadsheet
 	const onPress = (column: number) => (e: React.PointerEvent) =>
@@ -1205,6 +1318,15 @@ const TableRow: React.FC<TTableRowProps> = React.memo((props) => {
 								property.type === 'number' && 'justify-end'
 							)}
 						/>
+						{fillColumn === column ? (
+							// Notion's handle: a small ring on the corner, dragged to fill the cells below or to the right
+							<span
+								aria-hidden
+								data-fill-handle=""
+								onPointerDown={onFillStart}
+								className="border-primary bg-base-100 absolute -right-1.25 -bottom-1.25 z-[3] size-2.25 cursor-crosshair rounded-full border-2"
+							/>
+						) : null}
 					</td>
 				);
 			})}
@@ -1236,6 +1358,9 @@ interface TTableRowProps {
 	cursorColumn: number | null;
 	/** The columns of a range across this row, as `left:right`, so the row renders again only when it changes */
 	rangeColumns: string | null;
+	/** The column whose cell holds the fill handle, on the range's bottom row */
+	fillColumn: number | null;
+	onFillStart: (event: React.PointerEvent) => void;
 	isSelected: boolean;
 	editing: TEditing | null;
 	onSelect: (cell: TCell, isExtending: boolean) => void;
