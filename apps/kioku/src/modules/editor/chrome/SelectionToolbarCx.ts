@@ -221,7 +221,7 @@ export class SelectionToolbarCx {
 			!isFocused ||
 			this.isPressed ||
 			!isText ||
-			this.blocks.selected() != null
+			this.blocks.selection.selected() != null
 		) {
 			if (this.$toolbar.get() != null) {
 				this.$toolbar.set(null);

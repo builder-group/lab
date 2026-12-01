@@ -25,7 +25,6 @@ import {
 } from '@/components/overlay';
 import { cn, focusOnMount, relativeTime } from '@/lib';
 import type { TBlockRange } from '../../ops/blocks';
-import type { BlockChromeCx, TBlockMenu } from './BlockChromeCx';
 import type { TMenuEntry } from '../catalog';
 import type { TBlockEdit } from '../chrome-host';
 import {
@@ -36,6 +35,7 @@ import {
 	useLastColorRow
 } from '../ColorSwatch';
 import { BLOCK_MENU, fitsLeftOf, POPOVER_EDGE } from '../placement';
+import type { BlockChromeCx, TBlockMenu } from './BlockChromeCx';
 
 /**
  * The block menu, from a click or right-click on the handle, ⌘/ or a block toolbar's ⋯: a search over its actions,
