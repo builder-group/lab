@@ -35,7 +35,7 @@ This is the current fit.
 
 ## Decision
 
-Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in `src-tauri/src/modules/pages/apply.rs`, where `author` is the person or an agent with its reason. The app's commands and `kioku mcp`'s tools both build ops and call it. Under `records.lock`, held from an op's first check to its last record:
+Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in `src-tauri/src/modules/pages/apply/`, where `author` is the person or an agent with its reason. The app's commands and `kioku mcp`'s tools both build ops and call it. Under `records.lock`, held from an op's first check to its last record:
 
 - Every write carries the text it was made from and merges three ways with a write that landed since. Where both change the same lines, it is refused or the typing wins, by the caller's merge rule.
 - A file with a change made outside Kioku waiting for review is refused, so that change is never recorded as the writer's.

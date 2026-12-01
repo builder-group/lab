@@ -21,7 +21,7 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src-tauri/src/environment/`: the app's identity in `configs/`, the registry of open workspaces, the lock every change of files runs under, where events go, running git, and Kioku's own records of a workspace
 - `src-tauri/src/modules/workspace/`: opening a folder as a workspace and setting a new one up from `seed/`, and the images the window shows
 - `src-tauri/src/modules/files/`: reading files inside a workspace, free names on disk, the trust record and the watcher
-- `src-tauri/src/modules/pages/`: `apply`, the one pipeline that changes files, and the commands that write, the frontmatter writer, links, renames and moves
+- `src-tauri/src/modules/pages/`: `apply`, the one pipeline that changes files, with its ops' bodies in `apply/` by group, and the commands that write, the frontmatter writer, page links, renames and moves
 - `src-tauri/src/modules/database/`: `database.yaml`'s reader, queries, filters, computed values and formulas
 - `src-tauri/src/modules/templates/`: rendering templates, periods and repeats
 - `src-tauri/src/modules/index/`: the SQLite index of pages, links and text, and search
@@ -32,7 +32,8 @@ The window is React 19 under `src/`, the Rust side a Cargo workspace at the app'
 - `src-tauri/src/modules/agents/`: `kioku mcp`, the MCP server, and connecting an agent
 - `src-tauri/src/modules/import/`: the Notion imports in the app: moving `kioku-interop`'s staged files in as a version, the commands, the integration's secret and the progress events, through Notion's API in `notion_api/`
 - `src-tauri/src/modules/markdown/`: the editor's calls into `kioku-markdown`
-- `src-tauri/src/cli/`: the import commands `kioku` runs in a terminal
+- `src-tauri/src/modules/link_previews/`: what a web link's page says about itself, for bookmarks, embeds and mentions, and the local page that plays YouTube
+- `src-tauri/src/cli/`: the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` and the Notion imports, each parsing its arguments and calling a module's plain function
 - `crates/kioku-format/`: the workspace format's rules that need no disk: file names, titles, links, the format's own files and their versions, editing frontmatter, merging YAML and the sidebar's order, see [its README](../crates/kioku-format/README.md) and [spec](../crates/kioku-format/SPEC.md)
 - `crates/kioku-markdown/`: the page body's grammar, which parses a body into blocks with byte spans and writes edits back, see [its README](../crates/kioku-markdown/README.md) and [spec](../crates/kioku-markdown/SPEC.md)
 - `crates/kioku-interop/`: other tools' notes into a workspace in its format, Notion's export and, behind a feature, its API, see [its README](../crates/kioku-interop/README.md)
@@ -53,13 +54,13 @@ They share one `Cargo.lock` and one `target/` at the app's root. `pnpm --filter 
 
 ```txt
 src-tauri/src/
-├── main.rs        `kioku`, `kioku mcp`, `kioku import-notion`, `kioku import-notion-api`, `kioku notion-record` and, in debug builds, `kioku serve`
+├── main.rs        `kioku`: a command of cli/ when the arguments name one, else the window
 ├── lib.rs         declares the folders and exports what main.rs runs
 ├── app/           the Tauri shell: builder, command table, dev bridge, menu, window, closing
-├── cli/           `kioku import-notion`, `kioku import-notion-api` and `kioku notion-record`
+├── cli/           `kioku mcp`, `kioku serve` in debug builds, `kioku import-notion`, `kioku import-notion-api` and `kioku notion-record`
 ├── common/        thin helpers: `KiokuError`, the error of every command, and waiting for a program
 ├── environment/   the app's identity in configs/, the workspace registry and its lock, where events go, git, and the store of Kioku's own records
-└── modules/       workspace, files, pages, database, templates, index, history, changes, sync, trash, agents, import, markdown
+└── modules/       workspace, files, pages, database, templates, index, history, changes, sync, trash, agents, import, markdown, link_previews
 ```
 
 `common/` holds only thin helpers every layer shares without belonging to one: the error type and waiting for a program with a deadline. The app's identity is configuration, in `environment/configs/`. Every other helper belongs to the module that uses it; names and paths of files belong to the `kioku-format` crate, and what reads them on disk to `files`, see "Names".
@@ -101,7 +102,7 @@ A command resolves to its value or throws. Large integers are typed as `number`:
 
 ### The dev bridge
 
-In a debug build, `kioku serve [--port 1461] [--origin http://localhost:1460] [folder]` serves the command table over HTTP (`app/bridge.rs`): `POST /invoke/<command>` with Tauri's camelCase arguments as JSON answers with the result, or `{"error": …}` and a non-2xx status, `GET /events` streams the events Rust sends the window, and `GET /file/` serves a workspace's images. It listens on 127.0.0.1 only and refuses requests from other origins or with another `Host`, so web pages can't reach it. Release builds leave it out.
+In a debug build, `kioku serve [--port 1461] [--origin http://localhost:1460] [folder]` (`cli/serve.rs`) serves the command table over HTTP (`app/bridge.rs`): `POST /invoke/<command>` with Tauri's camelCase arguments as JSON answers with the result, or `{"error": …}` and a non-2xx status, `GET /events` streams the events Rust sends the window, and `GET /file/` serves a workspace's images. It listens on 127.0.0.1 only and refuses requests from other origins or with another `Host`, so web pages can't reach it. Release builds leave it out.
 
 ### Errors
 
@@ -144,12 +145,12 @@ Kioku keeps what it knows about a workspace's files, and never commits, in the c
 
 - A module never uses `app`, and `environment` never uses a module, see "Layers".
 - State a module keeps for a workspace lives in the registry under a type of its own, see "Workspaces".
-- `kioku mcp` (`modules/agents/mcp.rs`) and the import commands (`cli/`) run without a window, so they call module code directly, never the Tauri wrappers.
+- The commands of `cli/`, such as `kioku mcp` (served by `modules/agents/mcp.rs`) and the imports, run without a window, so they call module code directly, never the Tauri wrappers.
 - Command tests share their workspaces and agents' writes through `modules/testing.rs`, built only for tests.
 
 ## Writing files
 
-Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in `src-tauri/src/modules/pages/apply.rs`. The app's commands and `kioku mcp`'s tools both call it, so the person and agents get the same checks, merges, renames and records. `author` is `You` or `Agent { agent, reason, summary }`; the ops are:
+Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in `src-tauri/src/modules/pages/apply/`. Its `mod.rs` holds the ops, the pipeline and `run`, the table that hands each op to its body; the bodies sit beside it by group: writing and creating, properties, renames and moves, removing and bringing back, and `kioku.yaml`'s settings. The app's commands and `kioku mcp`'s tools both call it, so the person and agents get the same checks, merges, renames and records. `author` is `You` or `Agent { agent, reason, summary }`; the ops are:
 
 - `Write { path, text, base, merge }`: new text for a file. `base` is what the caller read: `New` for a file it creates, the text as the app sends it, or a blob id as `read_page` gives agents. A new page in a database under a title one of its rows has, without case or accents, is refused with `invalid` (`rename::title_taken`).
 - `Create { folder, title, text }`: a new page named for its title under a free name, see "Names". The window's New and a link to no page make pages this way (`create_page`).
@@ -241,7 +242,7 @@ A new kind of change of files is a new `Op`, never a command that writes on its 
 - **The window** calls `read_database` for one database and `read_databases` for all, and gets a typed `Database`: its own properties, `reverse` (the sides other databases add), views, `defaultTemplate`, `repeats`, `icon`, `cover`, `version`, `isReadOnly` and `diagnostics`. TypeScript names these `TDatabaseSchema`, `TProperty` and `TView` in `src/modules/database/database.ts`. `check_database` reads a text as a database's file would read, for the review's words about a version of it.
 - **Diagnostics** list what the reader kept or left out, by `kind`: `syntax`, `format`, `unknownKey`, `property`, `view` (with the view's name) and `template`. Every kind but `unknownKey` is a problem. A view's problems come from `filter_input::view`, the same check `query_database` applies to an agent's filters. The window shows a view's problems, and the file's `syntax` and `format` ones, as a notice in the view (`ViewProblems` in `DatabaseContent.tsx`).
 - **Caching.** Parsed files are kept per workspace in the registry with the stamp they were read at. While a watcher follows the workspace, a file is read again only once the watcher or `apply` named it or a folder above it; otherwise once its stamp changed. Diagnostics of views are worked out on each read, since they depend on other databases' reverse sides.
-- **Writes.** `apply` checks every write of a `database.yaml` or `kioku.yaml` (`check_config` in `pages/apply.rs`): neither the file as it is nor the new text may be in a newer format (`kioku_format::versions::check_write`), and the new text must read as YAML. For a `database.yaml`, `definition::check` lists the problems the new text adds to the file's, compared by view too; an agent's write that adds one is refused with `definition::refusal`, the notice's message naming the file and view. The person's isn't, see [reading what doesn't fit](workspace-format.md#property-types). The window edits the file's text itself (`schema-edit.ts`, `withViews`, `template-settings.ts`), so these checks are what keep it and agents from writing a file the reader would take differently.
+- **Writes.** `apply` checks every write of a `database.yaml` or `kioku.yaml` (`check_config` in `pages/apply/write.rs`): neither the file as it is nor the new text may be in a newer format (`kioku_format::versions::check_write`), and the new text must read as YAML. For a `database.yaml`, `definition::check` lists the problems the new text adds to the file's, compared by view too; an agent's write that adds one is refused with `definition::refusal`, the notice's message naming the file and view. The person's isn't, see [reading what doesn't fit](workspace-format.md#property-types). The window edits the file's text itself (`schema-edit.ts`, `withViews`, `template-settings.ts`), so these checks are what keep it and agents from writing a file the reader would take differently.
 - **Minimal edits.** Every window edit of `database.yaml` goes through `editYaml` (`database/yaml-edit.ts`) and changes only the lines of what it changes, so a version shows a new filter as its own few lines. The `yaml` library edits the parsed document, and `mergeValue` sets a view or option list into the nodes part by part, so values that stay keep their nodes, quotes and flow or block style. The library's text is then put back into the file's own lines: a line the edit didn't touch stays byte for byte even where the library would write it differently, and only where both touch the same lines does the library's text win. A result that doesn't read as the library's text falls back to it. A new list is written one item per line, so a later change of one item is one line; a list the file has keeps its own style.
 - **Blocks.** A ` ```kioku-view ` block's own settings are read in the window by `readBlockView` in `embed.ts`, with the operator words Rust exports as `FILTER_OPERATORS`, since the block's edits are worked out from what it shows as the person types. `definition::check_block` checks a block for `kioku mcp`.
 - **Format tags** are `kioku_format::versions`: `Tag::read` takes a file's `$kioku:` tag tolerantly, `check_write` refuses a newer version, and `Family::tag_line` is what a new file starts with. See [format versions](workspace-format.md#format-versions).
