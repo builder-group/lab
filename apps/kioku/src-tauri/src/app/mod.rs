@@ -1,6 +1,6 @@
 use crate::environment;
 use crate::modules::workspace::media;
-use crate::modules::{history, links, pages};
+use crate::modules::{history, link_previews, pages};
 use tauri::{Emitter, Manager};
 
 // Note: the HTTP bridge is for development and tests, so release builds leave it out
@@ -50,7 +50,7 @@ pub fn run() {
                 let _ = handle.emit(name, payload);
             });
             // The page embeds play YouTube videos through, framed only by the window
-            links::player::start(window::origins(app.handle()));
+            link_previews::player::start(window::origins(app.handle()));
             window::show_main(app.handle())?;
             return Ok(());
         })

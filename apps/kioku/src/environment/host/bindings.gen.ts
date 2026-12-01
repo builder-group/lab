@@ -55,12 +55,12 @@ export const commands = {
 	/**
 	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention. A bookmark's image and icon and an
 	 *  embed's poster are kept in `folder`, the folder beside the page; Refresh preview names the image it had as
-	 *  `replacing`, see `links::preview`.
+	 *  `replacing`, see `link_previews::preview`.
 	 */
 	linkPreview: (rootPath: string, folder: string, url: string, purpose: PreviewFor, replacing: string | null) => typedError<LinkPreview, KiokuError>(__TAURI_INVOKE("link_preview", { rootPath, folder, url, purpose, replacing })),
 	/**
 	 *  Where the page that plays YouTube videos is served, `http://127.0.0.1:<port>`, or `None` when it couldn't start,
-	 *  see `links::player`
+	 *  see `link_previews::player`
 	 */
 	videoPlayerOrigin: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("video_player_origin")),
 	/**
