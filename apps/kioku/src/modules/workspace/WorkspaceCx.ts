@@ -70,8 +70,11 @@ export interface TPlace {
 }
 
 /**
- * One open workspace folder: its files, its tabs, the page open in the current one and in the peek, and its versions.
- * Commands that change files go through here, see "Commands" under "Window" in docs/architecture.md.
+ * One open workspace folder. It coordinates the parts that each keep one concept of it: the files as Rust lists them
+ * (`FileTree`, whose states it shows as its own), what links name (`LinkResolver`), pages followed through renames
+ * (`PathFollower`), the open pages and their typing (`OpenPages`), what is on screen for ⌘Z (`ScreenPlaces`), the keys
+ * held for a new page (`NewPageHold`) and the files pages link (`WorkspaceMedia`), beside its tabs, versions, backup
+ * and repeats. Every write goes through here, see "Commands" under "Window" in docs/architecture.md.
  */
 export class WorkspaceCx {
 	readonly info: WorkspaceInfo;
@@ -79,6 +82,7 @@ export class WorkspaceCx {
 	readonly sync: SyncCx;
 	readonly tabs: TabsCx;
 	readonly repeats: RepeatsCx;
+
 	// The files as Rust last listed them, with their orders, titles, icons and kioku.yaml, whose states follow
 	private readonly tree: FileTree;
 	readonly $files: FileTree['$files'];
@@ -95,14 +99,16 @@ export class WorkspaceCx {
 	readonly $favorites: FileTree['$favorites'];
 	readonly $settings: FileTree['$settings'];
 	readonly $name: FileTree['$name'];
+
 	/** What `[[links]]` name, kept until pages or databases come, go or move, see `LinkResolver` */
 	readonly links: LinkResolver;
-	/** The files pages link, such as images and PDFs, see `WorkspaceMedia` */
-	readonly media: WorkspaceMedia;
-	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
-	readonly $recent: ReturnType<typeof createState<string[]>>;
-	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
-	readonly $peek = createState<TPeekTarget | null>(null);
+	/** Follows pages through renames and moves in this window: who each page is and where it went, see `PathFollower` */
+	readonly paths = new PathFollower(
+		(path) => this.isOnDisk(path),
+		(path) => this.showTitle(path, null)
+	);
+	/** The pages open in a tab or the peek, and their typing on its way to disk, see `openPage` and `OpenPages` */
+	readonly openPages = new OpenPages();
 	/** The places a data change shows in, and which are on screen, see `ScreenPlaces` */
 	readonly places = new ScreenPlaces(
 		() => this.tabs.$current.get().path,
@@ -118,31 +124,32 @@ export class WorkspaceCx {
 		(place) => this.places.isShown(place),
 		() => this.places.screen()
 	);
+	/** Keys typed since a new page was asked for, until its title takes them, see `NewPageHold` */
+	readonly newPageHold = new NewPageHold();
+	/** The files pages link, such as images and PDFs, see `WorkspaceMedia` */
+	readonly media: WorkspaceMedia;
+
+	/** Pages and databases opened lately, the latest first, kept per workspace on this device */
+	readonly $recent: ReturnType<typeof createState<string[]>>;
+	/** The page in the side or center peek, `null` while none is open. A page opening in the tab closes it. */
+	readonly $peek = createState<TPeekTarget | null>(null);
 	/**
 	 * Titles typed in a page's title but not yet its file's name, by path, so the tab, the sidebar and a database's
 	 * rows show them as they are typed, as Notion does. See `showTitle`.
 	 */
 	readonly $titles = createState<Readonly<Record<string, string>>>({});
-	/** The pages open in a tab or the peek, and their typing on its way to disk, see `openPage` and `OpenPages` */
-	readonly openPages = new OpenPages();
 
 	/*
 	 * Pages opened but not written yet, by path: today's page that ⌘J opens before its repeat made it stays in
 	 * memory until the first edit
 	 */
 	private readonly drafts = new Map<string, string>();
-	// The last property change of each file, queued through `setProperties`
-	private readonly updates = new Map<string, Promise<unknown>>();
-	/** Follows pages through renames and moves in this window: who each page is and where it went, see `PathFollower` */
-	readonly paths = new PathFollower(
-		(path) => this.isOnDisk(path),
-		(path) => this.showTitle(path, null)
-	);
 	// Pages just written and opened, which exist before the tree read after them lists them
 	private readonly made = new Set<string>();
-	/** Keys typed since a new page was asked for, until its title takes them, see `NewPageHold` */
-	readonly newPageHold = new NewPageHold();
+	// The last property change of each file, queued through `setProperties`
+	private readonly updates = new Map<string, Promise<unknown>>();
 	private readonly fileListeners = new Set<(change: FilesChanged) => void>();
+
 	constructor(info: WorkspaceInfo) {
 		this.info = info;
 		this.tree = new FileTree(info.path, info.name, (read) => this.afterListed(read));
