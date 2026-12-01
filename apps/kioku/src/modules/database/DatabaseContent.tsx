@@ -19,31 +19,28 @@ import {
 import type { Row, RowGroup } from '@/environment';
 import { cn } from '@/lib';
 import { baseName, useWorkspace } from '../workspace';
-import { BoardView } from './BoardView';
 import {
-	layoutView,
 	newRowProperties,
 	shownProperties,
 	viewProblems,
 	type TDatabaseSchema,
 	type TView
 } from './database';
-import { GalleryView } from './GalleryView';
-import { ListView } from './ListView';
+import { layoutOf, layoutView } from './layouts';
 import { NewRow } from './NewRow';
 import type { TDatabaseControls, TViews } from './PropertyMenu';
 import { rowItems, withEdits, type TCellEdit } from './row-window';
 import { RowMenu, useRowMenu } from './RowMenu';
 import { createRow, groupValue, setRowValue } from './rows';
-import { TABLE_FRAME_END, TableView } from './TableView';
 import { useBreakOut } from './use-break-out';
-import { EMBED_LIMITS, rowSections, type useViewRows } from './use-database';
+import { EMBED_LIMITS } from './use-database';
 import { useOpenRow } from './use-open-row';
+import type { useViewRows } from './use-view-rows';
 
 /**
- * A view's rows as a table, board, list or gallery, grouped when the view groups, with "Load more" when the view
- * shows only its first rows and a new row at the end. It takes the rows from `useViewRows`, so a page can show a
- * database's view the same way; a board fetches its cards itself.
+ * A view's rows in its layout, grouped when the view groups, with "Load more" when the view shows only its first
+ * rows and a new row at the end. It takes the rows from `useViewRows`, so a page can show a database's view the
+ * same way, and hands every layout the same props, see `TLayoutProps`; a board fetches its cards itself.
  */
 export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	const {
@@ -61,6 +58,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	} = props;
 	const { properties } = rows;
 	const view = React.useMemo(() => layoutView(props.view, properties), [props.view, properties]);
+	const layout = layoutOf(view);
 	const workspace = useWorkspace();
 	const [collapsed, setCollapsed] = React.useState<ReadonlySet<string>>(() => new Set());
 	const { error, isStale, revision, reload, count, showRows, loadMore } = rows;
@@ -76,9 +74,11 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 					),
 		[rows.page, edits, revision]
 	);
-	const columns = React.useMemo(() => shownProperties(view, properties), [view, properties]);
+	const columns = React.useMemo(
+		() => shownProperties(view, properties, layout.shownProperties),
+		[view, properties, layout]
+	);
 	const groups = page?.groups;
-	const wrapped = React.useMemo(() => new Set(view.wrap ?? []), [view.wrap]);
 	const openRow = useOpenRow(
 		view,
 		() => page?.rows.map((row) => row.path) ?? [],
@@ -91,11 +91,7 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	// A full-page database's table runs to the window's edge, as Notion's does, so wide tables show more columns.
 	// Measured once its rows show, since the content isn't drawn while they load.
 	const contentRef = React.useRef<HTMLDivElement>(null);
-	const breakOut = useBreakOut(
-		contentRef,
-		controls != null && (view.type ?? 'table') === 'table' && page != null,
-		0
-	);
+	const breakOut = useBreakOut(contentRef, controls != null && layout.breaksOut && page != null, 0);
 	// Rows picked by their checkboxes or a cell range, which bulk actions and the row menu act on
 	const [selected, setSelected] = React.useState<ReadonlySet<string>>(NO_ROWS);
 	const rowMenu = useRowMenu();
@@ -151,7 +147,6 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 	}
 	const groupName = view.groupBy?.property ?? '';
 	const groupProperty = properties.find((p) => p.name === groupName);
-	const type = view.type ?? 'table';
 	// A new row named `title` with the values the view's filters ask for, and in `group` the group's value, as a
 	// board's column's New gives it
 	const createIn = async (group: RowGroup | null, title: string): Promise<void> => {
@@ -171,125 +166,78 @@ export const DatabaseContent: React.FC<TDatabaseContentProps> = (props) => {
 		);
 		reload();
 	};
-	if (type === 'board') {
-		return (
-			<div onContextMenu={onContextMenu}>
-				{menu}
-				<ViewProblems messages={viewProblems(schema, view.name)} />
-				<BoardView
-					folder={folder}
-					schema={schema}
-					view={view}
-					properties={properties}
-					columns={columns}
-					page={page}
-					revision={revision}
-					thisPath={thisPath}
-					views={views}
-					reload={reload}
-					onOpenRow={openRow}
+	const foot = (
+		<>
+			{page.matching === 0 && page.total > 0 ? (
+				<NoMatches
 					search={search}
+					onClearSearch={onClearSearch}
+					onClearFilters={
+						views != null && view.filters.length > 0
+							? () => views.updateView((v) => ({ ...v, filters: [] }))
+							: undefined
+					}
 				/>
-			</div>
-		);
-	}
+			) : null}
+			{page.matching > count ? (
+				<div className="flex h-8 items-center gap-0.5 px-1">
+					<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted">
+						<ArrowDownIcon />
+						Load more
+					</Button>
+					{loadLimit != null ? <LoadLimitMenu {...loadLimit} /> : null}
+				</div>
+			) : null}
+			{/* A grouped view has a "New page" in each group instead, as Notion's */}
+			{groups == null && layout.newPage === 'foot' ? (
+				<NewRow onCreate={(title) => createIn(null, title)} />
+			) : null}
+		</>
+	);
 
 	return (
 		<div
 			ref={contentRef}
-			style={type === 'table' ? breakOut : undefined}
-			data-break-out={type === 'table' && breakOut != null ? '' : undefined}
-			className={cn('group/content transition-opacity', isStale && 'opacity-70')}
+			style={layout.breaksOut ? breakOut : undefined}
+			data-break-out={layout.breaksOut && breakOut != null ? '' : undefined}
+			className={cn(
+				'group/content transition-opacity',
+				// A layout that fetches its groups' rows itself dims by its own queries
+				isStale && layout.rows !== 'groups' && 'opacity-70'
+			)}
 			onContextMenu={onContextMenu}
 		>
 			{menu}
 			<ViewProblems messages={viewProblems(schema, view.name)} />
-			{type === 'table' ? (
-				<TableView
-					folder={folder}
-					page={page}
-					items={items}
-					columns={columns}
-					properties={properties}
-					schemas={schemas}
-					groupProperty={groupProperty}
-					groupName={groupName}
-					controls={controls}
-					wrapped={wrapped}
-					widths={view.widths}
-					// Only a database's own page keeps widths; an embedded view's block has no place for them yet
-					onResizeColumn={
-						controls == null || views == null
-							? null
-							: (name, width) =>
-									views.updateView((v) => ({ ...v, widths: { ...v.widths, [name]: width } }))
-					}
-					openIn={view.open}
-					onOpenRow={openRow}
-					onShowRows={showRows}
-					onToggleGroup={onToggleGroup}
-					onSetValue={onSetValue}
-					onRename={onRename}
-					selected={selected}
-					onSelectRows={setSelected}
-					// Only a database's own page has room left of its table; an embedded view's is the page's block handles
-					hasRowBoxes={controls != null && !isInPage}
-					onCreateIn={createIn}
-				/>
-			) : type === 'list' ? (
-				<ListView
-					page={page}
-					items={items}
-					columns={columns}
-					groupProperty={groupProperty}
-					groupName={groupName}
-					onShowRows={showRows}
-					onToggleGroup={onToggleGroup}
-					onOpenRow={openRow}
-					onCreateIn={createIn}
-				/>
-			) : (
-				<GalleryView
-					sections={rowSections(page)}
-					columns={columns}
-					properties={properties}
-					preview={view.preview}
-					cardSize={view.cardSize}
-					groupProperty={groupProperty}
-					groupName={groupName}
-					collapsed={collapsed}
-					onToggleGroup={onToggleGroup}
-					onOpenRow={openRow}
-					onCreateIn={createIn}
-				/>
-			)}
-			{/* A table's frame closes under "New page", its last row */}
-			<div className={cn(type === 'table' && TABLE_FRAME_END)}>
-				{page.matching === 0 && page.total > 0 ? (
-					<NoMatches
-						search={search}
-						onClearSearch={onClearSearch}
-						onClearFilters={
-							views != null && view.filters.length > 0
-								? () => views.updateView((v) => ({ ...v, filters: [] }))
-								: undefined
-						}
-					/>
-				) : null}
-				{page.matching > count ? (
-					<div className="flex h-8 items-center gap-0.5 px-1">
-						<Button variant="ghost" size="xs" onClick={loadMore} className="text-muted">
-							<ArrowDownIcon />
-							Load more
-						</Button>
-						{loadLimit != null ? <LoadLimitMenu {...loadLimit} /> : null}
-					</div>
-				) : null}
-				{/* A grouped table or list has a "New page" in each group instead, and a gallery a card, as Notion's */}
-				{groups == null && type !== 'gallery' ? (
-					<NewRow onCreate={(title) => createIn(null, title)} />
-				) : null}
-			</div>
+			<layout.View
+				folder={folder}
+				schema={schema}
+				schemas={schemas}
+				view={view}
+				properties={properties}
+				columns={columns}
+				page={page}
+				items={items}
+				revision={revision}
+				groupProperty={groupProperty}
+				groupName={groupName}
+				collapsed={collapsed}
+				thisPath={thisPath}
+				controls={controls}
+				views={views}
+				search={search}
+				isInPage={isInPage}
+				selected={selected}
+				onSelectRows={setSelected}
+				foot={foot}
+				reload={reload}
+				onOpenRow={openRow}
+				onShowRows={showRows}
+				onToggleGroup={onToggleGroup}
+				onSetValue={onSetValue}
+				onRename={onRename}
+				onCreateIn={createIn}
+			/>
 		</div>
 	);
 };

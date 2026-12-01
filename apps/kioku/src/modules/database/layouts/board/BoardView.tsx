@@ -18,23 +18,24 @@ import {
 	usePageIcon,
 	useShownTitle,
 	useWorkspace
-} from '../workspace';
+} from '../../../workspace';
 import {
 	newRowProperties,
 	toRowQuery,
 	type TDatabaseSchema,
 	type TProperty,
 	type TView
-} from './database';
-import { readList } from './format';
-import { groupKey, GroupLabel } from './GroupHeader';
-import { RowProperties } from './ListView';
-import { optionColor, optionStyle } from './option-colors';
-import type { TViews } from './PropertyMenu';
-import { createRow, groupValue, setRowValue, groupLabel as valueLabel } from './rows';
-import { useBreakOut } from './use-break-out';
-import { useRowQueries } from './use-database';
-import { carriedStyle, dropTarget, usePointerDrag } from './use-pointer-drag';
+} from '../../database';
+import { readList } from '../../format';
+import { groupKey, GroupLabel } from '../../GroupHeader';
+import { optionColor, optionStyle } from '../../option-colors';
+import type { TViews } from '../../PropertyMenu';
+import { createRow, groupValue, setRowValue, groupLabel as valueLabel } from '../../rows';
+import { useBreakOut } from '../../use-break-out';
+import { useRowQueries } from '../../use-database';
+import { carriedStyle, dropTarget, usePointerDrag } from '../../use-pointer-drag';
+import { NewCard } from '../parts/NewCard';
+import { RowProperties } from '../parts/RowProperties';
 
 /**
  * Rows as cards in a column per group, like Notion's board: each column has its option's color and count, the
@@ -677,54 +678,3 @@ interface TBoardCardProps {
 	onPointerDown?: (event: React.PointerEvent<HTMLElement>) => void;
 	onOpen?: (event?: React.MouseEvent) => void;
 }
-
-/**
- * Notion's new card at a column's foot: type a name and Enter adds it and starts the next one, so keys typed on are
- * never lost. Escape or leaving it adds what is typed and ends it; an empty name adds nothing.
- */
-export const NewCard: React.FC<{ onCreate: (title: string) => void; onDone: () => void }> = (
-	props
-) => {
-	const { onCreate, onDone } = props;
-	const [title, setTitle] = React.useState('');
-	// Escape ends it once; the blur that follows as it goes away doesn't add the name again
-	const isDoneRef = React.useRef(false);
-	const add = (): void => {
-		const name = title.trim();
-		setTitle('');
-		if (name !== '') {
-			onCreate(name);
-		}
-	};
-	const finish = (): void => {
-		if (isDoneRef.current) {
-			return;
-		}
-		isDoneRef.current = true;
-		add();
-		onDone();
-	};
-	return (
-		<div className="bg-base-100 shadow-card rounded-(--radius-card) border-[0.5px] border-(--card-edge) px-2.5 py-2">
-			<input
-				autoFocus
-				value={title}
-				onChange={(e) => setTitle(e.target.value)}
-				onKeyDown={(e) => {
-					if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-						e.preventDefault();
-						add();
-					}
-					if (e.key === 'Escape') {
-						e.stopPropagation();
-						finish();
-					}
-				}}
-				onBlur={finish}
-				placeholder="Type a name…"
-				aria-label="New page name"
-				className="text-base-content placeholder:text-faint w-full bg-transparent text-sm font-medium outline-none"
-			/>
-		</div>
-	);
-};

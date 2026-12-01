@@ -38,7 +38,7 @@ import {
 	calculationsFor,
 	freeName,
 	GROUP_TYPES,
-	hidesEmptyGroups,
+	groupedBy,
 	isDateType,
 	shownProperties,
 	STATUS_GROUPS,
@@ -310,7 +310,7 @@ const PropertyMenu: React.FC<
 	// The view lists its columns once one is placed by hand, as Notion keeps each view's own order
 	const placeColumn = (added: string, after: string | null): void =>
 		views?.updateView((v) => {
-			const columns = shownProperties(v, properties)
+			const columns = shownProperties(v, properties, views.layout.shownProperties)
 				.map((p) => p.name)
 				.filter((n) => n !== added);
 			const at = after == null ? 0 : columns.indexOf(after) + 1;
@@ -321,7 +321,9 @@ const PropertyMenu: React.FC<
 		onDone();
 		const added = freeName(taken, 'Property');
 		await editSchema((text) => withPropertyAdded(text, added, 'text'));
-		const shown = (views != null ? shownProperties(views.view, properties) : []).map((p) => p.name);
+		const shown = (
+			views != null ? shownProperties(views.view, properties, views.layout.shownProperties) : []
+		).map((p) => p.name);
 		const index = property == null ? -1 : shown.indexOf(name);
 		placeColumn(
 			added,
@@ -476,13 +478,9 @@ const PropertyMenu: React.FC<
 					{property != null && GROUP_TYPES.has(property.type) ? (
 						<PopoverItem
 							onClick={() => {
-								viewControls.views.updateView((v) => ({
-									...v,
-									groupBy: {
-										property: name,
-										hideEmpty: v.groupBy?.hideEmpty ?? hidesEmptyGroups(v)
-									}
-								}));
+								viewControls.views.updateView((v) =>
+									groupedBy(v, name, viewControls.views.layout.groups)
+								);
 								onDone();
 							}}
 						>
@@ -495,7 +493,7 @@ const PropertyMenu: React.FC<
 							onClick={() => {
 								viewControls.views.updateView((v) => ({
 									...v,
-									columns: shownProperties(v, properties)
+									columns: shownProperties(v, properties, viewControls.views.layout.shownProperties)
 										.map((p) => p.name)
 										.filter((n) => n !== name)
 								}));
@@ -506,7 +504,7 @@ const PropertyMenu: React.FC<
 							Hide
 						</PopoverItem>
 					) : null}
-					{(views?.view.type ?? 'table') === 'table' ? (
+					{viewControls.views.layout.calculates ? (
 						<PopoverItem onClick={() => setPanel('calculate')}>
 							<SigmaIcon />
 							Calculate
