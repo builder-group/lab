@@ -7,6 +7,7 @@
 //! - Columns become `:::columns` with a `:::column` for each, synced blocks their content, tabs a toggle for each.
 
 use super::fetch::id;
+use crate::notion::values::{date_range, mention_date, DateValue};
 use kioku_format::versions::Family;
 use kioku_format::yaml;
 use kioku_markdown::{
@@ -29,8 +30,8 @@ pub trait Cx {
     fn database_block(&mut self, database: &str) -> Option<EditBlock>;
     /// The block for a subpage that is no page of its own, a database's wrapper: its database's view
     fn subpage_block(&mut self, page: &str) -> Option<EditBlock>;
-    /// A date or date and time in the person's time zone, as Kioku writes it
-    fn date(&self, text: &str) -> Option<String>;
+    /// A date or date and time in the person's time zone
+    fn date(&self, text: &str) -> Option<DateValue>;
     /// Whether the page is a template, where Notion's @Today becomes Kioku's `@{{date:iso}}`
     fn is_template(&self) -> bool;
     /// Counts something the format has no place for, by a short description
@@ -807,10 +808,8 @@ fn mention(cx: &mut dyn Cx, item: &Value, plain_text: &str, marks: &mut Marks) -
         Some("date") => {
             let start = mention["date"]["start"].as_str().and_then(|s| cx.date(s));
             let end = mention["date"]["end"].as_str().and_then(|s| cx.date(s));
-            match (start, end) {
-                (Some(start), Some(end)) => return Leaf::Date(format!("{start}/{end}")),
-                (Some(start), None) => return Leaf::Date(start),
-                _ => {}
+            if let Some(start) = start {
+                return Leaf::Date(mention_date(&date_range(start, end)));
             }
         }
         Some("template_mention") => {

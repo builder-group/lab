@@ -694,7 +694,7 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
         fn subpage_block(&mut self, _: &str) -> Option<kioku_markdown::EditBlock> {
             None
         }
-        fn date(&self, text: &str) -> Option<String> {
+        fn date(&self, text: &str) -> Option<crate::notion::values::DateValue> {
             build::local_date(
                 text,
                 Zone::Fixed(chrono::FixedOffset::east_opt(3600).unwrap()),
@@ -719,6 +719,10 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
           "annotations": { "underline": true, "color": "default" } },
         { "type": "mention", "plain_text": "x",
           "mention": { "type": "date", "date": { "start": "2026-12-02T08:30:00.000+00:00" } } },
+        run(", ", false, false, "default"),
+        // A range with a time at one end has times at both, as `DateValue::to_json` writes it
+        { "type": "mention", "plain_text": "y",
+          "mention": { "type": "date", "date": { "start": "2026-12-02", "end": "2026-12-03T10:00:00.000+00:00" } } },
     ]);
     let content = blocks::rich_text(&mut Plain, &rich);
     let edit = kioku_markdown::EditDocument {
@@ -737,7 +741,7 @@ fn nests_marks_so_the_markdown_reads_back_as_the_text() {
     let text = kioku_markdown::serialize(&edit, "").unwrap().text;
     assert_eq!(
         text,
-        "**Bold _and both_** plain, [red]{color=red}at <u>under</u> @2026-12-02T09:30\n"
+        "**Bold _and both_** plain, [red]{color=red}at <u>under</u> @2026-12-02T09:30, @2026-12-02T00:00/2026-12-03T11:00\n"
     );
     let parsed = kioku_markdown::parse(&text);
     assert_eq!(

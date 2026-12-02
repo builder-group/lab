@@ -5,7 +5,7 @@
 //! doesn't have, and created and edited times keep their values as stored properties, listed in the report.
 
 use super::Rules;
-use crate::notion::values::yaml_number;
+use crate::notion::values::{date_range, yaml_date, yaml_number, DateValue};
 use kioku_format::database::{NumberFormat, PropertyType, StatusGroup};
 use kioku_format::yaml::{self, Hash, Yaml};
 use serde_json::Value;
@@ -489,7 +489,7 @@ pub fn value(
     prop: &Prop,
     value: &Value,
     page: &str,
-    date: &dyn Fn(&str) -> Option<String>,
+    date: &dyn Fn(&str) -> Option<DateValue>,
 ) -> Stored {
     let kind = value["type"].as_str().unwrap_or_default();
     let inner = &value[kind];
@@ -538,7 +538,7 @@ pub fn value(
         "created_time" | "last_edited_time" => inner
             .as_str()
             .and_then(date)
-            .map(Stored::Yaml)
+            .map(|time| Stored::Yaml(yaml_date(&time)))
             .unwrap_or(Stored::None),
         "created_by" | "last_edited_by" => inner["name"]
             .as_str()
@@ -636,14 +636,12 @@ fn list<'a>(items: impl Iterator<Item = &'a str>) -> Stored {
     Stored::Yaml(format!("[{}]", items.join(", ")))
 }
 
-fn date_value(inner: &Value, date: &dyn Fn(&str) -> Option<String>) -> Stored {
+fn date_value(inner: &Value, date: &dyn Fn(&str) -> Option<DateValue>) -> Stored {
     let Some(start) = inner["start"].as_str().and_then(date) else {
         return Stored::None;
     };
-    match inner["end"].as_str().and_then(date) {
-        Some(end) => Stored::Yaml(format!("{{ start: {start}, end: {end} }}")),
-        None => Stored::Yaml(start),
-    }
+    let end = inner["end"].as_str().and_then(date);
+    Stored::Yaml(yaml_date(&date_range(start, end)))
 }
 
 /// The Kioku type a stored computed property gets, from the values the rows have

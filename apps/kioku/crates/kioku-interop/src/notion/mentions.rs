@@ -7,7 +7,7 @@
 //! Daily pages in Notion are often titled with a mention, such as `@December 30, 2023`. Such a page is named by
 //! its day, `2023-12-30`, which Kioku shows as the date, like the pages its daily templates make.
 
-use super::values::parse_date;
+use super::values::{mention_date, parse_date};
 use chrono::{Datelike, Days, NaiveDate, Weekday};
 
 /// The longest text after `@` that is read as a date, enough for a range with times and a zone
@@ -74,15 +74,7 @@ fn mention_at(text: &str, today: Option<NaiveDate>) -> Option<(String, usize)> {
         parse_date(&candidate).map(|date| (date, skip + end))
     })?;
     let (date, used) = found;
-    let written = match date.to_json() {
-        serde_json::Value::Object(range) => format!(
-            "{}/{}",
-            range["start"].as_str().unwrap_or(""),
-            range["end"].as_str().unwrap_or("")
-        ),
-        value => value.as_str().unwrap_or("").to_string(),
-    };
-    Some((written, used))
+    Some((mention_date(&date), used))
 }
 
 /// The day Notion's relative words at the start of `text` mean, and their length: Today, Yesterday and
