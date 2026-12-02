@@ -61,10 +61,11 @@ export const commands = {
 	/**
 	 *  Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
 	 *  (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
-	 *  Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
+	 *  Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, and a row of the
+	 *  database at `folder` gets `links` from other rows, such as those `new_row_values` gives, in the same op; see
 	 *  `Op::Create`.
 	 */
-	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
+	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null, links: RowLink[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong, links })),
 	/**
 	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention on the page or database whose file
 	 *  is `page`. A bookmark's image and icon and an embed's poster are kept in the folder its files go in; Refresh
@@ -447,13 +448,17 @@ export const commands = {
 	 *  reading the workspace, so a view's change asks once
 	 */
 	viewQueries: (requests: ViewRequest[]) => typedError<ViewQuery[], KiokuError>(__TAURI_INVOKE("view_queries", { requests })),
-	/**  The properties a new row added in a view starts with, the same for every layout, see `new_row::values` */
+	/**
+	 *  What a new row added in a view starts with, the same for every layout: its properties, and the links other rows
+	 *  get to it, which the row is made with; see `new_row::values`
+	 */
 	newRowValues: (rootPath: string, place: NewRowPlace) => typedError<NewRowValues, KiokuError>(__TAURI_INVOKE("new_row_values", { rootPath, place })),
 	/**  The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none */
 	cardPreviews: (rootPath: string, paths: string[]) => typedError<CardPreview[], KiokuError>(__TAURI_INVOKE("card_previews", { rootPath, paths })),
 	/**
 	 *  Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
-	 *  property the link is written in the other row, which holds the relation, so it is never stored twice.
+	 *  property the link is written in the other row, which holds the relation, so it is never stored twice; see
+	 *  `Op::Link`.
 	 */
 	linkRow: (rootPath: string, args: LinkRow) => typedError<string, KiokuError>(__TAURI_INVOKE("link_row", { rootPath, args })),
 	/**
@@ -614,7 +619,7 @@ export const PLAIN_TYPES = ["text","number","select","multi_select","date","chec
 
 export const PROPERTY_TYPE_RULES = [{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":null},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"text"},{"calculations":["count","count_values","empty","not_empty","sum","average","min","max"],"defaultOperator":"is","isComputed":false,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"number"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is","is_not","is_empty","is_not_empty"],"type":"select"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":true,"operators":["contains","does_not_contain","is_empty","is_not_empty"],"type":"multi_select"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is","is_not","in_group","is_empty","is_not_empty"],"type":"status"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":false,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"date"},{"calculations":["count","count_values","empty","not_empty","checked","unchecked","percent_checked"],"defaultOperator":"is","isComputed":false,"isGroupable":true,"operators":["is"],"type":"checkbox"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"url"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"email"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":false,"isGroupable":false,"operators":["is","is_not","contains","does_not_contain","starts_with","ends_with","is_empty","is_not_empty"],"type":"phone"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is_not_empty","isComputed":false,"isGroupable":false,"operators":["is_empty","is_not_empty"],"type":"files"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":true,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"created"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"within","isComputed":true,"isGroupable":false,"operators":["is","below","above","on_or_before","on_or_after","between","within","is_empty","is_not_empty"],"type":"edited"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"contains","isComputed":true,"isGroupable":true,"operators":["contains","does_not_contain","is_empty","is_not_empty"],"type":"relation"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":true,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"rollup"},{"calculations":["count","count_values","empty","not_empty"],"defaultOperator":"is","isComputed":true,"isGroupable":false,"operators":["is","is_not","above","below","on_or_after","on_or_before","is_empty","is_not_empty"],"type":"formula"}] as const;
 
-export const RELATIVE_DAYS = [["today",0],["yesterday",-1],["tomorrow",1]] as const;
+export const RELATIVE_DAYS = [{"days":0,"months":0,"name":"today"},{"days":-1,"months":0,"name":"yesterday"},{"days":1,"months":0,"name":"tomorrow"},{"days":-7,"months":0,"name":"one_week_ago"},{"days":7,"months":0,"name":"one_week_from_now"},{"days":0,"months":-1,"name":"one_month_ago"},{"days":0,"months":1,"name":"one_month_from_now"}] as const;
 
 export const SETTINGS_FILE = "kioku.yaml" as const;
 
@@ -626,7 +631,7 @@ export const THIS_PAGE = "$this" as const;
 
 export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 
-export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year"] as const;
+export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year","next_year"] as const;
 
 /* Types */
 /**  A file added to a page: its workspace path, and how the page links it */
@@ -827,10 +832,14 @@ export type ConnectResult =
 /**  Claude Code wasn't found; `setup` is what to do instead */
 { kind: "notFound"; setup: AgentSetup };
 
-/**  A page or database just made: its path, and how a link names it, `kioku_format::links::target_for` */
+/**
+ *  A page or database just made: its path, how a link names it, `kioku_format::links::target_for`, and the rows a
+ *  link to it was written in
+ */
 export type Created = {
 	path: string,
 	link: string,
+	linked: string[],
 };
 
 /**
@@ -961,7 +970,10 @@ export type DatabaseView = {
 	groupBy?: ViewGroupBy | null,
 	/**  Shown properties in order, on each card in a board or gallery; all when missing */
 	columns?: string[] | null,
-	/**  Row titles in the order cards were dragged into, `order:`, which applies while the view has no sort */
+	/**
+	 *  Row titles in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
+	 *  order of rows its sorts tie
+	 */
 	order?: string[] | null,
 	/**  Properties whose cells wrap their text onto more lines, `wrap:` */
 	wrap?: string[] | null,
@@ -1197,6 +1209,11 @@ export type FromTemplate = {
 	firstFree?: boolean | null,
 	/**  Values that win over the template's presets, such as the ones the shown view filters for */
 	properties?: { [key in string]: unknown },
+	/**
+	 *  Links to the new row from other rows, such as those the shown view filters for (`new_row_values`), written
+	 *  in the same `pages::apply` as the row
+	 */
+	links?: RowLink[] | null,
 };
 
 export type GroupBy = {
@@ -1330,6 +1347,8 @@ export type Made = {
 	path: string,
 	/**  False when a repeat's page for the day was there already, which is then left as it is */
 	isNew: boolean,
+	/**  The rows a link to the new page was written in, see `FromTemplate::links` */
+	linked: string[],
 };
 
 export type Moved = {
@@ -1364,8 +1383,10 @@ export type NewRowPlace = {
 
 /**  What a new row added in a view starts with */
 export type NewRowValues = {
-	/**  The values by property, see `new_row::values` */
+	/**  Its values by property */
 	properties: { [key in string]: unknown },
+	/**  The links other rows get to it through the reverse sides the view's filters name, written in those rows */
+	links: RowLink[],
 };
 
 export type NotionApiOutcome = {
@@ -1635,6 +1656,17 @@ export type RowGroup = {
 	 */
 	title: string | null,
 	count: number,
+};
+
+/**
+ *  A link to a new row from another row, through a reverse side of the new row's database, as `link_row` takes one:
+ *  written in `target`, which holds the relation
+ */
+export type RowLink = {
+	/**  The reverse side */
+	property: string,
+	/**  The row of the database declaring the relation, by its path */
+	target: string,
 };
 
 export type RowPage = {

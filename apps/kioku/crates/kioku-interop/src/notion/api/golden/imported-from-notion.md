@@ -26,6 +26,7 @@ Imported from Notion's API on DATE.
 - Tabs, imported as a toggle for each tab: 1
 - Templates titled @Today that don't repeat, since their database has no date property or its name says no period: New names their pages by the day: 1
 - Views Kioku has no layout for: form views: 1
+- Views' filters, sorts and groupings Kioku can't say, each named in a comment above its view: 6
 
 ## Repeating templates
 

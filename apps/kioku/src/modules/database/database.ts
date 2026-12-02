@@ -1,6 +1,6 @@
 import {
 	PROPERTY_TYPE_RULES,
-	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
+	RELATIVE_DAYS as RELATIVE_DAY_LIST,
 	type Database,
 	type DatabaseProperty,
 	type DatabaseView,
@@ -13,7 +13,7 @@ import {
 	type ViewSort,
 	type ViewType
 } from '@/environment';
-import { addDays, decimal, isoDay, percent } from '@/lib';
+import { addDays, addMonths, decimal, isoDay, percent } from '@/lib';
 import type { TLayout } from './layouts/types';
 
 /*
@@ -73,13 +73,18 @@ export function isEditableRelation(property: TProperty): boolean {
 	return property.type === 'relation' && property.matchDate == null;
 }
 
-/** Days a date filter takes besides a date, by their distance from today, counted in the person's time zone */
-export const RELATIVE_DAYS = new Map<string, number>(RELATIVE_DAY_OFFSETS);
+/**
+ * Days a date filter takes besides a date, as Notion's relative dates, in the order the filter offers them, by their
+ * distance from today in months and then days, counted in the person's time zone
+ */
+export const RELATIVE_DAYS = new Map<string, { months: number; days: number }>(
+	RELATIVE_DAY_LIST.map(({ name, months, days }) => [name, { months, days }])
+);
 
-/** `today`, `yesterday` or `tomorrow` as `YYYY-MM-DD`, `null` for anything else */
+/** A relative day such as `today` or `one_month_ago` as `YYYY-MM-DD`, `null` for anything else */
 export function relativeDay(value: string, now: Date): string | null {
-	const offset = RELATIVE_DAYS.get(value);
-	return offset == null ? null : addDays(isoDay(now), offset);
+	const distance = RELATIVE_DAYS.get(value);
+	return distance == null ? null : addDays(addMonths(isoDay(now), distance.months), distance.days);
 }
 
 /** The days `between` takes, both included */

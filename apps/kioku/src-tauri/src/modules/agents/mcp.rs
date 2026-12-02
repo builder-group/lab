@@ -384,7 +384,7 @@ fn guide_rules() -> String {
         .iter()
         .map(|(name, _)| *name)
         .collect();
-    let days: Vec<&str> = RELATIVE_DAYS.iter().map(|(name, _)| *name).collect();
+    let days: Vec<&str> = RELATIVE_DAYS.iter().map(|day| day.name).collect();
     let groups: Vec<&str> = StatusGroup::ALL.iter().map(|group| group.name()).collect();
     return RULES
         .replace("{layouts}", &format_words::view_types())
@@ -537,7 +537,6 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         view.filters.append(&mut query.filters);
         if !query.sorts.is_empty() {
             view.sorts = std::mem::take(&mut query.sorts);
-            view.order = None;
         }
         view.limit = query.limit;
         query = view;
@@ -874,6 +873,7 @@ pub fn create_from_template(
         properties: args.properties,
         // An agent names the day it means, and is answered its page when it is there
         first_free: None,
+        links: None,
     };
     let today = chrono::Local::now().date_naive();
     let author = author(agent, reason, args.summary);
@@ -1736,6 +1736,64 @@ mod tests {
             error.contains("\"Doing\"") && error.contains("Done"),
             "{error}"
         );
+    }
+
+    #[test]
+    fn query_database_shows_a_view_by_a_reverse_side_a_relative_day_and_its_order() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        let day = |days: i64| {
+            let today = chrono::Local::now().date_naive();
+            return (today + chrono::Duration::days(days))
+                .format("%Y-%m-%d")
+                .to_string();
+        };
+        files::write(
+            root,
+            "Terms/database.yaml",
+            "properties: []\nviews:\n  - name: Halves\n    filter:\n      - property: Lessons\n        contains: Halves\n",
+        )
+        .unwrap();
+        files::write(root, "Terms/Spring.md", "---\ntitle: Spring\n---\n").unwrap();
+        files::write(root, "Terms/Autumn.md", "---\ntitle: Autumn\n---\n").unwrap();
+        files::write(
+            root,
+            "Lessons/database.yaml",
+            "properties:\n  - name: Term\n    type: relation\n    database: Terms\n    reverse: Lessons\n  - name: Due\n    type: date\nviews:\n  - name: This week\n    filter:\n      - property: Due\n        on_or_after: one_week_ago\n    sort:\n      - property: Term\n    order: [Quarters, Halves]\n",
+        )
+        .unwrap();
+        for (title, term, due) in [
+            ("Halves", "Spring", day(-2)),
+            ("Quarters", "Spring", day(-6)),
+            ("Angles", "Autumn", day(-30)),
+        ] {
+            let text = format!("---\ntitle: {title}\nTerm: \"[[{term}]]\"\nDue: {due}\n---\n");
+            files::write(root, &format!("Lessons/{title}.md"), &text).unwrap();
+        }
+        let titles = |database: &str, view: &str| -> Vec<String> {
+            let answer = query_database(
+                root,
+                QueryDatabaseArgs {
+                    database: database.to_string(),
+                    filters: None,
+                    sorts: None,
+                    view: Some(view.to_string()),
+                    limit: None,
+                },
+            )
+            .unwrap();
+            let rows: Value = serde_json::from_str(&answer).unwrap();
+            return rows["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|row| row["title"].as_str().unwrap().to_string())
+                .collect();
+        };
+        // The terms whose reverse side lists Halves, as the person's view shows them
+        assert_eq!(titles("Terms", "Halves"), ["Spring"]);
+        // Lessons from a week ago on, the two the sort ties in the view's dragged order
+        assert_eq!(titles("Lessons", "This week"), ["Quarters", "Halves"]);
     }
 
     #[test]

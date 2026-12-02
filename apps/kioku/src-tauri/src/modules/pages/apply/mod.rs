@@ -39,6 +39,7 @@ use crate::common::{format_words, ErrorKind, KiokuError};
 use crate::environment::{events, workspace};
 use crate::modules::changes::agent_edits::{self, Agent};
 use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited};
+use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, trust, watcher, FilesChanged};
 use crate::modules::pages::settings::TypeChange;
 use crate::modules::trash;
@@ -46,7 +47,7 @@ use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::NameStyle;
 use kioku_format::versions::{Family, Tag};
-use properties::{edit_database, rename_option, rename_property, set_properties};
+use properties::{edit_database, link, rename_option, rename_property, set_properties};
 use relocate::{
     duplicate, move_into, new_title, place, rename, retitle, with_title, write_with_title,
 };
@@ -84,12 +85,14 @@ pub enum Op {
     /// A new page in `folder` with `text` and `title:` as its first key, named for `title` (`names::file_name`), with
     /// `-2` added when that name or its folder of subpages is taken there. With `last_among`, the names of the rest
     /// of what is in `folder` as the sidebar shows them, it goes last in the folder's `order:`, as Notion puts a new
-    /// page at the end; a folder that keeps no order lists it by title.
+    /// page at the end; a folder that keeps no order lists it by title. A row of the database at `folder` gets each
+    /// of `links` as `Link` adds one, in the same op.
     Create {
         folder: String,
         title: String,
         text: String,
         last_among: Option<Vec<String>>,
+        links: Vec<RowLink>,
     },
     /// A new database in `folder`: a folder named for `title` as a page is (`untitled` for none), with `-2` added
     /// when that name or the page of its name is taken there, holding a `database.yaml` with its `title:`, no
@@ -156,6 +159,18 @@ pub enum Op {
         empty: Vec<String>,
         rename: Vec<(String, String)>,
         base: Base,
+    },
+    /// Adds or removes a link between the row `path` of the database at `database` and the row `target`, through
+    /// `property`, a relation that stores links or the reverse side another database adds. The link is written in the
+    /// row that holds the relation, `path`'s or on a reverse side `target`'s, so it is never stored twice (format
+    /// spec, section 7.3): the links there that name the other row are taken out, and an added one is written by its
+    /// full path, changing only the relation's lines.
+    Link {
+        database: String,
+        path: String,
+        property: String,
+        target: String,
+        linked: bool,
     },
     /// Renames a property of a database: its key in every row and template, changing only that key in each, and
     /// every `database.yaml` that names it, its own and those whose rollups and formulas read it through a
@@ -312,7 +327,7 @@ pub enum Done {
         wrote: Wrote,
         text: String,
     },
-    /// The rows a rename across a database changed
+    /// The rows an op changed: a rename across a database, or the row a link was written in
     Rows(Vec<String>),
     /// A database's file before and after an edit, and what it left broken
     Database(DatabaseEdited),
@@ -491,7 +506,35 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             title,
             text,
             last_among,
-        } => Ok(create(root, author, &folder, &title, &text, last_among)?),
+            links,
+        } => {
+            let mut step = create(root, author, &folder, &title, &text, last_among)?;
+            let Done::Added(path) = &step.done else {
+                return Ok(step);
+            };
+            let path = path.clone();
+            for row_link in links {
+                // The page is made, so a link that fails leaves it, recorded
+                match link(
+                    root,
+                    author,
+                    &folder,
+                    &path,
+                    &row_link.property,
+                    &row_link.target,
+                    true,
+                ) {
+                    Ok(linked) => step.touched.extend(linked.touched),
+                    Err(error) => {
+                        return Err(Failed {
+                            error,
+                            touched: step.touched,
+                        })
+                    }
+                }
+            }
+            Ok(step)
+        }
         Op::CreateDatabase {
             folder,
             title,
@@ -574,6 +617,15 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
                 );
             })
         }
+        Op::Link {
+            database,
+            path,
+            property,
+            target,
+            linked,
+        } => Ok(link(
+            root, author, &database, &path, &property, &target, linked,
+        )?),
         Op::RenameProperty { database, from, to } => {
             Ok(rename_property(root, author, &database, &from, &to)?)
         }
@@ -619,9 +671,10 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         | Op::SetProperties { path, .. }
         | Op::SetFavorite { path, .. } => vec![path],
         // `add` refuses a hidden name itself
-        Op::Add { folder, .. } | Op::Create { folder, .. } | Op::CreateDatabase { folder, .. } => {
-            vec![folder]
-        }
+        Op::Add { folder, .. } | Op::CreateDatabase { folder, .. } => vec![folder],
+        Op::Create { folder, links, .. } => std::iter::once(folder)
+            .chain(links.iter().map(|l| &l.target))
+            .collect(),
         Op::Rename { from, to }
         | Op::Undiscard {
             path: from,
@@ -630,6 +683,7 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
         } => vec![from, to],
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } | Op::Duplicate { path: from } => vec![from],
+        Op::Link { path, target, .. } => vec![path, target],
         Op::RenameProperty { database, .. }
         | Op::RenameOption { database, .. }
         | Op::EditDatabase { database, .. } => vec![database],

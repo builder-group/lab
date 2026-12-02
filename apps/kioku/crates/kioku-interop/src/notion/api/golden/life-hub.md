@@ -41,6 +41,7 @@ Left
 :::column {ratio=1.5}
 
 ```kioku-view@1
+# From Notion, High first: In progress is a status and a status group in Notion; the filter on Status reads it as the group
 # From Notion, High first: grouped by status group, here by each status
 database: life-hub/tasks
 tabs:
@@ -53,7 +54,7 @@ tabs:
           - property: Status
             is: Not started
           - property: Status
-            is: In progress
+            in_group: doing
     sort:
       - property: Due
         order: descending

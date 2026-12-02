@@ -3,22 +3,21 @@
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
+use crate::modules::database::compute::Engine;
 use crate::modules::database::definition::{self, Database};
 use crate::modules::database::edit::{self, DatabaseEdit, DatabaseEdited, ViewBlockChange};
-use crate::modules::database::new_row::{self, NewRowPlace};
+use crate::modules::database::new_row::{self, NewRowPlace, NewRowValues};
 use crate::modules::database::query::{self, RowPage, RowQuery};
-use crate::modules::database::schema::{Kind, Schemas};
+use crate::modules::database::schema::Schemas;
 use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::database::view_query::{self, ViewDatabase, ViewQuery, ViewSource};
 use crate::modules::files;
 use crate::modules::index;
-use crate::modules::pages::apply::{self, Author, Base, Done, Op};
-use crate::modules::pages::resolve::IndexPages;
+use crate::modules::pages::apply::{self, Author, Done, Op};
 use chrono::{Local, NaiveDate};
 use kioku_format::frontmatter;
-use kioku_format::links::{self, Resolved};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::Value;
 use std::collections::HashMap;
 
 /// The database named by folder path, or by its folder name when only one database has it, as Kioku reads its
@@ -107,7 +106,8 @@ pub struct LinkRow {
 }
 
 /// Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
-/// property the link is written in the other row, which holds the relation, so it is never stored twice.
+/// property the link is written in the other row, which holds the relation, so it is never stored twice; see
+/// `Op::Link`.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> {
@@ -118,63 +118,17 @@ pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> 
         target,
         linked,
     } = args;
-    let root = root(&root_path)?;
-    let schemas = Schemas::load(&root)?;
-    let kind = schemas
-        .get(&database)
-        .and_then(|s| s.property(&property))
-        .map(|p| p.kind.clone());
-    let (file, relation, other) = match kind {
-        Some(Kind::Relation {
-            match_date: None, ..
-        }) => (path, property, target),
-        Some(Kind::Reverse { relation, .. }) => (target, relation, path),
-        Some(Kind::Relation { .. }) => {
-            return Err(KiokuError::invalid(format!(
-                "{property} follows dates, so it can't be edited"
-            )))
-        }
-        _ => return Err(KiokuError::invalid(format!("{property} isn't a relation"))),
+    let op = Op::Link {
+        database,
+        path,
+        property,
+        target,
+        linked,
     };
-    // Written from the text read here, so an agent's write to the row that lands in between merges with it
-    let text = files::read(&root, &file)?;
-    let (properties, _) = frontmatter::parse(&text);
-    let listed = links::in_value(properties.get(&relation).unwrap_or(&Value::Null));
-    // The links that name the other row are taken out, and it is linked in the form writers write
-    let (mut targets, form) = index::with_index(&root, |conn| {
-        index::refresh(conn, &root, None)?;
-        let pages = IndexPages::new(conn, &schemas);
-        let named = Resolved::Page(other.clone());
-        let kept: Vec<String> = listed
-            .into_iter()
-            .filter(|t| kioku_format::links::resolve(&pages, &file, t) != named)
-            .collect();
-        let form = kioku_format::links::target_for(&other);
-        return pages.checked((kept, form));
-    })?;
-    if linked {
-        targets.push(form);
-    }
-    // A list, also of one link, as the format writes a relation; none removes the property
-    let links: Vec<Value> = targets
-        .iter()
-        .map(|t| Value::String(format!("[[{t}]]")))
-        .collect();
-    let value = if links.is_empty() {
-        Value::Null
-    } else {
-        Value::Array(links)
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Rows(mut wrote) if !wrote.is_empty() => Ok(wrote.remove(0)),
+        _ => Err(KiokuError::from("The rows weren't linked")),
     };
-    let op = Op::SetProperties {
-        path: file.clone(),
-        set: Map::from_iter([(relation, value)]),
-        remove: Vec::new(),
-        empty: Vec::new(),
-        rename: Vec::new(),
-        base: Base::Text(text),
-    };
-    apply::apply_one(&root, &Author::You, op)?;
-    return Ok(file);
 }
 
 /// Renames the property `from` of `database` to `to` in every row that has it, changing only that key in each, and
@@ -303,16 +257,8 @@ pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuEr
     })?);
 }
 
-/// What a new row added in a view starts with
-#[derive(Debug, Clone, Serialize, specta::Type)]
-#[serde(rename_all = "camelCase")]
-pub struct NewRowValues {
-    /// The values by property, see `new_row::values`
-    #[specta(type = HashMap<String, specta_typescript::Unknown>)]
-    pub properties: Map<String, Value>,
-}
-
-/// The properties a new row added in a view starts with, the same for every layout, see `new_row::values`
+/// What a new row added in a view starts with, the same for every layout: its properties, and the links other rows
+/// get to it, which the row is made with; see `new_row::values`
 #[tauri::command(async)]
 #[specta::specta]
 pub fn new_row_values(root_path: String, place: NewRowPlace) -> Result<NewRowValues, KiokuError> {
@@ -327,9 +273,17 @@ pub fn new_row_values(root_path: String, place: NewRowPlace) -> Result<NewRowVal
         .as_deref()
         .and_then(|day| NaiveDate::parse_from_str(day, "%Y-%m-%d").ok())
         .unwrap_or_else(|| Local::now().date_naive());
-    return Ok(NewRowValues {
-        properties: new_row::values(schema, &place, today),
-    });
+    // A row a reverse side's filter names by its name, as the query finds it
+    let row = |database: &str, name: &str| -> Option<String> {
+        let found = index::with_index(&root, |conn| {
+            index::refresh(conn, &root, Some(database))?;
+            let mut engine = Engine::new(conn, &root, &schemas, Local::now().naive_local());
+            let table = engine.table(database)?;
+            return Ok(table.resolve(name).map(|row| table.rows[row].path.clone()));
+        });
+        return found.ok().flatten();
+    };
+    return Ok(new_row::values(schema, &place, today, &row));
 }
 
 /// What a gallery card shows of a row, Notion's Card preview: the page's `cover:`, its first image and its first
@@ -493,6 +447,71 @@ mod tests {
             },
         );
         assert!(error.is_err());
+    }
+
+    #[test]
+    fn a_row_added_in_a_view_of_the_rows_related_to_a_page_is_linked_from_it() {
+        use crate::modules::pages::commands::create_page;
+        use crate::modules::templates::{commands::create_from_template, FromTemplate};
+        let (_dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "Pillars/_templates/area.md".into(),
+            "---\ntitle: Area\n---\nWhat it covers\n".into(),
+        )
+        .unwrap();
+        // A view of Pillars on a goal, filtered by the side Goals stores: `Goals contains $this`
+        let place = |value: &str| -> NewRowPlace {
+            return serde_json::from_value(serde_json::json!({
+                "database": "Pillars",
+                "filters": [{ "property": "Goals", "op": "contains", "value": value }],
+                "this": "Goals/Run.md",
+            }))
+            .unwrap();
+        };
+        let values = new_row_values(root.clone(), place("$this")).unwrap();
+        assert!(values.properties.is_empty());
+        let read = |path: &str| read_text(root.clone(), path.into()).unwrap();
+
+        // Made from a template, the row and its link are one write
+        let made = create_from_template(
+            root.clone(),
+            FromTemplate {
+                database: "Pillars".into(),
+                template: Some("area".into()),
+                title: Some("Mind".into()),
+                links: Some(values.links.clone()),
+                ..FromTemplate::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(made.path, "Pillars/mind.md");
+        assert_eq!(made.linked, ["Goals/Run.md"]);
+        assert_eq!(
+            read("Goals/Run.md"),
+            "---\nTerm: Long\nPillar:\n  - \"[[Pillars/mind]]\"\n---\n"
+        );
+        // An empty row the same, after the links the row has
+        let created = create_page(
+            root.clone(),
+            "Pillars".into(),
+            "Craft".into(),
+            String::new(),
+            None,
+            Some(values.links),
+        )
+        .unwrap();
+        assert_eq!(created.linked, ["Goals/Run.md"]);
+        assert_eq!(
+            read("Goals/Run.md"),
+            "---\nTerm: Long\nPillar:\n  - \"[[Pillars/mind]]\"\n  - \"[[Pillars/craft]]\"\n---\n"
+        );
+        // A row the filter names, by its title
+        let named = new_row_values(root.clone(), place("Squat")).unwrap();
+        assert_eq!(
+            serde_json::to_value(&named.links).unwrap(),
+            serde_json::json!([{ "property": "Goals", "target": "Goals/Squat.md" }])
+        );
     }
 
     fn outside_paths(root: &str) -> Vec<String> {

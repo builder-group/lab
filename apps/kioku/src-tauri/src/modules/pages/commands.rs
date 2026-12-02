@@ -4,6 +4,7 @@
 
 use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
+use crate::modules::database::new_row::RowLink;
 use crate::modules::files::{self, FileEntry};
 use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
@@ -198,23 +199,26 @@ pub fn remove_path(root_path: String, path: String) -> Result<Vec<String>, Kioku
     };
 }
 
-/// A page or database just made: its path, and how a link names it, `kioku_format::links::target_for`
+/// A page or database just made: its path, how a link names it, `kioku_format::links::target_for`, and the rows a
+/// link to it was written in
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
 pub struct Created {
     pub path: String,
     pub link: String,
+    pub linked: Vec<String>,
 }
 
 impl Created {
-    fn at(path: String) -> Created {
+    fn at(path: String, linked: Vec<String>) -> Created {
         let link = links::target_for(&path);
-        return Created { path, link };
+        return Created { path, link, linked };
     }
 }
 
 /// Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
 /// (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
-/// Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
+/// Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, and a row of the
+/// database at `folder` gets `links` from other rows, such as those `new_row_values` gives, in the same op; see
 /// `Op::Create`.
 #[tauri::command(async)]
 #[specta::specta]
@@ -224,15 +228,19 @@ pub fn create_page(
     title: String,
     text: String,
     last_among: Option<Vec<String>>,
+    links: Option<Vec<RowLink>>,
 ) -> Result<Created, KiokuError> {
+    let links = links.unwrap_or_default();
+    let linked = links.iter().map(|l| l.target.clone()).collect();
     let op = Op::Create {
         folder,
         title,
         text,
         last_among,
+        links,
     };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Added(path) => Ok(Created::at(path)),
+        Done::Added(path) => Ok(Created::at(path, linked)),
         _ => Err(KiokuError::from("The page wasn't made")),
     };
 }
@@ -254,7 +262,7 @@ pub fn create_database(
         last_among,
     };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Added(path) => Ok(Created::at(path)),
+        Done::Added(path) => Ok(Created::at(path, Vec::new())),
         _ => Err(KiokuError::from("The database wasn't made")),
     };
 }

@@ -154,7 +154,7 @@ pub fn run_repeats(root: &Path, now: NaiveDateTime) -> Result<RepeatsRun, KiokuE
                 .and_then(|(page, linked)| {
                     let mut paths: Vec<String> = linked.iter().map(|p| p.path.clone()).collect();
                     paths.push(page.path.clone());
-                    templates::write_new(root, &Author::You, page, linked)?;
+                    templates::write_new(root, &Author::You, page, linked, Vec::new())?;
                     return Ok(paths);
                 });
             match written {

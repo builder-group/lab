@@ -1,5 +1,5 @@
 import type { RowPage, RowQuery } from '../../../src/environment';
-import { expect, invoke, sidebar, test, type TWorkspace } from '../test';
+import { expect, invoke, openDatabase, sidebar, test, type TWorkspace } from '../test';
 
 /** Rows of a playground database as the index returns them, on a fixed day inside the fixture's dates */
 function query(
@@ -42,6 +42,50 @@ test.describe('relations', () => {
 		const weeks = await query(playground, { folder: 'weekly-reviews' });
 		const steps = row(weeks, '2026-W40')['Average steps'] as number;
 		await expect(week).toContainText(String(Math.round(steps * 100) / 100));
+	});
+
+	test('should show the rows related to a page in its linked view, and link a row added there back to it in one ⌘Z step', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		// A recipe from the default template, whose view shows the ingredients that list it. Recipes stores the
+		// relation, so on Ingredients the view filters by the reverse side, Recipes.
+		await openDatabase(page, 'Recipes');
+		await page.getByRole('button', { name: 'Table', exact: true }).click();
+		await page.getByRole('textbox', { name: 'New page', exact: true }).fill('Shakshuka');
+		await page.keyboard.press('Enter');
+		const recipe = 'recipes/shakshuka.md';
+		await expect.poll(() => playground.read(recipe).catch(() => '')).toContain('contains: $this');
+		await page.getByRole('grid', { name: 'Pages' }).getByText('Shakshuka').click();
+		await page.getByRole('button', { name: 'Open as full page' }).click();
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Shakshuka');
+		const view = page.getByRole('region', { name: 'Ingredients · All ingredients' });
+		// None of the 14 ingredients is in this recipe yet
+		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
+
+		await view.getByRole('textbox', { name: 'New page', exact: true }).fill('Feta');
+		await page.keyboard.press('Enter');
+		await expect(view.getByRole('row').filter({ hasText: 'Feta' })).toBeVisible();
+		await expect(view.getByLabel('1 page', { exact: true })).toHaveText('1 of 15');
+		// The recipe holds the link, as it stores the relation, and the ingredient none
+		await expect
+			.poll(() => playground.read(recipe))
+			.toContain('Ingredients:\n  - "[[ingredients/feta]]"');
+		expect(await playground.read('ingredients/feta.md')).not.toContain('Recipes');
+
+		// ⌘Z takes back the row and its link together, and ⌘⇧Z does both again
+		await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+		await page.keyboard.press('Meta+z');
+		await expect.poll(() => playground.exists('ingredients/feta.md')).toBe(false);
+		await expect.poll(() => playground.read(recipe)).not.toContain('Ingredients:');
+		await expect(view.getByLabel('0 pages', { exact: true })).toHaveText('0 of 14');
+		await page.keyboard.press('Meta+Shift+z');
+		await expect.poll(() => playground.exists('ingredients/feta.md')).toBe(true);
+		await expect
+			.poll(() => playground.read(recipe))
+			.toContain('Ingredients:\n  - "[[ingredients/feta]]"');
+		await expect(view.getByRole('row').filter({ hasText: 'Feta' })).toBeVisible();
 	});
 
 	test('should show related pages as chips that open the page', async ({ page, playground }) => {

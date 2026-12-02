@@ -5,7 +5,7 @@
 use crate::modules::database::compute::{self, Engine};
 use crate::modules::database::dates;
 use crate::modules::database::formula::number_json;
-use crate::modules::database::schema::{Kind, Schema, Schemas, StatusGroup};
+use crate::modules::database::schema::{Kind, RollupFunction, Schema, Schemas, StatusGroup};
 use crate::modules::index::{self, refresh, sql};
 use chrono::{Local, NaiveDate};
 use kioku_format::views::THIS_PAGE;
@@ -212,6 +212,7 @@ pub fn query_rows(conn: &mut Connection, root: &Path, query: &RowQuery) -> Resul
         conn,
         engine: &mut engine,
         schema: &schema,
+        schemas: &schemas,
         query,
         today,
         args: vec![Box::new(query.folder.clone())],
@@ -550,6 +551,7 @@ struct Plan<'q, 'e> {
     /// Loads the rows of a relation's database, which its links are resolved against
     engine: &'q mut Engine<'e>,
     schema: &'q Schema,
+    schemas: &'q Schemas,
     query: &'q RowQuery,
     today: NaiveDate,
     args: Vec<Box<dyn ToSql>>,
@@ -752,7 +754,7 @@ impl Plan<'_, '_> {
                             | Kind::Relation { .. }
                             | Kind::Reverse { .. }
                     )
-                );
+                ) || kind.as_ref().is_some_and(|k| self.pages_of(k).is_some());
                 let equal = if is_list {
                     format!("coalesce({}, 0)", self.contains_sql(&field, value)?)
                 } else if kind.as_ref().is_some_and(Kind::is_date) {
@@ -829,14 +831,13 @@ impl Plan<'_, '_> {
                 },
                 _,
             ) => {
-                // Computed relations list the paths of the rows they found, which a name without a row never is
-                let needle = match kind {
-                    Some(Kind::Reverse { database, .. } | Kind::Relation { database, .. }) => {
-                        match self.relation_target(database, value)? {
-                            Linked::Row(path) | Linked::Text(path) => path,
-                        }
-                    }
-                    _ => value_text(value)?,
+                // Computed relations and rollups of pages list the paths of the rows they found, which a name without a
+                // row never is
+                let needle = match kind.as_ref().and_then(|k| self.pages_of(k)) {
+                    Some(database) => match self.relation_target(&database, value)? {
+                        Linked::Row(path) | Linked::Text(path) => path,
+                    },
+                    None => value_text(value)?,
                 };
                 let p = self.bind(needle);
                 Some(format!(
@@ -845,6 +846,36 @@ impl Plan<'_, '_> {
                       ELSE instr(fold(json_extract({doc}, {path})), fold({p})) > 0 END)"
                 ))
             }
+        };
+    }
+
+    /// The database whose rows a computed property's values are: a relation's or reverse side's target, and for a
+    /// `show` rollup of the related rows themselves or of their relation, that one's. `None` for values that aren't
+    /// pages.
+    fn pages_of(&self, kind: &Kind) -> Option<String> {
+        let target = |kind: &Kind| match kind {
+            Kind::Relation { database, .. } | Kind::Reverse { database, .. } => {
+                Some(database.clone())
+            }
+            _ => None,
+        };
+        let Kind::Rollup {
+            relation,
+            property,
+            function,
+        } = kind
+        else {
+            return target(kind);
+        };
+        if *function != RollupFunction::Show {
+            return None;
+        }
+        let related = target(&self.schema.property(relation)?.kind)?;
+        return match self.schemas.get(&related)?.property(property) {
+            Some(shown) => target(&shown.kind),
+            // The title of related rows reads as the pages themselves
+            None if property == "Name" => Some(related),
+            None => None,
         };
     }
 
@@ -1390,6 +1421,81 @@ mod tests {
         );
     }
 
+    /// The rows a ` ```kioku-view ` block with `yaml` shows on the page at `this`, composed as the window and agents
+    /// compose it (`view_query`)
+    fn block_rows(conn: &mut Connection, root: &Path, yaml: &str, this: &str) -> Vec<String> {
+        use crate::modules::database::definition;
+        use crate::modules::database::view_query::{view_query, ViewDatabase, ViewSource};
+        let block = crate::modules::database::view_blocks::read(yaml).view;
+        let schemas = Schemas::load(root).unwrap();
+        let folder = schemas
+            .find_folder(block.database.as_deref().unwrap())
+            .unwrap();
+        let read = schemas.definition(&folder).unwrap();
+        let database = ViewDatabase::from(&definition::database(&folder, &read, &schemas));
+        let source = ViewSource::Block { block };
+        let shown = view_query(
+            &folder,
+            &database,
+            &source,
+            Some(this.into()),
+            Some("2026-10-14".into()),
+            None,
+        );
+        let mut query = shown.query;
+        query.limit = 100;
+        let page = run(conn, root, &query);
+        return titles(&page).into_iter().map(String::from).collect();
+    }
+
+    #[test]
+    fn a_view_shows_the_rows_related_to_its_page_through_either_side() {
+        let (dir, mut conn) = read_only_playground();
+        // Recipes declares Ingredients, so on Ingredients the relation is the reverse side Recipes
+        let ingredients =
+            "database: Ingredients\nfilter:\n  - property: Recipes\n    contains: $this\n";
+        assert_eq!(
+            block_rows(&mut conn, dir.path(), ingredients, "recipes/pancakes.md"),
+            ["Butter", "Eggs", "Flour", "Milk"]
+        );
+        // The declaring side, shown on an ingredient
+        let recipes =
+            "database: Recipes\nfilter:\n  - property: Ingredients\n    contains: $this\n";
+        assert_eq!(
+            block_rows(&mut conn, dir.path(), recipes, "ingredients/butter.md"),
+            ["Pancakes"]
+        );
+        // On a page no row relates to, neither side shows a row
+        assert!(block_rows(&mut conn, dir.path(), ingredients, "life-hub.md").is_empty());
+    }
+
+    #[test]
+    fn a_date_filter_takes_days_relative_to_today_as_notions() {
+        let (dir, mut conn) = read_only_playground();
+        // Daily runs from 7 September to 5 November 2026, and today is 14 October
+        let count = |conn: &mut Connection, op: &str, value: &str| -> u32 {
+            let filter = json!([{ "property": "Date", "op": op, "value": value }]);
+            return run(conn, dir.path(), &query("daily", filter)).matching;
+        };
+        // From 7 October on, and from 14 September on
+        assert_eq!(count(&mut conn, "on_or_after", "one_week_ago"), 30);
+        assert_eq!(count(&mut conn, "on_or_after", "one_month_ago"), 53);
+        assert_eq!(count(&mut conn, "above", "one_week_ago"), 29);
+        // Until 21 October, and on 14 November, which has no page
+        assert_eq!(count(&mut conn, "on_or_before", "one_week_from_now"), 45);
+        assert_eq!(count(&mut conn, "is", "one_month_from_now"), 0);
+        let filter = json!([{ "property": "Date", "op": "is", "value": "one_month_ago" }]);
+        assert_eq!(
+            titles(&run(&mut conn, dir.path(), &query("daily", filter))),
+            ["2026-09-14"]
+        );
+        let next_year = json!([{ "property": "Date", "op": "within", "value": "next_year" }]);
+        assert_eq!(
+            run(&mut conn, dir.path(), &query("daily", next_year)).matching,
+            23
+        );
+    }
+
     #[test]
     fn notions_operators_match_text_lists_and_date_spans() {
         let (dir, mut conn) = read_only_playground();
@@ -1603,6 +1709,21 @@ mod tests {
         let sorted = run(&mut conn, dir.path(), &projects);
         let sorted = titles(&sorted);
         assert_eq!(shipped(&sorted), ["Budget spreadsheet", "Race plan"]);
+        // Rows a sort ties keep the dragged order, not their titles'
+        projects.group_by = None;
+        projects.sorts =
+            vec![
+                serde_json::from_value(json!({ "property": "Stage", "descending": false }))
+                    .unwrap(),
+            ];
+        let tied = run(&mut conn, dir.path(), &projects);
+        assert_eq!(shipped(&titles(&tied)), ["Race plan", "Budget spreadsheet"]);
+        projects.order = None;
+        let by_title = run(&mut conn, dir.path(), &projects);
+        assert_eq!(
+            shipped(&titles(&by_title)),
+            ["Budget spreadsheet", "Race plan"]
+        );
     }
 
     #[test]
@@ -1663,6 +1784,74 @@ mod tests {
         assert_eq!(owned_by(&mut conn, "Ada Lovelace"), ["Notes"]);
         // A link that names no row matches by the text its cell shows
         assert_eq!(owned_by(&mut conn, "nobody"), ["Draft"]);
+    }
+
+    #[test]
+    fn a_rollup_of_pages_matches_the_page_showing_the_view_and_rows_by_name() {
+        let (dir, mut conn) = playground();
+        let write = |path: &str, text: &str| fs::write(dir.path().join(path), text).unwrap();
+        for folder in ["terms", "units", "lessons"] {
+            fs::create_dir_all(dir.path().join(folder)).unwrap();
+        }
+        write("terms/database.yaml", "properties: []\n");
+        write("terms/spring.md", "---\ntitle: Spring\n---\n");
+        write("terms/autumn.md", "---\ntitle: Autumn\n---\n");
+        write(
+            "units/database.yaml",
+            "properties:\n  - name: Term\n    type: relation\n    database: terms\n",
+        );
+        write(
+            "units/fractions.md",
+            "---\ntitle: Fractions\nTerm: [\"[[terms/spring]]\"]\n---\n",
+        );
+        write(
+            "units/geometry.md",
+            "---\ntitle: Geometry\nTerm: [\"[[Autumn]]\"]\n---\n",
+        );
+        write(
+            "lessons/database.yaml",
+            "properties:\n  - name: Unit\n    type: relation\n    database: units\n  - name: Lesson term\n    type: rollup\n    relation: Unit\n    property: Term\n    function: show\n  - name: Unit name\n    type: rollup\n    relation: Unit\n    property: Name\n    function: show\n",
+        );
+        write(
+            "lessons/halves.md",
+            "---\ntitle: Halves\nUnit: [\"[[units/fractions]]\"]\n---\n",
+        );
+        write(
+            "lessons/quarters.md",
+            "---\ntitle: Quarters\nUnit: [\"[[Fractions]]\"]\n---\n",
+        );
+        write(
+            "lessons/angles.md",
+            "---\ntitle: Angles\nUnit: [\"[[units/geometry]]\"]\n---\n",
+        );
+        let lessons = |conn: &mut Connection, filter: Value, this: Option<&str>| -> Vec<String> {
+            let mut q = query("lessons", json!([filter]));
+            q.this = this.map(String::from);
+            let page = run(conn, dir.path(), &q);
+            return titles(&page).into_iter().map(String::from).collect();
+        };
+        // A rollup of the related rows' relation, shown on a term, lists the lessons of its units
+        let this_term = json!({ "property": "Lesson term", "op": "contains", "value": "$this" });
+        assert_eq!(
+            lessons(&mut conn, this_term.clone(), Some("terms/spring.md")),
+            ["Halves", "Quarters"]
+        );
+        assert_eq!(
+            lessons(&mut conn, this_term, Some("terms/autumn.md")),
+            ["Angles"]
+        );
+        // A row by its title, as a relation's value names it, and `is` as `contains`
+        let autumn = json!({ "property": "Lesson term", "op": "is", "value": "Autumn" });
+        assert_eq!(lessons(&mut conn, autumn, None), ["Angles"]);
+        let not_spring =
+            json!({ "property": "Lesson term", "op": "does_not_contain", "value": "terms/spring" });
+        assert_eq!(lessons(&mut conn, not_spring, None), ["Angles"]);
+        // A rollup of the related rows themselves
+        let this_unit = json!({ "property": "Unit name", "op": "contains", "value": "$this" });
+        assert_eq!(
+            lessons(&mut conn, this_unit, Some("units/geometry.md")),
+            ["Angles"]
+        );
     }
 
     #[test]

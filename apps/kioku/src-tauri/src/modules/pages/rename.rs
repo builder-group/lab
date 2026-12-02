@@ -1040,6 +1040,7 @@ mod tests {
             "Untitled".into(),
             String::new(),
             shown(&["Lisbon", "Porto"]),
+            None,
         )
         .unwrap()
         .path;
@@ -1062,6 +1063,7 @@ mod tests {
             "Faro".into(),
             String::new(),
             shown(&["Lisbon", "Porto", "algarve"]),
+            None,
         )
         .unwrap();
         assert!(read(&dir, "Trips.md").contains("  - algarve\n  - faro\n---"));
@@ -1071,6 +1073,7 @@ mod tests {
             "Ideas".into(),
             String::new(),
             shown(&["Notes", "Trips"]),
+            None,
         )
         .unwrap();
         assert_eq!(
@@ -1085,6 +1088,7 @@ mod tests {
             "Another".into(),
             String::new(),
             shown(&["Idea"]),
+            None,
         )
         .unwrap();
         assert!(!exists(&dir, "Notes.md"));
@@ -1407,12 +1411,19 @@ mod tests {
     #[test]
     fn an_empty_title_names_a_page_untitled_beside_another() {
         let (dir, root) = workspace();
-        let first = create_page(root.clone(), "".into(), "".into(), "".into(), None)
+        let first = create_page(root.clone(), "".into(), "".into(), "".into(), None, None)
             .unwrap()
             .path;
-        let second = create_page(root.clone(), "".into(), "".into(), "One\n".into(), None)
-            .unwrap()
-            .path;
+        let second = create_page(
+            root.clone(),
+            "".into(),
+            "".into(),
+            "One\n".into(),
+            None,
+            None,
+        )
+        .unwrap()
+        .path;
         assert_eq!(
             (first.as_str(), second.as_str()),
             ("untitled.md", "untitled-2.md")

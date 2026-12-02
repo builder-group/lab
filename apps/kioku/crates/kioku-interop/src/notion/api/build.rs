@@ -704,6 +704,7 @@ impl<'a> Build<'a> {
             };
             match views::convert(view, &scope) {
                 Ok(mut converted) => {
+                    self.count_view_notes(&converted);
                     let base = converted.name.clone();
                     let mut n = 1;
                     while names
@@ -1318,7 +1319,10 @@ impl<'a> Build<'a> {
                 person_of: &person_of,
             };
             match views::convert(notion_view, &scope) {
-                Ok(view) => tabs.push((folder, view)),
+                Ok(view) => {
+                    self.count_view_notes(&view);
+                    tabs.push((folder, view));
+                }
                 Err(layout) => {
                     self.left_out_add(&format!("{what} Kioku has no layout for: {layout}"))
                 }
@@ -1356,6 +1360,16 @@ impl<'a> Build<'a> {
 
     fn left_out_add(&mut self, what: &str) {
         *self.left_out.entry(what.to_string()).or_default() += 1;
+    }
+
+    /// Counts in the report what a view's notes say Kioku can't, such as a filter's condition, which the comment above
+    /// the view names
+    fn count_view_notes(&mut self, view: &views::View) {
+        for _ in &view.notes {
+            self.left_out_add(
+                "Views' filters, sorts and groupings Kioku can't say, each named in a comment above its view",
+            );
+        }
     }
 
     // MARK: - Report

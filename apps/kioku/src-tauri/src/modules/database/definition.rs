@@ -194,7 +194,8 @@ pub struct DatabaseView {
     /// Shown properties in order, on each card in a board or gallery; all when missing
     #[specta(optional)]
     pub columns: Option<Vec<String>>,
-    /// Row titles in the order cards were dragged into, `order:`, which applies while the view has no sort
+    /// Row titles in the order cards were dragged into, `order:`: the rows' order while the view has no sort, and the
+    /// order of rows its sorts tie
     #[specta(optional)]
     pub order: Option<Vec<String>>,
     /// Properties whose cells wrap their text onto more lines, `wrap:`
@@ -1335,7 +1336,7 @@ mod tests {
             views[1].1
         );
         assert_eq!(views[2].0, Some("Bad period"));
-        assert!(views[2].1.contains("next_year"), "{}", views[2].1);
+        assert!(views[2].1.contains("next_decade"), "{}", views[2].1);
         // A condition without an operator Kioku knows is left out; one naming an unknown property is kept, so
         // saving the view from the app keeps it, and the index skips it
         let names: Vec<&str> = films.views.iter().map(|v| v.name.as_str()).collect();
