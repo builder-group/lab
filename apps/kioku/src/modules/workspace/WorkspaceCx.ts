@@ -13,6 +13,7 @@ import {
 	type DatabaseEdit,
 	type DatabaseEdited,
 	type Discarded,
+	type DiscardedFile,
 	type FileEntry,
 	type FilesChanged,
 	type FromTemplate,
@@ -21,6 +22,8 @@ import {
 	type NotionApiOutcome,
 	type PropertyChanges,
 	type Relocated,
+	type Relocations,
+	type ReviewedChange,
 	type RowPage,
 	type RowQuery,
 	type SearchHit,
@@ -1278,11 +1281,17 @@ export class WorkspaceCx {
 	 * Renames or moves a page or folder through one Rust op, which takes along what belongs to it (a page's folder of
 	 * subpages and images, a folder's page, a database's templates) and points links, images, database names,
 	 * template settings and favorites at the new place, see `pages::rename`. Here the typing of every open page is
-	 * written first, the tabs follow, and an open page whose links changed reloads.
+	 * written first, the tabs follow, and an open page whose links changed reloads. `paths` are the pages or folders
+	 * `run` moves, several for Discard all, which takes back several renames in one op.
 	 */
-	private async relocate(path: string, run: () => Promise<Relocated>): Promise<string> {
-		const companion = this.entry(path)?.companion ?? path;
-		const stopMoving = this.paths.startMoving([path, companion]);
+	private async relocate(
+		paths: string | readonly string[],
+		run: () => Promise<Relocated>
+	): Promise<string> {
+		const moving = typeof paths === 'string' ? [paths] : paths;
+		const stopMoving = this.paths.startMoving(
+			moving.flatMap((path) => [path, this.entry(path)?.companion ?? path])
+		);
 		let relocated: Relocated | null = null;
 		let settle = (_done: Relocated | null): void => {};
 		try {
@@ -1291,7 +1300,12 @@ export class WorkspaceCx {
 			await this.openPages.flushBelow('');
 			// The open page keeps its editor while its file moves, so typing goes on there. Its saves meanwhile wait for
 			// the move and go to the new path, see `savePage`.
-			settle = this.paths.startRelocating(path);
+			const settles = moving.map((path) => this.paths.startRelocating(path));
+			settle = (done) => {
+				for (const each of settles) {
+					each(done);
+				}
+			};
 			relocated = await run();
 		} finally {
 			settle(relocated);
@@ -1447,12 +1461,51 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Puts back what a discard overwrote, `kept` as it answered, while the file is still `seen`, what the discard
-	 * left. See `commands::undo_discard`.
+	 * Discards every change of `changes` as the review showed them, in one op, see `commands::discard_all`. The tabs
+	 * follow the renames it takes back, and open pages it changed reload. Answers what it changed, in order, for
+	 * `undoDiscardAll`.
 	 */
-	async undoDiscard(path: string, kept: string, seen: string | null): Promise<void> {
+	async discardAll(changes: ReviewedChange[]): Promise<DiscardedFile[]> {
+		let files: DiscardedFile[] = [];
+		const renamed = changes.flatMap((change) => (change.from != null ? [change.path] : []));
+		await this.relocate(renamed, async () => {
+			const done = await commands.discardAll(this.root, changes);
+			files = done.files;
+			return relocatedBy(done.relocations);
+		});
+		return files;
+	}
+
+	/**
+	 * Puts back what `discardAll` changed, `files` as it answered, in one op: each file as it was, with who made its
+	 * change, and each rename done again. See `commands::undo_discard_all`.
+	 */
+	async undoDiscardAll(files: DiscardedFile[]): Promise<void> {
+		const renamed = files.flatMap((file) => (file.renamed != null ? [file.path] : []));
+		await this.relocate(renamed, async () =>
+			relocatedBy(await commands.undoDiscardAll(this.root, files))
+		);
+	}
+
+	/**
+	 * Puts back what a discard overwrote, `kept` as it answered, while the file is still `seen`, what the discard
+	 * left. For a rename discarded, `to` is the path it had, which the page is renamed to again first, and the tabs
+	 * follow it. See `commands::undo_discard`.
+	 */
+	async undoDiscard(
+		path: string,
+		kept: string,
+		seen: string | null,
+		to: string | null = null
+	): Promise<void> {
+		if (to != null) {
+			await this.relocate(path, async () =>
+				relocatedBy(await commands.undoDiscard(this.root, path, kept, seen, to))
+			);
+			return;
+		}
 		await this.openPages.flushBelow(path);
-		await commands.undoDiscard(this.root, path, kept, seen);
+		await commands.undoDiscard(this.root, path, kept, seen, null);
 		await this.afterWrite([path], { isTreeChanged: true });
 	}
 
@@ -1484,6 +1537,18 @@ const RECENT_PAGES = deviceRecord<string[]>({
 	is: isListOf(isString),
 	fallback: []
 });
+
+/**
+ * What a Discard's Undo or Discard all did as one relocation, for `relocate`: the renames it moved, and as rewritten
+ * every file it changed, so the open pages of each read it again
+ */
+function relocatedBy(relocations: Relocations): Relocated {
+	return {
+		path: relocations.moves[0]?.to ?? '',
+		moves: relocations.moves,
+		rewritten: [...new Set([...relocations.rewritten, ...relocations.paths])]
+	};
+}
 
 interface TAfterWrite {
 	/** Reads the tree again before the write resolves, by default when a written path is new to it */

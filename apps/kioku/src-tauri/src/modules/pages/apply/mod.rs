@@ -136,11 +136,13 @@ pub enum Op {
     /// Puts back a file a Discard or Revert changed, as it found it: `blob` as `Discarded::Done` kept it, `None` for
     /// no file, with its credits and its entry in the trust record, so an agent's or an outside change is credited
     /// again. Only while the file is still `seen`, the blob id the revert left, `None` for no file: refused with
-    /// `changedSinceRead` once the file moved on, and with `notFound` once the copy is no longer kept.
+    /// `changedSinceRead` once the file moved on, and with `notFound` once the copy is no longer kept. With `to`, for
+    /// a rename the revert took back, the page is renamed to `to` again first, as `Rename` does, and comes back there.
     Undiscard {
         path: String,
         blob: Option<String>,
         seen: Option<String>,
+        to: Option<String>,
     },
     /// Sets and removes properties of a page, made from `base`, changing only their lines. A `null` in `set`
     /// removes the property too, and each of `empty` stays as a property with no value. Each of `rename`, `(from, to)`,
@@ -521,8 +523,13 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
                 "Only the person discards changes, in Kioku's Changes",
             ))),
         },
-        Op::Undiscard { path, blob, seen } => match author {
-            Author::You => Ok(undiscard(root, path, blob.as_deref(), seen)?),
+        Op::Undiscard {
+            path,
+            blob,
+            seen,
+            to,
+        } => match author {
+            Author::You => undiscard(root, path, blob.as_deref(), seen, to),
             Author::Agent { .. } => Err(Failed::from(KiokuError::invalid(
                 "Only the person discards changes, in Kioku's Changes",
             ))),
@@ -605,14 +612,19 @@ fn refuse_hidden(author: &Author, op: &Op) -> Result<(), KiokuError> {
     let paths = match op {
         Op::Write { path, .. }
         | Op::Delete { path }
-        | Op::Undiscard { path, .. }
+        | Op::Undiscard { path, to: None, .. }
         | Op::SetProperties { path, .. }
         | Op::SetFavorite { path, .. } => vec![path],
         // `add` refuses a hidden name itself
         Op::Add { folder, .. } | Op::Create { folder, .. } | Op::CreateDatabase { folder, .. } => {
             vec![folder]
         }
-        Op::Rename { from, to } => vec![from, to],
+        Op::Rename { from, to }
+        | Op::Undiscard {
+            path: from,
+            to: Some(to),
+            ..
+        } => vec![from, to],
         Op::Move { from, folder } | Op::Place { from, folder, .. } => vec![from, folder],
         Op::Retitle { from, .. } | Op::Duplicate { path: from } => vec![from],
         Op::RenameProperty { database, .. }

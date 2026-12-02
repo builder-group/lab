@@ -175,9 +175,11 @@ export const commands = {
 	/**
 	 *  Puts back what `revert_change`, `discard_change` or `discard_rename` overwrote, `kept` as it answered, while the
 	 *  file is still `seen`, the blob id it left, `None` for no file, with the credits it had: a discarded agent's or
-	 *  outside change is credited to them again. For the window's Undo of a Discard.
+	 *  outside change is credited to them again. For a rename discarded, `to` is the path it had, and the page is renamed
+	 *  there again first, see `Op::Undiscard`. For the window's Undo of a Discard; answers what the rename moved, empty
+	 *  without one.
 	 */
-	undoDiscard: (rootPath: string, path: string, kept: string, seen: string | null) => typedError<null, KiokuError>(__TAURI_INVOKE("undo_discard", { rootPath, path, kept, seen })),
+	undoDiscard: (rootPath: string, path: string, kept: string, seen: string | null, to: string | null) => typedError<Relocations, KiokuError>(__TAURI_INVOKE("undo_discard", { rootPath, path, kept, seen, to })),
 	/**
 	 *  Discards the rename or move of the page at `path`, which was at `from` in the last version, as one op while the
 	 *  page is still `seen`: renames it back, pointing the links the rename changed back at it, and puts its text and
@@ -194,8 +196,8 @@ export const commands = {
 	 */
 	discardAll: (rootPath: string, changes: ReviewedChange[]) => typedError<DiscardedAll, KiokuError>(__TAURI_INVOKE("discard_all", { rootPath, changes })),
 	/**
-	 *  Puts back what `discard_all` changed, `files` as it answered them, as one op in the opposite order: each file as
-	 *  it was, with its credits, while it is still what the discard left, and each rename done again. Refused with
+	 *  Puts back what `discard_all` changed, `files` as it answered them, in the opposite order: each rename done again,
+	 *  and each file as it was, with its credits, while it is still what the discard left, see `Op::Undiscard`. Refused with
 	 *  `ChangedSinceRead` at the first file that moved on since, the files before it staying back.
 	 */
 	undoDiscardAll: (rootPath: string, files: DiscardedFile[]) => typedError<Relocations, KiokuError>(__TAURI_INVOKE("undo_discard_all", { rootPath, files })),

@@ -182,8 +182,8 @@ pub fn discard_all(
     return Ok(DiscardedAll { files, relocations });
 }
 
-/// Puts back what `discard_all` changed, `files` as it answered them, as one op in the opposite order: each file as
-/// it was, with its credits, while it is still what the discard left, and each rename done again. Refused with
+/// Puts back what `discard_all` changed, `files` as it answered them, in the opposite order: each rename done again,
+/// and each file as it was, with its credits, while it is still what the discard left, see `Op::Undiscard`. Refused with
 /// `ChangedSinceRead` at the first file that moved on since, the files before it staying back.
 #[tauri::command(async)]
 #[specta::specta]
@@ -191,21 +191,52 @@ pub fn undo_discard_all(
     root_path: String,
     files: Vec<DiscardedFile>,
 ) -> Result<Relocations, KiokuError> {
-    let mut ops = Vec::new();
-    for file in files.into_iter().rev() {
-        ops.push(Op::Undiscard {
-            path: file.path.clone(),
+    let ops = files
+        .into_iter()
+        .rev()
+        .map(|file| Op::Undiscard {
+            path: file.path,
             blob: file.kept,
             seen: file.id,
-        });
-        if let Some(to) = file.renamed {
-            ops.push(Op::Rename {
-                from: file.path,
-                to,
-            });
-        }
-    }
-    let applied = apply::apply(&root(&root_path)?, &Author::You, ops)?;
+            to: file.renamed,
+        })
+        .collect();
+    return Ok(relocations(apply::apply(
+        &root(&root_path)?,
+        &Author::You,
+        ops,
+    )?));
+}
+
+/// Puts back what `revert_change`, `discard_change` or `discard_rename` overwrote, `kept` as it answered, while the
+/// file is still `seen`, the blob id it left, `None` for no file, with the credits it had: a discarded agent's or
+/// outside change is credited to them again. For a rename discarded, `to` is the path it had, and the page is renamed
+/// there again first, see `Op::Undiscard`. For the window's Undo of a Discard; answers what the rename moved, empty
+/// without one.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn undo_discard(
+    root_path: String,
+    path: String,
+    kept: String,
+    seen: Option<String>,
+    to: Option<String>,
+) -> Result<Relocations, KiokuError> {
+    let op = Op::Undiscard {
+        path,
+        blob: Some(kept),
+        seen,
+        to,
+    };
+    return Ok(relocations(apply::apply(
+        &root(&root_path)?,
+        &Author::You,
+        vec![op],
+    )?));
+}
+
+/// What applied ops moved, rewrote and changed, for the window to follow
+fn relocations(applied: apply::Applied) -> Relocations {
     let mut relocations = Relocations {
         paths: applied.paths,
         ..Relocations::default()
@@ -216,27 +247,7 @@ pub fn undo_discard_all(
             relocations.rewritten.extend(relocated.rewritten);
         }
     }
-    return Ok(relocations);
-}
-
-/// Puts back what `revert_change`, `discard_change` or `discard_rename` overwrote, `kept` as it answered, while the
-/// file is still `seen`, the blob id it left, `None` for no file, with the credits it had: a discarded agent's or
-/// outside change is credited to them again. For the window's Undo of a Discard.
-#[tauri::command(async)]
-#[specta::specta]
-pub fn undo_discard(
-    root_path: String,
-    path: String,
-    kept: String,
-    seen: Option<String>,
-) -> Result<(), KiokuError> {
-    let op = Op::Undiscard {
-        path,
-        blob: Some(kept),
-        seen,
-    };
-    apply::apply_one(&root(&root_path)?, &Author::You, op)?;
-    return Ok(());
+    return relocations;
 }
 
 /// Brings back deleted files as they were deleted, from their entries in the trust record, for the window's Undo of
@@ -749,9 +760,9 @@ mod tests {
         let kept = kept.unwrap();
 
         // Not over a change made since the discard
-        let stale = undo_discard(root.clone(), "Plan.md".into(), kept.clone(), None);
+        let stale = undo_discard(root.clone(), "Plan.md".into(), kept.clone(), None, None);
         assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
-        undo_discard(root.clone(), "Plan.md".into(), kept, id).unwrap();
+        undo_discard(root.clone(), "Plan.md".into(), kept, id, None).unwrap();
         assert_eq!(read(&dir, "Plan.md"), "Outside\n");
         assert_eq!(credits_of(&root, "Plan.md"), outside_only());
 
@@ -764,7 +775,7 @@ mod tests {
             panic!("tangled");
         };
         assert_eq!(read(&dir, "Plan.md"), PLAN);
-        undo_discard(root.clone(), "Plan.md".into(), kept.unwrap(), id).unwrap();
+        undo_discard(root.clone(), "Plan.md".into(), kept.unwrap(), id, None).unwrap();
         assert_eq!(read(&dir, "Plan.md"), mine);
         assert_eq!(credits_of(&root, "Plan.md"), Some(Vec::new()));
     }
@@ -1167,7 +1178,8 @@ mod tests {
                 .unwrap()
         };
         rename("Goals/Run.md", "Goals/Marathon.md");
-        assert_ne!(read(&dir, "Plans.md"), plans);
+        let plans_renamed = read(&dir, "Plans.md");
+        assert_ne!(plans_renamed, plans);
         // The person's own edits: the renamed page's text, and a link in a page the rename rewrote
         let edited = "---\nTerm: Long\n---\nSub four hours.\n";
         write_text(root.clone(), "Goals/Marathon.md".into(), edited.into()).unwrap();
@@ -1214,13 +1226,15 @@ mod tests {
             .collect();
         assert_eq!(left, vec!["Notes.md".to_string()]);
 
-        // Undo puts the page's text back, then renames it again
+        // Undo renames it again, pointing the links at it again, then puts its text back
         let Discarded::Done { id, kept, .. } = done.discarded else {
             panic!("tangled");
         };
-        undo_discard(root.clone(), "Goals/Run.md".into(), kept.unwrap(), id).unwrap();
-        rename("Goals/Run.md", "Goals/Marathon.md");
+        let to = Some("Goals/Marathon.md".to_string());
+        undo_discard(root.clone(), "Goals/Run.md".into(), kept.unwrap(), id, to).unwrap();
         assert_eq!(read(&dir, "Goals/Marathon.md"), edited);
+        assert!(!dir.path().join("Goals/Run.md").exists());
+        assert_eq!(read(&dir, "Plans.md"), plans_renamed);
     }
 
     /// Every file of the workspace but the hidden ones, by path
@@ -1382,9 +1396,10 @@ mod tests {
             "Garden notes".into(),
         )
         .unwrap();
-        assert_ne!(read(&dir, "welcome.md"), welcome);
+        let retitled = (read(&dir, "welcome.md"), read(&dir, "garden-notes.md"));
+        assert_ne!(retitled.0, welcome);
 
-        discard_rename(
+        let done = discard_rename(
             root.clone(),
             "garden-notes.md".into(),
             "garden-plan.md".into(),
@@ -1393,7 +1408,16 @@ mod tests {
         .unwrap();
 
         assert_eq!(read(&dir, "welcome.md"), welcome);
-        assert!(changes(root).unwrap().is_empty());
+        assert!(changes(root.clone()).unwrap().is_empty());
+
+        // Undo gives the page its new title and name again, and the link by the old title follows it again
+        let Discarded::Done { id, kept, .. } = done.discarded else {
+            panic!("tangled");
+        };
+        let to = Some("garden-notes.md".to_string());
+        undo_discard(root, "garden-plan.md".into(), kept.unwrap(), id, to).unwrap();
+        let back = (read(&dir, "welcome.md"), read(&dir, "garden-notes.md"));
+        assert_eq!(back, retitled);
     }
 
     #[test]

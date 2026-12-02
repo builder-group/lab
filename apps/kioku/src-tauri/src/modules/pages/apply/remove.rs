@@ -1,6 +1,6 @@
 //! The ops that take files away or bring them back: `Delete`, `Restore`, `Revert` and `Undiscard`
 
-use super::relocate::unrename;
+use super::relocate::{rename, unrename};
 use super::write::check_config;
 use super::{
     record, refused, resolve, then, Author, Discarded, Done, Failed, Moved, Revert, Reverted, Step,
@@ -12,7 +12,8 @@ use crate::modules::changes::discarded;
 use crate::modules::files::{self, trust};
 use crate::modules::history::agent_edits;
 use crate::modules::pages::rename;
-use kioku_format::names::{parent, stem_of};
+use kioku_format::names::{is_page, parent, stem_of};
+use kioku_format::title;
 use std::path::Path;
 
 pub(super) fn delete(root: &Path, author: &Author, path: &str) -> Result<Step, Failed> {
@@ -314,52 +315,97 @@ pub(super) fn changed_since_review() -> KiokuError {
 }
 
 /// `Op::Undiscard`: the kept copy back in place of what the revert left, with its credits and its entry in the trust
-/// record, so a discarded agent's or outside change is credited again as it was
+/// record, so a discarded agent's or outside change is credited again as it was. With `to`, the rename the revert
+/// took back is done again first, from the text the revert left, so it points the links it changed at the page again
+/// as the first one did, and the copy then comes back at `to`.
 pub(super) fn undiscard(
     root: &Path,
     path: String,
     blob: Option<&str>,
     seen: Option<String>,
-) -> Result<Step, KiokuError> {
+    to: Option<String>,
+) -> Result<Step, Failed> {
     resolve(root, &path)?;
     let Some(copy) = discarded::find(root, &path, blob)? else {
         return Err(KiokuError::new(
             ErrorKind::NotFound,
             "The discarded change isn't kept any more, so it can't come back.",
-        ));
+        )
+        .into());
     };
     if agent_edits::disk_blob(root, &path)? != seen {
         return Err(KiokuError::new(
             ErrorKind::ChangedSinceRead,
             "This changed since it was discarded, so the discarded change didn't come back.",
-        ));
+        )
+        .into());
     }
-    let bytes = match &copy.blob {
-        Some(blob) => {
-            let bytes = git::read_blob_bytes(root, blob)?
-                .ok_or_else(|| format!("Can't find {path} as it was discarded"))?;
-            files::write_bytes(root, &path, &bytes)?;
-            Some(bytes)
+    let (at, done, mut touched) = match to {
+        Some(to) => {
+            let title = new_title_in(root, &path, &to, copy.blob.as_deref())?;
+            let title = title.map(|title| (title, false));
+            let moved = rename(root, &Author::You, path, to.clone(), title)?;
+            (to, moved.done, moved.touched)
         }
-        None => {
-            if root.join(&path).exists() {
-                files::remove(root, &path)?;
+        None => (path, Done::Wrote(Wrote::Written), Vec::new()),
+    };
+    let put_back = || -> Result<Option<Vec<u8>>, String> {
+        let bytes = match &copy.blob {
+            Some(blob) => {
+                let bytes = git::read_blob_bytes(root, blob)?
+                    .ok_or_else(|| format!("Can't find {at} as it was discarded"))?;
+                files::write_bytes(root, &at, &bytes)?;
+                Some(bytes)
             }
-            None
+            None => {
+                if root.join(&at).exists() {
+                    files::remove(root, &at)?;
+                }
+                None
+            }
+        };
+        trust::put_entry(root, &at, copy.trusted.clone())?;
+        agent_edits::put_back_locked(root, &at, copy.credits.clone())?;
+        return Ok(bytes);
+    };
+    let bytes = match put_back() {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            return Err(Failed {
+                error: KiokuError::from(error),
+                touched,
+            })
         }
     };
-    trust::put_entry(root, &path, copy.trusted)?;
-    agent_edits::put_back_locked(root, &path, copy.credits)?;
-    return Ok(Step {
-        done: Done::Wrote(Wrote::Written),
-        touched: vec![Touched {
-            path,
-            found: None,
-            record: false,
-            kept: None,
-            written: bytes,
-        }],
-    });
+    // It took its records back itself, so it is only reported
+    let back = Touched {
+        path: at,
+        found: None,
+        record: false,
+        kept: None,
+        written: bytes,
+    };
+    touched = then(touched, vec![back]);
+    return Ok(Step { done, touched });
+}
+
+/// The title the page at `path` gets back from its copy `blob` once at `to`, `None` when its `title:` is the same.
+/// A rename that came with a new title points links by the old title at the page, which a rename alone leaves.
+fn new_title_in(
+    root: &Path,
+    path: &str,
+    to: &str,
+    blob: Option<&str>,
+) -> Result<Option<String>, KiokuError> {
+    let (true, Some(blob)) = (is_page(to), blob) else {
+        return Ok(None);
+    };
+    let Some(copy) = git::read_blob(root, blob)? else {
+        return Ok(None);
+    };
+    let now = std::fs::read_to_string(root.join(path)).unwrap_or_default();
+    let title = title::read(to, &copy).text;
+    return Ok((title != title::read(to, &now).text).then_some(title));
 }
 
 /// A revert's step, with the file it left, `content`, and the blob it overwrote, `kept`. It recorded the file itself,
