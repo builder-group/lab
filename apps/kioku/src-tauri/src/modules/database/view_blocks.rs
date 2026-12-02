@@ -102,10 +102,7 @@ fn read_tabs(block: &Map<String, Value>, tabs: &[Value]) -> Vec<BlockTab> {
             let view = read_one(&tab);
             let base = tab
                 .get("name")
-                .and_then(Value::as_str)
-                .map(str::trim)
-                .filter(|name| !name.is_empty())
-                .map(str::to_string)
+                .and_then(definition::json_text)
                 .or_else(|| view.view.clone())
                 .or_else(|| {
                     let database = view.database.as_deref()?;
@@ -124,10 +121,7 @@ fn read_tabs(block: &Map<String, Value>, tabs: &[Value]) -> Vec<BlockTab> {
 }
 
 fn read_one(block: &Map<String, Value>) -> BlockView {
-    let text = |key: &str| -> Option<String> {
-        let value = block.get(key)?.as_str()?.trim();
-        return (!value.is_empty()).then(|| value.to_string());
-    };
+    let text = |key: &str| block.get(key).and_then(definition::json_text);
     let read = definition::read_view(&Value::Object(block.clone()), "");
     let sorts = matches!(block.get("sort"), Some(Value::Array(_))).then_some(read.sorts);
     let limit = block
@@ -216,7 +210,7 @@ pub fn has_view_blocks(text: &str) -> bool {
 /// that view: the block's own view, or a tab's of `tabs:`. `None` for the block's `tabs:` key and a database no
 /// folder or more than one fits.
 fn shown_view<'p>(doc: &Value, schemas: &Schemas, path: &'p [Seg]) -> Option<(String, &'p [Seg])> {
-    let named = |view: &Value| view["database"].as_str().map(str::to_string);
+    let named = |view: &Value| definition::json_text(&view["database"]);
     let (name, view) = match path {
         [Seg::Key(tabs), Seg::Index(i), rest @ ..] if tabs == "tabs" => {
             (named(&doc["tabs"][*i]).or_else(|| named(doc))?, rest)
@@ -358,6 +352,30 @@ mod tests {
         assert_eq!(tabs[0].view.database.as_deref(), Some("Actions"));
         assert_eq!(tabs[2].view.database.as_deref(), Some("Media/Books"));
         assert_eq!(read("database: Actions\nview: Open\n").tabs, None);
+    }
+
+    #[test]
+    fn names_written_plain_as_numbers_read_as_their_text() {
+        let (dir, root) = testing::workspace();
+        let text = "properties:\n  - { name: Rating, type: number }\nviews:\n  - name: 2027\n";
+        testing::write_text(root, "2026/database.yaml".into(), text.into()).unwrap();
+        let schemas = Schemas::load(dir.path()).unwrap();
+        let block =
+            "database: 2026\nview: 2027\nsort:\n  - { property: Rating, order: descending }\n";
+
+        let view = read(block).view;
+        assert_eq!(view.database.as_deref(), Some("2026"));
+        assert_eq!(view.view.as_deref(), Some("2027"));
+        let tabs = read("database: 2026\ntabs:\n  - name: 2028\n")
+            .tabs
+            .unwrap();
+        assert_eq!(tabs[0].name, "2028");
+        assert_eq!(definition::check_block(&schemas, block), Ok(()));
+        let page = format!("```kioku-view\n{block}```\n");
+        let renamed = rename_property(&page, &schemas, "2026", "Rating", "Stars")
+            .unwrap()
+            .unwrap();
+        assert_eq!(renamed, page.replace("property: Rating", "property: Stars"));
     }
 
     #[test]

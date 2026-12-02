@@ -687,10 +687,8 @@ pub fn read_view(item: &Value, fallback: &str) -> DatabaseView {
     let mut view = DatabaseView::all();
     view.name = item
         .get("name")
-        .and_then(Value::as_str)
-        .filter(|name| !name.trim().is_empty())
-        .unwrap_or(fallback)
-        .to_string();
+        .and_then(json_text)
+        .unwrap_or_else(|| fallback.to_string());
     view.kind = item
         .get("type")
         .and_then(Value::as_str)
@@ -944,6 +942,7 @@ fn read_repeat(item: &Yaml) -> Result<Repeat, String> {
     return Ok(repeat);
 }
 
+/// A scalar read as text, so a name written plain as a number, `database: 2026`, is that name
 fn scalar_text(value: &Yaml) -> Option<String> {
     return match value {
         Yaml::String(s) | Yaml::Real(s) => Some(s.clone()),
@@ -951,6 +950,18 @@ fn scalar_text(value: &Yaml) -> Option<String> {
         Yaml::Boolean(b) => Some(b.to_string()),
         _ => None,
     };
+}
+
+/// [`scalar_text`] for a view's YAML read as JSON, such as a view block's: a string, or a number or boolean
+/// written plain, trimmed, and `None` when empty
+pub(crate) fn json_text(value: &Value) -> Option<String> {
+    let text = match value {
+        Value::String(s) => s.trim().to_string(),
+        Value::Number(n) => n.to_string(),
+        Value::Bool(b) => b.to_string(),
+        _ => return None,
+    };
+    return (!text.is_empty()).then_some(text);
 }
 
 /// `name`, or `name 2`, `name 3` and so on when another view already has it
@@ -1142,15 +1153,15 @@ pub fn check_block(schemas: &Schemas, block: &str) -> Result<(), String> {
 
 /// Checks one view of a ```kioku-view block: a block of one view, or a tab
 fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
-    let Some(database) = spec.get("database").and_then(Value::as_str) else {
+    let Some(database) = spec.get("database").and_then(json_text) else {
         return Err("A ```kioku-view block needs `database:`, the database's folder. list_pages lists databases.".to_string());
     };
-    let Some(folder) = schemas.find_folder(database) else {
+    let Some(folder) = schemas.find_folder(&database) else {
         return Err(format!(
             "A ```kioku-view block names {database:?}, which is no database, or the name of more than one. list_pages lists them by folder."
         ));
     };
-    if let Some(view) = spec.get("view").and_then(Value::as_str) {
+    if let Some(view) = spec.get("view").and_then(json_text) {
         let names: Vec<String> = schemas
             .definition(&folder)
             .map(|d| {
@@ -1160,7 +1171,7 @@ fn check_view_spec(schemas: &Schemas, spec: &Value) -> Result<(), String> {
                     .collect()
             })
             .unwrap_or_default();
-        if !names.iter().any(|n| n == view) {
+        if !names.iter().any(|n| *n == view) {
             let known = if names.is_empty() {
                 "It has no saved views; leave out `view:` to show all rows.".to_string()
             } else {
