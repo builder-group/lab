@@ -1,4 +1,5 @@
-//! The attribute registry the body spec fixes in section 8.3. Callers ask here rather than keep their own list.
+//! The attribute registry the body spec fixes in section 8.3, its keys and colors. Callers ask here rather than keep
+//! their own lists.
 //!
 //! The versions of Kioku's fenced blocks (section 9.2) aren't here: they move only with a migration of the workspace
 //! format, so `kioku-format`'s version registry owns them, and this crate writes a fence's `@N` as an edit names it.
@@ -16,6 +17,11 @@ pub const ATTRIBUTE_KEYS: &[&str] = &[
     "align",
     "width",
     "height",
+];
+
+/// The colors the attributes `color` and `background` take. A database option's colors are the workspace format's.
+pub const COLORS: &[&str] = &[
+    "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red",
 ];
 
 /// Attribute entries as a writer writes them: the registry's keys in its order, then other keys as they were,

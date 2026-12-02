@@ -65,7 +65,7 @@
 //! The body spec, `SPEC.md`, and what a reader also accepts from other tools, `COMPATIBILITY.md`, both beside this
 //! crate, are normative. Blocks extend the grammar by name, never by syntax: a `:::name` container or a
 //! ```` ```kioku-name@1 ```` fenced block becomes a generic node, and the crate gives no meaning to a name beyond the
-//! spec's vocabulary in [`ATTRIBUTE_KEYS`]. A fence's `@N` is written as the edit names it; the versions are the
+//! spec's vocabulary in [`ATTRIBUTE_KEYS`] and [`COLORS`]. A fence's `@N` is written as the edit names it; the versions are the
 //! workspace format's, see `kioku-format`.
 
 #![warn(missing_docs)]
@@ -99,7 +99,7 @@ pub use extract::{extract, DateMention, Extract, Heading, NamedBlock, PageLink};
 pub use guard::check;
 pub use outline::outline;
 pub use parse::{frontmatter, parse, parse_inline};
-pub use registry::{canonical_entries, ATTRIBUTE_KEYS};
+pub use registry::{canonical_entries, ATTRIBUTE_KEYS, COLORS};
 pub use search::search_text;
 pub use serialize::{serialize, serialize_unchecked, Change, Output, Placed};
 
