@@ -1430,6 +1430,23 @@ export class WorkspaceCx {
 	}
 
 	/**
+	 * Discards the rename or move of the page at `path` from `from`, its path in the last version, while it is still
+	 * `seen`: one op renames it back with the links the rename changed and puts its text back, see
+	 * `commands::discard_rename`. The tabs follow it as after any rename.
+	 */
+	async discardRename(path: string, from: string, seen: string | null): Promise<Discarded> {
+		let discarded: Discarded | null = null;
+		await this.relocate(path, async () => {
+			const done = await commands.discardRename(this.root, path, from, seen);
+			discarded = done.discarded;
+			return done.relocated;
+		});
+		// The page's text went back too
+		await this.afterWrite([from]);
+		return discarded ?? { kind: 'tangled' };
+	}
+
+	/**
 	 * Puts back what a discard overwrote, `kept` as it answered, while the file is still `seen`, what the discard
 	 * left. See `commands::undo_discard`.
 	 */

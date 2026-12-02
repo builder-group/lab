@@ -157,14 +157,14 @@ pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, K
             return Ok(reverted(path, Some(content), None));
         }
         Revert::All { seen } | Revert::Agents { seen } | Revert::Outside { seen } => seen.clone(),
+        Revert::Rename { .. } => {
+            return Err(KiokuError::from("A rename is discarded as a whole"));
+        }
     };
     // What the person reviewed, stored so an Undo can put it back
     let found = agent_edits::disk_blob(root, &path)?;
     if found != seen {
-        return Err(KiokuError::new(
-            ErrorKind::ChangedSinceRead,
-            "This changed since you reviewed it. It shows what is there now; discard it again.",
-        ));
+        return Err(changed_since_review());
     }
     let is_outside = trust::has_outside_change(root, &path)?;
     let keep = |content: Option<Vec<u8>>| -> Result<Step, KiokuError> {
@@ -226,6 +226,14 @@ pub(super) fn revert(root: &Path, path: String, scope: Revert) -> Result<Step, K
     agent_edits::forget_locked(root, &path)?;
     agent_edits::prune_attribution_locked(root)?;
     return keep(content);
+}
+
+/// A discard refused because the file is no longer what the person reviewed
+pub(super) fn changed_since_review() -> KiokuError {
+    return KiokuError::new(
+        ErrorKind::ChangedSinceRead,
+        "This changed since you reviewed it. It shows what is there now; discard it again.",
+    );
 }
 
 /// `Op::Undiscard`: the kept copy back in place of what the revert left, an outside change left out of the trust

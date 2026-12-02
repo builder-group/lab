@@ -176,11 +176,18 @@ export const commands = {
 	 */
 	discardChange: (rootPath: string, path: string, seen: string | null) => typedError<Discarded, KiokuError>(__TAURI_INVOKE("discard_change", { rootPath, path, seen })),
 	/**
-	 *  Puts back what `revert_change`, `discard_change` or `undo_change` overwrote, `kept` as it answered, while the
+	 *  Puts back what `revert_change`, `discard_change`, `undo_change` or `discard_rename` overwrote, `kept` as it answered, while the
 	 *  file is still `seen`, the blob id it left, `None` for no file: an outside change waits for review again, any
 	 *  other change is the person's. For the window's Undo of a Discard.
 	 */
 	undoDiscard: (rootPath: string, path: string, kept: string, seen: string | null) => typedError<null, KiokuError>(__TAURI_INVOKE("undo_discard", { rootPath, path, kept, seen })),
+	/**
+	 *  Discards the rename or move of the page at `path`, which was at `from` in the last version, as one op while the
+	 *  page is still `seen`: renames it back, pointing the links the rename changed back at it, and puts its text and
+	 *  each file whose links are then all that changed back to their last version, see `Revert::Rename`. What the page
+	 *  was is kept for `undo_discard` at `from`.
+	 */
+	discardRename: (rootPath: string, path: string, from: string, seen: string | null) => typedError<DiscardedRename, KiokuError>(__TAURI_INVOKE("discard_rename", { rootPath, path, from, seen })),
 	/**
 	 *  Splits a file's change since its last version, or an outside change since the person's own last text, into
 	 *  parts, each with its id and who made it
@@ -799,6 +806,12 @@ id: string | null;
 kept: string | null } | 
 /**  The agents' change and the person's edits change the same lines, so only the whole file can be discarded */
 { kind: "tangled" };
+
+/**  A rename discarded: where the page went back to, what moved and what was rewritten, and its text's revert */
+export type DiscardedRename = {
+	relocated: Relocated,
+	discarded: Discarded,
+};
 
 export type ErrorKind = 
 /**

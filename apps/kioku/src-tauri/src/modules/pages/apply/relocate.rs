@@ -2,22 +2,28 @@
 //! order, and `Duplicate`
 
 use super::properties::frontmatter_refused;
-use super::remove::restore;
+use super::remove::{changed_since_review, restore};
 use super::write::{check_format, plan_write, write};
 use super::{
-    found, record, refused, resolve, style, then, Author, Base, Done, Failed, Merge, Moved,
-    Relocated, Step, Touched,
+    found, record, refused, resolve, style, then, Author, Base, Discarded, Done, Failed, Merge,
+    Moved, Relocated, Step, Touched,
 };
 use crate::common::{ErrorKind, KiokuError};
+use crate::environment::git;
+use crate::modules::changes::discarded;
 use crate::modules::database::definition;
 use crate::modules::database::schema::Schemas;
 use crate::modules::files::names::{self as disk_names, free_path, is_database};
 use crate::modules::files::{self, trust};
 use crate::modules::history::agent_edits;
+use crate::modules::index;
 use crate::modules::pages::favorites;
+use crate::modules::pages::links;
+use crate::modules::pages::resolve::IndexPages;
 use crate::modules::pages::{order, rename};
 use kioku_format::frontmatter::Refusal;
 use kioku_format::layout::SETTINGS_FILE;
+use kioku_format::links::{resolve as resolve_link, Resolved};
 use kioku_format::names::{self, database_file, fold, is_page, parent, stem_of, strip_md};
 use kioku_format::title;
 use kioku_format::versions::Family;
@@ -166,6 +172,143 @@ fn prepare(
         check_format(&rewrite.path, Some(&rewrite.before), &rewrite.text)?;
     }
     return Ok(Some((plan, outside)));
+}
+
+/// `Revert::Rename`: the page at `path`, which was at `from` in the last version, renamed back while it is still
+/// `seen`, the blob id the person reviewed. The rename points the links the first one changed back at it, by their
+/// full path where they would name another page, so its text then goes back to its last version, and so does each
+/// file the rename rewrote whose links, read as what they name (`links::as_named`), are all that differs from its
+/// last version, so they read as they did. A file with an outside change keeps it. What the page was is kept for
+/// `Op::Undiscard` at `from`.
+pub(super) fn unrename(
+    root: &Path,
+    path: String,
+    from: String,
+    seen: Option<String>,
+) -> Result<Step, Failed> {
+    let found = agent_edits::disk_blob(root, &path)?;
+    if found != seen {
+        return Err(changed_since_review().into());
+    }
+    let moved = rename(root, &Author::You, path.clone(), from.clone(), None)?;
+    let Done::Moved(relocated) = moved.done else {
+        return Err(KiokuError::from("The rename wasn't discarded").into());
+    };
+    let mut touched = moved.touched;
+    let reverted = put_back(root, &from, &relocated, &mut touched).and_then(|()| {
+        if let Some(blob) = &found {
+            let copy = discarded::Copy {
+                path: from.clone(),
+                blob: blob.clone(),
+                is_outside: false,
+            };
+            discarded::keep(root, copy)?;
+        }
+        agent_edits::forget_locked(root, &path)?;
+        return agent_edits::forget_locked(root, &from);
+    });
+    if let Err(error) = reverted {
+        return Err(Failed {
+            error: KiokuError::from(error),
+            touched,
+        });
+    }
+    let content = std::fs::read(root.join(&from)).ok();
+    let id = content.as_deref().map(files::blob_id);
+    let text = content.and_then(|bytes| String::from_utf8(bytes).ok());
+    return Ok(Step {
+        done: Done::Unrenamed {
+            relocated,
+            discarded: Discarded::Done {
+                text,
+                id,
+                kept: found,
+            },
+        },
+        touched,
+    });
+}
+
+/// After a rename back to `from`: the page's text back to its last version, and each page the rename rewrote whose
+/// links are then all that differs from its last version, unless it has an outside change, which the rename left
+/// unrecorded. Each file written is added to `touched`.
+fn put_back(
+    root: &Path,
+    from: &str,
+    relocated: &Relocated,
+    touched: &mut Vec<Touched>,
+) -> Result<(), String> {
+    let outside: HashSet<String> = touched
+        .iter()
+        .filter(|t| !t.record)
+        .map(|t| t.path.clone())
+        .collect();
+    // The page first, so its links are read with its title as it was
+    put_last_version(root, from, touched)?;
+    let others: Vec<&str> = relocated
+        .rewritten
+        .iter()
+        .map(String::as_str)
+        .filter(|p| *p != from && is_page(p) && !outside.contains(*p))
+        .collect();
+    if others.is_empty() {
+        return Ok(());
+    }
+    // The index reads what this op wrote so far, which the watcher learns of only after it
+    index::fresh::changed(root, touched.iter().map(|t| &t.path));
+    for file in same_links(root, &others)? {
+        put_last_version(root, &file, touched)?;
+    }
+    return Ok(());
+}
+
+/// Writes the last version of `path` over it when it differs, adding it to `touched`
+fn put_last_version(root: &Path, path: &str, touched: &mut Vec<Touched>) -> Result<(), String> {
+    let Some(last) = git::read_blob_bytes(root, &format!("HEAD:{path}"))? else {
+        return Ok(());
+    };
+    if std::fs::read(root.join(path)).ok().as_deref() == Some(last.as_slice()) {
+        return Ok(());
+    }
+    files::write_bytes(root, path, &last)?;
+    let wrote = Touched {
+        path: path.to_string(),
+        found: None,
+        record: true,
+        kept: None,
+        written: Some(last),
+    };
+    *touched = then(std::mem::take(touched), vec![wrote]);
+    return Ok(());
+}
+
+/// Of `paths`, pages whose links, read as what they name, are all that differs from their last version
+fn same_links(root: &Path, paths: &[&str]) -> Result<Vec<String>, String> {
+    let schemas = Schemas::load(root)?;
+    return index::with_index(root, |conn| {
+        index::refresh(conn, root, None)?;
+        let pages = IndexPages::new(conn, &schemas);
+        let mut same = Vec::new();
+        for path in paths {
+            let (Ok(now), Some(last)) = (
+                files::read(root, path),
+                git::read_blob(root, &format!("HEAD:{path}"))?,
+            ) else {
+                continue;
+            };
+            let named = |target: &str| match resolve_link(&pages, path, target) {
+                Resolved::Page(page) | Resolved::Database(page) => page,
+                Resolved::Ambiguous(pages) => pages.join("|"),
+                _ => format!("?{}", fold(target)),
+            };
+            if now != last
+                && links::as_named(&now, path, named) == links::as_named(&last, path, named)
+            {
+                same.push(path.to_string());
+            }
+        }
+        return pages.checked(same);
+    });
 }
 
 /// `Op::Move`: into `folder` under the page's own name, with `-2` added when that is taken there

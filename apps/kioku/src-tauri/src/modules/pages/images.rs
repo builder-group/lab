@@ -155,7 +155,7 @@ fn relative(page: &str, target: &str, src: &str, encode: fn(&str) -> String) -> 
 }
 
 /// The byte ranges of the destinations of links and images in `blocks`, in page order
-fn destinations(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
+pub(super) fn destinations(text: &str, blocks: &[Block]) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     for block in walk(blocks) {
         match &block.kind {

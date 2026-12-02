@@ -45,7 +45,7 @@ use kioku_format::names::NameStyle;
 use kioku_format::versions::{Family, Tag};
 use properties::{rename_option, rename_property, set_properties};
 use relocate::{
-    duplicate, move_into, new_title, place, rename, retitle, with_title, write_with_title,
+    duplicate, move_into, new_title, place, rename, retitle, unrename, with_title, write_with_title,
 };
 use remove::{delete, restore, revert, undiscard};
 use serde::Serialize;
@@ -236,6 +236,11 @@ pub enum Revert {
     /// to who made it, for the window's Undo of a delete. A file that is there, made again meanwhile, or whose entry
     /// keeps nothing stays as it is.
     Deleted,
+    /// A page renamed or moved since the last version, from `from`: renamed back, which points the links the rename
+    /// changed back at it, with its text back to its last version, and each file whose links are then all that
+    /// differs from its last version back to that version too, so its links read as they did. See
+    /// `relocate::unrename`.
+    Rename { from: String, seen: Option<String> },
 }
 
 /// How a write went
@@ -284,6 +289,11 @@ pub enum Done {
     },
     /// The rows a rename across a database changed
     Rows(Vec<String>),
+    /// A rename discarded: where the page went back to, and its text's revert
+    Unrenamed {
+        relocated: Relocated,
+        discarded: Discarded,
+    },
 }
 
 /// Where a rename or move put a page or folder, and what moved and changed with it
@@ -477,9 +487,10 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             let _ = trash::record::note_deleted(root, &path);
             Ok(step)
         }
-        Op::Revert { path, scope } => match author {
-            Author::You => Ok(revert(root, path, scope)?),
-            Author::Agent { .. } => Err(Failed::from(KiokuError::invalid(
+        Op::Revert { path, scope } => match (author, scope) {
+            (Author::You, Revert::Rename { from, seen }) => unrename(root, path, from, seen),
+            (Author::You, scope) => Ok(revert(root, path, scope)?),
+            (Author::Agent { .. }, _) => Err(Failed::from(KiokuError::invalid(
                 "Only the person discards changes, in Kioku's Changes",
             ))),
         },

@@ -88,6 +88,40 @@ pub fn rewrite(text: &str, rename: impl Fn(&str) -> Option<String>) -> Option<St
     return Some(out);
 }
 
+/// `text` of the page at `page` with every link written as what it names, so two texts that differ only in how their
+/// links name the same pages read the same: a page link's target as `named` gives it, and a link's or image's
+/// relative destination, such as `[label](../plan.md)`, as the workspace path it reads as (`images::resolve`). Links
+/// are read as `rewrite` reads them, so links in code, math and HTML stay text.
+pub fn as_named(text: &str, page: &str, named: impl Fn(&str) -> String) -> String {
+    let document = kioku_markdown::parse(text);
+    let mut found: Vec<(usize, usize, String)> = Vec::new();
+    let mut targets = Vec::new();
+    if let Some(frontmatter) = &document.frontmatter {
+        targets.extend(scan(text, frontmatter.yaml, &[]));
+    }
+    for leaf in leaves(&document.blocks) {
+        targets.extend(leaf.links(text));
+    }
+    for (start, end) in targets {
+        found.push((start, end, named(self::target(&text[start..end]))));
+    }
+    for (start, end) in super::images::destinations(text, &document.blocks) {
+        if let Some(path) = super::images::resolve(page, &text[start..end]) {
+            found.push((start, end, path));
+        }
+    }
+    found.sort();
+    let mut out = String::with_capacity(text.len());
+    let mut copied = 0;
+    for (start, end, name) in found {
+        out.push_str(&text[copied..start]);
+        out.push_str(&name);
+        copied = end;
+    }
+    out.push_str(&text[copied..]);
+    return out;
+}
+
 /// Text that holds inline Markdown: a paragraph, heading, title or table cell, with the page links the crate read
 /// in it and the ranges of code, math and HTML in it.
 ///
@@ -459,6 +493,29 @@ mod tests {
 
     fn to_body(target: &str) -> Option<String> {
         return (target == "Health").then(|| "Body".to_string());
+    }
+
+    #[test]
+    fn texts_whose_links_name_the_same_pages_read_the_same() {
+        let named = |target: &str| match fold(target).as_str() {
+            "health" | "pillars/health" => "Pillars/Health.md".to_string(),
+            other => format!("?{other}"),
+        };
+        let page = "Notes/Today.md";
+        let as_named = |text: &str| as_named(text, page, named);
+        let last = "---\nPillar: \"[[Health]]\"\n---\nSee [[Health#Sleep|sleep]] and [the plan](../Plan.md).\n";
+
+        let same = "---\nPillar: \"[[Pillars/Health]]\"\n---\nSee [[pillars/health#Sleep|sleep]] and [the plan](./../Plan.md).\n";
+        assert_eq!(as_named(same), as_named(last));
+        // Another page, a changed label, and a link in code are changes
+        for other in [
+            last.replace("[[Health#", "[[Squat#"),
+            last.replace("|sleep", "|rest"),
+            last.replace("[the plan](../Plan.md)", "[the plan](../Goals.md)"),
+            last.replace("See [[Health#Sleep|sleep]]", "See `[[Pillars/Health]]`"),
+        ] {
+            assert_ne!(as_named(&other), as_named(last), "{other}");
+        }
     }
 
     #[test]

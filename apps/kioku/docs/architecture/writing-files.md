@@ -11,7 +11,7 @@ The ops are the kinds of change, each defined in `pages/apply/mod.rs` with its o
 - **Writing and creating** (`write.rs`): new text for a file, made from the text the caller read; a new page or database named for its title, last in its parent's order when the window asks; a file such as an image under a free name; files written back byte for byte, as Trash restores them; and a copy of a page or database with what belongs to it.
 - **Properties** (`properties.rs`): properties of one page set, removed, kept with no value or renamed in place, and a property's or option's new name in every row of a database and its `database.yaml` at once.
 - **Moving** (`relocate.rs`): renames, moves, a title's new file name and the sidebar's drag, see "Renames and moves".
-- **Removing and bringing back** (`remove.rs`): deleting a page or folder, and reverting a file's change, whole, the agents' part, an outside change, or a deletion.
+- **Removing and bringing back** (`remove.rs`): deleting a page or folder, reverting a file's change, whole, the agents' part, an outside change, or a deletion, and putting back what a revert overwrote. Discarding a rename, which renames back first, is with the moves in `relocate.rs`.
 - **Settings** (`settings.rs`): `kioku.yaml`'s favorites, its top-level keys and the types of plain pages' properties.
 
 The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded, and an op that fails partway records what it changed.

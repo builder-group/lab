@@ -1,6 +1,6 @@
 import React from 'react';
 import { tellError, toasts } from '@/components';
-import { commands, type Discarded } from '@/environment';
+import type { Discarded } from '@/environment';
 import { pageTitle, type WorkspaceCx } from '../../workspace';
 import type { TReviewItem } from '../review-items';
 
@@ -53,7 +53,7 @@ export async function discardChange(workspace: WorkspaceCx, item: TReviewItem): 
 		);
 	}
 	if (item.from != null) {
-		return discardRename(workspace, item.path, item.from);
+		return discardRename(workspace, item, item.from);
 	}
 	return discarded(
 		workspace,
@@ -103,61 +103,46 @@ async function discarded(
 }
 
 /**
- * Renames a page back to where it was in the last version, which points the links the rename changed back at it
- * too, then puts its text back. A page whose links are then all that differs from its last version gets that
- * version back, so a link written by the page's title reads as it did. Undo in the toast renames it again with the
- * text it had.
+ * Renames a page back to where it was in the last version, with the links the rename changed, and puts its text back,
+ * in one op (`commands::discard_rename`). Undo in the toast puts the text back, then renames it again.
  */
-async function discardRename(workspace: WorkspaceCx, path: string, from: string): Promise<boolean> {
-	const text = isText(path) ? await readText(workspace, path) : null;
-	const discard = async (): Promise<void> => {
-		let rewritten: string[] = [];
-		await workspace.renameTo(path, from, (paths) => (rewritten = paths));
-		await workspace.revert(from, await seenOf(workspace, from));
-		for (const other of rewritten.filter((p) => p !== from && /\.md$/i.test(p))) {
-			const [now, last] = await Promise.all([
-				readText(workspace, other),
-				commands.readBlob(workspace.root, `HEAD:${other}`).catch(() => null)
-			]);
-			if (
-				now != null &&
-				last != null &&
-				now !== last &&
-				withoutLinkTargets(now) === withoutLinkTargets(last)
-			) {
-				await workspace.revert(other, await seenOf(workspace, other));
-			}
-		}
-	};
+async function discardRename(
+	workspace: WorkspaceCx,
+	item: TReviewItem,
+	from: string
+): Promise<boolean> {
+	let done: Discarded;
 	try {
-		await discard();
+		done = await workspace.discardRename(item.path, from, item.id);
 	} catch (error) {
 		tellError("Couldn't discard the rename", error);
 		return false;
 	}
-	const now = await readText(workspace, from);
+	const kept = done.kind === 'done' ? done.kept : null;
+	let now = done.kind === 'done' ? done.id : null;
 	// A step only the toast takes back, see `tellDiscarded`
-	const step = {
-		undo: async () => {
-			await workspace.renameTo(from, path);
-			if (text != null && text !== now) {
-				await workspace.restore(path, text, now);
-			}
-		},
-		redo: discard,
-		places: []
-	};
-	workspace.history.record(step);
+	const step =
+		kept != null
+			? {
+					undo: async () => {
+						await workspace.undoDiscard(from, kept, now);
+						await workspace.renameTo(from, item.path);
+					},
+					redo: async () => {
+						const again = await workspace.discardRename(item.path, from, kept);
+						now = again.kind === 'done' ? again.id : null;
+					},
+					places: []
+				}
+			: null;
+	if (step != null) {
+		workspace.history.record(step);
+	}
 	workspace.history.toast(step, {
 		title: `Discarded renaming ${pageTitle(from)}`,
 		failure: "Couldn't bring the change back"
 	});
 	return true;
-}
-
-/** The blob id of the file at `path` as it is now */
-async function seenOf(workspace: WorkspaceCx, path: string): Promise<string | null> {
-	return (await commands.changeParts(workspace.root, path)).seen;
 }
 
 /**
@@ -199,26 +184,17 @@ function tellDiscarded(
 export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): Promise<void> {
 	for (const item of items) {
 		try {
-			// A rename's old side, which its item stands for too, is a deletion
 			if (item.from != null) {
-				await workspace.revert(item.from, null);
+				await workspace.discardRename(item.path, item.from, item.id);
+			} else if (item.isOutside) {
+				await workspace.undoOutsideChange(item.path, item.id);
+			} else {
+				await workspace.revert(item.path, item.id);
 			}
-			await (item.isOutside
-				? workspace.undoOutsideChange(item.path, item.id)
-				: workspace.revert(item.path, item.id));
 		} catch (error) {
 			tellError(`Couldn't discard ${pageTitle(item.path)}`, error);
 		}
 	}
-}
-
-/** `text` with every `[[link]]`'s target left out, its `#heading` and `|label` kept */
-function withoutLinkTargets(text: string): string {
-	return text.replace(/\[\[([^\]#|\n]*)([^\]\n]*)\]\]/g, '[[$2]]');
-}
-
-async function readText(workspace: WorkspaceCx, path: string): Promise<string | null> {
-	return commands.readText(workspace.root, path).catch(() => null);
 }
 
 /** Files whose change shows as text; images and other attachments don't */

@@ -9,7 +9,7 @@ use crate::environment::workspace::{self, root};
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history::agent_edits::{self, Attribution};
-use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Revert};
+use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Revert};
 use serde::Serialize;
 use std::path::Path;
 
@@ -38,7 +38,43 @@ fn reverted(root_path: &str, path: String, scope: Revert) -> Result<Discarded, K
     };
 }
 
-/// Puts back what `revert_change`, `discard_change` or `undo_change` overwrote, `kept` as it answered, while the
+/// A rename discarded: where the page went back to, what moved and what was rewritten, and its text's revert
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscardedRename {
+    pub relocated: Relocated,
+    pub discarded: Discarded,
+}
+
+/// Discards the rename or move of the page at `path`, which was at `from` in the last version, as one op while the
+/// page is still `seen`: renames it back, pointing the links the rename changed back at it, and puts its text and
+/// each file whose links are then all that changed back to their last version, see `Revert::Rename`. What the page
+/// was is kept for `undo_discard` at `from`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn discard_rename(
+    root_path: String,
+    path: String,
+    from: String,
+    seen: Option<String>,
+) -> Result<DiscardedRename, KiokuError> {
+    let op = Op::Revert {
+        path,
+        scope: Revert::Rename { from, seen },
+    };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Unrenamed {
+            relocated,
+            discarded,
+        } => Ok(DiscardedRename {
+            relocated,
+            discarded,
+        }),
+        _ => Err(KiokuError::from("The rename wasn't discarded")),
+    };
+}
+
+/// Puts back what `revert_change`, `discard_change`, `undo_change` or `discard_rename` overwrote, `kept` as it answered, while the
 /// file is still `seen`, the blob id it left, `None` for no file: an outside change waits for review again, any
 /// other change is the person's. For the window's Undo of a Discard.
 #[tauri::command(async)]
@@ -996,6 +1032,107 @@ mod tests {
         .unwrap();
         assert!(changes(root).unwrap().is_empty());
         assert!(dir.path().join("Goals/Run.md").is_file());
+    }
+
+    #[test]
+    fn discarding_a_rename_puts_back_the_page_and_links_and_keeps_other_edits() {
+        let (dir, root) = workspace();
+        let plans = "Train for [[Run]], see [the plan](Goals/Run.md).\n";
+        let notes = "[[run]] after [the squat](Goals/Squat.md).\n";
+        write_text(root.clone(), "Plans.md".into(), plans.into()).unwrap();
+        write_text(root.clone(), "Notes.md".into(), notes.into()).unwrap();
+        crate::modules::history::commands::make_version(root.clone(), None).unwrap();
+        let rename = |from: &str, to: &str| {
+            crate::modules::pages::commands::rename_path(root.clone(), from.into(), to.into())
+                .unwrap()
+        };
+        rename("Goals/Run.md", "Goals/Marathon.md");
+        assert_ne!(read(&dir, "Plans.md"), plans);
+        // The person's own edits: the renamed page's text, and a link in a page the rename rewrote
+        let edited = "---\nTerm: Long\n---\nSub four hours.\n";
+        write_text(root.clone(), "Goals/Marathon.md".into(), edited.into()).unwrap();
+        let notes_now = read(&dir, "Notes.md").replace("Goals/Squat.md", "Journal.md");
+        write_text(root.clone(), "Notes.md".into(), notes_now).unwrap();
+        let reviewed = seen(&root, "Goals/Marathon.md");
+
+        // Not over an edit the review didn't show
+        write_text(root.clone(), "Goals/Marathon.md".into(), "Later\n".into()).unwrap();
+        let stale = discard_rename(
+            root.clone(),
+            "Goals/Marathon.md".into(),
+            "Goals/Run.md".into(),
+            reviewed,
+        );
+        assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
+        assert!(dir.path().join("Goals/Marathon.md").is_file());
+        write_text(root.clone(), "Goals/Marathon.md".into(), edited.into()).unwrap();
+
+        let done = discard_rename(
+            root.clone(),
+            "Goals/Marathon.md".into(),
+            "Goals/Run.md".into(),
+            seen(&root, "Goals/Marathon.md"),
+        )
+        .unwrap();
+
+        let moves: Vec<(&str, &str)> = done
+            .relocated
+            .moves
+            .iter()
+            .map(|m| (m.from.as_str(), m.to.as_str()))
+            .collect();
+        assert_eq!(moves, vec![("Goals/Marathon.md", "Goals/Run.md")]);
+        assert!(!dir.path().join("Goals/Marathon.md").exists());
+        assert_eq!(read(&dir, "Goals/Run.md"), "---\nTerm: Long\n---\n");
+        // A page whose links were all that changed reads as it did; one with the person's edit keeps it
+        assert_eq!(read(&dir, "Plans.md"), plans);
+        assert!(read(&dir, "Notes.md").contains("[the squat](Journal.md)"));
+        let left: Vec<String> = changes(root.clone())
+            .unwrap()
+            .into_iter()
+            .map(|c| c.change.path)
+            .collect();
+        assert_eq!(left, vec!["Notes.md".to_string()]);
+
+        // Undo puts the page's text back, then renames it again
+        let Discarded::Done { id, kept, .. } = done.discarded else {
+            panic!("tangled");
+        };
+        undo_discard(root.clone(), "Goals/Run.md".into(), kept.unwrap(), id).unwrap();
+        rename("Goals/Run.md", "Goals/Marathon.md");
+        assert_eq!(read(&dir, "Goals/Marathon.md"), edited);
+    }
+
+    #[test]
+    fn discarding_a_new_title_puts_back_links_by_the_old_title() {
+        let (dir, root) = saved_plan();
+        let welcome = "---\ntitle: Welcome\n---\nPlans live in [[Garden plan]].\n";
+        write_text(
+            root.clone(),
+            "garden-plan.md".into(),
+            "---\ntitle: Garden plan\n---\nTomatoes.\n".into(),
+        )
+        .unwrap();
+        write_text(root.clone(), "welcome.md".into(), welcome.into()).unwrap();
+        crate::modules::history::commands::make_version(root.clone(), None).unwrap();
+        crate::modules::pages::commands::retitle_page(
+            root.clone(),
+            "garden-plan.md".into(),
+            "Garden notes".into(),
+        )
+        .unwrap();
+        assert_ne!(read(&dir, "welcome.md"), welcome);
+
+        discard_rename(
+            root.clone(),
+            "garden-notes.md".into(),
+            "garden-plan.md".into(),
+            seen(&root, "garden-notes.md"),
+        )
+        .unwrap();
+
+        assert_eq!(read(&dir, "welcome.md"), welcome);
+        assert!(changes(root).unwrap().is_empty());
     }
 
     #[test]
