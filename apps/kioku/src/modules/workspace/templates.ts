@@ -1,5 +1,5 @@
 import { parse } from 'yaml';
-import { TEMPLATE_FOLDER, type Period } from '@/environment';
+import { TEMPLATE_FOLDER, THIS_PAGE, type Period } from '@/environment';
 import { joinPath } from './page-file';
 
 /** The stretches of time a repeating template makes a page for */
@@ -80,14 +80,14 @@ function viewBlocks(text: string): string[] {
 	return blocks;
 }
 
-// A view's or tab's `filter`, at any depth of its groups, has `this` as a value
+// A view's or tab's `filter`, at any depth of its groups, has `$this` as a value
 function namesThis(view: unknown): boolean {
 	return isRecord(view) && hasThis(view['filter']);
 }
 
 function hasThis(value: unknown): boolean {
 	if (typeof value === 'string') {
-		return value.trim() === 'this';
+		return value.trim() === THIS_PAGE;
 	}
 	if (Array.isArray(value)) {
 		return value.some(hasThis);

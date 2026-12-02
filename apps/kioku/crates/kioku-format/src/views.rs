@@ -16,6 +16,10 @@
 
 use std::fmt;
 
+/// A filter's value for the page showing the view, `contains: $this` for a relation to it. The word `this` is only a
+/// word.
+pub const THIS_PAGE: &str = "$this";
+
 /// A view's layout
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[cfg_attr(feature = "specta", derive(serde::Serialize, specta::Type))]

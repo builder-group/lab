@@ -250,7 +250,7 @@ interface TDatabaseContentProps {
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
 	view: TView;
 	rows: ReturnType<typeof useViewRows>;
-	/** The page showing the view, which `contains: this` means */
+	/** The page showing the view, which `contains: $this` means */
 	thisPath?: string | null;
 	/** Header menus that change views and properties, on the database's own page */
 	controls?: TDatabaseControls | null;

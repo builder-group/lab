@@ -88,7 +88,7 @@ templates:
       title: 'Review {{week}}' # optional: the page's name, {{date:iso}} for a day by default
 ```
 
-Kioku makes each repeat's page for today or the current period when it is due, named by `title`, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Journal\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's daily, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. Variables fill in when a page is made, in frontmatter and body: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `@{{date:iso}}` in a template is a mention of the day the page is made for, so each daily mentions its own day. A ```kioku-view block in a template that filters on `this` means the new page.
+Kioku makes each repeat's page for today or the current period when it is due, named by `title`, and sets the database's first date property to the day or period, while the app is open and before your tool calls. create_from_template makes a row from a template the way New in the app does: {\"database\": \"Journal\"} makes a row from the default template; for a template that repeats and no `title`, it makes today's page, or the current period's, as the repeat would, such as today's daily, or says it is there already; `at` names another day. With a `title`, it makes a row of that name. Variables fill in when a page is made, in frontmatter and body: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` and `{{title}}`. `@{{date:iso}}` in a template is a mention of the day the page is made for, so each daily mentions its own day. A ```kioku-view block in a template that filters on `$this` means the new page.
 
 # Toggles
 
@@ -132,7 +132,7 @@ views:
     group_by: { property: Status, hidden: [Archived] }
 ```
 
-A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `this` in a filter is the page showing the block. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
+A ```kioku-view block takes `database:` (its folder) and `view:` (a saved view's name), and the same `type`, `filter`, `sort`, `group_by` and `columns`: its filter adds to the view's, the others replace the view's for that block. `group_by: none` turns a view's grouping off. `$this` in a filter is the page showing the block, as in `contains: $this`. `limit` is how many rows it shows before Load more, 10 when left out. A block with tabs, like a Notion linked view's, has `tabs:`, a list of views with these keys and a `name:` each, its label; a tab without `database:` shows the block's.
 
 Filter operators: is, is_not, contains, does_not_contain, starts_with, ends_with, above, below, at_least, at_most (numbers), after, before, on_or_after, on_or_before (dates: YYYY-MM-DD, today, yesterday or tomorrow), between (dates: { start, end }), within (today, yesterday, tomorrow, this_week, last_week, next_week, this_month, last_month, this_quarter, last_quarter, past_7_days, past_30_days, past_90_days, next_7_days, next_30_days, this_year, past_year), in_group (todo, doing or done), is_empty (true or false). is, is_not, contains and does_not_contain take a list for any or none of several values. `Name` is the title. query_database takes the same filters.
 ";
@@ -1310,7 +1310,7 @@ mod tests {
         let mut properties = Map::new();
         properties.insert("Status".to_string(), json!("{{title}}"));
         properties.insert("Started".to_string(), json!("@{{date:iso}}"));
-        let body = "Read since @{{date:iso}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Name\n    contains: this\n```\n";
+        let body = "Read since @{{date:iso}}, due @2026-12-02T09:30 and away @2026-11-23/2026-11-29.\n\n> [!tip] {icon=🌱}\n> [Keep notes]{color=red} as you go {background=blue}\n\n```kioku-view\ndatabase: Reading list\nfilter:\n  - property: Name\n    contains: $this\n```\n";
         create_page(
             root,
             &agent(),

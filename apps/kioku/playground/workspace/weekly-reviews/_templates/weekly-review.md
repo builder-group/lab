@@ -9,7 +9,7 @@ title: Weekly review
 database: daily-tracking
 filter:
   - property: Week
-    contains: this
+    contains: $this
 ```
 
 ```kioku-view
@@ -17,5 +17,5 @@ database: Actions
 view: Open
 filter:
   - property: Week
-    contains: this
+    contains: $this
 ```

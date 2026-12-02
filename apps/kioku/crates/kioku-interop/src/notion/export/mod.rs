@@ -38,6 +38,7 @@ use crate::stage::{
 };
 use kioku_format::links::target_for;
 use kioku_format::names::{database_file, fold, join, name_of, parent};
+use kioku_format::views::THIS_PAGE;
 use kioku_format::yaml;
 use markdown::{BodyStats, Rewriter, Target, ViewNote};
 use source::Export;
@@ -1130,7 +1131,7 @@ impl<'a> Import<'a> {
                     "  - property: {}",
                     yaml::string_scalar(name, false)
                 ));
-                lines.push("    contains: this".to_string());
+                lines.push(format!("    contains: {THIS_PAGE}"));
             }
         }
         let sorts = self.view_sorts(d, &note.sorts, title_column);

@@ -12,5 +12,5 @@ Started @{{date:iso}}.
 database: daily-tracking
 filter:
   - property: Day
-    contains: this
+    contains: $this
 ```

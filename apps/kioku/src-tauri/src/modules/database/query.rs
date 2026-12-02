@@ -10,6 +10,7 @@ use crate::modules::index::{self, refresh, sql};
 use crate::modules::pages::links;
 use chrono::{Local, NaiveDate};
 use kioku_format::names;
+use kioku_format::views::THIS_PAGE;
 use rusqlite::types::{ToSql, ValueRef};
 use rusqlite::{params, params_from_iter, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -36,7 +37,7 @@ pub struct RowQuery {
     #[serde(default)]
     pub offset: u32,
     pub limit: u32,
-    /// The page showing the view, which a relation filter `contains: this` means
+    /// The page showing the view, which a relation filter `contains: $this` means
     #[serde(default)]
     pub this: Option<String>,
     /// `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing
@@ -820,11 +821,11 @@ impl Plan<'_> {
         };
     }
 
-    /// The page path a relation filter means: `this` page, a path, a row of the target database by its file name or its
-    /// title, as names compare, else a full path without `.md`, as a link writes it
+    /// The page path a relation filter means: the page showing the view for `$this`, a path, a row of the target
+    /// database by its file name or its title, as names compare, else a full path without `.md`, as a link writes it
     fn relation_target(&self, database: &str, value: &Value) -> Option<String> {
         let text = value_text(value)?;
-        if text == "this" {
+        if text == THIS_PAGE {
             return self.query.this.clone();
         }
         if names::is_page(&text) {
@@ -1298,7 +1299,7 @@ mod tests {
             ["2026-10-14"]
         );
 
-        let day = json!([{ "property": "Day", "op": "contains", "value": "this" }]);
+        let day = json!([{ "property": "Day", "op": "contains", "value": "$this" }]);
         let mut this_day = query("daily-tracking", day);
         this_day.this = Some("daily/2026-09-08.md".into());
         assert_eq!(
@@ -1313,10 +1314,15 @@ mod tests {
                 ["2026-09-08"]
             );
         }
-        let week = json!([{ "property": "Week", "op": "contains", "value": "this" }]);
+        let week = json!([{ "property": "Week", "op": "contains", "value": "$this" }]);
         let mut this_week = query("daily-tracking", week);
         this_week.this = Some("weekly-reviews/2026-w37.md".into());
         assert_eq!(run(&mut conn, dir.path(), &this_week).matching, 7);
+        // The word `this` is only a word, a row of that name
+        let word = json!([{ "property": "Week", "op": "contains", "value": "this" }]);
+        let mut this_word = query("daily-tracking", word);
+        this_word.this = Some("weekly-reviews/2026-w37.md".into());
+        assert_eq!(run(&mut conn, dir.path(), &this_word).matching, 0);
 
         let money = json!([{ "property": "Category", "op": "contains", "value": "money" }]);
         assert_eq!(

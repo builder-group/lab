@@ -376,11 +376,11 @@ mod tests {
 
     #[test]
     fn a_page_keeps_the_templates_frontmatter_and_fills_it_in() {
-        let template = "---\n# preset\nArchived: false\nDate: {{date:iso}}\nTopic: \"{{title}}\"\nYear: {{year}}\n---\n## {{date}}\n\n```kioku-view\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: this\n```\n";
+        let template = "---\n# preset\nArchived: false\nDate: {{date:iso}}\nTopic: \"{{title}}\"\nYear: {{year}}\n---\n## {{date}}\n\n```kioku-view\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: $this\n```\n";
         let page = instantiate(template, &vars("2026-11-28", "Plan")).unwrap();
         assert_eq!(
             page,
-            "---\n# preset\nArchived: false\nDate: 2026-11-28\nTopic: \"Plan\"\nYear: 2026\n---\n## 28 November 2026\n\n```kioku-view\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: this\n```\n"
+            "---\n# preset\nArchived: false\nDate: 2026-11-28\nTopic: \"Plan\"\nYear: 2026\n---\n## 28 November 2026\n\n```kioku-view\ndatabase: Tracking\nfilter:\n  - property: Day\n    contains: $this\n```\n"
         );
         let (properties, _) = frontmatter::parse(&page);
         assert_eq!(properties["Year"], serde_json::json!(2026));

@@ -60,7 +60,6 @@ A page's body is `kioku-markdown`'s [SPEC.md](../kioku-markdown/SPEC.md).
 Where Kioku doesn't match the spec yet:
 
 - **A string-typed key's source text** (SPEC section 6): `title: 1.50` should read as "1.50", but YAML values are read as JSON, so a number keeps only its value and the title reads as "1.5".
-- **`$this`** (SPEC section 7.6, and the body spec's section 10.4): the app's queries, its view blocks and the Notion import read and write the page showing a view as `this`, and read `$this` as a word.
 
 ## Tests
 

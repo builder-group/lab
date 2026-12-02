@@ -20,13 +20,13 @@ const SCHEMA = testSchema(
 describe('parseEmbed function', () => {
 	it('should read the database, view, layout, filter and sort', () => {
 		const spec = parseEmbed(
-			'database: Actions\nview: Open\ntype: list\nfilter:\n  - property: Week\n    contains: this\nsort:\n  - property: Status\n    order: descending'
+			'database: Actions\nview: Open\ntype: list\nfilter:\n  - property: Week\n    contains: $this\nsort:\n  - property: Status\n    order: descending'
 		);
 		expect(spec).toEqual({
 			database: 'Actions',
 			view: 'Open',
 			type: 'list',
-			filters: { filters: [{ property: 'Week', op: 'contains', value: 'this' }] },
+			filters: { filters: [{ property: 'Week', op: 'contains', value: '$this' }] },
 			sorts: [{ property: 'Status', descending: true }]
 		});
 	});
@@ -50,12 +50,12 @@ describe('parseEmbed function', () => {
 describe('embedView function', () => {
 	it('should add the block’s filters to the saved view’s and keep its sort', () => {
 		const view = embedView(
-			parseEmbed('view: Open\nfilter:\n  - property: Week\n    contains: this'),
+			parseEmbed('view: Open\nfilter:\n  - property: Week\n    contains: $this'),
 			SCHEMA.views
 		);
 		expect(view.filters).toEqual([
 			{ property: 'Status', op: 'is', value: 'Open' },
-			{ property: 'Week', op: 'contains', value: 'this' }
+			{ property: 'Week', op: 'contains', value: '$this' }
 		]);
 		expect(view.sorts).toEqual([{ property: 'Name', descending: false }]);
 	});
@@ -86,13 +86,13 @@ describe('withEmbed function', () => {
 		const next = withEmbed(
 			'database: Actions',
 			{
-				filters: { filters: [{ property: 'Week', op: 'contains', value: 'this' }] },
+				filters: { filters: [{ property: 'Week', op: 'contains', value: '$this' }] },
 				sorts: [{ property: 'Status', descending: true }]
 			},
 			SCHEMA.properties
 		);
 		expect(next).toBe(
-			'database: Actions\nfilter:\n  - property: Week\n    contains: this\nsort:\n  - property: Status\n    order: descending'
+			'database: Actions\nfilter:\n  - property: Week\n    contains: $this\nsort:\n  - property: Status\n    order: descending'
 		);
 		expect(withEmbed(next, { filters: { filters: [] }, sorts: null }, SCHEMA.properties)).toBe(
 			'database: Actions'
@@ -218,14 +218,14 @@ describe('embedded tabs', () => {
 	it('should write a change into its tab only, keeping the others as written', () => {
 		const next = withEmbed(
 			TABS,
-			{ filters: { filters: [{ property: 'Week', op: 'contains', value: 'this' }] } },
+			{ filters: { filters: [{ property: 'Week', op: 'contains', value: '$this' }] } },
 			SCHEMA.properties,
 			1
 		);
 		expect(next).toBe(
 			TABS.replace(
 				'    group_by: Status',
-				'    group_by: Status\n    filter:\n      - property: Week\n        contains: this'
+				'    group_by: Status\n    filter:\n      - property: Week\n        contains: $this'
 			)
 		);
 		expect(withEmbed(TABS, { view: null }, SCHEMA.properties, 0)).toBe(

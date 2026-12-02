@@ -164,6 +164,8 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("TEMPLATE_FOLDER", kioku_format::layout::TEMPLATE_FOLDER)
         // A page's frontmatter keys that aren't its properties, such as `title` and `icon`
         .constant("PAGE_OWN_KEYS", kioku_format::frontmatter::OWN_KEYS)
+        // A filter's value for the page showing a view
+        .constant("THIS_PAGE", kioku_format::views::THIS_PAGE)
         // The layouts a view can have, which the window has one layout for each of
         .constant("VIEW_TYPES", kioku_format::views::ViewType::ALL)
         // Every command answers with a `Result` whose error is a `KiokuError`. The window's `typedError` turns it into

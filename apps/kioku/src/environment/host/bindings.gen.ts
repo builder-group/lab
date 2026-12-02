@@ -508,6 +508,8 @@ export const SETTINGS_FILE = "kioku.yaml" as const;
 
 export const TEMPLATE_FOLDER = "_templates" as const;
 
+export const THIS_PAGE = "$this" as const;
+
 export const VIEW_TYPES = ["table","board","list","gallery"] as const;
 
 export const WINDOWS = ["today","yesterday","tomorrow","this_week","last_week","next_week","this_month","last_month","this_quarter","last_quarter","past_7_days","past_30_days","past_90_days","next_7_days","next_30_days","this_year","past_year"] as const;
@@ -1238,7 +1240,7 @@ export type RowQuery = {
 	/**  Rows skipped before the first returned, so a long table can fetch only the rows in view */
 	offset?: number,
 	limit: number,
-	/**  The page showing the view, which a relation filter `contains: this` means */
+	/**  The page showing the view, which a relation filter `contains: $this` means */
 	this?: string | null,
 	/**  `YYYY-MM-DD` in the person's time zone, for relative dates; the computer's date when missing */
 	today?: string | null,

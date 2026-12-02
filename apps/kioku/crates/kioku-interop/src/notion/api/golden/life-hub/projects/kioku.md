@@ -10,5 +10,5 @@ database: life-hub/tasks
 type: list
 filter:
   - property: Project
-    contains: this
+    contains: $this
 ```

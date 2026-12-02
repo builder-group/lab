@@ -2,6 +2,7 @@ import { isMap, isScalar, isSeq } from 'yaml';
 import {
 	PROPERTY_TYPE_RULES,
 	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
+	THIS_PAGE,
 	type Database,
 	type DatabaseProperty,
 	type DatabaseView,
@@ -215,7 +216,7 @@ export function withViews(
 }
 
 /**
- * What the index needs to show a view. `thisPath` is the page showing it, which `contains: this` means, and
+ * What the index needs to show a view. `thisPath` is the page showing it, which `contains: $this` means, and
  * `search` the words typed in the view's search, which isn't saved.
  * The index reads property types from database.yaml itself, including reverse sides other databases add.
  */
@@ -344,7 +345,7 @@ export function isDaySpan(value: unknown): value is TDaySpan {
 
 /**
  * Properties for a new row, so it shows in the view it was added to: values its filters ask for, also in `all:`
- * groups. `thisTitle` is the page showing the view, which `contains: this` means.
+ * groups. `thisTitle` is the page showing the view, which `contains: $this` means.
  */
 export function newRowProperties(
 	schema: TDatabaseSchema,
@@ -378,7 +379,7 @@ export function newRowProperties(
 		} else if (filter.op === 'contains' && property.type === 'multi_select') {
 			properties[filter.property] = [value];
 		} else if (filter.op === 'contains' && isEditableRelation(property)) {
-			const title = value === 'this' ? thisTitle : String(value);
+			const title = value === THIS_PAGE ? thisTitle : String(value);
 			if (title != null) {
 				properties[filter.property] = [`[[${title}]]`];
 			}

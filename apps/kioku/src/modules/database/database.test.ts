@@ -93,7 +93,7 @@ const NOTES = testSchema(
 					any: [
 						{ property: 'Status', op: 'is_empty', value: null },
 						{ property: 'Name', op: 'contains', value: '<<' },
-						{ all: [{ property: 'Pillar', op: 'contains', value: 'this' }] }
+						{ all: [{ property: 'Pillar', op: 'contains', value: '$this' }] }
 					]
 				}
 			],
@@ -188,7 +188,7 @@ describe('databases', () => {
 				any: [
 					{ property: 'Status', op: 'is_empty', value: null },
 					{ property: null, op: 'contains', value: '<<' },
-					{ all: [{ property: 'Pillar', op: 'contains', value: 'this' }] }
+					{ all: [{ property: 'Pillar', op: 'contains', value: '$this' }] }
 				]
 			}
 		]);
@@ -281,7 +281,7 @@ describe('databases', () => {
 						any: [
 							{ property: 'Status', is_empty: true },
 							{ property: 'Name', contains: '<<' },
-							{ all: [{ property: 'Pillar', contains: 'this' }] }
+							{ all: [{ property: 'Pillar', contains: '$this' }] }
 						]
 					}
 				],

@@ -59,7 +59,7 @@ function isAllRows(view: TView): boolean {
 interface TEmbeddedViewProps {
 	/** The block's YAML */
 	source: string;
-	/** The page showing the block, which `this` means */
+	/** The page showing the block, which `$this` means */
 	thisPath: string;
 	readOnly: boolean;
 	isSelected?: boolean;
