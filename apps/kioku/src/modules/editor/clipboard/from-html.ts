@@ -1,111 +1,296 @@
+import {
+	Fragment,
+	DOMParser as SchemaParser,
+	type Node,
+	type TagParseRule
+} from 'prosemirror-model';
+import type { TMdInline } from '../markdown/ast';
+import { newLineKey, nodeType, schema } from '../model/schema';
+import { newBlock } from '../ops/blocks';
+import { withDefaults, type BlockRegistry } from '../spec/registry';
+import type { TBlockAttrs } from '../spec/types';
+
 /**
- * A web page's copied HTML as Markdown in Kioku's grammar, so a paste keeps its structure as Notion's does:
- * headings, lists with their nesting and to-dos, quotes, code with its language, simple tables, rules, web images,
- * and bold, italic, strikethrough, underline, code, highlights and web links in text. Everything else is read as its text:
- * styles, classes, scripts, forms and embeds are never carried over, and only `http`, `https` and `mailto` links
- * are kept. The Markdown engine then reads the result as it reads any file, so a paste can't hold what a page can't.
+ * A web page's copied HTML as the editor's blocks, so a paste keeps its structure as Notion's does: headings, lists
+ * with their nesting and to-dos, quotes, code with its language, simple tables, rules, web images, and bold, italic,
+ * strikethrough, underline, code, highlights and web links in text. Everything else is read as its text: styles,
+ * classes, scripts, forms and embeds are never carried over, and only `http`, `https` and `mailto` links are kept.
+ * Text is read by ProseMirror's parser into the editor's schema, and the blocks are new to the page, so the Markdown
+ * engine writes them as it writes any typing: what reads as syntax in text is escaped by the one serializer.
  */
-export function htmlToMarkdown(html: string): string {
+export function htmlToBlocks(html: string, registry: BlockRegistry): Node[] {
 	const document = new DOMParser().parseFromString(html, 'text/html');
-	return blocksOf(document.body).join('\n\n').trim();
+	clean(document.body);
+	return new HtmlBlocks(registry).blocksOf(document.body);
 }
 
-// The blocks of an element's children, each as its Markdown
-function blocksOf(parent: Element): string[] {
-	const blocks: string[] = [];
-	let inline: ChildNode[] = [];
-	const flush = (): void => {
-		const text = inlineOf(inline).trim();
-		if (text !== '') {
-			blocks.push(text.split('\n').map(escapeLineStart).join('\n'));
-		}
-		inline = [];
-	};
-	for (const child of Array.from(parent.childNodes)) {
-		if (child instanceof Element && isDropped(child)) {
-			continue;
-		}
-		if (!(child instanceof Element) || !isBlock(child)) {
-			inline.push(child);
-			continue;
+class HtmlBlocks {
+	constructor(private readonly registry: BlockRegistry) {}
+
+	// The blocks of an element's children
+	blocksOf(parent: Element): Node[] {
+		const blocks: Node[] = [];
+		let inline: ChildNode[] = [];
+		const flush = (): void => {
+			const block = this.paragraph(inline);
+			if (block != null) {
+				blocks.push(block);
+			}
+			inline = [];
+		};
+		for (const child of Array.from(parent.childNodes)) {
+			if (!(child instanceof Element) || !isBlock(child)) {
+				inline.push(child);
+				continue;
+			}
+			flush();
+			blocks.push(...this.blockOf(child));
 		}
 		flush();
-		blocks.push(...blockOf(child));
+		return blocks;
 	}
-	flush();
-	return blocks;
-}
 
-function blockOf(element: Element): string[] {
-	const tag = element.tagName.toLowerCase();
-	switch (tag) {
-		case 'h1':
-		case 'h2':
-		case 'h3':
-		case 'h4':
-		case 'h5':
-		case 'h6': {
-			// A heading's weight copied as a style, as Chrome copies it, isn't bold text in it
-			const text = oneLine(inlineOf(Array.from(element.childNodes))).replace(
-				/^\*\*([^*]+)\*\*$/,
-				'$1'
+	private blockOf(element: Element): Node[] {
+		const tag = element.tagName.toLowerCase();
+		switch (tag) {
+			case 'h1':
+			case 'h2':
+			case 'h3':
+			case 'h4':
+			case 'h5':
+			case 'h6': {
+				const line = withoutWholeBold(this.line(Array.from(element.childNodes)));
+				// Kioku's headings go to level 3, as Notion's do
+				const level = Math.min(3, Number(tag[1]));
+				return line.childCount > 0
+					? [newBlock(this.registry.require('heading'), { level }, line.content)]
+					: [];
+			}
+			case 'ul':
+			case 'ol':
+				return this.listOf(element);
+			case 'blockquote': {
+				const inner = this.blocksOf(element);
+				return inner.length > 0 ? [this.withChildren('quote', {}, inner)] : [];
+			}
+			case 'pre':
+				return [this.codeOf(element)];
+			case 'table':
+				return this.tableOf(element);
+			case 'hr':
+				return [newBlock(this.registry.require('divider'))];
+			default:
+				return this.blocksOf(element);
+		}
+	}
+
+	// A paragraph of inline nodes, an image block when it holds a web image alone; `null` for nothing but spaces
+	private paragraph(nodes: readonly ChildNode[]): Node | null {
+		const line = this.line(nodes);
+		if (line.childCount === 0) {
+			return null;
+		}
+		const only = line.childCount === 1 ? line.firstChild : null;
+		const md = only?.type.name === 'inline_atom' ? (only.attrs['md'] as TMdInline) : null;
+		if (md?.type === 'image') {
+			const attrs = { src: md.url, alt: only?.attrs['label'] as string, title: md.title ?? '' };
+			const spec = this.registry.claimWith(this.registry.require('image'), attrs);
+			return newBlock(spec, attrs);
+		}
+		return newBlock(this.registry.require('text'), {}, line.content);
+	}
+
+	// Inline nodes as a line, read by ProseMirror's parser with the marks below
+	private line(nodes: readonly ChildNode[]): Node {
+		const box = (nodes[0]?.ownerDocument ?? document).createElement('div');
+		box.append(...nodes.map((node) => node.cloneNode(true)));
+		return INLINE.parse(box, { topNode: nodeType('line').create({ key: newLineKey() }) });
+	}
+
+	// Each item a block, its first paragraph its line and its other blocks nested under it
+	private listOf(list: Element): Node[] {
+		const isOrdered = list.tagName.toLowerCase() === 'ol';
+		let number = Number(list.getAttribute('start') ?? '1') || 1;
+		const items: Node[] = [];
+		for (const item of Array.from(list.children)) {
+			if (item.tagName.toLowerCase() !== 'li') {
+				continue;
+			}
+			const box = item.querySelector(
+				':scope > input[type="checkbox"], :scope > p > input[type="checkbox"]'
 			);
-			// Kioku's headings go to level 3, as Notion's do
-			return text !== '' ? [`${'#'.repeat(Math.min(3, Number(tag[1])))} ${text}`] : [];
+			const kind = box != null ? 'todo' : isOrdered ? 'numbered' : 'bullet';
+			const attrs: TBlockAttrs =
+				box != null ? { checked: box.hasAttribute('checked') } : isOrdered ? { number } : {};
+			if (isOrdered) {
+				number++;
+			}
+			items.push(this.withChildren(kind, attrs, this.blocksOf(item)));
 		}
-		case 'ul':
-		case 'ol':
-			return [listOf(element)].filter((list) => list !== '');
-		case 'blockquote': {
-			const inner = blocksOf(element).join('\n\n');
-			return inner !== '' ? [prefixLines(inner, '> ', '>')] : [];
-		}
-		case 'pre':
-			return [codeOf(element)];
-		case 'table':
-			return [tableOf(element)].filter((table) => table !== '');
-		case 'hr':
-			return ['---'];
-		default:
-			return blocksOf(element);
+		return items;
 	}
-}
 
-// Each item's first paragraph after its marker, its other blocks indented under it; a list of items whose only
-// other blocks are lists is tight, as web pages' lists read
-function listOf(list: Element): string {
-	const isOrdered = list.tagName.toLowerCase() === 'ol';
-	let number = Number(list.getAttribute('start') ?? '1') || 1;
-	const items: string[] = [];
-	for (const item of Array.from(list.children)) {
-		if (item.tagName.toLowerCase() !== 'li') {
-			continue;
-		}
-		const box = item.querySelector(
-			':scope > input[type="checkbox"], :scope > p > input[type="checkbox"]'
+	// A block of `kind` whose line is the first of `blocks` when it is a paragraph, with the rest nested under it
+	private withChildren(kind: string, attrs: TBlockAttrs, blocks: readonly Node[]): Node {
+		const spec = this.registry.require(kind);
+		const [first, ...rest] = blocks;
+		const isLine = first?.attrs['kind'] === 'text' && first.childCount === 1;
+		const line = isLine ? first.child(0) : nodeType('line').create({ key: newLineKey() });
+		const nested = isLine ? rest : blocks;
+		const content =
+			nested.length > 0 ? [line, nodeType('group').create(null, [...nested])] : [line];
+		return nodeType('block').create({ kind: spec.id, data: withDefaults(spec, attrs) }, content);
+	}
+
+	private codeOf(pre: Element): Node {
+		const code = pre.querySelector('code') ?? pre;
+		const language = languageOf(code) ?? languageOf(pre) ?? languageOf(pre.parentElement) ?? '';
+		const text = (code.textContent ?? '').replace(/\n$/, '');
+		const spec = this.registry.codeSpec(language) ?? this.registry.require('code');
+		return newBlock(
+			spec,
+			{ info: language },
+			text !== '' ? Fragment.from(schema.text(text)) : Fragment.empty
 		);
-		const task = box != null ? (box.hasAttribute('checked') ? '[x] ' : '[ ] ') : '';
-		const marker = isOrdered ? `${number++}. ` : '- ';
-		const pad = ' '.repeat(marker.length);
-		const blocks = blocksOf(item);
-		const first = blocks[0] != null && !LIST_START.test(blocks[0]) ? (blocks.shift() ?? '') : '';
-		const isTight = blocks.every((block) => LIST_START.test(block));
-		const rest = blocks.map((block) => prefixLines(block, pad, ''));
-		const head = `${marker}${task}${prefixLines(first, pad, '').slice(pad.length)}`;
-		items.push([head.trimEnd(), ...rest].join(isTight ? '\n' : '\n\n'));
 	}
-	return items.join('\n');
+
+	// A table with a row of cells per row, the first row its header, as GFM has it; a cell spanning more columns is
+	// read as one cell, and a cell's lines as one line
+	private tableOf(table: Element): Node[] {
+		const rows = Array.from(table.querySelectorAll('tr'))
+			.filter((row) => row.closest('table') === table)
+			.map((row) => Array.from(row.children).filter((cell) => /^t[dh]$/i.test(cell.tagName)));
+		const width = Math.max(0, ...rows.map((row) => row.length));
+		if (width === 0) {
+			return [];
+		}
+		const cellOf = (cell: Element | undefined): Node => {
+			if (cell == null) {
+				return nodeType('table_cell').create({ key: newLineKey() });
+			}
+			const line = this.line(Array.from(cell.childNodes));
+			const content: Node[] = [];
+			line.forEach((node) =>
+				content.push(node.type.name === 'hard_break' ? schema.text(' ', node.marks) : node)
+			);
+			return nodeType('table_cell').create({ key: newLineKey() }, content);
+		};
+		const spec = this.registry.require('table');
+		const content = nodeType('table').create(
+			{ align: Array.from({ length: width }, () => 'none') },
+			rows.map((row) =>
+				nodeType('table_row').create(
+					null,
+					Array.from({ length: width }, (_, i) => cellOf(row[i]))
+				)
+			)
+		);
+		return [nodeType('block').create({ kind: spec.id, data: withDefaults(spec) }, content)];
+	}
 }
 
-const LIST_START = /^([-*+]|\d+[.)]) /;
+// MARK: - Inline
 
-function codeOf(pre: Element): string {
-	const code = pre.querySelector('code') ?? pre;
-	const language = languageOf(code) ?? languageOf(pre) ?? languageOf(pre.parentElement) ?? '';
-	const text = (code.textContent ?? '').replace(/\n$/, '');
-	const longest = Math.max(2, ...(text.match(/`+/g) ?? []).map((run) => run.length));
-	const fence = '`'.repeat(longest + 1);
-	return `${fence}${language}\n${text}\n${fence}`;
+/**
+ * How text and its formatting read, by ProseMirror's parser into the editor's marks: tags, and the styles Google Docs
+ * and Word mark text with. A link's own underline isn't the text's, see `clean`.
+ */
+const INLINE = new SchemaParser(schema, [
+	{ tag: 'input', ignore: true },
+	{ tag: 'br', node: 'hard_break' },
+	{ tag: 'img', node: 'inline_atom', getAttrs: imageAtom },
+	{ tag: 'a[href]', mark: 'link', getAttrs: linkAttrs },
+	{ tag: 'strong', mark: 'strong' },
+	// Google Docs wraps a whole copy in `<b style="font-weight:normal">`
+	{
+		tag: 'b',
+		mark: 'strong',
+		getAttrs: (b) =>
+			/font-weight:\s*(normal|[1-5]00)\b/.test(b.getAttribute('style') ?? '') ? false : null
+	},
+	{
+		style: 'font-weight',
+		mark: 'strong',
+		getAttrs: (v) => (/^(bold|[6-9]00)$/.test(v.trim()) ? null : false)
+	},
+	...tags(['em', 'i'], 'em'),
+	{ style: 'font-style', mark: 'em', getAttrs: (v) => (v.trim() === 'italic' ? null : false) },
+	...tags(['s', 'del', 'strike'], 'strike'),
+	...decorations('line-through', 'strike'),
+	...tags(['u', 'ins'], 'underline'),
+	...decorations('underline', 'underline'),
+	{ tag: 'mark', mark: 'highlight' },
+	...tags(['code', 'kbd', 'samp'], 'code')
+]);
+
+function tags(names: string[], mark: string): TagParseRule[] {
+	return names.map((tag) => ({ tag, mark }));
+}
+
+function decorations(
+	line: string,
+	mark: string
+): { style: string; mark: string; getAttrs: (v: string) => null | false }[] {
+	return ['text-decoration', 'text-decoration-line'].map((style) => ({
+		style,
+		mark,
+		getAttrs: (value: string) => (value.includes(line) ? null : false)
+	}));
+}
+
+// A web link's mark; other links, and links without text, are read as their text
+function linkAttrs(link: HTMLElement): { url: string } | false {
+	const href = (link.getAttribute('href') ?? '').trim();
+	const isKept = /^(https?:\/\/|mailto:)/i.test(href) && (link.textContent ?? '').trim() !== '';
+	return isKept ? { url: href } : false;
+}
+
+// A web image in text, kept as written as the engine reads one; `clean` turns every other image into its alt text
+function imageAtom(image: HTMLElement): { md: TMdInline; label: string } {
+	const alt = image.getAttribute('alt') ?? '';
+	const at: [number, number] = [0, 0];
+	const md: TMdInline = {
+		type: 'image',
+		url: image.getAttribute('src') ?? '',
+		children: alt !== '' ? [{ type: 'text', text: alt, span: at }] : [],
+		span: at
+	};
+	return { md, label: alt };
+}
+
+// A line without the bold a heading copied as a style has, as Chrome copies a heading's weight
+function withoutWholeBold(line: Node): Node {
+	const strong = schema.marks['strong'];
+	let isWhole = line.childCount > 0;
+	line.forEach((node) => {
+		isWhole &&= !node.isText || strong?.isInSet(node.marks) != null;
+	});
+	if (!isWhole || strong == null) {
+		return line;
+	}
+	const content: Node[] = [];
+	line.forEach((node) => content.push(node.mark(strong.removeFromSet(node.marks))));
+	return line.copy(Fragment.from(content));
+}
+
+// MARK: - Elements
+
+/**
+ * Takes out what a paste never takes, scripts, styles, forms, embeds and the page's own furniture; turns images that
+ * aren't on the web into their alt text; and drops the underline a link's styles give its text
+ */
+function clean(body: HTMLElement): void {
+	for (const element of Array.from(body.querySelectorAll('*'))) {
+		const tag = element.tagName.toLowerCase();
+		if (DROPPED_TAGS.has(tag) || element.getAttribute('aria-hidden') === 'true') {
+			element.remove();
+		} else if (tag === 'img' && !/^https?:\/\//i.test(element.getAttribute('src') ?? '')) {
+			element.replaceWith(element.getAttribute('alt') ?? '');
+		} else if (element.closest('a') != null && element.hasAttribute('style')) {
+			const style = element.getAttribute('style') ?? '';
+			element.setAttribute('style', style.replace(/text-decoration[^;]*underline[^;]*;?/g, ''));
+		}
+	}
 }
 
 // `language-js` as most pages mark code, `highlight-source-shell` as GitHub's READMEs do
@@ -115,177 +300,12 @@ function languageOf(element: Element | null): string | null {
 	return match?.[1] ?? null;
 }
 
-// A table with a row of cells per line, the first row its header, as GFM has it; cells spanning more columns are
-// read as one cell
-function tableOf(table: Element): string {
-	const rows = Array.from(table.querySelectorAll('tr')).filter(
-		(row) => row.closest('table') === table
-	);
-	const cells = rows.map((row) =>
-		Array.from(row.children)
-			.filter((cell) => /^t[dh]$/i.test(cell.tagName))
-			.map((cell) => oneLine(inlineOf(Array.from(cell.childNodes))).replace(/\|/g, '\\|'))
-	);
-	const width = Math.max(0, ...cells.map((row) => row.length));
-	if (width === 0) {
-		return '';
-	}
-	const line = (row: string[]): string =>
-		`| ${Array.from({ length: width }, (_, i) => row[i] ?? '').join(' | ')} |`;
-	const [header = [], ...body] = cells;
-	return [line(header), `| ${Array(width).fill('---').join(' | ')} |`, ...body.map(line)].join(
-		'\n'
-	);
-}
-
-// MARK: - Inline
-
-function inlineOf(nodes: readonly ChildNode[]): string {
-	return nodes
-		.map(inlineNode)
-		.join('')
-		.replace(/[ \t]*\n[ \t]*/g, '\n')
-		.replace(/ {2,}/g, ' ');
-}
-
-function inlineNode(node: ChildNode): string {
-	if (node.nodeType === Node.TEXT_NODE) {
-		return escapeText((node.textContent ?? '').replace(/\s+/g, ' '));
-	}
-	if (!(node instanceof Element) || isDropped(node)) {
-		return '';
-	}
-	const tag = node.tagName.toLowerCase();
-	const inner = (): string => inlineOf(Array.from(node.childNodes));
-	const style = node.getAttribute('style') ?? '';
-	switch (tag) {
-		case 'br':
-			return '\\\n';
-		case 'strong':
-			return around(inner(), '**');
-		case 'b':
-			// Google Docs wraps a whole copy in `<b style="font-weight:normal">`
-			return /font-weight:\s*(normal|[1-5]00)\b/.test(style) ? inner() : around(inner(), '**');
-		case 'em':
-		case 'i':
-			return around(inner(), '*');
-		case 's':
-		case 'del':
-		case 'strike':
-			return around(inner(), '~~');
-		case 'u':
-		case 'ins':
-			return underline(inner());
-		case 'mark':
-			return around(inner(), '==');
-		case 'code':
-		case 'kbd':
-		case 'samp':
-			return codeSpan(node.textContent ?? '');
-		case 'a':
-			return linkOf(node, inner());
-		case 'img': {
-			const src = node.getAttribute('src') ?? '';
-			const alt = escapeText(node.getAttribute('alt') ?? '');
-			return /^https?:\/\//i.test(src) ? `![${alt}](${destination(src)})` : alt;
-		}
-		case 'input':
-			return '';
-		default: {
-			// Styles that bold, italicise or strike, as Google Docs and Word mark text
-			let text = inner();
-			if (/font-weight:\s*(bold|[6-9]00)\b/.test(style)) {
-				text = around(text, '**');
-			}
-			if (/font-style:\s*italic/.test(style)) {
-				text = around(text, '*');
-			}
-			if (/text-decoration[^;]*line-through/.test(style)) {
-				text = around(text, '~~');
-			}
-			// A link's own underline isn't the text's
-			if (/text-decoration[^;]*underline/.test(style) && node.closest('a') == null) {
-				text = underline(text);
-			}
-			return text;
-		}
-	}
-}
-
-function linkOf(link: Element, text: string): string {
-	const href = (link.getAttribute('href') ?? '').trim();
-	if (!/^(https?:\/\/|mailto:)/i.test(href) || text.trim() === '') {
-		return text;
-	}
-	return `[${text}](${destination(href)})`;
-}
-
-// Delimiters around text, with its spaces outside them, as emphasis must touch the text it marks
-function around(text: string, delimiter: string): string {
-	const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
-	const [, before = '', inner = '', after = ''] = match ?? [];
-	return inner === '' ? text : `${before}${delimiter}${inner}${delimiter}${after}`;
-}
-
-// Markdown's underline, the `<u>` tag the crate reads, with spaces outside it as for emphasis
-function underline(text: string): string {
-	const match = /^(\s*)([\s\S]*?)(\s*)$/.exec(text);
-	const [, before = '', inner = '', after = ''] = match ?? [];
-	return inner === '' ? text : `${before}<u>${inner}</u>${after}`;
-}
-
-function codeSpan(code: string): string {
-	const text = code.replace(/\s+/g, ' ');
-	if (text.trim() === '') {
-		return text;
-	}
-	const longest = Math.max(0, ...(text.match(/`+/g) ?? []).map((run) => run.length));
-	const fence = '`'.repeat(longest + 1);
-	const pad = text.startsWith('`') || text.endsWith('`') ? ' ' : '';
-	return `${fence}${pad}${text}${pad}${fence}`;
-}
-
-function destination(url: string): string {
-	return /[\s()<>]/.test(url) ? `<${url.replace(/[<>]/g, encodeURIComponent)}>` : url;
-}
-
-// Every ASCII character that could start syntax, escaped, so text reads back as the same text
-function escapeText(text: string): string {
-	return text.replace(/[\\`*_[\]{}<>#+\-.!|~=$@&:]/g, (c) =>
-		c === '.' || c === '-' || c === ':' || c === '+' ? c : `\\${c}`
-	);
-}
-
-// A line of text that would start a block, `- `, `1. `, `+ `, `---` or `:::`, kept as text
-function escapeLineStart(line: string): string {
-	return line.replace(/^(\d+)([.)] )/, '$1\\$2').replace(/^([-+] |-{3,}|:{3})/, '\\$1');
-}
-
-function oneLine(text: string): string {
-	return text.replace(/\\\n/g, ' ').replace(/\n/g, ' ').trim();
-}
-
-function prefixLines(text: string, prefix: string, blankPrefix: string): string {
-	return text
-		.split('\n')
-		.map((line) => (line === '' ? blankPrefix : `${prefix}${line}`))
-		.join('\n');
-}
-
-// MARK: - Elements
-
 // A block, or an element of any other kind around blocks, such as GitHub's `<markdown-accessiblity-table>` or Google
 // Docs' `<b>` around a whole copy
 function isBlock(element: Element): boolean {
 	return (
 		BLOCK_TAGS.has(element.tagName.toLowerCase()) || element.querySelector(BLOCK_SELECTOR) != null
 	);
-}
-
-// What a paste never takes: scripts, styles, forms, embeds and the page's own furniture
-function isDropped(element: Element): boolean {
-	const tag = element.tagName.toLowerCase();
-	return DROPPED_TAGS.has(tag) || element.getAttribute('aria-hidden') === 'true';
 }
 
 const BLOCK_TAGS = new Set([

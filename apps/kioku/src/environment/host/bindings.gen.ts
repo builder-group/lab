@@ -511,6 +511,11 @@ export const commands = {
 	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
 	 */
 	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
+	/**
+	 *  The page's text with `blocks`, Markdown as the editor's moved blocks write it, after its body's last block and a
+	 *  blank line, its frontmatter as written. Move to writes it into the page as typing.
+	 */
+	withBlocksAppended: (text: string, blocks: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_blocks_appended", { text, blocks })),
 	connectAgent: (rootPath: string, readOnly: boolean) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath, readOnly })),
 	agentSetup: (rootPath: string, readOnly: boolean) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath, readOnly })),
 	/**  The agents that have used the workspace through `kioku mcp`, by name, from this Mac's records */

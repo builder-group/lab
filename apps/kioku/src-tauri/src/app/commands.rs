@@ -130,6 +130,7 @@ commands![
     index::commands::retired_pages,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,
+    markdown::commands::with_blocks_appended,
     agents::commands::connect_agent,
     agents::commands::agent_setup,
     agents::commands::agents_seen,

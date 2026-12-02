@@ -53,16 +53,6 @@ export function changedProperties(
 	return Object.fromEntries([...next].filter(([name, value]) => value != null || !(name in set)));
 }
 
-/** A page's text with Markdown blocks added at the end of its body, after a blank line, as Move to adds them */
-export async function appendBlocks(text: string, markdown: string): Promise<string> {
-	const file = await readPageFile(text);
-	const body = file.body.trimEnd();
-	return pageText({
-		...file,
-		body: `${body === '' ? '' : `${body}\n\n`}${markdown.trim()}\n`
-	});
-}
-
 export function baseName(path: string): string {
 	const name = path.split('/').pop() ?? path;
 	return name.replace(/\.md$/i, '');
