@@ -317,6 +317,39 @@ fn unsaved_edits_wait_when_the_other_device_changed_the_same_page() {
 }
 
 #[test]
+fn an_outside_change_waits_only_for_a_version_like_the_persons_edits() {
+    let d = two_devices();
+    save(&d.there, "Plan.md", "# Plan\n\nFirst\n\nSecond, there\n");
+    sync(d.there.clone()).unwrap();
+    fs::write(
+        Path::new(&d.here).join("Plan.md"),
+        "# Plan\n\nFirst, from another app\n\nSecond\n",
+    )
+    .unwrap();
+
+    // Credited to Outside Kioku, so the version saved before the next sync holds it
+    assert_eq!(
+        sync(d.here.clone()).unwrap(),
+        SyncResult::Unsaved {
+            paths: vec!["Plan.md".into()]
+        }
+    );
+    assert_eq!(
+        crate::modules::testing::credits_of(&d.here, "Plan.md"),
+        crate::modules::testing::outside_only()
+    );
+    make_version(d.here.clone(), None).unwrap();
+    let body = run_ok(Path::new(&d.here), &["log", "-1", "--format=%B"]).unwrap();
+    assert!(body.contains("Kioku-Outside: Plan.md"), "{body}");
+
+    assert_eq!(sync(d.here.clone()).unwrap(), synced(true));
+    assert_eq!(
+        read(&d.here, "Plan.md"),
+        "# Plan\n\nFirst, from another app\n\nSecond, there\n"
+    );
+}
+
+#[test]
 fn unsaved_edits_to_other_pages_stay_through_a_pull() {
     let d = two_devices();
     save(&d.there, "Note.md", "from there\n");

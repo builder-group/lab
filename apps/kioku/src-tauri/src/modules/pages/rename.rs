@@ -1143,26 +1143,6 @@ mod tests {
         assert_eq!(read(&dir, "Journal.md"), journal);
         assert_eq!(read(&dir, "Goals/database.yaml"), goals);
 
-        // A page in its folder of subpages changed outside Kioku, so nothing moves and no link changes
-        std::fs::write(dir.path().join("Trips/Lisbon/Day 1.md"), "By another app\n").unwrap();
-        let plans = read(&dir, "Plans.md");
-        let favorites = read(&dir, "kioku.yaml");
-        let refused = rename_path(
-            root.clone(),
-            "Trips/Lisbon.md".into(),
-            "Trips/Porto.md".into(),
-        )
-        .unwrap_err();
-        assert_eq!(refused.kind, ErrorKind::OutsideChanged);
-        assert_eq!(
-            refused.message,
-            "Day 1 changed outside Kioku, and it moves with Lisbon. Review the change first."
-        );
-        assert_eq!(read(&dir, "Trips/Lisbon.md"), LISBON);
-        assert_eq!(read(&dir, "Plans.md"), plans);
-        assert_eq!(read(&dir, "kioku.yaml"), favorites);
-        assert!(!exists(&dir, "Trips/Porto"));
-
         // Its folder can't move onto a folder that's there
         saved(&root, &[("Trips/Faro/Note.md", "x\n")]);
         let refused = rename_path(

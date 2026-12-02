@@ -11,11 +11,10 @@ export interface TReviewItem {
 	/** For a deleted, renamed or moved page, its title in the last version */
 	baseTitle: string | null;
 	status: TReviewStatus;
-	/** Who changed it, agents first: an agent, you, or something outside Kioku */
+	/** Who changed it, agents and outside Kioku first, then you */
 	authors: TAuthor[];
-	/** The agent sessions whose writes are in it */
+	/** The agent sessions and outside changes whose writes are in it */
 	agents: AgentEdit[];
-	isOutside: boolean;
 	/** Blob id of the file the review shows, `null` when it is deleted, which Discard acts on only while it is still that */
 	id: string | null;
 	/** Blob specs of the text before and after, `null` for a side that doesn't exist; `disk:` reads the file */
@@ -48,24 +47,17 @@ export function findItem(items: TReviewItem[], target: TReviewTarget): TReviewIt
 	return items.find((i) => isSameReview(i.target, target)) ?? null;
 }
 
-/** How many files changed outside Kioku wait for the person to keep or discard them */
-export function outsideCount(items: TReviewItem[]): number {
-	return items.filter((i) => i.isOutside).length;
-}
-
 function changeItem(change: FileChange, user: string, paths: Set<string>): TReviewItem {
-	const isOutside = change.origin === 'outside';
 	const from =
 		change.renamedFrom != null && paths.has(change.renamedFrom) ? change.renamedFrom : null;
 	return {
-		target: { kind: isOutside ? 'outside' : 'change', path: change.path },
+		target: { kind: 'change', path: change.path },
 		path: change.path,
 		from,
 		baseTitle: change.baseTitle ?? null,
 		status: from != null ? 'renamed' : change.state,
 		authors: changeAuthors(change, user),
 		agents: change.agents ?? [],
-		isOutside,
 		id: change.id,
 		before: change.base,
 		after: change.state === 'deleted' ? null : `disk:${change.path}`,
@@ -74,23 +66,23 @@ function changeItem(change: FileChange, user: string, paths: Set<string>): TRevi
 }
 
 /**
- * Who changed a file: something outside Kioku, or the agents that wrote it, then you when the file differs from what
- * every agent last wrote, or else only you
+ * Who changed a file: the agents and outside changes credited with it, then you when the file differs from what each
+ * of them last wrote, or else only you
  */
 function changeAuthors(change: FileChange, user: string): TAuthor[] {
-	if (change.origin === 'outside') {
-		return [{ kind: 'outside' }];
-	}
 	const you: TAuthor = { kind: 'you', name: user };
 	const edits = change.agents ?? [];
 	if (!edits.length) {
 		return [you];
 	}
-	const agents = edits.map((edit): TAuthor => ({
-		kind: 'agent',
-		name: edit.agent,
-		session: edit.session
-	}));
+	const agents = edits.map(creditAuthor);
 	const isAgentsText = edits.some((edit) => edit.written === change.id);
 	return isAgentsText ? agents : [...agents, you];
+}
+
+/** The author of a credit: an agent's session, or something outside Kioku */
+export function creditAuthor(edit: AgentEdit): TAuthor {
+	return edit.outside
+		? { kind: 'outside' }
+		: { kind: 'agent', name: edit.agent, session: edit.session };
 }

@@ -49,7 +49,7 @@ A review's header is one row, `ReviewFrame`:
 - **Right, in order.** The view's controls, Page | Markdown, the one action, then ⋯.
   - A version of a page has one control, **Compared with: Previous version ▾**, the default, which marks its changes against the version before it, as Notion marks them. **Now** marks how the version differs from the page today: what Restore would change, Notion's Begin restore view made a choice rather than a mode, so it can be looked at before restoring. **Nothing** shows the version as it was, with no marks, in Markdown too, which Google Docs' Show changes switch did off. The choice is remembered per device.
   - Every control in the row has the compact 24px height of Page | Markdown. **Restore version**, Notion's words, is the accent button and stands out by its fill, not its size. It restores at once, as an edit of the person's not in a version yet, with Undo in the toast, so it needs no confirmation as Google Docs' does.
-  - A change not in a version yet has Discard, or Keep and Discard for an outside change, in the same place.
+  - A change not in a version yet has Discard in the same place.
   - **⋯** holds what is used less: Open page, Show the whole version, and Side by side in Markdown.
 - **No close button.** The tab closes the review, as every tab closes, see [every tab has a mode](tabs-and-modes.md).
 - The breadcrumb is gone: the page's name in the sentence opens the page, and its folder shows in History and Changes.

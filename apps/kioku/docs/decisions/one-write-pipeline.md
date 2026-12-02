@@ -1,7 +1,7 @@
 # One Write Pipeline for the App and Agents
 
 Date: 2026-11-28
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-02
 Status: accepted
 
 ## Context
@@ -38,7 +38,7 @@ This is the current fit.
 Kioku changes a workspace's files one way: `pages::apply(root, author, ops)` in `src-tauri/src/modules/pages/apply/`, where `author` is the person or an agent with its reason. The app's commands and `kioku mcp`'s tools both build ops and call it. Under `records.lock`, held from an op's first check to its last record:
 
 - Every write carries the text it was made from and merges three ways with a write that landed since. Where both change the same lines, it is refused or the typing wins, by the caller's merge rule.
-- A file with a change made outside Kioku waiting for review is refused, so that change is never recorded as the writer's.
+- An outside change of a file is credited to Outside Kioku before the op writes it, so that change is never recorded as the writer's, see [outside edits are credited](outside-edits-are-credited.md).
 - Every file an op changed goes into the trust record as the author's, and an agent's change into the attribution with the file as it was before.
 - A file is written to a temporary file and renamed over the original. An op's checks come before its first write, and a rename that fails later undoes its steps in reverse.
 

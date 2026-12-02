@@ -9,8 +9,8 @@ use crate::environment::git;
 use crate::modules::database::edit::{self, BrokenProperty, DatabaseEdit, DatabaseEdited};
 use crate::modules::database::schema::Schemas;
 use crate::modules::database::{option_rename, property_rename};
+use crate::modules::files;
 use crate::modules::files::names::is_database;
-use crate::modules::files::{self, trust};
 use crate::modules::history::agent_edits;
 use crate::modules::pages::links as pages_links;
 use crate::modules::pages::rename;
@@ -18,7 +18,6 @@ use crate::modules::templates::{self, render};
 use kioku_format::frontmatter::{self, Refusal};
 use kioku_format::names::{database_file, fold, is_page, stem_of};
 use serde_json::{Map, Value};
-use std::collections::HashSet;
 use std::path::Path;
 
 pub(super) fn set_properties(
@@ -37,9 +36,7 @@ pub(super) fn set_properties(
             "{path} isn't a page, so it has no properties"
         )));
     }
-    if trust::has_outside_change(root, &path)? {
-        return Err(row_outside_changed(author, &path));
-    }
+    agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
     if !file.is_file() {
         return Err(refused(author, ErrorKind::DeletedSinceRead, &path));
     }
@@ -111,6 +108,11 @@ pub(super) fn set_properties(
         kept: None,
         written,
     }];
+    let sources: Vec<String> = rewrites
+        .iter()
+        .map(|(source, _, _)| source.clone())
+        .collect();
+    agent_edits::credit_outside_at(root, &sources)?;
     for (source, before, next) in rewrites {
         let found = match author {
             Author::Agent { .. } => Some(agent_edits::store_text(root, &before)?),
@@ -118,7 +120,7 @@ pub(super) fn set_properties(
         };
         files::write(root, &source, &next)?;
         touched.push(Touched {
-            record: !trust::has_outside_change(root, &source)?,
+            record: true,
             path: source,
             found,
             kept: None,
@@ -209,9 +211,6 @@ pub(super) fn rename_property(
             }
             Err(error) => return Err(KiokuError::invalid(error)),
         };
-        if trust::has_outside_change(root, &path)? {
-            return Err(row_outside_changed(author, &path));
-        }
         check_config(
             root,
             author,
@@ -252,6 +251,8 @@ pub(super) fn write_whole(
 ) -> Result<Step, KiokuError> {
     let done = Done::Rows(rows.iter().map(|row| row.path.clone()).collect());
     let texts: Vec<NewText> = rows.into_iter().chain(schemas).collect();
+    let paths: Vec<String> = texts.iter().map(|file| file.path.clone()).collect();
+    agent_edits::credit_outside_at(root, &paths)?;
     let mut touched = Vec::with_capacity(texts.len());
     for file in &texts {
         let found = match author {
@@ -294,11 +295,6 @@ pub(super) fn in_rows(
     if !is_database(root, database) {
         return Err(KiokuError::invalid(format!("{database} is not a database")));
     }
-    let outside: HashSet<String> = trust::changes(root)?
-        .into_iter()
-        .filter(|c| c.origin == trust::Origin::Outside)
-        .map(|c| c.path)
-        .collect();
     let mut changed = Vec::new();
     let templates = rows(root, &templates::template_folder(database)).unwrap_or_default();
     let pages = rows(root, database)?.into_iter().map(|p| (p, false));
@@ -323,9 +319,6 @@ pub(super) fn in_rows(
         if next == text {
             continue;
         }
-        if outside.contains(&path) {
-            return Err(row_outside_changed(author, &path));
-        }
         changed.push(NewText {
             path,
             before: text,
@@ -348,20 +341,6 @@ pub(super) fn rows(root: &Path, database: &str) -> Result<Vec<String>, KiokuErro
         .collect();
     rows.sort();
     return Ok(rows);
-}
-
-/// An outside change refusing a property edit, which the person can make from a table, so it names the row
-pub(super) fn row_outside_changed(author: &Author, path: &str) -> KiokuError {
-    return match author {
-        Author::You => KiokuError::new(
-            ErrorKind::OutsideChanged,
-            format!(
-                "{} changed outside Kioku. Review the change first.",
-                stem_of(path)
-            ),
-        ),
-        Author::Agent { .. } => refused(author, ErrorKind::OutsideChanged, path),
-    };
 }
 
 /// A frontmatter that can't be changed, naming the page by its title for the person and by its path for an agent
@@ -415,9 +394,6 @@ pub(super) fn rename_option(
     if let Some(next) =
         option_rename::in_file(&current, property, from, to).map_err(KiokuError::invalid)?
     {
-        if trust::has_outside_change(root, &path)? {
-            return Err(row_outside_changed(author, &path));
-        }
         check_config(
             root,
             author,
@@ -437,7 +413,9 @@ pub(super) fn rename_option(
 }
 
 /// `Op::EditDatabase`: `database`'s `database.yaml` changed as `edit` says (`database::edit`), checked as every write
-/// of it is. A removed property's readers are named, of every database (`property_rename::readers`).
+/// of it is. An outside change of the file is credited first and kept, since the edit is made on the file as it is,
+/// as every write keeps another's change. A removed property's readers are named, of every database
+/// (`property_rename::readers`).
 pub(super) fn edit_database(
     root: &Path,
     author: &Author,
@@ -451,11 +429,9 @@ pub(super) fn edit_database(
         return Err(KiokuError::invalid(format!("{database} is not a database")));
     }
     let path = database_file(database);
+    agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
     let before = std::fs::read_to_string(resolve(root, &path)?)
         .map_err(|e| KiokuError::from(format!("Can't read {path}: {e}")))?;
-    if trust::has_outside_change(root, &path)? {
-        return Err(row_outside_changed(author, &path));
-    }
     let after = edit::in_file(&before, database, &schemas, edit).map_err(KiokuError::invalid)?;
     let broken = match edit {
         DatabaseEdit::RemoveProperty { name } => broken_by_removal(root, &schemas, database, name)?,

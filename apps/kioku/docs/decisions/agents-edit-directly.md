@@ -1,7 +1,7 @@
 # Agents Edit Directly, with Attribution and Discard
 
 Date: 2026-11-28
-Last reviewed: 2026-11-29
+Last reviewed: 2026-12-02
 Status: accepted
 
 ## Context
@@ -38,7 +38,7 @@ This is the current fit.
 - Changes shows each file under its authors' avatars, and the review splits a change into parts credited to the person or an agent session.
 - Discard takes out only the agents' change, by a three-way merge from `before`, keeping the person's typing before, between and after the agents' writes.
 - At a break, the person's edits become one version and the agents' files another, with a `Kioku-Agent:` and a `Kioku-Session:` trailer for each agent.
-- An agent that edits files directly, without `kioku mcp`, is noticed as an outside change and waits for review without attribution.
+- An agent that edits files directly, without `kioku mcp`, is noticed as an outside change and credited to Outside Kioku, without its name, see [outside edits are credited](outside-edits-are-credited.md).
 
 The tools and rules are in [agents](../agents.md).
 

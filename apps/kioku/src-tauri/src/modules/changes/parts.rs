@@ -11,7 +11,7 @@
 //! split, see `commands::discard_parts`.
 //!
 //! `credit` names who made each part, along the texts the file went through: the last version, the file without
-//! the agents' writes (`Attribution::before`), as the newest agent wrote it and as it is now. A line is the author's
+//! the credited writes (`Attribution::before`), as the newest agent or outside change wrote it and as it is now. A line is the author's
 //! of the step that brought it in, and a removed line of the step that took it out.
 
 use super::diff::{diff, Run};
@@ -36,10 +36,12 @@ pub enum PartAuthor {
         agent: String,
         session: String,
     },
+    /// Something outside Kioku, which can't be named
     Outside,
 }
 
-/// Whose a part is: yours, an agent's where any agent wrote in it, or made outside Kioku
+/// Whose a part is: yours, an agent's where any agent wrote in it, or made outside Kioku where something outside
+/// Kioku did
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum PartKind {
@@ -341,25 +343,28 @@ fn give_ids(pieces: &mut [Piece]) {
 pub enum Credit {
     /// The person alone
     You,
-    /// Something outside Kioku
-    Outside,
-    /// Agents' sessions wrote in it, oldest first, each with the file as it last wrote it, `None` when it deleted
-    /// it. `before` is the file without any of their writes, empty when there was no file and `None` when not known.
+    /// Agents' sessions or outside changes wrote in it, oldest first, each with the file as it last wrote it, `None`
+    /// when it deleted it. `before` is the file without any of their writes, empty when there was no file and `None`
+    /// when not known.
     Agents {
         sessions: Vec<Session>,
         before: Option<String>,
     },
 }
 
-/// One agent session's writes to a file
+/// One agent session's writes to a file, or the changes made outside Kioku
 pub struct Session {
     pub agent: String,
     pub session: String,
     pub written: Option<String>,
+    pub is_outside: bool,
 }
 
 impl Session {
     fn author(&self) -> PartAuthor {
+        if self.is_outside {
+            return PartAuthor::Outside;
+        }
         return PartAuthor::Agent {
             agent: self.agent.clone(),
             session: self.session.clone(),
@@ -371,10 +376,6 @@ impl Session {
 pub fn credit(pieces: &mut [Piece], head: &str, now: &str, credit: &Credit) {
     let (sessions, before) = match credit {
         Credit::You => return,
-        Credit::Outside => {
-            set_authors(pieces, |_| vec![PartAuthor::Outside]);
-            return;
-        }
         Credit::Agents { sessions, before } => (sessions, before),
     };
     let newest = sessions.last().and_then(|s| s.written.as_deref());
@@ -612,6 +613,7 @@ mod tests {
             agent: "Claude Code".to_string(),
             session: name.to_string(),
             written: Some(written.to_string()),
+            is_outside: false,
         };
     }
 
@@ -674,9 +676,38 @@ mod tests {
         };
         credit(&mut pieces, "One\n", "One!\n", &credit_);
         assert_eq!(parts(&pieces)[0].authors, vec![agent("s1")]);
+    }
 
-        let mut outside = split("One\n", "Two\n");
-        credit(&mut outside, "One\n", "Two\n", &Credit::Outside);
-        assert_eq!(parts(&outside)[0].kind, PartKind::Outside);
+    #[test]
+    fn an_outside_change_is_credited_beside_the_persons_typing() {
+        // Outside Kioku wrote the second line, then the person typed the fourth
+        let (head, written, now) = (
+            "One\nTwo\nThree\nFour\n",
+            "One\nTWO\nThree\nFour\n",
+            "One\nTWO\nThree\nFour typed\n",
+        );
+        let mut pieces = split(head, now);
+        let outside = Session {
+            agent: "Outside Kioku".to_string(),
+            session: "outside".to_string(),
+            written: Some(written.to_string()),
+            is_outside: true,
+        };
+        let credit_ = Credit::Agents {
+            sessions: vec![outside],
+            before: Some(head.to_string()),
+        };
+        credit(&mut pieces, head, now, &credit_);
+        let found: Vec<(PartKind, Vec<PartAuthor>)> = parts(&pieces)
+            .into_iter()
+            .map(|p| (p.kind, p.authors.clone()))
+            .collect();
+        assert_eq!(
+            found,
+            vec![
+                (PartKind::Outside, vec![PartAuthor::Outside]),
+                (PartKind::Yours, vec![PartAuthor::You]),
+            ]
+        );
     }
 }

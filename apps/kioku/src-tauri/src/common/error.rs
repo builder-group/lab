@@ -21,9 +21,6 @@ pub struct KiokuError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum ErrorKind {
-    /// The file has a change made outside Kioku that waits for review, so nothing writes it until it is kept or
-    /// discarded
-    OutsideChanged,
     /// The file changed since the caller read it, and the edit overlaps that change
     ChangedSinceRead,
     /// A file is where the call means to make one, made since the caller looked

@@ -78,7 +78,6 @@ Every command's error is a `KiokuError`: a `kind` and a `message` written for wh
 
 | Kind               | When                                                                         |
 | ------------------ | ---------------------------------------------------------------------------- |
-| `outsideChanged`   | The file has a change made outside Kioku waiting for review                  |
 | `changedSinceRead` | The file changed since the caller read it, and the edit overlaps that change |
 | `createdMeanwhile` | A file is where the call means to make one                                   |
 | `deletedSinceRead` | The file the caller edited was deleted since it read it                      |

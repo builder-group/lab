@@ -42,7 +42,6 @@ function gridOver(rows: Row[] = ROWS, overrides: Partial<TTableGridInput> = {}) 
 		items: rowItems(null, rows.length, new Set()),
 		columns: COLUMNS,
 		selected: new Set(),
-		locked: new Set(),
 		onSetValue: (target, name, value) => writes.push([[target, name, value]]),
 		onSetValues: (cells) => writes.push(cells),
 		onRename: (target, title) => renames.push([target.path, title]),
@@ -184,14 +183,20 @@ describe('TableGridCx class', () => {
 	});
 
 	describe('clear method', () => {
-		it('should empty the range’s values but never a title or a locked row', () => {
-			const { grid, writes } = gridOver(ROWS, { locked: new Set(['Tasks/B.md']) });
+		it('should empty the range’s values but never a title', () => {
+			const { grid, writes } = gridOver(ROWS);
 			grid.select({ path: 'Tasks/A.md', column: 0 }, false);
 			grid.select({ path: 'Tasks/B.md', column: 3 }, true);
 
 			grid.clear();
 
-			expect(written(writes)).toEqual(['A.Status=null', 'A.Notes=null']);
+			expect(written(writes)).toEqual([
+				'A.Status=null',
+				'A.Notes=null',
+				'B.Status=null',
+				'B.Notes=null',
+				'B.Done=false'
+			]);
 		});
 	});
 

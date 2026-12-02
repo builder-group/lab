@@ -212,11 +212,11 @@ const RowSwitch: React.FC<{ isOn: boolean }> = (props) => {
 const LastEditedFooter: React.FC<{ path: string }> = (props) => {
 	const { path } = props;
 	const workspace = useWorkspace();
-	const { edit, isOutside } = useLastEdit(path);
+	const edit = useLastEdit(path);
 	if (edit == null) {
 		return null;
 	}
-	const by = isOutside ? 'Outside Kioku' : capitalize(editAuthor(edit, workspace.info.user));
+	const by = capitalize(editAuthor(edit, workspace.info.user));
 	const at = fullTime(edit.time * 1000);
 	return (
 		<>

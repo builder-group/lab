@@ -54,6 +54,21 @@ pub fn save_version(root: String, paths: Vec<String>, message: String) -> Result
     });
 }
 
+/// Who is credited with the change of `path` not in a version yet, by name, as `changes` lists it once outside
+/// changes are credited: agents and "Outside Kioku", empty when it is the person's alone, `None` for no change
+pub fn credits_of(root: &str, path: &str) -> Option<Vec<String>> {
+    return changes(root.to_string())
+        .unwrap()
+        .into_iter()
+        .find(|c| c.change.path == path)
+        .map(|c| c.agents.into_iter().map(|a| a.agent).collect());
+}
+
+/// `credits_of` for a file changed outside Kioku alone
+pub fn outside_only() -> Option<Vec<String>> {
+    return Some(vec![agent_edits::OUTSIDE_NAME.to_string()]);
+}
+
 pub fn origin_of(root: &str, path: &str) -> Option<trust::Origin> {
     return changes(root.to_string())
         .unwrap()

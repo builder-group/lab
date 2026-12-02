@@ -86,7 +86,7 @@ export function useDatabaseSchema(folder: string): TDatabaseSchemaState {
 	);
 
 	/**
-	 * `edit`, telling a refusal, such as of a file that changed outside Kioku, so the menus show the file as it is.
+	 * `edit`, telling a refusal, such as of a file whose YAML doesn't read, so the menus show the file as it is.
 	 * Answers what the edit did, `null` when it was refused.
 	 */
 	const editSchema = React.useCallback(

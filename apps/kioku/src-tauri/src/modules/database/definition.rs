@@ -1655,9 +1655,8 @@ mod tests {
     }
 
     #[test]
-    fn a_rename_leaves_every_row_as_it_was_when_a_database_file_cant_take_it() {
-        let (dir, _root) = testing::workspace();
-        let squat = testing::read(&dir, "Goals/Squat.md");
+    fn a_rename_keeps_a_change_made_outside_kioku_in_the_database_file() {
+        let (dir, root) = testing::workspace();
         let rename = || {
             let op = Op::RenameProperty {
                 database: "Goals".into(),
@@ -1666,21 +1665,20 @@ mod tests {
             };
             return apply::apply_one(dir.path(), &Author::You, op);
         };
-        // Changed outside Kioku, so the change waits for review
+        // Changed outside Kioku, which the rename keeps, credited
         let changed =
             "properties:\n  - name: Pillar # the area\n    type: relation\n    database: Pillars\n";
         std::fs::write(dir.path().join("Goals/database.yaml"), changed).unwrap();
-        assert_eq!(rename().unwrap_err().kind, ErrorKind::OutsideChanged);
-        assert_eq!(testing::read(&dir, "Goals/Squat.md"), squat);
-
-        crate::modules::files::trust::trust_current(dir.path(), &["Goals/database.yaml".into()])
-            .unwrap();
         rename().unwrap();
         assert_eq!(
             testing::read(&dir, "Goals/database.yaml"),
             changed.replace("Pillar #", "Area #")
         );
         assert!(testing::read(&dir, "Goals/Squat.md").contains("Area: \"[[Health]]\""));
+        assert_eq!(
+            testing::credits_of(&root, "Goals/database.yaml"),
+            testing::outside_only()
+        );
     }
 
     /// `corpus/rename-after.yaml` is `corpus/rename-before.yaml` with Director renamed to Directed by: the property,

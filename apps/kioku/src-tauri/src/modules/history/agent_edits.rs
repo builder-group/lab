@@ -1,32 +1,48 @@
-//! Who made agents' edits through `kioku mcp`, and the merges that take their change out again.
+//! Who made the changes that aren't the person's, and the merges that take their change out again.
 //!
 //! An agent connected through `kioku mcp` writes the workspace's files directly, like Claude Code edits files in
-//! VS Code, through `pages::apply` like the app. Each write is recorded as trusted (see `trust.rs`), so it is no
-//! outside change, and credited to the agent's session in `attribution.json` in the workspace's local folder until the file is in a
-//! version. The person sees it in Changes under the agent's avatar and discards it like any change not in a version
-//! yet. A version of credited files is the agent's own, with `Kioku-Agent:` and `Kioku-Session:` trailers, see
-//! `history::commands::make_version`.
+//! VS Code, through `pages::apply` like the app. Each write is recorded as trusted (see `trust.rs`) and credited to
+//! the agent's session in `attribution.json` in the workspace's local folder until the file is in a version. A change
+//! made outside Kioku, by another editor, a script or a cloud folder, is credited the same way as soon as Kioku sees
+//! it, to "Outside Kioku" (`credit_outside`), since Kioku can't know which app wrote it. The person sees each in
+//! Changes under its author's mark and discards it like any change not in a version yet. A version of credited files
+//! is their own, with `Kioku-Agent:` and `Kioku-Session:` trailers for agents and `Kioku-Outside:` for each file
+//! changed outside Kioku, see `history::commands::make_version`.
 //!
-//! Each credit keeps the file as it would be without the session's writes, `before`. Taking the session's change
-//! out of the file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits
-//! the person made in the same file before, between and after the agent's writes, for Discard and for versions.
+//! Each credit keeps the file as it would be without the credited writes, `before`. Taking their change out of the
+//! file is then a three-way merge with the file's current text, see `without_agents`. That keeps edits the person
+//! made in the same file before, between and after them, for Discard and for versions.
 
 use crate::environment::git;
 use crate::environment::keep;
 use crate::modules::files::{self, trust};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-/// Who is writing: an agent and its session
+/// Who is writing: an agent and its session, or something outside Kioku, `Agent::outside`
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Agent {
     pub name: String,
     pub session: String,
 }
 
-/// One agent session's writes to a file not in a version yet
+/// The name and session changes made outside Kioku are credited under: one session, since Kioku can't tell apps apart
+pub const OUTSIDE_NAME: &str = "Outside Kioku";
+pub const OUTSIDE_SESSION: &str = "outside";
+
+impl Agent {
+    /// Whatever wrote a file outside Kioku
+    pub fn outside() -> Agent {
+        return Agent {
+            name: OUTSIDE_NAME.to_string(),
+            session: OUTSIDE_SESSION.to_string(),
+        };
+    }
+}
+
+/// One agent session's writes to a file not in a version yet, or the changes made outside Kioku
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Attribution {
@@ -50,6 +66,13 @@ pub struct Attribution {
     /// the largest time even when two land in the same millisecond, see `attribute`
     #[serde(default)]
     pub time: i64,
+}
+
+impl Attribution {
+    /// Whether this credits changes made outside Kioku rather than an agent's
+    pub fn is_outside(&self) -> bool {
+        return self.session == OUTSIDE_SESSION;
+    }
 }
 
 /// `Attribution::before` of a file the session created
@@ -205,13 +228,28 @@ pub fn attribute(
     reason: &str,
     summary: Option<&str>,
 ) -> Result<(), String> {
+    let mut writes = Vec::with_capacity(paths.len());
+    for (path, found) in paths {
+        writes.push((path.clone(), found.clone(), disk_blob(root, path)?));
+    }
+    return credit(root, writes, agent, reason, summary);
+}
+
+/// `attribute` with each file's blob as written, `None` for no file, stored already
+fn credit(
+    root: &Path,
+    writes: Vec<(String, Option<String>, Option<String>)>,
+    agent: &Agent,
+    reason: &str,
+    summary: Option<&str>,
+) -> Result<(), String> {
     let mut map = attribution(root)?;
     let summary = summary.map(str::trim).filter(|s| !s.is_empty());
     // One write, so every path it touches shares its time
     let time = next_time(&map);
-    for (path, found) in paths {
-        let written = disk_blob(root, path)?;
-        let list = map.entry(path.clone()).or_default();
+    for (path, found, written) in writes {
+        let found = &found;
+        let list = map.entry(path).or_default();
         let before = match list.last() {
             None => Some(found.clone().unwrap_or_else(|| NO_FILE.to_string())),
             Some(last) if last.written == *found => list[0].before.clone(),
@@ -251,21 +289,92 @@ pub fn attribute(
     return save_attribution(root, &map);
 }
 
-/// Commit trailers for the agents credited with `paths`
+/// Credits outside changes Kioku found to "Outside Kioku", as `attribute` credits an agent's write, and records their
+/// files as trusted, so each waits in Changes as an agent's change does and is discarded the same way. A file gone
+/// is recorded as a deletion that keeps what Kioku last knew of it, so Revert brings it back. The caller holds the
+/// workspace's lock.
+pub fn credit_outside(root: &Path, found: Vec<trust::Outside>) -> Result<(), String> {
+    if found.is_empty() {
+        return Ok(());
+    }
+    let present: Vec<String> = found
+        .iter()
+        .filter(|o| root.join(&o.path).is_file())
+        .map(|o| o.path.clone())
+        .collect();
+    // One git call per 500 files, since a script or a sync can change thousands
+    let ids = git::store_files(root, &present)?;
+    if ids.len() != present.len() {
+        return Err("git didn't store every file".to_string());
+    }
+    let stored: Vec<(String, String)> = present.into_iter().zip(ids).collect();
+    let by_path: HashMap<&str, &str> = stored
+        .iter()
+        .map(|(p, id)| (p.as_str(), id.as_str()))
+        .collect();
+    let written = |path: &str| by_path.get(path).map(|id| id.to_string());
+    let mut gone = Vec::new();
+    let mut unknown = Vec::new();
+    let mut writes = Vec::with_capacity(found.len());
+    for outside in found {
+        let now = written(&outside.path);
+        match (&now, &outside.known) {
+            (Some(_), _) => {}
+            (None, Some(known)) => gone.push((outside.path.clone(), known.clone())),
+            (None, None) => unknown.push(outside.path.clone()),
+        }
+        writes.push((outside.path, outside.known, now));
+    }
+    credit(root, writes, &Agent::outside(), "", None)?;
+    trust::record_ids(root, &stored)?;
+    trust::record_deleted(root, &gone)?;
+    if !unknown.is_empty() {
+        trust::record(root, &unknown)?;
+    }
+    return Ok(());
+}
+
+/// Credits the outside changes among `paths` before a write changes them, so a write never makes such a change its
+/// author's. The caller holds the workspace's lock.
+pub fn credit_outside_at(root: &Path, paths: &[String]) -> Result<(), String> {
+    return credit_outside(root, trust::outside_changes(root, paths)?);
+}
+
+/// Credits every outside change of the workspace, and answers the changes not in a version yet as they are then.
+/// The caller holds the workspace's lock.
+pub fn credited_changes(root: &Path) -> Result<Vec<trust::Change>, String> {
+    let mut list = trust::changes(root)?;
+    let found = trust::outside_in(root, &mut list)?;
+    credit_outside(root, found)?;
+    return Ok(list);
+}
+
+/// Commit trailers for the authors credited with `paths`: `Kioku-Agent:` and `Kioku-Session:` per agent session, then
+/// `Kioku-Outside:` per file changed outside Kioku
 pub fn trailers(root: &Path, paths: &[String]) -> Result<String, String> {
     let map = attribution(root)?;
     let mut seen: Vec<(&str, &str)> = Vec::new();
-    for by in paths.iter().filter_map(|p| map.get(p)).flatten() {
-        let key = (by.agent.as_str(), by.session.as_str());
-        if !seen.contains(&key) {
-            seen.push(key);
+    let mut outside: Vec<&str> = Vec::new();
+    for path in paths {
+        for by in map.get(path).into_iter().flatten() {
+            if by.is_outside() {
+                if !outside.contains(&path.as_str()) {
+                    outside.push(path);
+                }
+                continue;
+            }
+            let key = (by.agent.as_str(), by.session.as_str());
+            if !seen.contains(&key) {
+                seen.push(key);
+            }
         }
     }
-    return Ok(seen
+    let agents = seen
         .iter()
-        .map(|(agent, session)| format!("Kioku-Agent: {agent}\nKioku-Session: {session}"))
-        .collect::<Vec<_>>()
-        .join("\n"));
+        .map(|(agent, session)| format!("Kioku-Agent: {agent}\nKioku-Session: {session}"));
+    outside.sort_unstable();
+    let outside = outside.iter().map(|path| format!("Kioku-Outside: {path}"));
+    return Ok(agents.chain(outside).collect::<Vec<_>>().join("\n"));
 }
 
 /// Files an agent wrote that aren't in a version yet
@@ -285,8 +394,9 @@ pub fn version_title(root: &Path, paths: &[String]) -> Result<Option<String>, St
     if entries.iter().any(|by| by.session != first.session) {
         return Ok(None);
     }
-    if let Some(summary) = &first.summary {
-        return Ok(Some(summary.clone()));
+    // The session's summary, which a credit made after it was given, such as at a moved file's old path, lacks
+    if let Some(summary) = entries.iter().find_map(|by| by.summary.clone()) {
+        return Ok(Some(summary));
     }
     entries.sort_by_key(|by| by.time);
     return Ok(entries
@@ -296,26 +406,38 @@ pub fn version_title(root: &Path, paths: &[String]) -> Result<Option<String>, St
         .filter(|r| !r.is_empty()));
 }
 
-/// The agents credited with `paths`
-pub fn attributed_agents(root: &Path, paths: &[String]) -> Result<Vec<String>, String> {
-    let map = attribution(root)?;
-    let mut agents: Vec<String> = Vec::new();
-    for by in paths.iter().filter_map(|p| map.get(p)).flatten() {
-        if !agents.contains(&by.agent) {
-            agents.push(by.agent.clone());
-        }
-    }
-    return Ok(agents);
+/// Who is credited with changes: the agents by name, and whether anything outside Kioku is
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Credited {
+    pub agents: Vec<String>,
+    pub outside: bool,
 }
 
-/// The agents credited with `rel` whose last write of it has every one of `lines`, so a block of lines not in a
-/// version can be credited to the agent that wrote them
-pub fn agents_with_lines(root: &Path, rel: &str, lines: &[&str]) -> Result<Vec<String>, String> {
-    let mut agents: Vec<String> = Vec::new();
-    for by in attribution(root)?.remove(rel).unwrap_or_default() {
-        if agents.contains(&by.agent) {
-            continue;
+impl Credited {
+    fn add(&mut self, by: &Attribution) {
+        if by.is_outside() {
+            self.outside = true;
+        } else if !self.agents.contains(&by.agent) {
+            self.agents.push(by.agent.clone());
         }
+    }
+}
+
+/// Who is credited with `paths`
+pub fn credited(root: &Path, paths: &[String]) -> Result<Credited, String> {
+    let map = attribution(root)?;
+    let mut credited = Credited::default();
+    for by in paths.iter().filter_map(|p| map.get(p)).flatten() {
+        credited.add(by);
+    }
+    return Ok(credited);
+}
+
+/// Who is credited with `rel` and wrote every one of `lines` in their last write of it, so a block of lines not in a
+/// version can be credited to the agent, or the outside change, that wrote them
+pub fn credited_with_lines(root: &Path, rel: &str, lines: &[&str]) -> Result<Credited, String> {
+    let mut credited = Credited::default();
+    for by in attribution(root)?.remove(rel).unwrap_or_default() {
         let Some(text) = by
             .written
             .as_deref()
@@ -325,10 +447,10 @@ pub fn agents_with_lines(root: &Path, rel: &str, lines: &[&str]) -> Result<Vec<S
         };
         let written: Vec<&str> = text.lines().collect();
         if lines.iter().all(|line| written.contains(line)) {
-            agents.push(by.agent);
+            credited.add(&by);
         }
     }
-    return Ok(agents);
+    return Ok(credited);
 }
 
 /// Drops credits for files without a change not in a version, after a commit, a pull or a discard. The caller holds
@@ -339,6 +461,27 @@ pub fn prune_attribution_locked(root: &Path) -> Result<(), String> {
     }
     let dirty = trust::changed_paths(root)?;
     return retain(root, |path| dirty.contains(path));
+}
+
+/// Moves the credits of files a rename or move took along, `(from, to)`, to their new paths, for the person's moves
+/// and agents' alike, so an agent's change or one made outside Kioku stays credited wherever the file goes. Answers
+/// the new paths that took credits. The caller holds the workspace's lock.
+pub fn follow_moves_locked(
+    root: &Path,
+    moves: &[(String, String)],
+) -> Result<HashSet<String>, String> {
+    let mut map = attribution(root)?;
+    let taken: Vec<(String, Vec<Attribution>)> = moves
+        .iter()
+        .filter_map(|(from, to)| map.remove(from).map(|list| (to.clone(), list)))
+        .collect();
+    if taken.is_empty() {
+        return Ok(HashSet::new());
+    }
+    let followed = taken.iter().map(|(to, _)| to.clone()).collect();
+    map.extend(taken);
+    save_attribution(root, &map)?;
+    return Ok(followed);
 }
 
 /// Drops the credits for `path`, once the agents' change to it is discarded. The caller holds the workspace's lock.
@@ -368,7 +511,7 @@ mod tests {
     use crate::common::KiokuError;
     use crate::modules::files::trust;
     use crate::modules::history;
-    use crate::modules::pages::apply::Wrote;
+    use crate::modules::pages::apply::{Author, Base, Done, Merge, Op, Wrote};
     use crate::modules::testing::{agent_write as write, Edit};
     use std::fs;
 
@@ -463,16 +606,122 @@ mod tests {
         assert!(attribution(root).unwrap().is_empty());
     }
 
+    fn outside(root: &Path) -> Option<Attribution> {
+        return attribution(root)
+            .unwrap()
+            .remove("Note.md")
+            .unwrap_or_default()
+            .into_iter()
+            .find(|by| by.is_outside());
+    }
+
     #[test]
-    fn a_file_with_an_outside_change_is_refused() {
+    fn an_outside_change_is_credited_to_outside_kioku_from_what_kioku_last_had() {
         let dir = workspace();
         let root = dir.path();
-        fs::write(root.join("Note.md"), "edited elsewhere\n").unwrap();
-        let base = disk_blob(root, "Note.md").unwrap();
+        files::write(root, "Note.md", "one\nmine\nthree\n").unwrap();
+        trust::trust_current(root, &["Note.md".to_string()]).unwrap();
+        let mine = disk_blob(root, "Note.md").unwrap();
+        fs::write(root.join("Note.md"), "one\nmine\nthree\nfour elsewhere\n").unwrap();
 
-        let error = edit(root, base, "agent\n").unwrap_err().message;
-        assert!(error.contains("outside Kioku"), "{error}");
-        assert_eq!(read(root), "edited elsewhere\n");
+        let list = crate::environment::workspace::locked(root, || credited_changes(root)).unwrap();
+
+        // The person's, as far as the trust record goes, with the change credited
+        assert_eq!(list[0].origin, trust::Origin::You);
+        let by = outside(root).unwrap();
+        assert_eq!(by.agent, OUTSIDE_NAME);
+        assert_eq!(by.written, disk_blob(root, "Note.md").unwrap());
+        assert_eq!(by.before, mine);
+        assert!(by.reasons.is_empty());
+        // Seen again, nothing more is credited
+        crate::environment::workspace::locked(root, || credited_changes(root)).unwrap();
+        assert_eq!(attribution(root).unwrap()["Note.md"].len(), 1);
+    }
+
+    #[test]
+    fn an_agents_write_over_an_outside_change_merges_and_both_are_credited() {
+        let dir = workspace();
+        let root = dir.path();
+        let base = disk_blob(root, "Note.md").unwrap();
+        fs::write(root.join("Note.md"), "one\ntwo\nthree\nfour elsewhere\n").unwrap();
+
+        assert_eq!(
+            edit(root, base.clone(), "ONE\ntwo\nthree\n"),
+            Ok(Wrote::Merged)
+        );
+
+        assert_eq!(read(root), "ONE\ntwo\nthree\nfour elsewhere\n");
+        let by = attribution(root).unwrap().remove("Note.md").unwrap();
+        let names: Vec<&str> = by.iter().map(|b| b.agent.as_str()).collect();
+        assert_eq!(names, vec![OUTSIDE_NAME, "Claude Code"]);
+        // Both credits start from the last version, so Discard takes both changes out
+        assert!(by.iter().all(|b| b.before == base));
+        let without = without_agents(root, disk_blob(root, "Note.md").unwrap(), &by).unwrap();
+        assert_eq!(without, Some(base));
+    }
+
+    #[test]
+    fn the_persons_typing_merges_with_an_outside_change_and_wins_where_both_changed() {
+        let dir = workspace();
+        let root = dir.path();
+        let typed_from = "one\ntwo\nthree\n".to_string();
+        fs::write(
+            root.join("Note.md"),
+            "one\nTWO elsewhere\nthree\nfour elsewhere\n",
+        )
+        .unwrap();
+
+        // The window's save of typing made from the text before the outside change
+        let op = Op::Write {
+            path: "Note.md".to_string(),
+            text: "one\ntwo typed\nthree\n".to_string(),
+            base: Base::Text(typed_from),
+            merge: Merge::KeepNew,
+        };
+        let done = crate::modules::pages::apply::apply_one(root, &Author::You, op).unwrap();
+
+        assert!(matches!(done, Done::Wrote(Wrote::Replaced)), "{done:?}");
+        // The typing took the line both changed, and the outside change's other line stays
+        assert_eq!(read(root), "one\ntwo typed\nthree\nfour elsewhere\n");
+        let by = outside(root).unwrap();
+        assert_eq!(
+            git::read_blob(root, by.written.as_deref().unwrap())
+                .unwrap()
+                .as_deref(),
+            Some("one\nTWO elsewhere\nthree\nfour elsewhere\n")
+        );
+        // Where both changed the same line they read as one change, so Discard offers the whole file, as for an agent
+        let current = disk_blob(root, "Note.md").unwrap();
+        let by = attribution(root).unwrap().remove("Note.md").unwrap();
+        assert_eq!(without_agents(root, current, &by).unwrap(), None);
+    }
+
+    #[test]
+    fn a_version_of_outside_changes_carries_their_trailer() {
+        let dir = workspace();
+        let root = dir.path();
+        fs::write(root.join("Note.md"), "one\ntwo\nthree\nfour elsewhere\n").unwrap();
+        fs::write(root.join("New.md"), "from a script\n").unwrap();
+
+        let root_path = root.to_string_lossy().to_string();
+        let saved =
+            crate::modules::history::commands::make_version(root_path.clone(), None).unwrap();
+
+        assert_eq!(saved, 1);
+        let body = git::run_ok(root, &["log", "-1", "--format=%B"]).unwrap();
+        assert!(
+            body.contains("Kioku-Outside: New.md\nKioku-Outside: Note.md"),
+            "{body}"
+        );
+        assert!(!body.contains("Kioku-Agent:"), "{body}");
+        let version = &crate::modules::history::git::log(root, None, None, 1).unwrap()[0];
+        assert_eq!(
+            version.outside,
+            vec!["New.md".to_string(), "Note.md".to_string()]
+        );
+        assert!(version.agents.is_empty());
+        assert!(attribution(root).unwrap().is_empty());
+        assert!(trust::changes(root).unwrap().is_empty());
     }
 
     #[test]
@@ -483,6 +732,52 @@ mod tests {
 
         assert_eq!(edit(root, base, "one\ntwo\nthree\n"), Ok(Wrote::Unchanged));
         assert!(attribution(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn credits_follow_a_page_the_person_or_an_agent_moves() {
+        let dir = workspace();
+        let root = dir.path();
+        let root_path = root.to_string_lossy().to_string();
+        let base = disk_blob(root, "Note.md").unwrap();
+        edit(root, base.clone(), "one\nTWO\nthree\n").unwrap();
+        fs::write(root.join("Note.md"), "one\nTWO\nthree\nfour elsewhere\n").unwrap();
+
+        // The person moves it: the agent's credit and the outside change's go with it
+        crate::modules::pages::commands::rename_path(
+            root_path.clone(),
+            "Note.md".into(),
+            "Notes/Note.md".into(),
+        )
+        .unwrap();
+        let map = attribution(root).unwrap();
+        assert!(!map.contains_key("Note.md"));
+        let names: Vec<&str> = map["Notes/Note.md"]
+            .iter()
+            .map(|b| b.agent.as_str())
+            .collect();
+        assert_eq!(names, vec!["Claude Code", OUTSIDE_NAME]);
+
+        // An agent moves it on: still credited, and Discard takes every credited change out where it is now
+        write(
+            root,
+            &agent(),
+            "Notes/Note.md",
+            Edit::Rename {
+                to: "Archive/Note.md".to_string(),
+            },
+            "File it",
+            None,
+        )
+        .unwrap();
+        let by = attribution(root)
+            .unwrap()
+            .remove("Archive/Note.md")
+            .unwrap();
+        assert!(by.iter().any(|b| b.is_outside()));
+        assert!(by.iter().all(|b| b.before == base));
+        let now = disk_blob(root, "Archive/Note.md").unwrap();
+        assert_eq!(without_agents(root, now, &by).unwrap(), Some(base));
     }
 
     #[test]
@@ -609,12 +904,15 @@ mod tests {
         edit(root, base, "one\nTWO\nthree\n").unwrap();
 
         assert_eq!(
-            agents_with_lines(root, "Note.md", &["TWO"]).unwrap(),
+            credited_with_lines(root, "Note.md", &["TWO"])
+                .unwrap()
+                .agents,
             vec!["Claude Code".to_string()]
         );
-        assert!(agents_with_lines(root, "Note.md", &["mine"])
-            .unwrap()
-            .is_empty());
+        assert_eq!(
+            credited_with_lines(root, "Note.md", &["mine"]).unwrap(),
+            Credited::default()
+        );
     }
 
     #[test]

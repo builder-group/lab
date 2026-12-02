@@ -75,21 +75,13 @@ const LOOK: Record<TBadgeLook, { icon: TIcon; className?: string }> = {
 };
 
 /** What a sync that needs the person asks of them, from Settings › Backup */
-export function actOnSyncNeed(workspace: WorkspaceCx, shell: ShellCx, view: TSyncView): void {
-	const state = workspace.sync.$state.get();
+export function actOnSyncNeed(workspace: WorkspaceCx, view: TSyncView): void {
 	switch (view.need) {
 		case 'conflict':
 			workspace.tabs.openReview({ kind: 'conflict', path: null });
 			break;
 		case 'unsaved':
 			void workspace.sync.saveAndSync();
-			break;
-		case 'review':
-			if (state.kind === 'review' && state.paths[0] != null) {
-				workspace.tabs.openReview({ kind: 'outside', path: state.paths[0] });
-			} else {
-				shell.showChanges();
-			}
 			break;
 		default:
 			void workspace.sync.sync();
@@ -115,9 +107,7 @@ export const BranchChip: React.FC<{ branch: string }> = (props) => {
  * The color of each state that needs the person, shared by the dots on the sidebar's page rows and the Versions
  * tab's dot
  */
-export const STATE_DOT: Record<'review' | 'trouble' | 'yours', string> = {
-	// One calm neutral for anything waiting for review, darker than the gray of your own edits
-	review: 'bg-muted',
+export const STATE_DOT: Record<'trouble' | 'yours', string> = {
 	trouble: 'bg-error',
 	yours: 'bg-faint'
 };

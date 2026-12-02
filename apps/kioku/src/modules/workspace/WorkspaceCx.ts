@@ -13,7 +13,6 @@ import {
 	type DatabaseEdit,
 	type DatabaseEdited,
 	type Discarded,
-	type FileChange,
 	type FileEntry,
 	type FilesChanged,
 	type FromTemplate,
@@ -261,9 +260,7 @@ export class WorkspaceCx {
 	private followPolledChanges(): () => void {
 		let entries = new Map<string, string>();
 		return this.versions.$changes.listen(({ value }) => {
-			const next = new Map(
-				value.map((change) => [change.path, `${change.origin}:${change.id ?? ''}`])
-			);
+			const next = new Map(value.map((change) => [change.path, change.id ?? '']));
 			const paths = [...new Set([...entries.keys(), ...next.keys()])].filter(
 				(path) => entries.get(path) !== next.get(path)
 			);
@@ -772,9 +769,9 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Adds Markdown blocks to the end of a page, as Move to does, through the same write as typing, so a page with
-	 * an outside change waiting is refused. Resolves to how to take them out again, which refuses when the page
-	 * changed since, and add them again, for the editor's undo and redo of the move.
+	 * Adds Markdown blocks to the end of a page, as Move to does, through the same write as typing. Resolves to how to
+	 * take them out again, which refuses when the page changed since, and add them again, for the editor's undo and
+	 * redo of the move.
 	 */
 	async appendBlocks(
 		path: string,
@@ -1138,6 +1135,8 @@ export class WorkspaceCx {
 	rename(path: string, title: string): Promise<string> {
 		const before = titleOf(path);
 		const run = this.relocate(path, async () => {
+			// A new page's first read can still be on its way when its title is typed at once, and would find it moved
+			await this.openPages.readsBelow(path);
 			const relocated = await commands.retitlePage(this.root, path, title);
 			this.tree.knowTitle(relocated.path, title);
 			// Its file holds the new title now, so an open page reads it again, keeping what is typed
@@ -1404,33 +1403,6 @@ export class WorkspaceCx {
 			}
 		};
 		return restore;
-	}
-
-	/**
-	 * Keeps outside changes as your own, each only while its file is still what was reviewed. Resolves to the paths
-	 * that changed again since, which stay for review with their new diff. See `commands::keep_changes`.
-	 */
-	async keep(changes: FileChange[]): Promise<string[]> {
-		const skipped = await commands.keepChanges(
-			this.root,
-			changes.map((c) => ({ path: c.path, id: c.id }))
-		);
-		// The files stay as they are, so open pages have nothing to read
-		await this.afterWrite(
-			changes.map((c) => c.path),
-			{ reload: [] }
-		);
-		return skipped;
-	}
-
-	/**
-	 * Undoes a file's outside change, back to your own last text, while the file is still `seen`, the blob id the
-	 * person reviewed. See `commands::undo_change`.
-	 */
-	async undoOutsideChange(path: string, seen: string | null): Promise<Discarded> {
-		const discarded = await commands.undoChange(this.root, path, seen);
-		await this.afterWrite([path], { isTreeChanged: true });
-		return discarded;
 	}
 
 	/**

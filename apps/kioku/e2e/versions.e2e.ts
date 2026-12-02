@@ -241,23 +241,25 @@ test.describe('versions', () => {
 		).toBeVisible();
 	});
 
-	test('should leave outside changes waiting for review out of a version', async ({
+	test('should save outside changes at a break as a version apart from yours', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.open(page);
 		await typeOn(page, 'Garden plan', 'Tomatoes along the fence.', ' Beans by the shed.');
+		await expect.poll(() => workspace.read('garden-plan.md')).toContain('Beans');
 		await workspace.write('welcome.md', '---\ntitle: Welcome\n---\nRewritten by another app.\n');
-		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
+		await showChanges(page);
+		await expect(
+			changesList(page).getByRole('button', { name: 'Welcome', exact: true })
+		).toBeVisible();
 
 		await setIdle(page, 500);
 		await expect
 			.poll(() => workspace.versions())
-			.toEqual(['Edited Garden plan', 'Create workspace']);
-		expect(await workspace.read('welcome.md')).toBe(
-			'---\ntitle: Welcome\n---\nRewritten by another app.\n'
-		);
-		await expect(sidebarTab(page, 'Versions').locator('[data-state="review"]')).toBeVisible();
+			.toEqual(['Edited Welcome', 'Edited Garden plan', 'Create workspace']);
+		expect(workspace.lastVersion()).toContain('Kioku-Outside: welcome.md');
+		await expect(changesList(page).getByRole('treeitem')).toHaveCount(0);
 	});
 
 	test('should make a version when the workspace closes', async ({ page, workspace }) => {

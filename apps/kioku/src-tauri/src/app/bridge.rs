@@ -394,7 +394,7 @@ mod tests {
         let read = json!({ "rootPath": root, "path": "Note.md" });
         assert_eq!(call("read_text", read), Ok(json!("Hi\n")));
         let changes = call("changes", json!({ "rootPath": root })).unwrap();
-        assert_eq!(changes[0]["origin"], json!("you"));
+        assert_eq!(changes[0]["agents"], json!([]));
         let missing = json!({ "rootPath": root, "path": "Missing.md" });
         let (status, error) = call("read_text", missing).unwrap_err();
         assert_eq!(status, 500);

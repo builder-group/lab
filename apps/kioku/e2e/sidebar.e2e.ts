@@ -49,10 +49,11 @@ test.describe('sidebar', () => {
 			home.sidebar.y + home.sidebar.height - 48
 		);
 		await expect(sidebar(page).getByRole('tree', { name: 'Pages' })).toBeVisible();
-		// The modes are icons, named with their shortcut on hover, Versions with what waits there
+		// The modes are icons, named with their shortcut on hover, Versions with what waits there: the change made
+		// outside Kioku, which waits only for a version
 		await sidebarTab(page, 'Versions').hover();
 		await expect(page.locator('[data-slot="tooltip"]')).toHaveText(
-			/^Versions · 1 to review\s*⇧⌘G$/
+			/^Versions · 1 not in a version yet\s*⇧⌘G$/
 		);
 
 		await sidebarTab(page, 'Versions').click();

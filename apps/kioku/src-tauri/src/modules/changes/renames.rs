@@ -4,8 +4,7 @@
 //! Git sees a rename only among staged files, and Kioku never stages, so `git status` lists the old path deleted and
 //! the new one untracked. Like git's own detection, a pair is a deleted file whose last version is the added file's
 //! text, or else close to it: at least half its lines the same, which is a rename that also rewrote a few links.
-//! Only the person's changes pair. A file moved outside Kioku waits for review as a deletion and a new file, each
-//! kept or undone on its own.
+//! Only the person's changes and credited ones pair, so a page moved outside Kioku shows as a rename once credited.
 
 use super::diff::{self, Run};
 use crate::environment::git::{self, FileState};

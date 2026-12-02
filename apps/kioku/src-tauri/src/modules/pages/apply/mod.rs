@@ -3,10 +3,10 @@
 //!
 //! Each op runs under the workspace's lock (`environment::workspace::locked`), from its checks to its records:
 //!
-//! - **Checks.** A file with a change made outside Kioku waiting for review is refused, since recording the write
-//!   would make that change the author's. A write made from a base that is no longer the file merges three ways with
-//!   what is there, and is refused where both change the same or neighboring lines, so no write overwrites one it
-//!   didn't see. `Merge` says how a write takes an overlap. A `database.yaml` or `kioku.yaml` must stay one Kioku
+//! - **Checks.** A change made outside Kioku in a file the op touches is credited to Outside Kioku first, so recording
+//!   the write never makes that change the author's (`agent_edits::credit_outside_at`). A write made from a base that is no longer the file merges three ways with
+//!   what is there, a YAML file's by entries where the lines touch, and is refused where both change the same
+//!   thing, so no write overwrites one it didn't see. `Merge` says how a write takes an overlap. A `database.yaml` or `kioku.yaml` must stay one Kioku
 //!   reads, see `check_config`. No op changes a hidden path, see `refuse_hidden`.
 //! - **Change.** Write, add, rename or move (as one change with what belongs to it and what points at it, see
 //!   `pages::rename`), delete or revert,
@@ -132,8 +132,8 @@ pub enum Op {
     /// Takes changes not in a version yet out of a file. Only the person reverts.
     Revert { path: String, scope: Revert },
     /// Puts back what a Discard or Revert overwrote, `blob` as `Discarded::Done` kept it, while the file is still
-    /// `seen`, the blob id the revert left, `None` for no file: an outside change waiting for review again, else as
-    /// the person's. Refused with `changedSinceRead` once the file moved on, and with `notFound` once the copy is no
+    /// `seen`, the blob id the revert left, `None` for no file: a discarded outside change credited to Outside Kioku
+    /// again, else as the person's. Refused with `changedSinceRead` once the file moved on, and with `notFound` once the copy is no
     /// longer kept.
     Undiscard {
         path: String,
@@ -169,8 +169,8 @@ pub enum Op {
         to: Option<String>,
     },
     /// Changes a database's `database.yaml` as `edit` says, such as adding a property or setting a view's filters,
-    /// changing only the lines of what it changes (`database::edit`). It is refused where the file has an outside
-    /// change waiting for review, or its text can't be changed line by line.
+    /// changing only the lines of what it changes (`database::edit`), on the file as it is, so an outside change of it
+    /// stays, credited. It is refused where its text can't be changed line by line.
     EditDatabase {
         database: String,
         edit: DatabaseEdit,
@@ -234,10 +234,9 @@ pub enum Revert {
     /// Everything since the last version, the person's edits and agents' alike. A deleted file whose entry in the
     /// trust record keeps it comes back as it was deleted instead.
     All { seen: Option<String> },
-    /// In a file agents wrote, only the agents' change, see `agent_edits::without_agents`; else like `All`
+    /// In a file with credits, agents' writes or outside changes, only their change, see
+    /// `agent_edits::without_agents`; else like `All`
     Agents { seen: Option<String> },
-    /// An outside change, back to the person's own last text, see `trust::undo`
-    Outside { seen: Option<String> },
     /// Only a deleted file whose entry in the trust record keeps it, brought back as it was deleted, still credited
     /// to who made it, for the window's Undo of a delete. A file that is there, made again meanwhile, or whose entry
     /// keeps nothing stays as it is.
@@ -409,8 +408,8 @@ struct Touched {
     path: String,
     /// The file's blob id before the op, `None` for no file, for an agent's credit. Only worked out for agents.
     found: Option<String>,
-    /// Recorded as the author's. Not for a file with an outside change, which keeps waiting for review, nor for a
-    /// revert, which records the file itself.
+    /// Recorded as the author's. Not for a revert, which records the file itself, nor for a discarded outside change
+    /// put back, which is credited to Outside Kioku again.
     record: bool,
     /// For a deleted file, the blob it was, stored, which the record keeps so Revert can bring it back
     kept: Option<String>,
@@ -721,12 +720,6 @@ fn found(root: &Path, author: &Author, path: &str) -> Result<Option<String>, Kio
 fn refused(author: &Author, kind: ErrorKind, path: &str) -> KiokuError {
     let is_agent = matches!(author, Author::Agent { .. });
     let message = match (kind, is_agent) {
-        (ErrorKind::OutsideChanged, false) => {
-            "This page changed outside Kioku. Review the change first.".to_string()
-        }
-        (ErrorKind::OutsideChanged, true) => format!(
-            "{path} has a change made outside Kioku that waits for the person's review. It can't be changed until they keep or discard it."
-        ),
         (ErrorKind::ChangedSinceRead, false) => "This changed since it was read, and the edit overlaps those changes. It shows what is there now; make the edit again.".to_string(),
         (ErrorKind::ChangedSinceRead, true) => format!(
             "{path} changed since you read it, and your edit overlaps those changes. Read it again and redo the edit."
@@ -808,7 +801,7 @@ mod tests {
         return changes(root.to_string())
             .unwrap()
             .into_iter()
-            .filter(|c| c.change.origin == trust::Origin::Outside)
+            .filter(|c| c.agents.iter().any(|a| a.outside))
             .map(|c| c.change.path)
             .collect();
     }
@@ -1289,25 +1282,6 @@ mod tests {
             path: "Gone.md".to_string(),
         };
         assert_eq!(you(missing), ErrorKind::NotFound);
-        // A page changed outside Kioku, for the person and for an agent, each in their words
-        std::fs::write(dir.path().join("Journal.md"), "From another app\n").unwrap();
-        let journal = || {
-            let base = Base::Text("From another app\n".to_string());
-            return write("Journal.md", base, Merge::Refuse);
-        };
-        assert_eq!(you(journal()), ErrorKind::OutsideChanged);
-        let by_agent = Author::Agent {
-            agent: agent("s1"),
-            reason: "Why".to_string(),
-            summary: None,
-        };
-        let refused = apply_one(dir.path(), &by_agent, journal()).unwrap_err();
-        assert_eq!(refused.kind, ErrorKind::OutsideChanged);
-        assert!(
-            refused.message.contains("waits for the person's review"),
-            "{}",
-            refused.message
-        );
         // A path out of the workspace, and a revert by an agent
         assert_eq!(
             you(write("../Out.md", Base::New, Merge::Refuse)),
@@ -1316,6 +1290,11 @@ mod tests {
         let revert = Op::Revert {
             path: "Plan.md".to_string(),
             scope: Revert::All { seen: None },
+        };
+        let by_agent = Author::Agent {
+            agent: agent("s1"),
+            reason: "Why".to_string(),
+            summary: None,
         };
         let refused = apply_one(dir.path(), &by_agent, revert).unwrap_err();
         assert_eq!(refused.kind, ErrorKind::Invalid);

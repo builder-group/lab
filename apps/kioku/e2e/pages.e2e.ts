@@ -106,11 +106,11 @@ test.describe('pages', () => {
 		// Its title takes every character typed, and its file name is the title's slug
 		await title.fill('Trip: Lisbon / Porto?');
 		await title.press('Enter');
-		await expect.poll(() => workspace.exists('trip-lisbon-porto.md')).toBe(true);
+		// The rename moves the file, then writes its title, so the title is polled for
+		await expect
+			.poll(() => workspace.read('trip-lisbon-porto.md').catch(() => ''))
+			.toBe('---\ntitle: "Trip: Lisbon / Porto?"\n---\n');
 		expect(await workspace.exists('untitled.md')).toBe(false);
-		expect(await workspace.read('trip-lisbon-porto.md')).toBe(
-			'---\ntitle: "Trip: Lisbon / Porto?"\n---\n'
-		);
 		await expect(title).toHaveValue('Trip: Lisbon / Porto?');
 		await expect(
 			sidebar(page).getByRole('treeitem', { name: 'Trip: Lisbon / Porto?', exact: true })
