@@ -2,8 +2,8 @@
 //! block names them. A view without `type:` is a table. Everything that names a layout asks [`ViewType`], so a
 //! reader, a writer and a checker never disagree on the list.
 //!
-//! With the `specta` feature, [`ViewType`] is also `serde::Serialize` and `specta::Type`, written as its name, for an
-//! app that sends it to a TypeScript window.
+//! With the `specta` feature, [`ViewType`] is also `serde::Serialize`, `serde::Deserialize` and `specta::Type`,
+//! written as its name, for an app that sends it to a TypeScript window and back.
 //!
 //! ```
 //! use kioku_format::views::ViewType;
@@ -22,7 +22,10 @@ pub const THIS_PAGE: &str = "$this";
 
 /// A view's layout
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[cfg_attr(feature = "specta", derive(serde::Serialize, specta::Type))]
+#[cfg_attr(
+    feature = "specta",
+    derive(serde::Serialize, serde::Deserialize, specta::Type)
+)]
 #[cfg_attr(feature = "specta", serde(rename_all = "snake_case"))]
 #[non_exhaustive]
 pub enum ViewType {

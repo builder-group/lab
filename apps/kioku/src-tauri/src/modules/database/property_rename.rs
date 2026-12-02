@@ -57,6 +57,53 @@ pub fn in_file(
     };
 }
 
+/// The properties of `folder`'s `database.yaml`, `doc` read as JSON, that read the property `name` of `database`:
+/// a rollup reading it through its relation, a formula's `prop("…")` reading it, and in its own database a rollup
+/// through it and a relation matching by it. These are what a rename renames, and what a removal leaves broken.
+pub fn readers(
+    doc: &Value,
+    folder: &str,
+    schemas: &Schemas,
+    database: &str,
+    name: &str,
+) -> Vec<String> {
+    let read = Rename {
+        folder,
+        schemas,
+        database,
+        from: name,
+        to: name,
+        doc,
+    };
+    let is_own = folder == database;
+    let Some(properties) = doc["properties"].as_array() else {
+        return Vec::new();
+    };
+    return properties
+        .iter()
+        .filter_map(|property| {
+            let own = property["name"].as_str()?;
+            if is_own && own == name {
+                return None;
+            }
+            let is_own_name = |key: &str| is_own && property[key].as_str() == Some(name);
+            let is_reader = match property["type"].as_str() {
+                Some("rollup") => {
+                    is_own_name("relation")
+                        || (property["property"].as_str() == Some(name)
+                            && read.rollup_target(property).as_deref() == Some(database))
+                }
+                Some("relation") => is_own_name("match_date"),
+                Some("formula") => property["formula"]
+                    .as_str()
+                    .is_some_and(|source| read.formula(source).is_some()),
+                _ => false,
+            };
+            return is_reader.then(|| own.to_string());
+        })
+        .collect();
+}
+
 /// Whether a property of `folder` is stored in its rows, so a rename renames it there: any but those worked out on
 /// reading, a relation's links included
 pub fn is_stored(schemas: &Schemas, folder: &str, name: &str) -> bool {

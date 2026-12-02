@@ -1,9 +1,10 @@
 //! The app's commands for databases: reading their `database.yaml`, querying rows, linking rows through relations,
-//! and renaming a property or an option in every row.
+//! renaming a property or an option in every row, and every other edit of a `database.yaml`.
 
 use crate::common::KiokuError;
 use crate::environment::workspace::root;
 use crate::modules::database::definition::{self, Database};
+use crate::modules::database::edit::{DatabaseEdit, DatabaseEdited};
 use crate::modules::database::new_row::{self, NewRowPlace};
 use crate::modules::database::query::{self, RowPage, RowQuery};
 use crate::modules::database::schema::{Kind, Schemas};
@@ -211,6 +212,22 @@ pub fn rename_option(
         to,
     };
     return rows_changed(&root_path, op);
+}
+
+/// Changes `database`'s `database.yaml` as `edit` says, changing only the lines of what changes, and answers its
+/// text before and after, for the window's Undo, with what a removed property left broken. See `database::edit`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn edit_database(
+    root_path: String,
+    database: String,
+    edit: DatabaseEdit,
+) -> Result<DatabaseEdited, KiokuError> {
+    let op = Op::EditDatabase { database, edit };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Database(edited) => Ok(edited),
+        _ => Err(KiokuError::from("The database wasn't edited")),
+    };
 }
 
 fn rows_changed(root_path: &str, op: Op) -> Result<Vec<String>, KiokuError> {
