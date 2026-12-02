@@ -786,6 +786,7 @@ mod tests {
             "Felt good, see [[Pillars/Body|my health]] and [[Pillars/Body]]. Agent was here.\n"
         );
         assert_eq!(credits_of(&root, "Journal.md"), outside_only());
+        assert_eq!(credits_of(&root, "Goals/Jog.md"), outside_only());
         assert_eq!(credits_of(&root, "Goals/Squat.md"), Some(Vec::new()));
     }
 

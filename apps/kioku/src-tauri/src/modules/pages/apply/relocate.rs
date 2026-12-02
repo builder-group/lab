@@ -75,13 +75,27 @@ pub(super) fn rename(
         });
     }
     rename::carry_out(root, &plan)?;
-    touched.extend(plan.files.iter().map(|(_, path)| Touched {
-        path: path.clone(),
-        found: None,
-        record: true,
-        kept: None,
-        written: None,
-    }));
+    // Credits go with their files, so an agent's change or one made outside Kioku stays credited where the file went.
+    // An agent's own move then credits on from the file as it was found.
+    let followed = agent_edits::follow_moves_locked(root, &plan.files)?;
+    let found_at = |from: &str| -> Option<String> {
+        return touched
+            .iter()
+            .find(|t| t.path == from)
+            .and_then(|t| t.found.clone());
+    };
+    let arrived: Vec<Touched> = plan
+        .files
+        .iter()
+        .map(|(from, path)| Touched {
+            path: path.clone(),
+            found: followed.contains(path).then(|| found_at(from)).flatten(),
+            record: true,
+            kept: None,
+            written: None,
+        })
+        .collect();
+    touched.extend(arrived);
     let mut seen = HashSet::new();
     touched.retain(|t| seen.insert(t.path.clone()));
     let moves = plan

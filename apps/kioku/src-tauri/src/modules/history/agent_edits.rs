@@ -394,8 +394,9 @@ pub fn version_title(root: &Path, paths: &[String]) -> Result<Option<String>, St
     if entries.iter().any(|by| by.session != first.session) {
         return Ok(None);
     }
-    if let Some(summary) = &first.summary {
-        return Ok(Some(summary.clone()));
+    // The session's summary, which a credit made after it was given, such as at a moved file's old path, lacks
+    if let Some(summary) = entries.iter().find_map(|by| by.summary.clone()) {
+        return Ok(Some(summary));
     }
     entries.sort_by_key(|by| by.time);
     return Ok(entries
@@ -460,6 +461,27 @@ pub fn prune_attribution_locked(root: &Path) -> Result<(), String> {
     }
     let dirty = trust::changed_paths(root)?;
     return retain(root, |path| dirty.contains(path));
+}
+
+/// Moves the credits of files a rename or move took along, `(from, to)`, to their new paths, for the person's moves
+/// and agents' alike, so an agent's change or one made outside Kioku stays credited wherever the file goes. Answers
+/// the new paths that took credits. The caller holds the workspace's lock.
+pub fn follow_moves_locked(
+    root: &Path,
+    moves: &[(String, String)],
+) -> Result<HashSet<String>, String> {
+    let mut map = attribution(root)?;
+    let taken: Vec<(String, Vec<Attribution>)> = moves
+        .iter()
+        .filter_map(|(from, to)| map.remove(from).map(|list| (to.clone(), list)))
+        .collect();
+    if taken.is_empty() {
+        return Ok(HashSet::new());
+    }
+    let followed = taken.iter().map(|(to, _)| to.clone()).collect();
+    map.extend(taken);
+    save_attribution(root, &map)?;
+    return Ok(followed);
 }
 
 /// Drops the credits for `path`, once the agents' change to it is discarded. The caller holds the workspace's lock.
@@ -710,6 +732,52 @@ mod tests {
 
         assert_eq!(edit(root, base, "one\ntwo\nthree\n"), Ok(Wrote::Unchanged));
         assert!(attribution(root).unwrap().is_empty());
+    }
+
+    #[test]
+    fn credits_follow_a_page_the_person_or_an_agent_moves() {
+        let dir = workspace();
+        let root = dir.path();
+        let root_path = root.to_string_lossy().to_string();
+        let base = disk_blob(root, "Note.md").unwrap();
+        edit(root, base.clone(), "one\nTWO\nthree\n").unwrap();
+        fs::write(root.join("Note.md"), "one\nTWO\nthree\nfour elsewhere\n").unwrap();
+
+        // The person moves it: the agent's credit and the outside change's go with it
+        crate::modules::pages::commands::rename_path(
+            root_path.clone(),
+            "Note.md".into(),
+            "Notes/Note.md".into(),
+        )
+        .unwrap();
+        let map = attribution(root).unwrap();
+        assert!(!map.contains_key("Note.md"));
+        let names: Vec<&str> = map["Notes/Note.md"]
+            .iter()
+            .map(|b| b.agent.as_str())
+            .collect();
+        assert_eq!(names, vec!["Claude Code", OUTSIDE_NAME]);
+
+        // An agent moves it on: still credited, and Discard takes every credited change out where it is now
+        write(
+            root,
+            &agent(),
+            "Notes/Note.md",
+            Edit::Rename {
+                to: "Archive/Note.md".to_string(),
+            },
+            "File it",
+            None,
+        )
+        .unwrap();
+        let by = attribution(root)
+            .unwrap()
+            .remove("Archive/Note.md")
+            .unwrap();
+        assert!(by.iter().any(|b| b.is_outside()));
+        assert!(by.iter().all(|b| b.before == base));
+        let now = disk_blob(root, "Archive/Note.md").unwrap();
+        assert_eq!(without_agents(root, now, &by).unwrap(), Some(base));
     }
 
     #[test]

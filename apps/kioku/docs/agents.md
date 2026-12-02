@@ -77,7 +77,7 @@ The review splits a file's change into parts and credits each to the person or t
 
 The session that wrote last comes last. `before` is the file when an agent first wrote it; when the person edits the file between agents' writes, the next write takes the agents' change so far out of the file to keep those edits in `before`. Where that overlaps, `before` is left out, and the file's change can only be discarded as a whole until it is in a version.
 
-Changes shows the agents' marks on a file, and yours too once the file differs from what every agent last wrote. Lines of a page found in an agent's last write are credited to it in a block's "last edited" and in the top bar's "Edited … by". Discarding a file's change, saving a version or a pull drops its entries.
+Changes shows the agents' marks on a file, and yours too once the file differs from what every agent last wrote. Lines of a page found in an agent's last write are credited to it in a block's "last edited" and in the top bar's "Edited … by". A rename or move, the person's or an agent's, takes a file's entries to its new path. Discarding a file's change, saving a version or a pull drops its entries.
 
 ## Direct edits
 
