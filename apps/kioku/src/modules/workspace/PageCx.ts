@@ -1,6 +1,12 @@
 import { createComputed, createState } from 'feature-state';
 import { tellError, toasts, tryOrTell } from '@/components';
-import { commands, isErrorKind, type PropertyChanges } from '@/environment';
+import {
+	commands,
+	FULL_WIDTH_KEY,
+	isErrorKind,
+	LOCKED_KEY,
+	type PropertyChanges
+} from '@/environment';
 import { blurActive, errorMessage, isoDay, TYPING_SAVE_MS } from '@/lib';
 import { KeyHold } from './key-hold';
 import {
@@ -10,7 +16,7 @@ import {
 	readPageFile,
 	type TPageFile
 } from './page-file';
-import { FULL_WIDTH_KEY, LOCKED_KEY, pageSettings } from './page-settings';
+import { pageSettings } from './page-settings';
 // Note: a type only, the workspace makes and keeps its open pages
 import type { WorkspaceCx } from './WorkspaceCx';
 

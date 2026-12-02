@@ -26,6 +26,7 @@ export const commands = {
 	 *  `set_up::own_pages`
 	 */
 	ownPageCount: (rootPath: string) => typedError<number, KiokuError>(__TAURI_INVOKE("own_page_count", { rootPath })),
+	/**  Every file and folder of the workspace, in the order the sidebar lists them, see `pages::order::listed` */
 	listFiles: (rootPath: string) => typedError<FileEntry[], KiokuError>(__TAURI_INVOKE("list_files", { rootPath })),
 	/**  A file's text. `NotFound` when there is no file at `path`. */
 	readText: (rootPath: string, path: string) => typedError<string, KiokuError>(__TAURI_INVOKE("read_text", { rootPath, path })),
@@ -53,12 +54,12 @@ export const commands = {
 	 */
 	addFile: (rootPath: string, folder: string, name: string, bytes: number[]) => typedError<string, KiokuError>(__TAURI_INVOKE("add_file", { rootPath, folder, name, bytes })),
 	/**
-	 *  Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
+	 *  Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
 	 *  (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
 	 *  Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
 	 *  `Op::Create`.
 	 */
-	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
+	createPage: (rootPath: string, folder: string, title: string, text: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_page", { rootPath, folder, title, text, lastAmong })),
 	/**
 	 *  What the page at `url` says about itself, for a bookmark, an embed or a mention. A bookmark's image and icon and an
 	 *  embed's poster are kept in `folder`, the folder beside the page; Refresh preview names the image it had as
@@ -71,11 +72,11 @@ export const commands = {
 	 */
 	videoPlayerOrigin: () => typedError<string | null, KiokuError>(__TAURI_INVOKE("video_player_origin")),
 	/**
-	 *  Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with `-2` added when
+	 *  Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
 	 *  that is taken there: a `database.yaml` with no property but the title, and one table view, see
 	 *  `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 	 */
-	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<string, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
+	createDatabase: (rootPath: string, folder: string, title: string, lastAmong: string[] | null) => typedError<Created, KiokuError>(__TAURI_INVOKE("create_database", { rootPath, folder, title, lastAmong })),
 	/**
 	 *  Copies the page or database `path` beside it, named like it with `-2` added, with its subpages, rows and files,
 	 *  and returns the copy's path, see `Op::Duplicate`
@@ -106,8 +107,6 @@ export const commands = {
 	 *  the pages the folder lists.
 	 */
 	placePath: (rootPath: string, path: string, folder: string, others: string[], index: number | null) => typedError<Relocated, KiokuError>(__TAURI_INVOKE("place_path", { rootPath, path, folder, others, index })),
-	/**  The order of every folder whose pages were put in one, by folder, `""` for the top level, see `pages::order` */
-	pageOrders: (rootPath: string) => typedError<{ [key in string]: string[] }, KiokuError>(__TAURI_INVOKE("page_orders", { rootPath })),
 	/**  What each of `links`, as written between the brackets in the page at `from`, names, see `pages::resolve` */
 	resolveLinks: (rootPath: string, from: string, links: string[]) => typedError<LinkTarget[], KiokuError>(__TAURI_INVOKE("resolve_links", { rootPath, from, links })),
 	/**  The pages that link to the page at `path`, each once, for its panel's Linked from, see `resolve::backlinks` */
@@ -131,6 +130,16 @@ export const commands = {
 	withProperties: (text: string, changes: PropertyChanges) => typedError<string, KiokuError>(__TAURI_INVOKE("with_properties", { text, changes })),
 	/**  `text`, a page's, split into its properties, its frontmatter as written and its body, see `PageFile` */
 	readPageFile: (text: string) => typedError<PageFile, KiokuError>(__TAURI_INVOKE("read_page_file", { text })),
+	/**
+	 *  The workspace's name, Favorites and property types from `kioku.yaml`, none without the file, see
+	 *  `favorites::settings`
+	 */
+	readSettings: (rootPath: string) => typedError<WorkspaceSettings, KiokuError>(__TAURI_INVOKE("read_settings", { rootPath })),
+	/**
+	 *  What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
+	 *  `favorites::describe_change`
+	 */
+	describeSettingsChange: (before: string, after: string) => typedError<SettingsChange[], KiokuError>(__TAURI_INVOKE("describe_settings_change", { before, after })),
 	/**
 	 *  Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
 	 *  out, and returns the favorites after, see `Op::SetFavorite`
@@ -457,11 +466,8 @@ export const commands = {
 	 *  `edit::in_block`.
 	 */
 	withViewBlock: (rootPath: string, source: string, tab: number | null, change: ViewBlockChange) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, tab, change })),
-	/**
-	 *  The workspace's types of the properties of pages outside a database, from `kioku.yaml`, see
-	 *  `definition::plain_types`; none without the file
-	 */
-	plainPropertyTypes: (rootPath: string) => typedError<DatabaseProperty[], KiokuError>(__TAURI_INVOKE("plain_property_types", { rootPath })),
+	/**  Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
+	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
 	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
@@ -505,6 +511,11 @@ export const commands = {
 	 *  serializer bug that would change a block the person didn't touch is refused before anything reaches the file.
 	 */
 	serializePage: (edit: string, original: string) => typedError<string, KiokuError>(__TAURI_INVOKE("serialize_page", { edit, original })),
+	/**
+	 *  The page's text with `blocks`, Markdown as the editor's moved blocks write it, after its body's last block and a
+	 *  blank line, its frontmatter as written. Move to writes it into the page as typing.
+	 */
+	withBlocksAppended: (text: string, blocks: string) => typedError<string, KiokuError>(__TAURI_INVOKE("with_blocks_appended", { text, blocks })),
 	connectAgent: (rootPath: string, readOnly: boolean) => typedError<ConnectResult, KiokuError>(__TAURI_INVOKE("connect_agent", { rootPath, readOnly })),
 	agentSetup: (rootPath: string, readOnly: boolean) => typedError<AgentSetup, KiokuError>(__TAURI_INVOKE("agent_setup", { rootPath, readOnly })),
 	/**  The agents that have used the workspace through `kioku mcp`, by name, from this Mac's records */
@@ -563,7 +574,11 @@ export const DATABASE_FILE = "database.yaml" as const;
 
 export const FENCE_VERSIONS = {"bookmark":1,"contents":1,"embed":1,"view":1} as const;
 
-export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","contains"],["does_not_contain","does_not_contain"],["starts_with","starts_with"],["ends_with","ends_with"],["above","above"],["below","below"],["at_least","on_or_after"],["at_most","on_or_before"],["after","above"],["before","below"],["on_or_after","on_or_after"],["on_or_before","on_or_before"],["between","between"],["within","within"],["in_group","in_group"],["is_empty","is_empty"],["is_not_empty","is_not_empty"]] as const;
+export const FULL_WIDTH_KEY = "full_width" as const;
+
+export const IMPORT_REPORT = "imported-from-notion.md" as const;
+
+export const LOCKED_KEY = "locked" as const;
 
 export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
@@ -636,6 +651,41 @@ export type BackupProgress = {
 	percent: number | null,
 };
 
+/**  A tab of a block with `tabs:`: its label and the view it shows */
+export type BlockTab = {
+	/**
+	 *  `name:`, else its view's name, else its database's; two tabs of one name are told apart with ` 2`, since the
+	 *  view bar picks tabs by name
+	 */
+	name: string,
+	view: BlockView,
+};
+
+/**
+ *  One view of a block: the database and saved view it shows, and what the block sets itself, read as
+ *  `definition::read_view` reads a saved view. Its filters are added to the saved view's, and the rest replaces the
+ *  saved view's where it is set.
+ */
+export type BlockView = {
+	/**  `database:`, the database's folder, or its name when only one database has it */
+	database: string | null,
+	/**  `view:`, a saved view's name; all rows without one */
+	view: string | null,
+	type?: ViewType | null,
+	filters: ViewFilter[],
+	groups?: FilterGroup[] | null,
+	sorts?: ViewSort[] | null,
+	groupBy?: ViewGroupBy | null,
+	/**  `group_by: none`, which turns the saved view's grouping off */
+	isUngrouped: boolean,
+	columns?: string[] | null,
+	order?: string[] | null,
+	/**  Columns dragged to a width of their own, in px by property name */
+	widths?: { [key in string]: number } | null,
+	/**  `limit:`, the rows shown before "Load more"; the page's default when missing */
+	limit?: number | null,
+};
+
 /**  A property that reads one that is gone, such as a rollup of another database */
 export type BrokenProperty = {
 	/**  Its database's folder */
@@ -691,7 +741,7 @@ export type ChangePart = {
 	/**  The frontmatter's change, which the review shows as property changes */
 	isProperties: boolean,
 	/**  A ` ```kioku-view ` block's change, which the review says in words */
-	isView: boolean,
+	view: ViewPart | null,
 	kind: PartKind,
 	/**  Agents first, in the order they last wrote, then you */
 	authors: PartAuthor[],
@@ -741,6 +791,12 @@ export type ConnectResult =
 { kind: "connected" } | 
 /**  Claude Code wasn't found; `setup` is what to do instead */
 { kind: "notFound"; setup: AgentSetup };
+
+/**  A page or database just made: its path, and how a link names it, `kioku_format::links::target_for` */
+export type Created = {
+	path: string,
+	link: string,
+};
 
 /**
  *  A database as the window shows it: its own properties, the reverse sides other databases add, its views
@@ -1006,6 +1062,10 @@ export type FileEntry = {
 	companion: string | null,
 	/**  A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `HIDDEN_AT_ROOT` */
 	isHidden: boolean,
+	/**  How a link to a page or database names it between `[[` and `]]`, see `kioku_format::links::target_for` */
+	link: string | null,
+	/**  For one of a database's templates, the database's folder, see `kioku_format::names::template_database` */
+	templateOf: string | null,
 };
 
 /**  What a file or folder is to the workspace, by `kioku_format::names` */
@@ -1565,6 +1625,19 @@ export type Setting =
 /**  A rollup's relation, the property of the related rows it reads and how it combines them */
 "relation" | "property" | "function" | "formula";
 
+/**  What a change to `kioku.yaml` does, for Changes and History to say in words */
+export type SettingsChange = 
+/**  Pages and databases added to or taken out of Favorites, by path */
+{ kind: "favorites"; added: string[]; removed: string[] } | 
+/**  The same favorites in another order */
+{ kind: "favoritesReordered" } | 
+/**  The top level's `order:`, the sidebar's order */
+{ kind: "order" } | { kind: "name"; before: string | null; after: string | null } | 
+/**  The type of a property of pages outside a database, `None` where it has none */
+{ kind: "propertyType"; name: string; before: DatabaseProperty | null; after: DatabaseProperty | null } | 
+/**  Keys Kioku doesn't name, or what `properties:` holds beyond types */
+{ kind: "other" };
+
 export type Sort = {
 	/**  Property name, or `None` for the page title */
 	property: string | null,
@@ -1747,6 +1820,13 @@ export type VersionsChanged = {
 	root: string,
 };
 
+/**  A view block as the page shows it: the block read as one view, and its tabs when it has `tabs:` */
+export type ViewBlock = {
+	view: BlockView,
+	/**  The tabs of a block with `tabs:`, like a Notion linked view's; `None` for a block of one view */
+	tabs?: BlockTab[] | null,
+};
+
 /**
  *  What an edit of a view block sets. A setting left out stays as it is, and `null` takes the block's own out, so the
  *  saved view's shows again.
@@ -1791,6 +1871,15 @@ export type ViewGroupBy = {
 	 *  leaves out
 	 */
 	showNoValue?: boolean | null,
+};
+
+/**
+ *  A ` ```kioku-view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
+ *  where it is new or removed
+ */
+export type ViewPart = {
+	before: ViewBlock | null,
+	after: ViewBlock | null,
 };
 
 /**
@@ -1846,6 +1935,16 @@ export type WorkspaceInfo = {
 	 *  checks for changes itself.
 	 */
 	isWatched: boolean,
+};
+
+/**  The workspace's settings in `kioku.yaml`, as the window shows them */
+export type WorkspaceSettings = {
+	/**  `name:`, the workspace's name; its folder's name shows without one */
+	name: string | null,
+	/**  `favorites:`, pages by file path and databases by folder, in the sidebar's order */
+	favorites: string[],
+	/**  `properties:`, the types of the properties of pages outside a database, see `definition::plain_types` */
+	propertyTypes: DatabaseProperty[],
 };
 
 /**  What an empty folder starts with when it is opened as a workspace */

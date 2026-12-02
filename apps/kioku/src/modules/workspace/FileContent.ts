@@ -1,5 +1,5 @@
 import { commands, type PropertyChanges, type Wrote } from '@/environment';
-import { appendBlocks, parentPath } from './page-file';
+import { parentPath } from './page-file';
 import type { PageCx } from './PageCx';
 import type { WorkspaceCx } from './WorkspaceCx';
 import type { TUndo, WriteGateway } from './WriteGateway';
@@ -185,7 +185,7 @@ export class FileContent {
 			const target = await paths.pathAfterMoves(path);
 			await this.writes.flush([target]);
 			const before = await this.workspace.read(target);
-			const after = await appendBlocks(before, markdown);
+			const after = await commands.withBlocksAppended(before, markdown);
 			await this.write(target, after, before);
 			return async () => {
 				await this.writes.flush([target]);

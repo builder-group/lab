@@ -7,7 +7,8 @@ pub mod watcher;
 pub use media::{is_image, read_media, Media, Part};
 
 use crate::environment::git;
-use kioku_format::names::{companion, is_page, join, name_of, parent};
+use kioku_format::links::target_for;
+use kioku_format::names::{companion, is_page, join, name_of, parent, template_database};
 use serde::Serialize;
 use std::fs;
 use std::io::Write;
@@ -26,6 +27,10 @@ pub struct FileEntry {
     pub companion: Option<String>,
     /// A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `HIDDEN_AT_ROOT`
     pub is_hidden: bool,
+    /// How a link to a page or database names it between `[[` and `]]`, see `kioku_format::links::target_for`
+    pub link: Option<String>,
+    /// For one of a database's templates, the database's folder, see `kioku_format::names::template_database`
+    pub template_of: Option<String>,
 }
 
 /// What a file or folder is to the workspace, by `kioku_format::names`
@@ -51,9 +56,14 @@ impl FileEntry {
         } else {
             FileKind::Attachment
         };
+        let is_linked = matches!(kind, FileKind::Page | FileKind::Database);
         return FileEntry {
             companion: companion(name_of(&path), is_dir).map(|name| join(parent(&path), &name)),
             is_hidden: is_hidden(&path),
+            link: is_linked.then(|| target_for(&path)),
+            template_of: template_database(&path)
+                .filter(|database| names::is_database(root, database))
+                .map(str::to_string),
             path,
             is_dir,
             kind,
@@ -276,6 +286,37 @@ fn unlisted_in(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_entry_names_its_link_and_the_database_a_template_is_of() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for path in [
+            "Ideas/garden-plan.md",
+            "Books/database.yaml",
+            "Books/_templates/review.md",
+            "Notes/_templates/draft.md",
+        ] {
+            write(root, path, "").unwrap();
+        }
+
+        let entries = list(root).unwrap();
+        let entry = |path: &str| entries.iter().find(|e| e.path == path).unwrap();
+
+        assert_eq!(
+            entry("Ideas/garden-plan.md").link.as_deref(),
+            Some("Ideas/garden-plan")
+        );
+        assert_eq!(entry("Books").link.as_deref(), Some("Books"));
+        assert_eq!(entry("Ideas").link, None);
+        assert_eq!(
+            entry("Books/_templates/review.md").template_of.as_deref(),
+            Some("Books")
+        );
+        // A `_templates` folder outside a database holds no templates
+        assert_eq!(entry("Notes/_templates/draft.md").template_of, None);
+        assert_eq!(entry("Books/_templates").template_of, None);
+    }
 
     #[cfg(unix)]
     #[test]

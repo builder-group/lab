@@ -1,30 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
-import { commands } from '@/environment';
-import { appendBlocks, changedProperties, shownTitle } from './page-file';
-
-vi.mock('@/environment', async (importOriginal) => {
-	const original = await importOriginal<typeof import('@/environment')>();
-	return { ...original, commands: { readPageFile: vi.fn() } };
-});
+import { describe, expect, it } from 'vitest';
+import { changedProperties, shownTitle } from './page-file';
 
 describe('page files', () => {
-	it('should add moved blocks after a blank line, keeping the frontmatter as written', async () => {
-		// Prepare: the page as Rust splits it
-		const frontmatter = '---\nStatus:  Draft\n---\n';
-		vi.mocked(commands.readPageFile).mockResolvedValue({
-			properties: { Status: 'Draft' },
-			frontmatter,
-			isUnreadable: false,
-			body: 'Body\n\n'
-		});
-
-		// Act
-		const text = await appendBlocks(`${frontmatter}Body\n\n`, '- Milk\n');
-
-		// Assert
-		expect(text).toBe(`${frontmatter}Body\n\n- Milk\n`);
-	});
-
 	it('should show journal and review titles as dates', () => {
 		expect(shownTitle('2026-11-27')).toBe('Friday, 27 November 2026');
 		expect(shownTitle('2026-W48')).toBe('Week 48, 2026');

@@ -1,6 +1,11 @@
-import type { PartAuthor, Piece } from '@/environment';
+import {
+	FULL_WIDTH_KEY,
+	LOCKED_KEY,
+	type PartAuthor,
+	type Piece,
+	type ViewPart
+} from '@/environment';
 import { dateText } from '@/lib';
-import { FULL_WIDTH_KEY, LOCKED_KEY } from '../../workspace';
 import type { TAuthor } from '../authors';
 
 /**
@@ -19,6 +24,8 @@ export type TPart =
 			after: string;
 			id?: string;
 			author?: TAuthor;
+			// For a view block's change, the block before and now as Rust reads it
+			view?: ViewPart;
 	  };
 
 /**
@@ -34,11 +41,12 @@ export function partsOf(pieces: Piece[], user: string | null): TPart[] {
 		const { part } = piece;
 		const first = part.authors[0];
 		return {
-			kind: part.isProperties ? 'properties' : part.isView ? 'view' : 'change',
+			kind: part.isProperties ? 'properties' : part.view != null ? 'view' : 'change',
 			index: index++,
 			before: part.before,
 			after: part.after,
 			id: part.id,
+			...(part.view != null ? { view: part.view } : {}),
 			author: first == null || user == null ? undefined : authorOf(first, user)
 		};
 	});

@@ -14,7 +14,7 @@ export interface TWatchedLink {
 
 /**
  * What `[[links]]` name, through Rust's one resolver: by path, then by title among the rows of the linking page's
- * database, then by title anywhere, without case or accents (`commands.resolveLinks`). Answers are kept until pages
+ * database, then by title anywhere, as names compare (`commands.resolveLinks`). Answers are kept until pages
  * or databases come, go or move, and links asked for in the same moment go in one call per linking page.
  */
 export class LinkResolver {

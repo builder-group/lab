@@ -36,8 +36,8 @@ fn title_key(name: &str) -> TitleKey {
     }
 }
 
-/// `order` with only the names of `children`, as the children are named, each once. A name matches without case or
-/// accents, as names on disk compare.
+/// `order` with only the names of `children`, as the children are named, each once. A name matches as names compare
+/// (`names::fold`): without case, keeping accents.
 #[must_use]
 pub fn kept(order: &[String], children: &[String]) -> Vec<String> {
     let by_fold: HashMap<String, &String> = children.iter().map(|c| (fold(c), c)).collect();
@@ -48,6 +48,22 @@ pub fn kept(order: &[String], children: &[String]) -> Vec<String> {
         .filter(|name| seen.insert(fold(name)))
         .cloned()
         .collect()
+}
+
+/// Sorts `items`, what a folder holds, as the folder lists them: the names of `order` first, in its order, then the
+/// rest in title order. `name` gives an item's name; a page and its folder of subpages share one.
+pub fn sort<T>(items: &mut [T], order: &[String], name: impl Fn(&T) -> &str) {
+    let mut place = HashMap::new();
+    for (i, listed) in order.iter().enumerate() {
+        place.entry(fold(listed)).or_insert(i);
+    }
+    items.sort_by_cached_key(|item| {
+        let name = name(item);
+        (
+            place.get(&fold(name)).copied().unwrap_or(usize::MAX),
+            title_key(name),
+        )
+    });
 }
 
 /// Whether the names are in title order, the order of a folder without an `order:`
@@ -153,6 +169,18 @@ mod tests {
     }
 
     #[test]
+    fn sorts_the_listed_names_first_and_the_rest_in_title_order() {
+        let mut children = names(&["Faro", "Lisbon", "Évora", "Porto", "2026-12-01"]);
+        sort(&mut children, &names(&["porto", "Gone", "ÉVORA"]), |name| {
+            name
+        });
+        assert_eq!(
+            children,
+            names(&["Porto", "Évora", "2026-12-01", "Faro", "Lisbon"])
+        );
+    }
+
+    #[test]
     fn title_order_lists_dated_names_first_and_newest_first_and_is_total() {
         let children = names(&["porto", "2026-11-30", "Lisbon", "2026-12-01", "faro"]);
         let rest = unlisted(&children, &[], "");
@@ -196,7 +224,7 @@ mod tests {
     }
 
     #[test]
-    fn renames_an_entry_without_case_or_accents() {
+    fn renames_an_entry_matched_without_case() {
         let order = names(&["Lisbon", "Porto"]);
         assert_eq!(
             renamed(&order, "lisbon", "Lisboa"),

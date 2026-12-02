@@ -16,7 +16,7 @@ import {
 } from '@/lib';
 import { placeAtLine, TEMPLATE_TODAY, type TLinkQuery, type TLinkSearch } from '../editor';
 import { baseName, PageIcon, parentPath, useWorkspace } from '../workspace';
-import { linkTargets, linkValue, matchPages } from './page-search';
+import { linkOf, linkTargets, matchPages, type TLinkTree } from './page-search';
 
 /**
  * The page search typing `[[` opens, and the mention menu typing `@` opens, like Notion's: Today, Tomorrow and
@@ -41,10 +41,7 @@ const LinkSearchList: React.FC<TLinkSearchPopupProps> = (props) => {
 	const highlight = highlightFor.needle === needle ? highlightFor.index : 0;
 	const setHighlight = (index: number): void => setHighlightFor({ needle, index });
 	const options = React.useMemo(
-		() =>
-			query == null
-				? []
-				: searchOptions(query, pages, isTemplate, (path) => workspace.tree.pageTitle(path)),
+		() => (query == null ? [] : searchOptions(query, pages, isTemplate, workspace.tree)),
 		[query, pages, isTemplate, workspace.tree]
 	);
 	const active = Math.min(highlight, Math.max(0, options.length - 1));
@@ -280,14 +277,15 @@ function searchOptions(
 	query: TLinkQuery,
 	pages: string[],
 	isTemplate: boolean,
-	title: (path: string) => string
+	tree: TLinkTree
 ): TOption[] {
+	const title = (path: string): string => tree.pageTitle(path);
 	const typed = query.query.trim();
 	const needle = foldText(typed);
 	const matches = matchPages(pages, needle, title, query.trigger === '@' ? 6 : 8);
 	const pageOptions = matches.map((path): TOption => ({
 		kind: 'page',
-		value: linkValue(path),
+		value: linkOf(tree, path),
 		label: title(path),
 		name: title(path),
 		detail: parentPath(path) === '' ? '' : `in ${title(parentPath(path))}`,

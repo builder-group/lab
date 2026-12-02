@@ -12,7 +12,7 @@ import { Mapping } from 'prosemirror-transform';
 import { EditorView, type Decoration } from 'prosemirror-view';
 import { TYPING_SAVE_MS } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
-import { htmlToMarkdown } from './clipboard/from-html';
+import { htmlToBlocks } from './clipboard/from-html';
 import type { TMdDocument } from './markdown/ast';
 import type { TMarkdownHost } from './markdown/host';
 import { AttrsStep } from './model/attrs-step';
@@ -520,10 +520,10 @@ export class KernelEditorCx {
 	 * - in a table cell, the plain text on one line
 	 * - text copied in this window, with everything it had
 	 * - Markdown as a page's file has it, from Kioku's copied blocks or from Notion
-	 * - a web page's HTML, as Markdown with its headings, lists, quotes, code, tables and formatting
+	 * - a web page's HTML, as blocks with its headings, lists, quotes, code, tables and formatting
 	 * - plain text with more than one line, or a block's syntax, as Markdown
 	 *
-	 * Markdown is read by the engine, as the file would be. Blocks go in place of an empty line, else below the caret's
+	 * Markdown is read by the engine, as the file would be, and HTML by `htmlToBlocks`. Blocks go in place of an empty line, else below the caret's
 	 * block, and a single paragraph goes into the line at the caret. Any other plain text goes in as it reads.
 	 */
 	private paste(view: EditorView, event: ClipboardEvent): boolean {
@@ -577,15 +577,19 @@ export class KernelEditorCx {
 			view.dispatch(view.state.tr.replaceSelection(own).scrollIntoView());
 			return true;
 		}
-		const fromHtml = html !== '' && !isPageMarkdown(data) ? htmlToMarkdown(html) : '';
+		const fromHtml =
+			html !== '' && !isPageMarkdown(data) ? htmlToBlocks(html, this.options.registry) : [];
+		if (fromHtml.length > 0) {
+			event.preventDefault();
+			this.pasteBlocks(view, fromHtml);
+			return true;
+		}
 		const isBlocks = text.trim().includes('\n') || BLOCK_START.test(text.trim());
-		const markdown =
-			fromHtml !== '' ? fromHtml : isBlocks || (isPageMarkdown(data) && text !== '') ? text : null;
-		if (markdown == null) {
+		if (!isBlocks && !(isPageMarkdown(data) && text !== '')) {
 			return false;
 		}
 		event.preventDefault();
-		void this.pasteMarkdown(markdown);
+		void this.pasteMarkdown(text);
 		return true;
 	}
 
@@ -612,6 +616,11 @@ export class KernelEditorCx {
 		const pasted = readDocument(document, text, this.options.registry, -1);
 		const blocks: Node[] = [];
 		pasted.forEach((block) => blocks.push(block));
+		this.pasteBlocks(current, blocks);
+	}
+
+	/** Pasted blocks in place of an empty line, else below the caret's block; a single paragraph into the line */
+	private pasteBlocks(current: EditorView, blocks: readonly Node[]): void {
 		const tr = current.state.tr;
 		const only = blocks.length === 1 ? blocks[0] : null;
 		const isParagraph = only != null && blockAttrs(only).kind === 'text' && only.childCount === 1;

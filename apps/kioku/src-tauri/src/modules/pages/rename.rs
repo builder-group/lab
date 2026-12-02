@@ -1041,7 +1041,8 @@ mod tests {
             String::new(),
             shown(&["Lisbon", "Porto"]),
         )
-        .unwrap();
+        .unwrap()
+        .path;
         assert_eq!(
             read(&dir, "Trips.md"),
             "---\norder:\n  - Lisbon\n  - Porto\n  - untitled\n---\nAll trips\n"
@@ -1401,8 +1402,12 @@ mod tests {
     #[test]
     fn an_empty_title_names_a_page_untitled_beside_another() {
         let (dir, root) = workspace();
-        let first = create_page(root.clone(), "".into(), "".into(), "".into(), None).unwrap();
-        let second = create_page(root.clone(), "".into(), "".into(), "One\n".into(), None).unwrap();
+        let first = create_page(root.clone(), "".into(), "".into(), "".into(), None)
+            .unwrap()
+            .path;
+        let second = create_page(root.clone(), "".into(), "".into(), "One\n".into(), None)
+            .unwrap()
+            .path;
         assert_eq!(
             (first.as_str(), second.as_str()),
             ("untitled.md", "untitled-2.md")
@@ -1524,7 +1529,9 @@ mod tests {
     fn a_database_is_a_slug_folder_whose_title_is_in_its_file_and_its_views_follow_it() {
         use crate::modules::pages::commands::create_database;
         let (dir, root) = workspace();
-        let made = create_database(root.clone(), "".into(), "Reading list".into(), None).unwrap();
+        let made = create_database(root.clone(), "".into(), "Reading list".into(), None)
+            .unwrap()
+            .path;
         assert_eq!(made, "reading-list");
         assert_eq!(
             read(&dir, "reading-list/database.yaml"),
@@ -1580,7 +1587,7 @@ mod tests {
             ],
         );
 
-        let relocated = retitle_page(root.clone(), made, "2026".into()).unwrap();
+        let relocated = retitle_page(root.clone(), made.path, "2026".into()).unwrap();
 
         // Written plain, `2026` would read as a number; quoted values keep their quotes
         assert_eq!(relocated.path, "2026");

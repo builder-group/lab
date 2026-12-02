@@ -3,7 +3,7 @@ import type { TProperty, TView } from '../database';
 import { chipWords } from '../filters/filter-words';
 import { testSchema } from '../test-schema';
 import { describeEmbed, describeFilter, describeSchemaChange, describeView } from './describe-view';
-import { parseEmbed } from './embed';
+import type { TEmbedSpec } from './embed';
 
 const PROPERTIES: TProperty[] = [
 	{
@@ -62,9 +62,14 @@ describe('describeView function', () => {
 
 describe('describeEmbed function', () => {
 	it('should name the database and view, then what the block sets', () => {
-		const spec = parseEmbed(
-			'database: Media\nview: Upcoming\ntype: list\nfilter:\n  - property: Status\n    is_empty: true\ngroup_by: none\ncolumns: [Status]'
-		);
+		const spec: TEmbedSpec = {
+			database: 'Media',
+			view: 'Upcoming',
+			type: 'list',
+			filters: [{ property: 'Status', op: 'is_empty', value: null }],
+			isUngrouped: true,
+			columns: ['Status']
+		};
 		expect(describeEmbed(spec, PROPERTIES)).toBe(
 			'Media › Upcoming · List · Status is empty · not grouped · shows Status'
 		);

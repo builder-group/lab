@@ -777,13 +777,16 @@ mod tests {
         use crate::modules::pages::commands::{create_database, duplicate_path};
         let (dir, root) = workspace();
         let books = create_database(root.clone(), "".into(), "Books".into(), None).unwrap();
-        assert_eq!(books, "books");
+        assert_eq!(
+            (books.path.as_str(), books.link.as_str()),
+            ("books", "books")
+        );
         std::fs::write(dir.path().join("books/piranesi.md"), "Halls.\n").unwrap();
         std::fs::create_dir(dir.path().join("books/piranesi")).unwrap();
         std::fs::write(dir.path().join("books/piranesi/cover.png"), [1u8, 2, 3]).unwrap();
         std::fs::create_dir_all(dir.path().join("books/_templates")).unwrap();
         std::fs::write(dir.path().join("books/_templates/review.md"), "Verdict:\n").unwrap();
-        let copy = duplicate_path(root.clone(), books.clone()).unwrap();
+        let copy = duplicate_path(root.clone(), books.path.clone()).unwrap();
         // Under a free name, its title numbered as its name is, so the two read apart
         assert_eq!(copy, "books-2");
         assert_eq!(read(&dir, "books-2/piranesi.md"), "Halls.\n");
@@ -798,7 +801,7 @@ mod tests {
         );
         assert_eq!(read(&dir, "books-2/_templates/review.md"), "Verdict:\n");
         assert_eq!(read(&dir, "books/_templates/review.md"), "Verdict:\n");
-        assert_eq!(duplicate_path(root.clone(), books).unwrap(), "books-3");
+        assert_eq!(duplicate_path(root.clone(), books.path).unwrap(), "books-3");
         std::fs::create_dir(dir.path().join("Plain")).unwrap();
         assert!(duplicate_path(root, "Plain".into()).is_err());
     }

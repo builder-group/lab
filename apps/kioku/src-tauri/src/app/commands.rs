@@ -58,13 +58,14 @@ commands![
     pages::commands::rename_path,
     pages::commands::move_path,
     pages::commands::place_path,
-    pages::commands::page_orders,
     pages::commands::resolve_links,
     pages::commands::backlinks,
     pages::commands::with_link_pointed,
     pages::commands::set_properties,
     pages::commands::with_properties,
     pages::commands::read_page_file,
+    pages::commands::read_settings,
+    pages::commands::describe_settings_change,
     pages::commands::set_favorite,
     pages::commands::set_workspace_name,
     pages::commands::set_property_type,
@@ -115,7 +116,7 @@ commands![
     database::commands::rename_option,
     database::commands::edit_database,
     database::commands::with_view_block,
-    database::commands::plain_property_types,
+    database::commands::read_view_blocks,
     templates::commands::create_from_template,
     templates::commands::start_from_template,
     templates::commands::run_repeats,
@@ -129,6 +130,7 @@ commands![
     index::commands::retired_pages,
     markdown::commands::parse_page,
     markdown::commands::serialize_page,
+    markdown::commands::with_blocks_appended,
     agents::commands::connect_agent,
     agents::commands::agent_setup,
     agents::commands::agents_seen,
@@ -157,9 +159,6 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             closing::AppClosing,
             menu::AppMenu
         ])
-        // The words a view's condition takes in database.yaml and ```kioku-view blocks, and the index's operator for
-        // each, for the window's reading of a block it edits
-        .constant("FILTER_OPERATORS", database::filter_input::operators())
         // What each property type takes in a view: its filter conditions, calculations and grouping
         .constant("PROPERTY_TYPE_RULES", database::property_types::rules())
         // Lists both runtimes read, so the window offers what Rust takes: the relative dates of a date filter, the
@@ -172,8 +171,13 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
         .constant("TEMPLATE_FOLDER", kioku_format::layout::TEMPLATE_FOLDER)
         // The property types a page outside a database can have, which the window offers
         .constant("PLAIN_TYPES", database::definition::PropertyType::PLAIN)
-        // A page's frontmatter keys that aren't its properties, such as `title` and `icon`
+        // A page's frontmatter keys that aren't its properties, such as `title` and `icon`, and the two that are its
+        // own settings, Full width and Lock page
         .constant("PAGE_OWN_KEYS", kioku_format::frontmatter::OWN_KEYS)
+        .constant("FULL_WIDTH_KEY", kioku_format::frontmatter::FULL_WIDTH_KEY)
+        .constant("LOCKED_KEY", kioku_format::frontmatter::LOCKED_KEY)
+        // The report a Notion import writes, which search leaves out
+        .constant("IMPORT_REPORT", import::report_page())
         // A filter's value for the page showing a view
         .constant("THIS_PAGE", kioku_format::views::THIS_PAGE)
         // The layouts a view can have, which the window has one layout for each of

@@ -4,11 +4,16 @@
 //! the file's other keys, comments, order and quotes stay as written. `Op::SetSettings` writes the file's other keys,
 //! such as `name:`, and `Op::SetPropertyType` the types of `properties:`, the same way.
 
+use crate::modules::database::definition::{self, DatabaseProperty};
 use kioku_format::frontmatter::{self, Refusal};
-use serde::Deserialize;
+use kioku_format::versions::TAG_KEY;
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 const KEY: &str = "favorites";
+
+/// The key of the workspace's name
+const NAME: &str = "name";
 
 /// The key of the workspace's property types for pages outside a database, one per name, see
 /// docs/decisions/plain-page-properties.md
@@ -163,9 +168,210 @@ impl Wrapped {
     }
 }
 
+// MARK: - Reading
+
+/// The workspace's settings in `kioku.yaml`, as the window shows them
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspaceSettings {
+    /// `name:`, the workspace's name; its folder's name shows without one
+    pub name: Option<String>,
+    /// `favorites:`, pages by file path and databases by folder, in the sidebar's order
+    pub favorites: Vec<String>,
+    /// `properties:`, the types of the properties of pages outside a database, see `definition::plain_types`
+    pub property_types: Vec<DatabaseProperty>,
+}
+
+/// The settings in the text of a `kioku.yaml`; a file that doesn't read has none
+pub fn settings(text: &str) -> WorkspaceSettings {
+    let read = frontmatter::read(&Wrapped::new(text).text).unwrap_or_default();
+    return WorkspaceSettings {
+        name: name_of(&read),
+        favorites: favorites_of(&read),
+        property_types: definition::plain_types(text),
+    };
+}
+
+fn name_of(settings: &Map<String, Value>) -> Option<String> {
+    let name = settings.get(NAME)?.as_str()?.trim();
+    return (!name.is_empty()).then(|| name.to_string());
+}
+
+fn favorites_of(settings: &Map<String, Value>) -> Vec<String> {
+    return match settings.get(KEY) {
+        Some(Value::Array(list)) => list
+            .iter()
+            .filter_map(|item| item.as_str().map(str::to_string))
+            .collect(),
+        _ => Vec::new(),
+    };
+}
+
+/// What a change to `kioku.yaml` does, for Changes and History to say in words
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase", tag = "kind")]
+pub enum SettingsChange {
+    /// Pages and databases added to or taken out of Favorites, by path
+    Favorites {
+        added: Vec<String>,
+        removed: Vec<String>,
+    },
+    /// The same favorites in another order
+    FavoritesReordered,
+    /// The top level's `order:`, the sidebar's order
+    Order,
+    Name {
+        before: Option<String>,
+        after: Option<String>,
+    },
+    /// The type of a property of pages outside a database, `None` where it has none
+    PropertyType {
+        name: String,
+        before: Option<DatabaseProperty>,
+        after: Option<DatabaseProperty>,
+    },
+    /// Keys Kioku doesn't name, or what `properties:` holds beyond types
+    Other,
+}
+
+/// What the change from `before` to `after`, two texts of `kioku.yaml`, does. Nothing when either doesn't read, or
+/// only comments and formatting changed, which only the YAML shows.
+pub fn describe_change(before: &str, after: &str) -> Vec<SettingsChange> {
+    let read = |text: &str| frontmatter::read(&Wrapped::new(text).text);
+    let (Ok(old), Ok(new)) = (read(before), read(after)) else {
+        return Vec::new();
+    };
+    let mut changes = Vec::new();
+    let (old_favorites, new_favorites) = (favorites_of(&old), favorites_of(&new));
+    let not_in = |list: &[String], other: &[String]| -> Vec<String> {
+        return list
+            .iter()
+            .filter(|p| !other.contains(p))
+            .cloned()
+            .collect();
+    };
+    let added = not_in(&new_favorites, &old_favorites);
+    let removed = not_in(&old_favorites, &new_favorites);
+    if !added.is_empty() || !removed.is_empty() {
+        changes.push(SettingsChange::Favorites { added, removed });
+    } else if old_favorites != new_favorites {
+        changes.push(SettingsChange::FavoritesReordered);
+    }
+    if old.get(kioku_format::order::KEY) != new.get(kioku_format::order::KEY) {
+        changes.push(SettingsChange::Order);
+    }
+    let (old_name, new_name) = (name_of(&old), name_of(&new));
+    if old_name != new_name {
+        changes.push(SettingsChange::Name {
+            before: old_name,
+            after: new_name,
+        });
+    }
+    let types = property_type_changes(before, after);
+    let is_types_only = !types.is_empty() || old.get(PROPERTIES) == new.get(PROPERTIES);
+    changes.extend(types);
+    let known = [TAG_KEY, KEY, kioku_format::order::KEY, NAME, PROPERTIES];
+    let is_other_changed = old
+        .keys()
+        .chain(new.keys())
+        .filter(|key| !known.contains(&key.as_str()))
+        .any(|key| old.get(key) != new.get(key));
+    if is_other_changed || !is_types_only {
+        changes.push(SettingsChange::Other);
+    }
+    return changes;
+}
+
+/// Each property whose type changed, in the order of the file after, then those taken out
+fn property_type_changes(before: &str, after: &str) -> Vec<SettingsChange> {
+    let old = definition::plain_types(before);
+    let new = definition::plain_types(after);
+    let find =
+        |list: &[DatabaseProperty], name: &str| list.iter().find(|p| p.name == name).cloned();
+    let names = new
+        .iter()
+        .chain(old.iter().filter(|p| find(&new, &p.name).is_none()))
+        .map(|p| p.name.clone());
+    return names
+        .filter_map(|name| {
+            let (before, after) = (find(&old, &name), find(&new, &name));
+            return (before != after).then_some(SettingsChange::PropertyType {
+                name,
+                before,
+                after,
+            });
+        })
+        .collect();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_name_favorites_and_property_types() {
+        let read = settings("$kioku: workspace@1\nname: \" Garden \"\nfavorites: [life-hub.md, 7, Projects]\nproperties:\n  Due: date\n");
+        assert_eq!(read.name.as_deref(), Some("Garden"));
+        assert_eq!(read.favorites, ["life-hub.md", "Projects"]);
+        assert_eq!(read.property_types.len(), 1);
+        assert_eq!(settings("name: [unclosed").favorites, Vec::<String>::new());
+        assert_eq!(settings("name: \"  \"\n").name, None);
+    }
+
+    #[test]
+    fn says_a_property_type_change_as_one_rather_than_other_settings() {
+        let before = "$kioku: workspace@1\nproperties:\n  Status: select\n  Due: date\n";
+        let after = "$kioku: workspace@2\nproperties:\n  Status: text\n  Due: date\n";
+
+        let changes = describe_change(before, after);
+
+        assert_eq!(changes.len(), 1);
+        let SettingsChange::PropertyType {
+            name,
+            before,
+            after,
+        } = &changes[0]
+        else {
+            panic!("{changes:?}");
+        };
+        assert_eq!(name, "Status");
+        assert_eq!(
+            before.as_ref().unwrap().kind,
+            definition::PropertyType::Select
+        );
+        assert_eq!(after.as_ref().unwrap().kind, definition::PropertyType::Text);
+    }
+
+    #[test]
+    fn says_favorites_the_order_the_name_and_other_keys() {
+        let before = "favorites: [A.md, B.md]\norder: [A, B]\nname: Old\n";
+        let after = "favorites: [B.md, C.md]\norder: [B, A]\nname: New\ntheme: dark\n";
+
+        assert_eq!(
+            describe_change(before, after),
+            [
+                SettingsChange::Favorites {
+                    added: vec!["C.md".into()],
+                    removed: vec!["A.md".into()]
+                },
+                SettingsChange::Order,
+                SettingsChange::Name {
+                    before: Some("Old".into()),
+                    after: Some("New".into())
+                },
+                SettingsChange::Other
+            ]
+        );
+        assert_eq!(
+            describe_change(
+                "favorites: [A.md, B.md]\n",
+                "favorites: [B.md, A.md] # moved\n"
+            ),
+            [SettingsChange::FavoritesReordered]
+        );
+        assert_eq!(describe_change("name: A # old\n", "name: A\n"), []);
+        assert_eq!(describe_change("name: [unclosed", "name: A\n"), []);
+    }
 
     fn list(paths: &[&str]) -> Vec<Value> {
         return paths.iter().map(|p| Value::String(p.to_string())).collect();

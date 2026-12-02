@@ -39,6 +39,9 @@ pub const CREATED_KEY: &str = "created";
 /// The key of a locked page, `locked: true`, left out otherwise
 pub const LOCKED_KEY: &str = "locked";
 
+/// The key of a page shown at the window's full width, `full_width: true`, left out for the reading width
+pub const FULL_WIDTH_KEY: &str = "full_width";
+
 /// The page's own keys, which say how the page looks or sorts and aren't its properties, in the order a writer
 /// writes them: the format spec's "Frontmatter"
 pub const OWN_KEYS: [&str; 9] = [
@@ -48,7 +51,7 @@ pub const OWN_KEYS: [&str; 9] = [
     "cover_position",
     order::KEY,
     CREATED_KEY,
-    "full_width",
+    FULL_WIDTH_KEY,
     LOCKED_KEY,
     ALIASES_KEY,
 ];

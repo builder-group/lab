@@ -6,9 +6,9 @@ use crate::common::{format_words, KiokuError};
 use crate::environment::workspace::root;
 use crate::modules::files;
 use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Wrote};
-use crate::modules::pages::favorites::TypeChange;
+use crate::modules::pages::favorites;
+use crate::modules::pages::favorites::{SettingsChange, TypeChange, WorkspaceSettings};
 use crate::modules::pages::resolve::{self, Backlink, LinkTarget};
-use crate::modules::pages::{favorites, order};
 use kioku_format::frontmatter;
 use kioku_format::layout::SETTINGS_FILE;
 use serde::{Deserialize, Serialize};
@@ -141,7 +141,21 @@ pub fn remove_path(root_path: String, path: String) -> Result<Vec<String>, Kioku
     };
 }
 
-/// Makes a page in `folder` with `text` and returns its path: named for `title` as every writer names pages
+/// A page or database just made: its path, and how a link names it, `kioku_format::links::target_for`
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+pub struct Created {
+    pub path: String,
+    pub link: String,
+}
+
+impl Created {
+    fn at(path: String) -> Created {
+        let link = kioku_format::links::target_for(&path);
+        return Created { path, link };
+    }
+}
+
+/// Makes a page in `folder` with `text` and returns its path and link: named for `title` as every writer names pages
 /// (`kioku_format::names::file_name`), with `-2` added when that name or its folder of subpages is taken there.
 /// Given `last_among`, the rest of the folder as the sidebar shows it, the page goes last there, see
 /// `Op::Create`.
@@ -153,7 +167,7 @@ pub fn create_page(
     title: String,
     text: String,
     last_among: Option<Vec<String>>,
-) -> Result<String, KiokuError> {
+) -> Result<Created, KiokuError> {
     let op = Op::Create {
         folder,
         title,
@@ -161,12 +175,12 @@ pub fn create_page(
         last_among,
     };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Added(path) => Ok(path),
+        Done::Added(path) => Ok(Created::at(path)),
         _ => Err(KiokuError::from("The page wasn't made")),
     };
 }
 
-/// Makes a database in `folder` and returns its folder's path, named for `title` as a page is, with `-2` added when
+/// Makes a database in `folder` and returns its folder's path and link, named for `title` as a page is, with `-2` added when
 /// that is taken there: a `database.yaml` with no property but the title, and one table view, see
 /// `Op::CreateDatabase`. Given `last_among`, it goes last in the folder like `create_page`'s page.
 #[tauri::command(async)]
@@ -176,14 +190,14 @@ pub fn create_database(
     folder: String,
     title: String,
     last_among: Option<Vec<String>>,
-) -> Result<String, KiokuError> {
+) -> Result<Created, KiokuError> {
     let op = Op::CreateDatabase {
         folder,
         title,
         last_among,
     };
     return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Added(path) => Ok(path),
+        Done::Added(path) => Ok(Created::at(path)),
         _ => Err(KiokuError::from("The database wasn't made")),
     };
 }
@@ -253,15 +267,6 @@ pub fn place_path(
     return relocated(apply::apply_one(&root(&root_path)?, &Author::You, op)?);
 }
 
-/// The order of every folder whose pages were put in one, by folder, `""` for the top level, see `pages::order`
-#[tauri::command(async)]
-#[specta::specta]
-pub fn page_orders(
-    root_path: String,
-) -> Result<std::collections::HashMap<String, Vec<String>>, KiokuError> {
-    return Ok(order::all(&root(&root_path)?));
-}
-
 fn relocated(done: Done) -> Result<Relocated, KiokuError> {
     return match done {
         Done::Moved(relocated) => Ok(relocated),
@@ -320,6 +325,30 @@ pub fn set_favorite(
         .into_iter()
         .filter_map(|item| item.as_str().map(str::to_string))
         .collect());
+}
+
+/// The workspace's name, Favorites and property types from `kioku.yaml`, none without the file, see
+/// `favorites::settings`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_settings(root_path: String) -> Result<WorkspaceSettings, KiokuError> {
+    let root = root(&root_path)?;
+    let text = match files::resolve(&root, SETTINGS_FILE) {
+        Ok(path) if path.is_file() => files::read(&root, SETTINGS_FILE)?,
+        _ => String::new(),
+    };
+    return Ok(favorites::settings(&text));
+}
+
+/// What a change of `kioku.yaml` from `before` to `after` does, for Changes and History, see
+/// `favorites::describe_change`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn describe_settings_change(
+    before: String,
+    after: String,
+) -> Result<Vec<SettingsChange>, KiokuError> {
+    return Ok(favorites::describe_change(&before, &after));
 }
 
 /// Names the workspace with `name:` in `kioku.yaml`, which the sidebar and Settings show. An empty name takes the

@@ -1,19 +1,19 @@
 import React from 'react';
 import { ArrowRightIcon, Button } from '@/components';
-import { commands } from '@/environment';
+import { commands, type SettingsChange, type ViewBlock, type ViewPart } from '@/environment';
 import { cn } from '@/lib';
-// Note: imported directly, since the database module's barrel reaches back to this one
 import {
 	allProperties,
 	describeEmbed,
+	describeProperty,
 	describeSchemaChange,
-	parseEmbed,
-	parseEmbedTabs,
 	useDatabaseFolders,
 	useDatabaseSchemas,
-	type TSchemaChange
+	type TEmbedSpec,
+	type TSchemaChange,
+	type TViewBlock
 } from '../../database';
-import { describeSettingsChange, parentPath, useWorkspace } from '../../workspace';
+import { parentPath, useWorkspace } from '../../workspace';
 import { DiffView } from './DiffView';
 
 /**
@@ -21,10 +21,10 @@ import { DiffView } from './DiffView';
  * after, with its YAML behind Show YAML
  */
 export const ViewBlockChange: React.FC<TViewBlockChangeProps> = (props) => {
-	const { before, after } = props;
-	const words = useViewWords([before, after]);
-	const old = words(before);
-	const next = words(after);
+	const { before, after, view } = props;
+	const words = useViewWords([view.before, view.after]);
+	const old = words(view.before);
+	const next = words(view.after);
 	const label = old == null ? 'Adds a linked view' : next == null ? 'Removes a linked view' : null;
 	return (
 		<Explained before={before} after={after}>
@@ -38,31 +38,31 @@ interface TViewBlockChangeProps {
 	/** The whole block with its fence lines, or '' when it is new or removed */
 	before: string;
 	after: string;
+	/** The block before and now as Rust reads it */
+	view: ViewPart;
 }
 
 /**
  * Reads one of `blocks` in words, "Media › Inbox · Gallery · Date is within next 7 days", each tab of a block with
- * tabs by its name and joined by "; ", `null` for ''
+ * tabs by its name and joined by "; ", `null` for no block
  */
-function useViewWords(blocks: string[]): (block: string) => string | null {
+function useViewWords(blocks: (ViewBlock | null)[]): (block: ViewBlock | null) => string | null {
 	const schemas = useDatabaseSchemas();
-	const tabsOf = (block: string) => {
-		const source = blockSource(block);
-		return parseEmbedTabs(source) ?? [{ name: null, spec: parseEmbed(source) }];
-	};
+	const tabsOf = (block: ViewBlock): { name: string | null; view: TEmbedSpec }[] =>
+		(block as TViewBlock).tabs ?? [{ name: null, view: (block as TViewBlock).view }];
 	const named = useDatabaseFolders(
-		blocks.flatMap((block) => (block === '' ? [] : tabsOf(block).map((t) => t.spec.database))),
+		blocks.flatMap((block) => (block == null ? [] : tabsOf(block).map((t) => t.view.database))),
 		schemas
 	);
 	return (block) => {
-		if (block === '') {
+		if (block == null) {
 			return null;
 		}
 		return tabsOf(block)
-			.map(({ name, spec }) => {
-				const folder = spec.database == null ? null : (named?.get(spec.database) ?? null);
+			.map(({ name, view }) => {
+				const folder = view.database == null ? null : (named?.get(view.database) ?? null);
 				const schema = folder == null ? null : schemas.get(folder);
-				return describeEmbed(spec, schema == null ? [] : allProperties(schema), name);
+				return describeEmbed(view, schema == null ? [] : allProperties(schema), name);
 			})
 			.join('; ');
 	};
@@ -163,13 +163,40 @@ const SchemaChangeLine: React.FC<{ change: TSchemaChange }> = (props) => {
 };
 
 /**
- * A kioku.yaml change in words, "Favorites changed" with what was added or removed, "Sidebar order changed" or the
- * workspace's new name, with its YAML behind Show YAML
+ * A kioku.yaml change in words, "Favorites changed" with what was added or removed, "Sidebar order changed", the
+ * workspace's new name or a property's new type, with its YAML behind Show YAML. Rust says what changed
+ * (`describe_settings_change`); this says it in words.
  */
 export const SettingsChanges: React.FC<{ before: string; after: string }> = (props) => {
 	const { before, after } = props;
 	const workspace = useWorkspace();
-	const changes = describeSettingsChange(before, after, (path) => workspace.tree.pageTitle(path));
+	const [read, setRead] = React.useState<{ key: string; changes: SettingsChange[] } | null>(null);
+	const key = JSON.stringify([before, after]);
+
+	React.useEffect(() => {
+		let isCurrent = true;
+		void commands
+			.describeSettingsChange(before, after)
+			.catch((error: unknown) => {
+				console.error(error);
+				return [];
+			})
+			.then((changes) => {
+				if (isCurrent) {
+					setRead({ key, changes });
+				}
+			});
+		return () => {
+			isCurrent = false;
+		};
+	}, [key, before, after]);
+
+	if (read?.key !== key) {
+		return null;
+	}
+	const changes = read.changes.map((change) =>
+		settingsWords(change, (path) => workspace.tree.pageTitle(path))
+	);
 	if (!changes.length) {
 		// Only comments or formatting changed, which only the YAML shows
 		return <DiffView before={before} after={after} />;
@@ -200,6 +227,45 @@ export const SettingsChanges: React.FC<{ before: string; after: string }> = (pro
 		</Explained>
 	);
 };
+
+interface TSettingsWords {
+	/** "Favorites changed", "Favorites reordered", "Sidebar order changed", "Workspace name" */
+	label: string;
+	/** Pages and databases the change adds to or removes from a list, by title */
+	added?: string[];
+	removed?: string[];
+	/** What a value was and becomes, such as the workspace's name */
+	before?: string | null;
+	after?: string | null;
+}
+
+function settingsWords(
+	change: SettingsChange,
+	pageTitle: (path: string) => string
+): TSettingsWords {
+	switch (change.kind) {
+		case 'favorites':
+			return {
+				label: 'Favorites changed',
+				added: change.added.map(pageTitle),
+				removed: change.removed.map(pageTitle)
+			};
+		case 'favoritesReordered':
+			return { label: 'Favorites reordered' };
+		case 'order':
+			return { label: 'Sidebar order changed' };
+		case 'name':
+			return { label: 'Workspace name', before: change.before, after: change.after };
+		case 'propertyType':
+			return {
+				label: `Property “${change.name}”`,
+				before: change.before == null ? null : describeProperty(change.before),
+				after: change.after == null ? null : describeProperty(change.after)
+			};
+		case 'other':
+			return { label: 'Other settings changed' };
+	}
+}
 
 /** A change in words, with its raw text one click away */
 const Explained: React.FC<{ before: string; after: string; children: React.ReactNode }> = (
@@ -257,8 +323,3 @@ const BeforeAfter: React.FC<{ before: string | null; after: string | null }> = (
 		</div>
 	);
 };
-
-/** A view block's YAML, without its fence lines */
-function blockSource(block: string): string {
-	return block.replace(/^```kioku-view[^\n]*\n/, '').replace(/\n?```\s*$/, '');
-}

@@ -975,7 +975,7 @@ fn order_groups(
     for option in options.unwrap_or_default() {
         let matches = |v: &Value| match (v, &option) {
             (Value::String(a), Value::String(b)) => {
-                crate::common::text::fold(a) == crate::common::text::fold(b)
+                kioku_format::text::fold(a) == kioku_format::text::fold(b)
             }
             (Value::Number(n), Value::Bool(b)) => (n.as_i64() == Some(1)) == *b,
             _ => false,
@@ -1001,7 +1001,7 @@ fn order_groups(
     if let Some(descending) = descending {
         let text = |g: &RowGroup| -> String {
             return match &g.value {
-                Value::String(s) => crate::common::text::fold(s),
+                Value::String(s) => kioku_format::text::fold(s),
                 other => other.to_string(),
             };
         };

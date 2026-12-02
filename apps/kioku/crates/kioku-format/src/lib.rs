@@ -18,6 +18,7 @@
 //! - [`dates`]: a date property's value as a row stores it
 //! - [`layout`]: the names of the format's own files and folders
 //! - [`order`]: a folder's `order:` list
+//! - [`text`]: text compared without case or accents, as filters and option lists compare it
 //!
 //! ```
 //! use kioku_format::{frontmatter, names, title};
@@ -47,6 +48,7 @@ pub mod layout;
 pub mod links;
 pub mod names;
 pub mod order;
+pub mod text;
 pub mod title;
 pub mod versions;
 pub mod views;

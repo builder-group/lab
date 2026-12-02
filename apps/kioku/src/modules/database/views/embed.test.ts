@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_VIEW, type TView } from '../database';
 import { testSchema } from '../test-schema';
-import { blockChange, embedChange, embedView, parseEmbed, parseEmbedTabs } from './embed';
+import { blockChange, embedChange, embedView, type TEmbedSpec } from './embed';
 
 const SCHEMA = testSchema(
 	[
@@ -17,40 +17,15 @@ const SCHEMA = testSchema(
 	]
 );
 
-describe('parseEmbed function', () => {
-	it('should read the database, view, layout, filter and sort', () => {
-		const spec = parseEmbed(
-			'database: Actions\nview: Open\ntype: list\nfilter:\n  - property: Week\n    contains: $this\nsort:\n  - property: Status\n    order: descending'
-		);
-		expect(spec).toEqual({
-			database: 'Actions',
-			view: 'Open',
-			type: 'list',
-			filters: { filters: [{ property: 'Week', op: 'contains', value: '$this' }] },
-			sorts: [{ property: 'Status', descending: true }]
-		});
-	});
-
-	it('should read a board with hidden groups and its dragged order', () => {
-		const spec = parseEmbed(
-			'database: Projects\ntype: board\ngroup_by:\n  property: Status\n  hidden: [Done, null]\norder: [Kiln, Shed]'
-		);
-		expect(spec.type).toBe('board');
-		expect(spec.groupBy).toEqual({ property: 'Status', hideEmpty: false, hidden: ['Done', null] });
-		expect(spec.order).toEqual(['Kiln', 'Shed']);
-		expect(embedView(spec, []).order).toEqual(['Kiln', 'Shed']);
-	});
-
-	it('should read an empty or broken block as one without a database', () => {
-		expect(parseEmbed('').database).toBeNull();
-		expect(parseEmbed('database: [unclosed').database).toBeNull();
-	});
-});
+// A block's view as Rust reads it (`read_view_blocks`), with what a test sets
+function spec(own: Partial<TEmbedSpec>): TEmbedSpec {
+	return { database: 'Actions', view: null, filters: [], isUngrouped: false, ...own };
+}
 
 describe('embedView function', () => {
 	it('should add the block’s filters to the saved view’s and keep its sort', () => {
 		const view = embedView(
-			parseEmbed('view: Open\nfilter:\n  - property: Week\n    contains: $this'),
+			spec({ view: 'Open', filters: [{ property: 'Week', op: 'contains', value: '$this' }] }),
 			SCHEMA.views
 		);
 		expect(view.filters).toEqual([
@@ -62,12 +37,19 @@ describe('embedView function', () => {
 
 	it('should show all rows without a view and replace the sort when the block has one', () => {
 		const view = embedView(
-			parseEmbed('sort:\n  - property: Status\n    order: descending'),
+			spec({ sorts: [{ property: 'Status', descending: true }] }),
 			SCHEMA.views
 		);
 		expect(view.name).toBe('All');
 		expect(view.filters).toEqual([]);
 		expect(view.sorts).toEqual([{ property: 'Status', descending: true }]);
+	});
+
+	it('should show a board’s dragged order', () => {
+		expect(embedView(spec({ type: 'board', order: ['Kiln', 'Shed'] }), []).order).toEqual([
+			'Kiln',
+			'Shed'
+		]);
 	});
 });
 
@@ -84,24 +66,19 @@ describe('blockChange function', () => {
 		});
 	});
 
-	it('should keep column widths dragged in the block over the saved view’s, in whole px', () => {
+	it('should keep column widths dragged in the block over the saved view’s', () => {
 		const saved: TView = { ...DEFAULT_VIEW, name: 'Table', widths: { Name: 240, Status: 120 } };
-		const current = embedView(parseEmbed('database: Actions\nview: Table'), [saved]);
+		const current = embedView(spec({ view: 'Table' }), [saved]);
 		const change = embedChange(
 			current,
 			{ ...current, widths: { ...current.widths, Status: 180 } },
 			saved
 		);
 		expect(change).toEqual({ widths: { Status: 180 } });
-		expect(
-			embedView(parseEmbed('database: Actions\nview: Table\nwidths:\n  Status: 180'), [saved])
-				.widths
-		).toEqual({
+		expect(embedView(spec({ view: 'Table', widths: { Status: 180 } }), [saved]).widths).toEqual({
 			Name: 240,
 			Status: 180
 		});
-		expect(parseEmbed('widths:\n  Name: wide\n  Status: 99.5').widths).toBeUndefined();
-		expect(parseEmbed('database: Actions\nlimit: lots').limit).toBeUndefined();
 	});
 });
 
@@ -120,19 +97,19 @@ describe('embedded grouping and columns', () => {
 	);
 
 	it('should replace the saved view’s grouping and columns, or turn grouping off', () => {
-		const spec = parseEmbed(
-			'view: Board\ngroup_by:\n  property: Status\n  hide_empty: true\ncolumns: []'
-		);
-		expect(spec.groupBy).toEqual({ property: 'Status', hideEmpty: true });
-		expect(spec.columns).toEqual([]);
-		expect(embedView(spec, GROUPED.views)).toMatchObject({
+		const own = spec({
+			view: 'Board',
 			groupBy: { property: 'Status', hideEmpty: true },
 			columns: []
 		});
-		const off = embedView(parseEmbed('view: Board\ngroup_by: none'), GROUPED.views);
+		expect(embedView(own, GROUPED.views)).toMatchObject({
+			groupBy: { property: 'Status', hideEmpty: true },
+			columns: []
+		});
+		const off = embedView(spec({ view: 'Board', isUngrouped: true }), GROUPED.views);
 		expect(off.groupBy).toBeUndefined();
 		expect(off.columns).toEqual(['Status']);
-		expect(embedView(parseEmbed('view: Board'), GROUPED.views).groupBy).toEqual({
+		expect(embedView(spec({ view: 'Board' }), GROUPED.views).groupBy).toEqual({
 			property: 'Status',
 			hideEmpty: false
 		});
@@ -140,7 +117,7 @@ describe('embedded grouping and columns', () => {
 
 	it('should write only what the editors changed, and drop what matches the saved view', () => {
 		const saved = GROUPED.views[0] ?? DEFAULT_VIEW;
-		const current = embedView(parseEmbed('view: Board\ncolumns: []'), GROUPED.views);
+		const current = embedView(spec({ view: 'Board', columns: [] }), GROUPED.views);
 		expect(embedChange(current, { ...current, groupBy: undefined }, saved)).toEqual({
 			groupBy: 'none'
 		});
@@ -150,29 +127,5 @@ describe('embedded grouping and columns', () => {
 		expect(
 			embedChange(current, { ...current, sorts: [{ property: 'Status', descending: true }] }, saved)
 		).toEqual({ sorts: [{ property: 'Status', descending: true }] });
-	});
-});
-
-describe('embedded tabs', () => {
-	const TABS = [
-		'database: Actions',
-		'tabs:',
-		'  - name: Open',
-		'    view: Open # the usual',
-		'  - type: board',
-		'    group_by: Status',
-		'  - database: Notes',
-		'  - name: Open'
-	].join('\n');
-
-	it('should read each tab with the block’s database unless it names its own', () => {
-		const tabs = parseEmbedTabs(TABS);
-		expect(tabs?.map((t) => [t.name, t.spec.database, t.spec.view, t.spec.type])).toEqual([
-			['Open', 'Actions', 'Open', undefined],
-			['Actions', 'Actions', null, 'board'],
-			['Notes', 'Notes', null, undefined],
-			['Open 2', 'Actions', null, undefined]
-		]);
-		expect(parseEmbedTabs('database: Actions\nview: Open')).toBeNull();
 	});
 });

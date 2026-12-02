@@ -1,10 +1,8 @@
-import { parse } from 'yaml';
-import { FILTER_OPERATORS, VIEW_TYPES, type ViewBlockChange } from '@/environment';
+import React from 'react';
+import { commands, type BlockTab, type BlockView, type ViewBlockChange } from '@/environment';
 import {
 	DEFAULT_VIEW,
-	type TFilter,
 	type TFilterGroup,
-	type TFilterNode,
 	type TGroupBy,
 	type TSort,
 	type TView,
@@ -13,217 +11,46 @@ import {
 import { layoutOf } from '../layouts';
 
 /**
- * A ` ```kioku-view ` block: a database's saved view shown in a page, with this block's own filters added and its
- * sort, layout, grouping, columns and dragged order replacing the view's. See
- * crates/kioku-markdown/SPEC.md, "View".
+ * One view of a ` ```kioku-view ` block: a database's saved view shown in a page, with this block's own filters
+ * added and its sort, layout, grouping, columns and dragged order replacing the view's, as Rust reads the block
+ * (`read_view_blocks`). See crates/kioku-markdown/SPEC.md, "View".
  */
-export interface TEmbedSpec {
-	/** The database folder, or its name when only one database has it */
-	database: string | null;
-	/** A saved view's name; all rows without one */
-	view: string | null;
-	type?: TViewType;
-	/** This block's own filters and `any:` / `all:` groups */
-	filters: Pick<TView, 'filters' | 'groups'>;
-	sorts?: TSort[];
-	/** `null` for `group_by: none`, which turns the view's grouping off */
-	groupBy?: TGroupBy | null;
-	columns?: string[];
-	order?: string[];
-	/** Columns dragged to a width of their own, in px by property name */
-	widths?: Record<string, number>;
-	/** Rows shown before "Load more", which adds as many again; the embed's default when left out */
-	limit?: number;
-}
-
-export function parseEmbed(source: string): TEmbedSpec {
-	return readSpec(loadBlock(source));
-}
+export type TEmbedSpec = Omit<BlockView, 'groups'> & { groups?: TFilterGroup[] | null };
 
 /** A tab of a block with `tabs:`: its label and the view it shows */
-export interface TEmbedTab {
-	name: string;
-	spec: TEmbedSpec;
+export type TEmbedTab = Omit<BlockTab, 'view'> & { view: TEmbedSpec };
+
+/** A view block as Rust reads it: the block as one view, and its tabs when it has `tabs:` */
+export interface TViewBlock {
+	view: TEmbedSpec;
+	tabs?: TEmbedTab[];
 }
 
 /**
- * The tabs of a block that has `tabs:`, like a Notion linked view's, or `null` for a block of one view. Each tab
- * holds the keys of a one-view block and `name`, its label; a tab without `database:` shows the block's. A tab
- * without a name is called by its view, else by its database. Two tabs of one name are told apart with ` 2`, since
- * the view bar picks tabs by name.
+ * The blocks of `sources`, each a block's YAML, as Rust reads them, in their order; `null` until the first are read.
+ * While other sources are read, the blocks read last stay, so a block the person changes keeps showing until Rust
+ * answers its new text.
  */
-export function parseEmbedTabs(source: string): TEmbedTab[] | null {
-	const loaded = loadBlock(source);
-	const list = loaded['tabs'];
-	if (!Array.isArray(list)) {
-		return null;
-	}
-	const shared = loaded['database'];
-	const taken = new Set<string>();
-	return (list as unknown[]).map((item) => {
-		const tab = asRecord(item) ?? {};
-		const spec = readSpec(tab['database'] == null ? { ...tab, database: shared } : tab);
-		const written = tab['name'];
-		const base =
-			(typeof written === 'string' && written.trim()) ||
-			spec.view ||
-			spec.database?.split('/').pop() ||
-			'View';
-		let name = base;
-		for (let n = 2; taken.has(name); n++) {
-			name = `${base} ${String(n)}`;
-		}
-		taken.add(name);
-		return { name, spec };
-	});
-}
+export function useViewBlocks(sources: readonly string[]): TViewBlock[] | null {
+	const key = JSON.stringify(sources);
+	const [read, setRead] = React.useState<TViewBlock[] | null>(null);
 
-function loadBlock(source: string): Record<string, unknown> {
-	try {
-		const value: unknown = parse(source, { schema: 'core' });
-		return asRecord(value) ?? {};
-	} catch {
-		// A block halfway through a hand edit shows the database picker
-		return {};
-	}
-}
-
-function readSpec(loaded: Record<string, unknown>): TEmbedSpec {
-	const text = (key: string): string | null => {
-		const value = loaded[key];
-		return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
-	};
-	const parsed = readBlockView(loaded);
-	const spec: TEmbedSpec = {
-		database: text('database'),
-		view: text('view'),
-		filters: {
-			filters: parsed.filters,
-			...(parsed.groups != null ? { groups: parsed.groups } : {})
-		}
-	};
-	if (parsed.type != null) {
-		spec.type = parsed.type;
-	}
-	if (Array.isArray(loaded['sort'])) {
-		spec.sorts = parsed.sorts;
-	}
-	if (loaded['group_by'] === 'none') {
-		spec.groupBy = null;
-	} else if (parsed.groupBy != null) {
-		spec.groupBy = parsed.groupBy;
-	}
-	if (parsed.columns != null) {
-		spec.columns = parsed.columns;
-	}
-	if (parsed.order != null) {
-		spec.order = parsed.order;
-	}
-	if (parsed.widths != null) {
-		spec.widths = parsed.widths;
-	}
-	const limit = loaded['limit'];
-	if (typeof limit === 'number' && Number.isInteger(limit) && limit > 0) {
-		spec.limit = limit;
-	}
-	return spec;
-}
-
-/*
- * The block's own view settings, read like `read_view` in `src-tauri/src/modules/database/definition.rs` reads a
- * saved view, with its operator words from there. Note: the block is read here, synchronously, because its edits
- * are worked out from what it shows as the person types; database.yaml's views come from Rust, and Rust checks a
- * block (`definition::check_block`) for agents. Moves to Rust with the database view block.
- */
-function readBlockView(loaded: Record<string, unknown>): TView {
-	const view: TView = { name: '', filters: [], sorts: [] };
-	const type = loaded['type'];
-	if (typeof type === 'string' && VIEW_TYPES.includes(type as TViewType)) {
-		view.type = type as TViewType;
-	}
-	// `filter:` is a list, and a lone `any:` or `all:` group counts as a list of one
-	const filter = loaded['filter'];
-	const items: unknown[] = Array.isArray(filter) ? filter : filter != null ? [filter] : [];
-	const groups: TFilterGroup[] = [];
-	for (const node of items.flatMap(readFilter)) {
-		if ('op' in node) {
-			view.filters.push(node);
-		} else {
-			groups.push(node);
-		}
-	}
-	if (groups.length > 0) {
-		view.groups = groups;
-	}
-	const sort = loaded['sort'];
-	view.sorts = (Array.isArray(sort) ? (sort as unknown[]) : []).flatMap((value): TSort[] => {
-		const s = asRecord(value);
-		return typeof s?.['property'] === 'string'
-			? [{ property: s['property'], descending: s['order'] === 'descending' }]
-			: [];
-	});
-	// `group_by: Status` is short for `group_by: { property: Status }`
-	const groupBy = loaded['group_by'];
-	const group = typeof groupBy === 'string' ? { property: groupBy } : asRecord(groupBy);
-	if (typeof group?.['property'] === 'string' && group['property'] !== 'none') {
-		const hidden = group['hidden'];
-		view.groupBy = {
-			property: group['property'],
-			hideEmpty: group['hide_empty'] === true,
-			...(Array.isArray(hidden) ? { hidden: hidden as unknown[] } : {}),
-			...(group['show_no_value'] === true ? { showNoValue: true } : {})
+	React.useEffect(() => {
+		let isCurrent = true;
+		void commands
+			.readViewBlocks(JSON.parse(key) as string[])
+			.then((blocks) => {
+				if (isCurrent) {
+					setRead(blocks as TViewBlock[]);
+				}
+			})
+			.catch((error: unknown) => console.error(error));
+		return () => {
+			isCurrent = false;
 		};
-	}
-	const columns = loaded['columns'];
-	if (Array.isArray(columns)) {
-		view.columns = columns.map(String);
-	}
-	const order = loaded['order'];
-	if (Array.isArray(order)) {
-		view.order = order.map(String);
-	}
-	// Whole px only, as Rust's `read_view` reads them
-	const widths = Object.entries(asRecord(loaded['widths']) ?? {}).filter(
-		(entry): entry is [string, number] => Number.isInteger(entry[1]) && (entry[1] as number) > 0
-	);
-	if (widths.length > 0) {
-		view.widths = Object.fromEntries(widths);
-	}
-	return view;
-}
+	}, [key]);
 
-function readFilter(value: unknown): TFilterNode[] {
-	const f = asRecord(value);
-	if (f == null) {
-		return [];
-	}
-	for (const key of ['any', 'all'] as const) {
-		const list = f[key];
-		if (Array.isArray(list)) {
-			const nodes = (list as unknown[]).flatMap(readFilter);
-			return [key === 'any' ? { any: nodes } : { all: nodes }];
-		}
-	}
-	const property = f['property'];
-	const found = FILTER_OPERATORS.find(([word]) => word in f);
-	if (typeof property !== 'string' || found == null) {
-		return [];
-	}
-	const [word, op] = found;
-	const written = f[word];
-	// `is_empty: false` reads as "is not empty"
-	if (op === 'is_empty' || op === 'is_not_empty') {
-		const isEmpty = op === 'is_empty' && written !== false;
-		return [{ property, op: isEmpty ? 'is_empty' : 'is_not_empty', value: null }];
-	}
-	const condition: TFilter = { property, op, value: written };
-	return [condition];
-}
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-	return value != null && typeof value === 'object' && !Array.isArray(value)
-		? (value as Record<string, unknown>)
-		: null;
+	return read;
 }
 
 /**
@@ -234,12 +61,12 @@ export function embedView(spec: TEmbedSpec, views: TView[]): TView {
 	const saved =
 		spec.view == null ? DEFAULT_VIEW : (views.find((v) => v.name === spec.view) ?? DEFAULT_VIEW);
 	const { groupBy: savedGroupBy, ...rest } = saved;
-	const groupBy = spec.groupBy === undefined ? savedGroupBy : spec.groupBy;
-	const groups = [...(saved.groups ?? []), ...(spec.filters.groups ?? [])];
+	const groupBy = spec.isUngrouped ? null : (spec.groupBy ?? savedGroupBy);
+	const groups = [...(saved.groups ?? []), ...(spec.groups ?? [])];
 	return {
 		...rest,
 		...(spec.type != null ? { type: spec.type } : {}),
-		filters: [...saved.filters, ...spec.filters.filters],
+		filters: [...saved.filters, ...spec.filters],
 		...(groups.length ? { groups } : {}),
 		sorts: spec.sorts ?? saved.sorts,
 		...(groupBy != null ? { groupBy } : {}),

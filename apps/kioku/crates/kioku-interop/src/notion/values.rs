@@ -438,18 +438,8 @@ pub fn infer(values: &[&str]) -> Inferred {
 /// Options alphabetically, like Notion lists them when it has no order to go by
 fn sorted_options(uses: BTreeMap<String, usize>) -> Vec<String> {
     let mut options: Vec<String> = uses.into_keys().filter(|k| !k.is_empty()).collect();
-    options.sort_by_key(|o| loose(o));
+    options.sort_by_key(|o| kioku_format::text::fold(o));
     options
-}
-
-/// Text without case or accents, as Kioku sorts options: `Ödön` next to `Odon`
-fn loose(text: &str) -> String {
-    use unicode_normalization::char::is_combining_mark;
-    use unicode_normalization::UnicodeNormalization;
-    text.nfd()
-        .filter(|c| !is_combining_mark(*c))
-        .flat_map(char::to_lowercase)
-        .collect()
 }
 
 /// Notion's status property exports like a select. These names suggest one.

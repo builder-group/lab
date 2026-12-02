@@ -10,26 +10,31 @@ vi.mock('@/environment', async (importOriginal) => {
 			listFiles: vi.fn(),
 			pageIcons: vi.fn(),
 			pageTitles: vi.fn(),
-			pageOrders: vi.fn(),
-			plainPropertyTypes: vi.fn(),
-			readText: vi.fn()
+			readSettings: vi.fn()
 		}
 	};
 });
 
 const listFiles = vi.mocked(commands.listFiles);
+const NO_SETTINGS = { name: null, favorites: [], propertyTypes: [] };
 
 function page(path: string): FileEntry {
-	return { path, isDir: false, kind: 'page', companion: null, isHidden: false };
+	return {
+		path,
+		isDir: false,
+		kind: 'page',
+		companion: null,
+		isHidden: false,
+		link: null,
+		templateOf: null
+	};
 }
 
 describe('FileTree class', () => {
 	beforeEach(() => {
 		vi.mocked(commands.pageIcons).mockResolvedValue({});
 		vi.mocked(commands.pageTitles).mockResolvedValue({});
-		vi.mocked(commands.pageOrders).mockResolvedValue({});
-		vi.mocked(commands.plainPropertyTypes).mockResolvedValue([]);
-		vi.mocked(commands.readText).mockResolvedValue('');
+		vi.mocked(commands.readSettings).mockResolvedValue(NO_SETTINGS);
 		listFiles.mockReset();
 	});
 
@@ -91,9 +96,10 @@ describe('FileTree class', () => {
 
 	it('should name the workspace by kioku.yaml, else by its folder', async () => {
 		const tree = new FileTree('/workspace', 'Workspace', () => {});
-		const settings = { ...page('kioku.yaml'), kind: 'attachment' as const };
-		listFiles.mockResolvedValueOnce([settings]).mockResolvedValueOnce([]);
-		vi.mocked(commands.readText).mockResolvedValue('name: Garden club\n');
+		listFiles.mockResolvedValue([]);
+		vi.mocked(commands.readSettings)
+			.mockResolvedValueOnce({ ...NO_SETTINGS, name: 'Garden club' })
+			.mockResolvedValueOnce(NO_SETTINGS);
 
 		await tree.refresh();
 		const named = tree.$name.get();

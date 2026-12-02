@@ -30,9 +30,9 @@ import {
 	blockChange,
 	embedChange,
 	embedView,
-	parseEmbed,
-	parseEmbedTabs,
+	useViewBlocks,
 	type TEmbedChange,
+	type TEmbedSpec,
 	type TEmbedTab
 } from './embed';
 import { ViewBar } from './ViewBar';
@@ -48,6 +48,9 @@ export const EmbeddedView: React.FC<TEmbeddedViewProps> = (props) => (
 		<EmbeddedViewContent {...props} />
 	</EmbedErrorBoundary>
 );
+
+// What a block shows before Rust first reads it
+const UNREAD: TEmbedSpec = { database: null, view: null, filters: [], isUngrouped: false };
 
 // The tab of every row without a saved view's settings, shown when no saved view shows every row
 const ALL_LABEL = 'All';
@@ -72,14 +75,15 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const { source, thisPath, readOnly, isSelected = false, onSourceChange, onRemove } = props;
 	const workspace = useWorkspace();
 	const schemas = useDatabaseSchemas();
-	const tabs = React.useMemo(() => parseEmbedTabs(source), [source]);
+	// Rust reads the block; a change shows the block read last until it answers
+	const block = useViewBlocks([source])?.[0] ?? null;
+	const tabs = block?.tabs ?? null;
 	const [tabIndex, selectTab] = useShownTab(thisPath, tabs);
-	const single = React.useMemo(() => parseEmbed(source), [source]);
 	const tab = tabs?.[tabIndex] ?? null;
-	const spec = tab?.spec ?? single;
+	const spec = tab?.view ?? block?.view ?? UNREAD;
 	const folders = React.useMemo(() => [...schemas.keys()].sort(), [schemas]);
 	const named = useDatabaseFolders(
-		[spec.database, ...(tabs ?? []).map((t) => t.spec.database)],
+		[spec.database, ...(tabs ?? []).map((t) => t.view.database)],
 		schemas
 	);
 	const folder = folderOf(spec.database, named);
@@ -145,6 +149,9 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		});
 	};
 
+	if (block == null) {
+		return null;
+	}
 	if (folder == null || schema == null) {
 		return (
 			<DatabasePicker
@@ -169,8 +176,8 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const local: TView = {
 		...shown,
 		name: viewLabel,
-		filters: spec.filters.filters,
-		...(spec.filters.groups != null ? { groups: spec.filters.groups } : {})
+		filters: spec.filters,
+		...(spec.groups != null ? { groups: spec.groups } : {})
 	};
 	// A block with tabs shows its own tabs. A block of one view shows the database's saved views, after All when
 	// none of them shows every row.
@@ -183,7 +190,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 			? tabs.map((t, i) =>
 					i === tabIndex
 						? local
-						: { ...embedView(t.spec, viewsOf(t.spec.database, named, schemas)), name: t.name }
+						: { ...embedView(t.view, viewsOf(t.view.database, named, schemas)), name: t.name }
 				)
 			: oneViewTabs.map((v) => (v.name === local.name ? local : v));
 	const activeIndex = tabs != null ? tabIndex : tabViews.findIndex((v) => v === local);

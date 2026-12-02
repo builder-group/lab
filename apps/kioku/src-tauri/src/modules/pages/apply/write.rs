@@ -409,8 +409,12 @@ mod tests {
         use crate::modules::pages::commands::{create_database, retitle_page};
         let (dir, root) = workspace();
         // Inside a page, in its folder of subpages, and under a free name
-        let first = create_database(root.clone(), "Journal".into(), "".into(), None).unwrap();
-        let second = create_database(root.clone(), "Journal".into(), "".into(), None).unwrap();
+        let first = create_database(root.clone(), "Journal".into(), "".into(), None)
+            .unwrap()
+            .path;
+        let second = create_database(root.clone(), "Journal".into(), "".into(), None)
+            .unwrap()
+            .path;
         assert_eq!(first, "Journal/untitled");
         assert_eq!(second, "Journal/untitled-2");
         let database = read_database(root.clone(), first.clone()).unwrap();

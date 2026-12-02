@@ -26,6 +26,22 @@ pub fn serialize_page(edit: String, original: String) -> Result<String, KiokuErr
     });
 }
 
+/// The page's text with `blocks`, Markdown as the editor's moved blocks write it, after its body's last block and a
+/// blank line, its frontmatter as written. Move to writes it into the page as typing.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn with_blocks_appended(text: String, blocks: String) -> Result<String, KiokuError> {
+    let body_at =
+        kioku_format::frontmatter::split(&text).map_or(0, |split| text.len() - split.body.len());
+    let body = text[body_at..].trim_end();
+    let gap = if body.is_empty() { "" } else { "\n\n" };
+    return Ok(format!(
+        "{}{body}{gap}{}\n",
+        &text[..body_at],
+        blocks.trim()
+    ));
+}
+
 /// A panic in the crate answered as an `Invalid` error, so a bug in it refuses the call instead of leaving the
 /// window's save waiting for an answer
 fn answered(run: impl FnOnce() -> Result<String, KiokuError>) -> Result<String, KiokuError> {
@@ -60,6 +76,18 @@ mod tests {
         ] });
         let output = save(edit, "One\n\nTwo\n");
         assert_eq!(output["text"], "One\n\nTwo!\n");
+    }
+
+    #[test]
+    fn moved_blocks_go_after_a_blank_line_keeping_the_frontmatter_as_written() {
+        let front = "---\nStatus:  Draft\n---\n";
+        let appended = |text: &str| with_blocks_appended(text.into(), "- Milk\n".into()).unwrap();
+        assert_eq!(
+            appended(&format!("{front}Body\n\n")),
+            format!("{front}Body\n\n- Milk\n")
+        );
+        assert_eq!(appended(front), format!("{front}- Milk\n"));
+        assert_eq!(appended(""), "- Milk\n");
     }
 
     #[test]

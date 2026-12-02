@@ -20,7 +20,7 @@ A block the kernel has no spec for, such as raw HTML, is a `source` block: it sh
 
 ## Reading and saving
 
-The kernel never parses or writes Markdown; `kioku-markdown` does both, through the `parse_page` and `serialize_page` commands, and the page saves through `save_page`, so every write keeps the merge and trust rules of [writing files](writing-files.md).
+The kernel never parses or writes Markdown; `kioku-markdown` does both, through the `parse_page` and `serialize_page` commands, and the page saves through `save_page`, so every write keeps the merge and trust rules of [writing files](writing-files.md). Blocks the kernel makes, typed, pasted or moved, are new nodes the engine writes, and Move to adds the moved blocks' Markdown to the other page through Rust (`with_blocks_appended`).
 
 - **Reading** builds the document from the engine's tree. Every block and line keeps its byte span and the revision of the text it refers to, and every inline piece of a line an `origin` mark: where it stood and the form it was read as.
 - **Saving** builds the engine's edit tree once typing pauses. A block that is still the node read or saved last is sent as its span, at any depth, so its bytes are copied: ProseMirror keeps an untouched node the same object through every edit around it. A changed block is written out naming its origin, with its untouched children kept; a changed table sends its untouched rows as spans, so an edited cell rewrites only its row. The engine runs its write guard before it answers, so a bug can't change a block the person didn't touch.
@@ -59,7 +59,7 @@ The review renders each part of a change through the page's editor, read-only. A
 
 - **Files** pasted, dropped, from Finder too, or uploaded are saved beside the page through `add_file_bytes`, after Rust says how their size stands with the backup, and go in as the first block whose spec accepts them: an image, a video, audio, a PDF, or a file row. The window turns Tauri's drag and drop handler off so Finder's drops reach the page.
 - **A paste** is read first match first: files become blocks; in code and in a table cell, plain text; a page's copied link a page link; a web address alone a link; text copied in this window with everything it had; Markdown from Kioku's copied blocks or Notion; a web page's HTML; and plain text with more than one line as Markdown. Markdown is read by the engine as a file would be, so pasted blocks are new to the page.
-- **Other apps' HTML** becomes Markdown in Kioku's grammar from its structure and text only, parsed with `DOMParser`, which runs no script and loads nothing: styles, attributes, scripts, forms, embeds and links other than `http`, `https` and `mailto` never reach the page.
+- **Other apps' HTML** becomes the editor's blocks from its structure and text only: the HTML is parsed with `DOMParser`, which runs no script and loads nothing, and its text with ProseMirror's parser into the editor's schema, so styles, attributes, scripts, forms, embeds and links other than `http`, `https` and `mailto` never reach the page. The blocks are new, so the engine writes them as it writes typing, escaping what would read as syntax.
 - **A copy** writes plain text and HTML, as Notion's does. Selected blocks write their Markdown as the file has it, which a paste in Kioku reads instead of the HTML.
 - **Web links** typed or pasted take a link mark that the engine writes as the bare address where it reads back as one. A click opens a link through Rust, which takes only web, email and phone links.
 

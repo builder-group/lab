@@ -30,12 +30,10 @@ import {
 	imagePath,
 	isImageIcon,
 	isPeekClick,
-	isTemplatePath,
 	openTargetOf,
 	pageText,
 	parentPath,
 	propertyChange,
-	templateDatabase,
 	useWorkspace,
 	type PageCx,
 	type TOpenTarget,
@@ -85,11 +83,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 	// A database's template shows that database's properties, as the presets of rows made from it
 	const templateOf = useCompute(
 		workspace.tree.$files,
-		(files) =>
-			templateDatabase(
-				path,
-				files.filter((f) => f.kind === 'database').map((f) => f.path)
-			),
+		() => workspace.tree.entry(path)?.templateOf ?? null,
 		[path]
 	);
 	const database = templateOf ?? parentPath(path);
@@ -397,7 +391,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 										}
 									: undefined
 							}
-							isTemplate={isTemplatePath(path)}
+							isTemplate={templateOf != null}
 							viewStateKey={`${workspace.root}/${path}`}
 							DatabaseView={PageDatabaseView}
 							LinkSearchPopup={LinkSearchPopup}

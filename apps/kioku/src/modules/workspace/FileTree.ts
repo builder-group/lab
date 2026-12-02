@@ -1,11 +1,10 @@
 import { createComputed, createState } from 'feature-state';
 import { commands, SETTINGS_FILE, type DatabaseProperty, type FileEntry } from '@/environment';
-import { readFavorites, readWorkspaceName } from './favorites';
 import { shownTitle } from './page-file';
-import { buildTree, type TPageOrders } from './tree';
+import { buildTree } from './tree';
 
 /**
- * The workspace's files as Rust last listed them, and what is read beside them: the sidebar's orders, the titles and
+ * The workspace's files as Rust last listed them, in the sidebar's order, and what is read beside them: the titles and
  * icons of pages and databases, and kioku.yaml's favorites and name. Reads can overlap, such as one after a write and
  * one after an outside change, and Rust answers them in any order, so an answer older than one applied is dropped
  * rather than taking the tree back in time. A part that can't be read keeps what was read before.
@@ -15,17 +14,14 @@ import { buildTree, type TPageOrders } from './tree';
  */
 export class FileTree {
 	readonly $files = createState<FileEntry[]>([]);
-	/** The order the person put pages in, by folder, see `TPageOrders` */
-	readonly $orders = createState<TPageOrders>({});
 	/** Titles of pages and databases by path as Rust reads them, see `commands.pageTitles` and `titleOf` */
 	readonly $fileTitles = createState<Readonly<Record<string, string>>>({});
 	/**
 	 * The sidebar's tree. A database's rows and templates are in its folder, whose pages the sidebar doesn't list: like
 	 * Notion's, rows show in its views and templates open from its New menu.
 	 */
-	readonly $tree = createComputed(
-		[this.$files, this.$orders, this.$fileTitles],
-		([files, orders]) => buildTree(files, orders, (path) => this.pageTitle(path))
+	readonly $tree = createComputed([this.$files, this.$fileTitles], ([files]) =>
+		buildTree(files, (path) => this.pageTitle(path))
 	);
 	/** The folders of the workspace's databases, those holding a database.yaml */
 	readonly $databases = createComputed(
@@ -34,10 +30,8 @@ export class FileTree {
 	);
 	/** Page and database icons by path, see `commands.pageIcons` */
 	readonly $icons = createState<Record<string, string>>({});
-	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml */
+	/** Pages and databases in the sidebar's Favorites, from `favorites:` in kioku.yaml, as Rust reads them */
 	readonly $favorites = createState<string[]>([]);
-	/** kioku.yaml's text as last read, `""` without one */
-	readonly $settings = createState('');
 	/** The workspace's types of the properties of pages outside a database, from kioku.yaml, as Rust reads them */
 	readonly $plainTypes = createState<DatabaseProperty[]>([]);
 	/** The workspace's name: `name:` in kioku.yaml, else its folder's name */
@@ -103,33 +97,16 @@ export class FileTree {
 	/** Reads the files and what goes with them again, see the class */
 	async refresh(): Promise<void> {
 		const asked = ++this.asked;
-		// `null` for a read that failed
-		const readSettings = (): Promise<string | null> =>
-			commands.readText(this.root, SETTINGS_FILE).catch((): null => null);
-		// kioku.yaml is read beside the rest when the tree had it, and after the tree when it just came; a file that
-		// isn't there is never asked for
-		const wasListed = this.has(SETTINGS_FILE);
-		const [files, icons, titles, orders, plainTypes, settingsRead] = await Promise.all([
+		const [files, icons, titles, settings] = await Promise.all([
 			commands.listFiles(this.root),
 			commands.pageIcons(this.root).catch(logged(null)),
 			commands.pageTitles(this.root).catch(logged(null)),
-			commands.pageOrders(this.root).catch(logged(null)),
-			commands.plainPropertyTypes(this.root).catch(logged(null)),
-			wasListed ? readSettings() : undefined
+			commands.readSettings(this.root).catch(logged(null))
 		]);
-		const isListed = files.some((f) => f.path === SETTINGS_FILE);
-		const settings = !isListed
-			? ''
-			: settingsRead !== undefined
-				? settingsRead
-				: await readSettings();
 		if (asked < this.applied) {
 			return;
 		}
 		this.applied = asked;
-		if (orders != null && JSON.stringify(orders) !== JSON.stringify(this.$orders.get())) {
-			this.$orders.set(orders);
-		}
 		if (!isSameList(files, this.$files.get())) {
 			this.$files.set(files);
 		}
@@ -140,25 +117,18 @@ export class FileTree {
 		if (titles != null && JSON.stringify(titles) !== JSON.stringify(this.$fileTitles.get())) {
 			this.takeTitles(titles);
 		}
-		if (
-			plainTypes != null &&
-			JSON.stringify(plainTypes) !== JSON.stringify(this.$plainTypes.get())
-		) {
-			this.$plainTypes.set(plainTypes);
-		}
-
+		// A read of kioku.yaml that failed keeps its settings as they were
 		if (settings == null) {
-			console.error(`Couldn't read ${SETTINGS_FILE}, so its settings stay as they were`);
+			return;
 		}
-		const settingsText = settings ?? this.$settings.get();
-		const favorites = readFavorites(settingsText);
+		const { favorites, propertyTypes, name } = settings;
+		if (JSON.stringify(propertyTypes) !== JSON.stringify(this.$plainTypes.get())) {
+			this.$plainTypes.set(propertyTypes);
+		}
 		if (JSON.stringify(favorites) !== JSON.stringify(this.$favorites.get())) {
 			this.$favorites.set(favorites);
 		}
-		this.$name.set(readWorkspaceName(settingsText) ?? this.folderName);
-		if (settingsText !== this.$settings.get()) {
-			this.$settings.set(settingsText);
-		}
+		this.$name.set(name ?? this.folderName);
 	}
 
 	/** Reads again once more after a read in progress, so a burst of changes costs at most two */
@@ -217,7 +187,15 @@ export class FileTree {
 const FORMER_TITLES = 2000;
 
 // Every field of a `FileEntry`; the type below fails to compile when Rust adds one that isn't listed here
-const ENTRY_FIELDS = ['path', 'isDir', 'kind', 'companion', 'isHidden'] as const;
+const ENTRY_FIELDS = [
+	'path',
+	'isDir',
+	'kind',
+	'companion',
+	'isHidden',
+	'link',
+	'templateOf'
+] as const;
 const _everyField: [Exclude<keyof FileEntry, (typeof ENTRY_FIELDS)[number]>] extends [never]
 	? true
 	: never = true;

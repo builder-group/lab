@@ -13,7 +13,6 @@ pub mod commands;
 pub mod folders;
 pub mod fresh;
 
-use crate::common::text;
 use crate::environment::{events, workspace};
 use crate::modules::database::schema::Schemas;
 use crate::modules::files;
@@ -21,6 +20,7 @@ use crate::modules::pages::links;
 use fresh::Reader;
 use kioku_format::frontmatter;
 use kioku_format::names::{self, fold, is_page, stem_of};
+use kioku_format::text;
 use kioku_format::title;
 use kioku_format::title::aliases;
 use rusqlite::functions::FunctionFlags;
@@ -173,7 +173,7 @@ pub fn open(root: &Path) -> Result<Connection, String> {
 }
 
 /// `fold(x)` compares text without case or accents for filters, and the `fold` collation sorts that way, see
-/// `common::text`.
+/// `kioku_format::text`.
 /// SQLite's own `lower` and `NOCASE` only know ASCII, so `Ödön` would sort after `Zola`.
 fn register_functions(conn: &Connection) -> Result<(), String> {
     let flags = FunctionFlags::SQLITE_UTF8 | FunctionFlags::SQLITE_DETERMINISTIC;

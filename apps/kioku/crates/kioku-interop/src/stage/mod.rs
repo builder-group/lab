@@ -26,7 +26,7 @@ use std::path::{Path, PathBuf};
 use std::time::Instant;
 
 /// The title of the page an import writes at the workspace's top, saying what it made and left out
-pub(crate) const REPORT_TITLE: &str = "Imported from Notion";
+pub const REPORT_TITLE: &str = "Imported from Notion";
 
 /// How far a running import is
 #[derive(Debug, Clone, PartialEq)]

@@ -1,7 +1,6 @@
 export * from './ancestors';
 export * from './covers';
 export * from './DataHistory';
-export * from './favorites';
 export * from './icons';
 export * from './key-hold';
 export * from './LinkResolver';

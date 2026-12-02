@@ -4,7 +4,7 @@ import { GlobeIcon, SearchList, Trash2Icon, type TSearchListItem } from '@/compo
 import { foldText } from '@/lib';
 import type { TLinkPickerProps } from '../editor';
 import { PageIcon, parentPath, useWorkspace } from '../workspace';
-import { linkTargets, linkValue, matchPages } from './page-search';
+import { linkOf, linkTargets, matchPages } from './page-search';
 
 /**
  * The link field of selected text, as Notion's "Paste link or search pages": a web address typed or pasted links to
@@ -40,7 +40,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 			(path) => workspace.tree.pageTitle(path),
 			url != null ? 0 : 8
 		).map((path): TSearchListItem<string> => ({
-			value: `page:${linkValue(path)}`,
+			value: `page:${linkOf(workspace.tree, path)}`,
 			label: workspace.tree.pageTitle(path),
 			group: 'Link to page',
 			content: (

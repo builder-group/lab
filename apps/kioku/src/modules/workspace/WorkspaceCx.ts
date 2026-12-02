@@ -63,6 +63,7 @@ export class WorkspaceCx {
 	/** Follows pages through renames and moves in this window: who each page is and where it went, see `PathFollower` */
 	readonly paths = new PathFollower(
 		(path) => this.isOnDisk(path),
+		(folder) => this.pageOfFolder(folder),
 		(path) => this.showTitle(path, null)
 	);
 	/** The pages open in a tab or the peek, and their typing on its way to disk, see `openPage` and `OpenPages` */
@@ -72,6 +73,7 @@ export class WorkspaceCx {
 		() => this.tabs.$current.get().path,
 		() => this.$peek.get()?.path ?? null,
 		() => this.tree.$databases.get(),
+		(folder) => this.pageOfFolder(folder),
 		(path) => this.paths.latestPath(path)
 	);
 	/**
@@ -289,6 +291,12 @@ export class WorkspaceCx {
 
 	private isOnDisk(path: string): boolean {
 		return this.tree.has(path);
+	}
+
+	// A folder's page beside it, as Rust names it; `null` for a path that is no folder the tree lists
+	private pageOfFolder(folder: string): string | null {
+		const entry = this.tree.entry(folder);
+		return entry?.isDir === true ? entry.companion : null;
 	}
 
 	/** Shows a page in the peek, such as a row a view opened or the row after it; `null` closes the peek */
