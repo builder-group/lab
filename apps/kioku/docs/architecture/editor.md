@@ -75,7 +75,7 @@ The chrome is the editor's own UI around blocks, each part a ProseMirror plugin 
 - **Page search** is what `[[` and `@` open, listing pages and dates; **the link card** shows under a web link the pointer rests on; and **Paste as** offers a mention, the address, or a block whose spec reads a URL, such as a bookmark or an embed.
 - The popups place themselves inside the content area, so they never cover the blocks they act on, the title, the sidebar or the top bar. What they need from the page module, such as its page search and link picker, comes through `TBlockChromeHost`, so the editor imports no module.
 
-**The block chrome** in `chrome/block/` is put together by `BlockChromeCx`, which wires its parts, each with one job:
+**The block chrome** in `chrome/block/` is put together by `BlockChromeCx`, which wires its parts, each with one job. Each takes the context they share, `TBlockContext`, with the editor and its frame, the blocks' specs, the selection, the history and the page around the editor, and besides it only the parts it hands work to:
 
 - `BlockSelection`: the blue selection of runs of blocks
 - `BlockHistory`: the blocks to select again on undo and redo, and, for a block's Move to and Turn into Page, the change on the other page that the editor's step takes back and does again

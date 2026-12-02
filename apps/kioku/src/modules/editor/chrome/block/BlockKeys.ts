@@ -27,6 +27,7 @@ import type { BlockActions } from './BlockActions';
 import type { BlockGutterCx } from './BlockGutterCx';
 import type { BlockMenuCx } from './BlockMenuCx';
 import { mapRun, setBlockSelection, stepSelection, type BlockSelection } from './BlockSelection';
+import type { TBlockContext } from './context';
 
 /**
  * The block chrome's keys, as Notion's, first in the editor's keymap after the page search and the `/` menu: the
@@ -35,14 +36,19 @@ import { mapRun, setBlockSelection, stepSelection, type BlockSelection } from '.
  * on selected blocks, Escape, Delete, Enter, Space, arrows and Tab.
  */
 export class BlockKeys {
+	private readonly registry: BlockRegistry;
+	private readonly host: TBlockChromeHost;
+	private readonly selection: BlockSelection;
+
+	/** The keys act through the parts that do the work: `actions`, the block `menu` and the `gutter` */
 	constructor(
-		private readonly registry: BlockRegistry,
-		private readonly host: TBlockChromeHost,
-		private readonly selection: BlockSelection,
+		context: TBlockContext,
 		private readonly actions: BlockActions,
 		private readonly menu: BlockMenuCx,
 		private readonly gutter: BlockGutterCx
-	) {}
+	) {
+		({ registry: this.registry, host: this.host, selection: this.selection } = context);
+	}
 
 	/** Handles a key pressed in the editor; `true` when it was the chrome's */
 	keyDown(view: EditorView, event: KeyboardEvent): boolean {

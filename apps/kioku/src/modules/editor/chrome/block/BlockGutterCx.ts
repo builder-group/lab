@@ -10,6 +10,7 @@ import {
 	type TGutter,
 	type TRect
 } from './block-layout';
+import type { TBlockContext } from './context';
 
 /**
  * The hover gutter, Notion's `+` and drag handle beside the block under the mouse, which `BlockGutter` draws from
@@ -22,11 +23,15 @@ export class BlockGutterCx {
 	private hoverRequest = 0;
 	private isTypingNow = false;
 
+	private readonly attached: TAttached;
+	private readonly registry: BlockRegistry;
+
 	constructor(
-		private readonly attached: TAttached,
-		private readonly registry: BlockRegistry,
+		context: TBlockContext,
 		private readonly isPaused: () => boolean
-	) {}
+	) {
+		({ attached: this.attached, registry: this.registry } = context);
+	}
 
 	mount(): () => void {
 		const onMove = (event: MouseEvent): void => this.followMouse(event);

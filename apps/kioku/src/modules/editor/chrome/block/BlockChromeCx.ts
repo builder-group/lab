@@ -25,6 +25,7 @@ import {
 	blockSelectionDecorations,
 	blockSelectionState
 } from './BlockSelection';
+import type { TBlockContext } from './context';
 import { PagePressCx } from './PagePressCx';
 
 /**
@@ -52,28 +53,25 @@ export class BlockChromeCx {
 		menus: MenuCatalog,
 		env: TBlockChromeEnv
 	) {
-		const attached = this.attached;
-		this.selection = new BlockSelection(attached);
-		this.history = new BlockHistory(attached);
-		this.menu = new BlockMenuCx(attached, registry, this.selection);
-		this.drag = new BlockDragCx(attached, registry, this.selection, () => env.acceptsFiles());
-		this.gutter = new BlockGutterCx(
-			attached,
+		this.selection = new BlockSelection(this.attached);
+		this.history = new BlockHistory(this.attached);
+		const context: TBlockContext = {
+			attached: this.attached,
 			registry,
+			selection: this.selection,
+			history: this.history,
+			host,
+			env
+		};
+		this.menu = new BlockMenuCx(context);
+		this.drag = new BlockDragCx(context, () => env.acceptsFiles());
+		this.gutter = new BlockGutterCx(
+			context,
 			() => this.drag.$drag.get() != null || this.menu.$menu.get() != null
 		);
-		this.press = new PagePressCx(attached, registry, this.selection, slashMenu);
-		this.actions = new BlockActions(
-			attached,
-			registry,
-			menus,
-			host,
-			env,
-			this.selection,
-			this.history,
-			slashMenu
-		);
-		this.keys = new BlockKeys(registry, host, this.selection, this.actions, this.menu, this.gutter);
+		this.press = new PagePressCx(context, slashMenu);
+		this.actions = new BlockActions(context, menus, slashMenu);
+		this.keys = new BlockKeys(context, this.actions, this.menu, this.gutter);
 	}
 
 	mount(frame: HTMLElement): () => void {
