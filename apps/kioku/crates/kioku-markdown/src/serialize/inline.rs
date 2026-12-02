@@ -1151,15 +1151,22 @@ pub(super) fn table(
                     end_ok: r.cells.len() == align.len() && edit_cells.len() == align.len(),
                 });
                 let between = |a: Edge, b: Edge| layout.as_ref().and_then(|l| l.between(a, b));
+                // An empty cell has no place between its spaces, so text typed into it is written with one space on
+                // each side rather than after the spaces the empty cell had
+                let edge_of = |k: usize| {
+                    Writer::edge(edit_cells.get(k).and_then(|c| {
+                        c.span
+                            .filter(|span| span.start < span.end || c.content.is_empty())
+                    }))
+                };
                 let n = align.len();
                 for k in 0..n {
                     let cell = edit_cells.get(k);
-                    let edge = Writer::edge(cell.and_then(|c| c.span));
+                    let edge = edge_of(k);
                     let sep = if k == 0 {
                         between(Edge::Start, edge)
                     } else {
-                        let a = Writer::edge(edit_cells.get(k - 1).and_then(|c| c.span));
-                        between(a, edge)
+                        between(edge_of(k - 1), edge)
                     };
                     match sep {
                         Some(span) => w.copy_line_bytes(span, &ictx),
@@ -1176,8 +1183,7 @@ pub(super) fn table(
                     }
                     cells.push(Span::new(cell_start, w.out.len()));
                 }
-                let last = Writer::edge(edit_cells.get(n - 1).and_then(|c| c.span));
-                match between(last, Edge::End) {
+                match between(edge_of(n - 1), Edge::End) {
                     Some(span) => w.copy_line_bytes(span, &ictx),
                     None => w.push(" |"),
                 }

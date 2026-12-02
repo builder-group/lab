@@ -271,6 +271,47 @@ fn an_edited_cell_rewrites_only_its_row() {
 }
 
 #[test]
+fn text_typed_into_an_empty_cell_gets_one_space_on_each_side() {
+    let original = "| Item | Qty |  |\n| --- | --- | --- |\n| Stove | 2 |  |\n";
+    let document = parse(original);
+    let BlockKind::Table { align, rows } = &document.blocks[0].kind else {
+        panic!("a table");
+    };
+    let keep = |span: Span| EditInline::Keep(kioku_markdown::Keep { span });
+    let cells = &rows[0].cells;
+    let edited = EditRow::Row {
+        span: Some(rows[0].span),
+        cells: vec![
+            EditCell {
+                span: Some(cells[0].span),
+                content: vec![keep(cells[0].content[0].span)],
+            },
+            EditCell {
+                span: Some(cells[1].span),
+                content: vec![keep(cells[1].content[0].span)],
+            },
+            EditCell {
+                span: Some(cells[2].span),
+                content: vec![text("Bag")],
+            },
+        ],
+    };
+    let edit = page(vec![EditBlock::Node(Box::new(EditNode {
+        span: Some(document.blocks[0].span),
+        kind: EditKind::Table {
+            align: align.clone(),
+            rows: vec![edited, EditRow::Keep(Keep { span: rows[1].span })],
+        },
+    }))]);
+    let output = save(&edit, original).expect("saves");
+    assert_eq!(
+        output.text,
+        "| Item | Qty | Bag |\n| --- | --- | --- |\n| Stove | 2 |  |\n"
+    );
+    support::placed_match(&output).expect("rows and cells match the parse");
+}
+
+#[test]
 fn a_new_tables_rows_have_no_padding_and_place_their_cells() {
     let cell = |s: &str| kioku_markdown::EditCell {
         span: None,
