@@ -1059,7 +1059,8 @@ mod tests {
     use serde_json::json;
     use std::fs;
 
-    /// A copy of the playground workspace without `inventory/`, its 1,500 rows, which no query here reads
+    /// A copy of the playground workspace without `inventory/`, its 1,500 rows, which no query here reads, for a test
+    /// that changes its files
     fn playground() -> (tempfile::TempDir, Connection) {
         let dir = tempfile::tempdir().unwrap();
         let workspace = Path::new(env!("CARGO_MANIFEST_DIR")).join("../playground/workspace");
@@ -1067,6 +1068,18 @@ mod tests {
         fs::create_dir_all(dir.path().join(".git")).unwrap();
         let conn = open(dir.path()).unwrap();
         return (dir, conn);
+    }
+
+    /// One copy of `playground()` for every test that only reads it, made and indexed once, with a connection of the
+    /// test's own. A static is never dropped, so the copy stays in the temporary folder for the system to clear.
+    fn read_only_playground() -> (&'static tempfile::TempDir, Connection) {
+        static SHARED: std::sync::OnceLock<tempfile::TempDir> = std::sync::OnceLock::new();
+        let dir = SHARED.get_or_init(|| {
+            let (dir, mut conn) = playground();
+            refresh(&mut conn, dir.path(), None).unwrap();
+            return dir;
+        });
+        return (dir, open(dir.path()).unwrap());
     }
 
     /// Copies the folder `from` into `to`, leaving out `skip`
@@ -1120,7 +1133,7 @@ mod tests {
 
     #[test]
     fn relations_show_on_both_sides() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let pillars = run(&mut conn, dir.path(), &query("pillars", json!([])));
         let health = row(&pillars, "Health");
         assert_eq!(
@@ -1159,7 +1172,7 @@ mod tests {
 
     #[test]
     fn calculates_over_every_matching_row_not_only_those_returned() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let all = run(&mut conn, dir.path(), &query("projects", json!([])));
         let hours: Vec<f64> = all
             .rows
@@ -1200,7 +1213,7 @@ mod tests {
 
     #[test]
     fn date_matches_find_their_periods_and_rollups_average() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let first_week = json!([
             { "property": "Date", "op": "above", "value": "2026-09-06" },
             { "property": "Date", "op": "below", "value": "2026-09-14" }
@@ -1247,7 +1260,7 @@ mod tests {
 
     #[test]
     fn formulas_compute_sort_and_filter() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let above = json!([{ "property": "Progress", "op": "above", "value": 0.5 }]);
         let mut by_progress = query("goal-outcomes", above);
         by_progress.sorts = vec![Sort {
@@ -1272,7 +1285,7 @@ mod tests {
 
     #[test]
     fn filters_nest_and_match_relations_groups_and_dates() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let inbox = json!([{ "any": [
             { "property": "Status", "op": "is_empty" },
             { "property": "Knowledge Lab", "op": "is_empty" },
@@ -1364,7 +1377,7 @@ mod tests {
 
     #[test]
     fn notions_operators_match_text_lists_and_date_spans() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let mut count = |folder: &str, filters: Value| -> u32 {
             return run(&mut conn, dir.path(), &query(folder, filters)).matching;
         };
@@ -1411,7 +1424,7 @@ mod tests {
 
     #[test]
     fn sorted_groups_go_by_their_text_with_empty_ones_last() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let mut projects = query("projects", json!([]));
         projects.group_by = Some(GroupBy {
             property: Some("Stage".into()),
@@ -1443,7 +1456,7 @@ mod tests {
 
     #[test]
     fn groups_follow_option_order_and_can_hide_empty_ones() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let office = json!([{ "property": "Situation", "op": "contains", "value": "Office" }]);
         let mut office = query("habits", office);
         office.group_by = Some(GroupBy {
@@ -1486,7 +1499,7 @@ mod tests {
 
     #[test]
     fn an_offset_returns_a_window_of_the_same_order() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let mut home = query(
             "Habits",
             json!([{ "property": "Situation", "op": "contains", "value": "Home" }]),
@@ -1512,7 +1525,7 @@ mod tests {
 
     #[test]
     fn a_dragged_order_comes_first_in_each_group() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let mut projects = query("projects", json!([]));
         projects.group_by = Some(GroupBy {
             property: Some("Stage".into()),
@@ -1627,7 +1640,7 @@ mod tests {
 
     #[test]
     fn a_search_finds_rows_by_the_starts_of_words_in_titles_and_values() {
-        let (dir, mut conn) = playground();
+        let (dir, mut conn) = read_only_playground();
         let search = |conn: &mut Connection, text: &str| -> Vec<String> {
             let mut found = query("people", json!([]));
             found.search = Some(text.into());
