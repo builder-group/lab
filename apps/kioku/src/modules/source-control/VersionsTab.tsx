@@ -3,6 +3,7 @@ import {
 	Button,
 	Dialog,
 	DialogContent,
+	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
@@ -18,7 +19,7 @@ import {
 import { cn } from '@/lib';
 import { useWorkspace } from '../workspace';
 import { ChangesView } from './changes/ChangesView';
-import { discardAll } from './changes/review-actions';
+import { discardAll, discardAllWarning } from './changes/review-actions';
 import { HistoryView } from './history/HistoryView';
 import { useHistory } from './history/use-history';
 import type { TReviewItem } from './review-items';
@@ -150,7 +151,7 @@ const HistoryMenu: React.FC = () => {
 	);
 };
 
-/** Changes' ⋯: Discard all, behind a confirm */
+/** Changes' ⋯: Discard all, behind a confirm that names the new pages it deletes */
 const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 	const { items } = props;
 	const workspace = useWorkspace();
@@ -183,6 +184,12 @@ const ChangesMenu: React.FC<{ items: TReviewItem[] }> = (props) => {
 								? `Discard changes to ${workspace.tree.pageTitle(toDiscard[0]?.path ?? '')}?`
 								: `Discard changes to ${toDiscard.length} files?`}
 						</DialogTitle>
+						<DialogDescription>
+							{discardAllWarning(toDiscard, {
+								isPage: (path) => workspace.isPage(path),
+								title: (path) => workspace.tree.pageTitle(path)
+							})}
+						</DialogDescription>
 					</DialogHeader>
 					<DialogFooter>
 						<Button variant="ghost" onClick={() => setIsConfirming(false)}>

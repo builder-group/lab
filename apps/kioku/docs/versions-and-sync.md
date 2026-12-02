@@ -99,7 +99,7 @@ Kioku keeps what it knows about a workspace's files, and never commits or syncs,
 | `records.lock`     | the lock the app and every `kioku mcp` process take before changing a file and these records                                                           |
 | `repeats.json`     | per repeating template, the day of the last page this device made for it, see [templates](../crates/kioku-format/SPEC.md#77-templates-and-repeats)     |
 | `trash.json`       | when the person deleted each page, and the deletions Delete forever took off Trash, see [Trash](#trash)                                                |
-| `discarded.json`   | what the newest Discards and Reverts overwrote, for their Undo, see [source control](architecture/source-control.md#changes)                           |
+| `discarded.json`   | what the newest Discards and Reverts overwrote, with its credits, for their Undo, see [source control](architecture/source-control.md#changes)         |
 
 An import's staging folder lives here too while an import runs.
 

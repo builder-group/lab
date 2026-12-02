@@ -1,7 +1,7 @@
 import React from 'react';
 import { tellError, toasts } from '@/components';
-import type { Discarded } from '@/environment';
-import { type WorkspaceCx } from '../../workspace';
+import type { Discarded, DiscardedFile } from '@/environment';
+import type { WorkspaceCx } from '../../workspace';
 import type { TReviewItem } from '../review-items';
 
 /**
@@ -65,7 +65,7 @@ async function discarded(
 
 /**
  * Renames a page back to where it was in the last version, with the links the rename changed, and puts its text back,
- * in one op (`commands::discard_rename`). Undo in the toast puts the text back, then renames it again.
+ * in one op (`commands::discard_rename`). Undo in the toast renames it again and puts its text back, in one op too.
  */
 async function discardRename(
 	workspace: WorkspaceCx,
@@ -85,10 +85,7 @@ async function discardRename(
 	const step =
 		kept != null
 			? {
-					undo: async () => {
-						await workspace.undoDiscard(from, kept, now);
-						await workspace.renameTo(from, item.path);
-					},
+					undo: () => workspace.undoDiscard(from, kept, now, item.path),
 					redo: async () => {
 						const again = await workspace.discardRename(item.path, from, kept);
 						now = again.kind === 'done' ? again.id : null;
@@ -141,19 +138,61 @@ function tellDiscarded(
 	});
 }
 
-/** Discards every change not in a version yet, each only as the review showed it */
+/**
+ * Discards every change of `items` as the review showed them, in one op (`commands::discard_all`): renames taken back,
+ * every other file back to its last version, new files deleted and deleted ones back. Nothing changes when a file
+ * changed since the review. The toast's Undo is one step of the history that puts every file back as it was, with who
+ * made its change, and renames each page again; like a Discard's, only the toast takes it back.
+ */
 export async function discardAll(workspace: WorkspaceCx, items: TReviewItem[]): Promise<void> {
-	for (const item of items) {
-		try {
-			if (item.from != null) {
-				await workspace.discardRename(item.path, item.from, item.id);
-			} else {
-				await workspace.revert(item.path, item.id);
-			}
-		} catch (error) {
-			tellError(`Couldn't discard ${workspace.tree.pageTitle(item.path)}`, error);
-		}
+	const changes = items.map((item) => ({ path: item.path, from: item.from, seen: item.id }));
+	let files: DiscardedFile[];
+	try {
+		files = await workspace.discardAll(changes);
+	} catch (error) {
+		tellError("Couldn't discard the changes", error);
+		return;
 	}
+	const step =
+		files.length > 0
+			? {
+					undo: () => workspace.undoDiscardAll(files),
+					redo: async () => {
+						files = await workspace.discardAll(changes);
+					},
+					places: []
+				}
+			: null;
+	if (step != null) {
+		workspace.history.record(step);
+	}
+	const only = items.length === 1 ? items[0] : undefined;
+	workspace.history.toast(step, {
+		title:
+			only != null
+				? `Discarded changes to ${workspace.tree.pageTitle(only.path)}`
+				: `Discarded changes to ${items.length} files`,
+		failure: "Couldn't bring the changes back"
+	});
+}
+
+/**
+ * What Discard all's confirm says goes: every file back to its last version, and by name the new pages it deletes,
+ * which no version holds, then that Undo brings it back
+ */
+export function discardAllWarning(items: readonly TReviewItem[], pages: TPages): string {
+	const added = items
+		.filter((item) => item.status === 'added' && pages.isPage(item.path))
+		.map((item) => `“${pages.title(item.path)}”`);
+	const undo = 'Undo right after brings it all back.';
+	if (added.length === 0) {
+		return `Every file goes back to its last version. ${undo}`;
+	}
+	const named = added.length > 3 ? [...added.slice(0, 2), `${added.length - 2} more`] : added;
+	const list =
+		named.length === 1 ? named[0] : `${named.slice(0, -1).join(', ')} and ${named.at(-1)}`;
+	const deleted = added.length === 1 ? `the new page ${list} is` : `the new pages ${list} are`;
+	return `Every file goes back to its last version, and ${deleted} deleted. ${undo}`;
 }
 
 /** Files whose change shows as text; images and other attachments don't */
@@ -200,4 +239,10 @@ function focusedChanges(): number[] | null {
 	const section = document.activeElement?.closest<HTMLElement>('[data-changes]');
 	const value = section?.dataset['changes'];
 	return value == null || value === '' ? null : value.split(' ').map(Number);
+}
+
+/** Which paths are pages and their titles, as the workspace knows them (`WorkspaceCx.isPage`, `FileTree.pageTitle`) */
+export interface TPages {
+	isPage: (path: string) => boolean;
+	title: (path: string) => string;
 }

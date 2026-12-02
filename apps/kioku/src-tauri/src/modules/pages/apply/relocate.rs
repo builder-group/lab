@@ -2,11 +2,11 @@
 //! order, and `Duplicate`
 
 use super::properties::frontmatter_refused;
-use super::remove::{changed_since_review, restore};
+use super::remove::restore;
 use super::write::{check_format, plan_write, write};
 use super::{
     found, record, refused, resolve, style, then, Author, Base, Discarded, Done, Failed, Merge,
-    Moved, Relocated, Step, Touched,
+    Moved, Relocated, Reverted, Step, Touched,
 };
 use crate::common::{ErrorKind, KiokuError};
 use crate::environment::git;
@@ -170,35 +170,27 @@ fn prepare(
     return Ok(Some(plan));
 }
 
-/// `Revert::Rename`: the page at `path`, which was at `from` in the last version, renamed back while it is still
-/// `seen`, the blob id the person reviewed. The rename points the links the first one changed back at it, by their
+/// `Revert::Rename`: the page at `path`, found as `found`, which was at `from` in the last version, renamed back. The
+/// rename points the links the first one changed back at it, by their
 /// full path where they would name another page, so its text then goes back to its last version, and so does each
 /// file the rename rewrote whose links, read as what they name (`links::as_named`), are all that differs from its
-/// last version, so they read as they did. What the page was is kept for `Op::Undiscard` at `from`.
+/// last version, so they read as they did. What the page was, with its records, is kept for `Op::Undiscard` at `from`.
 pub(super) fn unrename(
     root: &Path,
     path: String,
     from: String,
-    seen: Option<String>,
+    found: Option<String>,
 ) -> Result<Step, Failed> {
-    let found = agent_edits::disk_blob(root, &path)?;
-    if found != seen {
-        return Err(changed_since_review().into());
-    }
+    // What the page was, with who made its change, taken before the rename carries its records along
+    agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;
+    let copy = discarded::Copy::of(root, &path, &from, found.clone())?;
     let moved = rename(root, &Author::You, path.clone(), from.clone(), None)?;
     let Done::Moved(relocated) = moved.done else {
         return Err(KiokuError::from("The rename wasn't discarded").into());
     };
     let mut touched = moved.touched;
     let reverted = put_back(root, &from, &relocated, &mut touched).and_then(|()| {
-        if let Some(blob) = &found {
-            let copy = discarded::Copy {
-                path: from.clone(),
-                blob: blob.clone(),
-                is_outside: false,
-            };
-            discarded::keep(root, copy)?;
-        }
+        discarded::keep(root, copy)?;
         agent_edits::forget_locked(root, &path)?;
         return agent_edits::forget_locked(root, &from);
     });
@@ -212,14 +204,15 @@ pub(super) fn unrename(
     let id = content.as_deref().map(files::blob_id);
     let text = content.and_then(|bytes| String::from_utf8(bytes).ok());
     return Ok(Step {
-        done: Done::Unrenamed {
-            relocated,
+        done: Done::Reverted(vec![Reverted {
+            path: from,
             discarded: Discarded::Done {
                 text,
                 id,
                 kept: found,
             },
-        },
+            relocated: Some(relocated),
+        }]),
         touched,
     });
 }

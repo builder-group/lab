@@ -1,5 +1,5 @@
 //! The app's commands for changes not in a version yet: listing them and their parts, and revert and discard, of a
-//! whole file or of parts.
+//! whole file, of every change at once or of parts.
 
 use super::parts::{self, Credit, Piece, Session};
 use super::renames;
@@ -9,8 +9,10 @@ use crate::environment::workspace::{self, root};
 use crate::modules::files;
 use crate::modules::files::trust::{self, Change};
 use crate::modules::history::agent_edits::{self, Attribution};
-use crate::modules::pages::apply::{self, Author, Base, Done, Merge, Op, Relocated, Revert};
-use serde::Serialize;
+use crate::modules::pages::apply::{
+    self, Author, Base, Done, Merge, Moved, Op, Relocated, Revert, Reverted,
+};
+use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 pub use crate::modules::pages::apply::Discarded;
@@ -26,14 +28,24 @@ pub fn revert_change(
     path: String,
     seen: Option<String>,
 ) -> Result<Discarded, KiokuError> {
-    return reverted(&root_path, path, Revert::All { seen });
+    return Ok(reverted(&root_path, path, Revert::All { seen })?.discarded);
 }
 
-/// Runs a revert of `scope` and answers what it did
-fn reverted(root_path: &str, path: String, scope: Revert) -> Result<Discarded, KiokuError> {
-    let op = Op::Revert { path, scope };
+/// Runs a revert of one file and answers what it did
+fn reverted(root_path: &str, path: String, scope: Revert) -> Result<Reverted, KiokuError> {
+    let op = Op::Revert {
+        changes: vec![(path.clone(), scope)],
+    };
     return match apply::apply_one(&root(root_path)?, &Author::You, op)? {
-        Done::Reverted(discarded) => Ok(discarded),
+        Done::Reverted(list) => Ok(list.into_iter().next().unwrap_or(Reverted {
+            path,
+            discarded: Discarded::Done {
+                text: None,
+                id: None,
+                kept: None,
+            },
+            relocated: None,
+        })),
         _ => Err(KiokuError::from("Nothing was discarded")),
     };
 }
@@ -58,25 +70,149 @@ pub fn discard_rename(
     from: String,
     seen: Option<String>,
 ) -> Result<DiscardedRename, KiokuError> {
-    let op = Op::Revert {
-        path,
-        scope: Revert::Rename { from, seen },
+    let done = reverted(&root_path, path, Revert::Rename { from, seen })?;
+    let relocated = done
+        .relocated
+        .ok_or_else(|| KiokuError::from("The rename wasn't discarded"))?;
+    return Ok(DiscardedRename {
+        relocated,
+        discarded: done.discarded,
+    });
+}
+
+/// A change as the review showed it: its path, where a rename had it in the last version, and its blob id then,
+/// `None` for no file
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewedChange {
+    pub path: String,
+    pub from: Option<String>,
+    pub seen: Option<String>,
+}
+
+/// One file Discard all changed, in the order it did, for its Undo
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscardedFile {
+    /// Where the file is now
+    pub path: String,
+    /// The blob it overwrote, kept, `None` when there was no file
+    pub kept: Option<String>,
+    /// Its blob id now, `None` when it is gone
+    pub id: Option<String>,
+    /// For a rename discarded, the path it had, which its Undo renames it to again
+    pub renamed: Option<String>,
+}
+
+/// What Discard all or its Undo moved and changed, for the window to follow
+#[derive(Debug, Clone, Default, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Relocations {
+    /// Every file it wrote, moved or removed
+    pub paths: Vec<String>,
+    /// What renames moved, in order
+    pub moves: Vec<Moved>,
+    /// Files whose links a rename rewrote in place
+    pub rewritten: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct DiscardedAll {
+    pub files: Vec<DiscardedFile>,
+    pub relocations: Relocations,
+}
+
+/// Discards every change of `changes` as the review showed them, as one op (`Op::Revert`): renames first, each
+/// renamed back with the links it changed, then each other file back to its last version, a new one removed, a
+/// deleted one back as it was deleted. Refused with `ChangedSinceRead`, before anything changes, when a file is no
+/// longer what the review showed. A file a rename already put back is skipped. Each file it changes is kept with its
+/// credits, for `undo_discard_all`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn discard_all(
+    root_path: String,
+    changes: Vec<ReviewedChange>,
+) -> Result<DiscardedAll, KiokuError> {
+    let (renames, others): (Vec<ReviewedChange>, Vec<ReviewedChange>) =
+        changes.into_iter().partition(|c| c.from.is_some());
+    let changes = renames
+        .into_iter()
+        .chain(others)
+        .map(|c| {
+            let scope = match c.from {
+                Some(from) => Revert::Rename { from, seen: c.seen },
+                None => Revert::All { seen: c.seen },
+            };
+            return (c.path, scope);
+        })
+        .collect();
+    let applied = apply::apply(
+        &root(&root_path)?,
+        &Author::You,
+        vec![Op::Revert { changes }],
+    )?;
+    let mut relocations = Relocations {
+        paths: applied.paths,
+        ..Relocations::default()
     };
-    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
-        Done::Unrenamed {
-            relocated,
-            discarded,
-        } => Ok(DiscardedRename {
-            relocated,
-            discarded,
-        }),
-        _ => Err(KiokuError::from("The rename wasn't discarded")),
-    };
+    let mut files = Vec::new();
+    for done in applied.done {
+        let Done::Reverted(list) = done else {
+            continue;
+        };
+        for one in list {
+            let Discarded::Done { kept, id, .. } = one.discarded else {
+                continue;
+            };
+            let renamed = one.relocated.and_then(|relocated| {
+                relocations.rewritten.extend(relocated.rewritten);
+                let renamed = relocated.moves.first().map(|m| m.from.clone());
+                relocations.moves.extend(relocated.moves);
+                return renamed;
+            });
+            files.push(DiscardedFile {
+                path: one.path,
+                kept,
+                id,
+                renamed,
+            });
+        }
+    }
+    return Ok(DiscardedAll { files, relocations });
+}
+
+/// Puts back what `discard_all` changed, `files` as it answered them, in the opposite order: each rename done again,
+/// and each file as it was, with its credits, while it is still what the discard left, see `Op::Undiscard`. Refused with
+/// `ChangedSinceRead` at the first file that moved on since, the files before it staying back.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn undo_discard_all(
+    root_path: String,
+    files: Vec<DiscardedFile>,
+) -> Result<Relocations, KiokuError> {
+    let ops = files
+        .into_iter()
+        .rev()
+        .map(|file| Op::Undiscard {
+            path: file.path,
+            blob: file.kept,
+            seen: file.id,
+            to: file.renamed,
+        })
+        .collect();
+    return Ok(relocations(apply::apply(
+        &root(&root_path)?,
+        &Author::You,
+        ops,
+    )?));
 }
 
 /// Puts back what `revert_change`, `discard_change` or `discard_rename` overwrote, `kept` as it answered, while the
-/// file is still `seen`, the blob id it left, `None` for no file: a discarded outside change is credited to Outside
-/// Kioku again, any other change is the person's. For the window's Undo of a Discard.
+/// file is still `seen`, the blob id it left, `None` for no file, with the credits it had: a discarded agent's or
+/// outside change is credited to them again. For a rename discarded, `to` is the path it had, and the page is renamed
+/// there again first, see `Op::Undiscard`. For the window's Undo of a Discard; answers what the rename moved, empty
+/// without one.
 #[tauri::command(async)]
 #[specta::specta]
 pub fn undo_discard(
@@ -84,14 +220,34 @@ pub fn undo_discard(
     path: String,
     kept: String,
     seen: Option<String>,
-) -> Result<(), KiokuError> {
+    to: Option<String>,
+) -> Result<Relocations, KiokuError> {
     let op = Op::Undiscard {
         path,
-        blob: kept,
+        blob: Some(kept),
         seen,
+        to,
     };
-    apply::apply_one(&root(&root_path)?, &Author::You, op)?;
-    return Ok(());
+    return Ok(relocations(apply::apply(
+        &root(&root_path)?,
+        &Author::You,
+        vec![op],
+    )?));
+}
+
+/// What applied ops moved, rewrote and changed, for the window to follow
+fn relocations(applied: apply::Applied) -> Relocations {
+    let mut relocations = Relocations {
+        paths: applied.paths,
+        ..Relocations::default()
+    };
+    for done in applied.done {
+        if let Done::Moved(relocated) = done {
+            relocations.moves.extend(relocated.moves);
+            relocations.rewritten.extend(relocated.rewritten);
+        }
+    }
+    return relocations;
 }
 
 /// Brings back deleted files as they were deleted, from their entries in the trust record, for the window's Undo of
@@ -100,14 +256,12 @@ pub fn undo_discard(
 #[tauri::command(async)]
 #[specta::specta]
 pub fn bring_back(root_path: String, paths: Vec<String>) -> Result<Vec<String>, KiokuError> {
-    let ops = paths
+    let changes = paths
         .into_iter()
-        .map(|path| Op::Revert {
-            path,
-            scope: Revert::Deleted,
-        })
+        .map(|path| (path, Revert::Deleted))
         .collect();
-    return Ok(apply::apply(&root(&root_path)?, &Author::You, ops)?.paths);
+    let op = Op::Revert { changes };
+    return Ok(apply::apply(&root(&root_path)?, &Author::You, vec![op])?.paths);
 }
 
 /// Discards a file's change not in a version yet. In a file with credits, agents' writes or outside changes, only
@@ -122,7 +276,7 @@ pub fn discard_change(
     path: String,
     seen: Option<String>,
 ) -> Result<Discarded, KiokuError> {
-    return reverted(&root_path, path, Revert::Agents { seen });
+    return Ok(reverted(&root_path, path, Revert::Agents { seen })?.discarded);
 }
 
 /// A file's change not in a version yet in pieces, its parts each credited to who made it, see `parts`
@@ -606,9 +760,9 @@ mod tests {
         let kept = kept.unwrap();
 
         // Not over a change made since the discard
-        let stale = undo_discard(root.clone(), "Plan.md".into(), kept.clone(), None);
+        let stale = undo_discard(root.clone(), "Plan.md".into(), kept.clone(), None, None);
         assert_eq!(stale.unwrap_err().kind, ErrorKind::ChangedSinceRead);
-        undo_discard(root.clone(), "Plan.md".into(), kept, id).unwrap();
+        undo_discard(root.clone(), "Plan.md".into(), kept, id, None).unwrap();
         assert_eq!(read(&dir, "Plan.md"), "Outside\n");
         assert_eq!(credits_of(&root, "Plan.md"), outside_only());
 
@@ -621,7 +775,7 @@ mod tests {
             panic!("tangled");
         };
         assert_eq!(read(&dir, "Plan.md"), PLAN);
-        undo_discard(root.clone(), "Plan.md".into(), kept.unwrap(), id).unwrap();
+        undo_discard(root.clone(), "Plan.md".into(), kept.unwrap(), id, None).unwrap();
         assert_eq!(read(&dir, "Plan.md"), mine);
         assert_eq!(credits_of(&root, "Plan.md"), Some(Vec::new()));
     }
@@ -1024,7 +1178,8 @@ mod tests {
                 .unwrap()
         };
         rename("Goals/Run.md", "Goals/Marathon.md");
-        assert_ne!(read(&dir, "Plans.md"), plans);
+        let plans_renamed = read(&dir, "Plans.md");
+        assert_ne!(plans_renamed, plans);
         // The person's own edits: the renamed page's text, and a link in a page the rename rewrote
         let edited = "---\nTerm: Long\n---\nSub four hours.\n";
         write_text(root.clone(), "Goals/Marathon.md".into(), edited.into()).unwrap();
@@ -1071,13 +1226,156 @@ mod tests {
             .collect();
         assert_eq!(left, vec!["Notes.md".to_string()]);
 
-        // Undo puts the page's text back, then renames it again
+        // Undo renames it again, pointing the links at it again, then puts its text back
         let Discarded::Done { id, kept, .. } = done.discarded else {
             panic!("tangled");
         };
-        undo_discard(root.clone(), "Goals/Run.md".into(), kept.unwrap(), id).unwrap();
-        rename("Goals/Run.md", "Goals/Marathon.md");
+        let to = Some("Goals/Marathon.md".to_string());
+        undo_discard(root.clone(), "Goals/Run.md".into(), kept.unwrap(), id, to).unwrap();
         assert_eq!(read(&dir, "Goals/Marathon.md"), edited);
+        assert!(!dir.path().join("Goals/Run.md").exists());
+        assert_eq!(read(&dir, "Plans.md"), plans_renamed);
+    }
+
+    /// Every file of the workspace but the hidden ones, by path
+    fn files_of(dir: &tempfile::TempDir) -> std::collections::BTreeMap<String, Vec<u8>> {
+        fn walk(at: &Path, rel: &str, out: &mut std::collections::BTreeMap<String, Vec<u8>>) {
+            for entry in std::fs::read_dir(at).unwrap() {
+                let entry = entry.unwrap();
+                let name = entry.file_name().to_string_lossy().to_string();
+                if name.starts_with('.') {
+                    continue;
+                }
+                let path = if rel.is_empty() {
+                    name
+                } else {
+                    format!("{rel}/{name}")
+                };
+                if entry.path().is_dir() {
+                    walk(&entry.path(), &path, out);
+                } else {
+                    out.insert(path, std::fs::read(entry.path()).unwrap());
+                }
+            }
+        }
+        let mut out = std::collections::BTreeMap::new();
+        walk(dir.path(), "", &mut out);
+        return out;
+    }
+
+    /// The change list as the review shows it: each change, where a rename had it, and who is credited with it
+    fn listed(root: &str) -> Vec<(String, Option<String>, Vec<String>)> {
+        return changes(root.to_string())
+            .unwrap()
+            .into_iter()
+            .map(|c| {
+                let agents = c.agents.into_iter().map(|a| a.agent).collect();
+                return (c.change.path, c.renamed_from, agents);
+            })
+            .collect();
+    }
+
+    /// The changes as the window's review lists them for Discard all: a rename as one item under its new path
+    fn reviewed(root: &str) -> Vec<ReviewedChange> {
+        let list = changes(root.to_string()).unwrap();
+        let paths: Vec<String> = list.iter().map(|c| c.change.path.clone()).collect();
+        return list
+            .into_iter()
+            .filter(|c| c.renamed_to.as_ref().is_none_or(|to| !paths.contains(to)))
+            .map(|c| ReviewedChange {
+                path: c.change.path,
+                from: c.renamed_from.filter(|from| paths.contains(from)),
+                seen: c.change.id,
+            })
+            .collect();
+    }
+
+    #[test]
+    fn discard_all_takes_out_every_change_as_one_op_and_its_undo_puts_back_every_byte_and_credit() {
+        let (dir, root) = workspace();
+        let plans = "Pack for [[Trip]].\n";
+        let notes = "After [[Trip]], see [the squat](Goals/Squat.md).\n";
+        let write = |path: &str, text: &str| {
+            write_text(root.clone(), path.into(), text.into()).unwrap();
+        };
+        write("Trip.md", "North.\n");
+        write("Trip/Packing.md", "Boots.\n");
+        write("Plans.md", plans);
+        write("Notes.md", notes);
+        crate::modules::history::commands::make_version(root.clone(), None).unwrap();
+
+        // A rename that moves the page's folder of subpages and rewrites the links in two pages, one of which the
+        // person also edited
+        crate::modules::pages::commands::rename_path(
+            root.clone(),
+            "Trip.md".into(),
+            "Journey.md".into(),
+        )
+        .unwrap();
+        assert_ne!(read(&dir, "Plans.md"), plans);
+        let notes_now = read(&dir, "Notes.md").replace("Goals/Squat.md", "Journal.md");
+        write("Notes.md", &notes_now);
+        // The person's edit, new page and delete, an agent's new page, and an outside change
+        write("Goals/Squat.md", "---\nTerm: Short\n---\nThree sets.\n");
+        write("Ideas.md", "Plant herbs.\n");
+        remove_path(root.clone(), "Goals/Run.md".into()).unwrap();
+        let errands = Edit::Text {
+            base: None,
+            text: "Buy milk.\n".into(),
+        };
+        agent_write(
+            dir.path(),
+            &agent("s1"),
+            "Errands.md",
+            errands,
+            "Note it",
+            None,
+        )
+        .unwrap();
+        std::fs::write(dir.path().join("Journal.md"), "Rewritten by another app.\n").unwrap();
+
+        let before = files_of(&dir);
+        let listed_before = listed(&root);
+        assert!(listed_before
+            .iter()
+            .any(|(path, from, _)| path == "Journey.md" && from.as_deref() == Some("Trip.md")));
+        assert!(listed_before.contains(&("Journal.md".into(), None, outside_only().unwrap())));
+
+        let done = discard_all(root.clone(), reviewed(&root)).unwrap();
+
+        // Every change is gone, and Plans.md, whose links were its only change, went back with the rename alone
+        assert!(changes(root.clone()).unwrap().is_empty());
+        assert!(!done.files.iter().any(|f| f.path == "Plans.md"));
+        assert!(!dir.path().join("Ideas.md").exists());
+        assert!(dir.path().join("Trip/Packing.md").is_file());
+        assert_eq!(read(&dir, "Plans.md"), plans);
+        assert_eq!(read(&dir, "Notes.md"), notes);
+        // Nothing but the discard's copies keeps what it took out, and git's gc leaves them
+        git::run_ok(dir.path(), &["gc", "-q", "--prune=now"]).unwrap();
+
+        let undone = undo_discard_all(root.clone(), done.files).unwrap();
+
+        assert_eq!(files_of(&dir), before);
+        assert_eq!(listed(&root), listed_before);
+        assert!(undone
+            .moves
+            .iter()
+            .any(|m| m.from == "Trip.md" && m.to == "Journey.md"));
+    }
+
+    #[test]
+    fn discard_all_changes_nothing_when_a_file_changed_since_the_review() {
+        let (dir, root) = saved_plan();
+        write_text(root.clone(), "Ideas.md".into(), "Plant herbs.\n".into()).unwrap();
+        write_text(root.clone(), "Plan.md".into(), "Mine\n".into()).unwrap();
+        let changes = reviewed(&root);
+        write_text(root.clone(), "Plan.md".into(), "Later\n".into()).unwrap();
+
+        let refused = discard_all(root.clone(), changes).unwrap_err();
+
+        assert_eq!(refused.kind, ErrorKind::ChangedSinceRead);
+        assert_eq!(read(&dir, "Ideas.md"), "Plant herbs.\n");
+        assert_eq!(read(&dir, "Plan.md"), "Later\n");
     }
 
     #[test]
@@ -1098,9 +1396,10 @@ mod tests {
             "Garden notes".into(),
         )
         .unwrap();
-        assert_ne!(read(&dir, "welcome.md"), welcome);
+        let retitled = (read(&dir, "welcome.md"), read(&dir, "garden-notes.md"));
+        assert_ne!(retitled.0, welcome);
 
-        discard_rename(
+        let done = discard_rename(
             root.clone(),
             "garden-notes.md".into(),
             "garden-plan.md".into(),
@@ -1109,7 +1408,16 @@ mod tests {
         .unwrap();
 
         assert_eq!(read(&dir, "welcome.md"), welcome);
-        assert!(changes(root).unwrap().is_empty());
+        assert!(changes(root.clone()).unwrap().is_empty());
+
+        // Undo gives the page its new title and name again, and the link by the old title follows it again
+        let Discarded::Done { id, kept, .. } = done.discarded else {
+            panic!("tangled");
+        };
+        let to = Some("garden-notes.md".to_string());
+        undo_discard(root, "garden-plan.md".into(), kept.unwrap(), id, to).unwrap();
+        let back = (read(&dir, "welcome.md"), read(&dir, "garden-notes.md"));
+        assert_eq!(back, retitled);
     }
 
     #[test]

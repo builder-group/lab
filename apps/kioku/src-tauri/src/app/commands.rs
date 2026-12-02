@@ -74,6 +74,8 @@ commands![
     changes::commands::discard_change,
     changes::commands::undo_discard,
     changes::commands::discard_rename,
+    changes::commands::discard_all,
+    changes::commands::undo_discard_all,
     changes::commands::change_parts,
     changes::commands::split_texts,
     changes::commands::discard_parts,
