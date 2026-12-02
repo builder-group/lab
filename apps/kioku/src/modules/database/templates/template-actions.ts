@@ -67,7 +67,7 @@ export async function deleteTemplate(
 	const { name, title } = template;
 	await tryOrTell("Couldn't delete the template", async () => {
 		const step = await workspace.history.action(async () => {
-			const { defaultTemplate, repeats } = await workspace.readDatabase(folder);
+			const { defaultTemplate, repeats } = await commands.readDatabase(workspace.root, folder);
 			await workspace.remove(template.path);
 			if (defaultTemplate === name) {
 				await workspace.editDatabase(folder, { kind: 'setDefaultTemplate', template: null });

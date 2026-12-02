@@ -47,7 +47,7 @@ export const LinkPicker: React.FC<TLinkPickerProps> = (props) => {
 				<>
 					<PageIcon
 						path={path}
-						kind={workspace.entry(path)?.kind === 'database' ? 'database' : 'page'}
+						kind={workspace.tree.entry(path)?.kind === 'database' ? 'database' : 'page'}
 					/>
 					<span className="min-w-0 flex-1 truncate">{workspace.tree.pageTitle(path)}</span>
 					{parentPath(path) !== '' ? (

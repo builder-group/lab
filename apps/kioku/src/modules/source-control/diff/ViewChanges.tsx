@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowRightIcon, Button } from '@/components';
+import { commands } from '@/environment';
 import { cn } from '@/lib';
 // Note: imported directly, since the database module's barrel reaches back to this one
 import {
@@ -79,8 +80,8 @@ export const SchemaChanges: React.FC<TSchemaChangesProps> = (props) => {
 		let isCurrent = true;
 		const folder = parentPath(path);
 		void Promise.all([
-			workspace.checkDatabase(folder, before),
-			workspace.checkDatabase(folder, after)
+			commands.checkDatabase(workspace.root, folder, before),
+			commands.checkDatabase(workspace.root, folder, after)
 		])
 			.then(([old, next]) => describeSchemaChange(old, next))
 			.catch((error: unknown) => {

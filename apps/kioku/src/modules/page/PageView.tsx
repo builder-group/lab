@@ -172,7 +172,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 			name === 'cover' ? { ...change, remove: [...change.remove, 'cover_position'] } : change
 		);
 		if (name === 'icon') {
-			workspace.showIcon(path, typeof value === 'string' ? value : null);
+			workspace.tree.showIcon(path, typeof value === 'string' ? value : null);
 		}
 	};
 	const pickLinkTarget = (link: HTMLElement): void => {
@@ -204,7 +204,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 		// The file's lines: the frontmatter, then the body
 		const text = pageText({ ...file, body });
 		const offset = text.slice(0, text.length - body.length).split('\n').length - 1;
-		const edit = await workspace.blockEdit(path, text, from + offset, to + offset);
+		const edit = await commands.blockEdit(workspace.root, path, text, from + offset, to + offset);
 		if (edit == null) {
 			return null;
 		}

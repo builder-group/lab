@@ -77,7 +77,7 @@ export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
 								>
 									<PageIcon
 										path={path}
-										kind={workspace.entry(path)?.kind === 'page' ? 'page' : 'database'}
+										kind={workspace.tree.entry(path)?.kind === 'page' ? 'page' : 'database'}
 										size="row"
 									/>
 									<span className="text-base-content shrink-0 truncate text-sm font-medium">

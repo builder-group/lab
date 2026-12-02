@@ -44,7 +44,7 @@ function what(nodes: readonly TTreeNode[]): string {
 /** The sidebar's node for a page or database, or a node of its own for a database row, which has none */
 export function nodeOf(workspace: WorkspaceCx, path: string): TTreeNode {
 	// A row's page waiting in memory, such as today's, isn't listed yet
-	const entry = workspace.entry(path);
+	const entry = workspace.tree.entry(path);
 	return (
 		findNode(workspace.tree.$tree.get(), path) ?? {
 			kind: entry == null || entry.kind === 'page' ? 'page' : 'folder',

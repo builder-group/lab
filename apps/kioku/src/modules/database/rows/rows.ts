@@ -43,7 +43,7 @@ export async function createRow(
 		return workspace.createFromTemplate(args, open ?? false);
 	}
 	const content = await workspace.newPageHold.dropOnError(
-		workspace.withProperties('', { set: properties, remove: [] })
+		commands.withProperties('', { set: properties, remove: [] })
 	);
 	return workspace.createPage(folder, title ?? '', content, open ?? false);
 }
@@ -55,7 +55,7 @@ export async function createRow(
 export async function newRowInTab(workspace: WorkspaceCx, folder: string): Promise<string> {
 	workspace.newPageHold.hold();
 	const schema: TDatabaseSchema = await workspace.newPageHold.dropOnError(
-		workspace.readDatabase(folder)
+		commands.readDatabase(workspace.root, folder)
 	);
 	const template = schema.defaultTemplate;
 	// A template titled @Today names its page by the day, as New does

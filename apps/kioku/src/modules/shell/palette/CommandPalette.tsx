@@ -120,7 +120,7 @@ const PaletteBody: React.FC<TPaletteBodyProps> = (props) => {
 	const pageItem = React.useMemo(() => {
 		return (path: string, id = path): TItem => ({
 			id,
-			icon: (workspace.entry(path)?.kind ?? 'page') === 'page' ? FileTextIcon : Table2Icon,
+			icon: (workspace.tree.entry(path)?.kind ?? 'page') === 'page' ? FileTextIcon : Table2Icon,
 			path,
 			pageIcon: icons[path],
 			ancestors: pageAncestors(path, workspace.tree),
@@ -709,8 +709,8 @@ function useTextSearch(query: string): { hits: SearchHit[]; isSearching: boolean
 		}
 		let isCurrent = true;
 		const timer = window.setTimeout(() => {
-			workspace
-				.search(text)
+			host
+				.search(workspace.root, text, 20)
 				.catch((error: unknown) => {
 					console.error(error);
 					return [];

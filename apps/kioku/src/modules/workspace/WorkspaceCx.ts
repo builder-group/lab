@@ -9,21 +9,15 @@ import {
 	isString,
 	onFilesChanged,
 	SETTINGS_FILE,
-	type Database,
 	type DatabaseEdit,
 	type DatabaseEdited,
 	type Discarded,
-	type FileEntry,
 	type FilesChanged,
 	type FromTemplate,
 	type ImportSummary,
-	type LastEdit,
 	type NotionApiOutcome,
 	type PropertyChanges,
 	type Relocated,
-	type RowPage,
-	type RowQuery,
-	type SearchHit,
 	type TrashItem,
 	type TypeChange,
 	type WorkspaceInfo,
@@ -342,20 +336,8 @@ export class WorkspaceCx {
 		await run;
 	}
 
-	/** When a page or database last changed and by whom, see `commands.lastEdit` */
-	lastEdit(path: string): Promise<LastEdit | null> {
-		return commands.lastEdit(this.root, path);
-	}
 
-	/** When lines of a page as the editor holds it last changed and by whom, see `commands.blockEdit` */
-	blockEdit(path: string, text: string, from: number, to: number): Promise<LastEdit | null> {
-		return commands.blockEdit(this.root, path, text, from, to);
-	}
 
-	/** Shows a new icon right away; the next refresh reads it back from the file */
-	showIcon(path: string, icon: string | null): void {
-		this.tree.showIcon(path, icon);
-	}
 
 	/**
 	 * The page to show when no saved tab is left: today's page, then the first page in the sidebar. Never a page
@@ -378,10 +360,6 @@ export class WorkspaceCx {
 		return this.tree.has(path);
 	}
 
-	/** The file or folder at `path` as Rust last listed it: what it is and what belongs with it */
-	entry(path: string): FileEntry | null {
-		return this.tree.entry(path);
-	}
 
 	/** Shows a page in the peek, such as a row a view opened or the row after it; `null` closes the peek */
 	peek(target: TPeekTarget | null): void {
@@ -408,28 +386,10 @@ export class WorkspaceCx {
 		this.peek({ path, rows: [path], mode: 'side_peek' });
 	}
 
-	queryRows(query: RowQuery): Promise<RowPage> {
-		return commands.queryRows(this.root, query);
-	}
 
-	/** A database as Rust reads its database.yaml, with what doesn't fit in `diagnostics`, see `read_database` */
-	readDatabase(folder: string): Promise<Database> {
-		return commands.readDatabase(this.root, folder);
-	}
 
-	/** Every database, sorted by folder */
-	readDatabases(): Promise<Database[]> {
-		return commands.readDatabases(this.root);
-	}
 
-	/** `text` read as the database.yaml of the database at `folder`, such as a version of it */
-	checkDatabase(folder: string, text: string): Promise<Database> {
-		return commands.checkDatabase(this.root, folder, text);
-	}
 
-	search(text: string, limit = 20): Promise<SearchHit[]> {
-		return commands.search(this.root, text, limit);
-	}
 
 	read(path: string): Promise<string> {
 		const draft = this.drafts.get(path);
@@ -548,10 +508,6 @@ export class WorkspaceCx {
 		}
 	}
 
-	/** `text` with its properties changed the way `setProperties` changes them, for a page not written yet */
-	withProperties(text: string, changes: PropertyChanges): Promise<string> {
-		return commands.withProperties(text, changes);
-	}
 
 	/**
 	 * Renames a property in every row of a database at once, changing only that key in each, and in every
@@ -1263,7 +1219,7 @@ export class WorkspaceCx {
 	 * written first, the tabs follow, and an open page whose links changed reloads.
 	 */
 	private async relocate(path: string, run: () => Promise<Relocated>): Promise<string> {
-		const companion = this.entry(path)?.companion ?? path;
+		const companion = this.tree.entry(path)?.companion ?? path;
 		const stopMoving = this.paths.startMoving([path, companion]);
 		let relocated: Relocated | null = null;
 		let settle = (_done: Relocated | null): void => {};
@@ -1337,7 +1293,7 @@ export class WorkspaceCx {
 	 * Trash does, and returns a function that puts them back
 	 */
 	private async removeWhole(path: string): Promise<() => Promise<void>> {
-		const companion = this.entry(path)?.companion;
+		const companion = this.tree.entry(path)?.companion;
 		const restores = [await this.removeNow(path)];
 		if (companion != null && this.exists(companion)) {
 			restores.push(await this.removeNow(companion));

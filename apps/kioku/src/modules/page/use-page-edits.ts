@@ -11,7 +11,7 @@ import { useWorkspace } from '../workspace';
 export function useLastEdit(path: string): LastEdit | null {
 	const workspace = useWorkspace();
 	const { changeKey, reload } = useEditKeys(path);
-	const loaded = useLoaded(path, reload, () => workspace.lastEdit(path));
+	const loaded = useLoaded(path, reload, () => commands.lastEdit(workspace.root, path));
 	// When the page's change last moved, in Unix seconds, and what the last edit was read on then
 	const [moved, setMoved] = React.useState<{ reload: string; at: number } | null>(null);
 	const reloadRef = React.useRef(reload);

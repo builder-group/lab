@@ -27,7 +27,7 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 			void editSchema({ kind: 'setCover', cover: schema.cover ?? null, position });
 		}
 		if (key === 'icon') {
-			workspace.showIcon(folder, typeof value === 'string' ? value : null);
+			workspace.tree.showIcon(folder, typeof value === 'string' ? value : null);
 		}
 	};
 	// The cover's image path is relative to the database folder, as a page's is to the page
