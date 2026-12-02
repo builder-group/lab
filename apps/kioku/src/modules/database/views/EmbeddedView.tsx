@@ -10,10 +10,10 @@ import {
 	tryOrTell,
 	type TSearchListItem
 } from '@/components';
-import { commands, deviceRecord } from '@/environment';
+import { commands, deviceRecord, type BlockView, type ViewSource } from '@/environment';
 import { cn, errorMessage, foldText, rankMatch } from '@/lib';
 import { PageIcon, useWorkspace } from '../../workspace';
-import { DEFAULT_VIEW, type TDatabaseSchema, type TView } from '../database';
+import { DEFAULT_VIEW, type TView } from '../database';
 import { DatabaseContent } from '../DatabaseContent';
 import { openFilterChip, useChipBar } from '../filters/FilterBar';
 import { layoutOf } from '../layouts';
@@ -29,12 +29,12 @@ import {
 import {
 	blockChange,
 	embedChange,
-	embedView,
 	useViewBlocks,
 	type TEmbedChange,
 	type TEmbedSpec,
 	type TEmbedTab
 } from './embed';
+import { inLayout, useShownViews, viewRequest } from './view-query';
 import { ViewBar } from './ViewBar';
 
 /**
@@ -103,11 +103,31 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		() => (spec.view == null && allRows != null ? { ...spec, view: allRows.name } : spec),
 		[spec, allRows]
 	);
-	const view = React.useMemo(() => embedView(shownSpec, views), [shownSpec, views]);
 	const limit = spec.limit ?? EMBED_ROWS;
 	// Not saved in the block, as in Notion
 	const [search, setSearch] = React.useState('');
-	const rows = useViewRows(folder ?? '', schema, view, thisPath, limit, search);
+	// What the block's view shows, and each other tab's, as Rust composes a block with its saved view
+	const requests = React.useMemo(() => {
+		if (folder == null || schema == null) {
+			return null;
+		}
+		const shownRequest = viewRequest(folder, schema, blockSource(shownSpec), thisPath, search);
+		if (tabs == null) {
+			return [shownRequest];
+		}
+		return tabs.map((t, i) => {
+			if (i === tabIndex) {
+				return shownRequest;
+			}
+			const other = folderOf(t.view.database, named);
+			const otherSchema = other == null ? null : (schemas.get(other) ?? null);
+			return viewRequest(other ?? '', otherSchema, blockSource(t.view));
+		});
+	}, [folder, schema, shownSpec, thisPath, search, tabs, tabIndex, named, schemas]);
+	const answers = useShownViews(requests);
+	const shownView = answers?.[tabs == null ? 0 : tabIndex] ?? null;
+	const view = shownView?.view ?? DEFAULT_VIEW;
+	const rows = useViewRows(schema, shownView, limit);
 	const chips = useChipBar(true);
 	// A database made here takes the caret in its name, to be named as Notion's new one is
 	const [isNaming, setIsNaming] = React.useState(false);
@@ -172,9 +192,9 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const viewLabel = tab?.name ?? saved?.name ?? ALL_LABEL;
 	const title = workspace.tree.pageTitle(folder);
 	// The editors change this block only: its own filters, and a sort, grouping and columns replacing the view's
-	const { groups: _viewGroups, ...shown } = view;
+	const { groups: _viewGroups, ...composed } = view;
 	const local: TView = {
-		...shown,
+		...composed,
 		name: viewLabel,
 		filters: spec.filters,
 		...(spec.groups != null ? { groups: spec.groups } : {})
@@ -188,9 +208,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 	const tabViews =
 		tabs != null
 			? tabs.map((t, i) =>
-					i === tabIndex
-						? local
-						: { ...embedView(t.view, viewsOf(t.view.database, named, schemas)), name: t.name }
+					i === tabIndex ? local : { ...(answers?.[i]?.view ?? DEFAULT_VIEW), name: t.name }
 				)
 			: oneViewTabs.map((v) => (v.name === local.name ? local : v));
 	const activeIndex = tabs != null ? tabIndex : tabViews.findIndex((v) => v === local);
@@ -215,6 +233,8 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 		},
 		flush: () => Promise.resolve(),
 		updateView: (update) => change(embedChange(local, update(local), saved ?? DEFAULT_VIEW)),
+		columns: shownView?.columns ?? [],
+		inLayout: (next, layout) => inLayout(folder, schema, next, layout.type),
 		addView: () => '',
 		renameView: () => undefined,
 		removeView: () => undefined
@@ -289,7 +309,7 @@ const EmbeddedViewContent: React.FC<TEmbeddedViewProps> = (props) => {
 				folder={folder}
 				schema={schema}
 				schemas={schemas}
-				view={view}
+				shown={shownView}
 				rows={rows}
 				thisPath={thisPath}
 				search={search}
@@ -399,13 +419,9 @@ function folderOf(
 	return database == null ? null : (named?.get(database) ?? null);
 }
 
-function viewsOf(
-	database: string | null | undefined,
-	named: ReadonlyMap<string, string | null> | null,
-	schemas: ReadonlyMap<string, TDatabaseSchema>
-): TView[] {
-	const folder = folderOf(database, named);
-	return (folder == null ? null : schemas.get(folder)?.views) ?? [DEFAULT_VIEW];
+// A block's view as the source Rust composes with its saved view
+function blockSource(spec: TEmbedSpec): ViewSource {
+	return { kind: 'block', block: spec as BlockView };
 }
 
 /**

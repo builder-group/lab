@@ -13,6 +13,7 @@ use crate::modules::database::definition;
 use crate::modules::database::filter_input;
 use crate::modules::database::query::{self, RowQuery};
 use crate::modules::database::schema::Schemas;
+use crate::modules::database::view_query::{self, ViewDatabase, ViewSource};
 use crate::modules::files::names::free_path;
 use crate::modules::files::names::is_database;
 use crate::modules::history::agent_edits::{self, Agent};
@@ -255,6 +256,9 @@ pub struct QueryDatabaseArgs {
     pub filters: Option<Vec<Value>>,
     /// Sorts in order: {"property": "Rating", "order": "descending"}, or {"property": "Rating", "descending": true}
     pub sorts: Option<Vec<Value>>,
+    /// A saved view's name, such as "Inbox": its rows as the person sees them, in its order and groups, with
+    /// `filters` added and `sorts` replacing its own. The answer lists the properties it shows as `columns`.
+    pub view: Option<String>,
     /// At most this many rows, 100 by default
     pub limit: Option<u32>,
 }
@@ -499,19 +503,56 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
         .iter()
         .map(|sort| filter_input::sort(&schema, &folder, sort))
         .collect::<Result<Vec<_>, _>>()?;
-    let query: RowQuery = serde_json::from_value(json!({
+    let mut query: RowQuery = serde_json::from_value(json!({
         "folder": folder,
         "filters": filters,
         "sorts": sorts,
         "limit": args.limit.unwrap_or(100).min(1000),
     }))
     .map_err(|e| format!("Filters or sorts don't fit: {e}"))?;
+    // A saved view's rows as the person sees them, the same query the window asks for
+    let mut columns = None;
+    if let Some(name) = &args.view {
+        let read = schemas.definition(&folder).unwrap_or_default();
+        let database = definition::database(&folder, read.as_ref(), &schemas);
+        if !database.views.iter().any(|v| &v.name == name) {
+            let names: Vec<&str> = database.views.iter().map(|v| v.name.as_str()).collect();
+            return Err(format!(
+                "{folder} has no view {name:?}. Its views: {}.",
+                names.join(", ")
+            ));
+        }
+        let source = ViewSource::Saved {
+            name: Some(name.clone()),
+        };
+        let shown = view_query::view_query(
+            &folder,
+            &ViewDatabase::from(&database),
+            &source,
+            None,
+            None,
+            None,
+        );
+        let mut view = shown.query;
+        view.filters.append(&mut query.filters);
+        if !query.sorts.is_empty() {
+            view.sorts = std::mem::take(&mut query.sorts);
+            view.order = None;
+        }
+        view.limit = query.limit;
+        query = view;
+        columns = Some(shown.columns);
+    }
     let page = index::with_index(root, |conn| query::query_rows(conn, root, &query))?;
-    return Ok(to_json(&json!({
+    let mut answer = json!({
         "matching": page.matching,
         "total": page.total,
         "rows": page.rows,
-    })));
+    });
+    if let Some(columns) = columns {
+        answer["columns"] = json!(columns);
+    }
+    return Ok(to_json(&answer));
 }
 
 fn apply_edits(text: &str, edits: &[TextEdit]) -> Result<String, String> {
@@ -1603,6 +1644,7 @@ mod tests {
                     json!({ "property": "Status", "op": "is", "value": "Reading" }),
                 ]),
                 sorts: None,
+                view: None,
                 limit: None,
             },
         )
@@ -1630,6 +1672,7 @@ mod tests {
                     database: "Reading list".to_string(),
                     filters: Some(filters),
                     sorts: Some(vec![json!({ "property": "Name", "order": "descending" })]),
+                    view: None,
                     limit: None,
                 },
             )
@@ -1651,6 +1694,48 @@ mod tests {
         ])
         .unwrap_err();
         assert!(error.contains("\"equals\""), "{error}");
+    }
+
+    #[test]
+    fn query_database_shows_a_saved_view_as_the_person_sees_it() {
+        let dir = guided_workspace();
+        let root = dir.path();
+        files::write(
+            root,
+            "Reading list/database.yaml",
+            "properties:\n  - name: Status\n    type: select\n    options: [Reading, Done]\n  - name: Author\n    type: text\nviews:\n  - name: Done\n    type: list\n    filter:\n      - property: Status\n        is: Done\n      - property: Author\n        contains: ''\n",
+        )
+        .unwrap();
+        files::write(root, "Reading list/Piranesi.md", "---\nStatus: Done\n---\n").unwrap();
+        let query = |view: &str, filters: Vec<Value>| {
+            return query_database(
+                root,
+                QueryDatabaseArgs {
+                    database: "Reading list".to_string(),
+                    filters: Some(filters),
+                    sorts: None,
+                    view: Some(view.to_string()),
+                    limit: None,
+                },
+            );
+        };
+        // The view's filter, its condition waiting for a value hiding nothing, and the properties a list shows
+        let rows: Value = serde_json::from_str(&query("Done", Vec::new()).unwrap()).unwrap();
+        assert_eq!(rows["matching"], json!(1), "{rows}");
+        assert_eq!(rows["rows"][0]["title"], json!("Piranesi"));
+        assert_eq!(rows["columns"], json!(["Status", "Author"]));
+        // An agent's filters are added to the view's
+        let none = query(
+            "Done",
+            vec![json!({ "property": "Name", "contains": "Dune" })],
+        )
+        .unwrap();
+        assert!(none.contains("\"matching\": 0"), "{none}");
+        let error = query("Doing", Vec::new()).unwrap_err();
+        assert!(
+            error.contains("\"Doing\"") && error.contains("Done"),
+            "{error}"
+        );
     }
 
     #[test]

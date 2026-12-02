@@ -52,7 +52,6 @@ export const table: TLayout = {
 	label: 'Table',
 	icon: Table2Icon,
 	View: TableLayout,
-	shownProperties: Number.POSITIVE_INFINITY,
 	groups: 'optional',
 	newPage: 'foot',
 	rows: 'window',

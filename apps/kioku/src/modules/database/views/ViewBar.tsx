@@ -36,16 +36,17 @@ import {
 	Switch,
 	Trash2Icon,
 	TriangleAlertIcon,
+	tryOrTell,
 	XIcon
 } from '@/components';
 import type { GroupSort } from '@/environment';
 import { cn } from '@/lib';
 import { OPEN_MODES, type TOpenPagesIn } from '../../workspace';
 import {
+	columnsOf,
 	DEFAULT_VIEW,
 	groupedBy,
 	isGroupableType,
-	shownProperties,
 	type TProperty,
 	type TPropertyType,
 	type TView,
@@ -59,7 +60,7 @@ import {
 	type TChipBar
 } from '../filters/FilterBar';
 import { countRules } from '../filters/filters';
-import { layoutOf, LAYOUTS, withLayout } from '../layouts';
+import { layoutOf, LAYOUTS, type TLayout } from '../layouts';
 import type { TViews } from '../properties/PropertyMenu';
 import { PropertyIcon } from '../properties/PropertyValue';
 
@@ -282,7 +283,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 	const [section, setSection] = React.useState<TSettingsSection>('menu');
 	const filterCount = view.filters.length + countRules(view);
 	const { layout } = views;
-	const shownCount = shownProperties(view, properties, layout.shownProperties).length;
+	const shownCount = views.columns.length;
 	const isSet = filterCount > 0 || view.sorts.length > 0 || view.groupBy != null;
 	const close = (): void => setIsOpen(false);
 	const pickRules = (kind: 'filter' | 'sort'): void => {
@@ -395,7 +396,7 @@ const ViewSettings: React.FC<{ views: TViews; properties: TProperty[]; chips: TC
 										role="menuitemradio"
 										aria-checked={choice === layout}
 										onClick={() => {
-											views.updateView((v) => withLayout(v, choice, properties));
+											switchLayout(views, choice);
 											close();
 										}}
 										className="hover:bg-base-content/6 text-base-content flex h-8 items-center gap-2 rounded px-2 text-sm [&_svg]:size-(--icon-sm) [&>svg]:shrink-0"
@@ -455,14 +456,14 @@ const LayoutChoice: React.FC<{ views: TViews; properties: TProperty[] }> = (prop
 	const { Settings } = views.layout;
 	return (
 		<>
-			<LayoutRadio views={views} properties={properties} />
+			<LayoutRadio views={views} />
 			{Settings != null ? <Settings views={views} properties={properties} /> : null}
 		</>
 	);
 };
 
-const LayoutRadio: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
-	const { views, properties } = props;
+const LayoutRadio: React.FC<{ views: TViews }> = (props) => {
+	const { views } = props;
 	return (
 		<MenuGroup>
 			<MenuLabel>Layout</MenuLabel>
@@ -471,7 +472,7 @@ const LayoutRadio: React.FC<{ views: TViews; properties: TProperty[] }> = (props
 				onValueChange={(type: TViewType) => {
 					const layout = LAYOUTS.find((l) => l.type === type);
 					if (layout != null) {
-						views.updateView((v) => withLayout(v, layout, properties));
+						switchLayout(views, layout);
 					}
 				}}
 			>
@@ -716,10 +717,13 @@ const ViewTabs: React.FC<{ views: TViews; properties: TProperty[]; canEdit: bool
 								<MenuItem
 									key={layout.type}
 									onClick={() => {
-										views.addView(
-											withLayout({ ...DEFAULT_VIEW, name: layout.label }, layout, properties)
-										);
-										setRenaming(views.views.length);
+										const at = views.views.length;
+										void tryOrTell("Couldn't add the view", async () => {
+											views.addView(
+												await views.inLayout({ ...DEFAULT_VIEW, name: layout.label }, layout)
+											);
+											setRenaming(at);
+										});
 									}}
 								>
 									<layout.icon />
@@ -839,13 +843,25 @@ function groupSorts(type: TPropertyType | undefined): { value: GroupSort; label:
 
 const ROW_HEIGHT = 28;
 
+/** Shows the view in `layout`, with what that layout fills in written, see `TViews.inLayout` */
+function switchLayout(views: TViews, layout: TLayout): void {
+	void tryOrTell("Couldn't change the layout", async () => {
+		const next = await views.inLayout(views.view, layout);
+		views.updateView((v) => ({
+			...v,
+			type: next.type,
+			...(v.groupBy == null && next.groupBy != null ? { groupBy: next.groupBy } : {})
+		}));
+	});
+}
+
 /**
  * Which properties the view shows and in what order, like Notion's Properties menu. Shown ones are dragged by
  * their handle to reorder.
  */
 export const ColumnsEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
-	const shown = shownProperties(views.view, properties, views.layout.shownProperties);
+	const shown = columnsOf(views.columns, properties);
 	const hidden = properties.filter((p) => !shown.includes(p));
 	const [drag, setDrag] = React.useState<{ from: number; to: number; startY: number } | null>(null);
 	const setColumns = (columns: string[]): void => views.updateView((v) => ({ ...v, columns }));

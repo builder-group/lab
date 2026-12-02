@@ -9,6 +9,7 @@ use crate::modules::database::new_row::{self, NewRowPlace};
 use crate::modules::database::query::{self, RowPage, RowQuery};
 use crate::modules::database::schema::{Kind, Schemas};
 use crate::modules::database::view_blocks::{self, ViewBlock};
+use crate::modules::database::view_query::{self, ViewDatabase, ViewQuery, ViewSource};
 use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
@@ -262,6 +263,33 @@ fn rows_changed(root_path: &str, op: Op) -> Result<Vec<String>, KiokuError> {
         Done::Rows(paths) => Ok(paths),
         _ => Ok(Vec::new()),
     };
+}
+
+/// A view to show, see `view_query::view_query`: the database it is of, as the window read it, and where it shows
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+pub struct ViewRequest {
+    pub folder: String,
+    pub database: ViewDatabase,
+    pub source: ViewSource,
+    /// The page showing the view, which `$this` means
+    pub this: Option<String>,
+    /// `YYYY-MM-DD` in the person's time zone
+    pub today: Option<String>,
+    /// The words typed in the view's search, never saved
+    pub search: Option<String>,
+}
+
+/// What each view shows and its rows' query, see `view_query::view_query`; worked out from what is sent, without
+/// reading the workspace, so a view's change asks once
+#[tauri::command(async)]
+#[specta::specta]
+pub fn view_queries(requests: Vec<ViewRequest>) -> Result<Vec<ViewQuery>, KiokuError> {
+    return Ok(requests
+        .into_iter()
+        .map(|r| {
+            view_query::view_query(&r.folder, &r.database, &r.source, r.this, r.today, r.search)
+        })
+        .collect());
 }
 
 #[tauri::command(async)]

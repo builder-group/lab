@@ -26,7 +26,6 @@ export const list: TLayout = {
 	label: 'List',
 	icon: ListIcon,
 	View: ListLayout,
-	shownProperties: 3,
 	groups: 'optional',
 	newPage: 'foot',
 	rows: 'window',

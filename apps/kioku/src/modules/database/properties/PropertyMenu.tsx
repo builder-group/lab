@@ -45,14 +45,15 @@ import {
 	groupedBy,
 	isDateType,
 	isGroupableType,
-	shownProperties,
 	STATUS_GROUPS,
 	TITLE,
 	type TDatabaseSchema,
 	type TNumberFormat,
 	type TProperty,
-	type TPropertyType
+	type TPropertyType,
+	type TView
 } from '../database';
+import type { TLayout } from '../layouts';
 import { carriedStyle, type TDragging } from '../use-pointer-drag';
 import { moved, useReorder } from '../use-reorder';
 import type { useViews } from '../views/use-views';
@@ -61,7 +62,15 @@ import { DATE_FORMATS } from './format';
 import { optionColor, optionStyle } from './option-colors';
 import { OptionBadge, PROPERTY_TYPES, PropertyIcon } from './PropertyValue';
 
-export type TViews = ReturnType<typeof useViews>;
+/**
+ * The views and the shown one, with what Rust works out of the shown one: the properties it shows, and a view in
+ * another layout with what that layout fills in, which a view switched to it gets written, as Notion's new board gets
+ * its group
+ */
+export type TViews = ReturnType<typeof useViews> & {
+	columns: readonly string[];
+	inLayout: (view: TView, layout: TLayout) => Promise<TView>;
+};
 
 /** What a database's own page can change: its saved views and its database.yaml */
 export interface TDatabaseControls {
@@ -302,9 +311,7 @@ const PropertyMenu: React.FC<
 	// The view lists its columns once one is placed by hand, as Notion keeps each view's own order
 	const placeColumn = (added: string, after: string | null): void =>
 		views?.updateView((v) => {
-			const columns = shownProperties(v, properties, views.layout.shownProperties)
-				.map((p) => p.name)
-				.filter((n) => n !== added);
+			const columns = views.columns.filter((n) => n !== added);
 			const at = after == null ? 0 : columns.indexOf(after) + 1;
 			columns.splice(at, 0, added);
 			return { ...v, columns };
@@ -313,9 +320,7 @@ const PropertyMenu: React.FC<
 		onDone();
 		const added = freeName(taken, 'Property');
 		await editSchema({ kind: 'addProperty', name: added, type: 'text' });
-		const shown = (
-			views != null ? shownProperties(views.view, properties, views.layout.shownProperties) : []
-		).map((p) => p.name);
+		const shown = views?.columns ?? [];
 		const index = property == null ? -1 : shown.indexOf(name);
 		placeColumn(
 			added,
@@ -503,9 +508,7 @@ const PropertyMenu: React.FC<
 							onClick={() => {
 								viewControls.views.updateView((v) => ({
 									...v,
-									columns: shownProperties(v, properties, viewControls.views.layout.shownProperties)
-										.map((p) => p.name)
-										.filter((n) => n !== name)
+									columns: viewControls.views.columns.filter((n) => n !== name)
 								}));
 								onDone();
 							}}

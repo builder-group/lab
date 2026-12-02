@@ -2,11 +2,12 @@ import React from 'react';
 import type { TDatabaseSchema } from './database';
 import { DatabaseContent } from './DatabaseContent';
 import { openFilterChip, useChipBar } from './filters/FilterBar';
-import type { TDatabaseControls } from './properties/PropertyMenu';
+import type { TDatabaseControls, TViews } from './properties/PropertyMenu';
 import { NewRowButton } from './rows/NewRowButton';
 import { useViewRows } from './rows/use-view-rows';
 import { useDatabaseSchemas, type TDatabaseSchemaState } from './use-database';
 import { useViews } from './views/use-views';
+import { inLayout, useShownView, viewRequest } from './views/view-query';
 import { ViewBar } from './views/ViewBar';
 
 /**
@@ -17,10 +18,20 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 	const { folder, schema, database } = props;
 	const { edit, editSchema, reload } = database;
 	const schemas = useDatabaseSchemas();
-	const views = useViews(folder, schema, edit);
+	const saved = useViews(folder, schema, edit);
 	// Not saved in the view, as in Notion
 	const [search, setSearch] = React.useState('');
-	const rows = useViewRows(folder, schema, views.view, null, null, search);
+	const request = React.useMemo(
+		() => viewRequest(folder, schema, { kind: 'shown', view: saved.view }, null, search),
+		[folder, schema, saved.view, search]
+	);
+	const shown = useShownView(request);
+	const rows = useViewRows(schema, shown);
+	const views: TViews = {
+		...saved,
+		columns: shown?.columns ?? [],
+		inLayout: (view, layout) => inLayout(folder, schema, view, layout.type)
+	};
 	const chips = useChipBar();
 
 	const { page } = rows;
@@ -59,7 +70,7 @@ export const DatabaseBody: React.FC<TDatabaseBodyProps> = (props) => {
 				folder={folder}
 				schema={schema}
 				schemas={schemas}
-				view={views.view}
+				shown={shown}
 				rows={rows}
 				controls={controls}
 				views={views}

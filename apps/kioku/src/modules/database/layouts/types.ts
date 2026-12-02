@@ -1,5 +1,5 @@
 import type React from 'react';
-import type { Row, RowGroup, RowPage } from '@/environment';
+import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
 import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
 import type { TRowItem } from '../rows/row-window';
@@ -19,13 +19,6 @@ export interface TLayout {
 	Settings?: React.FC<TLayoutSettingsProps>;
 	/** Its own part of the view menu's Group, such as a board's Color columns */
 	GroupSettings?: React.FC<TLayoutSettingsProps>;
-	/**
-	 * The view with the settings the layout fills in while the view has none, such as a board's group, which a view
-	 * switched to it gets written
-	 */
-	defaults?: (view: TView, properties: TProperty[]) => TView;
-	/** How many properties it shows while the view lists no `columns:`, the first ones */
-	shownProperties: number;
 	/**
 	 * `optional`: groups are sections a view may have, and a new grouping hides the empty ones, as Notion's table's do.
 	 * `columns`: groups are its columns, so a view always has them, and empty ones show to drag pages into.
@@ -55,8 +48,10 @@ export interface TLayoutProps {
 	folder: string;
 	schema: TDatabaseSchema;
 	schemas: ReadonlyMap<string, TDatabaseSchema>;
-	/** The view as its layout shows it, see `layoutView` */
+	/** The view as its layout shows it, as Rust works it out, see `useShownView` */
 	view: TView;
+	/** Its rows' query as Rust works it out, which a layout fetching its own rows sets its windows on */
+	query: RowQuery;
 	/** The database's properties, then the reverse sides other databases add */
 	properties: TProperty[];
 	/** The properties it shows, in order */

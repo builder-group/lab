@@ -1,7 +1,6 @@
 import React from 'react';
 import { commands, type BlockTab, type BlockView, type ViewBlockChange } from '@/environment';
 import {
-	DEFAULT_VIEW,
 	type TFilterGroup,
 	type TGroupBy,
 	type TSort,
@@ -51,29 +50,6 @@ export function useViewBlocks(sources: readonly string[]): TViewBlock[] | null {
 	}, [key]);
 
 	return read;
-}
-
-/**
- * The view a block shows: the saved one with the block's filters added and its sort, layout, grouping and
- * columns replacing the view's
- */
-export function embedView(spec: TEmbedSpec, views: TView[]): TView {
-	const saved =
-		spec.view == null ? DEFAULT_VIEW : (views.find((v) => v.name === spec.view) ?? DEFAULT_VIEW);
-	const { groupBy: savedGroupBy, ...rest } = saved;
-	const groupBy = spec.isUngrouped ? null : (spec.groupBy ?? savedGroupBy);
-	const groups = [...(saved.groups ?? []), ...(spec.groups ?? [])];
-	return {
-		...rest,
-		...(spec.type != null ? { type: spec.type } : {}),
-		filters: [...saved.filters, ...spec.filters],
-		...(groups.length ? { groups } : {}),
-		sorts: spec.sorts ?? saved.sorts,
-		...(groupBy != null ? { groupBy } : {}),
-		...(spec.columns != null ? { columns: spec.columns } : {}),
-		...(spec.order != null ? { order: spec.order } : {}),
-		...(spec.widths != null ? { widths: { ...saved.widths, ...spec.widths } } : {})
-	};
 }
 
 export interface TEmbedChange {

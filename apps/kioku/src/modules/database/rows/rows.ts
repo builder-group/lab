@@ -1,8 +1,9 @@
 import { commands, type Row } from '@/environment';
 import { isoDay } from '@/lib';
 import { propertyChange, type WorkspaceCx } from '../../workspace';
-import { toRowQuery, type TDatabaseSchema, type TView } from '../database';
+import type { TDatabaseSchema, TView } from '../database';
 import { templateNamed } from '../templates/template-actions';
+import { shownViews, viewRequest } from '../views/view-query';
 
 /**
  * Creates a row in `folder` and returns its path. Added in a view, at `place`, it starts with the values the view's
@@ -86,7 +87,9 @@ export async function newRowValues(
 	place: TNewRowPlace
 ): Promise<Record<string, unknown>> {
 	const thisPath = place.thisPath ?? null;
-	const { filters = [], today } = toRowQuery(folder, schema, place.view, 0, thisPath);
+	const request = viewRequest(folder, schema, { kind: 'shown', view: place.view }, thisPath);
+	const [shown] = await shownViews([request]);
+	const { filters = [], today } = shown?.query ?? {};
 	const { properties } = await commands.newRowValues(workspace.root, {
 		database: folder,
 		filters,

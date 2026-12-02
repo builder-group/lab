@@ -68,6 +68,23 @@ impl ViewType {
             .find(|kind| kind.name() == name)
     }
 
+    /// How many properties the layout shows while a view lists no `columns:`, the first ones: every property in a
+    /// table (`None`), the first three in a list or board and the first four in a gallery
+    #[must_use]
+    pub fn default_columns(self) -> Option<usize> {
+        match self {
+            ViewType::Table => None,
+            ViewType::Board | ViewType::List => Some(3),
+            ViewType::Gallery => Some(4),
+        }
+    }
+
+    /// Whether the layout's foot shows a view's `calculate:`, which only a table has
+    #[must_use]
+    pub fn calculates(self) -> bool {
+        self == ViewType::Table
+    }
+
     /// The keys of a view that only this layout reads, beside those every view has, such as a gallery's `preview:`
     #[must_use]
     pub fn keys(self) -> &'static [&'static str] {
@@ -97,6 +114,15 @@ mod tests {
         }
         assert_eq!(ViewType::parse("kanban"), None);
         assert_eq!(ViewType::parse("Table"), None);
+    }
+
+    #[test]
+    fn a_view_without_columns_shows_as_many_as_its_layout_does() {
+        assert_eq!(ViewType::Table.default_columns(), None);
+        assert_eq!(ViewType::List.default_columns(), Some(3));
+        assert_eq!(ViewType::Board.default_columns(), Some(3));
+        assert_eq!(ViewType::Gallery.default_columns(), Some(4));
+        assert!(ViewType::Table.calculates() && !ViewType::Board.calculates());
     }
 
     #[cfg(feature = "specta")]

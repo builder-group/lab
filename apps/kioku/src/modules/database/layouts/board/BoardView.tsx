@@ -13,7 +13,7 @@ import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
 import { useScrollEdges } from '@/hooks';
 import { cn } from '@/lib';
 import { IconGlyph, usePageIcon, useShownTitle, useWorkspace } from '../../../workspace';
-import { toRowQuery, type TDatabaseSchema, type TProperty, type TView } from '../../database';
+import type { TDatabaseSchema, TProperty, TView } from '../../database';
 import { readList } from '../../properties/format';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import type { TViews } from '../../properties/PropertyMenu';
@@ -43,9 +43,9 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 		revision,
 		thisPath,
 		views,
+		query: base,
 		reload,
-		onOpenRow,
-		search
+		onOpenRow
 	} = props;
 	const workspace = useWorkspace();
 	const groupName = view.groupBy?.property ?? '';
@@ -78,10 +78,6 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 	);
 
 	// One query per shown column with rows: its window of the rows in group order
-	const base = React.useMemo(
-		() => toRowQuery(folder, { ...schema, properties }, view, 0, thisPath, search),
-		[folder, schema, properties, view, thisPath, search]
-	);
 	const queries = React.useMemo(
 		() =>
 			isMulti
@@ -452,8 +448,10 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 interface TBoardViewProps {
 	folder: string;
 	schema: TDatabaseSchema;
-	/** The view as its layout shows it, see `layoutView` */
+	/** The view as its layout shows it, as Rust works it out */
 	view: TView;
+	/** Its rows' query as Rust works it out, which each column sets its window on */
+	query: RowQuery;
 	properties: TProperty[];
 	/** The properties each card shows */
 	columns: TProperty[];
@@ -465,8 +463,6 @@ interface TBoardViewProps {
 	views: TViews | null;
 	reload: () => number;
 	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
-	/** The words typed in the view's search */
-	search: string;
 }
 
 // The key of the column of rows without a value
