@@ -1,0 +1,39 @@
+import React from 'react';
+import { LayoutGridIcon } from '@/components';
+import { rowSections } from '../../use-database';
+import type { TLayout, TLayoutProps } from '../types';
+import { GallerySettings } from './GallerySettings';
+import { GalleryView } from './GalleryView';
+
+const GalleryLayout: React.FC<TLayoutProps> = (props) => (
+	<>
+		<GalleryView
+			sections={rowSections(props.page)}
+			columns={props.columns}
+			properties={props.properties}
+			preview={props.view.preview}
+			cardSize={props.view.cardSize}
+			groupProperty={props.groupProperty}
+			groupName={props.groupName}
+			collapsed={props.collapsed}
+			onToggleGroup={props.onToggleGroup}
+			onOpenRow={props.onOpenRow}
+			onCreateIn={props.onCreateIn}
+		/>
+		<div>{props.foot}</div>
+	</>
+);
+
+/** Rows as cards with a preview, like Notion's gallery, each group ending in a "New page" card */
+export const gallery: TLayout = {
+	type: 'gallery',
+	label: 'Gallery',
+	icon: LayoutGridIcon,
+	View: GalleryLayout,
+	Settings: GallerySettings,
+	groups: 'optional',
+	newPage: 'groups',
+	rows: 'pages',
+	calculates: false,
+	breaksOut: false
+};

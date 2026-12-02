@@ -1,0 +1,7 @@
+/* Notion's 13px divider: the block's padding around a hairline */
+.kioku-kernel .kk-divider .kk-atom {
+	height: 1px;
+	overflow: hidden;
+	color: transparent;
+	background: color-mix(in oklab, var(--base-content) 13%, transparent);
+}

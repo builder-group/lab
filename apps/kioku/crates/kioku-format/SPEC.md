@@ -1,0 +1,438 @@
+# Kioku workspace format
+
+This is the normative spec of a Kioku workspace: a folder of pages and databases, how its files and folders are named, a page's title and frontmatter, databases with their properties, views and templates, which page a link names and where paths start, the format's versions, its reserved names and the workspace's settings. A page's body is the [body spec](../kioku-markdown/SPEC.md). How a reader takes files other tools made, without `title:`, with other names, or with short and title links, is in [COMPATIBILITY](COMPATIBILITY.md).
+
+## 1. Conformance
+
+- MUST, MUST NOT, SHOULD and MAY, a **writer** and a **reader** are as the body spec's section 1 defines them. A writer writes what this spec says, and a reader also reads what COMPATIBILITY names.
+- **Unknown things are kept.** A reader keeps a frontmatter key, a key in Kioku's YAML files, and a file or folder it doesn't know, as written. A writer that changes a file MUST NOT drop them.
+- **Examples.** Each example is a fenced block after an anchor, here and in COMPATIBILITY, so a test can extract it. A `Workspace:` line after it may list the pages around it, each path with its title in quotes.
+  - `ex-…` marks what a writer writes. The `Writes:` line after it says from what.
+  - `read-…` marks input a reader reads. The `Reads:` line after it says how, in statements separated by `;`.
+
+## 2. Files and folders
+
+- A workspace is a folder, usually a git repository. Its `kioku.yaml` at the root is the workspace's manifest: its format version (section 9) and the settings its people share (section 11). A workspace without one reads as the current version without settings.
+- A page is a UTF-8 file whose name ends in `.md`, in any letter case. Its body is by the body spec.
+- A file or folder whose name starts with `.` isn't part of the workspace.
+- The root folder `.kioku/` is reserved for files a later version shares with the workspace, such as plugins and themes, never one person's state. Kioku creates nothing there yet.
+- **Subpages.** A page's subpages, databases and attachments live in the folder of its file name, `garden-plan/` beside `garden-plan.md`.
+- **A folder that is both.** A folder holding a `database.yaml` is a database. A page beside it with the same name is that database's page, shown with it, and has no subpages of its own.
+- **Moves.** Moving or renaming a page's file, or any folder, moves the folder of its name with it and rewrites every path that passes through it: page links (section 8), Markdown links, media and file blocks, `icon`, `cover` and paths in fenced blocks, views' `database`, the parent's `order` and `favorites` in `kioku.yaml`. It also rewrites the moved page's own relative paths that lead outside it.
+
+## 3. Names
+
+Every file and folder a writer names is a slug, and the names people see are data: a page's title in its `title:`, a database's in its `database.yaml`.
+
+- **The slug** of a title, or of an attachment's name without its extension, is made when the file or folder is made, and again when its title changes:
+  1. Apply NFC and Unicode's simple lowercase mapping.
+  2. Keep the characters of the general categories L, M and Nd. Turn every other character into `-` and runs of `-` into one, drop `-` at the ends, and apply NFC again.
+  3. Cut the name to 100 bytes at a character boundary, and drop `-` at its end. A name left empty is `untitled`.
+  4. When the name clashes, add `-2`, or `-3` and so on. A page's name is its file name without `.md`, and it holds the folder of that name too. So a name clashes with any file or folder in the same folder whose name, without `.md`, equals it, and with Windows' `con`, `prn`, `aux`, `nul`, `com0` to `com9` and `lpt0` to `lpt9`.
+  5. An attachment's extension follows, lowercased: `beach-day.png`.
+- **Comparing names.** Two names are equal when they are equal after NFC and Unicode's simple case folding, wherever names are compared. Nothing folds accents, so `がっこう` and `かっこう` are two names.
+- **The file name follows the title.** When a change of the title is made, not at each keystroke, the writer renames the page's file and folder to the slug of the new title, against which its own name doesn't clash, and in the same change rewrites every link and path that named them (section 2). A file renamed outside Kioku keeps its name until its title next changes.
+
+| Title | File name |
+| --- | --- |
+| `Garden plan` | `garden-plan.md` |
+| `Q1: plan` | `q1-plan.md` |
+| `C# notes` | `c-notes.md` |
+| `日本語のページ` | `日本語のページ.md` |
+| `हिन्दी` | `हिन्दी.md` |
+| `İstanbul` | `istanbul.md` |
+| `2026-12-01` | `2026-12-01.md` |
+| empty | `untitled.md` |
+
+"Garden plan" is `garden-plan-2.md` when `garden-plan.md` or `garden-plan/` is taken.
+
+**Elsewhere.** GitHub and Obsidian list the slugs. GitHub shows `title` in the frontmatter's table. Obsidian shows it as a property, and its inline title is the file name.
+
+## 4. Titles
+
+- **The title** is the page's name as people see it, and a database row's Name. It is plain text.
+- A writer writes it as `title:` in every page it makes, by section 6, so `title: "Q1: plan"` is quoted. An untitled page has `title: ""`, which a reader shows as "Untitled".
+- A reader takes `title:` when the key is present, even if it is empty. A page without the key is another tool's, and COMPATIBILITY says where its title comes from.
+- **The title isn't a block.** Changing it rewrites only the `title:` line, and every block of the body keeps its bytes.
+- A database's title is `title:` in its `database.yaml`.
+
+## 5. Frontmatter
+
+The body spec says where frontmatter starts and ends. A page without keys has none.
+
+- The YAML MUST be a mapping, written by section 6. A reader reads it as YAML 1.2 with the core schema. Frontmatter that isn't a mapping is kept, and none of its keys are read.
+- **The page's own keys** say how the page looks or sorts. They aren't properties:
+  - `title`: the page's title, on every page (section 4)
+  - `icon`: an emoji, or an image's path relative to the page; a value with a `/` or a file extension is a path
+  - `cover`: a built-in cover's name, `sand`, `dusk`, `sea`, `moss`, `ink`, `rose`, `sky` or `stone`, an image's path relative to the page, or an `https:` address
+  - `cover_position`: where an image cover is cut, from `0`, its top, to `1`, its bottom, the middle without it
+  - `order`: the names in the page's folder of subpages, pages without `.md`, in the order the sidebar shows them, matched as names compare (section 3). Listed names come first, and a name that names nothing there is skipped. The rest follow in title order: titles that start with a year, `2026-12-01`, first and newest first, then the others without case or accents, so `Évora` sorts among the E's, and equal titles by name. A folder sorts by its page's title, else its name, a database by its title, and an untitled page by its name. A writer lists only what a place needs, the names the titles' order wouldn't put before it, and leaves the key out while that is nothing.
+  - `created`: when the page was made, a day `2026-11-27` or a local time `2026-11-27T10:00`, written by an import from its source's record
+  - `full_width`: `true` for the full width, left out otherwise
+  - `locked`: `true` while the page is locked, left out otherwise; it holds the person's edits in an app, not other writers
+  - `aliases`: other names for the page, see COMPATIBILITY
+- Any other value of `full_width` or `locked`, such as `yes`, is off.
+- `title` is always the page's own key: in a database it is the Name column, and no other property is called `title`. In a database's row, a property of the database with one of the other names takes the key instead.
+- **Properties** are every other key. A row's type comes from its database (section 7.2). A page outside a database takes the type the workspace's `properties:` gives its name (section 11), else one by its value: `true` or `false` a checkbox, a number, `YYYY-MM-DD` a date, a web address a url, page links a relation, another list a multi-select, and otherwise text. Such a page has only the types that need no database: `text`, `number`, `select`, `multi_select`, `date`, `checkbox`, `url`, `email` and `phone`.
+- `$kioku` is reserved and a page has none, since pages carry no version (section 9). A reader keeps a `$kioku` key in a page and reads nothing from it.
+- **Order.** A writer writing frontmatter whole writes the page's own keys in the order above, then properties in their database's order, then other keys. A key added to existing frontmatter goes at its end.
+- **Editing.** Changing a key rewrites only that key's lines. Comments, key order, other keys and the form of unchanged values stay as written.
+
+<a id="ex-frontmatter"></a>
+
+```md
+---
+title: Garden plan
+icon: 🌱
+Status: Planning
+Due: 2026-12-04
+Tags: [garden, spring]
+Owner:
+  - "[[ana]]"
+  - "[[ben]]"
+Note: "Plan: Q4"
+---
+Beds go in after the last frost.
+```
+
+Writes: its title and properties, one key at a time
+
+**Elsewhere.** GitHub shows frontmatter as a table above the page. Obsidian shows it as the page's properties.
+
+## 6. YAML values
+
+These rules hold for frontmatter, Kioku's YAML files and the YAML of fenced blocks.
+
+- **Types.** A value of a key whose type is a number, a date or a checkbox, by its property or by the block's schema, is written plain: `Due: 2026-12-04`, `Rating: 4`, `Done: true`. A property without a type takes it from its value, so its date is written plain too. A value of a list type, such as a relation, is always a list, also with one item. Every other value is a string, and the page's own keys `title`, `icon`, `cover`, `aliases` and `order` hold strings. A reader goes by the key's type, so `Done: "true"` on a checkbox property is checked, and a string-typed key reads its scalar's source text, so `title: 1.50` is "1.50".
+- **Strings** are written plain unless YAML 1.1 or 1.2 would read them as something else, or not at all. Then they are written in double quotes. Such strings include:
+  - a page link, `"[[ana]]"`, which would otherwise read as a list
+  - a string starting with `@`, `` ` ``, `!`, `&`, `*`, `|`, `>`, `%`, `{`, `}`, `[`, `]`, `,`, `'`, `"`, `#`, or `-`, `?` or `:` before a space
+  - a string starting or ending with a space, holding `: `, ` #`, U+0085, U+2028 or U+2029, or ending in `:`
+  - a string YAML reads as another type, such as `yes`, `n`, `off`, `null`, `~`, `4`, `010`, `0x1F`, `1_000`, `.inf`, `2026-12-04` or `10:30`
+  - the empty string, `""`
+  - in a list written `[a, b]`, also a string holding `,`, `[`, `]`, `{` or `}`
+- **Keys** follow the same rules: `"Due date: final": 2026-12-04`.
+- **In double quotes,** only `"`, `\`, control characters and U+0085, U+2028 and U+2029 are escaped: `\"`, `\\`, `\t`, `\n`, else `\xNN` or `\uNNNN`. Everything else, emoji and other scripts included, is written as itself.
+- **Text with line endings** is a block scalar: `|-`, `|` when it ends in one line ending, or `|+` when it ends in more, with an indentation indicator, as `|2-`, when its first line starts with a space.
+- **Lists.** A list of page links is written one item per line. Any other list, `aliases` and `order` included, is written `[a, b]`.
+- A key without a value is written `Due:`.
+- **Paths** in YAML, such as `icon`, `cover` or a block's `image`, are written as they are, never URL-escaped.
+
+<a id="ex-yaml-values"></a>
+
+```md
+---
+title: "2026-11-30"
+Due: 2026-12-04
+Rating: 4
+Done: true
+Answer: "yes"
+Start: "10:30"
+Note: "Plan: Q4"
+Tags: [garden, "b, c"]
+Owner:
+  - "[[people/ana]]"
+Empty: ""
+---
+```
+
+Writes: its title and properties, one key at a time
+
+## 7. Databases and templates
+
+- A database is a folder named by the slug of its title, holding a `database.yaml` (section 7.1). Its rows are the pages directly inside it, each a page whose properties are in its frontmatter. Its folder follows its `title:` as a page's file does (section 3).
+- Its templates are pages in the `_templates/` folder inside it: `trip/packing/_templates/daily.md`. No slug starts with `_`, so the folder never clashes with a row, and it moves with the database.
+- **Naming a database,** as a view's `database:` does, uses its folder path from the workspace's root, `trip/packing`, or its folder's name when only one database has it.
+- **Rows.** A row's Name is its `title:`, and two rows may have the same one, since their file names differ (section 3). A row's frontmatter keys that its database doesn't name, such as those a page had before it moved in, are kept and aren't its properties.
+
+### 7.1 The database file
+
+`database.yaml` is a YAML mapping, written by section 6. Its keys:
+
+- `$kioku`: `database@N`, the file's version (section 9)
+- `title`: the database's title (section 4)
+- `icon`, `cover` and `cover_position`: as a page's own keys (section 5), with paths relative to the database's folder
+- `properties`: its properties in order (section 7.2)
+- `views`: its views in order (section 7.5)
+- `templates`: its default template and its repeats (section 7.7)
+
+A new database holds its tag, its title and one table view, so its only column is the Name:
+
+```yaml
+$kioku: database@1
+title: Reading list
+views:
+  - name: Table
+    type: table
+```
+
+- **Editing.** A writer changes only the lines of what changes: a new filter is its own few lines, and every other line, comments, key order, quotes and list style included, stays as written. A new list is written one item per line.
+- **Reading what doesn't fit.** A reader reads the file tolerantly and says what doesn't fit, so a person can fix it:
+  - a key it doesn't know, at the top, in a property, an option, a view or `templates`, is kept as written
+  - a property without `name` is left out; an unknown `type` reads as `text`, an unknown number `format` as a plain number, and a status option with an unknown `group` is in `todo`
+  - a view that names a property the database doesn't have, an operator it doesn't know, a value its operator doesn't take, such as `within: next_year`, or an unknown `type` shows without that part
+  - a repeat without `template` or a known `every` is left out
+  - a file that doesn't read as YAML is an empty database until it is fixed
+- A writer MUST NOT write a `database.yaml` that doesn't read as YAML.
+
+### 7.2 Properties
+
+Each property is a mapping with a `name` and a `type`. The title column is the row's `title:`, called `Name` in views, filters and formulas, so no property is named `title`.
+
+| `type` | A row's value |
+| --- | --- |
+| `text` | a string |
+| `number` | a number; `format: number`, `percent` or `currency`, with `currency: USD` |
+| `select` | a string, one of `options` |
+| `multi_select` | a list of strings; one string counts as a list of one |
+| `status` | a string, one of `options`, each `{ name, group }` with a `group` of `todo`, `doing` or `done` |
+| `date` | a day `2026-11-30`, a day and time `2026-11-30T09:30`, or a range `{ start, end }` of either |
+| `checkbox` | `true` or `false`; none is unchecked |
+| `url`, `email`, `phone` | a string |
+| `relation` | a list of page links (section 7.3); one link counts as a list of one |
+| `files` | a list of paths relative to the row's folder, or web addresses; one counts as a list of one |
+| `created`, `edited` | none: the first and last version that changed the file, or the file's modification time while it has changes not in a version |
+| `rollup`, `formula` | none: worked out by the reader (section 7.4), never written |
+
+- **Options.** A `select`, `multi_select` or `status` option is a name or `{ name, color }`. `color` is one of `default`, `gray`, `brown`, `orange`, `yellow`, `green`, `blue`, `purple`, `pink` and `red`. An option without one, or with another word, takes a color picked from its name, the same for every reader and never `default`; listed options take different colors while the nine last, and a `status` option without one takes its group's: gray for `todo`, blue for `doing`, green for `done`. A writer that renames an option without a `color` writes the color it showed in, so a rename doesn't change it. A value that isn't one of the property's options shows in `default`.
+- **Date values.** A writer writes a range with a time at either end with a time at both, and a range whose ends are the same as that one day or moment. A reader also reads a space before the time, `2026-11-30 09:30`, and seconds, which it doesn't show.
+- **Date formats.** `format` on a `date`, `created` or `edited` property is how a reader shows it: `full` "30 November 2026", `short` "30/11/2026", `iso` "2026-11-30", or `relative`, which says Today, Tomorrow or Yesterday on those days and the day otherwise. Without it a date shows as "30 Nov 2026". A time follows in each, "09:30".
+- **Files.** A path in a `files` value MAY be written with `%20` for a space, as a Markdown link does, or plainly.
+
+```yaml
+properties:
+  - name: Status
+    type: status
+    options:
+      - { name: Not started, group: todo }
+      - { name: In progress, group: doing }
+      - { name: Done, group: done, color: purple }
+  - name: Category
+    type: multi_select
+    options:
+      - { name: Writing, color: blue }
+      - Fitness # a color picked from the name
+```
+
+### 7.3 Relations
+
+- **Storage.** A relation is stored in the rows of the database that declares it, as a list of page links in their frontmatter, also with one link (section 6):
+
+  ```yaml
+  Pillar:
+    - "[[pillars/health]]"
+  ```
+
+- **Target.** `database:` names the target database (section 7).
+- **Link targets.** A relation's link names a row of its target database first, by its file name, by more of its path, or by its title, as names compare (section 3); other pages after that, as links resolve (section 8). `#heading` and `|label` are kept and ignored.
+- **The other side.** `reverse: Goal Outcomes` adds a property of that name to the target database, listing every row that links there. A property the target declares itself wins over a reverse one of its name. A writer that edits either side writes the link into the row that declares the relation, so a link is never stored twice.
+- **Date matches.** `match_date: Date`, in place of stored links, relates each row to the target rows whose period holds the first day of the row's `Date`. A target row's period is its title when that is a period, `2026-W48`, `2026-11`, `2026-Q4`, `2026` or `2026-11-27`, and otherwise its database's first `date` property. A date match has no stored values, and MAY have a `reverse`.
+
+```yaml
+- name: Pillar
+  type: relation
+  database: pillars
+  reverse: Goal Outcomes
+```
+
+### 7.4 Rollups and formulas
+
+A **rollup** reads `property` of the rows linked through `relation`, which is a relation, a reverse side or a date match, by `function`:
+
+- `count`: the linked rows; `count_values`: their non-empty values, a list's items one by one
+- `sum`, `average`, `min` and `max`: the numbers, and for `min` and `max` also dates
+- `checked`, `unchecked`: checkboxes; `percent_checked`: their share, from 0 to 1
+- `show`: the values. `property: Name` reads the related rows themselves, so `show` lists them as pages.
+
+A **formula** is written in Notion's formulas 2.0, with the older forms Notion still reads:
+
+- property values `prop("Name")`, rollups, other formulas and the title included, and a related row's as `current.prop("Done")`
+- numbers (`1.5`, `1e3`), text in quotes, `true`, `false`, lists `[1, 2, 3]`, and comments `/* … */`
+- `+ - * / % ^`, where `+` joins text; `== != < > <= >=`; `and`, `or`, `not`, also `&&`, `||` and `!`; `condition ? then : else`
+- every function also as a method on its first argument, `prop("Name").upper()`
+- `let(name, value, body)` and `lets(a, 1, b, 2, body)`; in `map`, `filter` and the other functions taking an expression per item, `current` is the item and `index` its place from 0
+
+| Kind | Functions |
+| --- | --- |
+| Logic | `if`, `ifs`, `and`, `or`, `not`, `empty`, `equal`, `unequal`, `larger`, `largerEq`, `smaller`, `smallerEq` |
+| Numbers | `add`, `subtract`, `multiply`, `divide`, `mod`, `pow`, `unaryMinus`, `unaryPlus`, `abs`, `ceil`, `floor`, `round`, `sqrt`, `cbrt`, `exp`, `ln`, `log10`, `log2`, `sign`, `min`, `max`, `sum`, `mean`, `median`, `toNumber`, `pi`, `e` |
+| Text | `length`, `substring`, `slice`, `contains`, `test`, `match`, `replace`, `replaceAll`, `lower`, `upper`, `trim`, `repeat`, `padStart`, `padEnd`, `format`, `concat`, `join`, `split`, `link`, `style`, `unstyle` |
+| Dates | `now`, `today`, `minute`, `hour`, `day`, `date`, `week`, `month`, `year`, `dateAdd`, `dateSubtract`, `dateBetween`, `dateRange`, `dateStart`, `dateEnd`, `timestamp`, `fromTimestamp`, `formatDate`, `parseDate` |
+| Lists | `at`, `first`, `last`, `slice`, `concat`, `sort`, `reverse`, `unique`, `includes`, `find`, `findIndex`, `filter`, `some`, `every`, `map`, `flat`, `count` |
+| People | `name`, a person being their name; `email`, which is empty |
+
+They mean what Notion's mean. Where that needs saying:
+
+- `empty` is true for no value, `""`, `[]`, `0` and `false`. An empty number counts as 0 in arithmetic, and dividing by zero gives an empty value.
+- `round` rounds halves up, `round(-4.5)` is -4, and takes negative places, `round(1234, -2)` is 1200.
+- `day` is 1 for Monday to 7, `week` the ISO week and `month` 1 to 12. `toNumber` reads the number a text starts with, `true` as 1 and a date as its milliseconds since 1970.
+- `format` and `+` with text write a date as "November 29, 2026" or "November 29, 2026 9:30 PM", a range with `→` and a list with `, `.
+- `dateAdd`, `dateSubtract` and `dateBetween` take `years`, `quarters`, `months`, `weeks`, `days`, `hours`, `minutes`, `seconds` and `milliseconds`. Adding months keeps the day, or takes the month's last; `dateBetween(a, b, unit)` is a minus b in whole units, counted toward zero.
+- `test`, `match` and `replace` take regular expressions, and `replace` writes groups as `$1`.
+- `formatDate` takes Moment's English tokens: `YYYY`, `YY`, `Q`, `MMMM`, `MMM`, `MM`, `M`, `DD`, `Do`, `D`, `DDDD`, `dddd`, `ddd`, `dd`, `d` (0 for Sunday), `E` (1 for Monday), `WW` and `W` (the ISO week), `ww` and `w` (weeks from Sunday), `HH`, `H`, `hh`, `h`, `A`, `a`, `mm`, `m`, `ss`, `s`, `X`, `x`, `L`, `LL`, `LLL`, `LLLL` and `LT`. Text in `[brackets]` is kept.
+- A property that depends on itself, directly or through other databases, and a formula that doesn't parse are errors, shown as the value, never failures of a query.
+
+```yaml
+- name: Workouts
+  type: rollup
+  relation: Days
+  property: Workout
+  function: checked
+- name: Progress
+  type: formula
+  formula: prop("Completed") / prop("Goal")
+  format: percent
+```
+
+### 7.5 Views
+
+A view is a mapping. Every layout reads:
+
+- `name`: its name
+- `type`: its layout, `table` (without `type`), `board`, `list` or `gallery`
+- `filter` (section 7.6) and `sort`, a list of `{ property, order }` with `order` `ascending` or `descending`
+- `group_by`: `{ property, hide_empty, hidden, sort, colors, show_no_value }`, or a property's name alone, or `none`
+- `columns`: the shown properties in order, reverse sides included, in a board or gallery those on each card. Without it a table shows every property, a list or board the first three and a gallery the first four. `columns: []` shows none.
+- `order`: row titles in the order they were placed by hand, which come first in their group while the view has no sort; a title that names no row is skipped
+- `open`: where a row opens, `side_peek` (without `open`), `center_peek` or `full_page`
+
+A table also reads `wrap`, the columns whose text wraps, `Name` for the title; `widths`, each dragged column's width in pixels; and `calculate`, a function by property, such as `Hours: sum`, over every row the view matches. `count`, `count_values`, `empty` and `not_empty` take any property, `sum`, `average`, `min` and `max` a number, and `checked`, `unchecked` and `percent_checked` a checkbox. A gallery reads `preview`, the picture on each card: `cover`, the row's `cover`; `content`, the first image in the row's body, else its first lines; `none`; or a `files` property's name, its first image; without it, the cover where a row has one and the content elsewhere. It also reads `card_size`, `small`, `medium` (without it) or `large`. A view keeps the keys of other layouts for when it switches back.
+
+- **Sorts** apply in order. Select and status sort by option order, and empty values last in either direction.
+- **Groups** come in order: options in their order, then other values by text, then rows without a value. `sort: ascending` or `descending` orders them by name instead, rows without a value still last. Every option is a group, also without rows, unless `hide_empty`. A list groups by its first item. `hidden` lists the groups a view leaves out, `null` for rows without a value.
+- **Boards** show a column per group. The column of rows without a value is left out while it is empty, unless `show_no_value: true`. A board without `group_by` groups by its first `status` property, else its first `select`, else shows one column. `colors: false` shows the columns without their options' colors. A row of a multi-select is in the column of each of its options.
+
+```yaml
+views:
+  - name: Inbox
+    filter:
+      - property: Status
+        is_empty: true
+    sort:
+      - property: Priority
+        order: descending
+    group_by:
+      property: Bundle
+      hide_empty: true
+    columns: [Status, Priority]
+    widths:
+      Name: 280
+    calculate:
+      Name: count
+  - name: Pipeline
+    type: board
+    group_by:
+      property: Status
+      hidden: [Done, null]
+    order: [Fix the gate, Order tiles]
+```
+
+A page shows a view of any database through a view block, the [body spec's](../kioku-markdown/SPEC.md#104-view) section 10.4, which takes the keys above for the block only.
+
+### 7.6 Filters
+
+`filter` is a list, and a row must match every item. An item is a condition, or `any:` or `all:` with a list of its own, nested to any depth. A condition names a `property` and one operator:
+
+| Operator | Matches |
+| --- | --- |
+| `is`, `is_not` | an equal value, without case or accents. On a multi-select or relation, `is` means `contains`. |
+| `contains`, `does_not_contain` | text holding the value; a multi-select, relation or `show` rollup with the value as an item |
+| `starts_with`, `ends_with` | text, without case or accents |
+| `above`, `below`, `at_least`, `at_most` | numbers: >, <, ≥ and ≤ |
+| `after`, `before`, `on_or_after`, `on_or_before` | dates, by day |
+| `between` | dates from `start` to `end`, both included: `between: { start: 2026-12-01, end: today }` |
+| `is_empty: true` or `false`, `is_not_empty: true` | an empty value or not, of any type; an unchecked checkbox and a relation without links are empty |
+| `in_group` | a status group, `todo`, `doing` or `done`; `todo` also matches an empty status |
+| `within` | a period relative to today: `today`, `yesterday`, `tomorrow`, `this_week`, `last_week`, `next_week`, `this_month`, `last_month`, `this_quarter`, `last_quarter`, `past_7_days`, `past_30_days`, `past_90_days`, `next_7_days`, `next_30_days`, `this_year`, `past_year` |
+
+- `is_not` and `does_not_contain` match empty values.
+- `is`, `is_not`, `contains` and `does_not_contain` take a list of values too: `is: [Reading, Done]` matches either, and `is_not` or `does_not_contain` with a list matches none.
+- **Days.** A date operator takes a day, `2026-12-01`, or `today`, `yesterday` or `tomorrow`, which follow the reader's day. A range compares by its first day, and matches `between` and `within` when it overlaps. Weeks start on Monday and quarters in January, April, July and October; "past" and "next" periods include today, and `past_year` starts the day after the same day a year ago.
+- **Relations.** A relation's value names a row as the relation's links do (section 7.3), by its file name, more of its path with or without `.md`, or its title, or it is `$this`, the page showing the view. A row matches when one of its links names that same row. A view showing on no page, such as the database's own, reads `$this` as no filter.
+- Computed values filter like stored ones. A condition without a value yet, such as `is: null`, hides nothing.
+
+### 7.7 Templates and repeats
+
+```yaml
+templates:
+  default: daily
+  repeat:
+    - template: Daily
+      every: day
+    - template: Weekly review
+      every: week
+      on: [monday]
+      at: '08:00'
+      title: '{{start:DD.MM}} - {{end:DD.MM}}'
+```
+
+- **Default.** `default` names the template a new row starts from, by its file name or title; without it a new row is empty. A reader also reads `default_template: <name>` at the top level, which a writer moves into `templates:` when it next sets the default.
+- **A new row** takes the template's body and the frontmatter values it has no value for, with the variables filled in. A row added in a view takes the values its filters ask for, which win over the template's: an `is` value, a date's `today` as the day, a status's `in_group` as the group's first option, a multi-select's or relation's `contains` as an item, `$this` as a link to the page showing the view; the first of several values, and none from `any:`. A row added in a group, such as a board's column, takes the group's value over the filters'; the group without a value adds none. A template titled `@Today` gives the row the day's title and name, `2026-11-28`, and the day in its database's first `date` property.
+- **Repeats.** `every` is `day`, `week`, `month`, `quarter` or `year`. `on` is a week's days, such as `[monday]`, or a month's day, the last day in a shorter month. `at` is a local time, the start of the day without it. A repeat is due from its period's first day, a week's latest `on` day so far or a month's `on` day, at `at`. A reader that makes repeats makes the page of the current period once it is due and isn't there, and doesn't make up missed periods.
+- **A repeat's page** is titled by `title`, filled in, and named by its slug, by default `{{date:iso}}`, `{{week}}`, `{{month}}`, `{{quarter}}` or `{{year}}`. Its database's first `date` property is the day, or the period as a range: Monday to Sunday, or a month's, quarter's or year's first to last day.
+- **The period's page** is the row whose date property starts on the period's first day, whatever its name, or else a row named as the period with no date. Repeats, today's page and links to a period find it this way. A new period's page whose name an older one has gets a `-2` (section 3).
+- **Variables** fill in when a row is made, in frontmatter and body, from the day it is made for: `{{date}}` (27 November 2026), `{{date:iso}}` (2026-11-27), `{{weekday}}`, `{{week}}` (2026-W48), `{{month}}` (2026-11), `{{quarter}}` (2026-Q4), `{{year}}` (2026) and `{{title}}`. `{{start}}` and `{{end}}` are the first and last day of the page's period, or the day for a template that doesn't repeat. `{{date:…}}`, `{{start:…}}` and `{{end:…}}` take `formatDate`'s tokens (section 7.4): `{{start:MMMM YYYY}}` is "December 2026". An unknown variable stays as written. In frontmatter a variable needs no quotes, and a value that reads differently once filled in is written quoted.
+- **Links to a period's page.** `{{day:title}}`, `{{week:title}}`, `{{month:title}}`, `{{quarter:title}}` and `{{year:title}}` in a relation's preset are the full path of the related database's page for that period, so a daily template's `"[[{{week:title}}]]"` links each day to its week. When that page isn't there, it is made with the row, as the related database's repeat by that period makes it, or else from its default template.
+- **`$this`** in a view block in a template stays as written, so it means the new page.
+- Renaming a template, a property or an option renames it in `templates:` and in every template too.
+
+## 8. Links and paths
+
+- **Paths.** Page links name pages from the workspace's root. Images and files are relative to the page, as everywhere in Markdown, so GitHub and other viewers show them.
+- **Writing a link.** A writer writes a page link's target as the page's path from the workspace's root without `.md`, `[[work/meeting]]`, and a database's as its folder path, wherever it writes a link: in text, and in frontmatter as a quoted value, `"[[people/ana]]"`. The body spec's section 6.1 has the link's grammar.
+- **Reading a link.** A link names the page at its path from the root, compared as names (section 3). When no page is there, it names the database whose folder is there. COMPATIBILITY gives the whole order a reader resolves a link by, which also reads other tools' forms and says when a link is ambiguous.
+- **Keeping links true.** A writer that moves, renames or retitles a page, or changes its `aliases`, rewrites by its full path, keeping its heading and label, every link to it whose reading the change would alter or break, and every link of a moved page that would name another page. Every other link stays as written, also one that a new title or name makes ambiguous. Making a page rewrites no link.
+
+<a id="ex-page-links"></a>
+
+```md
+Ask [[ana]] about the [[van/wiring#Fuses|fuse list]], and see [[q1-plan]].
+```
+
+Workspace: `ana.md` "Ana", `van/wiring.md` "Wiring", `wiring.md` "Wiring at home", `q1-plan.md` "Q1: plan"
+
+Writes: links to `ana.md`, `van/wiring.md` and `q1-plan.md`
+
+## 9. Versions
+
+- **Pages carry no version.** The workspace's `kioku.yaml` holds `$kioku: workspace@N` as its first key, and that version covers every page: its frontmatter, its Markdown and its containers. This spec is `workspace@1`. A `database.yaml` carries its own, `$kioku: database@N`, and a fenced block its own `@N`, since their contents change on their own.
+- **The family registry.** The families are `workspace`, `database` and the fenced blocks' `view`, `embed`, `bookmark` and `contents`, each at version 1, with its chain of migrations in `kioku_format::versions`, which owns every family's current version.
+- **Untagged is current.** A workspace without `kioku.yaml` or without the key, and a file or fence without its version, read as the current version.
+- **Adding never changes a version.** A new key, attribute, block or form is read by newer readers and kept by older ones.
+- **Removing or renaming does,** and the update step rewrites the old form. If a view's `limit` were renamed `page_size`, views would become `view@2`, and the update step would rewrite `limit` in every `view@1` block.
+- **Old names keep their meaning.** A key or form never gets a new meaning. So a page out of its workspace or an untagged fence is never misread: at worst a removed form shows as unknown, kept as written.
+- **Written on create.** A writer writes the tag as the first key of a `kioku.yaml` or `database.yaml` it makes, and keeps a tag the text has.
+- **A tag that doesn't fit,** one naming another kind of file or without a version, reads as the current version, and a reader says so.
+- **Newer versions.** A file in a version newer than the reader knows is read as well as it can be and never written, by anyone writing through that reader. A `kioku.yaml` in a newer version holds every file of the workspace so.
+- **The update step.** A file in an older version is read-only until an explicit update step, which a person runs, moves it through its family's migrations. A reader never rewrites a file on its own.
+
+## 10. Reserved names
+
+The body spec reserves the names inside a body. In the workspace:
+
+- **Files:** `kioku.yaml` at the root, and `database.yaml` in a folder.
+- **Folders:** `.kioku/` at the root (section 2), and `_templates` in a database's folder.
+- **Frontmatter:** `$kioku`, which pages don't hold, and the page's own keys `title`, `icon`, `cover`, `cover_position`, `order`, `created`, `full_width`, `locked` and `aliases`.
+- **Kioku's YAML files:** `$kioku`, with the families `workspace` and `database`.
+
+## 11. Settings
+
+`kioku.yaml` holds the settings everyone working in the workspace shares. The settings of one person on one device, such as the theme, never go here. Its keys:
+
+- `$kioku`: `workspace@N` (section 9)
+- `name`: the workspace's name, shown in place of its folder's
+- `favorites`: the pages and databases people marked, in order: pages by path with `.md`, databases by folder path. A move or rename rewrites only the entries it moves (section 2).
+- `order`: the names at the top level in the order a sidebar shows them, read as a page's `order` (section 5)
+- `properties`: the types of the properties of pages outside a database, by name. An entry is a type, or for a `select` or `multi_select` a mapping of `type` and `options`, each option as in a database (section 7.2).
+
+```yaml
+$kioku: workspace@1
+name: Garden notes
+favorites:
+  - garden-plan.md
+  - projects
+order: [garden-plan, projects, archive]
+properties:
+  Due: date
+  Mood: { type: select, options: [Good, Okay, { name: Bad, color: red }] }
+```

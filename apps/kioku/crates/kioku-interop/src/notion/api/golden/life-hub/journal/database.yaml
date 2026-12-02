@@ -1,0 +1,17 @@
+$kioku: database@1
+title: Journal
+properties:
+  - name: Date
+    type: date
+  - name: Tracking
+    type: relation
+    database: life-hub/daily-tracking
+  - name: Week
+    type: relation
+    database: life-hub/weekly-reviews
+
+templates:
+  default: today
+  repeat:
+    - template: today
+      every: day

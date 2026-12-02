@@ -1,0 +1,264 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "info": "kioku-view",
+        "name": "view",
+        "source": [
+          14,
+          57
+        ],
+        "span": [
+          0,
+          60
+        ],
+        "text": "database: Projects\nviews:\n  - name: Active\n",
+        "type": "fenced_block"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "height",
+              "value": "200"
+            }
+          ],
+          "span": [
+            77,
+            89
+          ]
+        },
+        "info": "kioku-chart {height=200}",
+        "name": "chart",
+        "source": [
+          90,
+          105
+        ],
+        "span": [
+          62,
+          108
+        ],
+        "text": "source: Habits\n",
+        "type": "fenced_block"
+      },
+      {
+        "fenced": true,
+        "info": "mermaid",
+        "lang": "mermaid",
+        "source": [
+          121,
+          140
+        ],
+        "span": [
+          110,
+          143
+        ],
+        "text": "graph TD\n  A --> B\n",
+        "type": "code"
+      },
+      {
+        "fenced": true,
+        "info": "rust title=\"main.rs\"",
+        "lang": "rust",
+        "source": [
+          169,
+          182
+        ],
+        "span": [
+          145,
+          185
+        ],
+        "text": "fn main() {}\n",
+        "type": "code"
+      },
+      {
+        "fenced": true,
+        "source": [
+          191,
+          219
+        ],
+        "span": [
+          187,
+          222
+        ],
+        "text": "tilde fence with ``` inside\n",
+        "type": "code"
+      },
+      {
+        "fenced": true,
+        "source": [
+          228,
+          270
+        ],
+        "span": [
+          224,
+          273
+        ],
+        "text": "[[Not a link]] and @2026-12-02 in a fence\n",
+        "type": "code"
+      },
+      {
+        "source": [
+          278,
+          294
+        ],
+        "span": [
+          275,
+          296
+        ],
+        "text": "x^2 + y^2 = z^2\n",
+        "type": "math"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  300,
+                  310
+                ],
+                "text": "In a list:",
+                "type": "text"
+              }
+            ],
+            "span": [
+              300,
+              310
+            ],
+            "type": "paragraph"
+          },
+          {
+            "info": "kioku-view",
+            "name": "view",
+            "source": [
+              328,
+              346
+            ],
+            "span": [
+              314,
+              351
+            ],
+            "text": "database: Tasks\n",
+            "type": "fenced_block"
+          },
+          {
+            "source": [
+              358,
+              366
+            ],
+            "span": [
+              355,
+              370
+            ],
+            "text": "a = b\n",
+            "type": "math"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            298,
+            370
+          ],
+          "tight": false
+        },
+        "marker": [
+          298,
+          299
+        ],
+        "span": [
+          298,
+          370
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "fenced": true,
+            "info": "js",
+            "lang": "js",
+            "source": [
+              380,
+              392
+            ],
+            "span": [
+              374,
+              397
+            ],
+            "text": "quoted();\n",
+            "type": "code"
+          }
+        ],
+        "span": [
+          372,
+          397
+        ],
+        "type": "quote"
+      },
+      {
+        "fenced": true,
+        "info": "md",
+        "lang": "md",
+        "source": [
+          406,
+          420
+        ],
+        "span": [
+          399,
+          424
+        ],
+        "text": "```nested\n```\n",
+        "type": "code"
+      },
+      {
+        "closed": false,
+        "fenced": true,
+        "info": "unclosed",
+        "lang": "unclosed",
+        "source": [
+          438,
+          465
+        ],
+        "span": [
+          426,
+          465
+        ],
+        "text": "runs to the end of the page\n",
+        "type": "code"
+      }
+    ]
+  },
+  "extract": {
+    "containers": [],
+    "dates": [],
+    "fences": [
+      {
+        "name": "view",
+        "span": [
+          0,
+          60
+        ]
+      },
+      {
+        "name": "chart",
+        "span": [
+          62,
+          108
+        ]
+      },
+      {
+        "name": "view",
+        "span": [
+          314,
+          351
+        ]
+      }
+    ],
+    "headings": [],
+    "links": []
+  }
+}

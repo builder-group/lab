@@ -1,0 +1,72 @@
+/*
+ * The page's colors, apart from the app shell's roles in src/styles.css. Pages store Notion's names, `{color=red}` and
+ * `{background=red}` in Markdown (see crates/kioku-markdown/SPEC.md), and the Notion import maps onto them: default, gray,
+ * brown, orange, yellow, green, blue, purple, pink and red, each a text color and a background.
+ *
+ * Every hue is Notion's, as its app draws it; lightness and chroma follow one rule per theme, see
+ * docs/writing-ui.md#content-colors:
+ * - text: one lightness for every hue, 54% in light and 70% in dark, which keeps each at 4.5:1 or more on the page,
+ *   with Notion's chroma, lowered only where sRGB can't show it
+ * - background: one lightness, 95% in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark,
+ *   except light yellow, which keeps Notion's own
+ * - a callout without a color: gray, halfway between the page and the gray background
+ *
+ * The neutrals reuse the shell's roles, so a retheme of the shell carries over to pages.
+ */
+
+:root {
+	/* Body text and headings */
+	--content-text: var(--base-content);
+	/* Inline code's pill, and a code block's or table header's fill */
+	--content-code-bg: color-mix(in oklab, var(--base-content) 7%, transparent);
+	--content-code-block-bg: var(--base-300);
+	--content-table-header-bg: var(--base-300);
+	/* A table's frame, and the rules between its cells */
+	--content-table-frame: color-mix(in oklab, var(--base-content) 13%, transparent);
+	--content-table-rule: color-mix(in oklab, var(--base-content) 9%, transparent);
+	/* A row page's property names */
+	--content-property-label: var(--subtle);
+
+	--content-gray: oklch(54% 0.0084 80.7);
+	--content-gray-bg: oklch(95% 0.0013 84.6);
+	--content-gray-callout: oklch(96.75% 0.0013 80.7);
+	--content-brown: oklch(54% 0.0655 55.4);
+	--content-brown-bg: oklch(95% 0.0105 48.6);
+	--content-orange: oklch(54% 0.1292 57.9);
+	--content-orange-bg: oklch(95% 0.0223 61.6);
+	--content-yellow: oklch(54% 0.1127 77.4);
+	/* Notion's own, an exception to the rule: the derived tint read as beige, and yellow is the most used highlight */
+	--content-yellow-bg: oklch(96.3% 0.031 94.9);
+	--content-green: oklch(54% 0.0911 157.7);
+	--content-green-bg: oklch(95% 0.0146 162);
+	--content-blue: oklch(54% 0.1362 253.1);
+	--content-blue-bg: oklch(95% 0.0218 240.7);
+	--content-purple: oklch(54% 0.1187 312.8);
+	--content-purple-bg: oklch(95% 0.019 311.1);
+	--content-pink: oklch(54% 0.1635 350.4);
+	--content-pink-bg: oklch(95% 0.0262 347.3);
+	--content-red: oklch(54% 0.1616 27.1);
+	--content-red-bg: oklch(95% 0.0244 24.8);
+}
+
+:root.dark {
+	--content-gray: oklch(70% 0.0084 80.7);
+	--content-gray-bg: oklch(34% 0.003 106.6);
+	--content-gray-callout: oklch(27.75% 0.003 80.7);
+	--content-brown: oklch(70% 0.0655 55.4);
+	--content-brown-bg: oklch(34% 0.0236 52.5);
+	--content-orange: oklch(70% 0.1397 57.9);
+	--content-orange-bg: oklch(34% 0.0503 58.3);
+	--content-yellow: oklch(70% 0.1272 77.4);
+	--content-yellow-bg: oklch(34% 0.0458 88.9);
+	--content-green: oklch(70% 0.0911 157.7);
+	--content-green-bg: oklch(34% 0.0328 158.8);
+	--content-blue: oklch(70% 0.1362 253.1);
+	--content-blue-bg: oklch(34% 0.049 252.6);
+	--content-purple: oklch(70% 0.1187 312.8);
+	--content-purple-bg: oklch(34% 0.0427 310.2);
+	--content-pink: oklch(70% 0.1635 350.4);
+	--content-pink-bg: oklch(34% 0.0589 350);
+	--content-red: oklch(70% 0.1616 27.1);
+	--content-red-bg: oklch(34% 0.0582 25.4);
+}

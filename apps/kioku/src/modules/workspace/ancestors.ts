@@ -1,0 +1,43 @@
+import type { FileEntry } from '@/environment';
+import { findNode, type TTreeKind, type TTreeNode } from './tree';
+
+/** A folder above a page, as a breadcrumb shows it */
+export interface TAncestor {
+	/** The folder's path */
+	folder: string;
+	title: string;
+	/** What opening it shows: the database, the page whose subpages it holds, or `null` for a plain folder */
+	target: string | null;
+	kind: TTreeKind;
+}
+
+/** What `pageAncestors` reads of the files, as `FileTree` holds them */
+export interface TAncestorFiles {
+	$tree: { get: () => TTreeNode[] };
+	entry: (path: string) => FileEntry | null;
+	has: (path: string) => boolean;
+	pageTitle: (path: string) => string;
+}
+
+/**
+ * The folders above `path`, outermost first, each with what it opens: a database, or the page beside the folder
+ * that holds it as subpages, its companion as Rust lists it (`Trips.md` for `Trips/`). Plain folders, such as
+ * `Journal`, open nothing.
+ */
+export function pageAncestors(path: string, files: TAncestorFiles): TAncestor[] {
+	const tree = files.$tree.get();
+	const parts = path.split('/').slice(0, -1);
+	return parts.map((_part, i) => {
+		const folder = parts.slice(0, i + 1).join('/');
+		const title = files.pageTitle(folder);
+		if (findNode(tree, folder)?.kind === 'database') {
+			return { folder, title, target: folder, kind: 'database' };
+		}
+		// The folder of a page's subpages is that page, by its title
+		const page = files.entry(folder)?.companion;
+		if (page != null && files.has(page)) {
+			return { folder, title: files.pageTitle(page), target: page, kind: 'page' };
+		}
+		return { folder, title, target: null, kind: 'folder' };
+	});
+}

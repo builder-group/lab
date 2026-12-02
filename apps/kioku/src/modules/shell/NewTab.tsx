@@ -1,0 +1,108 @@
+import { useCompute, useFeatureState } from 'feature-react/state';
+import React from 'react';
+import {
+	Button,
+	FilePlusIcon,
+	Kbd,
+	PageFrame,
+	SearchIcon,
+	SunIcon,
+	type TIcon
+} from '@/components';
+import { openTargetOf, pageAncestors, PageIcon, useWorkspace } from '../workspace';
+import type { ShellCx } from './ShellCx';
+
+/**
+ * An empty tab, like Notion's new tab: quick actions and the pages opened last, each opening in this tab. It
+ * creates nothing until the person picks New page or today's page.
+ */
+export const NewTab: React.FC<{ shell: ShellCx }> = (props) => {
+	const { shell } = props;
+	const workspace = useWorkspace();
+	const recent = useFeatureState(workspace.$recent);
+	const files = useFeatureState(workspace.tree.$files);
+	// The breadcrumbs under each page follow the tree
+	useFeatureState(workspace.tree.$tree);
+	const hasDaily = useCompute(workspace.repeats.$today, (today) => today != null);
+	const pages = React.useMemo(() => {
+		const exists = new Set(files.map((f) => f.path));
+		return recent.filter((path) => exists.has(path)).slice(0, RECENT_COUNT);
+	}, [recent, files]);
+
+	const actions: TAction[] = [
+		{
+			icon: FilePlusIcon,
+			label: 'New page',
+			shortcut: '⌘N',
+			run: () => void workspace.maker.createPage('')
+		},
+		...(hasDaily
+			? [
+					{
+						icon: SunIcon,
+						label: "Today's page",
+						shortcut: '⌘J',
+						run: () => void workspace.openToday()
+					}
+				]
+			: []),
+		{ icon: SearchIcon, label: 'Search', shortcut: '⌘K', run: () => shell.$isPaletteOpen.set(true) }
+	];
+
+	return (
+		<PageFrame className="pt-20">
+			<div role="group" aria-label="Quick actions" className="flex flex-wrap gap-2">
+				{actions.map((action) => (
+					<Button key={action.label} variant="solid" size="base" onClick={action.run}>
+						<action.icon />
+						{action.label}
+						<Kbd className="text-subtle ml-1">{action.shortcut}</Kbd>
+					</Button>
+				))}
+			</div>
+			<section aria-label="Recent pages" className="mt-10">
+				<h2 className="text-subtle flex h-7 items-center px-2 text-xs font-medium">Recent</h2>
+				{!pages.length ? (
+					<p className="text-subtle px-2 py-2 text-sm">Pages you open show here.</p>
+				) : (
+					<div className="flex flex-col gap-px">
+						{pages.map((path) => {
+							const ancestors = pageAncestors(path, workspace.tree);
+							return (
+								<button
+									key={path}
+									type="button"
+									onClick={(e) => workspace.tabs.open(path, openTargetOf(e))}
+									className="hover:bg-base-content/4 focus-visible:outline-ring-inset flex h-9 min-w-0 items-center gap-2.5 rounded-(--radius-card) px-2 text-left outline-none"
+								>
+									<PageIcon
+										path={path}
+										kind={workspace.tree.entry(path)?.kind === 'page' ? 'page' : 'database'}
+										size="row"
+									/>
+									<span className="text-base-content shrink-0 truncate text-sm font-medium">
+										{workspace.tree.pageTitle(path)}
+									</span>
+									{ancestors.length > 0 ? (
+										<span className="text-subtle min-w-0 truncate text-xs">
+											{ancestors.map((a) => a.title).join(' / ')}
+										</span>
+									) : null}
+								</button>
+							);
+						})}
+					</div>
+				)}
+			</section>
+		</PageFrame>
+	);
+};
+
+interface TAction {
+	icon: TIcon;
+	label: string;
+	shortcut: string;
+	run: () => void;
+}
+
+const RECENT_COUNT = 8;

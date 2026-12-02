@@ -1,0 +1,314 @@
+import type React from 'react';
+import type { TIcon } from '@/components';
+import type { TSubPageKind } from '../chrome/chrome-host';
+import type { TPortalContext } from '../view/BlockPortals';
+import type { TBlockGroup } from './host';
+import { checkBlock } from './registry';
+
+/**
+ * One kind of block, declared as data: how it is written in Markdown, what it holds, its attributes, how it shows
+ * and how menus and keys make it. The kernel derives the ProseMirror schema, reading and writing Markdown, the input
+ * rules, keys, placeholders and the nesting rules from these, so a spec never sees ProseMirror and a block brings no
+ * parser code. See `docs/blocks.md`.
+ */
+export interface TBlockDefinition {
+	/** Stable id, such as `toggle`; written into nothing, files carry the Markdown form */
+	id: string;
+	/** The name menus show */
+	label: string;
+	icon: TIcon;
+	markdown: TBlockMarkdown;
+	content: TBlockContent;
+	/**
+	 * Attributes beyond the Markdown form's own fields. Native fields (a heading's level, a to-do's check, an item's
+	 * number, a callout's kind, a code block's info) come from the form; every other attribute is read from and
+	 * written to `{key=value}` ending the block's first line, which fences, code, math, tables and rules lack, so
+	 * they take native fields only. Unknown keys are kept as written.
+	 */
+	attrs?: Record<string, TAttrSpec>;
+	/** Takes Notion's text color and background, `{color=…}` and `{background=…}` */
+	colors?: boolean;
+	/** Entries in the `/` menu and Turn into, each with the attributes it presets */
+	slash?: TSlashEntry[];
+	/** The `/` menu's group its entries show in, `Basic blocks` when left out */
+	group?: TBlockGroup;
+	/** Typed at the start of a line, then a space; and keys that turn the caret's block into it */
+	shortcuts?: TShortcut[];
+	/** What an empty line of this block says */
+	placeholder?: string | ((attrs: TBlockAttrs) => string);
+	/** Says the placeholder only while the line has the caret, as Notion's text and to-dos do */
+	isPlaceholderAtCaret?: boolean;
+	/** Muted text in an open block that holds no blocks yet, which a click or a drop fills */
+	emptyHint?: string;
+	/** Behavior the kernel gives the block for what it declares, rather than for its id */
+	traits?: TBlockTraits;
+	/**
+	 * The block's own rows, first in its block menu under its name, such as an image's Caption. Its parts carry them
+	 * out through `useBlockAction`; `keys` run one on the selected block.
+	 */
+	actions?: TBlockAction[];
+	/** How the block shows around its content; host-defined, see `view/block-view.ts` */
+	view?: TBlockView;
+	/** The files a paste or a drop makes this block for, the first block accepting a file taking it */
+	files?: TBlockFiles;
+	/**
+	 * A row of the menu a web address pasted alone on an empty line opens, after Mention and URL, as a bookmark's
+	 * and an embed's
+	 */
+	fromUrl?: TBlockFromUrl;
+}
+
+/** How a pasted web address makes a block of a fence's form, whose settings start with the address as `url:` */
+export interface TBlockFromUrl {
+	/** The row's label for `url`, such as "Embed YouTube video", or `null` when the block can't show it */
+	label: (url: string) => string | null;
+}
+
+/** Which pasted and dropped files make a block, saved beside the page first */
+export interface TBlockFiles {
+	/** An `<input>`'s `accept`: MIME types such as `image/*`, extensions such as `.pdf`, or `*` for any file */
+	accept: string;
+	/** The block's attributes for a file saved as `src` */
+	attrsFor: (src: string) => TBlockAttrs;
+}
+
+/**
+ * Which node of the Markdown tree the block is. `native` names a CommonMark or GFM form, `image` a paragraph holding
+ * only an image, `directive` a `:::name Title {attrs}` … `:::` container, `fence` a ```` ```kioku-name ```` settings
+ * block, `code` a code fence by its language, `*` for any language not claimed by another block.
+ */
+export type TBlockMarkdown =
+	| { native: 'paragraph' | 'heading' | 'quote' | 'callout' | 'rule' | 'math' | 'table' | 'file' }
+	| {
+			native: 'image';
+			/** The file extensions it claims, such as a video's `mp4`; without, every image no other spec claims */
+			extensions?: string[];
+	  }
+	| { native: 'item'; list: 'bullet' | 'ordered' | 'todo' }
+	| { directive: string }
+	| { fence: string }
+	| { code: string };
+
+/**
+ * What a block holds: nothing but its view (`none`), a line of rich text, a line and nested blocks, code, plain
+ * text such as a code block's or an equation's source, or a table's cells. Only forms Markdown can nest under may hold
+ * blocks: list items, to-dos, toggles, callouts and quotes.
+ */
+export type TBlockContent =
+	| 'none'
+	| { line: 'richText'; holds?: 'blocks' }
+	| {
+			code: true;
+			/** The source a new block starts with */
+			initial?: string;
+	  }
+	| {
+			/** Cells of rich text, a header row first; a new one has this many columns and rows, the header included */
+			table: { columns: number; rows: number };
+	  };
+
+export interface TAttrSpec {
+	type: 'string' | 'number' | 'boolean';
+	default?: string | number | boolean;
+}
+
+export type TBlockAttrs = Record<string, unknown>;
+
+export interface TSlashEntry {
+	/** The id menus and recent blocks know it by, such as `h2` */
+	id: string;
+	label: string;
+	attrs?: TBlockAttrs;
+	/** The Markdown shortcut shown on the right */
+	hint?: string;
+	keywords?: string[];
+	/** Its own icon in menus, such as H2 for Heading 2; the block's when left out */
+	icon?: TIcon;
+}
+
+export interface TShortcut {
+	/**
+	 * Typed at the start of a line of text, a heading or an item: `- ` makes a bulleted item. One without a space at
+	 * its end, such as `---`, is a whole text line instead and works as typed; a block without a line, such as a
+	 * divider, takes the line's place with an empty line below.
+	 */
+	typed?: string[];
+	/** A key, in ProseMirror's notation, that turns the caret's or the selected blocks into it */
+	keys?: string;
+	attrs?: TBlockAttrs;
+}
+
+/**
+ * How a block shows around its content. The kernel draws the lead itself; `header`, `preview` and `leadPart` are
+ * React parts it renders into the block's element through portals, with the block's attributes and source.
+ */
+export interface TBlockView {
+	/** What stands left of the first line; `resize` is a column's bar on its left edge, which sets its width */
+	lead?: 'bullet' | 'number' | 'checkbox' | 'triangle' | 'resize';
+	/** Classes on the block's element, for its look in its folder's CSS */
+	className?: string;
+	/** `data-type` on the block's element, for looks blocks share, such as `math_block` in `view/block-view.css` */
+	dataType?: string;
+	/** Above the block's code, such as a code block's language picker */
+	header?: React.FC<TBlockPartProps>;
+	/**
+	 * What the block shows of its content: for code, in place of the source until the caret is in it, such as
+	 * rendered math; for a block without a line, all of it, such as a database view
+	 */
+	preview?: React.FC<TBlockPartProps>;
+	/** Drawn left of the first line in place of a `lead`, such as a callout's emoji with its picker */
+	leadPart?: React.FC<TBlockPartProps>;
+	/**
+	 * Where a block with code and a preview edits its source: in place of the preview (the default), or in a popover
+	 * under the preview, which stays and follows the typing, where Enter is Done, as an equation's
+	 */
+	source?: 'inline' | 'popover';
+	/**
+	 * Where the gutter's handle and `+` sit on a block drawn as a box, as Notion's: `top` lines the handle up with the
+	 * top of the element it names, such as a code block's card, and `center` centers it on the element, such as a
+	 * table's header row. A CSS selector inside the block's element, or `:scope` for the element itself. Left out, the
+	 * handle is centered on the block's first line of text.
+	 */
+	handle?: { top: string } | { center: string };
+}
+
+/** What the kernel's keys, menus and drops do with a block, declared rather than keyed on its id */
+export interface TBlockTraits {
+	/**
+	 * Opens and closes like a toggle, kept as view state outside the file (`state/view-state.ts`): ⌘Enter and its lead
+	 * open and close it, ⌘⌥T opens or closes all, Tab into it opens it, and arrows and Delete pass its nested blocks by
+	 * while it is closed. `whenNew` opens a new one.
+	 */
+	open?: { whenNew: boolean };
+	/** A boolean attribute that ⌘Enter and a `checkbox` lead flip, as a to-do's `checked` */
+	check?: string;
+	/** Enter on an empty one turns it into text, as an empty list item leaves its list */
+	exitsWhenEmpty?: boolean;
+	/**
+	 * A layout block, whose line never shows: `columns` lays its blocks out side by side, `column` is one of them and
+	 * has a width. Turn into skips them, blocks dropped beside a column join its row, and the `/` menu makes a row of
+	 * `count` columns, each with an empty line.
+	 */
+	layout?: 'columns' | 'column';
+}
+
+/** A row of a block's own in its block menu */
+export interface TBlockAction {
+	/** What `useBlockAction` hears, such as `caption` */
+	id: string;
+	label: string;
+	icon: TIcon;
+	/** Shown on the right, such as ⌘⌥M */
+	hint?: string;
+	/** A key, in ProseMirror's notation, that runs it on the selected block */
+	keys?: string;
+	/** Space and ⌘Enter run it on the selected block, as an image's Full screen */
+	primary?: boolean;
+}
+
+/** What a block's React parts get: its attributes and source, and the changes they may make */
+export interface TBlockPartProps extends TPortalContext {
+	attrs: TBlockAttrs;
+	/** The block's code, or a block without a line's settings, such as a database view's YAML */
+	source: string;
+	/** Whether the block is in the block selection */
+	isSelected: boolean;
+	setAttrs: (change: TBlockAttrs) => void;
+	/** A block without a line's new settings, or a block's new code */
+	setSource: (source: string, options?: TSetSourceOptions) => void;
+	remove: () => void;
+	/**
+	 * Puts a block of `kind` made from a link in this one's place, as a pasted link's block is made, such as an embed
+	 * for a YouTube link given to a video; `false`, changing nothing, when `kind` doesn't offer itself for the link,
+	 * as the paste menu asks its `fromUrl.label`
+	 */
+	replaceFromUrl: (kind: string, url: string) => boolean;
+	/** Puts the caret at the end of the block's source, which shows it */
+	edit: () => void;
+	/** Selects the block in blue, as a click on a media block does */
+	select: () => void;
+	/** Opens the block menu at `anchor`, as a toolbar's ⋯ does */
+	openMenu: (anchor: HTMLElement) => void;
+	/** Whether the block was made in this editor rather than read from the file, so its empty state opens its popover */
+	isNew: boolean;
+	/** The URL that loads an image written as `src` on this page */
+	imageUrl: (src: string) => string;
+	/** The page's headings as the editor holds them, for a block that lists them, such as a table of contents */
+	outline: TPageOutline;
+}
+
+export interface TSetSourceOptions {
+	/**
+	 * `false` for what completes the change that made the block rather than a change of its own, such as a bookmark's
+	 * fetched title, which Undo takes back with the block. `true` when left out.
+	 */
+	isUndone?: boolean;
+}
+
+/** The page's headings, live, and a way to show one */
+export interface TPageOutline {
+	/** The headings now: headings and toggle headings, also nested ones, in page order */
+	headings: () => TOutlineHeading[];
+	/** Calls `listener` after every change of the page, until the returned function is called */
+	watch: (listener: () => void) => () => void;
+	/** Scrolls to the heading at `pos`, opening the toggles it is in; the caret stays */
+	reveal: (pos: number) => void;
+}
+
+export interface TOutlineHeading {
+	/** 1 for `#`, deeper levels as written */
+	level: number;
+	text: string;
+	/** Where the heading is, for `reveal` */
+	pos: number;
+}
+
+/**
+ * Something the `/` menu inserts into text rather than a block of its own: a page link, a date mention or an
+ * equation. Their editor nodes are part of the kernel's schema, see `model/schema.ts`.
+ */
+export interface TInlineDefinition {
+	id: string;
+	label: string;
+	icon: TIcon;
+	group?: TBlockGroup;
+	hint?: string;
+	keywords?: string[];
+	/**
+	 * Text typed at the caret, which opens its search such as `[[`, an empty node made in place, or a new page inside
+	 * this one, linked where the line is
+	 */
+	insert: { text: string } | { node: 'math_inline' } | { subPage: TSubPageKind };
+}
+
+export function defineInline(definition: TInlineDefinition): TInlineDefinition {
+	return definition;
+}
+
+/** Declares a block; throws when its Markdown form can't save what it declares, see `checkBlock` */
+export function defineBlock(definition: TBlockDefinition): TBlockDefinition {
+	checkBlock(definition);
+	return definition;
+}
+
+/** Whether a block may hold nested blocks */
+export function holdsBlocks(spec: TBlockDefinition | null | undefined): boolean {
+	return (
+		spec != null &&
+		typeof spec.content === 'object' &&
+		'line' in spec.content &&
+		spec.content.holds === 'blocks'
+	);
+}
+
+export function hasLine(spec: TBlockDefinition | null | undefined): boolean {
+	return spec != null && typeof spec.content === 'object' && 'line' in spec.content;
+}
+
+export function isCode(spec: TBlockDefinition | null | undefined): boolean {
+	return spec != null && typeof spec.content === 'object' && 'code' in spec.content;
+}
+
+export function isTable(spec: TBlockDefinition | null | undefined): boolean {
+	return spec != null && typeof spec.content === 'object' && 'table' in spec.content;
+}

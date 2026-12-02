@@ -1,0 +1,81 @@
+import { useFeatureState } from 'feature-react/state';
+import { createState } from 'feature-state';
+import { commands, deviceRecord, isListOf, isNullOr, isOneOf, isString } from '@/environment';
+
+/*
+ * The workspaces this device remembers: the last one opened, the five opened most recently for the open screen, and
+ * whether the app opens the last one on start, Notion's "Open on start". Device state in the window's storage, see
+ * docs/decisions/personal-state-stays-on-the-device.md.
+ */
+
+/** What opens when the app starts without a folder given: the last workspace, or the open screen to choose one */
+export type TOpenOnStart = 'last' | 'choose';
+
+const LAST_WORKSPACE = deviceRecord<string | null>({
+	name: 'last-workspace',
+	version: 1,
+	is: isNullOr(isString),
+	fallback: null
+});
+const RECENT_WORKSPACES = deviceRecord<string[]>({
+	name: 'recent-workspaces',
+	version: 1,
+	is: isListOf(isString),
+	fallback: []
+});
+const OPEN_ON_START = deviceRecord<TOpenOnStart>({
+	name: 'open-on-start',
+	version: 1,
+	is: isOneOf(['last', 'choose']),
+	fallback: 'last'
+});
+
+const $openOnStart = createState<TOpenOnStart>(OPEN_ON_START.read());
+
+export function useOpenOnStart(): { value: TOpenOnStart; set: (value: TOpenOnStart) => void } {
+	return { value: useFeatureState($openOnStart), set: setOpenOnStart };
+}
+
+/** Remembers `path` as the last workspace and the first of the recent ones */
+export function rememberFolder(path: string): void {
+	LAST_WORKSPACE.write(path);
+	RECENT_WORKSPACES.write([path, ...recentFolders().filter((p) => p !== path)].slice(0, 5));
+}
+
+/** Forgets the last workspace, as closing one does, so the next start shows the open screen */
+export function forgetLastFolder(): void {
+	LAST_WORKSPACE.remove();
+}
+
+/** Takes `path` off the remembered ones, for a folder that isn't there any more */
+export function forgetFolder(path: string): void {
+	if (LAST_WORKSPACE.read() === path) {
+		forgetLastFolder();
+	}
+	RECENT_WORKSPACES.write(recentFolders().filter((p) => p !== path));
+}
+
+export function recentFolders(): string[] {
+	return RECENT_WORKSPACES.read();
+}
+
+/**
+ * The workspace to open on start: the last one when Open on start says so and its folder is still there. A folder
+ * that was moved or deleted, or a word that was never one, is forgotten, and the open screen shows instead.
+ */
+export async function startFolder(): Promise<string | null> {
+	const last = LAST_WORKSPACE.read();
+	if (last == null || $openOnStart.get() !== 'last') {
+		return null;
+	}
+	if (await commands.folderExists(last)) {
+		return last;
+	}
+	forgetFolder(last);
+	return null;
+}
+
+function setOpenOnStart(value: TOpenOnStart): void {
+	$openOnStart.set(value);
+	OPEN_ON_START.write(value);
+}

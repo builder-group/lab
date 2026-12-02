@@ -1,0 +1,9 @@
+/* Quotes: a bar left of the text */
+.kioku-kernel .kk-quote {
+	padding-block: 8px;
+}
+
+.kioku-kernel .kk-quote > .kk-content {
+	padding-left: 22px;
+	border-left: 3px solid currentColor;
+}

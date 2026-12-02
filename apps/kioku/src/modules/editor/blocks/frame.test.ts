@@ -1,0 +1,168 @@
+// @vitest-environment happy-dom
+import type { Node } from 'prosemirror-model';
+import { afterAll, describe, expect, it } from 'vitest';
+import { ChartBarIcon, SquareIcon } from '@/components';
+import { BUILT_IN_BLOCKS } from '.';
+import { PageSource } from '../model/page-source';
+import { blockAttrs } from '../model/schema';
+import { BlockRegistry } from '../spec/registry';
+import { defineBlock, type TBlockDefinition } from '../spec/types';
+import { crateHost } from '../testing/crate-host';
+import { openEditor } from '../testing/test-editor';
+
+// Blocks no built-in is, declared as a workspace's would be: a directive holding blocks and a fence of settings
+const box = defineBlock({
+	id: 'box',
+	label: 'Box',
+	icon: SquareIcon,
+	markdown: { directive: 'box' },
+	content: { line: 'richText', holds: 'blocks' },
+	attrs: { tone: { type: 'string', default: 'plain' } },
+	slash: [
+		{ id: 'box', label: 'Box' },
+		{ id: 'box-warm', label: 'Warm box', attrs: { tone: 'warm' } }
+	]
+});
+const chart = defineBlock({
+	id: 'chart',
+	label: 'Chart',
+	icon: ChartBarIcon,
+	markdown: { fence: 'chart' },
+	content: 'none',
+	slash: [{ id: 'chart', label: 'Chart' }],
+	// A part that edits its settings, which the tests drive as it would
+	view: { preview: () => null }
+});
+
+const host = crateHost();
+const registry = new BlockRegistry([...BUILT_IN_BLOCKS, box, chart]);
+
+afterAll(() => host.close());
+
+const PAGE = [
+	'Intro',
+	'',
+	':::box Plan {tone=warm}',
+	'Inside',
+	':::',
+	'',
+	'```kioku-chart',
+	'type: bar',
+	'```',
+	'',
+	':::unknown',
+	'Kept',
+	':::',
+	''
+].join('\n');
+
+describe('blocks declared beside the built-in ones', () => {
+	it('should read a directive and a fence by their specs and write them untouched as they were', async () => {
+		// Prepare
+		const { source, doc } = await open(PAGE);
+
+		// Act
+		const output = await host.serialize(source.write(doc).edit, PAGE);
+
+		// Assert
+		expect(kinds(doc)).toEqual(['text', 'box', 'chart', 'source']);
+		expect(blockAttrs(find(doc, 'box').node).data['tone']).toBe('warm');
+		expect(output.text).toBe(PAGE);
+	});
+
+	it('should write an edit to a directive’s title and a fence’s settings, keeping the unknown directive', async () => {
+		// Prepare
+		const page = await openEditor(PAGE, { host, registry });
+
+		// Act
+		page.caret('Plan');
+		page.type(' today');
+		(await page.part('chart')).setSource('type: line\n');
+
+		// Assert
+		expect(await page.saved()).toBe(
+			PAGE.replace('Plan {', 'Plan today {').replace('type: bar', 'type: line')
+		);
+	});
+
+	it('should write a directive and a fence the / menu makes in their Markdown forms', async () => {
+		// Prepare
+		const page = await openEditor('Intro\n', { host, registry });
+
+		// Act
+		page.caret('Intro');
+		page.press('Enter');
+		page.type('/');
+		page.pick('chart');
+		page.type('/');
+		page.pick('box-warm');
+
+		// Assert
+		expect(page.kinds()).toEqual(['text', 'chart', 'box']);
+		expect(await page.saved()).toBe('Intro\n\n```kioku-chart\n```\n\n:::box {tone=warm}\n:::\n');
+	});
+
+	it('should refuse a spec whose Markdown form can’t save what it declares', () => {
+		const spec = (change: Partial<TBlockDefinition>): TBlockDefinition => ({
+			...chart,
+			...change
+		});
+
+		// A directive saved without its line, a fence's settings as code, attributes and colors with no `{…}`, as code
+		expect(() => defineBlock(spec({ markdown: { directive: 'kanban' } }))).toThrow(
+			'a directive holds line and blocks, not none'
+		);
+		expect(() => defineBlock(spec({ content: { code: true } }))).toThrow(
+			'a fence holds none, not code'
+		);
+		expect(() =>
+			defineBlock(
+				spec({
+					markdown: { code: 'chart' },
+					content: { code: true },
+					attrs: { theme: { type: 'string' } }
+				})
+			)
+		).toThrow('theme would never be written');
+		expect(() =>
+			defineBlock(spec({ markdown: { code: 'chart' }, content: { code: true }, colors: true }))
+		).toThrow('color, background would never be written');
+	});
+
+	it('should refuse two blocks with one id, Markdown form or / menu id', () => {
+		expect(() => new BlockRegistry([...BUILT_IN_BLOCKS, box, { ...box, id: 'box-2' }])).toThrow(
+			'claims the Markdown form :::box'
+		);
+		expect(
+			() => new BlockRegistry([box, { ...chart, slash: [{ id: 'box', label: 'B' }] }])
+		).toThrow('/ menu id "box"');
+		expect(() => new BlockRegistry([chart, { ...box, id: 'chart' }])).toThrow(
+			'Two blocks have the id "chart"'
+		);
+	});
+});
+
+async function open(text: string): Promise<{ source: PageSource; doc: Node }> {
+	const source = new PageSource(registry);
+	const doc = source.read(await host.parse(text), text);
+	return { source, doc };
+}
+
+function kinds(doc: Node): string[] {
+	const out: string[] = [];
+	doc.forEach((node) => out.push(blockAttrs(node).kind));
+	return out;
+}
+
+function find(doc: Node, kind: string): { pos: number; node: Node } {
+	let found: { pos: number; node: Node } | null = null;
+	doc.forEach((node, pos) => {
+		if (found == null && blockAttrs(node).kind === kind) {
+			found = { pos, node };
+		}
+	});
+	if (found == null) {
+		throw new Error(`No ${kind} block`);
+	}
+	return found;
+}

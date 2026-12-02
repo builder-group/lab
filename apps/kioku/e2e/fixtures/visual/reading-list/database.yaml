@@ -1,0 +1,32 @@
+title: Reading list
+properties:
+  - name: Status
+    type: select
+    options:
+      - { name: To read, color: gray }
+      - { name: Reading, color: blue }
+      - { name: Done, color: green }
+  - name: Author
+    type: text
+  - name: Rating
+    type: number
+  - name: Tags
+    type: multi_select
+    options:
+      - { name: Fiction, color: purple }
+      - { name: Essays, color: orange }
+
+views:
+  - name: Table
+    columns: [Status, Author, Rating, Tags]
+  - name: Board
+    type: board
+    group_by:
+      property: Status
+    columns: [Author]
+  - name: List
+    type: list
+    columns: [Status, Author]
+  - name: Gallery
+    type: gallery
+    columns: [Author, Tags]

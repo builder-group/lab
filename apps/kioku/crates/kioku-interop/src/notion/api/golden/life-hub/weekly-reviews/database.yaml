@@ -1,0 +1,13 @@
+$kioku: database@1
+title: Weekly reviews
+properties:
+  - name: Focus
+    type: text
+  - name: Week of
+    type: date
+
+templates:
+  repeat:
+    - template: new-week
+      every: week
+      title: "{{start:DD.MM}} - {{end:DD.MM}}"

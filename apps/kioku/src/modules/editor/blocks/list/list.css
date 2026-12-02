@@ -1,0 +1,69 @@
+/* Bullets change by depth like Notion's: a disc, a ring, then a square */
+.kioku-kernel [data-kind='bullet'] > .kk-lead::before {
+	content: '•';
+	font-size: 1.4em;
+	line-height: 1;
+}
+
+.kioku-kernel .kk-group [data-kind='bullet'] > .kk-lead::before {
+	content: '◦';
+}
+
+.kioku-kernel .kk-group .kk-group [data-kind='bullet'] > .kk-lead::before {
+	content: '▪';
+	font-size: 0.9em;
+}
+
+/* Numbers count consecutive numbered blocks, from the first one's number, see view/decorations.ts */
+.kioku-kernel [data-kind='numbered'] {
+	counter-increment: kk-number;
+}
+
+.kioku-kernel [data-kind='numbered'] > .kk-lead::before {
+	content: counter(kk-number) '.';
+}
+
+/*
+ * To-dos: Notion's check box, an open box with a solid border that reads as a control on any page color, and when
+ * done a primary fill with a check in its content color, the text struck through
+ */
+.kioku-kernel [data-kind='todo'] > .kk-lead {
+	position: relative;
+}
+
+.kioku-kernel [data-kind='todo'] > .kk-lead::before {
+	content: '';
+	box-sizing: border-box;
+	width: 16px;
+	height: 16px;
+	border: 1px solid color-mix(in oklab, var(--base-content) 72%, transparent);
+	border-radius: var(--radius-inline);
+}
+
+.kioku-kernel [data-kind='todo'][data-checked] > .kk-lead::before {
+	border-color: var(--primary);
+	background: var(--primary);
+}
+
+.kioku-kernel [data-kind='todo'][data-checked] > .kk-lead::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: var(--primary-content);
+	mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.25 8.5l2.5 2.5 5-5.5' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+		center / 16px no-repeat;
+	pointer-events: none;
+}
+
+/* A done item keeps its colors, faded, with Notion's half-strength strike */
+.kioku-kernel [data-kind='todo'][data-checked] > .kk-content > .kk-line {
+	opacity: 0.7;
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in oklch, currentColor 50%, transparent);
+}
+
+/* Links and page links set their own underline, so a done item strikes them as well, the whole line alike */
+.kioku-kernel .ProseMirror [data-kind='todo'][data-checked] > .kk-content > .kk-line a {
+	text-decoration: line-through;
+	text-decoration-color: color-mix(in oklch, currentColor 50%, transparent);
+}

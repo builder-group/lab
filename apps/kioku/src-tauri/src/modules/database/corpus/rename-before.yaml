@@ -1,0 +1,34 @@
+$kioku: database@1
+# Films and series. Renaming Director to Directed by gives rename-after.yaml.
+properties:
+  - name: Director
+    type: relation
+    database: People
+    reverse: Directed
+  - name: Directors
+    type: rollup
+    relation: Director # counts the linked people
+    property: Name
+    function: count
+  - name: Unknown director
+    type: formula
+    formula: empty(prop("Director"))
+  - name: Rating
+    type: number
+
+views:
+  - name: With a director
+    filter:
+      - any:
+          - property: Director
+            is_not_empty: true
+          - property: Rating
+            at_least: 4
+    sort:
+      - property: Director
+        order: ascending
+    columns: [Director, Rating]
+  - name: By director
+    type: board
+    group_by:
+      property: Director

@@ -1,0 +1,13 @@
+$kioku: database@1
+title: Daily tracking
+properties:
+  - name: Date
+    type: date
+  - name: Slept well
+    type: checkbox
+
+templates:
+  default: today
+  repeat:
+    - template: today
+      every: day

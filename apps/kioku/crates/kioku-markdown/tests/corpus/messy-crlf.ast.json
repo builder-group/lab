@@ -1,0 +1,538 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "red"
+            }
+          ],
+          "span": [
+            39,
+            50
+          ]
+        },
+        "content": [
+          {
+            "span": [
+              33,
+              38
+            ],
+            "text": "Café",
+            "type": "text"
+          }
+        ],
+        "level": 1,
+        "span": [
+          31,
+          50
+        ],
+        "type": "heading"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              52,
+              79
+            ],
+            "text": "A line with trailing spaces",
+            "type": "text"
+          },
+          {
+            "span": [
+              80,
+              84
+            ],
+            "type": "line_break"
+          },
+          {
+            "span": [
+              84,
+              100
+            ],
+            "text": "and a hard break",
+            "type": "text"
+          },
+          {
+            "span": [
+              100,
+              104
+            ],
+            "type": "line_break"
+          },
+          {
+            "span": [
+              104,
+              108
+            ],
+            "text": "end.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          52,
+          108
+        ],
+        "type": "paragraph"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "icon",
+              "value": "🌱"
+            }
+          ],
+          "span": [
+            125,
+            136
+          ]
+        },
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  140,
+                  145
+                ],
+                "text": "body ",
+                "type": "text"
+              },
+              {
+                "children": [],
+                "span": [
+                  145,
+                  153
+                ],
+                "target": "Page",
+                "type": "wiki_link"
+              }
+            ],
+            "span": [
+              140,
+              153
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "kind": "tip",
+        "span": [
+          112,
+          153
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                121,
+                124
+              ],
+              "text": "Tip",
+              "type": "text"
+            }
+          ],
+          "span": [
+            121,
+            124
+          ]
+        },
+        "type": "callout"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  159,
+                  167
+                ],
+                "text": "Tab item",
+                "type": "text"
+              },
+              {
+                "span": [
+                  167,
+                  169
+                ],
+                "type": "soft_break"
+              },
+              {
+                "span": [
+                  170,
+                  179
+                ],
+                "text": "continued",
+                "type": "text"
+              }
+            ],
+            "span": [
+              159,
+              179
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 4,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            157,
+            207
+          ],
+          "tight": false
+        },
+        "marker": [
+          157,
+          158
+        ],
+        "span": [
+          157,
+          179
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  191,
+                  196
+                ],
+                "text": "done ",
+                "type": "text"
+              },
+              {
+                "span": [
+                  196,
+                  207
+                ],
+                "start": "2026-12-02",
+                "type": "date",
+                "value": "2026-12-02"
+              }
+            ],
+            "span": [
+              191,
+              207
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            157,
+            207
+          ],
+          "tight": false
+        },
+        "marker": [
+          185,
+          186
+        ],
+        "span": [
+          185,
+          207
+        ],
+        "task": {
+          "checked": true,
+          "span": [
+            188,
+            189
+          ]
+        },
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      231,
+                      236
+                    ],
+                    "text": "child",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  231,
+                  236
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "indent": 2,
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                229,
+                236
+              ],
+              "tight": true
+            },
+            "marker": [
+              229,
+              230
+            ],
+            "span": [
+              229,
+              236
+            ],
+            "type": "item"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          211,
+          241
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                221,
+                227
+              ],
+              "text": "Toggle",
+              "type": "text"
+            }
+          ],
+          "span": [
+            221,
+            227
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "info": "kioku-view",
+        "name": "view",
+        "source": [
+          260,
+          273
+        ],
+        "span": [
+          245,
+          276
+        ],
+        "text": "database: X\n",
+        "type": "fenced_block"
+      },
+      {
+        "align": [
+          "none",
+          "none"
+        ],
+        "rows": [
+          {
+            "cells": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      282,
+                      283
+                    ],
+                    "text": "a",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  282,
+                  283
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "span": [
+                      286,
+                      287
+                    ],
+                    "text": "b",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  286,
+                  287
+                ]
+              }
+            ],
+            "header": true,
+            "span": [
+              280,
+              289
+            ]
+          },
+          {
+            "cells": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      304,
+                      305
+                    ],
+                    "text": "1",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  304,
+                  305
+                ]
+              },
+              {
+                "content": [
+                  {
+                    "attrs": {
+                      "entries": [
+                        {
+                          "key": "color",
+                          "value": "red"
+                        }
+                      ],
+                      "span": [
+                        311,
+                        322
+                      ]
+                    },
+                    "children": [
+                      {
+                        "span": [
+                          309,
+                          310
+                        ],
+                        "text": "x",
+                        "type": "text"
+                      }
+                    ],
+                    "span": [
+                      308,
+                      322
+                    ],
+                    "type": "span"
+                  }
+                ],
+                "span": [
+                  308,
+                  322
+                ]
+              }
+            ],
+            "span": [
+              302,
+              324
+            ]
+          }
+        ],
+        "span": [
+          280,
+          324
+        ],
+        "type": "table"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              328,
+              344
+            ],
+            "text": "No final newline",
+            "type": "text"
+          }
+        ],
+        "span": [
+          328,
+          344
+        ],
+        "type": "paragraph"
+      }
+    ],
+    "frontmatter": {
+      "span": [
+        3,
+        29
+      ],
+      "yaml": [
+        8,
+        26
+      ]
+    },
+    "leading_heading": {
+      "span": [
+        31,
+        50
+      ],
+      "text": "Café"
+    }
+  },
+  "extract": {
+    "containers": [
+      {
+        "name": "toggle",
+        "span": [
+          211,
+          241
+        ]
+      }
+    ],
+    "dates": [
+      {
+        "span": [
+          196,
+          207
+        ],
+        "start": "2026-12-02",
+        "value": "2026-12-02"
+      }
+    ],
+    "fences": [
+      {
+        "name": "view",
+        "span": [
+          245,
+          276
+        ]
+      }
+    ],
+    "headings": [
+      {
+        "level": 1,
+        "span": [
+          31,
+          50
+        ],
+        "text": "Café"
+      }
+    ],
+    "links": [
+      {
+        "span": [
+          145,
+          153
+        ],
+        "target": "Page"
+      }
+    ]
+  }
+}

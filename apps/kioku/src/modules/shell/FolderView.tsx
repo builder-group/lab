@@ -1,0 +1,50 @@
+import { useCompute } from 'feature-react/state';
+import React from 'react';
+import { EmptyState, FolderIcon, PAGE_TITLE, PageFrame } from '@/components';
+import { findNode, openTargetOf, PageIcon, useWorkspace } from '../workspace';
+
+/** A plain folder, which has no page of its own: its title and a list of the pages, databases and folders in it */
+export const FolderView: React.FC<{ folder: string }> = (props) => {
+	const { folder } = props;
+	const workspace = useWorkspace();
+	const children = useCompute(
+		workspace.tree.$tree,
+		(tree) => findNode(tree, folder)?.children ?? [],
+		[folder]
+	);
+	return (
+		<PageFrame className="pt-10">
+			<div className="flex items-center gap-2">
+				<span className="text-faint flex size-10 items-center justify-center">
+					<FolderIcon className="size-(--icon-title)" strokeWidth={1.5} />
+				</span>
+				<h1 className={PAGE_TITLE}>{workspace.tree.pageTitle(folder)}</h1>
+			</div>
+			{!children.length ? (
+				<EmptyState title="No pages in this folder" />
+			) : (
+				<ul aria-label="Pages in this folder" className="mt-6 flex flex-col gap-px">
+					{children.map((child) => (
+						<li key={child.path}>
+							<button
+								type="button"
+								onClick={(e) => workspace.tabs.open(child.path, openTargetOf(e))}
+								className="hover:bg-base-content/4 focus-visible:outline-ring-inset flex h-8 w-full min-w-0 items-center gap-2.5 rounded px-2 text-left transition-colors duration-100 outline-none"
+							>
+								<PageIcon path={child.path} companion={child.companion} kind={child.kind} />
+								<span className="text-base-content label-fade flex-1 text-sm font-medium">
+									{child.title}
+								</span>
+								{child.children.length > 0 ? (
+									<span className="text-subtle shrink-0 text-xs tabular-nums">
+										{child.children.length} {child.children.length === 1 ? 'page' : 'pages'}
+									</span>
+								) : null}
+							</button>
+						</li>
+					))}
+				</ul>
+			)}
+		</PageFrame>
+	);
+};

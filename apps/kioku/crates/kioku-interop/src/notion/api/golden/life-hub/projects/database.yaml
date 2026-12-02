@@ -1,0 +1,16 @@
+$kioku: database@1
+title: Projects
+properties:
+  - name: Task count
+    type: rollup
+    relation: Tasks
+    property: Name
+    function: count
+  - name: Median
+    type: number
+
+views:
+  - name: All
+    type: gallery
+    columns:
+      - Task count

@@ -1,0 +1,438 @@
+import React from 'react';
+import {
+	Button,
+	EmojiPicker,
+	ImageIcon,
+	Input,
+	Popover,
+	PopoverContent,
+	PopoverLabel,
+	PopoverTrigger,
+	randomEmoji,
+	SmileIcon,
+	UploadIcon
+} from '@/components';
+import { cn } from '@/lib';
+import {
+	COVERS,
+	coverStyle,
+	iconBase,
+	IconGlyph,
+	useWorkspace,
+	type TPageIcon
+} from '../workspace';
+import { useImageUpload } from './image-upload';
+
+/**
+ * The top of a page as in Notion: an icon, and on hover "Add icon" and "Add cover". Both are frontmatter keys,
+ * `icon:` and `cover:`, so they travel with the file. The cover itself is `PageCover`, placed above the page's
+ * column since it spans the whole width. A page's 56px icon sits above its title and a database's 32px icon
+ * beside it, so a page's text and a database's table start high, as in Notion. Without an icon the hover actions
+ * take a line above the title, and beside an icon otherwise, so they never push the title down. Add icon opens the
+ * picker on the emoji it picked.
+ */
+export const PageHeader: React.FC<TPageHeaderProps> = (props) => {
+	const {
+		owner,
+		icon,
+		hasCover,
+		readOnly,
+		layout = 'stacked',
+		isTight = false,
+		onSet,
+		onSetIcon,
+		children
+	} = props;
+	const top = isTight ? 'pt-2' : 'pt-4';
+	const [isPickingIcon, setIsPickingIcon] = React.useState(false);
+	// Each opening a fresh picker, with an empty filter and the recent emoji, also one reopened as it fades out
+	const [pickerKey, setPickerKey] = React.useState(0);
+	const showPicker = (isOpen: boolean): void => {
+		if (isOpen && !isPickingIcon) {
+			setPickerKey((key) => key + 1);
+		}
+		setIsPickingIcon(isOpen);
+	};
+	const hasIcon = icon != null;
+	const isInline = layout === 'inline';
+	const upload = useImageUpload(iconBase(owner), 'Upload icon', (value) => {
+		onSetIcon({ value, isFile: true });
+		setIsPickingIcon(false);
+	});
+
+	// Notion's Add icon: a random emoji at once, with the picker open on it to choose another
+	const addIcon = (): void => {
+		void randomEmoji().then((emoji) => {
+			onSetIcon({ value: emoji, isFile: false });
+			showPicker(true);
+		});
+	};
+
+	const iconPicker = hasIcon ? (
+		<Popover open={isPickingIcon} onOpenChange={showPicker}>
+			<PopoverTrigger
+				disabled={readOnly}
+				aria-label="Change icon"
+				className={cn(
+					'hover:bg-base-content/7 flex shrink-0 items-center justify-center rounded-lg transition-colors duration-100 disabled:hover:bg-transparent',
+					isInline ? '-ml-1 size-10' : '-ml-1 size-16'
+				)}
+			>
+				<IconGlyph icon={icon} owner={owner} size={isInline ? 'title' : 'header'} />
+			</PopoverTrigger>
+			<PopoverContent className="p-0">
+				<EmojiPicker
+					key={pickerKey}
+					onPick={(emoji) => {
+						onSetIcon({ value: emoji, isFile: false });
+						setIsPickingIcon(false);
+					}}
+					onRemove={() => {
+						onSetIcon(null);
+						setIsPickingIcon(false);
+					}}
+					upload={
+						<div className="flex flex-1 flex-col items-center justify-center gap-2.5 text-center">
+							<Button variant="solid" size="base" onClick={upload.pick}>
+								<UploadIcon />
+								Upload an image
+							</Button>
+							<p className="text-subtle max-w-60 text-xs">
+								PNG, JPG, GIF, SVG or WebP. Square images of 280 by 280 pixels look best.
+							</p>
+						</div>
+					}
+				/>
+			</PopoverContent>
+		</Popover>
+	) : null;
+
+	const actions =
+		readOnly || (hasIcon && hasCover) ? null : (
+			<div className="flex h-7 items-center gap-0.5 opacity-0 transition-opacity duration-100 group-hover/header:opacity-100 focus-within:opacity-100">
+				{!hasIcon ? (
+					<Button variant="ghost" size="sm" className="text-subtle text-sm" onClick={addIcon}>
+						<SmileIcon />
+						Add icon
+					</Button>
+				) : null}
+				{!hasCover ? (
+					<Button
+						variant="ghost"
+						size="sm"
+						className="text-subtle text-sm"
+						onClick={() =>
+							onSet('cover', COVERS[Math.floor(Math.random() * COVERS.length)]?.name ?? null)
+						}
+					>
+						<ImageIcon />
+						Add cover
+					</Button>
+				) : null}
+			</div>
+		);
+
+	return (
+		<div className="group/header">
+			{upload.input}
+			{/* Without an icon, Add icon and Add cover take a line above the title, as tall whether shown or not, on a
+			    page and in the peek alike, as Notion's */}
+			{!hasIcon ? (
+				<div className={cn('-ml-2', hasCover ? 'pt-3' : top)}>
+					{actions ?? <div className="h-7" />}
+				</div>
+			) : null}
+			{hasIcon && isInline ? (
+				<div className={cn('flex items-center gap-2', top)}>
+					{iconPicker}
+					<div className="min-w-0 flex-1">{children}</div>
+					{actions}
+				</div>
+			) : (
+				<>
+					{hasIcon ? (
+						// Over a cover's bottom edge, as in Notion: positioned, since the cover is, so it draws on top
+						<div className={cn('flex items-end gap-2', hasCover ? 'relative z-[1] -mt-8' : top)}>
+							{iconPicker}
+							{actions}
+						</div>
+					) : null}
+					<div className={cn(hasIcon && 'mt-1')}>{children}</div>
+				</>
+			)}
+		</div>
+	);
+};
+
+interface TPageHeaderProps {
+	/** The page's path, or a database's folder, which an image icon is relative to */
+	owner: string;
+	icon: TPageIcon | null;
+	hasCover: boolean;
+	readOnly: boolean;
+	/** `inline` puts the icon beside the title, as on a database's page */
+	layout?: 'stacked' | 'inline';
+	/** Less room above, as in the peek, whose title sits close under its bar as in Notion's */
+	isTight?: boolean;
+	/** Sets the cover or where it is cut */
+	onSet: (name: THeaderKey, value: string | number | null) => void;
+	/** Sets the icon: an emoji picked, a file just uploaded, or none */
+	onSetIcon: (icon: TPageIcon | null) => void;
+	/** The title and anything else under the icon */
+	children: React.ReactNode;
+}
+
+/**
+ * A cover across the whole page, above its column, with Change cover, Reposition for an image and Remove on hover.
+ * Reposition drags the image up or down inside the cover, or moves it with ↑ and ↓, until Save position;
+ * `cover_position` keeps where, from 0 for the image's top to 1 for its bottom. Change cover offers the built-in
+ * colors, an upload and an image's web address, which must be `https:` to load under the window's content security
+ * policy. In dark mode the cover is dimmed, so a bright image doesn't glare above the dark page.
+ */
+export const PageCover: React.FC<TPageCoverProps> = (props) => {
+	const { path, cover, position = null, readOnly, onSet } = props;
+	const workspace = useWorkspace();
+	const [isOpen, setIsOpen] = React.useState(false);
+	// While repositioning, the position shown, which Save position keeps
+	const [draft, setDraft] = React.useState<number | null>(null);
+	const imageRef = React.useRef<HTMLImageElement>(null);
+	const dragRef = React.useRef<{ y: number; from: number } | null>(null);
+	const preset = coverStyle(cover);
+	const src = preset != null ? null : (workspace.media.url(path, cover) ?? webImage(cover));
+	const isRepositioning = draft != null;
+	const shown = draft ?? position ?? 0.5;
+	const upload = useImageUpload(path, 'Upload cover', (value) => {
+		onSet('cover', value);
+		setIsOpen(false);
+	});
+
+	const save = (): void => {
+		if (draft != null) {
+			onSet('cover_position', Math.round(draft * 1000) / 1000);
+		}
+		setDraft(null);
+	};
+	// How far the image reaches past the cover's top and bottom, which a drag moves through
+	const overflow = (): number => {
+		const image = imageRef.current;
+		if (image == null || image.naturalWidth === 0) {
+			return 0;
+		}
+		const height = (image.clientWidth * image.naturalHeight) / image.naturalWidth;
+		return Math.max(0, height - image.clientHeight);
+	};
+
+	return (
+		// eslint-disable-next-line design/no-raw-px -- Notion's cover: 30% of the window, between 160 and 280px
+		<div className="group/cover relative h-[30vh] max-h-[280px] min-h-[160px] w-full">
+			{upload.input}
+			<div
+				className={cn(
+					"absolute inset-0 overflow-hidden dark:brightness-[0.85] dark:after:absolute dark:after:inset-0 dark:after:bg-black/10 dark:after:content-['']",
+					isRepositioning && 'cursor-move touch-none'
+				)}
+				style={preset ?? undefined}
+				onPointerDown={(event) => {
+					if (!isRepositioning) {
+						return;
+					}
+					event.currentTarget.setPointerCapture(event.pointerId);
+					dragRef.current = { y: event.clientY, from: shown };
+				}}
+				onPointerMove={(event) => {
+					const start = dragRef.current;
+					const room = overflow();
+					if (start == null || room === 0) {
+						return;
+					}
+					setDraft(clamp01(start.from - (event.clientY - start.y) / room));
+				}}
+				onPointerUp={() => {
+					dragRef.current = null;
+				}}
+			>
+				{src != null ? (
+					<img
+						ref={imageRef}
+						src={src}
+						alt=""
+						className="size-full object-cover select-none"
+						style={{ objectPosition: `50% ${shown * 100}%` }}
+						draggable={false}
+					/>
+				) : null}
+				{isRepositioning ? (
+					<div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+						<span className="rounded bg-black/50 px-2 py-1 text-xs font-medium text-white">
+							Drag image to reposition
+						</span>
+					</div>
+				) : null}
+			</div>
+			{readOnly ? null : isRepositioning ? (
+				<div className="absolute right-12 bottom-3 flex gap-px">
+					<Button
+						size="xs"
+						variant="solid"
+						className="rounded-r-none"
+						autoFocus
+						onClick={save}
+						onKeyDown={(event) => {
+							if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+								event.preventDefault();
+								setDraft(clamp01(shown + (event.key === 'ArrowUp' ? 0.05 : -0.05)));
+							}
+							if (event.key === 'Escape') {
+								event.stopPropagation();
+								setDraft(null);
+							}
+						}}
+					>
+						Save position
+					</Button>
+					<Button
+						size="xs"
+						variant="solid"
+						className="rounded-l-none"
+						onClick={() => setDraft(null)}
+					>
+						Cancel
+					</Button>
+				</div>
+			) : (
+				<div className="absolute right-12 bottom-3 flex gap-px opacity-0 transition-opacity duration-150 group-hover/cover:opacity-100 focus-within:opacity-100 has-data-popup-open:opacity-100">
+					<Popover open={isOpen} onOpenChange={setIsOpen}>
+						<PopoverTrigger
+							render={<Button size="xs" variant="solid" className="rounded-r-none" />}
+						>
+							Change cover
+						</PopoverTrigger>
+						<PopoverContent align="end" className="w-(--w-picker) p-2">
+							<div className="flex items-center justify-between gap-2 pr-0.5">
+								<PopoverLabel className="px-1">Colors and gradients</PopoverLabel>
+								<Button variant="ghost" size="xs" onClick={upload.pick}>
+									<UploadIcon />
+									Upload…
+								</Button>
+							</div>
+							<div className="grid grid-cols-4 gap-1.5 p-1">
+								{COVERS.map((c) => (
+									<button
+										key={c.name}
+										type="button"
+										aria-label={c.label}
+										onClick={() => onSet('cover', c.name)}
+										className={cn(
+											'h-12 rounded shadow-[inset_0_0_0_0.5px_color-mix(in_oklab,var(--base-content)_13%,transparent)] transition-transform duration-100 active:scale-97',
+											c.name === cover && 'ring-primary ring-2 ring-offset-1'
+										)}
+										style={{ background: c.background }}
+									/>
+								))}
+							</div>
+							<CoverLink
+								onPick={(url) => {
+									onSet('cover', url);
+									setIsOpen(false);
+								}}
+							/>
+						</PopoverContent>
+					</Popover>
+					{src != null ? (
+						<Button
+							size="xs"
+							variant="solid"
+							className="rounded-none"
+							onClick={() => setDraft(shown)}
+						>
+							Reposition
+						</Button>
+					) : null}
+					<Button
+						size="xs"
+						variant="solid"
+						className="rounded-l-none"
+						onClick={() => onSet('cover', null)}
+					>
+						Remove
+					</Button>
+				</div>
+			)}
+		</div>
+	);
+};
+
+interface TPageCoverProps {
+	/** The page's file, or a database's `database.yaml`, which an image cover is relative to */
+	path: string;
+	cover: string;
+	/** `cover_position`, from 0 for the image's top to 1 for its bottom; the middle without one */
+	position?: number | null;
+	readOnly: boolean;
+	onSet: TPageHeaderProps['onSet'];
+}
+
+/** The keys of a page's or database's header: its icon, its cover and where the cover's image is cut */
+export type THeaderKey = 'cover' | 'cover_position';
+
+/** An image's web address as a cover: `https:` only, which the window's content security policy loads */
+const CoverLink: React.FC<{ onPick: (url: string) => void }> = (props) => {
+	const { onPick } = props;
+	const [text, setText] = React.useState('');
+	const [isRefused, setIsRefused] = React.useState(false);
+	const submit = (): void => {
+		const url = webImage(text.trim());
+		setIsRefused(url == null);
+		if (url != null) {
+			onPick(url);
+		}
+	};
+	return (
+		<form
+			className="flex flex-col gap-1 px-1 pt-1.5"
+			onSubmit={(event) => {
+				event.preventDefault();
+				submit();
+			}}
+		>
+			<PopoverLabel className="px-0">Link</PopoverLabel>
+			<div className="flex gap-1.5">
+				<Input
+					size="sm"
+					value={text}
+					placeholder="Paste an image link…"
+					aria-label="Image link"
+					aria-invalid={isRefused || undefined}
+					onChange={(event) => {
+						setText(event.currentTarget.value);
+						setIsRefused(false);
+					}}
+				/>
+				<Button type="submit" size="sm" disabled={text.trim() === ''}>
+					Add
+				</Button>
+			</div>
+			{isRefused ? (
+				<p className="text-error-ink text-xs">Use a link that starts with https://</p>
+			) : null}
+		</form>
+	);
+};
+
+/** `text` when it is an `https:` address, the only web images the window loads */
+function webImage(text: string): string | null {
+	try {
+		return new URL(text).protocol === 'https:' ? text : null;
+	} catch {
+		return null;
+	}
+}
+
+/** A page's `cover_position`, `null` when it isn't a number */
+export function coverPosition(value: unknown): number | null {
+	return typeof value === 'number' && Number.isFinite(value) ? clamp01(value) : null;
+}
+
+function clamp01(value: number): number {
+	return Math.min(1, Math.max(0, value));
+}

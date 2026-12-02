@@ -1,0 +1,454 @@
+pub mod commands;
+pub mod fresh;
+pub mod media;
+pub mod names;
+pub mod trust;
+pub mod watcher;
+
+pub use media::{is_image, read_media, Media, Part};
+
+use crate::environment::git;
+use kioku_format::links::target_for;
+use kioku_format::names::{companion, is_page, join, name_of, parent, template_database};
+use serde::Serialize;
+use std::fs;
+use std::io::Write;
+use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct FileEntry {
+    /// Path relative to the workspace root, with `/` separators
+    pub path: String,
+    pub is_dir: bool,
+    pub kind: FileKind,
+    /// What belongs with a page or folder, whether it is there or not: a page's folder of subpages, `Trips` for
+    /// `Trips.md`, or a folder's page, `Trips.md` for `Trips`. Nothing for an attachment.
+    pub companion: Option<String>,
+    /// A file at the root the sidebar doesn't list, such as `AGENTS.md`, see `HIDDEN_AT_ROOT`
+    pub is_hidden: bool,
+    /// How a link to a page or database names it between `[[` and `]]`, see `kioku_format::links::target_for`
+    pub link: Option<String>,
+    /// For one of a database's templates, the database's folder, see `kioku_format::names::template_database`
+    pub template_of: Option<String>,
+}
+
+/// What a file or folder is to the workspace, by `kioku_format::names`
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum FileKind {
+    Page,
+    Folder,
+    /// A folder holding a `database.yaml`
+    Database,
+    /// Any other file: an image, a PDF, or one of the format's own files such as a `database.yaml`
+    Attachment,
+}
+
+impl FileEntry {
+    fn new(root: &Path, path: String, is_dir: bool) -> FileEntry {
+        let kind = if is_dir && names::is_database(root, &path) {
+            FileKind::Database
+        } else if is_dir {
+            FileKind::Folder
+        } else if is_page(&path) {
+            FileKind::Page
+        } else {
+            FileKind::Attachment
+        };
+        let is_linked = matches!(kind, FileKind::Page | FileKind::Database);
+        return FileEntry {
+            companion: companion(name_of(&path), is_dir).map(|name| join(parent(&path), &name)),
+            is_hidden: is_hidden(&path),
+            link: is_linked.then(|| target_for(&path)),
+            template_of: template_database(&path)
+                .filter(|database| names::is_database(root, database))
+                .map(str::to_string),
+            path,
+            is_dir,
+            kind,
+        };
+    }
+}
+
+/// Files at the workspace's root that are for its tools, such as agents' instructions, rather than pages people
+/// browse: the sidebar doesn't list them
+const HIDDEN_AT_ROOT: &[&str] = &["AGENTS.md", "README.md", "CLAUDE.md"];
+
+/// Whether `path` is one of the files at the root the sidebar doesn't list, see `HIDDEN_AT_ROOT`
+fn is_hidden(path: &str) -> bool {
+    return HIDDEN_AT_ROOT.contains(&path);
+}
+
+/// Files of a workspace that changed: written by this process through `pages::apply`, or seen by the workspace's
+/// watcher
+#[derive(Debug, Clone, Serialize, specta::Type, tauri_specta::Event)]
+#[serde(rename_all = "camelCase")]
+pub struct FilesChanged {
+    /// The workspace as the window opened it
+    pub root: String,
+    /// Workspace-relative files and folders. A folder's change can be anything below it, and `""` is the whole
+    /// workspace, sent when the watcher lost track of single changes.
+    pub paths: Vec<String>,
+    /// The agent that changed them through `pages::apply`, `None` for the person and for changes the watcher saw
+    pub agent: Option<String>,
+    /// Seen by the watcher, not written by this process: an agent through `kioku mcp`, another app or git. Whether
+    /// a file is an outside change waiting for review is for `changes` to tell.
+    pub external: bool,
+}
+
+/// Lists every file and folder below `root`, skipping hidden entries such as `.git`
+pub fn list(root: &Path) -> Result<Vec<FileEntry>, String> {
+    let mut entries = Vec::new();
+    walk(root, root, &mut entries)?;
+    entries.sort_by_key(|entry| entry.path.to_lowercase());
+    return Ok(entries);
+}
+
+fn walk(root: &Path, dir: &Path, out: &mut Vec<FileEntry>) -> Result<(), String> {
+    let read = fs::read_dir(dir).map_err(|e| format!("Can't read {}: {}", dir.display(), e))?;
+    for entry in read.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        // Symlinks are skipped: a loop would never end and a link could point outside the workspace
+        let is_link = entry.file_type().map(|t| t.is_symlink()).unwrap_or(true);
+        if name.starts_with('.') || is_link {
+            continue;
+        }
+        let path = entry.path();
+        let is_dir = path.is_dir();
+        out.push(FileEntry::new(root, relative(root, &path), is_dir));
+        if is_dir {
+            walk(root, &path, out)?;
+        }
+    }
+    return Ok(());
+}
+
+/// The git blob id of `bytes`, as `git hash-object` names them, worked out without git
+pub fn blob_id(bytes: &[u8]) -> String {
+    let mut hash = sha1_smol::Sha1::new();
+    hash.update(format!("blob {}\0", bytes.len()).as_bytes());
+    hash.update(bytes);
+    return hash.digest().to_string();
+}
+
+pub fn relative(root: &Path, path: &Path) -> String {
+    let rel = path.strip_prefix(root).unwrap_or(path);
+    return rel
+        .components()
+        .map(|c| c.as_os_str().to_string_lossy().to_string())
+        .collect::<Vec<_>>()
+        .join("/");
+}
+
+/// Whether `rel` is a hidden file or folder or inside one, such as `.git/config`: git's and other apps' files, whose
+/// settings can run commands and which may hold secrets, so Kioku never lists them, opens them for the window or
+/// changes them
+pub fn is_hidden_path(rel: &str) -> bool {
+    return rel.split('/').any(|part| part.starts_with('.'));
+}
+
+/// `resolve` for a path the window names to read, which also refuses a hidden one, see `is_hidden_path`
+pub fn resolve_shown(root: &Path, rel: &str) -> Result<PathBuf, String> {
+    if is_hidden_path(rel) {
+        return Err(format!(
+            "{rel} is hidden, and Kioku doesn't open hidden files or folders"
+        ));
+    }
+    return resolve(root, rel);
+}
+
+/// Resolves a workspace-relative path and refuses paths that leave the workspace
+pub fn resolve(root: &Path, rel: &str) -> Result<PathBuf, String> {
+    let rel_path = Path::new(rel);
+    let escapes = rel_path
+        .components()
+        .any(|c| !matches!(c, Component::Normal(_)));
+    if rel.is_empty() || escapes {
+        return Err(format!("Path {rel:?} is outside the workspace"));
+    }
+    let path = root.join(rel_path);
+    // A symlink inside the workspace can still lead out of it, also one that points nowhere yet, so no
+    // part of the path below the workspace may be one. The workspace folder itself may be a link.
+    let mut below = root.to_path_buf();
+    for component in rel_path.components() {
+        below.push(component);
+        let is_link = fs::symlink_metadata(&below).is_ok_and(|m| m.file_type().is_symlink());
+        if is_link {
+            return Err(format!(
+                "{rel} goes through a symbolic link, which Kioku doesn't follow"
+            ));
+        }
+    }
+    let existing = path.ancestors().find(|p| p.exists()).unwrap_or(root);
+    let inside = match (existing.canonicalize(), root.canonicalize()) {
+        (Ok(real), Ok(real_root)) => real.starts_with(real_root),
+        _ => false,
+    };
+    if !inside {
+        return Err(format!("Path {rel:?} is outside the workspace"));
+    }
+    return Ok(path);
+}
+
+pub fn read(root: &Path, rel: &str) -> Result<String, String> {
+    let path = resolve(root, rel)?;
+    return fs::read_to_string(&path).map_err(|e| format!("Can't read {rel}: {e}"));
+}
+
+pub fn write(root: &Path, rel: &str, content: &str) -> Result<(), String> {
+    return write_bytes(root, rel, content.as_bytes());
+}
+
+/// Writes `content` as is, for restoring files that may not be text.
+///
+/// The bytes go to a hidden file in the same folder, which is synced to the disk and then renamed over the file. So
+/// a crash, a power loss or another process reading at any moment finds the file whole, as it was or as it is now,
+/// never cut off. The folder isn't synced: after a power loss the rename may be lost, which leaves the old file.
+pub fn write_bytes(root: &Path, rel: &str, content: &[u8]) -> Result<(), String> {
+    let path = resolve(root, rel)?;
+    let folder = path.parent().unwrap_or(root);
+    fs::create_dir_all(folder).map_err(|e| format!("Can't create folder for {rel}: {e}"))?;
+    // Short, since the file's own name may be as long as names get. Hidden, so listings and the watcher skip it, and
+    // named by `git::WRITING_PREFIX`, so the change list does too.
+    let step = folder.join(format!(
+        "{}{}-{}",
+        git::WRITING_PREFIX,
+        std::process::id(),
+        WRITES.fetch_add(1, Ordering::Relaxed)
+    ));
+    // A file written over keeps its name as on disk, which may differ from `rel` in case, and its permissions
+    let target = fs::canonicalize(&path).unwrap_or_else(|_| path.clone());
+    let existing = fs::metadata(&target).ok();
+    let written = (|| {
+        // A read-only file is refused, as writing it in place is, though the folder would allow the rename
+        if existing
+            .as_ref()
+            .is_some_and(|meta| meta.permissions().readonly())
+        {
+            return Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied));
+        }
+        let mut file = fs::File::create(&step)?;
+        file.write_all(content)?;
+        if let Some(meta) = &existing {
+            file.set_permissions(meta.permissions())?;
+        }
+        file.sync_all()?;
+        return fs::rename(&step, &target);
+    })();
+    if let Err(e) = written {
+        let _ = fs::remove_file(&step);
+        return Err(format!("Can't write {rel}: {e}"));
+    }
+    return Ok(());
+}
+
+// Names each write's hidden file apart from other threads' writes
+static WRITES: AtomicU64 = AtomicU64::new(0);
+
+pub fn remove(root: &Path, rel: &str) -> Result<(), String> {
+    let path = resolve(root, rel)?;
+    let result = if path.is_dir() {
+        fs::remove_dir_all(&path)
+    } else {
+        fs::remove_file(&path)
+    };
+    return result.map_err(|e| format!("Can't remove {rel}: {e}"));
+}
+
+/// Lists the files below `rel`, or `rel` itself when it is a file
+pub fn files_below(root: &Path, rel: &str) -> Result<Vec<String>, String> {
+    let path = resolve(root, rel)?;
+    if !path.is_dir() {
+        return Ok(vec![rel.to_string()]);
+    }
+    let mut entries = Vec::new();
+    walk(root, &path, &mut entries)?;
+    return Ok(entries
+        .into_iter()
+        .filter(|e| !e.is_dir)
+        .map(|e| e.path)
+        .collect());
+}
+
+/// What `files_below` leaves out below the folder `rel`: hidden entries, such as `.obsidian` or a nested repository's
+/// `.git`, and links. Each by its path, without what is inside it. macOS's `.DS_Store` doesn't count.
+pub fn unlisted_below(root: &Path, rel: &str) -> Result<Vec<String>, String> {
+    let path = resolve(root, rel)?;
+    let mut found = Vec::new();
+    if path.is_dir() {
+        unlisted_in(root, &path, &mut found)?;
+    }
+    found.sort();
+    return Ok(found);
+}
+
+fn unlisted_in(root: &Path, dir: &Path, out: &mut Vec<String>) -> Result<(), String> {
+    let read = fs::read_dir(dir).map_err(|e| format!("Can't read {}: {}", dir.display(), e))?;
+    for entry in read.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let is_link = entry.file_type().map(|t| t.is_symlink()).unwrap_or(true);
+        if name == ".DS_Store" {
+            continue;
+        }
+        if name.starts_with('.') || is_link {
+            out.push(relative(root, &entry.path()));
+        } else if entry.path().is_dir() {
+            unlisted_in(root, &entry.path(), out)?;
+        }
+    }
+    return Ok(());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_entry_names_its_link_and_the_database_a_template_is_of() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for path in [
+            "Ideas/garden-plan.md",
+            "Books/database.yaml",
+            "Books/_templates/review.md",
+            "Notes/_templates/draft.md",
+        ] {
+            write(root, path, "").unwrap();
+        }
+
+        let entries = list(root).unwrap();
+        let entry = |path: &str| entries.iter().find(|e| e.path == path).unwrap();
+
+        assert_eq!(
+            entry("Ideas/garden-plan.md").link.as_deref(),
+            Some("Ideas/garden-plan")
+        );
+        assert_eq!(entry("Books").link.as_deref(), Some("Books"));
+        assert_eq!(entry("Ideas").link, None);
+        assert_eq!(
+            entry("Books/_templates/review.md").template_of.as_deref(),
+            Some("Books")
+        );
+        // A `_templates` folder outside a database holds no templates
+        assert_eq!(entry("Notes/_templates/draft.md").template_of, None);
+        assert_eq!(entry("Books/_templates").template_of, None);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writes_never_follow_a_symlink_out_of_the_workspace() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("Notes");
+        let outside = dir.path().join("outside");
+        fs::create_dir_all(&root).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        // One link points at a file that doesn't exist yet, one at a folder
+        std::os::unix::fs::symlink(outside.join("new.md"), root.join("Dangling.md")).unwrap();
+        std::os::unix::fs::symlink(&outside, root.join("Linked")).unwrap();
+
+        assert!(write(&root, "Dangling.md", "x").is_err());
+        assert!(write(&root, "Linked/Page.md", "x").is_err());
+        assert!(write_bytes(&root, "Linked/Deeper/Page.md", b"x").is_err());
+        assert!(fs::read_dir(&outside).unwrap().next().is_none());
+        write(&root, "Plain/Page.md", "fine").unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_write_replaces_the_file_whole_and_keeps_its_name_and_permissions() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        write(root, "Plan.md", "one\n").unwrap();
+        fs::set_permissions(root.join("Plan.md"), fs::Permissions::from_mode(0o600)).unwrap();
+
+        // `plan.md` names the same file on a case-insensitive disk such as macOS's
+        let is_case_insensitive = root.join("plan.md").exists();
+        let rel = if is_case_insensitive {
+            "plan.md"
+        } else {
+            "Plan.md"
+        };
+        write(root, rel, "two\n").unwrap();
+
+        let names: Vec<String> = fs::read_dir(root)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().to_string())
+            .collect();
+        assert_eq!(names, ["Plan.md"]);
+        assert_eq!(fs::read_to_string(root.join("Plan.md")).unwrap(), "two\n");
+        let mode = fs::metadata(root.join("Plan.md"))
+            .unwrap()
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o600);
+
+        // A read-only file, or one in a folder that can't be written, stays as it is
+        fs::set_permissions(root.join("Plan.md"), fs::Permissions::from_mode(0o400)).unwrap();
+        assert!(write(root, "Plan.md", "three\n").is_err());
+        write(root, "Locked/Page.md", "one\n").unwrap();
+        fs::set_permissions(root.join("Locked"), fs::Permissions::from_mode(0o500)).unwrap();
+        assert!(write(root, "Locked/Page.md", "two\n").is_err());
+        fs::set_permissions(root.join("Locked"), fs::Permissions::from_mode(0o700)).unwrap();
+        assert_eq!(fs::read_to_string(root.join("Plan.md")).unwrap(), "two\n");
+        assert_eq!(
+            fs::read_to_string(root.join("Locked/Page.md")).unwrap(),
+            "one\n"
+        );
+    }
+
+    #[test]
+    fn lists_what_each_path_is_with_its_companion() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        for path in [
+            "README.md",
+            "Trips.md",
+            "Trips/Lisbon.md",
+            "Books/database.yaml",
+            "Books/cover.png",
+        ] {
+            write(root, path, "x\n").unwrap();
+        }
+        let listed: Vec<(String, FileKind, Option<String>, bool)> = list(root)
+            .unwrap()
+            .into_iter()
+            .map(|e| (e.path, e.kind, e.companion, e.is_hidden))
+            .collect();
+        let entry = |path: &str, kind, companion: Option<&str>, is_hidden| {
+            return (
+                path.to_string(),
+                kind,
+                companion.map(String::from),
+                is_hidden,
+            );
+        };
+        assert_eq!(
+            listed,
+            [
+                entry("Books", FileKind::Database, Some("Books.md"), false),
+                entry("Books/cover.png", FileKind::Attachment, None, false),
+                entry("Books/database.yaml", FileKind::Attachment, None, false),
+                entry("README.md", FileKind::Page, Some("README"), true),
+                entry("Trips", FileKind::Folder, Some("Trips.md"), false),
+                entry("Trips.md", FileKind::Page, Some("Trips"), false),
+                entry(
+                    "Trips/Lisbon.md",
+                    FileKind::Page,
+                    Some("Trips/Lisbon"),
+                    false
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn names_blobs_like_git() {
+        let dir = tempfile::tempdir().unwrap();
+        crate::environment::git::run_ok(dir.path(), &["init", "-q"]).unwrap();
+        let id = crate::modules::changes::agent_edits::store_text(dir.path(), "Hello\n").unwrap();
+        assert_eq!(blob_id(b"Hello\n"), id);
+    }
+}

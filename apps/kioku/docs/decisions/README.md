@@ -1,0 +1,59 @@
+# Decisions
+
+Lasting decisions about Kioku, each with the options weighed and the reasons for the choice. Read the one behind a part of the code before changing how that part works.
+
+## The product
+
+- [Behave like Notion, look like a desktop app](notion-behavior-desktop-look.md): Notion for behavior, a native-feeling desktop app for the look, VS Code for changes and review
+- [License](license.md): GNU AGPL v3, `AGPL-3.0-only`
+
+## Files and history
+
+- [Files are the truth](files-are-the-truth.md): Markdown with frontmatter, a database as a folder with `database.yaml`, computed values only in the index
+- [Format versions](format-versions.md): `$kioku:` tags in `kioku.yaml` and `database.yaml`, untagged is current, newer read-only, migrations in `kioku-format` and an update step with the first breaking change
+- [A fixed grammar, extended by name](fixed-grammar.md): directives, `kioku-` fences and attributes instead of HTML or new syntax
+- [Versions are git commits](versions-are-git-commits.md): the system `git` CLI, and Kioku's records in the checkout's git folder
+- [Media in plain git](media-in-plain-git.md): files beside their pages, linked by relative path, with no store named in the format
+- [Sync signs in with the system's git](sync-with-the-systems-git.md): the person's own credentials, no OAuth app and no secrets in Kioku
+- [Sync merges, and asks only about what doesn't merge](sync-merges-and-asks.md): `merge-tree` and a merge commit, YAML merged by entries, one screen for the rest
+- [Large backups go up in parts](large-backups-in-parts.md): parts under GitHub's push limit on a branch of their own, no LFS yet
+- [Pages outside a database have properties, typed by name](plain-page-properties.md): values in the page, one type per name in `kioku.yaml` as in Obsidian, shown in the page panel
+- [Personal state stays on the device](personal-state-stays-on-the-device.md): views, tabs and settings never go into the workspace; the window keeps them as versioned device records, until settings should follow a person
+- [A linked view's tabs live in its block](view-tabs-in-the-block.md): `tabs:` in a ` ```kioku-view `, each a view of its own
+- [A table of contents is an empty fence](table-of-contents-fence.md): ` ```kioku-contents `, its headings read from the page
+- [Formulas are Notion's](notion-formulas.md): Notion's formulas 2.0 with Notion's semantics, computed in Rust
+- [An import keeps when a page was made](created-from-the-source.md): `created:` in the frontmatter from Notion's record, not a version per page
+- [A page's subpages keep their order in the page](order-in-the-parent.md): `order:` in the parent page or `kioku.yaml`, absent until someone reorders
+- [Trash is read from history](trash-from-history.md): no trash folder, restore through `pages::apply`, Delete forever hides on this device
+- [A subpage is a link line in its parent](subpage-is-a-link-line.md): `/page` writes `[[Parent/Untitled]]` and makes the page in the parent's folder of subpages
+- [Bookmarks and embeds are fetched once, and YouTube plays through a local page](embeds-and-link-previews.md): fences with what the page said, previews kept beside the page, posters until a click, a `127.0.0.1` page for YouTube's Referer
+- [Copy link copies the page's file URL](copy-link-is-a-file-url.md): `file://`, which pastes back as a page link, until the app takes `kioku://` links
+
+## Code
+
+- [What Rust owns and what the window owns](rust-and-the-window.md): what must hold with the window closed is Rust's
+- [One Markdown engine, in Rust](one-markdown-engine.md): `kioku-markdown` on comrak, with byte spans and a write guard
+- [Kioku's own editor kernel on ProseMirror](editor-kernel.md): one block node for every kind, blocks declared as data
+- [CodeMirror for Markdown mode](codemirror-for-markdown-mode.md): a page's file as text, byte for byte, back to the page through `receive`
+- [One write pipeline for the app and agents](one-write-pipeline.md): `pages::apply` under one file lock
+- [Undo for data is the window's inverse ops](data-undo.md): ⌘Z on cells, cards, properties and views through the same ops, the editor keeping its own
+- [Agents edit directly](agents-edit-directly.md): writes apply at once, credited per session, taken back with Discard
+- [Outside edits are credited and merged](outside-edits-are-credited.md): another app's change is credited to Outside Kioku like an agent's, never locks a page
+- [Typed commands and errors](typed-commands.md): tauri-specta, one command table and `KiokuError`
+- [Commands mix into ⌘K's results](commands-in-search.md): no `>` prefix, one list of commands with the app menu's shortcuts
+- [Every tab has a mode](tabs-and-modes.md): Home, Versions or Settings, the sidebar showing the current tab's, one tab per mode
+- [A version reads as a line of activity](version-header.md): "[mark] Claude Code edited Garden plan · Today at 09:24", Compared with, Restore version and ⋯ in one row
+- [The window runs only its own code, and frames only other origins](content-security-policy.md): a strict policy in `tauri.conf.json` that Vite also sends, frames that can't call Rust, `kioku-file:` held to the open workspace
+- [One icon module](icons.md): Lucide and Kioku's own marks and glyphs from `@/components`, each mark's source recorded
+
+## Recording a decision
+
+A decision gets a file here when it shapes the code or the file format for longer than one change, and a future contributor would ask why. Each file has:
+
+- the title, then `Date` (when it was decided), `Last reviewed` and `Status` (`accepted`, `provisional` or `superseded by …`)
+- **Context**: the problem and what the choice needs to do
+- **Options Considered**: each option and why it was or wasn't chosen
+- **Decision**: what holds, in the present tense
+- **Consequences**: what follows from it, including its costs and limits
+
+Write it for someone who wasn't there: the reasons, not the history of how they were found. When a decision changes, update its file and its `Last reviewed` date, or mark it superseded and link the new one. Describe how the code works in the topic docs, and link them from the decision.

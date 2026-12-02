@@ -1,0 +1,105 @@
+import type React from 'react';
+import type { Row, RowGroup, RowPage, RowQuery } from '@/environment';
+import type { TDatabaseSchema, TProperty, TView, TViewType } from '../database';
+import type { TDatabaseControls, TViews } from '../properties/PropertyMenu';
+import type { TRowItem } from '../rows/row-window';
+
+/**
+ * A layout a database's view shows its rows in, such as a table or a board: one folder under `layouts/`, listed in
+ * `LAYOUTS`. Everything that differs by layout asks its descriptor, so nothing else names a layout.
+ */
+export interface TLayout {
+	/** Its name as database.yaml's `type:` writes it, one of Rust's `ViewType` */
+	type: TViewType;
+	label: string;
+	icon: React.FC<{ className?: string }>;
+	/** The layout itself, drawn from what `DatabaseContent` hands every layout */
+	View: React.FC<TLayoutProps>;
+	/** Its own part of the view menu's Layout, such as a gallery's Card preview and Card size */
+	Settings?: React.FC<TLayoutSettingsProps>;
+	/** Its own part of the view menu's Group, such as a board's Color columns */
+	GroupSettings?: React.FC<TLayoutSettingsProps>;
+	/**
+	 * `optional`: groups are sections a view may have, and a new grouping hides the empty ones, as Notion's table's do.
+	 * `columns`: groups are its columns, so a view always has them, and empty ones show to drag pages into.
+	 */
+	groups: 'optional' | 'columns';
+	/**
+	 * `foot`: "New page" under the rows, or under each group's while it groups. `groups`: its own New in each group,
+	 * of which an ungrouped view has one.
+	 */
+	newPage: 'foot' | 'groups';
+	/**
+	 * How its rows are fetched. `window`: those around the part in view. `pages`: from the first, "Load more" adding
+	 * a page. `groups`: only the groups and their counts, and the layout fetches each group's rows itself.
+	 */
+	rows: 'window' | 'pages' | 'groups';
+	/** Whether its foot shows Notion's Calculate, the view's `calculate:` */
+	calculates: boolean;
+	/**
+	 * Whether `DatabaseContent` runs it, with its foot, to the window's edge on a database's own page, as Notion's
+	 * table does; a layout may also break out by itself, as a board's columns do in a page
+	 */
+	breaksOut: boolean;
+}
+
+/** What `DatabaseContent` hands every layout; each takes what it shows */
+export interface TLayoutProps {
+	folder: string;
+	schema: TDatabaseSchema;
+	schemas: ReadonlyMap<string, TDatabaseSchema>;
+	/** The view as its layout shows it, as Rust works it out, see `useShownView` */
+	view: TView;
+	/** Its rows' query as Rust works it out, which a layout fetching its own rows sets its windows on */
+	query: RowQuery;
+	/** The database's properties, then the reverse sides other databases add */
+	properties: TProperty[];
+	/** The properties it shows, in order */
+	columns: TProperty[];
+	/** The rows its `rows` asks for: around the part in view, from the first, or only the groups' counts */
+	page: RowPage;
+	/** Every line a table or list shows, see `rowItems` */
+	items: TRowItem[];
+	/** The count of reloads `page` was read after, see `useViewRows` */
+	revision: number;
+	/** The property the view groups by, `undefined` when it doesn't group or the property is gone */
+	groupProperty: TProperty | undefined;
+	groupName: string;
+	/** The keys of the folded groups */
+	collapsed: ReadonlySet<string>;
+	/** The page showing the view, which `contains: $this` means */
+	thisPath: string | null;
+	/** Header menus that change views and properties, on the database's own page */
+	controls: TDatabaseControls | null;
+	/** The views, for what a layout changes in its view, such as a dragged order; `null` where it can't */
+	views: TViews | null;
+	/** The words typed in the view's search */
+	search: string;
+	/** A view embedded in a page, whose left is the page's block handles */
+	isInPage: boolean;
+	/** Rows picked by their checkboxes or a cell range */
+	selected: ReadonlySet<string>;
+	onSelectRows: (paths: ReadonlySet<string>) => void;
+	/**
+	 * What shows under the rows: why none match, "Load more" and, in a `foot` layout, "New page". A layout that
+	 * fetches its groups itself has its own in each group and leaves it out.
+	 */
+	foot: React.ReactNode;
+	/** Reads the rows again, returning the revision that read will have */
+	reload: () => number;
+	/** Opens a row as its view says, see `useOpenRow` */
+	onOpenRow: (path: string, event?: Pick<MouseEvent, 'metaKey' | 'shiftKey'>) => void;
+	/** Tells which rows are in view, `end` exclusive, so the rows around them are fetched */
+	onShowRows: (start: number, end: number) => void;
+	onToggleGroup: (key: string) => void;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
+	onRename: (row: Row, title: string) => void;
+	/** Adds a page named `title` with the values the view's filters ask for, and in `group` the group's value */
+	onCreateIn: (group: RowGroup | null, title: string) => Promise<void>;
+}
+
+/** What a layout's part of the view menu gets */
+export interface TLayoutSettingsProps {
+	views: TViews;
+	properties: TProperty[];
+}

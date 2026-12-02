@@ -1,0 +1,331 @@
+import { useCompute, useFeatureState } from 'feature-react/state';
+import React from 'react';
+import {
+	Button,
+	ChevronRightIcon,
+	IconButton,
+	LockIcon,
+	Menu,
+	MenuContent,
+	MenuItem,
+	MenuTrigger,
+	PagePanelIcon,
+	StarIcon,
+	Tooltip,
+	tryOrTell
+} from '@/components';
+import { useNow } from '@/hooks';
+import { cn, fullTime, relativeTime } from '@/lib';
+import { editAuthor, useLastEdit } from '../page';
+import {
+	findNode,
+	openTargetOf,
+	pageAncestors,
+	PageIcon,
+	pageName,
+	useShownTitle,
+	useTabPage,
+	useWorkspace,
+	type TTreeKind
+} from '../workspace';
+import { PageMenu } from './page-menu/PageMenu';
+import type { ShellCx, TPanelTarget } from './ShellCx';
+
+/**
+ * Where the open page is, like Notion's top bar: its parents, each with its icon and opening it on a click, then
+ * the page itself. Plain folders, such as Journal, show but open nothing. With `trailing`, such as "Changes" for a
+ * review of the page, the page opens on a click too and `trailing` ends the crumbs.
+ *
+ * The crumbs take the space the header's controls leave. When they don't fit, the parents after the first fold
+ * into "…" from the top down, as in Notion, whose menu lists them; then the first goes too, and last the page's
+ * own title truncates.
+ */
+export const Breadcrumb: React.FC<{ path: string; trailing?: string }> = (props) => {
+	const { path, trailing } = props;
+	const workspace = useWorkspace();
+	const tree = useFeatureState(workspace.tree.$tree);
+	const title = pageName(useShownTitle(path, workspace.tree.pageTitle(path)));
+	const ancestors = pageAncestors(path, workspace.tree);
+	const kind: TTreeKind =
+		findNode(tree, path)?.kind ?? (workspace.isPage(path) ? 'page' : 'database');
+	const crumbs: TCrumb[] = [
+		...ancestors.map((a) => ({ ...a, icon: a.target ?? a.folder, companion: a.folder })),
+		{
+			folder: path,
+			title,
+			target: trailing != null && workspace.isPage(path) ? path : null,
+			kind,
+			icon: path,
+			companion: findNode(tree, path)?.companion ?? undefined
+		}
+	];
+	const parents = crumbs.length - 1;
+	const navRef = React.useRef<HTMLElement>(null);
+	const [space, setSpace] = React.useState(0);
+	// How many parents are folded into "…", the ones after the first, then the first too, for this path and space
+	const measured = `${crumbs.map((c) => c.title).join('\u0000')}\u0000${trailing ?? ''}\u0000${space}`;
+	const [fold, setFold] = React.useState({ for: measured, count: 0 });
+	if (fold.for !== measured) {
+		setFold({ for: measured, count: 0 });
+	}
+	const folded = fold.for === measured ? fold.count : 0;
+
+	// Folds one more parent while the crumbs overflow, before the frame paints
+	React.useLayoutEffect(() => {
+		const nav = navRef.current;
+		if (nav != null && fold.count < parents && nav.scrollWidth > nav.clientWidth + 1) {
+			setFold({ for: fold.for, count: fold.count + 1 });
+		}
+	}, [fold, parents]);
+	React.useLayoutEffect(() => {
+		const holder = navRef.current?.parentElement;
+		if (holder == null) {
+			return;
+		}
+		const observer = new ResizeObserver(() => setSpace(holder.clientWidth));
+		observer.observe(holder);
+		return () => observer.disconnect();
+	}, []);
+
+	const isAllFolded = folded >= parents;
+	const hidden =
+		folded === 0 ? [] : isAllFolded ? crumbs.slice(0, parents) : crumbs.slice(1, 1 + folded);
+	const shown =
+		folded === 0
+			? crumbs
+			: isAllFolded
+				? crumbs.slice(parents)
+				: [crumbs[0], ...crumbs.slice(1 + folded)];
+
+	return (
+		<nav
+			ref={navRef}
+			aria-label="Breadcrumb"
+			className="flex min-w-0 items-center gap-0.5 overflow-hidden"
+		>
+			{shown.map((crumb, i) => {
+				if (crumb == null) {
+					return null;
+				}
+				const isPage = crumb === crumbs[parents];
+				const isLast = isPage && trailing == null;
+				const { target } = crumb;
+				// The fold sits after the first crumb, or first when every parent is in it
+				const fold =
+					hidden.length > 0 && (isAllFolded ? i === 0 : i === 1) ? (
+						<>
+							{isAllFolded ? null : <Separator />}
+							<FoldedCrumbs crumbs={hidden} />
+							<Separator />
+						</>
+					) : i > 0 ? (
+						<Separator />
+					) : null;
+				return (
+					<React.Fragment key={crumb.folder}>
+						{fold}
+						<Button
+							variant="ghost"
+							size="xs"
+							disabled={target == null}
+							aria-current={isLast ? 'page' : undefined}
+							onClick={(e) => target != null && workspace.tabs.open(target, openTargetOf(e))}
+							className={cn(
+								'gap-1.5 text-sm disabled:opacity-100 data-disabled:opacity-100',
+								isLast && '[--intent-text:var(--base-content)]',
+								// Only once every parent is folded may the page's title give way
+								isPage && isAllFolded ? 'min-w-0 shrink' : 'shrink-0',
+								!isPage && 'max-w-52'
+							)}
+						>
+							<PageIcon
+								path={crumb.icon}
+								companion={crumb.companion}
+								kind={crumb.kind}
+								size="crumb"
+							/>
+							<span className="truncate">{crumb.title}</span>
+						</Button>
+					</React.Fragment>
+				);
+			})}
+			{trailing != null ? (
+				<>
+					<Separator />
+					<span
+						aria-current="page"
+						className="text-base-content max-w-60 shrink-0 truncate px-2 text-sm"
+					>
+						{trailing}
+					</span>
+				</>
+			) : null}
+		</nav>
+	);
+};
+
+interface TCrumb {
+	folder: string;
+	title: string;
+	target: string | null;
+	kind: TTreeKind;
+	icon: string;
+	companion?: string;
+}
+
+const Separator: React.FC = () => (
+	<ChevronRightIcon className="text-faint size-(--icon-xs) shrink-0" />
+);
+
+/** Notion's "…" for the folded parents, its menu listing them from the top down */
+const FoldedCrumbs: React.FC<{ crumbs: TCrumb[] }> = (props) => {
+	const { crumbs } = props;
+	const workspace = useWorkspace();
+	return (
+		<Menu>
+			<MenuTrigger
+				render={
+					<Button variant="ghost" size="xs" aria-label="Show hidden parents" className="shrink-0">
+						…
+					</Button>
+				}
+			/>
+			<MenuContent className="max-w-(--w-menu-lg) min-w-(--w-menu-sm)">
+				{crumbs.map((crumb) => (
+					<MenuItem
+						key={crumb.folder}
+						disabled={crumb.target == null}
+						onClick={(e) =>
+							crumb.target != null && workspace.tabs.open(crumb.target, openTargetOf(e))
+						}
+					>
+						<PageIcon
+							path={crumb.icon}
+							companion={crumb.companion}
+							kind={crumb.kind}
+							size="crumb"
+						/>
+						<span className="truncate">{crumb.title}</span>
+					</MenuItem>
+				))}
+			</MenuContent>
+		</Menu>
+	);
+};
+
+/**
+ * The top bar's right side for a page or database, the tab's or the peek's: when it was edited and by whom, its star,
+ * a page's panel and its menu, each acting on `path`
+ */
+export const PageActions: React.FC<{
+	path: string;
+	shell: ShellCx;
+	hasPanel: boolean;
+	isPanelShown: boolean;
+	/** The tab's page, or the peeked page, whose panel the toggle opens inside the peek */
+	target?: TPanelTarget;
+}> = (props) => {
+	const { path, shell, hasPanel, isPanelShown, target = 'page' } = props;
+	return (
+		<div className="flex items-center gap-0.5">
+			<LastEdited path={path} shell={shell} />
+			<FavoriteButton path={path} />
+			{hasPanel ? (
+				<IconButton
+					label="Page info"
+					shortcut="⇧⌘I"
+					data-page-panel-toggle
+					data-selected={isPanelShown ? '' : undefined}
+					aria-pressed={isPanelShown}
+					onClick={() => shell.togglePagePanel(target)}
+				>
+					<PagePanelIcon />
+				</IconButton>
+			) : null}
+			<PageMenu path={path} shell={shell} isPeek={target === 'peek'} />
+		</div>
+	);
+};
+
+/**
+ * "Edited 2 min ago by you", or by the agent that wrote it. Edits are on disk at once, so nothing is unsaved; an edit not in a version yet says so in the tooltip, and in the line once it has waited long.
+ */
+const LastEdited: React.FC<{ path: string; shell: ShellCx }> = (props) => {
+	const { path, shell } = props;
+	const workspace = useWorkspace();
+	const edit = useLastEdit(path);
+	const now = useNow(30_000);
+	useFeatureState(workspace.versions.$unversionedSince);
+	if (edit == null) {
+		return null;
+	}
+	// Agents and outside Kioku first, then whoever saved the version: you, or someone whose versions came with a sync
+	const isOutsideOnly = edit.outside && edit.agents.length === 0;
+	const by = isOutsideOnly ? 'outside Kioku' : `by ${editAuthor(edit, workspace.info.user)}`;
+	const edited = `Edited ${relativeTime(edit.time * 1000, now)} ${by}`;
+	const notInVersion = edit.isUnsaved ? 'not in a version yet' : null;
+	return (
+		<Tooltip
+			content={`${fullTime(edit.time * 1000)}${notInVersion != null ? `, ${notInVersion}` : ''}`}
+		>
+			<button
+				type="button"
+				aria-label={notInVersion != null ? `${edited}, ${notInVersion}` : edited}
+				// The page's history, with the edit this line names open in the tab
+				onClick={() => shell.openPageHistory(path)}
+				// Hidden in a narrow panel, such as beside a peek, so the crumbs keep their room
+				className="text-subtle hover:text-base-content hover:bg-base-content/7 focus-visible:outline-ring-inset mr-1 flex h-7 items-center gap-1 rounded px-2 text-xs whitespace-nowrap transition-colors duration-100 outline-none @max-2xl:hidden"
+			>
+				<span>{edited}</span>
+				{notInVersion != null && workspace.versions.isOverdue(now) ? (
+					<span className="text-faint">· {notInVersion}</span>
+				) : null}
+			</button>
+		</Tooltip>
+	);
+};
+
+const FavoriteButton: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const workspace = useWorkspace();
+	const isFavorite = useCompute(workspace.tree.$favorites, (list) => list.includes(path), [path]);
+	return (
+		<IconButton
+			label={isFavorite ? 'Remove from Favorites' : 'Add to Favorites'}
+			aria-pressed={isFavorite}
+			onClick={() =>
+				void tryOrTell("Couldn't change Favorites", () =>
+					workspace.settings.setFavorite(path, !isFavorite)
+				)
+			}
+		>
+			<StarIcon className={cn(isFavorite && 'fill-(--warning) text-(--warning)')} />
+		</IconButton>
+	);
+};
+
+/**
+ * Notion's "Locked" after the crumbs of a locked page, which unlocks it on a click, as Lock page in the page's menu
+ * does
+ */
+export const LockedBadge: React.FC<{ path: string }> = (props) => {
+	const { path } = props;
+	const page = useTabPage(path);
+	const isLocked = useFeatureState(page?.$settings)?.isLocked === true;
+	if (page == null || !isLocked) {
+		return null;
+	}
+	return (
+		<Tooltip content="Unlock page">
+			<Button
+				variant="ghost"
+				size="xs"
+				onClick={() => page.setLocked(false)}
+				className="text-subtle shrink-0 gap-1 text-sm"
+			>
+				<LockIcon className="size-(--icon-crumb)" />
+				Locked
+			</Button>
+		</Tooltip>
+	);
+};

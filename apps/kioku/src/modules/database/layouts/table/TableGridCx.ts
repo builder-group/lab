@@ -1,0 +1,596 @@
+import { createState } from 'feature-state';
+import type { Row, RowPage } from '@/environment';
+import type { TProperty } from '../../database';
+import { isEditable, isTextType } from '../../properties/PropertyField';
+import { rowAt, rowIndex, type TRowItem } from '../../rows/row-window';
+import { cellText, fromTsv, pastedValue, toHtmlTable, toTsv } from './cell-clipboard';
+
+/**
+ * A table's cells as Notion's grid: a cursor on one cell, a range spanned from it with Shift, the cell being edited,
+ * and the rows ticked in the gutter. It decides what each key, click, copy, paste, clear and fill does to them;
+ * `TableView` draws the grid, hands it the keys and pointer, and gives it the rows and columns each render through
+ * `sync`.
+ */
+export class TableGridCx {
+	/** The cell the keys act on, the range's first corner */
+	readonly $cursor = createState<TCell | null>(null);
+	/** The range's other corner, `null` for the cursor's cell alone */
+	readonly $rangeEnd = createState<TCell | null>(null);
+	readonly $editing = createState<TEditing | null>(null);
+
+	private input: TTableGridInput = EMPTY_INPUT;
+	// The lines of `input.items` holding rows, which the keys move between
+	private lines: number[] = [];
+	// Whether the key last pressed in the grid or its editors ends editing, see `takeEndedByKey`
+	private isEndedByKey = false;
+	// The row ticked last, which a Shift-click ticks every row from
+	private tickedLast: string | null = null;
+	// The range a fill handle's drag started from, and the cells it spans so far
+	private fill: { source: TArea; target: TArea } | null = null;
+
+	private host: TTableGridHost = NO_HOST;
+
+	/** Gives the grid the focus and the clipboard it acts through, until the returned call */
+	mount(host: TTableGridHost): () => void {
+		this.host = host;
+		return () => {
+			if (this.host === host) {
+				this.host = NO_HOST;
+			}
+		};
+	}
+
+	/** Takes the rows, columns and selection the table renders, and where changes go */
+	sync(input: TTableGridInput): void {
+		if (input.items !== this.input.items) {
+			this.lines = input.items.flatMap((item, i) => (item.kind === 'row' ? [i] : []));
+		}
+		this.input = input;
+	}
+
+	/** The lines holding rows, top to bottom */
+	get rowLines(): readonly number[] {
+		return this.lines;
+	}
+
+	/** The line showing the row at `path`, `-1` when the fetched rows don't hold it */
+	lineOf(path: string): number {
+		const { page, items } = this.input;
+		const index = rowIndex(page, path);
+		return index < 0 ? -1 : items.findIndex((item) => item.kind === 'row' && item.index === index);
+	}
+
+	/** The row on `line`, when it is a row's line and fetched */
+	rowOfLine(line: number): Row | undefined {
+		const item = this.input.items[line];
+		return item?.kind === 'row' ? rowAt(this.input.page, item.index) : undefined;
+	}
+
+	/** The range as row lines and columns, or the cursor's cell alone; `null` without a cursor on a fetched row */
+	area(): TArea | null {
+		const cursor = this.$cursor.get();
+		if (cursor == null) {
+			return null;
+		}
+		const end = this.$rangeEnd.get() ?? cursor;
+		const at = this.lines.indexOf(this.lineOf(cursor.path));
+		const to = this.lines.indexOf(this.lineOf(end.path));
+		if (at < 0 || to < 0) {
+			return null;
+		}
+		return {
+			top: Math.min(at, to),
+			bottom: Math.max(at, to),
+			left: Math.min(cursor.column, end.column),
+			right: Math.max(cursor.column, end.column)
+		};
+	}
+
+	/** Whether a range of more than one cell is spanned */
+	isRange(): boolean {
+		const area = this.area();
+		return (
+			area != null &&
+			(area.top !== area.bottom || area.left !== area.right) &&
+			this.$rangeEnd.get() != null
+		);
+	}
+
+	/** The cells the fill handle shows on: the selected cell or range, unless it holds the title or a cell edits */
+	fillCorner(): TArea | null {
+		const area = this.area();
+		const isShown =
+			area != null && area.left > 0 && this.$editing.get() == null && !this.input.selected.size;
+		return isShown ? area : null;
+	}
+
+	/** A click on a cell, Shift-click spanning a range from the cursor instead */
+	select(cell: TCell, isExtending: boolean): void {
+		if (isExtending && this.$cursor.get() != null) {
+			this.$rangeEnd.set(cell);
+			return;
+		}
+		this.$cursor.set(cell);
+		this.$rangeEnd.set(null);
+		if (this.input.selected.size > 0) {
+			this.input.onSelectRows(new Set());
+		}
+	}
+
+	/** Edits `cell`, its text replaced by `initialText` when a key started it; a checkbox ticks instead */
+	startEditing(cell: TCell, initialText: string | null): void {
+		const property = this.propertyAt(cell.column);
+		const row = this.input.page.rows.find((r) => r.path === cell.path);
+		this.$cursor.set(cell);
+		if (property?.type === 'checkbox' && row != null && isEditable(property)) {
+			this.input.onSetValue(row, property.name, row.properties[property.name] !== true);
+			return;
+		}
+		if (property == null || isEditable(property)) {
+			this.$editing.set({ ...cell, initialText });
+		}
+	}
+
+	stopEditing(): void {
+		this.$editing.set(null);
+	}
+
+	/** Notes a key pressed in the grid, also in a cell's editor, before the editor acts on it */
+	noteKey(key: string): void {
+		this.isEndedByKey = ['Enter', 'Escape', 'Tab'].includes(key);
+	}
+
+	/**
+	 * Whether the editing that ends now ended by Enter, Escape or Tab, so the grid takes the keys back at once, rather
+	 * than by a click elsewhere. Asking forgets it.
+	 */
+	takeEndedByKey(): boolean {
+		const isEnded = this.isEndedByKey;
+		this.isEndedByKey = false;
+		return isEnded;
+	}
+
+	/** The grid lost focus to something outside it: the cursor goes, unless a cell's editor took the focus */
+	blur(): void {
+		if (this.$editing.get() == null) {
+			this.$cursor.set(null);
+		}
+	}
+
+	/**
+	 * A key pressed on the grid itself, not in an editor: arrows and Tab move, Shift with an arrow spans a range, Enter
+	 * and typing edit, Space ticks a checkbox, Backspace clears, ⌘C copies and ⌘V pastes, and Escape turns a range
+	 * into its rows selected, then lets go of them. Returns whether the browser's own action is prevented.
+	 */
+	key(event: TGridKey): boolean {
+		if (this.$editing.get() != null || !this.lines.length) {
+			return false;
+		}
+		const cursor = this.$cursor.get();
+		const { selected } = this.input;
+		const isOnRow = cursor != null && this.lineOf(cursor.path) >= 0;
+		const property = cursor == null ? null : this.propertyAt(cursor.column);
+		const isCommand = (event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey;
+		if (isCommand && event.code === 'KeyC' && (cursor != null || selected.size > 0)) {
+			this.copy();
+			return true;
+		}
+		// The paste lands in the host's hidden field, whose paste event the grid reads
+		if (isCommand && event.code === 'KeyV' && cursor != null) {
+			this.host.focusPaste();
+			return false;
+		}
+		if (event.key === 'Backspace' || event.key === 'Delete') {
+			// Never the browser's Back, and on selected rows the selection bar's Move to Trash
+			if (selected.size > 0) {
+				this.trashSelected();
+			} else if (cursor != null) {
+				this.clear();
+			}
+			return true;
+		}
+		switch (event.key) {
+			case 'ArrowUp':
+				return this.move(event, -1, 0);
+			case 'ArrowDown':
+				return this.move(event, 1, 0);
+			case 'ArrowLeft':
+				return this.move(event, 0, -1);
+			case 'ArrowRight':
+				return this.move(event, 0, 1);
+			case 'Tab':
+				return this.move(event, 0, event.shiftKey ? -1 : 1);
+			case 'Escape':
+				// A range becomes its rows selected, as Notion's does; Escape again lets go of them
+				if (this.isRange()) {
+					this.input.onSelectRows(new Set(this.areaRows().map((row) => row.path)));
+					this.$rangeEnd.set(null);
+				} else if (selected.size > 0) {
+					this.input.onSelectRows(new Set());
+				} else {
+					this.$cursor.set(null);
+				}
+				return false;
+			case 'Enter':
+				if (cursor == null || !isOnRow) {
+					return false;
+				}
+				this.startEditing(cursor, null);
+				return true;
+			case ' ':
+				// Like Notion's: Space ticks a checkbox and types into a text cell, and never scrolls the page
+				if (cursor == null || !isOnRow) {
+					return false;
+				}
+				if (property?.type === 'checkbox') {
+					this.startEditing(cursor, null);
+				} else if (property == null || (isTextType(property.type) && isEditable(property))) {
+					this.startEditing(cursor, ' ');
+				}
+				return true;
+		}
+		const isTyping = event.key.length === 1 && !event.metaKey && !event.ctrlKey && !event.altKey;
+		if (!isTyping || cursor == null || !isOnRow) {
+			return false;
+		}
+		const typesText =
+			property == null ||
+			isTextType(property.type) ||
+			['select', 'status', 'multi_select', 'relation'].includes(property.type);
+		if (typesText && (property == null || isEditable(property))) {
+			this.startEditing(cursor, event.key);
+			return true;
+		}
+		return false;
+	}
+
+	/** The selected rows' cells, else the range's or the cell's, to the clipboard as text and an HTML table */
+	copy(): void {
+		const { page, selected } = this.input;
+		const area = this.area();
+		const rows =
+			selected.size > 0 ? page.rows.filter((r) => selected.has(r.path)) : this.areaRows();
+		const [left, right] =
+			selected.size > 0 ? [0, this.columnCount() - 1] : [area?.left ?? 0, area?.right ?? 0];
+		const cells = rows.map((row) => {
+			const line: string[] = [];
+			for (let column = left; column <= right; column++) {
+				const property = this.propertyAt(column);
+				line.push(property == null ? row.title : cellText(row.properties[property.name], property));
+			}
+			return line;
+		});
+		if (cells.length > 0) {
+			this.host.copy(toTsv(cells), toHtmlTable(cells));
+		}
+	}
+
+	/** Pasted cells from the range's or the cell's corner on, right and down; one value fills the whole range */
+	paste(text: string): void {
+		const area = this.area();
+		if (area == null) {
+			return;
+		}
+		const grid = fromTsv(text);
+		const isFill = grid.length === 1 && grid[0]?.length === 1 && this.isRange();
+		const rows = this.lines.slice(area.top).flatMap((line) => this.rowOfLine(line) ?? []);
+		const writes: TCellWrite[] = [];
+		const height = isFill ? area.bottom - area.top + 1 : grid.length;
+		for (let r = 0; r < height && r < rows.length; r++) {
+			const row = rows[r];
+			const line = isFill ? null : grid[r];
+			const width = isFill ? area.right - area.left + 1 : (line?.length ?? 0);
+			for (let c = 0; c < width; c++) {
+				const column = area.left + c;
+				const property = this.propertyAt(column);
+				const pasted = isFill ? (grid[0]?.[0] ?? '') : (line?.[c] ?? '');
+				if (row == null || column >= this.columnCount()) {
+					continue;
+				}
+				if (property == null) {
+					const title = pasted.trim();
+					if (title !== '' && title !== row.title) {
+						this.input.onRename(row, title);
+					}
+				} else if (isEditable(property)) {
+					writes.push([row, property.name, pastedValue(pasted, property)]);
+				}
+			}
+		}
+		this.input.onSetValues(writes);
+	}
+
+	/** Backspace and Delete: the range's or the cell's values, not the title, as Notion clears them */
+	clear(): void {
+		const area = this.area();
+		const writes: TCellWrite[] = [];
+		for (const row of this.areaRows()) {
+			for (let column = area?.left ?? 0; column <= (area?.right ?? -1); column++) {
+				const property = this.propertyAt(column);
+				const value = property == null ? undefined : row.properties[property.name];
+				const isEmpty = value == null || value === '' || value === false;
+				if (property != null && isEditable(property) && !isEmpty) {
+					writes.push([row, property.name, property.type === 'checkbox' ? false : null]);
+				}
+			}
+		}
+		this.input.onSetValues(writes);
+	}
+
+	/**
+	 * Notion's fill handle on the range's bottom-right corner: dragged down or right, it spans the cells it passes, and
+	 * on release they repeat the range's values, down its columns or along its rows, as one step for ⌘Z. A value going
+	 * to a column of another type is read as that column's, as a paste is. The title column is never filled. Returns
+	 * whether a drag started, which needs a cursor.
+	 */
+	startFill(): boolean {
+		const area = this.area();
+		if (area == null) {
+			return false;
+		}
+		this.fill = { source: area, target: area };
+		return true;
+	}
+
+	/** The fill handle's drag over `cell`, which spans down or right from the range, whichever it went further */
+	fillTo(cell: TCell): void {
+		if (this.fill == null) {
+			return;
+		}
+		const { source, target } = this.fill;
+		const line = this.lines.indexOf(this.lineOf(cell.path));
+		const down = line - source.bottom;
+		const right = cell.column - source.right;
+		const next =
+			down > 0 && down >= right
+				? { ...source, bottom: line }
+				: right > 0
+					? { ...source, right: cell.column }
+					: source;
+		if (next.bottom === target.bottom && next.right === target.right) {
+			return;
+		}
+		this.fill = { source, target: next };
+		const top = this.rowOfLine(this.lines[next.top] ?? -1);
+		const bottom = this.rowOfLine(this.lines[next.bottom] ?? -1);
+		if (top != null && bottom != null) {
+			this.$cursor.set({ path: top.path, column: next.left });
+			this.$rangeEnd.set({ path: bottom.path, column: next.right });
+		}
+	}
+
+	/** The fill handle let go: the spanned cells outside the range take its values */
+	endFill(): void {
+		const fill = this.fill;
+		this.fill = null;
+		if (fill != null) {
+			this.fillCells(fill.source, fill.target);
+		}
+		this.host.focus();
+	}
+
+	/** A row's checkbox in the gutter: ticks or unticks it, and Shift ticks every row from the one ticked last */
+	tick(path: string, isExtending: boolean): void {
+		const next = new Set(this.input.selected);
+		const paths = this.loadedRows().map((row) => row.path);
+		const from = this.tickedLast == null ? -1 : paths.indexOf(this.tickedLast);
+		const to = paths.indexOf(path);
+		if (isExtending && from >= 0 && to >= 0) {
+			for (const each of paths.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+				next.add(each);
+			}
+		} else if (!next.delete(path)) {
+			next.add(path);
+		}
+		this.tickedLast = path;
+		this.$cursor.set(null);
+		this.$rangeEnd.set(null);
+		this.input.onSelectRows(next);
+		this.host.focus();
+	}
+
+	/** The header's box: ticks every row fetched, and lets go of them while some are ticked */
+	tickAll(): void {
+		this.tickedLast = null;
+		this.$cursor.set(null);
+		this.$rangeEnd.set(null);
+		const { selected } = this.input;
+		this.input.onSelectRows(
+			selected.size > 0 ? new Set() : new Set(this.loadedRows().map((row) => row.path))
+		);
+		this.host.focus();
+	}
+
+	/** The selected rows to Trash, and the selection let go */
+	trashSelected(): void {
+		this.input.onTrash([...this.input.selected]);
+		this.input.onSelectRows(new Set());
+	}
+
+	// An arrow or Tab: Shift with an arrow moves the range's far corner, as in a spreadsheet, and Tab wraps to the next
+	// or previous row
+	private move(event: TGridKey, rowDelta: number, columnDelta: number): boolean {
+		const cursor = this.$cursor.get();
+		const lastLine = this.lines.length - 1;
+		const lastColumn = this.columnCount() - 1;
+		if (event.shiftKey && event.key !== 'Tab' && cursor != null) {
+			const end = this.$rangeEnd.get() ?? cursor;
+			const at = this.lines.indexOf(this.lineOf(end.path));
+			const row = this.rowOfLine(this.lines[clamp(at + rowDelta, 0, lastLine)] ?? -1);
+			this.$rangeEnd.set({
+				path: row?.path ?? end.path,
+				column: clamp(end.column + columnDelta, 0, lastColumn)
+			});
+			return true;
+		}
+		this.$rangeEnd.set(null);
+		const at = cursor == null ? -1 : this.lines.indexOf(this.lineOf(cursor.path));
+		if (cursor == null || at < 0) {
+			const first = this.rowOfLine(this.lines[0] ?? -1);
+			if (first != null) {
+				this.$cursor.set({ path: first.path, column: 0 });
+			}
+			return true;
+		}
+		let column = cursor.column + columnDelta;
+		let next = at + rowDelta;
+		if (event.key === 'Tab' && column > lastColumn) {
+			column = 0;
+			next++;
+		} else if (event.key === 'Tab' && column < 0) {
+			column = lastColumn;
+			next--;
+		}
+		// A row not fetched yet, after a jump down the table, keeps the cursor where it is
+		const row = this.rowOfLine(this.lines[clamp(next, 0, lastLine)] ?? -1);
+		this.$cursor.set({ path: row?.path ?? cursor.path, column: clamp(column, 0, lastColumn) });
+		return true;
+	}
+
+	// The cells of `target` outside `source`, each given the value of the source cell it repeats
+	private fillCells(source: TArea, target: TArea): void {
+		const height = source.bottom - source.top + 1;
+		const width = source.right - source.left + 1;
+		const writes: TCellWrite[] = [];
+		for (let line = target.top; line <= target.bottom; line++) {
+			const row = this.rowOfLine(this.lines[line] ?? -1);
+			const from = this.rowOfLine(this.lines[source.top + ((line - source.top) % height)] ?? -1);
+			for (let column = target.left; column <= target.right; column++) {
+				if (line <= source.bottom && column <= source.right) {
+					continue;
+				}
+				const property = this.propertyAt(column);
+				const fromProperty = this.propertyAt(source.left + ((column - source.left) % width));
+				if (
+					row == null ||
+					from == null ||
+					property == null ||
+					fromProperty == null ||
+					!isEditable(property)
+				) {
+					continue;
+				}
+				const value = from.properties[fromProperty.name];
+				writes.push([
+					row,
+					property.name,
+					fromProperty.name === property.name
+						? (value ?? null)
+						: pastedValue(cellText(value, fromProperty), property)
+				]);
+			}
+		}
+		this.input.onSetValues(writes);
+	}
+
+	// The column's property, `null` for the title
+	private propertyAt(column: number): TProperty | null {
+		return this.input.columns[column - 1] ?? null;
+	}
+
+	// The title and the shown properties
+	private columnCount(): number {
+		return this.input.columns.length + 1;
+	}
+
+	private areaRows(): Row[] {
+		const area = this.area();
+		return area == null
+			? []
+			: this.lines.slice(area.top, area.bottom + 1).flatMap((line) => this.rowOfLine(line) ?? []);
+	}
+
+	private loadedRows(): Row[] {
+		return this.lines.flatMap((line) => this.rowOfLine(line) ?? []);
+	}
+}
+
+export interface TCell {
+	path: string;
+	/** 0 is the title, then the shown properties */
+	column: number;
+}
+
+export interface TEditing extends TCell {
+	/** The key that started editing, which replaces the text */
+	initialText: string | null;
+}
+
+/** Cells as the table's row lines and columns, top to bottom and left to right */
+export interface TArea {
+	top: number;
+	bottom: number;
+	left: number;
+	right: number;
+}
+
+/** A cell's new value: the row, the property's name and the value */
+export type TCellWrite = [Row, string, unknown];
+
+/** What a key press says, as a keyboard event has it */
+export interface TGridKey {
+	key: string;
+	code: string;
+	shiftKey: boolean;
+	metaKey: boolean;
+	ctrlKey: boolean;
+	altKey: boolean;
+}
+
+/** What the grid does outside itself: focus and the clipboard */
+export interface TTableGridHost {
+	/** Gives the grid the keys again */
+	focus: () => void;
+	/** Focuses the hidden field a paste goes to, since WebKit pastes only where text can be typed */
+	focusPaste: () => void;
+	copy: (text: string, html: string) => void;
+}
+
+export interface TTableGridInput {
+	/** The fetched rows, those around the part in view */
+	page: RowPage;
+	/** Every line the table shows, see `rowItems` */
+	items: TRowItem[];
+	/** The shown properties, in order, after the title */
+	columns: TProperty[];
+	/** Rows ticked or selected from a range */
+	selected: ReadonlySet<string>;
+	onSetValue: (row: Row, name: string, value: unknown) => void;
+	/** Writes several cells as one step for ⌘Z */
+	onSetValues: (writes: TCellWrite[]) => void;
+	onRename: (row: Row, title: string) => void;
+	onSelectRows: (paths: ReadonlySet<string>) => void;
+	onTrash: (paths: string[]) => void;
+}
+
+const EMPTY_INPUT: TTableGridInput = {
+	page: {
+		matching: 0,
+		offset: 0,
+		total: 0,
+		rows: [],
+		groups: null,
+		reverse: [],
+		reads: [],
+		readsVersions: false,
+		totals: []
+	},
+	items: [],
+	columns: [],
+	selected: new Set(),
+	onSetValue: () => undefined,
+	onSetValues: () => undefined,
+	onRename: () => undefined,
+	onSelectRows: () => undefined,
+	onTrash: () => undefined
+};
+
+const NO_HOST: TTableGridHost = {
+	focus: () => undefined,
+	focusPaste: () => undefined,
+	copy: () => undefined
+};
+
+function clamp(value: number, min: number, max: number): number {
+	return Math.max(min, Math.min(max, value));
+}

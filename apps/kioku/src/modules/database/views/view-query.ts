@@ -1,0 +1,100 @@
+import React from 'react';
+import { commands, type RowQuery, type ViewRequest, type ViewSource } from '@/environment';
+import { isoDay } from '@/lib';
+import type { TDatabaseSchema, TView, TViewType } from '../database';
+
+/**
+ * What a view shows, as Rust works it out (`view_queries`, `database/view_query.rs`): the view as its layout shows
+ * it, a view block's composed with its saved view and a board's grouping filled in, the properties it shows, and its
+ * rows' query, with conditions waiting for a value and removed properties left out. The window holds none of these
+ * rules; it sets the query's limit and offset for the rows it fetches.
+ */
+export interface TShownView {
+	view: TView;
+	/** The properties it shows, in order */
+	columns: string[];
+	/** Its rows' query, from the first row and without a limit */
+	query: RowQuery;
+}
+
+/** A request for what `source` shows of the database at `folder`, on the page `thisPath`, with `search` typed */
+export function viewRequest(
+	folder: string,
+	schema: TDatabaseSchema | null,
+	source: ViewSource,
+	thisPath: string | null = null,
+	search = ''
+): ViewRequest {
+	const property = (p: { name: string; type: TDatabaseSchema['properties'][number]['type'] }) => ({
+		name: p.name,
+		type: p.type
+	});
+	return {
+		folder,
+		database: {
+			properties: schema?.properties.map(property) ?? [],
+			reverse: schema?.reverse.map(property) ?? [],
+			views: schema?.views ?? []
+		},
+		source,
+		this: thisPath,
+		today: isoDay(new Date()),
+		search: search.trim() === '' ? null : search
+	};
+}
+
+/**
+ * `view` in the layout `type`, with what that layout fills in as Rust works it out, such as a board's grouping, which
+ * a view switched to it gets written, as Notion's new board gets its group
+ */
+export async function inLayout(
+	folder: string,
+	schema: TDatabaseSchema,
+	view: TView,
+	type: TViewType
+): Promise<TView> {
+	const next: TView = { ...view, type: type === 'table' ? undefined : type };
+	const [shown] = await shownViews([viewRequest(folder, schema, { kind: 'shown', view: next })]);
+	const groupBy = shown?.view.groupBy;
+	return next.groupBy == null && groupBy != null ? { ...next, groupBy } : next;
+}
+
+/** What each request shows, asked in one call */
+export async function shownViews(requests: readonly ViewRequest[]): Promise<TShownView[]> {
+	return (await commands.viewQueries([...requests])) as TShownView[];
+}
+
+/**
+ * What each request shows, asked once per change of the requests, `null` until the first answer. While the next
+ * answer is on its way the last one stays, so a view's change keeps it on screen until Rust answers.
+ */
+export function useShownViews(requests: readonly ViewRequest[] | null): TShownView[] | null {
+	const key = requests == null ? null : JSON.stringify(requests);
+	// The databases the answer is of, which another database's view never shows
+	const folders = requests?.map((r) => r.folder).join('\n') ?? null;
+	const [answer, setAnswer] = React.useState<{ folders: string; shown: TShownView[] } | null>(null);
+	React.useEffect(() => {
+		if (key == null) {
+			return;
+		}
+		let isCurrent = true;
+		const asked = JSON.parse(key) as ViewRequest[];
+		void shownViews(asked)
+			.then((shown) => {
+				if (isCurrent) {
+					setAnswer({ folders: asked.map((r) => r.folder).join('\n'), shown });
+				}
+			})
+			.catch((error: unknown) => console.error(error));
+		return () => {
+			isCurrent = false;
+		};
+	}, [key]);
+	return answer != null && answer.folders === folders ? answer.shown : null;
+}
+
+/** What one request shows, see `useShownViews` */
+export function useShownView(request: ViewRequest | null): TShownView | null {
+	const requests = React.useMemo(() => (request == null ? null : [request]), [request]);
+	return useShownViews(requests)?.[0] ?? null;
+}

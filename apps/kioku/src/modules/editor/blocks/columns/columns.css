@@ -1,0 +1,168 @@
+/*
+ * Columns, Notion's: a row of columns 46px apart, each its share of the row (`--kk-width`, from `{ratio=…}`) and 12px
+ * of room above and below it. Neither has a title, so their lines never show. The whole gap left of a column resizes
+ * it against the one before it, with the resize bar in its middle on hover; the gutter of the column's blocks sits
+ * in the same gap, over it, as in Notion.
+ */
+.kioku-kernel .kk-columns {
+	--column-gap: 46px;
+	padding-block: 0;
+}
+
+.kioku-kernel .kk-column {
+	padding-block: 12px;
+}
+
+.kioku-kernel :is(.kk-columns, .kk-column) > .kk-content > .kk-line {
+	display: none;
+}
+
+.kioku-kernel .kk-block.kk-columns > .kk-content > .kk-group {
+	display: flex;
+	gap: var(--column-gap);
+	padding-left: 0;
+}
+
+.kioku-kernel .kk-column {
+	flex: var(--kk-width, 1) 1 0;
+	min-width: 0;
+}
+
+.kioku-kernel .kk-column > .kk-content > .kk-group {
+	padding-left: 0;
+}
+
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize'] {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: calc(-1 * var(--column-gap));
+	width: var(--column-gap);
+	height: auto;
+	margin: 0;
+	cursor: col-resize;
+	opacity: 0;
+	transition: opacity var(--duration-base) ease-out;
+	touch-action: none;
+}
+
+.kioku-kernel .kk-column:first-child > .kk-lead[data-lead='resize'] {
+	display: none;
+}
+
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']::before {
+	content: '';
+	width: var(--w-indicator);
+	height: 100%;
+	background: color-mix(in oklab, var(--base-content) 13%, transparent);
+}
+
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']:hover,
+.kioku-kernel .kk-column > .kk-lead[data-lead='resize']:active {
+	opacity: 1;
+}
+
+/*
+ * A row too narrow to give each column 110px stacks its columns, each as tall as its blocks and without a bar to
+ * resize it, so text in a narrow column, such as a heading in three columns nested in a column, never breaks inside
+ * its words. The row's content is the container it measures; a row of n columns needs n × 110px and its 46px gaps.
+ */
+.kioku-kernel .kk-block.kk-columns > .kk-content {
+	container: kk-columns / inline-size;
+}
+
+@container kk-columns (max-width: 266px) {
+	.kioku-kernel .kk-columns > .kk-content > .kk-group:has(> .kk-column:nth-child(2):last-child) {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(2):last-child)
+		> .kk-column {
+		flex: none;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(2):last-child)
+		> .kk-column
+		> .kk-lead[data-lead='resize'] {
+		display: none;
+	}
+}
+
+@container kk-columns (max-width: 422px) {
+	.kioku-kernel .kk-columns > .kk-content > .kk-group:has(> .kk-column:nth-child(3):last-child) {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(3):last-child)
+		> .kk-column {
+		flex: none;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(3):last-child)
+		> .kk-column
+		> .kk-lead[data-lead='resize'] {
+		display: none;
+	}
+}
+
+@container kk-columns (max-width: 578px) {
+	.kioku-kernel .kk-columns > .kk-content > .kk-group:has(> .kk-column:nth-child(4):last-child) {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(4):last-child)
+		> .kk-column {
+		flex: none;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(4):last-child)
+		> .kk-column
+		> .kk-lead[data-lead='resize'] {
+		display: none;
+	}
+}
+
+@container kk-columns (max-width: 734px) {
+	.kioku-kernel .kk-columns > .kk-content > .kk-group:has(> .kk-column:nth-child(n + 5)) {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(n + 5))
+		> .kk-column {
+		flex: none;
+	}
+
+	.kioku-kernel
+		.kk-columns
+		> .kk-content
+		> .kk-group:has(> .kk-column:nth-child(n + 5))
+		> .kk-column
+		> .kk-lead[data-lead='resize'] {
+		display: none;
+	}
+}

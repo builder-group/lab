@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<script>
+			// Applies the theme before styles load, so a dark window never flashes light. Reads the record ThemeProvider
+			// keeps, see src/environment/device-storage.ts; another version reads as `system` until React applies it.
+			(() => {
+				let theme = 'system';
+				try {
+					const stored = JSON.parse(localStorage.getItem('kioku:theme') ?? 'null');
+					theme = stored?.$schema === 'theme@1' ? stored.value : 'system';
+				} catch {
+					// Storage blocked or not a record
+				}
+				const isDark =
+					theme === 'dark' ||
+					(theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+				document.documentElement.classList.toggle('dark', isDark);
+			})();
+		</script>
+	</head>
+	<body>
+		<div id="root"></div>
+		<script type="module" src="/src/main.tsx"></script>
+	</body>
+</html>

@@ -1,0 +1,701 @@
+import { createComputed, createState } from 'feature-state';
+import { tellError, toasts, tryOrTell } from '@/components';
+import {
+	commands,
+	FULL_WIDTH_KEY,
+	isErrorKind,
+	LOCKED_KEY,
+	type Icon,
+	type PropertyChanges
+} from '@/environment';
+import { blurActive, errorMessage, isoDay, TYPING_SAVE_MS } from '@/lib';
+import { KeyHold } from './key-hold';
+import { pageText, propertyChange, type TPageFile } from './page-file';
+import { pageSettings } from './page-settings';
+// Note: a type only, the workspace makes and keeps its open pages
+import type { WorkspaceCx } from './WorkspaceCx';
+
+/** The page's editor as its page uses it, a part of the editor module's `TKernelEditorHandle` */
+export interface TPageEditor {
+	/** The text as last saved, `null` before the person changed anything */
+	currentText: () => string | null;
+	/** Waits until the changes typed so far are saved */
+	settle: () => Promise<void>;
+	/** Takes the page's text from disk in place, see `KernelEditorCx.receive` */
+	receive: (text: string) => Promise<'applied' | 'unchanged' | 'conflict' | 'stale'>;
+	/** Focuses the editor at its start, or where the caret is for `null`, and types `typed` there */
+	focus: (at: 'start' | null, typed?: string, isCaretBefore?: boolean) => void;
+}
+
+/** Markdown mode's text as its page uses it, the editor module's `TMarkdownTextHandle` */
+export interface TPageText {
+	text: () => string;
+	receive: (text: string) => void;
+}
+
+export interface TPageOptions {
+	/** The tab's page, whose menu the top bar shows and which follows Markdown mode; the side peek's isn't */
+	isTab: boolean;
+	/** Whether the page opens in Markdown mode */
+	isMarkdownMode: boolean;
+}
+
+/**
+ * One page open in a tab or the peek, made by `WorkspaceCx.openPage` and rendered by `PageView`: its file, its typing
+ * on the way to disk, its reads of the file, Markdown mode and the keys held for it. While mounted, the workspace
+ * writes its typing before a command changes its file, moves it along with a rename, and has it read its file again
+ * when a write other than its own changed it, see `WriteGateway.refresh`.
+ *
+ * Saving and reading are one sequence:
+ * - A save waits for the one before it and starts from the text that one wrote (`diskText`), so Rust merges a write
+ *   that landed since, such as an agent's, and never writes over it (`save_page`).
+ * - A read first writes the typing, so the file holds it and Rust has merged it with the change on disk, then hands
+ *   the text to the editor, which takes it in place. One read at a time, and once more when asked during one.
+ * - The text a save merges from moves on only once the editor took the new text: a save of the editor's older text
+ *   keeps the older base, so it merges with the change rather than writing over it. On `conflict` the base stays
+ *   too, so the next save, with the person's text in the blocks both changed, takes those lines (`replaced`).
+ * - While Markdown mode has the page, reads go to its text, keeping the selection, and the editor falls behind. Once
+ *   the mode is left, the next read hands the file to the editor, which keeps every block whose bytes are the same.
+ * - A save the Markdown engine refused has the editor read the file again through `bodyOnDisk`, outside this
+ *   sequence, since it is the editor's save that a read here would wait for. Edits it refuses again stay waiting in
+ *   the editor, which every flush tries again, and are told like typing a write couldn't land (`keepRefused`).
+ * - Typing a write couldn't land, for any reason, such as a page deleted meanwhile or a full disk, stays on the page,
+ *   which reads show as typed rather than the file, and waits in a toast that writes it
+ *   again. The text it merges from stays where it was until it lands.
+ */
+export class PageCx {
+	/** The page's path now, which a rename or move changes while the page stays open */
+	readonly $path: ReturnType<typeof createState<string>>;
+	/**
+	 * The file as the page shows it: its header, properties and Markdown mode's text follow it. The editor holds the
+	 * text as typed, which this takes as it is saved.
+	 */
+	readonly $file = createState<TPageFile | null>(null);
+	/** Markdown mode's text when it was shown, `null` while the page's editor shows */
+	readonly $markdown = createState<string | null>(null);
+	/** Whether the page's find bar is open */
+	readonly $isFindOpen = createState(false);
+	/** Full width and Lock page, from the frontmatter */
+	readonly $settings = createComputed(this.$file, (file) => pageSettings(file?.properties ?? {}));
+	readonly isTab: boolean;
+	/** Markdown mode's text while it shows, set by `MarkdownText` through its `handleRef` */
+	readonly textRef: { current: TPageText | null } = { current: null };
+
+	private readonly workspace: WorkspaceCx;
+	private editor: TPageEditor | null = null;
+	private isMarkdownMode: boolean;
+	// While Markdown mode has the page, its text is the typing, and the editor lacks it until the mode is left
+	private isEditorBehind = false;
+	// The file with the typing as last saved, which `$file` shows once a read or a property change sets it
+	private file: TPageFile | null = null;
+	// The text this page last wrote or read, which a save of the same text skips
+	private lastWritten: string | null = null;
+	// The file's text as this page last read or wrote it, which its typing merges from with a write since
+	private diskText: string | null = null;
+	private pending: { timer: number; text: string } | null = null;
+	private saving: Promise<void> | null = null;
+	// Counts property changes, so an answer to one that a later change overtook doesn't show older values
+	private propertyChanges = 0;
+	// The property change being shown, which the next one waits for, so it is shown and checked after this one
+	private shownChange: Promise<void> = Promise.resolve();
+	private isMounted = false;
+	private isReading = false;
+	private isReadQueued = false;
+	// The read of the file on its way to Rust, which a rename of the page waits for, see `whenRead`
+	private reading: Promise<unknown> = Promise.resolve();
+	// The text's first block takes the caret once the editor is there, after an Enter in the title, see `goOnInText`
+	private goOn: { rest: string; hold: KeyHold | null } | null = null;
+	// Typing a save couldn't write, with the text it was made from, `null` for a page deleted meanwhile; see
+	// `keepUnsaved`
+	private unsaved: { text: string; base: string | null } | null = null;
+	// The toast holding that typing, which a later one replaces
+	private unsavedToast: string | null = null;
+
+	constructor(workspace: WorkspaceCx, path: string, options: TPageOptions) {
+		this.workspace = workspace;
+		this.$path = createState(path);
+		this.isTab = options.isTab;
+		this.isMarkdownMode = options.isMarkdownMode;
+	}
+
+	get path(): string {
+		return this.$path.get();
+	}
+
+	/** Reads the file and joins the workspace's open pages; unmounting writes the typing */
+	mount(): () => void {
+		this.isMounted = true;
+		const leave = this.workspace.openPages.add(this);
+		this.reload();
+		return () => {
+			this.isMounted = false;
+			this.goOn?.hold?.release();
+			this.goOn = null;
+			leave(this.flush());
+		};
+	}
+
+	/** The page's editor once it is ready, `null` once it is gone */
+	setEditor(editor: TPageEditor | null): void {
+		this.editor = editor;
+		this.focusText();
+	}
+
+	/** Follows a rename or move of the page's file, see `PageFiles.relocate` */
+	follow(path: string): void {
+		this.$path.set(path);
+	}
+
+	// MARK: - Saving
+
+	/** The editor's text once typing pauses, which goes to disk at once */
+	save(body: string): void {
+		if (this.file != null) {
+			this.saveFile({ ...this.file, body });
+		}
+	}
+
+	/** Markdown mode's text as typed, which goes to disk once typing pauses */
+	saveText(text: string): void {
+		if (text === this.lastWritten) {
+			return;
+		}
+		this.lastWritten = text;
+		window.clearTimeout(this.pending?.timer);
+		this.pending = { text, timer: window.setTimeout(() => void this.flush(), TYPING_SAVE_MS) };
+	}
+
+	/**
+	 * Writes what is typed and not saved yet, and waits for a save on its way, so a read, a rename, a delete or a close
+	 * that flushes comes after it
+	 */
+	async flush(): Promise<void> {
+		// The editor writes its text through the Markdown engine a moment after typing; wait for it. A flush as the
+		// page closes runs while its editor unmounts.
+		const editor = this.isEditorBehind ? null : this.editor;
+		if (editor != null) {
+			await editor.settle();
+		}
+		const typed = editor?.currentText() ?? null;
+		const current = this.file;
+		if (typed != null && current != null && typed !== current.body) {
+			const next = { ...current, body: typed };
+			const text = pageText(next);
+			this.file = next;
+			if (text !== this.lastWritten) {
+				this.lastWritten = text;
+				window.clearTimeout(this.pending?.timer);
+				this.pending = { text, timer: 0 };
+			}
+		}
+		await this.writePending();
+	}
+
+	/**
+	 * The page's text on disk without its frontmatter, once every text the editor reported is written, for the editor
+	 * to save against again after the engine refused a save; `null` when the file can't be read, such as once deleted.
+	 * It writes only what the page holds: the editor's save waiting for it is the one recovering.
+	 */
+	async bodyOnDisk(): Promise<string | null> {
+		await this.writePending();
+		const path = await this.workspace.paths.pathAfterMoves(this.path);
+		const text = await this.workspace.read(path).catch(() => null);
+		return text != null ? (await commands.readPageFile(text)).body : null;
+	}
+
+	private async writePending(): Promise<void> {
+		// Saves stay in order, each from the text the one before wrote
+		await this.saving;
+		const pending = this.pending;
+		if (pending == null) {
+			// Another flush took it, and its save may have started meanwhile
+			await this.saving;
+			return;
+		}
+		window.clearTimeout(pending.timer);
+		this.pending = null;
+		const isMarkdownTyping = this.isEditorBehind;
+		const saving = (async () => {
+			// Only Markdown mode's typing can change the frontmatter, which the panel's properties then follow as typed
+			let isFrontmatterTyped = false;
+			if (isMarkdownTyping) {
+				const typed = await commands.readPageFile(pending.text);
+				isFrontmatterTyped = typed.frontmatter !== this.file?.frontmatter;
+				this.show(typed);
+			}
+			await this.write(pending.text, isMarkdownTyping, isFrontmatterTyped);
+		})();
+		this.saving = saving;
+		await saving;
+		if (this.saving === saving) {
+			this.saving = null;
+		}
+	}
+
+	private saveFile(next: TPageFile): void {
+		this.file = next;
+		const text = pageText(next);
+		window.clearTimeout(this.pending?.timer);
+		if (text === this.lastWritten) {
+			this.pending = null;
+			return;
+		}
+		this.lastWritten = text;
+		this.pending = { text, timer: window.setTimeout(() => void this.flush(), 0) };
+	}
+
+	private async write(
+		text: string,
+		isMarkdownTyping: boolean,
+		isFrontmatterTyped: boolean
+	): Promise<void> {
+		const base = this.diskText;
+		try {
+			const wrote = await this.workspace.content.savePage(this, text, base, isFrontmatterTyped);
+			this.diskText = text;
+			this.forgetUnsaved();
+			if (wrote === 'replaced') {
+				tellReplaced(this.workspace, this.path);
+			}
+			// Merged with a write since, such as an agent's: the page shows the file as it is now. The watcher may never
+			// report that write, since the file it finds is the merged one this save wrote.
+			if (wrote === 'merged' || wrote === 'replaced' || (isMarkdownTyping && wrote !== 'written')) {
+				this.reload();
+			}
+		} catch (error) {
+			this.keepUnsaved(text, base, error);
+		}
+	}
+
+	/**
+	 * Keeps typing a save couldn't write, whatever refused it: it stays on the page, which reads leave as typed, and a
+	 * toast writes it again from the text it was made from, so it merges with whatever landed meanwhile. A page deleted
+	 * meanwhile is written anew. Typing that saves later writes it too, and either closes the toast.
+	 */
+	private keepUnsaved(text: string, base: string | null, error: unknown): void {
+		const isDeleted = isErrorKind(error, 'deletedSinceRead');
+		this.unsaved = { text, base: isDeleted ? null : base };
+		// The next change saves the whole text again
+		this.lastWritten = null;
+		const title = this.workspace.tree.pageTitle(this.path);
+		if (isDeleted) {
+			// Such as by an agent or a pull
+			this.tellUnsaved(
+				`${title} was deleted while you typed`,
+				'Your typing is kept here until you write the page again.'
+			);
+		} else {
+			// Such as a full disk, a file that can't be written, or a workspace a newer Kioku made read-only
+			this.tellUnsaved(
+				`Couldn't save your typing in “${title}”`,
+				`${errorMessage(error)} Your typing is kept here until you write it again.`
+			);
+		}
+	}
+
+	/**
+	 * Tells of edits the Markdown engine refused to write again after the editor recovered: they wait in the editor,
+	 * which the next change or flush tries again, as Write it again does
+	 */
+	keepRefused(error: unknown): void {
+		this.tellUnsaved(
+			`Couldn't save your typing in “${this.workspace.tree.pageTitle(this.path)}”`,
+			`${errorMessage(error)} Your typing is kept here until you write it again.`,
+			() => void this.flush()
+		);
+	}
+
+	/**
+	 * Tells that typing couldn't be written, with Write it again, which `retry` does. The toast stays until it is
+	 * closed or the typing is written, and a later one replaces it, such as when writing it again fails too.
+	 */
+	private tellUnsaved(
+		title: string,
+		description: string,
+		retry: () => void = () => void this.writeUnsaved()
+	): void {
+		if (this.unsavedToast != null) {
+			toasts.close(this.unsavedToast);
+		}
+		const id = toasts.add({
+			title,
+			description,
+			type: 'warning',
+			timeout: 0,
+			actionProps: {
+				children: 'Write it again',
+				onClick: () => {
+					toasts.close(id);
+					this.unsavedToast = null;
+					retry();
+				}
+			}
+		});
+		this.unsavedToast = id;
+	}
+
+	private async writeUnsaved(): Promise<void> {
+		const unsaved = this.unsaved;
+		if (unsaved == null) {
+			return;
+		}
+		const path = this.path;
+		try {
+			const wrote = await this.workspace.content.savePage(this, unsaved.text, unsaved.base, true);
+			this.diskText = unsaved.text;
+			this.forgetUnsaved();
+			if (wrote === 'replaced') {
+				tellReplaced(this.workspace, path);
+			}
+			// A page written anew shows again wherever its tab went
+			if (unsaved.base == null || !this.isMounted) {
+				this.workspace.tabs.open(path);
+			}
+			this.reload();
+		} catch (error) {
+			this.keepUnsaved(unsaved.text, unsaved.base, error);
+		}
+	}
+
+	private forgetUnsaved(): void {
+		this.unsaved = null;
+		if (this.unsavedToast != null) {
+			toasts.close(this.unsavedToast);
+			this.unsavedToast = null;
+		}
+	}
+
+	// MARK: - Reading
+
+	/**
+	 * Reads the file again for the editor, or Markdown mode's text, which take the new text in place: when another
+	 * write changed it, a refused write, and switching Markdown mode
+	 */
+	reload(): void {
+		if (this.isReading) {
+			this.isReadQueued = true;
+			return;
+		}
+		this.isReading = true;
+		void (async () => {
+			do {
+				this.isReadQueued = false;
+				await this.read().catch((error: unknown) => console.error(error));
+			} while (this.isReadQueued && this.isMounted);
+			this.isReading = false;
+		})();
+	}
+
+	/**
+	 * Resolves once the read of the file on its way to Rust is answered. A new title waits for it, since a read asked
+	 * for before the rename started would otherwise reach Rust after the file moved, such as a new page's first read
+	 * when its title is typed at once. It waits for no save or later read, so a rename never waits on itself.
+	 */
+	async whenRead(): Promise<void> {
+		await this.reading;
+	}
+
+	private async read(): Promise<void> {
+		for (let tries = 0; tries < MAX_TRIES && this.isMounted; tries++) {
+			let text: string | null;
+			do {
+				await this.flush();
+				// A read as the page is renamed waits for the rename
+				const path = await this.workspace.paths.pathAfterMoves(this.path);
+				const reading = this.workspace.read(path).catch(() => null);
+				this.reading = reading;
+				text = await reading;
+			} while (this.pending != null && this.isMounted);
+			if (!this.isMounted) {
+				return;
+			}
+			// Typing a save couldn't write shows as typed, and its base stays until it lands, see `keepUnsaved`
+			const unsaved = this.unsaved;
+			if (unsaved != null) {
+				text = unsaved.text;
+			}
+			const disk = unsaved == null ? text : this.diskText;
+			// Deleted, such as by an agent or a pull: the editor keeps its text until the tab closes
+			if (text == null && this.file != null) {
+				return;
+			}
+			const parsed = text == null ? null : await commands.readPageFile(text);
+			if (this.isMarkdownMode && text != null && parsed != null) {
+				// Every text Markdown mode had is written, so its text is what this page last wrote
+				this.isEditorBehind = true;
+				this.diskText = disk;
+				this.lastWritten = text;
+				this.show(parsed);
+				const shown = this.textRef.current;
+				if (shown != null) {
+					shown.receive(text);
+				} else {
+					this.$markdown.set(text);
+				}
+				return;
+			}
+			// Unchanged since this page wrote it, and the editor has it: nothing to take
+			if (!this.isEditorBehind && text != null && this.file != null && text === this.lastWritten) {
+				this.diskText = disk;
+				return;
+			}
+			const receive = this.editor?.receive;
+			if (receive == null || parsed == null || this.file == null) {
+				this.diskText = disk;
+				this.lastWritten = text;
+				this.isEditorBehind = false;
+				this.show(parsed);
+				this.$markdown.set(null);
+				return;
+			}
+			const received = await receive(parsed.body);
+			if (!this.isMounted || received === 'stale') {
+				continue;
+			}
+			if (received !== 'conflict') {
+				this.diskText = disk;
+			}
+			this.lastWritten = text;
+			this.isEditorBehind = false;
+			// The header and properties follow the file; the editor keeps its own state
+			this.show(parsed);
+			this.$markdown.set(null);
+			return;
+		}
+	}
+
+	private show(file: TPageFile | null): void {
+		this.file = file;
+		this.$file.set(file);
+	}
+
+	// MARK: - Markdown mode
+
+	/**
+	 * Shows the page's file as Markdown text, or the page's editor again, through a read, one at a time with the
+	 * others: entering writes the editor's typing and shows the file, leaving writes the text's typing and hands the
+	 * file to the editor. Answers whether the mode changed.
+	 */
+	setMarkdownMode(isOn: boolean): boolean {
+		if (this.isMarkdownMode === isOn) {
+			return false;
+		}
+		this.isMarkdownMode = isOn;
+		this.reload();
+		return true;
+	}
+
+	// MARK: - Properties and settings
+
+	/**
+	 * Changes properties through Rust, which rewrites only their lines in the file as it is, after the page's typing.
+	 * The page shows the new values as soon as Rust answers how it writes them (`with_properties`), and then takes the
+	 * text Rust wrote, without reloading its editor. In Markdown mode the text reads the file again once Rust wrote it,
+	 * and typing meanwhile merges with the change. `shown` is what else of the page shows with the new values, before
+	 * Rust reads the new text. Changes show in the order they were made, each from what the one before shows.
+	 */
+	setProperties(changes: PropertyChanges, shown: Partial<Pick<TPageFile, 'icon'>> = {}): void {
+		this.shownChange = this.shownChange.then(async () => {
+			const before = this.file;
+			if (before == null || before.isUnreadable) {
+				return;
+			}
+			const preview = await this.previewProperties(before, changes);
+			if (preview != null && this.file === before) {
+				this.show({ ...before, ...preview, ...shown });
+			}
+			if (this.isEditorBehind) {
+				void this.setPropertiesInText(changes);
+			} else {
+				void this.setPropertiesInPlace(changes, before);
+			}
+		});
+	}
+
+	// The properties and frontmatter `changes` give `file`, as Rust writes them; `null` for a frontmatter it refuses,
+	// which the write then tells
+	private async previewProperties(
+		file: TPageFile,
+		changes: PropertyChanges
+	): Promise<Pick<TPageFile, 'properties' | 'links' | 'frontmatter'> | null> {
+		try {
+			const written = await commands.readPageFile(
+				await commands.withProperties(file.frontmatter ?? '', changes)
+			);
+			return {
+				properties: written.properties,
+				links: written.links,
+				frontmatter: written.frontmatter
+			};
+		} catch {
+			return null;
+		}
+	}
+
+	/** Sets the page's `icon:`, shown at once as it was picked: an emoji, or a file just added */
+	setIcon(icon: Icon | null): void {
+		this.setProperties(propertyChange('icon', icon?.value ?? null), { icon });
+	}
+
+	setFullWidth(isFull: boolean): void {
+		this.setProperties(propertyChange(FULL_WIDTH_KEY, isFull ? true : null));
+	}
+
+	setLocked(isLocked: boolean): void {
+		this.setProperties(propertyChange(LOCKED_KEY, isLocked ? true : null));
+	}
+
+	private async setPropertiesInPlace(changes: PropertyChanges, before: TPageFile): Promise<void> {
+		const change = ++this.propertyChanges;
+		try {
+			const text = await this.workspace.content.setProperties(
+				this.path,
+				changes,
+				before.properties,
+				this
+			);
+			const written = await commands.readPageFile(text);
+			// A later change shows its values already and its answer the file: showing this one would take the page
+			// back to older values, which the next change would then be checked against and refused
+			if (change !== this.propertyChanges) {
+				return;
+			}
+			// Typing since the write stays, below the new frontmatter
+			const next = { ...written, body: (this.file ?? written).body };
+			this.diskText = text;
+			this.lastWritten = pageText(next);
+			if (this.pending != null) {
+				this.pending.text = pageText(next);
+			}
+			this.show(next);
+		} catch (error) {
+			// Such as a value an agent changed meanwhile: the page shows what is on disk again
+			tellError("Couldn't change the property", error);
+			this.lastWritten = null;
+			this.reload();
+		}
+	}
+
+	private async setPropertiesInText(changes: PropertyChanges): Promise<void> {
+		try {
+			await this.flush();
+			const before = await commands.readPageFile(this.lastWritten ?? '');
+			if (before.isUnreadable) {
+				return;
+			}
+			await this.workspace.content.setProperties(this.path, changes, before.properties, this);
+		} catch (error) {
+			tellError("Couldn't change the property", error);
+		}
+		this.reload();
+	}
+
+	/**
+	 * Gives the page with no text yet a template of `database`'s text, and its presets where it has no value, as
+	 * Notion does when one is picked on an empty row page
+	 */
+	startFromTemplate(database: string, template: string): void {
+		void tryOrTell("Couldn't start from the template", async () => {
+			const current = this.file;
+			if (current == null) {
+				return;
+			}
+			const next = await commands.readPageFile(
+				await commands.startFromTemplate(this.workspace.root, {
+					database,
+					template,
+					path: this.path,
+					text: pageText(current),
+					at: isoDay(new Date())
+				})
+			);
+			this.show(next);
+			this.saveFile(next);
+			// The editor takes the template's text in place
+			await this.editor?.receive(next.body);
+		});
+	}
+
+	openFind(): void {
+		this.$isFindOpen.set(true);
+	}
+
+	closeFind(): void {
+		this.$isFindOpen.set(false);
+	}
+
+	// MARK: - Title and keys held
+
+	/**
+	 * The keys typed for the title of a page just made since it was asked for, as Notion takes them, once: the title's
+	 * line, and whether an Enter followed, after which the keys go on in the text, see `goOnInText`. `null` for a page
+	 * opened any other way, and when the title can't be typed in, such as in Markdown mode, which drops the keys.
+	 */
+	takeTitleKeys(canType: boolean): { title: string; isGoingOn: boolean } | null {
+		const hold = this.workspace.newPageHold.take(this.path);
+		if (hold == null || !canType) {
+			hold?.release();
+			return null;
+		}
+		const line = hold.takeLine();
+		if (line == null) {
+			return { title: hold.release(), isGoingOn: false };
+		}
+		// The same hold goes on to the text, until its editor is there
+		this.goOn = { rest: '', hold };
+		return { title: line, isGoingOn: true };
+	}
+
+	/**
+	 * Goes on in the text's first block after an Enter in the title, with `rest`, the title after the caret, after the
+	 * caret. The editor can show a moment after the title; keys typed until then are held and typed there once it does.
+	 */
+	goOnInText(rest: string): void {
+		const hold = this.goOn?.hold ?? (this.editor == null ? new KeyHold() : null);
+		this.goOn = { rest, hold };
+		if (this.editor == null) {
+			// The title gives up the caret at once, and its blur renames the page meanwhile
+			blurActive();
+		}
+		this.focusText();
+	}
+
+	private focusText(): void {
+		const { editor, goOn } = this;
+		if (editor == null || goOn == null) {
+			return;
+		}
+		this.goOn = null;
+		// Held too long, so the keys were dropped and the caret stays where the person put it since
+		if (goOn.hold != null && !goOn.hold.isActive) {
+			return;
+		}
+		const typed = goOn.hold?.release() ?? '';
+		editor.focus('start', goOn.rest, true);
+		if (typed !== '') {
+			editor.focus(null, typed);
+		}
+	}
+}
+
+// Reads again while the editor reported text in between, a few times at most
+const MAX_TRIES = 10;
+
+/**
+ * Tells the person their typing took the place of lines an agent or another app changed at the same time, so that
+ * edit isn't lost without a word. See `commands::save_page`.
+ */
+function tellReplaced(workspace: WorkspaceCx, path: string): void {
+	const change = workspace.versions.$changes.get().find((c) => c.path === path);
+	const credits = change?.agents ?? [];
+	const agents = [...new Set(credits.filter((edit) => !edit.outside).map((edit) => edit.agent))];
+	const names = [...agents, ...(credits.some((edit) => edit.outside) ? ['another app'] : [])];
+	const named = names.join(' and ');
+	const who =
+		names.length > 0 ? `${named.charAt(0).toUpperCase()}${named.slice(1)}` : 'Another edit';
+	toasts.add({
+		title: `Your typing replaced part of ${names.length > 0 ? `${named}'s edit` : 'another edit'}`,
+		description: `${who} changed the same lines of ${workspace.tree.pageTitle(path)} while you typed. Your text is there now.`,
+		type: 'warning'
+	});
+}

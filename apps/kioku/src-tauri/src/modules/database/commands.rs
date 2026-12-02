@@ -1,0 +1,773 @@
+//! The app's commands for databases: reading their `database.yaml`, querying rows, linking rows through relations,
+//! renaming a property or an option in every row, and every other edit of a `database.yaml`.
+
+use crate::common::KiokuError;
+use crate::environment::workspace::root;
+use crate::modules::database::definition::{self, Database};
+use crate::modules::database::edit::{self, DatabaseEdit, DatabaseEdited, ViewBlockChange};
+use crate::modules::database::new_row::{self, NewRowPlace};
+use crate::modules::database::query::{self, RowPage, RowQuery};
+use crate::modules::database::schema::{Kind, Schemas};
+use crate::modules::database::view_blocks::{self, ViewBlock};
+use crate::modules::database::view_query::{self, ViewDatabase, ViewQuery, ViewSource};
+use crate::modules::files;
+use crate::modules::index;
+use crate::modules::pages::apply::{self, Author, Base, Done, Op};
+use crate::modules::pages::resolve::IndexPages;
+use chrono::{Local, NaiveDate};
+use kioku_format::frontmatter;
+use kioku_format::links::{self, Resolved};
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
+use std::collections::HashMap;
+
+/// The database named by folder path, or by its folder name when only one database has it, as Kioku reads its
+/// `database.yaml`: properties, the reverse sides other databases add, views, templates, and in `diagnostics`
+/// what doesn't fit. A file is parsed again only once the watcher or its stamp says it changed.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_database(root_path: String, database: String) -> Result<Database, KiokuError> {
+    let root = root(&root_path)?;
+    let schemas = Schemas::load(&root)?;
+    let Some(folder) = schemas.find_folder(&database) else {
+        return Err(KiokuError::not_found(format!(
+            "{} isn't a database",
+            database.trim_matches('/')
+        )));
+    };
+    let read = schemas
+        .definition(&folder)
+        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database")))?;
+    return Ok(definition::database(&folder, &read, &schemas));
+}
+
+/// The folder of the database each of `names` names, as a view's `database:` names it: its folder's path, or its
+/// folder's name or its title when only one database has it, compared as names (`Schemas::find_folder`). `None`
+/// where no database or more than one fits.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn find_databases(
+    root_path: String,
+    names: Vec<String>,
+) -> Result<Vec<Option<String>>, KiokuError> {
+    let schemas = Schemas::load(&root(&root_path)?)?;
+    return Ok(names.iter().map(|name| schemas.find_folder(name)).collect());
+}
+
+/// Every database in the workspace, sorted by folder, like `read_database`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_databases(root_path: String) -> Result<Vec<Database>, KiokuError> {
+    let root = root(&root_path)?;
+    let schemas = Schemas::load(&root)?;
+    return Ok(schemas
+        .folders()
+        .into_iter()
+        .filter_map(|folder| {
+            let read = schemas.definition(&folder)?;
+            return Some(definition::database(&folder, &read, &schemas));
+        })
+        .collect());
+}
+
+/// Reads `text` as the `database.yaml` of the database at `database`, a folder, the way the file would read with
+/// it: for a version of the file, or one about to be written. Its `diagnostics` are the ones a write of it would
+/// be checked by, see `pages::apply`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn check_database(
+    root_path: String,
+    database: String,
+    text: String,
+) -> Result<Database, KiokuError> {
+    let root = root(&root_path)?;
+    let folder = database.trim_matches('/').to_string();
+    let texts = HashMap::from([(folder.clone(), text)]);
+    let schemas = Schemas::load_with(&root, &texts)?;
+    let read = schemas
+        .definition(&folder)
+        .ok_or_else(|| KiokuError::invalid(format!("{folder} isn't a database folder")))?;
+    return Ok(definition::database(&folder, &read, &schemas));
+}
+
+/// A relation link between two rows to add or remove, see `link_row`
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkRow {
+    /// The folder of the database `path` is a row of
+    pub database: String,
+    /// The row the link is set in
+    pub path: String,
+    /// A relation of the database, or the reverse side another database adds to it
+    pub property: String,
+    /// The row it links to
+    pub target: String,
+    /// Added when true, removed when false
+    pub linked: bool,
+}
+
+/// Adds or removes a relation link between two rows and returns the file it wrote. On a reverse
+/// property the link is written in the other row, which holds the relation, so it is never stored twice.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn link_row(root_path: String, args: LinkRow) -> Result<String, KiokuError> {
+    let LinkRow {
+        database,
+        path,
+        property,
+        target,
+        linked,
+    } = args;
+    let root = root(&root_path)?;
+    let schemas = Schemas::load(&root)?;
+    let kind = schemas
+        .get(&database)
+        .and_then(|s| s.property(&property))
+        .map(|p| p.kind.clone());
+    let (file, relation, other) = match kind {
+        Some(Kind::Relation {
+            match_date: None, ..
+        }) => (path, property, target),
+        Some(Kind::Reverse { relation, .. }) => (target, relation, path),
+        Some(Kind::Relation { .. }) => {
+            return Err(KiokuError::invalid(format!(
+                "{property} follows dates, so it can't be edited"
+            )))
+        }
+        _ => return Err(KiokuError::invalid(format!("{property} isn't a relation"))),
+    };
+    // Written from the text read here, so an agent's write to the row that lands in between merges with it
+    let text = files::read(&root, &file)?;
+    let (properties, _) = frontmatter::parse(&text);
+    let listed = links::in_value(properties.get(&relation).unwrap_or(&Value::Null));
+    // The links that name the other row are taken out, and it is linked in the form writers write
+    let (mut targets, form) = index::with_index(&root, |conn| {
+        index::refresh(conn, &root, None)?;
+        let pages = IndexPages::new(conn, &schemas);
+        let named = Resolved::Page(other.clone());
+        let kept: Vec<String> = listed
+            .into_iter()
+            .filter(|t| kioku_format::links::resolve(&pages, &file, t) != named)
+            .collect();
+        let form = kioku_format::links::target_for(&other);
+        return pages.checked((kept, form));
+    })?;
+    if linked {
+        targets.push(form);
+    }
+    // One link as a value, several as a list, none removes the property
+    let mut links: Vec<Value> = targets
+        .iter()
+        .map(|t| Value::String(format!("[[{t}]]")))
+        .collect();
+    let value = match links.len() {
+        0 => Value::Null,
+        1 => links.remove(0),
+        _ => Value::Array(links),
+    };
+    let op = Op::SetProperties {
+        path: file.clone(),
+        set: Map::from_iter([(relation, value)]),
+        remove: Vec::new(),
+        empty: Vec::new(),
+        rename: Vec::new(),
+        base: Base::Text(text),
+    };
+    apply::apply_one(&root, &Author::You, op)?;
+    return Ok(file);
+}
+
+/// Renames the property `from` of `database` to `to` in every row that has it, changing only that key in each, and
+/// in every `database.yaml` that names it, its views, rollups and formulas included, all in one op under one lock.
+/// It returns the rows it changed; a computed property other than a relation has no values in rows. A name taken
+/// already, one naming `from` in a frontmatter that can't be read, or a
+/// `database.yaml` that can't be changed line by line refuses the whole rename before any file is written.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn rename_property(
+    root_path: String,
+    database: String,
+    from: String,
+    to: String,
+) -> Result<Vec<String>, KiokuError> {
+    let op = Op::RenameProperty { database, from, to };
+    return rows_changed(&root_path, op);
+}
+
+/// Renames the option `from` of `property` to `to` in every row of `database` that has it, also as an item of a
+/// multi-select list, and in its `database.yaml`: the option itself and its views' filters and hidden groups, in one
+/// op like `rename_property`. `None` removes the option, and the property of a row it leaves without a value.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn rename_option(
+    root_path: String,
+    database: String,
+    property: String,
+    from: String,
+    to: Option<String>,
+) -> Result<Vec<String>, KiokuError> {
+    let op = Op::RenameOption {
+        database,
+        property,
+        from,
+        to,
+    };
+    return rows_changed(&root_path, op);
+}
+
+/// Changes `database`'s `database.yaml` as `edit` says, changing only the lines of what changes, and answers its
+/// text before and after, for the window's Undo, with what a removed property left broken. See `database::edit`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn edit_database(
+    root_path: String,
+    database: String,
+    edit: DatabaseEdit,
+) -> Result<DatabaseEdited, KiokuError> {
+    let op = Op::EditDatabase {
+        database,
+        edit: Box::new(edit),
+    };
+    return match apply::apply_one(&root(&root_path)?, &Author::You, op)? {
+        Done::Database(edited) => Ok(edited),
+        _ => Err(KiokuError::from("The database wasn't edited")),
+    };
+}
+
+/// `source`, a page's ` ```kioku-view ` block's YAML, with `change` made, for the tab at `tab` of a block with tabs,
+/// changing only the lines of what changes. The page's editor writes it into the block, as typing; see
+/// `edit::in_block`.
+#[tauri::command(async)]
+#[specta::specta]
+pub fn with_view_block(
+    root_path: String,
+    source: String,
+    tab: Option<u32>,
+    change: ViewBlockChange,
+) -> Result<String, KiokuError> {
+    let schemas = Schemas::load(&root(&root_path)?)?;
+    let tab = tab.map(|i| i as usize);
+    return edit::in_block(&source, tab, &schemas, &change).map_err(KiokuError::invalid);
+}
+
+/// Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_view_blocks(sources: Vec<String>) -> Result<Vec<ViewBlock>, KiokuError> {
+    return Ok(sources
+        .iter()
+        .map(|source| view_blocks::read(source))
+        .collect());
+}
+
+fn rows_changed(root_path: &str, op: Op) -> Result<Vec<String>, KiokuError> {
+    return match apply::apply_one(&root(root_path)?, &Author::You, op)? {
+        Done::Rows(paths) => Ok(paths),
+        _ => Ok(Vec::new()),
+    };
+}
+
+/// A view to show, see `view_query::view_query`: the database it is of, as the window read it, and where it shows
+#[derive(Debug, Clone, Deserialize, specta::Type)]
+pub struct ViewRequest {
+    pub folder: String,
+    pub database: ViewDatabase,
+    pub source: ViewSource,
+    /// The page showing the view, which `$this` means
+    pub this: Option<String>,
+    /// `YYYY-MM-DD` in the person's time zone
+    pub today: Option<String>,
+    /// The words typed in the view's search, never saved
+    pub search: Option<String>,
+}
+
+/// What each view shows and its rows' query, see `view_query::view_query`; worked out from what is sent, without
+/// reading the workspace, so a view's change asks once
+#[tauri::command(async)]
+#[specta::specta]
+pub fn view_queries(requests: Vec<ViewRequest>) -> Result<Vec<ViewQuery>, KiokuError> {
+    return Ok(requests
+        .into_iter()
+        .map(|r| {
+            view_query::view_query(&r.folder, &r.database, &r.source, r.this, r.today, r.search)
+        })
+        .collect());
+}
+
+#[tauri::command(async)]
+#[specta::specta]
+pub fn query_rows(root_path: String, query: RowQuery) -> Result<RowPage, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(index::with_index(&root, |conn| {
+        query::query_rows(conn, &root, &query)
+    })?);
+}
+
+/// What a new row added in a view starts with
+#[derive(Debug, Clone, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct NewRowValues {
+    /// The values by property, see `new_row::values`
+    #[specta(type = HashMap<String, specta_typescript::Unknown>)]
+    pub properties: Map<String, Value>,
+}
+
+/// The properties a new row added in a view starts with, the same for every layout, see `new_row::values`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn new_row_values(root_path: String, place: NewRowPlace) -> Result<NewRowValues, KiokuError> {
+    let root = root(&root_path)?;
+    let schemas = Schemas::load(&root)?;
+    let folder = place.database.trim_matches('/');
+    let Some(schema) = schemas.get(folder) else {
+        return Err(KiokuError::not_found(format!("{folder} isn't a database")));
+    };
+    let today = place
+        .today
+        .as_deref()
+        .and_then(|day| NaiveDate::parse_from_str(day, "%Y-%m-%d").ok())
+        .unwrap_or_else(|| Local::now().date_naive());
+    return Ok(NewRowValues {
+        properties: new_row::values(schema, &place, today),
+    });
+}
+
+/// What a gallery card shows of a row, Notion's Card preview: the page's `cover:`, its first image and its first
+/// lines of text, each as written in the page, an image's path relative to the page's folder
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct CardPreview {
+    pub path: String,
+    #[specta(optional)]
+    pub cover: Option<String>,
+    #[specta(optional)]
+    pub image: Option<String>,
+    #[specta(optional)]
+    pub text: Option<String>,
+}
+
+/// The card previews of a gallery's rows, read from their files in one call; a row that can't be read has none
+#[tauri::command(async)]
+#[specta::specta]
+pub fn card_previews(
+    root_path: String,
+    paths: Vec<String>,
+) -> Result<Vec<CardPreview>, KiokuError> {
+    let root = root(&root_path)?;
+    return Ok(paths
+        .into_iter()
+        .map(|path| {
+            let text = files::read(&root, &path).unwrap_or_default();
+            return card_preview(path, &text);
+        })
+        .collect());
+}
+
+/// A row's preview from its text: the cover in its frontmatter, the first image outside code, and up to
+/// `PREVIEW_CHARS` of its first lines of text without Markdown's marks
+fn card_preview(path: String, text: &str) -> CardPreview {
+    let (properties, body) = frontmatter::parse(text);
+    let cover = properties
+        .get("cover")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let mut image = None;
+    let mut lines: Vec<String> = Vec::new();
+    let mut is_code = false;
+    for line in body.lines() {
+        let trimmed = line.trim();
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
+            is_code = !is_code;
+            continue;
+        }
+        if is_code || trimmed.is_empty() {
+            continue;
+        }
+        if image.is_none() {
+            image = first_image(trimmed);
+        }
+        let words = plain_line(trimmed);
+        if !words.is_empty() && lines.iter().map(String::len).sum::<usize>() < PREVIEW_CHARS {
+            lines.push(words);
+        }
+        if image.is_some() && lines.iter().map(String::len).sum::<usize>() >= PREVIEW_CHARS {
+            break;
+        }
+    }
+    let text = Some(lines.join("\n"))
+        .filter(|t| !t.is_empty())
+        .map(|t| t.chars().take(PREVIEW_CHARS).collect::<String>());
+    return CardPreview {
+        path,
+        cover,
+        image,
+        text,
+    };
+}
+
+const PREVIEW_CHARS: usize = 240;
+
+// The source of a line's first `![alt](src)`, without a title after it
+fn first_image(line: &str) -> Option<String> {
+    let start = line.find("![")?;
+    let rest = &line[start..];
+    let open = rest.find("](")? + 2;
+    let close = rest[open..].find(')')?;
+    let src = rest[open..open + close].split_whitespace().next()?;
+    let src = src.trim_start_matches('<').trim_end_matches('>');
+    return Some(src.to_string()).filter(|s| !s.is_empty());
+}
+
+// A line as it reads: without heading, list, quote and task marks, directives, images and link syntax
+fn plain_line(line: &str) -> String {
+    if line.starts_with(":::") || line.starts_with("![") || line.starts_with('|') || line == "---" {
+        return String::new();
+    }
+    let line = line.trim_start_matches(['#', '>', ' ']);
+    let line = ["- [ ] ", "- [x] ", "- ", "* ", "+ "]
+        .iter()
+        .find_map(|mark| line.strip_prefix(mark))
+        .unwrap_or(line);
+    let mut out = String::new();
+    let mut chars = line.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '[' if chars.peek() == Some(&'[') => {}
+            ']' if chars.peek() == Some(&']') => {}
+            '*' | '_' | '`' | '~' => {}
+            _ => out.push(c),
+        }
+    }
+    // A link's address is not what it reads
+    let mut read = String::new();
+    let mut rest = out.as_str();
+    while let Some(at) = rest.find("](") {
+        let label_start = rest[..at].rfind('[').unwrap_or(at);
+        read.push_str(&rest[..label_start]);
+        read.push_str(&rest[label_start + 1..at]);
+        rest = rest[at..].find(')').map_or("", |end| &rest[at + end + 1..]);
+    }
+    read.push_str(rest);
+    return read.trim().to_string();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::modules::files::commands::read_text;
+    use crate::modules::history::commands::make_version;
+    use crate::modules::testing::*;
+
+    #[test]
+    fn linking_from_the_reverse_side_writes_the_other_row() {
+        let (_dir, root) = workspace();
+        let link = |linked: bool| {
+            return link_row(
+                root.clone(),
+                LinkRow {
+                    database: "Pillars".into(),
+                    path: "Pillars/Health.md".into(),
+                    property: "Goals".into(),
+                    target: "Goals/Run.md".into(),
+                    linked,
+                },
+            )
+            .unwrap();
+        };
+        assert_eq!(link(true), "Goals/Run.md");
+        let read = || read_text(root.clone(), "Goals/Run.md".into()).unwrap();
+        assert_eq!(
+            read(),
+            "---\nTerm: Long\nPillar: \"[[Pillars/Health]]\"\n---\n"
+        );
+        link(false);
+        assert_eq!(read(), "---\nTerm: Long\n---\n");
+        let error = link_row(
+            root.clone(),
+            LinkRow {
+                database: "Goals".into(),
+                path: "Goals/Run.md".into(),
+                property: "Term".into(),
+                target: "Pillars/Health.md".into(),
+                linked: true,
+            },
+        );
+        assert!(error.is_err());
+    }
+
+    fn outside_paths(root: &str) -> Vec<String> {
+        return crate::modules::changes::commands::changes(root.to_string())
+            .unwrap()
+            .into_iter()
+            .filter(|c| c.agents.iter().any(|a| a.outside))
+            .map(|c| c.change.path)
+            .collect();
+    }
+
+    #[test]
+    fn a_database_is_found_by_its_title_or_folder_without_case() {
+        let (_dir, root) = workspace();
+        write_text(
+            root.clone(),
+            "timings/database.yaml".into(),
+            "title: Lap times\n".into(),
+        )
+        .unwrap();
+        // How names compare beyond ASCII is `kioku_format::names`'
+        let found = find_databases(
+            root,
+            vec!["LAP TIMES".into(), "/Goals/".into(), "Nothing".into()],
+        )
+        .unwrap();
+        assert_eq!(found, [Some("timings".into()), Some("Goals".into()), None]);
+    }
+
+    #[test]
+    fn renaming_a_property_or_an_option_renames_it_in_the_databases_templates() {
+        let (dir, root) = workspace();
+        with_term(&root);
+        let template = "---\n# preset\nTerm: Short\nStarted: {{date:iso}}\nTopic: {{title}} plan\n---\n## {{date}}\n";
+        write_text(
+            root.clone(),
+            "Goals/_templates/Quarter.md".into(),
+            template.into(),
+        )
+        .unwrap();
+        let other = "---\nTerm: Short\n---\n";
+        write_text(
+            root.clone(),
+            "Pillars/_templates/Area.md".into(),
+            other.into(),
+        )
+        .unwrap();
+
+        let renamed = rename_property(
+            root.clone(),
+            "Goals".into(),
+            "Term".into(),
+            "Horizon".into(),
+        )
+        .unwrap();
+        assert!(renamed.contains(&"Goals/_templates/Quarter.md".to_string()));
+        let expected = template.replace("Term:", "Horizon:");
+        assert_eq!(read(&dir, "Goals/_templates/Quarter.md"), expected);
+        // Another database's templates keep their own property
+        assert_eq!(read(&dir, "Pillars/_templates/Area.md"), other);
+
+        rename_option(
+            root.clone(),
+            "Goals".into(),
+            "Horizon".into(),
+            "Short".into(),
+            Some("Near".into()),
+        )
+        .unwrap();
+        assert_eq!(
+            read(&dir, "Goals/_templates/Quarter.md"),
+            expected.replace("Short", "Near")
+        );
+    }
+
+    /// A row of `books`, with a comment, a picked status and a block list
+    fn book(i: usize, status: &str) -> String {
+        return format!(
+            "---\n# row {i}\nStatus: {status} # picked\nTags:\n  - Fiction\n  - Reading\nRating: {}\n---\nNotes on book {i}.\n",
+            i % 5
+        );
+    }
+
+    /// A Books database of `rows` rows, a third each To read, Reading and Done, and a page without properties, saved
+    /// as the person's in a version
+    fn books(rows: usize) -> (tempfile::TempDir, String) {
+        let (dir, root) = workspace();
+        let folder = dir.path().join("Books");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(
+            folder.join("database.yaml"),
+            "properties:\n  - name: Status\n    type: select\n  - name: Tags\n    type: multi_select\n",
+        )
+        .unwrap();
+        for i in 0..rows {
+            let status = ["To read", "Reading", "Done"][i % 3];
+            std::fs::write(folder.join(format!("Book {i:04}.md")), book(i, status)).unwrap();
+        }
+        std::fs::write(folder.join("Loose.md"), "No properties\n").unwrap();
+        let written = crate::modules::files::files_below(dir.path(), "Books").unwrap();
+        crate::modules::files::trust::trust_current(dir.path(), &written).unwrap();
+        make_version(root.clone(), Some("Books".into())).unwrap();
+        assert!(outside_paths(&root).is_empty());
+        return (dir, root);
+    }
+
+    /// A rename across 1,500 rows within its budget. `cargo test --release -p kioku big_database_stays -- --ignored
+    /// --nocapture` prints the times; a debug build beside other work takes several times as long.
+    #[test]
+    #[ignore]
+    fn a_rename_in_a_big_database_stays_within_its_budget() {
+        let rows = 1_500;
+        let (_dir, root) = books(rows);
+
+        let started = std::time::Instant::now();
+        let renamed = rename_property(
+            root.clone(),
+            "Books".into(),
+            "Status".into(),
+            "State".into(),
+        )
+        .unwrap();
+        let took = started.elapsed();
+        eprintln!("Renamed a property in {rows} rows in {took:?}");
+        assert_eq!(renamed.len(), rows);
+        assert!(took < std::time::Duration::from_secs(20), "{took:?}");
+
+        let started = std::time::Instant::now();
+        let renamed = rename_option(
+            root.clone(),
+            "Books".into(),
+            "State".into(),
+            "Reading".into(),
+            Some("Started".into()),
+        )
+        .unwrap();
+        let took = started.elapsed();
+        eprintln!("Renamed an option in {} rows in {took:?}", renamed.len());
+        assert!(took < std::time::Duration::from_secs(20), "{took:?}");
+    }
+
+    #[test]
+    fn renames_a_property_and_an_option_in_every_row_at_once() {
+        let rows = 30;
+        let (dir, root) = books(rows);
+
+        let renamed = rename_property(
+            root.clone(),
+            "Books".into(),
+            "Status".into(),
+            "State".into(),
+        )
+        .unwrap();
+        assert_eq!(renamed.len(), rows);
+        assert_eq!(
+            read(&dir, "Books/Book 0001.md"),
+            book(1, "Reading").replace("Status:", "State:")
+        );
+        assert_eq!(read(&dir, "Books/Loose.md"), "No properties\n");
+
+        // The option of one property, not the same word in another's list
+        let renamed = rename_option(
+            root.clone(),
+            "Books".into(),
+            "State".into(),
+            "Reading".into(),
+            Some("Started".into()),
+        )
+        .unwrap();
+        assert_eq!(renamed.len(), rows / 3);
+        let expected = book(1, "Started").replace("Status:", "State:");
+        assert_eq!(read(&dir, "Books/Book 0001.md"), expected);
+
+        let removed = rename_option(
+            root.clone(),
+            "Books".into(),
+            "Tags".into(),
+            "Reading".into(),
+            None,
+        )
+        .unwrap();
+        assert_eq!(removed.len(), rows);
+        assert_eq!(
+            read(&dir, "Books/Book 0001.md"),
+            expected.replace("  - Reading\n", "")
+        );
+        // Every row is the person's change, none waits for review
+        assert!(outside_paths(&root).is_empty());
+    }
+
+    /// Goals of `testing::workspace` with its rows' `Term` as a property
+    fn with_term(root: &str) {
+        let schema = "properties:\n  - name: Pillar\n    type: relation\n    database: Pillars\n    reverse: Goals\n  - name: Term\n    type: select\n";
+        write_text(root.into(), "Goals/database.yaml".into(), schema.into()).unwrap();
+    }
+
+    #[test]
+    fn a_row_that_cant_take_a_rename_leaves_every_row_as_it_was() {
+        let (dir, root) = workspace();
+        with_term(&root);
+        let squat = read(&dir, "Goals/Squat.md");
+        let rename = || {
+            return rename_property(
+                root.clone(),
+                "Goals".into(),
+                "Term".into(),
+                "Horizon".into(),
+            );
+        };
+
+        // A row that changed outside Kioku, which the rename changes too, keeping that change credited
+        std::fs::write(
+            dir.path().join("Goals/Run.md"),
+            "---\nTerm: Long\nBy: an app\n---\n",
+        )
+        .unwrap();
+
+        // A row naming the property in a frontmatter that can't be read, and one that names other properties
+        write_text(
+            root.clone(),
+            "Goals/Broken.md".into(),
+            "---\nTerm: [Short\n---\n".into(),
+        )
+        .unwrap();
+        write_text(
+            root.clone(),
+            "Goals/Other.md".into(),
+            "---\nNote: [x\n---\n".into(),
+        )
+        .unwrap();
+        let refused = rename().unwrap_err();
+        assert_eq!(refused.kind, crate::common::ErrorKind::Invalid);
+        assert!(
+            refused.message.contains("frontmatter of Broken"),
+            "{}",
+            refused.message
+        );
+        assert_eq!(read(&dir, "Goals/Squat.md"), squat);
+
+        std::fs::remove_file(dir.path().join("Goals/Broken.md")).unwrap();
+        assert_eq!(rename().unwrap(), ["Goals/Run.md", "Goals/Squat.md"]);
+        assert_eq!(
+            read(&dir, "Goals/Squat.md"),
+            squat.replace("Term:", "Horizon:")
+        );
+        assert_eq!(read(&dir, "Goals/Other.md"), "---\nNote: [x\n---\n");
+        assert_eq!(
+            read(&dir, "Goals/Run.md"),
+            "---\nHorizon: Long\nBy: an app\n---\n"
+        );
+        assert_eq!(
+            crate::modules::testing::credits_of(&root, "Goals/Run.md"),
+            crate::modules::testing::outside_only()
+        );
+        assert!(
+            rename_property(root.clone(), "Journal.md".into(), "A".into(), "B".into(),).is_err()
+        );
+    }
+}
+
+#[cfg(test)]
+mod preview_tests {
+    use super::*;
+
+    #[test]
+    fn a_card_shows_the_cover_the_first_image_and_the_first_lines() {
+        let text = "---\ncover: Trip/beach.jpg\nStatus: Done\n---\n# Packing\n\n- [ ] **Sun** cream, see [list](https://x.y)\n\n```sh\n![not](code.png)\n```\n![Map](Trip/map%201.png \"The map\")\n";
+        let preview = card_preview("Trip.md".into(), text);
+        assert_eq!(preview.cover.as_deref(), Some("Trip/beach.jpg"));
+        assert_eq!(preview.image.as_deref(), Some("Trip/map%201.png"));
+        assert_eq!(
+            preview.text.as_deref(),
+            Some("Packing\nSun cream, see list")
+        );
+        let bare = card_preview("Empty.md".into(), "");
+        assert_eq!((bare.cover, bare.image, bare.text), (None, None, None));
+    }
+}

@@ -1,0 +1,2 @@
+# The corpus holds CRLF line endings, a BOM and trailing spaces on purpose: keep every byte as written
+* -text

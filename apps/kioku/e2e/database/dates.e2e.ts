@@ -1,0 +1,255 @@
+import type { Page } from '@playwright/test';
+import { box, editor, expect, sidebar, test } from '../test';
+
+/** Opens today's daily in the playground, on Saturday 28 November 2026, which its repeating template made */
+async function openToday(page: Page): Promise<void> {
+	await page.keyboard.press('Meta+j');
+	await expect(page.getByRole('heading', { name: /28 November 2026/ })).toBeVisible();
+}
+
+const TODAY = 'Daily/2026-11-28.md';
+
+test.describe('dates', () => {
+	test.beforeEach(async ({ page }) => {
+		// Time runs on from there, since the editor reports typing after a pause measured with Date.now()
+		await page.clock.setSystemTime(new Date('2026-11-28T10:00:00'));
+	});
+
+	test('should pick a day, read a typed one, include a time and clear it', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await openToday(page);
+		const date = page.locator('[data-property="Date"]');
+		const field = page.getByRole('textbox', { name: 'Date', exact: true });
+
+		// Picking a day writes it and closes the picker
+		await date.click();
+		await expect(field).toHaveValue('28 Nov 2026');
+		await page.getByRole('gridcell', { name: '2 Dec 2026', exact: true }).click();
+		await expect(field).toBeHidden();
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-02\n/);
+
+		// Typed text reads as a day, also when Escape closes the picker, as Notion keeps it
+		await date.click();
+		await field.fill('3 Dec');
+		await field.press('Escape');
+		await expect(field).toBeHidden();
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-03\n/);
+		await date.click();
+		await field.fill('next fri');
+		await field.press('Enter');
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-04\n/);
+
+		// Include time starts at 09:00, and the time field reads typed times
+		await date.click();
+		await page.getByRole('switch', { name: 'Include time' }).click();
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-04T09:00\n/);
+		const time = page.getByRole('textbox', { name: 'Time', exact: true });
+		await time.fill('2:30pm');
+		await time.press('Enter');
+		await expect.poll(() => playground.read(TODAY)).toMatch(/\nDate: 2026-12-04T14:30\n/);
+		await page.keyboard.press('Escape');
+		await expect(date).toContainText('4 Dec 2026 14:30');
+
+		await date.click();
+		await page.getByRole('button', { name: 'Clear', exact: true }).click();
+		await expect.poll(() => playground.read(TODAY)).not.toContain('Date:');
+	});
+
+	test("should set a weekly review's week as a range", async ({ page, playground }) => {
+		await playground.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Weekly reviews', exact: true }).click();
+		const row = page.getByRole('row').filter({ hasText: 'Week 45, 2026' });
+		await row.locator('[data-property="Date"]').click();
+		await expect(page.getByRole('textbox', { name: 'Start date' })).toHaveValue('2 Nov 2026');
+		await expect(page.getByRole('textbox', { name: 'End date' })).toHaveValue('8 Nov 2026');
+		await expect(page.getByRole('switch', { name: 'End date' })).toBeChecked();
+
+		// With End date on, the first pick is the start and the next the end, the range to the hovered day tinted
+		await page.getByRole('gridcell', { name: '9 Nov 2026', exact: true }).click();
+		await page.getByRole('gridcell', { name: '13 Nov 2026', exact: true }).hover();
+		await expect(page.getByRole('gridcell', { name: '11 Nov 2026', exact: true })).toHaveAttribute(
+			'data-in-band'
+		);
+		await expect(
+			page.getByRole('gridcell', { name: '14 Nov 2026', exact: true })
+		).not.toHaveAttribute('data-in-band');
+		await page.getByRole('gridcell', { name: '15 Nov 2026', exact: true }).click();
+		await expect
+			.poll(() => playground.read('weekly-reviews/2026-w45.md'))
+			.toMatch(
+				/^---\ntitle: 2026-W45\nDate: \{ start: 2026-11-09, end: 2026-11-15 \}\nFocus: Sleep earlier\n/
+			);
+		await expect(page.getByRole('gridcell', { name: '12 Nov 2026', exact: true })).toHaveAttribute(
+			'data-in-band'
+		);
+		await page.keyboard.press('Escape');
+		await expect(row).toContainText('9 Nov → 15 Nov 2026');
+	});
+
+	test('should mention today and pages with @, and change a mention in the picker', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		// The repeating Daily template's @{{date:iso}} became the day of the page it made
+		await expect
+			.poll(() => playground.read(TODAY).catch(() => ''))
+			.toContain('Started @2026-11-28.');
+		await openToday(page);
+		const started = editor(page).getByRole('button', { name: 'Date Today' });
+		await expect(started).toBeVisible();
+
+		await editor(page).getByText('Started').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Call Sam @tod');
+		const menu = page.getByRole('listbox', { name: 'Mention' });
+		// A page named Today is offered after the day
+		await expect(menu.getByRole('option', { name: 'Today' }).first()).toHaveAttribute(
+			'aria-selected',
+			'true'
+		);
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('about @race');
+		await expect(menu.getByRole('option', { name: 'Race plan' })).toBeVisible();
+		await page.keyboard.press('Enter');
+		await expect(menu).toBeHidden();
+		await expect
+			.poll(() => playground.read(TODAY))
+			.toContain('Started @2026-11-28. Call Sam @2026-11-28 about [[projects/race-plan]] \n');
+
+		// A typed date is offered too, and an @ in an email opens nothing
+		await page.keyboard.type('or @dec 9');
+		await expect(menu.getByRole('option', { name: '9 Dec 2026' })).toBeVisible();
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('mail sam@example.com');
+		await expect(menu).toBeHidden();
+		await expect
+			.poll(() => playground.read(TODAY))
+			.toContain('[[projects/race-plan]] or @2026-12-09 mail sam');
+
+		// Clicking a mention opens the picker on its day
+		await editor(page).getByRole('button', { name: 'Date 9 Dec 2026' }).click();
+		await expect(page.getByRole('textbox', { name: 'Date', exact: true })).toHaveValue(
+			'9 Dec 2026'
+		);
+		await page.getByRole('gridcell', { name: '10 Dec 2026', exact: true }).click();
+		await expect(editor(page).getByRole('button', { name: 'Date 10 Dec 2026' })).toBeVisible();
+		await expect.poll(() => playground.read(TODAY)).toContain('or @2026-12-10 mail');
+	});
+
+	test('should open a mention’s picker at the chip and put the caret right after it on close', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await expect
+			.poll(() => playground.read(TODAY).catch(() => ''))
+			.toContain('Started @2026-11-28.');
+		await openToday(page);
+		const chip = editor(page).getByRole('button', { name: 'Date Today' });
+		const field = page.getByRole('textbox', { name: 'Date', exact: true });
+
+		// Escape closes it with the caret after the chip, not at the top of the page
+		await chip.click();
+		await expect(field).toBeFocused();
+		// Beside the chip's line, above or below it, starting at its left edge
+		await expect
+			.poll(async () => {
+				const [chipBox, pickerBox] = [
+					await box(chip),
+					await box(page.locator('[data-slot="popover"]'))
+				];
+				const gap = Math.min(
+					Math.abs(pickerBox.y - (chipBox.y + chipBox.height)),
+					Math.abs(chipBox.y - (pickerBox.y + pickerBox.height))
+				);
+				return [gap < 12, Math.abs(pickerBox.x - chipBox.x) < 12];
+			})
+			.toEqual([true, true]);
+		await page.keyboard.press('Escape');
+		await expect(field).toBeHidden();
+		await page.keyboard.type(' and on');
+		await expect.poll(() => playground.read(TODAY)).toContain('Started @2026-11-28 and on.');
+		await expect.poll(() => playground.read(TODAY)).toContain('## Plan\n');
+
+		// Enter in its field as well
+		await chip.click();
+		await field.fill('dec 2');
+		await field.press('Enter');
+		await expect(field).toBeHidden();
+		await page.keyboard.type(',');
+		await expect.poll(() => playground.read(TODAY)).toContain('Started @2026-12-02, and on.');
+	});
+
+	test('should keep one space after a mention when the next word starts with one', async ({
+		page,
+		playground
+	}) => {
+		await playground.open(page);
+		await expect
+			.poll(() => playground.read(TODAY).catch(() => ''))
+			.toContain('Started @2026-11-28.');
+		await openToday(page);
+		await editor(page).getByText('Started').click();
+		await page.keyboard.press('End');
+		await page.keyboard.type(' Dinner @tod');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type(' at 7, see @race');
+		await page.keyboard.press('Enter');
+		await page.keyboard.type('later');
+		await expect
+			.poll(() => playground.read(TODAY))
+			.toContain(
+				'Started @2026-11-28. Dinner @2026-11-28 at 7, see [[projects/race-plan]] later\n'
+			);
+	});
+
+	test('should show a mention in a daily as written', async ({ page, playground }) => {
+		await playground.open(page);
+		await page.keyboard.press('Meta+k');
+		const palette = page.getByRole('dialog', { name: 'Search' });
+		await palette.getByRole('textbox', { name: 'Search pages or type a command' }).fill('bank');
+		await palette.getByRole('button', { name: /5 November 2026/ }).click();
+		await expect(page.getByRole('heading', { name: /5 November 2026/ })).toBeVisible();
+		await expect(editor(page).getByRole('button', { name: 'Date 5 Nov 2026' })).toBeVisible();
+	});
+
+	test('should show a date property in the Date format set in its picker, as Notion does', async ({
+		page,
+		workspace
+	}) => {
+		const schema = await workspace.read('reading-list/database.yaml');
+		await workspace.write(
+			'reading-list/database.yaml',
+			schema.replace(
+				'  - name: Rating\n    type: number\n',
+				'  - name: Rating\n    type: number\n  - name: Finished\n    type: date\n'
+			)
+		);
+		const row = await workspace.read('reading-list/piranesi.md');
+		await workspace.write(
+			'reading-list/piranesi.md',
+			row.replace('Rating: 5\n', 'Rating: 5\nFinished: 2026-11-28\n')
+		);
+		workspace.commit();
+		await workspace.open(page);
+		await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
+		await page.locator('[data-row-title]', { hasText: 'Piranesi' }).click();
+		const finished = page
+			.getByRole('complementary', { name: 'Side peek' })
+			.locator('[data-property="Finished"]');
+		await expect(finished).toContainText('28 Nov 2026');
+
+		await finished.click();
+		await page.getByRole('combobox', { name: 'Date format' }).click();
+		await page.getByRole('option', { name: 'Relative' }).click();
+		await expect
+			.poll(() => workspace.read('reading-list/database.yaml'))
+			.toContain('  - name: Finished\n    type: date\n    format: relative\n');
+		await page.keyboard.press('Escape');
+		await expect(finished).toContainText('Today');
+	});
+});

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+target/
+.turbo/
+.local/
+.DS_Store
+.env*.local

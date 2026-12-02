@@ -1,0 +1,37 @@
+/*
+ * The editor's look. src/styles.css loads this file after it declares the cascade layers and the tokens these files
+ * read, and each block's look sits in its folder next to its spec. The files apply in this order, so where two rules
+ * have the same specificity the later file's wins: the base and the block row first, then the blocks, then the inline
+ * nodes and the chrome drawn over them. Media comes before the file block, which shares `.kk-media` and pads less.
+ *
+ * Type, radii, icons, controls and layers come from the tokens in src/styles.css, and `pnpm lint` holds type sizes,
+ * radii and layers to them. A block's spacing and drawing, such as the room above a heading or a bookmark card's
+ * height, are Notion's own measurements in pixels, since they have no scale; a value from elsewhere, such as YouTube's
+ * play button, says so where it is.
+ */
+@import 'prosemirror-view/style/prosemirror.css' layer(editor);
+@import './view/content-colors.css';
+@import './view/content.css';
+@import './view/block-view.css';
+@import './blocks/heading/heading.css';
+@import './blocks/list/list.css';
+@import './blocks/toggle/toggle.css';
+@import './blocks/quote/quote.css';
+@import './blocks/callout/callout.css';
+@import './blocks/divider/divider.css';
+@import './blocks/columns/columns.css';
+@import './blocks/code/code.css';
+@import './blocks/math/math.css';
+@import './blocks/mermaid/mermaid.css';
+@import './blocks/table/table.css';
+@import './blocks/media/media.css';
+@import './blocks/image/image.css';
+@import './blocks/audio/audio.css';
+@import './blocks/pdf/pdf.css';
+@import './blocks/file/file.css';
+@import './blocks/bookmark/bookmark.css';
+@import './blocks/embed/embed.css';
+@import './blocks/database-view/database-view.css';
+@import './blocks/contents/contents.css';
+@import './inline/inline.css';
+@import './chrome/chrome.css';

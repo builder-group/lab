@@ -1,0 +1,268 @@
+import {
+	PROPERTY_TYPE_RULES,
+	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
+	type Database,
+	type DatabaseProperty,
+	type DatabaseView,
+	type FilterOp,
+	type NumberFormat,
+	type PropertyType,
+	type StatusGroup,
+	type ViewFilter,
+	type ViewGroupBy,
+	type ViewSort,
+	type ViewType
+} from '@/environment';
+import { addDays, decimal, isoDay, percent } from '@/lib';
+import type { TLayout } from './layouts/types';
+
+/*
+ * A database as Rust reads its database.yaml (`read_database`, `src-tauri/src/modules/database/definition.rs`):
+ * its properties, the reverse sides other databases add, views, templates and diagnostics. The window never
+ * parses or writes the file itself: it sends edits Rust makes (`DatabaseWrites.edit`).
+ */
+export type TDatabaseSchema = Omit<Database, 'views'> & { views: TView[] };
+export type TProperty = DatabaseProperty;
+export type TPropertyType = PropertyType;
+export type TStatusGroup = StatusGroup;
+export type TNumberFormat = NumberFormat;
+/** A saved way to look at a database: which rows show, in what order and how */
+export type TView = Omit<DatabaseView, 'groups'> & { groups?: TFilterGroup[] | null };
+export type TViewType = ViewType;
+/** A condition on a property, or `TITLE` for the page title */
+export type TFilter = ViewFilter;
+// The bindings' `FilterGroup` as a plain union, so `'any' in node` narrows it. A `Database` from Rust is a
+// `TDatabaseSchema` as it is.
+export type TFilterGroup = { any: TFilterNode[] } | { all: TFilterNode[] };
+export type TFilterNode = TFilter | TFilterGroup;
+export type TGroupBy = ViewGroupBy;
+export type TSort = ViewSort;
+
+/** Status groups in order with their names in Notion */
+export const STATUS_GROUPS: { group: TStatusGroup; label: string }[] = [
+	{ group: 'todo', label: 'To-do' },
+	{ group: 'doing', label: 'In progress' },
+	{ group: 'done', label: 'Complete' }
+];
+
+/** Whether a property holds days: a date, or when a row was created or last edited */
+export function isDateType(type: TPropertyType | 'title' | undefined): boolean {
+	return type === 'date' || type === 'created' || type === 'edited';
+}
+
+/** The title column. Files name their pages, so the title isn't a property in frontmatter */
+export const TITLE = 'Name';
+
+export const DEFAULT_VIEW: TView = { name: 'All', filters: [], sorts: [] };
+
+/** The database's own properties, then the reverse sides other databases add */
+export function allProperties(schema: TDatabaseSchema): TProperty[] {
+	return [...schema.properties, ...schema.reverse];
+}
+
+/** What Rust found in the shown view and the file as a whole that changes what the view shows */
+export function viewProblems(schema: TDatabaseSchema, view: string): string[] {
+	return schema.diagnostics.flatMap((d) => {
+		const isFile = d.kind === 'syntax' || d.kind === 'format';
+		return (d.kind === 'view' && d.view === view) || isFile ? [d.message] : [];
+	});
+}
+
+/** Relations that store links can be edited; date matches are worked out */
+export function isEditableRelation(property: TProperty): boolean {
+	return property.type === 'relation' && property.matchDate == null;
+}
+
+/** Days a date filter takes besides a date, by their distance from today, counted in the person's time zone */
+export const RELATIVE_DAYS = new Map<string, number>(RELATIVE_DAY_OFFSETS);
+
+/** `today`, `yesterday` or `tomorrow` as `YYYY-MM-DD`, `null` for anything else */
+export function relativeDay(value: string, now: Date): string | null {
+	const offset = RELATIVE_DAYS.get(value);
+	return offset == null ? null : addDays(isoDay(now), offset);
+}
+
+/** The days `between` takes, both included */
+export interface TDaySpan {
+	start: string;
+	end: string;
+}
+
+export function isDaySpan(value: unknown): value is TDaySpan {
+	return typeof value === 'object' && value != null && !Array.isArray(value) && 'start' in value;
+}
+
+export interface TCondition {
+	label: string;
+	op: FilterOp;
+}
+
+// What a type takes in a view, from Rust (`database::property_types`); the window adds the words
+type TTypeRules = (typeof PROPERTY_TYPE_RULES)[number];
+
+function rulesOf(type: TPropertyType | 'title' | null): TTypeRules {
+	const kind = type === 'title' ? null : type;
+	// Rust lists the title column first and every type after it
+	return PROPERTY_TYPE_RULES.find((rules) => rules.type === kind) ?? PROPERTY_TYPE_RULES[0];
+}
+
+/** The conditions a filter offers for a type, in Notion's words and order */
+export function conditionsFor(type: TPropertyType | 'title'): TCondition[] {
+	const operators: readonly FilterOp[] = rulesOf(type).operators;
+	// A type that compares dates says so, one that compares numbers says it with signs
+	const words = operators.includes('between')
+		? DATE_CONDITIONS
+		: operators.includes('above')
+			? NUMBER_CONDITIONS
+			: {};
+	return operators.map((op) => ({ op, label: words[op] ?? CONDITIONS[op] }));
+}
+
+/** The condition a new filter starts with, as in Notion: contains for text, relative dates for a date */
+export function defaultOp(type: TPropertyType | 'title'): FilterOp {
+	return rulesOf(type).defaultOperator;
+}
+
+/** Whether a type's values are worked out on reading, so the app shows them but never writes them to files */
+export function isComputedType(type: TPropertyType): boolean {
+	return rulesOf(type).isComputed;
+}
+
+/** Whether a view can group by a type, like Notion's boards and grouped tables */
+export function isGroupableType(type: TPropertyType): boolean {
+	return rulesOf(type).isGroupable;
+}
+
+const CONDITIONS: Record<FilterOp, string> = {
+	is: 'Is',
+	is_not: 'Is not',
+	contains: 'Contains',
+	does_not_contain: 'Does not contain',
+	starts_with: 'Starts with',
+	ends_with: 'Ends with',
+	above: 'Is above',
+	below: 'Is below',
+	on_or_after: 'Is at least',
+	on_or_before: 'Is at most',
+	is_empty: 'Is empty',
+	is_not_empty: 'Is not empty',
+	in_group: 'Is in group',
+	within: 'Is relative to today',
+	between: 'Is between'
+};
+
+const NUMBER_CONDITIONS: Partial<Record<FilterOp, string>> = {
+	is: '=',
+	is_not: '≠',
+	above: '>',
+	below: '<',
+	on_or_after: '≥',
+	on_or_before: '≤'
+};
+
+const DATE_CONDITIONS: Partial<Record<FilterOp, string>> = {
+	below: 'Is before',
+	above: 'Is after',
+	on_or_before: 'Is on or before',
+	on_or_after: 'Is on or after'
+};
+
+/** Converts what someone typed into the value stored for the property type */
+export function parseInput(type: TPropertyType, input: string): unknown {
+	const trimmed = input.trim();
+	if (trimmed === '') {
+		return null;
+	}
+	if (type === 'number') {
+		const n = Number(trimmed);
+		return Number.isFinite(n) ? n : trimmed;
+	}
+	if (type === 'multi_select') {
+		return trimmed
+			.split(',')
+			.map((item) => item.trim())
+			.filter((item) => item !== '');
+	}
+	return trimmed;
+}
+
+/** The properties `columns` names, in their order, such as those a view shows as Rust works them out */
+export function columnsOf(columns: readonly string[], properties: TProperty[]): TProperty[] {
+	return columns.flatMap((name) => properties.find((p) => p.name === name) ?? []);
+}
+
+/** `name`, or `name 2`, `name 3` and so on when it is taken */
+export function freeName(taken: readonly string[], name: string): string {
+	const set = new Set(taken);
+	if (!set.has(name)) {
+		return name;
+	}
+	let n = 2;
+	while (set.has(`${name} ${n}`)) {
+		n++;
+	}
+	return `${name} ${n}`;
+}
+
+/**
+ * `view` grouped by `name`. A first grouping hides empty groups where the layout's groups are optional sections, as
+ * Notion's tables and lists do, and shows them where they are its columns, see `TLayout.groups`.
+ */
+export function groupedBy(view: TView, name: string, groups: TLayout['groups']): TView {
+	return {
+		...view,
+		groupBy: { property: name, hideEmpty: view.groupBy?.hideEmpty ?? groups === 'optional' }
+	};
+}
+
+/** A function of Notion's Calculate, a table's foot under a column, `calculate:` in the view by property name */
+export type TCalculationFunction = TTypeRules['calculations'][number];
+
+export interface TCalculation {
+	id: TCalculationFunction;
+	label: string;
+	/** What the foot says before the value */
+	short: string;
+}
+
+const CALCULATIONS: Record<TCalculationFunction, Omit<TCalculation, 'id'>> = {
+	count: { label: 'Count all', short: 'Count' },
+	count_values: { label: 'Count values', short: 'Values' },
+	empty: { label: 'Count empty', short: 'Empty' },
+	not_empty: { label: 'Count not empty', short: 'Not empty' },
+	sum: { label: 'Sum', short: 'Sum' },
+	average: { label: 'Average', short: 'Average' },
+	min: { label: 'Min', short: 'Min' },
+	max: { label: 'Max', short: 'Max' },
+	checked: { label: 'Checked', short: 'Checked' },
+	unchecked: { label: 'Unchecked', short: 'Unchecked' },
+	percent_checked: { label: 'Percent checked', short: 'Checked' }
+};
+
+/**
+ * The calculations a property offers by its type, as Rust lists them: every type counts, numbers add up and
+ * compare, and checkboxes count what is checked. The title counts only. Rust works them out over every matching
+ * row, see `compute::calculate`.
+ */
+export function calculationsFor(type: TPropertyType | null): TCalculation[] {
+	return rulesOf(type).calculations.map((id) => ({ id, ...CALCULATIONS[id] }));
+}
+
+/** The calculation `calculate:` names, `null` for a name Kioku doesn't know */
+export function calculationNamed(id: string | null | undefined): TCalculation | null {
+	const isKnown = id != null && Object.hasOwn(CALCULATIONS, id);
+	return isKnown
+		? { id: id as TCalculationFunction, ...CALCULATIONS[id as TCalculationFunction] }
+		: null;
+}
+
+/** A calculation's value as the foot shows it: a share as a percent, a number with at most two decimals */
+export function calculatedText(function_: string, value: unknown): string {
+	if (typeof value !== 'number') {
+		return '–';
+	}
+	if (function_ === 'percent_checked') {
+		return percent(value);
+	}
+	return decimal(value);
+}

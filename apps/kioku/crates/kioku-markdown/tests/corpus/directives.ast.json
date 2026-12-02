@@ -1,0 +1,1153 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "color",
+              "value": "blue"
+            }
+          ],
+          "span": [
+            23,
+            35
+          ]
+        },
+        "children": [
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      38,
+                      42
+                    ],
+                    "text": "Tent",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  38,
+                  42
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "indent": 2,
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                36,
+                50
+              ],
+              "tight": true
+            },
+            "marker": [
+              36,
+              37
+            ],
+            "span": [
+              36,
+              42
+            ],
+            "type": "item"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      45,
+                      50
+                    ],
+                    "text": "Stove",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  45,
+                  50
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "indent": 2,
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                36,
+                50
+              ],
+              "tight": true
+            },
+            "marker": [
+              43,
+              44
+            ],
+            "span": [
+              43,
+              50
+            ],
+            "type": "item"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          0,
+          54
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                10,
+                22
+              ],
+              "text": "Packing list",
+              "type": "text"
+            }
+          ],
+          "span": [
+            10,
+            22
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "level",
+              "value": "2"
+            }
+          ],
+          "span": [
+            72,
+            81
+          ]
+        },
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  82,
+                  108
+                ],
+                "text": "Body of the toggle heading",
+                "type": "text"
+              }
+            ],
+            "span": [
+              82,
+              108
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          56,
+          112
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                66,
+                71
+              ],
+              "text": "Plans",
+              "type": "text"
+            }
+          ],
+          "span": [
+            66,
+            71
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "children": [],
+        "closed": true,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          114,
+          133
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                124,
+                129
+              ],
+              "text": "Empty",
+              "type": "text"
+            }
+          ],
+          "span": [
+            124,
+            129
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  188,
+                  192
+                ],
+                "text": "Body",
+                "type": "text"
+              }
+            ],
+            "span": [
+              188,
+              192
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          135,
+          196
+        ],
+        "title": {
+          "content": [
+            {
+              "children": [
+                {
+                  "span": [
+                    146,
+                    150
+                  ],
+                  "text": "Rich",
+                  "type": "text"
+                }
+              ],
+              "span": [
+                145,
+                151
+              ],
+              "type": "emph"
+            },
+            {
+              "span": [
+                151,
+                163
+              ],
+              "text": " title with ",
+              "type": "text"
+            },
+            {
+              "children": [],
+              "span": [
+                163,
+                171
+              ],
+              "target": "Page",
+              "type": "wiki_link"
+            },
+            {
+              "span": [
+                171,
+                176
+              ],
+              "text": " and ",
+              "type": "text"
+            },
+            {
+              "span": [
+                176,
+                187
+              ],
+              "start": "2026-12-02",
+              "type": "date",
+              "value": "2026-12-02"
+            }
+          ],
+          "span": [
+            145,
+            187
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "level",
+              "value": "3"
+            }
+          ],
+          "span": [
+            208,
+            217
+          ]
+        },
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  218,
+                  250
+                ],
+                "text": "A toggle heading without a title",
+                "type": "text"
+              }
+            ],
+            "span": [
+              218,
+              250
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          198,
+          254
+        ],
+        "type": "container"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      289,
+                      293
+                    ],
+                    "text": "Deep",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  289,
+                  293
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "closed": true,
+            "fence": 3,
+            "name": "toggle",
+            "span": [
+              273,
+              297
+            ],
+            "title": {
+              "content": [
+                {
+                  "span": [
+                    283,
+                    288
+                  ],
+                  "text": "Inner",
+                  "type": "text"
+                }
+              ],
+              "span": [
+                283,
+                288
+              ]
+            },
+            "type": "container"
+          },
+          {
+            "content": [
+              {
+                "span": [
+                  298,
+                  344
+                ],
+                "text": "After the inner toggle, still in the outer one",
+                "type": "text"
+              }
+            ],
+            "span": [
+              298,
+              344
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "closed": true,
+        "fence": 4,
+        "name": "toggle",
+        "span": [
+          256,
+          349
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                267,
+                272
+              ],
+              "text": "Outer",
+              "type": "text"
+            }
+          ],
+          "span": [
+            267,
+            272
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "children": [
+                  {
+                    "content": [
+                      {
+                        "span": [
+                          403,
+                          409
+                        ],
+                        "text": "Bottom",
+                        "type": "text"
+                      }
+                    ],
+                    "span": [
+                      403,
+                      409
+                    ],
+                    "type": "paragraph"
+                  }
+                ],
+                "closed": true,
+                "fence": 3,
+                "name": "toggle",
+                "span": [
+                  389,
+                  413
+                ],
+                "title": {
+                  "content": [
+                    {
+                      "span": [
+                        399,
+                        402
+                      ],
+                      "text": "One",
+                      "type": "text"
+                    }
+                  ],
+                  "span": [
+                    399,
+                    402
+                  ]
+                },
+                "type": "container"
+              }
+            ],
+            "closed": true,
+            "fence": 4,
+            "name": "toggle",
+            "span": [
+              374,
+              418
+            ],
+            "title": {
+              "content": [
+                {
+                  "span": [
+                    385,
+                    388
+                  ],
+                  "text": "Two",
+                  "type": "text"
+                }
+              ],
+              "span": [
+                385,
+                388
+              ]
+            },
+            "type": "container"
+          }
+        ],
+        "closed": true,
+        "fence": 5,
+        "name": "toggle",
+        "span": [
+          351,
+          424
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                363,
+                373
+              ],
+              "text": "Three deep",
+              "type": "text"
+            }
+          ],
+          "span": [
+            363,
+            373
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  428,
+                  446
+                ],
+                "text": "Item with a toggle",
+                "type": "text"
+              }
+            ],
+            "span": [
+              428,
+              446
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      477,
+                      482
+                    ],
+                    "text": "Child",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  477,
+                  482
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "closed": true,
+            "fence": 3,
+            "name": "toggle",
+            "span": [
+              450,
+              488
+            ],
+            "title": {
+              "content": [
+                {
+                  "span": [
+                    460,
+                    474
+                  ],
+                  "text": "In a list item",
+                  "type": "text"
+                }
+              ],
+              "span": [
+                460,
+                474
+              ]
+            },
+            "type": "container"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            426,
+            500
+          ],
+          "tight": false
+        },
+        "marker": [
+          426,
+          427
+        ],
+        "span": [
+          426,
+          488
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  491,
+                  500
+                ],
+                "text": "Next item",
+                "type": "text"
+              }
+            ],
+            "span": [
+              491,
+              500
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            426,
+            500
+          ],
+          "tight": false
+        },
+        "marker": [
+          489,
+          490
+        ],
+        "span": [
+          489,
+          500
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      527,
+                      532
+                    ],
+                    "text": "Child",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  527,
+                  532
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "closed": true,
+            "fence": 3,
+            "name": "toggle",
+            "span": [
+              504,
+              538
+            ],
+            "title": {
+              "content": [
+                {
+                  "span": [
+                    514,
+                    524
+                  ],
+                  "text": "In a quote",
+                  "type": "text"
+                }
+              ],
+              "span": [
+                514,
+                524
+              ]
+            },
+            "type": "container"
+          }
+        ],
+        "span": [
+          502,
+          538
+        ],
+        "type": "quote"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  574,
+                  591
+                ],
+                "text": "Colons in a title",
+                "type": "text"
+              }
+            ],
+            "span": [
+              574,
+              591
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          540,
+          595
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                550,
+                573
+              ],
+              "text": "Day 1: Arrival at 10:30",
+              "type": "text"
+            }
+          ],
+          "span": [
+            550,
+            573
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  616,
+                  647
+                ],
+                "text": "A title that would start a list",
+                "type": "text"
+              }
+            ],
+            "span": [
+              616,
+              647
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          597,
+          651
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                607,
+                615
+              ],
+              "text": "1. Intro",
+              "type": "text"
+            }
+          ],
+          "span": [
+            607,
+            615
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "gap",
+              "value": "2"
+            }
+          ],
+          "span": [
+            664,
+            671
+          ]
+        },
+        "children": [
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      682,
+                      686
+                    ],
+                    "text": "Left",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  682,
+                  686
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "closed": true,
+            "fence": 3,
+            "name": "column",
+            "span": [
+              672,
+              690
+            ],
+            "type": "container"
+          },
+          {
+            "attrs": {
+              "entries": [
+                {
+                  "key": "width",
+                  "value": "2"
+                }
+              ],
+              "span": [
+                701,
+                710
+              ]
+            },
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      711,
+                      716
+                    ],
+                    "text": "Right",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  711,
+                  716
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "closed": true,
+            "fence": 3,
+            "name": "column",
+            "span": [
+              691,
+              720
+            ],
+            "type": "container"
+          }
+        ],
+        "closed": true,
+        "fence": 4,
+        "name": "columns",
+        "span": [
+          653,
+          725
+        ],
+        "type": "container"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  756,
+                  760
+                ],
+                "text": "Body",
+                "type": "text"
+              }
+            ],
+            "span": [
+              756,
+              760
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          729,
+          766
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                739,
+                753
+              ],
+              "text": "Indented fence",
+              "type": "text"
+            }
+          ],
+          "span": [
+            739,
+            753
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "attrs": {
+          "entries": [
+            {
+              "key": "x",
+              "value": "1"
+            }
+          ],
+          "span": [
+            795,
+            800
+          ]
+        },
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  801,
+                  824
+                ],
+                "text": "Any name is a directive",
+                "type": "text"
+              }
+            ],
+            "span": [
+              801,
+              824
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "callout-box",
+        "span": [
+          768,
+          828
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                783,
+                794
+              ],
+              "text": "Custom name",
+              "type": "text"
+            }
+          ],
+          "span": [
+            783,
+            794
+          ]
+        },
+        "type": "container"
+      }
+    ]
+  },
+  "extract": {
+    "containers": [
+      {
+        "name": "toggle",
+        "span": [
+          0,
+          54
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          56,
+          112
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          114,
+          133
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          135,
+          196
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          198,
+          254
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          256,
+          349
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          273,
+          297
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          351,
+          424
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          374,
+          418
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          389,
+          413
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          450,
+          488
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          504,
+          538
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          540,
+          595
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          597,
+          651
+        ]
+      },
+      {
+        "name": "columns",
+        "span": [
+          653,
+          725
+        ]
+      },
+      {
+        "name": "column",
+        "span": [
+          672,
+          690
+        ]
+      },
+      {
+        "name": "column",
+        "span": [
+          691,
+          720
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          729,
+          766
+        ]
+      },
+      {
+        "name": "callout-box",
+        "span": [
+          768,
+          828
+        ]
+      }
+    ],
+    "dates": [
+      {
+        "span": [
+          176,
+          187
+        ],
+        "start": "2026-12-02",
+        "value": "2026-12-02"
+      }
+    ],
+    "fences": [],
+    "headings": [],
+    "links": [
+      {
+        "span": [
+          163,
+          171
+        ],
+        "target": "Page"
+      }
+    ]
+  }
+}

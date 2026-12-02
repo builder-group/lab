@@ -1,0 +1,465 @@
+import { useEventCallback, useFeatureState } from 'feature-react/state';
+import type { Node as ProseNode } from 'prosemirror-model';
+import type { Decoration } from 'prosemirror-view';
+import React from 'react';
+import { toasts } from '@/components';
+import { commands, openLink } from '@/environment';
+import { cn, errorMessage } from '@/lib';
+import { BUILT_IN_BLOCKS } from './blocks';
+import { BlockChromeCx } from './chrome/block/BlockChromeCx';
+import { BlockGutter } from './chrome/block/BlockGutter';
+import { BlockMenu } from './chrome/block/BlockMenu';
+import { MenuCatalog } from './chrome/catalog';
+import {
+	type TBlockChromeHost,
+	type TBlockEdit,
+	type TLinkPickerProps,
+	type TMadePage,
+	type TMoved,
+	type TPagePickerProps,
+	type TSubPageKind
+} from './chrome/chrome-host';
+import { type TLinkSearch } from './chrome/link-query';
+import { LinkCard } from './chrome/LinkCard';
+import { LinkCardCx } from './chrome/LinkCardCx';
+import { LinkSearch } from './chrome/LinkSearch';
+import { PasteMenu } from './chrome/PasteMenu';
+import { PasteMenuCx } from './chrome/PasteMenuCx';
+import { SelectionToolbar } from './chrome/SelectionToolbar';
+import { SelectionToolbarCx } from './chrome/SelectionToolbarCx';
+import { SlashMenu } from './chrome/SlashMenu';
+import { SlashMenuCx } from './chrome/SlashMenuCx';
+import { BUILT_IN_INLINES } from './inline/inline';
+import { KernelEditorCx, type TFocusAt, type TReceived } from './KernelEditorCx';
+import { markdownHost } from './markdown/host';
+import type { THeadingEntry } from './model/outline';
+import { type TBlockHost, type TFileInfo, type TLinkPreview, type TPreviewFor } from './spec/host';
+import { BlockRegistry } from './spec/registry';
+import { $codeWrap } from './state/code-wrap';
+import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
+
+/**
+ * A page's text on Kioku's editor kernel, with the block chrome's gutter, block menu, `/` menu and selection toolbar.
+ * It stays mounted when the page's text changes on disk: `initial` is read once, and the page view hands new text to
+ * the handle's `receive`. See `docs/architecture/editor.md`.
+ */
+export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
+	const {
+		initial,
+		path,
+		readOnly,
+		isPart = false,
+		before,
+		markChanges,
+		addFile,
+		linkForUrl,
+		onChange,
+		onSaveRefused,
+		readText,
+		lastEdit,
+		moveTo,
+		handleRef,
+		onReady,
+		onOpenLink,
+		onLeaveTop,
+		watchLinkIcon,
+		imageUrl,
+		revealFile,
+		openFile,
+		fileInfo,
+		linkPreview,
+		videoPlayer,
+		isTemplate = false,
+		hasTitleKey = false,
+		viewStateKey,
+		DatabaseView = NoDatabaseView,
+		LinkSearchPopup = NoLinkSearchPopup,
+		PagePicker = NoPagePicker,
+		LinkPicker = NoLinkPicker,
+		createSubPage,
+		createPageFrom,
+		onEscapeOut
+	} = props;
+	const rootRef = React.useRef<HTMLDivElement>(null);
+	const frameRef = React.useRef<HTMLDivElement>(null);
+	// Read when text comes in, which a retitle that adds `title:` follows
+	const handleHasTitleKey = useEventCallback(() => hasTitleKey);
+	const handleChange = useEventCallback(onChange);
+	const handleSaveRefused = useEventCallback(
+		(error: unknown) =>
+			onSaveRefused?.(error) ??
+			toasts.add({
+				title: "Couldn't save this page",
+				description: errorMessage(error),
+				type: 'error'
+			})
+	);
+	const handleReadText = useEventCallback(() => readText?.() ?? Promise.resolve(null));
+	const handleLastEdit = useEventCallback(lastEdit);
+	const handleMoveTo = useEventCallback(moveTo);
+	const handleOpenLink = useEventCallback(onOpenLink);
+	const handleLeaveTop = useEventCallback(() => onLeaveTop?.() ?? false);
+	const handleWatchLinkIcon = useEventCallback(watchLinkIcon);
+	const handleImageUrl = useEventCallback((src: string) => imageUrl?.(src) ?? src);
+	const handleRevealFile = useEventCallback((src: string) => revealFile?.(src));
+	const handleReady = useEventCallback((handle: TKernelEditorHandle | null) => onReady?.(handle));
+	const handleLinkForUrl = useEventCallback((url: string) => linkForUrl?.(url) ?? null);
+	const handleCreateSubPage = useEventCallback(
+		(place: (link: string) => void, kind: TSubPageKind) => createSubPage?.(place, kind)
+	);
+	const handleEscapeOut = useEventCallback(() => onEscapeOut?.());
+	const handleCreatePageFrom = useEventCallback(
+		(title: string, markdown: string): Promise<TMadePage> =>
+			createPageFrom?.(title, markdown) ?? Promise.reject(new Error('No pages here'))
+	);
+	const handleAddFile = useEventCallback(
+		(file: File): Promise<string | null> =>
+			addFile?.(file) ?? Promise.reject(new Error('No files here'))
+	);
+	const handleOpenFile = useEventCallback((src: string) => openFile?.(src));
+	const handleFileInfo = useEventCallback(
+		(src: string): Promise<TFileInfo | null> => fileInfo?.(src) ?? Promise.resolve(null)
+	);
+	const handleLinkPreview = useEventCallback(
+		(url: string, purpose: TPreviewFor, replacing?: string): Promise<TLinkPreview> =>
+			linkPreview?.(url, purpose, replacing) ?? Promise.reject(new Error('No previews here'))
+	);
+	const [isReady, setIsReady] = React.useState(false);
+	const isCodeWrapped = useFeatureState($codeWrap);
+	const initialRef = React.useRef(initial);
+	React.useEffect(() => {
+		initialRef.current = initial;
+	});
+
+	// What blocks may ask of the app, and where their React parts render
+	const [host] = React.useState<TBlockHost>(() => ({
+		openLink: (value) => handleOpenLink(value),
+		openUrl: (url) => openLink('url', url),
+		watchLinkIcon: (value, onIcon) => handleWatchLinkIcon(value, onIcon),
+		DatabaseView,
+		blockSettings: (body) => commands.blockSettings(body),
+		withBlockSettings: (name, body, change) => commands.withBlockSettings(name, body, change),
+		addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
+		revealFile: revealFile != null ? (src) => handleRevealFile(src) : undefined,
+		openFile: openFile != null ? (src) => handleOpenFile(src) : undefined,
+		fileInfo: fileInfo != null ? (src) => handleFileInfo(src) : undefined,
+		linkPreview:
+			linkPreview != null
+				? (url, purpose, replacing) => handleLinkPreview(url, purpose, replacing)
+				: undefined,
+		videoPlayer
+	}));
+	// Parts render as their blocks come near the visible part of the page, so a long page opens quickly
+	const [portals] = React.useState(() => new BlockPortals({ isLazy: true }));
+	const [linkSearch] = React.useState(() => new LinkSearch());
+	const [slash] = React.useState(
+		() =>
+			new SlashMenuCx(
+				REGISTRY,
+				MENUS,
+				createSubPage != null ? (place, kind) => handleCreateSubPage(place, kind) : undefined
+			)
+	);
+	// The page's editor once made, and whether it is read-only, for the chrome's and the editor's callbacks
+	const [link] = React.useState(() => new EditorLink(readOnly));
+	const [chrome] = React.useState(
+		() =>
+			new BlockChromeCx(
+				slash,
+				{
+					openLink: (value) => handleOpenLink(value),
+					moveTo: (target, markdown) => handleMoveTo(target, markdown),
+					PagePicker,
+					LinkPicker,
+					createSubPage:
+						createSubPage != null ? (place, kind) => handleCreateSubPage(place, kind) : undefined,
+					createPageFrom:
+						createPageFrom != null
+							? (title, markdown) => handleCreatePageFrom(title, markdown)
+							: undefined,
+					onEscapeOut: () => handleEscapeOut()
+				},
+				REGISTRY,
+				MENUS,
+				{
+					bytesOf: (blocks) => link.editor?.bytesOf(blocks.map((b) => b.node)) ?? null,
+					writeBlocks: (blocks) =>
+						link.editor?.writeBlocks(blocks.map((b) => b.node)) ?? Promise.resolve(''),
+					lastEdit: async (blocks) => {
+						const lines = link.editor?.linesOf(blocks.map((b) => b.node));
+						return lines != null ? handleLastEdit(lines.text, lines.from, lines.to) : null;
+					},
+					acceptsFiles: () => addFile != null && !link.isReadOnly
+				}
+			)
+	);
+
+	const [toolbar] = React.useState(() => new SelectionToolbarCx(chrome, MENUS));
+	const [pasteMenu] = React.useState(
+		() =>
+			new PasteMenuCx(
+				REGISTRY,
+				host,
+				linkPreview != null
+					? async (url) => (await handleLinkPreview(url, 'mention')).title
+					: undefined
+			)
+	);
+	const [linkCard] = React.useState(() => new LinkCardCx(toolbar));
+
+	React.useEffect(() => {
+		const frame = frameRef.current;
+		return frame != null ? chrome.mount(frame) : undefined;
+	}, [chrome]);
+
+	// The editor is made once per page from `initial`; new text reaches it through the handle's `receive`
+	React.useEffect(() => {
+		const root = rootRef.current;
+		if (root == null) {
+			return;
+		}
+		const editor = new KernelEditorCx({
+			registry: REGISTRY,
+			host: markdownHost,
+			// A part of a page in review keeps no open toggles, which would take the place of the page's
+			rememberAs: isPart || before != null ? null : (viewStateKey ?? path),
+			label: before != null ? 'Changed text' : isPart ? 'Unchanged text' : 'Page text',
+			changes: before != null && markChanges != null ? { before, mark: markChanges } : undefined,
+			addFile: addFile != null ? (file) => handleAddFile(file) : undefined,
+			dropTarget: (x, y) => chrome.drag.fileDropAt(x, y)?.target ?? null,
+			onPasteUrl: (from, to, url) => pasteMenu.open(from, to, url),
+			onFileError: (name, error) =>
+				toasts.add({
+					title: `Couldn't add “${name}”`,
+					description: errorMessage(error),
+					type: 'error'
+				}),
+			linkForUrl: (url) => handleLinkForUrl(url),
+			// Key handlers run in this order: the page search, the / menu, then block selection's keys
+			plugins: [
+				linkSearch.plugin(),
+				slash.plugin(),
+				pasteMenu.plugin(),
+				chrome.plugin(),
+				toolbar.plugin(),
+				linkCard.plugin()
+			],
+			views: { host, portals, imageUrl: (src) => handleImageUrl(src) },
+			isReadOnly: () => link.isReadOnly,
+			hasTitleKey: () => handleHasTitleKey(),
+			onLeaveTop: () => handleLeaveTop(),
+			onChange: (text) => handleChange(text),
+			readText: () => handleReadText(),
+			onSaveRefused: (error) => handleSaveRefused(error),
+			onError: (error) =>
+				toasts.add({
+					title: "Couldn't add the file",
+					description: errorMessage(error),
+					type: 'error'
+				})
+		});
+		link.attach(editor);
+		const mounted = editor.mount(root, initial);
+		const handle: TKernelEditorHandle = {
+			currentText: () => editor.currentText(),
+			focus: (at, typed, isCaretBefore) => editor.focus(at, typed, isCaretBefore),
+			caret: () => editor.caret(),
+			settle: () => editor.settle(),
+			receive: (text) => editor.receive(text),
+			outline: () => editor.outline(),
+			words: () => editor.words(),
+			onDocChange: (listener) => editor.onDocChange(listener),
+			blockElement: (pos) => editor.blockElement(pos),
+			reveal: (pos) => editor.reveal(pos)
+		};
+		let isCurrent = true;
+		void mounted.ready.then(() => {
+			if (!isCurrent) {
+				return;
+			}
+			// The page may have read newer text while the editor was being made
+			void editor.receive(initialRef.current);
+			setIsReady(true);
+			if (handleRef != null) {
+				handleRef.current = handle;
+			}
+			handleReady(handle);
+		});
+		return () => {
+			isCurrent = false;
+			if (handleRef != null && handleRef.current === handle) {
+				handleRef.current = null;
+			}
+			handleReady(null);
+			mounted.unmount();
+			portals.destroy();
+			link.detach(editor);
+		};
+		// One editor per page: the page view keys itself by who the page is, which a rename keeps
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	React.useEffect(() => {
+		link.setReadOnly(readOnly);
+		link.editor?.refresh();
+	}, [link, readOnly]);
+
+	return (
+		<>
+			<div ref={frameRef} className="relative">
+				<div
+					ref={rootRef}
+					data-ready={isReady ? '' : undefined}
+					data-code-wrap={isCodeWrapped ? '' : undefined}
+					className={cn(
+						'kioku-kernel',
+						isPart ? 'kioku-part' : 'min-h-[50vh]',
+						'duration-fast opacity-0 transition-opacity data-ready:opacity-100'
+					)}
+				/>
+				<BlockGutter chrome={chrome} />
+			</div>
+			<BlockMenu chrome={chrome} />
+			<SlashMenu slash={slash} />
+			<PasteMenu menu={pasteMenu} />
+			<SelectionToolbar toolbar={toolbar} LinkPicker={LinkPicker} />
+			<LinkCard card={linkCard} onOpenUrl={(url) => openLink('url', url)} />
+			<BlockPortalOutlet portals={portals} host={host} pagePath={path} readOnly={readOnly} />
+			<LinkSearchPopup search={linkSearch} isTemplate={isTemplate} />
+		</>
+	);
+};
+
+/** A page's text and what the editor asks of the page around it */
+export interface TKernelEditorProps {
+	initial: string;
+	path: string;
+	readOnly: boolean;
+	/**
+	 * A part of a page in review, such as the unchanged blocks between two changes: as tall as its text, and named
+	 * as a part to screen readers rather than as the page's text
+	 */
+	isPart?: boolean;
+	/** The part's text before a change, to mark what changed in it with `markChanges` */
+	before?: string;
+	/** Whether the page has `title:`, so its text's leading level-1 heading shows, see `TKernelEditorOptions` */
+	hasTitleKey?: boolean;
+	/** Decorates the changes from one document to the other, the review's `pageMarkDecorations` */
+	markChanges?: (before: ProseNode, after: ProseNode) => Decoration[];
+	/** The page's text, once typing pauses */
+	onChange: (markdown: string) => void;
+	/**
+	 * The engine refused a save again after the editor recovered, see `TKernelEditorOptions`; left out, it is told in
+	 * a toast
+	 */
+	onSaveRefused?: (error: unknown) => void;
+	/** The page's text on disk without frontmatter, for a save to recover from a refusal, see `TKernelEditorOptions` */
+	readText?: () => Promise<string | null>;
+	/** A `[[link]]` was clicked, with the link as written */
+	onOpenLink: (value: string) => void;
+	/**
+	 * ↑ or ← from the page's first line, or Backspace at its start: the title takes the caret, answering `false` when
+	 * the page has no title that can
+	 */
+	onLeaveTop?: () => boolean;
+	/** See `TBlockHost.watchLinkIcon` */
+	watchLinkIcon: TBlockHost['watchLinkIcon'];
+	/** Who last edited lines `from` to `to`, counted from 1, of the page's body as `body` */
+	lastEdit: (body: string, from: number, to: number) => Promise<TBlockEdit | null>;
+	/** Adds blocks' Markdown to the end of another page, see `TBlockChromeHost.moveTo` */
+	moveTo: (path: string, markdown: string) => Promise<TMoved>;
+	/** Set while the editor is ready */
+	handleRef?: React.RefObject<TKernelEditorHandle | null>;
+	/** Called with the handle once the editor is ready, and with `null` as it goes */
+	onReady?: (handle: TKernelEditorHandle | null) => void;
+	/**
+	 * Saves a file pasted, dropped or uploaded into the page and answers its `src`; left out, files can't be added
+	 */
+	addFile?: (file: File) => Promise<string | null>;
+	/** See `TBlockHost.openFile` */
+	openFile?: (src: string) => void;
+	/** See `TBlockHost.fileInfo` */
+	fileInfo?: (src: string) => Promise<TFileInfo | null>;
+	/** See `TBlockHost.linkPreview`; left out, pasted links offer no mention, bookmark or embed */
+	linkPreview?: (url: string, purpose: TPreviewFor, replacing?: string) => Promise<TLinkPreview>;
+	/** See `TBlockHost.videoPlayer` */
+	videoPlayer?: () => Promise<string | null>;
+	/** See `TKernelEditorOptions.linkForUrl` */
+	linkForUrl?: (url: string) => string | null;
+	/** The URL that loads an image written as `src` on this page; left out, `src` as written */
+	imageUrl?: (src: string) => string;
+	/** Shows a file the page links as `src` in Finder, as an image's Download does */
+	revealFile?: (src: string) => void;
+	/** The page is a template, where the mention menu's Today is the day a page is made from it */
+	isTemplate?: boolean;
+	/** What the page's open toggles are kept by on this device, such as its workspace and path; `path` when left out */
+	viewStateKey?: string;
+	/** The database module's view, for database view blocks */
+	DatabaseView?: TBlockHost['DatabaseView'];
+	/** The page search `[[` and `@` open */
+	LinkSearchPopup?: React.FC<{ search: TLinkSearch; isTemplate: boolean }>;
+	PagePicker?: React.FC<TPagePickerProps>;
+	/** The link field of selected text, which searches pages and takes a web address */
+	LinkPicker?: React.FC<TLinkPickerProps>;
+	/** See `TBlockChromeHost.createSubPage`; left out, `/page` can't make a page */
+	createSubPage?: TBlockChromeHost['createSubPage'];
+	/** See `TBlockChromeHost.createPageFrom`; left out, Turn into has no Page */
+	createPageFrom?: TBlockChromeHost['createPageFrom'];
+	/** See `TBlockChromeHost.onEscapeOut` */
+	onEscapeOut?: () => void;
+}
+
+export interface TKernelEditorHandle {
+	/** The text as last saved, `null` before the person changed anything */
+	currentText: () => string | null;
+	/** Focuses the editor with the caret at `at`, see `KernelEditorCx.focus`, and types `typed` there */
+	focus: (at: TFocusAt | null, typed?: string, isCaretBefore?: boolean) => void;
+	/** Where the caret is while the editor has focus, `null` otherwise */
+	caret: () => Exclude<TFocusAt, 'end' | 'top'> | null;
+	/** Waits until the changes typed so far are saved, as a flush before the page closes needs */
+	settle: () => Promise<void>;
+	/** Takes the page's text from disk without remounting, see `KernelEditorCx.receive` */
+	receive: (text: string) => Promise<TReceived>;
+	/** The page's headings as typed, see `KernelEditorCx.outline` */
+	outline: () => THeadingEntry[];
+	/** How many words the page has as typed */
+	words: () => number;
+	/** Calls `listener` after every change of the page's document; returns what stops it */
+	onDocChange: (listener: () => void) => () => void;
+	/** The element of the block at `pos`, such as a heading of `outline` */
+	blockElement: (pos: number) => HTMLElement | null;
+	/** Scrolls to the block at `pos`, opening the toggles it is in, without moving the caret */
+	reveal: (pos: number) => void;
+}
+
+export type { TFocusAt, TReceived } from './KernelEditorCx';
+export type { THeadingEntry } from './model/outline';
+
+const REGISTRY = new BlockRegistry(BUILT_IN_BLOCKS);
+const MENUS = new MenuCatalog(REGISTRY, BUILT_IN_INLINES);
+
+/** The page's editor once it is made, and whether it is read-only, for callbacks made before it */
+class EditorLink {
+	editor: KernelEditorCx | null = null;
+
+	constructor(public isReadOnly: boolean) {}
+
+	attach(editor: KernelEditorCx): void {
+		this.editor = editor;
+	}
+
+	detach(editor: KernelEditorCx): void {
+		if (this.editor === editor) {
+			this.editor = null;
+		}
+	}
+
+	setReadOnly(isReadOnly: boolean): void {
+		this.isReadOnly = isReadOnly;
+	}
+}
+
+const NoPagePicker: React.FC<TPagePickerProps> = () => null;
+const NoLinkPicker: React.FC<TLinkPickerProps> = () => null;
+const NoDatabaseView: TBlockHost['DatabaseView'] = () => null;
+const NoLinkSearchPopup: React.FC<{ search: TLinkSearch; isTemplate: boolean }> = () => null;

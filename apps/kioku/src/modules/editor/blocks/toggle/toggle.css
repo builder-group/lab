@@ -1,0 +1,29 @@
+/* Toggles: Notion's triangle, muted while the toggle holds nothing; closed ones hide their blocks */
+.kioku-kernel [data-kind='toggle'] > .kk-lead::before {
+	content: '';
+	width: 0;
+	height: 0;
+	border-top: 5px solid transparent;
+	border-bottom: 5px solid transparent;
+	border-left: 8px solid currentColor;
+	transition: rotate var(--duration-base) ease-out;
+}
+
+.kioku-kernel [data-kind='toggle'][data-open] > .kk-lead::before {
+	rotate: 90deg;
+}
+
+.kioku-kernel [data-kind='toggle'][data-empty] > .kk-lead {
+	opacity: 0.5;
+}
+
+.kioku-kernel [data-kind='toggle']:not([data-open]) > .kk-content > .kk-group {
+	display: none;
+}
+
+/* A filled toggle's background reaches 4px past its triangle and its text */
+.kioku-kernel .ProseMirror .kioku-toggle[data-background] {
+	margin-inline: -4px;
+	padding-inline: 4px;
+	border-radius: var(--radius-handle);
+}

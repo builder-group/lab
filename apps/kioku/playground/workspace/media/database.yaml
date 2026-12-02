@@ -1,0 +1,30 @@
+title: Media
+properties:
+  - name: Medium
+    type: select
+    options: [Book, Podcast, Article, Video]
+  - name: Priority
+    type: select
+    options: [High, Medium, Low]
+  - name: Status
+    type: status
+    options:
+      - { name: To consume, group: todo }
+      - { name: Consuming, group: doing }
+      - { name: Done, group: done }
+  - name: Link
+    type: url
+  - name: People
+    type: relation
+    database: People
+    reverse: Media
+  - name: Knowledge Lab
+    type: relation
+    database: knowledge-lab
+    reverse: Media
+
+views:
+  - name: To consume
+    filter:
+      - property: Status
+        in_group: todo

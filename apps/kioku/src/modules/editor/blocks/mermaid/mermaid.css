@@ -1,0 +1,98 @@
+/* Mermaid: code's card, see code.css, with a 32px header over the diagram centered on the panel */
+.kioku-kernel .ProseMirror .kioku-source > .kk-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: 32px;
+	padding: 0 6px 0 12px;
+	border-bottom: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
+	user-select: none;
+}
+
+.kioku-kernel .kioku-source[data-type='mermaid'] > .kk-content > .kioku-source-code {
+	border-bottom: 0.5px solid color-mix(in oklab, var(--base-content) 9%, transparent);
+}
+
+.kioku-kernel .ProseMirror .kioku-mermaid-diagram {
+	display: flex;
+	justify-content: center;
+	padding: 12px;
+	overflow-x: auto;
+}
+
+.kioku-kernel .ProseMirror .kioku-mermaid-diagram > div {
+	width: 100%;
+}
+
+/* Scaled down to the column and to 360px high, keeping its proportions; Expand shows it at full size */
+.kioku-kernel .ProseMirror .kioku-mermaid-diagram svg {
+	display: block;
+	max-width: 100%;
+	height: auto;
+	max-height: 360px;
+	margin: 0 auto;
+}
+
+.kioku-kernel .ProseMirror .kioku-mermaid-diagram pre[data-pending],
+.kioku-kernel .ProseMirror .kioku-mermaid-error pre {
+	width: 100%;
+	margin: 0;
+	padding: 0;
+	background: none;
+	color: var(--muted);
+	font-family: var(--font-mono);
+	font-size: var(--content-code);
+	line-height: 1.5;
+	white-space: pre-wrap;
+}
+
+.kioku-kernel .ProseMirror .kioku-mermaid-error {
+	padding: 8px 12px 10px;
+}
+
+.kioku-kernel .ProseMirror .kioku-mermaid-error p {
+	margin: 0 0 6px;
+	overflow: hidden;
+	color: var(--muted);
+	font-size: var(--content-meta);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.kioku-kernel .ProseMirror .kioku-mermaid-error pre {
+	color: var(--base-content);
+}
+
+.kioku-kernel .ProseMirror .kioku-mermaid-empty {
+	margin: 0;
+	padding: 12px;
+	color: var(--subtle);
+	font-size: var(--content-code);
+	text-align: center;
+}
+
+/* Hairline outlines on nodes, notes and groups */
+:is(.kioku-mermaid-diagram, .kioku-mermaid-stage)
+	svg
+	:is(.node rect, .node polygon, .node circle, .node path, rect.actor, rect.note, .cluster rect) {
+	stroke-width: 0.5px;
+}
+
+/* WebKit doesn't pass a text's baseline on to its spans, which left Mermaid's labels above the middle of their boxes */
+:is(.kioku-mermaid-diagram, .kioku-mermaid-stage) svg text[dominant-baseline='central'] > tspan {
+	dominant-baseline: central;
+}
+
+/* Expanded, the diagram fills the dialog at its own proportions */
+.kioku-mermaid-stage :is(.kioku-mermaid, .kioku-mermaid-diagram, .kioku-mermaid-diagram > div) {
+	width: 100%;
+	height: 100%;
+}
+
+.kioku-mermaid-stage svg {
+	display: block;
+	width: 100%;
+	height: 100%;
+	/* Mermaid caps its width inline at the diagram's own size */
+	max-width: none !important;
+}

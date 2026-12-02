@@ -1,0 +1,146 @@
+/**
+ * The design rules: sizes, radii and layers come from the scales in `src/styles.css`, so surfaces built by different
+ * hands keep to one set of values.
+ *
+ * - `design/no-raw-px`: a Tailwind class with a size in pixels, such as `w-[256px]` or `text-[13px]`, in a string of
+ *   the window's code. Sizes come from the scales, `w-(--w-menu)` or `text-sm`. Hairlines and insets under 2px, such
+ *   as `border-[0.5px]`, are fine.
+ * - `design/no-raw-z-index`: a layer by number, `z-[600]` or `zIndex: 600`. The window's layers are the `--z-*`
+ *   scale, `z-(--z-popup)`; small steps up to 5, `z-[2]`, stack things inside one part.
+ * - `design/css-tokens`: the same in the CSS files: a `font-size` or `border-radius` in pixels and a `z-index` above
+ *   5. A token's own definition, `--text-base: 14px`, is where the value belongs. Spacing and the geometry of one
+ *   block, such as Notion's room above a heading, have no scale and stay in pixels.
+ *
+ * A value that belongs to one place, such as a popover arrow's offset or YouTube's play button, disables the rule on
+ * its line with the reason.
+ */
+const RAW_PX =
+	/(?:^|[\s:'"`!(-])-?(?:w|h|size|min-w|max-w|min-h|max-h|text|leading|rounded(?:-[a-z]+)?|p[xytrbl]?|m[xytrbl]?|gap(?:-[xy])?|top|right|bottom|left|inset(?:-[xy])?)-\[-?(?:[2-9]|\d{2,})(?:\.\d+)?px\]/;
+
+// The highest step a part may use for its own stacking, see `--z-*` in src/styles.css
+const LOCAL_Z_MAX = 5;
+const RAW_Z = /(?:^|[\s:'"`!(])z-\[(\d+)\]/;
+
+const noRawPx = {
+	meta: {
+		type: 'suggestion',
+		docs: {
+			description:
+				'Use a size from the design scales in styles.css instead of a Tailwind class in pixels'
+		},
+		messages: {
+			rawPx:
+				'Use a token from src/styles.css, such as `w-(--w-menu)` or `text-sm`, instead of `{{ match }}`.'
+		},
+		schema: []
+	},
+	create(context) {
+		const check = (node, text) => {
+			const match = RAW_PX.exec(text);
+			if (match != null) {
+				context.report({ node, messageId: 'rawPx', data: { match: match[0].trim() } });
+			}
+		};
+		return {
+			Literal(node) {
+				if (typeof node.value === 'string') {
+					check(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				check(node, node.value.raw);
+			}
+		};
+	}
+};
+
+const noRawZIndex = {
+	meta: {
+		type: 'suggestion',
+		docs: { description: 'Use a layer from the `--z-*` scale in styles.css instead of a number' },
+		messages: {
+			rawZ: 'Use a layer from src/styles.css, such as `z-(--z-popup)`, instead of `{{ match }}`.'
+		},
+		schema: []
+	},
+	create(context) {
+		const check = (node, text) => {
+			const match = RAW_Z.exec(text);
+			if (match != null && Number(match[1]) > LOCAL_Z_MAX) {
+				context.report({ node, messageId: 'rawZ', data: { match: match[0].trim() } });
+			}
+		};
+		return {
+			Literal(node) {
+				if (typeof node.value === 'string') {
+					check(node, node.value);
+				}
+			},
+			TemplateElement(node) {
+				check(node, node.value.raw);
+			},
+			// `style={{ zIndex: 600 }}`
+			Property(node) {
+				const key = node.key.type === 'Identifier' ? node.key.name : node.key.value;
+				if (
+					key === 'zIndex' &&
+					node.value.type === 'Literal' &&
+					typeof node.value.value === 'number' &&
+					node.value.value > LOCAL_Z_MAX
+				) {
+					context.report({
+						node,
+						messageId: 'rawZ',
+						data: { match: `zIndex: ${node.value.value}` }
+					});
+				}
+			}
+		};
+	}
+};
+
+// A length in pixels of 2 or more; a hairline, `0.5px`, and `1px` are fine
+const CSS_PX = /(?<![\w.-])(?:[2-9]|\d{2,})(?:\.\d+)?px\b/;
+const CSS_RADIUS = /^border(?:-[a-z]+)*-radius$/;
+
+const cssTokens = {
+	meta: {
+		type: 'suggestion',
+		docs: {
+			description:
+				'Use the type scale, radii and layers of styles.css in CSS instead of pixels and numbers'
+		},
+		messages: {
+			fontSize:
+				'Use a type size from src/styles.css, such as `var(--text-sm)` or `var(--content-meta)`, instead of `{{ value }}`.',
+			radius:
+				'Use a radius from src/styles.css, such as `var(--radius-card)`, instead of `{{ value }}`.',
+			zIndex:
+				'Use a layer from src/styles.css, such as `var(--z-popup)`, instead of `{{ value }}`, or a step up to 5 inside one part.'
+		},
+		schema: []
+	},
+	create(context) {
+		return {
+			Declaration(node) {
+				const property = node.property.toLowerCase();
+				// A token's own definition
+				if (property.startsWith('--')) {
+					return;
+				}
+				const value = context.sourceCode.getText(node.value).trim();
+				if (property === 'font-size' && CSS_PX.test(value)) {
+					context.report({ node, messageId: 'fontSize', data: { value } });
+				} else if (CSS_RADIUS.test(property) && CSS_PX.test(value)) {
+					context.report({ node, messageId: 'radius', data: { value } });
+				} else if (property === 'z-index' && /^\d+$/.test(value) && Number(value) > LOCAL_Z_MAX) {
+					context.report({ node, messageId: 'zIndex', data: { value } });
+				}
+			}
+		};
+	}
+};
+
+export const designPlugin = {
+	rules: { 'no-raw-px': noRawPx, 'no-raw-z-index': noRawZIndex, 'css-tokens': cssTokens }
+};

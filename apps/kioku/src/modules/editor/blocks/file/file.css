@@ -1,0 +1,89 @@
+/*
+ * A file, Notion's row: its icon by kind, red for a PDF, its name, then its size in muted 12px, tinted on hover,
+ * with the hover toolbar centered on its right. A file too large for GitHub says so in a quiet note after its size.
+ */
+.kioku-kernel .kk-file {
+	padding-block: 4px;
+}
+
+.kioku-kernel .kioku-file-box {
+	width: 100%;
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 36px;
+	padding: 4px 6px 4px 4px;
+	border-radius: var(--radius-handle);
+	color: var(--base-content);
+	text-align: left;
+	transition: background-color 100ms;
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row:hover,
+.kioku-kernel .ProseMirror .kioku-file-frame:has(.kioku-block-toolbar:hover) .kioku-file-row {
+	background: color-mix(in oklab, var(--base-content) 6%, transparent);
+}
+
+.kioku-kernel .ProseMirror .kioku-file-row:focus-visible {
+	@apply outline-ring-inset;
+}
+
+.kioku-kernel .kioku-file-icon {
+	width: var(--icon-lg);
+	height: var(--icon-lg);
+	flex-shrink: 0;
+	color: var(--muted);
+	stroke-width: 1.5;
+}
+
+.kioku-kernel .kioku-file-row[data-kind='pdf'] .kioku-file-icon {
+	color: var(--content-red);
+}
+
+.kioku-kernel .kioku-file-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.kioku-kernel .kioku-file-size {
+	flex-shrink: 0;
+	color: var(--subtle);
+	font-size: var(--content-meta);
+	line-height: var(--content-meta-line);
+}
+
+.kioku-kernel .kioku-file-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	overflow: hidden;
+	color: var(--subtle);
+	font-size: var(--content-meta);
+	line-height: var(--content-meta-line);
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.kioku-kernel .kioku-file-badge svg {
+	width: var(--icon-sm);
+	height: var(--icon-sm);
+	flex-shrink: 0;
+	color: var(--warning-ink);
+}
+
+/* The toolbar sits centered on the row's right, over the end of a long name */
+.kioku-kernel .kioku-file-frame .kioku-block-toolbar {
+	top: 50%;
+	transform: translateY(-50%);
+}
+
+.kioku-kernel .kioku-file-box .kioku-media-caption {
+	padding-left: 4px;
+}

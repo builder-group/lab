@@ -1,0 +1,853 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "content": [
+          {
+            "span": [
+              2,
+              13
+            ],
+            "text": "Heading one",
+            "type": "text"
+          }
+        ],
+        "level": 1,
+        "span": [
+          0,
+          13
+        ],
+        "type": "heading"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              18,
+              26
+            ],
+            "text": "Heading ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  27,
+                  30
+                ],
+                "text": "two",
+                "type": "text"
+              }
+            ],
+            "span": [
+              26,
+              31
+            ],
+            "type": "emph"
+          }
+        ],
+        "level": 2,
+        "span": [
+          15,
+          34
+        ],
+        "type": "heading"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              36,
+              50
+            ],
+            "text": "Setext heading",
+            "type": "text"
+          }
+        ],
+        "level": 1,
+        "setext": true,
+        "span": [
+          36,
+          65
+        ],
+        "type": "heading"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              67,
+              80
+            ],
+            "text": "Second setext",
+            "type": "text"
+          }
+        ],
+        "level": 2,
+        "setext": true,
+        "span": [
+          67,
+          94
+        ],
+        "type": "heading"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              96,
+              113
+            ],
+            "text": "A paragraph with ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  114,
+                  122
+                ],
+                "text": "emphasis",
+                "type": "text"
+              }
+            ],
+            "span": [
+              113,
+              123
+            ],
+            "type": "emph"
+          },
+          {
+            "span": [
+              123,
+              125
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  126,
+                  137
+                ],
+                "text": "underscores",
+                "type": "text"
+              }
+            ],
+            "span": [
+              125,
+              138
+            ],
+            "type": "emph"
+          },
+          {
+            "span": [
+              138,
+              140
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  142,
+                  148
+                ],
+                "text": "strong",
+                "type": "text"
+              }
+            ],
+            "span": [
+              140,
+              150
+            ],
+            "type": "strong"
+          },
+          {
+            "span": [
+              150,
+              152
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  154,
+                  160
+                ],
+                "text": "strike",
+                "type": "text"
+              }
+            ],
+            "span": [
+              152,
+              162
+            ],
+            "type": "strike"
+          },
+          {
+            "span": [
+              162,
+              164
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "span": [
+              164,
+              170
+            ],
+            "text": "code",
+            "type": "code"
+          },
+          {
+            "span": [
+              170,
+              175
+            ],
+            "text": ", and",
+            "type": "text"
+          },
+          {
+            "span": [
+              175,
+              176
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              176,
+              210
+            ],
+            "text": "a soft break. A hard break follows",
+            "type": "text"
+          },
+          {
+            "span": [
+              210,
+              213
+            ],
+            "type": "line_break"
+          },
+          {
+            "span": [
+              213,
+              242
+            ],
+            "text": "after two spaces, and another",
+            "type": "text"
+          },
+          {
+            "span": [
+              242,
+              244
+            ],
+            "type": "line_break"
+          },
+          {
+            "span": [
+              244,
+              262
+            ],
+            "text": "after a backslash.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          96,
+          262
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              264,
+              341
+            ],
+            "text": "Escapes stay text: *not emphasis*, [not a link], `not code`, # and \\.",
+            "type": "text"
+          },
+          {
+            "span": [
+              341,
+              342
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              342,
+              418
+            ],
+            "text": "Entities: & © # 🌱 café and &unknown; as written.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          264,
+          418
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              420,
+              427
+            ],
+            "text": "Links: ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  428,
+                  434
+                ],
+                "text": "inline",
+                "type": "text"
+              }
+            ],
+            "span": [
+              427,
+              464
+            ],
+            "title": "Title",
+            "type": "link",
+            "url": "https://example.com"
+          },
+          {
+            "span": [
+              464,
+              466
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  467,
+                  476
+                ],
+                "text": "reference",
+                "type": "text"
+              }
+            ],
+            "span": [
+              466,
+              482
+            ],
+            "type": "link",
+            "url": "https://example.com/ref"
+          },
+          {
+            "span": [
+              482,
+              484
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  485,
+                  494
+                ],
+                "text": "collapsed",
+                "type": "text"
+              }
+            ],
+            "span": [
+              484,
+              497
+            ],
+            "type": "link",
+            "url": "https://example.com/collapsed"
+          },
+          {
+            "span": [
+              497,
+              498
+            ],
+            "text": ",",
+            "type": "text"
+          },
+          {
+            "span": [
+              498,
+              499
+            ],
+            "type": "soft_break"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  500,
+                  508
+                ],
+                "text": "shortcut",
+                "type": "text"
+              }
+            ],
+            "span": [
+              499,
+              509
+            ],
+            "type": "link",
+            "url": "https://example.com/shortcut"
+          },
+          {
+            "span": [
+              509,
+              511
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "autolink": true,
+            "children": [
+              {
+                "span": [
+                  512,
+                  532
+                ],
+                "text": "https://auto.example",
+                "type": "text"
+              }
+            ],
+            "span": [
+              511,
+              533
+            ],
+            "type": "link",
+            "url": "https://auto.example"
+          },
+          {
+            "span": [
+              533,
+              535
+            ],
+            "text": ", ",
+            "type": "text"
+          },
+          {
+            "autolink": true,
+            "children": [
+              {
+                "span": [
+                  535,
+                  550
+                ],
+                "text": "www.example.com",
+                "type": "text"
+              }
+            ],
+            "span": [
+              535,
+              550
+            ],
+            "type": "link",
+            "url": "http://www.example.com"
+          },
+          {
+            "span": [
+              550,
+              555
+            ],
+            "text": " and ",
+            "type": "text"
+          },
+          {
+            "autolink": true,
+            "children": [
+              {
+                "span": [
+                  555,
+                  571
+                ],
+                "text": "mail@example.com",
+                "type": "text"
+              }
+            ],
+            "span": [
+              555,
+              571
+            ],
+            "type": "link",
+            "url": "mailto:mail@example.com"
+          },
+          {
+            "span": [
+              571,
+              572
+            ],
+            "text": ".",
+            "type": "text"
+          },
+          {
+            "span": [
+              572,
+              573
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              573,
+              581
+            ],
+            "text": "Images: ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  583,
+                  587
+                ],
+                "text": "alt ",
+                "type": "text"
+              },
+              {
+                "children": [
+                  {
+                    "span": [
+                      588,
+                      592
+                    ],
+                    "text": "text",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  587,
+                  593
+                ],
+                "type": "emph"
+              }
+            ],
+            "span": [
+              581,
+              613
+            ],
+            "title": "Photo",
+            "type": "image",
+            "url": "photo.png"
+          },
+          {
+            "span": [
+              613,
+              618
+            ],
+            "text": " and ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  620,
+                  629
+                ],
+                "text": "ref image",
+                "type": "text"
+              }
+            ],
+            "span": [
+              618,
+              635
+            ],
+            "type": "image",
+            "url": "https://example.com/ref"
+          },
+          {
+            "span": [
+              635,
+              636
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          420,
+          636
+        ],
+        "type": "paragraph"
+      },
+      {
+        "span": [
+          638,
+          668
+        ],
+        "text": "[ref]: https://example.com/ref",
+        "type": "definition"
+      },
+      {
+        "span": [
+          669,
+          711
+        ],
+        "text": "[collapsed]: https://example.com/collapsed",
+        "type": "definition"
+      },
+      {
+        "span": [
+          712,
+          752
+        ],
+        "text": "[shortcut]: https://example.com/shortcut",
+        "type": "definition"
+      },
+      {
+        "span": [
+          754,
+          757
+        ],
+        "type": "rule"
+      },
+      {
+        "span": [
+          759,
+          762
+        ],
+        "type": "rule"
+      },
+      {
+        "fenced": false,
+        "source": [
+          768,
+          804
+        ],
+        "span": [
+          768,
+          804
+        ],
+        "text": "indented code\n  keeps its indent\n",
+        "type": "code"
+      },
+      {
+        "span": [
+          806,
+          846
+        ],
+        "text": "<div class=\"note\">\nRaw HTML block\n</div>",
+        "type": "html"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              848,
+              855
+            ],
+            "text": "Inline ",
+            "type": "text"
+          },
+          {
+            "span": [
+              855,
+              861
+            ],
+            "text": "<span>",
+            "type": "html"
+          },
+          {
+            "span": [
+              861,
+              865
+            ],
+            "text": "html",
+            "type": "text"
+          },
+          {
+            "span": [
+              865,
+              872
+            ],
+            "text": "</span>",
+            "type": "html"
+          },
+          {
+            "span": [
+              872,
+              877
+            ],
+            "text": " and ",
+            "type": "text"
+          },
+          {
+            "span": [
+              877,
+              881
+            ],
+            "text": "<br>",
+            "type": "html"
+          },
+          {
+            "span": [
+              881,
+              899
+            ],
+            "text": " stay as written. ",
+            "type": "text"
+          },
+          {
+            "span": [
+              899,
+              917
+            ],
+            "text": "<!-- a comment -->",
+            "type": "html"
+          }
+        ],
+        "span": [
+          848,
+          917
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              919,
+              934
+            ],
+            "text": "Emphasis across",
+            "type": "text"
+          },
+          {
+            "span": [
+              934,
+              935
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              935,
+              941
+            ],
+            "text": "lines ",
+            "type": "text"
+          },
+          {
+            "children": [
+              {
+                "span": [
+                  942,
+                  953
+                ],
+                "text": "starts here",
+                "type": "text"
+              },
+              {
+                "span": [
+                  953,
+                  954
+                ],
+                "type": "soft_break"
+              },
+              {
+                "span": [
+                  954,
+                  967
+                ],
+                "text": "and ends here",
+                "type": "text"
+              }
+            ],
+            "span": [
+              941,
+              968
+            ],
+            "type": "emph"
+          },
+          {
+            "span": [
+              968,
+              969
+            ],
+            "text": ".",
+            "type": "text"
+          }
+        ],
+        "span": [
+          919,
+          969
+        ],
+        "type": "paragraph"
+      }
+    ],
+    "leading_heading": {
+      "span": [
+        0,
+        13
+      ],
+      "text": "Heading one"
+    }
+  },
+  "extract": {
+    "containers": [],
+    "dates": [],
+    "fences": [],
+    "headings": [
+      {
+        "level": 1,
+        "span": [
+          0,
+          13
+        ],
+        "text": "Heading one"
+      },
+      {
+        "level": 2,
+        "span": [
+          15,
+          34
+        ],
+        "text": "Heading two"
+      },
+      {
+        "level": 1,
+        "span": [
+          36,
+          65
+        ],
+        "text": "Setext heading"
+      },
+      {
+        "level": 2,
+        "span": [
+          67,
+          94
+        ],
+        "text": "Second setext"
+      }
+    ],
+    "links": []
+  }
+}

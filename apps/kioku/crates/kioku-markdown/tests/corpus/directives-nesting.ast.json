@@ -1,0 +1,471 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "content": [
+          {
+            "span": [
+              0,
+              113
+            ],
+            "text": "Containers nest by their colons. A closing line closes the outermost open container with as many colons or fewer,",
+            "type": "text"
+          },
+          {
+            "span": [
+              113,
+              114
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              114,
+              145
+            ],
+            "text": "with everything open inside it.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          0,
+          145
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              147,
+              169
+            ],
+            "text": "Same count: the first ",
+            "type": "text"
+          },
+          {
+            "span": [
+              169,
+              174
+            ],
+            "text": ":::",
+            "type": "code"
+          },
+          {
+            "span": [
+              174,
+              232
+            ],
+            "text": " closes A and B, so \"More of A\" follows A, and the second ",
+            "type": "text"
+          },
+          {
+            "span": [
+              232,
+              237
+            ],
+            "text": ":::",
+            "type": "code"
+          },
+          {
+            "span": [
+              237,
+              253
+            ],
+            "text": " closes nothing.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          147,
+          253
+        ],
+        "type": "paragraph"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      279,
+                      283
+                    ],
+                    "text": "Deep",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  279,
+                  283
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "closed": false,
+            "fence": 3,
+            "name": "toggle",
+            "span": [
+              267,
+              283
+            ],
+            "title": {
+              "content": [
+                {
+                  "span": [
+                    277,
+                    278
+                  ],
+                  "text": "B",
+                  "type": "text"
+                }
+              ],
+              "span": [
+                277,
+                278
+              ]
+            },
+            "type": "container"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          255,
+          287
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                265,
+                266
+              ],
+              "text": "A",
+              "type": "text"
+            }
+          ],
+          "span": [
+            265,
+            266
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              288,
+              297
+            ],
+            "text": "More of A",
+            "type": "text"
+          },
+          {
+            "span": [
+              297,
+              298
+            ],
+            "type": "soft_break"
+          },
+          {
+            "span": [
+              298,
+              301
+            ],
+            "text": ":::",
+            "type": "text"
+          }
+        ],
+        "span": [
+          288,
+          301
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              303,
+              308
+            ],
+            "text": "After",
+            "type": "text"
+          }
+        ],
+        "span": [
+          303,
+          308
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              310,
+              352
+            ],
+            "text": "The inner line longer than the outer one: ",
+            "type": "text"
+          },
+          {
+            "span": [
+              352,
+              358
+            ],
+            "text": "::::",
+            "type": "code"
+          },
+          {
+            "span": [
+              358,
+              398
+            ],
+            "text": " closes the columns and the column, and ",
+            "type": "text"
+          },
+          {
+            "span": [
+              398,
+              403
+            ],
+            "text": ":::",
+            "type": "code"
+          },
+          {
+            "span": [
+              403,
+              419
+            ],
+            "text": " closes nothing.",
+            "type": "text"
+          }
+        ],
+        "span": [
+          310,
+          419
+        ],
+        "type": "paragraph"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      443,
+                      447
+                    ],
+                    "text": "Left",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  443,
+                  447
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "closed": false,
+            "fence": 4,
+            "name": "column",
+            "span": [
+              432,
+              447
+            ],
+            "type": "container"
+          }
+        ],
+        "closed": true,
+        "fence": 3,
+        "name": "columns",
+        "span": [
+          421,
+          452
+        ],
+        "type": "container"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              453,
+              456
+            ],
+            "text": ":::",
+            "type": "text"
+          }
+        ],
+        "span": [
+          453,
+          456
+        ],
+        "type": "paragraph"
+      },
+      {
+        "content": [
+          {
+            "span": [
+              458,
+              540
+            ],
+            "text": "One space between the colons and the identity is read too, so this is a container ",
+            "type": "text"
+          },
+          {
+            "span": [
+              540,
+              545
+            ],
+            "text": "not",
+            "type": "code"
+          },
+          {
+            "span": [
+              545,
+              562
+            ],
+            "text": " titled \"a name\":",
+            "type": "text"
+          }
+        ],
+        "span": [
+          458,
+          562
+        ],
+        "type": "paragraph"
+      },
+      {
+        "children": [],
+        "closed": true,
+        "fence": 3,
+        "name": "not",
+        "span": [
+          564,
+          583
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                572,
+                578
+              ],
+              "text": "a name",
+              "type": "text"
+            }
+          ],
+          "span": [
+            572,
+            578
+          ]
+        },
+        "type": "container"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  615,
+                  642
+                ],
+                "text": "runs to the end of the page",
+                "type": "text"
+              }
+            ],
+            "span": [
+              615,
+              642
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "closed": false,
+        "fence": 3,
+        "name": "toggle",
+        "span": [
+          585,
+          642
+        ],
+        "title": {
+          "content": [
+            {
+              "span": [
+                595,
+                614
+              ],
+              "text": "Unclosed at the end",
+              "type": "text"
+            }
+          ],
+          "span": [
+            595,
+            614
+          ]
+        },
+        "type": "container"
+      }
+    ]
+  },
+  "extract": {
+    "containers": [
+      {
+        "name": "toggle",
+        "span": [
+          255,
+          287
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          267,
+          283
+        ]
+      },
+      {
+        "name": "columns",
+        "span": [
+          421,
+          452
+        ]
+      },
+      {
+        "name": "column",
+        "span": [
+          432,
+          447
+        ]
+      },
+      {
+        "name": "not",
+        "span": [
+          564,
+          583
+        ]
+      },
+      {
+        "name": "toggle",
+        "span": [
+          585,
+          642
+        ]
+      }
+    ],
+    "dates": [],
+    "fences": [],
+    "headings": [],
+    "links": []
+  }
+}

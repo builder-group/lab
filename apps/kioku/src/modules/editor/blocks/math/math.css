@@ -1,0 +1,112 @@
+/* Display math: centered, scrolling sideways when wide */
+.kioku-kernel .ProseMirror .kioku-math-display {
+	display: block;
+	overflow: auto hidden;
+	text-align: center;
+}
+
+.kioku-kernel .ProseMirror .kioku-math-display .katex-display {
+	margin: 0;
+}
+
+.kioku-kernel .ProseMirror .kioku-source-preview :is(pre, code)[data-math-pending] {
+	margin: 0;
+	padding: 0;
+	background: none;
+	color: var(--subtle);
+	font-family: var(--font-mono);
+	font-size: var(--content-code);
+	line-height: 1.5;
+	text-align: center;
+	white-space: pre-wrap;
+}
+
+.kioku-kernel .ProseMirror .kioku-math-empty {
+	display: block;
+	padding: 8px 12px;
+	border-radius: var(--radius-card);
+	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+	color: var(--subtle);
+	font-size: var(--content-code);
+}
+
+/*
+ * An equation, Notion's: centered on an 8px-padded box at rest, the pointer saying it opens. Its TeX is edited in a
+ * popover under it, a monospace field on the tinted surface with Done on the right, while the box takes the
+ * hover tint and the equation follows the typing.
+ */
+.kioku-kernel .kioku-source[data-source='popover'] {
+	padding-block: 8px;
+}
+
+.kioku-kernel
+	.kioku-source[data-source='popover']
+	> .kioku-source-preview:not(:has(> .kioku-media-empty)) {
+	padding: 4px 8px;
+	border-radius: var(--radius-card);
+	cursor: pointer;
+}
+
+.kioku-kernel .kioku-source[data-source='popover'] .kioku-math-display {
+	padding-block: 12px;
+	font-size: 1.21em;
+}
+
+/* Open only while the page has focus, so a caret left in the TeX, as at the page's start, never covers the page */
+.kioku-kernel
+	.ProseMirror:not(.ProseMirror-focused)
+	.kioku-source[data-source='popover']
+	> .kk-content {
+	display: none;
+}
+
+.kioku-kernel .ProseMirror-focused .kioku-source[data-source='popover'][data-editing] {
+	z-index: 3;
+}
+
+.kioku-kernel
+	.ProseMirror-focused
+	.kioku-source[data-source='popover'][data-editing]
+	> .kioku-source-preview {
+	background: color-mix(in oklab, var(--base-content) 7%, transparent);
+}
+
+.kioku-kernel .kioku-source[data-source='popover'] > .kk-content {
+	position: absolute;
+	top: calc(100% - 4px);
+	left: 0;
+	width: min(var(--w-popover), 100%);
+	padding: 8px 84px 8px 10px;
+	border: 0.5px solid color-mix(in oklab, var(--base-content) 13%, transparent);
+	border-radius: var(--radius-overlay);
+	background: var(--overlay);
+	box-shadow: var(--sh-overlay);
+}
+
+.kioku-kernel .ProseMirror .kioku-source[data-source='popover'] > .kk-content > .kioku-source-code {
+	max-height: 40vh;
+	margin: 0;
+	padding: 3px 6px;
+	border: 0;
+	border-radius: var(--radius-button);
+	background: var(--base-300);
+	overflow: auto;
+}
+
+.kioku-kernel .ProseMirror .kioku-source[data-source='popover'] .kioku-source-code code {
+	font-size: var(--content-code);
+	white-space: pre-wrap;
+}
+
+/* Done sits inside the popover's right padding, on the field's first line */
+.kioku-kernel .kioku-source-done {
+	position: absolute;
+	top: calc(100% - 4px + 10px);
+	left: calc(min(var(--w-popover), 100%) - 76px);
+	z-index: 1;
+	display: none;
+}
+
+.kioku-kernel .ProseMirror-focused .kioku-source[data-editing] .kioku-source-done {
+	display: inline-flex;
+}

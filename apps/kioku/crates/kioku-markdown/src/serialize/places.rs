@@ -1,0 +1,171 @@
+//! What [`serialize`](crate::serialize) checks of the spans it is given and of the places it answers, so an editor
+//! that keeps the answer's spans never holds one its next save is refused for:
+//!
+//! - **Origins.** A block and a block inside it can't both have been read as the same block of the page, so an
+//!   edit tree naming one block's span at two depths is refused before anything is written.
+//! - **Places.** The answer's spans are what [`parse`](crate::parse) reads from the output, in the edit tree's
+//!   shape: a block at each place that isn't empty, a table's rows, and a written row's cells.
+
+use crate::ast::{Block, BlockKind, Document, Row, Span};
+use crate::edit::{EditBlock, EditKind};
+use crate::error::{NodeKind, SerializeError};
+
+use super::{Output, Placed};
+
+/// Refuses an edit tree in which a block names the same origin as a block it is in
+pub(super) fn check_origins(blocks: &[EditBlock]) -> Result<(), SerializeError> {
+    origins_within(blocks, &mut Vec::new())
+}
+
+fn origins_within(blocks: &[EditBlock], outer: &mut Vec<Span>) -> Result<(), SerializeError> {
+    for block in blocks {
+        let (span, children) = match block {
+            EditBlock::Keep(keep) => (Some(keep.span), None),
+            EditBlock::Node(node) => (node.span, holds(&node.kind)),
+        };
+        if let Some(span) = span {
+            if outer.contains(&span) {
+                return Err(SerializeError::NestedOrigin { span });
+            }
+        }
+        if let Some(children) = children {
+            outer.extend(span);
+            origins_within(children, outer)?;
+            if span.is_some() {
+                outer.pop();
+            }
+        }
+    }
+    Ok(())
+}
+
+fn holds(kind: &EditKind) -> Option<&[EditBlock]> {
+    match kind {
+        EditKind::Item { children, .. }
+        | EditKind::Quote { children, .. }
+        | EditKind::Callout { children, .. }
+        | EditKind::Container { children, .. } => Some(children),
+        _ => None,
+    }
+}
+
+/// Refuses an answer whose places aren't the blocks, rows and cells `after`, the output's parse, reads
+pub(super) fn check_places(output: &Output, after: &Document) -> Result<(), SerializeError> {
+    let frontmatter = after.frontmatter.as_ref().map(|f| f.span);
+    if output.frontmatter != frontmatter {
+        let span = output.frontmatter.or(frontmatter).unwrap_or_default();
+        return Err(misplaced(NodeKind::Frontmatter, span));
+    }
+    blocks(&output.blocks, &after.blocks)
+}
+
+fn blocks(placed: &[Placed], blocks: &[Block]) -> Result<(), SerializeError> {
+    // Empty paragraphs write nothing, and are placed at an empty span where they would be
+    let mut placed = placed.iter().filter(|p| !p.span.is_empty());
+    for block in blocks {
+        let place = placed
+            .next()
+            .ok_or_else(|| misplaced(NodeKind::Block, block.span))?;
+        if place.span != block.span {
+            return Err(misplaced(NodeKind::Block, place.span));
+        }
+        match &block.kind {
+            BlockKind::Table { rows: read, .. } => self::rows(&place.children, read)?,
+            _ => self::blocks(&place.children, block.children())?,
+        }
+    }
+    match placed.next() {
+        Some(extra) => Err(misplaced(NodeKind::Block, extra.span)),
+        None => Ok(()),
+    }
+}
+
+fn rows(placed: &[Placed], rows: &[Row]) -> Result<(), SerializeError> {
+    if placed.len() != rows.len() {
+        let span = placed.get(rows.len()).map_or_else(
+            || rows.get(placed.len()).map(|r| r.span).unwrap_or_default(),
+            |p| p.span,
+        );
+        return Err(misplaced(NodeKind::TableRow, span));
+    }
+    for (place, row) in placed.iter().zip(rows) {
+        if place.span != row.span {
+            return Err(misplaced(NodeKind::TableRow, place.span));
+        }
+        // A copied row's cells move with it and aren't placed; a written row's are
+        let is_same = place.children.is_empty()
+            || place
+                .children
+                .iter()
+                .map(|c| c.span)
+                .eq(row.cells.iter().map(|c| c.span));
+        if !is_same {
+            return Err(misplaced(NodeKind::TableCell, place.span));
+        }
+    }
+    Ok(())
+}
+
+fn misplaced(node: NodeKind, span: Span) -> SerializeError {
+    SerializeError::Misplaced { node, span }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::parse::parse;
+
+    fn place(start: usize, end: usize, children: Vec<Placed>) -> Placed {
+        Placed {
+            span: Span::new(start, end),
+            children,
+        }
+    }
+
+    fn output(text: &str, blocks: Vec<Placed>) -> Output {
+        Output {
+            text: text.into(),
+            frontmatter: None,
+            blocks,
+            changes: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn places_that_are_the_outputs_blocks_pass() {
+        // An empty paragraph placed at the end of its to-do, which writes nothing
+        let answer = output(
+            "Notes\n\n- [ ]\n",
+            vec![
+                place(0, 5, vec![]),
+                place(7, 12, vec![place(12, 12, vec![])]),
+            ],
+        );
+        assert_eq!(check_places(&answer, &parse(&answer.text)), Ok(()));
+    }
+
+    #[test]
+    fn a_place_the_output_reads_otherwise_is_refused() {
+        // A to-do placed over the blank line after it, with its text below, which reads as an empty to-do
+        let answer = output(
+            "Notes\n\n- [ ]\n  \n",
+            vec![
+                place(0, 5, vec![]),
+                place(7, 15, vec![place(15, 15, vec![])]),
+            ],
+        );
+        assert_eq!(
+            check_places(&answer, &parse(&answer.text)),
+            Err(misplaced(NodeKind::Block, Span::new(7, 15)))
+        );
+    }
+
+    #[test]
+    fn a_block_the_answer_leaves_out_is_refused() {
+        let answer = output("One\n\nTwo\n", vec![place(0, 3, vec![])]);
+        assert_eq!(
+            check_places(&answer, &parse(&answer.text)),
+            Err(misplaced(NodeKind::Block, Span::new(5, 8)))
+        );
+    }
+}

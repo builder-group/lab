@@ -1,0 +1,39 @@
+title: Notes
+properties:
+  - name: Status
+    type: select
+    options: [Inbox, Pinned, Active, Archived]
+  - name: Link
+    type: url
+  - name: Description
+    type: text
+  - name: Edited
+    type: edited
+  - name: Knowledge Lab
+    type: relation
+    database: knowledge-lab
+    reverse: Notes
+  - name: Project
+    type: relation
+    database: Projects
+    reverse: Notes
+  - name: Media
+    type: relation
+    database: Media
+    reverse: Notes
+
+views:
+  - name: Inbox
+    filter:
+      any:
+        - property: Status
+          is_empty: true
+        - property: Knowledge Lab
+          is_empty: true
+        - property: Name
+          contains: "<<"
+  - name: Pinned
+    type: list
+    filter:
+      - property: Status
+        is: Pinned

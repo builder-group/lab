@@ -1,0 +1,23 @@
+properties:
+  - name: Status
+    type: select
+    options: [To watch, Done]
+  - name: Released
+    type: date
+views:
+  - name: Typo
+    filter:
+      - property: Stauts
+        is: Done
+  - name: Unknown operator
+    filter:
+      - property: Status
+        equals: Done
+  - name: Bad period
+    filter:
+      - property: Released
+        within: next_year
+  - name: Fine
+    filter:
+      - property: Status
+        is_not: Done

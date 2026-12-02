@@ -1,0 +1,31 @@
+[package]
+name = "kioku-format"
+version = "0.0.1"
+description = "The rules of Kioku's workspace format: file names, titles, links, frontmatter, YAML values and merge, and format versions"
+authors = ["builder.group"]
+license = "AGPL-3.0-only"
+readme = "README.md"
+keywords = ["kioku", "markdown", "frontmatter", "yaml", "notes"]
+categories = ["text-processing", "parser-implementations"]
+edition = "2021"
+# comrak, which kioku-markdown builds on, needs 1.89
+rust-version = "1.89"
+publish = false
+
+[features]
+# The app's typed contract with its window: serde and specta's TypeScript type on what it sends, such as `ViewType`
+specta = ["dep:serde", "dep:specta"]
+
+[dependencies]
+kioku-markdown = { path = "../kioku-markdown" }
+serde_json = "1.0.154"
+yaml-rust2 = "0.13"
+unicode-normalization = "0.1"
+unicode-general-category = "1.1"
+# A link to a file, each segment percent-encoded as the page writes it
+percent-encoding = "2"
+# Dates as rows store them, without the clock or time zones
+chrono = { version = "0.4", default-features = false, features = ["alloc"] }
+serde = { version = "1.0.229", features = ["derive"], optional = true }
+# Pinned with the app's, see src-tauri/Cargo.toml
+specta = { version = "=2.0.0-rc.25", features = ["derive"], optional = true }

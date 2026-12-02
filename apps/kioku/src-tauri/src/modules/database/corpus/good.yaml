@@ -1,0 +1,62 @@
+$kioku: database@1
+icon: 🎬
+# Films and series
+properties:
+  - name: Status
+    type: status
+    options:
+      - { name: Not started, group: todo }
+      - { name: Watching, group: doing, color: blue }
+      - { name: Done, group: done }
+  - name: Tags
+    type: multi_select
+    options: [Drama, Comedy]
+  - name: Rating
+    type: number
+    format: number
+  - name: Released
+    type: date
+    format: relative
+  - name: Director
+    type: relation
+    database: People
+    reverse: Directed
+
+views:
+  - name: Watching
+    type: gallery
+    filter:
+      - property: Status
+        in_group: doing
+      - any:
+          - property: Released
+            on_or_after: today
+          - property: Name
+            contains: '<<'
+    sort:
+      - property: Rating
+        order: descending
+    group_by:
+      property: Tags
+      hide_empty: true
+    columns: [Status, Rating]
+  - name: Undated
+    filter:
+      - property: Released
+        is_empty: true
+    group_by: none
+  - name: By status
+    type: board
+    group_by:
+      property: Status
+      hidden: [Done, null]
+    columns: [Rating]
+    order: [Arrival, Heat]
+
+templates:
+  default: Film
+  repeat:
+    - template: Weekly pick
+      every: week
+      on: [friday, monday]
+      at: '8:30'

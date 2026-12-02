@@ -1,0 +1,17 @@
+properties:
+  - name: Status
+    type: status
+    options:
+      - { name: Not started, group: todo }
+  - name: Rating
+    type: number
+views:
+  - name: Shuffled
+    type: board
+    group_by: { property: Status, hidden: Done }
+  - name: Hand order
+    type: board
+    order: Arrival
+  - name: Fine
+    type: board
+    group_by: Status

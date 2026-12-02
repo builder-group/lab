@@ -1,0 +1,1275 @@
+{
+  "document": {
+    "blocks": [
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  2,
+                  5
+                ],
+                "text": "One",
+                "type": "text"
+              }
+            ],
+            "span": [
+              2,
+              5
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            0,
+            43
+          ],
+          "tight": true
+        },
+        "marker": [
+          0,
+          1
+        ],
+        "span": [
+          0,
+          5
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  8,
+                  11
+                ],
+                "text": "Two",
+                "type": "text"
+              }
+            ],
+            "span": [
+              8,
+              11
+            ],
+            "type": "paragraph"
+          },
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      16,
+                      22
+                    ],
+                    "text": "Nested",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  16,
+                  22
+                ],
+                "type": "paragraph"
+              },
+              {
+                "children": [
+                  {
+                    "content": [
+                      {
+                        "span": [
+                          29,
+                          35
+                        ],
+                        "text": "Deeper",
+                        "type": "text"
+                      }
+                    ],
+                    "span": [
+                      29,
+                      35
+                    ],
+                    "type": "paragraph"
+                  }
+                ],
+                "indent": 2,
+                "list": {
+                  "delimiter": "-",
+                  "kind": "bullet",
+                  "span": [
+                    27,
+                    35
+                  ],
+                  "tight": true
+                },
+                "marker": [
+                  27,
+                  28
+                ],
+                "span": [
+                  27,
+                  35
+                ],
+                "type": "item"
+              }
+            ],
+            "indent": 2,
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                14,
+                35
+              ],
+              "tight": true
+            },
+            "marker": [
+              14,
+              15
+            ],
+            "span": [
+              14,
+              35
+            ],
+            "type": "item"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            0,
+            43
+          ],
+          "tight": true
+        },
+        "marker": [
+          6,
+          7
+        ],
+        "span": [
+          6,
+          35
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  38,
+                  43
+                ],
+                "text": "Three",
+                "type": "text"
+              }
+            ],
+            "span": [
+              38,
+              43
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            0,
+            43
+          ],
+          "tight": true
+        },
+        "marker": [
+          36,
+          37
+        ],
+        "span": [
+          36,
+          43
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  47,
+                  76
+                ],
+                "text": "Same list shape, other marker",
+                "type": "text"
+              }
+            ],
+            "span": [
+              47,
+              76
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "*",
+          "kind": "bullet",
+          "span": [
+            45,
+            103
+          ],
+          "tight": true
+        },
+        "marker": [
+          45,
+          46
+        ],
+        "span": [
+          45,
+          76
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  79,
+                  103
+                ],
+                "text": "So this is a second list",
+                "type": "text"
+              }
+            ],
+            "span": [
+              79,
+              103
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "*",
+          "kind": "bullet",
+          "span": [
+            45,
+            103
+          ],
+          "tight": true
+        },
+        "marker": [
+          77,
+          78
+        ],
+        "span": [
+          77,
+          103
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  107,
+                  118
+                ],
+                "text": "And a third",
+                "type": "text"
+              }
+            ],
+            "span": [
+              107,
+              118
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "+",
+          "kind": "bullet",
+          "span": [
+            105,
+            118
+          ],
+          "tight": true
+        },
+        "marker": [
+          105,
+          106
+        ],
+        "span": [
+          105,
+          118
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  123,
+                  128
+                ],
+                "text": "First",
+                "type": "text"
+              }
+            ],
+            "span": [
+              123,
+              128
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 3,
+        "list": {
+          "delimiter": ".",
+          "kind": "ordered",
+          "span": [
+            120,
+            147
+          ],
+          "start": 1,
+          "tight": true
+        },
+        "marker": [
+          120,
+          122
+        ],
+        "number": 1,
+        "span": [
+          120,
+          128
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  132,
+                  138
+                ],
+                "text": "Second",
+                "type": "text"
+              }
+            ],
+            "span": [
+              132,
+              138
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 3,
+        "list": {
+          "delimiter": ".",
+          "kind": "ordered",
+          "span": [
+            120,
+            147
+          ],
+          "start": 1,
+          "tight": true
+        },
+        "marker": [
+          129,
+          131
+        ],
+        "number": 2,
+        "span": [
+          129,
+          138
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  142,
+                  147
+                ],
+                "text": "Third",
+                "type": "text"
+              }
+            ],
+            "span": [
+              142,
+              147
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 3,
+        "list": {
+          "delimiter": ".",
+          "kind": "ordered",
+          "span": [
+            120,
+            147
+          ],
+          "start": 1,
+          "tight": true
+        },
+        "marker": [
+          139,
+          141
+        ],
+        "number": 3,
+        "span": [
+          139,
+          147
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  152,
+                  181
+                ],
+                "text": "Same numbers, other delimiter",
+                "type": "text"
+              }
+            ],
+            "span": [
+              152,
+              181
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 3,
+        "list": {
+          "delimiter": ")",
+          "kind": "ordered",
+          "span": [
+            149,
+            206
+          ],
+          "start": 1,
+          "tight": true
+        },
+        "marker": [
+          149,
+          151
+        ],
+        "number": 1,
+        "span": [
+          149,
+          181
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  185,
+                  206
+                ],
+                "text": "A second ordered list",
+                "type": "text"
+              }
+            ],
+            "span": [
+              185,
+              206
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 3,
+        "list": {
+          "delimiter": ")",
+          "kind": "ordered",
+          "span": [
+            149,
+            206
+          ],
+          "start": 1,
+          "tight": true
+        },
+        "marker": [
+          182,
+          184
+        ],
+        "number": 2,
+        "span": [
+          182,
+          206
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  211,
+                  226
+                ],
+                "text": "Starts at seven",
+                "type": "text"
+              }
+            ],
+            "span": [
+              211,
+              226
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 3,
+        "list": {
+          "delimiter": ".",
+          "kind": "ordered",
+          "span": [
+            208,
+            239
+          ],
+          "start": 7,
+          "tight": true
+        },
+        "marker": [
+          208,
+          210
+        ],
+        "number": 7,
+        "span": [
+          208,
+          226
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  230,
+                  239
+                ],
+                "text": "Continues",
+                "type": "text"
+              }
+            ],
+            "span": [
+              230,
+              239
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 3,
+        "list": {
+          "delimiter": ".",
+          "kind": "ordered",
+          "span": [
+            208,
+            239
+          ],
+          "start": 7,
+          "tight": true
+        },
+        "marker": [
+          227,
+          229
+        ],
+        "number": 8,
+        "span": [
+          227,
+          239
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  247,
+                  257
+                ],
+                "text": "Open to-do",
+                "type": "text"
+              }
+            ],
+            "span": [
+              247,
+              257
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            241,
+            322
+          ],
+          "tight": true
+        },
+        "marker": [
+          241,
+          242
+        ],
+        "span": [
+          241,
+          257
+        ],
+        "task": {
+          "checked": false,
+          "span": [
+            244,
+            245
+          ]
+        },
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  264,
+                  274
+                ],
+                "text": "Done to-do",
+                "type": "text"
+              }
+            ],
+            "span": [
+              264,
+              274
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            241,
+            322
+          ],
+          "tight": true
+        },
+        "marker": [
+          258,
+          259
+        ],
+        "span": [
+          258,
+          274
+        ],
+        "task": {
+          "checked": true,
+          "span": [
+            261,
+            262
+          ]
+        },
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  281,
+                  300
+                ],
+                "text": "Done with a capital",
+                "type": "text"
+              }
+            ],
+            "span": [
+              281,
+              300
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            241,
+            322
+          ],
+          "tight": true
+        },
+        "marker": [
+          275,
+          276
+        ],
+        "span": [
+          275,
+          300
+        ],
+        "task": {
+          "checked": true,
+          "span": [
+            278,
+            279
+          ]
+        },
+        "type": "item"
+      },
+      {
+        "children": [],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            241,
+            322
+          ],
+          "tight": true
+        },
+        "marker": [
+          301,
+          302
+        ],
+        "span": [
+          301,
+          308
+        ],
+        "task": {
+          "checked": false,
+          "span": [
+            304,
+            305
+          ]
+        },
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  311,
+                  322
+                ],
+                "text": "Not a to-do",
+                "type": "text"
+              }
+            ],
+            "span": [
+              311,
+              322
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            241,
+            322
+          ],
+          "tight": true
+        },
+        "marker": [
+          309,
+          310
+        ],
+        "span": [
+          309,
+          322
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  331,
+                  345
+                ],
+                "text": "Numbered to-do",
+                "type": "text"
+              }
+            ],
+            "span": [
+              331,
+              345
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 3,
+        "list": {
+          "delimiter": ".",
+          "kind": "ordered",
+          "span": [
+            324,
+            345
+          ],
+          "start": 1,
+          "tight": true
+        },
+        "marker": [
+          324,
+          326
+        ],
+        "number": 1,
+        "span": [
+          324,
+          345
+        ],
+        "task": {
+          "checked": false,
+          "span": [
+            328,
+            329
+          ]
+        },
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  349,
+                  359
+                ],
+                "text": "Loose item",
+                "type": "text"
+              }
+            ],
+            "span": [
+              349,
+              359
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            347,
+            555
+          ],
+          "tight": false
+        },
+        "marker": [
+          347,
+          348
+        ],
+        "span": [
+          347,
+          359
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  363,
+                  379
+                ],
+                "text": "With blank lines",
+                "type": "text"
+              }
+            ],
+            "span": [
+              363,
+              379
+            ],
+            "type": "paragraph"
+          },
+          {
+            "content": [
+              {
+                "span": [
+                  383,
+                  405
+                ],
+                "text": "And a second paragraph",
+                "type": "text"
+              }
+            ],
+            "span": [
+              383,
+              405
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            347,
+            555
+          ],
+          "tight": false
+        },
+        "marker": [
+          361,
+          362
+        ],
+        "span": [
+          361,
+          405
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  408,
+                  423
+                ],
+                "text": "Item with code:",
+                "type": "text"
+              }
+            ],
+            "span": [
+              408,
+              423
+            ],
+            "type": "paragraph"
+          },
+          {
+            "fenced": true,
+            "info": "js",
+            "lang": "js",
+            "source": [
+              433,
+              446
+            ],
+            "span": [
+              427,
+              451
+            ],
+            "text": "let x = 1;\n",
+            "type": "code"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            347,
+            555
+          ],
+          "tight": false
+        },
+        "marker": [
+          406,
+          407
+        ],
+        "span": [
+          406,
+          451
+        ],
+        "type": "item"
+      },
+      {
+        "children": [],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            347,
+            555
+          ],
+          "tight": false
+        },
+        "marker": [
+          452,
+          453
+        ],
+        "span": [
+          452,
+          453
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  456,
+                  483
+                ],
+                "text": "Empty items above and here:",
+                "type": "text"
+              }
+            ],
+            "span": [
+              456,
+              483
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            347,
+            555
+          ],
+          "tight": false
+        },
+        "marker": [
+          454,
+          455
+        ],
+        "span": [
+          454,
+          483
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "children": [
+              {
+                "content": [
+                  {
+                    "span": [
+                      491,
+                      509
+                    ],
+                    "text": "with a nested list",
+                    "type": "text"
+                  }
+                ],
+                "span": [
+                  491,
+                  509
+                ],
+                "type": "paragraph"
+              }
+            ],
+            "indent": 2,
+            "list": {
+              "delimiter": "-",
+              "kind": "bullet",
+              "span": [
+                489,
+                509
+              ],
+              "tight": true
+            },
+            "marker": [
+              489,
+              490
+            ],
+            "span": [
+              489,
+              509
+            ],
+            "type": "item"
+          }
+        ],
+        "indent": 2,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            347,
+            555
+          ],
+          "tight": false
+        },
+        "marker": [
+          484,
+          485
+        ],
+        "span": [
+          484,
+          509
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  513,
+                  533
+                ],
+                "text": "Tab after the marker",
+                "type": "text"
+              },
+              {
+                "span": [
+                  533,
+                  534
+                ],
+                "type": "soft_break"
+              },
+              {
+                "span": [
+                  535,
+                  555
+                ],
+                "text": "continues with a tab",
+                "type": "text"
+              }
+            ],
+            "span": [
+              513,
+              555
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 4,
+        "list": {
+          "delimiter": "-",
+          "kind": "bullet",
+          "span": [
+            347,
+            555
+          ],
+          "tight": false
+        },
+        "marker": [
+          511,
+          512
+        ],
+        "span": [
+          511,
+          555
+        ],
+        "type": "item"
+      },
+      {
+        "children": [
+          {
+            "content": [
+              {
+                "span": [
+                  561,
+                  572
+                ],
+                "text": "Wide marker",
+                "type": "text"
+              },
+              {
+                "span": [
+                  572,
+                  573
+                ],
+                "type": "soft_break"
+              },
+              {
+                "span": [
+                  577,
+                  595
+                ],
+                "text": "continues under it",
+                "type": "text"
+              }
+            ],
+            "span": [
+              561,
+              595
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "indent": 4,
+        "list": {
+          "delimiter": ".",
+          "kind": "ordered",
+          "span": [
+            557,
+            595
+          ],
+          "start": 10,
+          "tight": true
+        },
+        "marker": [
+          557,
+          560
+        ],
+        "number": 10,
+        "span": [
+          557,
+          595
+        ],
+        "type": "item"
+      }
+    ]
+  },
+  "extract": {
+    "containers": [],
+    "dates": [],
+    "fences": [],
+    "headings": [],
+    "links": []
+  }
+}

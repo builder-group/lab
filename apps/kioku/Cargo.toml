@@ -1,0 +1,23 @@
+[workspace]
+members = ["src-tauri", "crates/kioku-format", "crates/kioku-interop", "crates/kioku-markdown"]
+resolver = "2"
+
+# comrak from the owner's fork, with the opt-in option `block_directive_require_name` of comrak issue #967, until a
+# release has it, see `docs/decisions/one-markdown-engine.md`
+[patch.crates-io]
+comrak = { git = "https://github.com/bennobuilder/comrak", rev = "ede0ce629a0b7f70f8e8bb5939a5d04a6f46b231" }
+
+# Kioku runs from source in debug builds (`start:dev`, `dev:web`), so the dependencies and Kioku's own
+# crates are optimized there too: reading a big workspace's pages into the index is several times faster, and a
+# change to the app still rebuilds as quickly
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.dev.package.kioku-markdown]
+opt-level = 2
+
+[profile.dev.package.kioku-format]
+opt-level = 2
+
+[profile.dev.package.kioku-interop]
+opt-level = 2
