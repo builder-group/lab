@@ -554,8 +554,21 @@ mod tests {
         assert!(start_with(Path::new(&root), move |notice| {
             let _ = sender.send(notice);
         }));
-        // FSEvents starts delivering a moment after the stream is set up
-        std::thread::sleep(ms(200));
+        // FSEvents starts delivering a moment after the stream is set up, so a probe is written until a notice names
+        // it, then taken away again with what it caused
+        let probe = dir.path().join("Probe.md");
+        let is_seen = || {
+            fs::write(&probe, "Probe\n").unwrap();
+            let seen = receiver
+                .recv_timeout(ms(250))
+                .ok()
+                .into_iter()
+                .collect::<Vec<_>>();
+            return files_in(&seen).contains(&"Probe.md".to_string());
+        };
+        assert!((0..40).any(|_| is_seen()), "the watcher never saw a write");
+        fs::remove_file(&probe).unwrap();
+        notices(&receiver);
         return (dir, root, receiver);
     }
 
