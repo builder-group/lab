@@ -17,6 +17,8 @@ import { Workbench } from './Workbench';
 
 export const App: React.FC = () => {
 	const [workspace, setWorkspace] = React.useState<WorkspaceCx | null>(null);
+	// The folder the open workspace was opened from, as the recent ones keep it
+	const [workspacePath, setWorkspacePath] = React.useState<string | null>(null);
 	const [recent, setRecent] = React.useState(recentFolders);
 	// The folder being opened, shown while there is no workspace yet, and why it failed
 	const [opening, setOpening] = React.useState<TOpeningState | null>({ path: null, error: null });
@@ -52,6 +54,7 @@ export const App: React.FC = () => {
 				rememberFolder(path);
 				setRecent(recentFolders());
 				setWorkspace(cx);
+				setWorkspacePath(path);
 				setOpening(null);
 				return cx;
 			} catch (e) {
@@ -157,8 +160,9 @@ export const App: React.FC = () => {
 					isImportPending={isImportPending}
 					onImportShown={() => setIsImportPending(false)}
 					onImportNew={() => void importNew()}
+					recent={recent.filter((path) => path !== workspacePath)}
+					onOpen={(path) => void openRecent(path)}
 					onSwitch={() => void choose()}
-					onNewSample={() => void newSample()}
 					onClose={() => {
 						// Closing is a natural break, so its edits become a version first
 						void workspace.versions.close().then(() => {

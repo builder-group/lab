@@ -17,7 +17,7 @@ Both write the [workspace format](workspace-format.md), stage every file among K
 
 ### 2. Import
 
-In Kioku, choose Import from Notion… from the workspace menu, from ⌘K, or on the Welcome screen for a new folder, then "From Notion (API)". When the workspace has pages of its own, beside the tour's, the dialog says so first, since Notion's pages go in beside them, and New workspace… imports into a new folder instead. Paste the secret and press Import. Kioku keeps the secret in the login Keychain, as "Kioku Notion import", and never shows it again; "Use another secret" replaces it.
+In Kioku, choose Import… in Settings › Workspace, Import from Notion… in ⌘K, or Import from Notion… on the Welcome screen for a new folder, then "From Notion (API)". When the workspace has pages of its own, beside the tour's, the dialog says so first, since Notion's pages go in beside them, and New workspace… imports into a new folder instead. Paste the secret and press Import. Kioku keeps the secret in the login Keychain, as "Kioku Notion import", and never shows it again; "Use another secret" replaces it.
 
 The import runs in the background. "Continue in background" closes the dialog, and opening it again shows how far it is. When it finishes with its dialog closed, a toast says so, "Imported from Notion" with what it made, and its Open report opens the report. Stop keeps what was read, and Resume asks Notion only for the rest. Start over forgets a stopped import.
 

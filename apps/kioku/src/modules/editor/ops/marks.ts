@@ -9,21 +9,33 @@ import { isTextLine, markType } from '../model/schema';
 import { $lastColor, rememberColor } from '../state/last-color';
 import { $smartQuotes } from '../state/smart-quotes';
 
+/**
+ * Notion's keys for inline formatting, which the keymap, the selection toolbar and Settings › Shortcuts read: ⌘B, ⌘I,
+ * ⌘U, ⇧⌘S and ⌘E toggle bold, italic, underline, strikethrough and code
+ */
+export const MARK_KEYS = [
+	{ mark: 'strong', label: 'Bold', keys: 'Mod-b' },
+	{ mark: 'em', label: 'Italic', keys: 'Mod-i' },
+	{ mark: 'underline', label: 'Underline', keys: 'Mod-u' },
+	{ mark: 'strike', label: 'Strikethrough', keys: 'Mod-Shift-s' },
+	{ mark: 'code', label: 'Code', keys: 'Mod-e' }
+] as const;
+
+/** ⇧⌘H gives selected text, or selected blocks, the color picked last, as Notion's does */
+export const LAST_COLOR_KEYS = 'Mod-Shift-h';
+
 /*
- * Inline formatting as Notion has it: ⌘B, ⌘I, ⌘U, ⌘E and ⌘⇧S toggle bold, italic, underline, code and
- * strikethrough, ⌘⇧H gives selected text the color picked last, and `**b**`, `*i*` or `_i_`, `` `c` `` and `~~s~~` or
- * `~s~` typed in a line turn into it as the closing delimiter is typed. Typed quotes curl as Notion's do, see
- * `quoteRule`.
+ * Inline formatting as Notion has it: `MARK_KEYS` and `LAST_COLOR_KEYS`, and `**b**`, `*i*` or `_i_`, `` `c` `` and
+ * `~~s~~` or `~s~` typed in a line turn into it as the closing delimiter is typed. Typed quotes curl as Notion's do,
+ * see `quoteRule`.
  */
 export function marksPlugins(): Plugin[] {
 	return [
 		keymap({
-			'Mod-b': toggleMark(markType('strong')),
-			'Mod-i': toggleMark(markType('em')),
-			'Mod-u': toggleMark(markType('underline')),
-			'Mod-e': toggleMark(markType('code')),
-			'Mod-Shift-s': toggleMark(markType('strike')),
-			'Mod-Shift-h': lastColor
+			...Object.fromEntries(
+				MARK_KEYS.map(({ mark, keys }) => [keys, toggleMark(markType(mark))] as const)
+			),
+			[LAST_COLOR_KEYS]: lastColor
 		}),
 		inputRules({
 			rules: [

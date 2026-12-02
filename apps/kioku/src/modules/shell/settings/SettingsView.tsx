@@ -8,6 +8,8 @@ import {
 	FolderIcon,
 	InfoIcon,
 	Input,
+	Kbd,
+	KeyboardIcon,
 	SegmentedControl,
 	Select,
 	SidebarRow,
@@ -24,6 +26,7 @@ import {
 import { appConfig, commands, openLink } from '@/environment';
 import { BUILD, cn } from '@/lib';
 import {
+	editorShortcuts,
 	setEmbedLoading,
 	useCodeWrap,
 	useEmbedLoading,
@@ -38,9 +41,13 @@ import {
 } from '../../workspace';
 import { SyncSettings } from '../backup/SyncSettings';
 import type { ShellCx } from '../ShellCx';
+import { shellShortcuts } from '../shortcuts';
 import { useOpenOnStart, type TOpenOnStart } from '../start/start-folders';
 
-/** The sections of Settings, listed in its sidebar under their group, the person's before the workspace's as in Notion */
+/**
+ * The sections of Settings, listed in its sidebar under their group, the person's before the workspace's as in Notion,
+ * and the app's own, its shortcuts and About, last
+ */
 export const SETTINGS_SECTIONS: {
 	id: TSettingsSection;
 	label: string;
@@ -50,6 +57,7 @@ export const SETTINGS_SECTIONS: {
 	{ id: 'preferences', label: 'Preferences', icon: SlidersHorizontalIcon, group: 'On this Mac' },
 	{ id: 'workspace', label: 'Workspace', icon: FolderIcon, group: 'This workspace' },
 	{ id: 'sync', label: 'Backup', icon: CloudIcon, group: 'This workspace' },
+	{ id: 'shortcuts', label: 'Shortcuts', icon: KeyboardIcon, group: appConfig.name },
 	{ id: 'about', label: 'About', icon: InfoIcon, group: appConfig.name }
 ];
 
@@ -79,6 +87,7 @@ export const SettingsView: React.FC<{ shell: ShellCx; section: TSettingsSection 
 						{section === 'preferences' ? <PreferencesSection /> : null}
 						{section === 'workspace' ? <WorkspaceSection shell={shell} /> : null}
 						{section === 'sync' ? <SyncSection /> : null}
+						{section === 'shortcuts' ? <ShortcutsSection /> : null}
 						{section === 'about' ? <AboutSection /> : null}
 					</main>
 				</div>
@@ -154,7 +163,7 @@ const PreferencesSection: React.FC = () => {
 					/>
 				</SettingRow>
 			</SettingsGroup>
-			<SettingsGroup title="Typing">
+			<SettingsGroup title="Pages">
 				<SettingRow
 					id="smart-quotes"
 					label="Smart quotes"
@@ -166,8 +175,6 @@ const PreferencesSection: React.FC = () => {
 						onCheckedChange={(checked) => smartQuotes.set(checked)}
 					/>
 				</SettingRow>
-			</SettingsGroup>
-			<SettingsGroup title="Embeds">
 				<SettingRow
 					id="load-embeds"
 					label="Load embeds"
@@ -182,8 +189,6 @@ const PreferencesSection: React.FC = () => {
 						]}
 					/>
 				</SettingRow>
-			</SettingsGroup>
-			<SettingsGroup title="Dates">
 				<SettingRow
 					id="week-start"
 					label="Start week on Monday"
@@ -226,7 +231,7 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 		<>
 			<SectionTitle
 				title="Workspace"
-				description="This folder of pages, and your name on the versions you save"
+				description="This folder of pages, its versions, and the apps that work with it"
 			/>
 			<SettingsGroup>
 				<SettingRow
@@ -258,6 +263,8 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 						Reveal in Finder
 					</Button>
 				</SettingRow>
+			</SettingsGroup>
+			<SettingsGroup title="Versions">
 				<SettingRow
 					id="author"
 					label="Your name on versions"
@@ -275,23 +282,6 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 						}
 					/>
 				</SettingRow>
-				<SettingRow
-					id="agents"
-					label="Agents"
-					description="Let Claude Code or another app read and edit this workspace, with every change credited"
-				>
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => {
-							shell.$isConnectOpen.set(true);
-						}}
-					>
-						Connect an agent…
-					</Button>
-				</SettingRow>
-			</SettingsGroup>
-			<SettingsGroup title="Versions">
 				<SettingRow
 					id="versions"
 					label="Make versions"
@@ -325,6 +315,26 @@ const WorkspaceSection: React.FC<{ shell: ShellCx }> = (props) => {
 						/>
 					</SettingRow>
 				) : null}
+			</SettingsGroup>
+			<SettingsGroup title="Connections">
+				<SettingRow
+					id="agents"
+					label="Agents"
+					description="Let Claude Code or another app read and edit this workspace, with every change credited"
+				>
+					<Button variant="outline" size="sm" onClick={() => shell.$isConnectOpen.set(true)}>
+						Connect an agent…
+					</Button>
+				</SettingRow>
+				<SettingRow
+					id="import"
+					label="Import from Notion"
+					description="Bring pages and databases over from Notion, from its export or its API"
+				>
+					<Button variant="outline" size="sm" onClick={() => shell.$isImportOpen.set(true)}>
+						Import…
+					</Button>
+				</SettingRow>
 			</SettingsGroup>
 		</>
 	);
@@ -361,6 +371,48 @@ const SyncSection: React.FC = () => {
 					/>
 				</SettingRow>
 			</SettingsGroup>
+		</>
+	);
+};
+
+/**
+ * The app's keyboard shortcuts, listed from the tables the shell's and the editor's keys run from, so the list never
+ * drifts from what the keys do. Read only, as Notion's list is.
+ */
+const ShortcutsSection: React.FC = () => {
+	const groups = React.useMemo(() => [...shellShortcuts(), ...editorShortcuts()], []);
+	return (
+		<>
+			<SectionTitle
+				title="Shortcuts"
+				description="Keys for what you do most, as the menus and tooltips show them"
+			/>
+			<SettingTarget id="shortcuts">
+				<div className="flex flex-col gap-8">
+					{groups.map((group) => (
+						<SettingsGroup key={group.title} title={group.title}>
+							{group.rows.map((row) => (
+								<div
+									key={row.label}
+									className="flex min-h-9 items-center justify-between gap-x-6 px-3 py-1.5"
+								>
+									<span className="text-base-content text-sm">{row.label}</span>
+									<span className="flex shrink-0 items-center gap-1.5">
+										{[...row.keys, ...(row.typed != null ? [row.typed] : [])].map((keys, index) => (
+											<React.Fragment key={keys}>
+												{index > 0 ? <span className="text-subtle text-xs">or</span> : null}
+												<Kbd variant="chip" className={cn(keys === row.typed && 'font-mono')}>
+													{keys}
+												</Kbd>
+											</React.Fragment>
+										))}
+									</span>
+								</div>
+							))}
+						</SettingsGroup>
+					))}
+				</div>
+			</SettingTarget>
 		</>
 	);
 };

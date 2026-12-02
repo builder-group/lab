@@ -42,7 +42,7 @@ Git's own words show only to people who use git: a branch's name when the worksp
 
 ## Settings
 
-Settings' sections are nouns, grouped by where they apply: Preferences on this Mac; Workspace and Backup of this workspace; About Kioku. A setting's label names what it sets, "Start week on Monday", and its hint says when it matters in one short sentence.
+Settings' sections are nouns, grouped by where they apply: Preferences on this Mac; Workspace and Backup of this workspace; Shortcuts and About of Kioku. Each setting and each action set once, such as backing up, connecting an agent or importing from Notion, has one place there, and menus don't repeat it. A setting's label names what it sets, "Start week on Monday", and its hint says when it matters in one short sentence.
 
 ## Floating bar
 
@@ -71,7 +71,7 @@ Color comes in two layers, in `src/styles.css`. The palette holds raw colors nam
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `base-100`                       | cards, inputs and buttons on the page                                                                                                |
 | `base-200`                       | the page's panel                                                                                                                     |
-| `base-300`                       | the window behind it: the sidebar and tabs, and code and table headers on the page                                                   |
+| `base-300`                       | the window behind it: the sidebar and tabs, and code blocks on the page                                                              |
 | `base-content`                   | text on every surface, and the tint of hovers, borders and washes                                                                    |
 | `overlay`                        | menus, popovers and dialogs, which in dark sit lighter than `base-100`                                                               |
 | `neutral`, `neutral-content`     | a quiet solid fill that isn't a surface: an avatar, an off switch, a chip in running text                                            |
@@ -96,13 +96,13 @@ A `-content` role is the text on its fill. An `-ink` role or `link` exists where
 
 ## Content colors
 
-A page's colors keep Notion's names, default, gray, brown, orange, yellow, green, blue, purple, pink and red, since pages store them and the Notion import maps onto them. Each is a text color and a background; a callout without a color is a border without a fill, as Notion's is, and a gray one is filled. Body text, headings, code, tables and property names reuse the shell's roles, so they follow a retheme.
+A page's colors keep Notion's names, default, gray, brown, orange, yellow, green, blue, purple, pink and red, since pages store them and the Notion import maps onto them. Each is a text color and a background; a callout without a color is gray, as Notion's are, and one set to Default background is a border without a fill. Body text, headings, code, tables and property names reuse the shell's roles, so they follow a retheme. Tables have no fill of their own, as Notion's don't: a Markdown table's header row is a tint of `base-content` and a database's header and rows paint what they sit on, the page or the background of a callout or colored block around them, so a table inside a callout doesn't stand out.
 
 The hues are Notion's, read from its app's CSS: the hue of each text color, and of each background, in each theme. Notion's own text colors mostly fall short of 4.5:1, and its dark theme keeps the light theme's text colors, so Kioku sets lightness and chroma by one rule per theme instead:
 
 - **Text:** one oklch lightness for every hue, 54% in light and 70% in dark, with Notion's chroma, lowered only where sRGB can't show it, as for orange and yellow in light. Every text color reads at 4.5:1 or more on the page.
 - **Background:** 95% lightness in light and 34% in dark, with 16% of the hue's text chroma in light and 36% in dark, so every tint is as strong as the others and body text on it stays above 9:1. Light yellow is the exception and keeps Notion's own, `oklch(96.3% 0.031 94.9)`: by the rule it read as beige, and yellow is the most used highlight. Backgrounds carry no text contrast rule of their own, since body text on each stays above 9:1.
-- **Callout:** a gray callout is filled halfway in lightness between the page and the gray background; one without a color has a `base-content` border at 13% and no fill.
+- **Callout:** a gray callout, also one without a color, is filled halfway in lightness between the page and the gray background; one set to Default background, `background=default`, has a `base-content` border at 13% and no fill.
 
 Contrast is WCAG's, text on the page (`base-200`) for text colors, and body text on the fill for backgrounds. The values are `oklch()` in the file; the table gives them in hex.
 

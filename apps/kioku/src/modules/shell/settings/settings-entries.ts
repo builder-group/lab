@@ -77,6 +77,12 @@ export const SETTINGS_ENTRIES: TSettingsEntry[] = [
 		section: 'sync',
 		keywords: ['backup', 'sync', 'push', 'versions']
 	},
+	{
+		id: 'shortcuts',
+		label: 'Shortcuts',
+		section: 'shortcuts',
+		keywords: ['keyboard shortcuts', 'keys', 'hotkeys', 'keybindings']
+	},
 	{ id: 'version', label: 'Version', section: 'about', keywords: ['build', 'about kioku'] },
 	{ id: 'license', label: 'License', section: 'about', keywords: ['licence', 'agpl'] },
 	{

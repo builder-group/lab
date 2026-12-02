@@ -7,7 +7,7 @@ import { isReviewPlace } from './review-place';
 export type TTabMode = 'home' | 'versions' | 'settings';
 
 /** The sections of Settings, each a place of the Settings tab */
-export type TSettingsSection = 'preferences' | 'workspace' | 'sync' | 'about';
+export type TSettingsSection = 'preferences' | 'workspace' | 'sync' | 'shortcuts' | 'about';
 
 /** The Versions tab while nothing is chosen in its sidebar */
 export const VERSIONS_PLACE = 'kioku:versions';
@@ -47,7 +47,13 @@ export function isModePlace(place: string | null): boolean {
 
 const SETTINGS_PREFIX = 'kioku:settings/';
 
-const SECTIONS: readonly TSettingsSection[] = ['preferences', 'workspace', 'sync', 'about'];
+const SECTIONS: readonly TSettingsSection[] = [
+	'preferences',
+	'workspace',
+	'sync',
+	'shortcuts',
+	'about'
+];
 
 function isSettingsSection(value: string): value is TSettingsSection {
 	return (SECTIONS as readonly string[]).includes(value);

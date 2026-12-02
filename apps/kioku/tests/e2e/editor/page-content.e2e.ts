@@ -52,6 +52,43 @@ test.describe('page content', () => {
 			.toBe(titled('Content', '## Plain line {background=blue}\n\nOther line {color=red}\n'));
 	});
 
+	test('should draw a callout gray without a color, as Notion’s, and with a border once Default', async ({
+		page,
+		workspace
+	}) => {
+		await openTitledPage(page, workspace, 'Content', '> [!note]\n> Water at dawn\n');
+		const callout = editor(page).locator('.kioku-callout');
+		const fill = (): Promise<string> =>
+			callout.evaluate((element) => getComputedStyle(element).backgroundColor);
+		const gray = await fill();
+		expect(gray).not.toBe('rgba(0, 0, 0, 0)');
+
+		// Its color menu shows it gray, and Default background leaves it a border without a fill
+		const pick = async (name: string): Promise<void> => {
+			await clickOnHover(
+				editor(page).getByText('Water at dawn'),
+				page.getByRole('button', { name: 'Drag to move, click for block actions' })
+			);
+			await clickOnHover(
+				page.getByRole('option', { name: 'Color' }),
+				page.getByRole('listbox', { name: 'Color' }).getByRole('option', { name })
+			);
+		};
+		await pick('Default background');
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', '> [!note] {background=default}\n> Water at dawn\n'));
+		await expect.poll(fill).toBe('rgba(0, 0, 0, 0)');
+
+		// Gray is its own color again, written as none
+		await page.keyboard.press('Escape');
+		await pick('Gray background');
+		await expect
+			.poll(() => workspace.read('content.md'))
+			.toBe(titled('Content', '> [!note]\n> Water at dawn\n'));
+		await expect.poll(fill).toBe(gray);
+	});
+
 	test('should format and color selected text from the selection toolbar', async ({
 		page,
 		workspace

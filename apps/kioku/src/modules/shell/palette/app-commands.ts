@@ -26,6 +26,7 @@ import {
 	type TTheme
 } from '@/components';
 import { commands as host, isNative, MENU_SHORTCUTS, type AppMenu } from '@/environment';
+import { keysLabel, modKeys } from '@/lib';
 import { LAYOUTS } from '../../database';
 import type { WorkspaceCx } from '../../workspace';
 import type { ShellCx } from '../ShellCx';
@@ -210,24 +211,5 @@ export function runAppCommand(command: TAppCommand, context: TCommandContext): v
 /** A menu item's shortcut as macOS writes it, such as ⇧⌘G, from the shortcuts Rust gives the app menu */
 export function menuShortcut(command: AppMenu): string | undefined {
 	const shortcut = MENU_SHORTCUTS.find((s) => s.command === command);
-	if (shortcut == null) {
-		return undefined;
-	}
-	const key = KEY_NAMES[shortcut.code] ?? shortcut.code.replace(/^Key|^Digit/, '');
-	return `${shortcut.shift ? '⇧' : ''}⌘${key}`;
+	return shortcut != null ? keysLabel(modKeys(shortcut.code, shortcut.shift)) : undefined;
 }
-
-// The key each code names, as macOS menus show it: ⌘, for `Comma`
-const KEY_NAMES: Record<string, string> = {
-	Backslash: '\\',
-	BracketLeft: '[',
-	BracketRight: ']',
-	Comma: ',',
-	Period: '.',
-	Slash: '/',
-	Semicolon: ';',
-	Quote: "'",
-	Minus: '-',
-	Equal: '=',
-	Backquote: '`'
-};

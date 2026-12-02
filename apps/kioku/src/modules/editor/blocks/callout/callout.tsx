@@ -27,6 +27,8 @@ export const callout = defineBlock({
 	content: { line: 'richText', holds: 'blocks' },
 	attrs: { kind: { type: 'string', default: 'note' }, icon: { type: 'string' } },
 	colors: true,
+	// Gray as Notion's are, and a border without a fill with `background=default`
+	defaultBackground: 'gray',
 	group: APP_BLOCK_GROUP,
 	slash: [{ id: 'callout', label: 'Callout', keywords: ['note', 'tip', 'warning', 'admonition'] }],
 	actions: [{ id: 'edit-icon', label: 'Edit icon', icon: SmileIcon }],

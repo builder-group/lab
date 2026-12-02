@@ -3,7 +3,13 @@ import type { EditorState, Transaction } from 'prosemirror-state';
 import { emptyLine } from '../model/read';
 import { blockAttrs, nodeType, schema } from '../model/schema';
 import type { TBlockHost } from '../spec/host';
-import { nativeOf, withDefaults, type BlockRegistry } from '../spec/registry';
+import {
+	colorAttrs,
+	nativeOf,
+	shownColors,
+	withDefaults,
+	type BlockRegistry
+} from '../spec/registry';
 import {
 	hasLine,
 	holdsBlocks,
@@ -463,9 +469,12 @@ export function turnInto(
 	) {
 		return false;
 	}
+	// Colors given in the file carry over as they show, so a callout without a fill stays one; a block without any
+	// takes the new one's own, so text turns into a gray callout and a gray callout into plain text
+	const isColored = current.data['color'] != null || current.data['background'] != null;
 	const colors =
-		spec.colors === true
-			? { color: current.data['color'], background: current.data['background'] }
+		spec.colors === true && from.colors === true && isColored
+			? colorAttrs(spec, shownColors(from, current.data))
 			: {};
 	const data = withDefaults(spec, { ...colors, ...attrs });
 	const isCallout = 'native' in spec.markdown && spec.markdown.native === 'callout';

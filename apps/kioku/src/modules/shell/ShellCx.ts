@@ -9,9 +9,7 @@ import {
 	isNullOr,
 	isObject,
 	isString,
-	MENU_SHORTCUTS,
 	onAppMenu,
-	type AppMenu,
 	type ImportSummary
 } from '@/environment';
 import { LINK_KEY_EVENT } from '../editor';
@@ -29,6 +27,7 @@ import { importedCounts } from './import/import-notion';
 import { NotionApiImportCx } from './import/NotionApiImportCx';
 import { pageKeyOf, type TPageKey } from './page-menu/page-keys';
 import { SetupCx } from './setup/SetupCx';
+import { menuCommandOf, otherCommandOf, type TShellCommand } from './shortcuts';
 
 export const SIDEBAR_WIDTH = { min: 224, max: 330, initial: 240 } as const;
 
@@ -598,34 +597,6 @@ function isClaimedByFocus(type: string): boolean {
 	const event = new CustomEvent(type, { cancelable: true });
 	document.activeElement?.dispatchEvent(event);
 	return event.defaultPrevented;
-}
-
-/** A menu command, or a shortcut that has no menu item */
-type TShellCommand = AppMenu | 'back' | 'forward' | { tab: number };
-
-// The app menu's shortcuts as Rust gives its items them (`app/menu.rs`), matched on the physical key, so they work
-// the same on every keyboard layout
-function menuCommandOf(e: KeyboardEvent): AppMenu | null {
-	if (!e.metaKey || e.altKey || e.ctrlKey) {
-		return null;
-	}
-	const shortcut = MENU_SHORTCUTS.find((s) => s.code === e.code && s.shift === e.shiftKey);
-	return shortcut?.command ?? null;
-}
-
-/** ⌃Tab and ⌃⇧Tab like browsers, ⌘1 to ⌘9, and ⌘[ and ⌘] like Notion */
-function otherCommandOf(e: KeyboardEvent): TShellCommand | null {
-	if (e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'Tab') {
-		return e.shiftKey ? 'previous_tab' : 'next_tab';
-	}
-	if (!e.metaKey || e.altKey || e.ctrlKey || e.shiftKey) {
-		return null;
-	}
-	const digit = /^Digit([1-9])$/.exec(e.code)?.[1];
-	if (digit != null) {
-		return { tab: Number(digit) };
-	}
-	return e.code === 'BracketLeft' ? 'back' : e.code === 'BracketRight' ? 'forward' : null;
 }
 
 // Rows kept expanded per workspace; the oldest are forgotten first

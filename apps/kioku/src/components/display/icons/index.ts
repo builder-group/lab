@@ -86,6 +86,7 @@ export {
 	ImageIcon,
 	InfoIcon,
 	ItalicIcon,
+	KeyboardIcon,
 	LayoutGridIcon,
 	Link2Icon,
 	LinkIcon,

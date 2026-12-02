@@ -24,7 +24,7 @@ import { Breadcrumb, LockedBadge, PageActions } from './TopBar';
  * page, database or review in an inset panel, and a page in the side peek in a panel of its own beside it
  */
 export const Workbench: React.FC<TWorkbenchProps> = (props) => {
-	const { isImportPending, onImportShown, onImportNew, onSwitch, onNewSample, onClose } = props;
+	const { isImportPending, onImportShown, onImportNew, recent, onOpen, onSwitch, onClose } = props;
 	const workspace = useWorkspace();
 	const shell = React.useMemo(() => new ShellCx(workspace), [workspace]);
 	const openPath = useFeatureState(workspace.tabs.$path);
@@ -98,7 +98,13 @@ export const Workbench: React.FC<TWorkbenchProps> = (props) => {
 			<TabStrip shell={shell} />
 
 			<div className="flex min-h-0 flex-1">
-				<Sidebar shell={shell} onSwitch={onSwitch} onNewSample={onNewSample} onClose={onClose} />
+				<Sidebar
+					shell={shell}
+					recent={recent}
+					onOpen={onOpen}
+					onSwitch={onSwitch}
+					onClose={onClose}
+				/>
 				<main
 					ref={mainRef}
 					className={cn('relative isolate flex min-w-0 flex-1 pr-2 pb-2', !isSidebarOpen && 'pl-2')}
@@ -204,9 +210,10 @@ interface TWorkbenchProps {
 	onImportShown: () => void;
 	/** Chooses a folder for a new workspace to import from Notion into, from the import dialog */
 	onImportNew: () => void;
+	/** The other workspaces opened lately on this device, for the workspace menu */
+	recent: string[];
+	onOpen: (path: string) => void;
 	onSwitch: () => void;
-	/** Makes a new workspace from the example, the tour of Kioku */
-	onNewSample: () => void;
 	onClose: () => void;
 }
 
