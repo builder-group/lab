@@ -84,21 +84,12 @@ export class PageMaker {
 	}
 
 	/**
-	 * Makes a row from one of a database's templates in Rust, the same as an agent's `create_from_template`, and
-	 * resolves to its path. See `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`, with
-	 * the caret in its title, unless the template names it, as by its day, when the title has nothing to type.
-	 */
-	async createFromTemplate(args: FromTemplate, open: TOpenMade = false): Promise<string> {
-		const { path } = await this.makeFromTemplate(args, open);
-		return path;
-	}
-
-	/**
 	 * Makes a row of the database at `row.folder`, from its template `row.template` or empty, with `row.properties`
 	 * and the links other rows get to it (`row.links`, see `newRowValues`), written with it in one op, and resolves to
 	 * its path. It is one step for ⌘Z, as a new row is in Notion: the undo takes its links out of the rows they were
-	 * written in and moves it to Trash, and the redo brings both back. A repeat's page that was there already is no
-	 * new row, so its step does nothing. `open` opens it, see `TOpenMade`.
+	 * written in and moves it to Trash, and the redo brings both back. A repeating template's row is the page of the
+	 * first period from `row.at` on without one; a page found there already is no new row, so its step does nothing.
+	 * `open` opens it, see `TOpenMade`.
 	 */
 	createRow(row: TNewRow, open: TOpenMade): Promise<string> {
 		const { content, pages, paths, places } = this.workspace;
@@ -167,6 +158,11 @@ export class PageMaker {
 		return { path: created.path, isNew: true, linked: created.linked };
 	}
 
+	/**
+	 * Makes a row from one of a database's templates in Rust, the same as an agent's `create_from_template`; see
+	 * `templates::create_from_template` in src-tauri. `open` opens it, see `TOpenMade`, with the caret in its title,
+	 * unless the template names it, as by its day, when the title has nothing to type.
+	 */
 	private async makeFromTemplate(args: FromTemplate, open: TOpenMade): Promise<Made> {
 		const { root, newPageHold } = this.workspace;
 		if (open !== false && args.title != null) {
