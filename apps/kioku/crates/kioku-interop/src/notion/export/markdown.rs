@@ -268,7 +268,7 @@ impl Rewriter<'_> {
             Target::Page { target, title } if !link.is_image => {
                 self.stats.links += 1;
                 let label = clean_label(link.text);
-                // A link to a daily page shows its title, the mention of its day
+                // A link to a page titled with a mention of its day shows its title, that day
                 let is_title = label == title
                     || super::super::mentions::title_day(&label, self.today).as_ref()
                         == Some(&title);

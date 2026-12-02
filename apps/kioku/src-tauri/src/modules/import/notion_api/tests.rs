@@ -106,7 +106,7 @@ fn writes_the_golden_files_as_one_version_the_app_reads_without_problems() {
     let summary = done(import(root, source, options, &|_| {}, no_stop()).unwrap());
     assert_eq!((summary.pages, summary.databases, summary.rows), (4, 8, 12));
 
-    // Kioku's engine names repeats' pages and reads formulas as the crate's stand-in does
+    // Kioku's engine reads formulas as the crate's stand-in does
     let written = tree(root);
     let expected = tree(&golden());
     assert_eq!(

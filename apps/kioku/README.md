@@ -1,6 +1,6 @@
 # Kioku
 
-Kioku is a local-first notes app in the spirit of Notion, built on plain files and git. Pages, a daily journal, weekly reviews and databases live as Markdown and YAML in a folder you own. Every edit is saved to disk at once, versions are git commits, and sync is push and pull to any git remote. Agents connected through Kioku's MCP server edit the files directly, and their changes show under their name until they are in a version.
+Kioku is a local-first notes app in the spirit of Notion, built on plain files and git. Pages and databases live as Markdown and YAML in a folder you own. Every edit is saved to disk at once, versions are git commits, and sync is push and pull to any git remote. Agents connected through Kioku's MCP server edit the files directly, and their changes show under their name until they are in a version.
 
 ```txt
 notes/

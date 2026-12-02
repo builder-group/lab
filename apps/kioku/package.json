@@ -2,7 +2,7 @@
 	"name": "@repo/kioku",
 	"version": "0.0.1",
 	"private": true,
-	"description": "Local-first notes and journal on top of git, with reviewable agent changes",
+	"description": "Local-first notes on top of git, with reviewable agent changes",
 	"keywords": [],
 	"bugs": {
 		"url": "https://github.com/builder-group/lab/issues"

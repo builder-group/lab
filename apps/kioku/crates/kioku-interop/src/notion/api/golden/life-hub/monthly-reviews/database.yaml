@@ -6,7 +6,3 @@ properties:
 
 templates:
   default: new-month
-  repeat:
-    - template: new-month
-      every: month
-      title: "{{start:MMMM YYYY}}"

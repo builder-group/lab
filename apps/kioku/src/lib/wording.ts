@@ -28,14 +28,6 @@ export function shortDay(when: TWhen, now = Date.now()): string {
 	return `${day.date} ${MONTHS[day.month]}${year}`;
 }
 
-/** A journal page's title: "Wednesday, 2 December 2026" */
-export function titleDay(when: TWhen): string {
-	const day = dayParts(when);
-	return day == null
-		? String(when)
-		: `${WEEKDAYS[day.weekday]}, ${day.date} ${FULL_MONTHS[day.month]} ${day.year}`;
-}
-
 /** "Wednesday" */
 export function weekday(when: TWhen): string {
 	const day = dayParts(when);
@@ -46,11 +38,6 @@ export function weekday(when: TWhen): string {
 export function monthTitle(when: TWhen): string {
 	const day = dayParts(when);
 	return day == null ? String(when) : `${MONTHS[day.month]} ${day.year}`;
-}
-
-/** An ISO week's title: "Week 49, 2026" */
-export function weekTitle(year: number, week: number): string {
-	return `Week ${week}, ${year}`;
 }
 
 /** "Today", "Tomorrow" or "Yesterday" for those days, from `today` as `YYYY-MM-DD`, else `null` */

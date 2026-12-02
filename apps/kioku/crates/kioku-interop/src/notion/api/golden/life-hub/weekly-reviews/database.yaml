@@ -11,9 +11,3 @@ properties:
     database: life-hub/quarter-goals
   - name: Week of
     type: date
-
-templates:
-  repeat:
-    - template: new-week
-      every: week
-      title: "{{start:DD.MM}} - {{end:DD.MM}}"

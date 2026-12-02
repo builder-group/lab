@@ -11,9 +11,7 @@ mod tests;
 use super::{ImportProgress, ImportSummary};
 use crate::environment::workspace;
 use crate::modules::database::formula;
-use crate::modules::templates::{periods, render};
-use chrono::NaiveDate;
-use kioku_interop::notion::api::{self, Options, Period, Rules, Source};
+use kioku_interop::notion::api::{self, Options, Rules, Source};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
@@ -30,20 +28,6 @@ pub struct Engine;
 impl Rules for Engine {
     fn check_formula(&self, expression: &str) -> Result<(), String> {
         return formula::parse(expression).map(|_| ());
-    }
-
-    fn period_title(
-        &self,
-        template: Option<&str>,
-        every: Period,
-        start: NaiveDate,
-        end: NaiveDate,
-    ) -> String {
-        let vars = render::Vars {
-            span: (start, end),
-            ..render::Vars::new(start, "")
-        };
-        return render::render(template.unwrap_or(periods::default_title(every)), &vars);
     }
 }
 

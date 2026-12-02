@@ -595,7 +595,7 @@ mod tests {
 
     #[test]
     fn a_template_titled_today_names_and_dates_its_page_by_the_day() {
-        // Prepare: an @Today template that doesn't repeat, as Notion's import leaves most
+        // Prepare: an @Today template that doesn't repeat, as Notion's import leaves every one
         let (dir, root) = journal();
         write_text(
             root.clone(),

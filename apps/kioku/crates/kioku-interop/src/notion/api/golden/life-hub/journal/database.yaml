@@ -12,6 +12,3 @@ properties:
 
 templates:
   default: today
-  repeat:
-    - template: today
-      every: day
