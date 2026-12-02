@@ -218,7 +218,7 @@ mod tests {
     use crate::modules::history;
     use crate::modules::history::commands::make_version;
     use crate::modules::testing::*;
-    use crate::modules::workspace::open;
+    use crate::modules::workspace::{open, WorkspaceStart};
 
     #[test]
     fn one_entry_per_folder_however_its_path_is_written() {
@@ -315,8 +315,8 @@ mod tests {
             &["worktree", "add", "-q", "-b", "trip", &text(&tree)],
         )
         .unwrap();
-        open(text(&repo)).unwrap();
-        open(text(&tree)).unwrap();
+        open(text(&repo), WorkspaceStart::Sample).unwrap();
+        open(text(&tree), WorkspaceStart::Sample).unwrap();
         assert_eq!(
             local_dir(&tree).unwrap(),
             repo.join(".git/worktrees/trip/kioku/root")
@@ -340,7 +340,7 @@ mod tests {
     fn a_folder_inside_a_repository_is_part_of_it() {
         let (_dir, repo) = repository();
         let notes = repo.join("Notes");
-        let info = open(text(&notes)).unwrap();
+        let info = open(text(&notes), WorkspaceStart::Sample).unwrap();
         assert!(!info.is_new);
         assert!(!notes.join(".git").exists());
         let records = local_dir(&notes).unwrap();
@@ -425,7 +425,7 @@ mod tests {
         fs::set_permissions(&hook, std::os::unix::fs::PermissionsExt::from_mode(0o755)).unwrap();
         git(&["config", "core.hooksPath", &text(&hooks)]);
         let notes = repo.join("Notes");
-        open(text(&notes)).unwrap();
+        open(text(&notes), WorkspaceStart::Sample).unwrap();
         write_text(text(&notes), "Plan.md".into(), "Plan\n".into()).unwrap();
 
         make_version(text(&notes), Some("Plan".into())).unwrap();
@@ -442,7 +442,7 @@ mod tests {
     fn a_folder_its_repository_ignores_gets_its_own() {
         let (_dir, repo) = repository();
         let ignored = repo.join("Ignored");
-        assert!(open(text(&ignored)).unwrap().is_new);
+        assert!(open(text(&ignored), WorkspaceStart::Sample).unwrap().is_new);
         assert!(ignored.join(".git").is_dir());
         assert_eq!(
             local_dir(&ignored).unwrap(),

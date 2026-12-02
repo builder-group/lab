@@ -1,7 +1,7 @@
 import { open, save } from '@tauri-apps/plugin-dialog';
 import React from 'react';
 import { tellError, toasts } from '@/components';
-import { commands, onAppClosing } from '@/environment';
+import { commands, onAppClosing, type WorkspaceStart } from '@/environment';
 import { errorMessage } from '@/lib';
 import { WorkspaceCx, WorkspaceProvider } from '../workspace';
 import { Opening } from './start/Opening';
@@ -35,35 +35,38 @@ export const App: React.FC = () => {
 		[]
 	);
 
-	const openPath = React.useCallback(async (path: string): Promise<WorkspaceCx | null> => {
-		const attempt = ++attemptRef.current;
-		setOpening({ path, error: null });
-		try {
-			const cx = await WorkspaceCx.open(path);
-			if (attempt !== attemptRef.current) {
+	const openPath = React.useCallback(
+		async (path: string, start?: WorkspaceStart): Promise<WorkspaceCx | null> => {
+			const attempt = ++attemptRef.current;
+			setOpening({ path, error: null });
+			try {
+				const cx = await WorkspaceCx.open(path, start);
+				if (attempt !== attemptRef.current) {
+					return null;
+				}
+				// Leaving a workspace is a natural break, so its edits become a version
+				const previous = workspaceRef.current;
+				if (previous != null && previous.root !== cx.root) {
+					await previous.versions.close();
+				}
+				rememberFolder(path);
+				setRecent(recentFolders());
+				setWorkspace(cx);
+				setOpening(null);
+				return cx;
+			} catch (e) {
+				if (attempt === attemptRef.current) {
+					setOpening({ path, error: errorMessage(e) });
+					// While another workspace shows, the window keeps it and tells
+					if (workspaceRef.current != null) {
+						tellError(`Couldn't open ${path.split('/').pop() ?? path}`, e);
+					}
+				}
 				return null;
 			}
-			// Leaving a workspace is a natural break, so its edits become a version
-			const previous = workspaceRef.current;
-			if (previous != null && previous.root !== cx.root) {
-				await previous.versions.close();
-			}
-			rememberFolder(path);
-			setRecent(recentFolders());
-			setWorkspace(cx);
-			setOpening(null);
-			return cx;
-		} catch (e) {
-			if (attempt === attemptRef.current) {
-				setOpening({ path, error: errorMessage(e) });
-				// While another workspace shows, the window keeps it and tells
-				if (workspaceRef.current != null) {
-					tellError(`Couldn't open ${path.split('/').pop() ?? path}`, e);
-				}
-			}
-			return null;
-		}
-	}, []);
+		},
+		[]
+	);
 
 	// A recent folder may have moved since; it leaves the list instead of being made again where it was
 	const openRecent = React.useCallback(
@@ -114,7 +117,8 @@ export const App: React.FC = () => {
 		if (typeof path !== 'string') {
 			return;
 		}
-		const cx = await openPath(path);
+		// An empty folder starts bare, without the sample's tour and databases, for the import to fill
+		const cx = await openPath(path, 'bare');
 		if (cx != null) {
 			setIsImportPending(true);
 		}

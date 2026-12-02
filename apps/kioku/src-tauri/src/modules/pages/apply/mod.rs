@@ -158,15 +158,14 @@ pub enum Op {
         from: String,
         to: String,
     },
-    /// Renames an option of a property in every row of a database that has it, also as an item of a list; `None`
-    /// removes it. Writes `schema` with the rows, like `RenameProperty`.
+    /// Renames an option of a property in every row and template of a database that has it, also as an item of a
+    /// list, and in its `database.yaml`: the option, and its views' filters and hidden groups naming it
+    /// (`database::option_rename`). `None` removes it from the rows and the option list.
     RenameOption {
         database: String,
         property: String,
         from: String,
         to: Option<String>,
-        /// The new text and the text it was made from
-        schema: Option<(String, String)>,
     },
     /// Adds a page or database to `favorites:` in `kioku.yaml`, before the favorite `before` or at the end, or
     /// takes it out, changing only the list's lines (`pages::favorites`). A favorite added again moves to its new
@@ -544,7 +543,6 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             property,
             from,
             to,
-            schema,
         } => Ok(rename_option(
             root,
             author,
@@ -552,7 +550,6 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             &property,
             &from,
             to.as_deref(),
-            schema,
         )?),
         Op::SetFavorite {
             path,
@@ -747,7 +744,7 @@ mod tests {
         self, CreatePageArgs, EditPageArgs, ReadPageArgs, RenamePageArgs,
     };
     use crate::modules::changes::commands::{bring_back, changes, discard_change, revert_change};
-    use crate::modules::database::commands::{rename_option, SchemaEdit};
+    use crate::modules::database::commands::rename_option;
     use crate::modules::files::commands::read_text;
     use crate::modules::history::commands::{make_version, switch_branch};
     use crate::modules::pages::commands::{add_file, write_text};
@@ -862,19 +859,22 @@ mod tests {
         )
         .unwrap();
         let base = read(&dir, "Goals/database.yaml");
-        let text = format!("{base}  - name: Term\n    type: select\n    options: [Near, Long]\n");
-        let rename = || {
-            let schema = SchemaEdit {
-                text: text.clone(),
-                base: base.clone(),
-            };
+        let schema =
+            format!("{base}  - name: Term\n    type: select\n    options: [Short, Long]\n");
+        write_text(
+            root.clone(),
+            "Goals/database.yaml".into(),
+            schema.clone(),
+            Some(base),
+        )
+        .unwrap();
+        let rename = |from: &str, to: &str| {
             return rename_option(
                 root.clone(),
                 "Goals".into(),
                 "Term".into(),
-                "Short".into(),
-                Some("Near".into()),
-                Some(schema),
+                from.into(),
+                Some(to.into()),
             );
         };
         let paths = [
@@ -887,21 +887,29 @@ mod tests {
 
         // The rows are written first, then the template, which fails, so the schema is never written
         unwritable(&dir, template);
-        let refused = rename();
+        let refused = rename("Short", "Near");
         writable(&dir, template);
         let refused = refused.unwrap_err().message;
         assert!(refused.contains(template), "{refused}");
         let after: Vec<String> = paths.iter().map(|path| read(&dir, path)).collect();
         assert_eq!(after, before);
 
-        let renamed = rename().unwrap();
+        let renamed = rename("Short", "Near").unwrap();
         assert_eq!(
             renamed,
             vec!["Goals/Squat.md".to_string(), template.to_string()]
         );
         assert!(read(&dir, "Goals/Squat.md").contains("Term: Near\n"));
-        assert_eq!(read(&dir, "Goals/database.yaml"), text);
+        assert_eq!(
+            read(&dir, "Goals/database.yaml"),
+            schema.replace("[Short, Long]", "[Near, Long]")
+        );
         assert!(outside_paths(&root).is_empty());
+        // A name the option list has is refused, and undo is the rename the other way
+        assert!(rename("Near", "Long").is_err());
+        rename("Near", "Short").unwrap();
+        let after: Vec<String> = paths.iter().map(|path| read(&dir, path)).collect();
+        assert_eq!(after, before);
     }
 
     #[test]

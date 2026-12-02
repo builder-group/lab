@@ -30,14 +30,13 @@ import {
 } from '@/components';
 import { cn } from '@/lib';
 import {
-	baseName,
 	isTodayTemplate,
 	templatePath,
 	titleOf,
 	useWorkspace,
 	type TPeriod
 } from '../../workspace';
-import { newRowProperties, type TDatabaseSchema, type TProperty, type TView } from '../database';
+import type { TDatabaseSchema, TProperty, TView } from '../database';
 import { describeRepeat } from '../templates/repeat';
 import { RepeatDialog } from '../templates/RepeatDialog';
 import {
@@ -86,16 +85,22 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	// @Today names and dates its page by the day; another one starts it untitled, for the title to be typed.
 	const create = async (template?: string | null): Promise<void> => {
 		const full = { ...schema, properties };
-		const thisTitle = thisPath == null ? null : baseName(thisPath);
 		const picked = template === undefined ? defaultTemplate : template;
 		const title =
 			picked != null && isTodayTemplate(titleOf(templatePath(folder, picked))) ? null : '';
 		// Such as a template whose frontmatter can't be read
 		const isCreated = await tryOrTell("Couldn't add the page", () =>
-			createRow(workspace, folder, full, title, newRowProperties(full, view, thisTitle), {
-				template: picked,
-				open: (path) => openRow(path)
-			})
+			createRow(
+				workspace,
+				folder,
+				full,
+				title,
+				{ view, thisPath },
+				{
+					template: picked,
+					open: (path) => openRow(path)
+				}
+			)
 		);
 		if (isCreated) {
 			onCreated?.();

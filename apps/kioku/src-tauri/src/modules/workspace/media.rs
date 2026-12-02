@@ -105,7 +105,11 @@ mod tests {
     #[test]
     fn serves_images_only_from_opened_workspaces() {
         let (dir, root) = workspace();
-        crate::modules::workspace::open(root.clone()).unwrap();
+        crate::modules::workspace::open(
+            root.clone(),
+            crate::modules::workspace::WorkspaceStart::Sample,
+        )
+        .unwrap();
         files::write_bytes(dir.path(), "Pillars/Health/photo.png", b"png").unwrap();
         let photo = format!("{root}/Pillars/Health/photo.png");
         assert_eq!(media_file(&photo, None).unwrap().kind, "image/png");
@@ -129,7 +133,11 @@ mod tests {
     #[test]
     fn never_serves_a_file_outside_the_opened_workspace() {
         let (dir, root) = workspace();
-        crate::modules::workspace::open(root.clone()).unwrap();
+        crate::modules::workspace::open(
+            root.clone(),
+            crate::modules::workspace::WorkspaceStart::Sample,
+        )
+        .unwrap();
         files::write_bytes(dir.path(), "Pillars/photo.png", b"png").unwrap();
         assert_eq!(
             answer_encoded(&encoded(&format!("{root}/Pillars/photo.png")), None).status,
@@ -180,7 +188,11 @@ mod tests {
     #[test]
     fn answers_ranges_so_players_can_seek() {
         let (dir, root) = workspace();
-        crate::modules::workspace::open(root.clone()).unwrap();
+        crate::modules::workspace::open(
+            root.clone(),
+            crate::modules::workspace::WorkspaceStart::Sample,
+        )
+        .unwrap();
         files::write_bytes(dir.path(), "Talks/talk.mp3", b"0123456789").unwrap();
         let talk = format!("{root}/Talks/talk.mp3");
         let header = |answer: &Answer, name: &str| {

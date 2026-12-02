@@ -1,4 +1,4 @@
-import type { Row } from '@/environment';
+import { commands, type Row } from '@/environment';
 import { isoDay } from '@/lib';
 import {
 	isTodayTemplate,
@@ -7,13 +7,14 @@ import {
 	titleOf,
 	type WorkspaceCx
 } from '../../workspace';
-import type { TDatabaseSchema, TProperty } from '../database';
+import { toRowQuery, type TDatabaseSchema, type TView } from '../database';
 
 /**
- * Creates a row in `folder` with `properties` and returns its path. The row starts from a template in
- * `Templates/<database name>/`: `template` by name, or the database's default when it is `undefined`, or none when
- * `null` or when its file is gone. Rust makes it from the template, its variables filled in for `date` and the
- * row's title and its presets set, which the given properties override; see `templates::create_from_template` in
+ * Creates a row in `folder` and returns its path. Added in a view, at `place`, it starts with the values the view's
+ * filters ask for and its group's value, the same in every layout (`newRowValues`). The row starts from a template
+ * in `Templates/<database name>/`: `template` by name, or the database's default when it is `undefined`, or none
+ * when `null` or when its file is gone. Rust makes it from the template, its variables filled in for `date` and the
+ * row's title and its presets set, which the view's values override; see `templates::create_from_template` in
  * src-tauri. A `null` title lets the template name the row, as a repeat's or an @Today template's day, else
  * "Untitled".
  */
@@ -22,7 +23,7 @@ export async function createRow(
 	folder: string,
 	schema: TDatabaseSchema,
 	title: string | null,
-	properties: Record<string, unknown>,
+	place: TNewRowPlace | null,
 	options: TCreateRowOptions = {}
 ): Promise<string> {
 	const { open, date = new Date() } = options;
@@ -30,6 +31,11 @@ export async function createRow(
 		// From the click on, before the properties' round trip, so the keys typed next go into the new row's title
 		workspace.newPageHold.hold();
 	}
+	const properties =
+		place == null
+			? {}
+			: await workspace.newPageHold.dropOnError(newRowValues(workspace, folder, schema, place));
+	options.onValues?.(properties);
 	const template = options.template === undefined ? schema.defaultTemplate : options.template;
 	if (template != null && workspace.exists(templatePath(folder, template))) {
 		const args = {
@@ -60,19 +66,45 @@ export async function newRowInTab(workspace: WorkspaceCx, folder: string): Promi
 	// A template titled @Today names its page by the day, as New does
 	const title =
 		template != null && isTodayTemplate(titleOf(templatePath(folder, template))) ? null : '';
-	return createRow(
-		workspace,
-		folder,
-		schema,
-		title,
-		{},
-		{
-			open: (path) => workspace.tabs.open(path)
-		}
-	);
+	return createRow(workspace, folder, schema, title, null, {
+		open: (path) => workspace.tabs.open(path)
+	});
+}
+
+/** Where a row is added in a view */
+export interface TNewRowPlace {
+	view: TView;
+	/** The group it is added in, such as a board's column, by the query's value, `null` for the group without one */
+	group?: { property: string; value: unknown } | null;
+	/** The page showing the view, which `contains: $this` means */
+	thisPath?: string | null;
+}
+
+/**
+ * The properties a row added at `place` starts with: what the view's filters ask for, and in a group the group's
+ * value. Rust works them out from the view's query, see `database::new_row`.
+ */
+export async function newRowValues(
+	workspace: WorkspaceCx,
+	folder: string,
+	schema: TDatabaseSchema,
+	place: TNewRowPlace
+): Promise<Record<string, unknown>> {
+	const thisPath = place.thisPath ?? null;
+	const { filters = [], today } = toRowQuery(folder, schema, place.view, 0, thisPath);
+	const { properties } = await commands.newRowValues(workspace.root, {
+		database: folder,
+		filters,
+		...(place.group != null ? { group: place.group } : {}),
+		...(thisPath != null ? { this: thisPath } : {}),
+		...(today != null ? { today } : {})
+	});
+	return properties;
 }
 
 export interface TCreateRowOptions {
+	/** Called with the new row's properties once they are known, before it is made, such as for a card shown at once */
+	onValues?: (properties: Record<string, unknown>) => void;
 	/** Opens the new row with the caret in its title, such as in its view's peek; left out, it doesn't open */
 	open?: (path: string) => void;
 	/** A template's name, `null` for an empty page; the database's default when left out */
@@ -93,20 +125,6 @@ export async function setRowValue(
 	value: unknown
 ): Promise<void> {
 	await workspace.setProperties(row.path, propertyChange(name, value), row.properties);
-}
-
-/**
- * The value a new page in the group of `value` gets, as a board's column's New and a grouped table's "New page"
- * give it: `null` in the group without a value, a list for multi-select and relation
- */
-export function groupValue(property: TProperty, value: unknown): unknown {
-	if (value == null || value === '') {
-		return null;
-	}
-	if (property.type === 'checkbox') {
-		return value === true || value === 1;
-	}
-	return property.type === 'multi_select' || property.type === 'relation' ? [value] : value;
 }
 
 /** A group's name, as its header and its "New page" say it: `No Status` for the one without a value */

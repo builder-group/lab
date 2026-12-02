@@ -2,7 +2,6 @@ import { isMap, isScalar, isSeq } from 'yaml';
 import {
 	PROPERTY_TYPE_RULES,
 	RELATIVE_DAYS as RELATIVE_DAY_OFFSETS,
-	THIS_PAGE,
 	type Database,
 	type DatabaseProperty,
 	type DatabaseView,
@@ -341,60 +340,6 @@ export interface TDaySpan {
 
 export function isDaySpan(value: unknown): value is TDaySpan {
 	return typeof value === 'object' && value != null && !Array.isArray(value) && 'start' in value;
-}
-
-/**
- * Properties for a new row, so it shows in the view it was added to: values its filters ask for, also in `all:`
- * groups. `thisTitle` is the page showing the view, which `contains: $this` means.
- */
-export function newRowProperties(
-	schema: TDatabaseSchema,
-	view: TView,
-	thisTitle: string | null = null
-): Record<string, unknown> {
-	const properties: Record<string, unknown> = {};
-	const apply = (filter: TFilter): void => {
-		const property = schema.properties.find((p) => p.name === filter.property);
-		const given = property == null ? null : filterValue(property.type, filter.value);
-		// Of several ticked options, a new row takes the first, like Notion
-		const value = Array.isArray(given) ? given[0] : given;
-		if (
-			property == null ||
-			value == null ||
-			typeof value === 'object' ||
-			property.isReverse === true
-		) {
-			return;
-		}
-		if (filter.op === 'is' && property.type === 'date') {
-			properties[filter.property] = relativeDay(String(value), new Date()) ?? value;
-		} else if (filter.op === 'is' && property.type !== 'relation') {
-			properties[filter.property] = property.type === 'multi_select' ? [value] : value;
-		} else if (filter.op === 'in_group' && property.type === 'status') {
-			// The group's first option, like Notion
-			const option = property.options?.find((o) => property.groups?.[o] === value);
-			if (option != null) {
-				properties[filter.property] = option;
-			}
-		} else if (filter.op === 'contains' && property.type === 'multi_select') {
-			properties[filter.property] = [value];
-		} else if (filter.op === 'contains' && isEditableRelation(property)) {
-			const title = value === THIS_PAGE ? thisTitle : String(value);
-			if (title != null) {
-				properties[filter.property] = [`[[${title}]]`];
-			}
-		}
-	};
-	const visit = (node: TFilterNode): void => {
-		if ('all' in node) {
-			node.all.forEach(visit);
-		} else if (!('any' in node)) {
-			apply(node);
-		}
-	};
-	view.filters.forEach(apply);
-	view.groups?.forEach(visit);
-	return properties;
 }
 
 export interface TCondition {

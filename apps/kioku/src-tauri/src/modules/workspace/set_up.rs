@@ -1,10 +1,11 @@
 //! Setting up a folder without versions as one version, under the workspace's lock, so `kioku mcp` never writes
 //! between its steps. No file that is there is ever written over.
 //!
-//! - **An empty folder**, ignoring hidden files such as `.git`, gets the example workspace, `seed/`: a short tour,
-//!   one page per part of Kioku under "Welcome to Kioku", a journal and weekly reviews made by their repeating
-//!   templates, a reading list, and an `AGENTS.md` of its layout. Agents' tools and the file format are
-//!   `kioku mcp`'s `get_guide`.
+//! - **An empty folder**, ignoring hidden files such as `.git`, starts as `WorkspaceStart` says. `WorkspaceStart::Sample` is the example
+//!   workspace, `seed/`: a short tour, one page per part of Kioku under "Welcome to Kioku", a journal and weekly
+//!   reviews made by their repeating templates, a reading list, and an `AGENTS.md` of its layout. `WorkspaceStart::Bare`, for
+//!   an import, is a `kioku.yaml` and an `AGENTS.md` alone. Agents' tools and the file format are `kioku mcp`'s
+//!   `get_guide`.
 //! - **A folder with files**, such as an Obsidian vault or an unzipped export, keeps them as they are, and its visible
 //!   files become the person's first version. A new `.gitignore` lists the hidden files found, such as `.obsidian/`
 //!   or `.env`, so they stay out of versions. Hidden files a `.gitignore` already there doesn't ignore stay for the
@@ -16,8 +17,29 @@ use crate::environment::workspace;
 use crate::modules::files::{self, trust};
 use crate::modules::history;
 use kioku_format::names::{database_file, database_of};
+use kioku_format::versions::Family;
+use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::path::Path;
+
+/// What an empty folder starts with when it is opened as a workspace
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, specta::Type)]
+#[serde(rename_all = "snake_case")]
+pub enum WorkspaceStart {
+    /// The example workspace: the tour of Kioku, a journal, weekly reviews and a reading list
+    #[default]
+    Sample,
+    /// `kioku.yaml` and `AGENTS.md` alone, for a workspace an import fills
+    Bare,
+}
+
+/// A bare workspace's guide for agents, which the person fills in as the workspace grows
+const BARE_GUIDE: &str = "# Workspace guide for agents
+
+How this workspace is laid out. Kioku's `get_guide` covers its tools and file format; this file is the person's to change as the workspace grows.
+
+Every page's title is `title:` in its frontmatter, and its file name a slug of the title.
+";
 
 /// The example workspace, by path. The guide's source isn't named `AGENTS.md`, which agents working on Kioku would
 /// read as their own.
@@ -124,15 +146,15 @@ pub(super) const SEED_FILES: &[(&str, &[u8])] = &[
     ),
 ];
 
-/// Sets up the folder at `root` as its first version, unless it has one by now
-pub fn set_up(root: &Path) -> Result<(), KiokuError> {
+/// Sets up the folder at `root` as its first version, unless it has one by now; an empty one starts as `start` says
+pub fn set_up(root: &Path, start: WorkspaceStart) -> Result<(), KiokuError> {
     return workspace::locked(root, || {
         // Opened by another process meanwhile
         if git::try_has_commits(root).map_err(KiokuError::git)? {
             return Ok(());
         }
         let (paths, message) = if files::list(root)?.is_empty() {
-            (seed(root)?, "Create workspace")
+            (seed(root, start)?, "Create workspace")
         } else {
             (existing(root)?, "Start versions")
         };
@@ -170,16 +192,37 @@ pub fn own_pages(root: &Path) -> Result<usize, KiokuError> {
     return Ok(count);
 }
 
-/// Writes the example workspace's files that aren't there, and answers their paths
-fn seed(root: &Path) -> Result<Vec<String>, String> {
+/// Writes the files `start` begins with that aren't there, and answers their paths
+fn seed(root: &Path, start: WorkspaceStart) -> Result<Vec<String>, String> {
+    let (texts, files): (Vec<(&str, String)>, &[(&str, &[u8])]) = match start {
+        WorkspaceStart::Sample => (
+            SEED.iter()
+                .map(|(path, text)| (*path, text.to_string()))
+                .collect(),
+            SEED_FILES,
+        ),
+        WorkspaceStart::Bare => (
+            vec![
+                ("AGENTS.md", BARE_GUIDE.to_string()),
+                (
+                    ".gitignore",
+                    ".DS_Store
+"
+                    .to_string(),
+                ),
+                ("kioku.yaml", Family::Workspace.tag_line()),
+            ],
+            &[],
+        ),
+    };
     let mut written = Vec::new();
-    for (path, text) in SEED {
+    for (path, text) in texts {
         if !is_there(root, path) {
-            files::write(root, path, text)?;
+            files::write(root, path, &text)?;
             written.push(path.to_string());
         }
     }
-    for (path, bytes) in SEED_FILES {
+    for (path, bytes) in files {
         if !is_there(root, path) {
             files::write_bytes(root, path, bytes)?;
             written.push(path.to_string());
@@ -234,7 +277,7 @@ mod tests {
     use crate::modules::changes::commands::changes;
     use crate::modules::history::agent_edits;
     use crate::modules::testing::{agent, agent_write, Edit};
-    use crate::modules::workspace::open;
+    use crate::modules::workspace::{open, WorkspaceStart};
     use std::fs;
     use std::fs::TryLockError;
     use std::time::{Duration, Instant};
@@ -257,7 +300,7 @@ mod tests {
     fn counts_only_pages_beyond_the_example_as_the_workspaces_own() {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
-        open(text(root)).unwrap();
+        open(text(root), WorkspaceStart::Sample).unwrap();
         assert_eq!(own_pages(root).unwrap(), 0);
         // A day of the example's journal is the example's too
         files::write(root, "journal/2026-12-01.md", "Slept well\n").unwrap();
@@ -268,7 +311,7 @@ mod tests {
 
         let other = tempfile::tempdir().unwrap();
         fs::write(other.path().join("Notes.md"), "Mine\n").unwrap();
-        open(text(other.path())).unwrap();
+        open(text(other.path()), WorkspaceStart::Sample).unwrap();
         assert_eq!(own_pages(other.path()).unwrap(), 1);
     }
 
@@ -277,7 +320,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let root = dir.path();
         fs::write(root.join(".DS_Store"), "").unwrap();
-        assert!(open(text(root)).unwrap().is_new);
+        assert!(open(text(root), WorkspaceStart::Sample).unwrap().is_new);
 
         let mut seeded: Vec<String> = SEED
             .iter()
@@ -290,8 +333,25 @@ mod tests {
         assert!(changes(text(root)).unwrap().is_empty());
 
         // Opened again, it is the person's workspace as it is
-        assert!(!open(text(root)).unwrap().is_new);
+        assert!(!open(text(root), WorkspaceStart::Sample).unwrap().is_new);
         assert_eq!(versions(root), ["Create workspace"]);
+    }
+
+    #[test]
+    fn an_empty_folder_opened_bare_gets_its_settings_and_guide_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        assert!(open(text(root), WorkspaceStart::Bare).unwrap().is_new);
+
+        assert_eq!(tracked(root), [".gitignore", "AGENTS.md", "kioku.yaml"]);
+        assert_eq!(versions(root), ["Create workspace"]);
+        assert_eq!(
+            fs::read_to_string(root.join("kioku.yaml")).unwrap(),
+            "$kioku: workspace@1\n"
+        );
+        assert!(!root.join("welcome-to-kioku.md").exists());
+        assert_eq!(own_pages(root).unwrap(), 0);
+        assert!(changes(text(root)).unwrap().is_empty());
     }
 
     #[test]
@@ -306,7 +366,7 @@ mod tests {
         ] {
             files::write(root, path, text).unwrap();
         }
-        open(text(root)).unwrap();
+        open(text(root), WorkspaceStart::Sample).unwrap();
 
         assert_eq!(
             tracked(root),
@@ -341,7 +401,7 @@ mod tests {
 
         let opening = {
             let path = text(&root);
-            std::thread::spawn(move || open(path))
+            std::thread::spawn(move || open(path, WorkspaceStart::Sample))
         };
         // Once set-up holds the lock, as `kioku mcp` would find it
         let lock = workspace::local_dir(&root).unwrap().join("records.lock");
