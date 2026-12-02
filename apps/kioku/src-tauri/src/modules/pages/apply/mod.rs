@@ -44,7 +44,7 @@ use kioku_format::layout::SETTINGS_FILE;
 use kioku_format::names::NameStyle;
 use kioku_format::versions::{Family, Tag};
 use properties::{rename_option, rename_property, set_properties};
-use relocate::{duplicate, move_into, new_title, place, rename, retitle, retitled};
+use relocate::{duplicate, move_into, new_title, place, rename, retitle, with_title};
 use remove::{delete, restore, revert, undiscard};
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -431,7 +431,7 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             base,
             merge,
         } => {
-            // A new `title:` renames the page first, as the title field does, except while typing in Markdown mode,
+            // A new `title:` renames the page too, as the title field does, except while typing in Markdown mode,
             // where the file follows the title once it is committed in the title field
             let title = (merge != Merge::KeepNew)
                 .then(|| new_title(root, &path, &frontmatter::parse(&text).0))
@@ -439,16 +439,10 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             let Some(title) = title else {
                 return Ok(write(root, author, path, text, base, merge)?);
             };
-            // Renamed with the title the text holds, which its write then puts in place
-            let mut step = retitled(root, author, path, title, false)?;
-            let Done::Moved(relocated) = &step.done else {
-                return Ok(step);
-            };
-            let relocated = relocated.clone();
-            let wrote = write(root, author, relocated.path.clone(), text, base, merge)?;
-            step.touched = then(step.touched, wrote.touched);
-            step.done = Done::Moved(relocated);
-            Ok(step)
+            // The text holds the title, so the rename only moves the page
+            with_title(root, author, path, title, false, |at| {
+                return write(root, author, at.to_string(), text, base, merge);
+            })
         }
         Op::Create {
             folder,
@@ -504,39 +498,34 @@ fn run(root: &Path, author: &Author, op: Op) -> Result<Step, Failed> {
             rename,
             base,
         } => {
-            // A new `title:` renames the page first, and the other properties are set at its new path
+            // A new `title:` renames the page too, as the title field does, writing the title, and the other
+            // properties are set first
             let Some(title) = new_title(root, &path, &set) else {
                 return Ok(set_properties(
                     root, author, path, set, remove, empty, rename, base,
                 )?);
             };
             set.remove(kioku_format::title::TITLE_KEY);
-            let mut step = retitled(root, author, path, title, true)?;
-            let Done::Moved(relocated) = &step.done else {
-                return Ok(step);
-            };
-            let relocated = relocated.clone();
             let has_more =
                 !set.is_empty() || !remove.is_empty() || !empty.is_empty() || !rename.is_empty();
-            if has_more {
-                let base = match base {
-                    Base::Blob(_) | Base::New => Base::Text(files::read(root, &relocated.path)?),
-                    base => base,
-                };
-                let more = set_properties(
+            with_title(root, author, path, title, true, |at| {
+                if !has_more {
+                    return Ok(Step {
+                        done: Done::Wrote(Wrote::Unchanged),
+                        touched: Vec::new(),
+                    });
+                }
+                return set_properties(
                     root,
                     author,
-                    relocated.path.clone(),
+                    at.to_string(),
                     set,
                     remove,
                     empty,
                     rename,
                     base,
-                )?;
-                step.touched = then(step.touched, more.touched);
-            }
-            step.done = Done::Moved(relocated);
-            Ok(step)
+                );
+            })
         }
         Op::RenameProperty {
             database,
@@ -1081,6 +1070,68 @@ mod tests {
         let credited = agent_edits::attribution(dir.path()).unwrap();
         assert_eq!(credited["Notes/Page 1.md"][0].session, "s1");
         assert!(!credited.contains_key("Notes/Page 0.md"));
+    }
+
+    #[test]
+    fn a_refused_edit_that_sets_a_new_title_renames_nothing() {
+        let (dir, root) = saved_plan();
+        write_text(
+            root.clone(),
+            "Other.md".into(),
+            "See [[Plan]].\n".into(),
+            None,
+        )
+        .unwrap();
+        make_version(root.clone(), None).unwrap();
+        // As `kioku mcp` takes them: a read, an edit that lands, then a stale edit from the first read that also
+        // renames the page and overlaps the edit that landed
+        let first = base_id(dir.path(), "Plan.md");
+        let landed = PLAN.replace("Two", "Two, landed");
+        agent_edit(dir.path(), "s1", "Plan.md", first.clone(), landed.clone()).unwrap();
+        let stale = format!(
+            "---\ntitle: Renamed plan\n---\n{}",
+            PLAN.replace("Two", "Two, stale")
+        );
+
+        let refused = agent_edit(dir.path(), "s2", "Plan.md", first, stale).unwrap_err();
+
+        assert!(refused.contains("changed since you read it"), "{refused}");
+        assert_eq!(read(&dir, "Plan.md"), landed);
+        assert!(!dir.path().join("renamed-plan.md").exists());
+        assert_eq!(read(&dir, "Other.md"), "See [[Plan]].\n");
+        let credited = agent_edits::attribution(dir.path()).unwrap();
+        assert_eq!(credited.keys().collect::<Vec<_>>(), vec!["Plan.md"]);
+    }
+
+    #[test]
+    fn an_edit_that_sets_a_new_title_renames_the_page_and_writes_it() {
+        let (dir, root) = saved_plan();
+        write_text(
+            root.clone(),
+            "Other.md".into(),
+            "See [[Plan]].\n".into(),
+            None,
+        )
+        .unwrap();
+        make_version(root.clone(), None).unwrap();
+        let first = base_id(dir.path(), "Plan.md");
+        let titled = format!(
+            "---\ntitle: Renamed plan\n---\n{}",
+            PLAN.replace("Two", "Two, renamed")
+        );
+
+        agent_edit(dir.path(), "s1", "Plan.md", first, titled.clone()).unwrap();
+
+        assert!(!dir.path().join("Plan.md").exists());
+        assert_eq!(read(&dir, "renamed-plan.md"), titled);
+        assert_eq!(read(&dir, "Other.md"), "See [[renamed-plan]].\n");
+        assert_eq!(
+            origin_of(&root, "renamed-plan.md"),
+            Some(trust::Origin::You)
+        );
+        // Discarding the agent's change of the old path brings the page back as it was
+        let credited = agent_edits::attribution(dir.path()).unwrap();
+        assert!(credited.contains_key("Plan.md") && credited.contains_key("renamed-plan.md"));
     }
 
     #[test]
