@@ -13,7 +13,7 @@ describe('partsOf', () => {
 			before: '',
 			after: '',
 			isProperties: false,
-			isView: false,
+			view: null,
 			kind: 'yours',
 			authors: [{ kind: 'you' }],
 			...part

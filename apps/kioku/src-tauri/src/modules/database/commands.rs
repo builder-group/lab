@@ -8,6 +8,7 @@ use crate::modules::database::edit::{self, DatabaseEdit, DatabaseEdited, ViewBlo
 use crate::modules::database::new_row::{self, NewRowPlace};
 use crate::modules::database::query::{self, RowPage, RowQuery};
 use crate::modules::database::schema::{Kind, Schemas};
+use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::files;
 use crate::modules::index;
 use crate::modules::pages::apply::{self, Author, Base, Done, Op};
@@ -256,6 +257,16 @@ pub fn with_view_block(
     let schemas = Schemas::load(&root(&root_path)?)?;
     let tab = tab.map(|i| i as usize);
     return edit::in_block(&source, tab, &schemas, &change).map_err(KiokuError::invalid);
+}
+
+/// Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_view_blocks(sources: Vec<String>) -> Result<Vec<ViewBlock>, KiokuError> {
+    return Ok(sources
+        .iter()
+        .map(|source| view_blocks::read(source))
+        .collect());
 }
 
 fn rows_changed(root_path: &str, op: Op) -> Result<Vec<String>, KiokuError> {

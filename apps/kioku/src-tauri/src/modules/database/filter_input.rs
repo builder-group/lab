@@ -38,14 +38,6 @@ pub fn operator(name: &str) -> Option<FilterOp> {
     return serde_json::from_value(Value::String(name.to_string())).ok();
 }
 
-/// `OPERATORS` with the index's operators typed, in order
-pub fn operators() -> Vec<(String, FilterOp)> {
-    return OPERATORS
-        .iter()
-        .filter_map(|(name, op)| Some((name.to_string(), operator(op)?)))
-        .collect();
-}
-
 fn operator_list() -> String {
     return OPERATORS
         .iter()

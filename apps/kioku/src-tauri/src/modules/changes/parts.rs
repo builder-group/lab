@@ -15,8 +15,10 @@
 //! of the step that brought it in, and a removed line of the step that took it out.
 
 use super::diff::{diff, Run};
+use crate::modules::database::view_blocks::{self, ViewBlock};
 use crate::modules::files;
 use kioku_format::frontmatter;
+use kioku_markdown::BlockKind;
 use serde::Serialize;
 
 /// Lines of a text, counted from 0, `end` not included
@@ -51,7 +53,7 @@ pub enum PartKind {
 }
 
 /// One changed part of a file
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ChangePart {
     pub id: String,
@@ -63,14 +65,22 @@ pub struct ChangePart {
     /// The frontmatter's change, which the review shows as property changes
     pub is_properties: bool,
     /// A ` ```kioku-view ` block's change, which the review says in words
-    pub is_view: bool,
+    pub view: Option<ViewPart>,
     pub kind: PartKind,
     /// Agents first, in the order they last wrote, then you
     pub authors: Vec<PartAuthor>,
 }
 
+/// A ` ```kioku-view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
+/// where it is new or removed
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+pub struct ViewPart {
+    pub before: Option<ViewBlock>,
+    pub after: Option<ViewBlock>,
+}
+
 /// A stretch of a file's change in order: unchanged text, or a changed part
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase", tag = "kind")]
 pub enum Piece {
     Same {
@@ -170,7 +180,10 @@ impl Out {
                 before: before.to_string(),
                 after: after.to_string(),
                 is_properties,
-                is_view,
+                view: is_view.then(|| ViewPart {
+                    before: view_of(before),
+                    after: view_of(after),
+                }),
                 kind: PartKind::Yours,
                 authors: vec![PartAuthor::You],
             },
@@ -240,6 +253,19 @@ fn pieces(text: &str) -> Vec<&str> {
         result.push(&text[start..]);
     }
     return result;
+}
+
+/// The view block a piece of a page is, as the page reads it, `None` for an empty piece
+fn view_of(piece: &str) -> Option<ViewBlock> {
+    return kioku_markdown::parse(piece)
+        .blocks
+        .iter()
+        .find_map(|block| match &block.kind {
+            BlockKind::FencedBlock { name, text, .. } if name == "view" => {
+                Some(view_blocks::read(text))
+            }
+            _ => None,
+        });
 }
 
 /// Whether a piece of a page starts a ` ```kioku-view ` block
@@ -580,7 +606,13 @@ mod tests {
         let parts = parts(&pieces);
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0].after, "Intro changed\n");
-        assert!(!parts[0].is_view && parts[1].is_view);
+        assert!(parts[0].view.is_none());
+        let view_part = parts[1].view.as_ref().unwrap();
+        assert_eq!(view_part.before.as_ref().unwrap().view.filters.len(), 0);
+        assert_eq!(
+            view_part.after.as_ref().unwrap().view.database.as_deref(),
+            Some("Books")
+        );
         assert_eq!(parts[1].before, view(""));
         assert_eq!(parts[1].after, view("filter: Done\n"));
         assert_eq!(join(&pieces, |p| &p.after), after);

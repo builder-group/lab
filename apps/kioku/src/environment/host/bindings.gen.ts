@@ -457,6 +457,8 @@ export const commands = {
 	 *  `edit::in_block`.
 	 */
 	withViewBlock: (rootPath: string, source: string, tab: number | null, change: ViewBlockChange) => typedError<string, KiokuError>(__TAURI_INVOKE("with_view_block", { rootPath, source, tab, change })),
+	/**  Pages' ` ```kioku-view ` blocks, each `sources` a block's YAML, as a page shows them, see `view_blocks::read` */
+	readViewBlocks: (sources: string[]) => typedError<ViewBlock[], KiokuError>(__TAURI_INVOKE("read_view_blocks", { sources })),
 	/**
 	 *  The workspace's types of the properties of pages outside a database, from `kioku.yaml`, see
 	 *  `definition::plain_types`; none without the file
@@ -561,8 +563,6 @@ export const events = {
 /* Constants */
 export const DATABASE_FILE = "database.yaml" as const;
 
-export const FILTER_OPERATORS = [["is","is"],["is_not","is_not"],["contains","contains"],["does_not_contain","does_not_contain"],["starts_with","starts_with"],["ends_with","ends_with"],["above","above"],["below","below"],["at_least","on_or_after"],["at_most","on_or_before"],["after","above"],["before","below"],["on_or_after","on_or_after"],["on_or_before","on_or_before"],["between","between"],["within","within"],["in_group","in_group"],["is_empty","is_empty"],["is_not_empty","is_not_empty"]] as const;
-
 export const MENU_SHORTCUTS = [{"code":"KeyN","command":"new_page","shift":false},{"code":"KeyT","command":"new_tab","shift":false},{"code":"KeyJ","command":"open_today","shift":false},{"code":"KeyK","command":"search","shift":false},{"code":"KeyS","command":"save_version","shift":false},{"code":"KeyW","command":"close_tab","shift":false},{"code":"KeyT","command":"reopen_closed_tab","shift":true},{"code":"Backslash","command":"toggle_sidebar","shift":false},{"code":"KeyG","command":"show_changes","shift":true},{"code":"KeyI","command":"toggle_page_panel","shift":true},{"code":"Backslash","command":"toggle_markdown_mode","shift":true},{"code":"BracketRight","command":"next_tab","shift":true},{"code":"BracketLeft","command":"previous_tab","shift":true},{"code":"Comma","command":"open_settings","shift":false}] as const;
 
 export const PAGE_OWN_KEYS = ["title","icon","cover","cover_position","order","created","full_width","locked","aliases"] as const;
@@ -634,6 +634,41 @@ export type BackupProgress = {
 	percent: number | null,
 };
 
+/**  A tab of a block with `tabs:`: its label and the view it shows */
+export type BlockTab = {
+	/**
+	 *  `name:`, else its view's name, else its database's; two tabs of one name are told apart with ` 2`, since the
+	 *  view bar picks tabs by name
+	 */
+	name: string,
+	view: BlockView,
+};
+
+/**
+ *  One view of a block: the database and saved view it shows, and what the block sets itself, read as
+ *  `definition::read_view` reads a saved view. Its filters are added to the saved view's, and the rest replaces the
+ *  saved view's where it is set.
+ */
+export type BlockView = {
+	/**  `database:`, the database's folder, or its name when only one database has it */
+	database: string | null,
+	/**  `view:`, a saved view's name; all rows without one */
+	view: string | null,
+	type?: ViewType | null,
+	filters: ViewFilter[],
+	groups?: FilterGroup[] | null,
+	sorts?: ViewSort[] | null,
+	groupBy?: ViewGroupBy | null,
+	/**  `group_by: none`, which turns the saved view's grouping off */
+	isUngrouped: boolean,
+	columns?: string[] | null,
+	order?: string[] | null,
+	/**  Columns dragged to a width of their own, in px by property name */
+	widths?: { [key in string]: number } | null,
+	/**  `limit:`, the rows shown before "Load more"; the page's default when missing */
+	limit?: number | null,
+};
+
 /**  A property that reads one that is gone, such as a rollup of another database */
 export type BrokenProperty = {
 	/**  Its database's folder */
@@ -683,7 +718,7 @@ export type ChangePart = {
 	/**  The frontmatter's change, which the review shows as property changes */
 	isProperties: boolean,
 	/**  A ` ```kioku-view ` block's change, which the review says in words */
-	isView: boolean,
+	view: ViewPart | null,
 	kind: PartKind,
 	/**  Agents first, in the order they last wrote, then you */
 	authors: PartAuthor[],
@@ -1663,6 +1698,13 @@ export type VersionsChanged = {
 	root: string,
 };
 
+/**  A view block as the page shows it: the block read as one view, and its tabs when it has `tabs:` */
+export type ViewBlock = {
+	view: BlockView,
+	/**  The tabs of a block with `tabs:`, like a Notion linked view's; `None` for a block of one view */
+	tabs?: BlockTab[] | null,
+};
+
 /**
  *  What an edit of a view block sets. A setting left out stays as it is, and `null` takes the block's own out, so the
  *  saved view's shows again.
@@ -1707,6 +1749,15 @@ export type ViewGroupBy = {
 	 *  leaves out
 	 */
 	showNoValue?: boolean | null,
+};
+
+/**
+ *  A ` ```kioku-view ` block's change, the block before and now as the page reads it (`view_blocks::read`), `None`
+ *  where it is new or removed
+ */
+export type ViewPart = {
+	before: ViewBlock | null,
+	after: ViewBlock | null,
 };
 
 /**

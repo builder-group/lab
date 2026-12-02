@@ -115,6 +115,7 @@ commands![
     database::commands::rename_option,
     database::commands::edit_database,
     database::commands::with_view_block,
+    database::commands::read_view_blocks,
     database::commands::plain_property_types,
     templates::commands::create_from_template,
     templates::commands::start_from_template,
@@ -157,9 +158,6 @@ pub fn builder() -> tauri_specta::Builder<tauri::Wry> {
             closing::AppClosing,
             menu::AppMenu
         ])
-        // The words a view's condition takes in database.yaml and ```kioku-view blocks, and the index's operator for
-        // each, for the window's reading of a block it edits
-        .constant("FILTER_OPERATORS", database::filter_input::operators())
         // What each property type takes in a view: its filter conditions, calculations and grouping
         .constant("PROPERTY_TYPE_RULES", database::property_types::rules())
         // Lists both runtimes read, so the window offers what Rust takes: the relative dates of a date filter, the

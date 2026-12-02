@@ -130,7 +130,7 @@ export function describeEmbed(
 	if (spec.sorts != null) {
 		parts.add('sort');
 	}
-	if (spec.groupBy !== undefined) {
+	if (spec.groupBy != null || spec.isUngrouped) {
 		parts.add('group');
 	}
 	if (spec.columns != null) {
@@ -138,8 +138,8 @@ export function describeEmbed(
 	}
 	const view: Partial<TView> = {
 		...(spec.type != null ? { type: spec.type } : {}),
-		filters: spec.filters.filters,
-		...(spec.filters.groups != null ? { groups: spec.filters.groups } : {}),
+		filters: spec.filters,
+		...(spec.groups != null ? { groups: spec.groups } : {}),
 		...(spec.sorts != null ? { sorts: spec.sorts } : {}),
 		...(spec.groupBy != null ? { groupBy: spec.groupBy } : {}),
 		...(spec.columns != null ? { columns: spec.columns } : {})

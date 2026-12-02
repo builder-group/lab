@@ -222,8 +222,8 @@ const ChangeContent: React.FC<{ part: TChangePart }> = (props) => {
 	if (part.kind === 'properties') {
 		return <PropertyChanges before={part.before} after={part.after} />;
 	}
-	if (part.kind === 'view') {
-		return <ViewBlockChange before={part.before} after={part.after} />;
+	if (part.kind === 'view' && part.view != null) {
+		return <ViewBlockChange before={part.before} after={part.after} view={part.view} />;
 	}
 	return null;
 };
