@@ -97,8 +97,8 @@ export class PageCx {
 	private isMounted = false;
 	private isReading = false;
 	private isReadQueued = false;
-	// The reads on their way, which a rename of the page waits for, see `whenRead`
-	private reading: Promise<void> = Promise.resolve();
+	// The read of the file on its way to Rust, which a rename of the page waits for, see `whenRead`
+	private reading: Promise<unknown> = Promise.resolve();
 	// The text's first block takes the caret once the editor is there, after an Enter in the title, see `goOnInText`
 	private goOn: { rest: string; hold: KeyHold | null } | null = null;
 	// Typing a save couldn't write, with the text it was made from, `null` for a page deleted meanwhile; see
@@ -348,7 +348,7 @@ export class PageCx {
 			return;
 		}
 		this.isReading = true;
-		this.reading = (async () => {
+		void (async () => {
 			do {
 				this.isReadQueued = false;
 				await this.read().catch((error: unknown) => console.error(error));
@@ -358,12 +358,12 @@ export class PageCx {
 	}
 
 	/**
-	 * Resolves once the reads on their way are done. A rename waits for them, since a read asked for before the
-	 * rename started would otherwise reach Rust after the file moved, such as a new page's first read when its title
-	 * is typed at once.
+	 * Resolves once the read of the file on its way to Rust is answered. A new title waits for it, since a read asked
+	 * for before the rename started would otherwise reach Rust after the file moved, such as a new page's first read
+	 * when its title is typed at once. It waits for no save or later read, so a rename never waits on itself.
 	 */
-	whenRead(): Promise<void> {
-		return this.reading;
+	async whenRead(): Promise<void> {
+		await this.reading;
 	}
 
 	private async read(): Promise<void> {
@@ -373,7 +373,9 @@ export class PageCx {
 				await this.flush();
 				// A read as the page is renamed waits for the rename
 				const path = await this.workspace.paths.pathAfterMoves(this.path);
-				text = await this.workspace.read(path).catch(() => null);
+				const reading = this.workspace.read(path).catch(() => null);
+				this.reading = reading;
+				text = await reading;
 			} while (this.pending != null && this.isMounted);
 			if (!this.isMounted) {
 				return;

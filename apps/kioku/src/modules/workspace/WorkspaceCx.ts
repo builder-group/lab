@@ -1135,6 +1135,8 @@ export class WorkspaceCx {
 	rename(path: string, title: string): Promise<string> {
 		const before = titleOf(path);
 		const run = this.relocate(path, async () => {
+			// A new page's first read can still be on its way when its title is typed at once, and would find it moved
+			await this.openPages.readsBelow(path);
 			const relocated = await commands.retitlePage(this.root, path, title);
 			this.tree.knowTitle(relocated.path, title);
 			// Its file holds the new title now, so an open page reads it again, keeping what is typed
@@ -1287,8 +1289,6 @@ export class WorkspaceCx {
 			// Every open page's typing first, not only the moved pages': the move rewrites links and views in pages that
 			// name it, as they are on disk, so a link just typed and not written yet would keep the old name
 			await this.openPages.flushBelow('');
-			// A read of a moving page asked for before the move would find its file gone
-			await this.openPages.readsBelow(path);
 			// The open page keeps its editor while its file moves, so typing goes on there. Its saves meanwhile wait for
 			// the move and go to the new path, see `savePage`.
 			settle = this.paths.startRelocating(path);
