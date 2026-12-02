@@ -5,7 +5,7 @@ import { MarkdownText, type TMarkdownTextHandle } from '../editor';
 /**
  * A page's file as Markdown text, in place of its editor below the title: the whole file, frontmatter included,
  * under a bar with Done. The page view writes the typing 300 ms after it pauses and hands the file to its editor once
- * the mode is left, see `PageView` and `usePageReload`.
+ * the mode is left, see `PageView` and `PageCx`.
  */
 export const MarkdownMode: React.FC<TMarkdownModeProps> = (props) => {
 	const { initial, readOnly, autoFocus, caret, handleRef, onChange, onDone } = props;

@@ -1,7 +1,7 @@
 //! Where the workspace's pages and databases are, for the index and the schemas. Walking every folder takes
 //! longer than a database query in a big workspace, so the last walk is kept and a folder is read again only
 //! once its stamp changed: adding, removing or renaming an entry changes the folder's. While a watcher follows the
-//! workspace, only the folders it names are read again, and the others aren't checked at all, see `fresh.rs`.
+//! workspace, only the folders it names are read again, and the others aren't checked at all, see `files::fresh`.
 
 use crate::environment::workspace;
 use crate::modules::files::fresh::{self, Reader};

@@ -221,7 +221,7 @@ pub fn root(path: &str) -> Result<PathBuf, KiokuError> {
 pub fn folder(path: &str) -> Result<PathBuf, KiokuError> {
     let folder = PathBuf::from(path);
     if !folder.is_dir() {
-        return Err(KiokuError::not_found(format!("{path} is not a folder")));
+        return Err(KiokuError::not_found(format!("{path} isn't a folder")));
     }
     return Ok(folder);
 }

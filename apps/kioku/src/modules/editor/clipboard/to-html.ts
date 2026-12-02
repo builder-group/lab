@@ -7,7 +7,7 @@ import type { BlockRegistry } from '../spec/registry';
  * Copied blocks or text as HTML, for the other apps a copy is pasted into, such as Mail or a document: headings,
  * lists, to-dos, quotes, code, tables, rules, web images and inline formatting with links, as Notion puts them on the
  * clipboard beside its Markdown. Page links and dates go as their text, since other apps can't open them. Kioku
- * itself pastes its own copies from the Markdown or the copied slice, see `paste.ts`.
+ * itself pastes its own copies from the Markdown or the copied slice, see `ownCopy`.
  */
 export function toHtml(content: Fragment | readonly Node[], registry: BlockRegistry): string {
 	const nodes: Node[] = [];

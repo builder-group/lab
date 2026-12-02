@@ -12,15 +12,13 @@ import {
 	PopoverTrigger,
 	Trash2Icon
 } from '@/components';
-import { PAGE_OWN_KEYS, type PropertyChanges } from '@/environment';
+import { PAGE_OWN_KEYS, PLAIN_TYPES, type PropertyChanges, type PropertyLink } from '@/environment';
 import { cn } from '@/lib';
 import { parentPath } from '../../workspace';
 import type { TPropertyType } from '../database';
 import { AddPropertyPopover } from './AddProperty';
-import { linkTitle } from './format';
 import {
 	isOwnKey,
-	PLAIN_TYPES,
 	plainListText,
 	plainListValue,
 	plainNames,
@@ -38,7 +36,7 @@ import { usePlainTypes, useSetPlainType } from './use-plain-types';
  * name, else read from the value, see `plainProperty`. "Add a property" picks a type, then a name, as for a database.
  */
 export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
-	const { path, values, readOnly, isUnreadable, onChange, onOpenLink } = props;
+	const { path, values, links, readOnly, isUnreadable, onChange, onOpenLink } = props;
 	const types = usePlainTypes();
 	const setType = useSetPlainType();
 	const [editing, setEditing] = React.useState<string | null>(null);
@@ -67,7 +65,7 @@ export const PlainPropertyList: React.FC<TPlainPropertyListProps> = (props) => {
 	return (
 		<div role="list" aria-label="Properties" className="flex flex-col">
 			{names.map((name) => {
-				const plain = plainProperty(name, values[name], types);
+				const plain = plainProperty(name, values[name], types, links[name]);
 				return (
 					<div
 						key={name}
@@ -126,6 +124,8 @@ interface TPlainPropertyListProps {
 	path: string;
 	/** The page's frontmatter */
 	values: Record<string, unknown>;
+	/** The page links in its frontmatter's values, `PageFile.links` */
+	links: Record<string, PropertyLink[]>;
 	readOnly: boolean;
 	/** The frontmatter doesn't parse, so nothing shows that could be written over it */
 	isUnreadable: boolean;
@@ -303,7 +303,9 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 		return (
 			<TextInput
 				label={name}
-				initial={plainListText(plain.items)}
+				initial={plainListText(
+					plain.kind === 'links' ? plain.links.map((link) => link.text) : plain.items
+				)}
 				onDone={(text) => {
 					onEditingChange(false);
 					if (text != null) {
@@ -319,20 +321,20 @@ const PlainValue: React.FC<TPlainValueProps> = (props) => {
 			className={cn(VALUE, 'flex-wrap gap-1', !readOnly && 'cursor-text')}
 		>
 			{plain.kind === 'links'
-				? plain.items.map((link, i) => (
+				? plain.links.map((link, i) => (
 						<button
 							// Two links can name the same page
 							// eslint-disable-next-line @eslint-react/no-array-index-key
-							key={`${link}:${i}`}
+							key={`${link.text}:${i}`}
 							type="button"
 							onClick={(e) => {
 								e.stopPropagation();
-								onOpenLink(link, e);
+								onOpenLink(link.text, e);
 							}}
 							className="text-base-content hover:bg-base-content/7 inline-flex max-w-full items-center gap-1 rounded px-1 underline decoration-[color:color-mix(in_oklab,var(--base-content)_17%,transparent)] underline-offset-2"
 						>
 							<FileTextIcon className="text-faint size-(--icon-sm) shrink-0" />
-							<span className="truncate">{linkTitle(link)}</span>
+							<span className="truncate">{link.name}</span>
 						</button>
 					))
 				: plain.items.map((item) => (

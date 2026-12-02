@@ -102,7 +102,7 @@ function openAdvanced(views: TViews, chips: TChipBar, properties: TProperty[]): 
 }
 
 /** Whether the view has chips to show */
-export function hasChips(view: TView): boolean {
+function hasChips(view: TView): boolean {
 	return view.filters.length > 0 || view.sorts.length > 0 || countRules(view) > 0;
 }
 
@@ -630,7 +630,7 @@ interface TFilterChipProps {
 const SORT_ROW = 32;
 
 /** The view's sorts in order, dragged by their handle; later sorts order rows the earlier ones leave tied */
-export const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
+const SortEditor: React.FC<{ views: TViews; properties: TProperty[] }> = (props) => {
 	const { views, properties } = props;
 	const { sorts } = views.view;
 	const [isAdding, setIsAdding] = React.useState(false);

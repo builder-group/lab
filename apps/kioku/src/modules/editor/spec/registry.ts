@@ -164,7 +164,7 @@ function imageUrl(block: TMdBlock): string {
  * Whether a block is a paragraph holding only an image, `![alt](src)`, as an image block is written, with its
  * `{width=…}` after it
  */
-export function isImageOnly(block: TMdBlock): boolean {
+function isImageOnly(block: TMdBlock): boolean {
 	if (block.type !== 'paragraph') {
 		return false;
 	}
@@ -179,7 +179,7 @@ export function isImageOnly(block: TMdBlock): boolean {
  * Notion's export writes an attachment and a file block is written: a relative path with an extension other than
  * `.md`, or the empty `[]()` of a file block without one. Links to pages and the web stay text.
  */
-export function isFileOnly(block: TMdBlock): boolean {
+function isFileOnly(block: TMdBlock): boolean {
 	if (block.type !== 'paragraph') {
 		return false;
 	}
@@ -298,7 +298,7 @@ function claimKeys(spec: TBlockDefinition): string[] {
 }
 
 /** Attributes a native Markdown form carries in its own syntax, never in `{attrs}` */
-export const NATIVE_ATTRS: Record<string, readonly string[]> = {
+const NATIVE_ATTRS: Record<string, readonly string[]> = {
 	heading: ['level'],
 	item: ['checked', 'number'],
 	callout: ['kind'],

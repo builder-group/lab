@@ -10,7 +10,7 @@ import {
 } from 'prosemirror-state';
 import { Mapping } from 'prosemirror-transform';
 import { EditorView, type Decoration } from 'prosemirror-view';
-import { TYPING_SAVE_MS } from '@/lib';
+import { scrollParent, TYPING_SAVE_MS } from '@/lib';
 import { copyPlugin, isPageMarkdown, ownCopy } from './clipboard/clipboard';
 import { htmlToBlocks } from './clipboard/from-html';
 import type { TMdDocument } from './markdown/ast';
@@ -1178,16 +1178,6 @@ function shiftSpans(
 }
 
 /** The nearest ancestor that scrolls vertically, the page's scrolling panel in the app */
-function scrollParent(element: HTMLElement): HTMLElement | null {
-	for (let parent = element.parentElement; parent != null; parent = parent.parentElement) {
-		const { overflowY } = getComputedStyle(parent);
-		if (overflowY === 'auto' || overflowY === 'scroll') {
-			return parent;
-		}
-	}
-	return null;
-}
-
 /** `at.pos` when it is still `at.offset` into a text block reading `at.text` */
 function caretPos(doc: Node, at: { text: string; offset: number; pos?: number }): number | null {
 	if (at.pos == null || at.pos > doc.content.size) {

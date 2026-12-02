@@ -426,7 +426,7 @@ export function duplicateRange(tr: Transaction, range: TBlockRange): TBlockRange
 }
 
 /** Moves a block's nested blocks out, right after it, as when it turns into a block that can't hold them */
-export function liftChildren(tr: Transaction, pos: number): void {
+function liftChildren(tr: Transaction, pos: number): void {
 	const node = tr.doc.nodeAt(pos);
 	const group = node != null ? groupOf({ pos, node }) : null;
 	if (node == null || group == null) {

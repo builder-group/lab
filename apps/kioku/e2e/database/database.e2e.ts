@@ -1,4 +1,4 @@
-import { expect, rowTitles, sidebar, test } from '../test';
+import { box, expect, rowTitles, sidebar, test } from '../test';
 
 test.describe('databases', () => {
 	test('should show rows, filter by view and sort from a column header', async ({
@@ -51,12 +51,8 @@ test.describe('databases', () => {
 
 		const edge = page.getByRole('separator', { name: 'Resize Author' });
 		const width = Number(await edge.getAttribute('aria-valuenow'));
-		const box = await edge.boundingBox();
-		if (box == null) {
-			throw new Error('The column edge is not on screen');
-		}
 		const drag = async (dx: number): Promise<void> => {
-			const at = (await edge.boundingBox()) ?? box;
+			const at = await box(edge);
 			await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
 			await page.mouse.down();
 			await page.mouse.move(at.x + at.width / 2 + dx, at.y + at.height / 2, { steps: 5 });
@@ -104,11 +100,8 @@ test.describe('databases', () => {
 		const headers = page.getByRole('columnheader');
 		await expect(headers).toHaveText([/Name/, /Status/, /Author/, /Rating/, /.*/]);
 		const centerOf = async (name: string): Promise<{ x: number; y: number }> => {
-			const box = await page.getByRole('columnheader', { name, exact: true }).boundingBox();
-			if (box == null) {
-				throw new Error(`${name} is not on screen`);
-			}
-			return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+			const at = await box(page.getByRole('columnheader', { name, exact: true }));
+			return { x: at.x + at.width / 2, y: at.y + at.height / 2 };
 		};
 		const carry = async (name: string, to: { x: number; y: number }): Promise<void> => {
 			const from = await centerOf(name);

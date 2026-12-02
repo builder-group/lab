@@ -18,7 +18,7 @@ import { readList } from '../../properties/format';
 import { optionColor, optionStyle } from '../../properties/option-colors';
 import type { TViews } from '../../properties/PropertyMenu';
 import { groupKey, GroupLabel } from '../../rows/GroupHeader';
-import { createRow, setRowValue, groupLabel as valueLabel } from '../../rows/rows';
+import { createRow, groupLabel, setRowValue } from '../../rows/rows';
 import { useBreakOut } from '../../use-break-out';
 import { useRowQueries } from '../../use-database';
 import { carriedStyle, dropTarget, usePointerDrag } from '../../use-pointer-drag';
@@ -314,7 +314,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 					<section
 						key={group.key}
 						role="listitem"
-						aria-label={groupLabel(group, groupName)}
+						aria-label={columnLabel(group, groupName)}
 						data-board-column={group.key}
 						style={optionStyle(color)}
 						className={cn(
@@ -328,7 +328,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							{page.groups == null ? (
 								<span className="text-muted text-sm">All</span>
 							) : (
-								<GroupLabel value={group.value} property={groupProperty} name={groupName} />
+								<GroupLabel group={group} property={groupProperty} name={groupName} />
 							)}
 							<span className="text-subtle text-xs tabular-nums">{count}</span>
 							<span className="flex-1" />
@@ -343,7 +343,7 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 								</IconButton>
 							) : null}
 							<IconButton
-								label={`New page in ${groupLabel(group, groupName)}`}
+								label={`New page in ${columnLabel(group, groupName)}`}
 								size="2xs"
 								className="opacity-0 transition-opacity group-hover/column:opacity-100 focus-visible:opacity-100"
 								onClick={() => setAdding(group.key)}
@@ -421,11 +421,11 @@ export const BoardView: React.FC<TBoardViewProps> = (props) => {
 							key={group.key}
 							className="group/hidden hover:bg-base-content/7 flex h-8 items-center gap-1.5 rounded px-1"
 						>
-							<GroupLabel value={group.value} property={groupProperty} name={groupName} />
+							<GroupLabel group={group} property={groupProperty} name={groupName} />
 							<span className="text-subtle text-xs tabular-nums">{group.count}</span>
 							<span className="flex-1" />
 							<IconButton
-								label={`Show ${groupLabel(group, groupName)}`}
+								label={`Show ${columnLabel(group, groupName)}`}
 								size="2xs"
 								className="opacity-0 transition-opacity group-hover/hidden:opacity-100 focus-visible:opacity-100"
 								onClick={() => setHidden(group.key, false)}
@@ -469,7 +469,7 @@ interface TBoardViewProps {
 const NO_VALUE = groupKey(null);
 
 // Cards a column shows before "Load more", like Notion's load limit
-export const BOARD_ROWS = 50;
+const BOARD_ROWS = 50;
 
 // Where a card added with a column's New comes from, and how the key of one not written yet starts
 const NEW_CARD = '\u0000new:';
@@ -499,7 +499,7 @@ interface TBoardGroup extends RowGroup {
  */
 function boardGroups(page: RowPage, property: TProperty | undefined): TBoardGroup[] {
 	if (page.groups == null) {
-		return [{ value: null, count: page.matching, key: 'all', offset: 0 }];
+		return [{ value: null, title: null, count: page.matching, key: 'all', offset: 0 }];
 	}
 	let offset = 0;
 	const groups = page.groups.map((g) => {
@@ -513,7 +513,7 @@ function boardGroups(page: RowPage, property: TProperty | undefined): TBoardGrou
 		return [...rest, empty];
 	}
 	const hasEmpty = property != null && property.type !== 'checkbox';
-	return hasEmpty ? [...rest, { value: null, count: 0, key: NO_VALUE, offset }] : rest;
+	return hasEmpty ? [...rest, { value: null, title: null, count: 0, key: NO_VALUE, offset }] : rest;
 }
 
 function hasOptions(property: TProperty): boolean {
@@ -522,8 +522,8 @@ function hasOptions(property: TProperty): boolean {
 	);
 }
 
-function groupLabel(group: TBoardGroup, name: string): string {
-	return group.key === 'all' ? 'All' : valueLabel(group.value, name);
+function columnLabel(group: TBoardGroup, name: string): string {
+	return group.key === 'all' ? 'All' : groupLabel(group.value, name);
 }
 
 function fromValue(groups: TBoardGroup[], key: string): unknown {

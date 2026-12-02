@@ -1,4 +1,4 @@
-import { clickOnHover, editor, expect, sidebar, test } from '../test';
+import { box, clickOnHover, editor, expect, sidebar, test } from '../test';
 
 test.describe('new databases', () => {
 	test('should make a database in the page from /database, named as typed, and show it there @smoke', async ({
@@ -82,10 +82,7 @@ test.describe('new databases', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Shelf' }).click();
 		const edge = editor(page).getByRole('separator', { name: 'Resize Author' });
 		const width = Number(await edge.getAttribute('aria-valuenow'));
-		const at = await edge.boundingBox();
-		if (at == null) {
-			throw new Error('The column edge is not on screen');
-		}
+		const at = await box(edge);
 		await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
 		await page.mouse.down();
 		await page.mouse.move(at.x + at.width / 2 + 60, at.y + at.height / 2, { steps: 5 });

@@ -213,7 +213,7 @@ fn merged_yaml(path: &str, current: &[u8], base: &[u8], text: &str) -> Option<St
 /// the frontmatter of the side that changed it, and the text merged on its own, so a new first line and a new
 /// `title:` above it don't count as touching the same lines. `None` when both changed the frontmatter, or the texts
 /// don't merge.
-pub(super) fn merged_by_parts(
+fn merged_by_parts(
     root: &Path,
     current: &[u8],
     base: &[u8],
@@ -299,11 +299,6 @@ pub(super) fn add(
     });
 }
 
-/// A new database's `database.yaml`, as the format writes one
-pub(super) fn new_database(title: &str) -> String {
-    return kioku_format::database::new_file(title);
-}
-
 /// `Op::Create`: a page titled `title` in `folder`, named by its title under a free name, and listed last in the
 /// order when `last_among` says the folder keeps one
 pub(super) fn create(
@@ -344,7 +339,7 @@ pub(super) fn create_database(
         root,
         author,
         file,
-        new_database(title),
+        kioku_format::database::new_file(title),
         Base::New,
         Merge::Refuse,
     )?

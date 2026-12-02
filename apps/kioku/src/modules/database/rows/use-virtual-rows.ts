@@ -1,5 +1,6 @@
 import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
 import React from 'react';
+import { scrollParent } from '@/lib';
 import type { TRowItem } from './row-window';
 
 /**
@@ -16,7 +17,10 @@ export function useVirtualRows(
 	const [margin, setMargin] = React.useState(0);
 	React.useLayoutEffect(() => {
 		const box = boxRef.current;
-		const parent = scrollParent(box);
+		// The page scrolls the rows when no box above them does
+		const page =
+			document.scrollingElement instanceof HTMLElement ? document.scrollingElement : null;
+		const parent = (box == null ? null : scrollParent(box)) ?? page;
 		setScroller(parent);
 		if (box == null || parent == null) {
 			return;
@@ -92,17 +96,4 @@ export function useShownRows(
 			onShow(start, end);
 		}
 	}, [start, end, onShow]);
-}
-
-/** The nearest box above `element` that scrolls vertically */
-function scrollParent(element: HTMLElement | null): HTMLElement | null {
-	let current = element?.parentElement ?? null;
-	while (current != null) {
-		const { overflowY } = getComputedStyle(current);
-		if (overflowY === 'auto' || overflowY === 'scroll') {
-			return current;
-		}
-		current = current.parentElement;
-	}
-	return document.scrollingElement instanceof HTMLElement ? document.scrollingElement : null;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatNumber, formatValue, linkTitle, readDate, readLinks, urlHost } from './format';
+import { formatNumber, formatValue, readDate, readLinks, urlHost } from './format';
 
 describe('formatting', () => {
 	it('should write a date property in its Date format', () => {
@@ -44,12 +44,10 @@ describe('formatting', () => {
 		expect(formatValue(true)).toBe('Yes');
 	});
 
-	it('should read links from the index and from frontmatter', () => {
+	it('should read related rows as the index sends them', () => {
 		expect(readLinks([{ path: 'Pillars/Health.md', title: 'Health' }])).toEqual([
 			{ path: 'Pillars/Health.md', title: 'Health' }
 		]);
-		expect(readLinks('[[Health]]')).toEqual([{ path: null, title: 'Health' }]);
-		expect(linkTitle('[[Pillars/Health#Goals|the body]]')).toBe('Health');
 	});
 
 	it('should show a link by its site', () => {

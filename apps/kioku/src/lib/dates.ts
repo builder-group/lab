@@ -16,7 +16,7 @@ export function isoDay(date: Date): string {
 }
 
 /** Local midnight of a `YYYY-MM-DD` day */
-export function dayDate(day: string): Date {
+function dayDate(day: string): Date {
 	const [year = 0, month = 1, date = 1] = day.slice(0, 10).split('-').map(Number);
 	return new Date(year, month - 1, date);
 }

@@ -43,9 +43,9 @@ impl Pending {
 pub enum Reader {
     /// The index's pages table
     Pages,
-    /// The cached walk of folders, see `folders.rs`
+    /// The cached walk of folders, see `index::folders`
     Folders,
-    /// The parsed `database.yaml` files, see `database/schema.rs`
+    /// The parsed `database.yaml` files, see `database::schema`
     Schemas,
 }
 

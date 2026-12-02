@@ -199,7 +199,7 @@ export interface TDragState {
 }
 
 /** The drop at the point, `null` where the row can't go */
-export function findDrop(
+function findDrop(
 	item: TTreeDragItem,
 	x: number,
 	y: number,

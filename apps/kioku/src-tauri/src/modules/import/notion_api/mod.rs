@@ -10,7 +10,7 @@ mod tests;
 
 use super::{ImportProgress, ImportSummary};
 use crate::environment::workspace;
-use crate::modules::database::{definition, formula};
+use crate::modules::database::formula;
 use crate::modules::templates::{periods, render};
 use chrono::NaiveDate;
 use kioku_interop::notion::api::{self, Options, Period, Rules, Source};
@@ -39,13 +39,6 @@ impl Rules for Engine {
         start: NaiveDate,
         end: NaiveDate,
     ) -> String {
-        let every = match every {
-            Period::Day => definition::Period::Day,
-            Period::Week => definition::Period::Week,
-            Period::Month => definition::Period::Month,
-            Period::Quarter => definition::Period::Quarter,
-            Period::Year => definition::Period::Year,
-        };
         let vars = render::Vars {
             span: (start, end),
             ..render::Vars::new(start, "")

@@ -47,7 +47,7 @@ export function toGroup(root: TFilterRoot): TFilterGroup {
 }
 
 /** Conditions in a view's filter, also inside groups, for the Filter button's label */
-export function countConditions(view: TView): number {
+function countConditions(view: TView): number {
 	const count = (node: TFilterNode): number =>
 		isCondition(node) ? 1 : groupOf(node).items.reduce((sum, n) => sum + count(n), 0);
 	return filterRoot(view).items.reduce((sum, n) => sum + count(n), 0);

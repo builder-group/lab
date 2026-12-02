@@ -14,7 +14,7 @@ export interface THistory {
 }
 
 /** Versions in a page of History */
-export const HISTORY_PAGE = 50;
+const HISTORY_PAGE = 50;
 
 /**
  * The workspace's versions, `HISTORY_PAGE` at first and that many more on each `loadMore`. They load again whenever

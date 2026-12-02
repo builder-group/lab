@@ -9,9 +9,10 @@ import {
 	Link2Icon,
 	ReplaceIcon
 } from '@/components';
+import { fileName } from '@/lib';
 import { defineBlock, useBlockAction, type TBlockPartProps } from '../../spec';
 import { BlockToolbar, ToolbarButton } from '../media/BlockToolbar';
-import { fileKind, fileName, isWebLink } from '../media/file-kinds';
+import { fileKind, isWebLink } from '../media/file-kinds';
 import { FileFacts, FileKindIcon, useFileInfo } from '../media/FileFacts';
 import { MediaCaption } from '../media/MediaCaption';
 import { MediaPlaceholder, type TMediaKind } from '../media/MediaPlaceholder';

@@ -1,5 +1,5 @@
 import type { FileEntry } from '@/environment';
-import { baseName } from './page-file';
+import { baseName, parentPath } from './page-file';
 
 export type TTreeKind = 'folder' | 'page' | 'database';
 
@@ -26,8 +26,7 @@ export function buildTree(entries: FileEntry[], title: (path: string) => string)
 	const byPath = new Map<string, TTreeNode>([['', root]]);
 
 	for (const entry of entries) {
-		const parent = entry.path.includes('/') ? entry.path.slice(0, entry.path.lastIndexOf('/')) : '';
-		const parentNode = byPath.get(parent);
+		const parentNode = byPath.get(parentPath(entry.path));
 		// Rows of a database show in its table, not in the sidebar
 		if (parentNode == null || parentNode.kind === 'database') {
 			continue;

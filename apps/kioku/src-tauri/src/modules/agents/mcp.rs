@@ -1,7 +1,7 @@
 //! `kioku mcp`: an MCP server on stdin and stdout for agents such as Claude Code.
 //!
 //! It runs without the app: reading goes straight to the workspace's files and index, and writes go to its files
-//! through `pages::apply`, the app's own pipeline, credited to the agent's session (see `agent_edits.rs`). The
+//! through `pages::apply`, the app's own pipeline, credited to the agent's session (see `changes::agent_edits`). The
 //! person sees them in the app's Changes under the agent's avatar, and discards them or lets them become a version.
 //! The workspace is `KIOKU_WORKSPACE`, or the one last opened in the app.
 
@@ -157,7 +157,7 @@ fn state_dir_from(set: Option<String>, is_debug: bool) -> PathBuf {
 }
 
 /// The folder in Application Support of debug builds or of the release app
-pub fn support_dir(is_debug: bool) -> PathBuf {
+fn support_dir(is_debug: bool) -> PathBuf {
     let home = PathBuf::from(std::env::var("HOME").unwrap_or_default());
     return home
         .join("Library")
@@ -187,7 +187,7 @@ pub fn workspace() -> Result<PathBuf, String> {
     };
     if !git::is_repository(&path) {
         return Err(format!(
-            "{} is not a Kioku workspace. Open it in Kioku first.",
+            "{} isn't a Kioku workspace. Open it in Kioku first.",
             path.display()
         ));
     }
@@ -195,7 +195,7 @@ pub fn workspace() -> Result<PathBuf, String> {
 }
 
 /// The agent's name and session: Claude Code's session id when it passes one, else one per process
-pub fn identify(client: Option<&Implementation>, started: u64) -> Agent {
+fn identify(client: Option<&Implementation>, started: u64) -> Agent {
     let raw = client.map(|c| c.name.clone()).unwrap_or_default();
     let name = client
         .and_then(|c| c.title.clone())
@@ -486,7 +486,7 @@ pub fn query_database(root: &Path, args: QueryDatabaseArgs) -> Result<String, St
     let schemas = Schemas::load(root)?;
     let Some(folder) = schemas.find_folder(&args.database) else {
         return Err(format!(
-            "{} is not a database. list_pages lists them.",
+            "{} isn't a database. list_pages lists them.",
             args.database.trim_matches('/')
         ));
     };
@@ -806,7 +806,7 @@ pub fn create_page(root: &Path, agent: &Agent, args: CreatePageArgs) -> Result<S
             let database = database.trim_matches('/');
             if !is_database(root, database) {
                 return Err(format!(
-                    "{database} is not a database. list_pages lists them."
+                    "{database} isn't a database. list_pages lists them."
                 ));
             }
             // Named as the app names a page for its title, with `-2` when the name is taken

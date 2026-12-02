@@ -1,9 +1,8 @@
 import type { Page } from '@playwright/test';
-import { box, clickOnHover, expect, rowTitles, sidebar, test } from '../test';
+import { box, clickOnHover, expect, openDatabase, rowTitles, sidebar, test } from '../test';
 
 async function openReadingList(page: Page): Promise<void> {
-	await sidebar(page).getByRole('treeitem', { name: 'Reading list' }).click();
-	await expect(page.getByRole('heading', { name: 'Reading list' })).toBeVisible();
+	await openDatabase(page, 'Reading list');
 	await expect(page.getByLabel('3 pages', { exact: true })).toBeVisible();
 }
 

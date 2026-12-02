@@ -53,7 +53,7 @@ pub fn main_path(path: &str, is_database: bool) -> String {
 
 /// Whether `file` is below the page or database at `group`: in the page's folder of subpages and files, or in the
 /// database's folder
-pub fn is_below(file: &str, group: &str, is_database: bool) -> bool {
+fn is_below(file: &str, group: &str, is_database: bool) -> bool {
     let folder = if is_database { group } else { strip_md(group) };
     return file
         .strip_prefix(folder)

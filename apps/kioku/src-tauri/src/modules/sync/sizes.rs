@@ -7,7 +7,7 @@ use serde::Serialize;
 use std::path::Path;
 
 /// A file this large makes every sync slower, as GitHub warns
-pub const LARGE_FILE: u64 = 50 * 1024 * 1024;
+const LARGE_FILE: u64 = 50 * 1024 * 1024;
 
 /// What a file of some size means for the backup
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, specta::Type)]

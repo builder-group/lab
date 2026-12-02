@@ -150,7 +150,7 @@ pub(super) fn set_properties(
 
 /// The files whose links `aliases`, the page at `path`'s new ones, would make name another page or more than one,
 /// with their text and the text that keeps every link naming what it named (`rename::links_to_keep`)
-pub(super) fn links_kept(
+fn links_kept(
     root: &Path,
     path: &str,
     aliases: Vec<String>,
@@ -192,7 +192,7 @@ pub(super) fn rename_property(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     let Some(schema) = schemas.get(database) else {
-        return Err(KiokuError::invalid(format!("{database} is not a database")));
+        return Err(KiokuError::invalid(format!("{database} isn't a database")));
     };
     let title = &schema.title;
     if schema.property(from).is_none() {
@@ -260,7 +260,7 @@ pub(super) struct NewText {
 
 /// Writes the rows a rename across a database changed, then its `schemas`. When a write fails, such as on a disk
 /// error, the files written before it get their text back, so the rename is whole or not done.
-pub(super) fn write_whole(
+fn write_whole(
     root: &Path,
     author: &Author,
     rows: Vec<NewText>,
@@ -300,7 +300,7 @@ pub(super) fn write_whole(
 /// read under the lock, for `write_whole`. A template's frontmatter is read with its `{{…}}` variables
 /// masked, so they stay as written. Every page is checked before any is written, so a refused one leaves the
 /// database as it was. A page whose frontmatter can't be read is refused only when its YAML names `property`.
-pub(super) fn in_rows(
+fn in_rows(
     root: &Path,
     author: &Author,
     database: &str,
@@ -310,7 +310,7 @@ pub(super) fn in_rows(
     let database = database.trim_matches('/');
     resolve(root, database)?;
     if !is_database(root, database) {
-        return Err(KiokuError::invalid(format!("{database} is not a database")));
+        return Err(KiokuError::invalid(format!("{database} isn't a database")));
     }
     let mut changed = Vec::new();
     let templates = rows(root, &template_folder(database)).unwrap_or_default();
@@ -384,7 +384,7 @@ pub(super) fn rename_option(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     let Some(schema) = schemas.get(database) else {
-        return Err(KiokuError::invalid(format!("{database} is not a database")));
+        return Err(KiokuError::invalid(format!("{database} isn't a database")));
     };
     let title = &schema.title;
     let Some(options) = schema.property(property).and_then(|p| p.kind.options()) else {
@@ -498,7 +498,7 @@ pub(super) fn edit_database(
     resolve(root, database)?;
     let schemas = Schemas::load(root)?;
     if schemas.get(database).is_none() {
-        return Err(KiokuError::invalid(format!("{database} is not a database")));
+        return Err(KiokuError::invalid(format!("{database} isn't a database")));
     }
     let path = database_file(database);
     agent_edits::credit_outside_at(root, std::slice::from_ref(&path))?;

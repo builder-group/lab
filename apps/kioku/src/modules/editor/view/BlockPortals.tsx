@@ -2,6 +2,7 @@ import { useFeatureState } from 'feature-react/state';
 import { createState } from 'feature-state';
 import React from 'react';
 import { createPortal } from 'react-dom';
+import { scrollParent } from '@/lib';
 import type { TBlockHost } from '../spec/host';
 
 /**
@@ -140,16 +141,6 @@ interface TPendingPortal extends TBlockPortal {
 }
 
 /** The nearest ancestor that scrolls vertically, `null` for the page itself */
-function scrollParent(element: HTMLElement): HTMLElement | null {
-	for (let parent = element.parentElement; parent != null; parent = parent.parentElement) {
-		const overflow = getComputedStyle(parent).overflowY;
-		if (overflow === 'auto' || overflow === 'scroll') {
-			return parent;
-		}
-	}
-	return null;
-}
-
 /** What every part rendered through a portal gets from the editor, besides its own props */
 export interface TPortalContext {
 	host: TBlockHost;

@@ -233,6 +233,42 @@ pub fn in_value(value: &Value) -> Vec<String> {
     }
 }
 
+/// A property's value that is one link or a list of only links, empty items left out, as each link is written and
+/// its target; `None` for any other value
+///
+/// ```
+/// use kioku_format::links::only_in_value;
+/// use serde_json::json;
+///
+/// assert_eq!(
+///     only_in_value(&json!(["[[Health]]", "", "[[Goals/Run|Run]]"])),
+///     Some(vec![("[[Health]]", "Health"), ("[[Goals/Run|Run]]", "Goals/Run")])
+/// );
+/// assert_eq!(only_in_value(&json!(["[[Health]]", "Sleep"])), None);
+/// assert_eq!(only_in_value(&json!([])), None);
+/// ```
+#[must_use]
+pub fn only_in_value(value: &Value) -> Option<Vec<(&str, &str)>> {
+    let items: Vec<&Value> = match value {
+        Value::String(_) => vec![value],
+        Value::Array(items) => items
+            .iter()
+            .filter(|item| !item.is_null() && item.as_str() != Some(""))
+            .collect(),
+        _ => return None,
+    };
+    if items.is_empty() {
+        return None;
+    }
+    items
+        .into_iter()
+        .map(|item| {
+            let text = item.as_str()?;
+            Some((text, parse_value(text)?))
+        })
+        .collect()
+}
+
 // MARK: - Relations
 
 /// A database's rows, which a relation's link names before any other page (the spec's section 7.3)

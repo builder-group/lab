@@ -4,6 +4,9 @@
 //! and the authority on what a file means. A test writes them again and fails when they were stale, as the bindings'
 //! does, and reads the tour's and the playground's files against them.
 
+// The types exist for their schema: only serde and schemars read their fields
+#![allow(dead_code)]
+
 use kioku_format::views::ViewType;
 use rmcp::schemars::{self, JsonSchema};
 use serde::Deserialize;
@@ -14,7 +17,6 @@ use std::collections::BTreeMap;
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(title = "Kioku database.yaml")]
-#[allow(dead_code)]
 pub struct DatabaseFile {
     /// The format's version, `database@1`
     #[serde(rename = "$kioku")]
@@ -40,7 +42,6 @@ pub struct DatabaseFile {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[allow(dead_code)]
 struct Property {
     name: String,
     #[serde(rename = "type")]
@@ -68,7 +69,6 @@ struct Property {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-#[allow(dead_code)]
 enum PropertyKind {
     Text,
     Number,
@@ -91,7 +91,6 @@ enum PropertyKind {
 /// An option: its name, or its name with a status's group and a color
 #[derive(Deserialize, JsonSchema)]
 #[serde(untagged)]
-#[allow(dead_code)]
 enum OptionEntry {
     Name(String),
     Full {
@@ -104,7 +103,6 @@ enum OptionEntry {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[allow(dead_code)]
 struct View {
     name: String,
     #[serde(rename = "type")]
@@ -132,7 +130,6 @@ struct View {
 }
 
 /// A view's `type:`, one of `ViewType`'s layouts
-#[allow(dead_code)]
 struct ViewKind;
 
 impl JsonSchema for ViewKind {
@@ -148,7 +145,6 @@ impl JsonSchema for ViewKind {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[allow(dead_code)]
 struct Templates {
     /// The template New starts from, by its file name in the database's `_templates/`
     default: Option<String>,
@@ -158,7 +154,6 @@ struct Templates {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[allow(dead_code)]
 struct Repeat {
     /// The template, by its file name in the database's `_templates/`
     template: String,
@@ -174,7 +169,6 @@ struct Repeat {
 
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
-#[allow(dead_code)]
 enum Every {
     Day,
     Week,
@@ -188,7 +182,6 @@ enum Every {
 #[derive(Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(title = "Kioku kioku.yaml")]
-#[allow(dead_code)]
 pub struct SettingsFile {
     /// The format's version, `workspace@1`, which covers every page
     #[serde(rename = "$kioku")]
@@ -207,7 +200,6 @@ pub struct SettingsFile {
 /// A type, or a type with a select's or multi-select's options
 #[derive(Deserialize, JsonSchema)]
 #[serde(untagged)]
-#[allow(dead_code)]
 enum PlainType {
     Kind(PropertyKind),
     Full {
@@ -218,7 +210,6 @@ enum PlainType {
 }
 
 /// The committed schemas, by file name in `schemas/`
-#[cfg(test)]
 fn schemas() -> Vec<(&'static str, String)> {
     let json = |schema: schemars::Schema| {
         return format!(

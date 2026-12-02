@@ -64,7 +64,7 @@ pub(super) fn delete(root: &Path, author: &Author, path: &str) -> Result<Step, F
 }
 
 /// A folder's delete refused for what Kioku doesn't list in it, which Changes couldn't bring back
-pub(super) fn holds_unlisted(author: &Author, path: &str, unlisted: &[String]) -> KiokuError {
+fn holds_unlisted(author: &Author, path: &str, unlisted: &[String]) -> KiokuError {
     let mut names = unlisted
         .iter()
         .take(3)
@@ -307,7 +307,7 @@ fn revert(
 }
 
 /// A discard refused because the file is no longer what the person reviewed
-pub(super) fn changed_since_review() -> KiokuError {
+fn changed_since_review() -> KiokuError {
     return KiokuError::new(
         ErrorKind::ChangedSinceRead,
         "This changed since you reviewed it. It shows what is there now; discard it again.",

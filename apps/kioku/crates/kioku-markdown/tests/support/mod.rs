@@ -7,6 +7,7 @@
 //! - `edit_deepest`: one inline text at the deepest level changed, with or without the rest of its line kept
 //! - `lift_children`: the nested blocks of the first list item holding a list moved out, right after it, kept
 
+// Each test file compiles this module on its own and uses only some of it
 #![allow(dead_code)]
 
 use kioku_markdown::{

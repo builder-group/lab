@@ -326,7 +326,7 @@ function mediaActions(isVideo: boolean): TBlockAction[] {
 }
 
 /** Video files a `![…](…)` names, which show as a player rather than an image */
-export const VIDEO_EXTENSIONS = ['mp4', 'm4v', 'mov', 'webm', 'ogv'];
+const VIDEO_EXTENSIONS = ['mp4', 'm4v', 'mov', 'webm', 'ogv'];
 
 /**
  * Image: a paragraph holding only an image, `![alt](path "caption") {width=320 align=left}`. The title is the

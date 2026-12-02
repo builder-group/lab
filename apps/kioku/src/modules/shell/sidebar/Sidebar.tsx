@@ -464,7 +464,7 @@ const WorkspaceMenu: React.FC<TWorkspaceMenuProps> = (props) => {
 		<Menu
 			onOpenChange={(isOpen) => {
 				if (isOpen) {
-					void workspace.versions.branches().then(setBranches, () => setBranches([]));
+					void commands.branches(workspace.root).then(setBranches, () => setBranches([]));
 				}
 			}}
 		>

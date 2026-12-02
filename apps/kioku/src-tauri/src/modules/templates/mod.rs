@@ -90,12 +90,12 @@ pub fn create_from_template(
     let database = args.database.trim_matches('/');
     let Some(folder) = schemas.find_folder(database) else {
         return Err(KiokuError::not_found(format!(
-            "{database} is not a database"
+            "{database} isn't a database"
         )));
     };
     let definition = schemas
         .definition(&folder)
-        .ok_or_else(|| KiokuError::not_found(format!("{folder} is not a database")))?;
+        .ok_or_else(|| KiokuError::not_found(format!("{folder} isn't a database")))?;
     let names = names(root, &folder);
     let template = match args
         .template
@@ -220,7 +220,7 @@ pub fn template_vars(
     make: bool,
 ) -> Result<(render::Vars, Vec<NewPage>), KiokuError> {
     let Some(definition) = schemas.definition(folder) else {
-        return Err(KiokuError::not_found(format!("{folder} is not a database")));
+        return Err(KiokuError::not_found(format!("{folder} isn't a database")));
     };
     let span = definition
         .repeats
@@ -564,7 +564,7 @@ mod tests {
             ..args(None)
         };
         let refused = create_from_template(root, &Author::You, elsewhere, today).unwrap_err();
-        assert_eq!(refused.message, "Nowhere is not a database");
+        assert_eq!(refused.message, "Nowhere isn't a database");
     }
 
     #[test]

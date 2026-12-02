@@ -111,7 +111,7 @@ fn digest(bytes: &[u8]) -> String {
 }
 
 /// The ref that keeps the blobs of the record `name`
-pub fn ref_name(root: &Path, name: &str) -> Result<String, String> {
+fn ref_name(root: &Path, name: &str) -> Result<String, String> {
     let workspace = workspace::get(root);
     let local = workspace.local_dir()?;
     let folder = local

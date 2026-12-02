@@ -122,6 +122,8 @@ macro_rules! command_with {
             T: Serialize,
             $($arg: DeserializeOwned,)*
         {
+            // The arguments are named by their type parameters, and a command without any leaves `names` and
+            // `args` unused
             #[allow(non_snake_case, unused_mut, unused_variables)]
             fn into_call(self) -> Call {
                 return Box::new(move |names, mut args| {

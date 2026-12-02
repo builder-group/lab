@@ -1,4 +1,4 @@
-import { commands, DATABASE_FILE, type PageFile } from '@/environment';
+import { DATABASE_FILE, type PageFile } from '@/environment';
 import { titleDay, weekTitle } from '@/lib';
 
 /**
@@ -6,11 +6,6 @@ import { titleDay, weekTitle } from '@/lib';
  * The window only reads properties; Rust writes them line by line, see `set_properties`.
  */
 export type TPageFile = PageFile;
-
-/** Splits a page's text where every reader of the format does, see `TPageFile` */
-export function readPageFile(text: string): Promise<TPageFile> {
-	return commands.readPageFile(text);
-}
 
 /** The page's text: its frontmatter as written, then its body */
 export function pageText(file: TPageFile): string {
@@ -71,7 +66,7 @@ export function shownTitle(name: string): string {
 }
 
 /** What an untitled page shows as its title, as `title: ""` reads (the workspace format's "Titles") */
-export const UNTITLED = 'Untitled';
+const UNTITLED = 'Untitled';
 
 /** How the sidebar, a tab and the breadcrumb name a page without a title: "New page", as Notion's do */
 export function pageName(title: string): string {

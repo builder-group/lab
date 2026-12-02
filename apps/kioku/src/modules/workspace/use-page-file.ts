@@ -1,8 +1,9 @@
 import React from 'react';
-import { readPageFile, type TPageFile } from './page-file';
+import { commands } from '@/environment';
+import type { TPageFile } from './page-file';
 
 /**
- * A page's `text` as Rust splits it, see `readPageFile`, for showing a text that isn't an open page's, such as a
+ * A page's `text` as Rust splits it, see `read_page_file`, for showing a text that isn't an open page's, such as a
  * version in review. `null` for no text, and until Rust answered for a text just given.
  */
 export function usePageFile(text: string | null | undefined): TPageFile | null {
@@ -12,7 +13,7 @@ export function usePageFile(text: string | null | undefined): TPageFile | null {
 			return;
 		}
 		let isCurrent = true;
-		readPageFile(text).then(
+		commands.readPageFile(text).then(
 			(file) => isCurrent && setRead({ text, file }),
 			(error: unknown) => console.error(error)
 		);

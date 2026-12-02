@@ -8,11 +8,8 @@ async function drag(
 	target: Locator,
 	at: 'top' | 'bottom' = 'bottom'
 ): Promise<void> {
-	const from = await card.boundingBox();
-	const to = await target.boundingBox();
-	if (from == null || to == null) {
-		throw new Error('The card or its target is not on screen');
-	}
+	const from = await box(card);
+	const to = await box(target);
 	const x = from.x + from.width / 2;
 	const y = from.y + from.height / 2;
 	await page.mouse.move(x, y);
@@ -92,12 +89,9 @@ test.describe('board', () => {
 		await sidebar(page).getByRole('treeitem', { name: 'Project board', exact: true }).click();
 		const board = page.getByRole('list', { name: 'Board' });
 		await expect(board.locator('[data-board-column]').first()).toBeVisible();
-		const text = await page.locator('.kioku-kernel .ProseMirror').boundingBox();
-		const shown = await board.boundingBox();
-		const first = await board.locator('[data-board-column]').first().boundingBox();
-		if (text == null || shown == null || first == null) {
-			throw new Error('Not on screen');
-		}
+		const text = await box(page.locator('.kioku-kernel .ProseMirror'));
+		const shown = await box(board);
+		const first = await box(board.locator('[data-board-column]').first());
 		expect(shown.x + shown.width).toBeGreaterThan(text.x + text.width + 40);
 		expect(Math.abs(first.x - text.x)).toBeLessThanOrEqual(2);
 	});

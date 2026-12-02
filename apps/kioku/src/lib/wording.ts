@@ -179,6 +179,11 @@ function dateValueDay(
 	}
 }
 
+/** `text` with its first letter upper case, for a label that starts a sentence */
+export function capitalize(text: string): string {
+	return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 // MARK: - Numbers
 
 /** "1,234" */
@@ -230,6 +235,16 @@ export function fileSize(bytes: number): string {
 	}
 	const shown = value < 9.95 ? value.toFixed(1).replace(/\.0$/, '') : String(Math.round(value));
 	return `${shown} ${units[unit] ?? 'TB'}`;
+}
+
+/** A file's name as it shows: the last part of its path or address, without `%` escapes */
+export function fileName(file: string): string {
+	const last = file.split(/[?#]/)[0]?.split('/').filter(Boolean).pop() ?? file;
+	try {
+		return decodeURIComponent(last);
+	} catch {
+		return last;
+	}
 }
 
 // MARK: - Names

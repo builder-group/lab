@@ -1419,6 +1419,11 @@ export type PageFile = {
 	body: string,
 	/**  The page's `icon:`, an emoji or a file, `None` without one */
 	icon: Icon | null,
+	/**
+	 *  The properties whose value is one page link or a list of only page links, by name, see
+	 *  `kioku_format::links::only_in_value`
+	 */
+	links: { [key in string]: PropertyLink[] },
 };
 
 /**  What a link's page says about itself, as the page at `page` shows it */
@@ -1477,6 +1482,14 @@ export type PropertyChanges = {
 	remove?: string[],
 	empty?: string[],
 	rename?: PropertyRename[],
+};
+
+/**  A page link in a property's value */
+export type PropertyLink = {
+	/**  The link as written, `[[Pillars/Health|Health]]`, which `resolve_links` takes */
+	text: string,
+	/**  The name of the page it names, `Health`, which shows while it names no page */
+	name: string,
 };
 
 /**  An option of a select, multi-select or status property */
@@ -1610,6 +1623,11 @@ export type Row = {
 export type RowGroup = {
 	/**  The group's value, `null` for rows without one */
 	value: unknown,
+	/**
+	 *  How a relation's group shows: by the name of the page its link names, as a link that names no row does.
+	 *  `None` for other groups, which show their value.
+	 */
+	title: string | null,
 	count: number,
 };
 

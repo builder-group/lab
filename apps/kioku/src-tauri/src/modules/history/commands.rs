@@ -279,7 +279,7 @@ pub fn switch_branch(root_path: String, branch: String) -> Result<(), KiokuError
     return workspace::locked(&root, || {
         let (own, kept) = pending_versions(&root, agent_edits::credited_changes(&root)?)?;
         if !own.is_empty() || !kept.is_empty() {
-            return Err(KiokuError::invalid("Save a version first, then switch."));
+            return Err(KiokuError::invalid("Save a version first, then switch"));
         }
         let switched = history::git::switch_branch(&root, &branch).map_err(KiokuError::git);
         // Git changed the files, and the index reads them by their stamps before the watcher tells of them

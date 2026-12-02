@@ -1,7 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Locator, Page } from '@playwright/test';
-import { clickOnHover, expect, expectPage, settled, sidebar, test, type TWorkspace } from '../test';
+import {
+	box,
+	clickOnHover,
+	expect,
+	expectPage,
+	settled,
+	sidebar,
+	test,
+	type TWorkspace
+} from '../test';
 
 function pages(page: Page): Locator {
 	return sidebar(page).getByRole('tree', { name: 'Pages' });
@@ -29,11 +38,8 @@ async function drag(
 	where: 'before' | 'inside' | 'after',
 	isCanceled = false
 ): Promise<void> {
-	const start = await from.boundingBox();
-	const end = await to.boundingBox();
-	if (start == null || end == null) {
-		throw new Error("The rows to drag between aren't shown");
-	}
+	const start = await box(from);
+	const end = await box(to);
 	const y = { before: 0.12, inside: 0.5, after: 0.88 }[where];
 	await page.mouse.move(start.x + 40, start.y + start.height / 2);
 	await page.mouse.down();

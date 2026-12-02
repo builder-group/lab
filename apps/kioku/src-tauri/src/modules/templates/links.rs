@@ -71,7 +71,7 @@ pub fn find(
 /// The page of the database at `folder` for the `every` period holding `day`: there already, or as it is made by
 /// the database's repeat by that period, else from its default template, named like a repeat without `title:`.
 /// The page to make is given only with `make`.
-pub fn period_page(
+fn period_page(
     root: &Path,
     schemas: &Schemas,
     folder: &str,
@@ -80,7 +80,7 @@ pub fn period_page(
     make: bool,
 ) -> Result<(Found, Option<NewPage>), KiokuError> {
     let Some(definition) = schemas.definition(folder) else {
-        return Err(KiokuError::not_found(format!("{folder} is not a database")));
+        return Err(KiokuError::not_found(format!("{folder} isn't a database")));
     };
     let template_names = templates::names(root, folder);
     let repeat = definition

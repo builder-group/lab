@@ -88,7 +88,7 @@ pub(super) fn set_property_type(
 
 /// `kioku.yaml` written with `change`, from the file as it is under the lock, a missing file starting with its
 /// format's tag. `what` names what changes when the file doesn't read as settings.
-pub(super) fn change_settings(
+fn change_settings(
     root: &Path,
     author: &Author,
     what: &str,

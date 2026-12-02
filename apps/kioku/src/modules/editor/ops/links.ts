@@ -72,7 +72,7 @@ export function autolinkPlugin(): Plugin {
 }
 
 /** Puts a link on every bare address in text between `from` and `to` that has none yet */
-export function linkAddresses(tr: Transaction, from: number, to: number): void {
+function linkAddresses(tr: Transaction, from: number, to: number): void {
 	const type = markType('link');
 	tr.doc.nodesBetween(from, Math.min(to, tr.doc.content.size), (node, pos) => {
 		if (!isTextLine(node)) {

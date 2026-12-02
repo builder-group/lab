@@ -10,7 +10,7 @@ import {
 } from '@/environment';
 import { blurActive, errorMessage, isoDay, TYPING_SAVE_MS } from '@/lib';
 import { KeyHold } from './key-hold';
-import { pageText, propertyChange, readPageFile, type TPageFile } from './page-file';
+import { pageText, propertyChange, type TPageFile } from './page-file';
 import { pageSettings } from './page-settings';
 // Note: a type only, the workspace makes and keeps its open pages
 import type { WorkspaceCx } from './WorkspaceCx';
@@ -200,7 +200,7 @@ export class PageCx {
 		await this.writePending();
 		const path = await this.workspace.paths.pathAfterMoves(this.path);
 		const text = await this.workspace.read(path).catch(() => null);
-		return text != null ? (await readPageFile(text)).body : null;
+		return text != null ? (await commands.readPageFile(text)).body : null;
 	}
 
 	private async writePending(): Promise<void> {
@@ -219,7 +219,7 @@ export class PageCx {
 			// Only Markdown mode's typing can change the frontmatter, which the panel's properties then follow as typed
 			let isFrontmatterTyped = false;
 			if (isMarkdownTyping) {
-				const typed = await readPageFile(pending.text);
+				const typed = await commands.readPageFile(pending.text);
 				isFrontmatterTyped = typed.frontmatter !== this.file?.frontmatter;
 				this.show(typed);
 			}
@@ -419,7 +419,7 @@ export class PageCx {
 			if (text == null && this.file != null) {
 				return;
 			}
-			const parsed = text == null ? null : await readPageFile(text);
+			const parsed = text == null ? null : await commands.readPageFile(text);
 			if (this.isMarkdownMode && text != null && parsed != null) {
 				// Every text Markdown mode had is written, so its text is what this page last wrote
 				this.isEditorBehind = true;
@@ -517,12 +517,16 @@ export class PageCx {
 	private async previewProperties(
 		file: TPageFile,
 		changes: PropertyChanges
-	): Promise<Pick<TPageFile, 'properties' | 'frontmatter'> | null> {
+	): Promise<Pick<TPageFile, 'properties' | 'links' | 'frontmatter'> | null> {
 		try {
-			const written = await readPageFile(
+			const written = await commands.readPageFile(
 				await commands.withProperties(file.frontmatter ?? '', changes)
 			);
-			return { properties: written.properties, frontmatter: written.frontmatter };
+			return {
+				properties: written.properties,
+				links: written.links,
+				frontmatter: written.frontmatter
+			};
 		} catch {
 			return null;
 		}
@@ -550,7 +554,7 @@ export class PageCx {
 				before.properties,
 				this
 			);
-			const written = await readPageFile(text);
+			const written = await commands.readPageFile(text);
 			// A later change shows its values already and its answer the file: showing this one would take the page
 			// back to older values, which the next change would then be checked against and refused
 			if (change !== this.propertyChanges) {
@@ -575,7 +579,7 @@ export class PageCx {
 	private async setPropertiesInText(changes: PropertyChanges): Promise<void> {
 		try {
 			await this.flush();
-			const before = await readPageFile(this.lastWritten ?? '');
+			const before = await commands.readPageFile(this.lastWritten ?? '');
 			if (before.isUnreadable) {
 				return;
 			}
@@ -596,7 +600,7 @@ export class PageCx {
 			if (current == null) {
 				return;
 			}
-			const next = await readPageFile(
+			const next = await commands.readPageFile(
 				await commands.startFromTemplate(this.workspace.root, {
 					database,
 					template,

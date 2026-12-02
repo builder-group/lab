@@ -49,9 +49,9 @@ describe('rowItems function', () => {
 
 	it('should put each group header before its rows and its New page after them, and skip collapsed ones', () => {
 		const groups = [
-			{ value: 'Todo', count: 2 },
-			{ value: 'Done', count: 3 },
-			{ value: null, count: 1 }
+			{ value: 'Todo', title: null, count: 2 },
+			{ value: 'Done', title: null, count: 3 },
+			{ value: null, title: null, count: 1 }
 		];
 		const items = rowItems(groups, 6, new Set([groupKey('Done')]));
 		expect(items.map((item) => (item.kind === 'row' ? item.index : item.key))).toEqual([
@@ -68,8 +68,8 @@ describe('rowItems function', () => {
 
 	it('should keep every group header but only the first rows, and a New page only under a whole group, when the view caps them', () => {
 		const groups = [
-			{ value: 'Todo', count: 2 },
-			{ value: 'Done', count: 3 }
+			{ value: 'Todo', title: null, count: 2 },
+			{ value: 'Done', title: null, count: 3 }
 		];
 		const items = rowItems(groups, 3, new Set());
 		expect(items.map((item) => (item.kind === 'row' ? item.index : item.key))).toEqual([

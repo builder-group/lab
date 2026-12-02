@@ -1,7 +1,7 @@
 //! Who made the changes that aren't the person's, and the merges that take their change out again.
 //!
 //! An agent connected through `kioku mcp` writes the workspace's files directly, like Claude Code edits files in
-//! VS Code, through `pages::apply` like the app. Each write is recorded as trusted (see `trust.rs`) and credited to
+//! VS Code, through `pages::apply` like the app. Each write is recorded as trusted (see `files::trust`) and credited to
 //! the agent's session in `attribution.json` in the workspace's local folder until the file is in a version. A change
 //! made outside Kioku, by another editor, a script or a cloud folder, is credited the same way as soon as Kioku sees
 //! it, to "Outside Kioku" (`credit_outside`), since Kioku can't know which app wrote it. The person sees each in
@@ -30,7 +30,7 @@ pub struct Agent {
 
 /// The name and session changes made outside Kioku are credited under: one session, since Kioku can't tell apps apart
 pub const OUTSIDE_NAME: &str = "Outside Kioku";
-pub const OUTSIDE_SESSION: &str = "outside";
+const OUTSIDE_SESSION: &str = "outside";
 
 impl Agent {
     /// Whatever wrote a file outside Kioku

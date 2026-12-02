@@ -264,6 +264,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 							path={path}
 							schema={schema}
 							values={file.properties}
+							links={file.links}
 							readOnly={isLocked}
 							isUnreadable={file.isUnreadable}
 							controls={{ editSchema, reload: reloadSchema }}
@@ -424,6 +425,7 @@ export const PageView: React.FC<TPageViewProps> = (props) => {
 								isPlain
 									? {
 											values: file.properties,
+											links: file.links,
 											readOnly: isLocked,
 											isUnreadable: file.isUnreadable,
 											onChange: (changes) => page.setProperties(changes)
@@ -459,7 +461,7 @@ interface TLinkPick {
  * A page's Markdown through its own renderer, read-only: unchanged blocks between changes, or with `before` a
  * changed part with its changes marked
  */
-export const PagePart: React.FC<TPagePartProps> = (props) => {
+const PagePart: React.FC<TPagePartProps> = (props) => {
 	const { path, markdown, before } = props;
 	const workspace = useWorkspace();
 	return (

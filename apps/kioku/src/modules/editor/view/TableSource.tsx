@@ -56,6 +56,7 @@ const TableSource: React.FC<TBlockPartProps> = (props) => {
 				) : null}
 				<tbody>
 					{rows.map((row, rowIndex) => (
+						// Rows and cells have no identity beyond their place
 						// eslint-disable-next-line @eslint-react/no-array-index-key
 						<tr key={rowIndex}>
 							{row.map((cell, index) => (

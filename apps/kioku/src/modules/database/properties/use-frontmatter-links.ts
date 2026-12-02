@@ -1,34 +1,32 @@
 import React from 'react';
+import type { PropertyLink } from '@/environment';
 import { useWorkspace } from '../../workspace';
-import { linkTitle, type TLinkedRow } from './format';
+import type { TLinkedRow } from './format';
 
 /**
- * The links of relations read from the page at `from`'s own frontmatter, by property name, each as the page Rust's
- * link resolver finds (`LinkResolver`), for a page the index hasn't read yet, such as today's just made by its repeat:
- * its relations show as the pages they are rather than as the links' text. A link that names no page keeps its text.
+ * The links of relations read from the page at `from`'s own frontmatter (`PageFile.links`), by property name, each
+ * as the page Rust's link resolver finds (`LinkResolver`), for a page the index hasn't read yet, such as today's just
+ * made by its repeat: its relations show as the pages they are rather than as the links' text. A link shows by the
+ * name of the page it names until it is resolved, and stays so when it names no page.
  */
 export function useFrontmatterLinks(
 	from: string,
-	values: Readonly<Record<string, unknown>>
+	links: Readonly<Record<string, PropertyLink[]>>
 ): Readonly<Record<string, TLinkedRow[]>> {
 	const workspace = useWorkspace();
-	const key = JSON.stringify(values);
+	const key = JSON.stringify(links);
 	const [resolved, setResolved] = React.useState<{
 		key: string;
 		links: Record<string, TLinkedRow[]>;
 	} | null>(null);
 	React.useEffect(() => {
 		let isCurrent = true;
-		const read = Object.entries(JSON.parse(key) as Record<string, unknown>).map(
-			async ([name, value]) => {
-				const items = (Array.isArray(value) ? value : [value]).filter(
-					(item): item is string => typeof item === 'string' && item.trim() !== ''
-				);
+		const read = Object.entries(JSON.parse(key) as Record<string, PropertyLink[]>).map(
+			async ([name, items]) => {
 				const rows = await Promise.all(
-					items.map(async (item): Promise<TLinkedRow> => {
-						const target = await workspace.links.resolve(from, item).catch(() => null);
-						const path = target?.kind === 'page' ? target.path : null;
-						return { path, title: linkTitle(item) };
+					items.map(async (link): Promise<TLinkedRow> => {
+						const target = await workspace.links.resolve(from, link.text).catch(() => null);
+						return { path: target?.kind === 'page' ? target.path : null, title: link.name };
 					})
 				);
 				return [name, rows] as const;
@@ -43,7 +41,13 @@ export function useFrontmatterLinks(
 			isCurrent = false;
 		};
 	}, [workspace, from, key]);
-	return resolved?.key === key ? resolved.links : NO_LINKS;
+	if (resolved?.key === key) {
+		return resolved.links;
+	}
+	return Object.fromEntries(
+		Object.entries(links).map(([name, items]) => [
+			name,
+			items.map((link) => ({ path: null, title: link.name }))
+		])
+	);
 }
-
-const NO_LINKS: Readonly<Record<string, TLinkedRow[]>> = {};
