@@ -550,10 +550,16 @@ export class WorkspaceCx {
 			const after = Object.fromEntries(
 				Object.keys(seen).map((name) => [name, changes.set?.[name] ?? null])
 			);
+			// A property that was there without a value comes back empty, not removed
+			const emptied = Object.keys(seen).filter((name) => name in shown && shown[name] == null);
+			const before = {
+				set: Object.fromEntries(Object.entries(seen).filter(([name]) => !emptied.includes(name))),
+				empty: emptied
+			};
 			this.recordWrite(
 				run,
 				{
-					undo: () => this.setProperties(path, { set: seen }, after),
+					undo: () => this.setProperties(path, before, after),
 					redo: () => this.setProperties(path, changes, shown)
 				},
 				[path, this.places.databaseOfRow(path)]
