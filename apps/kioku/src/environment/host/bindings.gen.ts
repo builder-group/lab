@@ -427,6 +427,11 @@ export const commands = {
 	 *  op like `rename_property`. `None` removes the option, and the property of a row it leaves without a value.
 	 */
 	renameOption: (rootPath: string, database: string, property: string, from: string, to: string | null) => typedError<string[], KiokuError>(__TAURI_INVOKE("rename_option", { rootPath, database, property, from, to })),
+	/**
+	 *  Changes `database`'s `database.yaml` as `edit` says, changing only the lines of what changes, and answers its
+	 *  text before and after, for the window's Undo, with what a removed property left broken. See `database::edit`.
+	 */
+	editDatabase: (rootPath: string, database: string, edit: DatabaseEdit) => typedError<DatabaseEdited, KiokuError>(__TAURI_INVOKE("edit_database", { rootPath, database, edit })),
 	/**  Makes a row from one of a database's templates, the default when none is named, see `FromTemplate` */
 	createFromTemplate: (rootPath: string, args: FromTemplate) => typedError<Made, KiokuError>(__TAURI_INVOKE("create_from_template", { rootPath, args })),
 	/**
@@ -586,6 +591,15 @@ export type BackupProgress = {
 	percent: number | null,
 };
 
+/**  A property that reads one that is gone, such as a rollup of another database */
+export type BrokenProperty = {
+	/**  Its database's folder */
+	database: string,
+	/**  Its database's title */
+	title: string,
+	property: string,
+};
+
 /**  One calculation of a view's foot: `function` over `property`, `None` for the title */
 export type Calculation = {
 	property: string | null,
@@ -709,6 +723,50 @@ export type Database = {
 	isReadOnly: boolean,
 	/**  Keys left out or kept unread and views that don't fit, in file order */
 	diagnostics: Diagnostic[],
+};
+
+/**  A change of one database's `database.yaml`. Properties and views are named as `read_database` names them. */
+export type DatabaseEdit = 
+/**  A new property at the end, with its type's settings; a status starts with Notion's three options */
+{ kind: "addProperty"; name: string; type: PropertyType; settings?: Partial<{ [key in Setting]: string | null }> } | 
+/**
+ *  A copy of a property's settings and options under the name `copy`, right after it, without the other side of a
+ *  relation, which names one property only. Rows keep no values.
+ */
+{ kind: "duplicateProperty"; name: string; copy: string } | 
+/**
+ *  Changes a property: its type, then its settings, `null` or `""` taking one out, then its options in order.
+ *  Options carry over between select, multi-select and status, which puts each in To-do; other types drop them,
+ *  and settings the new type doesn't read go.
+ */
+{ kind: "setProperty"; name: string; type?: PropertyType | null; settings?: Partial<{ [key in Setting]: string | null }>; options?: PropertyOption[] | null } | 
+/**
+ *  Takes a property out, and out of its views' columns, sorts, grouping, filters, widths and calculations. Rows
+ *  keep their values. Rollups and formulas reading it, of any database, are left as they are and named in
+ *  `DatabaseEdited::broken`, as Notion leaves them broken.
+ */
+{ kind: "removeProperty"; name: string } | 
+/**  A new view at the end named `name`: a copy of the view `like` when given, with `patch` set */
+{ kind: "addView"; name: string; like?: string | null; patch?: ViewPatch } | 
+/**  Sets what `patch` has of a view, its name included, leaving the rest as written */
+{ kind: "setView"; name: string; patch: ViewPatch } | 
+/**  Takes a view out; the last one stays */
+{ kind: "removeView"; name: string } | 
+/**  `icon:`, an emoji or an image path; `null` takes it out */
+{ kind: "setIcon"; icon: string | null } | 
+/**  `cover:` and `cover_position:`, from 0 for the image's top to 1 for its bottom; `null` takes either out */
+{ kind: "setCover"; cover: string | null; position: number | null } | 
+/**  The template New starts from, by its name in `_templates/`; `null` for an empty page */
+{ kind: "setDefaultTemplate"; template: string | null } | 
+/**  How a template repeats, in place of its repeat if it has one; `null` stops it repeating */
+{ kind: "setRepeat"; template: string; repeat: Repeat | null };
+
+/**  What an edit did: the file's text before and after, for the window's Undo, and what it left broken */
+export type DatabaseEdited = {
+	before: string,
+	after: string,
+	/**  Rollups and formulas that read a removed property, of this database and others */
+	broken: BrokenProperty[],
 };
 
 export type DatabaseProperty = {
@@ -1183,6 +1241,14 @@ export type PropertyChanges = {
 	rename?: PropertyRename[],
 };
 
+/**  An option of a select, multi-select or status property */
+export type PropertyOption = {
+	name: string,
+	/**  A status option's group, To-do when missing */
+	group?: StatusGroup | null,
+	color?: OptionColor | null,
+};
+
 /**  A property renamed on one page */
 export type PropertyRename = {
 	from: string,
@@ -1328,6 +1394,17 @@ export type SearchHit = {
 
 /**  The values the person saw of the properties a change sets or removes, by name, `null` for none */
 export type SeenValues = { [key in string]: unknown };
+
+/**  A property's setting beside its name, type and options, by its key in `database.yaml` */
+export type Setting = 
+/**  A number's `number`, `percent` or `currency`, or a date's `full`, `short`, `relative` or `iso` */
+"format" | "currency" | 
+/**  A relation's database, by folder or name */
+"database" | 
+/**  The name of the side a relation adds to its database */
+"reverse" | "match_date" | 
+/**  A rollup's relation, the property of the related rows it reads and how it combines them */
+"relation" | "property" | "function" | "formula";
 
 export type Sort = {
 	/**  Property name, or `None` for the page title */
@@ -1482,7 +1559,7 @@ export type ViewFilter = {
 	/**  A property name, or `Name` for the page title */
 	property: string,
 	op: FilterOp,
-	value: unknown,
+	value?: unknown,
 };
 
 export type ViewFilterNode = FilterGroup | ViewFilter;
@@ -1502,6 +1579,27 @@ export type ViewGroupBy = {
 	 *  leaves out
 	 */
 	showNoValue?: boolean | null,
+};
+
+/**
+ *  What a view edit sets, by the names `read_database` gives a view's settings. A setting left out stays as it is,
+ *  and `null` takes it out, as does an empty list or map, or a setting's default.
+ */
+export type ViewPatch = {
+	name?: string | null,
+	type?: ViewType | null,
+	filters?: ViewFilter[] | null,
+	groups?: FilterGroup[] | null,
+	sorts?: ViewSort[] | null,
+	groupBy?: ViewGroupBy | null,
+	columns?: string[] | null,
+	order?: string[] | null,
+	wrap?: string[] | null,
+	open?: OpenPagesIn | null,
+	widths?: { [key in string]: number } | null,
+	calculate?: { [key in string]: string } | null,
+	preview?: string | null,
+	cardSize?: CardSize | null,
 };
 
 export type ViewSort = {

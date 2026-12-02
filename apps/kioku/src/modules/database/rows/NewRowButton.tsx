@@ -45,7 +45,7 @@ import {
 	newTemplate,
 	rowTemplates
 } from '../templates/template-actions';
-import { withDefaultTemplate, withRepeat, type TRepeat } from '../templates/template-settings';
+import type { TRepeat } from '../templates/template-settings';
 import { useDatabaseSchema } from '../use-database';
 import { createRow } from './rows';
 import { useOpenRow } from './use-open-row';
@@ -110,12 +110,12 @@ export const NewRowButton: React.FC<TNewRowButtonProps> = (props) => {
 	const setDefault = async (name: string | null): Promise<void> => {
 		const picked = { name };
 		setPickedDefault(picked);
-		await editSchema((text) => withDefaultTemplate(text, name));
+		await editSchema({ kind: 'setDefaultTemplate', template: name });
 		setPickedDefault((current) => (current === picked ? null : current));
 	};
 
 	const setRepeat = async (template: string, repeat: TRepeat | null): Promise<void> => {
-		await editSchema((text) => withRepeat(text, template, repeat));
+		await editSchema({ kind: 'setRepeat', template, repeat });
 		await workspace.repeats.run();
 	};
 

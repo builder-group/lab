@@ -10,7 +10,6 @@ export { plainNames } from './properties/plain-properties';
 export * from './properties/PlainPropertyList';
 export * from './properties/PropertyList';
 export * from './rows/rows';
-export { withDatabaseKey } from './schema-edit';
 export * from './templates/TemplateParts';
 export * from './use-database';
 export * from './rows/use-view-rows';

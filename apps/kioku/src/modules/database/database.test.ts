@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { parse } from 'yaml';
 import {
 	calculationNamed,
 	calculationsFor,
@@ -9,7 +8,6 @@ import {
 	parseInput,
 	relativeDay,
 	toRowQuery,
-	withViews,
 	type TProperty,
 	type TView
 } from './database';
@@ -17,35 +15,8 @@ import { layoutView } from './layouts';
 import { formatValue } from './properties/format';
 import { testSchema } from './test-schema';
 
-// Note: Rust reads database.yaml (`definition.rs` and its corpus); these tests cover what the window does with a
-// database as Rust sends it, and the views it writes back
-
-const SCHEMA = `# Columns of the reading list
-properties:
-  - name: Status
-    type: select
-    options: [To read, Reading, Done]
-  - name: Rating
-    type: number
-  - name: Finished
-    type: date
-
-views:
-  - name: Finished
-    filter:
-      - property: Status
-        is: Done
-      - property: Finished
-        after: 2026-01-01
-      - property: Rating
-        is_empty: false
-    sort:
-      - property: Rating
-        order: descending
-
-# Added by hand
-icon: book
-`;
+// Note: Rust reads and writes database.yaml (`definition.rs`, `edit/` and its tests); these tests cover what the
+// window does with a database as Rust sends it
 
 const PROPERTIES: TProperty[] = [
 	{ name: 'Status', type: 'select', options: ['To read', 'Reading', 'Done'] },
@@ -102,50 +73,7 @@ const NOTES = testSchema(
 	]
 );
 
-/** The views a database.yaml holds, as plain YAML */
-function writtenViews(text: string): unknown {
-	return (parse(text, { schema: 'core' }) as { views?: unknown }).views;
-}
-
 describe('databases', () => {
-	it('should write views back without touching the rest of the file', () => {
-		const views: TView[] = [
-			FINISHED,
-			{ name: 'Reading', filters: [{ property: 'Status', op: 'is', value: 'Reading' }], sorts: [] }
-		];
-		const next = withViews(SCHEMA, views, PROPERTIES);
-		expect(next.startsWith(SCHEMA.slice(0, SCHEMA.indexOf('views:')))).toBe(true);
-		expect(next.endsWith('\n# Added by hand\nicon: book\n')).toBe(true);
-		expect(writtenViews(next)).toEqual([
-			{
-				name: 'Finished',
-				filter: [
-					{ property: 'Status', is: 'Done' },
-					// Dates keep their words, so the file reads naturally
-					{ property: 'Finished', after: '2026-01-01' },
-					{ property: 'Rating', is_empty: false }
-				],
-				sort: [{ property: 'Rating', order: 'descending' }]
-			},
-			{ name: 'Reading', filter: [{ property: 'Status', is: 'Reading' }] }
-		]);
-		expect(next).toContain('after: 2026-01-01');
-
-		const added = withViews('properties: []\n', [DEFAULT_VIEW], []);
-		expect(added).toBe('properties: []\n\nviews:\n  - name: All\n');
-	});
-
-	it('should rewrite views written in any YAML style without losing items', () => {
-		const flat =
-			'properties: []\nviews:\n- name: Old\n# a note about the next view\n- name: Other\nicon: book\n';
-		const next = withViews(flat, [DEFAULT_VIEW], []);
-		expect(writtenViews(next)).toEqual([{ name: 'All' }]);
-		expect(next).toContain('icon: book');
-		const quoted = withViews('"views": []\n', [DEFAULT_VIEW], []);
-		expect(quoted.match(/views/g)).toHaveLength(1);
-		expect(() => withViews('properties: [\n', [DEFAULT_VIEW], [])).toThrow();
-	});
-
 	it('should turn a view into a query the index understands', () => {
 		const view: TView = {
 			name: 'Mixed',
@@ -194,22 +122,6 @@ describe('databases', () => {
 		expect(query.this).toBe('life-hub.md');
 	});
 
-	it('should write relative days and on-or-after filters back as written', () => {
-		const properties: TProperty[] = [{ name: 'Date', type: 'date' }];
-		const view: TView = {
-			name: 'Upcoming',
-			filters: [
-				{ property: 'Date', op: 'on_or_after', value: 'today' },
-				{ property: 'Date', op: 'below', value: 'tomorrow' }
-			],
-			sorts: [],
-			groupBy: { property: 'Date', hideEmpty: false }
-		};
-		const written = withViews('properties: []\n', [view], properties);
-		expect(written).toContain('on_or_after: today');
-		expect(written).toContain('before: tomorrow');
-	});
-
 	it('should read a relative day as the day it means', () => {
 		expect(relativeDay('yesterday', new Date(2026, 2, 1))).toBe('2026-02-28');
 		expect(relativeDay('2026-02-28', new Date())).toBeNull();
@@ -221,7 +133,7 @@ describe('databases', () => {
 		expect(parseInput('multi_select', 'Health, Joy,')).toEqual(['Health', 'Joy']);
 	});
 
-	it('should write a board with its hidden groups and dragged order, which applies until it sorts', () => {
+	it("should send a board's dragged order, which applies until it sorts", () => {
 		const board: TView = {
 			name: 'Pipeline',
 			type: 'board',
@@ -230,14 +142,6 @@ describe('databases', () => {
 			groupBy: { property: 'Status', hideEmpty: false, hidden: ['Done', null] },
 			order: ['Piranesi', 'Dune']
 		};
-		expect(writtenViews(withViews('properties: []\n', [board], []))).toEqual([
-			{
-				name: 'Pipeline',
-				type: 'board',
-				group_by: { property: 'Status', hidden: ['Done', null] },
-				order: ['Piranesi', 'Dune']
-			}
-		]);
 		const schema = testSchema([{ name: 'Rating', type: 'number' }]);
 		expect(toRowQuery('Books', schema, board, 0).order).toEqual(['Piranesi', 'Dune']);
 		const sorted = { ...board, sorts: [{ property: 'Rating', descending: true }] };
@@ -254,27 +158,6 @@ describe('databases', () => {
 		// A grouping written in the view stays
 		const written = { ...board, groupBy: { property: 'Kind', hideEmpty: true } };
 		expect(layoutView(written, [select, status])).toBe(written);
-	});
-
-	it('should keep view type, groups, grouping and columns when views are saved', () => {
-		const next = withViews('properties: []\n', NOTES.views, NOTES.properties);
-		expect(writtenViews(next)).toEqual([
-			{
-				name: 'Inbox',
-				type: 'list',
-				filter: [
-					{
-						any: [
-							{ property: 'Status', is_empty: true },
-							{ property: 'Name', contains: '<<' },
-							{ all: [{ property: 'Pillar', contains: '$this' }] }
-						]
-					}
-				],
-				group_by: { property: 'Status', hide_empty: true },
-				columns: ['Status', 'Pillar']
-			}
-		]);
 	});
 
 	it('should show computed values as text', () => {

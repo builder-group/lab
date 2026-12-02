@@ -1,8 +1,8 @@
 //! `database.yaml` as everything reads it: the window through `read_database`, the index's schemas
 //! (`schema.rs`), queries and `kioku mcp`. Reading is tolerant: what doesn't fit is left out or read as the
 //! nearest thing that does, keys Kioku doesn't know are kept in the file, and each is listed as a `Diagnostic`.
-//! The window edits the file itself, keeping its comments (`src/modules/database/schema-edit.ts`); every write
-//! goes through `pages::apply`, which checks it with `check` here. See section 7 of `crates/kioku-format/SPEC.md`.
+//! Rust edits it too, keeping its comments and lines (`database::edit`); every write goes through `pages::apply`,
+//! which checks it with `check` here. See section 7 of `crates/kioku-format/SPEC.md`.
 
 use crate::common::format_words;
 use crate::modules::database::filter_input;
@@ -129,7 +129,7 @@ impl DatabaseProperty {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum PropertyType {
     Text,
@@ -195,7 +195,7 @@ pub enum DateFormat {
 }
 
 /// Notion's option colors, by the name `color:` takes
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum OptionColor {
     Default,
@@ -211,7 +211,7 @@ pub enum OptionColor {
 }
 
 impl OptionColor {
-    fn parse(text: &str) -> Option<OptionColor> {
+    pub(crate) fn parse(text: &str) -> Option<OptionColor> {
         return Some(match text {
             "default" => OptionColor::Default,
             "gray" => OptionColor::Gray,
@@ -273,7 +273,7 @@ pub struct DatabaseView {
 }
 
 /// How big a gallery's cards are, Notion's Card size
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum CardSize {
     Small,
@@ -293,7 +293,7 @@ impl CardSize {
 }
 
 /// Where a view opens its rows, Notion's "Open pages in"
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum OpenPagesIn {
     SidePeek,
@@ -313,7 +313,7 @@ impl OpenPagesIn {
 }
 
 /// How a view orders its groups: in option order (`manual`), or by their text
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "snake_case")]
 pub enum GroupSort {
     Manual,
@@ -333,7 +333,8 @@ impl GroupSort {
 }
 
 impl DatabaseView {
-    fn all() -> DatabaseView {
+    /// The view a database without saved views shows: every row
+    pub(crate) fn all() -> DatabaseView {
         return DatabaseView {
             name: "All".to_string(),
             kind: None,
@@ -353,37 +354,38 @@ impl DatabaseView {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct ViewFilter {
     /// A property name, or `Name` for the page title
     pub property: String,
     pub op: FilterOp,
+    #[serde(default)]
     #[specta(type = specta_typescript::Unknown)]
     pub value: Value,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(untagged)]
 pub enum FilterGroup {
     Any { any: Vec<ViewFilterNode> },
     All { all: Vec<ViewFilterNode> },
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(untagged)]
 pub enum ViewFilterNode {
     Group(FilterGroup),
     Condition(ViewFilter),
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 pub struct ViewSort {
     /// A property name, or `Name` for the page title
     pub property: String,
     pub descending: bool,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewGroupBy {
     /// A property name, or `Name` for the page title
@@ -531,7 +533,7 @@ const TOP_KEYS: &[&str] = &[
 /// Where a cover image is cut, a number from 0, its top, to 1, its bottom, as Notion's Reposition sets it; also a
 /// page's own frontmatter key
 pub const COVER_POSITION_KEY: &str = "cover_position";
-const PROPERTY_KEYS: &[&str] = &[
+pub(crate) const PROPERTY_KEYS: &[&str] = &[
     "name",
     "type",
     "options",
@@ -1145,7 +1147,7 @@ fn scalar_text(value: &Yaml) -> Option<String> {
 }
 
 /// `name`, or `name 2`, `name 3` and so on when another view already has it
-fn unique_name(views: &[DatabaseView], name: &str) -> String {
+pub(crate) fn unique_name(views: &[DatabaseView], name: &str) -> String {
     let taken = |candidate: &str| views.iter().any(|v| v.name == candidate);
     if !taken(name) {
         return name.to_string();

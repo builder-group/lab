@@ -1,7 +1,7 @@
 import React from 'react';
 import { PAGE_TITLE, PageFrame } from '@/components';
 import { cn, errorMessage } from '@/lib';
-import { DatabaseBody, useDatabaseSchema, withDatabaseKey } from '../database';
+import { DatabaseBody, useDatabaseSchema } from '../database';
 import { titleOf, useWorkspace } from '../workspace';
 import { PageCover, PageHeader, type THeaderKey } from './PageHeader';
 
@@ -16,11 +16,16 @@ export const DatabasePage: React.FC<TDatabasePageProps> = (props) => {
 		return null;
 	}
 	const setKey = (key: THeaderKey, value: string | number | null): void => {
-		void editSchema((text) => {
-			const next = withDatabaseKey(text, key, value);
+		if (key === 'icon') {
+			void editSchema({ kind: 'setIcon', icon: typeof value === 'string' ? value : null });
+		} else if (key === 'cover') {
 			// Another cover, or none, starts from the middle again
-			return key === 'cover' ? withDatabaseKey(next, 'cover_position', null) : next;
-		});
+			const cover = typeof value === 'string' ? value : null;
+			void editSchema({ kind: 'setCover', cover, position: null });
+		} else {
+			const position = typeof value === 'number' ? value : null;
+			void editSchema({ kind: 'setCover', cover: schema.cover ?? null, position });
+		}
 		if (key === 'icon') {
 			workspace.showIcon(folder, typeof value === 'string' ? value : null);
 		}

@@ -112,6 +112,7 @@ commands![
     database::commands::link_row,
     database::commands::rename_property,
     database::commands::rename_option,
+    database::commands::edit_database,
     templates::commands::create_from_template,
     templates::commands::start_from_template,
     templates::commands::run_repeats,
