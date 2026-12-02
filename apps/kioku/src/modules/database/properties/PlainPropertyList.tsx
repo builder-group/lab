@@ -12,14 +12,13 @@ import {
 	PopoverTrigger,
 	Trash2Icon
 } from '@/components';
-import { PAGE_OWN_KEYS, type PropertyChanges, type PropertyLink } from '@/environment';
+import { PAGE_OWN_KEYS, PLAIN_TYPES, type PropertyChanges, type PropertyLink } from '@/environment';
 import { cn } from '@/lib';
 import { parentPath } from '../../workspace';
 import type { TPropertyType } from '../database';
 import { AddPropertyPopover } from './AddProperty';
 import {
 	isOwnKey,
-	PLAIN_TYPES,
 	plainListText,
 	plainListValue,
 	plainNames,

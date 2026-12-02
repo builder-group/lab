@@ -3,6 +3,7 @@
 //! app reads without problems.
 
 use super::*;
+use crate::modules::database::definition;
 use crate::modules::database::query::{self, RowQuery};
 use crate::modules::{files, index};
 use kioku_interop::notion::api::Zone;

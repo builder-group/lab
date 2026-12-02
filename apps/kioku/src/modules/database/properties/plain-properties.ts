@@ -1,4 +1,4 @@
-import { PAGE_OWN_KEYS, PLAIN_TYPES, type PropertyLink } from '@/environment';
+import { PAGE_OWN_KEYS, type PropertyLink } from '@/environment';
 import type { TProperty, TPropertyType } from '../database';
 import { readDate } from './format';
 
@@ -26,9 +26,6 @@ const OWN_KEYS: ReadonlySet<string> = new Set(PAGE_OWN_KEYS);
 export function isOwnKey(name: string): boolean {
 	return OWN_KEYS.has(name);
 }
-
-/** The types a page outside a database offers, those that need no database, in Notion's order, as Rust lists them */
-export { PLAIN_TYPES };
 
 /** The names of a page's properties, in its frontmatter's order */
 export function plainNames(values: Record<string, unknown>): string[] {

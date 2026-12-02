@@ -299,11 +299,6 @@ pub(super) fn add(
     });
 }
 
-/// A new database's `database.yaml`, as the format writes one
-pub(super) fn new_database(title: &str) -> String {
-    return kioku_format::database::new_file(title);
-}
-
 /// `Op::Create`: a page titled `title` in `folder`, named by its title under a free name, and listed last in the
 /// order when `last_among` says the folder keeps one
 pub(super) fn create(
@@ -344,7 +339,7 @@ pub(super) fn create_database(
         root,
         author,
         file,
-        new_database(title),
+        kioku_format::database::new_file(title),
         Base::New,
         Merge::Refuse,
     )?

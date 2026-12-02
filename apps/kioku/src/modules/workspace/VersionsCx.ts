@@ -331,10 +331,6 @@ export class VersionsCx {
 		}
 	}
 
-	branches(): Promise<string[]> {
-		return commands.branches(this.root);
-	}
-
 	/** Switches branch, after making a version of your edits when `isSavingFirst`, since only versions move */
 	async switchBranch(branch: string, isSavingFirst = false): Promise<void> {
 		if (isSavingFirst) {
