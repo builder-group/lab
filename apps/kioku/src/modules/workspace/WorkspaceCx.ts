@@ -38,10 +38,12 @@ import { WriteGateway } from './WriteGateway';
 
 /**
  * One open workspace folder. It coordinates the parts that each keep one concept of it: the files as Rust lists them
- * (`FileTree`, `tree`), what links name (`LinkResolver`), pages followed through renames
- * (`PathFollower`), the open pages and their typing (`OpenPages`), what is on screen for ⌘Z (`ScreenPlaces`), the keys
- * held for a new page (`NewPageHold`) and the files pages link (`WorkspaceMedia`), beside its tabs, versions, backup
- * and repeats. Every write goes through here, see "Calling Rust" in docs/architecture/window.md.
+ * (`FileTree`, `tree`), what links name (`LinkResolver`), pages followed through renames (`PathFollower`), the open
+ * pages and their typing (`OpenPages`), what is on screen for ⌘Z (`ScreenPlaces`), the keys held for a new page
+ * (`NewPageHold`) and the files pages link (`WorkspaceMedia`), beside its tabs, versions, backup and repeats. Every
+ * write goes through one of its write groups, grouped by what they write (`settings`, `maker`, `content`,
+ * `databases`, `pages`, `changes`), and each through its `WriteGateway`; see "Calling Rust" in
+ * docs/architecture/window.md. It also opens pages, today's and those links name, and the peek.
  */
 export class WorkspaceCx {
 	readonly info: WorkspaceInfo;
