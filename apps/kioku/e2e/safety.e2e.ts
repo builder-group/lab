@@ -8,6 +8,7 @@ import {
 	editor,
 	expect,
 	expectPage,
+	moveToTrash,
 	openTrash,
 	settled,
 	showChanges,
@@ -227,16 +228,11 @@ test.describe('data safety', () => {
 		expect(await fs.readFile(path.join(workspace.root, 'Trip/photo.png'))).toEqual(photo);
 	});
 
-	test('should bring deleted pages back as they were deleted, once the toast is gone', async ({
+	test('should bring deleted pages back as they were deleted, once their toasts are dismissed', async ({
 		page,
 		workspace
 	}) => {
 		await workspace.open(page);
-		const deleteFromSidebar = async (title: string): Promise<void> => {
-			const item = sidebar(page).getByRole('treeitem', { name: title, exact: true });
-			await clickOnHover(item, item.getByRole('button', { name: 'More' }));
-			await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
-		};
 
 		// A page made today, in no version yet
 		await sidebar(page).getByRole('button', { name: 'New page' }).click();
@@ -258,12 +254,21 @@ test.describe('data safety', () => {
 		const edited = '---\ntitle: Garden plan\n---\nTomatoes along the fence. Beans.\n';
 		await expect.poll(() => workspace.read('garden-plan.md')).toBe(edited);
 
-		await deleteFromSidebar('Shopping list');
+		await moveToTrash(page, 'Shopping list');
 		await expect.poll(() => workspace.exists('shopping-list.md')).toBe(false);
-		await deleteFromSidebar('Garden plan');
+		await moveToTrash(page, 'Garden plan');
 		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(false);
-		await page.mouse.move(0, 0);
-		await expect(page.getByRole('button', { name: 'Restore' })).toHaveCount(0, { timeout: 30_000 });
+		// Their toasts' Restore is one way back; dismissed, the pages come back from Changes and Trash
+		// By its label, since a toast behind the front one is hidden from the accessibility tree
+		const dismiss = page.locator('button[aria-label="Dismiss"]');
+		await expect(async () => {
+			// Straight to each, since a toast behind the front one is covered by it
+			for (const button of await dismiss.all()) {
+				await button.dispatchEvent('click');
+			}
+			await expect(dismiss).toHaveCount(0, { timeout: 1000 });
+		}).toPass();
+		await expect(page.getByRole('button', { name: 'Restore' })).toHaveCount(0);
 
 		// A page in the last version comes back from Changes
 		await showChanges(page);

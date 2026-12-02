@@ -227,7 +227,7 @@ test.describe('page ops', () => {
 		await page.keyboard.press('Meta+z');
 		await expect(isUnder('Welcome')).toHaveCount(0);
 		await expect.poll(() => workspace.exists('welcome/garden-plan.md')).toBe(false);
-		expect(await workspace.exists('garden-plan.md')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
 
 		// A database is a place to move to, and the page becomes one of its rows
 		await moveTo('Reading list');
@@ -239,7 +239,7 @@ test.describe('page ops', () => {
 			.click();
 		await expect(isUnder('Reading list')).toHaveCount(0);
 		await expect.poll(() => workspace.exists('reading-list/garden-plan.md')).toBe(false);
-		expect(await workspace.exists('garden-plan.md')).toBe(true);
+		await expect.poll(() => workspace.exists('garden-plan.md')).toBe(true);
 		// The toast's Undo was the step's, so ⌘Z doesn't move it back a second time
 		await page.keyboard.press('Meta+z');
 		await settled(page);
