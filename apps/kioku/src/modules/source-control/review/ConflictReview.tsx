@@ -110,6 +110,8 @@ interface TConflictReviewProps {
 const Resolved: React.FC<{ copies: string[] }> = (props) => {
 	const { copies } = props;
 	const workspace = useWorkspace();
+	// A copy's title comes with the tree's next read, which can land after the merge is saved
+	useFeatureState(workspace.tree.$fileTitles);
 	return (
 		<section
 			aria-label="All chosen"
