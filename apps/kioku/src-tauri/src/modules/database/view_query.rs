@@ -217,9 +217,9 @@ fn row_query(
     today: Option<String>,
     search: Option<String>,
 ) -> RowQuery {
-    // The view's own conditions, which only name the database's own properties; a removed one is left out.
-    // `any:` and `all:` groups are written by hand and may name reverse sides, which the index knows.
-    let declared = |name: &str| name == TITLE || own_type(database, name).is_some();
+    // A condition, sort or calculation of a property the database no longer has is left out. Reverse sides count as
+    // its properties, so a view of the rows related to the page showing it filters by the side they don't store.
+    let declared = |name: &str| name == TITLE || property_type(database, name).is_some();
     let mut filters: Vec<FilterNode> = view
         .filters
         .iter()
@@ -286,12 +286,9 @@ fn property(name: &str) -> Option<String> {
     return (name != TITLE).then(|| name.to_string());
 }
 
-fn own_type(database: &ViewDatabase, name: &str) -> Option<PropertyType> {
-    return database
-        .properties
-        .iter()
-        .find(|p| p.name == name)
-        .map(|p| p.kind);
+/// A property's type: the database's own, else that of the reverse side another database adds by its name
+fn property_type(database: &ViewDatabase, name: &str) -> Option<PropertyType> {
+    return all(database).find(|p| p.name == name).map(|p| p.kind);
 }
 
 fn group_node(database: &ViewDatabase, group: &FilterGroup) -> FilterNode {
@@ -315,7 +312,7 @@ fn condition(database: &ViewDatabase, filter: &ViewFilter) -> Option<FilterNode>
     let value = match filter.op {
         FilterOp::IsEmpty | FilterOp::IsNotEmpty => Value::Null,
         _ => {
-            let kind = own_type(database, &filter.property).unwrap_or(PropertyType::Text);
+            let kind = property_type(database, &filter.property).unwrap_or(PropertyType::Text);
             filter_value(kind, &filter.value)?
         }
     };
@@ -522,6 +519,40 @@ mod tests {
         assert_eq!(q["this"], json!("life-hub.md"));
         assert_eq!(q["today"], json!("2026-12-02"));
         assert_eq!(q["search"], json!("dune"));
+    }
+
+    #[test]
+    fn a_condition_sort_and_calculation_on_a_reverse_side_reach_the_index() {
+        // Notes is the side another database stores, as a view of the rows related to the page showing it filters
+        let source = block(json!({
+            "filters": [{ "property": "Notes", "op": "contains", "value": "$this" }],
+            "sorts": [{ "property": "Notes", "descending": true }],
+        }));
+        let answer = view_query(
+            "Books",
+            &books(),
+            &source,
+            Some("notes/reading-log.md".into()),
+            None,
+            None,
+        );
+        let q = serde_json::to_value(answer.query).unwrap();
+        assert_eq!(
+            q["filters"],
+            json!([{ "property": "Notes", "op": "contains", "value": "$this" }])
+        );
+        assert_eq!(
+            q["sorts"],
+            json!([{ "property": "Notes", "descending": true }])
+        );
+        assert_eq!(q["this"], json!("notes/reading-log.md"));
+        let counted = shown(json!({
+            "name": "Counted", "filters": [], "sorts": [], "calculate": { "Notes": "count" },
+        }));
+        assert_eq!(
+            query(&books(), counted)["calculate"],
+            json!([{ "property": "Notes", "function": "count" }])
+        );
     }
 
     #[test]

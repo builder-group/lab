@@ -1390,6 +1390,54 @@ mod tests {
         );
     }
 
+    /// The rows a ` ```kioku-view ` block with `yaml` shows on the page at `this`, composed as the window and agents
+    /// compose it (`view_query`)
+    fn block_rows(conn: &mut Connection, root: &Path, yaml: &str, this: &str) -> Vec<String> {
+        use crate::modules::database::definition;
+        use crate::modules::database::view_query::{view_query, ViewDatabase, ViewSource};
+        let block = crate::modules::database::view_blocks::read(yaml).view;
+        let schemas = Schemas::load(root).unwrap();
+        let folder = schemas
+            .find_folder(block.database.as_deref().unwrap())
+            .unwrap();
+        let read = schemas.definition(&folder).unwrap();
+        let database = ViewDatabase::from(&definition::database(&folder, &read, &schemas));
+        let source = ViewSource::Block { block };
+        let shown = view_query(
+            &folder,
+            &database,
+            &source,
+            Some(this.into()),
+            Some("2026-10-14".into()),
+            None,
+        );
+        let mut query = shown.query;
+        query.limit = 100;
+        let page = run(conn, root, &query);
+        return titles(&page).into_iter().map(String::from).collect();
+    }
+
+    #[test]
+    fn a_view_shows_the_rows_related_to_its_page_through_either_side() {
+        let (dir, mut conn) = read_only_playground();
+        // Recipes declares Ingredients, so on Ingredients the relation is the reverse side Recipes
+        let ingredients =
+            "database: Ingredients\nfilter:\n  - property: Recipes\n    contains: $this\n";
+        assert_eq!(
+            block_rows(&mut conn, dir.path(), ingredients, "recipes/pancakes.md"),
+            ["Butter", "Eggs", "Flour", "Milk"]
+        );
+        // The declaring side, shown on an ingredient
+        let recipes =
+            "database: Recipes\nfilter:\n  - property: Ingredients\n    contains: $this\n";
+        assert_eq!(
+            block_rows(&mut conn, dir.path(), recipes, "ingredients/butter.md"),
+            ["Pancakes"]
+        );
+        // On a page no row relates to, neither side shows a row
+        assert!(block_rows(&mut conn, dir.path(), ingredients, "life-hub.md").is_empty());
+    }
+
     #[test]
     fn notions_operators_match_text_lists_and_date_spans() {
         let (dir, mut conn) = read_only_playground();
