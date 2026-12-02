@@ -4308,7 +4308,7 @@
         {
          "type": "text",
          "text": {
-          "content": "LifeOS",
+          "content": "Life Hub",
           "link": null
          },
          "annotations": {
@@ -4319,7 +4319,7 @@
           "code": false,
           "color": "default"
          },
-         "plain_text": "LifeOS",
+         "plain_text": "Life Hub",
          "href": null
         }
        ]

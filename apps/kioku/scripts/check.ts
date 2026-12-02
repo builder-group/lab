@@ -4,8 +4,9 @@ import path from 'node:path';
 /**
  * Kioku's checks in three tiers, see docs/testing.md:
  *
- * - `check`, after every change: typecheck, lint and unit tests side by side, the Rust tests and the crates' clippy
- *   when something under `src-tauri/` or `crates/` differs from `HEAD`, then the e2e tests tagged `@smoke`
+ * - `check`, after every change: typecheck, lint, unit tests and the docs' links side by side, the Rust tests and
+ *   the crates' clippy when something under `src-tauri/` or `crates/` differs from `HEAD`, then the e2e tests tagged
+ *   `@smoke`
  * - `check:full`, before a merge: the same with the Rust tests and clippy always and every e2e test of the `app`
  *   project
  * - `check:release`, before a release: `check:full`, the screenshots, the budgets and the Markdown crate's tests in
@@ -29,7 +30,8 @@ const tier = parseTier(process.argv[2]);
 const STATIC: TStep[] = [
 	{ name: 'typecheck', command: 'pnpm', args: ['exec', 'tsc', '--noEmit'] },
 	{ name: 'lint', command: 'pnpm', args: ['exec', 'eslint', '.', '--max-warnings', '0'] },
-	{ name: 'unit', command: 'pnpm', args: ['exec', 'vitest', 'run', '--maxWorkers=2'] }
+	{ name: 'unit', command: 'pnpm', args: ['exec', 'vitest', 'run', '--maxWorkers=2'] },
+	{ name: 'doc links', command: 'node', args: ['scripts/check-doc-links.ts'] }
 ];
 const RUST: TStep = { name: 'rust', command: 'cargo', args: ['test', '--workspace', '--quiet'] };
 // The crates are written as idiomatic libraries; the app keeps its own style, so clippy holds only them

@@ -56,8 +56,8 @@ interface TFloatingBarHostProps {
 }
 
 /**
- * Kioku's bar for a temporary mode or a selection, floating at the bottom center of the page, as Linear's and Capy's
- * bulk bars do: what is going on on the left, then its actions, and × when it can be left, which Escape does too. A
+ * Kioku's bar for a temporary mode or a selection, floating at the bottom center of the page: what is going on on
+ * the left, then its actions, and × when it can be left, which Escape does too. A
  * bar that waits for a decision, such as an outside change, has no ×. Only the host's highest `priority` shows, see
  * `BAR_PRIORITY`; without a host it renders nothing.
  */

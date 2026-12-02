@@ -77,7 +77,7 @@ export interface TPlace {
  * (`FileTree`, whose states it shows as its own), what links name (`LinkResolver`), pages followed through renames
  * (`PathFollower`), the open pages and their typing (`OpenPages`), what is on screen for ⌘Z (`ScreenPlaces`), the keys
  * held for a new page (`NewPageHold`) and the files pages link (`WorkspaceMedia`), beside its tabs, versions, backup
- * and repeats. Every write goes through here, see "Commands" under "Window" in docs/architecture.md.
+ * and repeats. Every write goes through here, see "Calling Rust" in docs/architecture/window.md.
  */
 export class WorkspaceCx {
 	readonly info: WorkspaceInfo;

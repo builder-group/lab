@@ -46,7 +46,7 @@ test.describe('relations', () => {
 
 	test('should show related pages as chips that open the page', async ({ page, playground }) => {
 		await playground.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'LifeOS', exact: true }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Life Hub', exact: true }).click();
 		// The pillar cards roll up their habits by name, as pages
 		const health = page.getByRole('link', { name: 'Health' });
 		await expect(health.getByRole('button', { name: 'Meditate' })).toBeVisible();

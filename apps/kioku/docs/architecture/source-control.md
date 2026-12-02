@@ -1,0 +1,38 @@
+# Source control
+
+How Kioku lists what changed since the last version, splits a change into parts credited to their authors, reads versions, and shows all of it in the window. What a version is and how sync works, for the person, is [versions and sync](../versions-and-sync.md). Part of [architecture](../architecture.md).
+
+The window's `src/modules/source-control` sits over two Rust modules: `changes`, for changes not in a version yet and their parts, and `history`, for git, versions and agents' attribution.
+
+## Changes
+
+`changes` lists every file that differs from its last version, and deletions of files never in a version, which only the trust record knows of. A file is the person's, agents' writes through `kioku mcp` included since `pages::apply` records them as trusted, or has an outside change waiting for review. Each entry names what its change is against: the last version for the person's, the deleted blob for a deletion, the person's own last text for an outside change. Agents' entries carry their sessions.
+
+A rename or move of the person's shows as one change. Kioku never stages, so git sees no renames, and `changes/renames.rs` pairs a deleted file with an added one itself, as git's detection does: the added file's text is the deleted one's last version, or at least half its lines are the same, only between files of the same kind and among a bounded number of files. A file moved outside Kioku stays a deletion and a new file, each kept or undone on its own.
+
+Whole files are acted on by discarding only the agents' change (a three-way merge, refused as tangled where it overlaps the person's edits), reverting to the last version or bringing a deletion back, undoing an outside change back to the person's text, and keeping outside changes, which makes them the person's while each file is still what was reviewed. All but keeping are ops of `pages::apply`.
+
+## Parts
+
+`change_parts(path)` splits one file's change into pieces in order, unchanged stretches and parts, with the blob id of the file it split:
+
+- **Splitting.** A frontmatter change is one part, shown as property changes. The body splits by lines on a Myers diff that works in linear space and settles for a slightly longer edit on huge or very different texts, so a rewrite of a long page splits in milliseconds. Neighboring removals and additions are one part, and each view block is a part of its own, so the review can say what the view becomes.
+- **Ids.** A part's id is a hash of its two texts, so a part keeps its id on every read and while the parts around it are discarded or kept.
+- **Authors.** Each part is the person's, an agent's or an outside change's, with its authors. They come from following lines along the texts the file went through: the last version, the file without the agents' writes, the file as the newest session wrote it, and the file now. A line belongs to the step that brought it in, and a removed line to the step that took it out.
+
+`discard_parts` discards parts by id, as the review showed them for a blob: it puts those parts back to their text before, through a write that refuses if the file moved on, then drops credits that no longer apply. A file that is no longer what was shown, or an outside change, which is kept or discarded as a whole, is refused.
+
+## Versions
+
+`versions(path, before, limit)` lists versions newest first, of the workspace or of one page followed through its renames, from `git log`. `before` lists the ones after a version: its place is found in a list of ids only, so versions merged from another branch keep the order the first page had them in. Each version has its agents from its `Kioku-Agent:` trailers and counts all its files, but lists only its first ones, since an import changes thousands. `version(id, path)` reads one version with all its files.
+
+**Who last edited.** `last_edit` names who last changed a page: the agent whose write is the change not in a version yet, or the newest version's agents or author. `page_created` answers who made it, from the version that added the file, so a clone or a pull, which resets files' times, keeps it. `block_edit` does the same for the block menu's foot, by `git blame` over the block's lines as the editor holds them: lines not in a version are "You · unsaved", or the agent's when its last write has them.
+
+## In the window
+
+- **`VersionsCx`**, in the workspace module as `workspace.versions`, keeps the change list and makes versions at natural breaks, since pages, databases, the shell and source control all read it. It also keeps since when edits haven't been in a version, which the window mentions once it is overdue while versions are made only by hand. Keeping, undoing, discarding and reverting a change are `WorkspaceCx`'s, beside its other writes.
+- **`SyncCx`**, `workspace.sync`, backs up: it syncs on open, focus, every few minutes and after each version, tries again while offline, and keeps the files changed on both devices with the person's choices until each has one, see [sync](../versions-and-sync.md#sync).
+- **The Versions sidebar** stacks Changes, the change list as a tree, above History, each folding, with their sizes kept per device. Rows take VS Code's tree keys. Versions is always the whole workspace: a page's own history is in its page panel.
+- **Rendering a change.** Rust splits every diff the window shows, a file's parts or two texts that are not a change, such as a version against the one before. The window only draws: `RenderedDiff` groups a change's lines into the page's top-level blocks as `parse_page` reads both texts, so a changed line inside a toggle or list item shows its whole block, and the window never reads Markdown itself. A section that is only properties or a view reads in words, and text that isn't a page shows as plain lines with words marked. Each section takes the color of who made its first part.
+- **Review.** A review's place is a `review:` string beside page paths in the tabs, which makes its tab the Versions tab. The review renders a page as the page does, its header and its own renderer read-only, through `PageRenderContext`, which the shell fills from the page module, since source control can't import it. The editor marks what changed inside a part, see [the editor](editor.md#review). Discard per part shows on a file of the person's with more than one part; an outside change is kept or discarded as a whole, in the review and on the page's bar.
+- **Renames** show as one item under the new path, with the old title struck through. Discarding one renames it back, pointing the links the rename changed back at it, then reverts its text.

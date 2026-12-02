@@ -267,7 +267,7 @@ test.describe('templates', () => {
 		page,
 		workspace
 	}) => {
-		// As the Notion import writes a LifeOS: days linking to weeks named "23.11 - 29.11"
+		// As the Notion import writes a planner: days linking to weeks named "23.11 - 29.11"
 		for (const folder of ['Daily/_templates', 'Weekly/_templates']) {
 			await fs.mkdir(path.join(workspace.root, folder), { recursive: true });
 		}

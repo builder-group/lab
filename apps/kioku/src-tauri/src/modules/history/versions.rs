@@ -40,7 +40,7 @@ impl Kind {
 }
 
 /// A version message in plain words, with the words Changes uses, naming up to 3 pages: "Edited Daily 28 Nov,
-/// Garden plan and Projects", "New Daily 30 Nov, edited LifeOS" or "Edited A, B, C and 4 more"
+/// Garden plan and Projects", "New Daily 30 Nov, edited Life Hub" or "Edited A, B, C and 4 more"
 /// `titles` gives a file's title, such as a page's `title:` or a database's, `None` for one it can't read.
 pub fn message(files: &[(&str, Kind)], titles: &dyn Fn(&str) -> Option<String>) -> String {
     // Each title once, new pages first, then edited, renamed and deleted ones
@@ -241,7 +241,7 @@ mod tests {
         let removed = vec![change("Old.md", FileState::Deleted)];
         assert_eq!(message_of(&removed), "Deleted Old");
         let mixed = vec![
-            change("LifeOS.md", FileState::Modified),
+            change("Life Hub.md", FileState::Modified),
             change("Daily/2026-11-30.md", FileState::Added),
             change("Daily Tracking/2026-11-30.md", FileState::Added),
             ("Garden notes.md", Kind::Renamed),
@@ -249,11 +249,11 @@ mod tests {
         ];
         assert_eq!(
             message_of(&mixed),
-            "New Daily 30 Nov and Daily Tracking 30 Nov, edited LifeOS and 2 more"
+            "New Daily 30 Nov and Daily Tracking 30 Nov, edited Life Hub and 2 more"
         );
         assert_eq!(
             message_of(&mixed[..3]),
-            "New Daily 30 Nov and Daily Tracking 30 Nov, edited LifeOS"
+            "New Daily 30 Nov and Daily Tracking 30 Nov, edited Life Hub"
         );
     }
 

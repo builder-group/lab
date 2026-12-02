@@ -16,7 +16,7 @@ import { PropertyPicker } from '../../filters/FilterBar';
 import { isEditable, PropertyField } from '../../properties/PropertyField';
 
 /**
- * The floating bar while rows are selected, Kioku's bar for a selection, as Linear's bulk actions: how many, Set
+ * The floating bar while rows are selected, Kioku's bar for a selection with its bulk actions: how many, Set
  * property to give them all one value, Move to Trash, and × or Escape to clear the selection. A value set here is
  * written to every row as one step for ⌘Z.
  */

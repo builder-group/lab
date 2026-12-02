@@ -1,13 +1,13 @@
 ---
-title: LifeOS
+title: Life Hub
 icon: 🧭
-cover: lifeos/cover-gradients-8.png
+cover: life-hub/cover-gradients-8.png
 order: [weekly-review, projects, archive, tasks, daily-tracking, journal, weekly-reviews]
 created: 2026-01-01T10:00
 ---
 # Dashboard {color=blue}
 
-Plan with **focus** and [*care*]{color=red}, see [[lifeos/weekly-review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[lifeos/weekly-review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and Untitled.
+Plan with **focus** and [*care*]{color=red}, see [[life-hub/weekly-review]] on @2026-12-02 and @2026-12-02T09:30 over @2026-11-23/2026-11-29, [[life-hub/weekly-review|the review]], [Kioku](https://example.com), `x`, $E=mc^2$, [marked]{background=yellow} and Untitled.
 
 > [!note] {background=green icon=🌱}
 > Grow daily
@@ -42,7 +42,7 @@ Left
 
 ```kioku-view@1
 # From Notion, High first: grouped by status group, here by each status
-database: lifeos/tasks
+database: life-hub/tasks
 tabs:
   - name: High first
     type: table
@@ -79,13 +79,13 @@ $$
 
 ---
 
-![Sunrise](lifeos/sunrise.png "Sunrise")
+![Sunrise](life-hub/sunrise.png "Sunrise")
 
 [Image not imported](https://www.notion.so/10000000000000000000000000000001#70000000000000000000000000000060) {color=gray}
 
-[[lifeos/tasks/2026-11-30|Week plan]]
+[[life-hub/tasks/2026-11-30|Week plan]]
 
-[Plan.pdf](lifeos/plan.pdf)
+[Plan.pdf](life-hub/plan.pdf)
 
 ```kioku-bookmark@1
 url: https://example.com/article
@@ -96,9 +96,9 @@ caption: Article
 url: https://www.youtube.com/watch?v=abc
 ```
 
-![Itinerary.pdf](lifeos/itinerary.pdf "Day by day")
+![Itinerary.pdf](life-hub/itinerary.pdf "Day by day")
 
-![Birdsong.m4a](lifeos/birdsong.m4a)
+![Birdsong.m4a](life-hub/birdsong.m4a)
 
 ```kioku-embed@1
 url: https://youtu.be/QEcGImetsBc?t=42
@@ -119,20 +119,20 @@ Synced text
 | --- | --- |
 | **Tent** | 1 |
 
-[[lifeos/weekly-review]]
+[[life-hub/weekly-review]]
 
-[[lifeos/projects]]
+[[life-hub/projects]]
 
 ```kioku-view@1
-database: lifeos/archive
+database: life-hub/archive
 ```
 
 ```kioku-view@1
-database: lifeos/tasks
+database: life-hub/tasks
 view: All tasks
 ```
 
-[[lifeos/weekly-review]]
+[[life-hub/weekly-review]]
 
 1. First
 2. Second

@@ -93,18 +93,18 @@ fn imports_a_zipped_export_with_its_parts() {
     assert_eq!(read(root, "Home.md"), "Mine\n");
     let home = read(root, "home-2.md");
     assert!(home.starts_with(
-        "---\ntitle: Home\n---\nStart at [[lifeos]] or read [[home-2/ideas]] and [[home-2/order-12]].\n\nMy focus is [[lifeos/pillars/health]], see also [[café-notes|my notes]] and [[Old page|an old page]].\n\n![](home-2/untitled.png)\n"
+        "---\ntitle: Home\n---\nStart at [[life-hub]] or read [[home-2/ideas]] and [[home-2/order-12]].\n\nMy focus is [[life-hub/pillars/health]], see also [[café-notes|my notes]] and [[Old page|an old page]].\n\n![](home-2/untitled.png)\n"
     ), "{home}");
     assert!(home.contains(
-        "```kioku-view\ndatabase: lifeos/goals\nsort:\n  - property: Due\n    order: ascending\n"
+        "```kioku-view\ndatabase: life-hub/goals\nsort:\n  - property: Due\n    order: ascending\n"
     ));
     assert_eq!(read(root, "kioku.yaml"), "$kioku: workspace@1\n");
     // Links in code stay as written
-    assert!(home.contains("```\n[Health](LifeOS/Pillars/Pillars%20(DB)/Health%201a000000000000000000000000000006.md)\n```"));
+    assert!(home.contains("```\n[Health](Life%20Hub/Pillars/Pillars%20(DB)/Health%201a000000000000000000000000000006.md)\n```"));
     // A callout's `<aside>`, with Notion's default emoji as a note's
     assert_eq!(
         read(root, "café-notes.md"),
-        "---\ntitle: Café Notes\n---\nNotes from the café.\n\n> [!note]\n> Order the bowl for [[lifeos/pillars/health]]\n>\n> - oat milk\n"
+        "---\ntitle: Café Notes\n---\nNotes from the café.\n\n> [!note]\n> Order the bowl for [[life-hub/pillars/health]]\n>\n> - oat milk\n"
     );
     assert_eq!(
         read(root, "home-2/ideas.md"),
@@ -119,42 +119,42 @@ fn imports_a_zipped_export_with_its_parts() {
 
     // A wrapper page with text stays beside its database; one with only the database doesn't
     assert_eq!(
-        read(root, "lifeos/pillars.md"),
-        "---\ntitle: Pillars\n---\nThe areas of life that matter.\n\n```kioku-view\ndatabase: lifeos/pillars\n```\n"
+        read(root, "life-hub/pillars.md"),
+        "---\ntitle: Pillars\n---\nThe areas of life that matter.\n\n```kioku-view\ndatabase: life-hub/pillars\n```\n"
     );
-    assert!(!root.join("lifeos/goals.md").exists());
-    assert!(!root.join("lifeos/daily.md").exists());
+    assert!(!root.join("life-hub/goals.md").exists());
+    assert!(!root.join("life-hub/daily.md").exists());
 
     // The export names the relations `Pillar (DB)` and `Goals (DB)`, which lose the " (DB)" everywhere
-    let goals = read(root, "lifeos/goals/database.yaml");
+    let goals = read(root, "life-hub/goals/database.yaml");
     assert_eq!(
         goals,
-        "$kioku: database@1\ntitle: Goals\nproperties:\n  - name: Status\n    type: select\n    options:\n      - Active\n      - Done\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options:\n      - Outdoor\n      - Reading\n      - Sport\n      - Work\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar\n    type: relation\n    database: lifeos/pillars\n    reverse: Goals\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
+        "$kioku: database@1\ntitle: Goals\nproperties:\n  - name: Status\n    type: select\n    options:\n      - Active\n      - Done\n  - name: Due\n    type: date\n  - name: Done\n    type: checkbox\n  - name: Tags\n    type: multi_select\n    options:\n      - Outdoor\n      - Reading\n      - Sport\n      - Work\n  - name: Budget\n    type: number\n    format: currency\n    currency: USD\n  - name: Pillar\n    type: relation\n    database: life-hub/pillars\n    reverse: Goals\n  - name: Notes\n    type: text\n\nviews:\n  - name: From Notion\n    sort:\n      - property: Due\n        order: descending\n"
     );
     assert_eq!(
-        read(root, "lifeos/goals/run-a-marathon.md"),
-        "---\ntitle: Run a marathon\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar: \"[[lifeos/pillars/health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[lifeos/goals/run-a-marathon/training-plan]].\n"
+        read(root, "life-hub/goals/run-a-marathon.md"),
+        "---\ntitle: Run a marathon\nStatus: Active\nDue: 2023-06-01\nDone: false\nTags: [Sport, Outdoor]\nBudget: 120\nPillar: \"[[life-hub/pillars/health]]\"\nNotes: \"Slow and steady,\\nthen faster\"\n---\nSee [[life-hub/goals/run-a-marathon/training-plan]].\n"
     );
-    assert!(read(root, "lifeos/goals/read-20-books.md")
+    assert!(read(root, "life-hub/goals/read-20-books.md")
         .contains("Due: { start: 2024-01-01, end: 2024-12-31 }\n"));
-    let ship = read(root, "lifeos/goals/ship-kioku.md");
+    let ship = read(root, "life-hub/goals/ship-kioku.md");
     assert!(ship.contains("Due: 2026-11-27T09:30\n"));
     // A paragraph after the properties is page text, even when it looks like one
     assert!(ship.ends_with("---\nNote: this line is page text, not a property.\n"));
     assert!(root
-        .join("lifeos/goals/run-a-marathon/training-plan.md")
+        .join("life-hub/goals/run-a-marathon/training-plan.md")
         .is_file());
 
     // The Notion link property is left out, and the relation is stored on one side only
-    let daily = read(root, "lifeos/daily/database.yaml");
+    let daily = read(root, "life-hub/daily/database.yaml");
     assert!(!daily.contains("_month"));
     assert!(daily.contains(
-        "  - name: Goal\n    type: relation\n    database: lifeos/goals\n    reverse: Days\n"
+        "  - name: Goal\n    type: relation\n    database: life-hub/goals\n    reverse: Days\n"
     ));
     assert!(!goals.contains("Days"));
     assert_eq!(
-        read(root, "lifeos/daily/17-06.md"),
-        "---\ntitle: \"17.06\"\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal: \"[[lifeos/goals/run-a-marathon]]\"\n---\n```kioku-view\ndatabase: lifeos/goals\nfilter:\n  - property: Days\n    contains: this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
+        read(root, "life-hub/daily/17-06.md"),
+        "---\ntitle: \"17.06\"\n\"*Date\": 2023-06-17\nMeditation: true\nSteps: 4978\nMood: Good\nGoal: \"[[life-hub/goals/run-a-marathon]]\"\n---\n```kioku-view\ndatabase: life-hub/goals\nfilter:\n  - property: Days\n    contains: this\n# The filter is a guess from the property Notion's view filtered by\n```\n"
     );
 
     // The report is a page
@@ -162,9 +162,9 @@ fn imports_a_zipped_export_with_its_parts() {
     let report = read(root, &summary.report);
     assert!(report.starts_with("---\ntitle: Imported from Notion\n---\n"));
     assert!(report.contains("| Databases | 3 |"));
-    assert!(report.contains("lifeos/daily → _month"));
+    assert!(report.contains("life-hub/daily → _month"));
     assert!(
-        report.contains("lifeos/goals → Status"),
+        report.contains("life-hub/goals → Status"),
         "a select that looks like a status"
     );
 }
@@ -173,7 +173,7 @@ fn imports_a_zipped_export_with_its_parts() {
 fn imports_an_extracted_folder() {
     let (_dir, root, summary) = import_into(&fixture());
     assert_eq!(summary.rows, 7);
-    assert!(root.join("lifeos/pillars/health.md").is_file());
+    assert!(root.join("life-hub/pillars/health.md").is_file());
 }
 
 /// A made-up export folder with a database of codes, pages whose titles start with dots and a page with

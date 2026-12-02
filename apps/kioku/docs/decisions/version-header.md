@@ -37,7 +37,7 @@ Its strength is the sentence: who, what, which, in one line, with the mark doing
 
 ### One row: who did what, then the controls
 
-Kioku's own mix: the desktop reference's sentence on the left, "[mark] Claude Code edited LifeOS · Today at 09:24", with the page's name opening it and everyone's names and reasons on hovering the author; Google Docs' Show changes switch on the right with "Compared with: Previous version ▾" beside it while it's on; Page | Markdown at 24px; Notion's "Restore version" as the one accent button; a ⋯ menu for Open page, the whole version and Markdown's Side by side.
+Kioku's own mix: the desktop reference's sentence on the left, "[mark] Claude Code edited Garden plan · Today at 09:24", with the page's name opening it and everyone's names and reasons on hovering the author; Google Docs' Show changes switch on the right with "Compared with: Previous version ▾" beside it while it's on; Page | Markdown at 24px; Notion's "Restore version" as the one accent button; a ⋯ menu for Open page, the whole version and Markdown's Side by side.
 
 This is the current fit.
 

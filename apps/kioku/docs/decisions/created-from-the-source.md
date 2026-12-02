@@ -32,7 +32,7 @@ This is the current fit.
 
 ## Decision
 
-A page's `created:` says when it was made, a local `YYYY-MM-DDTHH:MM` or a day, and Info shows it in place of the version that added the file. Kioku writes it only on import, from the source's own record, and never for templates, so a page made from a template doesn't take the template's time. A row of a database with a property named `created` gets none. Like `icon:` and `cover:`, it is the page's own, not a property. See [workspace format](../workspace-format.md#pages).
+A page's `created:` says when it was made, a local `YYYY-MM-DDTHH:MM` or a day, and Info shows it in place of the version that added the file. Kioku writes it only on import, from the source's own record, and never for templates, so a page made from a template doesn't take the template's time. A row of a database with a property named `created` gets none. Like `icon:` and `cover:`, it is the page's own, not a property. See [workspace format](../../crates/kioku-format/SPEC.md#5-frontmatter).
 
 ## Consequences
 

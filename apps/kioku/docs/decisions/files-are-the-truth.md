@@ -1,7 +1,7 @@
 # Files Are the Truth
 
 Date: 2026-11-27
-Last reviewed: 2026-12-01
+Last reviewed: 2026-12-02
 Status: accepted
 
 ## Context
@@ -37,7 +37,7 @@ This is the current fit.
 
 ## Decision
 
-A workspace is a folder of plain files in a git repository, described in full in [workspace format](../workspace-format.md):
+A workspace is a folder of plain files in a git repository. Its rules are the specs of the [workspace format](../../crates/kioku-format/SPEC.md) and the [page body](../../crates/kioku-markdown/SPEC.md), each with a COMPATIBILITY for other tools' files, and nothing else is normative; [workspace format](../workspace-format.md) gives an overview:
 
 - A page is a `.md` file. Its title is `title:` in its frontmatter, and its file name a slug of the title that follows it when the title changes in Kioku. Its properties are YAML frontmatter, read with the YAML 1.2 core schema.
 - A database is a folder named by the slug of its title, with a `database.yaml` that holds the title. Its rows are the `.md` files directly inside it; two rows may share a title, since their file names differ.
@@ -54,4 +54,4 @@ A workspace is a folder of plain files in a git repository, described in full in
 - The title is data, so it holds any character, and a database's Name is a frontmatter value like its other properties. The file name is a slug, which Finder and Obsidian show instead of the title.
 - An `id:` in every page would have made renames trivial, at the cost of noise in every file, ids that other tools and copies duplicate, and a rule every agent must keep. Block links aren't built; the attribute syntax already keeps `{#id}`, which is where a block's id would go when something refers to it.
 - A database of hundreds of thousands of rows without page text would be better as one CSV file, which the format doesn't support.
-- The index must follow the files. Kioku watches the folder rather than owning the data, see [architecture](../architecture.md#the-index).
+- The index must follow the files. Kioku watches the folder rather than owning the data, see [architecture](../architecture/index-and-events.md#the-index).

@@ -259,7 +259,7 @@ pub(super) fn ordered(
         .is_file()
         .then(|| files::read(root, holder))
         .transpose()?;
-    // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
+    // A new kioku.yaml starts with its format's tag, see "Versions" in crates/kioku-format/SPEC.md
     let text = current
         .clone()
         .unwrap_or_else(|| Family::Workspace.tag_line());
@@ -314,7 +314,7 @@ pub(super) fn put_last(
         .is_file()
         .then(|| files::read(root, &holder).ok())
         .flatten();
-    // A new kioku.yaml starts with its format's tag, see "Format versions" in docs/workspace-format.md
+    // A new kioku.yaml starts with its format's tag, see "Versions" in crates/kioku-format/SPEC.md
     let text = current
         .clone()
         .unwrap_or_else(|| Family::Workspace.tag_line());

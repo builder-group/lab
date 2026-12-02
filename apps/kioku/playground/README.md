@@ -27,7 +27,7 @@ The first open saves every file as the copy's first version and makes today's da
 | `Inventory/`                                              | the big database, 1,500 rows written by `generate.ts`                                                                 |
 | `Odd file names.md`, `Odd file names/`                    | accents, emoji, Japanese, punctuation, a `.MD` file, a hidden page, a very long name, and two names that fit one link  |
 | `Frontmatter edge cases.md`, `Frontmatter edge cases/`    | comments, YAML 1.1 words, both list styles, empty values, typed and untyped properties, page settings, CRLF, and frontmatter that can't be read |
-| `LifeOS.md` and its databases, `Templates/Daily/`, `Templates/Weekly reviews/` | a made-up LifeOS in Notion's pillars, pipelines and vaults style: relations, rollups, formulas, date matches, daily and weekly pages from repeating templates |
+| `Life Hub.md` and its databases, `Templates/Daily/`, `Templates/Weekly reviews/` | a made-up life planner in Notion's pillars, pipelines and vaults style: relations, rollups, formulas, date matches, daily and weekly pages from repeating templates |
 | `kioku.yaml`                                              | favorites, the top level's order, and the types of plain pages' properties                                            |
 
 Kioku has no calendar layout yet, so there is no calendar view. Video files aren't here either, to keep large files out of the repository; videos are embeds, with their posters beside the page.
@@ -37,4 +37,4 @@ Kioku has no calendar layout yet, so there is no calendar view. Video files aren
 - Pages and databases are edited by hand, in Kioku or as text. Keep the content made up.
 - `Inventory/` and `Blocks/Long page.md` are generated: change `generate.ts`, then run `node playground/generate.ts`. `generate.test.ts` fails when the files differ from what it writes.
 - The Rust test `workspace::examples` reads every page and `database.yaml` as Kioku does, and fails on anything that doesn't read, save byte for byte or resolve. The few edge cases that fail on purpose, such as unreadable frontmatter or an ambiguous link, are listed in it; a new one goes there too.
-- The tests use its pages by name and by path, the LifeOS part most. Keep the files they use as they are, and don't add a page whose title one of its pages or rows has, or that a test searches for, such as anything starting with "Pil" or "race", or "Today". The tests copy it without `Inventory/`, so a change there touches only a test that asks for it.
+- The tests use its pages by name and by path, the Life Hub part most. Keep the files they use as they are, and don't add a page whose title one of its pages or rows has, or that a test searches for, such as anything starting with "Pil" or "race", or "Today". The tests copy it without `Inventory/`, so a change there touches only a test that asks for it.

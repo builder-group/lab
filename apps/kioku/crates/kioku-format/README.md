@@ -46,7 +46,7 @@ Errors are typed (`Refusal`, `WriteError`, `TagProblem`, `MigrateError`, `YamlEr
 
 - **A file layer.** It never reads a folder or a file and keeps no state.
 - **A Markdown reader.** A page's body, and where its frontmatter ends, belong to `kioku-markdown`, which this crate builds on.
-- **The database reader.** What a `database.yaml`'s properties and views mean belongs to the app. This crate knows the file's name and its tag.
+- **The database engine.** The spec says what a `database.yaml`'s properties, views and templates mean (section 7); reading them, queries, rollups and formulas belong to the app's `database` and `templates` modules. This crate knows the file's name, its tag and the views' layouts.
 
 ## Specs
 
@@ -57,9 +57,10 @@ The rules are normative in two documents beside the crate, and `tests/spec.rs` r
 
 A page's body is `kioku-markdown`'s [SPEC.md](../kioku-markdown/SPEC.md).
 
-Where the code doesn't match the spec yet:
+Where Kioku doesn't match the spec yet:
 
 - **A string-typed key's source text** (SPEC section 6): `title: 1.50` should read as "1.50", but YAML values are read as JSON, so a number keeps only its value and the title reads as "1.5".
+- **`$this`** (SPEC section 7.6, and the body spec's section 10.4): the app's queries, its view blocks and the Notion import read and write the page showing a view as `this`, and read `$this` as a word.
 
 ## Tests
 

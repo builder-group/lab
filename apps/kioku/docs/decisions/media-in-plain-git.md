@@ -47,4 +47,4 @@ This is the current fit.
 - A workspace with many images makes a large repository, and a large first push. GitHub, for one, recommends keeping a repository under 1 GB and strongly under 5 GB.
 - The watcher doesn't hash files over 64 MB, so they count as changed whenever they move on disk.
 - Another store can come later behind the same relative paths, such as LFS for files over a size or a bucket adapter, without changing a page. Keeping media access in `files` is what keeps that possible.
-- Renaming or moving a page moves its media folder and rewrites the paths, see [renaming and moving](../workspace-format.md#renaming-and-moving).
+- Renaming or moving a page moves its media folder and rewrites the paths, see [renaming and moving](../../crates/kioku-format/SPEC.md#2-files-and-folders).

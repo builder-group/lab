@@ -1,0 +1,92 @@
+# Rust
+
+How the Rust side is split into crates and layers, how the window and the terminal reach it through commands, and how errors and per-workspace state work. Part of [architecture](../architecture.md).
+
+## Crates
+
+The Rust code is a Cargo workspace at `apps/kioku`, with one `Cargo.lock` and one `target/` at the app's root:
+
+```txt
+src-tauri (the app) → kioku-interop → kioku-format → kioku-markdown
+                    → kioku-format
+                    → kioku-markdown
+```
+
+- **`kioku-markdown`** is the page body's grammar: it parses a body into blocks and inline nodes with byte spans, and writes an edited tree back so only what changed changes, behind a write guard. Everything that reads a page's Markdown reads it through this crate, so the index, link rewriting, `kioku mcp`'s checks, the importers and the editor agree on what a page holds. See [its README](../../crates/kioku-markdown/README.md) and [one Markdown engine](../decisions/one-markdown-engine.md).
+- **`kioku-format`** is the workspace format's rules that need no disk: names, titles, which page a link names, frontmatter edited line by line, YAML read and merged, the format's own files and versions, and the sidebar's order. See [its README](../../crates/kioku-format/README.md).
+- **`kioku-interop`** brings other tools' notes in, Notion's export and, behind a feature, its API. It writes a workspace's files into a staging folder and hands the moved paths to the app to save as a version. See [its README](../../crates/kioku-interop/README.md).
+
+The crates do no I/O beyond what they are for, keep no state, have no Tauri or specta types and return their own typed errors, whose words for a person the app writes (`common::format_words`). A crate never depends on the app, and `kioku-markdown` on no other crate. `pnpm --filter @repo/kioku test:rust` runs `cargo test --workspace`. Tauri finds the workspace through `src-tauri/tauri.conf.json`, so `tauri dev` and `tauri build` run from the app's root.
+
+## Layers
+
+`src-tauri/src` follows the [Rust app structure](https://github.com/builder-group/community/blob/develop/docs/conventions/project-structure-rust.md). Code depends downwards only:
+
+```txt
+main.rs       → cli, app
+cli           → modules, environment, common
+app           → modules, environment, common
+modules       → environment, common
+environment   → common
+common        → nothing in the app
+```
+
+- **`app`** is the Tauri shell: the builder, the command table, the dev bridge, the menu, the window and closing.
+- **`cli`** is the commands `kioku` runs in a terminal: `kioku mcp`, `kioku serve` in debug builds and the Notion imports. `main.rs` hands the process's arguments to `cli::run`, which answers an exit code when they name a command, and opens the window otherwise. Each command parses its arguments and calls a module's plain function, never a Tauri wrapper, since it runs without a window.
+- **`modules`** holds one folder per feature, such as `pages`, `database`, `history` or `agents`. [AGENTS.md](../../AGENTS.md#module-map) maps them.
+- **`environment`** is what every module runs on and holds no feature's behavior: the app's identity in `configs/`, the registry of open workspaces and its lock, where events go, running git, and reading and writing Kioku's own records of a workspace.
+- **`common`** holds only what every layer shares without belonging to one: `KiokuError` and waiting for a program with a deadline.
+
+Every other helper belongs to the module that uses it. Among the modules, `import` and `markdown` use `workspace` to open a folder, and `workspace` uses `agents` to remember an opened workspace for `kioku mcp`; no other module uses these four. The rest use each other: `pages::apply` checks schemas, fills templates and credits agents' writes, the index reads pages and schemas, database queries run over the index, and the review and versions read the trust record and agents' attribution. Tests may use any module.
+
+## Workspaces
+
+`environment::workspace` keeps a registry of the workspaces a process used, one `Workspace` per canonical root, made on first use by a command, `kioku mcp` or a test. A module keeps its state for a workspace there with `Workspace::state::<T>()`, under a type private to the module, such as the index's connection, the parsed schemas or a running sync's stop flag. So no module keeps a static of its own, and there are no session ids: commands take the root path, and the same path always finds the same entry.
+
+`modules::workspace::open` opens a folder for the window, the dev bridge and the imports in a terminal: it makes the folder a git repository if it is in none, sets it up as its first version if it has none, and starts the watcher. Kioku's own records of a workspace live in the checkout's git folder, `Workspace::local_dir`, see [local records](../versions-and-sync.md#local-records).
+
+## Commands
+
+A command is a plain function in its module's `commands.rs`, marked `#[tauri::command]` and `#[specta::specta]`. Most take the workspace's path as `root_path`, and every one returns `Result<_, KiokuError>`. Rust tests and `kioku mcp` call it like any other function.
+
+`app/commands.rs` lists every command and event once, and four things come from that table:
+
+- **The Tauri handler.**
+- **The TypeScript bindings,** `src/environment/host/bindings.gen.ts`: `commands.*`, `events.*` and a type for each Rust type they use. `cargo test export_bindings` writes them and fails when the file it found was stale, so `test:rust` catches a binding that wasn't committed.
+- **Constants** both runtimes read, so the window can't offer what Rust doesn't take, such as the filter operators, the relative dates of a date filter, the app menu's shortcuts for the browser build and the names of the format's own files. What the window would otherwise work out again comes with a command's answer instead, such as a relation's database folder or a repeat's page name.
+- **The dev bridge's routes.** `kioku serve` calls a command by its name, with its arguments read by the names specta records, so the bridge has no list of its own.
+
+The window imports `commands` and `events` from `@/environment`. In the app they go through Tauri. In a plain browser, `src/environment/host/bridge.ts` installs Tauri's IPC mock, which sends each command to the bridge and re-emits its event stream, so the desktop app, the browser build, the e2e tests and the Rust tests run the same code through the same client.
+
+To add a command:
+
+1. Write it in the owning module's `commands.rs` with `#[tauri::command(async)]` and `#[specta::specta]`, and its tests beside it. Plain `#[tauri::command]` runs it on the main thread in the order calls arrive. Types it takes or returns derive `specta::Type`.
+2. Add it to the table in `app/commands.rs`.
+3. Run `cargo test export_bindings` and call it from the window as `commands.<name>`.
+
+A command that changes files builds ops for `pages::apply` and never writes itself, see [writing files](writing-files.md). One that changes only Kioku's records or works through git, such as keeping a reviewed change, saving a version, switching branches or pulling, runs under the same lock, `environment::workspace::locked`, and so do setting up a new workspace and moving an import's files in.
+
+### The dev bridge
+
+In a debug build, `kioku serve [--port 1461] [--origin http://localhost:1460] [folder]` serves the command table over HTTP: `POST /invoke/<command>` with Tauri's camelCase arguments answers with the result, or `{"error": …}` and a non-2xx status, `GET /events` streams the events Rust sends the window, and `GET /file/` serves a workspace's images. It listens on 127.0.0.1 only and refuses requests from other origins or with another `Host`, so web pages can't reach it. It answers three commands its own way: launching opens the folder `serve` was given, opening doesn't remember the folder for `kioku mcp`, and connecting an agent doesn't change Claude Code's settings. Release builds leave it out.
+
+## Errors
+
+Every command's error is a `KiokuError`: a `kind` and a `message` written for whoever made the call, the person in the app or the agent over MCP.
+
+| Kind               | When                                                                         |
+| ------------------ | ---------------------------------------------------------------------------- |
+| `outsideChanged`   | The file has a change made outside Kioku waiting for review                  |
+| `changedSinceRead` | The file changed since the caller read it, and the edit overlaps that change |
+| `createdMeanwhile` | A file is where the call means to make one                                   |
+| `deletedSinceRead` | The file the caller edited was deleted since it read it                      |
+| `notFound`         | No file or page at the path                                                  |
+| `invalid`          | The call doesn't fit, such as a path outside the workspace                   |
+| `io`               | Files or the index failed                                                    |
+| `git`              | A git command failed                                                         |
+
+Module code below the commands mostly returns `Result<_, String>`, which becomes `io` at the command, and history's commands mark git's as `git`. A refusal the window or an agent can act on gets its kind where it is found, mostly in `pages::apply`. The window throws each error as a `CommandError` with its `kind`, and call sites branch with `isErrorKind(error, kind)`. `kioku mcp` answers an agent with the message alone. See [typed commands](../decisions/typed-commands.md).
+
+## Link previews
+
+`modules/link_previews` reads what a web link's page says about itself, for bookmarks, embeds and mentions: its Open Graph or Twitter tags, else its `<title>` and description, and its icon. It fetches when a block is made from a link, when its link changes and on Refresh preview, never when a page opens, so a page reads the same offline. A preview's image is kept beside the page only when it is a raster image of at most 1 MB, and its icon is named after the host, so bookmarks to one site share it; Refresh preview keeps the image file while the page's image is the same. The module also serves the local page that plays YouTube, see [embeds and link previews](../decisions/embeds-and-link-previews.md).

@@ -173,8 +173,8 @@ interface TChangeReviewProps {
 const NO_PARTS: TPart[] = [];
 
 /**
- * "You edited LifeOS · Not in a version yet", "Claude Code edited LifeOS · 5 min ago" or "Something outside Kioku
- * edited LifeOS"
+ * "You edited Life Hub · Not in a version yet", "Claude Code edited Life Hub · 5 min ago" or "Something outside Kioku
+ * edited Life Hub"
  */
 function changeActivity(item: TReviewItem): TActivity {
 	const lead = item.authors[0];

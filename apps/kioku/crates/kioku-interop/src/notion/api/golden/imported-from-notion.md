@@ -30,18 +30,18 @@ Imported from Notion's API on DATE.
 
 Notion's API doesn't say when templates repeat. These are templates titled @Today, the default or only one of a database with a date property, whose name says the period, so Kioku makes their page each day or period. A database such a one relates to whose name says a longer period, such as the weekly reviews a daily links to, repeats too, from its default or only template. Each page then links to the other's page of the same or the longer period, as an automation in Notion would, and new pages are named like most of the database's latest rows where they share a shape, such as 23.11 - 29.11. Change or remove `repeat:` in the database's `database.yaml`, or use the template's ⋯ › Repeat next to New.
 
-- `lifeos/daily-tracking`: @Today every day
-- `lifeos/journal`: @Today every day
-- `lifeos/weekly-reviews`: New week every week, for the pages of `lifeos/journal` to link to
-- `lifeos/weekly-reviews`: new pages are named like its rows, `{{start:DD.MM}} - {{end:DD.MM}}`
-- `lifeos/journal`: @Today links each page to the day's page in `lifeos/daily-tracking` through Tracking
-- `lifeos/journal`: @Today links each page to the week's page in `lifeos/weekly-reviews` through Week
+- `life-hub/daily-tracking`: @Today every day
+- `life-hub/journal`: @Today every day
+- `life-hub/weekly-reviews`: New week every week, for the pages of `life-hub/journal` to link to
+- `life-hub/weekly-reviews`: new pages are named like its rows, `{{start:DD.MM}} - {{end:DD.MM}}`
+- `life-hub/journal`: @Today links each page to the day's page in `life-hub/daily-tracking` through Tracking
+- `life-hub/journal`: @Today links each page to the week's page in `life-hub/weekly-reviews` through Week
 
 ## Properties
 
-- `lifeos/projects`: Median is kept as its values, since Kioku's rollups have no `median`
-- `lifeos/tasks`: Click is left out, since buttons have no value
-- `lifeos/tasks`: Created is kept as its values, since Kioku's created and edited times come from versions, so Notion's are kept as dates
+- `life-hub/projects`: Median is kept as its values, since Kioku's rollups have no `median`
+- `life-hub/tasks`: Click is left out, since buttons have no value
+- `life-hub/tasks`: Created is kept as its values, since Kioku's created and edited times come from versions, so Notion's are kept as dates
 
 ## Not shared with the integration
 
@@ -49,4 +49,4 @@ Share these with the integration in Notion, then import again into a new folder.
 
 ### Page: 1
 
-- [90000000000000000000000000000001](https://www.notion.so/90000000000000000000000000000001) in `lifeos/weekly-review`
+- [90000000000000000000000000000001](https://www.notion.so/90000000000000000000000000000001) in `life-hub/weekly-review`

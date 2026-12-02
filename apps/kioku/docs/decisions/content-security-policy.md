@@ -47,6 +47,6 @@ A frame with an opaque origin can't keep a session or use its storage, which Goo
 
 - A library that evaluates code or compiles WebAssembly fails in the window and in the e2e tests until this decision and the policy change. Shiki's Oniguruma engine is one.
 - The built app is checked in a build with the frontend embedded, `cargo build --features tauri/custom-protocol`: the dev policy runs on `http://localhost` and differs in scripts.
-- A page's links to images and media on the web load when the page opens, as before; `http:` ones don't load in the built app.
+- A page's links to images and media on the web load when the page opens; `http:` ones don't load in the built app.
 - An embedded page can still show a workspace image whose full path it knows, and learn whether it exists, but can't read it.
 - The PDF block frames its file without a sandbox, since a sandbox turns plugins off and WebKit shows a PDF in a frame through one. A PDF linked from the web is another origin, so it can't reach the window or call Rust, but a page served in its place could navigate the window after a click.

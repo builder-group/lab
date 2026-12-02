@@ -18,7 +18,7 @@ One of everything Kioku reads: every block and its variants, every property type
 
 [[Inventory]]
 
-[[LifeOS]]
+[[Life Hub]]
 
 ## Files
 

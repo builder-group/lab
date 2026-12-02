@@ -187,12 +187,12 @@ mod tests {
     #[test]
     fn writes_only_the_lists_lines() {
         let text = "$kioku: workspace@1\n# pinned\ntheme: dark # by hand\n";
-        let added = with_list(text, &list(&["LifeOS.md", "Projects"])).unwrap();
+        let added = with_list(text, &list(&["life-hub.md", "Projects"])).unwrap();
         assert_eq!(
             added,
-            format!("{text}favorites:\n  - LifeOS.md\n  - Projects\n")
+            format!("{text}favorites:\n  - life-hub.md\n  - Projects\n")
         );
-        assert_eq!(read(&added).unwrap(), list(&["LifeOS.md", "Projects"]));
+        assert_eq!(read(&added).unwrap(), list(&["life-hub.md", "Projects"]));
         assert_eq!(with_list(&added, &[]).unwrap(), text);
         // A file of nothing else but favorites is left empty
         assert_eq!(with_list("favorites:\n  - A.md\n", &[]).unwrap(), "");

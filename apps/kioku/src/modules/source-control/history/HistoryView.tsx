@@ -14,7 +14,7 @@ import { historyDays, runTimes, type THistoryDay, type THistoryRow } from './his
 import { useIsSlow, type THistory } from './use-history';
 
 /**
- * The workspace's versions, newest first, under a header per day like Tolaria's history, without a graph's line. A
+ * The workspace's versions, newest first, under a header per day, as a plain list without a graph's line. A
  * version shows its message, who made it, when and how many pages or files it holds, and opens in place into its
  * files, each opening its change in that version. Older versions load as the list nears its end.
  */
@@ -171,7 +171,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 
 /**
  * A version as two lines, as activity rows read: who made it, with their mark, and what they did, "Claude Code
- * edited LifeOS", the branch on the newest off the main one and a chevron on hover; then the time and how many pages
+ * edited Life Hub", the branch on the newest off the main one and a chevron on hover; then the time and how many pages
  * it holds. A version named by hand or by an agent's summary keeps its name on the first line, and the second says
  * who. It opens in place into its files.
  */

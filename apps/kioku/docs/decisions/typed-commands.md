@@ -42,7 +42,7 @@ This is the current fit.
 - In a plain browser, Tauri's IPC mock sends each generated command to the dev bridge, which calls the command by name, so the browser build and the e2e tests use the same client as the app.
 - Commands take the workspace's root path. There are no session ids, so a reload or a restarted bridge never holds a stale one.
 
-The details are in [architecture](../architecture.md#commands).
+The details are in [architecture](../architecture/rust.md#commands).
 
 ## Consequences
 

@@ -1,0 +1,73 @@
+# Writing files
+
+How Kioku changes a workspace's files: one pipeline for the window and agents, what it guarantees, and how names, frontmatter, renames, links and the window's saves go through it. What the files must hold is the [workspace format](../workspace-format.md); why there is one pipeline is [one write pipeline](../decisions/one-write-pipeline.md). Part of [architecture](../architecture.md).
+
+## One pipeline
+
+Kioku changes a workspace's files one way: `pages::apply(root, author, ops)`. The app's commands and `kioku mcp`'s tools both call it, so the person and agents get the same checks, merges, renames and records. `author` is the person or an agent with its reason and summary.
+
+The ops are the kinds of change, each defined in `pages/apply/mod.rs` with its own documentation, and their bodies sit beside it by group:
+
+- **Writing and creating** (`write.rs`): new text for a file, made from the text the caller read; a new page or database named for its title, last in its parent's order when the window asks; a file such as an image under a free name; files written back byte for byte, as Trash restores them; and a copy of a page or database with what belongs to it.
+- **Properties** (`properties.rs`): properties of one page set, removed, kept with no value or renamed in place, and a property's or option's new name in every row of a database and its `database.yaml` at once.
+- **Moving** (`relocate.rs`): renames, moves, a title's new file name and the sidebar's drag, see "Renames and moves".
+- **Removing and bringing back** (`remove.rs`): deleting a page or folder, and reverting a file's change, whole, the agents' part, an outside change, or a deletion.
+- **Settings** (`settings.rs`): `kioku.yaml`'s favorites, its top-level keys and the types of plain pages' properties.
+
+The ops of one call run in order and stop at the first refusal. Those before it stay applied and recorded, and an op that fails partway records what it changed.
+
+No op changes a path with a hidden part, such as `.git/config`, whose settings can run commands, another app's `.obsidian/` or the workspace's `.gitignore`: the person is refused with `invalid`, and an agent is told the path is hidden from it.
+
+### Adding a change
+
+A new kind of change of files is a new op, never a command that writes on its own. Its checks go in the op's body, worded for both authors, and it returns the files it touched so `apply` records them. A command or tool around it only builds the op and reads what it gets back.
+
+## Guarantees
+
+Each op holds `records.lock` among the workspace's [local records](../versions-and-sync.md#local-records) from its first check to its last record. It is a file lock, so the app, the dev bridge, tests' threads and every `kioku mcp` process wait for each other alike. Under it:
+
+- **No write overwrites one it didn't see.** A write whose base is no longer the file merges three ways with it (`git merge-file`). Where both change the same or neighboring lines, the write's merge rule decides: refuse with `changedSinceRead`, as agents' edits do; let the new text take those lines and answer `replaced`, as typing does; or refuse whenever the file moved on, as discarding parts of a change does, since those parts were worked out against the text the person saw.
+- **An outside change waits for the person.** A write, rename or move of a file with a change made outside Kioku waiting for review is refused with `outsideChanged`, since recording it would make that change the author's, and so is an agent's delete. The person can delete it and bring it back from Changes. A file whose links a rename rewrites keeps its outside change, with the new links, for review.
+- **Every change is recorded.** Each file an op changed goes into the trust record as the author's, so it is no outside change. An agent's change is also credited to its session with its reason and the file as it was before, which is how Discard takes only the agent's change out and how versions split by author.
+- **A delete can be brought back.** A deleted file's entry keeps its blob, so Revert restores it byte for byte, also a file never in a version, see [deleted files](../versions-and-sync.md#deleted-files).
+- **An op is whole or not done, or recorded as far as it got.** Its checks come before its first write. A rename, a rename across a database's rows and a restore that fail at a later step undo the steps before it in reverse. A delete the disk stops halfway, and a sidebar move whose order can't be written after the move, record what they changed as a whole op's would.
+- **Nothing changes that doesn't need to.** A write that leaves a file as it is writes nothing and credits nobody.
+- **A file is never cut off.** A file is written to a hidden file in the same folder, synced to the disk and renamed over the file, so any reader finds it as it was or as it is now. It keeps its name's case on disk and its permissions.
+- **Kioku's YAML stays readable.** Every write of a `database.yaml` or `kioku.yaml` must read as YAML, and neither the file as it is nor the new text may be in a newer format. An agent's write of a `database.yaml` may also not add a problem the file didn't have, see [database files](databases.md#database-files).
+
+After the lock is released, `apply` emits `FilesChanged` for the files it changed, and under the lock it tells the watcher what each file is now, so the watcher doesn't report the app's own writes again, see [events](index-and-events.md#events).
+
+## Names
+
+`kioku_format::names` is the one owner of how files are named, for every writer: the window's ops, `kioku mcp`, templates, repeats and the importers. The rules are the spec's [names](../../crates/kioku-format/SPEC.md#3-names). The window names no file: it sends a title and gets the path back, and lists files as Rust gives them, each with its kind, the folder or page of its name beside it, and whether it is one of the files at the root for the workspace's tools, such as `AGENTS.md`.
+
+Whether a name is free depends on the disk: `files::names` asks it, while the importers' `Names` in `kioku-interop` reads a folder once and keeps the names it claimed in memory, since it writes the files later. A write of a new page and a rename take the path as given, and a new row under a title one of its database's rows has is refused with `invalid`.
+
+## Frontmatter
+
+Properties have one writer, `kioku_format::frontmatter`, and every change of them goes through it: a cell or a row page's property, a page's icon and cover, linking rows, renaming a property or an option, and `kioku mcp`'s `edit_page` and `create_page`. So the same edit makes the same diff whoever makes it. The window only reads frontmatter; a page it hasn't written yet, such as a new row from a template, gets its properties through the same writer without writing.
+
+The writer changes the frontmatter line by line, as the spec's [frontmatter](../../crates/kioku-format/SPEC.md#5-frontmatter) and [YAML values](../../crates/kioku-format/SPEC.md#6-yaml-values) say. Each change is read back before it is written: the properties must be the old ones with only that change, and the body the same, or the change is refused with `invalid` rather than written. A frontmatter that doesn't read as properties is refused too, since writing it could drop what is there.
+
+- **A property edit** carries the values the person saw of the properties it changes, rather than a text, since a table's rows have none. A property that changed since to another value is refused with `changedSinceRead`; other changes since stay.
+- **Renaming a property or an option** reads every row of the database and its templates under one lock, a template's frontmatter with its `{{…}}` variables masked so it reads and stays as written, and works out every new text before writing any. The window renames it in `database.yaml` too, in what its views, rollups and formulas name (`database/schema-edit.ts`), and that text is checked like any write of it before a row is written. A pair of files in `src-tauri/src/modules/database/corpus/` holds the window's rename's input and output, which both sides' tests read, so the two halves stay in step. A write that fails puts back the files written before it.
+
+## Renames and moves
+
+A rename or move is one op, the same for the window and agents, in `pages/rename.rs`. What moves with a page and which paths follow it is the spec's [files and folders](../../crates/kioku-format/SPEC.md#2-files-and-folders) and [keeping links true](../../crates/kioku-format/SPEC.md#8-links-and-paths).
+
+- **Plan, then carry out.** `rename::plan` works out under the lock, from the files as they are, every move and the new text of every file that changes: links to the moved pages, found through the index and rewritten where `kioku-markdown` reads a link; relative paths in the moved pages; `database:` names; a renamed template in `templates:`; `favorites:`; and the parent's `order:`. Any refusal comes here, so nothing has moved. `rename::carry_out` then moves the folders and files and writes the new texts, undoing the steps before a failing one in reverse.
+- **What refuses it.** A name a file or folder has there, a folder of the new name already there, a page or folder moving into itself, and an outside change waiting for review in any file that moves.
+- **What the window gets** is the new path, the moves, for tabs to follow, and the files rewritten in place, so an open page among them reloads. The window writes the typing of every open page first, since any may link to or show what moves.
+
+## Resolving links
+
+`pages::resolve` is the one reading of what a page link names, for the window and `kioku mcp`: `kioku_format::links` over the index's pages, by the order in the format's [compatibility](../../crates/kioku-format/COMPATIBILITY.md#3-links). A link more than one page fits is ambiguous, with all of them, and picking one rewrites the link by its full path. Backlinks read the same rule the other way round: the index's links that may name the page, each resolved from its source, so only links that name this page count.
+
+The window's `LinkResolver` keeps the answers until pages or databases come, go or move, and sends the links asked for in one moment as one call.
+
+## Saving from the window
+
+The editor writes a page 300 ms after typing stops, and at once before the page reloads, is deleted or reverted, before any page or database is renamed or moved, and before the window closes. A rename rewrites links in the files as they are on disk, so a link typed a moment before has to be there first. A close or Quit waits for it: Rust holds the close, sends `AppClosing`, waits up to 2 seconds for the window to write its typing, then makes the closing version.
+
+Every write the window makes carries the text it was made from, so `apply` merges it with a write that landed since, such as an agent's: typing takes the lines both changed and the page says so, and any other write is refused there. A save refused because the page was deleted meanwhile keeps the typing in the editor while its tab is open, and in a toast that writes the page again. Opening a page never rewrites it, and the editor keeps every untouched block's bytes, see [the editor](editor.md#reading-and-saving).

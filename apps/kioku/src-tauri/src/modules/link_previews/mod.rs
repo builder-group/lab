@@ -1,6 +1,6 @@
 //! Previews of web links, for bookmarks, embeds and mentions: a page's title, description, image and icon, fetched
 //! once when the block is made, with the image and icon kept beside the page so the page shows them offline and never
-//! fetches on open. See `docs/workspace-format.md`, "Bookmarks and embeds".
+//! fetches on open. See sections 10.5 and 10.6 of `crates/kioku-markdown/SPEC.md`.
 
 pub mod commands;
 mod html;

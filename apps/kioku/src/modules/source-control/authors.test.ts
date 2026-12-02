@@ -24,13 +24,13 @@ describe('agentBrand function', () => {
 
 describe('versionActivity function', () => {
 	it('should read a message Kioku wrote as what its lead author did', () => {
-		expect(versionActivity(version('Edited LifeOS', ['Claude Code']), 'Ada')).toEqual({
+		expect(versionActivity(version('Edited Life Hub', ['Claude Code']), 'Ada')).toEqual({
 			who: 'Claude Code',
-			did: 'edited LifeOS'
+			did: 'edited Life Hub'
 		});
-		expect(versionActivity(version('New Daily 30 Nov, edited LifeOS'), 'Ada')).toEqual({
+		expect(versionActivity(version('New Daily 30 Nov, edited Life Hub'), 'Ada')).toEqual({
 			who: 'You',
-			did: 'created Daily 30 Nov, edited LifeOS'
+			did: 'created Daily 30 Nov, edited Life Hub'
 		});
 	});
 

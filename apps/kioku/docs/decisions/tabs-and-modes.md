@@ -55,7 +55,7 @@ Search stays Notion's field at the top of the sidebar in every mode, and names w
 
 - One rule explains the sidebar, and it is the tab strip's.
 - A version picked in a page's panel shows in place of the page, in its Home tab, as Google Docs shows one, so the sidebar stays on Home; a version opened from Versions shows in the Versions tab.
-- ⌘-click on a change no longer opens a second review tab.
+- ⌘-click on a change opens no second review tab.
 - Leaving a mode through the bar closes its tab, which ⌘⇧T opens again; going back to a mode opens it on what it showed last.
 - Reviewing a change hides the page it belongs to, since the review is a tab of its own; Home or the page's tab brings the page back.
 - A mode needs no restore format: `TabsCx` saves only Home tabs, and a saved list from before keeps its pages.

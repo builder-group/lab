@@ -41,7 +41,7 @@ import { BlockPortalOutlet, BlockPortals } from './view/BlockPortals';
 /**
  * A page's text on Kioku's editor kernel, with the block chrome's gutter, block menu, `/` menu and selection toolbar.
  * It stays mounted when the page's text changes on disk: `initial` is read once, and the page view hands new text to
- * the handle's `receive`. See `docs/architecture.md`, "Editor".
+ * the handle's `receive`. See `docs/architecture/editor.md`.
  */
 export const KernelEditor: React.FC<TKernelEditorProps> = (props) => {
 	const {

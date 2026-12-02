@@ -245,7 +245,7 @@ function numberFormat(property: TProperty): TProperty {
 /**
  * An option as a badge in its color, see `optionColor`. Status options also have a dot in the badge's color
  * whose fill shows the group, so to-do, in progress and complete read apart whatever their options' colors: an
- * empty ring, half filled, then full, like Linear's.
+ * empty ring, half filled, then full.
  */
 export const OptionBadge: React.FC<{ property: TProperty; option: string; className?: string }> = (
 	props

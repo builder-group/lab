@@ -48,7 +48,7 @@ The last is the current fit.
 
 ## Decision
 
-- A page's `order:` lists the titles of its subpages in the order the sidebar shows them; `kioku.yaml`'s `order:` lists the top level. Listed pages, folders and databases come first, in that order, and the rest after them by title, as before anything was dragged. A name that names nothing there is skipped. See [workspace format](../workspace-format.md#pages).
+- A page's `order:` lists the titles of its subpages in the order the sidebar shows them; `kioku.yaml`'s `order:` lists the top level. Listed pages, folders and databases come first, in that order, and the rest after them by title, as before anything was dragged. A name that names nothing there is skipped. See [workspace format](../../crates/kioku-format/SPEC.md#5-frontmatter).
 - Only the parent's file holds the order. A plain folder without a page of its name has nowhere to keep one, so it lists by title. A database's rows have their order in its views, and a row's subpages aren't in the sidebar, so rows get no `order:`.
 - `order:` is the page's own, like `icon:` and `cover:`, not a property.
 - A page the person makes in the window, such as by ⌘N, the sidebar's New page and New page inside, or a new tab's New page, goes last among its siblings, as in Notion: `Op::Create` appends its name to the parent's `order:`. A parent without an order first gets its pages in the order the sidebar shows them, the new one last. Agents, templates' repeats, a database's rows and Duplicate add nothing, so their pages sort by title after the listed ones.

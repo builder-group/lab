@@ -1,5 +1,5 @@
 ---
-title: LifeOS
+title: Life Hub
 ---
 > [!note] Pillars, pipelines and vaults
 > Everything links up to a pillar.

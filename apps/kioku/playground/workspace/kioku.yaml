@@ -11,7 +11,7 @@ order:
   - inventory
   - odd-file-names
   - frontmatter-edge-cases
-  - lifeos
+  - life-hub
 # Types of the properties of pages outside a database, by name
 properties:
   Due: date

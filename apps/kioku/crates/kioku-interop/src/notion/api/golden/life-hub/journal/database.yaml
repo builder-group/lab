@@ -5,10 +5,10 @@ properties:
     type: date
   - name: Tracking
     type: relation
-    database: lifeos/daily-tracking
+    database: life-hub/daily-tracking
   - name: Week
     type: relation
-    database: lifeos/weekly-reviews
+    database: life-hub/weekly-reviews
 
 templates:
   default: today

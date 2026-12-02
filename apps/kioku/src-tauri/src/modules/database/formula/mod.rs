@@ -1,6 +1,6 @@
 //! The formula language: Notion's formulas 2.0 with `prop("Name")`, methods such as `prop("Name").upper()`,
 //! lists, `let`, `current` and `index`, and Notion's functions with Notion's semantics, see
-//! docs/workspace-format.md, "Rollups and formulas". Mistakes become error values shown in the cell, never failures
+//! crates/kioku-format/SPEC.md, "Rollups and formulas". Mistakes become error values shown in the cell, never failures
 //! of the query.
 
 mod functions;

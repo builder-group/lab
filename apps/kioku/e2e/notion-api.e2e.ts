@@ -136,7 +136,7 @@ test.describe.serial('import from Notion through the API', () => {
 		await dialog.getByRole('button', { name: 'Stop' }).click();
 		await expect(dialog.getByRole('button', { name: 'Resume' })).toBeVisible({ timeout: 15_000 });
 		await expect(dialog.getByText(/^Stopped after \d+ pages/)).toBeVisible();
-		expect(await workspace.exists('lifeos.md')).toBe(false);
+		expect(await workspace.exists('life-hub.md')).toBe(false);
 		// Resuming goes on where the import went, so the note is gone
 		await expect(dialog.getByRole('note')).toHaveCount(0);
 
@@ -160,13 +160,13 @@ test.describe.serial('import from Notion through the API', () => {
 		}
 		expect(workspace.versions()[0]).toBe('Import from Notion');
 		const nav = sidebar(page);
-		await expect(nav.getByText('LifeOS', { exact: true }).first()).toBeVisible();
-		const lifeos = await workspace.read('lifeos.md');
-		expect(lifeos).toContain(':::toggle Plans {level=2}');
-		expect(lifeos).toContain('> [!note] {background=green icon=🌱}');
-		expect(lifeos).toContain('[[lifeos/weekly-review|the review]]');
-		expect(lifeos).not.toContain(SECRET);
-		const tasks = await workspace.read('lifeos/tasks/database.yaml');
+		await expect(nav.getByText('Life Hub', { exact: true }).first()).toBeVisible();
+		const lifeHub = await workspace.read('life-hub.md');
+		expect(lifeHub).toContain(':::toggle Plans {level=2}');
+		expect(lifeHub).toContain('> [!note] {background=green icon=🌱}');
+		expect(lifeHub).toContain('[[life-hub/weekly-review|the review]]');
+		expect(lifeHub).not.toContain(SECRET);
+		const tasks = await workspace.read('life-hub/tasks/database.yaml');
 		expect(tasks).toContain('in_group: doing');
 	});
 

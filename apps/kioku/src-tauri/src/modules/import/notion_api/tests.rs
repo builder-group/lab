@@ -131,7 +131,7 @@ fn writes_the_golden_files_as_one_version_the_app_reads_without_problems() {
     }
 
     // Relations resolve to rows, and the other side is the index's
-    let projects = rows(root, "lifeos/projects");
+    let projects = rows(root, "life-hub/projects");
     let kioku = projects.iter().find(|r| r["title"] == "Kioku").unwrap();
     let tasks: Vec<&str> = kioku["properties"]["Tasks"]
         .as_array()
@@ -146,8 +146,8 @@ fn writes_the_golden_files_as_one_version_the_app_reads_without_problems() {
 /// Imports a recording of a real workspace, `KIOKU_NOTION_RECORDING`, and checks what it wrote the way the app reads
 /// it: every `database.yaml` without diagnostics, every view block, and every relation link naming a row. It prints
 /// counts and problems by kind. The recording holds the person's pages, so it stays outside the repository and the
-/// test is ignored by default. `KIOKU_NOTION_OUT` keeps the workspace there; `tests/lifeos.rs` and
-/// `tests/lifeos_serialize.rs` of `kioku-markdown` then check its pages.
+/// test is ignored by default. `KIOKU_NOTION_OUT` keeps the workspace there; `tests/real_pages.rs` and
+/// `tests/real_pages_serialize.rs` of `kioku-markdown` then check its pages.
 ///
 /// ```sh
 /// KIOKU_NOTION_RECORDING=/path/to/recording cargo test real_recording -- --ignored --nocapture

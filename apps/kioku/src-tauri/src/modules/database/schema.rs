@@ -1,6 +1,6 @@
 //! Database schemas as the index needs them: property types, relations between databases and the reverse sides
 //! those relations add. They are made from `definition.rs`, the one reader of `database.yaml`, and kept per
-//! workspace until a file changes; see `docs/workspace-format.md` for the format.
+//! workspace until a file changes; see section 7 of `crates/kioku-format/SPEC.md` for the format.
 
 use crate::environment::workspace;
 use crate::modules::database::definition::{self, DatabaseProperty, Definition, PropertyType};

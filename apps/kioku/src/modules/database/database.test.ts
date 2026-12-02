@@ -178,7 +178,7 @@ describe('databases', () => {
 
 	it('should pass nested groups, grouping and the showing page to the index', () => {
 		const view = NOTES.views[0] ?? DEFAULT_VIEW;
-		const query = toRowQuery('Notes', NOTES, view, 50, 'LifeOS.md');
+		const query = toRowQuery('Notes', NOTES, view, 50, 'life-hub.md');
 		expect(query.filters).toEqual([
 			{
 				any: [
@@ -189,7 +189,7 @@ describe('databases', () => {
 			}
 		]);
 		expect(query.groupBy).toEqual({ property: 'Status', hideEmpty: true });
-		expect(query.this).toBe('LifeOS.md');
+		expect(query.this).toBe('life-hub.md');
 	});
 
 	it('should give a new row the values its view filters for', () => {

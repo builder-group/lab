@@ -6,7 +6,7 @@ Median: 2
 Tasks of this project:
 
 ```kioku-view@1
-database: lifeos/tasks
+database: life-hub/tasks
 type: list
 filter:
   - property: Project

@@ -17,7 +17,7 @@ let staged = export::stage(&root, &local_dir, &source, &|p| eprintln!("{} {}/{}"
 let summary = staged.move_in(&root, |_paths| Ok(()))?;
 
 assert_eq!(summary.report, "imported-from-notion.md");
-let health = std::fs::read_to_string(root.join("lifeos/pillars/health.md"))?;
+let health = std::fs::read_to_string(root.join("life-hub/pillars/health.md"))?;
 assert!(health.starts_with("---\ntitle: Health\n"));
 ```
 
@@ -26,7 +26,25 @@ assert!(health.starts_with("---\ntitle: Health\n"));
 - **Notion's export** (`notion::export`), its Markdown & CSV export as a zip, a zip of zips or an extracted folder. The export has no property types, views or formulas, so types are inferred from the values and relations are read from Notion's ids.
 - **Notion's API** (`notion::api`, behind the `notion-api` feature), which has what the export leaves out: icons and covers, toggles, colors, columns, property types and options, relations, rollups, formulas, views, templates and when pages were made. It reads everything shared with an integration, or one page and what's under it, records every answer in the workspace's local folder so a stopped import resumes, and writes only from what it recorded. `record` reads into a folder alone, which `Source::Replay` imports later without Notion.
 
-What each writes beyond the format, such as how a Notion database page becomes a folder or how a repeat's title is read from its rows, is in the [workspace format's imports](../../docs/workspace-format.md#imports) and [moving from Notion](../../docs/moving-from-notion.md).
+What a person gets from each is in [moving from Notion](../../docs/moving-from-notion.md).
+
+## What an import writes
+
+Both Notion imports write the format, and choose among its forms by these rules:
+
+- **A page with children** is `name.md`, with its children and the files it embeds in the folder `name/` beside it. A page and a folder of one name are claimed together, so neither gets a `-2` alone. The API's import writes the children's order in Notion, their place in the page's content, as the page's `order:` where it isn't their order by title. A template's children go in the folder beside it in its database's `_templates/`.
+- **A page that only holds a database** becomes the database's folder `name/`, titled as the page, and its text beyond the database, if any, stays as `name.md` beside it. A database page's own text goes there too.
+- **Names.** A name taken, as names compare, gets `-2`, `-3`, also against what the workspace held before. Databases and properties lose a trailing ` (DB)`, unless another property of the database has that name. A property called Name or Title is `Name (Notion)` or `Title (Notion)`, since Name is the row's title.
+- **Two-way relations** are stored on the side whose rows have fewer links on average, with the other as `reverse:`; on a tie, the side whose database folder and property name sort first. The stored side gets the links of both.
+- **Embedded views** name the database Notion's linked view showed and its sort. From the export, a filter is written only on a relation to the page showing the view; other filter properties are listed in a YAML comment. From the API, every filter is written, and one on a relation naming a row names it by its full path.
+- **Callouts**, which the export writes as `<aside>`, become callouts without a title, keeping their first emoji: one that means a kind, such as ⚠️ for `warning`, sets the kind, and another is kept as `icon`. Notion's default 💡 is a plain `[!note]`.
+- **Date mentions**, which the export writes as the date it shows, `@December 2, 2026`, `@December 2, 2026 9:30 AM` or `@December 1, 2026 → December 5, 2026`, become mentions. Relative ones, `@Today`, `@Last Monday` and the like, are read from the day of the export, which a zip records; in an extracted folder they stay as written. Daily pages titled with only a mention of their day are titled and named by the day.
+- **Toggles.** The export writes a toggle as `- Title`, a line holding only the indent, then the toggle's blocks, and a bullet's own blocks the same way unless the first is a list item. So a bullet followed by a blank line and a list is a toggle, and one followed by a blank line and text, an image or a callout stays a bullet. Toggle headings stay headings.
+- **When pages were made and edited.** The API's import writes each page's `created:` from Notion's `created_time`, except for templates and rows of a database with a property of that name, and sets each file's modification time to `last_edited_time` until the page is edited.
+- **Repeats.** Notion's API doesn't say when a template repeats. The import sets `repeat:` for a database whose default template, or only one, is titled @Today and that has a date property, by the first word of the database's or template's name that names a period: Daily, Day or Journal repeats every `day`, Weekly every `week`, Monthly every `month`, Quarter every `quarter`, Annual or Yearly every `year`. A database such a one relates to whose name says a longer period and that has a date property repeats too. A relation from a repeating @Today template's database to one that repeats by the same or a longer period is preset to that period's page, such as `"[[{{week:title}}]]"`. A repeat's `title:` is read from the database's rows: when more than half of its latest ten rows by date share one shape of title, such as "23.11 - 29.11", ignoring marks after the last letter or digit, new pages are named the same way; otherwise, and for Kioku's own shapes such as `2026-11-30`, there is no `title:`.
+- **Files, bookmarks and embeds.** The API's import writes a PDF, audio or uploaded video as a media block when Kioku shows its extension, and other files as a file block. A bookmark or link preview becomes a bookmark and an embed an embed, each with `url` and `caption` only, since the import fetches nothing beyond Notion. A video from YouTube, Vimeo or another site is an embed.
+- **Option colors** aren't in the export, so its options get colors picked from their names.
+- **The report**, `imported-from-notion.md` at the root, titled "Imported from Notion", lists counts, each database's inferred types, left-out properties and links that couldn't be resolved, and the repeats, links and titles the import set.
 
 ## How an import runs
 
