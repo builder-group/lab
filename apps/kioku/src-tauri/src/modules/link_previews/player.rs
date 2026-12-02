@@ -3,7 +3,7 @@
 //! YouTube refuses to play in a frame whose page sends no `Referer` ("Error 153"), and WebKit sends none from the
 //! app's `tauri://` page. So the embed block frames this page instead, served by Kioku on `127.0.0.1` at a port picked
 //! when it starts, and this page frames YouTube, which then sees an http Referer. It serves one page, built here from
-//! a checked video id, that only the app's window may frame. See `docs/decisions/youtube-through-a-local-page.md`.
+//! a checked video id, that only the app's window may frame. See `docs/decisions/embeds-and-link-previews.md`.
 
 use super::youtube;
 use std::sync::OnceLock;

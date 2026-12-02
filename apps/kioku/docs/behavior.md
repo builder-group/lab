@@ -159,7 +159,7 @@ At the start of a line, then a space.
 ## Other blocks
 
 - **C1** A callout's emoji sits in a 24px box left of its first line, a click on it opens the emoji picker, and Enter stays inside: [page content › should change a callout’s emoji from the emoji picker](../e2e/page-content.e2e.ts)
-- A callout without a color is a border with no fill, as Notion's, in light and dark, so it reads apart from a gray one; a callout colored in Obsidian shows its color, and a color picked for it is written in Obsidian's form, see [callouts](../crates/kioku-markdown/SPEC.md#51-callouts): held by the Obsidian callout color test in [built-in blocks](../src/modules/editor/blocks/blocks.test.ts)
+- A callout without a color is a border with no fill, as Notion's, in light and dark, so it reads apart from a gray one; a callout colored in Obsidian shows its color, and a color picked for it is written in Obsidian's form, see [callouts](../crates/kioku-markdown/SPEC.md#51-callouts): [built-in blocks › should read Obsidian’s `[!note|red]` as the callout’s color and write a new color in the same form](../src/modules/editor/blocks/blocks.test.ts)
 - **L1** Bullets change by depth: a disc, a ring, then a square: **untested**
 - A numbered list counts from the number its first item is written with, so `1.` and `2.` show as 1. and 2., and a list starting at `3.` as 3. and 4.: [blocks › should number a list from the number it is written with](../e2e/blocks.e2e.ts)
 - **Q1** A quote has a bar left of its text: **untested**
@@ -348,7 +348,7 @@ The right side of a page tab holds the page panel, the side peek, or both where 
 
 Notion has no such mode; Kioku's files are the truth, so a page can show its file as text.
 
-- ⇧⌘\ or the page's menu › Edit as Markdown shows the whole file below the title, frontmatter included, under a bar with Done; ⇧⌘\, Done or Edit as page goes back. ⌘\ still toggles the sidebar. The mode holds for every page tab, not the side peek, and is kept on this device: [markdown mode › should switch from the page menu and ⇧⌘\\\\, stay on across a reload and leave ⌘\\\\ to the sidebar](../e2e/markdown-mode.e2e.ts)
+- ⇧⌘\ or the page's menu › Edit as Markdown shows the whole file below the title, frontmatter included, under a bar with Done; ⇧⌘\, Done or Edit as page goes back. ⌘\ still toggles the sidebar. The mode holds for every page tab, not the side peek, and is kept on this device: [markdown mode › should switch from the page menu and ⇧⌘\\, stay on across a reload and leave ⌘\\ to the sidebar](../e2e/markdown-mode.e2e.ts)
 - Edits to the frontmatter and the text are on disk 300 ms after typing stops, the panel's properties follow them as typed, and the page shows them on leaving. The title shows above the text and isn't edited there: [markdown mode › should edit the whole file as text, frontmatter included, and show the edit in the page](../e2e/markdown-mode.e2e.ts)
 - Going in and out without typing leaves the file byte for byte, line endings and spacing included; Markdown the page has no form for, typed as text, stays as typed after edits in the page: [markdown mode › should leave the file byte for byte as it was, and keep Markdown the page has no form for](../e2e/markdown-mode.e2e.ts)
 - The caret goes to the line the page's caret was in, at the same place in its text where the line writes it as is, else at the start of the body: [markdown mode › should put the caret in the line the page's caret was in](../e2e/markdown-mode.e2e.ts)

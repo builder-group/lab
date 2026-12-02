@@ -19,6 +19,7 @@
 		"check": "node scripts/check.ts",
 		"check:full": "node scripts/check.ts full",
 		"check:release": "node scripts/check.ts release",
+		"check:docs": "node scripts/check-doc-links.ts",
 		"clean": "shx rm -rf target && shx rm -rf dist && shx rm -rf .turbo && shx rm -rf node_modules",
 		"dev:web": "cargo build --manifest-path src-tauri/Cargo.toml && { target/debug/kioku serve & trap 'kill $!' EXIT; vite dev; }",
 		"e2e": "playwright test --project=app",
