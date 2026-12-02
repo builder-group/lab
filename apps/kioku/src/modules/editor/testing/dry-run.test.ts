@@ -4,7 +4,6 @@ import path from 'node:path';
 import type { Node } from 'prosemirror-model';
 import type { EditorView } from 'prosemirror-view';
 import { describe, expect, it } from 'vitest';
-import { parsePageFile } from '../../workspace';
 import { BUILT_IN_BLOCKS } from '../blocks';
 import { KernelEditorCx } from '../KernelEditorCx';
 import { sliceBytes } from '../model/bytes';
@@ -63,7 +62,10 @@ describe.runIf(PAGES != null)('kernel dry run', () => {
 			// Act
 			for (const page of pages) {
 				const name = path.relative(root, page);
-				const body = parsePageFile(fs.readFileSync(page, 'utf8')).body;
+				// The body after the frontmatter, where the engine ends it
+				const text = fs.readFileSync(page, 'utf8');
+				const front = (await host.parse(text)).frontmatter;
+				const body = front == null ? text : sliceBytes(text, front.span[1]);
 				await dryRun(name, body, host, run);
 			}
 			host.close();

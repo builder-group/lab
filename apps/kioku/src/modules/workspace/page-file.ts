@@ -1,57 +1,20 @@
-import { parse } from 'yaml';
-import { DATABASE_FILE, SETTINGS_FILE, type PropertyChanges } from '@/environment';
+import { commands, DATABASE_FILE, SETTINGS_FILE, type PageFile, type PropertyChanges } from '@/environment';
 import { titleDay, weekTitle } from '@/lib';
 
 /**
- * A page's text as the window reads it. The window only reads properties; Rust writes them line by line, see
- * `set_properties` and `crates/kioku-format/src/frontmatter.rs`.
+ * A page's text as Rust splits it: its properties, its frontmatter as written and its body, see `read_page_file`.
+ * The window only reads properties; Rust writes them line by line, see `set_properties`.
  */
-export interface TPageFile {
-	/** Properties from the YAML frontmatter, empty when there is none */
-	properties: Record<string, unknown>;
-	/** The frontmatter exactly as written, its `---` lines included, `null` when there is none */
-	rawFrontmatter: string | null;
-	/**
-	 * Whether the frontmatter isn't YAML properties, such as a half-typed edit by hand. Its properties then read
-	 * as empty and can't be changed, so writing them never drops the keys that are there.
-	 */
-	isUnreadable: boolean;
-	body: string;
-}
+export type TPageFile = PageFile;
 
-// The next line that is `---` closes it, as `kioku_markdown::frontmatter` reads it: a line ends in `\n`, `\r\n` or a
-// lone `\r`. A byte order mark before it is part of the opening line.
-const FRONTMATTER = /^\uFEFF?---(?:\r\n|\r|\n)(?:([\s\S]*?)(?:\r\n|\r|\n))?---(?:\r\n|\r|\n|$)/;
-
-export function parsePageFile(text: string): TPageFile {
-	const match = FRONTMATTER.exec(text);
-	if (match == null) {
-		return { properties: {}, rawFrontmatter: null, isUnreadable: false, body: text };
-	}
-	let properties: Record<string, unknown> = {};
-	let isUnreadable = false;
-	try {
-		// Core schema keeps dates as plain strings
-		const loaded: unknown = parse(match[1] ?? '', { schema: 'core' });
-		if (loaded != null && typeof loaded === 'object' && !Array.isArray(loaded)) {
-			properties = loaded as Record<string, unknown>;
-		} else if (loaded != null) {
-			isUnreadable = true;
-		}
-	} catch {
-		isUnreadable = true;
-	}
-	return {
-		properties,
-		rawFrontmatter: match[0],
-		isUnreadable,
-		body: text.slice(match[0].length)
-	};
+/** Splits a page's text where every reader of the format does, see `TPageFile` */
+export function readPageFile(text: string): Promise<TPageFile> {
+	return commands.readPageFile(text);
 }
 
 /** The page's text: its frontmatter as written, then its body */
 export function pageText(file: TPageFile): string {
-	return (file.rawFrontmatter ?? '') + file.body;
+	return (file.frontmatter ?? '') + file.body;
 }
 
 /** The change that gives property `name` the value a cell or a page's property field picked */
@@ -91,8 +54,8 @@ export function changedProperties(
 }
 
 /** A page's text with Markdown blocks added at the end of its body, after a blank line, as Move to adds them */
-export function appendBlocks(text: string, markdown: string): string {
-	const file = parsePageFile(text);
+export async function appendBlocks(text: string, markdown: string): Promise<string> {
+	const file = await readPageFile(text);
 	const body = file.body.trimEnd();
 	return pageText({
 		...file,

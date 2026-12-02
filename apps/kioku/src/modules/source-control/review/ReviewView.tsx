@@ -31,7 +31,7 @@ import { ConflictReview } from './ConflictReview';
 import { FileChange } from './FileChange';
 import {
 	AuthorDetails,
-	isFullWidthText,
+	useIsFullWidth,
 	ReviewFrame,
 	type TActivity,
 	type TAuthorLine
@@ -87,6 +87,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 	const parts = change?.parts ?? NO_PARTS;
 	const before = item.before == null ? null : partsText(parts, 'before');
 	const after = item.after == null ? null : partsText(parts, 'after');
+	const isFullWidth = useIsFullWidth(after ?? before);
 	const canDiscardParts =
 		!item.isOutside && item.status === 'modified' && isText(item.path) && changeCount(parts) > 1;
 
@@ -129,7 +130,7 @@ const ChangeReview: React.FC<TChangeReviewProps> = (props) => {
 			activity={changeActivity(item)}
 			details={<AuthorDetails lines={changeLines(item)} />}
 			settings={settings}
-			isFullWidth={isFullWidthText(after ?? before)}
+			isFullWidth={isFullWidth}
 			action={
 				item.isOutside ? (
 					<KeepDiscard size="xs" onKeep={keep} onDiscard={discard} />
@@ -306,6 +307,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 		file,
 		settings.compareWith
 	);
+	const isFullWidth = useIsFullWidth(shown?.after);
 	const authors: TAuthor[] = versionAuthors(version, workspace.info.user);
 	// A restored page shows as your change, which Discard takes back
 	const restoreAndShow = async (): Promise<void> => {
@@ -326,7 +328,7 @@ const PageVersion: React.FC<TPageVersionProps> = (props) => {
 			}}
 			details={<AuthorDetails lines={versionLines(version, workspace.info.user)} />}
 			settings={settings}
-			isFullWidth={isFullWidthText(shown?.after)}
+			isFullWidth={isFullWidth}
 			controls={
 				// A deleted page has nothing to show as it was
 				file.state === 'deleted' ? null : (

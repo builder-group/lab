@@ -50,21 +50,24 @@ describe('partsOf', () => {
 
 describe('propertyChanges', () => {
 	it('should read both sides of a frontmatter change as property changes', () => {
-		expect(
-			propertyChanges('---\nStatus: Reading\n---\n', '---\nStatus: Done\nRating: 5\n---\n')
-		).toEqual([
+		expect(propertyChanges({ Status: 'Reading' }, { Status: 'Done', Rating: 5 })).toEqual([
 			{ name: 'Status', before: 'Reading', after: 'Done' },
 			{ name: 'Rating', before: null, after: '5' }
 		]);
-		expect(propertyChanges('---\nPillar: "[[Health]]"\n---\n', '')).toEqual([
+		expect(propertyChanges({ Pillar: '[[Health]]' }, {})).toEqual([
 			{ name: 'Pillar', before: 'Health', after: null }
 		]);
 	});
 
 	it('should read links, dates and the page’s own keys as the page shows them', () => {
 		const changes = propertyChanges(
-			'---\norder: [B, A]\n---\n',
-			'---\nicon: ☀️\norder: [A, B]\n"*Daily Tracking": "[[Daily Tracking/2026-11-30]]"\n"*Date": 2026-11-30\n---\n'
+			{ order: ['B', 'A'] },
+			{
+				icon: '☀️',
+				order: ['A', 'B'],
+				'*Daily Tracking': '[[Daily Tracking/2026-11-30]]',
+				'*Date': '2026-11-30'
+			}
 		);
 
 		expect(changes).toEqual([
@@ -76,18 +79,18 @@ describe('propertyChanges', () => {
 	});
 
 	it('should say the page’s own settings in words, never as their YAML', () => {
-		const summaries = (before: string, after: string): (string | undefined)[] =>
-			propertyChanges(before, after).map((change) => change.summary);
+		const settings = { full_width: true, locked: true, cover: 'Images/van.jpg' };
+		const summaries = (
+			before: Record<string, unknown>,
+			after: Record<string, unknown>
+		): (string | undefined)[] => propertyChanges(before, after).map((change) => change.summary);
 
-		expect(
-			summaries('', '---\nfull_width: true\nlocked: true\ncover: Images/van.jpg\n---\n')
-		).toEqual(['Full width on', 'Locked', 'Cover added']);
-		expect(
-			summaries(
-				'---\nfull_width: true\nlocked: true\ncover: Images/van.jpg\n---\n',
-				'---\ncover: Images/sea.jpg\n---\n'
-			)
-		).toEqual(['Full width off', 'Unlocked', 'Cover changed']);
-		expect(summaries('---\ncover: Images/van.jpg\n---\n', '')).toEqual(['Cover removed']);
+		expect(summaries({}, settings)).toEqual(['Full width on', 'Locked', 'Cover added']);
+		expect(summaries(settings, { cover: 'Images/sea.jpg' })).toEqual([
+			'Full width off',
+			'Unlocked',
+			'Cover changed'
+		]);
+		expect(summaries({ cover: 'Images/van.jpg' }, {})).toEqual(['Cover removed']);
 	});
 });

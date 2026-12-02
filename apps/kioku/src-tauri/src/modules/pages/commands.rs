@@ -464,6 +464,48 @@ pub fn with_properties(text: String, changes: PropertyChanges) -> Result<String,
         .map_err(refused);
 }
 
+/// A page's text split as every reader splits it (`kioku_format::frontmatter`), for the window, which never reads
+/// frontmatter itself
+#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct PageFile {
+    /// The properties of its frontmatter, none without one
+    #[specta(type = std::collections::HashMap<String, specta_typescript::Unknown>)]
+    pub properties: Map<String, Value>,
+    /// The frontmatter as written, its `---` lines and a byte order mark before it included, `None` without one
+    pub frontmatter: Option<String>,
+    /// The frontmatter isn't YAML properties, such as a half-typed edit by hand. Its properties then read as none
+    /// and can't be changed, so a change never drops the keys that are there.
+    pub is_unreadable: bool,
+    /// The text after the frontmatter
+    pub body: String,
+}
+
+/// `text`, a page's, split into its properties, its frontmatter as written and its body, see `PageFile`
+#[tauri::command(async)]
+#[specta::specta]
+pub fn read_page_file(text: String) -> Result<PageFile, KiokuError> {
+    return Ok(page_file(&text));
+}
+
+pub fn page_file(text: &str) -> PageFile {
+    let Some(split) = frontmatter::split(text) else {
+        return PageFile {
+            properties: Map::new(),
+            frontmatter: None,
+            is_unreadable: false,
+            body: text.to_string(),
+        };
+    };
+    let read = frontmatter::read(text);
+    return PageFile {
+        is_unreadable: read.is_err(),
+        properties: read.unwrap_or_default(),
+        frontmatter: Some(text[..text.len() - split.body.len()].to_string()),
+        body: split.body.to_string(),
+    };
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1129,5 +1171,23 @@ mod tests {
             linked_from(&root, "Other/Health.md"),
             [("Note.md".to_string(), None)]
         );
+    }
+
+    #[test]
+    fn a_page_file_keeps_its_frontmatter_as_written_and_reads_a_broken_one_as_unreadable() {
+        let page = page_file("\u{feff}---\r\nStatus: Done # by hand\r\n---\r\nBody\n");
+        assert_eq!(
+            page.frontmatter.as_deref(),
+            Some("\u{feff}---\r\nStatus: Done # by hand\r\n---\r\n")
+        );
+        assert_eq!(page.properties["Status"], Value::from("Done"));
+        assert_eq!(page.body, "Body\n");
+
+        let broken = page_file("---\n- a list\n---\nBody\n");
+        assert!(broken.is_unreadable && broken.properties.is_empty());
+        assert_eq!(broken.body, "Body\n");
+
+        let plain = page_file("No frontmatter\n");
+        assert_eq!((plain.frontmatter, plain.body.as_str()), (None, "No frontmatter\n"));
     }
 }

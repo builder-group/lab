@@ -62,7 +62,7 @@ Every value the window keeps on this device, settings and view state alike, is a
 
 `src/components/` is the UI library on Base UI, its classes drawn from the color roles and scales in `src/styles.css`, see [writing the UI](../writing-ui.md#color). `overlay/` holds every floating surface, popovers, menus, pickers, tooltips and dialogs, with how they give focus back. Icons come from `components/display/icons/`, Lucide's and Kioku's own drawn on Lucide's grid, and lint keeps `lucide-react` out of the rest, see [one icon module](../decisions/icons.md). They take their size from where they sit, shared by Lucide icons, emoji and image icons, so an emoji looks as big as a Lucide icon beside it.
 
-Errors the person should see are told with `tellError` and `tryOrTell`, an action that can be taken back shows its Undo through `toastWithUndo`, and text goes to the clipboard through `copyText`, so every surface behaves alike. YAML is read and written with the `yaml` library: `parse` with the core schema where only values matter, `parseDocument` where a file is edited keeping its comments. The window never writes frontmatter, which Rust does.
+Errors the person should see are told with `tellError` and `tryOrTell`, an action that can be taken back shows its Undo through `toastWithUndo`, and text goes to the clipboard through `copyText`, so every surface behaves alike. A page's text is split into its properties, frontmatter and body by Rust (`read_page_file`), which also writes frontmatter. What YAML the window still reads, such as a block's settings, it reads with the `yaml` library: `parse` with the core schema where only values matter, `parseDocument` where a text is edited keeping its comments.
 
 ## The frame
 

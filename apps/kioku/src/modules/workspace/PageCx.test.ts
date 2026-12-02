@@ -5,6 +5,21 @@ import { CommandError, type ErrorKind } from '@/environment';
 import { PageCx, type TPageEditor } from './PageCx';
 import type { WorkspaceCx } from './WorkspaceCx';
 
+// Rust splits the pages, which here have one line of frontmatter
+vi.mock('@/environment', async (importOriginal) => {
+	const original = await importOriginal<typeof import('@/environment')>();
+	const readPageFile = (text: string) => {
+		const frontmatter = '---\ntitle: Garden plan\n---\n';
+		return Promise.resolve({
+			properties: { title: 'Garden plan' },
+			frontmatter,
+			isUnreadable: false,
+			body: text.slice(frontmatter.length)
+		});
+	};
+	return { ...original, commands: { readPageFile } };
+});
+
 vi.mock('@/components', () => ({
 	toasts: { add: vi.fn(() => 'toast'), close: vi.fn() },
 	tellError: vi.fn(),
@@ -18,7 +33,12 @@ const TYPED = '---\ntitle: Garden plan\n---\nTomatoes. Beans.\n';
 function workspace(kind: ErrorKind) {
 	let disk: string | null = ON_DISK;
 	const savePage = vi.fn(
-		(_page: PageCx, content: string, _base: string | null): Promise<'written'> => {
+		(
+			_page: PageCx,
+			content: string,
+			_base: string | null,
+			_isFrontmatterTyped: boolean
+		): Promise<'written'> => {
 			disk = content;
 			return Promise.resolve('written');
 		}
@@ -92,7 +112,7 @@ describe('PageCx class', () => {
 				(toast?.actionProps?.onClick as () => void)();
 				await settled();
 				const base = kind === 'deletedSinceRead' ? null : ON_DISK;
-				expect(files.savePage).toHaveBeenLastCalledWith(page, TYPED, base);
+				expect(files.savePage).toHaveBeenLastCalledWith(page, TYPED, base, true);
 			}
 		);
 	});

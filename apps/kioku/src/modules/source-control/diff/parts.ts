@@ -1,6 +1,6 @@
 import type { PartAuthor, Piece } from '@/environment';
 import { dateText } from '@/lib';
-import { FULL_WIDTH_KEY, LOCKED_KEY, pageTitle, parsePageFile } from '../../workspace';
+import { FULL_WIDTH_KEY, LOCKED_KEY, pageTitle } from '../../workspace';
 import type { TAuthor } from '../authors';
 
 /**
@@ -87,9 +87,10 @@ export interface TPropertyChange {
  * `PAGE_OWN_KEYS` from Rust lists, read in the words its header and ⋯ menu use: "Icon: ☀️", "Cover added",
  * "Full width on", "Locked" and "Sidebar order changed".
  */
-export function propertyChanges(before: string, after: string): TPropertyChange[] {
-	const old = parsePageFile(before).properties;
-	const next = parsePageFile(after).properties;
+export function propertyChanges(
+	old: Record<string, unknown>,
+	next: Record<string, unknown>
+): TPropertyChange[] {
 	const names = [...new Set([...Object.keys(old), ...Object.keys(next)])];
 	return names
 		.filter((name) => JSON.stringify(old[name]) !== JSON.stringify(next[name]))

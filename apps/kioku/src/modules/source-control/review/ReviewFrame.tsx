@@ -18,7 +18,7 @@ import {
 	ownerPath,
 	pageSettings,
 	pageTitle,
-	parsePageFile,
+	usePageFile,
 	useWorkspace,
 	type TReviewTarget
 } from '../../workspace';
@@ -238,8 +238,9 @@ interface TActivityLineProps {
 }
 
 /** Whether a page's text says Full width, as the page reads it */
-export function isFullWidthText(text: string | null | undefined): boolean {
-	return text != null && pageSettings(parsePageFile(text).properties).isFullWidth;
+export function useIsFullWidth(text: string | null | undefined): boolean {
+	const file = usePageFile(text);
+	return file != null && pageSettings(file.properties).isFullWidth;
 }
 
 /** Who made a change and why, for the authors' hover: a line per author, each agent's reasons below its name */
@@ -292,7 +293,8 @@ export const PageRenderContext = React.createContext<TPageRender | null>(null);
 export const PageSnapshot: React.FC<TPageSnapshotProps> = (props) => {
 	const { path, from, text, children } = props;
 	const render = React.use(PageRenderContext);
-	const icon = text == null ? null : frontmatterText(parsePageFile(text).properties, 'icon');
+	const file = usePageFile(text);
+	const icon = file == null ? null : frontmatterText(file.properties, 'icon');
 	const isRetitled = from != null && pageTitle(from) !== pageTitle(path);
 	const title = (
 		<h1 className={PAGE_TITLE}>

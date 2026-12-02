@@ -43,7 +43,6 @@ import {
 	linkValue,
 	pageTitle,
 	parentPath,
-	parsePageFile,
 	titleOf
 } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
@@ -673,20 +672,23 @@ export class WorkspaceCx {
 	/**
 	 * Writes the typing of an open page from `base`, the text its editor started from. A write that landed since
 	 * merges with it, and where both change the same lines the typing wins and the answer is `replaced`. See
-	 * `commands::save_page`.
+	 * `commands::save_page`. `isFrontmatterTyped` says the typing may have changed the frontmatter, as Markdown mode's
+	 * can.
 	 */
-	async savePage(page: PageCx, content: string, base: string | null): Promise<Wrote> {
+	async savePage(
+		page: PageCx,
+		content: string,
+		base: string | null,
+		isFrontmatterTyped: boolean
+	): Promise<Wrote> {
 		// Typing during a rename of its page, such as right after Enter leaves a new page's title, goes to the new name
 		const target = await this.paths.pathAfterMoves(page.path);
 		const wrote = await this.sendWrite(target, base, (from) =>
 			commands.savePage(this.root, target, content, from)
 		);
 		await this.afterWrite([target], { isTyping: true, by: page });
-		// Typing in Markdown mode can change the frontmatter, such as an icon or an order the sidebar shows
-		if (
-			base == null ||
-			parsePageFile(content).rawFrontmatter !== parsePageFile(base).rawFrontmatter
-		) {
+		// Such as an icon or an order the sidebar shows
+		if (base == null || isFrontmatterTyped) {
 			this.tree.refreshSoon();
 		}
 		return wrote;
@@ -784,7 +786,7 @@ export class WorkspaceCx {
 			const target = await this.paths.pathAfterMoves(path);
 			await this.openPages.flushBelow(target);
 			const before = await this.read(target);
-			const after = appendBlocks(before, markdown);
+			const after = await appendBlocks(before, markdown);
 			await this.write(target, after, before);
 			return async () => {
 				await this.openPages.flushBelow(target);

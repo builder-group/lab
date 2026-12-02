@@ -129,6 +129,8 @@ export const commands = {
 	 *  page from a template that waits in memory for its first edit
 	 */
 	withProperties: (text: string, changes: PropertyChanges) => typedError<string, KiokuError>(__TAURI_INVOKE("with_properties", { text, changes })),
+	/**  `text`, a page's, split into its properties, its frontmatter as written and its body, see `PageFile` */
+	readPageFile: (text: string) => typedError<PageFile, KiokuError>(__TAURI_INVOKE("read_page_file", { text })),
 	/**
 	 *  Adds a page or database to the sidebar's Favorites, before the favorite `before` or at their end, or takes it
 	 *  out, and returns the favorites after, see `Op::SetFavorite`
@@ -1211,6 +1213,24 @@ export type Origin =
 "you" | 
 /**  Made by anything else while the app was open or closed */
 "outside";
+
+/**
+ *  A page's text split as every reader splits it (`kioku_format::frontmatter`), for the window, which never reads
+ *  frontmatter itself
+ */
+export type PageFile = {
+	/**  The properties of its frontmatter, none without one */
+	properties: { [key in string]: unknown },
+	/**  The frontmatter as written, its `---` lines and a byte order mark before it included, `None` without one */
+	frontmatter: string | null,
+	/**
+	 *  The frontmatter isn't YAML properties, such as a half-typed edit by hand. Its properties then read as none
+	 *  and can't be changed, so a change never drops the keys that are there.
+	 */
+	isUnreadable: boolean,
+	/**  The text after the frontmatter */
+	body: string,
+};
 
 /**  Who made a part */
 export type PartAuthor = { kind: "you" } | 

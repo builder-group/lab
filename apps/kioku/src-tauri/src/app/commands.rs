@@ -64,6 +64,7 @@ commands![
     pages::commands::with_link_pointed,
     pages::commands::set_properties,
     pages::commands::with_properties,
+    pages::commands::read_page_file,
     pages::commands::set_favorite,
     pages::commands::set_workspace_name,
     pages::commands::set_property_type,

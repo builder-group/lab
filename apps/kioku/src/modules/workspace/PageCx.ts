@@ -7,8 +7,8 @@ import {
 	changedProperties,
 	pageText,
 	pageTitle,
-	parsePageFile,
 	propertyChange,
+	readPageFile,
 	type TPageFile
 } from './page-file';
 import { FULL_WIDTH_KEY, LOCKED_KEY, pageSettings } from './page-settings';
@@ -196,7 +196,7 @@ export class PageCx {
 		await this.writePending();
 		const path = await this.workspace.paths.pathAfterMoves(this.path);
 		const text = await this.workspace.read(path).catch(() => null);
-		return text != null ? parsePageFile(text).body : null;
+		return text != null ? (await readPageFile(text)).body : null;
 	}
 
 	private async writePending(): Promise<void> {
@@ -211,11 +211,16 @@ export class PageCx {
 		window.clearTimeout(pending.timer);
 		this.pending = null;
 		const isMarkdownTyping = this.isEditorBehind;
-		if (isMarkdownTyping) {
-			// The panel's properties follow the frontmatter as typed
-			this.show(parsePageFile(pending.text));
-		}
-		const saving = this.write(pending.text, isMarkdownTyping);
+		const saving = (async () => {
+			// Only Markdown mode's typing can change the frontmatter, which the panel's properties then follow as typed
+			let isFrontmatterTyped = false;
+			if (isMarkdownTyping) {
+				const typed = await readPageFile(pending.text);
+				isFrontmatterTyped = typed.frontmatter !== this.file?.frontmatter;
+				this.show(typed);
+			}
+			await this.write(pending.text, isMarkdownTyping, isFrontmatterTyped);
+		})();
 		this.saving = saving;
 		await saving;
 		if (this.saving === saving) {
@@ -235,10 +240,14 @@ export class PageCx {
 		this.pending = { text, timer: window.setTimeout(() => void this.flush(), 0) };
 	}
 
-	private async write(text: string, isMarkdownTyping: boolean): Promise<void> {
+	private async write(
+		text: string,
+		isMarkdownTyping: boolean,
+		isFrontmatterTyped: boolean
+	): Promise<void> {
 		const base = this.diskText;
 		try {
-			const wrote = await this.workspace.savePage(this, text, base);
+			const wrote = await this.workspace.savePage(this, text, base, isFrontmatterTyped);
 			this.diskText = text;
 			this.forgetUnsaved();
 			if (wrote === 'replaced') {
@@ -334,7 +343,7 @@ export class PageCx {
 		}
 		const path = this.path;
 		try {
-			const wrote = await this.workspace.savePage(this, unsaved.text, unsaved.base);
+			const wrote = await this.workspace.savePage(this, unsaved.text, unsaved.base, true);
 			this.diskText = unsaved.text;
 			this.forgetUnsaved();
 			if (wrote === 'replaced') {
@@ -401,7 +410,7 @@ export class PageCx {
 			if (text == null && this.file != null) {
 				return;
 			}
-			const parsed = text == null ? null : parsePageFile(text);
+			const parsed = text == null ? null : await readPageFile(text);
 			if (this.isMarkdownMode && text != null && parsed != null) {
 				// Every text Markdown mode had is written, so its text is what this page last wrote
 				this.isEditorBehind = true;
@@ -499,12 +508,12 @@ export class PageCx {
 		const change = ++this.propertyChanges;
 		try {
 			const text = await this.workspace.setProperties(this.path, changes, before.properties, this);
+			const written = await readPageFile(text);
 			// A later change shows its values already and its answer the file: showing this one would take the page
 			// back to older values, which the next change would then be checked against and refused
 			if (change !== this.propertyChanges) {
 				return;
 			}
-			const written = parsePageFile(text);
 			// Typing since the write stays, below the new frontmatter
 			const next = { ...written, body: (this.file ?? written).body };
 			this.diskText = text;
@@ -524,7 +533,7 @@ export class PageCx {
 	private async setPropertiesInText(changes: PropertyChanges): Promise<void> {
 		try {
 			await this.flush();
-			const before = parsePageFile(this.lastWritten ?? '');
+			const before = await readPageFile(this.lastWritten ?? '');
 			if (before.isUnreadable) {
 				return;
 			}
@@ -545,7 +554,7 @@ export class PageCx {
 			if (current == null) {
 				return;
 			}
-			const next = parsePageFile(
+			const next = await readPageFile(
 				await this.workspace.startFromTemplate(database, template, this.path, pageText(current))
 			);
 			this.show(next);

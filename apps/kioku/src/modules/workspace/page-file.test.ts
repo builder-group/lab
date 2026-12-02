@@ -1,65 +1,28 @@
-import { describe, expect, it } from 'vitest';
-import { appendBlocks, changedProperties, pageText, pageTitle, parsePageFile } from './page-file';
+import { describe, expect, it, vi } from 'vitest';
+import { commands } from '@/environment';
+import { appendBlocks, changedProperties, pageTitle } from './page-file';
+
+vi.mock('@/environment', async (importOriginal) => {
+	const original = await importOriginal<typeof import('@/environment')>();
+	return { ...original, commands: { readPageFile: vi.fn() } };
+});
 
 describe('page files', () => {
-	it('should add moved blocks after a blank line, keeping the frontmatter as written', () => {
-		expect(appendBlocks('---\nStatus:  Draft\n---\nBody\n\n', '- Milk\n')).toBe(
-			'---\nStatus:  Draft\n---\nBody\n\n- Milk\n'
-		);
-		expect(appendBlocks('---\nStatus: Draft\n---\n', '# Moved')).toBe(
-			'---\nStatus: Draft\n---\n# Moved\n'
-		);
-		expect(appendBlocks('', 'Moved')).toBe('Moved\n');
-	});
-
-	it('should keep untouched frontmatter byte-identical', () => {
-		const text = '---\nStatus:   Reading # note\nAuthor: Le Guin\n---\n# Body\n';
-		const file = parsePageFile(text);
-		expect(file.properties).toEqual({ Status: 'Reading', Author: 'Le Guin' });
-		expect(pageText(file)).toBe(text);
-	});
-
-	it('should split frontmatter where Rust does: at the first line that is `---`', () => {
-		const crlf = parsePageFile('---\r\nStatus: Done\r\n---\r\nBody\r\n');
-		expect(crlf.properties).toEqual({ Status: 'Done' });
-		expect(crlf.body).toBe('Body\r\n');
-		expect(parsePageFile('---\n---\nBody\n')).toEqual({
-			properties: {},
-			rawFrontmatter: '---\n---\n',
+	it('should add moved blocks after a blank line, keeping the frontmatter as written', async () => {
+		// Prepare: the page as Rust splits it
+		const frontmatter = '---\nStatus:  Draft\n---\n';
+		vi.mocked(commands.readPageFile).mockResolvedValue({
+			properties: { Status: 'Draft' },
+			frontmatter,
 			isUnreadable: false,
-			body: 'Body\n'
+			body: 'Body\n\n'
 		});
-		expect(parsePageFile('---\nA: 1\n----\n---\nBody').body).toBe('Body');
-		expect(parsePageFile('---\nA: 1\n---').body).toBe('');
-		// A lone carriage return ends a line, as in the page's body
-		expect(parsePageFile('---\rA: 1\r---\rBody\r')).toMatchObject({
-			properties: { A: 1 },
-			body: 'Body\r'
-		});
-		expect(parsePageFile('---\nNot frontmatter\n').rawFrontmatter).toBeNull();
-		// A byte order mark, as Windows editors write it, belongs to the opening line
-		const bom = parsePageFile('\uFEFF---\nStatus: Done\n---\nBody\n');
-		expect(bom.properties).toEqual({ Status: 'Done' });
-		expect(pageText(bom)).toBe('\uFEFF---\nStatus: Done\n---\nBody\n');
-	});
 
-	it('should read pages without frontmatter as plain body', () => {
-		expect(parsePageFile('# Hi\n')).toEqual({
-			properties: {},
-			rawFrontmatter: null,
-			isUnreadable: false,
-			body: '# Hi\n'
-		});
-	});
+		// Act
+		const text = await appendBlocks(`${frontmatter}Body\n\n`, '- Milk\n');
 
-	it('should read frontmatter that isn’t properties as unreadable, keeping its text', () => {
-		const text = '---\nStatus: Reading\nAuthor: [Le Guin\n---\nBody\n';
-		const file = parsePageFile(text);
-		expect(file.isUnreadable).toBe(true);
-		expect(pageText(file)).toBe(text);
-		// A list or a sentence where properties belong isn't properties either
-		expect(parsePageFile('---\n- a\n- b\n---\n').isUnreadable).toBe(true);
-		expect(parsePageFile('---\n# only a comment\n---\n').isUnreadable).toBe(false);
+		// Assert
+		expect(text).toBe(`${frontmatter}Body\n\n- Milk\n`);
 	});
 
 	it('should show journal and review file names as dates', () => {
