@@ -14,9 +14,9 @@ use crate::modules::files;
 use crate::modules::files::names::is_database;
 use crate::modules::pages::links as pages_links;
 use crate::modules::pages::rename;
-use crate::modules::templates::{self, render};
 use kioku_format::frontmatter::{self, Refusal};
-use kioku_format::names::{database_file, fold, is_page, stem_of};
+use kioku_format::names::{database_file, fold, is_page, stem_of, template_folder};
+use kioku_format::template;
 use serde_json::{Map, Value};
 use std::path::Path;
 
@@ -300,14 +300,14 @@ pub(super) fn in_rows(
         return Err(KiokuError::invalid(format!("{database} is not a database")));
     }
     let mut changed = Vec::new();
-    let templates = rows(root, &templates::template_folder(database)).unwrap_or_default();
+    let templates = rows(root, &template_folder(database)).unwrap_or_default();
     let pages = rows(root, database)?.into_iter().map(|p| (p, false));
     for (path, is_template) in pages.chain(templates.into_iter().map(|p| (p, true))) {
         let Ok(text) = std::fs::read_to_string(root.join(&path)) else {
             continue;
         };
         let result = if is_template {
-            render::with_variables_masked(&text, &change)
+            template::with_variables_masked(&text, &change)
         } else {
             change(&text)
         };

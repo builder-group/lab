@@ -11,12 +11,13 @@
 //!
 //! A variable in frontmatter can make the YAML unreadable as written, `Date: {{date:iso}}` reads as a mapping, or
 //! once filled in, a title `Plan: Q4` after `Topic: `. So frontmatter is read with each variable masked by a plain
-//! word, and its values are filled in after reading. Renames of a property in a template read it the same way.
+//! word, `kioku_format::template`, and its values are filled in after reading.
 
 use crate::modules::database::dates;
 use crate::modules::templates::periods;
 use chrono::{Datelike, NaiveDate, NaiveTime};
-use kioku_format::frontmatter::{self, Refusal};
+use kioku_format::frontmatter;
+use kioku_format::template::{next_variable, variable_name, Masked};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
@@ -122,26 +123,6 @@ pub fn start(page: &str, template: &str, vars: &Vars) -> Result<String, String> 
         .map_err(|refusal| crate::common::format_words::refusal(refusal, title));
 }
 
-/// `change` made to a page's text with the variables in its frontmatter masked, so a template's YAML reads, and
-/// put back as written after, such as renaming a property in a template
-pub fn with_variables_masked(
-    text: &str,
-    change: impl Fn(&str) -> Result<String, Refusal>,
-) -> Result<String, Refusal> {
-    let Some(split) = frontmatter::split(text) else {
-        return change(text);
-    };
-    let masked = Masked::new(split.yaml);
-    if masked.originals.is_empty() {
-        return change(text);
-    }
-    let changed = change(&format!(
-        "{}{}{}{}",
-        split.open, masked.text, split.close, split.body
-    ))?;
-    return Ok(masked.unmask(&changed, &|original| original.to_string()));
-}
-
 /// The names of the variables in each frontmatter property's value, such as `week:title` in `*Week`. Frontmatter
 /// that can't be read has none.
 pub fn variables_by_property(template: &str) -> Vec<(String, Vec<String>)> {
@@ -156,13 +137,10 @@ pub fn variables_by_property(template: &str) -> Vec<(String, Vec<String>)> {
     return presets
         .iter()
         .map(|(key, value)| {
-            let text = value.to_string();
             let names = masked
-                .originals
-                .iter()
-                .enumerate()
-                .filter(|(index, _)| text.contains(&token(*index)))
-                .map(|(_, original)| variable_name(original).to_string())
+                .variables_in(&value.to_string())
+                .into_iter()
+                .map(|variable| variable_name(variable).to_string())
                 .collect();
             return (key.clone(), names);
         })
@@ -202,90 +180,6 @@ fn value(name: &str, vars: &Vars) -> Option<String> {
         "title" => vars.title.clone(),
         _ => return None,
     });
-}
-
-/// A variable's name without its braces and the spaces around it, such as `date:DD.MM`
-pub fn variable_name(variable: &str) -> &str {
-    return variable
-        .strip_prefix("{{")
-        .and_then(|v| v.strip_suffix("}}"))
-        .unwrap_or(variable)
-        .trim();
-}
-
-/// The next variable in `text`, as the text before it, the variable with its braces and the text after it. A
-/// variable's name is letters, digits and `_`, then optionally `:` and a format of any characters but braces and
-/// line breaks, with spaces allowed around it.
-pub fn next_variable(text: &str) -> Option<(&str, &str, &str)> {
-    let mut from = 0;
-    while let Some(open) = text[from..].find("{{").map(|i| from + i) {
-        let inner = &text[open + 2..];
-        if let Some(close) = inner.find("}}") {
-            let name = inner[..close].trim();
-            let (head, format) = name.split_once(':').unwrap_or((name, "x"));
-            let is_name = !head.is_empty()
-                && head.chars().all(|c| c.is_alphanumeric() || c == '_')
-                && !format.trim().is_empty()
-                && !format.contains(['{', '\n']);
-            if is_name {
-                let end = open + 2 + close + 2;
-                return Some((&text[..open], &text[open..end], &text[end..]));
-            }
-        }
-        from = open + 2;
-    }
-    return None;
-}
-
-/// YAML with each variable replaced by a word of its own, which reads as plain text wherever it stands
-struct Masked {
-    text: String,
-    /// The variables as written, by their index in the mask
-    originals: Vec<String>,
-}
-
-impl Masked {
-    fn new(yaml: &str) -> Masked {
-        let mut text = String::with_capacity(yaml.len());
-        let mut originals = Vec::new();
-        let mut rest = yaml;
-        while let Some((before, variable, after)) = next_variable(rest) {
-            text.push_str(before);
-            text.push_str(&token(originals.len()));
-            originals.push(variable.to_string());
-            rest = after;
-        }
-        text.push_str(rest);
-        return Masked { text, originals };
-    }
-
-    /// `text` with each mask replaced by its variable made by `put`
-    fn unmask(&self, text: &str, put: &dyn Fn(&str) -> String) -> String {
-        let mut out = text.to_string();
-        for (index, original) in self.originals.iter().enumerate() {
-            out = out.replace(&token(index), &put(original));
-        }
-        return out;
-    }
-
-    /// A value read from the masked YAML, with its variables filled in
-    fn fill(&self, value: &Value, fill: &dyn Fn(&str) -> String) -> Value {
-        return match value {
-            Value::String(text) => Value::String(self.unmask(text, fill)),
-            Value::Array(items) => Value::Array(items.iter().map(|v| self.fill(v, fill)).collect()),
-            Value::Object(entries) => Value::Object(
-                entries
-                    .iter()
-                    .map(|(k, v)| (self.unmask(k, fill), self.fill(v, fill)))
-                    .collect(),
-            ),
-            other => other.clone(),
-        };
-    }
-}
-
-fn token(index: usize) -> String {
-    return format!("KIOKUVAR{index}X");
 }
 
 /// Whether frontmatter read after filling in reads as the values filled in after reading: the same, or a number or
@@ -421,19 +315,5 @@ mod tests {
         );
         let without = start("", "Plain body\n", &vars("2026-11-28", "Dune")).unwrap();
         assert_eq!(without, "Plain body\n");
-    }
-
-    #[test]
-    fn a_rename_reads_frontmatter_with_variables_and_keeps_them() {
-        let template = "---\nDate: {{date:iso}}\nTerm: {{date}} review # kept\n---\n{{date}}\n";
-        let renamed = with_variables_masked(template, |text| {
-            frontmatter::rename_key(text, "Term", "Span")
-        })
-        .unwrap();
-        assert_eq!(
-            renamed,
-            "---\nDate: {{date:iso}}\nSpan: {{date}} review # kept\n---\n{{date}}\n"
-        );
-        assert!(frontmatter::rename_key(template, "Term", "Span").is_err());
     }
 }

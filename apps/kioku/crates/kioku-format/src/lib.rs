@@ -20,6 +20,7 @@
 //! - [`dates`]: a date property's value as a row stores it
 //! - [`layout`]: the names of the format's own files and folders
 //! - [`order`]: a folder's `order:` list
+//! - [`template`]: a template's variables, and its frontmatter read with them in it
 //! - [`text`]: text compared without case or accents, as filters and option lists compare it
 //!
 //! ```
@@ -52,6 +53,7 @@ pub mod links;
 pub mod media;
 pub mod names;
 pub mod order;
+pub mod template;
 pub mod text;
 pub mod title;
 pub mod versions;
