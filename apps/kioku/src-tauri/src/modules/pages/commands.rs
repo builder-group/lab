@@ -473,13 +473,15 @@ pub fn set_properties(
 }
 
 /// The page as it is with the changed properties as the person saw them, which `SetProperties` checks the change
-/// against property by property under the lock. A number seen as `5` where the file has `5.0` counts as the same.
+/// against property by property under the lock. A number seen as `5` where the file has `5.0` counts as the same, and
+/// a date seen as the window handed it, `{ start, end }`, as the format writes it.
 fn seen_base(root: &Path, path: &str, seen: &Map<String, Value>) -> String {
     // A page that isn't there or can't be read is refused by `apply` before its base counts
     let Ok(current) = files::read(root, path) else {
         return String::new();
     };
     let (now, _) = frontmatter::parse(&current);
+    let seen = apply::written_dates(seen.clone());
     let differs: Map<String, Value> = seen
         .iter()
         .filter(|(key, value)| !is_same(now.get(key.as_str()).unwrap_or(&Value::Null), value))
@@ -786,6 +788,15 @@ mod tests {
             ),
             "---\nWhen: { start: 2026-11-30T09:30, end: 2026-12-02T00:00 }\n---\nBody\n"
         );
+        // A change made before the window read the last one back, which it saw as it handed it over
+        let path = "Range.md";
+        let seen = Map::from_iter([(
+            "When".to_string(),
+            json!({ "start": "2026-11-30T09:30", "end": "2026-12-02" }),
+        )]);
+        let changes = props(&[("When", json!({ "start": "2026-12-01", "end": null }))]);
+        set_properties(root.clone(), path.into(), changes, SeenValues(seen)).unwrap();
+        assert_eq!(read(&dir, path), "---\nWhen: 2026-12-01\n---\nBody\n");
         // A page not written yet the same way
         let text = with_properties(
             "Body\n".into(),
