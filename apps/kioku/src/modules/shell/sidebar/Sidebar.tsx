@@ -137,7 +137,7 @@ export const Sidebar: React.FC<TSidebarProps> = (props) => {
 				others: drop.others,
 				index: drop.inside != null ? null : drop.index
 			};
-			void tryOrTell("Couldn't move the page", () => workspace.place(path, to, from));
+			void tryOrTell("Couldn't move the page", () => workspace.pages.place(path, to, from));
 		}
 	});
 	const { dragging } = drag;
@@ -957,7 +957,7 @@ const TreeItem: React.FC<TTreeItemProps> = (props) => {
 							setIsRenaming(false);
 							if (title != null) {
 								void tryOrTell("Couldn't rename the page", () =>
-									workspace.rename(node.path, title)
+									workspace.pages.rename(node.path, title)
 								);
 							}
 						}}

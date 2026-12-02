@@ -114,7 +114,9 @@ export function pageActions(input: TPageActionInput): TPageAction[][] {
 						label: 'Duplicate',
 						icon: CopyIcon,
 						run: () =>
-							void tryOrTell(`Couldn't duplicate the ${kind}`, () => workspace.duplicate(path))
+							void tryOrTell(`Couldn't duplicate the ${kind}`, () =>
+								workspace.pages.duplicate(path)
+							)
 					}
 				]
 			: []),

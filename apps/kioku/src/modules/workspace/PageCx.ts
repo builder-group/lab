@@ -138,7 +138,7 @@ export class PageCx {
 		this.focusText();
 	}
 
-	/** Follows a rename or move of the page's file, see `WorkspaceCx.relocate` */
+	/** Follows a rename or move of the page's file, see `PageFiles.relocate` */
 	follow(path: string): void {
 		this.$path.set(path);
 	}

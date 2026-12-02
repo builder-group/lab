@@ -52,7 +52,9 @@ export async function newTemplate(workspace: WorkspaceCx, folder: string): Promi
 
 /** A copy of a template next to it, opened to edit */
 export async function duplicateTemplate(workspace: WorkspaceCx, template: Template): Promise<void> {
-	await tryOrTell("Couldn't duplicate the template", () => workspace.duplicate(template.path));
+	await tryOrTell("Couldn't duplicate the template", () =>
+		workspace.pages.duplicate(template.path)
+	);
 }
 
 /**
@@ -68,7 +70,7 @@ export async function deleteTemplate(
 	await tryOrTell("Couldn't delete the template", async () => {
 		const step = await workspace.history.action(async () => {
 			const { defaultTemplate, repeats } = await commands.readDatabase(workspace.root, folder);
-			await workspace.remove(template.path);
+			await workspace.pages.remove(template.path);
 			if (defaultTemplate === name) {
 				await workspace.databases.edit(folder, { kind: 'setDefaultTemplate', template: null });
 			}

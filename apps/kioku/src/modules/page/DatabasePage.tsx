@@ -111,7 +111,7 @@ const DatabaseTitle: React.FC<TDatabaseTitleProps> = (props) => {
 			edit(title);
 			return;
 		}
-		void workspace.rename(folder, next).catch((error: unknown) => {
+		void workspace.pages.rename(folder, next).catch((error: unknown) => {
 			edit(title);
 			setRefusal(errorMessage(error));
 		});

@@ -334,7 +334,7 @@ const EmbedTitle: React.FC<TEmbedTitleProps> = (props) => {
 			setDraft(title);
 			return;
 		}
-		void tryOrTell("Couldn't rename the database", () => workspace.rename(folder, next)).then(
+		void tryOrTell("Couldn't rename the database", () => workspace.pages.rename(folder, next)).then(
 			(isRenamed) => {
 				if (!isRenamed) {
 					setDraft(title);

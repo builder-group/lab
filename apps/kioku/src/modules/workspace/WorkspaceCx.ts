@@ -1,5 +1,5 @@
 import { createState } from 'feature-state';
-import { copyText, tellError, toasts, tryOrTell } from '@/components';
+import { copyText, toasts, tryOrTell } from '@/components';
 import {
 	commands,
 	deviceRecord,
@@ -16,7 +16,6 @@ import {
 	type Relocated,
 	type Relocations,
 	type ReviewedChange,
-	type TrashItem,
 	type WorkspaceInfo,
 	type WorkspaceStart
 } from '@/environment';
@@ -30,6 +29,7 @@ import { NewPageHold } from './NewPageHold';
 import { OpenPages } from './OpenPages';
 import { baseName, linkValue, parentPath } from './page-file';
 import { PageCx, type TPageOptions } from './PageCx';
+import { PageFiles } from './PageFiles';
 import { PathFollower } from './PathFollower';
 import { RepeatsCx } from './RepeatsCx';
 import { ScreenPlaces } from './ScreenPlaces';
@@ -37,7 +37,6 @@ import { SyncCx } from './SyncCx';
 import type { TOpenTarget } from './tabs/open-target';
 import type { TPeekTarget } from './tabs/peek';
 import { TabsCx } from './tabs/TabsCx';
-import { isTemplatePath } from './templates';
 import { findHolder, findNode, orderName } from './tree';
 import { VersionsCx } from './VersionsCx';
 import { WorkspaceMedia } from './WorkspaceMedia';
@@ -128,6 +127,8 @@ export class WorkspaceCx {
 	readonly content = new FileContent(this, this.writes);
 	/** A database's database.yaml and the renames of its properties and options, see `DatabaseWrites` */
 	readonly databases = new DatabaseWrites(this, this.writes);
+	/** Pages and databases renamed, moved, placed, duplicated, deleted and restored, see `PageFiles` */
+	readonly pages = new PageFiles(this, this.writes);
 	// Pages and databases just written and opened, by what they are, which exist before the tree read after them
 	// lists them
 	private readonly made = new Map<string, 'page' | 'database'>();
@@ -265,17 +266,6 @@ export class WorkspaceCx {
 	}
 
 	/**
-	 * Brings back a page or database from Trash and opens it, as Notion does. Answers where it went: the top level
-	 * when the folder it was in is gone.
-	 */
-	async restoreFromTrash(item: TrashItem): Promise<{ path: string; isMoved: boolean }> {
-		const restored = await commands.restoreFromTrash(this.root, item.path, item.version);
-		await this.writes.refresh([restored.path], { isTreeChanged: true });
-		this.tabs.open(restored.path, this.tabs.$path.get() == null ? 'current-tab' : 'new-tab');
-		return restored;
-	}
-
-	/**
 	 * The page to show when no saved tab is left: today's page, then the first page in the sidebar. Never a page
 	 * that isn't there, which would show as an empty editor.
 	 */
@@ -322,8 +312,8 @@ export class WorkspaceCx {
 		this.$peek.set(target);
 	}
 
-	// The peek keeps showing a page renamed or moved, such as a new row named in it, and its rows follow
-	private followRenameInPeek(from: string, to: string): void {
+	/** The peek keeps showing a page renamed or moved, such as a new row named in it, and its rows follow */
+	followRenameInPeek(from: string, to: string): void {
 		const peek = this.$peek.get();
 		if (peek == null) {
 			return;
@@ -478,7 +468,7 @@ export class WorkspaceCx {
 		return {
 			link: linkValue(path),
 			undo: async () => {
-				removing = this.paths.pathAfterMoves(path).then((now) => this.removeWhole(now));
+				removing = this.paths.pathAfterMoves(path).then((now) => this.pages.removeWhole(now));
 				await removing;
 			},
 			redo: async () => {
@@ -621,137 +611,6 @@ export class WorkspaceCx {
 		return new PageCx(this, path, options);
 	}
 
-	/**
-	 * Gives a page or database a new title and returns its path then: Rust writes `title:` and renames the file to the
-	 * title's slug, `untitled` for an empty one, with every link that named it (`commands.retitlePage`). The title
-	 * keeps every character typed; only the file name drops what a slug can't hold.
-	 */
-	rename(path: string, title: string): Promise<string> {
-		const before = this.tree.titleOf(path);
-		const run = this.relocate(path, async () => {
-			// A new page's first read can still be on its way when its title is typed at once, and would find it moved
-			await this.openPages.readsBelow(path);
-			const relocated = await commands.retitlePage(this.root, path, title);
-			this.tree.knowTitle(relocated.path, title);
-			// Its file holds the new title now, so an open page reads it again, keeping what is typed
-			return { ...relocated, rewritten: [...relocated.rewritten, relocated.path] };
-		});
-		// Where the page is now, followed through the undo and redo
-		let current = run;
-		this.writes.record(run, {
-			undo: async () => (current = Promise.resolve(await this.rename(await current, before))),
-			redo: async () => (current = Promise.resolve(await this.rename(await current, title))),
-			places: [path, this.places.holderOf(path)],
-			isFollowed: true
-		});
-		return run;
-	}
-
-	/**
-	 * Moves a page or database into `folder`, `''` for the top level, and returns its new path: its own name, with
-	 * `-2` added when that is taken there
-	 */
-	async move(path: string, folder: string): Promise<string> {
-		// What asked, such as the Move dialog, may name the page where it was before a rename or move still on its way,
-		// such as an Undo of the last move
-		const from = await this.paths.pathAfterMoves(path);
-		if (parentPath(from) === folder) {
-			return from;
-		}
-		const run = this.moveNow(from, folder);
-		// Where the page is now, followed through the undo, which puts it back under its old name, and the redo
-		let current = run;
-		this.writes.record(run, {
-			undo: async () => (current = Promise.resolve(await this.renameTo(await current, from))),
-			redo: async () => (current = Promise.resolve(await this.moveNow(await current, folder))),
-			places: [from, this.places.holderOf(from), this.places.placeOf(folder)],
-			isFollowed: true
-		});
-		return run;
-	}
-
-	private moveNow(path: string, folder: string): Promise<string> {
-		return this.relocate(path, () => commands.movePath(this.root, path, folder));
-	}
-
-	/**
-	 * Puts a page, folder or database dragged in the sidebar at `to` and returns its new path, as one step for ⌘Z,
-	 * which puts it back at `from`, where it was, under its old name. The folder's page keeps the order
-	 * (`commands.placePath`), changing only the lines the place needs, so the undo leaves both parents as they were.
-	 */
-	place(path: string, to: TPlace, from: TPlace): Promise<string> {
-		const run = this.placeNow(path, to);
-		// Where the page is now, followed through the undo and redo
-		let current = run;
-		this.writes.record(run, {
-			undo: async () => {
-				const back = await this.placeNow(await current, from);
-				current = Promise.resolve(back === path ? back : await this.renameTo(back, path));
-			},
-			redo: async () => (current = Promise.resolve(await this.placeNow(await current, to))),
-			places: [path, this.places.holderOf(path), this.places.placeOf(to.folder)],
-			isFollowed: true
-		});
-		return run;
-	}
-
-	private async placeNow(path: string, to: TPlace): Promise<string> {
-		// The page whose subpages the folder holds keeps the order
-		const parent = to.folder === '' ? null : findHolder(this.tree.$tree.get(), to.folder);
-		const holder = parent?.kind === 'page' ? parent.path : null;
-		if (holder != null) {
-			await this.openPages.flushBelow(holder);
-		}
-		return this.relocate(path, () =>
-			commands.placePath(this.root, path, to.folder, to.others, to.index)
-		);
-	}
-
-	/** Renames or moves a page or folder to the path `to`, such as back to where it was, and returns its new path */
-	async renameTo(
-		path: string,
-		to: string,
-		onRewritten?: (paths: string[]) => void
-	): Promise<string> {
-		return this.relocate(path, async () => {
-			const relocated = await commands.renamePath(this.root, path, to);
-			onRewritten?.(relocated.rewritten);
-			return relocated;
-		});
-	}
-
-	/**
-	 * A copy of a page with its subpages and files, or of a database with its views, rows, files and templates, next
-	 * to it, named like it with `-2`, in one op (`commands.duplicatePath`). It opens in the current tab unless
-	 * `isOpened` is false, as for a row duplicated from its view, which shows it in place. ⌘Z moves the copy to Trash,
-	 * and ⌘⇧Z brings it back.
-	 */
-	async duplicate(path: string, isOpened = true): Promise<string> {
-		const run = (async () => {
-			await this.openPages.flushBelow(path);
-			const next = await commands.duplicatePath(this.root, path);
-			await this.writes.refresh([next], { isTreeChanged: true });
-			if (isOpened) {
-				this.tabs.open(next);
-			}
-			return next;
-		})();
-		let restore: (() => Promise<void>) | null = null;
-		this.writes.record(run, {
-			undo: async () => {
-				restore = await this.removeWhole(await this.paths.pathAfterMoves(await run));
-			},
-			redo: async () => {
-				const back = restore;
-				restore = null;
-				await back?.();
-			},
-			places: [path, this.places.holderOf(path)],
-			isFollowed: true
-		});
-		return run;
-	}
-
 	/** Copies the page's `file://` URL, which pastes back into a page as a link to it, see `copy-link-is-a-file-url` */
 	copyLink(path: string): void {
 		const url = `file://${`${this.root}/${path}`
@@ -759,145 +618,6 @@ export class WorkspaceCx {
 			.map((part) => encodeURIComponent(part))
 			.join('/')}`;
 		void copyText(url, 'link');
-	}
-
-	/**
-	 * Renames or moves a page or folder through one Rust op, which takes along what belongs to it (a page's folder of
-	 * subpages and images, a folder's page, a database's templates) and points links, images, database names,
-	 * template settings and favorites at the new place, see `pages::rename`. Here the typing of every open page is
-	 * written first, the tabs follow, and an open page whose links changed reloads. `paths` are the pages or folders
-	 * `run` moves, several for Discard all, which takes back several renames in one op.
-	 */
-	private async relocate(
-		paths: string | readonly string[],
-		run: () => Promise<Relocated>
-	): Promise<string> {
-		const moving = typeof paths === 'string' ? [paths] : paths;
-		const stopMoving = this.paths.startMoving(
-			moving.flatMap((path) => [path, this.tree.entry(path)?.companion ?? path])
-		);
-		let relocated: Relocated | null = null;
-		let settle = (_done: Relocated | null): void => {};
-		try {
-			// Every open page's typing first, not only the moved pages': the move rewrites links and views in pages that
-			// name it, as they are on disk, so a link just typed and not written yet would keep the old name
-			await this.openPages.flushBelow('');
-			// The open page keeps its editor while its file moves, so typing goes on there. Its saves meanwhile wait for
-			// the move and go to the new path, see `savePage`.
-			const settles = moving.map((path) => this.paths.startRelocating(path));
-			settle = (done) => {
-				for (const each of settles) {
-					each(done);
-				}
-			};
-			relocated = await run();
-		} finally {
-			settle(relocated);
-			if (relocated == null) {
-				stopMoving();
-			}
-		}
-		// Before the files refresh, which would close tabs on the old paths
-		const old: string[] = [];
-		for (const { from, to } of relocated.moves) {
-			old.push(...this.paths.follow(from, to));
-			this.tabs.followRename(from, to);
-			this.followRenameInPeek(from, to);
-		}
-		this.openPages.follow(relocated.moves);
-		this.paths.keepOld(
-			old,
-			relocated.moves.map((move) => move.to),
-			this.tree.lastAsked
-		);
-		stopMoving();
-		await this.writes.refresh(
-			relocated.moves.map((move) => move.to),
-			{ isTreeChanged: true, reload: relocated.rewritten }
-		);
-		// A renamed template keeps repeating under its new name
-		if (relocated.moves.some(({ from, to }) => isTemplatePath(from) || isTemplatePath(to))) {
-			await this.repeats.run();
-		}
-		return relocated.path;
-	}
-
-	/**
-	 * Deletes a page or folder and returns a function that puts it back as it was, for an Undo right after.
-	 * Until a version is saved, the delete can also be reverted in Changes.
-	 */
-	remove(path: string): Promise<() => Promise<void>> {
-		const run = this.removeNow(path);
-		// Recorded as asked for, so ⌘Z pressed while the delete is on its way brings the page back once it is gone
-		let restore = run.catch(() => null);
-		this.writes.record(run, {
-			undo: async () => {
-				await (
-					await restore
-				)?.();
-			},
-			redo: async () => {
-				restore = Promise.resolve(await this.removeNow(path));
-			},
-			places: [path, this.places.holderOf(path)],
-			isFollowed: true
-		});
-		return run;
-	}
-
-	/**
-	 * Deletes a page with its folder of subpages and images, or a database with the page of its name, as Move to
-	 * Trash does, and returns a function that puts them back
-	 */
-	private async removeWhole(path: string): Promise<() => Promise<void>> {
-		const companion = this.tree.entry(path)?.companion;
-		const restores = [await this.removeNow(path)];
-		if (companion != null && this.exists(companion)) {
-			restores.push(await this.removeNow(companion));
-		}
-		return async () => {
-			for (const restore of restores) {
-				await restore();
-			}
-		};
-	}
-
-	private async removeNow(path: string): Promise<() => Promise<void>> {
-		await this.openPages.flushBelow(path);
-		const open = this.tabs.$path.get();
-		const wasOpen = open != null && (open === path || open.startsWith(`${path}/`));
-		// The files Undo brings back are those Rust deleted, also one an agent added since the tree was read
-		let below: string[];
-		try {
-			below = await commands.removePath(this.root, path);
-		} finally {
-			// Closes the tabs on what is gone, whose pages have nothing to read, also after a delete that stopped
-			// halfway, whose files gone are in Changes
-			await this.writes.refresh([path], { isTreeChanged: true, reload: [] });
-		}
-
-		const restore = async (): Promise<void> => {
-			// Each file comes back byte for byte as it was deleted, from the trust record, with who made what. A file
-			// made again meanwhile stays as it is, and the others still come back.
-			const back = await commands.bringBack(this.root, below).catch((error: unknown) => {
-				tellError("Couldn't undo the delete", error);
-				return null;
-			});
-			await this.writes.refresh(below, { isTreeChanged: true });
-			const missing = below.filter((file) => !this.exists(file));
-			if (back != null && missing.length > 0) {
-				const names = missing.length === 1 ? baseName(missing[0] ?? '') : `${missing.length} files`;
-				tellError(
-					"Couldn't put back every file",
-					`${names} didn't come back, since a version was saved after the delete.`
-				);
-			}
-			// Back in the tab left empty, or in a new one
-			if (wasOpen && open != null) {
-				this.tabs.open(open, this.tabs.$path.get() == null ? 'current-tab' : 'new-tab');
-			}
-		};
-		return restore;
 	}
 
 	/**
@@ -931,7 +651,7 @@ export class WorkspaceCx {
 	 */
 	async discardRename(path: string, from: string, seen: string | null): Promise<Discarded> {
 		let discarded: Discarded | null = null;
-		await this.relocate(path, async () => {
+		await this.pages.relocate(path, async () => {
 			const done = await commands.discardRename(this.root, path, from, seen);
 			discarded = done.discarded;
 			return done.relocated;
@@ -949,7 +669,7 @@ export class WorkspaceCx {
 	async discardAll(changes: ReviewedChange[]): Promise<DiscardedFile[]> {
 		let files: DiscardedFile[] = [];
 		const renamed = changes.flatMap((change) => (change.from != null ? [change.path] : []));
-		await this.relocate(renamed, async () => {
+		await this.pages.relocate(renamed, async () => {
 			const done = await commands.discardAll(this.root, changes);
 			files = done.files;
 			return relocatedBy(done.relocations);
@@ -963,7 +683,7 @@ export class WorkspaceCx {
 	 */
 	async undoDiscardAll(files: DiscardedFile[]): Promise<void> {
 		const renamed = files.flatMap((file) => (file.renamed != null ? [file.path] : []));
-		await this.relocate(renamed, async () =>
+		await this.pages.relocate(renamed, async () =>
 			relocatedBy(await commands.undoDiscardAll(this.root, files))
 		);
 	}
@@ -980,7 +700,7 @@ export class WorkspaceCx {
 		to: string | null = null
 	): Promise<void> {
 		if (to != null) {
-			await this.relocate(path, async () =>
+			await this.pages.relocate(path, async () =>
 				relocatedBy(await commands.undoDiscard(this.root, path, kept, seen, to))
 			);
 			return;

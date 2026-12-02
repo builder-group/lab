@@ -3,7 +3,7 @@ import type { Relocated } from '@/environment';
 /**
  * Follows pages through the renames and moves made in this window, so what shows a page keeps showing it at its new
  * path: who a page is across its renames (`pageKey`), where a page asked for by an old path is now
- * (`pathAfterMoves`), and the paths moved from, which lists can still show a while. `WorkspaceCx.relocate` drives it
+ * (`pathAfterMoves`), and the paths moved from, which lists can still show a while. `PageFiles.relocate` drives it
  * through a move: `startMoving`, `startRelocating`, then `follow` for each move and `keepOld` once all are followed.
  */
 export class PathFollower {

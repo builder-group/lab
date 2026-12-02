@@ -79,7 +79,7 @@ const MoveList: React.FC<{ path: string; onDone: () => void }> = (props) => {
 		const title = workspace.tree.pageTitle(path);
 		void tryOrTell("Couldn't move the page", async () => {
 			// The move's step, which the toast's Undo takes back as ⌘Z does
-			const step = await workspace.history.action(() => workspace.move(path, folder));
+			const step = await workspace.history.action(() => workspace.pages.move(path, folder));
 			workspace.history.toast(step, {
 				title: `Moved “${title}” to ${folder === '' ? 'the top level' : placeTitle(folder)}`,
 				type: 'success',

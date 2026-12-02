@@ -12,7 +12,7 @@ function follower(listed: Set<string> = new Set()): { paths: PathFollower; clear
 	return { paths, cleared };
 }
 
-/** Follows `moves` the way `WorkspaceCx.relocate` does, at the tree's read `read` */
+/** Follows `moves` the way `PageFiles.relocate` does, at the tree's read `read` */
 function move(paths: PathFollower, moves: { from: string; to: string }[], read = 1): void {
 	const old = moves.flatMap(({ from, to }) => paths.follow(from, to));
 	paths.keepOld(

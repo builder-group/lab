@@ -722,7 +722,7 @@ const PageTitle: React.FC<TPageTitleProps> = (props) => {
 			edit(title);
 			return;
 		}
-		void workspace.rename(path, next).catch((error: unknown) => {
+		void workspace.pages.rename(path, next).catch((error: unknown) => {
 			edit(title);
 			setRefusal(errorMessage(error));
 		});

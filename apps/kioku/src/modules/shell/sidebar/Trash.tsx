@@ -82,7 +82,7 @@ const TrashList: React.FC<{ onClose: () => void }> = (props) => {
 
 	const restore = async (item: TrashItem): Promise<void> => {
 		const ok = await tryOrTell(`Couldn't restore “${titleOf(item)}”`, async () => {
-			const restored = await workspace.restoreFromTrash(item);
+			const restored = await workspace.pages.restoreFromTrash(item);
 			const where = whereOf(item);
 			toasts.add({
 				title: `Restored “${titleOf(item)}”`,
