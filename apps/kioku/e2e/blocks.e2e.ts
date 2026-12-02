@@ -6,9 +6,9 @@ import { editor, expect, settled, sidebar, test, toggle, type TWorkspace } from 
 test.describe('blocks', () => {
 	test('should show the dashboard embedded views with their rows', async ({ page, playground }) => {
 		await page.clock.setFixedTime(new Date('2026-10-14T12:00:00'));
-		const before = await playground.read('lifeos.md');
+		const before = await playground.read('life-hub.md');
 		await playground.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'LifeOS' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Life Hub' }).click();
 
 		const pillars = page.getByRole('region', { name: 'Pillars · Active' });
 		await expect(pillars.getByText('Health', { exact: true })).toBeVisible();
@@ -26,7 +26,7 @@ test.describe('blocks', () => {
 		await pillars.hover();
 		await pillars.getByRole('button', { name: 'Open Pillars' }).click();
 		await expect(page.getByRole('heading', { name: 'Pillars' })).toBeVisible();
-		expect(await playground.read('lifeos.md')).toBe(before);
+		expect(await playground.read('life-hub.md')).toBe(before);
 	});
 
 	test('should scroll a wide imported database sideways in an embed and say why a view fails', async ({
@@ -149,9 +149,9 @@ test.describe('blocks', () => {
 	}) => {
 		// No fixed clock: the editor's change events are debounced by the time
 		await playground.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'LifeOS' }).click();
-		// The page that opened first may show the same embed until LifeOS replaces it
-		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('LifeOS');
+		await sidebar(page).getByRole('treeitem', { name: 'Life Hub' }).click();
+		// The page that opened first may show the same embed until Life Hub replaces it
+		await expect(page.getByRole('textbox', { name: 'Page title' })).toHaveValue('Life Hub');
 		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
 		await expect(inbox).toBeVisible();
 		// A view above still loading its first rows grows when they come and moves Inbox down the page, so a press
@@ -160,10 +160,10 @@ test.describe('blocks', () => {
 		await inbox.getByRole('button', { name: 'All', exact: true }).click();
 		await expect(page.getByRole('region', { name: 'Notes · All' })).toBeVisible();
 		await expect
-			.poll(() => playground.read('lifeos.md'))
+			.poll(() => playground.read('life-hub.md'))
 			.toContain('## Inbox\n\n```kioku-view\ndatabase: Notes\n```\n');
 		// Every other block stays as written
-		expect(await playground.read('lifeos.md')).toContain(
+		expect(await playground.read('life-hub.md')).toContain(
 			'> [!note] Pillars, pipelines and vaults\n> Everything links up to a pillar.\n\n## Pillars'
 		);
 	});
@@ -173,7 +173,7 @@ test.describe('blocks', () => {
 		playground
 	}) => {
 		await playground.open(page);
-		await sidebar(page).getByRole('treeitem', { name: 'LifeOS' }).click();
+		await sidebar(page).getByRole('treeitem', { name: 'Life Hub' }).click();
 		const inbox = editor(page).getByRole('region', { name: 'Notes · Inbox' });
 		await inbox.scrollIntoViewIfNeeded();
 		await expect(editor(page).getByText('Loading pages…')).toHaveCount(0);

@@ -17,7 +17,7 @@ export function foldText(text: string): string {
  * with a word that does, then text whose words start with each of the query's words in any order, as "review
  * weekly" finds Weekly review, then the query anywhere, the shorter text or the earlier place winning within a kind.
  * With `wordStarts`, as ⌘K asks, the query in parts that each start a word, one word after another, also matches,
- * after every other kind, so "wrr" finds Weekly Review & Retro and "lifeos" Life Operating System, but "lifeos"
+ * after every other kind, so "wrr" finds Weekly Review & Retro and "lifeho" Life Hub Overview, but "lifeh"
  * never finds The Life Podcast. Every kind marks
  * runs of the query's letters at the start of a word or the text, never single letters scattered through it. `null`
  * when it doesn't match, or the query is empty.

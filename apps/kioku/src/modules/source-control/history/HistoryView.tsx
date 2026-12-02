@@ -171,7 +171,7 @@ const RunRow: React.FC<{ versions: Version[]; by: string }> = (props) => {
 
 /**
  * A version as two lines, as activity rows read: who made it, with their mark, and what they did, "Claude Code
- * edited LifeOS", the branch on the newest off the main one and a chevron on hover; then the time and how many pages
+ * edited Life Hub", the branch on the newest off the main one and a chevron on hover; then the time and how many pages
  * it holds. A version named by hand or by an agent's summary keeps its name on the first line, and the second says
  * who. It opens in place into its files.
  */

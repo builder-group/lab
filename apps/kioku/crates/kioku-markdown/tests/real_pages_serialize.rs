@@ -4,7 +4,7 @@
 //! test is ignored by default:
 //!
 //! ```sh
-//! KIOKU_PAGES=/path/to/workspace cargo test --release --test lifeos_serialize -- --ignored --nocapture
+//! KIOKU_PAGES=/path/to/workspace cargo test --release --test real_pages_serialize -- --ignored --nocapture
 //! ```
 
 mod support;

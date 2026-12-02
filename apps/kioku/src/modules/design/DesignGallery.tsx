@@ -316,7 +316,7 @@ const Badges: React.FC = () => (
 			<Avatar name="Kioku" size="xs" />
 			<Avatar name="Claude Code" size="sm" />
 			<Avatar name="Ada" size="base" />
-			<Avatar name="Life OS" size="lg" />
+			<Avatar name="Life Hub" size="lg" />
 		</Row>
 	</Section>
 );

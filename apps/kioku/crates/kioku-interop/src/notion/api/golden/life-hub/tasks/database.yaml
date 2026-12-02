@@ -37,7 +37,7 @@ properties:
     type: multi_select
   - name: Project
     type: relation
-    database: lifeos/projects
+    database: life-hub/projects
     reverse: Tasks
   - name: Score
     type: formula

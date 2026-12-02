@@ -20,7 +20,7 @@ test.describe('import from Notion', () => {
 		await workspace.open(page);
 		const nav = sidebar(page);
 		await expect(nav.getByText('Imported from Notion')).toBeVisible();
-		await expect(nav.getByText('LifeOS', { exact: true }).first()).toBeVisible();
+		await expect(nav.getByText('Life Hub', { exact: true }).first()).toBeVisible();
 
 		const palette = page.getByRole('dialog', { name: 'Search' });
 		const search = palette.getByRole('textbox', { name: 'Search pages or type a command' });
@@ -39,12 +39,12 @@ test.describe('import from Notion', () => {
 			rows: { title: string; properties: Record<string, unknown> }[];
 		}>('query_rows', {
 			rootPath: workspace.root,
-			query: { folder: 'lifeos/pillars', limit: 10 }
+			query: { folder: 'life-hub/pillars', limit: 10 }
 		});
 		const health = pillars.rows.find((row) => row.title === 'Health');
 		expect(health?.properties['Goals']).toEqual([
-			{ path: 'lifeos/goals/read-20-books.md', title: 'Read 20 books' },
-			{ path: 'lifeos/goals/run-a-marathon.md', title: 'Run a marathon' }
+			{ path: 'life-hub/goals/read-20-books.md', title: 'Read 20 books' },
+			{ path: 'life-hub/goals/run-a-marathon.md', title: 'Run a marathon' }
 		]);
 
 		// Notion's `<aside>` is a callout, written as the editor writes one, so an edit inside changes only that

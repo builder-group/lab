@@ -37,16 +37,12 @@ describe('rankMatch function', () => {
 			'wordStarts'
 		);
 		expect(rankMatch('Progressive overload', 'prov')).toBeNull();
-		// The letters of "lifeos" are all in the title, but "os" starts no word
-		expect(rankMatch('Sunny Fields The Life Podcast', 'lifeos', { wordStarts: true })).toBeNull();
+		// The letters of "lifeh" are all in the title, but "h" starts no word
+		expect(rankMatch('Sunny Fields The Life Podcast', 'lifeh', { wordStarts: true })).toBeNull();
 		expect(rankMatch('Progressive overload', 'prol', { wordStarts: true })).toBeNull();
 		// Each part starts the word after the one before, not any later word
-		expect(rankMatch('Life Operating System', 'lifeos', { wordStarts: true })?.kind).toBe(
-			'wordStarts'
-		);
-		expect(
-			rankMatch('Life moves on, something returns', 'lifeos', { wordStarts: true })
-		).toBeNull();
+		expect(rankMatch('Life Hub Overview', 'lifeho', { wordStarts: true })?.kind).toBe('wordStarts');
+		expect(rankMatch('Life moves on, here and onward', 'lifeho', { wordStarts: true })).toBeNull();
 	});
 
 	it('should match every word of the query at the start of a word, in any order', () => {

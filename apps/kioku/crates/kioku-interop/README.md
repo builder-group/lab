@@ -17,7 +17,7 @@ let staged = export::stage(&root, &local_dir, &source, &|p| eprintln!("{} {}/{}"
 let summary = staged.move_in(&root, |_paths| Ok(()))?;
 
 assert_eq!(summary.report, "imported-from-notion.md");
-let health = std::fs::read_to_string(root.join("lifeos/pillars/health.md"))?;
+let health = std::fs::read_to_string(root.join("life-hub/pillars/health.md"))?;
 assert!(health.starts_with("---\ntitle: Health\n"));
 ```
 

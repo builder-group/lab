@@ -45,10 +45,10 @@ fn imports_an_export_as_one_version_whose_relations_resolve_both_ways() {
     let summary = import_notion(root, &fixture(), &|_| {}).unwrap();
     assert_eq!((summary.databases, summary.rows), (3, 7));
 
-    let pillars = rows(root, "lifeos/pillars");
+    let pillars = rows(root, "life-hub/pillars");
     let health = pillars.iter().find(|r| r["title"] == "Health").unwrap();
     assert_eq!(titles(health, "Goals"), ["Read 20 books", "Run a marathon"]);
-    let goal_rows = rows(root, "lifeos/goals");
+    let goal_rows = rows(root, "life-hub/goals");
     let marathon = goal_rows
         .iter()
         .find(|r| r["title"] == "Run a marathon")

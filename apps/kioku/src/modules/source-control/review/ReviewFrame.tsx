@@ -27,7 +27,7 @@ import type { TReviewSettings } from './use-review-settings';
 
 /**
  * A review reads as the page with its changes marked, under one header row as Notion's and Google Docs' version
- * history have it: on the left who did what and when, "[mark] Claude Code edited LifeOS · Today at 09:24", the page's
+ * history have it: on the left who did what and when, "[mark] Claude Code edited Life Hub · Today at 09:24", the page's
  * name opening it, and the who, when and why in full on hovering the author; on the right `controls`, Page or
  * Markdown, the one `action`, such as Restore version, and a ⋯ menu for the rest. There is no close button: the tab
  * closes it, as any tab. The marks take the color of `authors[0]`, an agent's own hue for an agent.

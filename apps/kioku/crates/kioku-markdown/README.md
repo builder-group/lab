@@ -86,7 +86,7 @@ cargo clippy -p kioku-markdown --all-targets -- -D warnings
 - `tests/corpus/*.md` parse to their `*.ast.json`, and every node passes a span check: its bytes parse on their own to the same node. `KIOKU_UPDATE_CORPUS=1 cargo test --test corpus` rewrites them after a deliberate change; review the diff.
 - `tests/serialize.rs` saves every corpus page unchanged, with one character added and with a list moved; `tests/serialize_rules.rs` states the writing rules one by one.
 - `tests/fuzz.rs` makes random pages from the spec's constructs and arbitrary text with lone `\r`s and nestings thousands deep. `KIOKU_FUZZ_CASES` and `KIOKU_FUZZ_SEED` choose the pages, and a failure prints its seed.
-- `tests/lifeos.rs` and `tests/lifeos_serialize.rs` run the same checks over a folder of real pages outside the repository, named by `KIOKU_PAGES`.
+- `tests/real_pages.rs` and `tests/real_pages_serialize.rs` run the same checks over a folder of real pages outside the repository, named by `KIOKU_PAGES`.
 
 ## Rust version and license
 

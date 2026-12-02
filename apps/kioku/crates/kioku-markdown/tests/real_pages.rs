@@ -2,7 +2,7 @@
 //! part of the repository, so the test is ignored by default:
 //!
 //! ```sh
-//! KIOKU_PAGES=/path/to/workspace cargo test --release --test lifeos -- --ignored --nocapture
+//! KIOKU_PAGES=/path/to/workspace cargo test --release --test real_pages -- --ignored --nocapture
 //! ```
 
 mod common;
